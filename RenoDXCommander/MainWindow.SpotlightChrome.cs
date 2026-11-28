@@ -39,7 +39,7 @@ public sealed partial class MainWindow
     {
         internal required Border Root;
         internal required Border Cover;
-        internal required Image Image;
+        internal required ImageBrush Image; // the cover, painted on a rounded Border (an Image isn't clipped to the corners)
         internal required TextBlock Fallback;
         internal required TextBlock Name;
         internal required Border Badge;
@@ -446,7 +446,7 @@ public sealed partial class MainWindow
         if (args.InRecycleQueue)
         {
             WatchCard(tile, null);
-            tile.Image.Source = null;
+            tile.Image.ImageSource = null;
             return;
         }
         if (args.Item is not GameCardViewModel card) return;
@@ -456,7 +456,7 @@ public sealed partial class MainWindow
         tile.Fallback.Text = card.GameName;
         tile.Name.Foreground = TabsTheme.B(card.IsHidden ? TabsTheme.TextMuted : TabsTheme.TextPrimary);
         ApplyTileState(tile);
-        tile.Image.Source = null;
+        tile.Image.ImageSource = null;
         LoadCover(tile, card);
     }
 
@@ -471,7 +471,10 @@ public sealed partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center,
             Foreground = TabsTheme.B(TabsTheme.TextMuted),
         };
-        var image = new Image { Stretch = Stretch.UniformToFill };
+        // The cover is an ImageBrush on a rounded Border, not an Image: a Border's CornerRadius rounds its own
+        // background but doesn't clip its children, so an Image showed square corners past the frame.
+        var image = new ImageBrush { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Center, AlignmentY = AlignmentY.Center };
+        var imageHost = new Border { CornerRadius = new CornerRadius(8), Background = image }; // 10 outer - 2 frame
         var badge = new Border
         {
             Margin = new Thickness(6),
@@ -493,7 +496,7 @@ public sealed partial class MainWindow
         };
         var art = new Grid();
         art.Children.Add(fallback);
-        art.Children.Add(image);
+        art.Children.Add(imageHost);
         art.Children.Add(badge);
         var cover = new Border
         {
@@ -542,7 +545,7 @@ public sealed partial class MainWindow
             if (_detailPanelBuilder?.Layout.IsSpotlight != true) return;
             int n = 0;
             foreach (var t in _shelfTiles)
-                if (t.Card != null && t.Image.Source == null) { LoadCover(t, t.Card); n++; }
+                if (t.Card != null && t.Image.ImageSource == null) { LoadCover(t, t.Card); n++; }
             if (n > 0) CrashReporter.Log($"[MainWindow.Shelf] Retrying covers for {n} tile(s)");
         }
         catch (Exception ex)
@@ -557,7 +560,7 @@ public sealed partial class MainWindow
         var source = ArtSourceFor(card, ShelfAppId(card));
         if (SteamArtworkService.TryResolveNow(source, SteamArtworkService.Kind.Cover) is { } ready)
         {
-            tile.Image.Source = CoverImage(ready);
+            tile.Image.ImageSource = CoverImage(ready);
             return;
         }
         if (source.AppId == null && !source.AutoSteamGridDb) return;
@@ -568,7 +571,7 @@ public sealed partial class MainWindow
             if (path == null || token.IsCancellationRequested) return;
             DispatcherQueue.TryEnqueue(() =>
             {
-                if (ReferenceEquals(tile.Card, card)) tile.Image.Source = CoverImage(path);
+                if (ReferenceEquals(tile.Card, card)) tile.Image.ImageSource = CoverImage(path);
             });
         });
     }
@@ -585,7 +588,7 @@ public sealed partial class MainWindow
     internal void ReloadCover(GameCardViewModel card)
     {
         foreach (var t in _shelfTiles)
-            if (ReferenceEquals(t.Card, card)) { t.Image.Source = null; LoadCover(t, card); }
+            if (ReferenceEquals(t.Card, card)) { t.Image.ImageSource = null; LoadCover(t, card); }
     }
 
     /// <summary>Shows every cover and the banner again (after the artwork settings changed).</summary>
@@ -593,7 +596,7 @@ public sealed partial class MainWindow
     {
         if (_detailPanelBuilder?.Layout.IsSpotlight != true) return;
         foreach (var t in _shelfTiles)
-            if (t.Card != null) { t.Image.Source = null; LoadCover(t, t.Card); }
+            if (t.Card != null) { t.Image.ImageSource = null; LoadCover(t, t.Card); }
         _detailPanelBuilder.Layout.ReloadHeroArt();
     }
 

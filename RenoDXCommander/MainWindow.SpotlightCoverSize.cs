@@ -82,7 +82,7 @@ public sealed partial class MainWindow
             {
                 _coverCache.Clear();
                 foreach (var t in _shelfTiles)
-                    if (t.Card != null) { t.Image.Source = null; LoadCover(t, t.Card); }
+                    if (t.Card != null) { t.Image.ImageSource = null; LoadCover(t, t.Card); }
             }
             if (redecode && ViewModel.SelectedGame != null) _shelf.ScrollIntoView(ViewModel.SelectedGame);
         }
