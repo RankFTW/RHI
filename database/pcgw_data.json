@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56174,
-  "generated": "2026-11-28T19:18:50Z",
+  "game_count": 56175,
+  "generated": "2026-11-28T21:18:50Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -24855,6 +24855,7 @@
     "Budo War Girl: Maid of Desire": {
       "steam_appid": 1212600
     },
+    "Budokan: The Martial Spirit": {},
     "Buff Knight Advanced": {
       "steam_appid": 385440
     },
@@ -155644,7 +155645,7 @@
     "Starship Troopers: Extermination": {
       "steam_appid": 1268750,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Yakisoba\\Saved\\Config\\Windows\\",
+      "config_path": "%LOCALAPPDATA%\\Yakisoba\\Saved\\Config\\Windows",
       "engine": "Unreal Engine 5"
     },
     "Starship Troopers: Terran Ascendancy": {},
