@@ -51,39 +51,39 @@ public class ZeroHookTests : IDisposable
     {
         var svc = new ZeroHookService(_dir, isRunning: () => false);
         var data = new byte[] { 1, 2, 3, 4, 5 };
-        var tmp = svc.ExePath + ".tmp";
+        var tmp = svc.ScriptPath + ".tmp";
         File.WriteAllBytes(tmp, data);
         Assert.True(svc.TryInstallVerified(tmp, data.Length, Sha(data), "1.1.0"));
-        Assert.Equal(data, File.ReadAllBytes(svc.ExePath));
+        Assert.Equal(data, File.ReadAllBytes(svc.ScriptPath));
         Assert.False(File.Exists(tmp));
         Assert.Equal("1.1.0", svc.InstalledVersion);
     }
 
     [Fact]
-    public void Verify_RejectsSizeMismatch_KeepsOldExe()
+    public void Verify_RejectsSizeMismatch_KeepsOldScript()
     {
         var svc = new ZeroHookService(_dir, isRunning: () => false);
         var old = new byte[] { 9, 9, 9 };
-        File.WriteAllBytes(svc.ExePath, old);
+        File.WriteAllBytes(svc.ScriptPath, old);
         var data = new byte[] { 1, 2, 3, 4, 5 };
-        var tmp = svc.ExePath + ".tmp";
+        var tmp = svc.ScriptPath + ".tmp";
         File.WriteAllBytes(tmp, data);
         Assert.False(svc.TryInstallVerified(tmp, data.Length + 1, Sha(data), "1.1.0"));
-        Assert.Equal(old, File.ReadAllBytes(svc.ExePath));
+        Assert.Equal(old, File.ReadAllBytes(svc.ScriptPath));
         Assert.False(File.Exists(tmp));
     }
 
     [Fact]
-    public void Verify_RejectsHashMismatch_KeepsOldExe()
+    public void Verify_RejectsHashMismatch_KeepsOldScript()
     {
         var svc = new ZeroHookService(_dir, isRunning: () => false);
         var old = new byte[] { 9, 9, 9 };
-        File.WriteAllBytes(svc.ExePath, old);
+        File.WriteAllBytes(svc.ScriptPath, old);
         var data = new byte[] { 1, 2, 3, 4, 5 };
-        var tmp = svc.ExePath + ".tmp";
+        var tmp = svc.ScriptPath + ".tmp";
         File.WriteAllBytes(tmp, data);
         Assert.False(svc.TryInstallVerified(tmp, data.Length, new string('0', 64), "1.1.0"));
-        Assert.Equal(old, File.ReadAllBytes(svc.ExePath));
+        Assert.Equal(old, File.ReadAllBytes(svc.ScriptPath));
         Assert.False(File.Exists(tmp));
     }
 
@@ -92,7 +92,7 @@ public class ZeroHookTests : IDisposable
     {
         var svc = new ZeroHookService(_dir, isRunning: () => false);
         var data = new byte[] { 1, 2, 3 };
-        var tmp = svc.ExePath + ".tmp";
+        var tmp = svc.ScriptPath + ".tmp";
         File.WriteAllBytes(tmp, data);
         Assert.True(svc.TryInstallVerified(tmp, data.Length, null, "1.0.6"));
         Assert.True(svc.IsDownloaded);
@@ -144,35 +144,142 @@ public class ZeroHookTests : IDisposable
         Assert.Equal(ZeroHookAutoRunState.NotRegistered, ZeroHookService.AutoRunStateFrom(q, exe, taskFileExists: false));
     }
 
+    [Theory]
+    [InlineData("$AppVersion             = \"1.1.1\"\n", "1.1.1")]
+    [InlineData("x\n$AppVersion=\"2.0\"", "2.0")]
+    [InlineData("no version here", null)]
+    public void ParseAppVersion(string script, string? expected) => Assert.Equal(expected, ZeroHookService.ParseAppVersion(script));
+
     [Fact]
-    public void Remove_RefusesWhenAutoRunPointsAtOurExe()
+    public void InstalledVersion_FromScript_WhenNoVersionFile()
+    {
+        var svc = new ZeroHookService(_dir, isRunning: () => false);
+        File.WriteAllText(svc.ScriptPath, "$AppVersion = \"1.1.1\"");
+        Assert.Equal("1.1.1", svc.InstalledVersion);
+    }
+
+    [Fact]
+    public void LaunchArguments_QuoteThePathAndHideTheConsole()
+    {
+        var args = ZeroHookService.LaunchArguments(@"C:\Users\A B\AppData\Local\RHI\zerohook\ZeroHook.ps1");
+        Assert.Contains("-WindowStyle Hidden", args);
+        Assert.Contains("-ExecutionPolicy Bypass", args);
+        Assert.EndsWith(@"-File ""C:\Users\A B\AppData\Local\RHI\zerohook\ZeroHook.ps1""", args);
+    }
+
+    private static ZeroHookTaskQuery NoTask() => new(1, "", "not found");
+
+    [Fact]
+    public void Remove_Script_DoesNotNeedTheTask()
+    {
+        // Auto-Run made by the script runs ZeroHook's own copy: removing RHI's copy is always fine
+        var svc = new ZeroHookService(_dir, () => throw new InvalidOperationException("task queried"), () => true);
+        File.WriteAllText(svc.ScriptPath, "x");
+        File.WriteAllText(Path.Combine(_dir, "version.txt"), "1.1.1");
+        File.WriteAllText(Path.Combine(_dir, "zerohook_backup.json"), "{}");
+        Assert.Null(svc.Remove());
+        Assert.False(File.Exists(svc.ScriptPath));
+        Assert.False(File.Exists(Path.Combine(_dir, "version.txt")));
+        Assert.True(File.Exists(Path.Combine(_dir, "zerohook_backup.json")));
+    }
+
+    [Fact]
+    public void Remove_RefusesWhenAutoRunPointsAtTheOldExe()
     {
         var exe = Path.Combine(_dir, "ZeroHook.exe");
         var svc = new ZeroHookService(_dir, () => new ZeroHookTaskQuery(0, TaskXml(exe), ""), () => false);
-        File.WriteAllBytes(svc.ExePath, new byte[] { 1 });
+        File.WriteAllBytes(svc.LegacyExePath, new byte[] { 1 });
+        File.WriteAllText(svc.ScriptPath, "x");
         Assert.Equal(ZeroHookService.RefuseAutoRunText, svc.Remove());
-        Assert.True(File.Exists(svc.ExePath));
+        Assert.True(File.Exists(svc.LegacyExePath));
+        Assert.True(File.Exists(svc.ScriptPath));
+        Assert.True(svc.LegacyAutoRunInUse);
     }
 
     [Fact]
-    public void Remove_RefusesWhileRunning()
+    public void Remove_RefusesWhileTheOldExeRuns()
     {
-        var svc = new ZeroHookService(_dir, () => new ZeroHookTaskQuery(1, "", "not found"), () => true);
-        File.WriteAllBytes(svc.ExePath, new byte[] { 1 });
+        var svc = new ZeroHookService(_dir, NoTask, () => true);
+        File.WriteAllBytes(svc.LegacyExePath, new byte[] { 1 });
         Assert.Equal(ZeroHookService.RefuseRunningText, svc.Remove());
-        Assert.True(File.Exists(svc.ExePath));
+        Assert.True(File.Exists(svc.LegacyExePath));
     }
 
     [Fact]
-    public void Remove_DeletesOnlyRhiFiles_WhenNoTask()
+    public void Remove_DeletesTheOldExe_WhenNoTask()
     {
-        var svc = new ZeroHookService(_dir, () => new ZeroHookTaskQuery(1, "", "not found"), () => false);
-        File.WriteAllBytes(svc.ExePath, new byte[] { 1 });
-        File.WriteAllText(Path.Combine(_dir, "version.txt"), "1.1.0");
-        File.WriteAllText(Path.Combine(_dir, "zerohook_backup.json"), "{}");
+        var svc = new ZeroHookService(_dir, NoTask, () => false);
+        File.WriteAllBytes(svc.LegacyExePath, new byte[] { 1 });
+        File.WriteAllText(svc.ScriptPath, "x");
         Assert.Null(svc.Remove());
-        Assert.False(File.Exists(svc.ExePath));
-        Assert.False(File.Exists(Path.Combine(_dir, "version.txt")));
-        Assert.True(File.Exists(Path.Combine(_dir, "zerohook_backup.json")));
+        Assert.False(svc.IsDownloaded);
+    }
+
+    [Fact]
+    public void LegacyCleanUp_DeletesTheExe_OnceTheScriptIsThere()
+    {
+        var svc = new ZeroHookService(_dir, NoTask, () => false);
+        File.WriteAllBytes(svc.LegacyExePath, new byte[] { 1 });
+        File.WriteAllText(svc.ScriptPath, "x");
+        svc.CleanUpLegacyExeCore("test");
+        Assert.False(svc.HasLegacyExe);
+        Assert.True(svc.HasScript);
+        Assert.False(svc.LegacyAutoRunInUse);
+    }
+
+    [Fact]
+    public void LegacyCleanUp_KeepsTheExe_WithoutTheScript()
+    {
+        var svc = new ZeroHookService(_dir, NoTask, () => false);
+        File.WriteAllBytes(svc.LegacyExePath, new byte[] { 1 });
+        svc.CleanUpLegacyExeCore("test");
+        Assert.True(svc.HasLegacyExe);
+        Assert.True(svc.IsDownloaded);
+    }
+
+    [Fact]
+    public void LegacyCleanUp_KeepsTheExe_WhileAutoRunStartsIt()
+    {
+        var exe = Path.Combine(_dir, "ZeroHook.exe");
+        var svc = new ZeroHookService(_dir, () => new ZeroHookTaskQuery(0, TaskXml(exe), ""), () => false);
+        File.WriteAllBytes(svc.LegacyExePath, new byte[] { 1 });
+        File.WriteAllText(svc.ScriptPath, "x");
+        Assert.Null(svc.LegacyAutoRunInUse); // not checked yet
+        svc.CleanUpLegacyExeCore("test");
+        Assert.True(svc.HasLegacyExe);
+        Assert.True(svc.LegacyAutoRunInUse);
+    }
+
+    [Fact]
+    public void LegacyCleanUp_DeletesTheExe_WhenAutoRunMovedToTheScriptCopy()
+    {
+        // Auto-Run turned off and on from the script: the task runs powershell.exe with ZeroHook's ProgramData copy
+        var svc = new ZeroHookService(_dir,
+            () => new ZeroHookTaskQuery(0, TaskXml(@"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"), ""), () => false);
+        File.WriteAllBytes(svc.LegacyExePath, new byte[] { 1 });
+        File.WriteAllText(svc.ScriptPath, "x");
+        svc.CleanUpLegacyExeCore("test");
+        Assert.False(svc.HasLegacyExe);
+    }
+
+    [Fact]
+    public void LegacyCleanUp_KeepsTheExe_WhenTheTaskCantBeRead()
+    {
+        var svc = new ZeroHookService(_dir, () => new ZeroHookTaskQuery(-1, "", "", TimedOut: true), () => false);
+        File.WriteAllBytes(svc.LegacyExePath, new byte[] { 1 });
+        File.WriteAllText(svc.ScriptPath, "x");
+        svc.CleanUpLegacyExeCore("test");
+        Assert.True(svc.HasLegacyExe);
+        Assert.False(svc.LegacyAutoRunInUse);
+    }
+
+    [Fact]
+    public void LegacyCleanUp_KeepsTheExe_WhileItRuns()
+    {
+        var svc = new ZeroHookService(_dir, NoTask, () => true);
+        File.WriteAllBytes(svc.LegacyExePath, new byte[] { 1 });
+        File.WriteAllText(svc.ScriptPath, "x");
+        svc.CleanUpLegacyExeCore("test");
+        Assert.True(svc.HasLegacyExe);
     }
 }

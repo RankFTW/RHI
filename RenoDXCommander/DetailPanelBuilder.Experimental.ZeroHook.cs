@@ -1,8 +1,9 @@
 // DetailPanelBuilder.Experimental.ZeroHook.cs — Experimental › Overlays and Hooks row for ZeroHook (GS-ZeroHook/ZeroHook):
 // a third-party tool that blocks overlay hooks and background bloat machine-wide and shows which DLLs a running game
 // has loaded. System-wide: the row is the same for every game (nothing depends on the card). RHI downloads the author's
-// release to a fixed path (%LocalAppData%\RHI\zerohook, ZeroHook's Auto-Run task points at it) and opens it; ZeroHook
-// itself does the blocking. Files / updates / removal through ZeroHookService.
+// release script to %LocalAppData%\RHI\zerohook and runs it in Windows PowerShell as administrator; ZeroHook itself does
+// the blocking. Users who still have the old ZeroHook.exe with Auto-Run on get a line telling them to turn Auto-Run off
+// and on in ZeroHook (that moves the task to ZeroHook's own script copy). Files / updates / removal through ZeroHookService.
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -43,8 +44,8 @@ public partial class DetailPanelBuilder
         };
         var tip = "ZeroHook blocks overlay hooks (Steam, Discord, NVIDIA and AMD capture, RTSS and others) and background bloat "
             + "system-wide, and shows which DLLs are loaded in a running game.\n"
-            + "Note: a third-party tool by GS, not part of RHI. It opens as administrator (a UAC prompt unless RHI runs in Admin Mode), "
-            + "and antivirus may flag it because it's unsigned.\n"
+            + "Note: a third-party tool by GS, not part of RHI. RHI runs its script in Windows PowerShell as administrator "
+            + "(a UAC prompt unless RHI runs in Admin Mode).\n"
             + "Note: its changes are machine-wide, for every game, and are undone with ZeroHook's own Restore buttons.\n"
             + "Note: blocking NVIDIA's capture DLL also turns off NVIDIA's overlay, Instant Replay and recording, and most likely "
             + "RTX HDR and game filters too (they need that overlay).";
@@ -61,7 +62,7 @@ public partial class DetailPanelBuilder
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalTextAlignment = TextAlignment.Center,
         };
-        if (downloaded) ToolTipService.SetToolTip(statusBlock, $"Downloaded to {svc.ExePath}. RHI keeps it up to date while ZeroHook isn't running.");
+        if (downloaded) ToolTipService.SetToolTip(statusBlock, $"Downloaded to {svc.ScriptPath}. RHI keeps it up to date.");
         Grid.SetColumn(statusBlock, 1);
         row.Children.Add(statusBlock);
 
@@ -109,7 +110,7 @@ public partial class DetailPanelBuilder
             try
             {
                 mainBtn.IsEnabled = false;
-                if (!svc.IsDownloaded)
+                if (!svc.HasScript) // not downloaded, or only the old ZeroHook.exe
                 {
                     mainBtn.Content = "Downloading...";
                     // Created on the UI thread, so the reports come back on it
@@ -156,7 +157,8 @@ public partial class DetailPanelBuilder
             Opacity = downloaded ? 1.0 : 0,
             IsHitTestVisible = downloaded,
         };
-        ToolTipService.SetToolTip(removeBtn, "Delete the downloaded ZeroHook. Turn its Auto-Run off and undo its blocks in ZeroHook first if you want them gone too.");
+        ToolTipService.SetToolTip(removeBtn, "Delete the ZeroHook that RHI downloaded. Its Auto-Run runs ZeroHook's own copy and keeps going: "
+            + "turn it off and undo its blocks in ZeroHook first if you want them gone too.");
         removeBtn.Click += async (_, _) =>
         {
             var xamlRoot = removeBtn.XamlRoot ?? _window.Content.XamlRoot;
@@ -167,8 +169,9 @@ public partial class DetailPanelBuilder
                     Title = "Remove ZeroHook?",
                     Content = new TextBlock
                     {
-                        Text = "This deletes the ZeroHook that RHI downloaded. It doesn't undo what ZeroHook blocked: use its Restore buttons first "
-                             + "if you want those changes reversed.",
+                        Text = "This deletes the ZeroHook that RHI downloaded. It doesn't undo what ZeroHook blocked, and its Auto-Run "
+                             + "keeps running ZeroHook's own copy: use its Restore buttons and turn Auto-Run off there first if you "
+                             + "want those gone too.",
                         TextWrapping = TextWrapping.Wrap,
                         MaxWidth = 460,
                     },
@@ -201,13 +204,48 @@ public partial class DetailPanelBuilder
 
         body.Children.Add(row);
 
+        // Old ZeroHook.exe still started by Auto-Run: say how to move it to the script (checked once in the background)
+        if (svc.HasLegacyExe)
+        {
+            if (svc.LegacyAutoRunInUse == true)
+                body.Children.Add(new TextBlock
+                {
+                    Text = "Auto-Run is still using the old ZeroHook.exe, which RHI no longer updates. Open ZeroHook and turn "
+                         + "Auto-Run off and on again to switch it to the new version.",
+                    FontSize = 11,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = UIFactory.GetBrush("#E8C46A"),
+                    Margin = new Thickness(128, 2, 0, 4),
+                });
+            else if (svc.LegacyAutoRunInUse == null)
+                _ = RecheckZeroHookLegacyAsync(svc, card);
+        }
+
         // "Running" needs a process scan: done off the UI thread every 2 s while the row is on screen, and the status
         // updated in place both ways (ZeroHook opened late behind its UAC prompt, or closed). The same TextBlock is
         // moved into the Tabs / Spotlight pill and Spotlight's slide-in panel, so this works in every layout.
         // Not Loaded / Unloaded: when Spotlight moves the section, the old place's Unloaded can arrive after the new
         // place's Loaded, which stopped the watch while the row was still shown (status stuck on "Running").
         if (downloaded && !svc.IsUpdating)
-            _ = WatchZeroHookRunningAsync(svc, statusBlock, statusText);
+            _ = WatchZeroHookRunningAsync(svc, card, statusBlock, statusText);
+    }
+
+    /// <summary>Checks the old exe's Auto-Run off the UI thread; rebuilds the row when the answer changes what it shows.</summary>
+    private async Task RecheckZeroHookLegacyAsync(IZeroHookService svc, GameCardViewModel card)
+    {
+        try
+        {
+            bool before = svc.HasLegacyExe;
+            var inUseBefore = svc.LegacyAutoRunInUse;
+            await svc.CheckLegacyExeAsync("BuildZeroHookRow");
+            if (_window.LifetimeToken.IsCancellationRequested) return;
+            if (svc.HasLegacyExe != before || svc.LegacyAutoRunInUse != inUseBefore)
+                _window.DispatcherQueue?.TryEnqueue(() => RequestExperimentalRebuild(card));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            CrashReporter.Log($"[BuildZeroHookRow] Old exe check failed — {ex.Message}");
+        }
     }
 
     /// <summary>
@@ -216,10 +254,11 @@ public partial class DetailPanelBuilder
     /// TextBlock has been out of the window for 3 checks in a row (about 6 s: a rebuilt page made a new row, or
     /// the panel closed), which also covers the moment before it's first shown. Runs on the UI thread between scans.
     /// </summary>
-    private async Task WatchZeroHookRunningAsync(IZeroHookService svc, TextBlock statusBlock, string idleText)
+    private async Task WatchZeroHookRunningAsync(IZeroHookService svc, GameCardViewModel card, TextBlock statusBlock, string idleText)
     {
         var token = _window.LifetimeToken;
         int away = 0;
+        bool wasRunning = false;
         try
         {
             while (!token.IsCancellationRequested)
@@ -239,6 +278,10 @@ public partial class DetailPanelBuilder
                     if (token.IsCancellationRequested) break;
                     var text = running ? "Running" : idleText;
                     if (statusBlock.Text != text) statusBlock.Text = text;
+                    // ZeroHook just closed: the user may have turned Auto-Run off and on, so the old exe can go
+                    if (wasRunning && !running && svc.HasLegacyExe)
+                        await RecheckZeroHookLegacyAsync(svc, card);
+                    wasRunning = running;
                 }
                 await Task.Delay(2000, token);
             }
