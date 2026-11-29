@@ -17,7 +17,7 @@ public sealed partial class MainWindow
     private readonly HashSet<string> _tuneBusyGames = new(StringComparer.OrdinalIgnoreCase);
 
     internal static readonly TabsTheme.Look TuneLook = TabsTheme.BlueButton;
-    internal static readonly TabsTheme.Look TunedLook = TabsTheme.GreenButton;
+    internal static readonly TabsTheme.Look TunedLook = TabsTheme.PurpleButton; // same as the HDR / display mode toggles when on
 
     /// <summary>What the button shows for a game: visible, text, tooltip, tuned.</summary>
     internal (bool Visible, string Text, string Tooltip, bool Tuned, bool Busy) TuneButtonState(GameCardViewModel? card)
