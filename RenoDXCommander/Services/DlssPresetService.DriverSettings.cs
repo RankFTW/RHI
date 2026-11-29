@@ -206,6 +206,36 @@ public partial class DlssPresetService
         ("Custom...", uint.MaxValue),
     ];
 
+    // ── Own values (Tune undo) ────────────────────────────────────────────────
+
+    /// <summary>
+    /// The profile settings behind per-game driver settings. The first id tells whether the game has a value of its
+    /// own; clearing removes all of them so the game follows the global profile again.
+    /// </summary>
+    public static class OwnSettingIds
+    {
+        public static readonly uint[] VSync = [VSYNC_MODE_ID];
+        public static readonly uint[] TearControl = [VSYNC_TEAR_CONTROL_ID];
+        public static readonly uint[] LowLatency = [LATENCY_ULL_MODE_ID, LATENCY_ULL_ENABLE_ID, LATENCY_MAX_PRE_RENDERED_FRAMES_ID];
+        public static readonly uint[] SmoothMotion = [SMOOTH_MOTION_ENABLE_ID, SMOOTH_MOTION_APIS_ID];
+        public static readonly uint[] SmoothMotionApis = [SMOOTH_MOTION_APIS_ID];
+        public static readonly uint[] FlipPacing = [SMOOTH_MOTION_FLIP_PACING_FS_ID, SMOOTH_MOTION_FLIP_PACING_WIN_ID];
+        public static readonly uint[] PowerMode = [POWER_MANAGEMENT_MODE_ID];
+    }
+
+    /// <summary>True when the game's own profile has a value for the setting (false = it inherits the global one).</summary>
+    public bool HasOwnSetting(string gameName, string installPath, uint settingId)
+        => GetOwnPreset(gameName, installPath, settingId) != null;
+
+    /// <summary>Removes the game's own values for these settings so it follows the global profile again.</summary>
+    public bool ClearOwnSettings(string gameName, string installPath, IReadOnlyList<uint> settingIds)
+    {
+        bool ok = true;
+        foreach (var id in settingIds)
+            if (GetOwnPreset(gameName, installPath, id) != null && !DeletePreset(gameName, installPath, id)) ok = false;
+        return ok;
+    }
+
     // ── VSync get/set ─────────────────────────────────────────────────────────
 
     public uint GetVSyncMode(string gameName, string installPath)

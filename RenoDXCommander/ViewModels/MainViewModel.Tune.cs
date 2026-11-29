@@ -385,7 +385,7 @@ public partial class MainViewModel
             var olds = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
             foreach (var (key, _) in items)
             {
-                try { olds[key] = TuneItems.Get(key)?.Read(ctx); }
+                try { olds[key] = TuneItems.FollowsGlobal(key, ctx) ? TuneItems.FollowGlobal : TuneItems.Get(key)?.Read(ctx); }
                 catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException or IOException)
                 {
                     CrashReporter.Log($"[MainViewModel.ApplyTuneNvidiaAsync] '{ctx.GameName}' read {key} failed — {ex.Message}");
@@ -435,7 +435,7 @@ public partial class MainViewModel
                 var key = item.Key;
                 try
                 {
-                    var err = item.Write(ctx, value);
+                    var err = TuneItems.WriteUndo(item, ctx, value);
                     if (err != null) errors.Add($"{TunePlanner.NvidiaLabel(item)}: {err}");
                     else CrashReporter.Log($"[MainViewModel.RevertTuneNvidiaAsync] '{ctx.GameName}' {key} back to {value}");
                 }

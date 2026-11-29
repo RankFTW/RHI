@@ -53,6 +53,38 @@ public static class TuneItems
 
     public static DisplayModeItem? Get(string key) => All.FirstOrDefault(i => i.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Undo value for a driver setting the game had no value of its own for: undo clears it (follows global).</summary>
+    public const string FollowGlobal = "global";
+
+    // Driver settings whose Read returns a value even when the game has none of its own (GetPreset gives 0 for
+    // "not set"), so undo would write that value instead of going back to the global setting.
+    private static readonly Dictionary<string, uint[]> OwnIds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [TuneItemKeys.VSync] = DlssPresetService.OwnSettingIds.VSync,
+        [TuneItemKeys.TearControl] = DlssPresetService.OwnSettingIds.TearControl,
+        [TuneItemKeys.LowLatency] = DlssPresetService.OwnSettingIds.LowLatency,
+        [TuneItemKeys.SmoothMotion] = DlssPresetService.OwnSettingIds.SmoothMotion,
+        [TuneItemKeys.SmoothMotionApis] = DlssPresetService.OwnSettingIds.SmoothMotionApis,
+        [TuneItemKeys.FlipPacing] = DlssPresetService.OwnSettingIds.FlipPacing,
+        [TuneItemKeys.PowerMode] = DlssPresetService.OwnSettingIds.PowerMode,
+    };
+
+    /// <summary>True when the item is a driver setting the game currently has no value of its own for.</summary>
+    public static bool FollowsGlobal(string key, DisplayModeContext c)
+        => OwnIds.TryGetValue(key, out var ids) && c.Nvidia?.IsSupported == true
+           && !c.Nvidia.HasOwnSetting(c.GameName, c.InstallPath, ids[0]);
+
+    /// <summary>Writes an undo value: FollowGlobal clears the game's own value, anything else goes through Write.</summary>
+    public static string? WriteUndo(DisplayModeItem item, DisplayModeContext c, string value)
+    {
+        // Games tuned before FollowGlobal existed stored 0 ("not set") for VSync / tear control: 0 isn't a value of either
+        bool unsetBefore = value.Equals(FollowGlobal, StringComparison.OrdinalIgnoreCase)
+            || (value == "0" && (item.Key == TuneItemKeys.VSync || item.Key == TuneItemKeys.TearControl));
+        if (!unsetBefore || !OwnIds.TryGetValue(item.Key, out var ids))
+            return item.Write(c, value);
+        return c.Nvidia!.ClearOwnSettings(c.GameName, c.InstallPath, ids) ? null : WriteFailed;
+    }
+
     public static string GroupOf(string key) => key switch
     {
         TuneItemKeys.SrPreset or TuneItemKeys.RrPreset or TuneItemKeys.FgPreset => GroupDlssPresets,

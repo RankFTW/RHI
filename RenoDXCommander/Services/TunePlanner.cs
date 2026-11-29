@@ -365,7 +365,9 @@ public static class TunePlanner
                 ? $"{TuneDllSlots.Label(slot)} back to {d.PreviousVersion ?? "the version before"}"
                 : $"{TuneDllSlots.Label(slot)} back to the game's own file");
         foreach (var (key, before) in st.NvidiaBefore)
-            if (TuneItems.Get(key) is { } item) lines.Add($"{NvidiaLabel(item)} back to {item.Format(before)}");
+            if (TuneItems.Get(key) is { } item) lines.Add(before.Equals(TuneItems.FollowGlobal, StringComparison.OrdinalIgnoreCase)
+                ? $"{NvidiaLabel(item)} back to the global setting"
+                : $"{NvidiaLabel(item)} back to {item.Format(before)}");
         return lines;
     }
 }
