@@ -96,8 +96,9 @@ public partial class SettingsHandler
         if (modes.Count > 1) Para($"Your modes: {string.Join(", ", modes)}. Put any of them in place of {mode}, exactly as named here.");
 
         Heading("Command line (shortcuts, Task Scheduler, other tools)");
-        Para($"\"{exe}\" --display-mode \"{mode}\" [--game \"<name in RHI's game list>\"] [--minimized]\n"
-           + "\"Off\" turns display modes off. Names are matched ignoring case. RHI is a Windows app, so a plain call in PowerShell "
+        Para($"\"{exe}\" --display-mode \"{mode}\" [--game \"<name in RHI's game list>\"] [--minimized] [--quiet]\n"
+           + "\"Off\" turns display modes off. --quiet stops RHI printing its result line in the console (the exit code still "
+           + "says how it went). Names are matched ignoring case. RHI is a Windows app, so a plain call in PowerShell "
            + "doesn't wait for it: use Start-Process ... -Wait -PassThru as above, or start /wait in a .bat file, to get the result.");
 
         Heading("Results (exit code)");

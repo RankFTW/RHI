@@ -1,6 +1,6 @@
-// DisplayModeCommand.cs -- `RHI.exe --display-mode "<mode>" [--game "<name>"] [--minimized]` for scripts (user request,
-// Nov 2026: switching between a monitor and a TV). Sends the switch to the running RHI and exits with a code a script can
-// check; when RHI isn't running it starts it first (--minimized keeps it in the tray) and waits for it. The running
+// DisplayModeCommand.cs -- `RHI.exe --display-mode "<mode>" [--game "<name>"] [--minimized] [--quiet]` for scripts (user
+// request, Nov 2026: switching between a monitor and a TV). Sends the switch to the running RHI and exits with a code a
+// script can check (--quiet: no result line in the console, so it doesn't clutter a script's own output); when RHI isn't running it starts it first (--minimized keeps it in the tray) and waits for it. The running
 // RHI's side is MainWindow.DisplayModeCommand.cs. RHI is a Windows app, so PowerShell needs
 // `Start-Process RHI.exe -ArgumentList ... -Wait -PassThru` (or cmd's `start /wait`) to wait for the exit code.
 
@@ -31,8 +31,9 @@ internal static class DisplayModeCommand
     {
         var mode = ValueAfter(args, "--display-mode");
         var game = ValueAfter(args, "--game");
+        _quiet = args.Any(a => a.Equals("--quiet", StringComparison.OrdinalIgnoreCase));
         if (string.IsNullOrWhiteSpace(mode))
-            return Report(Usage, "Usage: RHI.exe --display-mode \"<mode name>\" [--game \"<game name>\"] [--minimized]. \"Off\" turns display modes off.");
+            return Report(Usage, "Usage: RHI.exe --display-mode \"<mode name>\" [--game \"<game name>\"] [--minimized] [--quiet]. \"Off\" turns display modes off.");
 
         // Not running: start RHI and wait for it to listen. The game list takes a while on a cold start.
         var connectWait = TimeSpan.FromSeconds(10);
@@ -86,10 +87,13 @@ internal static class DisplayModeCommand
 
     private static string Clean(string s) => s.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ').Trim();
 
-    /// <summary>Logs the result and prints it to the console the command was run from, if any.</summary>
+    private static bool _quiet;
+
+    /// <summary>Logs the result and prints it to the console the command was run from, if any (not with --quiet).</summary>
     private static int Report(int code, string message)
     {
         CrashReporter.Log($"[DisplayModeCommand] Exit {code}: {message}");
+        if (_quiet) return code;
         try
         {
             if (AttachConsole(AttachParentProcess))
