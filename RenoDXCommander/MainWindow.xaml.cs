@@ -98,6 +98,7 @@ public sealed partial class MainWindow : Window
         _settingsHandler = new SettingsHandler(this);
         _massDeployHandler = new MassDeployHandler(this);
         _installEventHandler = new InstallEventHandler(this, PickFolderAsync);
+        SetControlPipeEnabled(ViewModel.Settings.ControlPipeEnabled);
         AuxInstallService.EnsureInisDir();       // create inis folder on first run
         AuxInstallService.EnsureReShadeStaging(); // create staging dir (DLLs downloaded by ReShadeUpdateService)
         App.Services.GetRequiredService<CustomReShadeHashService>().EnsureInitialized(); // seed hash file on first run
@@ -456,6 +457,7 @@ public sealed partial class MainWindow : Window
         _selectionDebounceTimer?.Stop();
         StopStatusBarTimer();
         _crashReporter.Log("[Shutdown] Sequence started");
+        RunShutdownStep("control pipe", ControlPipeServer.Stop);
         RunShutdownStep("dialogs", DialogService.Stop);
         RunShutdownStep("background timers", ViewModel.StopBackgroundWork);
         RunShutdownStep("panel scans", _detailPanelBuilder.StopBackgroundWork);

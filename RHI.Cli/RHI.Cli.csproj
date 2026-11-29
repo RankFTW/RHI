@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>RHI.Cli</AssemblyName>
+    <RootNamespace>RHI.Cli</RootNamespace>
+  </PropertyGroup>
+
+  <!-- RHI.Cli always carries RHI's version, read from RenoDXCommander.csproj (set there by hand for each release),
+       so `ping` can tell when the client and the running RHI come from different builds. -->
+  <PropertyGroup>
+    <RhiProjectText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\RenoDXCommander\RenoDXCommander.csproj'))</RhiProjectText>
+    <AssemblyVersion>$([System.Text.RegularExpressions.Regex]::Match($(RhiProjectText), '&lt;AssemblyVersion&gt;([^&lt;]+)').Groups[1].Value)</AssemblyVersion>
+    <FileVersion>$(AssemblyVersion)</FileVersion>
+    <!-- Whitespace skipped like MSBuild does for RHI's own <RhiBeta>, or a blank value would read as a beta -->
+    <RhiBeta>$([System.Text.RegularExpressions.Regex]::Match($(RhiProjectText), '&lt;RhiBeta&gt;\s*([^&lt;\s]*)').Groups[1].Value)</RhiBeta>
+    <InformationalVersion Condition="'$(RhiBeta)' == ''">$(AssemblyVersion)</InformationalVersion>
+    <InformationalVersion Condition="'$(RhiBeta)' != ''">$(AssemblyVersion)-beta.$(RhiBeta)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The request / reply format RHI itself uses -->
+    <Compile Include="..\RenoDXCommander\Services\ControlPipe.cs" Link="ControlPipe.cs" />
+    <!-- The agent skill, printed and installed by `RHI.Cli skill` -->
+    <EmbeddedResource Include="..\skills\rhi-cli\SKILL.md" LogicalName="SKILL.md" />
+  </ItemGroup>
+</Project>
