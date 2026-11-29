@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56178,
-  "generated": "2026-11-29T03:18:50Z",
+  "game_count": 56180,
+  "generated": "2026-11-29T11:18:50Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -51769,6 +51769,7 @@
     "E.T.: Interplanetary Mission": {},
     "E.Y.E: Divine Cybermancy": {
       "steam_appid": 91700,
+      "dx9": true,
       "config_path": "<path-to-game>\\EYE\\cfg\\",
       "engine": "Source"
     },
@@ -154768,6 +154769,7 @@
     "Star Trek: En Territoire Alien": {
       "steam_appid": 943630
     },
+    "Star Trek: First Contact": {},
     "Star Trek: Generations": {
       "config_path": "<path-to-game>\\Sgens.cfg"
     },
@@ -154855,6 +154857,7 @@
       "config_path": "<path-to-game>\\System\\khg.ini",
       "engine": "Unreal Engine 1"
     },
+    "Star Trek: The Next Generation - The Transinium Challenge": {},
     "Star Trek: The Next Generation – A Final Unity": {},
     "Star Trek: Voyager - Across the Unknown": {
       "steam_appid": 2643390,
