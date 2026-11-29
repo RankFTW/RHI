@@ -165,6 +165,8 @@ public partial class SettingsViewModel : ObservableObject
     /// clears it). False: the game's per-game driver FPS limit is left alone (SettingsHandler.LimiterDriverFps.cs).
     /// </summary>
     [ObservableProperty] private bool _limiterTurnsOffDriverFps = true;
+    /// <summary>Settings › General: RHI.Cli (scripts and agents) can reach RHI over its control pipe.</summary>
+    [ObservableProperty] private bool _controlPipeEnabled = true;
     /// <summary>Spotlight: show the selected Steam game's achievements (opt-in, Settings › Achievements).</summary>
     [ObservableProperty] private bool _steamAchievements;
     /// <summary>Settings › Tools › ZeroHook: RHI updates its downloaded ZeroHook script (off by default: ZeroHook updates itself).</summary>
@@ -552,6 +554,7 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("ControllerSupport", out var csVal)) ControllerSupport = csVal != "false"; // default true
         if (s.TryGetValue("MinimiseWhileGameRuns", out var mwgVal)) MinimiseWhileGameRuns = mwgVal == "true"; // default false
         if (s.TryGetValue("LimiterTurnsOffDriverFps", out var ltoVal)) LimiterTurnsOffDriverFps = ltoVal != "false"; // default true
+        if (s.TryGetValue("ControlPipeEnabled", out var cpVal)) ControlPipeEnabled = cpVal != "false"; // default true
         if (s.TryGetValue("SteamAchievements", out var saVal)) SteamAchievements = saVal == "true"; // default false (opt-in)
         if (s.TryGetValue("ZeroHookAutoUpdate", out var zhuVal)) ZeroHookAutoUpdate = zhuVal == "true"; // default false (ZeroHook updates itself)
         if (s.TryGetValue("ShowZeroHookInTopBar", out var zhtVal)) ShowZeroHookInTopBar = zhtVal != "false"; // default true
@@ -791,6 +794,7 @@ public partial class SettingsViewModel : ObservableObject
         s["ControllerSupport"] = ControllerSupport ? "true" : "false";
         s["MinimiseWhileGameRuns"] = MinimiseWhileGameRuns ? "true" : "false";
         s["LimiterTurnsOffDriverFps"] = LimiterTurnsOffDriverFps ? "true" : "false";
+        s["ControlPipeEnabled"] = ControlPipeEnabled ? "true" : "false";
         s["SteamAchievements"] = SteamAchievements ? "true" : "false";
         s["ZeroHookAutoUpdate"] = ZeroHookAutoUpdate ? "true" : "false";
         s["ShowZeroHookInTopBar"] = ShowZeroHookInTopBar ? "true" : "false";

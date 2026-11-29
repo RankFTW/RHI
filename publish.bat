@@ -27,6 +27,13 @@ copy /y "RHI.DropHelper\bin\x64\Release\net10.0-windows\RHI.DropHelper.exe" "%OU
 copy /y "RHI.DropHelper\bin\x64\Release\net10.0-windows\RHI.DropHelper.dll" "%OUT%\" >nul 2>nul
 copy /y "RHI.DropHelper\bin\x64\Release\net10.0-windows\RHI.DropHelper.runtimeconfig.json" "%OUT%\" >nul
 
+:: Build and copy the command-line client (scripts and agents drive a running RHI over its control pipe)
+dotnet build RHI.Cli\RHI.Cli.csproj -c Release -v quiet
+if errorlevel 1 ( echo RHI.Cli build failed & exit /b 1 )
+copy /y "RHI.Cli\bin\x64\Release\net8.0-windows\RHI.Cli.exe" "%OUT%\" >nul
+copy /y "RHI.Cli\bin\x64\Release\net8.0-windows\RHI.Cli.dll" "%OUT%\" >nul
+copy /y "RHI.Cli\bin\x64\Release\net8.0-windows\RHI.Cli.runtimeconfig.json" "%OUT%\" >nul
+
 :: Copy content files that the app needs alongside the EXE
 copy /y "%SRC%\icon.ico" "%OUT%\" >nul
 copy /y "%SRC%\7z.exe" "%OUT%\" >nul
@@ -59,7 +66,7 @@ copy /y "%SRC%\OptiScaler.amd-nodlss.ini" "%OUT%\" >nul
 copy /y "%USERPROFILE%\.nuget\packages\microsoft.diagnostics.runtime\3.1.512801\lib\net6.0\Microsoft.Diagnostics.Runtime.dll" "%OUT%\" >nul
 
 :: Every loose file above must be there: a copy that didn't happen (file renamed / missing) is hidden by >nul
-for %%F in ("RHI.exe" "RHI.DropHelper.exe" "RHI.DropHelper.runtimeconfig.json" "icon.ico" "7z.exe" "7z.dll" "ReShade.ini" "ReShade.Vulkan.ini" "ReShade64.json" "RHI_PatchNotes.md" "relimiter.ini" "reshade.rdr2.ini" "DisplayCommander.ini" "dxvk.conf" "Assets\icons\steam.ico" "Assets\icons\Ultra+.png" "OptiScaler_nightly.nvidia.ini" "OptiScaler_nightly.amd-dlss.ini" "OptiScaler_nightly.amd-nodlss.ini" "OptiScaler_dlssnr.nvidia.ini" "OptiScaler_dlssnr.amd-dlss.ini" "OptiScaler_dlssnr.amd-nodlss.ini" "OptiScaler_f5.nvidia.ini" "OptiScaler_f5.amd-dlss.ini" "OptiScaler_f5.amd-nodlss.ini" "OptiScaler.nvidia.ini" "OptiScaler.amd-dlss.ini" "OptiScaler.amd-nodlss.ini" "Microsoft.Diagnostics.Runtime.dll") do (
+for %%F in ("RHI.exe" "RHI.DropHelper.exe" "RHI.DropHelper.runtimeconfig.json" "RHI.Cli.exe" "RHI.Cli.dll" "RHI.Cli.runtimeconfig.json" "icon.ico" "7z.exe" "7z.dll" "ReShade.ini" "ReShade.Vulkan.ini" "ReShade64.json" "RHI_PatchNotes.md" "relimiter.ini" "reshade.rdr2.ini" "DisplayCommander.ini" "dxvk.conf" "Assets\icons\steam.ico" "Assets\icons\Ultra+.png" "OptiScaler_nightly.nvidia.ini" "OptiScaler_nightly.amd-dlss.ini" "OptiScaler_nightly.amd-nodlss.ini" "OptiScaler_dlssnr.nvidia.ini" "OptiScaler_dlssnr.amd-dlss.ini" "OptiScaler_dlssnr.amd-nodlss.ini" "OptiScaler_f5.nvidia.ini" "OptiScaler_f5.amd-dlss.ini" "OptiScaler_f5.amd-nodlss.ini" "OptiScaler.nvidia.ini" "OptiScaler.amd-dlss.ini" "OptiScaler.amd-nodlss.ini" "Microsoft.Diagnostics.Runtime.dll") do (
     if not exist "%OUT%\%%~F" ( echo MISSING %%~F & exit /b 1 )
 )
 

@@ -32,6 +32,8 @@
   <ItemGroup>
     <ProjectReference Include="..\RenoDXCommander\RenoDXCommander.csproj" />
     <ProjectReference Include="..\RHI.DropHelper\RHI.DropHelper.csproj" />
+    <!-- Aliased: RHI.Cli compiles its own copy of Services/ControlPipe.cs, which would clash with RHI's -->
+    <ProjectReference Include="..\RHI.Cli\RHI.Cli.csproj" Aliases="cli" />
   </ItemGroup>
 
 </Project>

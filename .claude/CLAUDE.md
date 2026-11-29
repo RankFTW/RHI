@@ -5,7 +5,7 @@ WinUI 3 desktop app (.NET 10, C#, CommunityToolkit.Mvvm, Microsoft.Extensions.De
 ## Where knowledge lives
 
 - **This file**: core rules and workflow. Always loaded.
-- **`.claude/rules/*.md`**: topic knowledge (DLSS/NVIDIA, DXVK, install/update, manifest, ReShade, UI). Loaded automatically when working on matching files. Copied from `.kiro/steering/`; keep both in sync while Kiro is still used.
+- **`.claude/rules/*.md`**: topic knowledge (DLSS/NVIDIA, DXVK, install/update, manifest, ReShade, UI, control pipe / RHI.Cli). Loaded automatically when working on matching files. Copied from `.kiro/steering/`; keep both in sync while Kiro is still used.
 - **`.kiro/steering/rhi-knowledge.md`**: large (~230 KB) history of architecture decisions, past bugs and fixes, and pitfalls. Too big to load every session. **Before changing a feature, grep it for the feature/class name** (`grep -n "^##" .kiro/steering/rhi-knowledge.md` lists sections). Many bugs there have already been fixed once; don't reintroduce them.
 - **`.kiro/specs/<feature>/`**: requirements/design/tasks for past features.
 - **`docs/code-health-plan.md`**: the audit's to-do list (safety fixes, background speed-ups, dead code, refactors, tooling). Tick items off there as they're done.
@@ -82,7 +82,7 @@ Other databases (`RenoDXdb*.json`, `engine-files/`) live in the separate `RankFT
 - `DetailPanelBuilder.*.cs`, `*PopupHelper.cs`, `*Dialog.cs`: **UI is built in C# code, not XAML templates.** There's one overrides builder (`DetailPanelBuilder`). There is one layout (Detail; Compact view was removed): game list + detail panel with 7 collapsible, reorderable sections (see `.claude/rules/rhi-ui.md`).
 - Root `.ini` files: templates shipped beside the exe.
 
-Other: `RenoDXCommander.Tests/` (xUnit + FsCheck; main file `CoreLogicTests.cs`), `RHI.DropHelper/` (non-elevated drag-drop helper for admin mode), `tools/` (ManifestEditor, PCGW-Editor, RenoDXdb-Editor, RHI-Stats, scripts; `tools/game-db/` = community DB + merge scripts), `docs/` (guides, research, handovers). Gitignored reference copies: `Luma/`, `OptiScaler-DLSSNR-v*/`, `nvidiaProfileInspector-master/`.
+Other: `RenoDXCommander.Tests/` (xUnit + FsCheck; main file `CoreLogicTests.cs`), `RHI.DropHelper/` (non-elevated drag-drop helper for admin mode), `RHI.Cli/` (command-line client for scripts and agents; see `.claude/rules/rhi-control.md`), `tools/` (ManifestEditor, PCGW-Editor, RenoDXdb-Editor, RHI-Stats, scripts; `tools/game-db/` = community DB + merge scripts), `docs/` (guides, research, handovers). Gitignored reference copies: `Luma/`, `OptiScaler-DLSSNR-v*/`, `nvidiaProfileInspector-master/`.
 
 ## Conventions
 

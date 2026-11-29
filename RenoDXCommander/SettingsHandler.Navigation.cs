@@ -398,6 +398,7 @@ public partial class SettingsHandler
         EnsureLaunchSection();         // Launch & presets, after Displays (before the cards that go in it)
         EnsureDisplaysLayout();        // Displays: Colour and DLDSR cards in two columns
         EnsureMinimiseForGameSetting();
+        EnsureControlPipeSetting();   // under Controller support
         EnsureShippedAddonsSetting();
         EnsureOverlaySideSetting();   // under Built-in add-ons
         EnsureReLimiterPclSetting();
