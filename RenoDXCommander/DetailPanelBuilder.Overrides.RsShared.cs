@@ -634,7 +634,8 @@ public partial class DetailPanelBuilder
         if (!string.IsNullOrEmpty(card.OsInstalledFile)) excluded.Add(card.OsInstalledFile);
 
         var current = cfg?.ReShadeFileName ?? "";
-        var items = DllOverrideConstants.CommonDllNames.Where(n => !excluded.Contains(n)).Prepend(sentinel).ToList();
+        var items = ReservedDllNames.Allowed(card.GameName, DllOverrideConstants.CommonDllNames.Where(n => !excluded.Contains(n)))
+            .Prepend(sentinel).ToList();
         if (string.IsNullOrEmpty(current)) return (items.ToArray(), sentinel);
         var match = items.FirstOrDefault(n => n.Equals(current, StringComparison.OrdinalIgnoreCase));
         if (match == null) { items.Add(current); match = current; }
@@ -714,6 +715,11 @@ public partial class DetailPanelBuilder
         if (CustomDllService.IsCustomDllFile(card.InstallPath, rsName))
         {
             CrashReporter.Log($"[DetailPanelBuilder] Blocking RS DLL selection '{rsName}' — a custom DLL uses it in '{capturedName}'.");
+            return false;
+        }
+        if (ReservedDllNames.IsReserved(card.GameName, rsName))
+        {
+            CrashReporter.Log($"[DetailPanelBuilder] Blocking RS DLL selection — {ReservedDllNames.Explain(card.GameName, rsName)}");
             return false;
         }
 

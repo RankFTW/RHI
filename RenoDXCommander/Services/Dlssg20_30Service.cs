@@ -308,7 +308,8 @@ public class Dlssg20_30Service
     /// (it changes only when the old name is no longer supported, e.g. pre-0.4.0 "winhttp.dll"),
     /// or null on failure.
     /// </summary>
-    public string? Update(string installPath, string installedAs)
+    /// <param name="gameName">Names reserved in that game (<see cref="ReservedDllNames"/>) are never switched to.</param>
+    public string? Update(string installPath, string installedAs, string? gameName = null)
     {
         if (string.IsNullOrEmpty(installPath) || !IsStagingReady) return null;
         try
@@ -318,7 +319,7 @@ public class Dlssg20_30Service
             {
                 // Old installs renamed version.dll to any name; that name has no matching build now.
                 // Switch to a proxy name no file uses: version.dll can be ReShade, ASI Loader, RTX Encore or another mod.
-                var free = PickFreeProxyName(installPath);
+                var free = PickFreeProxyName(installPath, gameName);
                 if (free == null)
                 {
                     _crashReporter.Log($"[Dlssg20_30Service.Update] '{installedAs}' is no longer supported and {string.Join(", ", AutoProxyNames)} are all in use in '{installPath}' — left as it is");
@@ -373,8 +374,8 @@ public class Dlssg20_30Service
     internal static readonly string[] AutoProxyNames = { "version.dll", "winmm.dll", "dbghelp.dll", "dinput8.dll" };
 
     /// <summary>The first of <see cref="AutoProxyNames"/> with no file (or backup) in the folder, or null.</summary>
-    internal static string? PickFreeProxyName(string installPath)
-        => AutoProxyNames.FirstOrDefault(n =>
+    internal static string? PickFreeProxyName(string installPath, string? gameName = null)
+        => ReservedDllNames.Allowed(gameName, AutoProxyNames).FirstOrDefault(n =>
             !File.Exists(Path.Combine(installPath, n)) && !File.Exists(Path.Combine(installPath, n + ".original")));
 
     /// <summary>Byte-for-byte equal (both present).</summary>

@@ -1177,7 +1177,7 @@ public partial class MainViewModel
             if (string.IsNullOrEmpty(installedAs) || !File.Exists(Path.Combine(c.InstallPath, installedAs))) continue;
             if (!_dlssg2030Service.NeedsUpdate(c.InstallPath, installedAs)) continue;
 
-            var nowAs = _dlssg2030Service.Update(c.InstallPath, installedAs);
+            var nowAs = _dlssg2030Service.Update(c.InstallPath, installedAs, c.GameName);
             if (nowAs != null && !nowAs.Equals(installedAs, StringComparison.OrdinalIgnoreCase))
             {
                 var game = c.GameName; var store = c.Source ?? "";
@@ -1278,6 +1278,7 @@ public partial class MainViewModel
                 // A name another RHI component holds (RE Framework's dinput8.dll, ...) is never used;
                 // ASI Loader would refuse it anyway
                 if (UltimateAsiLoaderService.FixedRhiDllOwner(card, candidate) != null) continue;
+                if (ReservedDllNames.IsReserved(card.GameName, candidate)) continue; // CET / RED4ext in Cyberpunk 2077
                 bool takenByOther = System.IO.File.Exists(candidatePath);
                 if (!takenByOther) { chosenName = candidate; break; }
             }

@@ -66,7 +66,7 @@ public partial class MainViewModel
         var current = GetRtx40MfgInstalledAs(card.GameName, store);
         if (!Rtx40MfgService.IsPluginInstall(current)) return;
 
-        var moved = _rtx40MfgService.MoveOutOfOptiScalerPlugin(card.InstallPath);
+        var moved = _rtx40MfgService.MoveOutOfOptiScalerPlugin(card.InstallPath, card.GameName);
         if (moved != null) RecordMfgLocation(card, moved);
     }
 
@@ -97,10 +97,13 @@ public partial class MainViewModel
             // Proxy names, in order of preference; one already in the folder belongs to something else.
             string target = asPlugin
                 ? Rtx40MfgService.PluginRelPath
-                : new[] { "version.dll", "winmm.dll", "dinput8.dll" }
+                : ReservedDllNames.Allowed(card.GameName, new[] { "version.dll", "winmm.dll", "dinput8.dll" })
                     .FirstOrDefault(n => !File.Exists(Path.Combine(installPath, n))) ?? "";
             if (target.Length == 0)
-                return "Couldn't install Universal MFG Unlocker: version.dll, winmm.dll and dinput8.dll are all taken in this game. Install it from Extras and pick a name.";
+                return ReservedDllNames.For(card.GameName).Count > 0
+                    ? "Couldn't install Universal MFG Unlocker: dinput8.dll is taken in this game, and version.dll / winmm.dll are kept free for "
+                      + string.Join(" / ", ReservedDllNames.For(card.GameName).Values) + ". Install it from Extras and pick a name."
+                    : "Couldn't install Universal MFG Unlocker: version.dll, winmm.dll and dinput8.dll are all taken in this game. Install it from Extras and pick a name.";
 
             bool ok = await Task.Run(async () =>
             {

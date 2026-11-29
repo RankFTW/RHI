@@ -159,6 +159,9 @@ public partial class AuxInstallService
     /// </summary>
     public static string? ReShadeTargetBlockedReason(string gameName, string installPath, string destName)
     {
+        if (ReservedDllNames.IsReserved(gameName, destName))
+            return ReservedDllNames.Explain(gameName, destName) + " Choose another DLL name for ReShade.";
+
         string? owner = null;
         try { owner = OtherDllOwnerResolver?.Invoke(gameName, installPath, destName); }
         catch (InvalidOperationException ex) // card list changed while it was read

@@ -169,8 +169,9 @@ public partial class Rtx40MfgService
     /// Moves the mod out of OptiScaler\plugins back to a proxy DLL next to the game's exe
     /// (the name it had before, else version.dll, else the first free name) and puts RHI's XeSS
     /// files back. Used before OptiScaler is removed. Returns the new proxy name, or null.
+    /// <paramref name="gameName"/>: names reserved in that game (<see cref="ReservedDllNames"/>) are never used.
     /// </summary>
-    public string? MoveOutOfOptiScalerPlugin(string installPath)
+    public string? MoveOutOfOptiScalerPlugin(string installPath, string? gameName = null)
     {
         if (string.IsNullOrEmpty(installPath)) return null;
         var pluginPath = Path.Combine(installPath, PluginRelPath);
@@ -182,6 +183,7 @@ public partial class Rtx40MfgService
             string? preferred = File.Exists(marker) ? File.ReadAllText(marker).Trim() : null;
             // A hooked name (versionHooked.dll) is only right while ASI Loader still holds its base name
             bool preferredOk = !string.IsNullOrEmpty(preferred)
+                && !ReservedDllNames.IsReserved(gameName, HookedDllNames.BaseOf(preferred))
                 && KnownProxyNames.Contains(HookedDllNames.BaseOf(preferred), StringComparer.OrdinalIgnoreCase)
                 && (!HookedDllNames.TryGetBase(preferred, out var hookedBase) || File.Exists(Path.Combine(installPath, hookedBase)));
             string first = preferredOk ? preferred! : "version.dll";
@@ -191,7 +193,7 @@ public partial class Rtx40MfgService
                 && !File.Exists(BinkHookedPath(Path.Combine(installPath, first)));
             var name = binkBack ? first : new[] { first, "version.dll", "winmm.dll", "dinput8.dll" }
                 .Concat(KnownProxyNames)
-                .Where(n => !IsBinkName(n))
+                .Where(n => !IsBinkName(n) && !ReservedDllNames.IsReserved(gameName, n))
                 .FirstOrDefault(n => !File.Exists(Path.Combine(installPath, n)));
             if (name == null)
             {

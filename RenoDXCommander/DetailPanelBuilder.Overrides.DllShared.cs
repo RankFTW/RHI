@@ -29,7 +29,7 @@ public partial class DetailPanelBuilder
         var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrEmpty(cfg?.ReShadeFileName)) excluded.Add(cfg.ReShadeFileName);
         if (!string.IsNullOrEmpty(cfg?.OsFileName)) excluded.Add(cfg.OsFileName);
-        return NameChoices(DcDllOverrideNames.Where(n => !excluded.Contains(n)), cfg?.DcFileName);
+        return NameChoices(ReservedDllNames.Allowed(card.GameName, DcDllOverrideNames.Where(n => !excluded.Contains(n))), cfg?.DcFileName);
     }
 
     /// <summary>True when this name is taken by a file that isn't Display Commander's, so picking it asks first.</summary>
@@ -66,6 +66,11 @@ public partial class DetailPanelBuilder
         }
 
         if (!string.IsNullOrEmpty(rsName) && dcName.Equals(rsName, StringComparison.OrdinalIgnoreCase)) return false;
+        if (ReservedDllNames.IsReserved(card.GameName, dcName))
+        {
+            CrashReporter.Log($"[DetailPanelBuilder] Blocking DC DLL selection — {ReservedDllNames.Explain(card.GameName, dcName)}");
+            return false;
+        }
         if (CustomDllService.IsCustomDllFile(card.InstallPath, dcName))
         {
             CrashReporter.Log($"[DetailPanelBuilder] Blocking DC DLL selection '{dcName}' — a custom DLL uses it in '{capturedName}'.");
@@ -90,7 +95,7 @@ public partial class DetailPanelBuilder
         var names = _dllOverrideService.GetAvailableOsDllNames(card.GameName, card.Is32Bit,
             rsInstalledAs: !string.IsNullOrEmpty(card.RsInstalledFile) ? card.RsInstalledFile : cfg?.ReShadeFileName,
             dcInstalledAs: !string.IsNullOrEmpty(card.DcInstalledFile) ? card.DcInstalledFile : cfg?.DcFileName);
-        return NameChoices(names, cfg?.OsFileName);
+        return NameChoices(ReservedDllNames.Allowed(card.GameName, names), cfg?.OsFileName);
     }
 
     /// <summary>
@@ -139,6 +144,11 @@ public partial class DetailPanelBuilder
          || (!string.IsNullOrEmpty(effectiveDcName) && osName.Equals(effectiveDcName, StringComparison.OrdinalIgnoreCase)))
         {
             CrashReporter.Log($"[DetailPanelBuilder] Blocking OS DLL selection '{osName}' — collides with RS/DC name for '{capturedName}'.");
+            return false;
+        }
+        if (ReservedDllNames.IsReserved(card.GameName, osName))
+        {
+            CrashReporter.Log($"[DetailPanelBuilder] Blocking OS DLL selection — {ReservedDllNames.Explain(card.GameName, osName)}");
             return false;
         }
         if (CustomDllService.IsCustomDllFile(card.InstallPath, osName))

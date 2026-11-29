@@ -279,6 +279,8 @@ public partial class DetailPanelBuilder
         // RHI-managed filenames to flag as conflict (ReShade, OptiScaler, DC, RE Framework, DXVK, dgVoodoo2)
         var rhiOwned = new HashSet<string>(UltimateAsiLoaderService.FixedRhiDllOwners(card).Keys, StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrEmpty(currentDllName)) rhiOwned.Remove(currentDllName);
+        // Names another mod needs that RHI can't see (Cyberpunk 2077: CET / RED4ext through MO2)
+        var reserved = ReservedDllNames.For(card.GameName);
 
         string? chosen = null;
 
@@ -292,10 +294,11 @@ public partial class DetailPanelBuilder
 
         foreach (var name in names)
         {
-            bool isRecommended = UltimateAsiLoaderService.RecommendedNames.Contains(name, StringComparer.OrdinalIgnoreCase);
+            string? reservedFor = reserved.TryGetValue(name, out var rf) ? rf : null;
+            bool isRecommended = reservedFor == null && UltimateAsiLoaderService.RecommendedNames.Contains(name, StringComparer.OrdinalIgnoreCase);
             bool isRhiConflict = UltimateAsiLoaderService.RhiConflictNames.Contains(name, StringComparer.OrdinalIgnoreCase);
             bool isTaken       = existingFiles.Contains(name) && !rhiOwned.Contains(name) && name != currentDllName;
-            bool isRhiOwned    = rhiOwned.Contains(name);
+            bool isRhiOwned    = rhiOwned.Contains(name) || reservedFor != null;
             bool isCurrent     = string.Equals(name, currentDllName, StringComparison.OrdinalIgnoreCase);
 
             var btn = new Button
@@ -337,7 +340,9 @@ public partial class DetailPanelBuilder
                 contentRow.Children.Add(MakeBadge("Recommended", "#1A3A20", "#6AE87A", "#2A5A30"));
             if (isTaken)
                 contentRow.Children.Add(MakeBadge("In use", "#2A1818", "#CC6666", "#5A2828"));
-            if (isRhiOwned)
+            if (reservedFor != null)
+                contentRow.Children.Add(MakeBadge($"Kept for {reservedFor}", "#2A1818", "#CC6666", "#5A2828"));
+            else if (isRhiOwned)
                 contentRow.Children.Add(MakeBadge("Used by RHI", "#2A1818", "#CC6666", "#5A2828"));
             if (isRhiConflict && !isRhiOwned)
                 contentRow.Children.Add(MakeBadge("May conflict with ReShade/OS", "#2A1A10", "#CC9955", "#5A3A18"));
@@ -349,6 +354,8 @@ public partial class DetailPanelBuilder
             // Tooltip for taken files
             if (isTaken)
                 ToolTipService.SetToolTip(btn, $"'{name}' already exists in the game folder. Selecting it will rename the existing file to '{Path.GetFileNameWithoutExtension(name)}Hooked.dll' so ASI Loader can chain-load it.");
+            else if (reservedFor != null)
+                ToolTipService.SetToolTip(btn, ReservedDllNames.Explain(card.GameName, name) + " Choose a different name.");
             else if (isRhiOwned)
                 ToolTipService.SetToolTip(btn, "This filename is already used by an RHI-managed component (ReShade, OptiScaler, or DC). Choose a different name.");
 

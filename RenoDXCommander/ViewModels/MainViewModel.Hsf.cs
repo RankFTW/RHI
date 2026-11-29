@@ -252,11 +252,15 @@ public partial class MainViewModel
     {
         if (!HsfMfgNextToExe(card)) return (null, null);
         var dir = card.InstallPath ?? "";
-        if (!File.Exists(Path.Combine(dir, "version.dll"))) return ("version.dll", null);
+        bool versionReserved = ReservedDllNames.IsReserved(card.GameName, "version.dll"); // Cyberpunk 2077: Cyber Engine Tweaks
+        if (!versionReserved && !File.Exists(Path.Combine(dir, "version.dll"))) return ("version.dll", null);
+        if (versionReserved && HsfIsDx12(card))
+            return (null, ReservedDllNames.Explain(card.GameName, "version.dll") + " In DirectX 12 games Universal MFG Unlocker only loads as "
+                + "version.dll (HSF 0.10), so RHI can't install it for HSF here. MFG Unlock (Extras) is the other unlocker HSF works with.");
         if (HsfIsDx12(card))
             return (null, "version.dll in this game belongs to another mod. In DirectX 12 games Universal MFG Unlocker only loads as version.dll "
                 + "(HSF 0.10), so free that name first, then install it from its row in Extras.");
-        var free = new[] { "winmm.dll", "dinput8.dll" }.FirstOrDefault(n => !File.Exists(Path.Combine(dir, n)));
+        var free = ReservedDllNames.Allowed(card.GameName, new[] { "winmm.dll", "dinput8.dll" }).FirstOrDefault(n => !File.Exists(Path.Combine(dir, n)));
         return free != null ? (free, null)
             : (null, "version.dll, winmm.dll and dinput8.dll are all taken in this game. Install Universal MFG Unlocker from its row in Extras and pick a name.");
     }

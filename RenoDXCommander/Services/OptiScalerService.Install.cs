@@ -199,6 +199,14 @@ public partial class OptiScalerService
 
             CrashReporter.Log($"[OptiScalerService.InstallAsync] {card.GameName}: effective DLL name = {effectiveDllName}");
 
+            // A name kept free for another mod RHI can't see (Cyberpunk 2077: CET / RED4ext through MO2)
+            if (ReservedDllNames.IsReserved(card.GameName, effectiveDllName))
+            {
+                CrashReporter.Log($"[OptiScalerService.InstallAsync] {card.GameName}: aborting — {ReservedDllNames.Explain(card.GameName, effectiveDllName)}");
+                progress?.Report((ReservedDllNames.Explain(card.GameName, effectiveDllName) + " Pick another DLL name for OptiScaler in its settings.", 0));
+                return null;
+            }
+
             // A custom DLL the user installed through RHI holds that name: never overwrite it
             if (CustomDllService.OwnersInFolder(card.InstallPath).TryGetValue(effectiveDllName, out var customOwner))
             {

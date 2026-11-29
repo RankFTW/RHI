@@ -765,13 +765,14 @@ public partial class MainViewModel
         if (card.DllOverrideEnabled)
         {
             var overrideCfg = GetDllOverride(card.GameName);
-            if (overrideCfg != null && !string.IsNullOrEmpty(overrideCfg.DcFileName))
+            if (overrideCfg != null && !string.IsNullOrEmpty(overrideCfg.DcFileName)
+                && !ReservedDllNames.IsReserved(card.GameName, overrideCfg.DcFileName)) // CET / RED4ext in Cyberpunk 2077
                 return overrideCfg.DcFileName;
         }
 
         // Priority 2: manifest override
         var manifestNames = GetManifestDllNames(card.GameName);
-        if (manifestNames?.Dc is { Length: > 0 } mDc)
+        if (manifestNames?.Dc is { Length: > 0 } mDc && !ReservedDllNames.IsReserved(card.GameName, mDc))
             return mDc;
 
         // Priority 3: default

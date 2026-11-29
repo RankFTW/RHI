@@ -205,6 +205,7 @@ public partial class DetailPanelBuilder
                 var current = _auxInstallService.FindRecord(gn, installPath, UltimateAsiLoaderService.AddonType)?.InstalledAs;
                 var owners  = UltimateAsiLoaderService.FixedRhiDllOwners(card);
                 if (!string.IsNullOrEmpty(current)) owners.Remove(current);
+                foreach (var (rn, mod) in ReservedDllNames.For(gn)) owners.TryAdd(rn, mod); // CET / RED4ext in Cyberpunk 2077
                 var names = card.Is32Bit ? UltimateAsiLoaderService.Win32Names : UltimateAsiLoaderService.Win64Names;
                 var options = names.Select(n => new TuneDllChoice(n, owners.TryGetValue(n, out var o) ? o : null,
                     UltimateAsiLoaderService.RecommendedNames.Contains(n, StringComparer.OrdinalIgnoreCase))).ToList();

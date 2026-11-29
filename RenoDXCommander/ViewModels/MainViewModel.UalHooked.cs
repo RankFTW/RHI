@@ -31,6 +31,9 @@ public partial class MainViewModel
         if (!string.IsNullOrEmpty(ual) && !owners.ContainsKey(ual)) owners[ual] = "ASI Loader";
         foreach (var e in ExtraDllRecords(card))
             if (!string.IsNullOrEmpty(e.InstalledAs) && !owners.ContainsKey(e.InstalledAs)) owners[e.InstalledAs] = e.Label;
+        // Names another mod needs that RHI can't see (Cyberpunk 2077: CET / RED4ext through MO2)
+        foreach (var (name, mod) in ReservedDllNames.For(card.GameName))
+            owners.TryAdd(name, mod);
         return owners;
     }
 

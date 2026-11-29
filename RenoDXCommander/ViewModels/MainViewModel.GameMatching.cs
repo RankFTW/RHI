@@ -81,6 +81,7 @@ public partial class MainViewModel
             var effectiveRs = !string.IsNullOrEmpty(manifestNames.ReShade)
                 ? manifestNames.ReShade
                 : (card.RsRecord?.InstalledAs ?? AuxInstallService.RsNormalName);
+            if (ReservedDllNames.IsReserved(card.GameName, effectiveRs)) continue; // CET / RED4ext in Cyberpunk 2077
 
             // ── Inject into _dllOverrides so the UI toggle turns on and filenames appear ──
             SetDllOverride(card.GameName, effectiveRs, "");

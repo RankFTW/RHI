@@ -215,6 +215,11 @@ public class UltimateAsiLoaderService
         // A name another RHI component holds (ReShade, OptiScaler, RE Framework, DXVK, ...) is never
         // replaced or chained: that component's uninstall / update would then remove or overwrite ASI Loader.
         // Checked before the old install is removed, so a refusal leaves ASI Loader where it was.
+        if (!reinstallSameName && ReservedDllNames.IsReserved(card.GameName, dllName))
+        {
+            _crashReporter.Log($"[UltimateAsiLoaderService.InstallAsync] Not installing as '{dllName}' — {ReservedDllNames.Explain(card.GameName, dllName)}");
+            return (false, null);
+        }
         var fixedOwner = FixedRhiDllOwner(card, dllName);
         if (!reinstallSameName && fixedOwner != null)
         {
