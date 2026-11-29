@@ -2287,7 +2287,7 @@
                                                 <TextBlock Text="Frame rate limit" Style="{StaticResource SettingsLabelStyle}"/>
                                                 <ComboBox Grid.Column="1" x:Name="FpsLimitCombo" x:FieldModifier="internal"
                                                           Style="{StaticResource SettingsComboStyle}"
-                                                          ToolTipService.ToolTip="Global FPS cap via NVIDIA driver. VRR-optimal presets cap just below refresh rate to stay in VRR range. Choosing a cap also turns the per-game FPS limit Off for every game with ReLimiter or Display Commander, so the two limiters don't fight."
+                                                          ToolTipService.ToolTip="Global FPS cap via NVIDIA driver. VRR-optimal presets cap just below refresh rate to stay in VRR range. Choosing a cap also turns the per-game FPS limit Off for every game with ReLimiter or Display Commander, so the two limiters don't fight (unless Settings › Components › Driver FPS limit on install is Leave alone)."
                                                           SelectionChanged="FpsLimitCombo_SelectionChanged"/>
                                             </Grid>
                                             <Grid ColumnSpacing="10">

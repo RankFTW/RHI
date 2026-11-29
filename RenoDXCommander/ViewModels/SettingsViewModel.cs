@@ -133,6 +133,13 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _dropHelperEnabled = true;
     /// <summary>Controller support in the Spotlight layout (MainWindow.Controller.cs).</summary>
     [ObservableProperty] private bool _controllerSupport = true;
+    /// <summary>Minimise RHI when it launches a game, put it back when the game closes (MainWindow.MinimiseForGame.cs).</summary>
+    [ObservableProperty] private bool _minimiseWhileGameRuns;
+    /// <summary>
+    /// True (default): installing ReLimiter / Display Commander turns the game's NVIDIA FPS limit Off (and uninstalling
+    /// clears it). False: the game's per-game driver FPS limit is left alone (SettingsHandler.LimiterDriverFps.cs).
+    /// </summary>
+    [ObservableProperty] private bool _limiterTurnsOffDriverFps = true;
     /// <summary>Spotlight: show the selected Steam game's achievements (opt-in, Settings › Achievements).</summary>
     [ObservableProperty] private bool _steamAchievements;
     [ObservableProperty] private bool _useSteamLibraryArt = true;   // Spotlight: the art set in the user's Steam library
@@ -500,6 +507,8 @@ public partial class SettingsViewModel : ObservableObject
         }
         if (s.TryGetValue("DropHelperEnabled", out var dheVal)) DropHelperEnabled = dheVal != "false"; // default true
         if (s.TryGetValue("ControllerSupport", out var csVal)) ControllerSupport = csVal != "false"; // default true
+        if (s.TryGetValue("MinimiseWhileGameRuns", out var mwgVal)) MinimiseWhileGameRuns = mwgVal == "true"; // default false
+        if (s.TryGetValue("LimiterTurnsOffDriverFps", out var ltoVal)) LimiterTurnsOffDriverFps = ltoVal != "false"; // default true
         if (s.TryGetValue("SteamAchievements", out var saVal)) SteamAchievements = saVal == "true"; // default false (opt-in)
         if (s.TryGetValue("UseSteamLibraryArt", out var slaVal)) UseSteamLibraryArt = slaVal != "false"; // default true
         if (s.TryGetValue("AutoSteamGridDbArt", out var asgVal)) AutoSteamGridDbArt = asgVal != "false"; // default true
@@ -720,6 +729,8 @@ public partial class SettingsViewModel : ObservableObject
         if (!DropHelperEnabled) s["DropHelperEnabled"] = "false";
         else s["DropHelperEnabled"] = "true";
         s["ControllerSupport"] = ControllerSupport ? "true" : "false";
+        s["MinimiseWhileGameRuns"] = MinimiseWhileGameRuns ? "true" : "false";
+        s["LimiterTurnsOffDriverFps"] = LimiterTurnsOffDriverFps ? "true" : "false";
         s["SteamAchievements"] = SteamAchievements ? "true" : "false";
         s["UseSteamLibraryArt"] = UseSteamLibraryArt ? "true" : "false";
         s["AutoSteamGridDbArt"] = AutoSteamGridDbArt ? "true" : "false";

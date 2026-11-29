@@ -420,6 +420,8 @@ public sealed partial class MainWindow
     /// </summary>
     private void DisableFpsLimitForFrameLimiterGames(DlssPresetService presetService)
     {
+        // Settings › Components › ReLimiter "Driver FPS limit on install" = Leave alone: per-game limits stay as they are
+        if (!ViewModel.Settings.LimiterTurnsOffDriverFps) return;
         _ = Task.Run(() =>
         {
             foreach (var card in ViewModel.AllCards)

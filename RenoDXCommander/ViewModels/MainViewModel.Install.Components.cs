@@ -454,9 +454,13 @@ public partial class MainViewModel
                 // relimiter.ini from the template when the game has none, without the other major version's keys
                 WriteUlIniIfAbsent(card.InstallPath, newVer?.Major ?? 3);
 
-                // Disable driver FPS limiter for this game (conflicts with ReLimiter)
-                try { _dlssPresetService.SetPerGameFpsLimit(card.GameName, card.InstallPath, 0); }
-                catch (Exception ex) { CrashReporter.Log($"[MainViewModel.InstallUlAsync] Failed to disable driver FPS limiter — {ex.Message}"); }
+                // Disable driver FPS limiter for this game (conflicts with ReLimiter), unless Settings says leave it alone
+                if (Settings.LimiterTurnsOffDriverFps)
+                {
+                    try { _dlssPresetService.SetPerGameFpsLimit(card.GameName, card.InstallPath, 0); }
+                    catch (Exception ex) { CrashReporter.Log($"[MainViewModel.InstallUlAsync] Failed to disable driver FPS limiter — {ex.Message}"); }
+                }
+                else CrashReporter.Log($"[MainViewModel.InstallUlAsync] Driver FPS limit left alone for '{card.GameName}' (Settings)");
 
                 // Disable driver Low Latency Mode for this game (conflicts with ReLimiter — causes stutters/issues)
                 try
@@ -706,9 +710,12 @@ public partial class MainViewModel
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             { _crashReporter.Log($"[MainViewModel.UninstallUl] ReLimiter log/csv files not removed for '{card.GameName}' — {ex.Message}"); }
 
-            // Restore driver FPS limiter inheritance (delete per-game override set on install)
-            try { _dlssPresetService.ClearPerGameFpsLimit(card.GameName, card.InstallPath); }
-            catch (Exception ex) { CrashReporter.Log($"[MainViewModel.UninstallUl] Failed to restore driver FPS limiter — {ex.Message}"); }
+            // Restore driver FPS limiter inheritance (delete per-game override set on install), unless Settings says leave it alone
+            if (Settings.LimiterTurnsOffDriverFps)
+            {
+                try { _dlssPresetService.ClearPerGameFpsLimit(card.GameName, card.InstallPath); }
+                catch (Exception ex) { CrashReporter.Log($"[MainViewModel.UninstallUl] Failed to restore driver FPS limiter — {ex.Message}"); }
+            }
             DriverProfileChanged?.Invoke(card); // Driver Settings re-reads the FPS limit
 
             card.UlInstalledFile = null;
@@ -975,9 +982,13 @@ public partial class MainViewModel
             // Deploy DisplayCommander.ini from AppData if not already present in game folder
             AuxInstallService.DeployDcIniIfAbsent(card.InstallPath);
 
-            // Disable driver FPS limiter for this game (conflicts with Display Commander)
-            try { _dlssPresetService.SetPerGameFpsLimit(card.GameName, card.InstallPath, 0); }
-            catch (Exception ex) { CrashReporter.Log($"[MainViewModel.InstallDcAsync] Failed to disable driver FPS limiter — {ex.Message}"); }
+            // Disable driver FPS limiter for this game (conflicts with Display Commander), unless Settings says leave it alone
+            if (Settings.LimiterTurnsOffDriverFps)
+            {
+                try { _dlssPresetService.SetPerGameFpsLimit(card.GameName, card.InstallPath, 0); }
+                catch (Exception ex) { CrashReporter.Log($"[MainViewModel.InstallDcAsync] Failed to disable driver FPS limiter — {ex.Message}"); }
+            }
+            else CrashReporter.Log($"[MainViewModel.InstallDcAsync] Driver FPS limit left alone for '{card.GameName}' (Settings)");
             DriverProfileChanged?.Invoke(card); // Driver Settings re-reads the FPS limit
 
             // Create and persist AuxInstalledRecord for DC tracking
@@ -1045,9 +1056,12 @@ public partial class MainViewModel
             if (dcRecord != null)
                 _auxInstaller.RemoveRecord(dcRecord);
 
-            // Restore driver FPS limiter inheritance (delete per-game override set on install)
-            try { _dlssPresetService.ClearPerGameFpsLimit(card.GameName, card.InstallPath); }
-            catch (Exception ex) { CrashReporter.Log($"[MainViewModel.UninstallDc] Failed to restore driver FPS limiter — {ex.Message}"); }
+            // Restore driver FPS limiter inheritance (delete per-game override set on install), unless Settings says leave it alone
+            if (Settings.LimiterTurnsOffDriverFps)
+            {
+                try { _dlssPresetService.ClearPerGameFpsLimit(card.GameName, card.InstallPath); }
+                catch (Exception ex) { CrashReporter.Log($"[MainViewModel.UninstallDc] Failed to restore driver FPS limiter — {ex.Message}"); }
+            }
             DriverProfileChanged?.Invoke(card); // Driver Settings re-reads the FPS limit
 
             card.DcInstalledFile = null;
