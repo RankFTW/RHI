@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56187,
-  "generated": "2026-11-29T21:19:51Z",
+  "game_count": 56189,
+  "generated": "2026-11-29T23:19:51Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -168687,6 +168687,8 @@
     "The Golf Club VR": {
       "steam_appid": 489600
     },
+    "The Golf Pro": {},
+    "The Golf Pro 2": {},
     "The Golf Pro 2: Wentworth Edition": {},
     "The Good Life": {
       "steam_appid": 293340,
