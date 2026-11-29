@@ -211,6 +211,19 @@ public partial class App : Application
         // Handle --minimized argument (start minimized to tray)
         var startMinimized = cmdArgs.Contains("--minimized");
 
+        // --display-mode "<mode>" [--game "<name>"]: a command for scripts. Hands the switch to the running RHI
+        // (starting it if needed), exits with a code, and never becomes RHI itself (DisplayModeCommand.cs).
+        if (DisplayModeCommand.IsRequested(cmdArgs))
+        {
+            int exitCode = await DisplayModeCommand.RunAsync(cmdArgs, startMinimized).ConfigureAwait(false);
+            // Only 10 session logs are kept, so a script running this often would push out RHI's own logs.
+            // The running RHI's log records each request and its answer.
+            CrashReporter.Shutdown();
+            try { File.Delete(CrashReporter.CurrentSessionLogPath); } catch (Exception) { /* Safe to ignore: deleting this command's session log right before exit; logging here would recreate the file. */ }
+            Environment.Exit(exitCode);
+            return;
+        }
+
         // Also check for signal file (used when Admin Mode relaunches via scheduled task)
         var minimizedSignalPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -445,6 +458,7 @@ public partial class App : Application
                     if (!startMinimized)
                         _window.Activate();
                     SingleInstanceService.FileReceived += OnFileReceived;
+                    SingleInstanceService.RequestReceived = OnRequestReceived;
                     SingleInstanceService.StartListening();
                     if (addonArg != null && _window is MainWindow mwAddon)
                         mwAddon.HandleAddonFile(addonArg);
@@ -477,6 +491,7 @@ public partial class App : Application
 
         // Start listening for file paths from subsequent instances
         SingleInstanceService.FileReceived += OnFileReceived;
+        SingleInstanceService.RequestReceived = OnRequestReceived;
         SingleInstanceService.StartListening();
 
         // Handle addon file passed on first launch
@@ -493,6 +508,29 @@ public partial class App : Application
             CrashReporter.Log($"[App.OnLaunched] NXM URL passed via command line: {nxmArg}");
             mwNxmFirst.DispatcherQueue.TryEnqueue(() => mwNxmFirst.HandleNxmUrl(nxmArg));
         }
+    }
+
+    /// <summary>A request from a second instance (--display-mode), answered with one line: "&lt;exit code&gt; TAB &lt;message&gt;".</summary>
+    private Task<string> OnRequestReceived(string request)
+    {
+        var parts = request.Split('\t');
+        if (parts.Length < 2 || parts[0] != DisplayModeCommand.RequestName)
+            return Task.FromResult($"{DisplayModeCommand.Usage}\tUnknown request.");
+        if (_window is not MainWindow mw)
+            return Task.FromResult($"{DisplayModeCommand.Failed}\tRHI's window isn't open yet.");
+        var mode = parts[1];
+        var game = parts.Length > 2 && parts[2].Length > 0 ? parts[2] : null;
+        var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool queued = mw.DispatcherQueue.TryEnqueue(async () =>
+        {
+            try { tcs.TrySetResult(await mw.RunDisplayModeCommandAsync(mode, game)); }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[App.OnRequestReceived] Display mode command failed — {ex.Message}");
+                tcs.TrySetResult($"{DisplayModeCommand.Failed}\tSwitching failed: {ex.Message}");
+            }
+        });
+        return queued ? tcs.Task : Task.FromResult($"{DisplayModeCommand.Failed}\tRHI is closing.");
     }
 
     private void OnFileReceived(string path)

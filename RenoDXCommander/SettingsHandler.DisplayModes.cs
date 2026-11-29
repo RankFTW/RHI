@@ -37,7 +37,10 @@ public partial class SettingsHandler
             var outer = new StackPanel { Spacing = 10 };
             card.Child = outer;
             var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = "Display modes", Style = FindStyle("SettingsCardTitleStyle") });
+            var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            titleRow.Children.Add(new TextBlock { Text = "Display modes", Style = FindStyle("SettingsCardTitleStyle"), VerticalAlignment = VerticalAlignment.Center });
+            titleRow.Children.Add(MakeDisplayModesInfoButton()); // same "i" as the DLDSR card: switching modes from a script
+            head.Children.Add(titleRow);
             head.Children.Add(new TextBlock
             {
                 Text = "Save sets of the settings RHI applies to a game and switch between them from its page, e.g. one for your monitor and one for your TV, "

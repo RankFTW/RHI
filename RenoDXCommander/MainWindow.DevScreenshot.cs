@@ -7,6 +7,7 @@
 //   target=popup                   (optional: render the open dialog / flyout instead of the window)
 //   page=settings[:Section]        (optional: open the Settings page, e.g. page=settings:Display)
 //   open=displaymodes              (optional: open the selected game's Display mode dialog)
+//   open=displaymodesinfo          (optional: open the Display modes card's "i" dialog: switching modes from a script)
 //   open=urticog                   (optional: open the selected game's URTI ⚙)
 //   open=framewarpcog              (optional: open the selected game's FrameWarp ⚙)
 //   close=dialogs                  (optional: close open dialogs first)
@@ -204,6 +205,11 @@ public sealed partial class MainWindow
         {
             _ = ShowDisplayModeGameDialogAsync(dmCard);
             waitMs = Math.Max(waitMs, 3000);
+        }
+        if (string.Equals(Opt("open"), "displaymodesinfo", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = _settingsHandler.ShowDisplayModesInfoForDevAsync();
+            waitMs = Math.Max(waitMs, 2500);
         }
         if (string.Equals(Opt("open"), "urticog", StringComparison.OrdinalIgnoreCase) && ViewModel.SelectedGame is { } urtiCard)
         {
