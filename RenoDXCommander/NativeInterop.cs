@@ -113,6 +113,7 @@ internal static class NativeInterop
     }
 
     internal const int SW_MAXIMIZE = 3;
+    internal const int SW_MINIMIZE = 6;
     internal const int SW_RESTORE = 9;
 
     internal const uint MONITOR_DEFAULTTONEAREST = 2;

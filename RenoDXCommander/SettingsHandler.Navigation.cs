@@ -391,6 +391,7 @@ public partial class SettingsHandler
         EnsureBackupCard();           // after the Game library card, in Tools & Maintenance
         EnsureOsCustomBuildsCard();
         EnsureControllerSetting();
+        EnsureMinimiseForGameSetting();
         EnsureShippedAddonsSetting();
         EnsureOverlaySideSetting();   // under Built-in add-ons
         EnsureReLimiterPclSetting();

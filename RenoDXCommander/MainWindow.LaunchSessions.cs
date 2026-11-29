@@ -25,7 +25,8 @@ public sealed partial class MainWindow
         }
         session.GameSeen = proc != null;
         LaunchSessionStore.Default.Add(session);
-        _ = Task.Run(() => WatchLaunchAsync(session, proc, resumed: false));
+        bool minimised = MinimiseForGameLaunch(session.GameName);
+        _ = Task.Run(() => WatchLaunchAsync(session, proc, resumed: false, minimised));
     }
 
     /// <summary>
@@ -41,7 +42,8 @@ public sealed partial class MainWindow
             _ = Task.Run(() => WatchLaunchAsync(s, null, resumed: true));
     }
 
-    private async Task WatchLaunchAsync(LaunchSession session, System.Diagnostics.Process? proc, bool resumed)
+    /// <param name="minimised">RHI was minimised for this launch: put it back when watching ends.</param>
+    private async Task WatchLaunchAsync(LaunchSession session, System.Diagnostics.Process? proc, bool resumed, bool minimised = false)
     {
         var gameName = session.GameName;
         bool counted = false;
@@ -113,7 +115,11 @@ public sealed partial class MainWindow
             SetLaunchRunning(session, false);
             _crashReporter.Log($"[MainWindow.MonitorProcess] '{gameName}' monitoring failed — {ex.Message}");
         }
-        finally { if (counted) ViewModel.NoteGameRunning(false); }
+        finally
+        {
+            if (counted) ViewModel.NoteGameRunning(false);
+            if (minimised) DispatcherQueue?.TryEnqueue(() => RestoreAfterGameLaunch(gameName));
+        }
     }
 
     /// <summary>Looks for the game's processes once a second until found or <paramref name="timeout"/> passes.</summary>
