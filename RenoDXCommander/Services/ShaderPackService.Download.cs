@@ -44,7 +44,16 @@ public partial class ShaderPackService
     /// </summary>
     public async Task EnsurePacksAsync(IEnumerable<string> packIds, IProgress<string>? progress = null)
     {
-        var expandedIds = ExpandDependencies(packIds);
+        var expandedIds = new HashSet<string>(ExpandDependencies(packIds), StringComparer.OrdinalIgnoreCase);
+        // Every pack's shaders include ReShade.fxh / ReShadeUI.fxh, and the shared copy at the staging root comes
+        // from the Crosire pack. Someone who only ever used e.g. LumeniteFX (DLSS5 Feeder) never had it downloaded,
+        // so the game got no headers and every shader failed to compile (#183, Black Mesa).
+        if (expandedIds.Count > 0 && !expandedIds.Contains(FrameworkHeaderPackId)
+            && ReShadeHeaders.Any(h => !File.Exists(Path.Combine(ShadersDir, h))))
+        {
+            CrashReporter.Log($"[ShaderPackService.EnsurePacksAsync] ReShade.fxh / ReShadeUI.fxh not staged — adding {FrameworkHeaderPackId}");
+            expandedIds.Add(FrameworkHeaderPackId);
+        }
         var needed = _packs.Where(p => expandedIds.Contains(p.Id)).ToList();
         if (needed.Count == 0) return;
 

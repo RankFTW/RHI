@@ -109,6 +109,9 @@ public partial class ShaderPackService
     /// </summary>
     private static readonly string[] ReShadeHeaders = { "ReShade.fxh", "ReShadeUI.fxh" };
 
+    /// <summary>The pack whose ReShade.fxh / ReShadeUI.fxh are copied to the staging root for every pack.</summary>
+    private const string FrameworkHeaderPackId = "CrosireMaster";
+
     /// <summary>
     /// Ensures the ReShade framework headers (reshade.fxh, reshadeui.fxh) are included
     /// in the deploy list whenever any shader pack files are being deployed.
