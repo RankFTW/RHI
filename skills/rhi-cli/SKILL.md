@@ -97,7 +97,9 @@ launch and every few hours. `status` explains an extra that can't go in with
 
 Install an extra only when the user names it: frame generation unlocks clash
 with each other and with some games' anti-cheat, and RHI shows its warnings in
-its window.
+its window. When their words fit several extras ("MFG" or "frame generation"
+fits every unlock), show the ones `status` doesn't block, with their labels, and
+ask which; never pick one for them.
 
 ## Reading replies
 
