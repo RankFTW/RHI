@@ -1,0 +1,115 @@
+---
+inclusion: fileMatch
+fileMatchPattern: "*ControlPipe*,*ControlCommands*,*ControlGameMatch*,MainWindow.Control.cs,*RHI.Cli*,*rhi-cli*"
+---
+
+# Control pipe & RHI.Cli
+
+Scripts and AI agents drive a running RHI with `RHI.Cli.exe` (Nov 2026, issue
+#187, plan `docs/cli-plan.md`).
+
+## How it fits
+
+- **Pipe** `RHI_Control_<user SID>` (`Services/ControlPipeServer.cs`, started in
+  the MainWindow constructor when `Settings.ControlPipeEnabled` (default on;
+  Settings › General › RHI.Cli (scripts and agents),
+  `SettingsHandler.ControlPipe.cs`, under Controller support) is on, started /
+  stopped by that row through `MainWindow.SetControlPipeEnabled`, stopped by the
+  `control pipe` shutdown step): one JSON request line in, one reply line out,
+  up to 4 connections. Format in `Services/ControlPipe.cs`, which RHI.Cli links:
+  BCL types only, never app types.
+- **Requests run on the UI thread** (`MainWindow.Control.cs`,
+  `UiDispatch.InvokeAsync`) through the helpers backup restore and Tune use:
+  `InstallForTuneAsync`, `UninstallForTune`, `IsComponentInstalled`,
+  `FlushDispatcherAsync`, `RefreshAfterTune`. **Never copy install logic into
+  the control code**: the pipe follows the buttons because it calls the same
+  code.
+- **Rules and replies** in `Services/ControlCommands.cs` (`FindGame`,
+  `ParseComponent`, `Refusal`, `*Result`) and `ControlErrors` (one method per
+  error). No UI there, so it's unit-tested (`ControlCommandsTests`,
+  `ControlPipeTests`, `CliTests`).
+- **What requests can name** comes from RHI's own lists
+  (`Services/ControlTargets.cs`): the six components `UninstallForTune` can
+  remove (ReShade, RenoDX, Luma, ReLimiter, Display Commander, OptiScaler) and
+  every `TuneExtraIds.All` Extra. Reply names are the labels in kebab case
+  (`BackupComponents.Label`, `DetailPanelBuilder.TuneExtraLabel`); a name
+  matches the label or RHI's id after dropping case and anything that isn't a
+  letter or digit, so `universal-mfg-unlocker`, `UniversalMfg` and
+  `universal_mfg` are the same. A test fails if two targets share an alias.
+  `describe` returns the list, so RHI.Cli and the skill hold no names. DXVK is
+  an Extra (its row can remove it); RE Framework and DOF Fix are status-only
+  (`changeable: false`). A new Extra in `TuneExtraIds.All` is reachable with no
+  change here; a new component needs a remove path in `UninstallForTune` first.
+- **Extras** go through Tune's Extras API: `TuneExtraBlocked` (UI thread),
+  `TuneExtraInstalled` (file checks, in `Task.Run`), `TuneExtraResolveOption`
+  (the row's default DLL name), `InstallExtraForTuneAsync` /
+  `UninstallExtraForTuneAsync` (the rows' own code, prompts included, name
+  pickers left out). Extras have no update flag: installing one that's in the
+  game reinstalls RHI's newest staged build (`reinstalled: true`).
+- Card statuses land one dispatcher pass after an install's await:
+  `FlushDispatcherAsync` before `IsComponentInstalled` (same as Tune).
+- One change at a time (`_controlGate`, a second gets `busy`; `ping` shows
+  `busyWith`); refused while Tune runs for the game or the card is installing.
+  `_tuneBusyGames` holds `MainViewModel.DisplayModeKey(card)` ("Name|Store"),
+  not the bare name: a name lookup never matched (found by review, Nov 2026).
+- **Loading** = `IsLoading || IsBackgroundScanning`, like backup restore:
+  `IsLoading` turns false after the cache phase, before the store scan, so
+  `list` would miss games.
+- **Install of an installed, current component runs nothing**
+  (`changed: false`): a reinstall whose warning dialog was cancelled would
+  otherwise read as success. With an update available it runs, and `failed` if
+  status / version / file didn't change. Folder checks run in `Task.Run` (a
+  sleeping drive must not freeze the window).
+- Refusals mirror what the button guards with its own dialog: missing folder,
+  RTX HDR / Auto HDR, the Luma + RenoDX warning (unless dismissed in RHI), no
+  downloadable mod; ReShade that came with Luma isn't removed on its own. Vulkan
+  ReShade removal goes through `UninstallVulkanReShadeCommand` (per-game files
+  only, like the remove button).
+- Dialogs the install flows show appear in the window while the request waits;
+  the request never answers them.
+
+## Pipe security
+
+- DACL: the user (`BUILTIN\Administrators` when RHI is elevated, so only
+  elevated clients reach Admin Mode RHI) gets `ReadWrite | CreateNewInstance`;
+  NETWORK is denied.
+- **Owner = `WindowsIdentity.GetCurrent().Owner`** (the token's default owner),
+  not `.User`: RHI.Cli connects with `PipeOptions.CurrentUserOnly`, and the .NET
+  runtime compares the pipe owner with the client's `.Owner`, which is
+  BUILTIN\Administrators for an elevated admin. With the user as owner, Admin
+  Mode could never be driven (found by review, Nov 2026). It also means a
+  non-elevated process can't rewrite the elevated pipe's DACL.
+- **Never join someone else's pipe**: with no instance open, RHI creates the
+  pipe with `PipeOptions.FirstPipeInstance` (a process that created
+  `RHI_Control_<SID>` first would otherwise set the DACL RHI's instances get),
+  and every instance's owner is checked.
+- **Reply writes have their own timeout** (the pipe has no write buffer): a
+  client that connects and never reads can't hold an instance, and replies still
+  go out while RHI closes.
+- **`CreateNewInstance` is required**: without it every pipe instance after the
+  first throws "Access to the path is denied" and requests are served one at a
+  time (found Nov 2026). Don't copy the hand-off pipe's WorldSid rule: this pipe
+  installs DLLs.
+
+## Changing it
+
+- **Another component**: give it a remove path in `UninstallForTune`, add its id
+  to `ControlTargets`' `RemovableComponents`, and add any button-only checks to
+  `ControlCommands.Refusal` with tests.
+- **Another command**: route it in `RunControlRequestAsync`, rules and JSON in
+  `ControlCommands`, arguments in `RHI.Cli/PipeCommand.cs`, then the skill. A
+  change to the request / reply shape bumps `ControlPipe.ProtocolVersion`.
+- **Version**: RHI.Cli's csproj reads `AssemblyVersion` and `RhiBeta` from
+  `RenoDXCommander.csproj`; never set a version in `RHI.Cli.csproj`. `ping`
+  warns when RHI.Cli and RHI differ.
+- **Skill**: `skills/rhi-cli/SKILL.md` is embedded in RHI.Cli (`LogicalName`
+  `SKILL.md`). `RHI.Cli skill --install` writes it to `~/.agents/skills` plus
+  Claude Code / Copilot / Cursor and stamps `metadata.rhi-version` /
+  `metadata.rhi-cli` (version, full path): keep both keys in its front matter.
+  `skill --uninstall` removes only files whose front matter says
+  `name: rhi-cli`. Commands or exit codes changed = update the skill.
+- **Shipping**: `publish.bat` builds RHI.Cli and copies + checks `RHI.Cli.exe`,
+  `.dll`, `.runtimeconfig.json`.
+- **Tests**: the test project references RHI.Cli with `Aliases="cli"` (both
+  assemblies compile `ControlPipe.cs`): `extern alias cli;` in test files that
+  use it.

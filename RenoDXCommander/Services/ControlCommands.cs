@@ -1,0 +1,303 @@
+using System.Reflection;
+using System.Text.Json.Nodes;
+using RenoDXCommander.Models;
+using RenoDXCommander.ViewModels;
+
+namespace RenoDXCommander.Services;
+
+/// <summary>
+/// What a control pipe request may do to a game, and the JSON it gets back. No UI here, so it is unit-tested;
+/// MainWindow.Control.cs runs the installs themselves.
+/// </summary>
+public static class ControlCommands
+{
+    /// <summary>The game a request names, or the error to send back instead.</summary>
+    public static ControlReply? FindGame(IEnumerable<GameCardViewModel> cards, ControlRequest request, out GameCardViewModel card)
+    {
+        card = null!;
+        if (string.IsNullOrWhiteSpace(request.Game))
+            return ControlErrors.NeedsGame(request.Command);
+
+        var match = ControlGameMatch.Find(cards, c => c.GameName, c => c.Source ?? "", request.Game, request.Store);
+        if (match.Matches.Count == 0)
+            return ControlErrors.NotFound(request.Game, request.Store, match.Suggestions);
+        if (match.Matches.Count > 1)
+            return ControlErrors.Ambiguous(request.Game, match.Matches.Select(c => c.Source ?? ""));
+
+        card = match.Matches[0];
+        return null;
+    }
+
+    /// <summary>What a refusal depends on besides the card. Read before the request runs (the folder check off the UI thread).</summary>
+    public record RefusalContext(bool TuneRunning, bool FolderFound, bool LumaWarningDismissed);
+
+    /// <summary>
+    /// Cases a request can't go through because the button handles them with its own dialog (missing folder,
+    /// RTX HDR, the Luma + RenoDX warning) or doesn't offer them (ReShade that came with Luma). Null when it may run.
+    /// Extras get their own reason from TuneExtraBlocked afterwards (UI thread).
+    /// </summary>
+    public static ControlReply? Refusal(GameCardViewModel card, string id, bool installing, RefusalContext context)
+    {
+        if (context.TuneRunning || card.IsInstalling || card.RsIsInstalling)
+            return ControlErrors.GameBusy(card.GameName);
+        if (!context.FolderFound)
+            return ControlErrors.FolderMissing(card.GameName, card.InstallPath);
+
+        return id switch
+        {
+            BackupComponents.ReShade when !installing && card.RsStatus is not (GameStatus.Installed or GameStatus.UpdateAvailable)
+                                          && card.IsLumaInstalled => ControlErrors.ReShadeFromLuma(card.GameName),
+            BackupComponents.RenoDx when installing => RenoDxRefusal(card, context),
+            BackupComponents.Luma when installing && card.IsRdxInstalled && !context.LumaWarningDismissed
+                => ControlErrors.LumaOnRenoDx(card.GameName),
+            _ => null,
+        };
+    }
+
+    private static ControlReply? RenoDxRefusal(GameCardViewModel card, RefusalContext context)
+    {
+        if (card.IsExternalOnly) return ControlErrors.ExternalMod(card.GameName, card.ExternalUrl);
+        if (card.IsRtxHdrEnabled) return ControlErrors.HdrFeatureOn(card.GameName, "RTX HDR");
+        if (card.IsAutoHdrEnabled) return ControlErrors.HdrFeatureOn(card.GameName, "Auto HDR");
+        if (RenoDxModState(card) != "available") return ControlErrors.NoMod(card.GameName);
+        if (card.IsLumaInstalled && !context.LumaWarningDismissed) return ControlErrors.LumaInstalled(card.GameName);
+        return null;
+    }
+
+    /// <summary>An install request for a component that's installed and current runs nothing (a reinstall would only
+    /// redo the same files, and a cancelled warning would look like success).</summary>
+    public static bool NothingToInstall(GameCardViewModel card, string id, Func<GameCardViewModel, string, bool> isInstalled)
+        => isInstalled(card, id) && ComponentState(card, id).Status != GameStatus.UpdateAvailable;
+
+    /// <summary>What decides whether an install changed anything: status plus version and file.</summary>
+    public static (GameStatus Status, string? Version, string? File) Snapshot(GameCardViewModel card, string id) => ComponentState(card, id);
+
+    public static bool FolderExists(string? path) => !string.IsNullOrEmpty(path) && Directory.Exists(path);
+
+    /// <summary>The message the component's row shows after an action (why it failed, when it did).</summary>
+    public static string? ActionMessage(GameCardViewModel card, string id)
+    {
+        var message = id == BackupComponents.ReShade ? card.RsActionMessage : card.ActionMessage;
+        return string.IsNullOrWhiteSpace(message) ? null : message.Trim();
+    }
+
+    // ── Results ──────────────────────────────────────────────────────────────
+
+    /// <param name="busyWith">The change request running now ("install reshade Cloudpunk"), if any.</param>
+    public static JsonObject PingResult(bool loading, int games, string? busyWith)
+    {
+        var ping = new JsonObject
+        {
+            ["app"] = "RHI",
+            ["version"] = typeof(ControlCommands).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
+            ["pid"] = Environment.ProcessId,
+            ["loading"] = loading,
+            ["games"] = games,
+        };
+        if (busyWith != null) ping["busyWith"] = busyWith;
+        return ping;
+    }
+
+    /// <param name="extrasInstalled">The extras installed per card (read off the UI thread); none when absent.</param>
+    public static JsonObject ListResult(IEnumerable<GameCardViewModel> cards, Func<GameCardViewModel, string, bool> isInstalled,
+                                        IReadOnlyDictionary<GameCardViewModel, IReadOnlyList<string>>? extrasInstalled = null)
+    {
+        var games = new JsonArray();
+        foreach (var card in cards.OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase))
+        {
+            var extras = extrasInstalled != null && extrasInstalled.TryGetValue(card, out var e) ? e : Array.Empty<string>();
+            var installed = StatusComponents.Where(id => isInstalled(card, id)).Concat(extras).Select(ControlTargets.NameOf);
+            games.Add(new JsonObject
+            {
+                ["name"] = card.GameName,
+                ["store"] = card.Source,
+                ["installPath"] = card.InstallPath,
+                ["hidden"] = card.IsHidden,
+                ["installed"] = new JsonArray(installed.Select(x => (JsonNode)x).ToArray()),
+            });
+        }
+        return new JsonObject { ["games"] = games };
+    }
+
+    /// <summary>One extra in a reply: installed (read off the UI thread) and why it can't be installed, if it can't.</summary>
+    public record ExtraState(string Id, bool Installed, string? Blocked);
+
+    public static JsonObject ExtraResult(ExtraState extra, bool? changed = null, bool reinstalled = false)
+    {
+        var result = new JsonObject { ["id"] = ControlTargets.NameOf(extra.Id) };
+        if (changed != null) result["changed"] = changed;
+        if (reinstalled) result["reinstalled"] = true;
+        result["installed"] = extra.Installed;
+        if (extra.Blocked != null && !extra.Installed) result["blocked"] = extra.Blocked;
+        return result;
+    }
+
+    public static JsonObject StatusResult(GameCardViewModel card, bool folderFound, Func<GameCardViewModel, string, bool> isInstalled,
+                                          IReadOnlyList<ExtraState>? extras = null)
+    {
+        var components = StatusComponents.Select(id => (JsonNode)ComponentResult(card, id, isInstalled));
+        var extraNodes = (extras ?? Array.Empty<ExtraState>()).Select(x => (JsonNode)ExtraResult(x));
+        return new JsonObject
+        {
+            ["name"] = card.GameName,
+            ["store"] = card.Source,
+            ["installPath"] = card.InstallPath,
+            ["folderFound"] = folderFound,
+            ["bitness"] = card.Is32Bit ? 32 : 64,
+            ["graphicsApi"] = card.GraphicsApi.ToString(),
+            ["engine"] = NullIfBlank(card.EngineHint),
+            ["running"] = card.IsRunning,
+            ["hidden"] = card.IsHidden,
+            ["renodxMod"] = RenoDxModState(card),
+            ["components"] = new JsonArray(components.ToArray()),
+            ["extras"] = new JsonArray(extraNodes.ToArray()),
+        };
+    }
+
+    /// <param name="changed">For install / uninstall replies: whether the request changed anything. Null in status.</param>
+    public static JsonObject ComponentResult(GameCardViewModel card, string id, Func<GameCardViewModel, string, bool> isInstalled,
+                                             bool? changed = null)
+    {
+        var (status, version, file) = ComponentState(card, id);
+        var result = new JsonObject { ["id"] = ControlTargets.NameOf(id) };
+        if (ControlTargets.ByAppId(id) == null) result["changeable"] = false;
+        if (changed != null) result["changed"] = changed;
+        result["installed"] = isInstalled(card, id);
+        result["updateAvailable"] = status == GameStatus.UpdateAvailable;
+        result["version"] = NullIfBlank(version);
+        result["file"] = NullIfBlank(file);
+        return result;
+    }
+
+    private static (GameStatus Status, string? Version, string? File) ComponentState(GameCardViewModel card, string id) => id switch
+    {
+        BackupComponents.ReShade => (card.RsStatus, card.RsInstalledVersion, card.RsInstalledFile),
+        BackupComponents.RenoDx => (card.Status, card.RdxInstalledVersion, card.InstalledAddonFileName),
+        BackupComponents.Luma => (card.LumaStatus, null, null),
+        BackupComponents.ReFramework => (card.RefStatus, card.RefInstalledVersion, null),
+        BackupComponents.ReLimiter => (card.UlStatus, card.UlInstalledVersion, card.UlInstalledFile),
+        BackupComponents.DisplayCommander => (card.DcStatus, card.DcInstalledVersion, card.DcInstalledFile),
+        BackupComponents.OptiScaler => (card.OsStatus, card.OsInstalledVersion, card.OsInstalledFile),
+        BackupComponents.Dxvk => (card.DxvkStatus, card.DxvkInstalledVersion, null),
+        BackupComponents.DofFix => (card.DofFixStatus, card.DofFixInstalledVersion, null),
+        _ => (GameStatus.NotInstalled, null, null),
+    };
+
+    // Same test as the install path: InstallForRestoreAsync skips a card without a Mod, InstallModAsync one without a
+    // snapshot unless it's an emulator bundle
+    private static string RenoDxModState(GameCardViewModel card)
+    {
+        if (card.Mod != null && (card.Mod.SnapshotUrl != null || card.IsEmulator) && !card.IsExternalOnly) return "available";
+        return card.IsExternalOnly ? "external" : "none";
+    }
+
+    /// <summary>The components status reports: the changeable ones, then those it only reports (DXVK is under extras).</summary>
+    public static IEnumerable<string> StatusComponents
+        => ControlTargets.All.Where(t => t.Kind == ControlTargets.Kind.Component).Select(t => t.AppId)
+                             .Concat(ControlTargets.ReadOnlyComponents);
+
+    /// <summary>Everything requests can name: reply name, label, kind and the spellings that match.</summary>
+    public static JsonObject DescribeResult()
+    {
+        var targets = ControlTargets.All.Select(t => (JsonNode)new JsonObject
+        {
+            ["name"] = t.Name,
+            ["label"] = t.Label,
+            ["kind"] = t.Kind == ControlTargets.Kind.Component ? "component" : "extra",
+            ["aliases"] = new JsonArray(t.Aliases.Select(a => (JsonNode)a).ToArray()),
+        });
+        return new JsonObject
+        {
+            ["targets"] = new JsonArray(targets.ToArray()),
+            ["statusOnly"] = new JsonArray(ControlTargets.ReadOnlyComponents.Select(id => (JsonNode)ControlTargets.NameOf(id)).ToArray()),
+            ["matching"] = "case, spaces, dashes, underscores and slashes are ignored",
+        };
+    }
+
+    private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
+}
+
+/// <summary>Every error a control request can get, so the code that refuses reads as one line.</summary>
+public static class ControlErrors
+{
+    private static ControlReply Fail(string code, string message, string? hint = null) => ControlReply.Fail(code, message, hint);
+
+    public static ControlReply Closing() => Fail(ControlErrorCodes.Internal, "RHI is closing.");
+
+    public static ControlReply Unexpected(Exception ex) => Fail(ControlErrorCodes.Internal, ex.Message, "RHI's log has the details.");
+
+    public static ControlReply UnknownCommand(string command)
+        => Fail(ControlErrorCodes.Usage, $"Unknown command '{command}'.", "Commands: ping, describe, list, status, install, uninstall.");
+
+    public static ControlReply Loading()
+        => Fail(ControlErrorCodes.Loading, "RHI is still building its game list.", "Retry in a few seconds.");
+
+    public static ControlReply NeedsGame(string command) => Fail(ControlErrorCodes.Usage, $"'{command}' needs a game name.");
+
+    public static ControlReply NotFound(string game, string? store, IReadOnlyList<string> suggestions)
+    {
+        var where = string.IsNullOrWhiteSpace(store) ? "" : $" in {store}";
+        var hint = suggestions.Count > 0 ? "Close names: " + string.Join(", ", suggestions) : "Run 'list' for every name.";
+        return Fail(ControlErrorCodes.NotFound, $"No game called '{game}'{where}.", hint);
+    }
+
+    public static ControlReply Ambiguous(string game, IEnumerable<string> stores)
+        => Fail(ControlErrorCodes.Ambiguous, $"'{game}' is in several stores.", "Pass the store: " + string.Join(", ", stores));
+
+    public static ControlReply BadComponent(string command, string? component)
+    {
+        var message = string.IsNullOrWhiteSpace(component) ? $"'{command}' needs a component." : $"Unknown component '{component}'.";
+        return Fail(ControlErrorCodes.Usage, message,
+                    "Names: " + string.Join(", ", ControlTargets.All.Select(t => t.Name)) + ". RHI.Cli describe lists them with their spellings.");
+    }
+
+    public static ControlReply ExtraBlocked(string id, string reason)
+        => Fail(ControlErrorCodes.Refused, $"{ControlTargets.NameOf(id)} can't be installed here: {reason}");
+
+    public static ControlReply ExtraFailed(string id, string message)
+        => Fail(ControlErrorCodes.Failed, message, message == DetailPanelBuilder.TuneCancelled
+                ? $"A dialog for {ControlTargets.NameOf(id)} was cancelled in RHI's window."
+                : "The game's Extras section in RHI shows why.");
+
+    public static ControlReply LumaOnRenoDx(string game)
+        => Fail(ControlErrorCodes.Refused, $"{game} has RenoDX installed; RHI warns before adding Luma on top of it.",
+                "Install Luma from RHI's window to see that warning, or tick its \"Don't show again\".");
+
+    public static ControlReply Busy(string? busyWith)
+        => Fail(ControlErrorCodes.Busy, $"Another request is changing a game{(busyWith == null ? "" : $" ({busyWith})")}.",
+                "Nothing was done; retry when it finishes. A long wait usually means a dialog is open in RHI's window.");
+
+    public static ControlReply GameBusy(string game)
+        => Fail(ControlErrorCodes.Busy, $"{game} is already being changed in RHI.", "Retry when it finishes.");
+
+    public static ControlReply FolderMissing(string game, string path)
+        => Fail(ControlErrorCodes.Refused, $"{game}'s folder wasn't found ('{path}').",
+                "The game may have moved or updated: Refresh in RHI, or pick its folder there.");
+
+    public static ControlReply ReShadeFromLuma(string game)
+        => Fail(ControlErrorCodes.Refused, $"{game}'s ReShade came with its Luma mod.", "Remove Luma in RHI to remove its ReShade.");
+
+    public static ControlReply LumaInstalled(string game)
+        => Fail(ControlErrorCodes.Refused, $"{game} has Luma installed; RHI warns before adding RenoDX on top of it.",
+                "Install RenoDX from RHI's window to see that warning, or tick its \"Don't show again\".");
+
+    public static ControlReply NotUpdated(string id, string? rowMessage)
+        => Fail(ControlErrorCodes.Failed, rowMessage ?? $"{BackupComponents.Label(id)} wasn't updated.",
+                "A dialog may have been cancelled, or RHI skipped it; the game's page in RHI shows why.");
+
+    public static ControlReply ExternalMod(string game, string? url)
+        => Fail(ControlErrorCodes.Refused, $"{game}'s mod is an external download RHI can't install.", string.IsNullOrEmpty(url) ? null : url);
+
+    public static ControlReply HdrFeatureOn(string game, string feature)
+        => Fail(ControlErrorCodes.Refused, $"{feature} is on for {game}.", "Turn it off in RHI before installing RenoDX.");
+
+    public static ControlReply NoMod(string game) => Fail(ControlErrorCodes.Refused, $"There's no RenoDX mod RHI can download for {game}.");
+
+    public static ControlReply NotInstalled(string id, string? rowMessage)
+        => Fail(ControlErrorCodes.Failed, rowMessage ?? $"{BackupComponents.Label(id)} wasn't installed.",
+                "A dialog may have been cancelled, or RHI refused; the game's page in RHI shows why.");
+
+    public static ControlReply StillInstalled(string id, string? rowMessage)
+        => Fail(ControlErrorCodes.Failed, rowMessage ?? $"{BackupComponents.Label(id)} is still installed.",
+                "The game may be running; the game's page in RHI shows why.");
+}
