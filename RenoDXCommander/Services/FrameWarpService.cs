@@ -229,6 +229,7 @@ public class FrameWarpService
                 if (Directory.Exists(StagingDir)) Directory.Delete(StagingDir, recursive: true);
                 Directory.Move(newDir, StagingDir);
                 _crashReporter.Log($"[FrameWarpService.EnsureStaging] Staged {version} (was {previous ?? "none"})");
+                UpdateHistory.Record("Experimental", "FrameWarp", previous, version); // Component Updates window (skipped on first download)
                 return true;
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException

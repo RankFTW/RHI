@@ -233,6 +233,7 @@ public partial class CrcgiService
                 if (Directory.Exists(StagingDir)) Directory.Delete(StagingDir, recursive: true);
                 Directory.Move(newDir, StagingDir);
                 _crashReporter.Log($"[CrcgiService.EnsureStaging] Staged {version} ({effect}) (was {previous ?? "none"})");
+                UpdateHistory.Record("Experimental", "CRCGI", previous, version); // Component Updates window (skipped on first download)
                 return true;
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException

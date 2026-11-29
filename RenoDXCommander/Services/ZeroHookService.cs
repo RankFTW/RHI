@@ -605,6 +605,7 @@ public class ZeroHookService : IZeroHookService
                     _isUpdating = true;
                     bool ok = await DownloadAndSwapAsync(null).ConfigureAwait(false);
                     CrashReporter.Log($"[{caller}] ZeroHook {installed ?? "(old exe)"} → {_latestVersion}: {(ok ? "updated" : "update failed, kept the current copy — " + LastError)}");
+                    if (ok) UpdateHistory.Record("Experimental", "ZeroHook", installed, _latestVersion); // Component Updates window
                     if (!ok) LastError = null; // the current copy still works: don't show an error for a silent update
                 }
             }

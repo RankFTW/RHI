@@ -192,6 +192,7 @@ public class UrtiService
                 if (Directory.Exists(StagingDir)) Directory.Delete(StagingDir, recursive: true);
                 Directory.Move(newDir, StagingDir);
                 _crashReporter.Log($"[UrtiService.EnsureStaging] Staged {version} (was {previous ?? "none"})");
+                UpdateHistory.Record("Experimental", "URTI", previous, version); // Component Updates window (skipped on first download)
                 return true;
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException
