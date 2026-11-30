@@ -6,6 +6,7 @@
 // A footer button finishes: it saves a typed-but-unchecked token first, then calls OnRestore(path) or
 // OnComplete(manageReShade). App.OnLaunched does the rest.
 
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -61,7 +62,7 @@ public sealed partial class SetupWindow : Window
     {
         InitializeComponent();
 
-        Title = "RHI Setup";
+        Title = L("RHI Setup");
 
         // Size and position — scale by display DPI so window is correct at any Windows scaling setting
         var hwndForDpi = WindowNative.GetWindowHandle(this);
@@ -142,7 +143,7 @@ public sealed partial class SetupWindow : Window
 
     private static TextBlock Text(string text, double size, string colour, bool semiBold = false) => new()
     {
-        Text = text,
+        Text = L(text),
         FontSize = size,
         Foreground = TabsTheme.B(colour),
         TextWrapping = TextWrapping.Wrap,
@@ -158,7 +159,7 @@ public sealed partial class SetupWindow : Window
         CornerRadius = new CornerRadius(10),
         Padding = new Thickness(8, 1, 8, 2),
         VerticalAlignment = VerticalAlignment.Center,
-        Child = new TextBlock { Text = text, FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = TabsTheme.B(look.Fg) },
+        Child = new TextBlock { Text = L(text), FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = TabsTheme.B(look.Fg) },
     };
 
     /// <summary>A card: title (+ optional pill), a one-line description, then the body.</summary>
@@ -184,7 +185,7 @@ public sealed partial class SetupWindow : Window
 
     private static Button MakeButton(string text, TabsTheme.Look look, double height = 36)
     {
-        var b = new Button { Content = text, Padding = new Thickness(16, 0, 16, 0) };
+        var b = new Button { Content = L(text), Padding = new Thickness(16, 0, 16, 0) };
         TabsTheme.Apply(b, look, height, 13);
         return b;
     }
@@ -339,7 +340,7 @@ public sealed partial class SetupWindow : Window
 
         var link = new HyperlinkButton
         {
-            Content = "Make a token on GitHub",
+            Content = L("Make a token on GitHub"),
             NavigateUri = new Uri(GitHubTokenSetup.NewTokenUrl),
             Foreground = TabsTheme.B(TabsTheme.Link),
             Padding = new Thickness(0),
@@ -387,25 +388,29 @@ public sealed partial class SetupWindow : Window
     {
         var pat = _tokenBox?.Password?.Trim() ?? "";
         if (string.IsNullOrEmpty(pat) || _tokenSaved) return true;
-        if (_tokenCheckBtn != null) { _tokenCheckBtn.IsEnabled = false; _tokenCheckBtn.Content = "Checking..."; }
+        if (_tokenCheckBtn != null) { _tokenCheckBtn.IsEnabled = false; _tokenCheckBtn.Content = L("Checking..."); }
         try
         {
             if (!GitHubTokenSetup.LooksLikeToken(pat))
-                ShowStatus(_tokenStatus, "That doesn't look like a GitHub token (they start with ghp_ or github_pat_). Checking it anyway...", error: false);
+                ShowStatus(_tokenStatus, L("That doesn't look like a GitHub token (they start with ghp_ or github_pat_). Checking it anyway..."), error: false);
             var http = App.Services.GetRequiredService<HttpClient>();
             var (ok, username, error) = await GitHubTokenSetup.ValidateAndSaveAsync(http, pat);
             if (!ok)
             {
-                ShowStatus(_tokenStatus, (error ?? "The token couldn't be saved.") + " Clear the box to carry on without one.", error: true);
+                ShowStatus(_tokenStatus, TokenError(error) + L(" Clear the box to carry on without one."), error: true);
                 return false;
             }
             _tokenSaved = true;
-            ShowStatus(_tokenStatus, username != null ? $"Saved. Signed in to GitHub as {username}." : "Saved.", error: false, success: true);
+            ShowStatus(_tokenStatus, username != null
+                ? (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr"
+                    ? $"Enregistré. Connecté à GitHub en tant que {username}."
+                    : $"Saved. Signed in to GitHub as {username}.")
+                : L("Saved."), error: false, success: true);
             return true;
         }
         finally
         {
-            if (_tokenCheckBtn != null) { _tokenCheckBtn.IsEnabled = true; _tokenCheckBtn.Content = "Check and save"; }
+            if (_tokenCheckBtn != null) { _tokenCheckBtn.IsEnabled = true; _tokenCheckBtn.Content = L("Check and save"); }
         }
     }
 
@@ -427,7 +432,7 @@ public sealed partial class SetupWindow : Window
         row.Children.Add(_restorePickBtn);
         _restoreClearBtn = new HyperlinkButton
         {
-            Content = "Don't restore",
+            Content = L("Don't restore"),
             Foreground = TabsTheme.B(TabsTheme.Link),
             FontSize = 13,
             VerticalAlignment = VerticalAlignment.Center,
@@ -455,7 +460,8 @@ public sealed partial class SetupWindow : Window
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
             SetRestore(null, null);
-            ShowStatus(_restoreStatus, ex is InvalidDataException ? ex.Message : $"The file couldn't be read: {ex.Message}", error: true);
+            ShowStatus(_restoreStatus, ex is InvalidDataException ? ex.Message
+                : $"{L("The file couldn't be read:")} {ex.Message}", error: true);
         }
     }
 
@@ -466,18 +472,18 @@ public sealed partial class SetupWindow : Window
         bool on = path != null;
         ShowStatus(_restoreStatus, description ?? "", error: false, success: on);
         if (_restoreClearBtn != null) _restoreClearBtn.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        if (_restorePickBtn != null) _restorePickBtn.Content = on ? "Choose another..." : "Choose a backup...";
+        if (_restorePickBtn != null) _restorePickBtn.Content = L(on ? "Choose another..." : "Choose a backup...");
         if (_reShadeCard != null)
         {
             _reShadeCard.Opacity = on ? 0.45 : 1;
             _reShadeCard.IsHitTestVisible = !on;
         }
         if (_reShadeFromBackup != null) _reShadeFromBackup.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        if (_finishBtn != null) _finishBtn.Content = on ? "Restore and get started" : "Get started";
+        if (_finishBtn != null) _finishBtn.Content = L(on ? "Restore and get started" : "Get started");
         if (_finishNote != null)
-            _finishNote.Text = on
+            _finishNote.Text = L(on
                 ? "RHI restores your settings, then lists what to reinstall once your games are found."
-                : "You can change all of this later in Settings.";
+                : "You can change all of this later in Settings.");
     }
 
     // ── Finish ───────────────────────────────────────────────────────────────────
@@ -505,7 +511,7 @@ public sealed partial class SetupWindow : Window
                 catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
                 {
                     CrashReporter.Log($"[SetupWindow.Finish] Restore failed — {ex.Message}");
-                    ShowStatus(_restoreStatus, $"The backup couldn't be restored: {ex.Message}", error: true);
+                    ShowStatus(_restoreStatus, $"{L("The backup couldn't be restored:")} {ex.Message}", error: true);
                 }
                 catch (Exception ex)
                 {
