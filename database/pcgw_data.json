@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56189,
-  "generated": "2026-11-29T23:19:51Z",
+  "game_count": 56193,
+  "generated": "2026-11-30T01:19:53Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -84557,6 +84557,7 @@
     "International Basketball Manager": {
       "steam_appid": 854890
     },
+    "International Cue Club": {},
     "International Golf Pro": {
       "engine": "RenderWare"
     },
@@ -92889,6 +92890,9 @@
     },
     "Leaden Sky: Nightmares": {
       "steam_appid": 2766220
+    },
+    "Leaderboard Golf": {
+      "engine": "RenderWare"
     },
     "Leadfoot: Stadium Off-Road Racing": {},
     "Leaf": {
@@ -161099,6 +161103,7 @@
     "Swaps and Traps": {
       "steam_appid": 670610
     },
+    "Swarm": {},
     "Swarm Arena": {
       "steam_appid": 46600
     },
@@ -175918,7 +175923,10 @@
       "steam_appid": 432150,
       "engine": "Unity"
     },
-    "They Came From the Skies": {},
+    "They Came From the Skies": {
+      "dx9": true,
+      "engine": "Lazzaro"
+    },
     "They Came From the Sky": {
       "steam_appid": 1066940
     },
@@ -195183,6 +195191,10 @@
     "WWF Panda Junior": {},
     "WWF Raw": {},
     "WWF WrestleMania: The Arcade Game": {},
+    "WWI: Aces of the Sky": {
+      "dx9": true,
+      "engine": "Lazzaro"
+    },
     "WWII - TD": {
       "steam_appid": 913960
     },
