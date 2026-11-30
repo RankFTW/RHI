@@ -72,15 +72,14 @@ public partial class SettingsHandler
             // Theme row
             var row = MakeThemeRow("Theme", out var themeCell);
             var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            foreach (var p in ThemePresets.All) combo.Items.Add(p.Label);
-            combo.Items.Add("Custom");
+            _themeCombo = combo;
+            RebuildThemeComboItems();
             ToolTipService.SetToolTip(combo,
                 "OLED Black uses a true black background. High Contrast makes text and borders stronger. " +
                 "Colour-blind Friendly uses status colours that stay apart with red-green colour blindness " +
-                "(blue = installed, pink = update, yellow = warning, orange = error).");
+                "(blue = installed, pink = update, yellow = warning, orange = error). Your saved themes are listed after the built-in ones.");
             themeCell.Child = combo;
             colourCol.Children.Add(row);
-            _themeCombo = combo;
             combo.SelectionChanged += ThemeCombo_SelectionChanged;
 
             // Custom colours: two columns with a divider, like the other cards
@@ -122,11 +121,14 @@ public partial class SettingsHandler
                 (btn) => ShowStartFromMenu(btn)));
             buttons.Children.Add(MakeThemeButton("Reset to default", "Sets your custom colours back to RHI's default colours.",
                 _ => SetCustom(ThemePalette.Default, save: true)));
+            buttons.Children.Add(MakeThemeButton("Save theme...", "Saves these colours under a name, so you can switch back to them from the Theme list.",
+                (btn) => ShowSaveThemeFlyout(btn)));
             buttons.Children.Add(MakeThemeButton("Share theme", "Copies a code for your colours. Anyone can paste it into Import theme to use them.",
                 (btn) => ShowShareThemeFlyout(btn)));
-            buttons.Children.Add(MakeThemeButton("Import theme...", "Paste a theme code someone shared to use their colours. Replaces your custom colours.",
+            buttons.Children.Add(MakeThemeButton("Import theme...", "Paste a theme code someone shared to use their colours, and save it to your saved themes.",
                 (btn) => ShowImportThemeFlyout(btn)));
             _themeCustomPanel.Children.Add(buttons);
+            _themeCustomPanel.Children.Add(BuildSavedThemesSection());
             outer.Children.Add(_themeCustomPanel);
 
             section.Children.Add(card);
@@ -250,6 +252,17 @@ public partial class SettingsHandler
             item.Click += (_, _) => SetCustom(palette, save: true);
             menu.Items.Add(item);
         }
+        if (ViewModel.Settings.SavedThemes.Count > 0)
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+            foreach (var saved in ViewModel.Settings.SavedThemes)
+            {
+                var item = new MenuFlyoutItem { Text = saved.Name };
+                var palette = SavedThemes.PaletteOf(saved);
+                item.Click += (_, _) => SetCustom(palette, save: true);
+                menu.Items.Add(item);
+            }
+        }
         menu.ShowAt(anchor);
     }
 
@@ -265,10 +278,19 @@ public partial class SettingsHandler
         _themeSelecting = true;
         try
         {
-            var id = ViewModel.Settings.ColorTheme;
-            int idx = string.Equals(id, ThemePresets.CustomId, StringComparison.OrdinalIgnoreCase)
-                ? ThemePresets.All.Count
-                : Math.Max(0, ThemePresets.All.ToList().FindIndex(p => p == ThemePresets.Find(id)));
+            var settings = ViewModel.Settings;
+            var id = settings.ColorTheme;
+            int idx;
+            if (string.Equals(id, ThemePresets.CustomId, StringComparison.OrdinalIgnoreCase))
+            {
+                // A saved theme shows by name while the custom colours are exactly its colours
+                int saved = FindShownSavedTheme(settings.CustomThemeColors);
+                idx = saved >= 0 ? ThemePresets.All.Count + saved : ThemePresets.All.Count + settings.SavedThemes.Count;
+            }
+            else
+            {
+                idx = Math.Max(0, ThemePresets.All.ToList().FindIndex(p => p == ThemePresets.Find(id)));
+            }
             _themeCombo.SelectedIndex = idx;
             RefreshCustomPanel();
         }
@@ -284,7 +306,15 @@ public partial class SettingsHandler
             if (idx < 0) return;
             var settings = ViewModel.Settings;
             string previous = settings.ColorTheme;
-            if (idx >= ThemePresets.All.Count)
+            int savedIdx = idx - ThemePresets.All.Count;
+            if (savedIdx >= 0 && savedIdx < settings.SavedThemes.Count)
+            {
+                var saved = settings.SavedThemes[savedIdx];
+                settings.CustomThemeColors = SavedThemes.PaletteOf(saved).ToCustomString();
+                settings.ColorTheme = ThemePresets.CustomId;
+                _shownSavedTheme = saved.Name;
+            }
+            else if (idx >= ThemePresets.All.Count)
             {
                 // First time on Custom: start from the theme that was showing
                 if (string.IsNullOrWhiteSpace(settings.CustomThemeColors))
@@ -341,6 +371,7 @@ public partial class SettingsHandler
         ViewModel.SaveSettingsPublic();
         ThemeService.Apply(p);
         CrashReporter.Log($"[SettingsHandler.SaveCustomNow] Custom colours {settings.CustomThemeColors}");
+        SelectSavedTheme(); // the Theme list shows a saved theme's name only while its colours are unchanged
     }
 
     private void RefreshCustomPanel()

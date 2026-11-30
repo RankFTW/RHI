@@ -39,6 +39,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _colorTheme = "Default";
     /// <summary>Colours picked for the Custom theme ("Background=#RRGGBB;Panel=…"). Empty = not set yet.</summary>
     [ObservableProperty] private string _customThemeColors = "";
+    /// <summary>Named saved themes (Settings › Appearance › Saved themes), each a copy of Custom colours.</summary>
+    public List<RenoDXCommander.Services.SavedTheme> SavedThemes { get; set; } = new();
     [ObservableProperty] private bool _osDlssInputs = true;
     [ObservableProperty] private bool _osFirstTimeWarningDismissed;
     [ObservableProperty] private bool _perGameScreenshotFolders;
@@ -532,6 +534,7 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("PatchNotesNavHidden", out var pnhVal)) PatchNotesNavHidden = pnhVal == "true";
         if (s.TryGetValue("ColorTheme", out var ctVal) && !string.IsNullOrWhiteSpace(ctVal)) ColorTheme = ctVal;
         if (s.TryGetValue("CustomThemeColors", out var cthVal)) CustomThemeColors = cthVal ?? "";
+        if (s.TryGetValue("SavedThemes", out var svtVal)) SavedThemes = RenoDXCommander.Services.SavedThemes.Parse(svtVal);
         if (s.TryGetValue("TopBarScale", out var tbsVal) && int.TryParse(tbsVal, out var tbs)) TopBarScale = Math.Clamp(tbs, 50, 200);
         if (s.TryGetValue("GameListScale", out var glsVal) && int.TryParse(glsVal, out var gls)) GameListScale = Math.Clamp(gls, 50, 200);
         if (s.TryGetValue("SpotlightCoverScale", out var scsVal) && double.TryParse(scsVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scs) && scs > 0) SpotlightCoverScale = scs;
@@ -753,6 +756,7 @@ public partial class SettingsViewModel : ObservableObject
         s["SpotlightCoverScale"] = SpotlightCoverScale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         s["ColorTheme"] = ColorTheme;
         s["CustomThemeColors"] = CustomThemeColors;
+        s["SavedThemes"] = RenoDXCommander.Services.SavedThemes.Serialize(SavedThemes);
         s["TopBarScale"] = TopBarScale.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["GameListScale"] = GameListScale.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["CloseToTray"] = CloseToTray ? "true" : "false";

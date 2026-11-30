@@ -1,6 +1,7 @@
 // SettingsHandler.ThemeShare.cs -- Share theme / Import theme in the Colour theme card (Custom). A theme travels as
 // one line of text ("RHI-THEME:180213-23141B-…", ThemePalette.ToShareCode): Share copies it to the clipboard and
-// shows it; Import takes a pasted code (surrounding text is fine) and makes it the Custom theme. No files.
+// shows it; Import takes a pasted code (surrounding text is fine), makes it the Custom theme and, unless unticked,
+// adds it to the saved themes under the name typed (SettingsHandler.ThemeSaved.cs). No files.
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -54,7 +55,7 @@ public partial class SettingsHandler
         var panel = new StackPanel { Spacing = 8, Width = 420 };
         panel.Children.Add(new TextBlock
         {
-            Text = "Paste a theme code (it starts with RHI-THEME:). It replaces your custom colours.",
+            Text = "Paste a theme code (it starts with RHI-THEME:). It replaces your custom colours and is added to your saved themes.",
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12,
         });
@@ -65,6 +66,17 @@ public partial class SettingsHandler
             FontSize = 12,
         };
         panel.Children.Add(box);
+        var nameBox = new TextBox
+        {
+            Header = "Name",
+            PlaceholderText = "Imported theme",
+            MaxLength = SavedThemes.MaxNameLength,
+        };
+        panel.Children.Add(nameBox);
+        var saveCheck = new CheckBox { Content = "Add to saved themes", IsChecked = true };
+        saveCheck.Checked += (_, _) => nameBox.IsEnabled = true;
+        saveCheck.Unchecked += (_, _) => nameBox.IsEnabled = false;
+        panel.Children.Add(saveCheck);
         var note = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12, Visibility = Visibility.Collapsed };
         panel.Children.Add(note);
         var importBtn = new Button { Content = "Import", Style = FindStyle("SettingsPrimaryButtonStyle") };
@@ -80,6 +92,8 @@ public partial class SettingsHandler
                 note.Visibility = Visibility.Visible;
                 return;
             }
+            if (saveCheck.IsChecked == true)
+                SaveImportedTheme(nameBox.Text, palette); // before SetCustom, so the Theme list shows its name
             SetCustom(palette, save: true);
             SelectSavedTheme();
             CrashReporter.Log($"[SettingsHandler.ImportTheme] Imported {palette.ToShareCode()}");
@@ -94,7 +108,7 @@ public partial class SettingsHandler
                 CrashReporter.Log($"[SettingsHandler.ImportTheme] {ex.Message}");
             }
         };
-        box.KeyDown += (_, e) =>
+        void OnEnter(object _, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
         {
             if (e.Key != Windows.System.VirtualKey.Enter) return;
             e.Handled = true;
@@ -103,7 +117,9 @@ public partial class SettingsHandler
             {
                 CrashReporter.Log($"[SettingsHandler.ImportTheme] {ex.Message}");
             }
-        };
+        }
+        box.KeyDown += OnEnter;
+        nameBox.KeyDown += OnEnter;
         box.TextChanged += (_, _) => note.Visibility = Visibility.Collapsed;
 
         // A code already on the clipboard is filled in

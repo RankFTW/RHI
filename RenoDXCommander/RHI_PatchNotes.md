@@ -22,6 +22,7 @@
 - **Leave the driver FPS limit alone.** Settings › Components › ReLimiter has a new Driver FPS limit on install setting. Turn off (as before) sets a game's NVIDIA FPS limit to Off when you install ReLimiter or Display Commander. Leave alone keeps each game's own NVIDIA FPS limit as it is when you install or remove them, and when you choose a global FPS limit.
 - **Legacy No Addons ReShade channel.** The ReShade ⚙ › ReShade channel list has a new choice, Legacy No Addons..., for an older ReShade version without add-on support (for games whose anti-cheat blocks add-ons and that need an older ReShade). Pick a version and RHI downloads it, installs it and keeps the game on it: it is left out of ReShade updates, like the other legacy versions. As with the No Addons channel, RenoDX, ReLimiter and Display Commander need add-ons and are removed from the game. Not available for Vulkan games.
 - **Back to stable.** A "Back to stable" button appears below the Get beta updates toggle in Settings when beta updates are on and you are on a beta. Clicking it downloads and installs the latest stable release.
+- **Saved themes.** Save your custom colours under a name with the new Save theme... button in Settings › General › Appearance (Custom), and theme codes you import are saved too (give one a name in Import theme..., or untick Add to saved themes). Saved themes appear in the Theme list after the built-in ones and in Start from a theme..., and the new Saved themes list under the buttons lets you use, rename or delete each one.
 
 ### Changes
 - **Game Overrides is gone.** Its settings have been in their new places since 2.9.6, and those are now the only places:
@@ -47,32 +48,40 @@
 - Spotlight: Tune this game now has six tiles, three per row: Extras, DLSS / Streamline and Driver Settings, then Neural Rendering, Experimental and Management.
 
 ### Bug Fixes
+
+**Installs and game files**
 - Fixed a game's own file being lost when RHI couldn't back it up before replacing it (for example while antivirus briefly held it): the install now stops with a message and leaves the game's file alone.
 - Fixed RTX Encore replacing the game's own Intel XeSS files (libxess.dll, libxess_fg.dll, libxell.dll) every time RHI started, even after you put the originals back. In games whose launcher checks its files, such as Wuthering Waves, that made the launcher ask for a repair. The RTX Encore ⚙ has a new Game's Intel files setting: Replace (as before; RTX Encore's XeSS upscaler and XeFG need Intel's newer files) or Keep, which puts the game's own files back and leaves them alone. Wuthering Waves uses Keep by default.
-- Fixed DLSS5 Feeder (and other shaders) not working when you had never downloaded the standard ReShade shaders: every shader failed to compile with "could not open included file 'ReShade.fxh'", so the DLSS 5 tab never appeared. RHI now downloads the standard shaders too when it needs their ReShade.fxh.
-- Fixed RHI offering version.dll and winmm.dll as DLL names in Cyberpunk 2077 when Cyber Engine Tweaks and RED4ext were installed through Mod Organizer 2, which keeps them out of the game folder so RHI couldn't see them. Those two names are now kept free in Cyberpunk 2077 for every component that lets you pick a DLL name (ReShade, Display Commander, OptiScaler, ASI Loader, Universal MFG Unlocker, 20/30 FG Unlock, RTX Encore, DLSS Enabler, Custom DLLs) and whenever RHI picks a name itself.
-- Fixed RHI taking about two minutes to finish checking for games and mods at every launch when a game used OptiScaler DLSS NR: since DLSS NR v0.10.0 it downloaded the wrong 1 GB file from the release (a display filter preview, not OptiScaler), found no OptiScaler in it and tried again next time. It now picks the OptiScaler build, and the game list no longer waits for a DLSS NR or F5 DLSSNR download at launch.
-- Fixed renaming a game losing track of its DXVK, RE Framework, OptiScaler, Display Commander and ASI Loader installs, so they could no longer be updated or removed properly.
-- Fixed Write these to all games, Write peak brightness to all games, the ReShade ⚙ hotkey Apply and Display modes also writing into ReShadePreset.ini, which put your screenshot folder (with your Windows user name) into presets you might share.
 - Fixed removing ReShade while the game was running taking out its shaders and add-ons and then failing. RHI now says the game is running and changes nothing.
-- Fixed removing Ultimate ASI Loader deleting the settings file of the mod it was chained to (for example Special K's dxgi.ini).
 - Fixed removing a Neural Rendering method (DLSS5 Tool, ShortFuse...) while the game was running leaving its DLSS files in the game for good: RHI lost track of them. It now removes them the next time.
+- Fixed removing Ultimate ASI Loader deleting the settings file of the mod it was chained to (for example Special K's dxgi.ini).
+- Fixed a crash or power cut leaving files cut off: an OptiPatcher, DLSS Enabler or DOF Fix download that later installs copied into games, and several of RHI's saved files (add-on versions, Nexus update baselines, new-mod markers, chosen artwork, window position and others). Both are now written in one step, so they're either complete or not there.
+- Fixed renaming a game losing track of its DXVK, RE Framework, OptiScaler, Display Commander and ASI Loader installs, so they could no longer be updated or removed properly.
+- Fixed RHI offering version.dll and winmm.dll as DLL names in Cyberpunk 2077 when Cyber Engine Tweaks and RED4ext were installed through Mod Organizer 2, which keeps them out of the game folder so RHI couldn't see them. Those two names are now kept free in Cyberpunk 2077 for every component that lets you pick a DLL name (ReShade, Display Commander, OptiScaler, ASI Loader, Universal MFG Unlocker, 20/30 FG Unlock, RTX Encore, DLSS Enabler, Custom DLLs) and whenever RHI picks a name itself.
+- Fixed a RenoDX install record staying behind when the game's name or folder differed from the record only in upper and lower case.
+
+**ReShade and shaders**
+- Fixed DLSS5 Feeder (and other shaders) not working when you had never downloaded the standard ReShade shaders: every shader failed to compile with "could not open included file 'ReShade.fxh'", so the DLSS 5 tab never appeared. RHI now downloads the standard shaders too when it needs their ReShade.fxh.
+- Fixed Write these to all games, Write peak brightness to all games, the ReShade ⚙ hotkey Apply and Display modes also writing into ReShadePreset.ini, which put your screenshot folder (with your Windows user name) into presets you might share.
+- Fixed a new Custom ReShade build never reaching a game that was running when it was copied, and Custom ReShade putting back a ReShade DLL you had deleted from a game.
+
+**Downloads and updates**
+- Fixed RHI taking about two minutes to finish checking for games and mods at every launch when a game used OptiScaler DLSS NR: since DLSS NR v0.10.0 it downloaded the wrong 1 GB file from the release (a display filter preview, not OptiScaler), found no OptiScaler in it and tried again next time. It now picks the OptiScaler build, and the game list no longer waits for a DLSS NR or F5 DLSSNR download at launch.
 - Fixed reinstalling ReLimiter or Display Commander while offline (or with GitHub's hourly limit used up) failing, and every later install failing too: the downloaded copy was deleted before the new download.
 - Fixed installing or updating OptiScaler DLSS NR or F5 DLSSNR (or pressing Refresh) while RHI was already downloading it failing with "file in use": it now waits for that download and uses it.
-- Fixed a crash or power cut leaving files cut off: an OptiPatcher, DLSS Enabler or DOF Fix download that later installs copied into games, and several of RHI's saved files (add-on versions, Nexus update baselines, new-mod markers, chosen artwork, window position and others). Both are now written in one step, so they're either complete or not there.
-- Fixed a new Custom ReShade build never reaching a game that was running when it was copied, and Custom ReShade putting back a ReShade DLL you had deleted from a game.
 - Fixed an OptiPatcher update never reaching a game that was running at the time, and OptiPatcher updates being copied into hidden games.
 - Fixed new RE Framework versions not being noticed until RHI was restarted, which mattered when RHI sat in the tray for days.
 - Fixed Luma mods that are only on Luma's releases page (not its wiki) no longer matching their games after the first background update check, until the next Refresh.
 - Fixed RHI sometimes losing track of an add-on it put in a game when several games changed in the same pass, which could leave an old add-on file behind in that game.
-- Fixed a RenoDX install record staying behind when the game's name or folder differed from the record only in upper and lower case.
+- Fixed FrameWarp, URTI and CRCGI updates not appearing in the Component Updates window.
+
+**Interface**
 - Fixed a game owned on two stores jumping to the other store's copy when you filtered or searched the game list, and Spotlight keeping the first copy's banner when you switched between the two copies.
 - Fixed every Settings visit adding another copy of the DLDSR smoothness slider's update, which piled up while RHI sat in the tray for days.
 - Fixed a quick double-click on ReLimiter's Install starting two installs.
 - Fixed the selected game's page being built twice at every launch.
 - Fixed the corners of game covers in Spotlight showing square past the covers' rounded frames.
 - Fixed searching the patch notes in What's New sometimes showing one version's full notes instead of the search results.
-- Fixed FrameWarp, URTI and CRCGI updates not appearing in the Component Updates window.
 - Fixed session logs missing their first lines when RHI was started with Admin Mode on.
 
 ### Maintenance
