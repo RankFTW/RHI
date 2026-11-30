@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56193,
-  "generated": "2026-11-30T01:19:53Z",
+  "game_count": 56196,
+  "generated": "2026-11-30T03:19:53Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -5284,6 +5284,8 @@
     "Age of Rivals": {
       "steam_appid": 597970
     },
+    "Age of Sail": {},
+    "Age of Sail II": {},
     "Age of Seas": {
       "steam_appid": 725870
     },
@@ -144847,6 +144849,9 @@
       "steam_appid": 3062610,
       "dx12": true,
       "engine": "Unreal Engine 5"
+    },
+    "SHE: Seraphim Helix Experiment": {
+      "steam_appid": 4686060
     },
     "Sheaf - Together EP": {
       "steam_appid": 1072530
