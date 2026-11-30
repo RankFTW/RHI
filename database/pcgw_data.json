@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56198,
-  "generated": "2026-11-30T05:19:53Z",
+  "game_count": 56199,
+  "generated": "2026-11-30T09:19:53Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -129870,6 +129870,10 @@
       "opengl": true,
       "config_path": "<path-to-game>\\base\\DoomConfig.cfg, %APPDATA%\\BlendoGames\\Quadrilateral Cowboy\\base\\DoomConfig.cfg",
       "engine": "id Tech 4"
+    },
+    "Quadrillion Carrots": {
+      "steam_appid": 5152560,
+      "engine": "Unity"
     },
     "Quake": {
       "steam_appid": 2310,
