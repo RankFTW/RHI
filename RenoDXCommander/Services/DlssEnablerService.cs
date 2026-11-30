@@ -78,7 +78,8 @@ public class DlssEnablerService
 
         LatestVersion = version;
         var current = StagedVersion;
-        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase);
+        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds("DLSS Enabler", current, version);
         _crashReporter.Log($"[DlssEnablerService.CheckForUpdateAsync] Cached={current ?? "(none)"}, Remote={version}, HasUpdate={HasUpdate}");
         return HasUpdate;
     }

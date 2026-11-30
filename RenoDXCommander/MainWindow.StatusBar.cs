@@ -17,6 +17,10 @@ public sealed partial class MainWindow
     private void StartStatusBarTimer()
     {
         if (_statusBarTimer != null) return;
+        // A release its author pulled: RHI stayed on the newer one; Component Updates asks what to do (PulledReleases)
+        PulledReleases.Detected += p => DispatcherQueue?.TryEnqueue(() => ShowStatusBarMessage(
+            $"{p.Component} {p.Current} was pulled by its author. RHI kept it: open Updates (bottom right) to roll back to {p.Latest} or keep {p.Current}.",
+            TimeSpan.FromSeconds(45)));
         _statusBarTimer = DispatcherQueue.CreateTimer();
         _statusBarTimer.Interval = TimeSpan.FromSeconds(15);
         _statusBarTimer.IsRepeating = true;

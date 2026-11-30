@@ -183,6 +183,7 @@ public sealed class UpdateLogWindow : Window
 
     private void BuildEntryList(StackPanel listPanel)
     {
+        BuildPulledNotices(listPanel);
         var entries = _updateLogService.GetAll(); // newest-first
 
         if (entries.Count == 0)
@@ -233,6 +234,86 @@ public sealed class UpdateLogWindow : Window
                 listPanel.Children.Add(BuildEntryRow(entry));
             }
         }
+    }
+
+    /// <summary>
+    /// Releases their authors pulled (PulledReleases): RHI stayed on the newer one and asks here whether to
+    /// roll back to the author's latest or keep the current one.
+    /// </summary>
+    private void BuildPulledNotices(StackPanel listPanel)
+    {
+        var pulled = PulledReleases.Active;
+        if (pulled.Count == 0) return;
+
+        listPanel.Children.Add(new TextBlock
+        {
+            Text       = "Releases pulled by their authors",
+            FontSize   = 11,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush),
+            Margin     = new Thickness(0, 8, 0, 4),
+        });
+        listPanel.Children.Add(UIFactory.MakeSeparator());
+
+        foreach (var p in pulled)
+        {
+            var row = new Grid { Margin = new Thickness(0, 6, 0, 6), ColumnSpacing = 8 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var text = new TextBlock
+            {
+                Text = $"{p.Component}: the author pulled {p.Current}, and their latest release is now {p.Latest}. "
+                     + $"RHI kept {p.Current}. Roll back if the author pulled it because of a problem.",
+                FontSize     = 12,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground   = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            row.Children.Add(text);
+
+            var rollBack = new Button
+            {
+                Content     = $"Roll back to {p.Latest}",
+                FontSize    = 11,
+                Padding     = new Thickness(10, 4, 10, 4),
+                VerticalAlignment = VerticalAlignment.Center,
+                Background  = UIFactory.Brush(ResourceKeys.AccentBlueBgBrush),
+                Foreground  = UIFactory.Brush(ResourceKeys.AccentBlueBrush),
+                BorderBrush = UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush),
+            };
+            ToolTipService.SetToolTip(rollBack, $"RHI checks for updates now and puts {p.Component} {p.Latest} into the games that have {p.Component}.");
+            rollBack.Click += (_, _) => { PulledReleases.RollBack(p.Component); RebuildList(listPanel); };
+            Grid.SetColumn(rollBack, 1);
+            row.Children.Add(rollBack);
+
+            var keep = new Button
+            {
+                Content     = $"Keep {p.Current}",
+                FontSize    = 11,
+                Padding     = new Thickness(10, 4, 10, 4),
+                VerticalAlignment = VerticalAlignment.Center,
+                Background  = UIFactory.Brush(ResourceKeys.SurfaceRaisedBrush),
+                Foreground  = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+                BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
+            };
+            ToolTipService.SetToolTip(keep, $"Stay on {p.Current}. RHI updates {p.Component} again when its author releases something newer.");
+            keep.Click += (_, _) => { PulledReleases.Keep(p.Component); RebuildList(listPanel); };
+            Grid.SetColumn(keep, 2);
+            row.Children.Add(keep);
+
+            listPanel.Children.Add(row);
+        }
+    }
+
+    private void RebuildList(StackPanel listPanel)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            listPanel.Children.Clear();
+            BuildEntryList(listPanel);
+        });
     }
 
     private static UIElement BuildEntryRow(UpdateLogEntry entry)

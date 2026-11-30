@@ -290,7 +290,8 @@ public class REFrameworkService : IREFrameworkService
         if (latest == null) return false;
 
         // Simple string comparison — nightly tags are monotonically increasing numbers
-        return !string.Equals(installedVersion, latest, StringComparison.OrdinalIgnoreCase);
+        return !string.Equals(installedVersion, latest, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds("RE Framework", installedVersion, latest);
     }
 
     // ── Uninstall ─────────────────────────────────────────────────────────────────

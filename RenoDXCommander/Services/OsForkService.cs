@@ -172,7 +172,8 @@ internal static class OsForkService
         if (Get(variant) is not { } fork) return false;
         var latest = await FindLatestAsync(fork).ConfigureAwait(false);
         if (latest == null) return HasUpdate(variant);
-        bool update = fork.IsStaged && !string.Equals(fork.StagedTag, latest.Tag, StringComparison.Ordinal);
+        bool update = fork.IsStaged && !string.Equals(fork.StagedTag, latest.Tag, StringComparison.Ordinal)
+            && !PulledReleases.Holds($"OptiScaler ({fork.Label})", fork.StagedTag, latest.Tag);
         UpdateFlags[fork.Id] = update;
         CrashReporter.Log($"[OsForkService.CheckForUpdateAsync] {fork.Id}: staged={fork.StagedTag ?? "(none)"}, latest={latest.Tag}, update={update}");
         return update;
@@ -200,6 +201,11 @@ internal static class OsForkService
             if (fork.IsStaged && string.Equals(fork.StagedTag, latest.Tag, StringComparison.Ordinal))
             {
                 UpdateFlags[fork.Id] = false;
+                return fork.Dir;
+            }
+            if (fork.IsStaged && PulledReleases.Holds($"OptiScaler ({fork.Label})", fork.StagedTag, latest.Tag))
+            {
+                UpdateFlags[fork.Id] = false; // the author's latest is older than staged: stay until the user picks Roll back
                 return fork.Dir;
             }
 

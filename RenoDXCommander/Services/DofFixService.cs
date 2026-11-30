@@ -132,7 +132,8 @@ public class DofFixService : IDofFixService
         LatestVersion = version;
         ReleaseNotes = body;
         var current = StagedVersion;
-        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase);
+        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds("UE DOF Fix", current, version);
         _crashReporter.Log($"[DofFixService.CheckForUpdateAsync] Cached={current ?? "(none)"}, Remote={version}, HasUpdate={HasUpdate}");
     }
 

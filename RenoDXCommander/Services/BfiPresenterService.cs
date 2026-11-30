@@ -100,7 +100,9 @@ public partial class BfiPresenterService
     {
         var latest = LatestVersion;
         return latest != null && IsStagingReady(route)
-            && !string.Equals(StagedVersion(route), latest, StringComparison.OrdinalIgnoreCase);
+            && !string.Equals(StagedVersion(route), latest, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds(route == BfiRoute.Dx ? "BFI Presenter (DX)" : "BFI Presenter (Vulkan)",
+                                     StagedVersion(route), latest);
     }
 
     /// <summary>Reads the latest release (ETag-cached). <paramref name="forceRefresh"/> skips the cache.</summary>

@@ -89,6 +89,11 @@ public partial class OptiScalerService
                 progress?.Report(("OptiScaler up to date", 100));
                 return;
             }
+            if (IsStagingReady && PulledReleases.Holds("OptiScaler", cachedVersion, tagName))
+            {
+                HasUpdate = false; // the author's latest is older than staged: stay until the user picks Roll back
+                return;
+            }
 
             progress?.Report(($"Downloading OptiScaler ({assetName})...", 10));
             CrashReporter.Log($"[OptiScalerService.EnsureStagingAsync] Downloading {assetName} from {downloadUrl}");
@@ -356,7 +361,8 @@ public partial class OptiScalerService
 
             // ── 3. Compare with cached version tag (case-sensitive) ──────────
             var cachedTag = StagedVersion;
-            HasUpdate = !string.Equals(cachedTag, remoteTag, StringComparison.Ordinal);
+            HasUpdate = !string.Equals(cachedTag, remoteTag, StringComparison.Ordinal)
+                && !PulledReleases.Holds("OptiScaler", cachedTag, remoteTag);
 
             CrashReporter.Log($"[OptiScalerService.CheckForUpdateAsync] Cached={cachedTag ?? "(none)"}, Remote={remoteTag}, HasUpdate={HasUpdate}");
         }
@@ -1579,6 +1585,11 @@ public partial class OptiScalerService
                 progress?.Report(("OptiScaler DLSS NR up to date", 100));
                 return;
             }
+            if (IsStagingReadyDlssNr && PulledReleases.Holds("OptiScaler (DLSS NR)", cachedVersion, tagName))
+            {
+                HasUpdateDlssNr = false; // the author's latest is older than staged: stay until the user picks Roll back
+                return;
+            }
 
             progress?.Report(($"Downloading OptiScaler DLSS NR ({assetName})...", 10));
             CrashReporter.Log($"[OptiScalerService.EnsureDlssNrStagingAsync] Downloading {assetName} from {downloadUrl}");
@@ -1703,7 +1714,8 @@ public partial class OptiScalerService
             else if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("tag_name", out var t2))
                 remoteTag = t2.GetString()?.TrimStart('v');
 
-            HasUpdateDlssNr = !string.Equals(StagedVersionDlssNr, remoteTag, StringComparison.Ordinal);
+            HasUpdateDlssNr = !string.Equals(StagedVersionDlssNr, remoteTag, StringComparison.Ordinal)
+                && !PulledReleases.Holds("OptiScaler (DLSS NR)", StagedVersionDlssNr, remoteTag);
             CrashReporter.Log($"[OptiScalerService.CheckForDlssNrUpdateAsync] Local={StagedVersionDlssNr}, Remote={remoteTag}, HasUpdate={HasUpdateDlssNr}");
         }
         catch (Exception ex)
@@ -1803,6 +1815,11 @@ public partial class OptiScalerService
                 CrashReporter.Log($"[OptiScalerService.EnsureF5StagingAsync] Already up to date ({tagName})");
                 HasUpdateF5 = false; // the staged build is the latest
                 progress?.Report(("OptiScaler F5 DLSSNR up to date", 100));
+                return;
+            }
+            if (IsStagingReadyF5 && PulledReleases.Holds("OptiScaler (F5 DLSSNR)", cachedVersion, tagName))
+            {
+                HasUpdateF5 = false; // the author's latest is older than staged: stay until the user picks Roll back
                 return;
             }
 
@@ -1909,7 +1926,8 @@ public partial class OptiScalerService
             if (doc.RootElement.TryGetProperty("tag_name", out var t))
                 remoteTag = t.GetString()?.TrimStart('v');
 
-            HasUpdateF5 = !string.Equals(StagedVersionF5, remoteTag, StringComparison.Ordinal);
+            HasUpdateF5 = !string.Equals(StagedVersionF5, remoteTag, StringComparison.Ordinal)
+                && !PulledReleases.Holds("OptiScaler (F5 DLSSNR)", StagedVersionF5, remoteTag);
             CrashReporter.Log($"[OptiScalerService.CheckForF5UpdateAsync] Local={StagedVersionF5}, Remote={remoteTag}, HasUpdate={HasUpdateF5}");
         }
         catch (Exception ex)

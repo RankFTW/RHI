@@ -253,6 +253,9 @@ public partial class DxvkService
             progress?.Report(("DXVK up to date", 100));
             return;
         }
+        // The author's latest is older than staged (a pulled release): stay until the user picks Roll back
+        if (IsStagingReady && PulledReleases.Holds("DXVK", cachedVersion, tagName))
+            return;
 
         progress?.Report(($"Downloading DXVK ({assetName})...", 10));
         CrashReporter.Log($"[DxvkService.EnsureStagingGitHubAsync] Downloading {assetName} from {downloadUrl}");
@@ -370,6 +373,9 @@ public partial class DxvkService
             progress?.Report(("DXVK Lilium HDR up to date", 100));
             return;
         }
+        // The author's latest is older than staged (a pulled release): stay until the user picks Roll back
+        if (IsStagingReadyForVariant(DxvkVariant.LiliumHdr) && PulledReleases.Holds("DXVK (Lilium HDR)", cachedVersion, tagName))
+            return;
 
         progress?.Report(($"Downloading DXVK Lilium HDR ({assetName})...", 10));
         CrashReporter.Log($"[DxvkService.EnsureStagingLiliumAsync] Downloading {assetName} from {downloadUrl}");
@@ -864,7 +870,8 @@ public partial class DxvkService
 
         // ── 4. Compare with cached version tag (case-sensitive) ──────────
         var cachedTag = StagedVersion;
-        HasUpdate = CheckHasUpdate(cachedTag, remoteTag);
+        HasUpdate = CheckHasUpdate(cachedTag, remoteTag)
+            && !PulledReleases.Holds(_selectedVariant == DxvkVariant.LiliumHdr ? "DXVK (Lilium HDR)" : "DXVK", cachedTag, remoteTag);
 
         CrashReporter.Log($"[DxvkService.CheckForUpdateGitHubAsync] Cached={cachedTag ?? "(none)"}, Remote={remoteTag}, HasUpdate={HasUpdate}");
     }

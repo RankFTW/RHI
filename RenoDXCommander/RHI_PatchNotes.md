@@ -17,7 +17,9 @@
 - Peak brightness in Settings › ReShade, RenoDX & Luma now applies to Luma as well as RenoDX. Luma installs get it, and Write peak brightness to all games also writes it into every game where RHI installed Luma (running games are skipped).
 
 ### Bug Fixes
+- Fixed RHI putting an older version of a component into your games as an "update" when its author pulled a release (FrameWarp went from 2.5.0 back to 2.4.0 when 2.5.0 was turned into a pre-release). RHI now never goes back to an older release on its own. It keeps the version you have, says so in the status bar, and Component Updates (Updates, bottom right) lists the pulled release with two buttons: Roll back to the author's latest, or Keep the one you have.
 - Fixed reinstalling ReShade under a new DLL name deleting whatever file had since taken its old name, when that file wasn't ReShade.
+- Fixed installing RenoDX (and other changes RHI makes to reshade.ini, such as hotkeys) merging RenoDX preset settings that differ only in upper and lower case, such as toneMapPeakNits and ToneMapPeakNits. A reshade.ini template that sets both spellings (Unity mods read one, Unreal mods the other) lost one of them in every game.
 
 ## v2.9.6.3
 

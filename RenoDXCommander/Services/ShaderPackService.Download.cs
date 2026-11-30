@@ -201,6 +201,10 @@ public partial class ShaderPackService
             CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Up to date ({versionToken})");
             return;
         }
+        // The author's latest release is older than the one RHI has (a pulled release): stay until the user picks Roll back
+        if (pack.Kind == SourceKind.GhRelease && cacheExists && hasExtracted
+            && PulledReleases.Holds(pack.DisplayName, stored, versionToken))
+            return;
 
         CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Need update — " +
             $"versionMatch={versionMatch} cacheExists={cacheExists} hasExtracted={hasExtracted}");

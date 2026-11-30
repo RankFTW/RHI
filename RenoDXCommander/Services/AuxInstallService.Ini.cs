@@ -1559,8 +1559,19 @@ public partial class AuxInstallService
     internal class OrderedDict : Dictionary<string, string>
     {
         public OrderedDict() : base(StringComparer.OrdinalIgnoreCase) { }
-        public OrderedDict(IDictionary<string, string> d) : base(d, StringComparer.OrdinalIgnoreCase) { }
+        /// <summary>A copy that keeps the source's key comparison (case-sensitive [renodx-preset*] sections stay so).</summary>
+        public OrderedDict(IDictionary<string, string> d)
+            : base(d, (d as Dictionary<string, string>)?.Comparer ?? StringComparer.OrdinalIgnoreCase) { }
+        public OrderedDict(IEqualityComparer<string> comparer) : base(comparer) { }
     }
+
+    /// <summary>
+    /// [renodx-preset*] sections keep keys that differ only in case apart: RenoDX mods spell some keys differently
+    /// (Unity / generic "toneMapPeakNits", UE-Extended "ToneMapPeakNits") and ReShade's ini is case-sensitive, so a
+    /// template can hold both on purpose. Merging them dropped one spelling on every ParseIni / WriteIni rewrite.
+    /// </summary>
+    internal static bool IsCaseSensitiveSection(string section) =>
+        section.StartsWith("renodx-preset", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Parses an INI file into sections → key-value pairs.
@@ -1583,7 +1594,9 @@ public partial class AuxInstallService
             {
                 currentSection = line.Trim('[', ']', ' ');
                 if (!result.ContainsKey(currentSection))
-                    result[currentSection] = new OrderedDict();
+                    result[currentSection] = IsCaseSensitiveSection(currentSection)
+                        ? new OrderedDict(StringComparer.Ordinal)
+                        : new OrderedDict();
                 continue;
             }
 

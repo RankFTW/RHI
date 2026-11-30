@@ -455,7 +455,8 @@ public partial class HsfService
         var latest = await FetchNewestAsync().ConfigureAwait(false);
         if (latest == null) return;
         LatestVersion = latest.Version;
-        HasUpdate = !string.Equals(StagedVersion, latest.Version, StringComparison.OrdinalIgnoreCase);
+        HasUpdate = !string.Equals(StagedVersion, latest.Version, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds("HSF", StagedVersion, latest.Version);
         _crashReporter.Log($"[HsfService.CheckForUpdate] Staged={StagedVersion ?? "(none)"}, Latest={latest.Version}, HasUpdate={HasUpdate}");
     }
 
@@ -472,6 +473,11 @@ public partial class HsfService
             {
                 HasUpdate = false;
                 LastError = null;
+                return true;
+            }
+            if (IsStagingReady && PulledReleases.Holds("HSF", StagedVersion, latest.Version))
+            {
+                HasUpdate = false; // the author's latest is older than staged: stay until the user picks Roll back
                 return true;
             }
             var previousVersion = IsStagingReady ? StagedVersion : null;

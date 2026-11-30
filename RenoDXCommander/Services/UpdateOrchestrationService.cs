@@ -612,7 +612,9 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                         // so the card shows the actual installed build even if the tracking
                         // record is stale (e.g. REF updated outside RHI).
                         var latestTag = await _refService.GetLatestVersionAsync().ConfigureAwait(false);
-                        if (latestTag != null)
+                        // Not when the author's latest is older (a pulled release held by PulledReleases): the
+                        // games still have the newer build, and syncing would make the older one look installed
+                        if (latestTag != null && !ReleaseVersions.IsOlder(latestTag, firstVersion))
                         {
                             if (!string.Equals(latestTag, firstVersion, StringComparison.OrdinalIgnoreCase))
                                 _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] REF tracking record stale ({firstVersion} → {latestTag}), syncing display version");

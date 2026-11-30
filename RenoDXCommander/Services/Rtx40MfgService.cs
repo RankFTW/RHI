@@ -647,7 +647,8 @@ public partial class Rtx40MfgService
 
         LatestVersion = version;
         var current = StagedVersion;
-        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase);
+        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds("Universal MFG Unlocker", current, version);
         _crashReporter.Log($"[Rtx40MfgService.CheckForUpdate] Cached={current ?? "(none)"}, Remote={version}, HasUpdate={HasUpdate}");
     }
 

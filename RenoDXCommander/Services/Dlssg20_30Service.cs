@@ -107,7 +107,8 @@ public class Dlssg20_30Service
 
         LatestVersion = tag;
         var current = StagedVersion;
-        HasUpdate = !string.Equals(current, tag, StringComparison.OrdinalIgnoreCase);
+        HasUpdate = !string.Equals(current, tag, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds("20/30 FG Unlock", current, tag);
         _crashReporter.Log($"[Dlssg20_30Service.CheckForUpdate] Staged={current ?? "(none)"}, Latest={tag}, HasUpdate={HasUpdate}");
     }
 

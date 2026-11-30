@@ -563,7 +563,8 @@ public class UpliftService
         var latest = await FetchLatestAsync().ConfigureAwait(false);
         if (latest == null) return;
         LatestVersion = latest.Version;
-        HasUpdate = !string.Equals(StagedVersion, latest.Version, StringComparison.OrdinalIgnoreCase);
+        HasUpdate = !string.Equals(StagedVersion, latest.Version, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds("GITC Uplift", StagedVersion, latest.Version);
         _crashReporter.Log($"[UpliftService.CheckForUpdate] Staged={StagedVersion ?? "(none)"}, Latest={latest.Version}, HasUpdate={HasUpdate}");
     }
 
@@ -583,6 +584,11 @@ public class UpliftService
             if (IsStagingReady && string.Equals(StagedVersion, latest.Version, StringComparison.OrdinalIgnoreCase))
             {
                 HasUpdate = false;
+                return true;
+            }
+            if (IsStagingReady && PulledReleases.Holds("GITC Uplift", StagedVersion, latest.Version))
+            {
+                HasUpdate = false; // the author's latest is older than staged: stay until the user picks Roll back
                 return true;
             }
             var previousVersion = IsStagingReady ? StagedVersion : null;

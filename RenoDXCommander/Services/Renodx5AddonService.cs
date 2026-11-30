@@ -91,7 +91,8 @@ public class Renodx5AddonService
         }
         LatestVersion = version;
         var current = StagedVersion;
-        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase);
+        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds("RenoDX DLSS5", current, version);
         _crashReporter.Log($"[Renodx5AddonService.CheckForUpdateAsync] Cached={current ?? "(none)"}, Remote={version}, HasUpdate={HasUpdate}");
         return HasUpdate;
     }
@@ -264,7 +265,8 @@ public class Renodx5AddonService
         }
         SfLatestVersion = version;
         var current = SfStagedVersion;
-        SfHasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase);
+        SfHasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds("DLSS Tool (ShortFuse)", current, version);
         _crashReporter.Log($"[Renodx5AddonService.CheckForSfUpdateAsync] Cached={current ?? "(none)"}, Remote={version}, HasUpdate={SfHasUpdate}");
         return SfHasUpdate;
     }
@@ -613,6 +615,16 @@ public class Renodx5AddonService
         {
             _crashReporter.Log($"[Renodx5AddonService.DownloadAndStageAsync] Could not resolve latest release for '{tagPrefix}'");
             return;
+        }
+        // The author's latest is older than staged (a pulled release): stay until the user picks Roll back
+        if (File.Exists(Path.Combine(_stagingDir, stagedFileName)))
+        {
+            string? stagedVersion = null;
+            try { if (File.Exists(versionFile)) stagedVersion = File.ReadAllText(versionFile).Trim(); }
+            catch (IOException ex) { _crashReporter.Log($"[Renodx5AddonService.DownloadAndStageAsync] Could not read the staged version — {ex.Message}"); }
+            bool sf = displayName.Contains("ShortFuse", StringComparison.OrdinalIgnoreCase);
+            if (PulledReleases.Holds(sf ? "DLSS Tool (ShortFuse)" : "RenoDX DLSS5", stagedVersion, version))
+                return;
         }
 
         progress?.Report(($"Downloading {displayName}...", 30));
@@ -1280,6 +1292,9 @@ public class Renodx5AddonService
                 var manifest = RhiInstallManifest.Read(installPath);
                 if (manifest == null || !manifest.IsFoveatedDlss5 || manifest.Dlss5BuildPinned) continue;
                 if (string.Equals(manifest.Dlss5BuildVersion, latest, StringComparison.OrdinalIgnoreCase)) continue;
+                // The author's latest is older than this game's build (a pulled release): stay until the user picks Roll back
+                if (ReleaseVersions.IsOlder(latest, manifest.Dlss5BuildVersion)
+                    && PulledReleases.Holds("DLSS5 Tool (Foveated)", manifest.Dlss5BuildVersion, latest)) continue;
 
                 var dest = Path.Combine(ModInstallService.GetAddonDeployPath(installPath), DeployFileName);
                 if (!File.Exists(dest)) continue;

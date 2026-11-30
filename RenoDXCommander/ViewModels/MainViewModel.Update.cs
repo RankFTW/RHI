@@ -217,6 +217,33 @@ public partial class MainViewModel
         }
     }
 
+    /// <summary>
+    /// Runs the periodic update pass now (every component's check, staging and game updates) and keeps the
+    /// usual interval after it. Used by Component Updates' Roll back (PulledReleases). No-op before the timer starts.
+    /// </summary>
+    internal void RunPeriodicUpdateCheckNow(string reason)
+    {
+        lock (_backgroundTimerLock)
+        {
+            if (_backgroundStopped || _updateCheckTimer == null)
+            {
+                _crashReporter.Log($"[MainViewModel.RunPeriodicUpdateCheckNow] {reason}: timer not running — the next check picks it up");
+                return;
+            }
+            try
+            {
+                _updateCheckTimer.Change(TimeSpan.Zero, PeriodicUpdateCheckInterval);
+                _crashReporter.Log($"[MainViewModel.RunPeriodicUpdateCheckNow] {reason}: update pass started");
+            }
+            catch (ObjectDisposedException ex)
+            {
+                _crashReporter.Log($"[MainViewModel.RunPeriodicUpdateCheckNow] Timer already disposed — {ex.Message}");
+            }
+        }
+    }
+
+    private void OnPulledReleaseRollBack(PulledRelease p) => RunPeriodicUpdateCheckNow($"Roll back {p.Component} to {p.Latest}");
+
     /// <summary>1 while a periodic check runs; a tick that finds the last one still going is skipped.</summary>
     private int _periodicCheckRunning;
 

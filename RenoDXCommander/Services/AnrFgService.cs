@@ -85,6 +85,8 @@ public class AnrFgService
                 CrashReporter.Log($"[AnrFgService.EnsureStaging] {tag} already staged");
                 return true;
             }
+            if (IsStagingReady && PulledReleases.Holds("ANR FG", StagedVersion, tag))
+                return true; // the author's latest is older than staged: stay until the user picks Roll back
 
             var previousVersion = IsStagingReady ? StagedVersion : null;
             Directory.CreateDirectory(_stagingDir);

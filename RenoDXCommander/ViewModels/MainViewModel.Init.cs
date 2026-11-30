@@ -277,6 +277,9 @@ public partial class MainViewModel
         // Wire up per-game "Load ReShade as ASI"
         AuxInstallService.RsAsiModeResolver = (gameName, store) => GetRsAsiMode(gameName, store);
         AuxInstallService.LumaHostsReShadeResolver = LumaHostsReShade; // standalone Luma loads ReShade64.dll / ReShade32.dll
+        // Component Updates › Roll back (a release its author pulled): run the update pass now. -= first: Init runs again on Refresh
+        PulledReleases.RollBackRequested -= OnPulledReleaseRollBack;
+        PulledReleases.RollBackRequested += OnPulledReleaseRollBack;
         // ReShade never takes a DLL name another RHI component holds (ASI Loader, RE Framework, extras)
         AuxInstallService.OtherDllOwnerResolver = OtherReShadeDllOwner;
         // ReShade uninstall keeps reshade.ini when the game's ini is locked

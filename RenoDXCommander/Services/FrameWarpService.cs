@@ -124,8 +124,10 @@ public class FrameWarpService
         return t.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? t[1..] : t;
     }
 
+    /// <summary>A newer release than the staged one (never an older one: an author pulling a release makes GitHub's latest go back; see PulledReleases).</summary>
     public bool HasUpdate => LatestVersion != null && IsStagingReady
-        && !string.Equals(StagedVersion, LatestVersion, StringComparison.OrdinalIgnoreCase);
+        && !string.Equals(StagedVersion, LatestVersion, StringComparison.OrdinalIgnoreCase)
+        && !PulledReleases.Holds("FrameWarp", StagedVersion, LatestVersion);
 
     /// <summary>Reads the latest release (ETag-cached): its FrameWarp-*.zip asset.</summary>
     public async Task<bool> CheckForUpdateAsync(bool forceRefresh = false)

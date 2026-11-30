@@ -215,6 +215,8 @@ public partial class Rtx40MfgService
                 return IsDxcStagingReady; // offline / rate limited: keep what's staged; try again next session
             _dxcCheckedThisSession = true;
             if (IsDxcStagingReady && string.Equals(DxcStagedVersion, tag, StringComparison.OrdinalIgnoreCase)) return true;
+            // Microsoft's latest is older than staged (a pulled release): stay until the user picks Roll back
+            if (IsDxcStagingReady && PulledReleases.Holds("DirectX Shader Compiler (RTX Hair)", DxcStagedVersion, tag)) return true;
 
             Directory.CreateDirectory(DxcStagingDir);
             var zipPath = Path.Combine(DxcStagingDir, "download.zip.tmp");

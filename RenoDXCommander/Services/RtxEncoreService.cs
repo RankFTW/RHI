@@ -285,7 +285,8 @@ public partial class RtxEncoreService
 
         LatestVersion = version;
         var current = StagedVersion;
-        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase);
+        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds("RTX Encore", current, version);
         _crashReporter.Log($"[RtxEncoreService.CheckForUpdate] Cached={current ?? "(none)"}, Remote={version}, HasUpdate={HasUpdate}");
     }
 

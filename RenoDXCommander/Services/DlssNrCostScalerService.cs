@@ -207,7 +207,8 @@ public class DlssNrCostScalerService
 
         LatestVersion = version;
         var current = StagedVersion;
-        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase);
+        HasUpdate = !string.Equals(current, version, StringComparison.OrdinalIgnoreCase)
+            && !PulledReleases.Holds("DLSSNR Cost Scaler", current, version);
         _crashReporter.Log($"[DlssNrCostScalerService.CheckForUpdate] Cached={current ?? "(none)"}, Remote={version}, HasUpdate={HasUpdate}");
     }
 

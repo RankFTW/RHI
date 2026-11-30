@@ -95,7 +95,18 @@ public class UltimateAsiLoaderService
     public bool HasUpdate   => HasUpdate32 || HasUpdate64;
 
     private bool IsOutdated(string? staged) =>
-        LatestVersion != null && !string.Equals(staged, LatestVersion, StringComparison.OrdinalIgnoreCase);
+        LatestVersion != null && !string.Equals(staged, LatestVersion, StringComparison.OrdinalIgnoreCase)
+        && !PulledReleases.Holds("Ultimate ASI Loader", NewestStagedVersion(), LatestVersion);
+
+    /// <summary>The newer of the two staged versions: one name for both bitnesses, so a pulled release is one notice.</summary>
+    private string? NewestStagedVersion()
+    {
+        var v32 = IsStagingReady32 ? StagedVersion32 : null;
+        var v64 = IsStagingReady64 ? StagedVersion64 : null;
+        if (v32 == null) return v64;
+        if (v64 == null) return v32;
+        return ReleaseVersions.Compare(v32, v64) is > 0 ? v32 : v64;
+    }
 
     public string? LatestVersion  { get; private set; }
     public string? ReleaseNotes   { get; private set; }
