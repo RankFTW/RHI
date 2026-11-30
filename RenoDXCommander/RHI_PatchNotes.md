@@ -6,15 +6,17 @@
 ## v2.9.7 Beta
 
 ### New
-- **Luma builds that run without ReShade.** Luma's newer builds are the game's dxgi.dll themselves and load ReShade from beside them. RHI recognises them by itself, whether you install from the Luma row or drop the archive onto RHI: it installs Luma's dxgi.dll (keeping the game's own file as a backup), puts ReShade beside it as ReShade64.dll (ReShade32.dll in 32-bit games) so ReShade effects and add-ons such as RenoDX and ReLimiter still work, and keeps Luma's HDR setting in Luma.toml (the Luma ⚙'s HDR on First Boot sets it there, in every game).
-  - Updating moves a game between the older and newer kind of Luma build, and removing Luma puts ReShade back under its usual name.
-  - In those games OptiScaler, DXVK, Display Commander, the Extras and Custom DLLs don't take dxgi.dll, and ReShade's DLL name stays ReShade64.dll.
-  - RenoDX may not work alongside the newer Luma builds, because Luma does the HDR itself. RHI leaves RenoDX installed but says so when Luma is installed, and the RenoDX row turns amber with a tooltip explaining why.
-  - Settings › ReShade & RenoDX is now ReShade, RenoDX & Luma, with a new Luma card. Install ReShade with Luma (on by default) chooses whether ReShade goes in with these builds, and Luma menu key sets the key that opens Luma's menu in game, with Write key to all Luma games.
+- **Support for Luma's upcoming standalone builds.** Luma's next builds, not released yet, will be the game's dxgi.dll themselves and load ReShade from beside them. RHI is ready for them: once they're out, it recognises them by itself, whether you install from the Luma row or drop the archive onto RHI. It installs Luma's dxgi.dll (keeping the game's own file as a backup), puts ReShade beside it as ReShade64.dll (ReShade32.dll in 32-bit games) so ReShade effects and add-ons such as RenoDX and ReLimiter still work, and keeps Luma's HDR setting in Luma.toml (the Luma ⚙'s HDR on First Boot sets it there, in every game). Today's Luma builds install as before.
+  - Updating moves a game between the current and new kind of Luma build, and removing Luma puts ReShade back under its usual name.
+  - In games with the new builds, OptiScaler, DXVK, Display Commander, the Extras and Custom DLLs don't take dxgi.dll, and ReShade's DLL name stays ReShade64.dll.
+  - RenoDX may not work alongside the new builds, because Luma does the HDR itself. RHI leaves RenoDX installed but says so when Luma is installed, and the RenoDX row turns amber with a tooltip explaining why.
+  - When the new builds are released, Settings › ReShade, RenoDX & Luma gets a Luma card: Install ReShade with Luma (on by default) chooses whether ReShade goes in with them, and Luma menu key sets the key that opens Luma's menu in game, with Write key to all Luma games.
 
 ### Changes
 - Luma no longer needs ReShade installed first: Luma's install adds ReShade itself.
+- Settings › ReShade & RenoDX is now ReShade, RenoDX & Luma.
 - Peak brightness in Settings › ReShade, RenoDX & Luma now applies to Luma as well as RenoDX. Luma installs get it, and Write peak brightness to all games also writes it into every game where RHI installed Luma (running games are skipped).
+- ZeroHook (Experimental) now updates itself, so RHI no longer updates it automatically, which could get in the way of ZeroHook's own updates. A new ⚙ on the ZeroHook row turns RHI's automatic updates back on and has an Update now button.
 
 ### Bug Fixes
 - Fixed RHI putting an older version of a component into your games as an "update" when its author pulled a release (FrameWarp went from 2.5.0 back to 2.4.0 when 2.5.0 was turned into a pre-release). RHI now never goes back to an older release on its own. It keeps the version you have, says so in the status bar, and Component Updates (Updates, bottom right) lists the pulled release with two buttons: Roll back to the author's latest, or Keep the one you have.

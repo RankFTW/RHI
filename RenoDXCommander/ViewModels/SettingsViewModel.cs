@@ -148,6 +148,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _limiterTurnsOffDriverFps = true;
     /// <summary>Spotlight: show the selected Steam game's achievements (opt-in, Settings › Achievements).</summary>
     [ObservableProperty] private bool _steamAchievements;
+    /// <summary>Experimental › ZeroHook ⚙: RHI updates its downloaded ZeroHook script (off by default: ZeroHook updates itself).</summary>
+    [ObservableProperty] private bool _zeroHookAutoUpdate;
     [ObservableProperty] private bool _useSteamLibraryArt = true;   // Spotlight: the art set in the user's Steam library
     [ObservableProperty] private bool _autoSteamGridDbArt = true;   // Spotlight: SteamGridDB's top image when Steam has none (needs a key)
     /// <summary>Spotlight: show the selected Xbox game's achievements (opt-in, Settings › Achievements).</summary>
@@ -518,6 +520,7 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("MinimiseWhileGameRuns", out var mwgVal)) MinimiseWhileGameRuns = mwgVal == "true"; // default false
         if (s.TryGetValue("LimiterTurnsOffDriverFps", out var ltoVal)) LimiterTurnsOffDriverFps = ltoVal != "false"; // default true
         if (s.TryGetValue("SteamAchievements", out var saVal)) SteamAchievements = saVal == "true"; // default false (opt-in)
+        if (s.TryGetValue("ZeroHookAutoUpdate", out var zhuVal)) ZeroHookAutoUpdate = zhuVal == "true"; // default false (ZeroHook updates itself)
         if (s.TryGetValue("UseSteamLibraryArt", out var slaVal)) UseSteamLibraryArt = slaVal != "false"; // default true
         if (s.TryGetValue("AutoSteamGridDbArt", out var asgVal)) AutoSteamGridDbArt = asgVal != "false"; // default true
         if (s.TryGetValue("XboxAchievements", out var xaVal)) XboxAchievements = xaVal == "true"; // default false (opt-in)
@@ -743,6 +746,7 @@ public partial class SettingsViewModel : ObservableObject
         s["MinimiseWhileGameRuns"] = MinimiseWhileGameRuns ? "true" : "false";
         s["LimiterTurnsOffDriverFps"] = LimiterTurnsOffDriverFps ? "true" : "false";
         s["SteamAchievements"] = SteamAchievements ? "true" : "false";
+        s["ZeroHookAutoUpdate"] = ZeroHookAutoUpdate ? "true" : "false";
         s["UseSteamLibraryArt"] = UseSteamLibraryArt ? "true" : "false";
         s["AutoSteamGridDbArt"] = AutoSteamGridDbArt ? "true" : "false";
         s["XboxAchievements"] = XboxAchievements ? "true" : "false";

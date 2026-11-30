@@ -406,7 +406,7 @@ public partial class MainViewModel
                 await RefreshUrtiInstallsAsync("MainViewModel.Periodic");
                 await RefreshCrcgiInstallsAsync("MainViewModel.Periodic");
                 await RefreshFrameWarpInstallsAsync("MainViewModel.Periodic");
-                await App.Services.GetRequiredService<IZeroHookService>().UpdateIfNewerAsync("MainViewModel.Periodic");
+                await UpdateZeroHookIfEnabledAsync("MainViewModel.Periodic");
 
                 try
                 {
@@ -546,6 +546,19 @@ public partial class MainViewModel
             CrashReporter.Log($"[MainViewModel.GetPatchNoteSections] {ex.Message}");
             return ("", sections);
         }
+    }
+
+    /// <summary>
+    /// ZeroHook: silent update only when the user turned on Automatic updates in its ⚙ (off by default, because ZeroHook
+    /// has its own updater and RHI replacing the script could get in its way). Off still clears up the old ZeroHook.exe.
+    /// </summary>
+    private async Task UpdateZeroHookIfEnabledAsync(string caller)
+    {
+        var zeroHook = App.Services.GetRequiredService<IZeroHookService>();
+        if (_settingsViewModel.ZeroHookAutoUpdate)
+            await zeroHook.UpdateIfNewerAsync(caller);
+        else if (zeroHook.HasLegacyExe)
+            await zeroHook.CheckLegacyExeAsync(caller);
     }
 }
 

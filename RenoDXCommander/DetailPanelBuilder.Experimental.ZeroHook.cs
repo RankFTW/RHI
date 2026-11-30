@@ -2,8 +2,9 @@
 // a third-party tool that blocks overlay hooks and background bloat machine-wide and shows which DLLs a running game
 // has loaded. System-wide: the row is the same for every game (nothing depends on the card). RHI downloads the author's
 // release script to %LocalAppData%\RHI\zerohook and runs it in Windows PowerShell as administrator; ZeroHook itself does
-// the blocking. Users who still have the old ZeroHook.exe with Auto-Run on get a line telling them to turn Auto-Run off
-// and on in ZeroHook (that moves the task to ZeroHook's own script copy). Files / updates / removal through ZeroHookService.
+// the blocking. RHI updates the script only when the row's ⚙ › Automatic updates is on (off by default: ZeroHook
+// updates itself). Users who still have the old ZeroHook.exe with Auto-Run on get a line telling them to turn Auto-Run
+// off and on in ZeroHook (that moves the task to ZeroHook's own script copy). Files / updates / removal through ZeroHookService.
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -62,7 +63,10 @@ public partial class DetailPanelBuilder
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalTextAlignment = TextAlignment.Center,
         };
-        if (downloaded) ToolTipService.SetToolTip(statusBlock, $"Downloaded to {svc.ScriptPath}. RHI keeps it up to date.");
+        if (downloaded) ToolTipService.SetToolTip(statusBlock, $"Downloaded to {svc.ScriptPath}. "
+            + (_window.ViewModel.Settings.ZeroHookAutoUpdate
+                ? "RHI keeps it up to date."
+                : "ZeroHook updates itself (RHI's automatic updates for it are off, see its settings)."));
         Grid.SetColumn(statusBlock, 1);
         row.Children.Add(statusBlock);
 
@@ -144,7 +148,18 @@ public partial class DetailPanelBuilder
         Grid.SetColumn(mainBtn, 3);
         row.Children.Add(mainBtn);
 
-        // No ⚙: ZeroHook's settings live in ZeroHook (column 4 stays empty)
+        // ⚙: RHI's own settings for it (automatic updates); ZeroHook's settings live in ZeroHook
+        var cogBtn = CogDialog.MakeCogButton("ZeroHook settings");
+        cogBtn.Click += async (_, _) =>
+        {
+            try { await ShowZeroHookCogAsync(svc, card, pulled); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
+            {
+                CrashReporter.Log($"[BuildZeroHookRow] Settings failed — {ex.Message}");
+            }
+        };
+        Grid.SetColumn(cogBtn, 4);
+        row.Children.Add(cogBtn);
 
         var removeBtn = new Button
         {
@@ -301,6 +316,47 @@ public partial class DetailPanelBuilder
         for (var cur = el; cur != null; cur = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(cur))
             if (ReferenceEquals(cur, root)) return true;
         return false;
+    }
+
+    /// <summary>
+    /// ZeroHook ⚙: Automatic updates (off by default, ZeroHook has its own updater and RHI replacing its script could get
+    /// in its way) and Update now for a downloaded copy.
+    /// </summary>
+    private async Task ShowZeroHookCogAsync(IZeroHookService svc, GameCardViewModel card, bool pulled)
+    {
+        var settings = _window.ViewModel.Settings;
+        var cog = new CogDialog("ZeroHook", _window.Content.XamlRoot);
+        cog.AddSection("Updates");
+        cog.AddCombo("Automatic updates",
+            "ZeroHook updates itself. Turn this on to have RHI also download each new release when it starts and every 4 hours.",
+            new[] { "Off", "On" }, settings.ZeroHookAutoUpdate ? 1 : 0,
+            i =>
+            {
+                settings.ZeroHookAutoUpdate = i == 1;
+                _window.ViewModel.SaveSettingsPublic();
+                CrashReporter.Log($"[ShowZeroHookCogAsync] Automatic updates {(i == 1 ? "on" : "off")}");
+            });
+
+        if (svc.HasScript && !pulled)
+        {
+            cog.AddButtons(cog.MakeButton("Update now", CogButtonKind.Secondary, async () =>
+            {
+                var before = svc.InstalledVersion;
+                await svc.UpdateIfNewerAsync("ShowZeroHookCogAsync");
+                var after = svc.InstalledVersion;
+                if (!string.Equals(before, after, StringComparison.OrdinalIgnoreCase))
+                    cog.SetSuccess($"Updated ZeroHook to v{after}.");
+                else if (svc.LatestVersion == null)
+                    cog.SetError("Couldn't check ZeroHook's latest release on GitHub. Try again later.");
+                else if (string.Equals(svc.LatestVersion, after, StringComparison.OrdinalIgnoreCase))
+                    cog.SetSuccess($"ZeroHook v{after} is the latest version.");
+                else
+                    cog.SetError($"Couldn't update ZeroHook to v{svc.LatestVersion}. Try again later.");
+            }, "Download ZeroHook's latest release now, if it's newer than the downloaded copy."));
+        }
+
+        await cog.ShowAsync();
+        RequestExperimentalRebuild(card); // status tooltip follows the setting
     }
 
     private static async Task ShowZeroHookMessageAsync(XamlRoot? xamlRoot, string title, string text)
