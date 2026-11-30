@@ -1074,7 +1074,8 @@ public partial class MainViewModel
                         _settingsViewModel.ScreenshotHotkey,
                         card.GameName,
                         null,
-                        card.Source).ConfigureAwait(false);
+                        card.Source,
+                        LumaBeforeExtract(card)).ConfigureAwait(false);
                     record.NexusFileId = latestFile.FileId;
                     _lumaService.SaveLumaRecord(record);
                     _nexusUpdateService.ResetBaseline(card.GameName);
@@ -1110,7 +1111,8 @@ public partial class MainViewModel
                             card.LumaProgress = p.pct;
                         });
                     }),
-                    card.Source);
+                    card.Source,
+                    LumaBeforeExtract(card));
             }
 
             RecordLumaUpdate(card.GameName, previousRecord, record);
@@ -1128,6 +1130,12 @@ public partial class MainViewModel
 
             await ApplyLumaPostInstallAsync(card, record);
         }
+        catch (LumaInstallRefusedException ex)
+        {
+            // Nothing was changed; not a crash
+            _crashReporter.Log($"[InstallLumaAsync] '{card.GameName}': refused — {ex.Message}");
+            DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = ex.Message);
+        }
         catch (Exception ex)
         {
             DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = $"❌ Install failed: {ex.Message}");
@@ -1138,6 +1146,7 @@ public partial class MainViewModel
             DispatcherQueue?.TryEnqueue(() =>
             {
                 card.IsLumaInstalling = false;
+                EndLumaInstall(card);
                 card.NotifyAll();
             });
         }
@@ -1170,20 +1179,33 @@ public partial class MainViewModel
             _crashReporter.Log($"[ApplyLumaPostInstall] DLSS deploy failed for '{card.GameName}' — {ex.Message}");
         }
 
-        // Write EnableHDR=1 and DisplayMode=1 to reshade.ini [Luma] section — default On, user can disable via cog
-        AuxInstallService.SetLumaReshadeIniValue(card.InstallPath, "EnableHDR", "1");
-        AuxInstallService.SetLumaReshadeIniValue(card.InstallPath, "DisplayMode", "1");
-
         // Determine dgVoodoo2 need up-front so we can pass the correct ReShade filename
         bool needsDgVoodoo = card.LumaMod?.RequiresDgVoodoo == true
             || _manifest?.LumaRequiresDgVoodoo?.Contains(card.GameName, StringComparer.OrdinalIgnoreCase) == true;
 
-        // Now install RHI's own ReShade (respects user's channel — Stable/Nightly)
-        // Luma's bundled ReShade DLL was excluded from the zip — RHI manages ReShade.
-        // When dgVoodoo2 is being deployed: force ReShade to dxgi.dll so it hooks dgVoodoo's
-        // DX11 output rather than competing with dgVoodoo2 for the d3d9.dll slot.
-        DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = "Installing ReShade...");
-        await InstallReShadeInternalAsync(card, needsDgVoodoo ? "dxgi.dll" : null);
+        if (record.Standalone)
+        {
+            // Standalone Luma keeps its settings in Luma.toml. ReShade was already moved / installed beside it
+            // (ReShade64.dll / ReShade32.dll) before the files were copied: PrepareStandaloneLumaAsync.
+            ApplyStandaloneLumaSettings(card);
+        }
+        else
+        {
+            // Write EnableHDR=1 and DisplayMode=1 to reshade.ini [Luma] section — default On, user can disable via cog
+            AuxInstallService.SetLumaReshadeIniValue(card.InstallPath, "EnableHDR", "1");
+            AuxInstallService.SetLumaReshadeIniValue(card.InstallPath, "DisplayMode", "1");
+            // Peak brightness from Settings (shared with RenoDX); unset = Luma uses the display's own
+            if (GlobalLumaPeakNits > 0)
+                AuxInstallService.SetLumaReshadeIniValue(card.InstallPath, LumaToml.ScenePeakWhiteKey,
+                    GlobalLumaPeakNits.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+            // Now install RHI's own ReShade (respects user's channel — Stable/Nightly)
+            // Luma's bundled ReShade DLL was excluded from the zip — RHI manages ReShade.
+            // When dgVoodoo2 is being deployed: force ReShade to dxgi.dll so it hooks dgVoodoo's
+            // DX11 output rather than competing with dgVoodoo2 for the d3d9.dll slot.
+            DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = "Installing ReShade...");
+            await InstallReShadeInternalAsync(card, needsDgVoodoo ? "dxgi.dll" : null);
+        }
 
         // ── dgVoodoo2 (DX9→DX11 translation layer — required for some legacy games) ────
         // Must be deployed AFTER ReShade so we can confirm dxgi.dll is claimed by ReShade.
@@ -1284,7 +1306,15 @@ public partial class MainViewModel
         }
 
         // Clear the action message — drag-drop path has no subsequent step to overwrite it
-        card.FadeMessage(m => card.LumaActionMessage = m, "✅ Luma installed!");
+        if (record.Standalone && card.IsRdxInstalled)
+        {
+            // Luma 2 does its own HDR; RenoDX alongside it can break the picture (kept installed: user decision)
+            _crashReporter.Log($"[ApplyLumaPostInstall] '{card.GameName}': standalone Luma with RenoDX installed — warned");
+            card.FadeMessage(m => card.LumaActionMessage = m,
+                "Luma installed. RenoDX may not work with Luma 2: if the picture looks wrong, remove RenoDX.", 12000);
+        }
+        else
+            card.FadeMessage(m => card.LumaActionMessage = m, "✅ Luma installed!");
     }
 
     [RelayCommand]
@@ -1312,6 +1342,8 @@ public partial class MainViewModel
                     wasDgVoodoo = false; // dgVoodoo stays — don't change ReShade filename
                 }
             }
+            // Standalone Luma loaded ReShade from ReShade64.dll / ReShade32.dll; without it that name loads nothing
+            bool wasStandalone = card.LumaRecord.Standalone;
             _lumaService.Uninstall(card.LumaRecord);
             card.LumaRecord = null;
             card.LumaStatus = GameStatus.NotInstalled;
@@ -1347,7 +1379,7 @@ public partial class MainViewModel
             // correct auto-detected filename (d3d9.dll for DX9 games).
             // InstallReShadeInternalAsync also redeploys reshade.ini with all RHI settings.
             bool wasDgVoodooGame = wasDgVoodoo;
-            if (wasDgVoodooGame && card.IsRsInstalled)
+            if ((wasDgVoodooGame || wasStandalone) && card.IsRsInstalled)
             {
                 card.LumaActionMessage = "Restoring ReShade...";
                 _ = InstallReShadeInternalAsync(card, forceFilename: null);

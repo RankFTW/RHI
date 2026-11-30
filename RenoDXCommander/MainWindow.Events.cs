@@ -180,15 +180,20 @@ public sealed partial class MainWindow
             {
                 cog.AddEmpty("There's no Luma mod for this game, so there's nothing to set here.");
             }
-            else if (card.EngineHint?.Contains("Unreal") != true)
+            else if (card.EngineHint?.Contains("Unreal") != true && card.LumaRecord?.Standalone != true)
             {
                 cog.AddEmpty("Luma's settings are for Unreal Engine games. This game has nothing to set here.");
             }
             else
             {
-                cog.AddSection("Unreal Engine");
+                // Standalone Luma (docs/luma-standalone-plan.md) keeps its settings in Luma.toml, for every game
+                bool standalone = card.LumaRecord?.Standalone == true;
+                if (standalone) AddStandaloneLumaHdrCombo(cog, card);
+                bool isUnreal = card.EngineHint?.Contains("Unreal") == true;
+                if (isUnreal) cog.AddSection("Unreal Engine");
 
                 // ── HDR on First Boot ──────────────────────────────────────────────
+                if (isUnreal && !standalone) {
                 var currentHdr = AuxInstallService.GetLumaReshadeIniValue(card.InstallPath, "EnableHDR");
                 // Default = key absent or never set by RHI; Off = "0"; On = "1"
                 cog.AddCombo("HDR on First Boot",
@@ -213,8 +218,10 @@ public sealed partial class MainWindow
                         }
                         CrashReporter.Log($"[MainWindow.LumaCogButton_Click] HDR on First Boot = {i} for '{card.GameName}'");
                     });
+                }
 
                 // ── TAA Settings ───────────────────────────────────────────────────
+                if (isUnreal)
                 cog.AddCombo("TAA Settings",
                     "On writes r.DefaultFeature.AntiAliasing=2 and r.PostProcessAAQuality=4 to Engine.ini, " +
                     "forcing high-quality TAA for Luma HDR compatibility. Off removes them.",
@@ -253,6 +260,27 @@ public sealed partial class MainWindow
         {
             CrashReporter.Log($"[MainWindow.LumaCogButton_Click] Unhandled error — {ex.Message}\n{ex.StackTrace}");
         }
+    }
+
+    /// <summary>Standalone Luma: HDR on First Boot = [Luma] DisplayMode in Luma.toml (0 SDR, 1 HDR; absent = Luma decides).</summary>
+    private static void AddStandaloneLumaHdrCombo(CogDialog cog, GameCardViewModel card)
+    {
+        cog.AddSection("Luma");
+        var current = LumaToml.Get(card.InstallPath, LumaToml.LumaSection, LumaToml.DisplayModeKey);
+        cog.AddCombo("HDR on First Boot",
+            "Sets DisplayMode in Luma.toml. Default leaves it to Luma; Off starts the game in SDR; On starts it in HDR. " +
+            "You can change it in Luma's own menu in game too.",
+            new[] { "Default", "Off", "On" },
+            current == null ? 0 : current == "0" ? 1 : 2,
+            i =>
+            {
+                bool ok = i == 0
+                    ? LumaToml.Remove(card.InstallPath, LumaToml.LumaSection, LumaToml.DisplayModeKey)
+                    : LumaToml.Set(card.InstallPath, LumaToml.LumaSection, LumaToml.DisplayModeKey, i == 2 ? "1" : "0");
+                if (!ok) cog.SetError("Couldn't write Luma.toml (is the game running?).");
+                else cog.SetSuccess(i == 0 ? "HDR left to Luma." : i == 2 ? "HDR turned on in Luma.toml." : "HDR turned off in Luma.toml.");
+                CrashReporter.Log($"[MainWindow.LumaCogButton_Click] Standalone HDR on First Boot = {i} for '{card.GameName}'");
+            });
     }
 
     private void SupportDiscord_Click(object sender, RoutedEventArgs e)

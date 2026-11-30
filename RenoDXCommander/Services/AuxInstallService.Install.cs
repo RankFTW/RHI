@@ -111,9 +111,15 @@ public partial class AuxInstallService
             !string.Equals(existingRecord.InstalledAs, destName, StringComparison.OrdinalIgnoreCase))
         {
             var oldPath = Path.Combine(installPath, existingRecord.InstalledAs);
-            if (File.Exists(oldPath))
-                try { File.Delete(oldPath); } catch (Exception ex) { CrashReporter.Log($"[AuxInstallService.InstallReShadeAsync] Failed to delete old RS file '{oldPath}' — {ex.Message}"); }
-            RestoreForeignDll(oldPath);
+            // Only ReShade is deleted: another mod can hold the old name by now (standalone Luma's dxgi.dll)
+            if (File.Exists(oldPath) && !IsReShadeFileStrict(oldPath))
+                CrashReporter.Log($"[AuxInstallService.InstallReShadeAsync] Old RS name '{existingRecord.InstalledAs}' now holds another file — left alone");
+            else
+            {
+                if (File.Exists(oldPath))
+                    try { File.Delete(oldPath); } catch (Exception ex) { CrashReporter.Log($"[AuxInstallService.InstallReShadeAsync] Failed to delete old RS file '{oldPath}' — {ex.Message}"); }
+                RestoreForeignDll(oldPath);
+            }
         }
 
         // ── Copy staged DLL to game folder ────────────────────────────────────────
@@ -188,6 +194,14 @@ public partial class AuxInstallService
         var destName = !string.IsNullOrWhiteSpace(filenameOverride)
             ? filenameOverride
             : RsNormalName;
+
+        // Standalone Luma is dxgi.dll and loads ReShade64.dll / ReShade32.dll from beside itself: that name, always
+        if (LumaHostsReShadeResolver?.Invoke(installPath) == true)
+        {
+            destName = use32Bit ? RsStaged32 : RsStaged64;
+            if (log) CrashReporter.Log($"[AuxInstallService.InstallReShadeAsync] '{gameName}' has standalone Luma — deploying ReShade as '{destName}' (Luma loads it)");
+            return destName;
+        }
 
         // "Load ReShade as ASI" wins over any DLL name (the DLL name dropdown is greyed out while it's on)
         if (RsAsiModeResolver?.Invoke(gameName, store ?? "") == true)

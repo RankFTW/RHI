@@ -12,6 +12,11 @@ public partial class DetailPanelBuilder
 {
     private readonly AddonInfoResolver _addonInfoResolver = new();
 
+    /// <summary>Tooltip on the RenoDX row when the game has standalone Luma (Luma 2).</summary>
+    internal const string RdxWithLuma2Warning =
+        "RenoDX may not work with Luma 2, the Luma build installed in this game: Luma does the HDR itself. " +
+        "If the picture looks wrong (washed out, too bright or too dark), remove RenoDX.";
+
     /// <summary>
     /// Returns true when the Info button for this addon has real per-game content
     /// (manifest or wiki), meaning the arrow indicator should be shown on the install button.
@@ -496,6 +501,11 @@ public partial class DetailPanelBuilder
                 _window.DetailRdxDeleteBtn.IsHitTestVisible = rdxShow;
             }
             ApplyInfoButtonStyle(_window.DetailRdxInfoBtn, card, AddonType.RenoDX);
+
+            // Standalone Luma (Luma 2) does its own HDR; RenoDX alongside it can break the picture (user report, Queen's Domain)
+            bool lumaStandalone = card.LumaRecord?.Standalone == true;
+            _window.DetailRdxLabel.Foreground = UIFactory.Brush(lumaStandalone ? ResourceKeys.AccentAmberBrush : ResourceKeys.TextSecondaryBrush);
+            ToolTipService.SetToolTip(_window.DetailRdxLabel, lumaStandalone ? RdxWithLuma2Warning : null);
         }
 
         // Luma row — visible whenever this game has a Luma mod (always show alongside RenoDX)
@@ -521,9 +531,9 @@ public partial class DetailPanelBuilder
             _window.DetailLumaInstallBtn.BorderBrush = UIFactory.GetBrush(card.LumaBtnBorderBrush);
             _window.DetailLumaInstallBtn.BorderThickness = new Thickness(1);
 
-            // Grey out Luma install/cog/label when ReShade is not installed (Info stays bright)
-            bool lumaRsRequired = !card.IsRsInstalled && !card.ExcludeFromUpdateAllReShade
-                                  && card.LumaStatus == GameStatus.NotInstalled;
+            // Luma no longer needs ReShade installed first: its install adds ReShade itself (beside standalone Luma
+            // as ReShade64.dll / ReShade32.dll, or as before for the add-on format)
+            bool lumaRsRequired = false;
             _window.DetailLumaRow.Opacity = 1.0;
             _window.DetailLumaLabel.Opacity = lumaRsRequired ? 0.35 : 1.0;
             _window.DetailLumaStatus.Opacity = lumaRsRequired ? 0.35 : 1.0;

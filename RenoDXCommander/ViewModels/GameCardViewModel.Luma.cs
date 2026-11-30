@@ -41,7 +41,6 @@ public partial class GameCardViewModel
     public Visibility LumaProgressVisibility => IsLumaInstalling ? Visibility.Visible : Visibility.Collapsed;
     public Visibility LumaMessageVisibility => string.IsNullOrEmpty(LumaActionMessage) ? Visibility.Collapsed : Visibility.Visible;
     public string LumaActionLabel => IsLumaInstalling ? "Installing..."
-        : (!IsRsInstalled && !ExcludeFromUpdateAllReShade && LumaStatus == GameStatus.NotInstalled) ? "⚠  ReShade required"
         : LumaStatus == GameStatus.UpdateAvailable ? "⬆  Update Luma"
         : LumaStatus == GameStatus.Installed ? "↺  Reinstall Luma"
         : LumaIsExternalOnly ? "Get on Nexus Mods"

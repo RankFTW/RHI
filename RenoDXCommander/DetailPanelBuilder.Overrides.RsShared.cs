@@ -717,6 +717,12 @@ public partial class DetailPanelBuilder
             CrashReporter.Log($"[DetailPanelBuilder] Blocking RS DLL selection '{rsName}' — a custom DLL uses it in '{capturedName}'.");
             return false;
         }
+        if (LumaService.HasStandaloneLuma(card.InstallPath))
+        {
+            // Standalone Luma loads ReShade from ReShade64.dll / ReShade32.dll; any other name wouldn't load
+            CrashReporter.Log($"[DetailPanelBuilder] Blocking RS DLL selection '{rsName}' — standalone Luma loads ReShade in '{capturedName}'.");
+            return false;
+        }
         if (ReservedDllNames.IsReserved(card.GameName, rsName))
         {
             CrashReporter.Log($"[DetailPanelBuilder] Blocking RS DLL selection — {ReservedDllNames.Explain(card.GameName, rsName)}");

@@ -782,6 +782,10 @@ public class ManifestFeatureFlags
     [JsonPropertyName("anrFg")]
     public bool? AnrFg { get; set; }
 
+    /// <summary>Settings › Components › Luma card (standalone Luma builds). Shown anyway once a game has standalone Luma.</summary>
+    [JsonPropertyName("lumaStandalone")]
+    public bool? LumaStandalone { get; set; }
+
     /// <summary>
     /// Items to take out of the Experimental section by id (e.g. "urti"), when one misbehaves. Hidden for new installs;
     /// still shown in games that have it, so it can be removed.

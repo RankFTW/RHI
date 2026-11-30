@@ -577,19 +577,23 @@ public class LumaService : ILumaService
         string? screenshotHotkey = null,
         string? gameName = null,
         IProgress<(string message, double percent)>? progress = null,
-        string? store = null)
+        string? store = null,
+        Func<LumaFormat, Task<string?>>? beforeExtract = null)
     {
         if (mod.DownloadUrl == null)
             throw new InvalidOperationException($"{mod.Name} has no download URL.");
 
-        // Only allow downloads from Filoppi's GitHub to prevent untrusted sources.
-        if (!mod.DownloadUrl.StartsWith("https://github.com/Filoppi/", StringComparison.OrdinalIgnoreCase))
+        // A test repo set with unlock.txt + luma_repo.txt serves the same asset from its latest release
+        var downloadUrl = LumaSource.ResolveDownloadUrl(mod.DownloadUrl);
+
+        // Only allow downloads from Filoppi's GitHub (or the test repo) to prevent untrusted sources.
+        if (!LumaSource.IsAllowedDownload(downloadUrl))
             throw new InvalidOperationException(
                 $"Blocked Luma download for {mod.Name}: URL does not originate from https://github.com/Filoppi/");
 
         Directory.CreateDirectory(DownloadPaths.Luma);
 
-        var fileName = Path.GetFileName(new Uri(mod.DownloadUrl).LocalPath);
+        var fileName = Path.GetFileName(new Uri(downloadUrl).LocalPath);
         var cachePath = Path.Combine(DownloadPaths.Luma, "luma_" + fileName);
 
         // Check if cached file is still valid (compare Content-Length via HEAD request)
@@ -598,7 +602,7 @@ public class LumaService : ILumaService
         {
             try
             {
-                using var headReq = new HttpRequestMessage(HttpMethod.Head, mod.DownloadUrl);
+                using var headReq = new HttpRequestMessage(HttpMethod.Head, downloadUrl);
                 using var headResp = await _http.SendAsync(headReq);
                 if (headResp.IsSuccessStatusCode)
                 {
@@ -613,7 +617,7 @@ public class LumaService : ILumaService
             }
             catch (Exception ex)
             {
-                CrashReporter.Log($"[LumaService.InstallAsync] HEAD check failed for '{mod.DownloadUrl}' — {ex.Message}, re-downloading");
+                CrashReporter.Log($"[LumaService.InstallAsync] HEAD check failed for '{downloadUrl}' — {ex.Message}, re-downloading");
             }
         }
 
@@ -624,7 +628,7 @@ public class LumaService : ILumaService
         HttpResponseMessage? response = null;
         try
         {
-            response = await _http.GetAsync(mod.DownloadUrl, HttpCompletionOption.ResponseHeadersRead);
+            response = await _http.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead);
             response.EnsureSuccessStatusCode();
 
             var total = response.Content.Headers.ContentLength ?? -1L;
@@ -686,6 +690,8 @@ public class LumaService : ILumaService
         // ── Extract zip ───────────────────────────────────────────────────────────
         progress?.Report(("Extracting Luma files...", 80));
 
+        var format = LumaFormat.ReShadeAddon;
+        var previous = GetRecordByPath(gameInstallPath);
         if (cachePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {
             // Resolve the addon deploy path once — this respects the AddonPath
@@ -694,32 +700,18 @@ public class LumaService : ILumaService
             var addonDeployPath = ModInstallService.GetAddonDeployPath(gameInstallPath);
 
             using var archive = ZipFile.OpenRead(cachePath);
+            format = DetectZipFormat(archive, prefix: "");
+            CrashReporter.Log($"[LumaService.Install] '{fileName}' is the {format} format");
+            if (beforeExtract != null && await beforeExtract(format) is { } refusal)
+                throw new LumaInstallRefusedException(refusal);
+
             foreach (var entry in archive.Entries)
             {
                 if (string.IsNullOrEmpty(entry.Name)) continue; // skip directory entries
-
-                // Skip reshade.ini from the zip — RHI deploys its own version with user settings
-                if (entry.Name.Equals("reshade.ini", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("ReShade.ini", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                // Skip ReShade DLLs — RHI installs its own staged ReShade (respecting channel)
-                if (entry.Name.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("d3d11.dll", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("d3d12.dll", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("d3d8.dll", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("opengl32.dll", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                // Skip nvngx_dlss.dll — RHI deploys its own newest version after install
-                if (entry.Name.Equals("nvngx_dlss.dll", StringComparison.OrdinalIgnoreCase))
-                    continue;
+                if (SkipArchiveFile(entry.Name, entry.FullName, format)) continue;
 
                 // Route .addon files to the addon deploy path
-                var isAddonFile = entry.Name.EndsWith(".addon", StringComparison.OrdinalIgnoreCase)
-                               || entry.Name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)
-                               || entry.Name.EndsWith(".addon32", StringComparison.OrdinalIgnoreCase);
+                var isAddonFile = LumaPackage.IsAddonFile(entry.Name);
                 var baseDir = isAddonFile ? addonDeployPath : gameInstallPath;
                 var destPath = FileHelper.SafeCombine(baseDir, entry.FullName);
                 if (destPath == null)
@@ -729,9 +721,11 @@ public class LumaService : ILumaService
                 }
 
                 Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+                if (IsStandaloneDll(entry.FullName, format)) BackUpBeforeStandaloneDll(destPath, previous);
                 entry.ExtractToFile(destPath, overwrite: true);
                 installedFiles.Add(entry.FullName);
             }
+            RemoveFilesOfOtherFormat(previous, installedFiles, format, gameInstallPath, addonDeployPath);
         }
         else
         {
@@ -780,6 +774,7 @@ public class LumaService : ILumaService
             InstalledFiles = installedFiles,
             InstalledAt = DateTime.UtcNow,
             InstalledBuildNumber = await GetLatestBuildNumberAsync().ConfigureAwait(false),
+            Standalone = format == LumaFormat.Standalone,
         };
         SaveRecord(record);
         progress?.Report(("Luma installed!", 100));
@@ -842,6 +837,13 @@ public class LumaService : ILumaService
                     continue;
                 }
                 // Sentinel present — fall through to handle via SentinelRestore below
+            }
+            else if (record.Standalone && LumaPackage.IsRootFile(relPath, LumaPackage.StandaloneDll))
+            {
+                // Standalone Luma: dxgi.dll is Luma itself. Removed (its .original put back) unless it's
+                // ReShade by now, which isn't Luma's to delete.
+                RemoveStandaloneDll(record.InstallPath);
+                continue;
             }
             else if (fileName.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)
                 || fileName.Equals("d3d11.dll", StringComparison.OrdinalIgnoreCase)
@@ -932,6 +934,166 @@ public class LumaService : ILumaService
         // uninstall renamed Luma's folder to -original; since cda50d4 Luma deploys a managed folder.)
 
         RemoveRecord(record.GameName, record.InstallPath);
+    }
+
+    // ── Standalone format (docs/luma-standalone-plan.md) ─────────────────────────
+
+    /// <summary>
+    /// Files an install leaves out: reshade.ini (RHI deploys its own), ReShade DLLs (RHI installs its own ReShade)
+    /// and nvngx_dlss.dll (RHI deploys the newest). In the standalone format the root dxgi.dll is Luma and is kept.
+    /// </summary>
+    private static bool SkipArchiveFile(string fileName, string relativePath, LumaFormat format)
+    {
+        if (fileName.Equals("reshade.ini", StringComparison.OrdinalIgnoreCase)) return true;
+        if (fileName.Equals("nvngx_dlss.dll", StringComparison.OrdinalIgnoreCase)) return true;
+        if (IsStandaloneDll(relativePath, format)) return false;
+        return fileName.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)
+            || fileName.Equals("d3d11.dll", StringComparison.OrdinalIgnoreCase)
+            || fileName.Equals("d3d12.dll", StringComparison.OrdinalIgnoreCase)
+            || fileName.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase)
+            || fileName.Equals("d3d8.dll", StringComparison.OrdinalIgnoreCase)
+            || fileName.Equals("opengl32.dll", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsStandaloneDll(string relativePath, LumaFormat format) =>
+        format == LumaFormat.Standalone && LumaPackage.IsRootFile(relativePath, LumaPackage.StandaloneDll);
+
+    /// <summary>The zip's format, from the files at its content root (below <paramref name="prefix"/>).</summary>
+    private static LumaFormat DetectZipFormat(ZipArchive archive, string prefix)
+    {
+        var rootNames = new List<string>();
+        ZipArchiveEntry? dxgi = null;
+        foreach (var e in archive.Entries)
+        {
+            if (string.IsNullOrEmpty(e.Name)) continue;
+            var rel = e.FullName;
+            if (prefix.Length > 0)
+            {
+                if (!rel.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                rel = rel[prefix.Length..];
+            }
+            if (rel.Contains('/') || rel.Contains('\\')) continue;
+            rootNames.Add(e.Name);
+            if (e.Name.Equals(LumaPackage.StandaloneDll, StringComparison.OrdinalIgnoreCase)) dxgi = e;
+        }
+        return LumaPackage.Detect(rootNames, dxgi != null && ZipEntryIsReShade(dxgi));
+    }
+
+    /// <summary>Whether a zipped DLL is ReShade (its version resource), read from a temporary copy.</summary>
+    private static bool ZipEntryIsReShade(ZipArchiveEntry entry)
+    {
+        var temp = Path.Combine(Path.GetTempPath(), $"RHI_LumaDxgi_{Guid.NewGuid():N}.dll");
+        try
+        {
+            entry.ExtractToFile(temp, overwrite: true);
+            return AuxInstallService.IsReShadeFileStrict(temp);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            CrashReporter.Log($"[LumaService.ZipEntryIsReShade] Couldn't read '{entry.FullName}' — {ex.Message}");
+            return true; // unreadable: treat as the add-on format (as before)
+        }
+        finally
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { CrashReporter.Log($"[LumaService.ZipEntryIsReShade] Temp cleanup failed — {ex.Message}"); }
+        }
+    }
+
+    /// <summary>
+    /// Before Luma's dxgi.dll is written: the file there is kept as dxgi.dll.original (a 0-byte sentinel when there's
+    /// none). RHI's own earlier standalone Luma is replaced without becoming the "original". Throws when the file
+    /// couldn't be moved aside (SentinelBackup), so the game's own file is never lost.
+    /// </summary>
+    private static void BackUpBeforeStandaloneDll(string destPath, LumaInstalledRecord? previous)
+    {
+        bool ownLuma = previous?.Standalone == true && File.Exists(destPath) && !AuxInstallService.IsReShadeFileStrict(destPath);
+        if (ownLuma) AuxInstallService.SentinelBackupReplacingOwn(destPath, existingIsRhiCopy: true);
+        else AuxInstallService.SentinelBackup(destPath);
+    }
+
+    /// <summary>
+    /// After a reinstall or update in the other format: the old add-on format's Luma-*.addon files (going standalone),
+    /// or the standalone dxgi.dll (going back), which the new package doesn't have.
+    /// </summary>
+    private static void RemoveFilesOfOtherFormat(LumaInstalledRecord? previous, List<string> newFiles, LumaFormat format,
+        string gameDir, string addonDeployPath)
+    {
+        if (previous == null) return;
+        foreach (var rel in previous.InstalledFiles)
+        {
+            if (!LumaPackage.IsAddonFile(Path.GetFileName(rel))) continue;
+            if (newFiles.Contains(rel, StringComparer.OrdinalIgnoreCase)) continue;
+            foreach (var baseDir in new[] { gameDir, addonDeployPath }.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var path = FileHelper.SafeCombine(baseDir, rel);
+                if (path == null || !File.Exists(path)) continue;
+                try
+                {
+                    File.Delete(path);
+                    CrashReporter.Log($"[LumaService.RemoveFilesOfOtherFormat] Removed old Luma add-on '{rel}' from '{baseDir}'");
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { CrashReporter.Log($"[LumaService.RemoveFilesOfOtherFormat] Couldn't remove '{path}' — {ex.Message}"); }
+            }
+        }
+        if (previous.Standalone && format != LumaFormat.Standalone)
+            RemoveStandaloneDll(gameDir);
+    }
+
+    /// <summary>Deletes standalone Luma's dxgi.dll (never a ReShade one) and puts its .original back.</summary>
+    private static void RemoveStandaloneDll(string gameDir)
+    {
+        var path = Path.Combine(gameDir, LumaPackage.StandaloneDll);
+        try
+        {
+            if (File.Exists(path))
+            {
+                if (AuxInstallService.IsReShadeFileStrict(path))
+                {
+                    CrashReporter.Log($"[LumaService.RemoveStandaloneDll] '{path}' is ReShade now — left alone");
+                    return;
+                }
+                File.Delete(path);
+            }
+            AuxInstallService.SentinelRestore(path);
+            CrashReporter.Log($"[LumaService.RemoveStandaloneDll] Removed Luma's dxgi.dll from '{gameDir}'");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { CrashReporter.Log($"[LumaService.RemoveStandaloneDll] Failed for '{gameDir}' — {ex.Message}"); }
+    }
+
+    private static List<LumaInstalledRecord>? _recordCache;
+    private static DateTime _recordCacheStamp;
+
+    /// <summary>
+    /// True when RHI installed standalone Luma in this folder: its dxgi.dll is Luma, and ReShade belongs beside it as
+    /// ReShade64.dll / ReShade32.dll. Read from the records file, cached by its write time (called per game in loops).
+    /// </summary>
+    public static bool HasStandaloneLuma(string? installPath)
+    {
+        if (string.IsNullOrEmpty(installPath)) return false;
+        List<LumaInstalledRecord> records;
+        lock (SafeJsonFile.LockFor(DbPath))
+        {
+            var stamp = File.Exists(DbPath) ? File.GetLastWriteTimeUtc(DbPath) : DateTime.MinValue;
+            if (_recordCache == null || stamp != _recordCacheStamp)
+            {
+                _recordCache = LoadAllRecords();
+                _recordCacheStamp = stamp;
+            }
+            records = _recordCache;
+        }
+        var norm = installPath.Replace('/', '\\').TrimEnd('\\');
+        return records.Any(r => r.Standalone
+            && r.InstallPath.Replace('/', '\\').TrimEnd('\\').Equals(norm, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Whether any game has standalone Luma (Settings shows the Luma card then).</summary>
+    public static bool AnyStandaloneLuma()
+    {
+        lock (SafeJsonFile.LockFor(DbPath)) return LoadAllRecords().Any(r => r.Standalone);
     }
 
     /// <summary>Recursively removes empty directories bottom-up.</summary>
@@ -1047,8 +1209,7 @@ public class LumaService : ILumaService
 
     // Only the newest release is read. One, not five: the list answer is ~1.2 MB for five. Not /releases/latest,
     // which skips pre-releases and could return a different release.
-    private const string LumaReleasesListApi =
-        "https://api.github.com/repos/Filoppi/Luma-Framework/releases?per_page=1";
+    private static string LumaReleasesListApi => LumaSource.ReleasesListApi;
 
     // Generics and dev tools — not real game mods, skip them
     private static readonly HashSet<string> ReleasesApiExclusions = new(StringComparer.OrdinalIgnoreCase)
@@ -1213,8 +1374,7 @@ public class LumaService : ILumaService
 
     // ── Update detection ──────────────────────────────────────────────────────────
 
-    private const string LumaReleasesApi =
-        "https://api.github.com/repos/Filoppi/Luma-Framework/releases/latest";
+    private static string LumaReleasesApi => LumaSource.LatestReleaseApi;
 
     /// <summary>
     /// Fetches the latest Luma-Framework release tag from GitHub and extracts the
@@ -1276,9 +1436,12 @@ public class LumaService : ILumaService
         string? screenshotHotkey = null,
         string? gameName = null,
         Func<List<string>, Task<string?>>? folderPicker = null,
-        string? store = null)
+        string? store = null,
+        Func<LumaFormat, Task<string?>>? beforeExtract = null)
     {
         var installedFiles = new List<string>();
+        var format = LumaFormat.ReShadeAddon;
+        var previous = GetRecordByPath(gameInstallPath);
 
         // ── 1. Deploy reshade.ini FIRST (for AddonPath routing) ──
         try
@@ -1341,27 +1504,24 @@ public class LumaService : ILumaService
                 }
             }
 
+            format = DetectZipFormat(archive, prefix ?? "");
+            CrashReporter.Log($"[LumaService.InstallFromArchive] '{Path.GetFileName(archivePath)}' is the {format} format");
+            if (beforeExtract != null && await beforeExtract(format) is { } refusal)
+                throw new LumaInstallRefusedException(refusal);
+
             foreach (var entry in archive.Entries)
             {
                 if (string.IsNullOrEmpty(entry.Name)) continue;
 
-                // Skip reshade.ini from the zip
-                if (entry.Name.Equals("reshade.ini", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("ReShade.ini", StringComparison.OrdinalIgnoreCase))
-                    continue;
+                // Strip prefix
+                var relativePath = entry.FullName;
+                if (!string.IsNullOrEmpty(prefix) && relativePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    relativePath = relativePath[prefix.Length..];
 
-                // Skip ReShade DLLs — RHI installs its own staged ReShade
-                if (entry.Name.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("d3d11.dll", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("d3d12.dll", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("d3d8.dll", StringComparison.OrdinalIgnoreCase)
-                    || entry.Name.Equals("opengl32.dll", StringComparison.OrdinalIgnoreCase))
-                    continue;
+                if (string.IsNullOrEmpty(relativePath)) continue;
 
-                // Skip nvngx_dlss.dll — RHI deploys its own newest version after install
-                if (entry.Name.Equals("nvngx_dlss.dll", StringComparison.OrdinalIgnoreCase))
-                    continue;
+                // reshade.ini, ReShade DLLs (Luma's own dxgi.dll in the standalone format is kept), nvngx_dlss.dll
+                if (SkipArchiveFile(entry.Name, relativePath, format)) continue;
 
                 // Skip non-game files
                 if (entry.Name.Equals("README.txt", StringComparison.OrdinalIgnoreCase)
@@ -1372,17 +1532,8 @@ public class LumaService : ILumaService
                     || entry.FullName.Contains("(Alternatives)", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                // Strip prefix
-                var relativePath = entry.FullName;
-                if (!string.IsNullOrEmpty(prefix) && relativePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                    relativePath = relativePath[prefix.Length..];
-
-                if (string.IsNullOrEmpty(relativePath)) continue;
-
                 // Route .addon files to the addon deploy path
-                var isAddonFile = entry.Name.EndsWith(".addon", StringComparison.OrdinalIgnoreCase)
-                               || entry.Name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)
-                               || entry.Name.EndsWith(".addon32", StringComparison.OrdinalIgnoreCase);
+                var isAddonFile = LumaPackage.IsAddonFile(entry.Name);
                 var baseDir = isAddonFile ? addonDeployPath : gameInstallPath;
                 var destPath = FileHelper.SafeCombine(baseDir, relativePath);
                 if (destPath == null)
@@ -1392,9 +1543,11 @@ public class LumaService : ILumaService
                 }
 
                 Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+                if (IsStandaloneDll(relativePath, format)) BackUpBeforeStandaloneDll(destPath, previous);
                 entry.ExtractToFile(destPath, overwrite: true);
                 installedFiles.Add(relativePath);
             }
+            RemoveFilesOfOtherFormat(previous, installedFiles, format, gameInstallPath, addonDeployPath);
         }
         else if (archivePath.EndsWith(".7z", StringComparison.OrdinalIgnoreCase))
         {
@@ -1471,32 +1624,29 @@ public class LumaService : ILumaService
                         contentRoot = allSubdirs[0];
                 }
 
+                var rootDxgi = Path.Combine(contentRoot, LumaPackage.StandaloneDll);
+                format = LumaPackage.Detect(Directory.GetFiles(contentRoot).Select(f => Path.GetFileName(f)),
+                    File.Exists(rootDxgi) && AuxInstallService.IsReShadeFileStrict(rootDxgi));
+                CrashReporter.Log($"[LumaService.InstallFromArchive] '{Path.GetFileName(archivePath)}' is the {format} format");
+                if (beforeExtract != null && await beforeExtract(format) is { } refusal)
+                    throw new LumaInstallRefusedException(refusal);
+
                 foreach (var file in Directory.GetFiles(contentRoot, "*", SearchOption.AllDirectories))
                 {
                     var relativePath = Path.GetRelativePath(contentRoot, file);
                     var fileName = Path.GetFileName(file);
 
-                    // Skip reshade.ini, README, images, debug/optional folders, ReShade DLLs, and nvngx_dlss.dll
-                    if (fileName.Equals("reshade.ini", StringComparison.OrdinalIgnoreCase)
-                        || fileName.Equals("ReShade.ini", StringComparison.OrdinalIgnoreCase)
-                        || fileName.Equals("README.txt", StringComparison.OrdinalIgnoreCase)
+                    // Skip README, images, debug/optional folders; reshade.ini, ReShade DLLs, nvngx_dlss.dll
+                    if (fileName.Equals("README.txt", StringComparison.OrdinalIgnoreCase)
                         || fileName.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
                         || fileName.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
                         || relativePath.Contains("(Debug)", StringComparison.OrdinalIgnoreCase)
                         || relativePath.Contains("(Optional)", StringComparison.OrdinalIgnoreCase)
                         || relativePath.Contains("(Alternatives)", StringComparison.OrdinalIgnoreCase)
-                        || fileName.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)
-                        || fileName.Equals("d3d11.dll", StringComparison.OrdinalIgnoreCase)
-                        || fileName.Equals("d3d12.dll", StringComparison.OrdinalIgnoreCase)
-                        || fileName.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase)
-                        || fileName.Equals("d3d8.dll", StringComparison.OrdinalIgnoreCase)
-                        || fileName.Equals("opengl32.dll", StringComparison.OrdinalIgnoreCase)
-                        || fileName.Equals("nvngx_dlss.dll", StringComparison.OrdinalIgnoreCase))
+                        || SkipArchiveFile(fileName, relativePath, format))
                         continue;
 
-                    var isAddonFile = fileName.EndsWith(".addon", StringComparison.OrdinalIgnoreCase)
-                                   || fileName.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)
-                                   || fileName.EndsWith(".addon32", StringComparison.OrdinalIgnoreCase);
+                    var isAddonFile = LumaPackage.IsAddonFile(fileName);
                     var baseDir = isAddonFile ? addonDeployPath : gameInstallPath;
                     var destPath = FileHelper.SafeCombine(baseDir, relativePath);
                     if (destPath == null)
@@ -1506,9 +1656,11 @@ public class LumaService : ILumaService
                     }
 
                     Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+                    if (IsStandaloneDll(relativePath, format)) BackUpBeforeStandaloneDll(destPath, previous);
                     File.Copy(file, destPath, overwrite: true);
                     installedFiles.Add(relativePath);
                 }
+                RemoveFilesOfOtherFormat(previous, installedFiles, format, gameInstallPath, addonDeployPath);
             }
             finally
             {
@@ -1550,6 +1702,7 @@ public class LumaService : ILumaService
             InstalledFiles = installedFiles,
             InstalledAt = DateTime.UtcNow,
             InstalledBuildNumber = 0,
+            Standalone = format == LumaFormat.Standalone,
         };
         SaveRecord(record);
         CrashReporter.Log($"[LumaService.InstallFromArchive] Installed {installedFiles.Count} files to '{gameInstallPath}'");
@@ -1638,4 +1791,10 @@ public class LumaService : ILumaService
         return valid;
     }
 
+}
+
+/// <summary>A Luma install that was stopped before anything changed (the message says why).</summary>
+public sealed class LumaInstallRefusedException : Exception
+{
+    public LumaInstallRefusedException(string message) : base(message) { }
 }

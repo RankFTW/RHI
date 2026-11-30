@@ -1609,7 +1609,7 @@
                              ══════════════════════════════════════════════════════════ -->
                         <StackPanel Tag="Section:ReShade" Spacing="12">
                             <StackPanel Spacing="3">
-                                <TextBlock Text="ReShade &amp; RenoDX" FontSize="18" FontWeight="Bold"
+                                <TextBlock Text="ReShade, RenoDX &amp; Luma" FontSize="18" FontWeight="Bold"
                                            Foreground="{StaticResource TextPrimaryBrush}"/>
                                 <TextBlock Text="Defaults for every game using ReShade. Each game can still change these in its own ReShade ⚙."
                                            FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
@@ -1733,9 +1733,9 @@
 
                                         <Border Grid.Column="1" Width="1" Background="{StaticResource BorderDefaultBrush}"/>
 
-                                        <!-- Right: HDR brightness (RenoDX) -->
+                                        <!-- Right: HDR brightness (RenoDX and Luma) -->
                                         <StackPanel Grid.Column="2" Spacing="9" Margin="20,0,0,0" VerticalAlignment="Top">
-                                            <TextBlock Text="HDR brightness (RenoDX)" Style="{StaticResource SettingsHeadStyle}"/>
+                                            <TextBlock Text="HDR brightness (RenoDX and Luma)" Style="{StaticResource SettingsHeadStyle}"/>
                                             <Grid ColumnSpacing="10">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
@@ -1751,7 +1751,7 @@
                                                     <TextBox x:Name="PeakNitsBox" x:FieldModifier="internal"
                                                              PlaceholderText="nits"
                                                              Style="{StaticResource SettingsTextBoxStyle}"
-                                                             ToolTipService.ToolTip="Your monitor's peak brightness in nits, written to reshade.ini presets. Press Enter to save."
+                                                             ToolTipService.ToolTip="Your monitor's peak brightness in nits, written to RenoDX's reshade.ini presets and Luma's settings. Press Enter to save."
                                                              KeyDown="PeakNitsBox_KeyDown"
                                                              LostFocus="PeakNitsBox_LostFocus"/>
                                                     <Button Grid.Column="1" x:Name="PeakNitsAutoBtn"
@@ -1767,7 +1767,7 @@
                                                     Content="Write peak brightness to all games"
                                                     Click="ApplyPeakNitsToAll_Click"
                                                     Style="{StaticResource SettingsPrimaryButtonStyle}" Foreground="{StaticResource SettingsButtonBlueBrush}"
-                                                    ToolTipService.ToolTip="Writes the peak nits value into every game's reshade.ini. Skips hidden games and games set to keep their own reshade.ini.">
+                                                    ToolTipService.ToolTip="Writes the peak nits value into every game's reshade.ini for RenoDX, and into Luma's settings (ScenePeakWhite) in every game where RHI installed Luma. Skips hidden games, games set to keep their own reshade.ini, and Luma games that are running.">
                                                 <Button.Resources>
                                                     <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="SettingsButtonBlueBrush"/>
                                                     <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="SettingsButtonBlueBrush"/>

@@ -3,6 +3,22 @@
 1. Go to [github.com/settings/tokens](https://github.com/settings/tokens) and choose **Generate new token (classic)**. Any name and expiry will do; leave every box unticked.
 2. In RHI open **Settings → Accounts & Data → GitHub token**, paste it and click **Save**.
 
+## v2.9.7 Beta
+
+### New
+- **Luma builds that run without ReShade.** Luma's newer builds are the game's dxgi.dll themselves and load ReShade from beside them. RHI recognises them by itself, whether you install from the Luma row or drop the archive onto RHI: it installs Luma's dxgi.dll (keeping the game's own file as a backup), puts ReShade beside it as ReShade64.dll (ReShade32.dll in 32-bit games) so ReShade effects and add-ons such as RenoDX and ReLimiter still work, and keeps Luma's HDR setting in Luma.toml (the Luma ⚙'s HDR on First Boot sets it there, in every game).
+  - Updating moves a game between the older and newer kind of Luma build, and removing Luma puts ReShade back under its usual name.
+  - In those games OptiScaler, DXVK, Display Commander, the Extras and Custom DLLs don't take dxgi.dll, and ReShade's DLL name stays ReShade64.dll.
+  - RenoDX may not work alongside the newer Luma builds, because Luma does the HDR itself. RHI leaves RenoDX installed but says so when Luma is installed, and the RenoDX row turns amber with a tooltip explaining why.
+  - Settings › ReShade & RenoDX is now ReShade, RenoDX & Luma, with a new Luma card. Install ReShade with Luma (on by default) chooses whether ReShade goes in with these builds, and Luma menu key sets the key that opens Luma's menu in game, with Write key to all Luma games.
+
+### Changes
+- Luma no longer needs ReShade installed first: Luma's install adds ReShade itself.
+- Peak brightness in Settings › ReShade, RenoDX & Luma now applies to Luma as well as RenoDX. Luma installs get it, and Write peak brightness to all games also writes it into every game where RHI installed Luma (running games are skipped).
+
+### Bug Fixes
+- Fixed reinstalling ReShade under a new DLL name deleting whatever file had since taken its old name, when that file wasn't ReShade.
+
 ## v2.9.6.3
 
 ### New

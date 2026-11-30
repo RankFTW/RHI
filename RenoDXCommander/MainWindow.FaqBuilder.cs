@@ -50,7 +50,7 @@ public sealed partial class MainWindow
         panel.Children.Add(BuildFaqSection(
             "3b", "Luma", "AccentTealBrush",
             "Luma is a mod framework by Pumbo. Depending on the game, a Luma mod may add HDR, DLSS, DLAA or rendering fixes. Check the Info button to see what each mod offers.\n\n• Named mods: for supported games, shown on the Luma row. Mods only on Nexus Mods open their Nexus page.\n• Generic Luma: for DX11 Unreal Engine games. RHI applies the Engine.ini tweaks and launch arguments listed on the Luma wiki.\n\nGeneric Luma can be used alongside RenoDX. Named Luma mods normally replace RenoDX.",
-            "Luma needs ReShade. The install button shows 'ReShade required' until it's installed.\nThe Luma ⚙ (Unreal games) has HDR on First Boot and TAA settings.\nLaunch arguments such as -dx11 are added on install and removed on uninstall. They only apply when you launch the game through RHI.\nDX9 Luma mods get dgVoodoo2 installed automatically."));
+            "Luma's install adds ReShade too, so ReShade doesn't need to be installed first.\nThe Luma ⚙ (Unreal games) has HDR on First Boot and TAA settings.\nLaunch arguments such as -dx11 are added on install and removed on uninstall. They only apply when you launch the game through RHI.\nDX9 Luma mods get dgVoodoo2 installed automatically."));
 
         // Step 4: Choose Shaders
         panel.Children.Add(BuildFaqStep(4,
@@ -114,7 +114,7 @@ public sealed partial class MainWindow
             {
                 "General: update checks, automatic updates (components, DLSS, Streamline), system tray and Admin Mode",
                 "Accounts & Data: your GitHub token, the mod data source and Nexus Mods",
-                "ReShade & RenoDX: hotkeys, screenshots, peak brightness (nits), shaders and the addon watch folder",
+                "ReShade, RenoDX & Luma: hotkeys, screenshots, peak brightness (nits, for RenoDX and Luma), shaders, the addon watch folder and Luma's settings",
                 "Display & HDR: HDR and resolution auto-toggle, output colour and DLDSR",
                 "DLSS / Streamline: defaults for Quick Apply, the DLSS indicator, multi frame generation and Batch Deploy",
                 "Driver Settings: global NVIDIA driver defaults and profiles",

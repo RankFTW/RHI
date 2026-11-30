@@ -918,6 +918,15 @@ public partial class MainViewModel
         // Mutual exclusion guard: DC cannot be installed when ReLimiter is installed
         if (card.IsUlInstalled) return;
 
+        // Standalone Luma is dxgi.dll: DC can't take that name in this game
+        var dcName = ResolveDcFileName(card);
+        if (dcName.Equals(LumaPackage.StandaloneDll, StringComparison.OrdinalIgnoreCase) && LumaService.HasStandaloneLuma(card.InstallPath))
+        {
+            _crashReporter.Log($"[MainViewModel.InstallDcAsync] '{card.GameName}': {dcName} is Luma's — not installing");
+            card.DcActionMessage = $"{dcName} is used by Luma in this game. Choose another DLL name for Display Commander.";
+            return;
+        }
+
         // Check for manifest-driven install warning
         if (!await CheckInstallWarningAsync(card.GameName, "dc")) return;
 

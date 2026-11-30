@@ -338,9 +338,9 @@ public partial class SettingsHandler
                 return;
             }
 
-            int updatedCount = 0, modeCount = 0;
+            int updatedCount = 0, modeCount = 0, lumaCount = 0, lumaSkipped = 0;
             var allCards = ViewModel.AllCards.ToList(); // Snapshot the list for background processing
-        
+
             await Task.Run(() =>
             {
                 foreach (var card in allCards)
@@ -349,19 +349,34 @@ public partial class SettingsHandler
                     if (card.IsHidden) continue; // hidden games are left alone
                     if (!System.IO.Directory.Exists(card.InstallPath)) continue;
 
-                    var iniFiles = AuxInstallService.ReShadeConfigFiles(card.InstallPath).ToList(); // never ReShadePreset.ini
-
-                    if (iniFiles.Count == 0) continue;
-
-                    // Skip games where reshade.ini updates are locked
-                    if (!ViewModel.GetKeepRsIniUpdated(card.GameName, card.Source ?? "")) continue;
-
                     // Skip games whose display mode sets their peak brightness
                     if (AuxInstallService.KeepDisplayModeValues(card.InstallPath, new[] { DisplayModeItemKeys.RdxPeakNits }) != null)
                     {
                         modeCount++;
                         continue;
                     }
+
+                    // Luma (Luma.toml, or reshade.ini [Luma] for the add-on format) — the same value as RenoDX
+                    if (card.LumaRecord != null)
+                    {
+                        try
+                        {
+                            if (ViewModel.WriteLumaPeakNits(card, peakNits)) lumaCount++;
+                            else lumaSkipped++;
+                        }
+                        catch (Exception ex)
+                        {
+                            lumaSkipped++;
+                            CrashReporter.Log($"[SettingsHandler.ApplyPeakNitsToAll_Click] Luma failed for '{card.GameName}' — {ex.Message}");
+                        }
+                    }
+
+                    var iniFiles = AuxInstallService.ReShadeConfigFiles(card.InstallPath).ToList(); // never ReShadePreset.ini
+
+                    if (iniFiles.Count == 0) continue;
+
+                    // Skip games where reshade.ini updates are locked
+                    if (!ViewModel.GetKeepRsIniUpdated(card.GameName, card.Source ?? "")) continue;
 
                     try
                     {
@@ -375,11 +390,14 @@ public partial class SettingsHandler
                     }
                 }
             });
+            CrashReporter.Log($"[SettingsHandler.ApplyPeakNitsToAll_Click] {peakNits} nits: {updatedCount} reshade.ini, {lumaCount} Luma ({lumaSkipped} skipped), {modeCount} display-mode games");
 
             var dialog = new ContentDialog
             {
                 Title = "Peak Nits",
-                Content = $"Applied peak nits ({peakNits}) to {updatedCount} reshade.ini file{(updatedCount == 1 ? "" : "s")}."
+                Content = $"Applied peak nits ({peakNits}) to {updatedCount} reshade.ini file{(updatedCount == 1 ? "" : "s")}"
+                    + (lumaCount > 0 ? $" and {lumaCount} Luma game{(lumaCount == 1 ? "" : "s")}." : ".")
+                    + (lumaSkipped > 0 ? $"\n\n{lumaSkipped} Luma game{(lumaSkipped == 1 ? " was" : "s were")} skipped (running, or set to keep {(lumaSkipped == 1 ? "its" : "their")} own reshade.ini)." : "")
                     + (modeCount > 0 ? $"\n\n{modeCount} game{(modeCount == 1 ? "" : "s")} kept the peak brightness of {(modeCount == 1 ? "its" : "their")} display mode." : ""),
                 CloseButtonText = "OK",
                 XamlRoot = _window.Content.XamlRoot,

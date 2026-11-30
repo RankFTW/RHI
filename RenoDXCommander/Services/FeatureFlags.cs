@@ -48,6 +48,13 @@ public static class FeatureFlags
     public static bool AnrFg
         => DevUnlockService.IsUnlocked || _manifestFlags?.AnrFg == true;
 
+    /// <summary>
+    /// Settings › Components › Luma (standalone Luma: Install ReShade with Luma, Luma menu key). Turned on for everyone
+    /// with "lumaStandalone": true once Luma's releases are standalone. Installs follow each archive's format regardless.
+    /// </summary>
+    public static bool LumaStandalone
+        => DevUnlockService.IsUnlocked || _manifestFlags?.LumaStandalone == true;
+
     /// <summary>Experimental section item ids ("urti").</summary>
     public const string ExperimentalUrti = "urti";
     public const string ExperimentalCrcgi = "crcgi";

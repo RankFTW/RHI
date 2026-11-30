@@ -144,7 +144,8 @@ paths:
 
 ### Luma
 - `LumaService.InstallFromArchiveAsync` — handles zip/7z
-- ReShade DLLs in the archive are skipped and the archive install never writes `dxgi.dll`: `ApplyLumaPostInstallAsync` installs ReShade through `InstallReShadeInternalAsync` (foreign-DLL prompt + backup). Until Nov 2026 it copied staged ReShade over `dxgi.dll` unguarded, replacing OptiScaler / DXVK / Special K / ENB
+- **Standalone Luma** (Luma 2 builds, dxgi.dll = Luma, ReShade beside it as ReShade64/32.dll): see "Standalone Luma" in rhi-reshade.md and `docs/luma-standalone-plan.md`.
+- Add-on format: ReShade DLLs in the archive are skipped and the archive install never writes `dxgi.dll`: `ApplyLumaPostInstallAsync` installs ReShade through `InstallReShadeInternalAsync` (foreign-DLL prompt + backup). Until Nov 2026 it copied staged ReShade over `dxgi.dll` unguarded, replacing OptiScaler / DXVK / Special K / ENB
 - Shaders deployed via `SyncGameFolder` (respects shader selection)
 - `skipWarning` parameter: no `[RelayCommand]` (generator doesn't support optional params)
 

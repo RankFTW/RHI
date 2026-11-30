@@ -455,6 +455,8 @@ public class UltimateAsiLoaderService
         {
             if (!string.IsNullOrEmpty(name) && !owners.ContainsKey(name)) owners[name] = owner;
         }
+        // Standalone Luma is dxgi.dll itself (ahead of ReShade: a stale ReShade record may still name dxgi.dll)
+        if (LumaService.HasStandaloneLuma(card.InstallPath)) Add(LumaPackage.StandaloneDll, "Luma");
         Add(card.RsRecord?.InstalledAs ?? card.RsInstalledFile, "ReShade");
         Add(card.OsInstalledFile, "OptiScaler");
         Add(card.DcInstalledFile, "Display Commander");

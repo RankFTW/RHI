@@ -16,4 +16,10 @@ public class LumaInstalledRecord
     public int InstalledBuildNumber { get; set; }
     /// <summary>Nexus Mods file_id installed, for update detection. Null for non-Nexus installs.</summary>
     public int? NexusFileId { get; set; }
+    /// <summary>
+    /// Standalone Luma (docs/luma-standalone-plan.md): dxgi.dll in the game folder is Luma itself (listed in
+    /// <see cref="InstalledFiles"/>), and RHI's ReShade sits beside it as ReShade64.dll / ReShade32.dll.
+    /// False = the ReShade add-on format.
+    /// </summary>
+    public bool Standalone { get; set; }
 }

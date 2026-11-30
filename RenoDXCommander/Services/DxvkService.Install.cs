@@ -78,10 +78,11 @@ public partial class DxvkService
 
             // A custom DLL the user installed through RHI holds one of DXVK's names: never overwrite it
             var customHeld = CustomDllService.OwnersInFolder(card.InstallPath);
+            if (LumaService.HasStandaloneLuma(card.InstallPath)) customHeld[LumaPackage.StandaloneDll] = "Luma"; // standalone Luma is dxgi.dll
             var heldName = (IsProxyModeApi(card.GraphicsApi) ? dllNames.Append("d3d9.dll") : dllNames).FirstOrDefault(customHeld.ContainsKey);
             if (heldName != null)
             {
-                var msg = $"{heldName} is used by {customHeld[heldName]} in this game. Remove the custom DLL first, then install DXVK.";
+                var msg = $"{heldName} is used by {customHeld[heldName]} in this game. Remove it first, then install DXVK.";
                 CrashReporter.Log($"[DxvkService.InstallAsync] {card.GameName}: {msg}");
                 progress?.Report((msg, 0));
                 return false;

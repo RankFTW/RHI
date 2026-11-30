@@ -39,6 +39,10 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _colorTheme = "Default";
     /// <summary>Colours picked for the Custom theme ("Background=#RRGGBB;Panel=…"). Empty = not set yet.</summary>
     [ObservableProperty] private string _customThemeColors = "";
+    /// <summary>Standalone Luma (Settings › Luma): install ReShade beside Luma as ReShade64.dll / ReShade32.dll. Default on.</summary>
+    public bool LumaInstallsReShade { get; set; } = true;
+    /// <summary>Standalone Luma menu key ([Luma] OverlayKey in Luma.toml, a Win32 virtual-key code). 0 = Luma's default (Insert).</summary>
+    public int LumaMenuKey { get; set; }
     /// <summary>Named saved themes (Settings › Appearance › Saved themes), each a copy of Custom colours.</summary>
     public List<RenoDXCommander.Services.SavedTheme> SavedThemes { get; set; } = new();
     [ObservableProperty] private bool _osDlssInputs = true;
@@ -422,6 +426,8 @@ public partial class SettingsViewModel : ObservableObject
                 apply(hsfKey);
         if (s.TryGetValue("UpliftEnableKey", out var upKeyVal) && int.TryParse(upKeyVal, out var upKey) && upKey is >= 0 and <= 255)
             UpliftEnableKey = upKey;
+        if (s.TryGetValue("LumaInstallsReShade", out var lirVal)) LumaInstallsReShade = lirVal != "false"; // default true
+        if (s.TryGetValue("LumaMenuKey", out var lmkVal) && int.TryParse(lmkVal, out var lmk) && lmk is >= 0 and <= 254) LumaMenuKey = lmk;
 
         if (s.TryGetValue("SourceEngineNoticeDismissed", out var sendVal))
             SourceEngineNoticeDismissed = sendVal == "true";
@@ -684,6 +690,8 @@ public partial class SettingsViewModel : ObservableObject
         s["Dlssg2030ClosedSourceDismissed"] = Dlssg2030ClosedSourceDismissed ? "true" : "false";
         s["AnrFgClosedSourceDismissed"] = AnrFgClosedSourceDismissed ? "true" : "false";
         s["UpliftEnableKey"] = UpliftEnableKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["LumaInstallsReShade"] = LumaInstallsReShade ? "true" : "false";
+        s["LumaMenuKey"] = LumaMenuKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["HsfFrameGenKey"] = HsfFrameGenKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["HsfMfgKey"] = HsfMfgKey.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["HsfOsdKey"] = HsfOsdKey.ToString(System.Globalization.CultureInfo.InvariantCulture);

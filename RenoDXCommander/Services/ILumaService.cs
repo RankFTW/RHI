@@ -28,7 +28,8 @@ public interface ILumaService
         string? screenshotHotkey = null,
         string? gameName = null,
         IProgress<(string message, double percent)>? progress = null,
-        string? store = null);
+        string? store = null,
+        Func<LumaFormat, Task<string?>>? beforeExtract = null);
 
     void Uninstall(LumaInstalledRecord record);
 
@@ -48,7 +49,8 @@ public interface ILumaService
         string? screenshotHotkey = null,
         string? gameName = null,
         Func<List<string>, Task<string?>>? folderPicker = null,
-        string? store = null);
+        string? store = null,
+        Func<LumaFormat, Task<string?>>? beforeExtract = null);
 
     void SaveLumaRecord(LumaInstalledRecord record);
 

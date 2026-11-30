@@ -218,7 +218,8 @@ public partial class DragDropHandler
                 screenshotHotkey,
                 gameName,
                 FolderPicker,
-                card.Source);
+                card.Source,
+                _window.ViewModel.LumaBeforeExtract(card));
 
             // If the record has no installed files, the user cancelled the folder picker
             if (record.InstalledFiles.Count == 0)
@@ -265,10 +266,20 @@ public partial class DragDropHandler
 
             _crashReporter.Log($"[DragDropHandler.ProcessDroppedLumaArchive] Luma install complete for '{gameName}'");
         }
+        catch (Services.LumaInstallRefusedException ex)
+        {
+            // Nothing was changed; not a crash
+            _crashReporter.Log($"[DragDropHandler.ProcessDroppedLumaArchive] Refused for '{gameName}' — {ex.Message}");
+            _window.DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = ex.Message);
+        }
         catch (Exception ex)
         {
             _crashReporter.Log($"[DragDropHandler.ProcessDroppedLumaArchive] Failed for '{gameName}' — {ex.Message}");
             CrashReporter.WriteCrashReport("DragDropHandler.ProcessDroppedLumaArchive", ex, note: $"Game: {gameName}");
+        }
+        finally
+        {
+            _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.EndLumaInstall(card));
         }
     }
 

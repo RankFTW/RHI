@@ -45,6 +45,13 @@ public partial class AuxInstallService : IAuxInstallService, IAuxFileService
     public static Func<string, string, bool>? RsAsiModeResolver { get; set; }
 
     /// <summary>
+    /// installPath → true when standalone Luma is (being) installed there (docs/luma-standalone-plan.md). Luma is
+    /// dxgi.dll and loads ReShade from beside itself, so ReShade must be ReShade64.dll / ReShade32.dll: this wins over
+    /// the ASI mode and any DLL name. Set by MainViewModel.
+    /// </summary>
+    public static Func<string, bool>? LumaHostsReShadeResolver { get; set; }
+
+    /// <summary>
     /// (gameName, installPath, dllName) → the RHI component other than ReShade that holds that DLL
     /// name in the game, or null. Set by MainViewModel. OptiScaler / Display Commander are handled by
     /// <see cref="ResolveReShadeDestName"/> (ReShade64.dll) and DXVK by its own ReShade switch, so the

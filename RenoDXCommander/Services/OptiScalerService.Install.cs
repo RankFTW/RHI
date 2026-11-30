@@ -207,6 +207,15 @@ public partial class OptiScalerService
                 return null;
             }
 
+            // Standalone Luma is dxgi.dll in this game: never overwrite it
+            if (effectiveDllName.Equals(LumaPackage.StandaloneDll, StringComparison.OrdinalIgnoreCase)
+                && LumaService.HasStandaloneLuma(card.InstallPath))
+            {
+                CrashReporter.Log($"[OptiScalerService.InstallAsync] {card.GameName}: '{effectiveDllName}' is Luma's — aborting");
+                progress?.Report(($"{effectiveDllName} is used by Luma in this game. Pick another DLL name for OptiScaler in its settings.", 0));
+                return null;
+            }
+
             // A custom DLL the user installed through RHI holds that name: never overwrite it
             if (CustomDllService.OwnersInFolder(card.InstallPath).TryGetValue(effectiveDllName, out var customOwner))
             {
