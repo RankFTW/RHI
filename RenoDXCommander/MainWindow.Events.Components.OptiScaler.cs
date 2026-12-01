@@ -468,6 +468,7 @@ public sealed partial class MainWindow
 
             // DLL name (DetailPanelBuilder.Overrides.DllShared.cs); usable before installing
             OsCell? dllNameCell = null;
+            OsCell? asiCell = null;
             if (_detailPanelBuilder is { } dp)
             {
                 var capturedName = card.GameName;
@@ -486,20 +487,22 @@ public sealed partial class MainWindow
                         return Task.FromResult(ok);
                     },
                     reopenItem: null,
-                    closeThenRun: _ => { }); // never asks: no dialog to close for
+                    closeThenRun: _ => { }, // never asks: no dialog to close for
+                    enabled: () => !ViewModel.GetOsAsiMode(capturedName)); // greyed out while Load as ASI is on
                 dllNameCell = new OsCell("DLL name",
                     $"The name OptiScaler's DLL has in this game's folder. -------- uses the default ({OptiScalerService.GetDefaultDllName(card.GraphicsApi)}). "
-                    + "Names used by ReShade or Display Commander aren't listed.",
+                    + "Names used by ReShade or Display Commander aren't listed. Greyed out while Load as ASI is on.",
                     dllCombo, Ungated: true);
+                asiCell = BuildOsAsiCell(cog, card, dllCombo, dp);
             }
 
             // Nightly: version and build share a row (both usable before installing), framerate limit goes last.
             if (isNightly)
-                AddOsGrid(ctx, variantCell, BuildOsNightlyBuildCell(ctx, isInstalled), apiCell, upscalerCell, fpsCell, dxgiCell, dllNameCell, null);
+                AddOsGrid(ctx, variantCell, BuildOsNightlyBuildCell(ctx, isInstalled), apiCell, upscalerCell, fpsCell, dxgiCell, dllNameCell, asiCell);
             else if (OsReleaseService.SupportsPinning(variant))
-                AddOsGrid(ctx, variantCell, BuildOsReleaseCell(ctx, variant, isInstalled), apiCell, upscalerCell, fpsCell, dxgiCell, dllNameCell, null);
+                AddOsGrid(ctx, variantCell, BuildOsReleaseCell(ctx, variant, isInstalled), apiCell, upscalerCell, fpsCell, dxgiCell, dllNameCell, asiCell);
             else
-                AddOsGrid(ctx, variantCell, fpsCell, apiCell, upscalerCell, dxgiCell, dllNameCell);
+                AddOsGrid(ctx, variantCell, fpsCell, apiCell, upscalerCell, dxgiCell, dllNameCell, asiCell);
 
             apiCombo.SelectionChanged += (s, ev) => RefreshUpscalerCombo(apiCombo.SelectedItem as string ?? "DX11");
             apiUpscalerCombo.SelectionChanged += (s, ev) =>

@@ -18,6 +18,7 @@
 - Peak brightness in Settings › ReShade, RenoDX & Luma now applies to Luma as well as RenoDX. Luma installs get it, and Write peak brightness to all games also writes it into every game where RHI installed Luma (running games are skipped).
 - HSF's keys (Settings › Components › HSF, and the HSF ⚙ in each game) have a new Overlay corner key, which moves HSF's on-screen overlay to the next corner of the screen. Write keys to all HSF games writes it too.
 - ZeroHook (Experimental) now updates itself, so RHI no longer updates it automatically, which could get in the way of ZeroHook's own updates. A new ⚙ on the ZeroHook row turns RHI's automatic updates back on and has an Update now button.
+- The OptiScaler ⚙ has a new Load as ASI setting, like ReShade's. On renames OptiScaler to OptiScaler.asi so an ASI loader (such as ASI Loader in Extras) loads it, which leaves names like dxgi.dll free for ReShade or other mods. Installs and updates keep the name, the DLL name is greyed out while it's on, and RHI warns you when the game has no ASI loader yet. Off goes back to the default DLL name.
 
 ### Bug Fixes
 - Fixed RHI putting an older version of a component into your games as an "update" when its author pulled a release (FrameWarp went from 2.5.0 back to 2.4.0 when 2.5.0 was turned into a pre-release). RHI now never goes back to an older release on its own. It keeps the version you have, says so in the status bar, and Component Updates (Updates, bottom right) lists the pulled release with two buttons: Roll back to the author's latest, or Keep the one you have.

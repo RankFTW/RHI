@@ -14,6 +14,8 @@ public partial class OptiScalerService : IOptiScalerService
     public const string IniFileName = "OptiScaler.ini";
     public const string ReShadeCoexistName = "ReShade64.dll";
     public const string AddonType = "OptiScaler";
+    /// <summary>Name used by "Load OptiScaler as ASI" (an ASI loader loads it; OptiScaler's own setup offers it too).</summary>
+    public const string AsiName = "OptiScaler.asi";
 
     // ── Hooks for components that live in OptiScaler\plugins (set by MainViewModel) ──
 

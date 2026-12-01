@@ -2251,9 +2251,10 @@ public partial class OptiScalerService
             // Custom DLLs the user installed through RHI are never OptiScaler (even a custom OptiScaler build)
             var customDlls = CustomDllService.OwnersInFolder(installPath);
 
-            // Fast path: only check the known DLL names that OptiScaler can be installed as.
-            // This avoids scanning every DLL in large game folders (e.g. Alan Wake 2 has hundreds).
-            foreach (var dllName in SupportedDllNames)
+            // Fast path: only check the known DLL names that OptiScaler can be installed as (plus
+            // OptiScaler.asi, "Load OptiScaler as ASI"). This avoids scanning every DLL in large game
+            // folders (e.g. Alan Wake 2 has hundreds).
+            foreach (var dllName in SupportedDllNames.Append(AsiName))
             {
                 if (customDlls.ContainsKey(dllName)) continue;
                 var candidatePath = Path.Combine(installPath, dllName);

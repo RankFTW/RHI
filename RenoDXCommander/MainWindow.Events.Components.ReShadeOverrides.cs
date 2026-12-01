@@ -224,6 +224,8 @@ public sealed partial class MainWindow
                 await PickAsync(reopenItem);
         };
 
+        // Lets another control refresh the list after it changed the saved value (without applying it again)
+        combo.Tag = (Action)Reload;
         return combo;
     }
 }

@@ -168,7 +168,9 @@ public partial class DetailPanelBuilder
             vm.DeployAddonsForCard(name);
         }
 
-        // DLL names back to the defaults
+        // DLL names back to the defaults (Load OptiScaler as ASI off first, so an installed OptiScaler.asi is renamed back)
+        if (vm.GetOsAsiMode(name) && vm.SetOsAsiMode(card, false) is { } osAsiError)
+            CrashReporter.Log($"[DetailPanelBuilder.ResetGameSettings] '{name}': OptiScaler stays OptiScaler.asi — {osAsiError}");
         _dllOverrideService.SetOsDllOverride(name, "");
         vm.DisableDllOverride(card);
         card.NotifyAll();
