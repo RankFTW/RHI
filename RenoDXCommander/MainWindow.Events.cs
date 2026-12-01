@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -33,8 +34,8 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title = "Full Refresh",
-                Content = "This will clear all caches and re-scan everything from scratch:\n\n" +
+                Title = L("Full Refresh"),
+                Content = L("This will clear all caches and re-scan everything from scratch:\n\n" +
                           "• Re-detects all games from every storefront\n" +
                           "• Re-scans DLSS/Streamline DLL paths\n" +
                           "• Re-detects graphics APIs and engine types\n" +
@@ -42,9 +43,9 @@ public sealed partial class MainWindow
                           "Try a normal Refresh first — it handles most issues without the full rescan, and fully rescans the selected game (DLSS added or removed, for example). " +
                           "Use Full Refresh as a last resort if games are missing, paths have changed, DLSS has been added to a game, or the DLSS section is missing from a game card.\n\n" +
                           "The next couple of restarts may take a few seconds longer while caches are rebuilt.\n\n" +
-                          "Do not close RHI while the refresh is in progress — closing early will result in a missing library and the scan will need to be repeated.",
-                PrimaryButtonText = "Continue",
-                CloseButtonText = "Cancel",
+                          "Do not close RHI while the refresh is in progress — closing early will result in a missing library and the scan will need to be repeated."),
+                PrimaryButtonText = L("Continue"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme  = ElementTheme.Dark,
@@ -71,7 +72,7 @@ public sealed partial class MainWindow
             if (ViewModel.IsUpdateCheckRunning)
             {
                 _crashReporter.Log("[MainWindow.CheckForUpdatesButton_Click] An update check is already running — not starting another");
-                ShowStatusBarMessage("Already checking for updates. The status bar shows what it's waiting for.", TimeSpan.FromSeconds(6));
+                ShowStatusBarMessage(L("Already checking for updates. The status bar shows what it's waiting for."), TimeSpan.FromSeconds(6));
                 return;
             }
 
@@ -79,14 +80,14 @@ public sealed partial class MainWindow
             var progressPanel = new StackPanel { Spacing = 8 };
             var progressRow = new StackPanel { Orientation = Microsoft.UI.Xaml.Controls.Orientation.Horizontal, Spacing = 12 };
             var progressRing = new ProgressRing { IsActive = true, Width = 20, Height = 20 };
-            var progressText = new TextBlock { Text = "Fetching manifest...", FontSize = 13, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush) };
+            var progressText = new TextBlock { Text = L("Fetching manifest..."), FontSize = 13, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush) };
             progressRow.Children.Add(progressRing);
             progressRow.Children.Add(progressText);
             progressPanel.Children.Add(progressRow);
 
             var progressDialog = new ContentDialog
             {
-                Title = "Checking for updates...",
+                Title = L("Checking for updates..."),
                 Content = progressPanel,
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -105,12 +106,12 @@ public sealed partial class MainWindow
                 // instead of showing "Checking components..." with nothing happening.
                 if (ViewModel.IsLibraryOperationRunning)
                 {
-                    progressText.Text = "Waiting for RHI's game scan to finish...";
+                    progressText.Text = L("Waiting for RHI's game scan to finish...");
                     _crashReporter.Log("[MainWindow.CheckForUpdatesButton_Click] A scan is running — waiting for it to finish");
                 }
-                else progressText.Text = "Checking components...";
+                else progressText.Text = L("Checking components...");
                 await ViewModel.RefreshAsync(() =>
-                    DispatcherQueue?.TryEnqueue(() => progressText.Text = "Checking components..."));
+                    DispatcherQueue?.TryEnqueue(() => progressText.Text = L("Checking components...")));
 
                 // A manual check restarts the 4-hour background countdown (shown on the Settings page)
                 ViewModel.RestartPeriodicUpdateCheckTimer();
@@ -119,7 +120,7 @@ public sealed partial class MainWindow
                 ViewModel.TriggerAutoUpdate();
 
                 // Check app update
-                DispatcherQueue?.TryEnqueue(() => progressText.Text = "Checking app version...");
+                DispatcherQueue?.TryEnqueue(() => progressText.Text = L("Checking app version..."));
                 // The update prompt needs the same modal slot; close progress first.
                 await progressSession.DisposeAsync();
                 await _dialogService.CheckForAppUpdateAsync();
@@ -178,11 +179,11 @@ public sealed partial class MainWindow
             // Only for Unreal Engine games that have a Luma mod
             if (card.LumaMod == null)
             {
-                cog.AddEmpty("There's no Luma mod for this game, so there's nothing to set here.");
+                cog.AddEmpty(L("There's no Luma mod for this game, so there's nothing to set here."));
             }
             else if (card.EngineHint?.Contains("Unreal") != true && card.LumaRecord?.Standalone != true)
             {
-                cog.AddEmpty("Luma's settings are for Unreal Engine games. This game has nothing to set here.");
+                cog.AddEmpty(L("Luma's settings are for Unreal Engine games. This game has nothing to set here."));
             }
             else
             {
@@ -196,10 +197,10 @@ public sealed partial class MainWindow
                 if (isUnreal && !standalone) {
                 var currentHdr = AuxInstallService.GetLumaReshadeIniValue(card.InstallPath, "EnableHDR");
                 // Default = key absent or never set by RHI; Off = "0"; On = "1"
-                cog.AddCombo("HDR on First Boot",
-                    "Sets EnableHDR and DisplayMode in the [Luma] section of reshade.ini. " +
-                    "Default leaves both to Luma; Off sets them to 0; On sets them to 1.",
-                    new[] { "Default", "Off", "On" },
+                cog.AddCombo(L("HDR on First Boot"),
+                    L("Sets EnableHDR and DisplayMode in the [Luma] section of reshade.ini. " +
+                    "Default leaves both to Luma; Off sets them to 0; On sets them to 1."),
+                    new[] { L("Default"), L("Off"), L("On") },
                     currentHdr == null ? 0 : currentHdr == "0" ? 1 : 2,
                     i =>
                     {
@@ -207,14 +208,14 @@ public sealed partial class MainWindow
                         {
                             AuxInstallService.RemoveLumaReshadeIniValue(card.InstallPath, "EnableHDR");
                             AuxInstallService.RemoveLumaReshadeIniValue(card.InstallPath, "DisplayMode");
-                            cog.SetSuccess("HDR reset to Luma default.");
+                            cog.SetSuccess(L("HDR reset to Luma default."));
                         }
                         else
                         {
                             bool hdrOn = i == 2;
                             AuxInstallService.SetLumaReshadeIniValue(card.InstallPath, "EnableHDR", hdrOn ? "1" : "0");
                             AuxInstallService.SetLumaReshadeIniValue(card.InstallPath, "DisplayMode", hdrOn ? "1" : "0");
-                            cog.SetSuccess(hdrOn ? "HDR turned on in reshade.ini." : "HDR turned off in reshade.ini.");
+                            cog.SetSuccess(hdrOn ? L("HDR turned on in reshade.ini.") : L("HDR turned off in reshade.ini."));
                         }
                         CrashReporter.Log($"[MainWindow.LumaCogButton_Click] HDR on First Boot = {i} for '{card.GameName}'");
                     });
@@ -222,10 +223,10 @@ public sealed partial class MainWindow
 
                 // ── TAA Settings ───────────────────────────────────────────────────
                 if (isUnreal)
-                cog.AddCombo("TAA Settings",
-                    "On writes r.DefaultFeature.AntiAliasing=2 and r.PostProcessAAQuality=4 to Engine.ini, " +
-                    "forcing high-quality TAA for Luma HDR compatibility. Off removes them.",
-                    new[] { "Off", "On" },
+                cog.AddCombo(L("TAA Settings"),
+                    L("On writes r.DefaultFeature.AntiAliasing=2 and r.PostProcessAAQuality=4 to Engine.ini, " +
+                    "forcing high-quality TAA for Luma HDR compatibility. Off removes them."),
+                    new[] { L("Off"), L("On") },
                     ViewModel.IsLumaTaaEnabled(card.GameName) ? 1 : 0,
                     i =>
                     {
@@ -239,7 +240,7 @@ public sealed partial class MainWindow
                             AuxInstallService.ApplyEngineIniCustomKeys(
                                 card.InstallPath, taaKeys, card.EngineIniProjectOverride, card.GameName, card.Source);
                             ViewModel.SetLumaTaaEnabled(card.GameName, true);
-                            cog.SetSuccess("TAA settings written to Engine.ini.");
+                            cog.SetSuccess(L("TAA settings written to Engine.ini."));
                         }
                         else
                         {
@@ -248,7 +249,7 @@ public sealed partial class MainWindow
                                 taaKeys.Select(k => k.Key),
                                 card.EngineIniProjectOverride, card.GameName, card.Source);
                             ViewModel.SetLumaTaaEnabled(card.GameName, false);
-                            cog.SetSuccess("TAA settings removed from Engine.ini.");
+                            cog.SetSuccess(L("TAA settings removed from Engine.ini."));
                         }
                         CrashReporter.Log($"[MainWindow.LumaCogButton_Click] TAA Settings = {(i == 1 ? "On" : "Off")} for '{card.GameName}'");
                     });
@@ -267,18 +268,18 @@ public sealed partial class MainWindow
     {
         cog.AddSection("Luma");
         var current = LumaToml.Get(card.InstallPath, LumaToml.LumaSection, LumaToml.DisplayModeKey);
-        cog.AddCombo("HDR on First Boot",
-            "Sets DisplayMode in Luma.toml. Default leaves it to Luma; Off starts the game in SDR; On starts it in HDR. " +
-            "You can change it in Luma's own menu in game too.",
-            new[] { "Default", "Off", "On" },
+        cog.AddCombo(L("HDR on First Boot"),
+            L("Sets DisplayMode in Luma.toml. Default leaves it to Luma; Off starts the game in SDR; On starts it in HDR. " +
+            "You can change it in Luma's own menu in game too."),
+            new[] { L("Default"), L("Off"), L("On") },
             current == null ? 0 : current == "0" ? 1 : 2,
             i =>
             {
                 bool ok = i == 0
                     ? LumaToml.Remove(card.InstallPath, LumaToml.LumaSection, LumaToml.DisplayModeKey)
                     : LumaToml.Set(card.InstallPath, LumaToml.LumaSection, LumaToml.DisplayModeKey, i == 2 ? "1" : "0");
-                if (!ok) cog.SetError("Couldn't write Luma.toml (is the game running?).");
-                else cog.SetSuccess(i == 0 ? "HDR left to Luma." : i == 2 ? "HDR turned on in Luma.toml." : "HDR turned off in Luma.toml.");
+                if (!ok) cog.SetError(L("Couldn't write Luma.toml (is the game running?)."));
+                else cog.SetSuccess(i == 0 ? L("HDR left to Luma.") : i == 2 ? L("HDR turned on in Luma.toml.") : L("HDR turned off in Luma.toml."));
                 CrashReporter.Log($"[MainWindow.LumaCogButton_Click] Standalone HDR on First Boot = {i} for '{card.GameName}'");
             });
     }
@@ -321,7 +322,7 @@ public sealed partial class MainWindow
     private static string DonationLinkLabel(string url) =>
         url.Contains("ko-fi.com", StringComparison.OrdinalIgnoreCase) ? "Ko-fi"
         : url.Contains("patreon.com", StringComparison.OrdinalIgnoreCase) ? "Patreon"
-        : "Donate";
+        : L("Donate");
 
     private async void DonateButton_Click(object sender, RoutedEventArgs e)
     {
@@ -345,9 +346,9 @@ public sealed partial class MainWindow
             {
                 await DialogService.ShowSafeAsync(new ContentDialog
                 {
-                    Title = "Support the Mod Authors",
-                    Content = "No donation links available.",
-                    CloseButtonText = "Close",
+                    Title = L("Support the Mod Authors"),
+                    Content = L("No donation links available."),
+                    CloseButtonText = L("Close"),
                     XamlRoot = Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 });
@@ -366,13 +367,13 @@ public sealed partial class MainWindow
             };
             warnText.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
             {
-                Text = "Early access to RenoDX mods: ",
+                Text = L("Early access to RenoDX mods: "),
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = TabsTheme.B(TabsTheme.AmberPill.Fg),
             });
             warnText.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
             {
-                Text = "link your Discord account to Ko-fi before donating. Donations made without linking first can't be credited afterwards.",
+                Text = L("link your Discord account to Ko-fi before donating. Donations made without linking first can't be credited afterwards."),
             });
             panel.Children.Add(new Border
             {
@@ -457,10 +458,10 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title = CogDialog.MakeDialogTitle("Support the Mod Authors",
-                    "The people who make the mods RHI manages. If you enjoy their work, consider supporting them."),
+                Title = CogDialog.MakeDialogTitle(L("Support the Mod Authors"),
+                    L("The people who make the mods RHI manages. If you enjoy their work, consider supporting them.")),
                 Content = scroll,
-                CloseButtonText = "Close",
+                CloseButtonText = L("Close"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -560,7 +561,7 @@ public sealed partial class MainWindow
                 if (requiresVulkan)
                     ViewModel.DeployShadersForCard(gameName);
 
-                card.RsActionMessage = "✅ reshade.ini merged into game folder.";
+                card.RsActionMessage = L("✅ reshade.ini merged into game folder.");
             }
             catch (Exception ex)
             {
@@ -584,7 +585,7 @@ public sealed partial class MainWindow
                 var installPath = card.InstallPath;
                 var major = MainViewModel.UlInstalledMajor(card);
                 await Task.Run(() => AuxInstallService.CopyUlIni(installPath, major));
-                card.UlActionMessage = "✅ relimiter.ini copied to game folder.";
+                card.UlActionMessage = L("✅ relimiter.ini copied to game folder.");
             }
             catch (Exception ex)
             {
@@ -607,7 +608,7 @@ public sealed partial class MainWindow
             {
                 var installPath = card.InstallPath;
                 await Task.Run(() => AuxInstallService.CopyDcIni(installPath));
-                card.DcActionMessage = "✅ DisplayCommander.ini copied to game folder.";
+                card.DcActionMessage = L("✅ DisplayCommander.ini copied to game folder.");
                 card.FadeMessage(m => card.DcActionMessage = m, card.DcActionMessage);
             }
             catch (Exception ex)
@@ -632,7 +633,7 @@ public sealed partial class MainWindow
                 var sourceIni = Services.OptiScalerService.OsIniPath;
                 if (!File.Exists(sourceIni))
                 {
-                    card.OsActionMessage = "❌ No OptiScaler.ini found in INIs folder.";
+                    card.OsActionMessage = L("❌ No OptiScaler.ini found in INIs folder.");
                     return;
                 }
                 var installPath = card.InstallPath;
@@ -642,7 +643,7 @@ public sealed partial class MainWindow
                     File.Copy(sourceIni, destIni, overwrite: true);
                     Services.OptiScalerService.EnforceLoadReshade(destIni);
                 });
-                card.OsActionMessage = "✅ OptiScaler.ini copied to game folder.";
+                card.OsActionMessage = L("✅ OptiScaler.ini copied to game folder.");
                 card.FadeMessage(m => card.OsActionMessage = m, card.OsActionMessage);
             }
             catch (Exception ex)
@@ -719,7 +720,7 @@ public sealed partial class MainWindow
         // ── Open Folder ──
         var openFolderItem = new MenuFlyoutItem
         {
-            Text = "Open Folder",
+            Text = L("Open Folder"),
             Tag = card,
         };
         openFolderItem.Click += CardOpenFolder_Click;
@@ -728,7 +729,7 @@ public sealed partial class MainWindow
         // ── Favourite ──
         var favItem = new MenuFlyoutItem
         {
-            Text = card.IsFavourite ? "Unfavourite" : "Favourite",
+            Text = card.IsFavourite ? L("Unfavourite") : L("Favourite"),
             Tag  = card,
         };
         favItem.Click += (s, ev) => ViewModel.ToggleFavouriteCommand.Execute(card);
@@ -737,7 +738,7 @@ public sealed partial class MainWindow
         // ── Hide / Show ──
         var hideItem = new MenuFlyoutItem
         {
-            Text = card.IsHidden ? "Show" : "Hide",
+            Text = card.IsHidden ? L("Show") : L("Hide"),
             Tag = card,
         };
         hideItem.Click += (s, ev) => ViewModel.ToggleHideGameCommand.Execute(card);
@@ -751,7 +752,7 @@ public sealed partial class MainWindow
             menu.Items.Add(displayModeMenu);
 
         // ── Game notes (also on the RHI overlay's Info and links page) ──
-        var gameNotesItem = new MenuFlyoutItem { Text = "Game notes…", Tag = card };
+        var gameNotesItem = new MenuFlyoutItem { Text = L("Game notes…"), Tag = card };
         gameNotesItem.Click += async (s, ev) => await EditGameNotesAsync(card);
         menu.Items.Add(gameNotesItem);
 
@@ -766,7 +767,7 @@ public sealed partial class MainWindow
         {
             var discussionItem = new MenuFlyoutItem
             {
-                Text = "Discussion / Instructions",
+                Text = L("Discussion / Instructions"),
                 Tag = card,
             };
             discussionItem.Click += async (s, ev) =>
@@ -782,7 +783,7 @@ public sealed partial class MainWindow
         {
             var notesItem = new MenuFlyoutItem
             {
-                Text = "View Notes",
+                Text = L("View Notes"),
                 Tag = card,
             };
             notesItem.Click += async (s, ev) =>
@@ -799,7 +800,7 @@ public sealed partial class MainWindow
         menu.Items.Add(new MenuFlyoutSeparator());
         var shortcutItem = new MenuFlyoutItem
         {
-            Text = "Create Desktop Shortcut",
+            Text = L("Create Desktop Shortcut"),
             Tag  = card,
         };
         shortcutItem.Click += async (s, ev) => await CreateDesktopShortcutAsync(card);
@@ -818,8 +819,8 @@ public sealed partial class MainWindow
                 card.GameName, card, _gameNameService, ViewModel.Manifest, http, pcgw);
 
             var msg = lnkPath != null
-                ? $"Shortcut created on Desktop for {card.GameName}"
-                : $"Failed to create shortcut for {card.GameName}";
+                ? L("Shortcut created on Desktop for {0}", card.GameName)
+                : L("Failed to create shortcut for {0}", card.GameName);
             ShowStatusBarMessage(msg, TimeSpan.FromSeconds(8));
         }
         catch (Exception ex)
@@ -1051,7 +1052,7 @@ public sealed partial class MainWindow
             var currentQuery = SearchBox.Text?.Trim() ?? "";
             if (string.IsNullOrEmpty(currentQuery)) return;
 
-            var nameBox = new TextBox { PlaceholderText = "Filter name", Text = currentQuery, Width = 350 };
+            var nameBox = new TextBox { PlaceholderText = L("Filter name"), Text = currentQuery, Width = 350 };
             var errorText = new TextBlock
             {
                 Text = "",
@@ -1063,7 +1064,7 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title = "Save Custom Filter",
+                Title = L("Save Custom Filter"),
                 Content = new StackPanel
                 {
                     Spacing = 8,
@@ -1071,7 +1072,7 @@ public sealed partial class MainWindow
                     {
                         new TextBlock
                         {
-                            Text = $"Save the current search \"{currentQuery}\" as a custom filter:",
+                            Text = L("Save the current search \"{0}\" as a custom filter:", currentQuery),
                             TextWrapping = TextWrapping.Wrap,
                             Foreground = Brush(ResourceKeys.TextSecondaryBrush),
                         },
@@ -1079,8 +1080,8 @@ public sealed partial class MainWindow
                         errorText,
                     }
                 },
-                PrimaryButtonText = "Save",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Save"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = Content.XamlRoot,
                 Background = Brush(ResourceKeys.SurfaceToolbarBrush),
                 RequestedTheme = ElementTheme.Dark,
@@ -1092,14 +1093,14 @@ public sealed partial class MainWindow
                 var name = nameBox.Text?.Trim() ?? "";
                 if (string.IsNullOrEmpty(name))
                 {
-                    errorText.Text = "Please enter a filter name.";
+                    errorText.Text = L("Please enter a filter name.");
                     errorText.Visibility = Visibility.Visible;
                     args.Cancel = true;
                     return;
                 }
                 if (ViewModel.Filter.CustomFilterNameExists(name))
                 {
-                    errorText.Text = $"A filter named \"{name}\" already exists.";
+                    errorText.Text = L("A filter named \"{0}\" already exists.", name);
                     errorText.Visibility = Visibility.Visible;
                     args.Cancel = true;
                     return;
@@ -1155,12 +1156,12 @@ public sealed partial class MainWindow
 
             chip.Click += CustomFilterChip_Click;
             ToolTipService.SetToolTip(chip, string.IsNullOrWhiteSpace(filter.Query)
-                ? "Saved filter.\nRight-click to delete."
-                : $"Saved filter: \"{filter.Query}\"\nRight-click to delete.");
+                ? L("Saved filter.\nRight-click to delete.")
+                : L("Saved filter: \"{0}\"\nRight-click to delete.", filter.Query));
 
             // Right-click context menu with "Delete" option (Req 5.1–5.5)
             var flyout = new MenuFlyout();
-            var deleteItem = new MenuFlyoutItem { Text = "Delete" };
+            var deleteItem = new MenuFlyoutItem { Text = L("Delete") };
             deleteItem.Click += (s, args) =>
             {
                 ViewModel.Filter.RemoveCustomFilter(chipName);
@@ -1236,10 +1237,10 @@ public sealed partial class MainWindow
                     var ofn = new NativeInterop.OpenFileName();
                     ofn.structSize = System.Runtime.InteropServices.Marshal.SizeOf(ofn);
                     ofn.hwndOwner = hwnd;
-                    ofn.filter = "Executables (*.exe)\0*.exe\0All Files (*.*)\0*.*\0";
+                    ofn.filter = L("Executables (*.exe)") + "\0*.exe\0" + L("All Files (*.*)") + "\0*.*\0";
                     ofn.file = new string(new char[260]);
                     ofn.maxFile = ofn.file.Length;
-                    ofn.title = "Select Game Executable";
+                    ofn.title = L("Select Game Executable");
                     ofn.flags = 0x00080000 | 0x00001000; // OFN_EXPLORER | OFN_FILEMUSTEXIST
 
                     return NativeInterop.GetOpenFileName(ref ofn) ? ofn.file.TrimEnd('\0') : null;
@@ -1266,19 +1267,19 @@ public sealed partial class MainWindow
             nameBox.SelectAll();
             var nameDialog = new ContentDialog
             {
-                Title           = "Name This Game",
+                Title           = L("Name This Game"),
                 Content         = new StackPanel
                 {
                     Spacing = 10,
                     Children =
                     {
-                        new TextBlock { Text = $"Selected: {filePath}", TextWrapping = TextWrapping.Wrap, Foreground = Brush(ResourceKeys.TextSecondaryBrush), FontSize = 11 },
-                        new TextBlock { Text = "Enter the game name:", TextWrapping = TextWrapping.Wrap, Foreground = Brush(ResourceKeys.TextSecondaryBrush) },
+                        new TextBlock { Text = L("Selected: {0}", filePath), TextWrapping = TextWrapping.Wrap, Foreground = Brush(ResourceKeys.TextSecondaryBrush), FontSize = 11 },
+                        new TextBlock { Text = L("Enter the game name:"), TextWrapping = TextWrapping.Wrap, Foreground = Brush(ResourceKeys.TextSecondaryBrush) },
                         nameBox
                     }
                 },
-                PrimaryButtonText   = "Add Game",
-                CloseButtonText     = "Cancel",
+                PrimaryButtonText   = L("Add Game"),
+                CloseButtonText     = L("Cancel"),
                 XamlRoot            = Content.XamlRoot,
                 Background          = Brush(ResourceKeys.SurfaceToolbarBrush),
                 RequestedTheme      = ElementTheme.Dark,
@@ -1346,17 +1347,17 @@ public sealed partial class MainWindow
             {
                 var warningDialog = new ContentDialog
                 {
-                    Title = "⚠ ReShade Addons",
+                    Title = L("⚠ ReShade Addons"),
                     Content = new TextBlock
                     {
-                        Text = "ReShade addons are advanced features intended for experienced users who understand what they are.\n\n" +
+                        Text = L("ReShade addons are advanced features intended for experienced users who understand what they are.\n\n" +
                                "Addons can modify game rendering behaviour and may cause instability. " +
-                               "Only proceed if you are comfortable managing ReShade addons.",
+                               "Only proceed if you are comfortable managing ReShade addons."),
                         TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                         MaxWidth = 450,
                     },
-                    PrimaryButtonText = "Continue",
-                    CloseButtonText = "Cancel",
+                    PrimaryButtonText = L("Continue"),
+                    CloseButtonText = L("Cancel"),
                     XamlRoot = Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 };

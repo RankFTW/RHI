@@ -13,6 +13,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -87,21 +88,21 @@ public sealed partial class MainWindow
 
             var cog = new CogDialog("RTX HDR", Content.XamlRoot);
             cog.UseApplyButton();
-            cog.AddIntro("These settings are written to the game's NVIDIA driver profile when you click Apply.");
+            cog.AddIntro(L("These settings are written to the game's NVIDIA driver profile when you click Apply."));
 
-            cog.AddSection("Picture");
+            cog.AddSection(L("Picture"));
 
             // ── Peak Brightness ───────────────────────────────────────────────────
             var nitsSlider = new Slider { Minimum = 400, Maximum = 2000, StepFrequency = 10, Value = peakBrightnessDisplay };
-            var nitsValue = HdrCogValueText($"{peakBrightnessDisplay} nits", 64);
-            cog.AddRow("Peak Brightness", CogDialog.Inline(nitsSlider, nitsValue),
-                "Set this to your display's peak brightness in nits.");
-            var nitsWarning = HdrCogControlText("High values may look unnatural", ResourceKeys.AccentAmberBrush,
+            var nitsValue = HdrCogValueText(L("{0} nits", peakBrightnessDisplay), 64);
+            cog.AddRow(L("Peak Brightness"), CogDialog.Inline(nitsSlider, nitsValue),
+                L("Set this to your display's peak brightness in nits."));
+            var nitsWarning = HdrCogControlText(L("High values may look unnatural"), ResourceKeys.AccentAmberBrush,
                 peakBrightnessDisplay > 600 ? 1.0 : 0.0);
             cog.Body.Children.Add(nitsWarning);
             nitsSlider.ValueChanged += (s, ev) =>
             {
-                nitsValue.Text = $"{(int)nitsSlider.Value} nits";
+                nitsValue.Text = L("{0} nits", (int)nitsSlider.Value);
                 nitsWarning.Opacity = (int)nitsSlider.Value > 600 ? 1.0 : 0.0;
             };
 
@@ -109,12 +110,12 @@ public sealed partial class MainWindow
             var contrastSlider = new Slider { Minimum = -100, Maximum = 100, StepFrequency = 1, Value = contrastDisplay };
             var contrastValue = HdrCogValueText(HdrCogSigned(contrastDisplay));
             contrastSlider.ValueChanged += (s, ev) => contrastValue.Text = HdrCogSigned((int)contrastSlider.Value);
-            cog.AddRow("Contrast", CogDialog.Inline(contrastSlider, contrastValue),
-                "0 is gamma 2.0 (default), +25 is gamma 2.2 and +50 is gamma 2.4. Higher values give deeper shadows.");
+            cog.AddRow(L("Contrast"), CogDialog.Inline(contrastSlider, contrastValue),
+                L("0 is gamma 2.0 (default), +25 is gamma 2.2 and +50 is gamma 2.4. Higher values give deeper shadows."));
 
             // Gamma preset buttons
             var gammaButtons = new List<Button>();
-            foreach (var (label, value) in new[] { ("Gamma 2.0", 0), ("Gamma 2.2", 25), ("Gamma 2.4", 50) })
+            foreach (var (label, value) in new[] { (L("Gamma 2.0"), 0), (L("Gamma 2.2"), 25), (L("Gamma 2.4"), 50) })
             {
                 var btn = CogDialog.StyledButton(label, CogButtonKind.Secondary, compact: true);
                 var capturedValue = value;
@@ -170,8 +171,8 @@ public sealed partial class MainWindow
 
             var mgSlider = new Slider { Minimum = 10, Maximum = 100, StepFrequency = 1, Value = mgInitial };
             var mgValue = HdrCogValueText(mgInitial.ToString());
-            cog.AddRow("Middle Grey", CogDialog.Inline(mgSlider, mgValue),
-                "Sets how bright mid-tones and paper white look. Auto works it out from Peak Brightness and Contrast; the number buttons aim for that paper white in nits.");
+            cog.AddRow(L("Middle Grey"), CogDialog.Inline(mgSlider, mgValue),
+                L("Sets how bright mid-tones and paper white look. Auto works it out from Peak Brightness and Contrast; the number buttons aim for that paper white in nits."));
 
             // Paper white readout + washed-out warning, aligned with the control column
             var mgInfoPanel = new StackPanel
@@ -181,7 +182,7 @@ public sealed partial class MainWindow
                 Margin = new Thickness(CogDialog.LabelColumnWidth + CogDialog.ColumnGap, -4, 0, 0),
             };
             var mgPaperWhite = new TextBlock { FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush) };
-            var mgWarning = new TextBlock { Text = "High values may look washed out", FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush) };
+            var mgWarning = new TextBlock { Text = L("High values may look washed out"), FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush) };
             mgInfoPanel.Children.Add(mgPaperWhite);
             mgInfoPanel.Children.Add(mgWarning);
             cog.Body.Children.Add(mgInfoPanel);
@@ -191,7 +192,7 @@ public sealed partial class MainWindow
                 int mg = (int)mgSlider.Value;
                 int pw = CalcPerceivedPaperwhite(mg, (int)contrastSlider.Value);
                 mgValue.Text = mg.ToString();
-                mgPaperWhite.Text = $"Paper white about {pw} nits";
+                mgPaperWhite.Text = L("Paper white about {0} nits", pw);
                 mgWarning.Opacity = pw > 203 ? 1.0 : 0.0;
             }
             UpdateMiddleGreyReadout();
@@ -201,8 +202,8 @@ public sealed partial class MainWindow
 
             // Auto button + paper white preset buttons
             var mgButtons = new List<Button>();
-            var autoMgBtn = CogDialog.StyledButton("Auto", CogButtonKind.Secondary, compact: true);
-            ToolTipService.SetToolTip(autoMgBtn, "Calculate Middle Grey from Peak Brightness and Gamma using the ITU formula");
+            var autoMgBtn = CogDialog.StyledButton(L("Auto"), CogButtonKind.Secondary, compact: true);
+            ToolTipService.SetToolTip(autoMgBtn, L("Calculate Middle Grey from Peak Brightness and Gamma using the ITU formula"));
             autoMgBtn.Click += (s, ev) =>
             {
                 mgSlider.Value = CalcAutoMiddleGrey((int)nitsSlider.Value, (int)contrastSlider.Value);
@@ -213,7 +214,7 @@ public sealed partial class MainWindow
             {
                 var presetBtn = CogDialog.StyledButton(presetPw.ToString(), CogButtonKind.Secondary, compact: true);
                 var capturedPw = presetPw;
-                ToolTipService.SetToolTip(presetBtn, $"Set Middle Grey to achieve about {presetPw} nits paper white");
+                ToolTipService.SetToolTip(presetBtn, L("Set Middle Grey to achieve about {0} nits paper white", presetPw));
                 presetBtn.Click += (s, ev) =>
                 {
                     // Reverse formula: midGrey = paperwhite × (0.5 ^ gamma)
@@ -229,17 +230,17 @@ public sealed partial class MainWindow
             var satSlider = new Slider { Minimum = -100, Maximum = 100, StepFrequency = 1, Value = saturationDisplay };
             var satValue = HdrCogValueText(HdrCogSigned(saturationDisplay));
             satSlider.ValueChanged += (s, ev) => satValue.Text = HdrCogSigned((int)satSlider.Value);
-            cog.AddRow("Saturation", CogDialog.Inline(satSlider, satValue),
-                "-25 gives neutral saturation. Higher values make colours more vivid, lower values more muted.");
+            cog.AddRow(L("Saturation"), CogDialog.Inline(satSlider, satValue),
+                L("-25 gives neutral saturation. Higher values make colours more vivid, lower values more muted."));
 
             // ── Debanding ─────────────────────────────────────────────────────────
             var debandingOptions = new (string name, uint value)[]
             {
-                ("No Debanding", 0x06),
-                ("Low Debanding", 0x0A),
-                ("High Debanding", 0x02),
-                ("High Debanding (Indicator)", 0x03),
-                ("High Debanding (Indicator + Debug)", 0x23),
+                (L("No Debanding"), 0x06),
+                (L("Low Debanding"), 0x0A),
+                (L("High Debanding"), 0x02),
+                (L("High Debanding (Indicator)"), 0x03),
+                (L("High Debanding (Indicator + Debug)"), 0x23),
             };
             bool isAdmin = VulkanLayerService.IsRunningAsAdmin();
             int selectedDbIndex = 0;
@@ -247,10 +248,10 @@ public sealed partial class MainWindow
                 if (currentDebanding == (int)debandingOptions[i].value) selectedDbIndex = i;
             var debandingCombo = CogDialog.MakeCombo(debandingOptions.Select(o => o.name).ToList(), selectedDbIndex, isAdmin);
             debandingCombo.Opacity = isAdmin ? 1.0 : CogDialog.DisabledOpacity;
-            cog.AddRow("Debanding", debandingCombo,
-                "Smooths colour banding in gradients. The Indicator options add an on-screen indicator, useful for testing.");
+            cog.AddRow(L("Debanding"), debandingCombo,
+                L("Smooths colour banding in gradients. The Indicator options add an on-screen indicator, useful for testing."));
             if (!isAdmin)
-                cog.Body.Children.Add(HdrCogControlText("Requires admin mode to change.", ResourceKeys.AccentAmberBrush));
+                cog.Body.Children.Add(HdrCogControlText(L("Requires admin mode to change."), ResourceKeys.AccentAmberBrush));
 
             // ── Default preset buttons ────────────────────────────────────────────
             var defaultsPath = System.IO.Path.Combine(
@@ -260,14 +261,14 @@ public sealed partial class MainWindow
             // Load current defaults (if any) to show whether "Set Default" is available
             bool hasDefaults = File.Exists(defaultsPath);
 
-            cog.AddSection("Defaults");
-            cog.AddNote("Save as Default stores these values as your RTX HDR preset. Set Default loads that preset into the sliders; click Apply to write it.");
+            cog.AddSection(L("Defaults"));
+            cog.AddNote(L("Save as Default stores these values as your RTX HDR preset. Set Default loads that preset into the sliders; click Apply to write it."));
 
-            var saveDefaultBtn = CogDialog.StyledButton("Save as Default", CogButtonKind.Secondary);
-            ToolTipService.SetToolTip(saveDefaultBtn, "Save current slider values as your default RTX HDR preset");
-            var setDefaultBtn = CogDialog.StyledButton("Set Default", CogButtonKind.Secondary);
+            var saveDefaultBtn = CogDialog.StyledButton(L("Save as Default"), CogButtonKind.Secondary);
+            ToolTipService.SetToolTip(saveDefaultBtn, L("Save current slider values as your default RTX HDR preset"));
+            var setDefaultBtn = CogDialog.StyledButton(L("Set Default"), CogButtonKind.Secondary);
             setDefaultBtn.IsEnabled = hasDefaults;
-            ToolTipService.SetToolTip(setDefaultBtn, hasDefaults ? "Apply your saved default preset to the sliders" : "No default saved yet. Use Save as Default first.");
+            ToolTipService.SetToolTip(setDefaultBtn, hasDefaults ? L("Apply your saved default preset to the sliders") : L("No default saved yet. Use Save as Default first."));
 
             saveDefaultBtn.Click += (s, ev) =>
             {
@@ -285,13 +286,13 @@ public sealed partial class MainWindow
                     File.WriteAllText(defaultsPath, JsonSerializer.Serialize(defaults,
                         new JsonSerializerOptions { WriteIndented = true }));
                     setDefaultBtn.IsEnabled = true;
-                    ToolTipService.SetToolTip(setDefaultBtn, "Apply your saved default preset to the sliders");
-                    cog.SetSuccess("Saved as your default RTX HDR preset.");
+                    ToolTipService.SetToolTip(setDefaultBtn, L("Apply your saved default preset to the sliders"));
+                    cog.SetSuccess(L("Saved as your default RTX HDR preset."));
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
                 {
                     CrashReporter.Log($"[RtxHdrConfigButton_Click] Failed to save defaults — {ex.Message}");
-                    cog.SetError($"Couldn't save the default preset: {ex.Message}");
+                    cog.SetError(L("Couldn't save the default preset: {0}", ex.Message));
                 }
             };
 
@@ -320,13 +321,13 @@ public sealed partial class MainWindow
                         }
                     }
                     UpdateMiddleGreyReadout();
-                    cog.SetStatus("Default preset loaded. Click Apply to write it.");
+                    cog.SetStatus(L("Default preset loaded. Click Apply to write it."));
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException
                                               or InvalidOperationException or FormatException)
                 {
                     CrashReporter.Log($"[RtxHdrConfigButton_Click] Failed to apply defaults — {ex.Message}");
-                    cog.SetError($"Couldn't load the default preset: {ex.Message}");
+                    cog.SetError(L("Couldn't load the default preset: {0}", ex.Message));
                 }
             };
 
@@ -352,7 +353,7 @@ public sealed partial class MainWindow
                 dlssPresetService.SetRtxHdrDebanding(card.GameName, card.InstallPath, debanding);
                 CrashReporter.Log($"[RtxHdrConfigButton_Click] Applied RTX HDR settings for '{card.GameName}': PeakNits={peakNits}, Contrast={contrastStored}, Sat={satStored}, MidGrey={middleGrey}, Deband=0x{debanding:X2}");
             });
-            card.ActionMessage = "✅ RTX HDR settings applied.";
+            card.ActionMessage = "✅ " + L("RTX HDR settings applied.");
             card.FadeMessage(m => card.ActionMessage = m, card.ActionMessage);
         }
         catch (Exception ex)
@@ -392,14 +393,14 @@ public sealed partial class MainWindow
 
             var cog = new CogDialog("Auto HDR", Content.XamlRoot);
             cog.UseApplyButton();
-            cog.AddIntro("Windows Auto HDR settings for this game. Changes take effect on the next game launch.");
+            cog.AddIntro(L("Windows Auto HDR settings for this game. Changes take effect on the next game launch."));
 
             // ── Brightness / Intensity ────────────────────────────────────────────
             var strengthSlider = new Slider { Minimum = 0, Maximum = 100, StepFrequency = 1, Value = currentStrength };
             var strengthValue = HdrCogValueText(currentStrength.ToString());
-            cog.AddRow("Brightness", CogDialog.Inline(strengthSlider, strengthValue),
-                "How much Auto HDR brightens the game. 0 is no boost, 50 is the default and 100 is the maximum (about 1000 nits peak).");
-            var strengthWarning = HdrCogControlText("High values may look unnatural", ResourceKeys.AccentAmberBrush,
+            cog.AddRow(L("Brightness"), CogDialog.Inline(strengthSlider, strengthValue),
+                L("How much Auto HDR brightens the game. 0 is no boost, 50 is the default and 100 is the maximum (about 1000 nits peak)."));
+            var strengthWarning = HdrCogControlText(L("High values may look unnatural"), ResourceKeys.AccentAmberBrush,
                 currentStrength > 75 ? 1.0 : 0.0);
             cog.Body.Children.Add(strengthWarning);
             strengthSlider.ValueChanged += (s, ev) =>
@@ -410,7 +411,7 @@ public sealed partial class MainWindow
 
             // ── Preset buttons ────────────────────────────────────────────────────
             var presetButtons = new List<Button>();
-            foreach (var (label, value) in new[] { ("Low (25)", 25), ("Default (50)", 50), ("High (75)", 75), ("Max (100)", 100) })
+            foreach (var (label, value) in new[] { (L("Low (25)"), 25), (L("Default (50)"), 50), (L("High (75)"), 75), (L("Max (100)"), 100) })
             {
                 var btn = CogDialog.StyledButton(label, CogButtonKind.Secondary, compact: true);
                 var capturedValue = value;
@@ -420,9 +421,9 @@ public sealed partial class MainWindow
             cog.Body.Children.Add(HdrCogPresetRow(presetButtons.ToArray()));
 
             if (string.IsNullOrEmpty(exePath))
-                cog.AddWarning("Couldn't find the game's exe, so this setting won't be written to the Windows registry.");
+                cog.AddWarning(L("Couldn't find the game's exe, so this setting won't be written to the Windows registry."));
             else
-                cog.AddNote($"Exe: {exePath}");
+                cog.AddNote(L("Exe: {0}", exePath));
 
             var result = await cog.ShowAsync();
             if (result != ContentDialogResult.Primary) return;
@@ -441,7 +442,7 @@ public sealed partial class MainWindow
                 });
             }
 
-            card.ActionMessage = "✅ Auto HDR settings applied.";
+            card.ActionMessage = "✅ " + L("Auto HDR settings applied.");
             card.FadeMessage(m => card.ActionMessage = m, card.ActionMessage);
         }
         catch (Exception ex)

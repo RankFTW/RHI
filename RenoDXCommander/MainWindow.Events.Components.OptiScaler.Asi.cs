@@ -5,6 +5,7 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -20,7 +21,7 @@ public sealed partial class MainWindow
         var asiName = OptiScalerService.AsiName;
         ComboBox? asiCombo = null;
         bool reverting = false;
-        asiCombo = CogDialog.MakeCombo(new[] { "Off", "On" }, ViewModel.GetOsAsiMode(card.GameName) ? 1 : 0);
+        asiCombo = CogDialog.MakeCombo(new[] { L("Off"), L("On") }, ViewModel.GetOsAsiMode(card.GameName) ? 1 : 0);
         asiCombo.SelectionChanged += (_, _) =>
         {
             if (reverting || asiCombo.SelectedIndex < 0) return;
@@ -51,22 +52,22 @@ public sealed partial class MainWindow
                 bool installed = card.IsOsInstalled;
                 if (!on)
                 {
-                    cog.SetSuccess(installed ? $"OptiScaler is back to {card.OsInstalledFile}." : "OptiScaler will be installed under its normal DLL name.");
+                    cog.SetSuccess(installed ? L("OptiScaler is back to {0}.", card.OsInstalledFile) : L("OptiScaler will be installed under its normal DLL name."));
                     return;
                 }
 
-                var done = installed ? $"OptiScaler is now {asiName}." : $"OptiScaler will be installed as {asiName}.";
+                var done = installed ? L("OptiScaler is now {0}.", asiName) : L("OptiScaler will be installed as {0}.", asiName);
                 if (string.IsNullOrEmpty(ViewModel.GetUalInstalledAs(card.GameName, card.Source ?? "")))
-                    cog.SetError(done + " No ASI loader is installed in this game, so OptiScaler won't load until you install one (ASI Loader in Extras).");
+                    cog.SetError(L("{0} No ASI loader is installed in this game, so OptiScaler won't load until you install one (ASI Loader in Extras).", done));
                 else if (ViewModel.GetRsAsiMode(card.GameName, card.Source ?? ""))
-                    cog.SetError(done + " ReShade is also loaded as ASI. If OptiScaler or ReShade misbehaves, turn one of them back to a DLL name.");
+                    cog.SetError(L("{0} ReShade is also loaded as ASI. If OptiScaler or ReShade misbehaves, turn one of them back to a DLL name.", done));
                 else
                     cog.SetSuccess(done);
             }
             catch (Exception ex)
             {
                 CrashReporter.Log($"[MainWindow.BuildOsAsiCell] ASI mode change failed — {ex}");
-                cog.SetError($"Couldn't change Load as ASI: {ex.Message}");
+                cog.SetError(L("Couldn't change Load as ASI: {0}", ex.Message));
             }
             finally
             {
@@ -74,10 +75,10 @@ public sealed partial class MainWindow
             }
         }
 
-        return new OsCell("Load as ASI",
-            $"On renames OptiScaler to {asiName} so an ASI loader (such as ASI Loader in Extras) loads it. "
+        return new OsCell(L("Load as ASI"),
+            L("On renames OptiScaler to {0} so an ASI loader (such as ASI Loader in Extras) loads it. "
             + "RHI doesn't install a loader for you. Installs and updates keep the name, and the DLL name is greyed out while this is on. "
-            + "Off goes back to the default DLL name.",
+            + "Off goes back to the default DLL name.", asiName),
             asiCombo, Ungated: true);
     }
 }

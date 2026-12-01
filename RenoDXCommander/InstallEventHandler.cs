@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -111,13 +112,13 @@ public class InstallEventHandler
             CrashReporter.Log($"[InstallEventHandler.EnsureGameFolderAsync] Folder missing for '{card.GameName}' ({card.Source}): '{card.InstallPath}'");
             var dialog = new ContentDialog
             {
-                Title = "Game folder not found",
-                Content = $"{card.GameName} is no longer in the folder RHI last saw. This usually means the game was updated or moved "
+                Title = L("Game folder not found"),
+                Content = L("{0} is no longer in the folder RHI last saw. This usually means the game was updated or moved "
                         + "(Game Pass games get a new folder with every update).\n\n"
-                        + "Refresh the game list to find it, then try again.",
-                PrimaryButtonText = "Refresh",
-                SecondaryButtonText = "Choose folder...",
-                CloseButtonText = "Cancel",
+                        + "Refresh the game list to find it, then try again.", card.GameName),
+                PrimaryButtonText = L("Refresh"),
+                SecondaryButtonText = L("Choose folder..."),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = xamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -127,7 +128,7 @@ public class InstallEventHandler
             {
                 CrashReporter.Log($"[InstallEventHandler.EnsureGameFolderAsync] Refreshing to find '{card.GameName}'");
                 await _window.RefreshWithScrollRestore();
-                _window.ShowStatusBarMessage($"Game list refreshed. Try {card.GameName} again.", TimeSpan.FromSeconds(8));
+                _window.ShowStatusBarMessage(L("Game list refreshed. Try {0} again.", card.GameName), TimeSpan.FromSeconds(8));
                 return false;
             }
             if (result != ContentDialogResult.Secondary) return false;
@@ -220,10 +221,10 @@ public class InstallEventHandler
         {
             var dmfgDialog = new ContentDialog
             {
-                Title = "Dynamic MFG is on",
+                Title = L("Dynamic MFG is on"),
                 Content = new TextBlock { Text = MainViewModel.UlDmfgWarning, TextWrapping = TextWrapping.Wrap, MaxWidth = 460 },
-                PrimaryButtonText = "Install anyway",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Install anyway"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = xamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -236,14 +237,14 @@ public class InstallEventHandler
         if (mods.Count == 0) return true;
         var content = new StackPanel { Spacing = 8, MaxWidth = 460 };
         content.Children.Add(new TextBlock { Text = MainViewModel.UlMfgModsNotice, TextWrapping = TextWrapping.Wrap });
-        var dontShow = new CheckBox { Content = "Don't show this again", FontSize = 12, Margin = new Thickness(0, 4, 0, 0) };
+        var dontShow = new CheckBox { Content = L("Don't show this again"), FontSize = 12, Margin = new Thickness(0, 4, 0, 0) };
         content.Children.Add(dontShow);
         var dialog = new ContentDialog
         {
-            Title = "ReLimiter and frame generation mods",
+            Title = L("ReLimiter and frame generation mods"),
             Content = content,
-            PrimaryButtonText = "Continue",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Continue"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -270,16 +271,16 @@ public class InstallEventHandler
         if (xamlRoot == null) return true;
         var dialog = new ContentDialog
         {
-            Title = "FrameWarp is installed in this game",
+            Title = L("FrameWarp is installed in this game"),
             Content = new TextBlock
             {
-                Text = $"FrameWarp paces the game itself and asks for frame rate limiters to be off. With {limiter}, reprojection may not reach your refresh rate: "
-                     + $"keep {limiter}'s frame rate cap off, or remove FrameWarp (Experimental).",
+                Text = L("FrameWarp paces the game itself and asks for frame rate limiters to be off. With {0}, reprojection may not reach your refresh rate: "
+                     + "keep {0}'s frame rate cap off, or remove FrameWarp (Experimental).", limiter),
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = 460,
             },
-            PrimaryButtonText = "Install anyway",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Install anyway"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -340,10 +341,10 @@ public class InstallEventHandler
                 {
                     var warningDialog = new ContentDialog
                     {
-                        Title = "⚠ OptiScaler Setup",
-                        Content = "Before installing OptiScaler, please configure your GPU type and DLSS input (AMD/Intel only) settings in Settings → Components → OptiScaler.\n\nThis ensures OptiScaler is configured correctly for your hardware.",
-                        PrimaryButtonText = "Continue",
-                        CloseButtonText = "Cancel",
+                        Title = L("⚠ OptiScaler Setup"),
+                        Content = L("Before installing OptiScaler, please configure your GPU type and DLSS input (AMD/Intel only) settings in Settings → Components → OptiScaler.\n\nThis ensures OptiScaler is configured correctly for your hardware."),
+                        PrimaryButtonText = L("Continue"),
+                        CloseButtonText = L("Cancel"),
                         XamlRoot = xamlRoot,
                         RequestedTheme = ElementTheme.Dark,
                     };
@@ -362,7 +363,7 @@ public class InstallEventHandler
             var osVariant = ViewModel.GetOsVariant(card.GameName, card.Source ?? "");
 
             card.OsIsInstalling = true;
-            card.OsActionMessage = "Installing OptiScaler...";
+            card.OsActionMessage = L("Installing OptiScaler...");
             card.OsProgress = 0;
             AuxInstalledRecord? osRecord = null;
             try
@@ -396,7 +397,7 @@ public class InstallEventHandler
                 {
                     try
                     {
-                        card.OsActionMessage = "Installing PD-Upscaler REFramework...";
+                        card.OsActionMessage = L("Installing PD-Upscaler REFramework...");
                         await _reFrameworkService.InstallPdUpscalerAsync(
                             card.GameName, card.InstallPath, pdArtifact,
                             new Progress<(string message, double percent)>(p =>
@@ -414,7 +415,7 @@ public class InstallEventHandler
                     }
                 }
 
-                card.OsActionMessage = "✅ OptiScaler installed!";
+                card.OsActionMessage = L("✅ OptiScaler installed!");
                 card.OsStatus = GameStatus.Installed;
                 card.NotifyAll();
                 card.FadeMessage(m => card.OsActionMessage = m, card.OsActionMessage);
@@ -467,7 +468,7 @@ public class InstallEventHandler
             }
             catch (Exception ex)
             {
-                card.OsActionMessage = $"❌ Install failed: {ex.Message}";
+                card.OsActionMessage = L("❌ Install failed: {0}", ex.Message);
             }
             finally
             {
@@ -545,14 +546,14 @@ public class InstallEventHandler
             }
             catch (Exception cleanEx) { CrashReporter.Log($"[InstallEventHandler.UninstallOptiScaler] Settings cleanup failed — {cleanEx.Message}"); }
 
-            card.OsActionMessage = "✖ OptiScaler removed.";
+            card.OsActionMessage = L("✖ OptiScaler removed.");
             card.OsStatus = GameStatus.Available;
             card.NotifyAll();
             card.FadeMessage(m => card.OsActionMessage = m, card.OsActionMessage);
         }
         catch (Exception ex)
         {
-            card.OsActionMessage = $"❌ Uninstall failed: {ex.Message}";
+            card.OsActionMessage = L("❌ Uninstall failed: {0}", ex.Message);
         }
 
         _window.DispatcherQueue?.TryEnqueue(() =>
@@ -670,16 +671,16 @@ public class InstallEventHandler
 
         var dontShowCheck = new CheckBox
         {
-            Content = "Don't show this again",
+            Content = L("Don't show this again"),
             FontSize = 12,
             Margin = new Thickness(0, 12, 0, 0),
         };
 
         var messageText = new TextBlock
         {
-            Text = "Heads up — you're installing both RenoDX and Luma on this game.\n\n" +
+            Text = L("Heads up — you're installing both RenoDX and Luma on this game.\n\n" +
                    "There's no guarantee they'll work well together. If you're using RenoDX for HDR and just want Luma for DLAA, make sure to disable HDR in the Luma mod settings to avoid conflicts.\n\n" +
-                   "If something doesn't look right, uninstalling one of them is the first thing to try. We can't offer support for issues that come from running both together.",
+                   "If something doesn't look right, uninstalling one of them is the first thing to try. We can't offer support for issues that come from running both together."),
             TextWrapping = TextWrapping.Wrap,
             FontSize = 13,
             LineHeight = 22,
@@ -692,10 +693,10 @@ public class InstallEventHandler
 
         var dialog = new ContentDialog
         {
-            Title = "Installing both RenoDX and Luma",
+            Title = L("Installing both RenoDX and Luma"),
             Content = content,
-            PrimaryButtonText = "Continue",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Continue"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,

@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -69,10 +70,10 @@ public sealed partial class MainWindow
             if (iniExists && renodxSection != null && renodxSection.ContainsKey("Set_Path"))
             {
                 int.TryParse(renodxSection["Set_Path"], out var setPathVal);
-                addUpgradePath = () => cog.AddCombo("Upgrade Path", RdxUpgradePathHelp,
-                    new List<string> { "HDR / Off", "SDR / On" },
+                addUpgradePath = () => cog.AddCombo(L("Upgrade Path"), RdxUpgradePathHelp,
+                    new List<string> { L("HDR / Off"), L("SDR / On") },
                     setPathVal >= 0 && setPathVal < 2 ? setPathVal : 0,
-                    idx => WriteRenodxIniValue(cog, iniPath, "Set_Path", idx.ToString(), "Upgrade Path"));
+                    idx => WriteRenodxIniValue(cog, iniPath, "Set_Path", idx.ToString(), L("Upgrade Path")));
             }
             AddRdxMainSettings(cog, card, addNits, addUpgradePath);
 
@@ -99,22 +100,22 @@ public sealed partial class MainWindow
         }
     }
 
-    private const string RdxUpgradePathHelp =
-        "HDR uses the game's own HDR output. SDR upgrades the game's SDR output to HDR. Saved as Set_Path in reshade.ini.";
+    private static string RdxUpgradePathHelp => L(
+        "HDR uses the game's own HDR output. SDR upgrades the game's SDR output to HDR. Saved as Set_Path in reshade.ini.");
 
     // ── Max Nits ─────────────────────────────────────────────────────────────────
 
     /// <summary>[TextBox][Auto] row that writes ToneMapPeakNits to every [renodx-preset*] section.</summary>
     private static void AddRdxNitsRow(CogDialog cog, string iniPath, string currentNits)
     {
-        var nitsBox = CogDialog.MakeTextBox(currentNits, "nits");
+        var nitsBox = CogDialog.MakeTextBox(currentNits, L("nits"));
 
         // Helper: write nits value to all preset sections
         void ApplyNitsValue(string nitsValue)
         {
             if (!int.TryParse(nitsValue, out var val) || val <= 0)
             {
-                cog.SetError("Enter a valid number.");
+                cog.SetError(L("Enter a valid number."));
                 return;
             }
             try
@@ -122,13 +123,13 @@ public sealed partial class MainWindow
                 // Line by line in both spellings (Unity mods read toneMapPeakNits, others ToneMapPeakNits)
                 int updated = RenoDxPresetIni.Write(iniPath, "toneMapPeakNits", val.ToString());
                 nitsBox.Text = val.ToString();
-                cog.SetSuccess($"Set peak nits to {val} in {updated} preset(s).");
+                cog.SetSuccess(L("Set peak nits to {0} in {1} preset(s).", val, updated));
                 CrashReporter.Log($"[MainWindow.AddRdxNitsRow] ToneMapPeakNits={val} in {updated} preset(s) of '{iniPath}'");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 CrashReporter.Log($"[MainWindow.AddRdxNitsRow] Failed to write nits — {ex.Message}");
-                cog.SetError($"Couldn't save Max Nits: {ex.Message}");
+                cog.SetError(L("Couldn't save Max Nits: {0}", ex.Message));
             }
         }
 
@@ -144,15 +145,15 @@ public sealed partial class MainWindow
             }
         };
 
-        var autoBtn = CogDialog.StyledButton("Auto", CogButtonKind.Primary, compact: true);
-        ToolTipService.SetToolTip(autoBtn, "Reads your monitor's peak brightness automatically.");
+        var autoBtn = CogDialog.StyledButton(L("Auto"), CogButtonKind.Primary, compact: true);
+        ToolTipService.SetToolTip(autoBtn, L("Reads your monitor's peak brightness automatically."));
         autoBtn.Click += async (s, ev) =>
         {
             try
             {
                 var devices = await Windows.Devices.Enumeration.DeviceInformation.FindAllAsync(
                     Windows.Devices.Display.DisplayMonitor.GetDeviceSelector());
-                if (devices.Count == 0) { cog.SetError("No display found."); return; }
+                if (devices.Count == 0) { cog.SetError(L("No display found.")); return; }
 
                 float maxNitsFound = 0;
                 foreach (var device in devices)
@@ -166,7 +167,7 @@ public sealed partial class MainWindow
                     catch (Exception ex) { CrashReporter.Log($"[MainWindow.RdxCogButton_Click] Failed to read monitor peak luminance — {ex.Message}"); }
                 }
                 var peakNits = (int)maxNitsFound;
-                if (peakNits <= 0) { cog.SetError("Could not read peak brightness."); return; }
+                if (peakNits <= 0) { cog.SetError(L("Could not read peak brightness.")); return; }
 
                 ApplyNitsValue(peakNits.ToString());
             }
@@ -177,9 +178,9 @@ public sealed partial class MainWindow
             }
         };
 
-        cog.AddRow("Max Nits", CogDialog.Inline(nitsBox, autoBtn),
-            "Peak brightness for the RenoDX tone mapper, written to every RenoDX preset in reshade.ini. " +
-            "Type a value and press Enter, or click Auto to read it from your monitor.");
+        cog.AddRow(L("Max Nits"), CogDialog.Inline(nitsBox, autoBtn),
+            L("Peak brightness for the RenoDX tone mapper, written to every RenoDX preset in reshade.ini. " +
+            "Type a value and press Enter, or click Auto to read it from your monitor."));
     }
 
     // ── Unreal Engine: UE-Extended, Engine.ini HDR, LUT ──────────────────────────
@@ -195,12 +196,12 @@ public sealed partial class MainWindow
         bool showLut = card.EngineHint?.Contains("Unreal") == true && card.Status == GameStatus.Installed;
 
         bool hasCustomEngineIniFile = AuxInstallService.GlobalManifest?.EngineIniFiles?.ContainsKey(card.GameName) == true;
-        const string customEngineIniHelp = "Managed by this game's custom Engine.ini file, so it can't be changed here.";
+        var customEngineIniHelp = L("Managed by this game's custom Engine.ini file, so it can't be changed here.");
 
         if (showUeToggle)
         {
             cog.AddCombo("UE-Extended",
-                "Use the UE-Extended RenoDX mod instead of the game's own mod or the generic Unreal mod.",
+                L("Use the UE-Extended RenoDX mod instead of the game's own mod or the generic Unreal mod."),
                 RdxOffOn(), card.UseUeExtended ? 1 : 0, idx =>
             {
                 bool enable = idx == 1;
@@ -215,26 +216,26 @@ public sealed partial class MainWindow
         {
             if (hasCustomEngineIniFile)
             {
-                AddRdxDisabledCombo(cog, "Engine.ini HDR", customEngineIniHelp);
+                AddRdxDisabledCombo(cog, L("Engine.ini HDR"), customEngineIniHelp);
             }
             else
             {
                 bool hdrActive = card.InstalledRecord?.EngineIniHdr ?? true;
-                cog.AddCombo("Engine.ini HDR",
-                    "Adds HDR settings to the game's Engine.ini, for games without an in-game HDR option. Turn off for SDR.",
+                cog.AddCombo(L("Engine.ini HDR"),
+                    L("Adds HDR settings to the game's Engine.ini, for games without an in-game HDR option. Turn off for SDR."),
                     RdxOffOn(), hdrActive ? 1 : 0, idx =>
                 {
                     if (idx == 1)
                     {
                         AuxInstallService.ApplyEngineIniHdrSettings(card.InstallPath, card.EngineIniProjectOverride, card.GameName, card.Source);
                         if (card.InstalledRecord != null) card.InstalledRecord.EngineIniHdr = true;
-                        cog.SetSuccess("Engine.ini HDR settings deployed.");
+                        cog.SetSuccess(L("Engine.ini HDR settings deployed."));
                     }
                     else
                     {
                         AuxInstallService.RemoveEngineIniHdrSettings(card.InstallPath, card.EngineIniProjectOverride, card.GameName, card.Source);
                         if (card.InstalledRecord != null) card.InstalledRecord.EngineIniHdr = false;
-                        cog.SetSuccess("Engine.ini HDR settings removed.");
+                        cog.SetSuccess(L("Engine.ini HDR settings removed."));
                     }
                     if (card.InstalledRecord != null)
                         App.Services.GetRequiredService<IModInstallService>().SaveRecordPublic(card.InstalledRecord);
@@ -246,26 +247,26 @@ public sealed partial class MainWindow
         {
             if (hasCustomEngineIniFile)
             {
-                AddRdxDisabledCombo(cog, "LUT Update Every Frame", customEngineIniHelp);
+                AddRdxDisabledCombo(cog, L("LUT Update Every Frame"), customEngineIniHelp);
             }
             else
             {
                 bool lutActive = card.InstalledRecord?.EngineIniLut ?? true;
-                cog.AddCombo("LUT Update Every Frame",
-                    "Writes r.LUT.UpdateEveryFrame=1 to Engine.ini so the game recalculates its colour LUTs every frame, for accurate HDR colour.",
+                cog.AddCombo(L("LUT Update Every Frame"),
+                    L("Writes r.LUT.UpdateEveryFrame=1 to Engine.ini so the game recalculates its colour LUTs every frame, for accurate HDR colour."),
                     RdxOffOn(), lutActive ? 1 : 0, idx =>
                 {
                     if (idx == 1)
                     {
                         AuxInstallService.ApplyEngineIniLutSetting(card.InstallPath, card.EngineIniProjectOverride, card.GameName, card.Source);
                         if (card.InstalledRecord != null) card.InstalledRecord.EngineIniLut = true;
-                        cog.SetSuccess("LUT Update Every Frame enabled in Engine.ini.");
+                        cog.SetSuccess(L("LUT Update Every Frame enabled in Engine.ini."));
                     }
                     else
                     {
                         AuxInstallService.RemoveEngineIniLutSetting(card.InstallPath, card.EngineIniProjectOverride, card.GameName, card.Source);
                         if (card.InstalledRecord != null) card.InstalledRecord.EngineIniLut = false;
-                        cog.SetSuccess("LUT Update Every Frame removed from Engine.ini.");
+                        cog.SetSuccess(L("LUT Update Every Frame removed from Engine.ini."));
                     }
                     if (card.InstalledRecord != null)
                         App.Services.GetRequiredService<IModInstallService>().SaveRecordPublic(card.InstalledRecord);
@@ -290,14 +291,14 @@ public sealed partial class MainWindow
     {
         if (!iniExists)
         {
-            cog.AddSection("Compatibility");
-            cog.AddNote("No reshade.ini found in game folder.");
+            cog.AddSection(L("Compatibility"));
+            cog.AddNote(L("No reshade.ini found in game folder."));
             return;
         }
         if (renodxSection == null)
         {
-            cog.AddSection("Compatibility");
-            cog.AddNote("Run the game once with RenoDX installed to generate settings.");
+            cog.AddSection(L("Compatibility"));
+            cog.AddNote(L("Run the game once with RenoDX installed to generate settings."));
             return;
         }
 
@@ -326,9 +327,9 @@ public sealed partial class MainWindow
 
         if (upgradeKeys.Count == 0) return;
 
-        cog.AddSection("Compatibility");
-        cog.AddNote("These values are read from and saved to the [renodx] section of the game's reshade.ini. " +
-                    "Only change them if the mod's instructions tell you to. Hover a setting for details.");
+        cog.AddSection(L("Compatibility"));
+        cog.AddNote(L("These values are read from and saved to the [renodx] section of the game's reshade.ini. " +
+                    "Only change them if the mod's instructions tell you to. Hover a setting for details."));
 
         // Compact two-per-row grid (as before the cog redesign): these are many small toggles
         var cells = new List<RdxCompatCell>();
@@ -356,30 +357,30 @@ public sealed partial class MainWindow
                                        || isCopyDest || isUseScrGb || isSettingsMode || isSwapChainCompat || isProxyRevert);
 
             // Label text
-            string labelText = isSetPath ? "Upgrade Path"
-                : isDumpLut          ? "Dump LUT Shaders"
-                : isSwapchainProxy   ? "Swapchain Proxy"
-                : isSwapchainEncoding? "Swapchain Encoding"
-                : isUseScrGb         ? "Swapchain Format"
-                : isCopyDest         ? "Copy Destinations"
-                : isSettingsMode     ? "Advanced Settings"
-                : isSwapChainCompat  ? "Swapchain Compat"
-                : isProxyRevert      ? "Proxy Revert State"
+            string labelText = isSetPath ? L("Upgrade Path")
+                : isDumpLut          ? L("Dump LUT Shaders")
+                : isSwapchainProxy   ? L("Swapchain Proxy")
+                : isSwapchainEncoding? L("Swapchain Encoding")
+                : isUseScrGb         ? L("Swapchain Format")
+                : isCopyDest         ? L("Copy Destinations")
+                : isSettingsMode     ? L("Advanced Settings")
+                : isSwapChainCompat  ? L("Swapchain Compat")
+                : isProxyRevert      ? L("Proxy Revert State")
                 : kv.Key.StartsWith("Upgrade_", StringComparison.OrdinalIgnoreCase) ? kv.Key.Substring(8)
                 : kv.Key.Replace('_', ' ');
 
             var items = new List<string>();
-            if (isSetPath) { items.Add("HDR / Off"); items.Add("SDR / On"); }
-            else if (isDumpLut) { items.Add("Off"); items.Add("On"); }
-            else if (isSwapchainProxy) { items.Add("Off"); items.Add("On"); items.Add("On (Compat)"); }
-            else if (isSwapchainEncoding) { items.Add("Linear"); items.Add("Gamma"); }
-            else if (isBlitCopyHack) { items.Add("Off"); items.Add("Auto"); items.Add("On"); items.Add("Scaling Only"); }
-            else if (isCopyDest) { items.Add("Off"); items.Add("On"); items.Add("Auto Upgrade"); }
+            if (isSetPath) { items.Add(L("HDR / Off")); items.Add(L("SDR / On")); }
+            else if (isDumpLut) { items.Add(L("Off")); items.Add(L("On")); }
+            else if (isSwapchainProxy) { items.Add(L("Off")); items.Add(L("On")); items.Add(L("On (Compat)")); }
+            else if (isSwapchainEncoding) { items.Add(L("Linear")); items.Add(L("Gamma")); }
+            else if (isBlitCopyHack) { items.Add(L("Off")); items.Add(L("Auto")); items.Add(L("On")); items.Add(L("Scaling Only")); }
+            else if (isCopyDest) { items.Add(L("Off")); items.Add(L("On")); items.Add(L("Auto Upgrade")); }
             else if (isUseScrGb) { items.Add("HDR10"); items.Add("scRGB"); }
-            else if (isSettingsMode || isSwapChainCompat || isProxyRevert) { items.Add("Off"); items.Add("On"); }
+            else if (isSettingsMode || isSwapChainCompat || isProxyRevert) { items.Add(L("Off")); items.Add(L("On")); }
             else if (isOffsetRange) { for (int v = 0; v <= 5; v++) items.Add(v.ToString()); }
-            else if (isUnityBool) { items.Add("Off"); items.Add("On"); }
-            else { items.Add("Off"); items.Add("Output size"); items.Add("Output ratio"); items.Add("Any size"); }
+            else if (isUnityBool) { items.Add(L("Off")); items.Add(L("On")); }
+            else { items.Add(L("Off")); items.Add(L("Output size")); items.Add(L("Output ratio")); items.Add(L("Any size")); }
 
             int.TryParse(kv.Value, out var currentVal);
             int selected = !isResourceUpgrade
@@ -387,15 +388,15 @@ public sealed partial class MainWindow
                 : (currentVal >= 0 && currentVal <= 3 ? currentVal : 0);
 
             // Specific explanation where the setting's purpose is clear; always name the ini key.
-            string? specific = isSetPath ? "HDR uses the game's own HDR output. SDR upgrades the game's SDR output to HDR."
-                : isDumpLut         ? "Saves the game's LUT shaders to files. Meant for mod development; leave Off for normal play."
-                : isUseScrGb        ? "The HDR output format: HDR10 or scRGB."
-                : isSwapchainEncoding ? "Whether the game's output is treated as linear or gamma encoded."
-                : kv.Key.Equals("ForceBorderless", StringComparison.OrdinalIgnoreCase) ? "Forces the game to run in a borderless window."
-                : kv.Key.Equals("PreventFullscreen", StringComparison.OrdinalIgnoreCase) ? "Stops the game switching to exclusive fullscreen."
-                : isResourceUpgrade ? $"Upgrades {labelText} textures to an HDR format. Output size and Output ratio only upgrade textures matching the screen size or aspect ratio; Any size upgrades all of them."
+            string? specific = isSetPath ? L("HDR uses the game's own HDR output. SDR upgrades the game's SDR output to HDR.")
+                : isDumpLut         ? L("Saves the game's LUT shaders to files. Meant for mod development; leave Off for normal play.")
+                : isUseScrGb        ? L("The HDR output format: HDR10 or scRGB.")
+                : isSwapchainEncoding ? L("Whether the game's output is treated as linear or gamma encoded.")
+                : kv.Key.Equals("ForceBorderless", StringComparison.OrdinalIgnoreCase) ? L("Forces the game to run in a borderless window.")
+                : kv.Key.Equals("PreventFullscreen", StringComparison.OrdinalIgnoreCase) ? L("Stops the game switching to exclusive fullscreen.")
+                : isResourceUpgrade ? L("Upgrades {0} textures to an HDR format. Output size and Output ratio only upgrade textures matching the screen size or aspect ratio; Any size upgrades all of them.", labelText)
                 : null;
-            string help = specific != null ? $"{specific} Saved as {kv.Key}." : $"Saved as {kv.Key} in reshade.ini.";
+            string help = specific != null ? L("{0} Saved as {1}.", specific, kv.Key) : L("Saved as {0} in reshade.ini.", kv.Key);
 
             var capturedKey = kv.Key;
             var capturedLabel = labelText;
@@ -411,7 +412,7 @@ public sealed partial class MainWindow
             {
                 var options = setting.Options?.Count > 0
                     ? setting.Options
-                    : new List<RenodxExtraOption> { new() { Value = "0", Name = "Off" }, new() { Value = "1", Name = "On" } };
+                    : new List<RenodxExtraOption> { new() { Value = "0", Name = L("Off") }, new() { Value = "1", Name = L("On") } };
 
                 string currentExtraVal = setting.Default;
                 if (renodxSection.TryGetValue(setting.Key, out var existingVal))
@@ -421,7 +422,7 @@ public sealed partial class MainWindow
                 var capturedSetting = setting;
                 var capturedOptions = options;
                 var label = setting.Label ?? setting.Key;
-                cells.Add(new RdxCompatCell(label, $"Saved as {setting.Key} in reshade.ini.",
+                cells.Add(new RdxCompatCell(label, L("Saved as {0} in reshade.ini.", setting.Key),
                     options.Select(o => o.Name).ToList(), selectedIdx >= 0 ? selectedIdx : 0,
                     idx =>
                     {
@@ -498,19 +499,19 @@ public sealed partial class MainWindow
             var iniForWrite = AuxInstallService.ParseIni(File.ReadAllLines(iniPath));
             if (!iniForWrite.TryGetValue("renodx", out var section))
             {
-                cog.SetError($"Couldn't save {label}: reshade.ini has no [renodx] section.");
+                cog.SetError(L("Couldn't save {0}: reshade.ini has no [renodx] section.", label));
                 return false;
             }
             section[key] = value;
             AuxInstallService.WriteIni(iniPath, iniForWrite);
-            cog.SetSuccess($"Saved {label}.");
+            cog.SetSuccess(L("Saved {0}.", label));
             CrashReporter.Log($"[MainWindow.WriteRenodxIniValue] [renodx] {key}={value} in '{iniPath}'");
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[MainWindow.WriteRenodxIniValue] Failed to write {key} — {ex.Message}");
-            cog.SetError($"Couldn't save {label}: {ex.Message}");
+            cog.SetError(L("Couldn't save {0}: {1}", label, ex.Message));
             return false;
         }
     }
@@ -520,11 +521,11 @@ public sealed partial class MainWindow
     private static void AddRdxPresetsSection(CogDialog cog, GameCardViewModel card, string iniPath, string presetPath,
         bool iniExists, bool presetExists)
     {
-        cog.AddSection("Presets");
-        cog.AddNote("Export saves every RenoDX preset from reshade.ini to RHI-RenoDX-Preset.txt in the game folder and copies the file to the clipboard for sharing. " +
-                    "Import replaces the presets in reshade.ini with the ones in that file.");
+        cog.AddSection(L("Presets"));
+        cog.AddNote(L("Export saves every RenoDX preset from reshade.ini to RHI-RenoDX-Preset.txt in the game folder and copies the file to the clipboard for sharing. " +
+                    "Import replaces the presets in reshade.ini with the ones in that file."));
 
-        var exportBtn = cog.MakeButton("Export Presets", CogButtonKind.Primary, async () =>
+        var exportBtn = cog.MakeButton(L("Export Presets"), CogButtonKind.Primary, async () =>
         {
             try
             {
@@ -551,7 +552,7 @@ public sealed partial class MainWindow
 
                 if (presetLines.Count == 0)
                 {
-                    cog.SetError("No [renodx-preset*] sections found.");
+                    cog.SetError(L("No [renodx-preset*] sections found."));
                     return;
                 }
 
@@ -572,17 +573,17 @@ public sealed partial class MainWindow
                     Windows.ApplicationModel.DataTransfer.Clipboard.Flush();
                 }
                 catch (Exception ex) { CrashReporter.Log($"[MainWindow.RdxCogButton_Click] Failed to copy preset file to clipboard — {ex.Message}"); }
-                cog.SetSuccess($"Exported {presetLines.Count(l => l.StartsWith("["))} preset(s) and copied the file to the clipboard.");
+                cog.SetSuccess(L("Exported {0} preset(s) and copied the file to the clipboard.", presetLines.Count(l => l.StartsWith("["))));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 CrashReporter.Log($"[MainWindow.AddRdxPresetsSection] Export failed — {ex.Message}");
-                cog.SetError($"Export failed: {ex.Message}");
+                cog.SetError(L("Export failed: {0}", ex.Message));
             }
-        }, "Save all RenoDX presets to a file and copy to clipboard for sharing.");
+        }, L("Save all RenoDX presets to a file and copy to clipboard for sharing."));
         exportBtn.IsEnabled = iniExists;
 
-        var importBtn = cog.MakeButton("Import Presets", CogButtonKind.Primary, () =>
+        var importBtn = cog.MakeButton(L("Import Presets"), CogButtonKind.Primary, () =>
         {
             try
             {
@@ -621,16 +622,16 @@ public sealed partial class MainWindow
                 filtered.AddRange(presetLines);
 
                 File.WriteAllLines(iniPath, filtered);
-                cog.SetSuccess($"Imported {presetSections.Count} preset(s).");
+                cog.SetSuccess(L("Imported {0} preset(s).", presetSections.Count));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 CrashReporter.Log($"[MainWindow.AddRdxPresetsSection] Import failed — {ex.Message}");
-                cog.SetError($"Import failed: {ex.Message}");
+                cog.SetError(L("Import failed: {0}", ex.Message));
             }
         }, presetExists
-            ? "Restore presets from the exported backup file into reshade.ini."
-            : "No RHI-RenoDX-Preset.txt file found. Export first.");
+            ? L("Restore presets from the exported backup file into reshade.ini.")
+            : L("No RHI-RenoDX-Preset.txt file found. Export first."));
         importBtn.IsEnabled = presetExists && iniExists;
 
         cog.AddButtons(exportBtn, importBtn);

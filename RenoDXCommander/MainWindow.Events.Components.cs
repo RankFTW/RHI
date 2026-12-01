@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -75,10 +76,10 @@ public sealed partial class MainWindow
                     var asiName = AuxInstallService.RsAsiName(card.Is32Bit);
                     ComboBox? asiCombo = null;
                     bool asiReverting = false;
-                    asiCombo = cog.AddCombo("Load ReShade as ASI",
-                        $"On renames ReShade to {asiName} so an ASI loader (such as ASI Loader in Extras) loads it. "
-                        + "RHI doesn't install a loader for you. Installs and updates keep the name, and ReShade's DLL name is greyed out while this is on.",
-                        new[] { "Off", "On" },
+                    asiCombo = cog.AddCombo(L("Load ReShade as ASI"),
+                        L("On renames ReShade to {0} so an ASI loader (such as ASI Loader in Extras) loads it. "
+                        + "RHI doesn't install a loader for you. Installs and updates keep the name, and ReShade's DLL name is greyed out while this is on.", asiName),
+                        new[] { L("Off"), L("On") },
                         ViewModel.GetRsAsiMode(card.GameName, card.Source ?? "") ? 1 : 0,
                         i =>
                         {
@@ -102,8 +103,8 @@ public sealed partial class MainWindow
                                     }
                                     bool installed = card.RsRecord != null;
                                     cog.SetSuccess(turnOn
-                                        ? (installed ? $"ReShade is now {asiName}. Make sure an ASI loader is installed in this game." : $"ReShade will be installed as {asiName}.")
-                                        : (installed ? $"ReShade is back to {card.RsInstalledFile}." : "ReShade will be installed under its normal DLL name."));
+                                        ? (installed ? L("ReShade is now {0}. Make sure an ASI loader is installed in this game.", asiName) : L("ReShade will be installed as {0}.", asiName))
+                                        : (installed ? L("ReShade is back to {0}.", card.RsInstalledFile) : L("ReShade will be installed under its normal DLL name.")));
                                     card.NotifyAll();
                                     if (dllNameCombo != null) dllNameCombo.IsEnabled = !turnOn;
                                     _detailPanelBuilder?.UpdateDetailComponentRows(card);
@@ -112,7 +113,7 @@ public sealed partial class MainWindow
                                 catch (Exception ex)
                                 {
                                     _crashReporter.Log($"[RsCogButton_Click] ASI mode change failed — {ex}");
-                                    cog.SetError($"Couldn't change Load ReShade as ASI: {ex.Message}");
+                                    cog.SetError(L("Couldn't change Load ReShade as ASI: {0}", ex.Message));
                                 }
                             }
                         });
@@ -123,7 +124,7 @@ public sealed partial class MainWindow
 
             // ── Hotkeys ───────────────────────────────────────────────────────────
             // Capture box + Apply per key: a key press only fills the box, Apply writes it.
-            cog.AddSection("Hotkeys");
+            cog.AddSection(L("Hotkeys"));
             var hotkeyString = currentHotkey;
             var screenshotHotkeyString = currentScreenshotHotkey;
 
@@ -132,9 +133,9 @@ public sealed partial class MainWindow
             // captured; Backspace means "none" for the screenshot key only (allowClear).
             TextBox MakeHotkeyBox(Func<string> getValue, Action<string> setValue, bool allowClear)
             {
-                var box = CogDialog.MakeTextBox(HotkeyManager.FormatHotkeyDisplay(getValue()), "Click then press a key...");
+                var box = CogDialog.MakeTextBox(HotkeyManager.FormatHotkeyDisplay(getValue()), L("Click then press a key..."));
                 box.IsReadOnly = true;
-                box.GotFocus += (s, ev) => box.Text = "Press a key...";
+                box.GotFocus += (s, ev) => box.Text = L("Press a key...");
                 box.PreviewKeyDown += (s, ev) =>
                 {
                     var key = ev.Key;
@@ -155,7 +156,7 @@ public sealed partial class MainWindow
                     box.Text = HotkeyManager.FormatHotkeyDisplay(getValue());
                     ev.Handled = true;
                 };
-                box.LostFocus += (s, ev) => { if (box.Text == "Press a key...") box.Text = HotkeyManager.FormatHotkeyDisplay(getValue()); };
+                box.LostFocus += (s, ev) => { if (box.Text == L("Press a key...")) box.Text = HotkeyManager.FormatHotkeyDisplay(getValue()); };
                 return box;
             }
 
@@ -181,54 +182,54 @@ public sealed partial class MainWindow
                 });
                 if (error != null)
                 {
-                    cog.SetError($"Couldn't set the {keyLabel.ToLowerInvariant()}: {error}");
+                    cog.SetError(L("Couldn't set the {0}: {1}", L(keyLabel).ToLowerInvariant(), error));
                     _crashReporter.Log($"[RsCogButton_Click] Failed to apply {keyLabel.ToLowerInvariant()} for '{card.GameName}' — {error}");
                     return;
                 }
                 if (count == 0)
                 {
-                    cog.SetStatus("No reshade.ini in the game folder, so nothing was changed.");
+                    cog.SetStatus(L("No reshade.ini in the game folder, so nothing was changed."));
                     return;
                 }
-                cog.SetSuccess($"{keyLabel} set to {HotkeyManager.FormatHotkeyDisplay(hotkey)} in {count} ini file(s).");
+                cog.SetSuccess(L("{0} set to {1} in {2} ini file(s).", L(keyLabel), HotkeyManager.FormatHotkeyDisplay(hotkey), count));
                 _crashReporter.Log($"[RsCogButton_Click] Applied {keyLabel.ToLowerInvariant()} '{hotkey}' to {count} ini file(s) for '{card.GameName}'");
             }
 
             var hotkeyBox = MakeHotkeyBox(() => hotkeyString, v => hotkeyString = v, allowClear: false);
-            var applyKeyBtn = CogDialog.StyledButton("Apply", CogButtonKind.Secondary, compact: true);
+            var applyKeyBtn = CogDialog.StyledButton(L("Apply"), CogButtonKind.Secondary, compact: true);
             applyKeyBtn.Click += async (s, ev) =>
             {
-                try { await ApplyHotkeyAsync("Overlay key", hotkeyString, AuxInstallService.ApplyOverlayHotkey); }
+                try { await ApplyHotkeyAsync(N("Overlay key"), hotkeyString, AuxInstallService.ApplyOverlayHotkey); }
                 catch (Exception ex)
                 {
-                    cog.SetError($"Couldn't set the overlay key: {ex.Message}");
+                    cog.SetError(L("Couldn't set the overlay key: {0}", ex.Message));
                     _crashReporter.Log($"[RsCogButton_Click] Overlay key apply failed — {ex}");
                 }
             };
-            cog.AddRow("Overlay Key", CogDialog.Inline(hotkeyBox, applyKeyBtn),
-                "Opens the ReShade overlay in game. Click the box, press a key, then Apply. Saved to every reshade*.ini in the game folder.");
+            cog.AddRow(L("Overlay Key"), CogDialog.Inline(hotkeyBox, applyKeyBtn),
+                L("Opens the ReShade overlay in game. Click the box, press a key, then Apply. Saved to every reshade*.ini in the game folder."));
 
             var screenshotHotkeyBox = MakeHotkeyBox(() => screenshotHotkeyString, v => screenshotHotkeyString = v, allowClear: true);
-            var applyScreenshotKeyBtn = CogDialog.StyledButton("Apply", CogButtonKind.Secondary, compact: true);
+            var applyScreenshotKeyBtn = CogDialog.StyledButton(L("Apply"), CogButtonKind.Secondary, compact: true);
             applyScreenshotKeyBtn.Click += async (s, ev) =>
             {
-                try { await ApplyHotkeyAsync("Screenshot key", screenshotHotkeyString, AuxInstallService.ApplyScreenshotHotkey); }
+                try { await ApplyHotkeyAsync(N("Screenshot key"), screenshotHotkeyString, AuxInstallService.ApplyScreenshotHotkey); }
                 catch (Exception ex)
                 {
-                    cog.SetError($"Couldn't set the screenshot key: {ex.Message}");
+                    cog.SetError(L("Couldn't set the screenshot key: {0}", ex.Message));
                     _crashReporter.Log($"[RsCogButton_Click] Screenshot key apply failed — {ex}");
                 }
             };
-            cog.AddRow("Screenshot Key", CogDialog.Inline(screenshotHotkeyBox, applyScreenshotKeyBtn),
-                "Takes a ReShade screenshot. Click the box, press a key (Backspace for none), then Apply. Saved to every reshade*.ini in the game folder.");
+            cog.AddRow(L("Screenshot Key"), CogDialog.Inline(screenshotHotkeyBox, applyScreenshotKeyBtn),
+                L("Takes a ReShade screenshot. Click the box, press a key (Backspace for none), then Apply. Saved to every reshade*.ini in the game folder."));
 
             AddRsUpdatesSection(cog, card);
 
             // ── Files ─────────────────────────────────────────────────────────────
-            cog.AddSection("Files");
-            var openIniBtn = cog.MakeOpenFileButton("Open ReShade.ini", reshadeIniPath);
+            cog.AddSection(L("Files"));
+            var openIniBtn = cog.MakeOpenFileButton(L("Open ReShade.ini"), reshadeIniPath);
 
-            var deployIniBtn = cog.MakeButton("Deploy ReShade.ini", CogButtonKind.Primary, async () =>
+            var deployIniBtn = cog.MakeButton(L("Deploy ReShade.ini"), CogButtonKind.Primary, async () =>
             {
                 var screenshotPath = BuildScreenshotSavePath(card.GameName);
                 var overlayHotkey = ViewModel.Settings.OverlayHotkey;
@@ -260,27 +261,27 @@ public sealed partial class MainWindow
                 if (vulkan) ViewModel.DeployShadersForCard(gameName);
 
                 openIniBtn.IsEnabled = File.Exists(reshadeIniPath);
-                cog.SetSuccess("ReShade.ini deployed.");
+                cog.SetSuccess(L("ReShade.ini deployed."));
                 _crashReporter.Log($"[RsCogButton_Click] Deployed ReShade.ini for '{card.GameName}'");
-            }, "Merges RHI's ReShade.ini template into this game's reshade.ini. Template values replace existing ones; other settings are kept.");
+            }, L("Merges RHI's ReShade.ini template into this game's reshade.ini. Template values replace existing ones; other settings are kept."));
 
-            var deployPresetBtn = cog.MakeButton("Deploy ReShadePreset.ini", CogButtonKind.Primary, () =>
+            var deployPresetBtn = cog.MakeButton(L("Deploy ReShadePreset.ini"), CogButtonKind.Primary, () =>
             {
                 AuxInstallService.CopyRsPresetIniIfPresent(card.InstallPath);
-                cog.SetSuccess("ReShadePreset.ini deployed.");
+                cog.SetSuccess(L("ReShadePreset.ini deployed."));
                 _crashReporter.Log($"[RsCogButton_Click] Deployed ReShadePreset.ini for '{card.GameName}'");
-            }, rsPresetExists ? "Copies ReShadePreset.ini from RHI's config folder into the game folder." : "No ReShadePreset.ini found in RHI config folder");
+            }, rsPresetExists ? L("Copies ReShadePreset.ini from RHI's config folder into the game folder.") : L("No ReShadePreset.ini found in RHI config folder"));
             deployPresetBtn.IsEnabled = rsPresetExists;
 
-            var openLogBtn = cog.MakeOpenFileButton("Open ReShade.log", reshadeLogPath);
+            var openLogBtn = cog.MakeOpenFileButton(L("Open ReShade.log"), reshadeLogPath);
 
             // Copied as a file (not text) so Discord shows "ReShade.log"
-            var copyLogBtn = cog.MakeButton("Copy ReShade.log", CogButtonKind.Secondary, async () =>
+            var copyLogBtn = cog.MakeButton(L("Copy ReShade.log"), CogButtonKind.Secondary, async () =>
             {
-                if (!File.Exists(reshadeLogPath)) { cog.SetError("ReShade.log wasn't found."); return; }
+                if (!File.Exists(reshadeLogPath)) { cog.SetError(L("ReShade.log wasn't found.")); return; }
                 await CopyFileToClipboardAsFileAsync(reshadeLogPath);
-                cog.SetSuccess("Copied ReShade.log to the clipboard. Paste it into Discord to attach it.");
-            }, "Copies ReShade.log to the clipboard as a file.");
+                cog.SetSuccess(L("Copied ReShade.log to the clipboard. Paste it into Discord to attach it."));
+            }, L("Copies ReShade.log to the clipboard as a file."));
             copyLogBtn.IsEnabled = reshadeLogExists;
 
             cog.AddButtons(deployIniBtn, deployPresetBtn, openIniBtn, openLogBtn, copyLogBtn);
@@ -316,31 +317,31 @@ public sealed partial class MainWindow
 
             var cog = new CogDialog("RE Framework", Content.XamlRoot);
             AddUpdateAllSection(cog, card, UpdateAllComponent.ReFramework);
-            cog.AddSection("Files");
-            cog.AddIntro("The _storage_ folder in the game folder holds data saved by RE Framework and its scripts. Deleting it clears that data.");
-            var foundNote = cog.AddNote(storageExists ? $"Found: {storageDir}" : "No _storage_ folder in the game folder.");
+            cog.AddSection(L("Files"));
+            cog.AddIntro(L("The _storage_ folder in the game folder holds data saved by RE Framework and its scripts. Deleting it clears that data."));
+            var foundNote = cog.AddNote(storageExists ? L("Found: {0}", storageDir) : L("No _storage_ folder in the game folder."));
 
-            const string deleteText = "Delete _storage_ folder";
+            var deleteText = L("Delete _storage_ folder");
             Button? deleteStorageBtn = null;
             deleteStorageBtn = cog.MakeButton(deleteText, CogButtonKind.Danger, async () =>
             {
                 var btn = deleteStorageBtn!;
                 btn.IsEnabled = false;
-                btn.Content = "Deleting...";
+                btn.Content = L("Deleting...");
                 try
                 {
                     await Task.Run(() => Directory.Delete(storageDir, recursive: true));
                     btn.Content = deleteText;
                     btn.Opacity = CogDialog.DisabledOpacity;
-                    foundNote.Text = "No _storage_ folder in the game folder.";
-                    cog.SetSuccess("_storage_ folder deleted.");
+                    foundNote.Text = L("No _storage_ folder in the game folder.");
+                    cog.SetSuccess(L("_storage_ folder deleted."));
                     CrashReporter.Log($"[RefCogButton_Click] Deleted _storage_ folder: '{storageDir}'");
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     btn.IsEnabled = true;
                     btn.Content = deleteText;
-                    cog.SetError($"Couldn't delete the _storage_ folder: {ex.Message}");
+                    cog.SetError(L("Couldn't delete the _storage_ folder: {0}", ex.Message));
                     CrashReporter.Log($"[RefCogButton_Click] Failed to delete _storage_ folder: {ex.Message}");
                 }
             });

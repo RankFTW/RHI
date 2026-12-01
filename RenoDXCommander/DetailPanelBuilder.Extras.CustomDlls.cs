@@ -207,7 +207,7 @@ public partial class DetailPanelBuilder
         var names = CustomDllService.TargetNames(card.Is32Bit);
 
         var cog = new CogDialog("Custom DLLs", xamlRoot);
-        cog.UseApplyButton("Apply", "Cancel");
+        cog.UseApplyButton();
         cog.AddIntro($"Tick the DLLs that should be in {card.GameName} and pick the name each one is installed as. "
             + "Apply installs, removes and renames them to match. A name another RHI component uses is greyed out.");
 

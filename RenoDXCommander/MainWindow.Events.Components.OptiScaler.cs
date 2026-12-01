@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -254,7 +255,7 @@ public sealed partial class MainWindow
             catch (Exception ex)
             {
                 CrashReporter.Log($"[MainWindow.OsComboCell] '{label}' change failed — {ex.Message}");
-                cog.SetError($"Couldn't change {label}: {ex.Message}");
+                cog.SetError(L("Couldn't change {0}: {1}", L(label), ex.Message));
                 keep = false;
             }
             if (keep) { last = combo.SelectedIndex; return; }
@@ -262,7 +263,7 @@ public sealed partial class MainWindow
             combo.SelectedIndex = last;
             reverting = false;
         };
-        return new OsCell(label, help, combo);
+        return new OsCell(L(label), help, combo);
     }
 
     /// <summary>Same as the Func overload, for callbacks that always keep the pick.</summary>
@@ -357,11 +358,11 @@ public sealed partial class MainWindow
             var ctx = new OsCogContext(card, cog, sender, e);
 
             // Intro and warning stay readable when OptiScaler isn't installed on this game.
-            ctx.Ungated.Add(cog.AddIntro("Settings are written to this game's OptiScaler.ini as soon as you change them. Hover a setting for an explanation."));
+            ctx.Ungated.Add(cog.AddIntro(L("Settings are written to this game's OptiScaler.ini as soon as you change them. Hover a setting for an explanation.")));
             if (!isInstalled)
                 ctx.Ungated.Add(cog.AddWarning(isNightly
-                    ? "Install OptiScaler on this game to change these settings. The version and nightly build can be chosen before installing."
-                    : "Install OptiScaler on this game to change these settings. The version can be chosen before installing."));
+                    ? L("Install OptiScaler on this game to change these settings. The version and nightly build can be chosen before installing.")
+                    : L("Install OptiScaler on this game to change these settings. The version can be chosen before installing.")));
 
             // ── Installed vs latest, Check now, Update (issue #163) ──────────
             cog.AddContent(BuildOsVersionLine(ctx, variant, isInstalled));
@@ -377,10 +378,10 @@ public sealed partial class MainWindow
             var variantDisplay = OsVariants.Label(variant);
             var variantCombo = CogDialog.MakeCombo(variantItems, OsIndexOf(variantItems, variantDisplay));
             ctx.VariantCombo = variantCombo;
-            var variantCell = new OsCell("OptiScaler Version",
-                "Stable is the official release. Nightly is the daily build. DLSS NR is a fork with multi-pass Neural Rendering support. " +
+            var variantCell = new OsCell(L("OptiScaler Version"),
+                L("Stable is the official release. Nightly is the daily build. DLSS NR is a fork with multi-pass Neural Rendering support. " +
                 "F5 DLSSNR is the F5 multi-pass NR fork with a bundled forwarder. Custom builds are the ones you've added in Settings › Components › OptiScaler. " +
-                "Changing it uninstalls OptiScaler from this game; install it again afterwards.",
+                "Changing it uninstalls OptiScaler from this game; install it again afterwards."),
                 variantCombo, Ungated: true);
             variantCombo.SelectionChanged += (s, ev) =>
             {
@@ -400,8 +401,8 @@ public sealed partial class MainWindow
 
             // ── Framerate limit ──────────────────────────────────────────────
             var fpsLabels = new[] { "Off" }.Concat(OsVrrPresets.Select(p => p.Label)).ToArray();
-            var fpsCell = OsComboCell(cog, "Framerate Limit",
-                "Caps the frame rate, using Reflex where possible. Each value sits a few fps under a common refresh rate for VRR. Off removes the cap.",
+            var fpsCell = OsComboCell(cog, N("Framerate Limit"),
+                L("Caps the frame rate, using Reflex where possible. Each value sits a few fps under a common refresh rate for VRR. Off removes the cap."),
                 fpsLabels, OsIndexOf(fpsLabels, ReadOsFramerateLabel(card.InstallPath)),
                 i =>
                 {
@@ -421,9 +422,9 @@ public sealed partial class MainWindow
             // ── DXGI spoofing — [Spoofing] Dxgi ──────────────────────────────
             var dxgiItems = new[] { "Auto (Default)", "True", "False" };
             var dxgiCurrent = ReadOsIniSectionValue(card.InstallPath, "Spoofing", "Dxgi", "auto");
-            var dxgiCell = OsComboCell(cog, "DXGI Spoofing",
-                "Makes the game see an NVIDIA GPU (Dxgi in [Spoofing]) so it offers DLSS options. Auto turns it on for AMD and Intel GPUs and off for NVIDIA. " +
-                "Set it to False if a game crashes or behaves oddly with spoofing on.",
+            var dxgiCell = OsComboCell(cog, N("DXGI Spoofing"),
+                L("Makes the game see an NVIDIA GPU (Dxgi in [Spoofing]) so it offers DLSS options. Auto turns it on for AMD and Intel GPUs and off for NVIDIA. " +
+                "Set it to False if a game crashes or behaves oddly with spoofing on."),
                 dxgiItems, dxgiCurrent.ToLowerInvariant() switch { "true" => 1, "false" => 2, _ => 0 },
                 i =>
                 {
@@ -461,10 +462,10 @@ public sealed partial class MainWindow
             }
             RefreshUpscalerCombo(apiDefault);
 
-            var apiCell = new OsCell("Upscaler API",
-                "Which graphics API the Upscaler setting applies to. Starts on the API detected for this game.", apiCombo);
-            var upscalerCell = new OsCell("Upscaler",
-                "Upscaler OptiScaler uses for the selected API. Auto lets OptiScaler choose based on your GPU.", apiUpscalerCombo);
+            var apiCell = new OsCell(L("Upscaler API"),
+                L("Which graphics API the Upscaler setting applies to. Starts on the API detected for this game."), apiCombo);
+            var upscalerCell = new OsCell(L("Upscaler"),
+                L("Upscaler OptiScaler uses for the selected API. Auto lets OptiScaler choose based on your GPU."), apiUpscalerCombo);
 
             // DLL name (DetailPanelBuilder.Overrides.DllShared.cs); usable before installing
             OsCell? dllNameCell = null;
@@ -472,7 +473,7 @@ public sealed partial class MainWindow
             if (_detailPanelBuilder is { } dp)
             {
                 var capturedName = card.GameName;
-                var dllCombo = MakeSharedOverrideCombo(cog, "DLL name",
+                var dllCombo = MakeSharedOverrideCombo(cog, N("DLL name"),
                     () => { var (items, sel) = dp.GetOsDllNameChoices(card); return (items, sel); },
                     _ => false,
                     sel =>
@@ -483,15 +484,15 @@ public sealed partial class MainWindow
                             dp.UpdateDetailComponentRows(card);
                             dp.QueueOverridesRebuild(capturedName);
                         }
-                        else cog.SetError("That name is used by ReShade or Display Commander in this game.");
+                        else cog.SetError(L("That name is used by ReShade or Display Commander in this game."));
                         return Task.FromResult(ok);
                     },
                     reopenItem: null,
                     closeThenRun: _ => { }, // never asks: no dialog to close for
                     enabled: () => !ViewModel.GetOsAsiMode(capturedName)); // greyed out while Load as ASI is on
-                dllNameCell = new OsCell("DLL name",
-                    $"The name OptiScaler's DLL has in this game's folder. -------- uses the default ({OptiScalerService.GetDefaultDllName(card.GraphicsApi)}). "
-                    + "Names used by ReShade or Display Commander aren't listed. Greyed out while Load as ASI is on.",
+                dllNameCell = new OsCell(L("DLL name"),
+                    L("The name OptiScaler's DLL has in this game's folder. -------- uses the default ({0}). "
+                    + "Names used by ReShade or Display Commander aren't listed. Greyed out while Load as ASI is on.", OptiScalerService.GetDefaultDllName(card.GraphicsApi)),
                     dllCombo, Ungated: true);
                 asiCell = BuildOsAsiCell(cog, card, dllCombo, dp);
             }
@@ -517,7 +518,7 @@ public sealed partial class MainWindow
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     CrashReporter.Log($"[OsCog] Upscaler write failed — {ex.Message}");
-                    cog.SetError($"Couldn't save Upscaler: {ex.Message}");
+                    cog.SetError(L("Couldn't save Upscaler: {0}", ex.Message));
                 }
             };
 
@@ -578,33 +579,33 @@ public sealed partial class MainWindow
         var currentBuild = ViewModel.GetOsNightlyBuild(card.GameName, store);
         var availableBuilds = _optiScalerService.AvailableNightlyBuilds;
 
-        var buildItems = new List<string> { "Latest (auto-update)" };
+        var buildItems = new List<string> { L("Latest (auto-update)") };
         foreach (var b in availableBuilds)
         {
             if (b.Length == 8 && b.All(char.IsDigit))
                 buildItems.Add($"{b[..4]}-{b[4..6]}-{b[6..8]}");
         }
         if (availableBuilds.Count == 0)
-            buildItems.Add("(fetching builds...)");
+            buildItems.Add(L("(fetching builds...)"));
 
-        string selectedBuildItem = "Latest (auto-update)";
+        string selectedBuildItem = L("Latest (auto-update)");
         if (!string.IsNullOrEmpty(currentBuild) && currentBuild.Length == 8 && currentBuild.All(char.IsDigit))
             selectedBuildItem = $"{currentBuild[..4]}-{currentBuild[4..6]}-{currentBuild[6..8]}";
 
         var buildCombo = CogDialog.MakeCombo(buildItems, OsIndexOf(buildItems, selectedBuildItem, 0), isEnabled: !isInstalled);
         buildCombo.Opacity = isInstalled ? CogDialog.DisabledOpacity : 1.0;
 
-        var cell = new OsCell("Nightly Build", isInstalled
-            ? "Uninstall OptiScaler first to change the build."
-            : "Pin a specific nightly build. Pinned games are skipped by auto-update. Latest always uses the newest build.",
+        var cell = new OsCell(L("Nightly Build"), isInstalled
+            ? L("Uninstall OptiScaler first to change the build.")
+            : L("Pin a specific nightly build. Pinned games are skipped by auto-update. Latest always uses the newest build."),
             buildCombo, Ungated: true);
 
         buildCombo.SelectionChanged += async (s, ev) =>
         {
             try
             {
-                var sel = buildCombo.SelectedItem as string ?? "Latest (auto-update)";
-                if (sel == "Latest (auto-update)" || sel == "(fetching builds...)")
+                var sel = buildCombo.SelectedItem as string ?? L("Latest (auto-update)");
+                if (sel == L("Latest (auto-update)") || sel == L("(fetching builds...)"))
                 {
                     ViewModel.SetOsNightlyBuild(card.GameName, null, store);
                     return;
@@ -624,7 +625,7 @@ public sealed partial class MainWindow
             catch (Exception ex)
             {
                 CrashReporter.Log($"[OsCog] Nightly build pin failed — {ex.Message}");
-                ctx.Cog.SetError($"Couldn't pin the nightly build: {ex.Message}");
+                ctx.Cog.SetError(L("Couldn't pin the nightly build: {0}", ex.Message));
             }
         };
         return cell;

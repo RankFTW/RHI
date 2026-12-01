@@ -5,6 +5,7 @@
 // says the same. The game-wide ones (Graphics API override, launch arguments) are header tags (UpdateGraphicsApiBadges).
 
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -28,30 +29,30 @@ internal static class ComponentOverrideNotes
             case "Rs":
                 if (rsModes)
                 {
-                    if (vm.GetReShadeChannelOverride(name, store) is { Length: > 0 } channel) notes.Add($"{channel} channel");
+                    if (vm.GetReShadeChannelOverride(name, store) is { Length: > 0 } channel) notes.Add(L("{0} channel", channel));
                     var shaders = vm.GetPerGameShaderMode(name, store);
-                    if (!string.IsNullOrEmpty(shaders) && shaders != "Global") notes.Add($"{shaders} shaders");
+                    if (!string.IsNullOrEmpty(shaders) && shaders != "Global") notes.Add(L("{0} shaders", shaders));
                     var addons = vm.GetPerGameAddonMode(name, store);
-                    if (!string.IsNullOrEmpty(addons) && addons != "Global") notes.Add($"{addons} addons");
+                    if (!string.IsNullOrEmpty(addons) && addons != "Global") notes.Add(L("{0} addons", addons));
                 }
                 // "Load ReShade as ASI" wins over the DLL name (not for Vulkan, where ReShade is a global layer)
                 if (!card.RequiresVulkanInstall && vm.GetRsAsiMode(name, store)) notes.Add(Services.AuxInstallService.RsAsiName(card.Is32Bit));
                 else if (Set(dll?.ReShadeFileName)) notes.Add(dll!.ReShadeFileName!);
-                if (vm.IsUpdateAllExcludedReShade(name, store)) notes.Add("not in Update All");
+                if (vm.IsUpdateAllExcludedReShade(name, store)) notes.Add(L("not in Update All"));
                 break;
             case "Rdx":
-                if (vm.IsUpdateAllExcludedRenoDx(name, store)) notes.Add("not in Update All");
+                if (vm.IsUpdateAllExcludedRenoDx(name, store)) notes.Add(L("not in Update All"));
                 break;
             case "Ul":
-                if (vm.IsUpdateAllExcludedUl(name, store)) notes.Add("not in Update All");
+                if (vm.IsUpdateAllExcludedUl(name, store)) notes.Add(L("not in Update All"));
                 break;
             case "Dc":
                 if (Set(dll?.DcFileName)) notes.Add(dll!.DcFileName!);
-                if (vm.IsUpdateAllExcludedDc(name, store)) notes.Add("not in Update All");
+                if (vm.IsUpdateAllExcludedDc(name, store)) notes.Add(L("not in Update All"));
                 break;
             case "Os":
                 if (Set(dll?.OsFileName)) notes.Add(dll!.OsFileName!);
-                if (vm.IsUpdateAllExcludedOs(name, store)) notes.Add("not in Update All");
+                if (vm.IsUpdateAllExcludedOs(name, store)) notes.Add(L("not in Update All"));
                 break;
         }
         return notes;

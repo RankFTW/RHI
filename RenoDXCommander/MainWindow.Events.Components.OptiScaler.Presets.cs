@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using RenoDXCommander.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -18,7 +19,7 @@ public sealed partial class MainWindow
     /// <summary>The user slot last picked in the dropdown, kept while the app runs (the cog reopens after Apply).</summary>
     private static int _osSelectedSlot = -1;
 
-    private const string OsPresetHint = "Start from a preset, then fine-tune the settings below. Hover a preset for what it does.";
+    private static string OsPresetHint => L("Start from a preset, then fine-tune the settings below. Hover a preset for what it does.");
 
     private FrameworkElement BuildOsPresetsPanel(OsCogContext ctx)
     {
@@ -47,7 +48,7 @@ public sealed partial class MainWindow
 
         panel.Children.Add(new TextBlock
         {
-            Text = "Presets",
+            Text = L("Presets"),
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
@@ -62,7 +63,7 @@ public sealed partial class MainWindow
         var active = manifestPresets.FirstOrDefault(p => IsOsPresetActive(card, p));
 
         var description = MakeOsPresetCaption(active != null
-            ? $"In use: {active.Name}. {active.Description}".TrimEnd()
+            ? L("In use: {0}. {1}", active.Name, active.Description).TrimEnd()
             : OsPresetHint);
         string restingDescription = description.Text;
 
@@ -71,8 +72,8 @@ public sealed partial class MainWindow
         {
             var p = preset;
             bool isActive = ReferenceEquals(p, active);
-            var pill = MakeOsPresetPill(p.Name ?? "Preset", isActive);
-            ToolTipService.SetToolTip(pill, string.IsNullOrEmpty(p.Description) ? $"Apply {p.Name} to this game" : p.Description);
+            var pill = MakeOsPresetPill(p.Name ?? L("Preset"), isActive);
+            ToolTipService.SetToolTip(pill, string.IsNullOrEmpty(p.Description) ? L("Apply {0} to this game", p.Name) : p.Description);
             pill.PointerEntered += (_, _) => { if (!string.IsNullOrEmpty(p.Description)) description.Text = $"{p.Name}: {p.Description}"; };
             pill.PointerExited  += (_, _) => description.Text = restingDescription;
             pill.Click += async (_, _) =>
@@ -92,7 +93,7 @@ public sealed partial class MainWindow
                         // (Vulkan needs the mod author's own OptiScaler build; stable 0.9 isn't supported by the mod)
                         if (card.RequiresVulkanInstall || card.IsVulkanOnly)
                         {
-                            ShowStatus($"{p.Name} is for DirectX 12 games. In Vulkan games, XeFG through OptiScaler needs the Universal MFG Unlocker author's own OptiScaler build, which RHI doesn't install.", false);
+                            ShowStatus(L("{0} is for DirectX 12 games. In Vulkan games, XeFG through OptiScaler needs the Universal MFG Unlocker author's own OptiScaler build, which RHI doesn't install.", p.Name), false);
                             return;
                         }
                         bool os10 = card.IsOsInstalled
@@ -100,7 +101,7 @@ public sealed partial class MainWindow
                             : OsVariants.IsOs10(ViewModel.GetOsVariant(card.GameName, ctx.Store));
                         if (!os10)
                         {
-                            ShowStatus($"{p.Name} needs OptiScaler nightly, F5 or DLSS NR. Stable OptiScaler (0.9) isn't supported by Universal MFG Unlocker.", false);
+                            ShowStatus(L("{0} needs OptiScaler nightly, F5 or DLSS NR. Stable OptiScaler (0.9) isn't supported by Universal MFG Unlocker.", p.Name), false);
                             return;
                         }
                         // Anti-cheat warning before a new install of the mod (not when it's already there)
@@ -140,11 +141,11 @@ public sealed partial class MainWindow
                         }
                     }
                     foreach (var b in pills.Children.OfType<Button>()) b.IsEnabled = false;
-                    ShowStatus($"Applying {p.Name}...", true);
+                    ShowStatus(L("Applying {0}...", p.Name), true);
                     ApplyOsPreset(card, p);
                     if (p.InstallUniversalMfg == true)
                     {
-                        ShowStatus($"Applying {p.Name}: installing Universal MFG Unlocker...", true);
+                        ShowStatus(L("Applying {0}: installing Universal MFG Unlocker...", p.Name), true);
                         var error = await ViewModel.EnsureUniversalMfgForPresetAsync(card);
                         RefreshExtrasIfSelected(card);
                         if (error != null)
@@ -154,23 +155,23 @@ public sealed partial class MainWindow
                                 // The cog closed for the anti-cheat warning: report in a dialog, then open the cog again
                                 await DialogService.ShowSafeAsync(new ContentDialog
                                 {
-                                    Title = "Universal MFG Unlocker wasn't installed",
-                                    Content = new TextBlock { Text = $"{p.Name} settings applied, but: {error}", TextWrapping = TextWrapping.Wrap },
-                                    CloseButtonText = "OK",
+                                    Title = L("Universal MFG Unlocker wasn't installed"),
+                                    Content = new TextBlock { Text = L("{0} settings applied, but: {1}", p.Name, error), TextWrapping = TextWrapping.Wrap },
+                                    CloseButtonText = L("OK"),
                                     XamlRoot = xamlRoot,
                                     RequestedTheme = ElementTheme.Dark,
                                 });
                                 ReopenOsCog(ctx);
                                 return;
                             }
-                            ShowStatus($"{p.Name} settings applied, but: {error}", false);
+                            ShowStatus(L("{0} settings applied, but: {1}", p.Name, error), false);
                             foreach (var b in pills.Children.OfType<Button>()) b.IsEnabled = true;
                             return;
                         }
                     }
                     if (p.InstallAnrFg == true)
                     {
-                        ShowStatus($"Applying {p.Name}: downloading and installing ANR FG...", true);
+                        ShowStatus(L("Applying {0}: downloading and installing ANR FG...", p.Name), true);
                         string? error;
                         if (cogHidden)
                         {
@@ -178,13 +179,13 @@ public sealed partial class MainWindow
                             // then open the cog again
                             var progress = new ContentDialog
                             {
-                                Title = "Installing ANR FG",
+                                Title = L("Installing ANR FG"),
                                 Content = new StackPanel
                                 {
                                     Spacing = 12,
                                     Children =
                                     {
-                                        new TextBlock { Text = $"Applying {p.Name}: downloading and installing ANR FG...", TextWrapping = TextWrapping.Wrap },
+                                        new TextBlock { Text = L("Applying {0}: downloading and installing ANR FG...", p.Name), TextWrapping = TextWrapping.Wrap },
                                         new ProgressBar { IsIndeterminate = true, Height = 6 },
                                     },
                                 },
@@ -196,9 +197,9 @@ public sealed partial class MainWindow
                             if (error != null)
                                 await DialogService.ShowSafeAsync(new ContentDialog
                                 {
-                                    Title = "ANR FG wasn't installed",
-                                    Content = new TextBlock { Text = $"{p.Name} settings applied, but: {error}", TextWrapping = TextWrapping.Wrap },
-                                    CloseButtonText = "OK",
+                                    Title = L("ANR FG wasn't installed"),
+                                    Content = new TextBlock { Text = L("{0} settings applied, but: {1}", p.Name, error), TextWrapping = TextWrapping.Wrap },
+                                    CloseButtonText = L("OK"),
                                     XamlRoot = xamlRoot,
                                     RequestedTheme = ElementTheme.Dark,
                                 });
@@ -209,7 +210,7 @@ public sealed partial class MainWindow
                         error = await ViewModel.EnsureAnrFgForPresetAsync(card);
                         if (error != null)
                         {
-                            ShowStatus($"{p.Name} settings applied, but: {error}", false);
+                            ShowStatus(L("{0} settings applied, but: {1}", p.Name, error), false);
                             foreach (var b in pills.Children.OfType<Button>()) b.IsEnabled = true;
                             return;
                         }
@@ -220,20 +221,20 @@ public sealed partial class MainWindow
                 catch (Exception ex)
                 {
                     CrashReporter.Log($"[OsPreset.ApplyManifest] '{p.Name}' — {ex.Message}");
-                    ShowStatus($"Couldn't apply {p.Name}: {ex.Message}", false);
+                    ShowStatus(L("Couldn't apply {0}: {1}", p.Name, ex.Message), false);
                     foreach (var b in pills.Children.OfType<Button>()) b.IsEnabled = true;
                 }
             };
             pills.Children.Add(pill);
         }
-        panel.Children.Add(MakeOsPresetLabel("Recommended"));
+        panel.Children.Add(MakeOsPresetLabel(L("Recommended")));
         panel.Children.Add(pills);
         panel.Children.Add(description);
 
         panel.Children.Add(new Border { Height = 1, Background = UIFactory.GetBrush(OsPresetPanelBorder) });
 
         // ── User slots ──────────────────────────────────────────────────────
-        panel.Children.Add(MakeOsPresetLabel("Your presets (shared by all games)"));
+        panel.Children.Add(MakeOsPresetLabel(L("Your presets (shared by all games)")));
         panel.Children.Add(BuildOsUserSlotsRow(ctx, ShowStatus));
         panel.Children.Add(status);
         return border;
@@ -243,20 +244,20 @@ public sealed partial class MainWindow
     {
         var slots = OsPresetService.Load();
         static string SlotLabel(OsPreset? p, int i) =>
-            p == null ? $"Slot {i + 1} (empty)" : string.IsNullOrWhiteSpace(p.Name) ? $"Slot {i + 1}" : p.Name!;
+            p == null ? L("Slot {0} (empty)", i + 1) : string.IsNullOrWhiteSpace(p.Name) ? L("Slot {0}", i + 1) : p.Name!;
 
         if (_osSelectedSlot < 0 || _osSelectedSlot > 3)
             _osSelectedSlot = Math.Max(0, Array.FindIndex(slots, s => s != null));
 
         var combo = CogDialog.MakeCombo(Enumerable.Range(0, 4).Select(i => SlotLabel(slots[i], i)).ToList(), _osSelectedSlot);
         combo.HorizontalAlignment = HorizontalAlignment.Stretch;
-        ToolTipService.SetToolTip(combo, "Your own presets. Pick a slot, then Apply it to this game or save the current settings into it.");
+        ToolTipService.SetToolTip(combo, L("Your own presets. Pick a slot, then Apply it to this game or save the current settings into it."));
 
-        var applyBtn = CogDialog.StyledButton("Apply", CogButtonKind.Primary, compact: true);
-        var saveBtn  = CogDialog.StyledButton("Save current", CogButtonKind.Secondary, compact: true);
+        var applyBtn = CogDialog.StyledButton(L("Apply"), CogButtonKind.Primary, compact: true);
+        var saveBtn  = CogDialog.StyledButton(L("Save current"), CogButtonKind.Secondary, compact: true);
         var moreBtn  = CogDialog.StyledButton("...", CogButtonKind.Secondary, compact: true);
-        ToolTipService.SetToolTip(moreBtn, "Rename or clear this slot");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(moreBtn, "Rename or clear this slot");
+        ToolTipService.SetToolTip(moreBtn, L("Rename or clear this slot"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(moreBtn, L("Rename or clear this slot"));
 
         void Refresh()
         {
@@ -264,11 +265,11 @@ public sealed partial class MainWindow
             bool has = slots[i] != null;
             applyBtn.IsEnabled = has;
             applyBtn.Opacity = has ? 1.0 : CogDialog.DisabledOpacity;
-            saveBtn.Content = has ? "Overwrite" : "Save current";
-            ToolTipService.SetToolTip(applyBtn, has ? "Apply this preset to this game" : "This slot is empty. Save the current settings into it first.");
+            saveBtn.Content = has ? L("Overwrite") : L("Save current");
+            ToolTipService.SetToolTip(applyBtn, has ? L("Apply this preset to this game") : L("This slot is empty. Save the current settings into it first."));
             ToolTipService.SetToolTip(saveBtn, has
-                ? "Replace this slot with the current settings (keeps its name)"
-                : "Save the current settings into this slot");
+                ? L("Replace this slot with the current settings (keeps its name)")
+                : L("Save the current settings into this slot"));
         }
         void RelabelSelected()
         {
@@ -293,7 +294,7 @@ public sealed partial class MainWindow
             catch (Exception ex)
             {
                 CrashReporter.Log($"[OsPreset.Apply] Slot {i + 1} — {ex.Message}");
-                showStatus($"Couldn't apply the preset: {ex.Message}", false);
+                showStatus(L("Couldn't apply the preset: {0}", ex.Message), false);
                 return;
             }
             ReopenOsCog(ctx);
@@ -309,20 +310,20 @@ public sealed partial class MainWindow
                 OsPresetService.Save(slots);
                 RelabelSelected();
                 Refresh();
-                showStatus($"Saved the current settings to {SlotLabel(slots[i], i)}.", true);
+                showStatus(L("Saved the current settings to {0}.", SlotLabel(slots[i], i)), true);
             }
             catch (Exception ex)
             {
                 CrashReporter.Log($"[OsPreset.Save] Slot {i + 1} — {ex.Message}");
-                showStatus($"Couldn't save the preset: {ex.Message}", false);
+                showStatus(L("Couldn't save the preset: {0}", ex.Message), false);
             }
         };
 
         // "..." flyout: rename + clear
-        var nameBox = CogDialog.MakeTextBox("", "Preset name");
+        var nameBox = CogDialog.MakeTextBox("", L("Preset name"));
         nameBox.MinWidth = 200;
-        var renameBtn = CogDialog.StyledButton("Rename", CogButtonKind.Primary, compact: true);
-        var clearBtn  = CogDialog.StyledButton("Clear slot", CogButtonKind.Danger, compact: true);
+        var renameBtn = CogDialog.StyledButton(L("Rename"), CogButtonKind.Primary, compact: true);
+        var clearBtn  = CogDialog.StyledButton(L("Clear slot"), CogButtonKind.Danger, compact: true);
         var flyoutPanel = new StackPanel { Spacing = 8 };
         flyoutPanel.Children.Add(CogDialog.Inline(nameBox, renameBtn));
         flyoutPanel.Children.Add(clearBtn);
@@ -360,7 +361,7 @@ public sealed partial class MainWindow
             RelabelSelected();
             Refresh();
             flyout.Hide();
-            showStatus($"Cleared slot {i + 1}.", true);
+            showStatus(L("Cleared slot {0}.", i + 1), true);
         };
 
         Refresh();

@@ -5,6 +5,7 @@
 
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -25,27 +26,27 @@ public sealed partial class MainWindow
         var gameName = card.GameName;
 
         // ── Setup: which ReShade, for which API, under which name ──
-        cog.AddSection("Setup");
+        cog.AddSection(L("Setup"));
 
         ComboBox? addonCombo = null;
 
-        AddSharedOverrideCombo(cog, "Graphics API",
-            "The graphics API RHI treats this game as using. Auto uses the detected one. Switching between DirectX and Vulkan "
-            + "removes the ReShade install of the other kind (install ReShade again afterwards). Reset in the game's ⚙ goes back to Auto.",
+        AddSharedOverrideCombo(cog, N("Graphics API"),
+            N("The graphics API RHI treats this game as using. Auto uses the detected one. Switching between DirectX and Vulkan "
+            + "removes the ReShade install of the other kind (install ReShade again afterwards). Reset in the game's ⚙ goes back to Auto."),
             () => (DetailPanelBuilder.ApiItems, dp.GetApiDisplay(card)),
             _ => false,
             sel =>
             {
                 bool removed = dp.ApplyApiOverride(card, gameName, sel, rebuildNow: false);
                 cog.SetSuccess(removed
-                    ? $"Graphics API set to {sel}. ReShade was removed because the game moved between DirectX and Vulkan: install it again."
-                    : $"Graphics API set to {sel}.");
+                    ? L("Graphics API set to {0}. ReShade was removed because the game moved between DirectX and Vulkan: install it again.", sel)
+                    : L("Graphics API set to {0}.", sel));
                 return Task.FromResult(true);
             },
             reopenItem: null, closeThenRun: closeThenRun);
 
-        AddSharedOverrideCombo(cog, "ReShade channel",
-            "The ReShade build for this game. Vulkan games share one ReShade, so a change applies to every Vulkan game.",
+        AddSharedOverrideCombo(cog, N("ReShade channel"),
+            N("The ReShade build for this game. Vulkan games share one ReShade, so a change applies to every Vulkan game."),
             () => { var (items, sel) = dp.GetRsChannelChoices(card); return (items, sel); },
             sel => DetailPanelBuilder.RsChannelPickNeedsDialog(card, sel),
             async sel =>
@@ -60,8 +61,8 @@ public sealed partial class MainWindow
         ComboBox? dllCombo = null;
         if (!card.RequiresVulkanInstall)
         {
-            dllCombo = AddSharedOverrideCombo(cog, "ReShade DLL name",
-                "Renames ReShade's DLL in this game's folder. -------- uses the default name. Names used by Display Commander or OptiScaler aren't listed. Greyed out while Load ReShade as ASI is on.",
+            dllCombo = AddSharedOverrideCombo(cog, N("ReShade DLL name"),
+                N("Renames ReShade's DLL in this game's folder. -------- uses the default name. Names used by Display Commander or OptiScaler aren't listed. Greyed out while Load ReShade as ASI is on."),
                 () => { var (items, sel) = dp.GetRsDllNameChoices(card); return (items, sel); },
                 _ => false,
                 sel =>
@@ -72,7 +73,7 @@ public sealed partial class MainWindow
                         _detailPanelBuilder?.UpdateDetailComponentRows(card);
                         dp.QueueOverridesRebuild(gameName);
                     }
-                    else cog.SetError("That name is used by OptiScaler in this game.");
+                    else cog.SetError(L("That name is used by OptiScaler in this game."));
                     return Task.FromResult(ok);
                 },
                 reopenItem: null, closeThenRun: closeThenRun,
@@ -81,9 +82,9 @@ public sealed partial class MainWindow
         addLoadingRows(dllCombo); // Load ReShade as ASI, right under the DLL name it replaces
 
         // ── Shaders and addons: what ReShade loads ──
-        cog.AddSection("Shaders and addons");
-        var shaderCombo = AddSharedOverrideCombo(cog, "Shaders",
-            "Global uses the shaders chosen in Settings, Custom your own shader folders, Select picks packs for this game, Off installs none.",
+        cog.AddSection(L("Shaders and addons"));
+        var shaderCombo = AddSharedOverrideCombo(cog, N("Shaders"),
+            N("Global uses the shaders chosen in Settings, Custom your own shader folders, Select picks packs for this game, Off installs none."),
             () => (DetailPanelBuilder.ShaderModeItems, dp.GetShaderModeDisplay(card)),
             sel => sel == "Select",
             async sel =>
@@ -94,8 +95,8 @@ public sealed partial class MainWindow
             },
             reopenItem: "Select", closeThenRun: closeThenRun);
 
-        addonCombo = AddSharedOverrideCombo(cog, "Addons",
-            "Global uses the addons chosen in Settings, Select picks addons for this game, Off installs none. Needs the addon build of ReShade (any channel except No Addons).",
+        addonCombo = AddSharedOverrideCombo(cog, N("Addons"),
+            N("Global uses the addons chosen in Settings, Select picks addons for this game, Off installs none. Needs the addon build of ReShade (any channel except No Addons)."),
             () => (DetailPanelBuilder.AddonModeItems, dp.GetAddonModeDisplay(card)),
             sel => sel == "Select",
             async sel =>
@@ -107,15 +108,15 @@ public sealed partial class MainWindow
             reopenItem: "Select", closeThenRun: closeThenRun,
             enabled: () => !card.UseNormalReShade);
 
-        var presetBtn = cog.MakeButton("Select ReShade Preset", CogButtonKind.Secondary, async () =>
+        var presetBtn = cog.MakeButton(L("Select ReShade Preset"), CogButtonKind.Secondary, async () =>
         {
             if (!cog.IsEmbedded) { closeThenRun(() => dp.PickReShadePresetAsync(card, gameName)); return; }
             if (await dp.PickReShadePresetAsync(card, gameName))
             {
                 shaderCombo.SelectedItem = dp.GetShaderModeDisplay(card);
-                cog.SetSuccess("Presets and their shaders installed.");
+                cog.SetSuccess(L("Presets and their shaders installed."));
             }
-        }, "Pick .ini preset files to copy to this game's folder. Place presets in the reshade-presets folder.");
+        }, L("Pick .ini preset files to copy to this game's folder. Place presets in the reshade-presets folder."));
         cog.AddButtons(presetBtn);
 
         return dllCombo;
@@ -131,16 +132,16 @@ public sealed partial class MainWindow
         var store = card.Source ?? "";
         AddUpdateAllSection(cog, card, UpdateAllComponent.ReShade);
 
-        cog.AddCombo("Keep ReShade.ini updated",
-            "No stops RHI from changing this game's reshade.ini when ReShade is installed or updated, or when you use the Settings buttons that write to all games.",
-            new[] { "Yes", "No" },
+        cog.AddCombo(L("Keep ReShade.ini updated"),
+            L("No stops RHI from changing this game's reshade.ini when ReShade is installed or updated, or when you use the Settings buttons that write to all games."),
+            new[] { L("Yes"), L("No") },
             ViewModel.GetKeepRsIniUpdated(gameName, store) ? 0 : 1,
             i =>
             {
                 ViewModel.SetKeepRsIniUpdated(gameName, i == 0, store);
                 cog.SetSuccess(i == 0
-                    ? "RHI will keep this game's reshade.ini updated."
-                    : "RHI will leave this game's reshade.ini alone.");
+                    ? L("RHI will keep this game's reshade.ini updated.")
+                    : L("RHI will leave this game's reshade.ini alone."));
             });
     }
 
@@ -148,6 +149,7 @@ public sealed partial class MainWindow
     /// A cog dropdown whose change runs <paramref name="apply"/> (may open dialogs, may be cancelled). Afterwards the
     /// dropdown re-reads the saved value, so a cancelled pick goes back by itself. Picking <paramref name="reopenItem"/>
     /// while it's already the saved value runs it again (reopens its picker).
+    /// <paramref name="label"/> and <paramref name="help"/> are English (pass N("...")): translated here, logged in English.
     /// </summary>
     private static ComboBox AddSharedOverrideCombo(CogDialog cog, string label, string help,
         Func<(IList<string> Items, string Selected)> read,
@@ -158,7 +160,7 @@ public sealed partial class MainWindow
         Func<bool>? enabled = null)
     {
         var combo = MakeSharedOverrideCombo(cog, label, read, needsDialog, apply, reopenItem, closeThenRun, enabled);
-        cog.AddRow(label, combo, help);
+        cog.AddRow(L(label), combo, L(help));
         return combo;
     }
 
@@ -198,12 +200,12 @@ public sealed partial class MainWindow
             {
                 cog.ClearStatus();
                 if (await apply(picked))
-                    cog.SetSuccess($"{label}: {(read().Selected)}.");
+                    cog.SetSuccess(L("{0}: {1}.", L(label), read().Selected));
             }
             catch (Exception ex)
             {
                 CrashReporter.Log($"[MainWindow.RsCogButton_Click] '{label}' change failed — {ex}");
-                cog.SetError($"Couldn't change {label}: {ex.Message}");
+                cog.SetError(L("Couldn't change {0}: {1}", L(label), ex.Message));
             }
             finally
             {

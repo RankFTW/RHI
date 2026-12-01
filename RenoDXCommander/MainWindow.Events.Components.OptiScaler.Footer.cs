@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -39,17 +40,17 @@ public sealed partial class MainWindow
         }
 
         var iniPath = string.IsNullOrEmpty(card.InstallPath) ? null : Path.Combine(card.InstallPath, OptiScalerService.IniFileName);
-        var openBtn = ctx.Cog.MakeOpenFileButton("Open OptiScaler.ini", iniPath);
+        var openBtn = ctx.Cog.MakeOpenFileButton(L("Open OptiScaler.ini"), iniPath);
 
         // Replacing resets most settings, so it asks first (a flyout: a second dialog can't open over the cog)
-        var replaceBtn = CogDialog.StyledButton("Replace with a fresh copy...", CogButtonKind.Secondary);
+        var replaceBtn = CogDialog.StyledButton(L("Replace with a fresh copy..."), CogButtonKind.Secondary);
         ToolTipService.SetToolTip(replaceBtn,
-            "Replaces this game's OptiScaler.ini with a fresh copy of RHI's template. Use it if the game has no OptiScaler.ini yet or you want to start over.");
-        var confirmBtn = CogDialog.StyledButton("Replace", CogButtonKind.Danger, compact: true);
+            L("Replaces this game's OptiScaler.ini with a fresh copy of RHI's template. Use it if the game has no OptiScaler.ini yet or you want to start over."));
+        var confirmBtn = CogDialog.StyledButton(L("Replace"), CogButtonKind.Danger, compact: true);
         var confirmPanel = new StackPanel { Spacing = 8, MaxWidth = 300 };
         confirmPanel.Children.Add(new TextBlock
         {
-            Text = "Replace this game's OptiScaler.ini with a fresh copy? Most settings above are reset.",
+            Text = L("Replace this game's OptiScaler.ini with a fresh copy? Most settings above are reset."),
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12,
         });
@@ -72,11 +73,11 @@ public sealed partial class MainWindow
 
         var profile = ViewModel.GetOsIniProfile(card.GameName, ctx.Store);
         footer.Children.Add(MakeOsFooterNote(OsIniLibrary.Exists(profile)
-            ? $"This game uses your saved ini \"{profile}\". A fresh copy resets most settings and goes back to RHI's template."
-            : "A fresh copy resets most settings."));
+            ? L("This game uses your saved ini \"{0}\". A fresh copy resets most settings and goes back to RHI's template.", profile)
+            : L("A fresh copy resets most settings.")));
 
         var tip = MakeOsFooterNote(
-            "Crashing with ReShade and OptiScaler both installed? Rename ReShade (for example to d3d12.dll) in the ReShade ⚙ › ReShade DLL name.");
+            L("Crashing with ReShade and OptiScaler both installed? Rename ReShade (for example to d3d12.dll) in the ReShade ⚙ › ReShade DLL name."));
         tip.FontSize = 12;
         tip.Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush);
         footer.Children.Add(tip);
@@ -120,13 +121,13 @@ public sealed partial class MainWindow
             ViewModel.SetOsIniProfile(card.GameName, null, store); // back on RHI's template
             int kept = OsIniEditor.ApplySaved(card.InstallPath, ViewModel.GetOsIniEdits(card.GameName, store));
             showStatus(kept > 0
-                ? $"OptiScaler.ini copied to the game folder. Your {kept} saved edit(s) from All Settings were applied again."
-                : "OptiScaler.ini copied to the game folder.", true);
+                ? L("OptiScaler.ini copied to the game folder. Your {0} saved edit(s) from All Settings were applied again.", kept)
+                : L("OptiScaler.ini copied to the game folder."), true);
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[MainWindow.DeployOsIniFromCog] Failed for '{card.GameName}' — {ex.Message}");
-            showStatus($"Couldn't deploy OptiScaler.ini: {ex.Message}", false);
+            showStatus(L("Couldn't deploy OptiScaler.ini: {0}", ex.Message), false);
         }
     }
 

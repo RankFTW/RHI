@@ -3,6 +3,7 @@
 // A component switched off for every game in Settings (Components to check) shows that instead.
 
 using Microsoft.UI.Xaml.Controls;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -14,7 +15,7 @@ public sealed partial class MainWindow
     /// <summary>Adds an "Updates" section with the component's Update All row.</summary>
     private void AddUpdateAllSection(CogDialog cog, GameCardViewModel card, UpdateAllComponent component)
     {
-        cog.AddSection("Updates");
+        cog.AddSection(L("Updates"));
         AddUpdateAllRow(cog, card, component);
     }
 
@@ -44,18 +45,18 @@ public sealed partial class MainWindow
         };
 
         string help = globallyOff
-            ? $"Updates for {name} are off for every game in Settings › General › Updates (Components to check)."
-            : $"Include: Update All and automatic updates update {name} in this game. Exclude: they leave it as it is."
+            ? L("Updates for {0} are off for every game in Settings › General › Updates (Components to check).", name)
+            : L("Include: Update All and automatic updates update {0} in this game. Exclude: they leave it as it is.", name)
               + (component == UpdateAllComponent.ReShade && card.RequiresVulkanInstall
-                  ? " Vulkan games share one ReShade, so this applies to every Vulkan game." : "");
-        return cog.AddCombo("Update All", help, new[] { "Include", "Exclude" }, isExcluded() || globallyOff ? 1 : 0,
+                  ? L(" Vulkan games share one ReShade, so this applies to every Vulkan game.") : "");
+        return cog.AddCombo(L("Update All"), help, new[] { L("Include"), L("Exclude") }, isExcluded() || globallyOff ? 1 : 0,
             i =>
             {
                 bool exclude = i == 1;
                 if (isExcluded() != exclude) toggle();
                 _detailPanelBuilder?.UpdateDetailComponentRows(card);
                 _detailPanelBuilder?.QueueOverridesRebuild(gameName); // the component notes show "not in Update All"
-                cog.SetSuccess(exclude ? $"Update All leaves {name} alone in this game." : $"Update All updates {name} in this game.");
+                cog.SetSuccess(exclude ? L("Update All leaves {0} alone in this game.", name) : L("Update All updates {0} in this game.", name));
             },
             isEnabled: !globallyOff);
     }

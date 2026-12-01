@@ -6,13 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
 
 public sealed partial class MainWindow
 {
-    private static List<string> RdxOffOn() => new() { "Off", "On" };
+    private static List<string> RdxOffOn() => new() { L("Off"), L("On") };
 
     /// <summary>Adds the RTX HDR and Auto HDR sections to the RenoDX cog dialog.</summary>
     private async Task AddRdxHdrToggleSectionsAsync(CogDialog cog, GameCardViewModel card)
@@ -43,9 +44,9 @@ public sealed partial class MainWindow
         else gameNameService.RtxHdrGames.Remove(card.GameName);
         card.IsRtxHdrEnabled = isRtxHdrEnabled;
 
-        rtxHdrCombo = cog.AddCombo("Enable RTX HDR",
-            "NVIDIA RTX HDR for this game, set in its driver profile. Turning it on uninstalls RenoDX and turns off Auto HDR. " +
-            "Needs the NVIDIA App with Overlay and Game Filters enabled.",
+        rtxHdrCombo = cog.AddCombo(L("Enable RTX HDR"),
+            L("NVIDIA RTX HDR for this game, set in its driver profile. Turning it on uninstalls RenoDX and turns off Auto HDR. " +
+            "Needs the NVIDIA App with Overlay and Game Filters enabled."),
             RdxOffOn(), isRtxHdrEnabled ? 1 : 0, idx =>
         {
             bool enable = idx == 1;
@@ -150,9 +151,9 @@ public sealed partial class MainWindow
         card.IsAutoHdrEnabled = isAutoHdrEnabled;
         card.AutoHdrStrength  = autoHdrStrength;
 
-        autoHdrCombo = cog.AddCombo("Enable Auto HDR",
-            "Forces Windows 11 Auto HDR for this game through the registry, even when the global Auto HDR setting is off. " +
-            "Turning it on uninstalls RenoDX and turns off RTX HDR.",
+        autoHdrCombo = cog.AddCombo(L("Enable Auto HDR"),
+            L("Forces Windows 11 Auto HDR for this game through the registry, even when the global Auto HDR setting is off. " +
+            "Turning it on uninstalls RenoDX and turns off RTX HDR."),
             RdxOffOn(), isAutoHdrEnabled ? 1 : 0, idx =>
         {
             bool enableAh = idx == 1;

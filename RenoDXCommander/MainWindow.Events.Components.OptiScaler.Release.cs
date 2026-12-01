@@ -9,13 +9,14 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
 
 public sealed partial class MainWindow
 {
-    private const string LatestReleaseItem = "Latest (auto-update)";
+    private static string LatestReleaseItem => L("Latest (auto-update)");
 
     // Release lists already fetched this session, per version (the ⚙ is reopened often)
     private static readonly Dictionary<string, List<OsRelease>> OsReleaseLists = new(StringComparer.Ordinal);
@@ -31,9 +32,9 @@ public sealed partial class MainWindow
         if (pinned != null) items.Add(pinned);
         var combo = CogDialog.MakeCombo(items, pinned != null ? 1 : 0, isEnabled: !isInstalled);
         combo.Opacity = isInstalled ? CogDialog.DisabledOpacity : 1.0;
-        var cell = new OsCell("Release", isInstalled
-            ? "Uninstall OptiScaler first to change the release."
-            : "Pin this game to a release. Pinned games are skipped by updates. Latest always uses the newest release.",
+        var cell = new OsCell(L("Release"), isInstalled
+            ? L("Uninstall OptiScaler first to change the release.")
+            : L("Pin this game to a release. Pinned games are skipped by updates. Latest always uses the newest release."),
             combo, Ungated: true);
 
         bool filling = false;
@@ -80,16 +81,16 @@ public sealed partial class MainWindow
                 // Download it now so the install doesn't wait
                 if (OsReleaseService.PinnedDir(variant, sel) == null)
                 {
-                    ctx.Cog.SetSuccess($"Downloading {sel}...");
+                    ctx.Cog.SetSuccess(L("Downloading {0}...", sel));
                     var dir = await Task.Run(() => OsReleaseService.EnsurePinnedAsync(variant, sel, null, LifetimeToken));
-                    if (dir != null) ctx.Cog.SetSuccess($"{sel} is ready to install.");
-                    else ctx.Cog.SetError($"Couldn't download {sel}. It will be tried again when you install.");
+                    if (dir != null) ctx.Cog.SetSuccess(L("{0} is ready to install.", sel));
+                    else ctx.Cog.SetError(L("Couldn't download {0}. It will be tried again when you install.", sel));
                 }
             }
             catch (Exception ex)
             {
                 CrashReporter.Log($"[OsCog] Release pin failed — {ex.Message}");
-                ctx.Cog.SetError($"Couldn't pin the release: {ex.Message}");
+                ctx.Cog.SetError(L("Couldn't pin the release: {0}", ex.Message));
             }
         };
         return cell;
@@ -110,12 +111,12 @@ public sealed partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center,
             Foreground = TabsTheme.B(TabsTheme.TextSecondary),
         };
-        var check = CogDialog.StyledButton("Check now", CogButtonKind.Secondary, compact: true);
-        ToolTipService.SetToolTip(check, "Ask GitHub for the newest release now, instead of waiting for the next automatic check.");
-        var update = CogDialog.StyledButton("Update", CogButtonKind.Primary, compact: true);
+        var check = CogDialog.StyledButton(L("Check now"), CogButtonKind.Secondary, compact: true);
+        ToolTipService.SetToolTip(check, L("Ask GitHub for the newest release now, instead of waiting for the next automatic check."));
+        var update = CogDialog.StyledButton(L("Update"), CogButtonKind.Primary, compact: true);
         update.Tag = card; // the install handler reads the card from the sender's Tag
         update.Visibility = Visibility.Collapsed;
-        ToolTipService.SetToolTip(update, "Install the newest release on this game. Your OptiScaler.ini settings are kept.");
+        ToolTipService.SetToolTip(update, L("Install the newest release on this game. Your OptiScaler.ini settings are kept."));
 
         var row = new Grid { ColumnSpacing = 8 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -128,14 +129,14 @@ public sealed partial class MainWindow
         row.Children.Add(update);
         ctx.Ungated.Add(row);
 
-        string installed = isInstalled ? (card.OsInstalledVersion ?? "installed") : "not installed";
+        string installed = isInstalled ? (card.OsInstalledVersion ?? L("installed")) : L("not installed");
         var pinned = ViewModel.GetOsPinnedRelease(card.GameName, store);
         var nightlyPin = variant == OsVariants.Nightly ? ViewModel.GetOsNightlyBuild(card.GameName, store) : "";
 
         // Custom builds are never updated: no check
         if (OsVariants.IsCustom(variant))
         {
-            text.Text = $"Installed: {installed} · Custom build, not updated by RHI (use Replace in Settings › Components).";
+            text.Text = L("Installed: {0} · Custom build, not updated by RHI (use Replace in Settings › Components).", installed);
             check.Visibility = Visibility.Collapsed;
             return row;
         }
@@ -144,7 +145,9 @@ public sealed partial class MainWindow
         {
             if (latest == null)
             {
-                text.Text = $"Installed: {installed} · Latest: couldn't check{(checkedNow ? " (offline or GitHub limit; a GitHub token in Settings › Accounts helps)" : "")}";
+                text.Text = checkedNow
+                    ? L("Installed: {0} · Latest: couldn't check (offline or GitHub limit; a GitHub token in Settings › Accounts helps)", installed)
+                    : L("Installed: {0} · Latest: couldn't check", installed);
                 update.Visibility = Visibility.Collapsed;
                 return;
             }
@@ -152,11 +155,11 @@ public sealed partial class MainWindow
             string state;
             bool canUpdate = false;
             if (pinned != null || !string.IsNullOrEmpty(nightlyPin))
-                state = $"pinned to {(pinned ?? nightlyPin)}, so it isn't updated";
-            else if (!isInstalled) state = "installs this release";
-            else if (same) state = "up to date";
-            else { state = "update available"; canUpdate = true; }
-            text.Text = $"Installed: {installed} · Latest: {latest} ({state})";
+                state = L("pinned to {0}, so it isn't updated", pinned ?? nightlyPin);
+            else if (!isInstalled) state = L("installs this release");
+            else if (same) state = L("up to date");
+            else { state = L("update available"); canUpdate = true; }
+            text.Text = L("Installed: {0} · Latest: {1} ({2})", installed, latest, state);
             update.Visibility = canUpdate ? Visibility.Visible : Visibility.Collapsed;
             if (canUpdate && checkedNow)
             {
@@ -193,14 +196,14 @@ public sealed partial class MainWindow
             return releases.FirstOrDefault()?.Tag;
         }
 
-        text.Text = $"Installed: {installed} · Latest: checking...";
+        text.Text = L("Installed: {0} · Latest: checking...", installed);
         _ = LoadAsync(false);
         async Task LoadAsync(bool force)
         {
             try
             {
                 check.IsEnabled = false;
-                if (force) text.Text = $"Installed: {installed} · Latest: checking...";
+                if (force) text.Text = L("Installed: {0} · Latest: checking...", installed);
                 var latest = await FindLatestAsync(force);
                 Show(latest, force);
                 CrashReporter.Log($"[OsCog] {card.GameName} {variant}: installed {card.OsInstalledVersion ?? "-"}, latest {latest ?? "?"}{(force ? " (Check now)" : "")}");

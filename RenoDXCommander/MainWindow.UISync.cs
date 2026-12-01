@@ -9,6 +9,7 @@ using RenoDXCommander.Services;
 using RenoDXCommander.ViewModels;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -45,8 +46,8 @@ public sealed partial class MainWindow
                     RefreshStatusBar();
                     if (!silent) StatusDot.Fill = UIFactory.Brush(loading ? ResourceKeys.AccentAmberBrush : ResourceKeys.AccentGreenBrush);
                     if (!silent) ToolTipService.SetToolTip(StatusDot, loading
-                        ? "Scanning your game library…"
-                        : "Game library up to date.");
+                        ? L("Scanning your game library…")
+                        : L("Game library up to date."));
                     if (!loading)
                     {
                         if (!silent) ViewModel.MarkInitialized();
@@ -57,19 +58,19 @@ public sealed partial class MainWindow
                         // Show one-line notice in status bar if this session was auto-restarted after a freeze
                         if (ViewModel.WasAutoRestarted)
                         {
-                            ShowStatusBarMessage("⚠ RHI restarted after a UI freeze — check Settings → session log for details",
+                            ShowStatusBarMessage(L("⚠ RHI restarted after a UI freeze — check Settings → session log for details"),
                                 TimeSpan.FromSeconds(12));
                         }
 
                         // Show one-line notice if the GitHub token was found to be expired/revoked at startup
                         if (App._gitHubTokenExpiredOnStartup)
                         {
-                            ShowStatusBarMessage("⚠ GitHub sign-in expired — add a token in Settings → Accounts & Data to restore the download rate limit",
+                            ShowStatusBarMessage(L("⚠ GitHub sign-in expired — add a token in Settings → Accounts & Data to restore the download rate limit"),
                                 TimeSpan.FromSeconds(15));
                         }
                         else if (RenoDXCommander.Services.GitHubTokenHandler.TokenRejected)
                         {
-                            ShowStatusBarMessage("⚠ GitHub rejected your token (expired or revoked) — add a new one in Settings → Accounts & Data",
+                            ShowStatusBarMessage(L("⚠ GitHub rejected your token (expired or revoked) — add a new one in Settings → Accounts & Data"),
                                 TimeSpan.FromSeconds(15));
                         }
                         // On Refresh (silent=true), the ListView still has its old item selected
@@ -113,14 +114,14 @@ public sealed partial class MainWindow
                     RefreshStatusBar();
                     break;
                 case nameof(ViewModel.InstalledCount):
-                    InstalledCountText.Text = $"{ViewModel.InstalledCount} ReShade";
+                    InstalledCountText.Text = L("{0} ReShade", ViewModel.InstalledCount);
                     break;
                 case nameof(ViewModel.TotalGames):
-                    GameCountText.Text = $"{ViewModel.TotalGames} shown";
+                    GameCountText.Text = L("{0} shown", ViewModel.TotalGames);
                     break;
                 case nameof(ViewModel.HiddenCount):
                     HiddenCountText.Text = ViewModel.HiddenCount > 0
-                        ? $"· {ViewModel.HiddenCount} hidden" : "";
+                        ? L("· {0} hidden", ViewModel.HiddenCount) : "";
                     break;
                 case nameof(ViewModel.FilterMode):
                     RefreshFilterButtonStyles();
@@ -136,8 +137,8 @@ public sealed partial class MainWindow
                 case nameof(ViewModel.IsBackgroundScanning):
                     HdrModsListBtn.IsEnabled = !ViewModel.IsBackgroundScanning;
                     ToolTipService.SetToolTip(HdrModsListBtn, ViewModel.IsBackgroundScanning
-                        ? "Loading mod data, please wait..."
-                        : "Browse all games with available HDR mods");
+                        ? L("Loading mod data, please wait...")
+                        : L("Browse all games with available HDR mods"));
                     break;
                 case nameof(ViewModel.CurrentPage):
                     UpdatePageVisibility();

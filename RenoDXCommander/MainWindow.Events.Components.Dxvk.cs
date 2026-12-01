@@ -12,6 +12,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -82,9 +83,9 @@ public sealed partial class MainWindow
                 try { combo.SelectedIndex = variantItems.IndexOf(committedVariant); }
                 finally { revertingVariant = false; }
             }
-            variantCombo = cog.AddCombo("Variant",
-                "Lilium HDR (default) is an HDR-focused build. Development is the latest nightly build, Stable the last release. " +
-                "Changing it on a game with DXVK installed uninstalls DXVK so you can install the new variant.",
+            variantCombo = cog.AddCombo(L("Variant"),
+                L("Lilium HDR (default) is an HDR-focused build. Development is the latest nightly build, Stable the last release. " +
+                "Changing it on a game with DXVK installed uninstalls DXVK so you can install the new variant."),
                 variantItems, variantIdx, i =>
                 {
                     var selected = variantItems[i];
@@ -104,9 +105,9 @@ public sealed partial class MainWindow
             var presetNames = presetArray.Select(p => p.Name).ToList();
             int currentPresetIdx = ViewModel.GetLiliumPreset(gameName, store);
 
-            var liliumPresetCombo = cog.AddCombo("Lilium Preset",
-                "Safest only upgrades the swap chain and works almost everywhere. Higher tiers also upgrade back buffers and " +
-                "render targets for better HDR, but may cause visual issues. Changing it rewrites dxvk.conf.",
+            var liliumPresetCombo = cog.AddCombo(L("Lilium Preset"),
+                L("Safest only upgrades the swap chain and works almost everywhere. Higher tiers also upgrade back buffers and " +
+                "render targets for better HDR, but may cause visual issues. Changing it rewrites dxvk.conf."),
                 presetNames,
                 currentPresetIdx >= 0 && currentPresetIdx < presetNames.Count ? currentPresetIdx : 0,
                 idx =>
@@ -116,7 +117,7 @@ public sealed partial class MainWindow
                     if (!string.IsNullOrEmpty(card.InstallPath))
                         _ = DxvkCogWriteLiliumConfAsync(cog, card.InstallPath, isDx9Api, idx, presetNames[idx]);
                     else
-                        cog.SetSuccess($"Lilium preset set to {presetNames[idx]}.");
+                        cog.SetSuccess(L("Lilium preset set to {0}.", presetNames[idx]));
                 });
             // AddRow puts the combo in a grid inside the row panel: hide the whole row when not Lilium
             liliumPresetRow = (liliumPresetCombo.Parent as FrameworkElement)?.Parent as FrameworkElement;
@@ -125,30 +126,30 @@ public sealed partial class MainWindow
 
             // ── Deploy dxvk.conf button ───────────────────────────────────────────
             cog.AddSection("dxvk.conf");
-            cog.AddButtons(cog.MakeButton("Deploy dxvk.conf", CogButtonKind.Primary, () =>
+            cog.AddButtons(cog.MakeButton(L("Deploy dxvk.conf"), CogButtonKind.Primary, () =>
             {
                 var error = ViewModel.CopyDxvkConf(card);
-                if (error == null) cog.SetSuccess("dxvk.conf copied to the game folder.");
-                else cog.SetError($"Couldn't copy dxvk.conf: {error}");
+                if (error == null) cog.SetSuccess(L("dxvk.conf copied to the game folder."));
+                else cog.SetError(L("Couldn't copy dxvk.conf: {0}", error));
             }));
-            cog.AddNote("Copies dxvk.conf into the game folder: the selected Lilium preset for Lilium HDR installs, otherwise your dxvk.conf template.");
+            cog.AddNote(L("Copies dxvk.conf into the game folder: the selected Lilium preset for Lilium HDR installs, otherwise your dxvk.conf template."));
 
             // ── Vulkan/OpenGL Present Method ──────────────────────────────────────
-            cog.AddSection("NVIDIA Driver Profile");
+            cog.AddSection(L("NVIDIA Driver Profile"));
 
             var flagOptions = new (string Label, uint Value)[]
             {
-                ("Standard",    0x000802A5u),
-                ("Alternative", 0x00080004u),
+                (L("Standard"),    0x000802A5u),
+                (L("Alternative"), 0x00080004u),
             };
             bool presentIsYes = currentPresentMethod == 0x00000001;
             ComboBox? flagsCombo = null;
 
             // Prefer DXGI Swapchain: No = 0x00000002 (Auto), Yes = 0x00000001 (Preferred layered on DXGI Swapchain)
-            cog.AddCombo("Prefer DXGI Swapchain",
-                "Sets the Vulkan/OpenGL present method to 'Prefer layered on DXGI Swapchain' in the game's NVIDIA driver profile. " +
-                "Recommended for DXVK: better compatibility and HDR support.",
-                new List<string> { "No", "Yes" }, presentIsYes ? 1 : 0, i =>
+            cog.AddCombo(L("Prefer DXGI Swapchain"),
+                L("Sets the Vulkan/OpenGL present method to 'Prefer layered on DXGI Swapchain' in the game's NVIDIA driver profile. " +
+                "Recommended for DXVK: better compatibility and HDR support."),
+                new List<string> { L("No"), L("Yes") }, presentIsYes ? 1 : 0, i =>
                 {
                     bool isYes = i == 1;
                     uint value = isYes ? 0x00000001u : 0x00000002u;
@@ -164,7 +165,7 @@ public sealed partial class MainWindow
                     else if (flagsCombo != null && flagsCombo.SelectedIndex >= 0 && flagsCombo.SelectedIndex < flagOptions.Length)
                         flagsValue = flagOptions[flagsCombo.SelectedIndex].Value;
                     var capturedName = card.GameName; var capturedPath = card.InstallPath ?? "";
-                    _ = DxvkCogProfileWriteAsync(cog, "Prefer DXGI Swapchain", () =>
+                    _ = DxvkCogProfileWriteAsync(cog, N("Prefer DXGI Swapchain"), () =>
                     {
                         bool ok = _dlssPresetService.SetVulkanPresentMethod(capturedName, capturedPath, value);
                         if (flagsValue.HasValue)
@@ -180,13 +181,13 @@ public sealed partial class MainWindow
                 var flagMatch = Array.FindIndex(flagOptions, f => f.Value == currentPresentFlags);
                 flagsIdx = flagMatch >= 0 ? flagMatch : 0; // default to Standard
             }
-            flagsCombo = cog.AddCombo("DXVK as Native",
-                "Standard treats DXVK as native. Alternative allows DXVK promotion and DirectFlip. Only used when Prefer DXGI Swapchain is Yes.",
+            flagsCombo = cog.AddCombo(L("DXVK as Native"),
+                L("Standard treats DXVK as native. Alternative allows DXVK promotion and DirectFlip. Only used when Prefer DXGI Swapchain is Yes."),
                 flagOptions.Select(f => f.Label).ToList(), flagsIdx, i =>
                 {
                     var capturedName = card.GameName; var capturedPath = card.InstallPath ?? "";
                     var capturedVal = flagOptions[i].Value;
-                    _ = DxvkCogProfileWriteAsync(cog, "DXVK as Native",
+                    _ = DxvkCogProfileWriteAsync(cog, N("DXVK as Native"),
                         () => _dlssPresetService.SetVulkanPresentMethodFlags(capturedName, capturedPath, capturedVal));
                 }, isEnabled: presentIsYes);
             if (!presentIsYes) flagsCombo.Opacity = CogDialog.DisabledOpacity;
@@ -225,12 +226,12 @@ public sealed partial class MainWindow
             if (wasInstalled)
             {
                 // Already installed — uninstall first so user can install the new variant
-                cog.SetStatus("Uninstalling DXVK...");
+                cog.SetStatus(L("Uninstalling DXVK..."));
                 await ViewModel.HandleDxvkToggleAsync(card, false, Content.XamlRoot);
                 if (card.DxvkStatus is GameStatus.Installed or GameStatus.UpdateAvailable)
                 {
                     // Not removed (game running): the installed variant stays, so its override does too
-                    cog.SetError(card.DxvkActionMessage is { Length: > 0 } m ? m : "DXVK couldn't be uninstalled.");
+                    cog.SetError(card.DxvkActionMessage is { Length: > 0 } m ? m : L("DXVK couldn't be uninstalled."));
                     CrashReporter.Log($"[MainWindow.DxvkCogChangeVariantAsync] '{gameName}' uninstall refused — variant left unchanged");
                     PopulateDetailPanel(card);
                     return false;
@@ -243,15 +244,15 @@ public sealed partial class MainWindow
             BuildOverridesPanel(card);
 
             cog.SetSuccess(wasInstalled
-                ? $"Variant set to {selected}. DXVK was uninstalled; install it again to use the new variant."
-                : $"Variant set to {selected}. It will be used when you install DXVK.");
+                ? L("Variant set to {0}. DXVK was uninstalled; install it again to use the new variant.", selected)
+                : L("Variant set to {0}. It will be used when you install DXVK.", selected));
             CrashReporter.Log($"[MainWindow.DxvkCogChangeVariantAsync] '{gameName}' variant → {variantValue} (wasInstalled={wasInstalled})");
             return true;
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[MainWindow.DxvkCogChangeVariantAsync] Failed for '{gameName}' — {ex.Message}\n{ex.StackTrace}");
-            cog.SetError($"Couldn't change the variant: {ex.Message}");
+            cog.SetError(L("Couldn't change the variant: {0}", ex.Message));
             return false;
         }
         finally
@@ -270,12 +271,12 @@ public sealed partial class MainWindow
         try
         {
             await Task.Run(() => File.WriteAllText(confPath, confContent));
-            cog.SetSuccess($"Lilium preset set to {presetName}. dxvk.conf updated.");
+            cog.SetSuccess(L("Lilium preset set to {0}. dxvk.conf updated.", presetName));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[DxvkCog.LiliumPreset] Failed to write dxvk.conf — {ex.Message}");
-            cog.SetError($"Lilium preset saved, but dxvk.conf couldn't be written: {ex.Message}");
+            cog.SetError(L("Lilium preset saved, but dxvk.conf couldn't be written: {0}", ex.Message));
         }
     }
 
@@ -285,13 +286,13 @@ public sealed partial class MainWindow
         try
         {
             bool ok = await Task.Run(write);
-            if (ok) cog.SetSuccess($"{settingName} saved to the NVIDIA driver profile.");
-            else cog.SetError($"Couldn't save {settingName} to the NVIDIA driver profile. See the log for details.");
+            if (ok) cog.SetSuccess(L("{0} saved to the NVIDIA driver profile.", L(settingName)));
+            else cog.SetError(L("Couldn't save {0} to the NVIDIA driver profile. See the log for details.", L(settingName)));
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[MainWindow.DxvkCogProfileWriteAsync] {settingName} write failed — {ex.Message}");
-            cog.SetError($"Couldn't save {settingName}: {ex.Message}");
+            cog.SetError(L("Couldn't save {0}: {1}", L(settingName), ex.Message));
         }
     }
 }

@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -23,7 +24,7 @@ public sealed partial class MainWindow
             // Build the progress dialog
             var statusText = new TextBlock
             {
-                Text = "Preparing...",
+                Text = L("Preparing..."),
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
                 TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
@@ -41,7 +42,7 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title = "Updating All Components",
+                Title = L("Updating All Components"),
                 Content = panel,
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -54,39 +55,39 @@ public sealed partial class MainWindow
             {
                 if (!ViewModel.Settings.GlobalSkipRsUpdates)
                 {
-                    statusText.Text = "Updating ReShade...";
+                    statusText.Text = L("Updating ReShade...");
                     await ViewModel.UpdateAllReShadeAsync();
                 }
                 if (!ViewModel.Settings.GlobalSkipRdxUpdates)
                 {
-                    statusText.Text = "Updating RenoDX...";
+                    statusText.Text = L("Updating RenoDX...");
                     await ViewModel.UpdateAllRenoDxAsync();
                 }
                 if (!ViewModel.Settings.GlobalSkipUlUpdates)
                 {
-                    statusText.Text = "Updating ReLimiter...";
+                    statusText.Text = L("Updating ReLimiter...");
                     await ViewModel.UpdateAllUlAsync();
                 }
                 if (!ViewModel.Settings.GlobalSkipDcUpdates)
                 {
-                    statusText.Text = "Updating Display Commander...";
+                    statusText.Text = L("Updating Display Commander...");
                     await ViewModel.UpdateAllDcAsync();
                 }
                 if (!ViewModel.Settings.GlobalSkipOsUpdates)
                 {
-                    statusText.Text = "Updating OptiScaler...";
+                    statusText.Text = L("Updating OptiScaler...");
                     await ViewModel.UpdateAllOsAsync();
                 }
                 if (!ViewModel.Settings.GlobalSkipRefUpdates)
                 {
-                    statusText.Text = "Updating RE Framework...";
+                    statusText.Text = L("Updating RE Framework...");
                     await ViewModel.UpdateAllRefAsync();
                 }
-                statusText.Text = "Updating DXVK...";
+                statusText.Text = L("Updating DXVK...");
                 await ViewModel.UpdateAllDxvkAsync();
-                statusText.Text = "Updating Luma...";
+                statusText.Text = L("Updating Luma...");
                 await ViewModel.UpdateAllLumaAsync();
-                statusText.Text = "Updating DOF Fix...";
+                statusText.Text = L("Updating DOF Fix...");
                 await ViewModel.UpdateAllDofFixAsync();
             }
             catch (Exception ex)
@@ -165,14 +166,14 @@ public sealed partial class MainWindow
             if (sender is not FrameworkElement { Tag: GameCardViewModel card }) return;
 
             // Build DXVK info content with game-specific notes from manifest
-            var content = "DXVK translates DirectX 8/9/10/11 API calls into Vulkan.\n\n"
+            var content = L("DXVK translates DirectX 8/9/10/11 API calls into Vulkan.\n\n"
                 + "Benefits:\n"
                 + "• Enables ReShade compute shaders on older DX games\n"
                 + "• May improve performance and reduce shader stutter\n"
                 + "• Enables HDR output via dxvk.conf\n"
                 + "• Borderless fullscreen recommended over exclusive fullscreen\n\n"
                 + "⚠ Anti-cheat games may ban players using DXVK.\n"
-                + "⚠ Game overlays (Steam, NVIDIA, RTSS) may conflict.";
+                + "⚠ Game overlays (Steam, NVIDIA, RTSS) may conflict.");
 
             // Append game-specific notes from manifest
             var manifest = ViewModel.Manifest;
@@ -180,12 +181,12 @@ public sealed partial class MainWindow
                 && manifest.DxvkGameNotes.TryGetValue(card.GameName, out var noteEntry)
                 && !string.IsNullOrWhiteSpace(noteEntry.Notes))
             {
-                content += $"\n\n── Game Notes ──\n{noteEntry.Notes}";
+                content += "\n\n" + L("── Game Notes ──") + "\n" + noteEntry.Notes;
             }
 
             var dialog = new ContentDialog
             {
-                Title = "ℹ DXVK Info",
+                Title = L("ℹ DXVK Info"),
                 Content = new TextBlock
                 {
                     Text = content,
@@ -193,7 +194,7 @@ public sealed partial class MainWindow
                     FontSize = 13,
                     Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
                 },
-                CloseButtonText = "OK",
+                CloseButtonText = L("OK"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -302,7 +303,7 @@ public sealed partial class MainWindow
             if (card.DofFixIsInstalling || string.IsNullOrEmpty(card.InstallPath)) return;
 
             card.DofFixIsInstalling = true;
-            card.DofFixActionMessage = "Installing DOF Fix...";
+            card.DofFixActionMessage = L("Installing DOF Fix...");
             card.DofFixProgress = 0;
             try
             {
@@ -316,13 +317,13 @@ public sealed partial class MainWindow
                 {
                     card.DofFixInstalledVersion = _dofFixService.StagedVersion;
                     card.DofFixStatus = Models.GameStatus.Installed;
-                    card.DofFixActionMessage = "✅ DOF Fix installed!";
+                    card.DofFixActionMessage = L("✅ DOF Fix installed!");
                     card.NotifyAll();
                     card.FadeMessage(m => card.DofFixActionMessage = m, card.DofFixActionMessage);
                 }
                 else
                 {
-                    card.DofFixActionMessage = "❌ Install failed";
+                    card.DofFixActionMessage = L("❌ Install failed");
                 }
             }
             catch (Exception ex)
@@ -350,13 +351,13 @@ public sealed partial class MainWindow
         {
             card.DofFixStatus = Models.GameStatus.NotInstalled;
             card.DofFixInstalledVersion = null;
-            card.DofFixActionMessage = "✖ DOF Fix removed.";
+            card.DofFixActionMessage = L("✖ DOF Fix removed.");
             card.NotifyAll();
             card.FadeMessage(m => card.DofFixActionMessage = m, card.DofFixActionMessage);
         }
         else
         {
-            card.DofFixActionMessage = "❌ Uninstall failed";
+            card.DofFixActionMessage = L("❌ Uninstall failed");
         }
     }
 
@@ -375,18 +376,18 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title = "UE DOF Fix — Release Notes",
+                Title = L("UE DOF Fix — Release Notes"),
                 Content = new ScrollViewer
                 {
                     Content = new TextBlock
                     {
-                        Text = notes ?? "No release notes available.",
+                        Text = notes ?? L("No release notes available."),
                         TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                         IsTextSelectionEnabled = true,
                     },
                     MaxHeight = 400,
                 },
-                CloseButtonText = "OK",
+                CloseButtonText = L("OK"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -535,14 +536,14 @@ public sealed partial class MainWindow
             {
                 var dontShowCheck = new CheckBox
                 {
-                    Content = "Don't show this again",
+                    Content = L("Don't show this again"),
                     FontSize = 12,
                     Margin = new Thickness(0, 8, 0, 0),
                 };
                 var panel = new StackPanel { Spacing = 8 };
                 panel.Children.Add(new TextBlock
                 {
-                    Text = "This toggles the engine version to Unreal Engine 5.0–5.6, making this game eligible for the DOF Fix addon.\n\nUse this when RHI cannot detect the UE version automatically (e.g. Game Pass games).",
+                    Text = L("This toggles the engine version to Unreal Engine 5.0–5.6, making this game eligible for the DOF Fix addon.\n\nUse this when RHI cannot detect the UE version automatically (e.g. Game Pass games)."),
                     TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                     FontSize = 12,
                 });
@@ -550,10 +551,10 @@ public sealed partial class MainWindow
 
                 var dialog = new ContentDialog
                 {
-                    Title = "Engine Version Override",
+                    Title = L("Engine Version Override"),
                     Content = panel,
-                    PrimaryButtonText = "Continue",
-                    CloseButtonText = "Cancel",
+                    PrimaryButtonText = L("Continue"),
+                    CloseButtonText = L("Cancel"),
                     XamlRoot = Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 };
@@ -685,7 +686,7 @@ public sealed partial class MainWindow
             var (layoutValue, layoutSource) = ViewModel.ResolveDisplayLayout(card);
             if (DisplayLayoutService.IsActive(layoutValue))
             {
-                ShowStatusBarMessage("Switching the display layout...", TimeSpan.FromSeconds(5));
+                ShowStatusBarMessage(L("Switching the display layout..."), TimeSpan.FromSeconds(5));
                 var (snap, result) = await Task.Run(() =>
                 {
                     var before = DisplayLayoutService.Capture();
@@ -699,7 +700,7 @@ public sealed partial class MainWindow
                     await Task.Delay(2000); // let Windows settle before HDR / resolution changes
                 }
                 if (result.Error != null)
-                    ShowStatusBarMessage($"Display layout not changed: {result.Error}", TimeSpan.FromSeconds(15));
+                    ShowStatusBarMessage(L("Display layout not changed: {0}", result.Error), TimeSpan.FromSeconds(15));
             }
 
             // ── HDR Auto-Toggle: resolve whether to enable ──
@@ -788,7 +789,7 @@ public sealed partial class MainWindow
             async Task EnsureEpicLauncherAsync()
             {
                 if (!isEpicGame || await Task.Run(EpicLauncherHelper.IsRunning)) return;
-                ShowStatusBarMessage("Starting Epic Games Launcher before launching the game...", TimeSpan.FromSeconds(30));
+                ShowStatusBarMessage(L("Starting Epic Games Launcher before launching the game..."), TimeSpan.FromSeconds(30));
                 await EpicLauncherHelper.EnsureRunningAsync(LifetimeToken);
             }
 
@@ -1013,8 +1014,8 @@ public sealed partial class MainWindow
 
             {
                 string undoNote = card.IsManuallyAdded
-                    ? "You added this game yourself. To get it back, add it again."
-                    : "It won't come back when RHI scans your games. To undo, use Settings › Tools & Maintenance › Removed games.";
+                    ? L("You added this game yourself. To get it back, add it again.")
+                    : L("It won't come back when RHI scans your games. To undo, use Settings › Tools & Maintenance › Removed games.");
                 // Build a list of installed components to show in the dialog
                 var installed = new List<string>();
                 if (card.RsRecord != null || card.RsStatus == Models.GameStatus.Installed) installed.Add("ReShade");
@@ -1035,7 +1036,7 @@ public sealed partial class MainWindow
                     var panel = new StackPanel { Spacing = 8 };
                     panel.Children.Add(new TextBlock
                     {
-                        Text = $"Remove {card.GameName} from RHI?",
+                        Text = L("Remove {0} from RHI?", card.GameName),
                         FontSize = 13,
                         FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                         Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
@@ -1049,7 +1050,7 @@ public sealed partial class MainWindow
                     });
                     panel.Children.Add(new TextBlock
                     {
-                        Text = $"Installed: {componentList}. If you don't uninstall them, they stay in the game folder and RHI stops updating them.",
+                        Text = L("Installed: {0}. If you don't uninstall them, they stay in the game folder and RHI stops updating them.", componentList),
                         TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                         FontSize = 12,
                         Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -1057,7 +1058,7 @@ public sealed partial class MainWindow
 
                     var uninstallCheck = new CheckBox
                     {
-                        Content = "Also uninstall all RHI-managed components from game folder",
+                        Content = L("Also uninstall all RHI-managed components from game folder"),
                         FontSize = 12,
                         IsChecked = false,
                     };
@@ -1065,10 +1066,10 @@ public sealed partial class MainWindow
 
                     var dialog = new ContentDialog
                     {
-                        Title = "Remove Game",
+                        Title = L("Remove Game"),
                         Content = panel,
-                        PrimaryButtonText = "Remove",
-                        CloseButtonText = "Cancel",
+                        PrimaryButtonText = L("Remove"),
+                        CloseButtonText = L("Cancel"),
                         XamlRoot = Content.XamlRoot,
                         RequestedTheme = ElementTheme.Dark,
                     };
@@ -1081,15 +1082,15 @@ public sealed partial class MainWindow
                     // No components installed — simple confirm
                     var dialog = new ContentDialog
                     {
-                        Title = "Remove Game",
+                        Title = L("Remove Game"),
                         Content = new TextBlock
                         {
-                            Text = $"Remove {card.GameName} from RHI?\n\n{undoNote}",
+                            Text = L("Remove {0} from RHI?", card.GameName) + "\n\n" + undoNote,
                             FontSize = 12,
                             TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                         },
-                        PrimaryButtonText = "Remove",
-                        CloseButtonText = "Cancel",
+                        PrimaryButtonText = L("Remove"),
+                        CloseButtonText = L("Cancel"),
                         XamlRoot = Content.XamlRoot,
                         RequestedTheme = ElementTheme.Dark,
                     };
@@ -1156,14 +1157,14 @@ public sealed partial class MainWindow
         var progressPanel = new StackPanel { Spacing = 8 };
         var progressRow = new StackPanel { Orientation = Microsoft.UI.Xaml.Controls.Orientation.Horizontal, Spacing = 12 };
         var progressRing = new ProgressRing { IsActive = true, Width = 20, Height = 20 };
-        var progressText = new TextBlock { Text = "Clearing caches...", FontSize = 13, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush) };
+        var progressText = new TextBlock { Text = L("Clearing caches..."), FontSize = 13, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush) };
         progressRow.Children.Add(progressRing);
         progressRow.Children.Add(progressText);
         progressPanel.Children.Add(progressRow);
 
         var progressDialog = new ContentDialog
         {
-            Title = "Full Refresh",
+            Title = L("Full Refresh"),
             Content = progressPanel,
             XamlRoot = Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,

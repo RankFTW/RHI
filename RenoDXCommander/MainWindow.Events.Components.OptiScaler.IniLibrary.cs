@@ -6,6 +6,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -17,18 +18,18 @@ public sealed partial class MainWindow
     private Button BuildOsSaveIniButton(OsCogContext ctx, string? iniPath, Action<string, bool> showStatus)
     {
         var card = ctx.Card;
-        var btn = CogDialog.StyledButton("Save ini...", CogButtonKind.Secondary);
+        var btn = CogDialog.StyledButton(L("Save ini..."), CogButtonKind.Secondary);
         ToolTipService.SetToolTip(btn,
-            "Save this game's OptiScaler.ini under a name of your choice. Load it into any game with Load saved ini.");
+            L("Save this game's OptiScaler.ini under a name of your choice. Load it into any game with Load saved ini."));
 
-        var nameBox = CogDialog.MakeTextBox("", "Name, for example F5 super ini");
+        var nameBox = CogDialog.MakeTextBox("", L("Name, for example F5 super ini"));
         nameBox.MaxLength = OsIniLibrary.MaxNameLength;
         var note = MakeOsFooterNote("");
-        var saveBtn = CogDialog.StyledButton("Save", CogButtonKind.Primary, compact: true);
+        var saveBtn = CogDialog.StyledButton(L("Save"), CogButtonKind.Primary, compact: true);
         var panel = new StackPanel { Spacing = 8, Width = 300 };
         panel.Children.Add(new TextBlock
         {
-            Text = "Save this game's OptiScaler.ini as:",
+            Text = L("Save this game's OptiScaler.ini as:"),
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12,
         });
@@ -52,7 +53,7 @@ public sealed partial class MainWindow
         nameBox.TextChanged += (_, _) =>
         {
             var name = OsIniLibrary.CleanName(nameBox.Text);
-            ShowNote(name != null && OsIniLibrary.Exists(name) ? $"Replaces your saved ini \"{name}\"." : "", false);
+            ShowNote(name != null && OsIniLibrary.Exists(name) ? L("Replaces your saved ini \"{0}\".", name) : "", false);
         };
 
         async Task SaveAsync()
@@ -60,19 +61,19 @@ public sealed partial class MainWindow
             try
             {
                 var name = OsIniLibrary.CleanName(nameBox.Text);
-                if (name == null) { ShowNote("Type a name first.", true); return; }
-                if (iniPath == null || !File.Exists(iniPath)) { ShowNote("This game has no OptiScaler.ini to save.", true); return; }
+                if (name == null) { ShowNote(L("Type a name first."), true); return; }
+                if (iniPath == null || !File.Exists(iniPath)) { ShowNote(L("This game has no OptiScaler.ini to save."), true); return; }
                 bool replaced = OsIniLibrary.Exists(name);
                 await Task.Run(() => OsIniLibrary.Save(name, iniPath));
                 // The game now matches the saved ini, so a reinstall puts it back
                 ViewModel.SetOsIniProfile(card.GameName, name, ctx.Store);
                 flyout.Hide();
-                showStatus(replaced ? $"Saved ini \"{name}\" replaced." : $"Saved as \"{name}\". Load it into any game with Load saved ini.", true);
+                showStatus(replaced ? L("Saved ini \"{0}\" replaced.", name) : L("Saved as \"{0}\". Load it into any game with Load saved ini.", name), true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 CrashReporter.Log($"[MainWindow.BuildOsSaveIniButton] Save failed — {ex.Message}");
-                ShowNote($"Couldn't save: {ex.Message}", true);
+                ShowNote(L("Couldn't save: {0}", ex.Message), true);
             }
         }
 
@@ -90,9 +91,9 @@ public sealed partial class MainWindow
     {
         var card = ctx.Card;
         var store = ctx.Store;
-        var btn = CogDialog.StyledButton("Load saved ini...", CogButtonKind.Secondary);
+        var btn = CogDialog.StyledButton(L("Load saved ini..."), CogButtonKind.Secondary);
         ToolTipService.SetToolTip(btn,
-            "Use one of your saved inis as this game's OptiScaler.ini. RHI remembers it and puts it back after a reinstall or update.");
+            L("Use one of your saved inis as this game's OptiScaler.ini. RHI remembers it and puts it back after a reinstall or update."));
 
         var panel = new StackPanel { Spacing = 8, Width = 320 };
         var flyout = new Flyout { Content = panel };
@@ -110,8 +111,8 @@ public sealed partial class MainWindow
                 note.Foreground = UIFactory.Brush(error ? ResourceKeys.AccentRedBrush : ResourceKeys.TextTertiaryBrush);
             }
 
-            var addBtn = CogDialog.StyledButton("Add from file...", CogButtonKind.Secondary, compact: true);
-            ToolTipService.SetToolTip(addBtn, "Add an OptiScaler.ini from anywhere on your PC (a build's own ini, one shared on Discord, ...) to your saved inis.");
+            var addBtn = CogDialog.StyledButton(L("Add from file..."), CogButtonKind.Secondary, compact: true);
+            ToolTipService.SetToolTip(addBtn, L("Add an OptiScaler.ini from anywhere on your PC (a build's own ini, one shared on Discord, ...) to your saved inis."));
             addBtn.Click += async (_, _) =>
             {
                 try
@@ -122,10 +123,10 @@ public sealed partial class MainWindow
                         var ofn = new NativeInterop.OpenFileName();
                         ofn.structSize = System.Runtime.InteropServices.Marshal.SizeOf(ofn);
                         ofn.hwndOwner = hwnd;
-                        ofn.filter = "INI files (*.ini)\0*.ini\0All Files (*.*)\0*.*\0";
+                        ofn.filter = L("INI files (*.ini)") + "\0*.ini\0" + L("All Files (*.*)") + "\0*.*\0";
                         ofn.file = new string(new char[260]);
                         ofn.maxFile = ofn.file.Length;
-                        ofn.title = "Add an OptiScaler.ini";
+                        ofn.title = L("Add an OptiScaler.ini");
                         ofn.flags = 0x00080000 | 0x00001000; // OFN_EXPLORER | OFN_FILEMUSTEXIST
                         return NativeInterop.GetOpenFileName(ref ofn) ? ofn.file.TrimEnd('\0') : null;
                     });
@@ -134,17 +135,17 @@ public sealed partial class MainWindow
                     await Task.Run(() => OsIniLibrary.Save(name, file));
                     Fill();
                     flyout.ShowAt(btn);
-                    showStatus($"Added \"{name}\" to your saved inis.", true);
+                    showStatus(L("Added \"{0}\" to your saved inis.", name), true);
                 }
                 catch (Exception ex)
                 {
                     CrashReporter.Log($"[MainWindow.BuildOsLoadIniButton] Add from file failed — {ex.Message}");
-                    ShowNote($"Couldn't add the file: {ex.Message}", true);
+                    ShowNote(L("Couldn't add the file: {0}", ex.Message), true);
                 }
             };
 
-            var folderBtn = CogDialog.StyledButton("Open folder", CogButtonKind.Secondary, compact: true);
-            ToolTipService.SetToolTip(folderBtn, "Open the folder your saved inis are kept in. You can rename or copy them there too.");
+            var folderBtn = CogDialog.StyledButton(L("Open folder"), CogButtonKind.Secondary, compact: true);
+            ToolTipService.SetToolTip(folderBtn, L("Open the folder your saved inis are kept in. You can rename or copy them there too."));
             folderBtn.Click += async (_, _) =>
             {
                 try
@@ -155,7 +156,7 @@ public sealed partial class MainWindow
                 catch (Exception ex)
                 {
                     CrashReporter.Log($"[MainWindow.BuildOsLoadIniButton] Open folder failed — {ex.Message}");
-                    ShowNote($"Couldn't open the folder: {ex.Message}", true);
+                    ShowNote(L("Couldn't open the folder: {0}", ex.Message), true);
                 }
             };
 
@@ -163,7 +164,7 @@ public sealed partial class MainWindow
             {
                 panel.Children.Add(new TextBlock
                 {
-                    Text = "No saved inis yet. Save one from a game with Save ini, or add one from a file.",
+                    Text = L("No saved inis yet. Save one from a game with Save ini, or add one from a file."),
                     TextWrapping = TextWrapping.Wrap,
                     FontSize = 12,
                 });
@@ -179,13 +180,13 @@ public sealed partial class MainWindow
             var combo = CogDialog.MakeCombo(names, Math.Max(0, names.FindIndex(n => n.Equals(current, StringComparison.OrdinalIgnoreCase))));
             combo.HorizontalAlignment = HorizontalAlignment.Stretch;
 
-            var useBtn = CogDialog.StyledButton("Use for this game", CogButtonKind.Primary, compact: true);
+            var useBtn = CogDialog.StyledButton(L("Use for this game"), CogButtonKind.Primary, compact: true);
             useBtn.Click += async (_, _) =>
             {
                 if (combo.SelectedItem is not string name || string.IsNullOrEmpty(card.InstallPath)) return;
                 var gameDir = card.InstallPath;
                 var err = await Task.Run(() => OsIniLibrary.Deploy(name, gameDir, ViewModel.Settings.OsHotkey));
-                if (err != null) { ShowNote($"Couldn't load it: {err}", true); return; }
+                if (err != null) { ShowNote(L("Couldn't load it: {0}", err), true); return; }
 
                 ViewModel.SetOsIniProfile(card.GameName, name, store);
                 // Edits applied to the old ini don't belong to this one
@@ -193,12 +194,12 @@ public sealed partial class MainWindow
                 SyncOsFgSettingsFromIni(card.GameName, store, gameDir);
                 CrashReporter.Log($"[MainWindow.BuildOsLoadIniButton] '{card.GameName}' now uses saved ini '{name}'");
                 flyout.Hide();
-                _osCogNotice = $"Loaded \"{name}\" as this game's OptiScaler.ini. It's put back after a reinstall or update.";
+                _osCogNotice = L("Loaded \"{0}\" as this game's OptiScaler.ini. It's put back after a reinstall or update.", name);
                 ReopenOsCog(ctx); // every setting above now reads the new ini
             };
 
             // Deleting asks for a second click
-            var deleteBtn = CogDialog.StyledButton("Delete", CogButtonKind.Danger, compact: true);
+            var deleteBtn = CogDialog.StyledButton(L("Delete"), CogButtonKind.Danger, compact: true);
             bool armed = false;
             deleteBtn.Click += async (_, _) =>
             {
@@ -206,8 +207,8 @@ public sealed partial class MainWindow
                 if (!armed)
                 {
                     armed = true;
-                    deleteBtn.Content = "Click again to delete";
-                    ShowNote($"Delete \"{name}\" from your saved inis? Games already using it keep their OptiScaler.ini.", false);
+                    deleteBtn.Content = L("Click again to delete");
+                    ShowNote(L("Delete \"{0}\" from your saved inis? Games already using it keep their OptiScaler.ini.", name), false);
                     return;
                 }
                 try
@@ -215,25 +216,25 @@ public sealed partial class MainWindow
                     await Task.Run(() => OsIniLibrary.Delete(name));
                     if (name.Equals(ViewModel.GetOsIniProfile(card.GameName, store), StringComparison.OrdinalIgnoreCase))
                         ViewModel.SetOsIniProfile(card.GameName, null, store);
-                    showStatus($"Deleted saved ini \"{name}\".", true);
+                    showStatus(L("Deleted saved ini \"{0}\".", name), true);
                     Fill();
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     CrashReporter.Log($"[MainWindow.BuildOsLoadIniButton] Delete failed — {ex.Message}");
-                    ShowNote($"Couldn't delete it: {ex.Message}", true);
+                    ShowNote(L("Couldn't delete it: {0}", ex.Message), true);
                 }
             };
             combo.SelectionChanged += (_, _) =>
             {
                 armed = false;
-                deleteBtn.Content = "Delete";
+                deleteBtn.Content = L("Delete");
                 ShowNote("", false);
             };
 
             panel.Children.Add(new TextBlock
             {
-                Text = "Use a saved ini as this game's OptiScaler.ini. The current one is backed up first.",
+                Text = L("Use a saved ini as this game's OptiScaler.ini. The current one is backed up first."),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 12,
             });
