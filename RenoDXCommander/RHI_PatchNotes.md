@@ -3,7 +3,7 @@
 1. Go to [github.com/settings/tokens](https://github.com/settings/tokens) and choose **Generate new token (classic)**. Any name and expiry will do; leave every box unticked.
 2. In RHI open **Settings → Accounts & Data → GitHub token**, paste it and click **Save**.
 
-## v2.9.6.4 Beta
+## v2.9.6.4 Beta 1
 
 ### New
 - **Support for Luma's upcoming standalone builds.** Luma's next builds, not released yet, will be the game's dxgi.dll themselves and load ReShade from beside them. RHI is ready for them: once they're out, it recognises them by itself, whether you install from the Luma row or drop the archive onto RHI. It installs Luma's dxgi.dll (keeping the game's own file as a backup), puts ReShade beside it as ReShade64.dll (ReShade32.dll in 32-bit games) so ReShade effects and add-ons such as RenoDX and ReLimiter still work, and keeps Luma's HDR setting in Luma.toml (the Luma ⚙'s HDR on First Boot sets it there, in every game). Today's Luma builds install as before.
