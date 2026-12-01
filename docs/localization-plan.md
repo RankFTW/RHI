@@ -1,6 +1,28 @@
 # Localization plan (issue #68)
 
-Status: **step 1 (foundation) done** (1 Dec 2026). Next: step 2, wrapping the UI area by area. Decisions 1 Dec 2026, RankFTW.
+Status: **step 1 (foundation) done; step 2 (wrapping) about half done** (1 Dec 2026). Decisions 1 Dec 2026, RankFTW.
+
+## Step 2 progress (handover)
+
+How it's done: sub-agents, **three at a time** (user's quota), each given `docs/localization-wrap-brief.md` (the rules + every text-compared-as-value spot found so far) and a list of files. Agents don't build (parallel builds clash); the lead builds, runs tests, `python tools/i18n.py extract` + `check`, publishes, checks a screenshot, then commits per area. `python tools/i18n-count.py` gives a rough per-area count of literals not wrapped yet (finished areas keep some on purpose: values, names, logs). Run it from a fresh session: this kind of work is cheap per agent but expensive in a very long conversation.
+
+Done (committed and pushed):
+- Foundation + first-run window (`59efc629`).
+- Settings page, all `SettingsHandler.*.cs` (`1a75af42`).
+- Component rows, every component ⚙ (`MainWindow.Events.Components*.cs`), install flow (`MainWindow.Events.cs`, `.Events.Install.cs`, `InstallEventHandler.cs`), `MainWindow.ComponentRows.cs`, `ComponentOverrideNotes.cs`, `MainWindow.UISync.cs`, `CogDialog.cs` (`ee5ac133`).
+- Game page sections: all `DetailPanelBuilder*.cs` except `Overrides.DllShared.cs`, all `DetailLayoutHost*.cs` except `.Controller.cs`, `MfgDialog.cs` (`c1bd402f`). `DetailLayoutHost.Sections.cs` / `.Spotlight.cs` compare captions / statuses / requirement lines in both English and `L()` form (`TextIs`, `StartsWithText`, `EndsWithText`); requirement lines are built `L("GPU") + ": " + L("...")`.
+
+Left (rough literal counts from i18n-count, many not UI):
+- `ViewModels/` (~740, 55 files): component status texts (`*StatusText` "Ready" / "Installed" / "Update"; readers already accept both forms), warnings, progress / status bar text. Wrap statuses together with any remaining readers.
+- `Services/` (~1,900 candidates, 168 files, maybe half UI): user-facing messages and labels defined there (theme preset names, `DisplayModeItems` labels / help, `DisplayLayoutService.Choices`/`Label`, `TuneItems` labels / `TunePlanner` reasons, `HsfService.Keybinds` / `ReLimiterPresetKeys` labels, `UlV4Rules` reasons, `BackupRestoreHelper.Describe`, `CustomDllService` messages, `OsCustomBuildService` progress, `DxvkService` preset names...). Settings / cogs already call `L(variable)` on many of these, so marking the source literals with `N("...")` (or wrapping where they're built) is often all that's needed.
+- Remaining root files (~1,000): `MainWindow.Events.Settings.cs` (has two `"Custom..."` SelectedItem checks), other `MainWindow.*.cs` (TabsChrome, SpotlightChrome, Collections, Tune: `err == "Cancelled"` is a value, CustomGames, Restore, DisplayModes: hdrSource/resSource words, Controller.Hints, StatusBar: `StartsWith("Error")`), `DialogService*.cs`, `DragDropHandler*.cs`, `*PopupHelper.cs`, `*Dialog.cs` (CollectionManager, DlssDefaults, MassDlssDeploy, AddonManager, OsCustomBuild), `UpdateLogWindow.cs` (compares "Updated"), `HotkeyManager.cs` (key names = values), `DisplayModeEditor.cs`, `MassDeployHandler.cs`, `MainWindow.AntivirusNotice.cs`. Skip `MainWindow.FaqBuilder.cs` (FAQ stays English) and `GameReportEncoder.cs` (Copy Report stays English).
+- `Overlay/` (~170, 7 files): `OverlayWindow.UltraPlus.cs` compares `row.State.Text == "Applied"`; Ultra+ data from GitLab is data.
+
+Follow-ups (drop-downs still English because their text is also the stored / compared value; each needs a display / value split):
+- ReShade ⚙ choices (`DetailPanelBuilder.Overrides.RsShared.cs` / `ApiShared.cs` Get*Choices, `apply(sel)`), ReShade channel / DXVK variant `x:String` items in MainWindow.xaml (`SettingsHandler.Channels.cs` uses `Contains("Stable")`).
+- OptiScaler ⚙ items read back by `CaptureOsPreset` (`MainWindow.Events.Components.OptiScaler.Footer.cs`).
+- DLSS version items ("Default", "NVIDIA Override", "Custom"), Neural Rendering "Latest" items, `DlssPresetService` option names (also behind the `"Custom..."` checks in `MainWindow.Events.Settings.cs`).
+- Tidy: a few sentences are split into fragments (some keys start or end with a space); `DetailLayoutHost.Sections.cs` `BlockedSentence` doesn't recognise translated whole captions like `L("ReShade required")` (falls back to caption + "."); `MainWindow.Tune.cs` `why.Contains("ReShade")` relies on the glossary name.
 
 What exists: `Services/Localization.cs` (`L` / `Lc` / `Plural` / `N`, files, fallback, pseudo-language `qps`), `LocalizationXaml.cs` (MainWindow.xaml pass + About credits), `SettingsHandler.Language.cs` (Settings › General card, hidden until a language exists), `MainWindow.Restart.cs` (`RestartRhi`, `--restarting`, hand-off `rhi_restart_open_settings`), first-run picker in `SetupWindow.xaml.cs` (its text is wrapped), `Settings.UiLanguage`, `Languages/` (`en.json`, `STATUS.md`, `glossary.txt`), `tools/i18n.py`, `.github/workflows/translations.yml`, `docs/translating.md`, tests `LocalizationTests`. Differences from the plan below: the first-run picker isn't a controller start target (the setup window has no controller support); there's no `lang=` screenshot option yet (to look at a language: drop-in file, pick it, restart, then the screenshot hook). Goal: translators add a language with one pull request of one file, and RHI's day-to-day development stays almost unchanged for the maintainer.
 
