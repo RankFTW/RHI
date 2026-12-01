@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -39,14 +40,14 @@ public partial class SettingsHandler
             var head = new StackPanel { Spacing = 3 };
             head.Children.Add(new TextBlock
             {
-                Text = "Tune presets",
+                Text = L("Tune presets"),
                 FontSize = 18,
                 FontWeight = Microsoft.UI.Text.FontWeights.Bold,
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
             });
             head.Children.Add(new TextBlock
             {
-                Text = "One-click setups for the Tune button next to a game's name.",
+                Text = L("One-click setups for the Tune button next to a game's name."),
                 FontSize = 12,
                 LineHeight = 17,
                 TextWrapping = TextWrapping.Wrap,
@@ -58,13 +59,13 @@ public partial class SettingsHandler
             var outer = new StackPanel { Spacing = 10 };
             card.Child = outer;
             var cardHead = new StackPanel { Spacing = 3 };
-            cardHead.Children.Add(new TextBlock { Text = "Presets", Style = FindStyle("SettingsCardTitleStyle") });
+            cardHead.Children.Add(new TextBlock { Text = L("Presets"), Style = FindStyle("SettingsCardTitleStyle") });
             cardHead.Children.Add(new TextBlock
             {
-                Text = "A preset is a list of things to install and settings to apply: ReShade, an HDR mod (RenoDX or Luma), a frame limiter "
+                Text = L("A preset is a list of things to install and settings to apply: ReShade, an HDR mod (RenoDX or Luma), a frame limiter "
                      + "(ReLimiter or Display Commander), DLSS and Streamline versions, DLSS presets and render scale, and NVIDIA driver settings. "
                      + "Tune shows what it will do in that game first and skips what doesn't apply. Click the game's Tuned button to undo it: "
-                     + "only what tuning added or changed is removed or put back.",
+                     + "only what tuning added or changed is removed or put back."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -103,20 +104,20 @@ public partial class SettingsHandler
         var presets = store.Presets;
 
         var onCombo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-        onCombo.Items.Add(new ComboBoxItem { Content = "Off" });
-        onCombo.Items.Add(new ComboBoxItem { Content = "On" });
+        onCombo.Items.Add(new ComboBoxItem { Content = L("Off") });
+        onCombo.Items.Add(new ComboBoxItem { Content = L("On") });
         onCombo.SelectedIndex = vm.TunePresetsOn ? 1 : 0;
-        ToolTipService.SetToolTip(onCombo, "On shows the Tune button next to the game's name (Classic+, Tabs and Spotlight). "
-            + "Off hides it, including the Tuned button of games you tuned; turn it back on to remove their tuning.");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(onCombo, "Tune button on game pages");
+        ToolTipService.SetToolTip(onCombo, L("On shows the Tune button next to the game's name (Classic+, Tabs and Spotlight). "
+            + "Off hides it, including the Tuned button of games you tuned; turn it back on to remove their tuning."));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(onCombo, L("Tune button on game pages"));
         onCombo.SelectionChanged += (s, e) =>
         {
             if (onCombo.SelectedIndex < 0) return;
             vm.SetTunePresetsEnabled(onCombo.SelectedIndex == 1);
         };
-        _tuneBody.Children.Add(SettingRow("Show on game pages", onCombo));
+        _tuneBody.Children.Add(SettingRow(L("Show on game pages"), onCombo));
 
-        _tuneBody.Children.Add(new TextBlock { Text = "Presets", Style = FindStyle("SettingsHeadStyle") });
+        _tuneBody.Children.Add(new TextBlock { Text = L("Presets"), Style = FindStyle("SettingsHeadStyle") });
         for (int i = 0; i < presets.Count; i++)
         {
             var p = presets[i];
@@ -128,9 +129,9 @@ public partial class SettingsHandler
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             int steps = p.StepCount;
             int tuned = store.CountTunedWith(id);
-            var text = $"{name}  ({(steps == 0 ? "nothing set" : $"{steps} step{(steps == 1 ? "" : "s")}")})";
-            if (p.Hidden) text += "  hidden";
-            if (tuned > 0) text += $"  · {tuned} game{(tuned == 1 ? "" : "s")} tuned";
+            var text = $"{name}  ({(steps == 0 ? L("nothing set") : Plural(steps, "{0} step", "{0} steps"))})";
+            if (p.Hidden) text += "  " + L("hidden");
+            if (tuned > 0) text += "  · " + Plural(tuned, "{0} game tuned", "{0} games tuned");
             var label = new TextBlock
             {
                 Text = text,
@@ -143,36 +144,36 @@ public partial class SettingsHandler
             row.Children.Add(label);
 
             var buttons = new Controls.WrapPanel { HorizontalSpacing = 6, VerticalSpacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
-            buttons.Children.Add(DmButton("Edit...", DmKind.Normal, $"Choose what {name} installs and applies.",
+            buttons.Children.Add(DmButton(L("Edit..."), DmKind.Normal, L("Choose what {0} installs and applies.", name),
                 async () => await ShowTunePresetEditorAsync(id)));
-            buttons.Children.Add(DmButton("Rename", DmKind.Normal, $"Rename {name}", async () =>
+            buttons.Children.Add(DmButton(L("Rename"), DmKind.Normal, L("Rename {0}", name), async () =>
             {
-                var newName = await PromptTuneNameAsync("Rename preset", $"New name for {name}:", "Rename", name, id);
-                if (newName != null && vm.RenameTunePreset(id, newName)) SetTuneStatus($"Renamed {name} to {newName}.", false);
+                var newName = await PromptTuneNameAsync(L("Rename preset"), L("New name for {0}:", name), L("Rename"), name, id);
+                if (newName != null && vm.RenameTunePreset(id, newName)) SetTuneStatus(L("Renamed {0} to {1}.", name, newName), false);
             }));
-            var up = DmButton("Move up", DmKind.Normal, "Move this preset up in the game page's Tune menu",
+            var up = DmButton(L("Move up"), DmKind.Normal, L("Move this preset up in the game page's Tune menu"),
                 async () => { vm.MoveTunePreset(id, -1); await Task.CompletedTask; });
             up.IsEnabled = i > 0;
             buttons.Children.Add(up);
-            var down = DmButton("Move down", DmKind.Normal, "Move this preset down in the game page's Tune menu",
+            var down = DmButton(L("Move down"), DmKind.Normal, L("Move this preset down in the game page's Tune menu"),
                 async () => { vm.MoveTunePreset(id, 1); await Task.CompletedTask; });
             down.IsEnabled = i < presets.Count - 1;
             buttons.Children.Add(down);
-            buttons.Children.Add(DmButton(p.Hidden ? "Show" : "Hide", DmKind.Normal,
-                p.Hidden ? $"Offer {name} on game pages again." : $"Don't offer {name} on game pages (it's kept here, and games tuned with it can still be untuned).",
+            buttons.Children.Add(DmButton(p.Hidden ? L("Show") : L("Hide"), DmKind.Normal,
+                p.Hidden ? L("Offer {0} on game pages again.", name) : L("Don't offer {0} on game pages (it's kept here, and games tuned with it can still be untuned).", name),
                 async () => { vm.SetTunePresetHidden(id, !p.Hidden); await Task.CompletedTask; }));
             if (builtIn)
-                buttons.Children.Add(DmButton("Reset", DmKind.Danger, $"Put {name}'s settings back to what RHI ships: ReShade, RenoDX, ReLimiter, newest DLSS and Streamline, SR preset M, RR preset F, FG preset B.", async () =>
+                buttons.Children.Add(DmButton(L("Reset"), DmKind.Danger, L("Put {0}'s settings back to what RHI ships: ReShade, RenoDX, ReLimiter, newest DLSS and Streamline, SR preset M, RR preset F, FG preset B.", name), async () =>
                 {
-                    if (!await ConfirmAsync("Reset preset", $"Put {name}'s settings back to RHI's defaults? Your changes to it are lost. Games already tuned with it aren't changed.", "Reset")) return;
-                    if (vm.ResetBuiltInTunePreset()) SetTuneStatus($"{name} is back to RHI's defaults.", false);
+                    if (!await ConfirmAsync(L("Reset preset"), L("Put {0}'s settings back to RHI's defaults? Your changes to it are lost. Games already tuned with it aren't changed.", name), L("Reset"))) return;
+                    if (vm.ResetBuiltInTunePreset()) SetTuneStatus(L("{0} is back to RHI's defaults.", name), false);
                 }));
             else
-                buttons.Children.Add(DmButton("Delete", DmKind.Danger, $"Delete {name}. Games tuned with it stay tuned and can still be untuned.", async () =>
+                buttons.Children.Add(DmButton(L("Delete"), DmKind.Danger, L("Delete {0}. Games tuned with it stay tuned and can still be untuned.", name), async () =>
                 {
-                    var note = tuned > 0 ? $" {tuned} game{(tuned == 1 ? " is" : "s are")} tuned with it: they stay tuned, and their Tuned button still removes it." : "";
-                    if (!await ConfirmAsync("Delete preset", $"Delete {name}?{note}", "Delete")) return;
-                    if (vm.DeleteTunePreset(id)) SetTuneStatus($"Deleted {name}.", false);
+                    var note = tuned > 0 ? " " + Plural(tuned, "{0} game is tuned with it: they stay tuned, and their Tuned button still removes it.", "{0} games are tuned with it: they stay tuned, and their Tuned button still removes it.") : "";
+                    if (!await ConfirmAsync(L("Delete preset"), L("Delete {0}?", name) + note, L("Delete"))) return;
+                    if (vm.DeleteTunePreset(id)) SetTuneStatus(L("Deleted {0}.", name), false);
                 }));
             Grid.SetColumn(buttons, 1);
             row.Children.Add(buttons);
@@ -180,13 +181,13 @@ public partial class SettingsHandler
         }
 
         var addRow = new Controls.WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
-        var addBtn = DmButton("Add preset", DmKind.Primary, $"Add a preset (up to {TunePresetStore.MaxPresets}). It starts as a copy of RHI Tuned's settings.", async () =>
+        var addBtn = DmButton(L("Add preset"), DmKind.Primary, L("Add a preset (up to {0}). It starts as a copy of RHI Tuned's settings.", TunePresetStore.MaxPresets), async () =>
         {
-            var newName = await PromptTuneNameAsync("Add preset", "Name for the new preset:", "Add", "", null);
+            var newName = await PromptTuneNameAsync(L("Add preset"), L("Name for the new preset:"), L("Add"), "", null);
             if (newName == null) return;
             var newId = vm.AddTunePreset(newName);
             if (newId == null) return;
-            SetTuneStatus($"Added {newName}. Choose what it does with Edit...", false);
+            SetTuneStatus(L("Added {0}. Choose what it does with Edit...", newName), false);
             await ShowTunePresetEditorAsync(newId);
         });
         addBtn.IsEnabled = presets.Count < TunePresetStore.MaxPresets;
@@ -194,7 +195,7 @@ public partial class SettingsHandler
         _tuneBody.Children.Add(addRow);
         _tuneBody.Children.Add(new TextBlock
         {
-            Text = "With more than one preset shown, the game page's Tune button opens a menu to pick one.",
+            Text = L("With more than one preset shown, the game page's Tune button opens a menu to pick one."),
             Style = FindStyle("SettingsHelpStyle"),
             TextWrapping = TextWrapping.Wrap,
         });
@@ -212,47 +213,47 @@ public partial class SettingsHandler
     private static string TuneSummary(TunePreset p)
     {
         var lines = new List<string>();
-        if (p.ReShade) lines.Add("Install ReShade");
-        if (!string.IsNullOrEmpty(p.HdrMod)) lines.Add("Install " + HdrLabel(p.HdrMod));
-        if (!string.IsNullOrEmpty(p.FrameLimiter)) lines.Add("Install " + LimiterLabel(p.FrameLimiter));
-        if (p.OptiScaler) lines.Add("Install OptiScaler" + (string.IsNullOrEmpty(p.OsDllName) ? "" : $" as {p.OsDllName}"));
+        if (p.ReShade) lines.Add(L("Install ReShade"));
+        if (!string.IsNullOrEmpty(p.HdrMod)) lines.Add(L("Install {0}", HdrLabel(p.HdrMod)));
+        if (!string.IsNullOrEmpty(p.FrameLimiter)) lines.Add(L("Install {0}", LimiterLabel(p.FrameLimiter)));
+        if (p.OptiScaler) lines.Add(string.IsNullOrEmpty(p.OsDllName) ? L("Install OptiScaler") : L("Install OptiScaler as {0}", p.OsDllName));
         foreach (var id in TuneComponentIds.ExtraOrder)
             if (p.Extras.TryGetValue(id, out var opt))
-                lines.Add($"Install {DetailPanelBuilder.TuneExtraLabel(id)}" + (string.IsNullOrEmpty(opt) ? "" : $" ({opt})"));
+                lines.Add(L("Install {0}", DetailPanelBuilder.TuneExtraLabel(id)) + (string.IsNullOrEmpty(opt) ? "" : $" ({opt})"));
         if (!string.IsNullOrEmpty(p.NrMethod))
-            lines.Add("Neural Rendering: " + (p.NrMethod == TuneNr.Auto ? "Auto" : DetailPanelBuilder.NrMethodLabel(p.NrMethod))
+            lines.Add(L("Neural Rendering: {0}", p.NrMethod == TuneNr.Auto ? L("Auto") : DetailPanelBuilder.NrMethodLabel(p.NrMethod))
                 + (string.IsNullOrEmpty(p.NrAddonVersion) ? "" : $" {p.NrAddonVersion}")
-                + $", NR DLL {(string.IsNullOrEmpty(p.NrDllVersion) ? "latest" : p.NrDllVersion)}");
-        void Dll(string label, string v) { if (!string.IsNullOrEmpty(v)) lines.Add($"{label}: {(v == TuneDll.Newest ? "newest" : TuneDll.Label(v))}"); }
-        Dll("DLSS Super Resolution", p.DlssSr);
-        Dll("DLSS Ray Reconstruction", p.DlssRr);
-        Dll("DLSS Frame Generation", p.DlssFg);
+                + ", " + L("NR DLL {0}", string.IsNullOrEmpty(p.NrDllVersion) ? L("latest") : p.NrDllVersion));
+        void Dll(string label, string v) { if (!string.IsNullOrEmpty(v)) lines.Add($"{label}: {(v == TuneDll.Newest ? L("newest") : TuneDll.Label(v))}"); }
+        Dll(L("DLSS Super Resolution"), p.DlssSr);
+        Dll(L("DLSS Ray Reconstruction"), p.DlssRr);
+        Dll(L("DLSS Frame Generation"), p.DlssFg);
         Dll("Streamline", p.Streamline);
         foreach (var item in TuneItems.All)
             if (p.Nvidia.TryGetValue(item.Key, out var v)) lines.Add($"{TunePlanner.NvidiaLabel(item)}: {item.Format(v)}");
-        return lines.Count == 0 ? "Does nothing yet. Use Edit... to choose what it does." : string.Join("\n", lines);
+        return lines.Count == 0 ? L("Does nothing yet. Use Edit... to choose what it does.") : string.Join("\n", lines);
     }
 
     private static string HdrLabel(string v) => v switch
     {
         TuneHdrMod.RenoDx => "RenoDX",
         TuneHdrMod.Luma => "Luma",
-        TuneHdrMod.RenoDxElseLuma => "RenoDX, else Luma",
-        _ => "None",
+        TuneHdrMod.RenoDxElseLuma => L("RenoDX, else Luma"),
+        _ => L("None"),
     };
 
     private static string LimiterLabel(string v) => v switch
     {
         TuneLimiter.ReLimiter => "ReLimiter",
         TuneLimiter.DisplayCommander => "Display Commander",
-        _ => "None",
+        _ => L("None"),
     };
 
     /// <summary>Asks for a preset name, checked as it's typed. Null when cancelled.</summary>
     private async Task<string?> PromptTuneNameAsync(string title, string prompt, string primary, string initial, string? renamingId)
     {
         var store = ViewModel.TunePresetStore;
-        var box = new TextBox { Text = initial, MaxLength = TunePresetStore.MaxNameLength, Width = 340, PlaceholderText = "e.g. Competitive" };
+        var box = new TextBox { Text = initial, MaxLength = TunePresetStore.MaxNameLength, Width = 340, PlaceholderText = L("e.g. Competitive") };
         var error = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = TabsTheme.B("#FF9AA8"), Visibility = Visibility.Collapsed };
         var panel = new StackPanel { Spacing = 10 };
         panel.Children.Add(new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap });
@@ -263,7 +264,7 @@ public partial class SettingsHandler
             Title = title,
             Content = panel,
             PrimaryButtonText = primary,
-            CloseButtonText = "Cancel",
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -295,30 +296,30 @@ public partial class SettingsHandler
         var vm = ViewModel;
         var preset = vm.TunePresetStore.Get(id);
         if (preset == null) return;
-        var cog = new CogDialog($"{preset.Name} Preset", _window.Content.XamlRoot);
-        cog.AddIntro("What Tune does with this preset. Leave = not touched. Changes save straight away; games already tuned "
-                   + "with it keep what was done to them. Steps that don't fit a game (no RenoDX mod, no DLSS file, no NVIDIA card...) are skipped there.");
+        var cog = new CogDialog(L("{0} Preset", preset.Name), _window.Content.XamlRoot);
+        cog.AddIntro(L("What Tune does with this preset. Leave = not touched. Changes save straight away; games already tuned "
+                   + "with it keep what was done to them. Steps that don't fit a game (no RenoDX mod, no DLSS file, no NVIDIA card...) are skipped there."));
 
         void Save()
         {
-            if (!vm.UpdateTunePreset(preset)) cog.SetError("Couldn't save: the preset no longer exists.");
+            if (!vm.UpdateTunePreset(preset)) cog.SetError(L("Couldn't save: the preset no longer exists."));
             else cog.ClearStatus();
         }
 
         var dlss = App.Services.GetRequiredService<IDlssStreamlineService>();
 
         // ── Components ──
-        cog.AddSection("Components");
+        cog.AddSection(L("Components"));
         var hdrValues = new[] { TuneHdrMod.None, TuneHdrMod.RenoDx, TuneHdrMod.Luma, TuneHdrMod.RenoDxElseLuma };
         var limValues = new[] { TuneLimiter.None, TuneLimiter.ReLimiter, TuneLimiter.DisplayCommander };
         cog.AddCompactGrid(
-            cog.CompactCombo("ReShade", "Install ReShade (needed by RenoDX, ReLimiter and Display Commander). Uses the game's ReShade channel.",
-                new[] { "Leave", "Install" }, preset.ReShade ? 1 : 0, i => { preset.ReShade = i == 1; Save(); return true; }),
-            cog.CompactCombo("HDR mod", "RenoDX or Luma, when the game has one. \"RenoDX, else Luma\" uses Luma only for games without a RenoDX mod. Skipped when the other one is installed.",
-                new[] { "None", "RenoDX", "Luma", "RenoDX, else Luma" }, Math.Max(0, Array.IndexOf(hdrValues, preset.HdrMod ?? "")),
+            cog.CompactCombo("ReShade", L("Install ReShade (needed by RenoDX, ReLimiter and Display Commander). Uses the game's ReShade channel."),
+                new[] { L("Leave"), L("Install") }, preset.ReShade ? 1 : 0, i => { preset.ReShade = i == 1; Save(); return true; }),
+            cog.CompactCombo(L("HDR mod"), L("RenoDX or Luma, when the game has one. \"RenoDX, else Luma\" uses Luma only for games without a RenoDX mod. Skipped when the other one is installed."),
+                new[] { L("None"), "RenoDX", "Luma", L("RenoDX, else Luma") }, Math.Max(0, Array.IndexOf(hdrValues, preset.HdrMod ?? "")),
                 i => { preset.HdrMod = hdrValues[i]; Save(); return true; }),
-            cog.CompactCombo("Frame limiter", "ReLimiter or Display Commander (one per game). Skipped when the other one is installed.",
-                new[] { "None", "ReLimiter", "Display Commander" }, Math.Max(0, Array.IndexOf(limValues, preset.FrameLimiter ?? "")),
+            cog.CompactCombo(L("Frame limiter"), L("ReLimiter or Display Commander (one per game). Skipped when the other one is installed."),
+                new[] { L("None"), "ReLimiter", "Display Commander" }, Math.Max(0, Array.IndexOf(limValues, preset.FrameLimiter ?? "")),
                 i => { preset.FrameLimiter = limValues[i]; Save(); return true; }),
             null);
 
@@ -328,15 +329,15 @@ public partial class SettingsHandler
         osNames.AddRange(OptiScalerService.SupportedDllNames);
         if (!string.IsNullOrEmpty(preset.OsDllName) && !osNames.Contains(preset.OsDllName, StringComparer.OrdinalIgnoreCase)) osNames.Add(preset.OsDllName);
         cog.AddCompactGrid(
-            cog.CompactCombo("OptiScaler", "Install OptiScaler (Extras) with your OptiScaler settings from Settings › Components. Skipped when it's already installed.",
-                new[] { "Leave", "Install" }, preset.OptiScaler ? 1 : 0, i => { preset.OptiScaler = i == 1; Save(); return true; }),
-            cog.CompactCombo("DLL name", "The file name OptiScaler goes in as. Default = OptiScaler's usual name for the game. Skipped in games where ReShade or Display Commander already uses that name.",
-                osNames.Select(n => n.Length == 0 ? "Default" : n).ToList(),
+            cog.CompactCombo("OptiScaler", L("Install OptiScaler (Extras) with your OptiScaler settings from Settings › Components. Skipped when it's already installed."),
+                new[] { L("Leave"), L("Install") }, preset.OptiScaler ? 1 : 0, i => { preset.OptiScaler = i == 1; Save(); return true; }),
+            cog.CompactCombo(L("DLL name"), L("The file name OptiScaler goes in as. Default = OptiScaler's usual name for the game. Skipped in games where ReShade or Display Commander already uses that name."),
+                osNames.Select(n => n.Length == 0 ? L("Default") : n).ToList(),
                 Math.Max(0, osNames.FindIndex(n => n.Equals(preset.OsDllName ?? "", StringComparison.OrdinalIgnoreCase))),
                 i => { preset.OsDllName = osNames[i]; Save(); return true; }));
 
         // ── Other Extras ──
-        cog.AddSection("More Extras");
+        cog.AddSection(L("More Extras"));
         var extraCells = new List<CogDialog.CompactCell?>();
         foreach (var extraId in TuneComponentIds.ExtraOrder)
         {
@@ -351,7 +352,7 @@ public partial class SettingsHandler
                 options.AddRange(_window.DetailPanelBuilderInstance.TuneExtraOptions(xid));
                 if (!string.IsNullOrEmpty(curOpt) && !options.Contains(curOpt, StringComparer.OrdinalIgnoreCase)) options.Add(curOpt);
             }
-            var optCombo = CogDialog.MakeCombo(options.Select(o => o.Length == 0 ? "Default" : o).ToList(),
+            var optCombo = CogDialog.MakeCombo(options.Select(o => o.Length == 0 ? L("Default") : o).ToList(),
                 Math.Max(0, options.FindIndex(o => o.Equals(curOpt ?? "", StringComparison.OrdinalIgnoreCase))), isEnabled: on && optLabel.Length > 0);
             optCombo.SelectionChanged += (s, e) =>
             {
@@ -359,9 +360,9 @@ public partial class SettingsHandler
                 preset.Extras[xid] = options[optCombo.SelectedIndex];
                 Save();
             };
-            extraCells.Add(cog.CompactCombo(label, $"Install {label}, as its row in the game's Extras section does (same warnings). "
-                    + "Skipped where the row can't install it (wrong API or bitness, a conflicting mod, anti-cheat...).",
-                new[] { "Leave", "Install" }, on ? 1 : 0, i =>
+            extraCells.Add(cog.CompactCombo(label, L("Install {0}, as its row in the game's Extras section does (same warnings). "
+                    + "Skipped where the row can't install it (wrong API or bitness, a conflicting mod, anti-cheat...).", label),
+                new[] { L("Leave"), L("Install") }, on ? 1 : 0, i =>
                 {
                     if (i == 1) preset.Extras[xid] = options[Math.Max(0, optCombo.SelectedIndex)];
                     else preset.Extras.Remove(xid);
@@ -370,22 +371,22 @@ public partial class SettingsHandler
                     return true;
                 }));
             extraCells.Add(optLabel.Length > 0
-                ? new CogDialog.CompactCell(optLabel, optLabel == "DLL name"
-                    ? "The file name it goes in as. Default = the name its row recommends; a name another mod already uses in the game is skipped there."
-                    : optLabel == "Variant" ? "Which DXVK build. Default = the game's current choice (or your global one)."
-                    : "Which version. Default = the newest.", optCombo)
+                ? new CogDialog.CompactCell(optLabel, (optLabel == "DLL name" || optLabel == L("DLL name"))
+                    ? L("The file name it goes in as. Default = the name its row recommends; a name another mod already uses in the game is skipped there.")
+                    : (optLabel == "Variant" || optLabel == L("Variant")) ? L("Which DXVK build. Default = the game's current choice (or your global one).")
+                    : L("Which version. Default = the newest."), optCombo)
                 : null);
         }
         cog.AddCompactGrid(extraCells.ToArray());
 
         // ── Neural Rendering ──
-        cog.AddSection("Neural Rendering");
+        cog.AddSection(L("Neural Rendering"));
         var nrMethods = new List<string> { TuneNr.None, TuneNr.Auto };
         nrMethods.AddRange(DetailPanelBuilder.TuneNrMethods);
         // A preset saved with a method that's no longer offered (the retired DX11 Bridge) keeps showing it
         if (!string.IsNullOrEmpty(preset.NrMethod) && !nrMethods.Contains(preset.NrMethod, StringComparer.OrdinalIgnoreCase))
             nrMethods.Add(preset.NrMethod);
-        var nrLabels = nrMethods.Select(m => m == TuneNr.None ? "Leave" : m == TuneNr.Auto ? "Auto (RHI's pick)" : DetailPanelBuilder.NrMethodLabel(m)).ToList();
+        var nrLabels = nrMethods.Select(m => m == TuneNr.None ? L("Leave") : m == TuneNr.Auto ? L("Auto (RHI's pick)") : DetailPanelBuilder.NrMethodLabel(m)).ToList();
         var nrDlls = new List<string> { "" };
         nrDlls.AddRange(dlss.DlssnrVersions);
         if (!string.IsNullOrEmpty(preset.NrDllVersion) && !nrDlls.Contains(preset.NrDllVersion, StringComparer.OrdinalIgnoreCase)) nrDlls.Add(preset.NrDllVersion);
@@ -404,7 +405,7 @@ public partial class SettingsHandler
             if (fixedMethod) addonValues.AddRange(DetailPanelBuilder.NrAddonVersionsFor(m));
             if (!string.IsNullOrEmpty(preset.NrAddonVersion) && !addonValues.Contains(preset.NrAddonVersion, StringComparer.OrdinalIgnoreCase))
                 addonValues.Add(preset.NrAddonVersion);
-            addonCombo.ItemsSource = addonValues.Select(v => v.Length == 0 ? "Latest" : v).ToList();
+            addonCombo.ItemsSource = addonValues.Select(v => v.Length == 0 ? L("Latest") : v).ToList();
             addonCombo.SelectedIndex = Math.Max(0, addonValues.FindIndex(v => v.Equals(preset.NrAddonVersion ?? "", StringComparison.OrdinalIgnoreCase)));
             addonCombo.IsEnabled = fixedMethod;
             addonFilling = false;
@@ -416,12 +417,12 @@ public partial class SettingsHandler
             Save();
         };
         FillAddonVersions();
-        const string addonHelp = "The DLSS5 Tool / ShortFuse / GITC Uplift version the method installs. Latest = the newest, kept up to date. Pick a method (not Auto) to choose a version.";
+        string addonHelp = L("The DLSS5 Tool / ShortFuse / GITC Uplift version the method installs. Latest = the newest, kept up to date. Pick a method (not Auto) to choose a version.");
         ToolTipService.SetToolTip(addonCombo, addonHelp);
 
         cog.AddCompactGrid(
-            cog.CompactCombo("Method", "Neural Rendering method, as in the game page's Neural Rendering section. Auto = the method the section picks for the game. "
-                + "Skipped where the method doesn't fit the game (32-bit, no DLSS, API) or another method is installed. DLSS5 Feeder may need shader setup in ReShade.",
+            cog.CompactCombo(L("Method"), L("Neural Rendering method, as in the game page's Neural Rendering section. Auto = the method the section picks for the game. "
+                + "Skipped where the method doesn't fit the game (32-bit, no DLSS, API) or another method is installed. DLSS5 Feeder may need shader setup in ReShade."),
                 nrLabels, Math.Max(0, nrMethods.FindIndex(m => m.Equals(preset.NrMethod ?? "", StringComparison.OrdinalIgnoreCase))),
                 i =>
                 {
@@ -431,15 +432,15 @@ public partial class SettingsHandler
                     FillAddonVersions();
                     return true;
                 }),
-            new CogDialog.CompactCell("Add-on version", addonHelp, addonCombo),
-            cog.CompactCombo("NR DLL version", "The nvngx_dlssnr.dll version the method puts in. Latest = the newest.",
-                nrDlls.Select(v => v.Length == 0 ? "Latest" : v).ToList(),
+            new CogDialog.CompactCell(L("Add-on version"), addonHelp, addonCombo),
+            cog.CompactCombo(L("NR DLL version"), L("The nvngx_dlssnr.dll version the method puts in. Latest = the newest."),
+                nrDlls.Select(v => v.Length == 0 ? L("Latest") : v).ToList(),
                 Math.Max(0, nrDlls.FindIndex(v => v.Equals(preset.NrDllVersion ?? "", StringComparison.OrdinalIgnoreCase))),
                 i => { preset.NrDllVersion = nrDlls[i]; Save(); return true; }),
             null);
 
         // ── DLSS / Streamline files ──
-        cog.AddSection("DLSS and Streamline files");
+        cog.AddSection(L("DLSS and Streamline files"));
         CogDialog.CompactCell DllCombo(string label, string help, IReadOnlyList<string> versions, bool driverOverride, Func<string> get, Action<string> set)
         {
             var values = new List<string> { TuneDll.Leave, TuneDll.Newest };
@@ -452,32 +453,32 @@ public partial class SettingsHandler
             int idx = Math.Max(0, values.FindIndex(v => v.Equals(cur, StringComparison.OrdinalIgnoreCase)));
             return cog.CompactCombo(label, help, labels, idx, i => { set(values[i]); Save(); return true; });
         }
-        const string dllHelp = " Newest = the newest version RHI offers when you tune. Custom = your own file from %LocalAppData%\\RHI\\Custom\\DLSS\\.";
-        const string overrideHelp = " NVIDIA Override = the driver loads its own latest version (no file is changed), like the game page's NVIDIA Override.";
+        string dllHelp = " " + L("Newest = the newest version RHI offers when you tune. Custom = your own file from %LocalAppData%\\RHI\\Custom\\DLSS\\.");
+        string overrideHelp = " " + L("NVIDIA Override = the driver loads its own latest version (no file is changed), like the game page's NVIDIA Override.");
         cog.AddCompactGrid(
-            DllCombo("Super Resolution", "nvngx_dlss.dll." + dllHelp + overrideHelp, dlss.DlssVersions, true, () => preset.DlssSr, v => preset.DlssSr = v),
-            DllCombo("Ray Reconstruction", "nvngx_dlssd.dll, in games with ray reconstruction." + dllHelp + overrideHelp, dlss.DlssdVersions, true, () => preset.DlssRr, v => preset.DlssRr = v),
-            DllCombo("Frame Generation", "nvngx_dlssg.dll, in games with DLSS frame generation." + dllHelp + overrideHelp, dlss.DlssgVersions, true, () => preset.DlssFg, v => preset.DlssFg = v),
-            DllCombo("Streamline", "The game's sl.*.dll files (only those it already has). Newest = the newest version RHI offers when you tune. "
-                + "Custom = your own files from %LocalAppData%\\RHI\\Custom\\Streamline\\.", dlss.StreamlineVersions, false, () => preset.Streamline, v => preset.Streamline = v));
-        cog.AddNote("Files are skipped in games where the NVIDIA Override is on for them, and DLSS 1 games. Custom is skipped when RHI's Custom folder has no file for it.");
+            DllCombo(L("Super Resolution"), "nvngx_dlss.dll." + dllHelp + overrideHelp, dlss.DlssVersions, true, () => preset.DlssSr, v => preset.DlssSr = v),
+            DllCombo(L("Ray Reconstruction"), L("nvngx_dlssd.dll, in games with ray reconstruction.") + dllHelp + overrideHelp, dlss.DlssdVersions, true, () => preset.DlssRr, v => preset.DlssRr = v),
+            DllCombo(L("Frame Generation"), L("nvngx_dlssg.dll, in games with DLSS frame generation.") + dllHelp + overrideHelp, dlss.DlssgVersions, true, () => preset.DlssFg, v => preset.DlssFg = v),
+            DllCombo("Streamline", L("The game's sl.*.dll files (only those it already has). Newest = the newest version RHI offers when you tune. "
+                + "Custom = your own files from %LocalAppData%\\RHI\\Custom\\Streamline\\."), dlss.StreamlineVersions, false, () => preset.Streamline, v => preset.Streamline = v));
+        cog.AddNote(L("Files are skipped in games where the NVIDIA Override is on for them, and DLSS 1 games. Custom is skipped when RHI's Custom folder has no file for it."));
 
         // ── NVIDIA settings ──
         foreach (var group in new[] { TuneItems.GroupDlssPresets, TuneItems.GroupDlssScale, TuneItems.GroupDriver })
         {
-            cog.AddSection(group);
+            cog.AddSection(L(group));
             var cells = new List<CogDialog.CompactCell?>();
             foreach (var item in TuneItems.All.Where(i => i.Group == group))
             {
                 var key = item.Key;
                 var choices = item.Choices?.Invoke() ?? Array.Empty<(string, string)>();
                 var values = new List<string?> { null };
-                var labels = new List<string> { "Leave" };
+                var labels = new List<string> { L("Leave") };
                 foreach (var (l, v) in choices) { labels.Add(l); values.Add(v); }
                 preset.Nvidia.TryGetValue(key, out var cur);
                 if (cur != null && !values.Contains(cur)) { labels.Add(item.Format(cur)); values.Add(cur); }
                 int idx = Math.Max(0, values.IndexOf(cur));
-                cells.Add(cog.CompactCombo(item.Label, item.Help, labels, idx, i =>
+                cells.Add(cog.CompactCombo(L(item.Label), L(item.Help), labels, idx, i =>
                 {
                     if (values[i] == null) preset.Nvidia.Remove(key);
                     else preset.Nvidia[key] = values[i]!;
@@ -487,8 +488,8 @@ public partial class SettingsHandler
             }
             cog.AddCompactGrid(cells.ToArray());
             if (group == TuneItems.GroupDriver)
-                cog.AddNote("Driver settings are written to the game's NVIDIA profile, like the Driver Settings section of its page. "
-                          + "ReBAR and Smooth Motion APIs / flip pacing need Admin Mode.");
+                cog.AddNote(L("Driver settings are written to the game's NVIDIA profile, like the Driver Settings section of its page. "
+                          + "ReBAR and Smooth Motion APIs / flip pacing need Admin Mode."));
         }
 
         await cog.ShowAsync();

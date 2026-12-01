@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -21,12 +22,12 @@ public partial class SettingsHandler
     private bool _suppressUlTargetFpsChange;
 
     /// <summary>ReLimiter's frame rate cap 0 (no target_fps): since ReLimiter 4.0.4 there's no Off, it holds the display's VRR cap.</summary>
-    public const string UlAutoVrrLabel = "Auto VRR";
+    public static string UlAutoVrrLabel => L("Auto VRR");
 
     private void InitializeUlTargetFpsCombo()
     {
         _suppressUlTargetFpsChange = true;
-        _ulTargetFpsPresets = VrrCaps.Presets().Select(p => (p.Fps, $"{p.Fps} FPS ({p.Hz}Hz VRR Cap)")).ToArray();
+        _ulTargetFpsPresets = VrrCaps.Presets().Select(p => (p.Fps, L("{0} FPS ({1}Hz VRR Cap)", p.Fps, p.Hz))).ToArray();
         _ulTargetFpsPresetValues = new(_ulTargetFpsPresets.Select(p => p.Fps));
         var combo = _window.UlTargetFpsCombo;
         combo.Items.Clear();
@@ -38,9 +39,9 @@ public partial class SettingsHandler
         // If current value is a custom FPS (not in presets), insert it before "Custom..."
         int currentFps = ViewModel.Settings.UlTargetFps;
         if (currentFps > 0 && !_ulTargetFpsPresetValues.Contains(currentFps))
-            combo.Items.Add($"{currentFps} FPS (Custom)");
+            combo.Items.Add(L("{0} FPS (Custom)", currentFps));
 
-        combo.Items.Add("Custom...");
+        combo.Items.Add(L("Custom..."));
 
         // Select based on current value
         if (currentFps == 0)
@@ -67,30 +68,28 @@ public partial class SettingsHandler
             if (_suppressUlTargetFpsChange) return;
             if (sender is not ComboBox combo || combo.SelectedIndex < 0) return;
 
-            var selectedText = combo.SelectedItem as string ?? "";
-
-            // "Custom..." opens a dialog for manual entry
-            if (selectedText == "Custom...")
+            // "Custom..." (always the last item) opens a dialog for manual entry
+            if (combo.SelectedIndex == combo.Items.Count - 1)
             {
                 var panel = new StackPanel { Spacing = 8 };
                 panel.Children.Add(new TextBlock
                 {
-                    Text = "Enter a custom FPS value (20-1000):",
+                    Text = L("Enter a custom FPS value (20-1000):"),
                     FontSize = 12,
                 });
                 var inputBox = new TextBox
                 {
-                    PlaceholderText = "e.g. 165",
+                    PlaceholderText = L("e.g. 165"),
                     FontSize = 12,
                 };
                 panel.Children.Add(inputBox);
 
                 var dialog = new ContentDialog
                 {
-                    Title = "Custom Target FPS",
+                    Title = L("Custom Target FPS"),
                     Content = panel,
-                    PrimaryButtonText = "Set",
-                    CloseButtonText = "Cancel",
+                    PrimaryButtonText = L("Set"),
+                    CloseButtonText = L("Cancel"),
                     XamlRoot = _window.Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 };
@@ -168,9 +167,9 @@ public partial class SettingsHandler
         var refCheck = new CheckBox { Content = "RE Framework", IsChecked = !settings.GlobalSkipRefUpdates, FontSize = 12, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush), Margin = new Thickness(0, 4, 0, 4) };
 
         var checkPanel = new StackPanel { Spacing = 0 };
-        var inclusionHeader = new TextBlock { Text = "Include components in Update All globally:", FontSize = 12, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush), Margin = new Thickness(0, 0, 0, 8) };
+        var inclusionHeader = new TextBlock { Text = L("Include components in Update All globally:"), FontSize = 12, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush), Margin = new Thickness(0, 0, 0, 8) };
         ToolTipService.SetToolTip(inclusionHeader,
-            "A component is updated in a game only when it's on here and in that game's own update inclusion.\nTurning one off here skips it for every game, whatever the per-game setting.");
+            L("A component is updated in a game only when it's on here and in that game's own update inclusion.\nTurning one off here skips it for every game, whatever the per-game setting."));
         checkPanel.Children.Add(inclusionHeader);
         checkPanel.Children.Add(rsCheck);
         checkPanel.Children.Add(rdxCheck);
@@ -181,10 +180,10 @@ public partial class SettingsHandler
 
         var dialog = new ContentDialog
         {
-            Title = "Global Update Inclusion",
+            Title = L("Global Update Inclusion"),
             Content = checkPanel,
-            PrimaryButtonText = "Save",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Save"),
+            CloseButtonText = L("Cancel"),
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
         };
@@ -227,7 +226,7 @@ public partial class SettingsHandler
             });
             tb.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
             {
-                Text = isOn ? "On" : "Off",
+                Text = isOn ? L("On") : L("Off"),
                 Foreground = UIFactory.Brush(isOn ? ResourceKeys.AccentGreenBrush : ResourceKeys.AccentRedBrush),
             });
             if (i < items.Length - 1)
@@ -316,9 +315,9 @@ public partial class SettingsHandler
 
             var dialog = new ContentDialog
             {
-                Title = "OptiScaler Hotkey",
-                Content = $"Updated {updatedCount} OptiScaler.ini file{(updatedCount == 1 ? "" : "s")}.",
-                CloseButtonText = "OK",
+                Title = L("OptiScaler Hotkey"),
+                Content = Plural(updatedCount, "Updated 1 OptiScaler.ini file.", "Updated {0} OptiScaler.ini files."),
+                CloseButtonText = L("OK"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };

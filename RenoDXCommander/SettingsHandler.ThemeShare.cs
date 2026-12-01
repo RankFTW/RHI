@@ -6,6 +6,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -32,8 +33,8 @@ public partial class SettingsHandler
         panel.Children.Add(new TextBlock
         {
             Text = copied
-                ? "Theme code copied. Paste it anywhere to share your colours; others use Import theme to apply it."
-                : "Copy this code to share your colours; others use Import theme to apply it.",
+                ? L("Theme code copied. Paste it anywhere to share your colours; others use Import theme to apply it.")
+                : L("Copy this code to share your colours; others use Import theme to apply it."),
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12,
         });
@@ -55,7 +56,7 @@ public partial class SettingsHandler
         var panel = new StackPanel { Spacing = 8, Width = 420 };
         panel.Children.Add(new TextBlock
         {
-            Text = "Paste a theme code (it starts with RHI-THEME:). It replaces your custom colours and is added to your saved themes.",
+            Text = L("Paste a theme code (it starts with RHI-THEME:). It replaces your custom colours and is added to your saved themes."),
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12,
         });
@@ -68,18 +69,18 @@ public partial class SettingsHandler
         panel.Children.Add(box);
         var nameBox = new TextBox
         {
-            Header = "Name",
-            PlaceholderText = "Imported theme",
+            Header = L("Name"),
+            PlaceholderText = L("Imported theme"),
             MaxLength = SavedThemes.MaxNameLength,
         };
         panel.Children.Add(nameBox);
-        var saveCheck = new CheckBox { Content = "Add to saved themes", IsChecked = true };
+        var saveCheck = new CheckBox { Content = L("Add to saved themes"), IsChecked = true };
         saveCheck.Checked += (_, _) => nameBox.IsEnabled = true;
         saveCheck.Unchecked += (_, _) => nameBox.IsEnabled = false;
         panel.Children.Add(saveCheck);
         var note = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12, Visibility = Visibility.Collapsed };
         panel.Children.Add(note);
-        var importBtn = new Button { Content = "Import", Style = FindStyle("SettingsPrimaryButtonStyle") };
+        var importBtn = new Button { Content = L("Import"), Style = FindStyle("SettingsPrimaryButtonStyle") };
         panel.Children.Add(importBtn);
         var flyout = new Flyout { Content = panel };
 
@@ -87,7 +88,7 @@ public partial class SettingsHandler
         {
             if (!ThemePalette.TryParseShareCode(box.Text, out var palette))
             {
-                note.Text = "That isn't a theme code. Copy the whole code, from RHI-THEME: to the last colour.";
+                note.Text = L("That isn't a theme code. Copy the whole code, from RHI-THEME: to the last colour.");
                 note.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
                 note.Visibility = Visibility.Visible;
                 return;

@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -74,12 +75,12 @@ public partial class SettingsHandler
 
             var dialog = new ContentDialog
             {
-                Title = "DXVK Variant Changed",
-                Content = $"DXVK variant changed to {variantLabel}."
+                Title = L("DXVK Variant Changed"),
+                Content = L("DXVK variant changed to {0}.", variantLabel)
                     + (gamesWithDxvk.Count > 0
-                        ? $"\n\nSwitching {gamesWithDxvk.Count} game(s) to the {variantLabel} build."
-                        : "\n\nNo games currently have DXVK installed."),
-                CloseButtonText = "OK",
+                        ? "\n\n" + L("Switching {0} game(s) to the {1} build.", gamesWithDxvk.Count, variantLabel)
+                        : "\n\n" + L("No games currently have DXVK installed.")),
+                CloseButtonText = L("OK"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -235,13 +236,13 @@ public partial class SettingsHandler
 
             var dialog = new ContentDialog
             {
-                Title = "ReShade Build Channel Changed",
-                Content = $"ReShade build channel changed to {channelLabel}.\n\n"
+                Title = L("ReShade Build Channel Changed"),
+                Content = L("ReShade build channel changed to {0}.", channelLabel) + "\n\n"
                     + (totalCount > 0
-                        ? $"Switching {totalCount} game(s) to the {channelLabel} build."
-                          + (vulkanCount > 0 ? $"\n{vulkanCount} Vulkan game(s) updated via global layer." : "")
-                        : "No games currently have ReShade installed."),
-                CloseButtonText = "OK",
+                        ? L("Switching {0} game(s) to the {1} build.", totalCount, channelLabel)
+                          + (vulkanCount > 0 ? "\n" + L("{0} Vulkan game(s) updated via global layer.", vulkanCount) : "")
+                        : L("No games currently have ReShade installed.")),
+                CloseButtonText = L("OK"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };

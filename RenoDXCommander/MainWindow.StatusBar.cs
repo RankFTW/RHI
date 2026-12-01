@@ -4,6 +4,7 @@
 
 using Microsoft.UI.Dispatching;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -88,14 +89,16 @@ public sealed partial class MainWindow
     {
         bool minimal = string.Equals(backgroundChecks, "Minimal", StringComparison.OrdinalIgnoreCase);
         var last = SettingsHandler.FormatLastUpdateCheck(lastUtcText, nowUtc);
-        var text = (minimal ? "Last full check: " : "Last checked: ") + (last == "Just now" ? "just now" : last == "Not yet" ? "not yet" : last);
+        // FormatLastUpdateCheck's sentence-start words, lower case mid-sentence (compared in the active language)
+        var lastText = last == L("Just now") ? L("just now") : last == L("Not yet") ? L("not yet") : last;
+        var text = minimal ? L("Last full check: {0}", lastText) : L("Last checked: {0}", lastText);
         if (nextUtc != null)
         {
             var remaining = nextUtc.Value - nowUtc;
             var next = remaining <= TimeSpan.FromMinutes(1)
-                ? "under a minute"
-                : $"{(int)remaining.TotalHours}h {remaining.Minutes:00}m";
-            text += minimal ? $"  ·  Next data refresh in {next}" : $"  ·  Next check in {next}";
+                ? L("under a minute")
+                : L("{0}h {1:00}m", (int)remaining.TotalHours, remaining.Minutes);
+            text += "  ·  " + (minimal ? L("Next data refresh in {0}", next) : L("Next check in {0}", next));
         }
         return text;
     }

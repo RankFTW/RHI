@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -42,13 +43,13 @@ public partial class SettingsHandler
             card.Child = body;
 
             var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = "Custom OptiScaler builds", Style = FindStyle("SettingsCardTitleStyle") });
+            head.Children.Add(new TextBlock { Text = L("Custom OptiScaler builds"), Style = FindStyle("SettingsCardTitleStyle") });
             head.Children.Add(new TextBlock
             {
-                Text = "Add any OptiScaler build: a download link (GitHub, Discord or anywhere else), a zip, 7z or rar, a folder, "
+                Text = L("Add any OptiScaler build: a download link (GitHub, Discord or anywhere else), a zip, 7z or rar, a folder, "
                      + "or an OptiScaler.dll. Then pick it in a game's OptiScaler settings, or as the Default version above. "
                      + "RHI installs it like the other versions but never updates it: add the new one yourself when it changes. "
-                     + "Only add builds from people you trust.",
+                     + "Only add builds from people you trust."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -63,17 +64,17 @@ public partial class SettingsHandler
             linkRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             _osCustomLinkBox = new TextBox
             {
-                PlaceholderText = "Paste a download link (GitHub release file, Discord attachment, ...)",
+                PlaceholderText = L("Paste a download link (GitHub release file, Discord attachment, ...)"),
                 Style = FindStyle("SettingsTextBoxStyle"),
             };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_osCustomLinkBox, "Custom OptiScaler download link");
-            var addLink = MakeCustomFoldersButton("Add link", primary: true,
-                "Downloads the build once and adds it. Use the file's direct link: for Discord, right-click the attachment › Copy Link.");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_osCustomLinkBox, L("Custom OptiScaler download link"));
+            var addLink = MakeCustomFoldersButton(L("Add link"), primary: true,
+                L("Downloads the build once and adds it. Use the file's direct link: for Discord, right-click the attachment › Copy Link."));
             addLink.Click += async (s, e) =>
             {
                 var link = _osCustomLinkBox.Text.Trim();
-                if (link.Length == 0) { SetOsCustomStatus("Paste a download link first.", error: true); return; }
-                if (!OsCustomBuildService.IsUrl(link, out _)) { SetOsCustomStatus("That isn't a web link (it should start with https://).", error: true); return; }
+                if (link.Length == 0) { SetOsCustomStatus(L("Paste a download link first."), error: true); return; }
+                if (!OsCustomBuildService.IsUrl(link, out _)) { SetOsCustomStatus(L("That isn't a web link (it should start with https://)."), error: true); return; }
                 if (await AddOsCustomBuildAsync(link, replace: null)) _osCustomLinkBox.Text = "";
             };
             _osCustomLinkBox.KeyDown += (s, e) =>
@@ -90,16 +91,16 @@ public partial class SettingsHandler
             body.Children.Add(linkRow);
 
             var buttons = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
-            var addFile = MakeCustomFoldersButton("Add file", primary: false,
-                "A zip, 7z or rar with an OptiScaler build in it, or an OptiScaler.dll on its own.");
+            var addFile = MakeCustomFoldersButton(L("Add file"), primary: false,
+                L("A zip, 7z or rar with an OptiScaler build in it, or an OptiScaler.dll on its own."));
             addFile.Click += async (s, e) =>
             {
                 var file = await PickOsCustomFileAsync();
                 if (file != null) await AddOsCustomBuildAsync(file, replace: null);
             };
             buttons.Children.Add(addFile);
-            var addFolder = MakeCustomFoldersButton("Add folder", primary: false,
-                "A folder with an unpacked OptiScaler build (OptiScaler.dll in it, or up to 3 folders down).");
+            var addFolder = MakeCustomFoldersButton(L("Add folder"), primary: false,
+                L("A folder with an unpacked OptiScaler build (OptiScaler.dll in it, or up to 3 folders down)."));
             addFolder.Click += async (s, e) =>
             {
                 var folder = await _window.PickFolderAsync();
@@ -142,7 +143,7 @@ public partial class SettingsHandler
             var builds = OsCustomBuildService.All;
             if (builds.Count == 0)
             {
-                _osCustomList.Children.Add(new TextBlock { Text = "No custom builds yet.", Style = FindStyle("SettingsNoteStyle") });
+                _osCustomList.Children.Add(new TextBlock { Text = L("No custom builds yet."), Style = FindStyle("SettingsNoteStyle") });
                 return;
             }
             foreach (var build in builds)
@@ -171,56 +172,56 @@ public partial class SettingsHandler
         int using_ = GamesUsingOsBuild(build).Count;
         var facts = new List<string>();
         if (!string.IsNullOrWhiteSpace(build.DllVersion)) facts.Add(build.DllVersion!);
-        facts.Add(build.IsOs10 ? "OptiScaler 10 layout" : "flat layout");
-        facts.Add("added " + build.AddedUtc.ToLocalTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture));
-        if (using_ > 0) facts.Add(using_ == 1 ? "used by 1 game" : $"used by {using_} games");
+        facts.Add(build.IsOs10 ? L("OptiScaler 10 layout") : L("flat layout"));
+        facts.Add(L("added {0}", build.AddedUtc.ToLocalTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture)));
+        if (using_ > 0) facts.Add(Plural(using_, "used by 1 game", "used by {0} games"));
         var detail = new TextBlock
         {
             Text = string.Join(" · ", facts),
             Style = FindStyle("SettingsHelpStyle"),
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
-        ToolTipService.SetToolTip(detail, $"From: {build.Origin}\nFolder: {build.Dir}"
-            + (build.LooksLikeOptiScaler ? "" : "\nThis OptiScaler.dll doesn't identify itself as OptiScaler."));
+        ToolTipService.SetToolTip(detail, L("From: {0}\nFolder: {1}", build.Origin, build.Dir)
+            + (build.LooksLikeOptiScaler ? "" : "\n" + L("This OptiScaler.dll doesn't identify itself as OptiScaler.")));
         text.Children.Add(detail);
         row.Children.Add(text);
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         var nr = new CheckBox
         {
-            Content = "DLSS NR DLL",
+            Content = L("DLSS NR DLL"),
             IsChecked = build.NeedsNrDll,
             MinWidth = 0,
             VerticalAlignment = VerticalAlignment.Center,
         };
         ToolTipService.SetToolTip(nr,
-            "Also install NVIDIA's nvngx_dlssnr.dll with this build, and show the Neural Rendering settings in its OptiScaler ⚙. "
+            L("Also install NVIDIA's nvngx_dlssnr.dll with this build, and show the Neural Rendering settings in its OptiScaler ⚙. "
           + "Turn it on for Neural Rendering forks (like DLSS NR and F5). Ticked automatically when the build has the F5-style forwarder. "
-          + "Applies to the next install.");
+          + "Applies to the next install."));
         nr.Click += (s, e) =>
         {
             if (!OsCustomBuildService.SetNeedsNrDll(build.Slug, nr.IsChecked == true))
-                SetOsCustomStatus("Couldn't save that change.", error: true);
+                SetOsCustomStatus(L("Couldn't save that change."), error: true);
         };
         actions.Children.Add(nr);
 
-        var replace = MakeCustomFoldersButton("Replace", primary: false,
-            "Swap this build's files for a newer version (from the link box, a file or a folder). Games using it can be updated straight after.");
+        var replace = MakeCustomFoldersButton(L("Replace"), primary: false,
+            L("Swap this build's files for a newer version (from the link box, a file or a folder). Games using it can be updated straight after."));
         var flyout = new MenuFlyout();
-        var fromLink = new MenuFlyoutItem { Text = "From the link above" };
+        var fromLink = new MenuFlyoutItem { Text = L("From the link above") };
         fromLink.Click += async (s, e) =>
         {
             var link = _osCustomLinkBox?.Text.Trim() ?? "";
-            if (!OsCustomBuildService.IsUrl(link, out _)) { SetOsCustomStatus("Paste the new download link in the box first.", error: true); return; }
+            if (!OsCustomBuildService.IsUrl(link, out _)) { SetOsCustomStatus(L("Paste the new download link in the box first."), error: true); return; }
             if (await AddOsCustomBuildAsync(link, replace: build) && _osCustomLinkBox != null) _osCustomLinkBox.Text = "";
         };
-        var fromFile = new MenuFlyoutItem { Text = "From a file..." };
+        var fromFile = new MenuFlyoutItem { Text = L("From a file...") };
         fromFile.Click += async (s, e) =>
         {
             var file = await PickOsCustomFileAsync();
             if (file != null) await AddOsCustomBuildAsync(file, replace: build);
         };
-        var fromFolder = new MenuFlyoutItem { Text = "From a folder..." };
+        var fromFolder = new MenuFlyoutItem { Text = L("From a folder...") };
         fromFolder.Click += async (s, e) =>
         {
             var folder = await _window.PickFolderAsync();
@@ -232,16 +233,16 @@ public partial class SettingsHandler
         replace.Flyout = flyout;
         actions.Children.Add(replace);
 
-        var rename = MakeCustomFoldersButton("Rename", primary: false, "Change the name shown in the version lists.");
+        var rename = MakeCustomFoldersButton(L("Rename"), primary: false, L("Change the name shown in the version lists."));
         rename.Click += async (s, e) =>
         {
-            var name = await AskOsCustomNameAsync("Rename custom build", build.Name);
+            var name = await AskOsCustomNameAsync(L("Rename custom build"), build.Name);
             if (name == null || name == build.Name) return;
-            if (!OsCustomBuildService.Rename(build.Slug, name)) SetOsCustomStatus("Couldn't rename it.", error: true);
+            if (!OsCustomBuildService.Rename(build.Slug, name)) SetOsCustomStatus(L("Couldn't rename it."), error: true);
         };
         actions.Children.Add(rename);
 
-        var remove = MakeCustomFoldersButton("Remove", primary: false, "Delete this build from RHI. Games that have it installed keep their files.");
+        var remove = MakeCustomFoldersButton(L("Remove"), primary: false, L("Delete this build from RHI. Games that have it installed keep their files."));
         remove.Click += async (s, e) => await RemoveOsCustomBuildAsync(build);
         actions.Children.Add(remove);
 
@@ -266,10 +267,10 @@ public partial class SettingsHandler
             var ofn = new NativeInterop.OpenFileName();
             ofn.structSize = System.Runtime.InteropServices.Marshal.SizeOf(ofn);
             ofn.hwndOwner = hwnd;
-            ofn.filter = "OptiScaler builds (*.zip;*.7z;*.rar;*.dll)\0*.zip;*.7z;*.rar;*.dll\0All Files (*.*)\0*.*\0";
+            ofn.filter = L("OptiScaler builds (*.zip;*.7z;*.rar;*.dll)") + "\0*.zip;*.7z;*.rar;*.dll\0" + L("All Files (*.*)") + "\0*.*\0";
             ofn.file = new string(new char[260]);
             ofn.maxFile = ofn.file.Length;
-            ofn.title = "Choose an OptiScaler build";
+            ofn.title = L("Choose an OptiScaler build");
             ofn.flags = 0x00080000 | 0x00001000; // OFN_EXPLORER | OFN_FILEMUSTEXIST
             return NativeInterop.GetOpenFileName(ref ofn) ? ofn.file.TrimEnd('\0') : null;
         });
@@ -281,12 +282,12 @@ public partial class SettingsHandler
     /// <summary>Adds (or, with <paramref name="replace"/>, replaces) a build. True when it worked.</summary>
     private async Task<bool> AddOsCustomBuildAsync(string source, OsCustomBuild? replace)
     {
-        if (_osCustomBusy) { SetOsCustomStatus("Still working on the last one...", error: false); return false; }
+        if (_osCustomBusy) { SetOsCustomStatus(L("Still working on the last one..."), error: false); return false; }
         string name;
         if (replace != null) name = replace.Name;
         else
         {
-            var asked = await AskOsCustomNameAsync("Name this OptiScaler build", OsCustomBuildService.SuggestName(source));
+            var asked = await AskOsCustomNameAsync(L("Name this OptiScaler build"), OsCustomBuildService.SuggestName(source));
             if (asked == null) return false;
             name = asked;
         }
@@ -295,14 +296,14 @@ public partial class SettingsHandler
         try
         {
             var progress = new Progress<string>(m => SetOsCustomStatus(m, error: false));
-            SetOsCustomStatus(replace != null ? $"Replacing {replace.Name}..." : $"Adding {name}...", error: false);
+            SetOsCustomStatus(replace != null ? L("Replacing {0}...", replace.Name) : L("Adding {0}...", name), error: false);
             var result = await Task.Run(() => OsCustomBuildService.ImportAsync(source, name, replace?.Slug, progress, _window.LifetimeToken));
             if (result.Build == null)
             {
-                SetOsCustomStatus(result.Error ?? "It couldn't be added.", error: true);
+                SetOsCustomStatus(result.Error ?? L("It couldn't be added."), error: true);
                 return false;
             }
-            var done = replace != null ? $"Replaced {result.Build.Name}." : $"Added {result.Build.Name}. Pick it in a game's OptiScaler settings.";
+            var done = replace != null ? L("Replaced {0}.", result.Build.Name) : L("Added {0}. Pick it in a game's OptiScaler settings.", result.Build.Name);
             SetOsCustomStatus(result.Note != null ? done + " " + result.Note : done, error: result.Note != null);
             if (replace != null) await OfferOsCustomRedeployAsync(result.Build);
             return true;
@@ -317,15 +318,16 @@ public partial class SettingsHandler
         if (games.Count == 0) return;
         var dialog = new ContentDialog
         {
-            Title = "Update the games using it?",
+            Title = L("Update the games using it?"),
             Content = new TextBlock
             {
-                Text = (games.Count == 1 ? $"{games[0].GameName} has" : $"{games.Count} games have")
-                     + $" {build.Name} installed. Put the new files in now? Your OptiScaler.ini settings are kept.",
+                Text = games.Count == 1
+                    ? L("{0} has {1} installed. Put the new files in now? Your OptiScaler.ini settings are kept.", games[0].GameName, build.Name)
+                    : L("{0} games have {1} installed. Put the new files in now? Your OptiScaler.ini settings are kept.", games.Count, build.Name),
                 TextWrapping = TextWrapping.Wrap,
             },
-            PrimaryButtonText = "Update",
-            CloseButtonText = "Not now",
+            PrimaryButtonText = L("Update"),
+            CloseButtonText = L("Not now"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = _window.Content.XamlRoot,
         };
@@ -334,7 +336,7 @@ public partial class SettingsHandler
         int ok = 0;
         foreach (var card in games)
         {
-            SetOsCustomStatus($"Updating {card.GameName}...", error: false);
+            SetOsCustomStatus(L("Updating {0}...", card.GameName), error: false);
             try
             {
                 await os.UpdateAsync(card, variantHint: build.Id);
@@ -343,7 +345,7 @@ public partial class SettingsHandler
             catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.OsCustomRedeploy] {card.GameName}: {ex.Message}"); }
         }
         ViewModel.SaveLibraryPublic();
-        SetOsCustomStatus(ok == games.Count ? $"Updated {ok} game{(ok == 1 ? "" : "s")}." : $"Updated {ok} of {games.Count} games. See the log for the others.",
+        SetOsCustomStatus(ok == games.Count ? Plural(ok, "Updated 1 game.", "Updated {0} games.") : L("Updated {0} of {1} games. See the log for the others.", ok, games.Count),
             error: ok != games.Count);
     }
 
@@ -352,23 +354,24 @@ public partial class SettingsHandler
         var games = GamesUsingOsBuild(build);
         var dialog = new ContentDialog
         {
-            Title = $"Remove {build.Name}?",
+            Title = L("Remove {0}?", build.Name),
             Content = new TextBlock
             {
                 Text = games.Count == 0
-                    ? "Its files are deleted from RHI."
-                    : $"{games.Count} game{(games.Count == 1 ? " has" : "s have")} it installed. They keep their files, but can't be updated or reinstalled with it. Pick another version in their OptiScaler settings.",
+                    ? L("Its files are deleted from RHI.")
+                    : Plural(games.Count, "1 game has it installed. They keep their files, but can't be updated or reinstalled with it. Pick another version in their OptiScaler settings.",
+                        "{0} games have it installed. They keep their files, but can't be updated or reinstalled with it. Pick another version in their OptiScaler settings."),
                 TextWrapping = TextWrapping.Wrap,
             },
-            PrimaryButtonText = "Remove",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Remove"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = _window.Content.XamlRoot,
         };
         if (await DialogService.ShowSafeAsync(dialog) != ContentDialogResult.Primary) return;
         // The Default version can't point at a build that's gone
         if (ViewModel.Settings.OsDefaultVariant == build.Id) ViewModel.SetOsDefaultVariant(OsVariants.Stable);
-        if (!OsCustomBuildService.Remove(build.Slug)) SetOsCustomStatus("Couldn't delete its files (in use?). Try again.", error: true);
-        else SetOsCustomStatus($"Removed {build.Name}.", error: false);
+        if (!OsCustomBuildService.Remove(build.Slug)) SetOsCustomStatus(L("Couldn't delete its files (in use?). Try again."), error: true);
+        else SetOsCustomStatus(L("Removed {0}.", build.Name), error: false);
     }
 }

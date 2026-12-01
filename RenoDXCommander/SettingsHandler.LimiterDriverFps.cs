@@ -6,6 +6,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -30,18 +31,18 @@ public partial class SettingsHandler
                     return;
                 }
 
-                const string tip = "What installing ReLimiter or Display Commander does to the game's NVIDIA FPS limit (its driver profile).\n"
+                var tip = L("What installing ReLimiter or Display Commander does to the game's NVIDIA FPS limit (its driver profile).\n"
                     + "Turn off: sets the game's FPS limit to Off so the two limiters don't fight, and removing the limiter "
                     + "puts the game back on the global limit. Choosing a global FPS limit in Settings › Driver also turns it Off "
                     + "in every game with ReLimiter or Display Commander.\n"
-                    + "Leave alone: installing, removing and the global FPS limit leave each game's own FPS limit as it is.";
+                    + "Leave alone: installing, removing and the global FPS limit leave each game's own FPS limit as it is.");
 
                 var row = new Grid { ColumnSpacing = 10 };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
                 var label = new TextBlock
                 {
-                    Text = "Driver FPS limit on install",
+                    Text = L("Driver FPS limit on install"),
                     Style = FindStyle("SettingsLabelStyle"),
                     VerticalAlignment = VerticalAlignment.Center,
                 };
@@ -49,10 +50,10 @@ public partial class SettingsHandler
                 row.Children.Add(label);
 
                 var combo = new ComboBox { Style = FindStyle("SettingsComboStyle"), HorizontalAlignment = HorizontalAlignment.Stretch };
-                combo.Items.Add(new ComboBoxItem { Content = "Turn off" });
-                combo.Items.Add(new ComboBoxItem { Content = "Leave alone" });
+                combo.Items.Add(new ComboBoxItem { Content = L("Turn off") });
+                combo.Items.Add(new ComboBoxItem { Content = L("Leave alone") });
                 ToolTipService.SetToolTip(combo, tip);
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, "Driver FPS limit on install");
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L("Driver FPS limit on install"));
                 combo.SelectionChanged += LimiterDriverFpsCombo_SelectionChanged;
                 Grid.SetColumn(combo, 1);
                 row.Children.Add(combo);

@@ -4,6 +4,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -36,22 +37,22 @@ public partial class SettingsHandler
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
             row.Children.Add(new TextBlock
             {
-                Text = "Controller support",
+                Text = L("Controller support"),
                 Style = FindStyle("SettingsLabelStyle"),
                 VerticalAlignment = VerticalAlignment.Center,
             });
 
             var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            combo.Items.Add(new ComboBoxItem { Content = "Off" });
-            combo.Items.Add(new ComboBoxItem { Content = "On" });
+            combo.Items.Add(new ComboBoxItem { Content = L("Off") });
+            combo.Items.Add(new ComboBoxItem { Content = L("On") });
             combo.SelectedIndex = ViewModel.Settings.ControllerSupport ? 1 : 0;
             ToolTipService.SetToolTip(combo,
-                "Use an Xbox or PlayStation controller in the Spotlight layout, only while RHI is the active window.\n"
+                L("Use an Xbox or PlayStation controller in the Spotlight layout, only while RHI is the active window.\n"
               + "D-pad or left stick: move   A: select   B: back   Y: Launch   X: game menu\n"
               + "LB / RB: previous / next game (in the side panel and Settings: section)\n"
               + "LT / RT: 10 games back / on (hold to keep going)   View: Filters   Menu: Settings\n"
               + "Right stick: scroll   Click left stick: All / Installed / Favourites   Click right stick: back to the game's cover\n"
-              + "PlayStation controllers (DualShock 4, DualSense, DualSense Edge) work directly over USB or Bluetooth.");
+              + "PlayStation controllers (DualShock 4, DualSense, DualSense Edge) work directly over USB or Bluetooth."));
             combo.SelectionChanged += (s, e) =>
             {
                 if (combo.SelectedIndex < 0) return;

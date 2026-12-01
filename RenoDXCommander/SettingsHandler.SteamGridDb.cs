@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -57,22 +58,22 @@ public partial class SettingsHandler
             var card = new Border { Style = FindStyle("SettingsCardStyle") };
             var body = new StackPanel { Spacing = 9 };
             card.Child = body;
-            body.Children.Add(new TextBlock { Text = "Artwork", Style = FindStyle("SettingsCardTitleStyle") });
+            body.Children.Add(new TextBlock { Text = L("Artwork"), Style = FindStyle("SettingsCardTitleStyle") });
             body.Children.Add(new TextBlock
             {
-                Text = "Covers and banners in the Spotlight layout. With your own free SteamGridDB API key you can also browse "
-                     + "community art for your games (right-click a game › Artwork › Browse covers / Browse banners).",
+                Text = L("Covers and banners in the Spotlight layout. With your own free SteamGridDB API key you can also browse "
+                     + "community art for your games (right-click a game › Artwork › Browse covers / Browse banners)."),
                 Style = FindStyle("SettingsNoteStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
 
-            body.Children.Add(MakeArtOnOffRow("Use my Steam library artwork", ViewModel.Settings.UseSteamLibraryArt,
-                "Show the covers and banners you set for your games in Steam (including games added to Steam as non-Steam games),\n"
-              + "instead of Steam's own art. Art you pick in RHI still comes first.",
+            body.Children.Add(MakeArtOnOffRow(N("Use my Steam library artwork"), ViewModel.Settings.UseSteamLibraryArt,
+                L("Show the covers and banners you set for your games in Steam (including games added to Steam as non-Steam games),\n"
+              + "instead of Steam's own art. Art you pick in RHI still comes first."),
                 on => ViewModel.Settings.UseSteamLibraryArt = on));
-            body.Children.Add(MakeArtOnOffRow("Fill in missing artwork from SteamGridDB", ViewModel.Settings.AutoSteamGridDbArt,
-                "For games Steam has no cover or banner for, use the top-rated one on SteamGridDB.\n"
-              + "Needs your SteamGridDB API key below.",
+            body.Children.Add(MakeArtOnOffRow(N("Fill in missing artwork from SteamGridDB"), ViewModel.Settings.AutoSteamGridDbArt,
+                L("For games Steam has no cover or banner for, use the top-rated one on SteamGridDB.\n"
+              + "Needs your SteamGridDB API key below."),
                 on => ViewModel.Settings.AutoSteamGridDbArt = on));
 
             // Setting row: label | [key box | Save]
@@ -81,7 +82,7 @@ public partial class SettingsHandler
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
             row.Children.Add(new TextBlock
             {
-                Text = "SteamGridDB API key",
+                Text = L("SteamGridDB API key"),
                 Style = FindStyle("SettingsLabelStyle"),
                 VerticalAlignment = VerticalAlignment.Center,
             });
@@ -90,9 +91,9 @@ public partial class SettingsHandler
             inner.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             _sgdbKeyBox = new TextBox { Style = FindStyle("SettingsTextBoxStyle"), IsSpellCheckEnabled = false };
             ToolTipService.SetToolTip(_sgdbKeyBox,
-                "Paste your SteamGridDB API key, then press Enter or Save. The saved key isn't shown again; "
-              + "paste a new one to replace it.");
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_sgdbKeyBox, "SteamGridDB API key");
+                L("Paste your SteamGridDB API key, then press Enter or Save. The saved key isn't shown again; "
+              + "paste a new one to replace it."));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_sgdbKeyBox, L("SteamGridDB API key"));
             _sgdbKeyBox.KeyDown += (s, e) =>
             {
                 if (e.Key != Windows.System.VirtualKey.Enter) return;
@@ -101,7 +102,7 @@ public partial class SettingsHandler
             };
             _sgdbKeyBox.LostFocus += (s, e) => _ = SaveSteamGridDbKeyAsync(fromButton: false);
             inner.Children.Add(_sgdbKeyBox);
-            _sgdbSaveBtn = MakeSgdbButton("Save", "SettingsButtonStyle", ResourceKeys.SettingsLabelBrush, "Check the key with SteamGridDB and save it.");
+            _sgdbSaveBtn = MakeSgdbButton(L("Save"), "SettingsButtonStyle", ResourceKeys.SettingsLabelBrush, L("Check the key with SteamGridDB and save it."));
             _sgdbSaveBtn.Click += (s, e) => _ = SaveSteamGridDbKeyAsync(fromButton: true);
             Grid.SetColumn(_sgdbSaveBtn, 1);
             inner.Children.Add(_sgdbSaveBtn);
@@ -115,7 +116,7 @@ public partial class SettingsHandler
             var buttons = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
             var link = new HyperlinkButton
             {
-                Content = "Get a free API key",
+                Content = L("Get a free API key"),
                 NavigateUri = new Uri(SteamGridDbService.ApiKeyPage),
                 FontSize = 12,
                 MinHeight = 30,
@@ -126,15 +127,15 @@ public partial class SettingsHandler
                 BorderBrush = UIFactory.Brush(ResourceKeys.BorderStrongBrush),
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             };
-            ToolTipService.SetToolTip(link, "Opens steamgriddb.com. Sign in (with Steam), then generate a key under Preferences › API and paste it above.");
+            ToolTipService.SetToolTip(link, L("Opens steamgriddb.com. Sign in (with Steam), then generate a key under Preferences › API and paste it above."));
             buttons.Children.Add(link);
-            _sgdbClearBtn = MakeSgdbButton("Remove", "SettingsDangerButtonStyle", ResourceKeys.AccentRedBrush, "Remove the saved SteamGridDB key.");
+            _sgdbClearBtn = MakeSgdbButton(L("Remove"), "SettingsDangerButtonStyle", ResourceKeys.AccentRedBrush, L("Remove the saved SteamGridDB key."));
             _sgdbClearBtn.Click += (s, e) =>
             {
                 SteamGridDbService.ClearKey();
                 if (_sgdbKeyBox != null) _sgdbKeyBox.Text = "";
                 RefreshSteamGridDbStatus();
-                SetSgdbStatus("Key removed.", ResourceKeys.TextTertiaryBrush);
+                SetSgdbStatus(L("Key removed."), ResourceKeys.TextTertiaryBrush);
                 _window.ReloadAllArt();
             };
             buttons.Children.Add(_sgdbClearBtn);
@@ -160,16 +161,16 @@ public partial class SettingsHandler
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
         row.Children.Add(new TextBlock
         {
-            Text = label,
+            Text = L(label),
             Style = FindStyle("SettingsLabelStyle"),
             VerticalAlignment = VerticalAlignment.Center,
         });
         var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-        combo.Items.Add(new ComboBoxItem { Content = "Off" });
-        combo.Items.Add(new ComboBoxItem { Content = "On" });
+        combo.Items.Add(new ComboBoxItem { Content = L("Off") });
+        combo.Items.Add(new ComboBoxItem { Content = L("On") });
         combo.SelectedIndex = value ? 1 : 0;
         ToolTipService.SetToolTip(combo, tooltip);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, label);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L(label));
         combo.SelectionChanged += (s, e) =>
         {
             try
@@ -217,11 +218,11 @@ public partial class SettingsHandler
     {
         if (_sgdbKeyBox == null) return;
         var key = SteamGridDbService.ApiKey;
-        _sgdbKeyBox.PlaceholderText = key == null ? "Paste your key" : $"Saved (ends in {Tail(key)})";
+        _sgdbKeyBox.PlaceholderText = key == null ? L("Paste your key") : L("Saved (ends in {0})", Tail(key));
         if (_sgdbClearBtn != null) _sgdbClearBtn.Visibility = key == null ? Visibility.Collapsed : Visibility.Visible;
         if (_sgdbValidating) return;
-        if (key == null) SetSgdbStatus("No key saved. Spotlight's artwork picker shows only the Steam art.", ResourceKeys.TextTertiaryBrush);
-        else SetSgdbStatus("Key saved. Browse covers and banners from a game's Artwork menu in Spotlight.", ResourceKeys.AccentGreenBrush);
+        if (key == null) SetSgdbStatus(L("No key saved. Spotlight's artwork picker shows only the Steam art."), ResourceKeys.TextTertiaryBrush);
+        else SetSgdbStatus(L("Key saved. Browse covers and banners from a game's Artwork menu in Spotlight."), ResourceKeys.AccentGreenBrush);
     }
 
     private static string Tail(string key) => key.Length <= 4 ? key : key[^4..];
@@ -235,7 +236,7 @@ public partial class SettingsHandler
             var typed = _sgdbKeyBox.Text?.Trim() ?? "";
             if (typed.Length == 0)
             {
-                if (fromButton) SetSgdbStatus("Paste a key first.", ResourceKeys.AccentAmberDimBrush);
+                if (fromButton) SetSgdbStatus(L("Paste a key first."), ResourceKeys.AccentAmberDimBrush);
                 return;
             }
             if (string.Equals(typed, SteamGridDbService.ApiKey, StringComparison.Ordinal))
@@ -246,20 +247,20 @@ public partial class SettingsHandler
             }
 
             _sgdbValidating = true;
-            if (_sgdbSaveBtn != null) { _sgdbSaveBtn.IsEnabled = false; _sgdbSaveBtn.Content = "Checking..."; }
-            SetSgdbStatus("Checking the key with SteamGridDB...", ResourceKeys.TextTertiaryBrush);
+            if (_sgdbSaveBtn != null) { _sgdbSaveBtn.IsEnabled = false; _sgdbSaveBtn.Content = L("Checking..."); }
+            SetSgdbStatus(L("Checking the key with SteamGridDB..."), ResourceKeys.TextTertiaryBrush);
             var token = _window.LifetimeToken;
             var status = await Task.Run(() => SteamGridDbService.ValidateKeyAsync(typed, token));
             if (_window.IsShuttingDown) return;
             _sgdbValidating = false;
-            if (_sgdbSaveBtn != null) { _sgdbSaveBtn.IsEnabled = true; _sgdbSaveBtn.Content = "Save"; }
+            if (_sgdbSaveBtn != null) { _sgdbSaveBtn.IsEnabled = true; _sgdbSaveBtn.Content = L("Save"); }
 
             switch (status)
             {
                 case SteamGridDbService.Status.Ok:
                     if (SteamGridDbService.SaveKey(typed) is { } err)
                     {
-                        SetSgdbStatus($"Couldn't save the key: {err}", ResourceKeys.AccentRedBrush);
+                        SetSgdbStatus(L("Couldn't save the key: {0}", err), ResourceKeys.AccentRedBrush);
                         return;
                     }
                     _sgdbKeyBox.Text = "";
@@ -267,25 +268,25 @@ public partial class SettingsHandler
                     _window.ReloadAllArt(); // missing covers can now come from SteamGridDB
                     break;
                 case SteamGridDbService.Status.BadKey:
-                    SetSgdbStatus("SteamGridDB didn't accept this key. Check you copied all of it.", ResourceKeys.AccentRedBrush);
+                    SetSgdbStatus(L("SteamGridDB didn't accept this key. Check you copied all of it."), ResourceKeys.AccentRedBrush);
                     break;
                 case SteamGridDbService.Status.Offline:
-                    SetSgdbStatus("Couldn't reach SteamGridDB to check the key. Check your connection and try again.", ResourceKeys.AccentAmberDimBrush);
+                    SetSgdbStatus(L("Couldn't reach SteamGridDB to check the key. Check your connection and try again."), ResourceKeys.AccentAmberDimBrush);
                     break;
                 default:
-                    SetSgdbStatus("SteamGridDB sent an unexpected reply. Try again later.", ResourceKeys.AccentAmberDimBrush);
+                    SetSgdbStatus(L("SteamGridDB sent an unexpected reply. Try again later."), ResourceKeys.AccentAmberDimBrush);
                     break;
             }
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[SettingsHandler.SaveSteamGridDbKeyAsync] {ex.GetType().Name}: {ex.Message}");
-            SetSgdbStatus("Couldn't check the key.", ResourceKeys.AccentRedBrush);
+            SetSgdbStatus(L("Couldn't check the key."), ResourceKeys.AccentRedBrush);
         }
         finally
         {
             _sgdbValidating = false;
-            if (_sgdbSaveBtn != null && !_window.IsShuttingDown) { _sgdbSaveBtn.IsEnabled = true; _sgdbSaveBtn.Content = "Save"; }
+            if (_sgdbSaveBtn != null && !_window.IsShuttingDown) { _sgdbSaveBtn.IsEnabled = true; _sgdbSaveBtn.Content = L("Save"); }
         }
     }
 }

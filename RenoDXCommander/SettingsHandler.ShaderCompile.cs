@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -16,8 +17,6 @@ public partial class SettingsHandler
     private TextBlock? _shaderCompileStatus;
     private ProgressBar? _shaderCompileBar;
     private bool _shaderCompileOurs; // RHI started the run being shown
-
-    private const string ShaderCompileIdleText = "Compile now";
 
     private void EnsureShaderCompileRow()
     {
@@ -34,7 +33,7 @@ public partial class SettingsHandler
                 return;
             }
 
-            _shaderCompileBtn = new Button { Content = ShaderCompileIdleText, Style = FindStyle("SettingsButtonStyle") };
+            _shaderCompileBtn = new Button { Content = L("Compile now"), Style = FindStyle("SettingsButtonStyle") };
             if (Application.Current.Resources.TryGetValue(ResourceKeys.SettingsLabelBrush, out var v) && v is Brush brush)
             {
                 _shaderCompileBtn.Foreground = brush;
@@ -42,10 +41,10 @@ public partial class SettingsHandler
                 _shaderCompileBtn.Resources["ButtonForegroundPressed"] = brush;
             }
             ToolTipService.SetToolTip(_shaderCompileBtn,
-                "Runs NVIDIA's shader compiler now instead of waiting for the PC to be idle (the NVIDIA App's Compile now). " +
+                L("Runs NVIDIA's shader compiler now instead of waiting for the PC to be idle (the NVIDIA App's Compile now). " +
                 "It rebuilds the DirectX 12 shaders your games have already saved in the shader cache for the installed driver, so there's less " +
                 "stutter the first time you play after a driver update. It can't compile games you haven't played (or after Clear shader cache). Uses the Shader pre-compile level above (Medium when it's Off). " +
-                "Takes a few minutes; click again to stop.");
+                "Takes a few minutes; click again to stop."));
             _shaderCompileBtn.Click += ShaderCompileBtn_Click;
 
             _shaderCompileStatus = new TextBlock
@@ -64,14 +63,14 @@ public partial class SettingsHandler
             };
 
             int at = column.Children.IndexOf(row) + 1;
-            column.Children.Insert(at, SettingRow("Compile shaders now", _shaderCompileBtn));
+            column.Children.Insert(at, SettingRow(L("Compile shaders now"), _shaderCompileBtn));
             column.Children.Insert(at + 1, _shaderCompileStatus);
             column.Children.Insert(at + 2, _shaderCompileBar);
 
             if (NvShaderCompilerService.FindCompiler() == null)
             {
                 _shaderCompileBtn.IsEnabled = false;
-                SetShaderCompileStatus("Needs an NVIDIA driver that includes the shader compiler (NvOSC.exe).");
+                SetShaderCompileStatus(L("Needs an NVIDIA driver that includes the shader compiler (NvOSC.exe)."));
             }
             else if (NvShaderCompilerService.IsRunning())
             {
@@ -96,14 +95,14 @@ public partial class SettingsHandler
             {
                 await Task.Run(NvShaderCompilerService.Stop);
                 ShowShaderCompileIdle();
-                SetShaderCompileStatus("Stopped. Shaders already compiled are kept.");
+                SetShaderCompileStatus(L("Stopped. Shaders already compiled are kept."));
                 return;
             }
 
             var exe = NvShaderCompilerService.FindCompiler();
             if (exe == null)
             {
-                SetShaderCompileStatus("NVIDIA's shader compiler (NvOSC.exe) wasn't found in the installed driver.");
+                SetShaderCompileStatus(L("NVIDIA's shader compiler (NvOSC.exe) wasn't found in the installed driver."));
                 return;
             }
 
@@ -127,16 +126,16 @@ public partial class SettingsHandler
             ShowShaderCompileIdle();
 
             var elapsed = DateTime.Now - started;
-            string took = elapsed.TotalMinutes < 1 ? "under a minute" : $"{elapsed.TotalMinutes:F0} min";
-            if (code == 0 && last is { Total: > 0 }) took += last.Total == 1 ? ", 1 app" : $", {last.Total} apps";
+            string took = elapsed.TotalMinutes < 1 ? L("under a minute") : L("{0:F0} min", elapsed.TotalMinutes);
+            if (code == 0 && last is { Total: > 0 }) took += ", " + Plural(last.Total, "1 app", "{0} apps");
             SetShaderCompileStatus(code switch
             {
-                null => "NVIDIA's shader compiler couldn't be started. See the log for details.",
+                null => L("NVIDIA's shader compiler couldn't be started. See the log for details."),
                 // It only rebuilds shaders games have already saved in the cache: an empty or fresh cache ends at once
-                0 when elapsed.TotalSeconds < 5 => "Nothing to compile. It rebuilds shaders your games have already saved in the shader cache, " +
-                                                   "so it has work to do after you've played games, or after a driver update.",
-                0 => $"Done at {DateTime.Now:HH:mm} ({took}).",
-                _ => $"NVIDIA's shader compiler stopped with code {code}. If Shader pre-compile is Off, turn it on and try again.",
+                0 when elapsed.TotalSeconds < 5 => L("Nothing to compile. It rebuilds shaders your games have already saved in the shader cache, " +
+                                                   "so it has work to do after you've played games, or after a driver update."),
+                0 => L("Done at {0:HH:mm} ({1}).", DateTime.Now, took),
+                _ => L("NVIDIA's shader compiler stopped with code {0}. If Shader pre-compile is Off, turn it on and try again.", code),
             });
         }
         catch (Exception ex)
@@ -154,8 +153,8 @@ public partial class SettingsHandler
             _shaderCompileBar.IsIndeterminate = p.Fraction == null;
             if (p.Fraction is double f) _shaderCompileBar.Value = f * 100;
         }
-        if (p.Done == 0) SetShaderCompileStatus($"Compiling shaders for {p.Total} app{(p.Total == 1 ? "" : "s")}...");
-        else SetShaderCompileStatus($"Compiling {p.CurrentApp ?? "shaders"} ({p.Done} of {p.Total})");
+        if (p.Done == 0) SetShaderCompileStatus(Plural(p.Total, "Compiling shaders for 1 app...", "Compiling shaders for {0} apps..."));
+        else SetShaderCompileStatus(L("Compiling {0} ({1} of {2})", p.CurrentApp ?? L("shaders"), p.Done, p.Total));
     }
 
     /// <summary>A run RHI didn't start was going when Settings opened: reset the button when it ends.</summary>
@@ -173,7 +172,7 @@ public partial class SettingsHandler
     private void ShowShaderCompileRunning(bool ours)
     {
         _shaderCompileOurs = ours;
-        if (_shaderCompileBtn != null) _shaderCompileBtn.Content = "Stop compiling";
+        if (_shaderCompileBtn != null) _shaderCompileBtn.Content = L("Stop compiling");
         if (_shaderCompileBar != null)
         {
             _shaderCompileBar.IsIndeterminate = true; // until the first progress report (or for good without the log)
@@ -181,14 +180,14 @@ public partial class SettingsHandler
             _shaderCompileBar.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
         }
         SetShaderCompileStatus(ours
-            ? "Compiling shaders. This takes a few minutes and uses some CPU; you can keep using RHI."
-            : "NVIDIA's shader compiler is already running (started by the NVIDIA App or its idle task).");
+            ? L("Compiling shaders. This takes a few minutes and uses some CPU; you can keep using RHI.")
+            : L("NVIDIA's shader compiler is already running (started by the NVIDIA App or its idle task)."));
     }
 
     private void ShowShaderCompileIdle()
     {
         _shaderCompileOurs = false;
-        if (_shaderCompileBtn != null) _shaderCompileBtn.Content = ShaderCompileIdleText;
+        if (_shaderCompileBtn != null) _shaderCompileBtn.Content = L("Compile now");
         if (_shaderCompileBar != null) _shaderCompileBar.Visibility = Visibility.Collapsed;
     }
 

@@ -6,6 +6,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -16,20 +17,20 @@ public partial class SettingsHandler
     private ComboBox? _lumaReShadeCombo;
     private bool _lumaCardFailed;
 
-    private const string LumaKeyTip =
+    private static string LumaKeyTip => L(
         "The key that opens Luma's own menu in game, for Luma builds that run without ReShade. "
         + "Click the box and press a key; Backspace or the ↺ button sets it back to Luma's default (Insert).\n\n"
         + "RHI writes it into Luma.toml when it installs Luma. Insert is also OptiScaler's and RTX Encore's menu key, "
-        + "so pick another key if a game has one of those.";
+        + "so pick another key if a game has one of those.");
 
-    private const string LumaReShadeTip =
+    private static string LumaReShadeTip => L(
         "Newer Luma builds are dxgi.dll themselves and run without ReShade. With this on, RHI also installs ReShade "
         + "beside Luma (as ReShade64.dll or ReShade32.dll, which Luma loads), so ReShade effects and add-ons such as "
         + "RenoDX and ReLimiter work in that game. Off installs Luma alone; a ReShade RHI already installed in the "
-        + "game is always kept and moved beside Luma.";
+        + "game is always kept and moved beside Luma.");
 
     private static string LumaKeyText(int vk) =>
-        vk <= 0 ? "Default (Insert)" : HotkeyManager.FormatHotkeyDisplay($"{vk},0,0,0");
+        vk <= 0 ? L("Default (Insert)") : HotkeyManager.FormatHotkeyDisplay($"{vk},0,0,0");
 
     private void EnsureLumaSettingsCard()
     {
@@ -60,7 +61,7 @@ public partial class SettingsHandler
             body.Children.Add(new TextBlock { Text = "Luma", Style = FindStyle("SettingsCardTitleStyle") });
             body.Children.Add(new TextBlock
             {
-                Text = "For Luma builds that run without ReShade (Luma is the game's dxgi.dll). Luma's peak brightness is the one above, shared with RenoDX.",
+                Text = L("For Luma builds that run without ReShade (Luma is the game's dxgi.dll). Luma's peak brightness is the one above, shared with RenoDX."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -81,10 +82,10 @@ public partial class SettingsHandler
             body.Children.Add(cols);
 
             // ── Install ReShade with Luma ───────────────────────────────────────
-            var rsRow = MakeLumaRow("Install ReShade with Luma", LumaReShadeTip, out var rsCell);
+            var rsRow = MakeLumaRow(L("Install ReShade with Luma"), LumaReShadeTip, out var rsCell);
             var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            combo.Items.Add("Off");
-            combo.Items.Add("On");
+            combo.Items.Add(L("Off"));
+            combo.Items.Add(L("On"));
             combo.SelectedIndex = ViewModel.Settings.LumaInstallsReShade ? 1 : 0;
             ToolTipService.SetToolTip(combo, LumaReShadeTip);
             combo.SelectionChanged += (s, e) =>
@@ -99,7 +100,7 @@ public partial class SettingsHandler
             left.Children.Add(rsRow);
 
             // ── Luma menu key ───────────────────────────────────────────────────
-            var keyRow = MakeLumaRow("Luma menu key", LumaKeyTip, out var keyCell);
+            var keyRow = MakeLumaRow(L("Luma menu key"), LumaKeyTip, out var keyCell);
             var inner = new Grid { ColumnSpacing = 6 };
             inner.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             inner.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -107,7 +108,7 @@ public partial class SettingsHandler
             {
                 Style = FindStyle("SettingsTextBoxStyle"),
                 IsReadOnly = true,
-                PlaceholderText = "Press a key...",
+                PlaceholderText = L("Press a key..."),
                 FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas"),
                 Text = LumaKeyText(ViewModel.Settings.LumaMenuKey),
             };
@@ -131,16 +132,16 @@ public partial class SettingsHandler
             Grid.SetColumn(box, 0);
             inner.Children.Add(box);
             var clear = new Button { Content = "↺", Style = FindStyle("SettingsIconButtonStyle"), Foreground = UIFactory.Brush(ResourceKeys.SettingsLabelBrush) };
-            ToolTipService.SetToolTip(clear, "Luma's default key (Insert)");
+            ToolTipService.SetToolTip(clear, L("Luma's default key (Insert)"));
             clear.Click += (s, e) => SetLumaKey(box, 0);
             Grid.SetColumn(clear, 1);
             inner.Children.Add(clear);
             keyCell.Child = inner;
             right.Children.Add(keyRow);
 
-            var write = MakeCustomFoldersButton("Write key to all Luma games", primary: true,
-                "Writes the key into Luma.toml in every game where RHI installed a Luma build that runs without ReShade. "
-                + "Default removes RHI's key so Luma uses Insert. Skips hidden games and games that are running.");
+            var write = MakeCustomFoldersButton(L("Write key to all Luma games"), primary: true,
+                L("Writes the key into Luma.toml in every game where RHI installed a Luma build that runs without ReShade. "
+                + "Default removes RHI's key so Luma uses Insert. Skips hidden games and games that are running."));
             write.HorizontalAlignment = HorizontalAlignment.Left;
             write.Click += async (s, e) =>
             {
@@ -191,14 +192,15 @@ public partial class SettingsHandler
         var (written, skipped) = ViewModel.WriteLumaMenuKeyToAll();
         int vk = ViewModel.Settings.LumaMenuKey;
         var message = written == 0 && skipped == 0
-            ? "No game has a Luma build that runs without ReShade yet."
-            : $"Luma menu key set to {LumaKeyText(vk)} in {written} game{(written == 1 ? "" : "s")}."
-              + (skipped > 0 ? $" {skipped} skipped (running, or Luma.toml couldn't be written)." : "");
+            ? L("No game has a Luma build that runs without ReShade yet.")
+            : (written == 1 ? L("Luma menu key set to {0} in {1} game.", LumaKeyText(vk), written)
+                            : L("Luma menu key set to {0} in {1} games.", LumaKeyText(vk), written))
+              + (skipped > 0 ? " " + L("{0} skipped (running, or Luma.toml couldn't be written).", skipped) : "");
         await DialogService.ShowSafeAsync(new ContentDialog
         {
             Title = "Luma",
             Content = message,
-            CloseButtonText = "OK",
+            CloseButtonText = L("OK"),
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
         });

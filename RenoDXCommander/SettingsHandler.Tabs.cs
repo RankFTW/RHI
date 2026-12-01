@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -26,7 +27,7 @@ public partial class SettingsHandler
     {
         var b = new Button
         {
-            Content = "Tabs",
+            Content = L("Tabs"),
             FontSize = 13,
             MinHeight = 34,
             Padding = new Thickness(12, 0, 12, 0),
@@ -50,9 +51,9 @@ public partial class SettingsHandler
         b.BorderBrush = UIFactory.Brush(on ? ResourceKeys.AccentBlueBorderBrush : ResourceKeys.BorderDefaultBrush);
         b.Foreground = UIFactory.Brush(on ? ResourceKeys.TextPrimaryBrush : ResourceKeys.TextSecondaryBrush);
         ToolTipService.SetToolTip(b, on
-            ? "Settings are shown one section at a time as tabs. Click for the full list."
-            : "Show one section at a time, as tabs");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, on ? "Settings tabs: on" : "Settings tabs: off");
+            ? L("Settings are shown one section at a time as tabs. Click for the full list.")
+            : L("Show one section at a time, as tabs"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, on ? L("Settings tabs: on") : L("Settings tabs: off"));
     }
 
     /// <summary>The tab strip shown above the sections in tabbed mode (built once, hidden otherwise).</summary>

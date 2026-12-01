@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -62,13 +63,13 @@ public partial class SettingsHandler
 
     private Grid MakeUlPresetKeyRow(ReLimiterPresetKeys.Bind bind)
     {
-        var tip = bind.Help + " Click the box and press a key (Ctrl, Alt and Shift combinations work); "
+        var tip = L(bind.Help) + " " + L("Click the box and press a key (Ctrl, Alt and Shift combinations work); "
             + "Backspace or ↺ clears it.\n\nSaved in ReLimiter's shared presets file straight away, which games with "
-            + "Shared presets on read. Write to all ReLimiter games also puts it in every game's relimiter.ini.";
+            + "Shared presets on read. Write to all ReLimiter games also puts it in every game's relimiter.ini.");
         var row = new Grid { ColumnSpacing = 10 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
-        var label = new TextBlock { Text = bind.Label, Style = FindStyle("SettingsLabelStyle"), VerticalAlignment = VerticalAlignment.Center };
+        var label = new TextBlock { Text = L(bind.Label), Style = FindStyle("SettingsLabelStyle"), VerticalAlignment = VerticalAlignment.Center };
         ToolTipService.SetToolTip(label, tip);
         row.Children.Add(label);
 
@@ -79,16 +80,16 @@ public partial class SettingsHandler
         {
             Style = FindStyle("SettingsTextBoxStyle"),
             IsReadOnly = true,
-            PlaceholderText = "None",
+            PlaceholderText = L("None"),
             FontFamily = new FontFamily("Consolas"),
         };
         ToolTipService.SetToolTip(box, tip);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, bind.Label);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, L(bind.Label));
         box.PreviewKeyDown += (s, e) => UlPresetKeyBox_PreviewKeyDown(bind, box, e);
         inner.Children.Add(box);
 
         var clear = new Button { Content = "↺", Style = FindStyle("SettingsIconButtonStyle") };
-        ToolTipService.SetToolTip(clear, "Clear this key");
+        ToolTipService.SetToolTip(clear, L("Clear this key"));
         clear.Click += (s, e) => SaveUlPresetKey(bind, box, "");
         Grid.SetColumn(clear, 1);
         inner.Children.Add(clear);

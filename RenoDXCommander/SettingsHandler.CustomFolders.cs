@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -44,20 +45,20 @@ public partial class SettingsHandler
             card.Child = body;
 
             var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = "Game library", Style = FindStyle("SettingsCardTitleStyle") });
+            head.Children.Add(new TextBlock { Text = L("Game library"), Style = FindStyle("SettingsCardTitleStyle") });
             head.Children.Add(new TextBlock
             {
-                Text = "Games from outside the supported stores, and games you took out of the list.",
+                Text = L("Games from outside the supported stores, and games you took out of the list."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
             body.Children.Add(head);
 
-            body.Children.Add(new TextBlock { Text = "Custom game folders", Style = FindStyle("SettingsHeadStyle") });
+            body.Children.Add(new TextBlock { Text = L("Custom game folders"), Style = FindStyle("SettingsHeadStyle") });
             body.Children.Add(new TextBlock
             {
-                Text = "Folders RHI checks for games from outside the supported stores, such as DRM-free downloads. "
-                     + "Each folder inside one is treated as a game. Games found are offered to you to add, never added on their own.",
+                Text = L("Folders RHI checks for games from outside the supported stores, such as DRM-free downloads. "
+                     + "Each folder inside one is treated as a game. Games found are offered to you to add, never added on their own."),
                 Style = FindStyle("SettingsHelpStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -66,8 +67,8 @@ public partial class SettingsHandler
             body.Children.Add(_customFoldersList);
 
             var buttons = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
-            var addBtn = MakeCustomFoldersButton("Add folder", primary: true,
-                "Choose a folder that holds your games (one game per subfolder), or a single game's folder.");
+            var addBtn = MakeCustomFoldersButton(L("Add folder"), primary: true,
+                L("Choose a folder that holds your games (one game per subfolder), or a single game's folder."));
             addBtn.Click += async (s, e) =>
             {
                 try { await AddCustomFolderAsync(); }
@@ -75,8 +76,8 @@ public partial class SettingsHandler
             };
             buttons.Children.Add(addBtn);
 
-            _customFoldersScanBtn = MakeCustomFoldersButton("Scan now", primary: false,
-                "Look for new games in your custom folders now. RHI also checks on launch and on Refresh.");
+            _customFoldersScanBtn = MakeCustomFoldersButton(L("Scan now"), primary: false,
+                L("Look for new games in your custom folders now. RHI also checks on launch and on Refresh."));
             _customFoldersScanBtn.Click += async (s, e) =>
             {
                 try { await ScanCustomFoldersNowAsync(); }
@@ -84,8 +85,8 @@ public partial class SettingsHandler
             };
             buttons.Children.Add(_customFoldersScanBtn);
 
-            _customFoldersReviewBtn = MakeCustomFoldersButton("Review", primary: false,
-                "Choose which of the games found in your custom folders to add.");
+            _customFoldersReviewBtn = MakeCustomFoldersButton(L("Review"), primary: false,
+                L("Choose which of the games found in your custom folders to add."));
             _customFoldersReviewBtn.Click += async (s, e) =>
             {
                 try { await _window.ShowCustomGamesReviewAsync(); RefreshCustomFoldersCard(); }
@@ -93,14 +94,14 @@ public partial class SettingsHandler
             };
             buttons.Children.Add(_customFoldersReviewBtn);
 
-            _customFoldersForgetBtn = MakeCustomFoldersButton("Forget ignored games", primary: false,
-                "Games you ignored, or removed after adding them from a custom folder, are offered again on the next scan.");
+            _customFoldersForgetBtn = MakeCustomFoldersButton(L("Forget ignored games"), primary: false,
+                L("Games you ignored, or removed after adding them from a custom folder, are offered again on the next scan."));
             _customFoldersForgetBtn.Click += (s, e) =>
             {
                 try
                 {
                     ViewModel.ClearIgnoredCustomGameFolders();
-                    SetCustomFoldersStatus("Ignored games will be offered again on the next scan.", error: false);
+                    SetCustomFoldersStatus(L("Ignored games will be offered again on the next scan."), error: false);
                     RefreshCustomFoldersCard();
                 }
                 catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.CustomFolders] Forget ignored failed — {ex.Message}"); }
@@ -117,10 +118,10 @@ public partial class SettingsHandler
             body.Children.Add(_customFoldersStatus);
 
             // Removed games (button added by EnsureRemovedGamesButton)
-            body.Children.Add(new TextBlock { Text = "Removed games", Style = FindStyle("SettingsHeadStyle"), Margin = new Thickness(0, 6, 0, 0) });
+            body.Children.Add(new TextBlock { Text = L("Removed games"), Style = FindStyle("SettingsHeadStyle"), Margin = new Thickness(0, 6, 0, 0) });
             body.Children.Add(new TextBlock
             {
-                Text = "Games you took out with Remove from RHI in a game's Management section. Open the list to put one back.",
+                Text = L("Games you took out with Remove from RHI in a game's Management section. Open the list to put one back."),
                 Style = FindStyle("SettingsHelpStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -165,7 +166,7 @@ public partial class SettingsHandler
             {
                 _customFoldersList.Children.Add(new TextBlock
                 {
-                    Text = "No folders yet.",
+                    Text = L("No folders yet."),
                     Style = FindStyle("SettingsNoteStyle"),
                 });
             }
@@ -184,15 +185,15 @@ public partial class SettingsHandler
                 };
                 ToolTipService.SetToolTip(label, folder);
                 row.Children.Add(label);
-                var remove = MakeCustomFoldersButton("Remove", primary: false,
-                    "Stop checking this folder. Games already added from it stay in your list.");
+                var remove = MakeCustomFoldersButton(L("Remove"), primary: false,
+                    L("Stop checking this folder. Games already added from it stay in your list."));
                 var captured = folder;
                 remove.Click += (s, e) =>
                 {
                     try
                     {
                         ViewModel.RemoveCustomGameFolder(captured);
-                        SetCustomFoldersStatus($"Removed {captured}.", error: false);
+                        SetCustomFoldersStatus(L("Removed {0}.", captured), error: false);
                         RefreshCustomFoldersCard();
                     }
                     catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.CustomFolders] Remove '{captured}' failed — {ex.Message}"); }
@@ -205,13 +206,13 @@ public partial class SettingsHandler
             int pending = ViewModel.PendingCustomGames.Count;
             if (_customFoldersReviewBtn != null)
             {
-                _customFoldersReviewBtn.Content = pending == 1 ? "Review 1 new game" : $"Review {pending} new games";
+                _customFoldersReviewBtn.Content = Plural(pending, "Review 1 new game", "Review {0} new games");
                 _customFoldersReviewBtn.Visibility = pending > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
             int ignored = ViewModel.IgnoredCustomGameFolders.Count;
             if (_customFoldersForgetBtn != null)
             {
-                _customFoldersForgetBtn.Content = $"Forget ignored games ({ignored})";
+                _customFoldersForgetBtn.Content = L("Forget ignored games ({0})", ignored);
                 _customFoldersForgetBtn.Visibility = ignored > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
             if (_customFoldersScanBtn != null)
@@ -242,7 +243,7 @@ public partial class SettingsHandler
             return;
         }
         RefreshCustomFoldersCard();
-        SetCustomFoldersStatus($"Added {CustomFolderScanService.NormalizePath(folder)}. Checking it for games...", error: false);
+        SetCustomFoldersStatus(L("Added {0}. Checking it for games...", CustomFolderScanService.NormalizePath(folder)), error: false);
         await ScanCustomFoldersNowAsync();
     }
 
@@ -250,10 +251,10 @@ public partial class SettingsHandler
     {
         if (ViewModel.CustomGameFolders.Count == 0)
         {
-            SetCustomFoldersStatus("Add a folder first.", error: false);
+            SetCustomFoldersStatus(L("Add a folder first."), error: false);
             return;
         }
-        if (_customFoldersScanBtn != null) { _customFoldersScanBtn.IsEnabled = false; _customFoldersScanBtn.Content = "Scanning..."; }
+        if (_customFoldersScanBtn != null) { _customFoldersScanBtn.IsEnabled = false; _customFoldersScanBtn.Content = L("Scanning..."); }
         IReadOnlyList<Models.CustomGameCandidate>? found;
         try
         {
@@ -262,21 +263,21 @@ public partial class SettingsHandler
         catch (OperationCanceledException) { return; }
         finally
         {
-            if (_customFoldersScanBtn != null) { _customFoldersScanBtn.Content = "Scan now"; _customFoldersScanBtn.IsEnabled = true; }
+            if (_customFoldersScanBtn != null) { _customFoldersScanBtn.Content = L("Scan now"); _customFoldersScanBtn.IsEnabled = true; }
         }
         if (_window.IsShuttingDown) return;
         if (found == null)
         {
-            SetCustomFoldersStatus("A scan is already running. Try again in a moment.", error: false);
+            SetCustomFoldersStatus(L("A scan is already running. Try again in a moment."), error: false);
             return;
         }
         if (found.Count == 0)
         {
-            SetCustomFoldersStatus("No new games found in your custom folders.", error: false);
+            SetCustomFoldersStatus(L("No new games found in your custom folders."), error: false);
             RefreshCustomFoldersCard();
             return;
         }
-        SetCustomFoldersStatus(found.Count == 1 ? "Found 1 new game." : $"Found {found.Count} new games.", error: false);
+        SetCustomFoldersStatus(Plural(found.Count, "Found 1 new game.", "Found {0} new games."), error: false);
         RefreshCustomFoldersCard();
         // The user asked for this scan, so the review opens straight away
         await _window.ShowCustomGamesReviewAsync();

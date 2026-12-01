@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -42,12 +43,12 @@ public partial class SettingsHandler
             card.Child = body;
 
             var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = "Backup and restore", Style = FindStyle("SettingsCardTitleStyle") });
+            head.Children.Add(new TextBlock { Text = L("Backup and restore"), Style = FindStyle("SettingsCardTitleStyle") });
             head.Children.Add(new TextBlock
             {
-                Text = "Keep a copy of your RHI setup for a reformat or a new PC: settings and per-game choices, what RHI "
+                Text = L("Keep a copy of your RHI setup for a reformat or a new PC: settings and per-game choices, what RHI "
                      + "installed in each game, their config files and your NVIDIA driver settings. Restoring brings it all back "
-                     + "and offers to install everything again.",
+                     + "and offers to install everything again."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -65,8 +66,8 @@ public partial class SettingsHandler
                 IsTextSelectionEnabled = true,
             };
             folderRow.Children.Add(_backupFolderText);
-            var chooseBtn = MakeCustomFoldersButton("Choose folder...", primary: false,
-                "Where backups go. Pick a place a reformat won't wipe: another drive, OneDrive or a USB stick.");
+            var chooseBtn = MakeCustomFoldersButton(L("Choose folder..."), primary: false,
+                L("Where backups go. Pick a place a reformat won't wipe: another drive, OneDrive or a USB stick."));
             chooseBtn.Click += async (s, e) =>
             {
                 try { await ChooseBackupFolderAsync(); }
@@ -80,19 +81,19 @@ public partial class SettingsHandler
             var autoRow = new Grid { ColumnSpacing = 10 };
             autoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             autoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
-            autoRow.Children.Add(new TextBlock { Text = "Automatic backups", Style = FindStyle("SettingsLabelStyle"), VerticalAlignment = VerticalAlignment.Center });
+            autoRow.Children.Add(new TextBlock { Text = L("Automatic backups"), Style = FindStyle("SettingsLabelStyle"), VerticalAlignment = VerticalAlignment.Center });
             _autoBackupCombo = new ComboBox { Style = FindStyle("SettingsComboStyle"), HorizontalAlignment = HorizontalAlignment.Stretch };
-            _autoBackupCombo.Items.Add("Off");
-            _autoBackupCombo.Items.Add("On");
+            _autoBackupCombo.Items.Add(L("Off"));
+            _autoBackupCombo.Items.Add(L("On"));
             ToolTipService.SetToolTip(_autoBackupCombo,
-                "Makes a backup in the backup folder at most once a day, only when something changed. The newest 5 are kept.");
+                L("Makes a backup in the backup folder at most once a day, only when something changed. The newest 5 are kept."));
             _autoBackupCombo.SelectionChanged += (s, e) =>
             {
                 if (_backupComboInit) return;
                 bool on = _autoBackupCombo.SelectedIndex == 1;
                 if (on && string.IsNullOrWhiteSpace(ViewModel.Settings.BackupFolder))
                 {
-                    SetBackupStatus("Choose a backup folder first.", error: true);
+                    SetBackupStatus(L("Choose a backup folder first."), error: true);
                     _backupComboInit = true; _autoBackupCombo.SelectedIndex = 0; _backupComboInit = false;
                     return;
                 }
@@ -108,22 +109,22 @@ public partial class SettingsHandler
             body.Children.Add(_backupLastText);
 
             var buttons = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
-            _backupNowBtn = MakeCustomFoldersButton("Back up now", primary: true, "Make a backup in the backup folder now.");
+            _backupNowBtn = MakeCustomFoldersButton(L("Back up now"), primary: true, L("Make a backup in the backup folder now."));
             _backupNowBtn.Click += async (s, e) =>
             {
                 try { await BackUpNowAsync(); }
                 catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.Backup] Back up now failed — {ex.Message}"); }
             };
             buttons.Children.Add(_backupNowBtn);
-            var restoreBtn = MakeCustomFoldersButton("Restore from a backup...", primary: false,
-                "Choose a backup. RHI restarts, brings back its settings, and once your games are found offers to install everything again.");
+            var restoreBtn = MakeCustomFoldersButton(L("Restore from a backup..."), primary: false,
+                L("Choose a backup. RHI restarts, brings back its settings, and once your games are found offers to install everything again."));
             restoreBtn.Click += async (s, e) =>
             {
                 try { await RestoreFromBackupAsync(); }
                 catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.Backup] Restore failed — {ex.Message}"); }
             };
             buttons.Children.Add(restoreBtn);
-            _backupOpenBtn = MakeCustomFoldersButton("Open folder", primary: false, "Open the backup folder.");
+            _backupOpenBtn = MakeCustomFoldersButton(L("Open folder"), primary: false, L("Open the backup folder."));
             _backupOpenBtn.Click += (s, e) =>
             {
                 try
@@ -147,8 +148,8 @@ public partial class SettingsHandler
 
             body.Children.Add(new TextBlock
             {
-                Text = "Not included: your GitHub token and API keys, downloads RHI can get again, and extras (HSF, RTX Encore, "
-                     + "MFG unlockers and others), which you install again from Extras. Their settings are kept.",
+                Text = L("Not included: your GitHub token and API keys, downloads RHI can get again, and extras (HSF, RTX Encore, "
+                     + "MFG unlockers and others), which you install again from Extras. Their settings are kept."),
                 Style = FindStyle("SettingsHelpStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -176,7 +177,7 @@ public partial class SettingsHandler
         {
             var folder = ViewModel.Settings.BackupFolder;
             bool hasFolder = !string.IsNullOrWhiteSpace(folder);
-            _backupFolderText.Text = hasFolder ? folder : "No backup folder chosen";
+            _backupFolderText.Text = hasFolder ? folder : L("No backup folder chosen");
             ToolTipService.SetToolTip(_backupFolderText, hasFolder ? folder : null);
             if (_autoBackupCombo != null)
             {
@@ -190,8 +191,8 @@ public partial class SettingsHandler
             {
                 _backupLastText.Text = DateTime.TryParse(ViewModel.Settings.LastBackupUtc, null,
                         System.Globalization.DateTimeStyles.RoundtripKind, out var last)
-                    ? $"Last backup: {last.ToLocalTime():d MMMM yyyy, HH:mm}"
-                    : "No backup made yet.";
+                    ? L("Last backup: {0:d MMMM yyyy, HH:mm}", last.ToLocalTime())
+                    : L("No backup made yet.");
             }
         }
         catch (Exception ex)
@@ -220,26 +221,26 @@ public partial class SettingsHandler
         RefreshBackupCard();
         if (folder.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows)[..3], StringComparison.OrdinalIgnoreCase)
             && !folder.Contains("OneDrive", StringComparison.OrdinalIgnoreCase))
-            SetBackupStatus("This folder is on your Windows drive. A reformat will wipe it: copy your backups somewhere else before you reformat.", error: false);
+            SetBackupStatus(L("This folder is on your Windows drive. A reformat will wipe it: copy your backups somewhere else before you reformat."), error: false);
         else
-            SetBackupStatus(first ? "Automatic backups are on." : "", error: false);
+            SetBackupStatus(first ? L("Automatic backups are on.") : "", error: false);
         if (first) await BackUpNowAsync();
     }
 
     private async Task BackUpNowAsync()
     {
         var folder = ViewModel.Settings.BackupFolder;
-        if (string.IsNullOrWhiteSpace(folder)) { SetBackupStatus("Choose a backup folder first.", error: true); return; }
-        if (_backupNowBtn != null) { _backupNowBtn.IsEnabled = false; _backupNowBtn.Content = "Backing up..."; }
+        if (string.IsNullOrWhiteSpace(folder)) { SetBackupStatus(L("Choose a backup folder first."), error: true); return; }
+        if (_backupNowBtn != null) { _backupNowBtn.IsEnabled = false; _backupNowBtn.Content = L("Backing up..."); }
         try
         {
             var (path, error) = await ViewModel.CreateBackupAsync(folder, onlyIfChanged: false, "manual");
             if (error != null) SetBackupStatus(error, error: true);
-            else if (path != null) SetBackupStatus($"Saved {Path.GetFileName(path)}.", error: false);
+            else if (path != null) SetBackupStatus(L("Saved {0}.", Path.GetFileName(path)), error: false);
         }
         finally
         {
-            if (_backupNowBtn != null) { _backupNowBtn.Content = "Back up now"; _backupNowBtn.IsEnabled = true; }
+            if (_backupNowBtn != null) { _backupNowBtn.Content = L("Back up now"); _backupNowBtn.IsEnabled = true; }
             RefreshBackupCard();
         }
     }
@@ -253,23 +254,23 @@ public partial class SettingsHandler
         try { manifest = await Task.Run(() => BackupArchive.ReadManifest(path)); }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            SetBackupStatus(ex is InvalidDataException ? ex.Message : $"The file couldn't be read: {ex.Message}", error: true);
+            SetBackupStatus(ex is InvalidDataException ? ex.Message : L("The file couldn't be read: {0}", ex.Message), error: true);
             return;
         }
 
         var dialog = new ContentDialog
         {
-            Title = "Restore from a backup",
+            Title = L("Restore from a backup"),
             Content = new TextBlock
             {
                 Text = BackupRestoreHelper.Describe(manifest) + "\n\n"
-                     + "RHI restarts and replaces its settings, per-game choices and presets with the ones in the backup "
+                     + L("RHI restarts and replaces its settings, per-game choices and presets with the ones in the backup "
                      + "(your current ones are kept in RHI's Backups folder). Once your games are found, RHI lists what was "
-                     + "installed in each one so you can install it all again.",
+                     + "installed in each one so you can install it all again."),
                 TextWrapping = TextWrapping.Wrap,
             },
-            PrimaryButtonText = "Restore and restart",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Restore and restart"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = _window.Content?.XamlRoot,
         };
@@ -280,7 +281,7 @@ public partial class SettingsHandler
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            SetBackupStatus($"The backup couldn't be restored: {ex.Message}", error: true);
+            SetBackupStatus(L("The backup couldn't be restored: {0}", ex.Message), error: true);
             return;
         }
         BackupRestoreHelper.RestartRhi(_window);

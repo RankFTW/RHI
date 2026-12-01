@@ -4,6 +4,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -44,7 +45,7 @@ public partial class SettingsHandler
                 var row = new Grid { ColumnSpacing = 10 };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
-                var label = new TextBlock { Text = "Interface size" };
+                var label = new TextBlock { Text = L("Interface size") };
                 if (Application.Current.Resources.TryGetValue("SettingsLabelStyle", out var ls) && ls is Style labelStyle)
                     label.Style = labelStyle;
                 row.Children.Add(label);
@@ -52,12 +53,12 @@ public partial class SettingsHandler
                 var combo = new ComboBox();
                 if (Application.Current.Resources.TryGetValue("SettingsComboStyle", out var cs) && cs is Style comboStyle)
                     combo.Style = comboStyle;
-                foreach (var p in MainWindow.UiScaleOptions) combo.Items.Add(p == 100 ? "100% (normal)" : $"{p}%");
+                foreach (var p in MainWindow.UiScaleOptions) combo.Items.Add(p == 100 ? L("100% (normal)") : $"{p}%");
                 ToolTipService.SetToolTip(combo,
-                    "Makes RHI's window smaller or larger without changing Windows' scaling. " +
+                    L("Makes RHI's window smaller or larger without changing Windows' scaling. " +
                     "Useful on TVs and high-DPI screens set to 200% or more. " +
                     "You can also hold Ctrl and turn the mouse wheel anywhere in RHI. " +
-                    "Pop-ups, dropdown lists and tooltips keep the Windows size.");
+                    "Pop-ups, dropdown lists and tooltips keep the Windows size."));
                 Grid.SetColumn(combo, 1);
                 row.Children.Add(combo);
                 list.Children.Insert(Math.Min(insertAt, list.Children.Count), row);
@@ -65,14 +66,14 @@ public partial class SettingsHandler
                 combo.SelectionChanged += UiScaleCombo_SelectionChanged;
 
                 // Top bar and game list sizes, on top of the interface size
-                _topBarScaleCombo = AddSizeRow(list, list.Children.IndexOf(row) + 1, "Top bar size",
-                    "Makes the top bar smaller or larger, on top of the interface size, in every layout. " +
-                    "You can also drag the top bar's bottom edge. Double-click the edge to reset it.",
+                _topBarScaleCombo = AddSizeRow(list, list.Children.IndexOf(row) + 1, L("Top bar size"),
+                    L("Makes the top bar smaller or larger, on top of the interface size, in every layout. " +
+                    "You can also drag the top bar's bottom edge. Double-click the edge to reset it."),
                     pct => { ViewModel.Settings.TopBarScale = pct; _window.ApplyTopBarScale(); });
-                _gameListScaleCombo = AddSizeRow(list, list.Children.IndexOf(row) + 2, "Game list size",
-                    "Makes the game list smaller or larger, on top of the interface size (Classic+ and Tabs; " +
+                _gameListScaleCombo = AddSizeRow(list, list.Children.IndexOf(row) + 2, L("Game list size"),
+                    L("Makes the game list smaller or larger, on top of the interface size (Classic+ and Tabs; " +
                     "Spotlight's covers have their own size). " +
-                    "You can also drag the list's right edge. Double-click the edge to reset it.",
+                    "You can also drag the list's right edge. Double-click the edge to reset it."),
                     pct => { ViewModel.Settings.GameListScale = pct; _window.ApplyGameListScale(); });
             }
             SelectUiScale();
@@ -129,7 +130,7 @@ public partial class SettingsHandler
         var combo = new ComboBox();
         if (Application.Current.Resources.TryGetValue("SettingsComboStyle", out var cs) && cs is Style comboStyle)
             combo.Style = comboStyle;
-        foreach (var p in MainWindow.UiScaleOptions) combo.Items.Add(p == 100 ? "100% (normal)" : $"{p}%");
+        foreach (var p in MainWindow.UiScaleOptions) combo.Items.Add(p == 100 ? L("100% (normal)") : $"{p}%");
         ToolTipService.SetToolTip(combo, tooltip);
         Grid.SetColumn(combo, 1);
         row.Children.Add(combo);

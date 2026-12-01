@@ -7,6 +7,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -18,8 +19,8 @@ public partial class SettingsHandler
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _rvSliderTimer;
     private Func<Task>? _rvPendingSlider;
 
-    private static readonly string[] RvSrModes = { "Off", "Auto", "Very low", "Low", "Medium", "High" };
-    private static readonly string[] RvPriorities = { "Low", "Medium", "High" };
+    private static readonly string[] RvSrModes = { N("Off"), N("Auto"), N("Very low"), N("Low"), N("Medium"), N("High") };
+    private static readonly string[] RvPriorities = { N("Low"), N("Medium"), N("High") };
 
     private void EnsureRtxVideoCard()
     {
@@ -44,8 +45,8 @@ public partial class SettingsHandler
             head.Children.Add(new TextBlock { Text = "RTX Video", Style = FindStyle("SettingsCardTitleStyle") });
             head.Children.Add(new TextBlock
             {
-                Text = "RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, not games. "
-                     + "These are the NVIDIA App's System › Video settings; changes apply straight away.",
+                Text = L("RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, not games. "
+                     + "These are the NVIDIA App's System › Video settings; changes apply straight away."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -70,7 +71,7 @@ public partial class SettingsHandler
     {
         if (_rvBody == null) return;
         int id = ++_rvLoadId;
-        if (_rvBody.Children.Count == 0) SetRtxVideoMessage("Reading the driver's settings...");
+        if (_rvBody.Children.Count == 0) SetRtxVideoMessage(L("Reading the driver's settings..."));
         RtxVideoState? state = null;
         bool hasApp = false;
         try
@@ -85,8 +86,8 @@ public partial class SettingsHandler
         if (state == null || (!state.SrSupported && !state.HdrSupported))
         {
             SetRtxVideoMessage(hasApp
-                ? "Not available: needs an NVIDIA RTX graphics card with a recent driver."
-                : "Needs the NVIDIA App (and an NVIDIA RTX graphics card). RHI changes these settings through the NVIDIA App's files.");
+                ? L("Not available: needs an NVIDIA RTX graphics card with a recent driver.")
+                : L("Needs the NVIDIA App (and an NVIDIA RTX graphics card). RHI changes these settings through the NVIDIA App's files."));
             return;
         }
         BuildRtxVideoBody(state);
@@ -119,18 +120,18 @@ public partial class SettingsHandler
         _rvBody.Children.Add(grid);
 
         // ── Super Resolution ──
-        left.Children.Add(new TextBlock { Text = "Super Resolution", Style = FindStyle("SettingsHeadStyle") });
+        left.Children.Add(new TextBlock { Text = L("Super Resolution"), Style = FindStyle("SettingsHeadStyle") });
         if (!s.SrSupported)
-            left.Children.Add(new TextBlock { Text = "Not supported on this graphics card.", Style = FindStyle("SettingsNoteStyle"), TextWrapping = TextWrapping.Wrap });
+            left.Children.Add(new TextBlock { Text = L("Not supported on this graphics card."), Style = FindStyle("SettingsNoteStyle"), TextWrapping = TextWrapping.Wrap });
         else
         {
             // Combo order: Off, Auto, Very low .. High  ↔  driver 0, 5, 1 .. 4
             int srIndex = s.SrMode switch { 5 => 1, >= 1 and <= 4 => s.SrMode + 1, _ => 0 };
-            var srCombo = RvCombo(RvSrModes, srIndex, "Super Resolution",
-                "Uses AI to upscale video and clean up compression artefacts in supported browsers and players. "
-                + "Auto picks the quality level from the GPU priority below; the others are fixed quality levels (Very low uses the least GPU).");
-            var prioCombo = RvCombo(RvPriorities, s.SrGpuPriority, "GPU priority",
-                "Auto mode only: how much GPU time Super Resolution may use. High allows higher quality levels.");
+            var srCombo = RvCombo(RvSrModes, srIndex, L("Super Resolution"),
+                L("Uses AI to upscale video and clean up compression artefacts in supported browsers and players. "
+                + "Auto picks the quality level from the GPU priority below; the others are fixed quality levels (Very low uses the least GPU)."));
+            var prioCombo = RvCombo(RvPriorities, s.SrGpuPriority, L("GPU priority"),
+                L("Auto mode only: how much GPU time Super Resolution may use. High allows higher quality levels."));
             prioCombo.IsEnabled = srIndex == 1;
             srCombo.SelectionChanged += (_, _) =>
             {
@@ -145,13 +146,13 @@ public partial class SettingsHandler
                 int i = prioCombo.SelectedIndex;
                 if (i >= 0) _ = RtxVideoWriteAsync(() => RtxVideoService.SetGpuPriority(i), reload: false);
             };
-            left.Children.Add(SettingRow("Super Resolution", srCombo));
-            left.Children.Add(SettingRow("GPU priority", prioCombo));
-            left.Children.Add(SettingRow("Status indicator", RvIndicatorCombo(s.SrIndicator, RtxVideoService.FlagSrIndicator,
-                "Shows a small RTX VSR label on the video while Super Resolution is working.")));
+            left.Children.Add(SettingRow(L("Super Resolution"), srCombo));
+            left.Children.Add(SettingRow(L("GPU priority"), prioCombo));
+            left.Children.Add(SettingRow(L("Status indicator"), RvIndicatorCombo(s.SrIndicator, RtxVideoService.FlagSrIndicator,
+                L("Shows a small RTX VSR label on the video while Super Resolution is working."))));
             left.Children.Add(new TextBlock
             {
-                Text = s.SrStatus is >= 1 and <= 4 ? $"Status: active (quality level {s.SrStatus})" : "Status: inactive (no video using it right now)",
+                Text = s.SrStatus is >= 1 and <= 4 ? L("Status: active (quality level {0})", s.SrStatus) : L("Status: inactive (no video using it right now)"),
                 Style = FindStyle("SettingsHelpStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -161,30 +162,30 @@ public partial class SettingsHandler
         right.Children.Add(new TextBlock { Text = "HDR", Style = FindStyle("SettingsHeadStyle") });
         if (!s.HdrSupported)
         {
-            right.Children.Add(new TextBlock { Text = "Not supported on this graphics card or display.", Style = FindStyle("SettingsNoteStyle"), TextWrapping = TextWrapping.Wrap });
+            right.Children.Add(new TextBlock { Text = L("Not supported on this graphics card or display."), Style = FindStyle("SettingsNoteStyle"), TextWrapping = TextWrapping.Wrap });
             return;
         }
-        var hdrCombo = RvCombo(new[] { "Off", "On" }, s.HdrOn ? 1 : 0, "Video HDR",
-            "Uses AI to turn SDR video into HDR in supported browsers and players. Needs Windows HDR turned on.");
+        var hdrCombo = RvCombo(new[] { N("Off"), N("On") }, s.HdrOn ? 1 : 0, L("Video HDR"),
+            L("Uses AI to turn SDR video into HDR in supported browsers and players. Needs Windows HDR turned on."));
         right.Children.Add(SettingRow("HDR", hdrCombo));
 
         int peakMin = s.HdrPeakMin > 0 ? s.HdrPeakMin : 400;
         int peakMax = s.HdrPeakMax >= peakMin ? s.HdrPeakMax : Math.Max(peakMin, 2000);
         var peak = RvSlider(peakMin, peakMax, Math.Clamp(s.HdrPeak, peakMin, peakMax), "",
-            "Brightest highlight in nits. Set it to your display's peak brightness.");
+            L("Brightest highlight in nits. Set it to your display's peak brightness."));
         var mid = RvSlider(10, 100, Math.Clamp(s.HdrMiddleGrey, 10, 100), "",
-            "Brightness of mid-tones in nits. Higher makes the whole picture brighter.");
-        var contrast = RvSlider(-100, 100, Math.Clamp(s.HdrContrast, -100, 100), "%", "Contrast of the HDR picture.");
-        var saturation = RvSlider(-100, 100, Math.Clamp(s.HdrSaturation, -100, 100), "%", "Colour saturation of the HDR picture.");
-        right.Children.Add(SettingRow("Peak brightness (nits)", peak.Row));
-        right.Children.Add(SettingRow("Middle grey (nits)", mid.Row));
-        right.Children.Add(SettingRow("Contrast", contrast.Row));
-        right.Children.Add(SettingRow("Saturation", saturation.Row));
-        right.Children.Add(SettingRow("Status indicator", RvIndicatorCombo(s.HdrIndicator, RtxVideoService.FlagHdrIndicator,
-            "Shows a small RTX HDR label on the video while Video HDR is working.")));
+            L("Brightness of mid-tones in nits. Higher makes the whole picture brighter."));
+        var contrast = RvSlider(-100, 100, Math.Clamp(s.HdrContrast, -100, 100), "%", L("Contrast of the HDR picture."));
+        var saturation = RvSlider(-100, 100, Math.Clamp(s.HdrSaturation, -100, 100), "%", L("Colour saturation of the HDR picture."));
+        right.Children.Add(SettingRow(L("Peak brightness (nits)"), peak.Row));
+        right.Children.Add(SettingRow(L("Middle grey (nits)"), mid.Row));
+        right.Children.Add(SettingRow(L("Contrast"), contrast.Row));
+        right.Children.Add(SettingRow(L("Saturation"), saturation.Row));
+        right.Children.Add(SettingRow(L("Status indicator"), RvIndicatorCombo(s.HdrIndicator, RtxVideoService.FlagHdrIndicator,
+            L("Shows a small RTX HDR label on the video while Video HDR is working."))));
         right.Children.Add(new TextBlock
         {
-            Text = "Needs Windows HDR on (Win + Alt + B). The sliders can be set while HDR is off.",
+            Text = L("Needs Windows HDR on (Win + Alt + B). The sliders can be set while HDR is off."),
             Style = FindStyle("SettingsHelpStyle"),
             TextWrapping = TextWrapping.Wrap,
         });
@@ -206,7 +207,7 @@ public partial class SettingsHandler
     private ComboBox RvCombo(string[] items, int selected, string name, string tooltip)
     {
         var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-        foreach (var it in items) combo.Items.Add(new ComboBoxItem { Content = it });
+        foreach (var it in items) combo.Items.Add(new ComboBoxItem { Content = L(it) });
         combo.SelectedIndex = Math.Clamp(selected, 0, items.Length - 1); // before any handler is attached
         ToolTipService.SetToolTip(combo, tooltip);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, name);
@@ -215,7 +216,7 @@ public partial class SettingsHandler
 
     private ComboBox RvIndicatorCombo(bool on, int flag, string tooltip)
     {
-        var combo = RvCombo(new[] { "Off", "On" }, on ? 1 : 0, "Status indicator", tooltip);
+        var combo = RvCombo(new[] { N("Off"), N("On") }, on ? 1 : 0, L("Status indicator"), tooltip);
         combo.SelectionChanged += (_, _) =>
         {
             int i = combo.SelectedIndex;
@@ -277,7 +278,7 @@ public partial class SettingsHandler
         }
         if (!ok)
         {
-            _window.ShowStatusBarMessage("RTX Video: the driver didn't accept the change. See the log for details.", TimeSpan.FromSeconds(8));
+            _window.ShowStatusBarMessage(L("RTX Video: the driver didn't accept the change. See the log for details."), TimeSpan.FromSeconds(8));
             reload = true; // show what the driver really has
         }
         if (reload) await LoadRtxVideoCardAsync();

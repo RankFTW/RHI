@@ -5,6 +5,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -35,19 +36,19 @@ public partial class SettingsHandler
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
             row.Children.Add(new TextBlock
             {
-                Text = "Get beta updates",
+                Text = L("Get beta updates"),
                 Style = FindStyle("SettingsLabelStyle"),
                 VerticalAlignment = VerticalAlignment.Center,
             });
 
             var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            combo.Items.Add(new ComboBoxItem { Content = "Off" });
-            combo.Items.Add(new ComboBoxItem { Content = "On" });
+            combo.Items.Add(new ComboBoxItem { Content = L("Off") });
+            combo.Items.Add(new ComboBoxItem { Content = L("On") });
             combo.SelectedIndex = ViewModel.BetaOptIn ? 1 : 0;
             ToolTipService.SetToolTip(combo,
-                "Betas are test builds of the next RHI version and can have bugs.\n"
+                L("Betas are test builds of the next RHI version and can have bugs.\n"
               + "With this on, RHI offers each new beta, and moves you to the full release when it's out.\n"
-              + "Turning it off doesn't downgrade you: you stay on your beta until the next full release.");
+              + "Turning it off doesn't downgrade you: you stay on your beta until the next full release."));
             combo.SelectionChanged += async (s, e) =>
             {
                 try
@@ -71,7 +72,7 @@ public partial class SettingsHandler
 
             var help = new TextBlock
             {
-                Text = "Test builds of the next version. You move to the full release when it's out.",
+                Text = L("Test builds of the next version. You move to the full release when it's out."),
                 Style = FindStyle("SettingsHelpStyle"),
                 TextWrapping = TextWrapping.Wrap,
             };
@@ -85,27 +86,27 @@ public partial class SettingsHandler
             {
                 var backBtn = new Button
                 {
-                    Content = "Back to stable",
+                    Content = L("Back to stable"),
                     Margin  = new Thickness(0, 4, 0, 0),
                     Style   = FindStyle("SettingsPrimaryButtonStyle"),
                     Foreground = Application.Current.Resources.TryGetValue("SettingsButtonBlueBrush", out var br) ? br as Microsoft.UI.Xaml.Media.Brush : null,
                     Visibility = ViewModel.BetaOptIn ? Visibility.Visible : Visibility.Collapsed,
                 };
                 ToolTipService.SetToolTip(backBtn,
-                    $"Download and install the latest stable release, replacing this beta ({AppVersionInfo.Display}).");
+                    L("Download and install the latest stable release, replacing this beta ({0}).", AppVersionInfo.Display));
                 backBtn.Click += async (s, e) =>
                 {
                     try
                     {
                         backBtn.IsEnabled = false;
-                        backBtn.Content   = "Checking...";
+                        backBtn.Content   = L("Checking...");
                         await _window.BackToStableAsync();
                     }
                     catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.BackToStable] Failed — {ex.Message}"); }
                     finally
                     {
                         backBtn.IsEnabled = true;
-                        backBtn.Content   = "Back to stable";
+                        backBtn.Content   = L("Back to stable");
                     }
                 };
                 combo.SelectionChanged += (s, e) =>

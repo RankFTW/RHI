@@ -6,6 +6,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -74,9 +75,9 @@ public partial class SettingsHandler
                 Child = grid,
             };
             ToolTipService.SetToolTip(panel,
-                "RHI checks every hour with a GitHub token, every 4 hours without (GitHub allows far fewer requests without one). " +
+                L("RHI checks every hour with a GitHub token, every 4 hours without (GitHub allows far fewer requests without one). " +
                 "On: each check refreshes mod data and checks all components and RHI itself for updates. " +
-                "Minimal: each check refreshes mod data, DLSS versions and checks RHI itself; component checks only run when you check now, Refresh or Update All.");
+                "Minimal: each check refreshes mod data, DLSS versions and checks RHI itself; component checks only run when you check now, Refresh or Update All."));
 
             // Above the "RHI checks every hour..." note when it sits right before the button
             int index = column.Children.IndexOf(button);
@@ -151,9 +152,9 @@ public partial class SettingsHandler
             // Minimal mode: the 4-hour run refreshes data (manifests, mod lists, DLSS versions, RHI's own
             // version) but skips component update checks, and LastUpdateCheckUtc only moves on a full check.
             bool minimal = string.Equals(ViewModel.Settings.BackgroundUpdateChecks, "Minimal", StringComparison.OrdinalIgnoreCase);
-            _nextCheckLabel.Text = minimal ? "Next data refresh in" : "Next check in";
+            _nextCheckLabel.Text = minimal ? L("Next data refresh in") : L("Next check in");
             _nextCheckValue.Text = FormatNextUpdateCheck(ViewModel.NextUpdateCheckUtc, now);
-            _lastCheckLabel.Text = minimal ? "Last full check" : "Last checked";
+            _lastCheckLabel.Text = minimal ? L("Last full check") : L("Last checked");
             _lastCheckValue.Text = FormatLastUpdateCheck(ViewModel.Settings.LastUpdateCheckUtc, now);
         }
         catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.UpdateCountdownText] {ex.Message}"); }
@@ -162,12 +163,12 @@ public partial class SettingsHandler
     /// <summary>"2h 41m 20s"; "After startup" before the periodic timer has started.</summary>
     internal static string FormatNextUpdateCheck(DateTime? nextUtc, DateTime nowUtc)
     {
-        if (nextUtc == null) return "After startup";
+        if (nextUtc == null) return L("After startup");
         var remaining = nextUtc.Value - nowUtc;
-        if (remaining <= TimeSpan.Zero) return "Any moment";
+        if (remaining <= TimeSpan.Zero) return L("Any moment");
         // Round up so the display reaches 0s exactly when the check is due
         var secs = (long)Math.Ceiling(remaining.TotalSeconds);
-        return $"{secs / 3600}h {secs % 3600 / 60:00}m {secs % 60:00}s";
+        return L("{0}h {1:00}m {2:00}s", secs / 3600, secs % 3600 / 60, secs % 60);
     }
 
     /// <summary>"Just now" / "18m ago" / "1h 18m ago" / "2d 3h ago"; "Not yet" when empty or unparsable.</summary>
@@ -176,12 +177,12 @@ public partial class SettingsHandler
         if (string.IsNullOrWhiteSpace(lastUtcText)
             || !DateTime.TryParse(lastUtcText, System.Globalization.CultureInfo.InvariantCulture,
                    System.Globalization.DateTimeStyles.RoundtripKind, out var last))
-            return "Not yet";
+            return L("Not yet");
         var lastUtc = last.Kind == DateTimeKind.Local ? last.ToUniversalTime() : last;
         var ago = nowUtc - lastUtc;
-        if (ago < TimeSpan.FromMinutes(1)) return "Just now"; // includes clock skew (future timestamps)
-        if (ago < TimeSpan.FromHours(1)) return $"{(int)ago.TotalMinutes}m ago";
-        if (ago < TimeSpan.FromDays(1)) return $"{(int)ago.TotalHours}h {ago.Minutes:00}m ago";
-        return $"{(int)ago.TotalDays}d {ago.Hours}h ago";
+        if (ago < TimeSpan.FromMinutes(1)) return L("Just now"); // includes clock skew (future timestamps)
+        if (ago < TimeSpan.FromHours(1)) return L("{0}m ago", (int)ago.TotalMinutes);
+        if (ago < TimeSpan.FromDays(1)) return L("{0}h {1:00}m ago", (int)ago.TotalHours, ago.Minutes);
+        return L("{0}d {1}h ago", (int)ago.TotalDays, ago.Hours);
     }
 }

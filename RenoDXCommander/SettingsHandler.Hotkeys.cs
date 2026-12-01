@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -275,9 +276,9 @@ public partial class SettingsHandler
 
             var dialog = new ContentDialog
             {
-                Title = "ReLimiter Settings",
-                Content = $"Updated {updatedCount} relimiter.ini file{(updatedCount == 1 ? "" : "s")}.",
-                CloseButtonText = "OK",
+                Title = L("ReLimiter Settings"),
+                Content = Plural(updatedCount, "Updated 1 relimiter.ini file.", "Updated {0} relimiter.ini files."),
+                CloseButtonText = L("OK"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };

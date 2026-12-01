@@ -3,6 +3,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -37,7 +38,7 @@ public partial class SettingsHandler
                 var row = new Grid { ColumnSpacing = 10, Tag = OsDefaultVariantRowTag };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
-                var label = new TextBlock { Text = "Default version" };
+                var label = new TextBlock { Text = L("Default version") };
                 if (Application.Current.Resources.TryGetValue("SettingsLabelStyle", out var ls) && ls is Style labelStyle)
                     label.Style = labelStyle;
                 row.Children.Add(label);
@@ -48,10 +49,10 @@ public partial class SettingsHandler
                 _osDefaultVariantCombo = combo;
                 FillOsDefaultVariants();
                 ToolTipService.SetToolTip(combo,
-                    "The OptiScaler version installed in games where you haven't picked one in the game's OptiScaler ⚙. " +
+                    L("The OptiScaler version installed in games where you haven't picked one in the game's OptiScaler ⚙. " +
                     "Games that already have OptiScaler keep the version they have. " +
                     "Stable is the official release, Nightly the daily build, DLSS NR and F5 DLSSNR the Neural Rendering forks. " +
-                    "Custom builds you add below are listed too.");
+                    "Custom builds you add below are listed too."));
                 Grid.SetColumn(combo, 1);
                 row.Children.Add(combo);
                 list.Children.Insert(list.Children.IndexOf(gpuRow), row);
@@ -103,16 +104,16 @@ public partial class SettingsHandler
         var row = new Grid { ColumnSpacing = 10 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
-        row.Children.Add(new TextBlock { Text = "Remove old Nightly builds", Style = FindStyle("SettingsLabelStyle") });
+        row.Children.Add(new TextBlock { Text = L("Remove old Nightly builds"), Style = FindStyle("SettingsLabelStyle") });
         var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-        combo.Items.Add("Off");
-        combo.Items.Add("On");
+        combo.Items.Add(L("Off"));
+        combo.Items.Add(L("On"));
         combo.SelectedIndex = ViewModel.Settings.OsNightlyCleanup ? 1 : 0;
         ToolTipService.SetToolTip(combo,
-            "RHI keeps a copy of every OptiScaler Nightly build it downloads, about 200-300 MB each. " +
+            L("RHI keeps a copy of every OptiScaler Nightly build it downloads, about 200-300 MB each. " +
             "On: when a new Nightly build is downloaded, older ones are deleted. RHI keeps the newest build " +
             "and any build a game is pinned to in its OptiScaler ⚙. A deleted build downloads again if you pick it later. " +
-            "Games that already have OptiScaler installed aren't affected.");
+            "Games that already have OptiScaler installed aren't affected."));
         combo.SelectionChanged += (s, e) =>
         {
             if (combo.SelectedIndex < 0) return;
@@ -131,7 +132,8 @@ public partial class SettingsHandler
                     ? $"{bytes / (1024.0 * 1024 * 1024):0.0} GB"
                     : $"{bytes / (1024 * 1024)} MB";
                 _window.DispatcherQueue.TryEnqueue(() => _window.ShowStatusBarMessage(
-                    $"Removed {removed} old OptiScaler Nightly build{(removed == 1 ? "" : "s")} ({size} freed)",
+                    removed == 1 ? L("Removed 1 old OptiScaler Nightly build ({0} freed)", size)
+                                 : L("Removed {0} old OptiScaler Nightly builds ({1} freed)", removed, size),
                     TimeSpan.FromSeconds(8)));
             });
         };

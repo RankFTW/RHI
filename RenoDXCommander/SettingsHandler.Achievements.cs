@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -48,14 +49,14 @@ public partial class SettingsHandler
             var head = new StackPanel { Spacing = 3 };
             head.Children.Add(new TextBlock
             {
-                Text = "Achievements",
+                Text = L("Achievements"),
                 FontSize = 18,
                 FontWeight = Microsoft.UI.Text.FontWeights.Bold,
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
             });
             head.Children.Add(new TextBlock
             {
-                Text = "Show your achievements on the Spotlight page. Off by default; turn on the stores you want to see.",
+                Text = L("Show your achievements on the Spotlight page. Off by default; turn on the stores you want to see."),
                 FontSize = 12,
                 LineHeight = 17,
                 TextWrapping = TextWrapping.Wrap,
@@ -68,10 +69,10 @@ public partial class SettingsHandler
             var body = new StackPanel { Spacing = 12 };
             card.Child = body;
             var cardHead = new StackPanel { Spacing = 3 };
-            cardHead.Children.Add(new TextBlock { Text = "Achievements", Style = FindStyle("SettingsCardTitleStyle") });
+            cardHead.Children.Add(new TextBlock { Text = L("Achievements"), Style = FindStyle("SettingsCardTitleStyle") });
             cardHead.Children.Add(new TextBlock
             {
-                Text = "Show your achievements on the Spotlight page and in the RHI overlay. Off by default; turn on the stores you want to see.",
+                Text = L("Show your achievements on the Spotlight page and in the RHI overlay. Off by default; turn on the stores you want to see."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -92,27 +93,27 @@ public partial class SettingsHandler
 
             left.Children.Add(MakeAchievementRow(
                 "Steam",
-                "Shows the selected Steam game's achievements under the Launch button in the Spotlight layout: "
+                L("Shows the selected Steam game's achievements under the Launch button in the Spotlight layout: "
               + "your progress, latest unlock and recent unlocks. Click it for the full list with unlock dates and rarity.\n"
               + "Read from Steam's files on this PC, so no sign-in, API key or public profile is needed. "
-              + "Games you haven't played on this PC show no achievements until you run them once.",
+              + "Games you haven't played on this PC show no achievements until you run them once."),
                 () => ViewModel.Settings.SteamAchievements,
                 on => ViewModel.Settings.SteamAchievements = on,
                 out _steamAchCombo));
             right.Children.Add(MakeAchievementRow(
                 "Xbox",
-                "Shows the selected Xbox / Game Pass game's achievements under the Launch button in the Spotlight layout, "
+                L("Shows the selected Xbox / Game Pass game's achievements under the Launch button in the Spotlight layout, "
               + "with unlock dates, rarity and Gamerscore.\n"
               + "Read from the Xbox app's data on this PC, so no sign-in is needed in RHI. The Xbox app only keeps a game's "
               + "achievements after it has shown them: if a game shows none, or new unlocks are missing, open the game's page "
-              + "in the Xbox app once.",
+              + "in the Xbox app once."),
                 () => ViewModel.Settings.XboxAchievements,
                 on => ViewModel.Settings.XboxAchievements = on,
                 out _xboxAchCombo));
             body.Children.Add(columns);
             body.Children.Add(new TextBlock
             {
-                Text = "Progress, unlock dates, icons and rarity, read from each store's files on this PC. Spotlight layout and the RHI overlay.",
+                Text = L("Progress, unlock dates, icons and rarity, read from each store's files on this PC. Spotlight layout and the RHI overlay."),
                 Style = FindStyle("SettingsHelpStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -141,11 +142,11 @@ public partial class SettingsHandler
             VerticalAlignment = VerticalAlignment.Center,
         });
         var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-        combo.Items.Add(new ComboBoxItem { Content = "Off" });
-        combo.Items.Add(new ComboBoxItem { Content = "On" });
+        combo.Items.Add(new ComboBoxItem { Content = L("Off") });
+        combo.Items.Add(new ComboBoxItem { Content = L("On") });
         combo.SelectedIndex = get() ? 1 : 0;
         ToolTipService.SetToolTip(combo, tooltip);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, $"Show {store} achievements");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L("Show {0} achievements", store));
         combo.SelectionChanged += (s, e) =>
         {
             if (combo.SelectedIndex < 0) return;

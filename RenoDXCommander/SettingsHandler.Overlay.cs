@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -49,14 +50,14 @@ public partial class SettingsHandler
             var head = new StackPanel { Spacing = 3 };
             head.Children.Add(new TextBlock
             {
-                Text = "Overlay & Achievements",
+                Text = L("Overlay & Achievements"),
                 FontSize = 18,
                 FontWeight = Microsoft.UI.Text.FontWeights.Bold,
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
             });
             head.Children.Add(new TextBlock
             {
-                Text = "The RHI overlay over your games, and your achievements on the Spotlight page and in the overlay.",
+                Text = L("The RHI overlay over your games, and your achievements on the Spotlight page and in the overlay."),
                 FontSize = 12,
                 LineHeight = 17,
                 TextWrapping = TextWrapping.Wrap,
@@ -68,11 +69,11 @@ public partial class SettingsHandler
             var body = new StackPanel { Spacing = 12 };
             card.Child = body;
             var cardHead = new StackPanel { Spacing = 3 };
-            cardHead.Children.Add(new TextBlock { Text = "RHI overlay", Style = FindStyle("SettingsCardTitleStyle") });
+            cardHead.Children.Add(new TextBlock { Text = L("RHI overlay"), Style = FindStyle("SettingsCardTitleStyle") });
             cardHead.Children.Add(new TextBlock
             {
-                Text = "A full-screen RHI page over your game, opened with a key or a controller: achievements, screenshots, your notes, "
-                     + "playtime and the game's mod setup. Works while RHI is running, including from the tray.",
+                Text = L("A full-screen RHI page over your game, opened with a key or a controller: achievements, screenshots, your notes, "
+                     + "playtime and the game's mod setup. Works while RHI is running, including from the tray."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -92,16 +93,16 @@ public partial class SettingsHandler
             columns.Children.Add(right);
 
             // Left: on / off
-            var onRow = MakeSettingRow("RHI overlay", out var onCell);
+            var onRow = MakeSettingRow(L("RHI overlay"), out var onCell);
             var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            combo.Items.Add(new ComboBoxItem { Content = "Off" });
-            combo.Items.Add(new ComboBoxItem { Content = "On" });
+            combo.Items.Add(new ComboBoxItem { Content = L("Off") });
+            combo.Items.Add(new ComboBoxItem { Content = L("On") });
             combo.SelectedIndex = ViewModel.Settings.RhiOverlayEnabled ? 1 : 0;
             ToolTipService.SetToolTip(combo,
-                "Press the hotkey in a game to open RHI over it; press it again, or Esc, to go back.\n"
+                L("Press the hotkey in a game to open RHI over it; press it again, or Esc, to go back.\n"
               + "Nothing is installed into the game. Works in borderless and windowed games and in games using "
-              + "Windows' fullscreen optimisations; it can't show over true exclusive fullscreen.");
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, "RHI overlay");
+              + "Windows' fullscreen optimisations; it can't show over true exclusive fullscreen."));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L("RHI overlay"));
             combo.SelectionChanged += (s, e) =>
             {
                 if (combo.SelectedIndex < 0) return;
@@ -117,15 +118,15 @@ public partial class SettingsHandler
             left.Children.Add(onRow);
             _rhiOverlayCombo = combo;
 
-            var padRow = MakeSettingRow("Controller (hold View + Menu)", out var padCell);
+            var padRow = MakeSettingRow(L("Controller (hold View + Menu)"), out var padCell);
             var padCombo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            padCombo.Items.Add(new ComboBoxItem { Content = "Off" });
-            padCombo.Items.Add(new ComboBoxItem { Content = "On" });
+            padCombo.Items.Add(new ComboBoxItem { Content = L("Off") });
+            padCombo.Items.Add(new ComboBoxItem { Content = L("On") });
             padCombo.SelectedIndex = ViewModel.Settings.RhiOverlayController ? 1 : 0;
             ToolTipService.SetToolTip(padCombo,
-                "Hold View + Menu (Back + Start; Share + Options on PlayStation) for half a second in a game to open or close "
-              + "the overlay. While it's open: D-pad to move, A to select, B to go back, LB / RB to jump between columns, right stick to scroll.");
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(padCombo, "Open the RHI overlay with a controller");
+                L("Hold View + Menu (Back + Start; Share + Options on PlayStation) for half a second in a game to open or close "
+              + "the overlay. While it's open: D-pad to move, A to select, B to go back, LB / RB to jump between columns, right stick to scroll."));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(padCombo, L("Open the RHI overlay with a controller"));
             padCombo.SelectionChanged += (s, e) =>
             {
                 if (padCombo.SelectedIndex < 0) return;
@@ -141,7 +142,7 @@ public partial class SettingsHandler
             _rhiOverlayPadCombo = padCombo;
 
             // Right: hotkey
-            var keyRow = MakeSettingRow("Hotkey", out var keyCell);
+            var keyRow = MakeSettingRow(L("Hotkey"), out var keyCell);
             var box = new TextBox
             {
                 Style = FindStyle("SettingsTextBoxStyle"),
@@ -149,25 +150,25 @@ public partial class SettingsHandler
                 Text = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.RhiOverlayHotkey),
             };
             ToolTipService.SetToolTip(box,
-                "Click here, then press the key you want, with Ctrl, Alt or Shift (for example Alt + `). "
-              + "Backspace puts back the default (Alt + `).");
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, "RHI overlay hotkey");
+                L("Click here, then press the key you want, with Ctrl, Alt or Shift (for example Alt + `). "
+              + "Backspace puts back the default (Alt + `)."));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, L("RHI overlay hotkey"));
             box.PreviewKeyDown += RhiOverlayHotkeyBox_PreviewKeyDown;
             keyCell.Child = box;
             right.Children.Add(keyRow);
             _rhiOverlayHotkeyBox = box;
 
-            var pauseRow = MakeSettingRow("Pause the game while open", out var pauseCell);
+            var pauseRow = MakeSettingRow(L("Pause the game while open"), out var pauseCell);
             var pauseCombo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            pauseCombo.Items.Add(new ComboBoxItem { Content = "Off" });
-            pauseCombo.Items.Add(new ComboBoxItem { Content = "On" });
+            pauseCombo.Items.Add(new ComboBoxItem { Content = L("Off") });
+            pauseCombo.Items.Add(new ComboBoxItem { Content = L("On") });
             pauseCombo.SelectedIndex = ViewModel.Settings.RhiOverlayPauseGame ? 1 : 0;
             ToolTipService.SetToolTip(pauseCombo,
-                "Freezes the game while the overlay is open and unfreezes it when you go back, so the game doesn't react to "
+                L("Freezes the game while the overlay is open and unfreezes it when you go back, so the game doesn't react to "
               + "your controller while you use the overlay (Windows can't block a controller from a game any other way).\n"
               + "Experimental: online games may lose their connection, anti-cheat may object, and some games stutter for a "
-              + "moment when they resume. Single-player games only.");
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(pauseCombo, "Pause the game while the RHI overlay is open");
+              + "moment when they resume. Single-player games only."));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(pauseCombo, L("Pause the game while the RHI overlay is open"));
             pauseCombo.SelectionChanged += (s, e) =>
             {
                 if (pauseCombo.SelectedIndex < 0) return;
@@ -216,17 +217,17 @@ public partial class SettingsHandler
         var key = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.RhiOverlayHotkey);
         if (!ViewModel.Settings.RhiOverlayEnabled)
         {
-            _rhiOverlayStatus.Text = "The overlay is off.";
+            _rhiOverlayStatus.Text = L("The overlay is off.");
             _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush);
         }
         else if (_window.RhiOverlayHotkeyActive)
         {
-            _rhiOverlayStatus.Text = $"Press {key} in a game to open the overlay.";
+            _rhiOverlayStatus.Text = L("Press {0} in a game to open the overlay.", key);
             _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush);
         }
         else
         {
-            _rhiOverlayStatus.Text = $"Another program is using {key}. Pick a different key.";
+            _rhiOverlayStatus.Text = L("Another program is using {0}. Pick a different key.", key);
             _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush);
         }
     }
@@ -252,7 +253,7 @@ public partial class SettingsHandler
             {
                 if (_rhiOverlayStatus != null)
                 {
-                    _rhiOverlayStatus.Text = "Use the key with Ctrl or Alt (or Shift with an F key), so games and other programs still get the key on its own.";
+                    _rhiOverlayStatus.Text = L("Use the key with Ctrl or Alt (or Shift with an F key), so games and other programs still get the key on its own.");
                     _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush);
                 }
                 return;

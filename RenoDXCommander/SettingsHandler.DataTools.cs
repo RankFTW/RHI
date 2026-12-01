@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -49,9 +50,9 @@ public partial class SettingsHandler
             {
                 await DialogService.ShowSafeAsync(new ContentDialog
                 {
-                    Title = "Game Data Copied",
-                    Content = $"Data for {ViewModel.AllCards.Count} games has been gathered and copied to your clipboard. Paste directly into Discord to share.",
-                    CloseButtonText = "OK",
+                    Title = L("Game Data Copied"),
+                    Content = L("Data for {0} games has been gathered and copied to your clipboard. Paste directly into Discord to share.", ViewModel.AllCards.Count),
+                    CloseButtonText = L("OK"),
                     XamlRoot = fe.XamlRoot,
                     RequestedTheme = Microsoft.UI.Xaml.ElementTheme.Dark,
                 });
@@ -214,9 +215,9 @@ public partial class SettingsHandler
             {
                 await DialogService.ShowSafeAsync(new ContentDialog
                 {
-                    Title = "Logs Copied",
-                    Content = "All session logs have been archived and copied to your clipboard. Paste directly into Discord to share.",
-                    CloseButtonText = "OK",
+                    Title = L("Logs Copied"),
+                    Content = L("All session logs have been archived and copied to your clipboard. Paste directly into Discord to share."),
+                    CloseButtonText = L("OK"),
                     XamlRoot = fe.XamlRoot,
                 });
             }
@@ -234,10 +235,10 @@ public partial class SettingsHandler
             // Show warning dialog
             var warningDialog = new ContentDialog
             {
-                Title = "⚠ Purge Staging Files",
-                Content = "This will delete cached DLSS, Streamline, and component staging files to free disk space.\n\nShaders, installed RenoDX addons, and version metadata are preserved.\n\nThese files will be re-downloaded automatically when needed.\n\nContinue?",
-                PrimaryButtonText = "Purge",
-                CloseButtonText = "Cancel",
+                Title = "⚠ " + L("Purge Staging Files"),
+                Content = L("This will delete cached DLSS, Streamline, and component staging files to free disk space.\n\nShaders, installed RenoDX addons, and version metadata are preserved.\n\nThese files will be re-downloaded automatically when needed.\n\nContinue?"),
+                PrimaryButtonText = L("Purge"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -354,16 +355,16 @@ public partial class SettingsHandler
                     >= 1_073_741_824 => $"{bytesFreed / 1_073_741_824.0:F1} GB",
                     >= 1_048_576 => $"{bytesFreed / 1_048_576.0:F1} MB",
                     >= 1024 => $"{bytesFreed / 1024.0:F1} KB",
-                    _ => $"{bytesFreed} bytes"
+                    _ => L("{0} bytes", bytesFreed)
                 };
 
                 CrashReporter.Log($"[SettingsHandler.PurgeCachedFiles_Click] Purged {filesDeleted} files, freed {sizeStr}");
 
                 var resultDialog = new ContentDialog
                 {
-                    Title = "✅ Cache Purged",
-                    Content = $"Deleted {filesDeleted} files, freed {sizeStr} of disk space.",
-                    CloseButtonText = "OK",
+                    Title = "✅ " + L("Cache Purged"),
+                    Content = L("Deleted {0} files, freed {1} of disk space.", filesDeleted, sizeStr),
+                    CloseButtonText = L("OK"),
                     XamlRoot = _window.Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 };
@@ -374,9 +375,9 @@ public partial class SettingsHandler
                 CrashReporter.Log($"[SettingsHandler.PurgeCachedFiles_Click] Failed: {ex.Message}");
                 var errDialog = new ContentDialog
                 {
-                    Title = "❌ Purge Failed",
-                    Content = $"An error occurred: {ex.Message}",
-                    CloseButtonText = "OK",
+                    Title = "❌ " + L("Purge Failed"),
+                    Content = L("An error occurred: {0}", ex.Message),
+                    CloseButtonText = L("OK"),
                     XamlRoot = _window.Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 };

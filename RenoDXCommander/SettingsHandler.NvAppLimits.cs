@@ -5,6 +5,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -35,22 +36,22 @@ public partial class SettingsHandler
             });
             column.Children.Add(new TextBlock
             {
-                Text = "Stops the NVIDIA App resetting DLSS presets and versions on games it doesn't support. Run again after a driver or NVIDIA App update.",
+                Text = L("Stops the NVIDIA App resetting DLSS presets and versions on games it doesn't support. Run again after a driver or NVIDIA App update."),
                 Style = FindStyle("SettingsHelpStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
 
             _nvAppLimitsButton = new Button
             {
-                Content = "Remove NVIDIA App override limits...",
+                Content = L("Remove NVIDIA App override limits..."),
                 Style = FindStyle("SettingsButtonStyle"),
                 Foreground = UIFactory.Brush(ResourceKeys.SettingsLabelBrush),
                 HorizontalAlignment = HorizontalAlignment.Left,
             };
             ToolTipService.SetToolTip(_nvAppLimitsButton,
-                "The NVIDIA App only allows DLSS overrides on games NVIDIA has approved, and undoes overrides set by RHI or " +
+                L("The NVIDIA App only allows DLSS overrides on games NVIDIA has approved, and undoes overrides set by RHI or " +
                 "NVIDIA Profile Inspector on other games. This turns that limit off in the NVIDIA App's settings files " +
-                "(a backup is kept) and restarts the NVIDIA services. Based on JPersson77's nVAppAppApp script.");
+                "(a backup is kept) and restarts the NVIDIA services. Based on JPersson77's nVAppAppApp script."));
             _nvAppLimitsButton.Click += NvAppLimitsButton_Click;
             column.Children.Add(_nvAppLimitsButton);
         }
@@ -67,31 +68,31 @@ public partial class SettingsHandler
             var xamlRoot = (sender as FrameworkElement)?.XamlRoot ?? _window.Content.XamlRoot;
             if (!NvAppOverrideLimitService.IsNvidiaAppInstalled)
             {
-                await ShowNvAppLimitsMessageAsync(xamlRoot, "NVIDIA App not found",
-                    "The NVIDIA App isn't installed for this Windows user. Without it nothing resets your DLSS overrides, so there's nothing to change.");
+                await ShowNvAppLimitsMessageAsync(xamlRoot, L("NVIDIA App not found"),
+                    L("The NVIDIA App isn't installed for this Windows user. Without it nothing resets your DLSS overrides, so there's nothing to change."));
                 return;
             }
 
             var confirm = new ContentDialog
             {
-                Title = "Remove NVIDIA App override limits?",
+                Title = L("Remove NVIDIA App override limits?"),
                 Content = new TextBlock
                 {
-                    Text = "RHI will change the NVIDIA App's settings files so it stops undoing DLSS overrides on games NVIDIA hasn't approved. A backup of the files is kept.\n\n" +
+                    Text = L("RHI will change the NVIDIA App's settings files so it stops undoing DLSS overrides on games NVIDIA hasn't approved. A backup of the files is kept.\n\n" +
                            "Then RHI restarts two NVIDIA services. Windows asks for admin permission, and your screen may go black for a second or two.\n\n" +
-                           "Close any running games first. Driver and NVIDIA App updates can bring the limits back, so run this again after updating.",
+                           "Close any running games first. Driver and NVIDIA App updates can bring the limits back, so run this again after updating."),
                     TextWrapping = TextWrapping.Wrap,
                     FontSize = 13,
                 },
-                PrimaryButtonText = "Remove limits",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Remove limits"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = xamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
             if (await DialogService.ShowSafeAsync(confirm) != ContentDialogResult.Primary) return;
 
-            if (_nvAppLimitsButton != null) { _nvAppLimitsButton.IsEnabled = false; _nvAppLimitsButton.Content = "Removing..."; }
+            if (_nvAppLimitsButton != null) { _nvAppLimitsButton.IsEnabled = false; _nvAppLimitsButton.Content = L("Removing..."); }
             NvAppOverrideLimitService.Result result;
             try
             {
@@ -99,12 +100,12 @@ public partial class SettingsHandler
             }
             finally
             {
-                if (_nvAppLimitsButton != null) { _nvAppLimitsButton.IsEnabled = true; _nvAppLimitsButton.Content = "Remove NVIDIA App override limits..."; }
+                if (_nvAppLimitsButton != null) { _nvAppLimitsButton.IsEnabled = true; _nvAppLimitsButton.Content = L("Remove NVIDIA App override limits..."); }
             }
             CrashReporter.Log($"[SettingsHandler.NvAppLimitsButton_Click] Success={result.Success}: {result.Message}");
             if (_window.IsShuttingDown) return;
             await ShowNvAppLimitsMessageAsync(xamlRoot,
-                result.Success ? "NVIDIA App limits removed" : "NVIDIA App limits", result.Message);
+                result.Success ? L("NVIDIA App limits removed") : L("NVIDIA App limits"), result.Message);
         }
         catch (Exception ex)
         {
@@ -118,7 +119,7 @@ public partial class SettingsHandler
         {
             Title = title,
             Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, FontSize = 13, IsTextSelectionEnabled = true },
-            CloseButtonText = "OK",
+            CloseButtonText = L("OK"),
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
         };
@@ -136,7 +137,7 @@ public partial class SettingsHandler
         {
             switch (node)
             {
-                case Button b when b.Content is string s && string.Equals(s, buttonText, StringComparison.Ordinal):
+                case Button b when b.Content is string s && (string.Equals(s, buttonText, StringComparison.Ordinal) || string.Equals(s, L(buttonText), StringComparison.Ordinal)):
                     found = grandparent;
                     return true;
                 case Panel p:

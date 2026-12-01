@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -43,10 +44,10 @@ public partial class SettingsHandler
             var outer = new StackPanel { Spacing = 10 };
             card.Child = outer;
             var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = "Appearance", Style = FindStyle("SettingsCardTitleStyle") });
+            head.Children.Add(new TextBlock { Text = L("Appearance"), Style = FindStyle("SettingsCardTitleStyle") });
             head.Children.Add(new TextBlock
             {
-                Text = "RHI's colours and sizes. Pick a theme, or Custom to choose your own colours. Changes show straight away.",
+                Text = L("RHI's colours and sizes. Pick a theme, or Custom to choose your own colours. Changes show straight away."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -65,19 +66,19 @@ public partial class SettingsHandler
             topCols.Children.Add(colourCol);
             topCols.Children.Add(topDivider);
             topCols.Children.Add(_appearanceSizes);
-            colourCol.Children.Add(new TextBlock { Text = "Colours", Style = FindStyle("SettingsHeadStyle") });
-            _appearanceSizes.Children.Add(new TextBlock { Text = "Sizes", Style = FindStyle("SettingsHeadStyle") });
+            colourCol.Children.Add(new TextBlock { Text = L("Colours"), Style = FindStyle("SettingsHeadStyle") });
+            _appearanceSizes.Children.Add(new TextBlock { Text = L("Sizes"), Style = FindStyle("SettingsHeadStyle") });
             outer.Children.Add(topCols);
 
             // Theme row
-            var row = MakeThemeRow("Theme", out var themeCell);
+            var row = MakeThemeRow(L("Theme"), out var themeCell);
             var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
             _themeCombo = combo;
             RebuildThemeComboItems();
             ToolTipService.SetToolTip(combo,
-                "OLED Black uses a true black background. High Contrast makes text and borders stronger. " +
+                L("OLED Black uses a true black background. High Contrast makes text and borders stronger. " +
                 "Colour-blind Friendly uses status colours that stay apart with red-green colour blindness " +
-                "(blue = installed, pink = update, yellow = warning, orange = error). Your saved themes are listed after the built-in ones.");
+                "(blue = installed, pink = update, yellow = warning, orange = error). Your saved themes are listed after the built-in ones."));
             themeCell.Child = combo;
             colourCol.Children.Add(row);
             combo.SelectionChanged += ThemeCombo_SelectionChanged;
@@ -97,8 +98,8 @@ public partial class SettingsHandler
             cols.Children.Add(divider);
             cols.Children.Add(right);
 
-            left.Children.Add(new TextBlock { Text = "Look", Style = FindStyle("SettingsHeadStyle") });
-            right.Children.Add(new TextBlock { Text = "Status colours", Style = FindStyle("SettingsHeadStyle") });
+            left.Children.Add(new TextBlock { Text = L("Look"), Style = FindStyle("SettingsHeadStyle") });
+            right.Children.Add(new TextBlock { Text = L("Status colours"), Style = FindStyle("SettingsHeadStyle") });
             foreach (var (key, label) in ThemePalette.CustomKeys)
             {
                 bool status = key is "Installed" or "Update" or "Warning" or "Error";
@@ -108,7 +109,7 @@ public partial class SettingsHandler
 
             _themeContrastNote = new TextBlock
             {
-                Text = "Text may be hard to read on this background. Pick a lighter text colour or a darker background.",
+                Text = L("Text may be hard to read on this background. Pick a lighter text colour or a darker background."),
                 Style = FindStyle("SettingsNoteStyle"),
                 Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush),
                 TextWrapping = TextWrapping.Wrap,
@@ -117,15 +118,15 @@ public partial class SettingsHandler
             _themeCustomPanel.Children.Add(_themeContrastNote);
 
             var buttons = new Controls.WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
-            buttons.Children.Add(MakeThemeButton("Start from a theme...", "Replaces your custom colours with a built-in theme's colours.",
+            buttons.Children.Add(MakeThemeButton(L("Start from a theme..."), L("Replaces your custom colours with a built-in theme's colours."),
                 (btn) => ShowStartFromMenu(btn)));
-            buttons.Children.Add(MakeThemeButton("Reset to default", "Sets your custom colours back to RHI's default colours.",
+            buttons.Children.Add(MakeThemeButton(L("Reset to default"), L("Sets your custom colours back to RHI's default colours."),
                 _ => SetCustom(ThemePalette.Default, save: true)));
-            buttons.Children.Add(MakeThemeButton("Save theme...", "Saves these colours under a name, so you can switch back to them from the Theme list.",
+            buttons.Children.Add(MakeThemeButton(L("Save theme..."), L("Saves these colours under a name, so you can switch back to them from the Theme list."),
                 (btn) => ShowSaveThemeFlyout(btn)));
-            buttons.Children.Add(MakeThemeButton("Share theme", "Copies a code for your colours. Anyone can paste it into Import theme to use them.",
+            buttons.Children.Add(MakeThemeButton(L("Share theme"), L("Copies a code for your colours. Anyone can paste it into Import theme to use them."),
                 (btn) => ShowShareThemeFlyout(btn)));
-            buttons.Children.Add(MakeThemeButton("Import theme...", "Paste a theme code someone shared to use their colours, and save it to your saved themes.",
+            buttons.Children.Add(MakeThemeButton(L("Import theme..."), L("Paste a theme code someone shared to use their colours, and save it to your saved themes."),
                 (btn) => ShowImportThemeFlyout(btn)));
             _themeCustomPanel.Children.Add(buttons);
             _themeCustomPanel.Children.Add(BuildSavedThemesSection());
@@ -175,7 +176,7 @@ public partial class SettingsHandler
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Left,
         };
-        ToolTipService.SetToolTip(btn, $"Pick the {label.ToLowerInvariant()} colour.");
+        ToolTipService.SetToolTip(btn, L("Pick the {0} colour.", label.ToLowerInvariant()));
 
         var picker = new ColorPicker
         {

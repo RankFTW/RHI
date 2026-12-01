@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -25,27 +26,27 @@ public partial class SettingsHandler
 
         if (connected)
         {
-            var tier = isPremium ? "Premium" : "Free";
-            _window.NexusStatusText.Text = $"Connected as {username} ({tier})";
+            var tier = isPremium ? L("Premium") : L("Free");
+            _window.NexusStatusText.Text = L("Connected as {0} ({1})", username, tier);
             _window.NexusStatusText.Foreground = UIFactory.Brush(
                 isPremium ? ResourceKeys.AccentGreenBrush : ResourceKeys.TextSecondaryBrush);
             _window.NexusDisconnectRow.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
-            _window.NexusConnectBtn.Content = "Re-connect";
+            _window.NexusConnectBtn.Content = L("Re-connect");
         }
         else
         {
-            _window.NexusStatusText.Text = "Not connected";
+            _window.NexusStatusText.Text = L("Not connected");
             _window.NexusStatusText.Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush);
             _window.NexusDisconnectRow.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
-            _window.NexusConnectBtn.Content = "Connect";
+            _window.NexusConnectBtn.Content = L("Connect");
         }
 
         // NXM handler status
         bool nxmRegistered = NxmProtocolHandler.IsRegistered();
-        _window.NxmStatusText.Text = nxmRegistered ? "RHI is the active nxm:// handler" : "Not registered";
+        _window.NxmStatusText.Text = nxmRegistered ? L("RHI is the active nxm:// handler") : L("Not registered");
         _window.NxmStatusText.Foreground = UIFactory.Brush(
             nxmRegistered ? ResourceKeys.AccentGreenBrush : ResourceKeys.TextSecondaryBrush);
-        _window.NxmRegisterBtn.Content = nxmRegistered ? "Unregister" : "Register";
+        _window.NxmRegisterBtn.Content = nxmRegistered ? L("Unregister") : L("Register");
     }
 
     public async void NexusConnectBtn_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
@@ -56,7 +57,7 @@ public partial class SettingsHandler
             var nexusSso = App.Services.GetRequiredService<NexusSsoService>();
 
             _window.NexusConnectBtn.IsEnabled = false;
-            _window.NexusStatusText.Text = "Opening browser for authorisation...";
+            _window.NexusStatusText.Text = L("Opening browser for authorisation...");
             _window.NexusStatusText.Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush);
 
             using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(120));
@@ -69,7 +70,7 @@ public partial class SettingsHandler
                 catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.NexusConnectBtn_Click] Failed to open browser — {ex.Message}"); }
 
                 _window.DispatcherQueue?.TryEnqueue(() =>
-                    _window.NexusStatusText.Text = "Waiting for authorisation in browser...");
+                    _window.NexusStatusText.Text = L("Waiting for authorisation in browser..."));
             };
 
             try
@@ -94,14 +95,14 @@ public partial class SettingsHandler
 
                     if (string.IsNullOrEmpty(receivedKey))
                     {
-                        _window.NexusStatusText.Text = "Authorisation timed out or was cancelled.";
+                        _window.NexusStatusText.Text = L("Authorisation timed out or was cancelled.");
                         _window.NexusStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
                         return;
                     }
 
                     if (info == null)
                     {
-                        _window.NexusStatusText.Text = "Received key was invalid. Please try again.";
+                        _window.NexusStatusText.Text = L("Received key was invalid. Please try again.");
                         _window.NexusStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
                         return;
                     }
@@ -150,10 +151,10 @@ public partial class SettingsHandler
                 {
                     var result = await DialogService.ShowSafeAsync(new ContentDialog
                     {
-                        Title = "NXM Protocol Handler",
-                        Content = "Another application (e.g. Vortex or MO2) is already registered as the nxm:// handler. Registering RHI will replace it. Continue?",
-                        PrimaryButtonText = "Register RHI",
-                        CloseButtonText = "Cancel",
+                        Title = L("NXM Protocol Handler"),
+                        Content = L("Another application (e.g. Vortex or MO2) is already registered as the nxm:// handler. Registering RHI will replace it. Continue?"),
+                        PrimaryButtonText = L("Register RHI"),
+                        CloseButtonText = L("Cancel"),
                         XamlRoot = _window.Content.XamlRoot,
                         RequestedTheme = Microsoft.UI.Xaml.ElementTheme.Dark,
                     });
@@ -169,9 +170,9 @@ public partial class SettingsHandler
                 {
                     await DialogService.ShowSafeAsync(new ContentDialog
                     {
-                        Title = "NXM Registration Failed",
-                        Content = $"Could not register the nxm:// handler: {ex.Message}",
-                        CloseButtonText = "OK",
+                        Title = L("NXM Registration Failed"),
+                        Content = L("Could not register the nxm:// handler: {0}", ex.Message),
+                        CloseButtonText = L("OK"),
                         XamlRoot = _window.Content.XamlRoot,
                         RequestedTheme = Microsoft.UI.Xaml.ElementTheme.Dark,
                     });
@@ -211,13 +212,13 @@ public partial class SettingsHandler
         // Update the PAT status text to show file state
         if (hasPat && GitHubTokenHandler.TokenRejected)
         {
-            _window.GitHubPatStatusText.Text = "GitHub rejected this token (expired or revoked), so RHI isn't using it. Generate a new one and save it here.";
+            _window.GitHubPatStatusText.Text = L("GitHub rejected this token (expired or revoked), so RHI isn't using it. Generate a new one and save it here.");
             _window.GitHubPatStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberDimBrush);
             _window.GitHubPatStatusText.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
         }
         else if (hasPat)
         {
-            _window.GitHubPatStatusText.Text = "PAT file active — 5,000 req/hr (persists across restarts)";
+            _window.GitHubPatStatusText.Text = L("PAT file active — 5,000 req/hr (persists across restarts)");
             _window.GitHubPatStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentGreenBrush);
             _window.GitHubPatStatusText.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
         }
@@ -229,7 +230,7 @@ public partial class SettingsHandler
 
         if (App._gitHubTokenExpiredOnStartup)
         {
-            _window.GitHubStatusText.Text       = "GitHub sign-in expired. Add a token below to restore the 5,000 req/hr limit.";
+            _window.GitHubStatusText.Text       = L("GitHub sign-in expired. Add a token below to restore the 5,000 req/hr limit.");
             _window.GitHubStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberDimBrush);
             _window.GitHubDisconnectRow.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
         }
@@ -237,13 +238,13 @@ public partial class SettingsHandler
         {
             var display = string.IsNullOrEmpty(username) ? "GitHub" : $"@{username}";
             // Sign-in was removed; existing sessions keep working until signed out
-            _window.GitHubStatusText.Text       = $"Signed in as {display} · 5,000 req/hr. Sign-in is no longer offered: sign out and add a token instead.";
+            _window.GitHubStatusText.Text       = L("Signed in as {0} · 5,000 req/hr. Sign-in is no longer offered: sign out and add a token instead.", display);
             _window.GitHubStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentGreenBrush);
             _window.GitHubDisconnectRow.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
         }
         else
         {
-            _window.GitHubStatusText.Text       = hasPat ? "Using PAT · 5,000 req/hr" : "Not connected · 60 req/hr";
+            _window.GitHubStatusText.Text       = hasPat ? L("Using PAT · 5,000 req/hr") : L("Not connected · 60 req/hr");
             _window.GitHubStatusText.Foreground = hasPat ? UIFactory.Brush(ResourceKeys.AccentGreenBrush) : UIFactory.Brush(ResourceKeys.TextTertiaryBrush);
             _window.GitHubDisconnectRow.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
         }
@@ -274,7 +275,7 @@ public partial class SettingsHandler
             var pat = _window.GitHubPatBox.Text?.Trim() ?? "";
             if (string.IsNullOrEmpty(pat))
             {
-                _window.GitHubPatStatusText.Text = "Please enter a token first.";
+                _window.GitHubPatStatusText.Text = L("Please enter a token first.");
                 _window.GitHubPatStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
                 _window.GitHubPatStatusText.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
                 return;
@@ -284,23 +285,23 @@ public partial class SettingsHandler
             if (!pat.StartsWith("ghp_", StringComparison.OrdinalIgnoreCase) &&
                 !pat.StartsWith("github_pat_", StringComparison.OrdinalIgnoreCase))
             {
-                _window.GitHubPatStatusText.Text = "Token should start with ghp_ or github_pat_";
+                _window.GitHubPatStatusText.Text = L("Token should start with ghp_ or github_pat_");
                 _window.GitHubPatStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberDimBrush);
                 _window.GitHubPatStatusText.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
             }
 
             _window.GitHubPatSaveBtn.IsEnabled = false;
-            _window.GitHubPatSaveBtn.Content = "Validating...";
+            _window.GitHubPatSaveBtn.Content = L("Validating...");
 
             // Validate, save to github_api.txt and apply (shared with the first-run screen)
             var (ok, username, error) = await GitHubTokenSetup.ValidateAndSaveAsync(App.Services.GetRequiredService<HttpClient>(), pat);
 
             _window.GitHubPatSaveBtn.IsEnabled = true;
-            _window.GitHubPatSaveBtn.Content = "Save";
+            _window.GitHubPatSaveBtn.Content = L("Save");
 
             if (!ok)
             {
-                _window.GitHubPatStatusText.Text = error ?? "Token validation failed — check the token and try again.";
+                _window.GitHubPatStatusText.Text = error ?? L("Token validation failed — check the token and try again.");
                 _window.GitHubPatStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
                 _window.GitHubPatStatusText.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
                 return;
@@ -310,8 +311,8 @@ public partial class SettingsHandler
 
             _window.GitHubPatBox.Text = "";
             _window.GitHubPatStatusText.Text = username != null
-                ? $"PAT saved — authenticated as @{username}"
-                : "PAT saved and applied.";
+                ? L("PAT saved — authenticated as @{0}", username)
+                : L("PAT saved and applied.");
             _window.GitHubPatStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentGreenBrush);
             _window.GitHubPatStatusText.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
 
@@ -335,7 +336,7 @@ public partial class SettingsHandler
         }
         catch (Exception ex)
         {
-            _window.GitHubPatStatusText.Text = $"Failed to clear: {ex.Message}";
+            _window.GitHubPatStatusText.Text = L("Failed to clear: {0}", ex.Message);
             _window.GitHubPatStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
             _window.GitHubPatStatusText.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
             return;
@@ -349,7 +350,7 @@ public partial class SettingsHandler
         ViewModel.RestartPeriodicUpdateCheckTimer(); // checks every hour with a token, 4 h without
 
         _window.GitHubPatBox.Text = "";
-        _window.GitHubPatStatusText.Text = "PAT cleared.";
+        _window.GitHubPatStatusText.Text = L("PAT cleared.");
         _window.GitHubPatStatusText.Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush);
         _window.GitHubPatStatusText.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
 

@@ -6,6 +6,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -35,19 +36,19 @@ public partial class SettingsHandler
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
             var label = new TextBlock
             {
-                Text = "PC Latency (PCL)",
+                Text = L("PC Latency (PCL)"),
                 Style = FindStyle("SettingsLabelStyle"),
                 VerticalAlignment = VerticalAlignment.Center,
             };
             ToolTipService.SetToolTip(label,
-                "ReLimiter v4 can show NVIDIA PC Latency (PCL) readings on its overlay.\n"
+                L("ReLimiter v4 can show NVIDIA PC Latency (PCL) readings on its overlay.\n"
               + "Windows only allows that when your account is in its Performance Log Users group.\n"
-              + "Once it's allowed, RHI turns PCL on in a game's relimiter.ini when it installs ReLimiter v4 there.");
+              + "Once it's allowed, RHI turns PCL on in a game's relimiter.ini when it installs ReLimiter v4 there."));
             row.Children.Add(label);
 
             var btn = new Button
             {
-                Content = "Checking...",
+                Content = L("Checking..."),
                 Style = FindStyle("SettingsButtonStyle"),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 IsEnabled = false,
@@ -82,16 +83,16 @@ public partial class SettingsHandler
         if (_pclButton == null || _pclStatusText == null || _pclBusy) return;
         var s = await Task.Run(PclPermissionService.GetStatus);
         _pclMember = s.DirectMember == true;
-        _pclButton.Content = _pclMember ? "Remove PCL..." : "Allow PCL...";
+        _pclButton.Content = _pclMember ? L("Remove PCL...") : L("Allow PCL...");
         _pclButton.IsEnabled = true;
 
         (string text, string brush) = s switch
         {
-            { DirectMember: true, InToken: true } => ("Allowed. ReLimiter v4 can read PC Latency.", ResourceKeys.AccentGreenBrush),
-            { DirectMember: true } => ("Allowed. Sign out of Windows and back in to finish.", ResourceKeys.AccentAmberBrush),
-            { DirectMember: false, InToken: true } => ("Removed. Sign out of Windows and back in to finish.", ResourceKeys.AccentAmberBrush),
-            { DirectMember: false } => ("Not allowed. ReLimiter v4 can't read PC Latency.", ResourceKeys.TextTertiaryBrush),
-            _ => ("RHI couldn't check this permission.", ResourceKeys.TextTertiaryBrush),
+            { DirectMember: true, InToken: true } => (L("Allowed. ReLimiter v4 can read PC Latency."), ResourceKeys.AccentGreenBrush),
+            { DirectMember: true } => (L("Allowed. Sign out of Windows and back in to finish."), ResourceKeys.AccentAmberBrush),
+            { DirectMember: false, InToken: true } => (L("Removed. Sign out of Windows and back in to finish."), ResourceKeys.AccentAmberBrush),
+            { DirectMember: false } => (L("Not allowed. ReLimiter v4 can't read PC Latency."), ResourceKeys.TextTertiaryBrush),
+            _ => (L("RHI couldn't check this permission."), ResourceKeys.TextTertiaryBrush),
         };
         _pclStatusText.Text = text;
         _pclStatusText.Foreground = UIFactory.Brush(brush);
@@ -109,27 +110,27 @@ public partial class SettingsHandler
             void Para(string t) => body.Children.Add(new TextBlock { Text = t, TextWrapping = TextWrapping.Wrap, FontSize = 13 });
             if (enable)
             {
-                Para("ReLimiter v4 can show NVIDIA PC Latency (PCL) on its overlay, the delay from your input to the frame on screen. "
-                   + "Windows only lets it read that when your account is in the Performance Log Users group.");
-                Para("This adds your Windows account to that group. It applies to your whole account, not just ReLimiter: "
-                   + "any program you run will be able to record Windows performance data, which normally needs admin rights.");
-                Para((admin ? "" : "Windows will ask for admin permission. ")
-                   + "Sign out of Windows and back in afterwards for it to take effect. You can remove it here at any time.");
+                Para(L("ReLimiter v4 can show NVIDIA PC Latency (PCL) on its overlay, the delay from your input to the frame on screen. "
+                   + "Windows only lets it read that when your account is in the Performance Log Users group."));
+                Para(L("This adds your Windows account to that group. It applies to your whole account, not just ReLimiter: "
+                   + "any program you run will be able to record Windows performance data, which normally needs admin rights."));
+                Para((admin ? "" : L("Windows will ask for admin permission.") + " ")
+                   + L("Sign out of Windows and back in afterwards for it to take effect. You can remove it here at any time."));
             }
             else
             {
-                Para("This removes your Windows account from the Performance Log Users group. ReLimiter v4 will no longer be able to read PC Latency.");
-                Para((admin ? "" : "Windows will ask for admin permission. ")
-                   + "Sign out of Windows and back in afterwards for it to take effect. "
-                   + "If another program added you to this group, it loses the permission too.");
+                Para(L("This removes your Windows account from the Performance Log Users group. ReLimiter v4 will no longer be able to read PC Latency."));
+                Para((admin ? "" : L("Windows will ask for admin permission.") + " ")
+                   + L("Sign out of Windows and back in afterwards for it to take effect. "
+                   + "If another program added you to this group, it loses the permission too."));
             }
 
             var dialog = new ContentDialog
             {
-                Title = enable ? "Allow PC Latency for ReLimiter?" : "Remove the PC Latency permission?",
+                Title = enable ? L("Allow PC Latency for ReLimiter?") : L("Remove the PC Latency permission?"),
                 Content = body,
-                PrimaryButtonText = enable ? "Allow" : "Remove",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = enable ? L("Allow") : L("Remove"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -138,7 +139,7 @@ public partial class SettingsHandler
 
             _pclBusy = true;
             _pclButton.IsEnabled = false;
-            _pclStatusText.Text = admin ? "Working..." : "Waiting for the Windows admin prompt...";
+            _pclStatusText.Text = admin ? L("Working...") : L("Waiting for the Windows admin prompt...");
             _pclStatusText.Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush);
             var (ok, error) = await PclPermissionService.SetAsync(enable);
             _pclBusy = false;
@@ -150,8 +151,8 @@ public partial class SettingsHandler
                 var (written, running) = await Task.Run(() => ViewModels.MainViewModel.SetUlNativePclInV4Games(cards, enable));
                 if (written > 0 || running > 0)
                     _window.ShowStatusBarMessage(
-                        $"PC Latency turned {(enable ? "on" : "off")} in {written} ReLimiter v4 game{(written == 1 ? "" : "s")}"
-                        + (running > 0 ? $"; {running} running game{(running == 1 ? "" : "s")} left as {(running == 1 ? "it is" : "they are")} (changed at the next ReLimiter update)" : ""),
+                        (enable ? Plural(written, "PC Latency turned on in {0} ReLimiter v4 game", "PC Latency turned on in {0} ReLimiter v4 games") : Plural(written, "PC Latency turned off in {0} ReLimiter v4 game", "PC Latency turned off in {0} ReLimiter v4 games"))
+                        + (running > 0 ? "; " + Plural(running, "{0} running game left as it is (changed at the next ReLimiter update)", "{0} running games left as they are (changed at the next ReLimiter update)") : ""),
                         TimeSpan.FromSeconds(10));
             }
             if (!ok && error != null)

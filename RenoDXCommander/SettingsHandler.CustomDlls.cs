@@ -5,6 +5,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -24,11 +25,11 @@ public partial class SettingsHandler
                 CrashReporter.Log("[SettingsHandler.EnsureCustomDllFolderButton] Custom folder button not found — button not added");
                 return;
             }
-            _customDllFolderBtn = new Button { Content = "Custom DLLs", Style = FindStyle("SettingsButtonStyle") };
+            _customDllFolderBtn = new Button { Content = L("Custom DLLs"), Style = FindStyle("SettingsButtonStyle") };
             if (Application.Current.Resources.TryGetValue("SettingsLabelBrush", out var brush) && brush is Microsoft.UI.Xaml.Media.Brush b)
                 _customDllFolderBtn.Foreground = b;
             ToolTipService.SetToolTip(_customDllFolderBtn,
-                "Open the custom DLL folder. DLLs you put there (for example Special K) can be installed per game from Extras › Custom DLLs.");
+                L("Open the custom DLL folder. DLLs you put there (for example Special K) can be installed per game from Extras › Custom DLLs."));
             _customDllFolderBtn.Click += (s, e) =>
             {
                 try

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -47,10 +48,10 @@ public partial class SettingsHandler
             var row = new Grid { ColumnSpacing = 10 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
-            var tip = bind.Help + " Click the box and press a key; Backspace or ↺ sets it back to None.\n\n"
-                + "RHI writes it into a game's HSF.ini when it installs HSF there. None leaves HSF's own default."
-                + (bind.IniKey == "MfgKey" ? "" : "\n\nNeeds an HSF version with KEYBINDS in its menu (newer than 0.9.8.6).");
-            var label = new TextBlock { Text = bind.Label, Style = FindStyle("SettingsLabelStyle"), VerticalAlignment = VerticalAlignment.Center };
+            var tip = L(bind.Help) + " " + L("Click the box and press a key; Backspace or ↺ sets it back to None.") + "\n\n"
+                + L("RHI writes it into a game's HSF.ini when it installs HSF there. None leaves HSF's own default.")
+                + (bind.IniKey == "MfgKey" ? "" : "\n\n" + L("Needs an HSF version with KEYBINDS in its menu (newer than 0.9.8.6)."));
+            var label = new TextBlock { Text = L(bind.Label), Style = FindStyle("SettingsLabelStyle"), VerticalAlignment = VerticalAlignment.Center };
             ToolTipService.SetToolTip(label, tip);
             row.Children.Add(label);
 
@@ -58,7 +59,7 @@ public partial class SettingsHandler
             var keyBox = SingleKeyBox.Create(GetGlobalHsfKey(iniKey),
                 vk => { SaveGlobalHsfKey(iniKey, vk, boxes); return vk; },
                 () => { SaveGlobalHsfKey(iniKey, 0, boxes); return 0; },
-                tip, "None (leave HSF's own default)",
+                tip, L("None (leave HSF's own default)"),
                 FindStyle("SettingsTextBoxStyle"), FindStyle("SettingsIconButtonStyle"));
             Grid.SetColumn(keyBox, 1);
             row.Children.Add(keyBox);
@@ -66,8 +67,8 @@ public partial class SettingsHandler
             body.Children.Add(row);
         }
 
-        var write = MakeCustomFoldersButton("Write keys to all HSF games", primary: true,
-            "Writes the keys that are set into the HSF.ini of every game with HSF. Keys set to None are left as each game has them. Skips hidden games.");
+        var write = MakeCustomFoldersButton(L("Write keys to all HSF games"), primary: true,
+            L("Writes the keys that are set into the HSF.ini of every game with HSF. Keys set to None are left as each game has them. Skips hidden games."));
         write.HorizontalAlignment = HorizontalAlignment.Left;
         write.Click += async (s, e) =>
         {
@@ -101,7 +102,7 @@ public partial class SettingsHandler
         var keys = ViewModel.GlobalHsfKeybinds();
         string message;
         if (keys.Values.All(v => v <= 0))
-            message = "Pick a key first. None leaves each game's own HSF keys alone.";
+            message = L("Pick a key first. None leaves each game's own HSF keys alone.");
         else
         {
             var svc = App.Services.GetRequiredService<HsfService>();
@@ -113,13 +114,13 @@ public partial class SettingsHandler
             int count = await Task.Run(() => games.Count(path =>
                 File.Exists(HsfService.IniPath(path)) && svc.ApplyKeybinds(path, keys) > 0));
             CrashReporter.Log($"[SettingsHandler.WriteHsfKeysToAll] Keys written to {count} game(s)");
-            message = $"HSF keys written to {count} game{(count == 1 ? "" : "s")}. Games that are running pick them up straight away.";
+            message = Plural(count, "HSF keys written to {0} game. Games that are running pick them up straight away.", "HSF keys written to {0} games. Games that are running pick them up straight away.");
         }
         await DialogService.ShowSafeAsync(new ContentDialog
         {
             Title = "HSF",
             Content = message,
-            CloseButtonText = "OK",
+            CloseButtonText = L("OK"),
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
         });

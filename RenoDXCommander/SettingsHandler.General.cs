@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -60,11 +61,11 @@ public partial class SettingsHandler
                 // Check if it's due to admin rights
                 if (!VulkanLayerService.IsRunningAsAdmin())
                 {
-                    _window.DldsrCurrentStateText.Text = "Admin required to read DLDSR state";
+                    _window.DldsrCurrentStateText.Text = L("Admin required to read DLDSR state");
                 }
                 else
                 {
-                    _window.DldsrCurrentStateText.Text = "No DLDSR-capable monitors detected";
+                    _window.DldsrCurrentStateText.Text = L("No DLDSR-capable monitors detected");
                 }
                 return;
             }
@@ -82,8 +83,8 @@ public partial class SettingsHandler
             var friendlyNames = DldsrService.GetMonitorFriendlyNames(states.Select(s => s.MonitorId));
             foreach (var s in states)
             {
-                var factorPart = string.IsNullOrEmpty(s.EnabledFactors) ? "Off" : s.EnabledFactors;
-                var matchPart = string.IsNullOrEmpty(s.MatchesCapture) ? "" : $" (matches: {s.MatchesCapture})";
+                var factorPart = string.IsNullOrEmpty(s.EnabledFactors) ? L("Off") : s.EnabledFactors;
+                var matchPart = string.IsNullOrEmpty(s.MatchesCapture) ? "" : " " + L("(matches: {0})", s.MatchesCapture);
                 // Use friendly monitor name if available, otherwise fall back to shortened key
                 string displayName;
                 if (friendlyNames.TryGetValue(s.MonitorId, out var fn))
@@ -98,14 +99,14 @@ public partial class SettingsHandler
                     if (shortId.Length > 12) shortId = shortId.Substring(0, 12) + "...";
                     displayName = shortId;
                 }
-                lines.Add($"{displayName}: {factorPart}, {s.Smoothness}% smooth{matchPart}");
+                lines.Add(L("{0}: {1}, {2}% smooth{3}", displayName, factorPart, s.Smoothness, matchPart));
             }
 
             _window.DldsrCurrentStateText.Text = string.Join("\n", lines);
         }
         catch (Exception ex)
         {
-            _window.DldsrCurrentStateText.Text = $"Error: {ex.Message}";
+            _window.DldsrCurrentStateText.Text = L("Error: {0}", ex.Message);
             CrashReporter.Log($"[SettingsHandler.RefreshDldsrCurrentState] {ex.Message}");
         }
     }
@@ -164,10 +165,10 @@ public partial class SettingsHandler
             // Changing this redeploys shaders to every game straight away, so confirm first.
             var confirm = new ContentDialog
             {
-                Title = "Change shader management?",
-                Content = "RHI will update the shader files in all your ReShade games straight away to match this setting.",
-                PrimaryButtonText = "Change",
-                CloseButtonText = "Cancel",
+                Title = L("Change shader management?"),
+                Content = L("RHI will update the shader files in all your ReShade games straight away to match this setting."),
+                PrimaryButtonText = L("Change"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = combo.XamlRoot ?? _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -265,13 +266,13 @@ public partial class SettingsHandler
 
             // Show confirmation dialog
             var appliedSettings = string.IsNullOrEmpty(screenshotPath)
-                ? "ReShade hotkeys, effect list style, built-in add-ons setting and menu position"
-                : "Screenshot path, ReShade hotkeys, effect list style, built-in add-ons setting and menu position";
+                ? Plural(updatedCount, "ReShade hotkeys, effect list style, built-in add-ons setting and menu position applied to {0} game.", "ReShade hotkeys, effect list style, built-in add-ons setting and menu position applied to {0} games.")
+                : Plural(updatedCount, "Screenshot path, ReShade hotkeys, effect list style, built-in add-ons setting and menu position applied to {0} game.", "Screenshot path, ReShade hotkeys, effect list style, built-in add-ons setting and menu position applied to {0} games.");
             var dialog = new ContentDialog
             {
-                Title = "Keys and screenshots",
-                Content = $"{appliedSettings} applied to {updatedCount} game{(updatedCount == 1 ? "" : "s")}.",
-                CloseButtonText = "OK",
+                Title = L("Keys and screenshots"),
+                Content = appliedSettings,
+                CloseButtonText = L("OK"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -328,9 +329,9 @@ public partial class SettingsHandler
             {
                 var emptyDialog = new ContentDialog
                 {
-                    Title = "Peak Nits",
-                    Content = "Peak nits is not configured or is disabled.",
-                    CloseButtonText = "OK",
+                    Title = L("Peak Nits"),
+                    Content = L("Peak nits is not configured or is disabled."),
+                    CloseButtonText = L("OK"),
                     XamlRoot = _window.Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 };
@@ -394,12 +395,12 @@ public partial class SettingsHandler
 
             var dialog = new ContentDialog
             {
-                Title = "Peak Nits",
-                Content = $"Applied peak nits ({peakNits}) to {updatedCount} reshade.ini file{(updatedCount == 1 ? "" : "s")}"
-                    + (lumaCount > 0 ? $" and {lumaCount} Luma game{(lumaCount == 1 ? "" : "s")}." : ".")
-                    + (lumaSkipped > 0 ? $"\n\n{lumaSkipped} Luma game{(lumaSkipped == 1 ? " was" : "s were")} skipped (running, or set to keep {(lumaSkipped == 1 ? "its" : "their")} own reshade.ini)." : "")
-                    + (modeCount > 0 ? $"\n\n{modeCount} game{(modeCount == 1 ? "" : "s")} kept the peak brightness of {(modeCount == 1 ? "its" : "their")} display mode." : ""),
-                CloseButtonText = "OK",
+                Title = L("Peak Nits"),
+                Content = (updatedCount == 1 ? L("Applied peak nits ({0}) to {1} reshade.ini file", peakNits, updatedCount) : L("Applied peak nits ({0}) to {1} reshade.ini files", peakNits, updatedCount))
+                    + (lumaCount > 0 ? " " + Plural(lumaCount, "and {0} Luma game.", "and {0} Luma games.") : ".")
+                    + (lumaSkipped > 0 ? "\n\n" + Plural(lumaSkipped, "{0} Luma game was skipped (running, or set to keep its own reshade.ini).", "{0} Luma games were skipped (running, or set to keep their own reshade.ini).") : "")
+                    + (modeCount > 0 ? "\n\n" + Plural(modeCount, "{0} game kept the peak brightness of its display mode.", "{0} games kept the peak brightness of their display mode.") : ""),
+                CloseButtonText = L("OK"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -457,9 +458,9 @@ public partial class SettingsHandler
             {
                 await DialogService.ShowSafeAsync(new ContentDialog
                 {
-                    Title = "Admin Mode",
-                    Content = "UAC is disabled on this system — RHI always runs as administrator.",
-                    CloseButtonText = "OK",
+                    Title = L("Admin Mode"),
+                    Content = L("UAC is disabled on this system — RHI always runs as administrator."),
+                    CloseButtonText = L("OK"),
                     XamlRoot = _window.Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 });
@@ -480,11 +481,11 @@ public partial class SettingsHandler
                 // Show restart notice
                 await DialogService.ShowSafeAsync(new ContentDialog
                 {
-                    Title = "Admin Mode",
+                    Title = L("Admin Mode"),
                     Content = enable
-                        ? "Admin Mode enabled. Restart RHI for it to take effect."
-                        : "Admin Mode disabled. RHI will launch normally on next start.",
-                    CloseButtonText = "OK",
+                        ? L("Admin Mode enabled. Restart RHI for it to take effect.")
+                        : L("Admin Mode disabled. RHI will launch normally on next start."),
+                    CloseButtonText = L("OK"),
                     XamlRoot = _window.Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 });

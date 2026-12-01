@@ -4,6 +4,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -34,18 +35,18 @@ public partial class SettingsHandler
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
             row.Children.Add(new TextBlock
             {
-                Text = "Minimise while a game runs",
+                Text = L("Minimise while a game runs"),
                 Style = FindStyle("SettingsLabelStyle"),
                 VerticalAlignment = VerticalAlignment.Center,
             });
 
             var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            combo.Items.Add(new ComboBoxItem { Content = "Off" });
-            combo.Items.Add(new ComboBoxItem { Content = "On" });
+            combo.Items.Add(new ComboBoxItem { Content = L("Off") });
+            combo.Items.Add(new ComboBoxItem { Content = L("On") });
             combo.SelectedIndex = ViewModel.Settings.MinimiseWhileGameRuns ? 1 : 0;
             ToolTipService.SetToolTip(combo,
-                "RHI minimises when you launch a game from it, and comes back as it was (normal or maximised) when the game closes.\n"
-              + "If you bring RHI back or close it to the tray while the game runs, it's left as you put it.");
+                L("RHI minimises when you launch a game from it, and comes back as it was (normal or maximised) when the game closes.\n"
+              + "If you bring RHI back or close it to the tray while the game runs, it's left as you put it."));
             combo.SelectionChanged += (s, e) =>
             {
                 if (combo.SelectedIndex < 0) return;

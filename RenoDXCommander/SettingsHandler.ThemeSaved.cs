@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -29,7 +30,7 @@ public partial class SettingsHandler
             _themeCombo.Items.Clear();
             foreach (var p in ThemePresets.All) _themeCombo.Items.Add(p.Label);
             foreach (var t in SavedThemeList) _themeCombo.Items.Add(t.Name);
-            _themeCombo.Items.Add("Custom");
+            _themeCombo.Items.Add(L("Custom"));
         }
         finally { _themeSelecting = was; }
     }
@@ -49,7 +50,7 @@ public partial class SettingsHandler
     private StackPanel BuildSavedThemesSection()
     {
         var section = new StackPanel { Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
-        section.Children.Add(new TextBlock { Text = "Saved themes", Style = FindStyle("SettingsHeadStyle") });
+        section.Children.Add(new TextBlock { Text = L("Saved themes"), Style = FindStyle("SettingsHeadStyle") });
         _savedThemesList = new StackPanel { Spacing = 6 };
         section.Children.Add(_savedThemesList);
         RebuildSavedThemesList();
@@ -64,7 +65,7 @@ public partial class SettingsHandler
         {
             _savedThemesList.Children.Add(new TextBlock
             {
-                Text = "No saved themes yet. Use Save theme to keep these colours under a name; imported theme codes are saved here too.",
+                Text = L("No saved themes yet. Use Save theme to keep these colours under a name; imported theme codes are saved here too."),
                 Style = FindStyle("SettingsNoteStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -108,9 +109,9 @@ public partial class SettingsHandler
         row.Children.Add(name);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        buttons.Children.Add(MakeThemeButton("Use", "Switches RHI to this theme's colours.", _ => UseSavedTheme(theme)));
-        buttons.Children.Add(MakeThemeButton("Rename", "Gives this saved theme a new name.", btn => ShowRenameThemeFlyout(btn, theme)));
-        buttons.Children.Add(MakeThemeButton("Delete", "Removes this saved theme. The colours RHI shows now stay as they are.",
+        buttons.Children.Add(MakeThemeButton(L("Use"), L("Switches RHI to this theme's colours."), _ => UseSavedTheme(theme)));
+        buttons.Children.Add(MakeThemeButton(L("Rename"), L("Gives this saved theme a new name."), btn => ShowRenameThemeFlyout(btn, theme)));
+        buttons.Children.Add(MakeThemeButton(L("Delete"), L("Removes this saved theme. The colours RHI shows now stay as they are."),
             btn => ShowDeleteThemeFlyout(btn, theme)));
         Grid.SetColumn(buttons, 2);
         row.Children.Add(buttons);
@@ -136,7 +137,7 @@ public partial class SettingsHandler
     /// <summary>Adds the imported colours to the saved themes (a taken name gets a number on the end). Returns the name used.</summary>
     private string SaveImportedTheme(string? typedName, ThemePalette palette)
     {
-        var name = SavedThemes.UniqueName(SavedThemeList, SavedThemes.CleanName(typedName) is { Length: > 0 } n ? n : "Imported theme");
+        var name = SavedThemes.UniqueName(SavedThemeList, SavedThemes.CleanName(typedName) is { Length: > 0 } n ? n : L("Imported theme"));
         SavedThemes.AddOrReplace(SavedThemeList, name, palette);
         _shownSavedTheme = name;
         SavedThemesChanged();
@@ -151,7 +152,7 @@ public partial class SettingsHandler
     {
         var panel = new StackPanel { Spacing = 8, Width = 320 };
         panel.Children.Add(new TextBlock { Text = intro, TextWrapping = TextWrapping.Wrap, FontSize = 12 });
-        var box = new TextBox { Text = initial, MaxLength = SavedThemes.MaxNameLength, PlaceholderText = "Theme name" };
+        var box = new TextBox { Text = initial, MaxLength = SavedThemes.MaxNameLength, PlaceholderText = L("Theme name") };
         panel.Children.Add(box);
         var note = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12, Visibility = Visibility.Collapsed };
         panel.Children.Add(note);
@@ -194,13 +195,13 @@ public partial class SettingsHandler
         var list = SavedThemeList;
         var current = ViewModel.Settings.CustomThemeColors;
         int shown = FindShownSavedTheme(_pendingCustom?.ToCustomString() ?? current);
-        string initial = shown >= 0 ? list[shown].Name : SavedThemes.UniqueName(list, "My theme");
-        var (flyout, box, note, ok) = MakeNameFlyout("Save your custom colours under a name. You can pick it from the Theme list later.", initial, "Save");
+        string initial = shown >= 0 ? list[shown].Name : SavedThemes.UniqueName(list, L("My theme"));
+        var (flyout, box, note, ok) = MakeNameFlyout(L("Save your custom colours under a name. You can pick it from the Theme list later."), initial, L("Save"));
 
         void UpdateNote()
         {
             if (SavedThemes.Find(list, SavedThemes.CleanName(box.Text)) is { } existing)
-                ShowNote(note, $"Replaces the colours saved as \"{existing.Name}\".", error: false);
+                ShowNote(note, L("Replaces the colours saved as \"{0}\".", existing.Name), error: false);
             else
                 note.Visibility = Visibility.Collapsed;
         }
@@ -210,7 +211,7 @@ public partial class SettingsHandler
         WireNameFlyout(box, ok, "SaveTheme", () =>
         {
             var name = SavedThemes.CleanName(box.Text);
-            if (name.Length == 0) { ShowNote(note, "Type a name for the theme.", error: true); return; }
+            if (name.Length == 0) { ShowNote(note, L("Type a name for the theme."), error: true); return; }
             SaveCustomNow(); // a picker drag still waiting to be saved
             var saved = SavedThemes.AddOrReplace(list, name, CurrentCustom());
             _shownSavedTheme = saved.Name;
@@ -223,16 +224,16 @@ public partial class SettingsHandler
 
     private void ShowRenameThemeFlyout(Button anchor, SavedTheme theme)
     {
-        var (flyout, box, note, ok) = MakeNameFlyout($"New name for \"{theme.Name}\".", theme.Name, "Rename");
+        var (flyout, box, note, ok) = MakeNameFlyout(L("New name for \"{0}\".", theme.Name), theme.Name, L("Rename"));
         box.TextChanged += (_, _) => note.Visibility = Visibility.Collapsed;
         WireNameFlyout(box, ok, "RenameTheme", () =>
         {
             var old = theme.Name;
             var name = SavedThemes.CleanName(box.Text);
-            if (name.Length == 0) { ShowNote(note, "Type a name for the theme.", error: true); return; }
+            if (name.Length == 0) { ShowNote(note, L("Type a name for the theme."), error: true); return; }
             if (!SavedThemes.TryRename(SavedThemeList, theme, name))
             {
-                ShowNote(note, $"You already have a saved theme called \"{name}\".", error: true);
+                ShowNote(note, L("You already have a saved theme called \"{0}\".", name), error: true);
                 return;
             }
             if (string.Equals(_shownSavedTheme, old, StringComparison.OrdinalIgnoreCase)) _shownSavedTheme = theme.Name;
@@ -248,11 +249,11 @@ public partial class SettingsHandler
         var panel = new StackPanel { Spacing = 8, Width = 320 };
         panel.Children.Add(new TextBlock
         {
-            Text = $"Delete the saved theme \"{theme.Name}\"? The colours RHI shows now stay as they are.",
+            Text = L("Delete the saved theme \"{0}\"? The colours RHI shows now stay as they are.", theme.Name),
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12,
         });
-        var del = new Button { Content = "Delete", Style = FindStyle("SettingsPrimaryButtonStyle") };
+        var del = new Button { Content = L("Delete"), Style = FindStyle("SettingsPrimaryButtonStyle") };
         panel.Children.Add(del);
         var flyout = new Flyout { Content = panel };
         del.Click += (_, _) =>

@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -39,12 +40,12 @@ public partial class SettingsHandler
             var outer = new StackPanel { Spacing = 10 };
             card.Child = outer;
             var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = "Display layout on launch", Style = FindStyle("SettingsCardTitleStyle") });
+            head.Children.Add(new TextBlock { Text = L("Display layout on launch"), Style = FindStyle("SettingsCardTitleStyle") });
             head.Children.Add(new TextBlock
             {
-                Text = "Which displays are on when RHI launches a game: extend, duplicate, one display only, or a layout you saved. "
+                Text = L("Which displays are on when RHI launches a game: extend, duplicate, one display only, or a layout you saved. "
                      + "Your layout from before is put back when the game closes. Windows can't turn HDR on while displays are duplicated, "
-                     + "so switching to one display first lets HDR on launch work. Each game can have its own choice in its ⚙ (Launching).",
+                     + "so switching to one display first lets HDR on launch work. Each game can have its own choice in its ⚙ (Launching)."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -93,7 +94,7 @@ public partial class SettingsHandler
         var saved = DisplayLayoutStore.Default.GetAll();
 
         // ── Default for all games ──
-        var choices = new List<(string Label, string Value)> { ("Don't change", DisplayLayoutService.Off) };
+        var choices = new List<(string Label, string Value)> { (L("Don't change"), DisplayLayoutService.Off) };
         choices.AddRange(DisplayLayoutService.Choices(monitors, saved));
         var value = ViewModel.Settings.DisplayLayoutDefault;
         if (DisplayLayoutService.IsActive(value) && !choices.Any(c => c.Value.Equals(value, StringComparison.OrdinalIgnoreCase)))
@@ -101,28 +102,28 @@ public partial class SettingsHandler
         var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
         foreach (var c in choices) combo.Items.Add(c.Label);
         combo.SelectedIndex = Math.Max(0, choices.FindIndex(c => c.Value.Equals(value, StringComparison.OrdinalIgnoreCase)));
-        ToolTipService.SetToolTip(combo, "The layout RHI switches to when it launches a game, unless the game has its own choice in its ⚙ "
-            + "or its display mode sets one. Only used when the game is launched from RHI.");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, "Default display layout on launch");
+        ToolTipService.SetToolTip(combo, L("The layout RHI switches to when it launches a game, unless the game has its own choice in its ⚙ "
+            + "or its display mode sets one. Only used when the game is launched from RHI."));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L("Default display layout on launch"));
         combo.SelectionChanged += (s, e) =>
         {
             if (combo.SelectedIndex < 0 || combo.SelectedIndex >= choices.Count) return;
             ViewModel.SetDisplayLayoutDefault(choices[combo.SelectedIndex].Value);
         };
-        _dlBody.Children.Add(SettingRow("Default for all games", combo, 300));
+        _dlBody.Children.Add(SettingRow(L("Default for all games"), combo, 300));
         _dlBody.Children.Add(new TextBlock
         {
-            Text = current != null ? $"Now: {current}" : "Couldn't read the current layout from Windows.",
+            Text = current != null ? L("Now: {0}", current) : L("Couldn't read the current layout from Windows."),
             Style = FindStyle("SettingsHelpStyle"),
             TextWrapping = TextWrapping.Wrap,
         });
 
         // ── Saved layouts ──
-        _dlBody.Children.Add(new TextBlock { Text = "Saved layouts", Style = FindStyle("SettingsHeadStyle"), Margin = new Thickness(0, 6, 0, 0) });
+        _dlBody.Children.Add(new TextBlock { Text = L("Saved layouts"), Style = FindStyle("SettingsHeadStyle"), Margin = new Thickness(0, 6, 0, 0) });
         _dlBody.Children.Add(new TextBlock
         {
-            Text = "For any other arrangement: set Windows up the way you want it (Win+P or Windows display settings), "
-                 + "then save it here. RHI keeps which displays are on, which are duplicated, their positions and resolutions.",
+            Text = L("For any other arrangement: set Windows up the way you want it (Win+P or Windows display settings), "
+                 + "then save it here. RHI keeps which displays are on, which are duplicated, their positions and resolutions."),
             Style = FindStyle("SettingsHelpStyle"),
             TextWrapping = TextWrapping.Wrap,
         });
@@ -130,12 +131,12 @@ public partial class SettingsHandler
         var nameBox = new TextBox
         {
             Style = FindStyle("SettingsTextBoxStyle"),
-            PlaceholderText = "Name, e.g. TV only",
+            PlaceholderText = L("Name, e.g. TV only"),
             MaxLength = 40,
         };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(nameBox, "Name for the saved layout");
-        var saveBtn = DlButton("Save current layout", primary: true,
-            "Saves the layout Windows is using now under this name.", () => SaveCurrentLayoutAsync(nameBox.Text));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(nameBox, L("Name for the saved layout"));
+        var saveBtn = DlButton(L("Save current layout"), primary: true,
+            L("Saves the layout Windows is using now under this name."), () => SaveCurrentLayoutAsync(nameBox.Text));
         nameBox.KeyDown += (s, e) =>
         {
             if (e.Key != Windows.System.VirtualKey.Enter) return;
@@ -152,7 +153,7 @@ public partial class SettingsHandler
 
         if (saved.Count == 0)
         {
-            _dlBody.Children.Add(new TextBlock { Text = "No saved layouts yet.", Style = FindStyle("SettingsNoteStyle") });
+            _dlBody.Children.Add(new TextBlock { Text = L("No saved layouts yet."), Style = FindStyle("SettingsNoteStyle") });
             return;
         }
         foreach (var layout in saved)
@@ -170,8 +171,8 @@ public partial class SettingsHandler
         row.Children.Add(text);
 
         bool confirming = _dlConfirmDelete == layout.Id;
-        var del = DlButton(confirming ? "Click again to delete" : "Delete", primary: false,
-            "Deletes this saved layout. Games set to it go back to following Settings.", async () =>
+        var del = DlButton(confirming ? L("Click again to delete") : L("Delete"), primary: false,
+            L("Deletes this saved layout. Games set to it go back to following Settings."), async () =>
             {
                 if (_dlConfirmDelete != layout.Id)
                 {
@@ -184,7 +185,7 @@ public partial class SettingsHandler
                 ViewModel.ForgetSavedDisplayLayout(layout.Id);
                 DisplayModeItems.ResetDisplayLayoutChoices();
                 CrashReporter.Log($"[SettingsHandler.DisplayLayouts] Deleted saved layout '{layout.Name}'");
-                SetDlStatus($"Deleted '{layout.Name}'.", false);
+                SetDlStatus(L("Deleted '{0}'.", layout.Name), false);
                 await LoadDisplayLayoutsCardAsync();
             }, danger: true);
         Grid.SetColumn(del, 1);
@@ -195,18 +196,18 @@ public partial class SettingsHandler
     private async Task SaveCurrentLayoutAsync(string name)
     {
         name = name.Trim();
-        if (name.Length == 0) { SetDlStatus("Type a name for the layout first.", true); return; }
+        if (name.Length == 0) { SetDlStatus(L("Type a name for the layout first."), true); return; }
         if (DisplayLayoutStore.Default.GetAll().Any(l => l.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
         {
-            SetDlStatus($"There's already a layout called '{name}'.", true);
+            SetDlStatus(L("There's already a layout called '{0}'.", name), true);
             return;
         }
         var snap = await Task.Run(DisplayLayoutService.Capture);
-        if (snap == null) { SetDlStatus("Couldn't read the current layout from Windows.", true); return; }
+        if (snap == null) { SetDlStatus(L("Couldn't read the current layout from Windows."), true); return; }
         DisplayLayoutStore.Default.Add(name, snap);
         DisplayModeItems.ResetDisplayLayoutChoices();
         CrashReporter.Log($"[SettingsHandler.DisplayLayouts] Saved layout '{name}': {snap.Summary}");
-        SetDlStatus($"Saved '{name}' ({snap.Summary}).", false);
+        SetDlStatus(L("Saved '{0}' ({1}).", name, snap.Summary), false);
         await LoadDisplayLayoutsCardAsync();
     }
 
@@ -237,7 +238,7 @@ public partial class SettingsHandler
             catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
             {
                 CrashReporter.Log($"[SettingsHandler.DisplayLayouts] '{text}' failed — {ex.Message}");
-                SetDlStatus($"{text} failed: {ex.Message}", true);
+                SetDlStatus(L("{0} failed: {1}", text, ex.Message), true);
             }
         };
         return btn;

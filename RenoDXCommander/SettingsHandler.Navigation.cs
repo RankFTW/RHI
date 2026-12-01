@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -135,7 +136,7 @@ public partial class SettingsHandler
             // 2. Search box + label
             _settingsSearchBox = new TextBox
             {
-                PlaceholderText = "e.g. hotkey, HDR, ReBAR",
+                PlaceholderText = L("e.g. hotkey, HDR, ReBAR"),
                 FontSize = 13,
                 MinHeight = 34,
                 CornerRadius = new CornerRadius(8),
@@ -143,15 +144,15 @@ public partial class SettingsHandler
                 Background = UIFactory.Brush(ResourceKeys.SurfaceInputBrush),
                 BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
             };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_settingsSearchBox, "Find a setting");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_settingsSearchBox, L("Find a setting"));
             ToolTipService.SetToolTip(_settingsSearchBox,
-                "Searches setting names, descriptions and tooltips as you type. Enter searches straight away, Esc clears.");
+                L("Searches setting names, descriptions and tooltips as you type. Enter searches straight away, Esc clears."));
             _settingsSearchBox.TextChanged += SettingsSearchBox_TextChanged;
             _settingsSearchBox.KeyDown += SettingsSearchBox_KeyDown;
             _searchPanel = new StackPanel { Spacing = 4 };
             _searchPanel.Children.Add(new TextBlock
             {
-                Text = "Find a setting",
+                Text = L("Find a setting"),
                 FontSize = 11,
                 Margin = new Thickness(4, 0, 4, 0),
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -999,18 +1000,18 @@ public partial class SettingsHandler
         var header = new StackPanel { Spacing = 2 };
         header.Children.Add(new TextBlock
         {
-            Text = "Search results",
+            Text = L("Search results"),
             FontSize = 18,
             FontWeight = Microsoft.UI.Text.FontWeights.Bold,
             Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
         });
         string countText = matches.Count switch
         {
-            0 => $"No settings match \"{q}\"",
-            1 => $"1 setting matches \"{q}\"",
-            _ => $"{matches.Count} settings match \"{q}\"",
+            0 => L("No settings match \"{0}\"", q),
+            1 => L("1 setting matches \"{0}\"", q),
+            _ => L("{0} settings match \"{1}\"", matches.Count, q),
         };
-        if (matches.Count > MaxSearchResults) countText += $". Showing the first {MaxSearchResults}; keep typing to narrow it down.";
+        if (matches.Count > MaxSearchResults) countText += L(". Showing the first {0}; keep typing to narrow it down.", MaxSearchResults);
         header.Children.Add(new TextBlock
         {
             Text = countText,
@@ -1050,7 +1051,7 @@ public partial class SettingsHandler
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
             };
-            ToolTipService.SetToolTip(row, "Go to this setting");
+            ToolTipService.SetToolTip(row, L("Go to this setting"));
             var captured = entry;
             row.Click += (_, _) =>
             {

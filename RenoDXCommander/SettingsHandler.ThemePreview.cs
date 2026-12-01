@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -21,7 +22,7 @@ public partial class SettingsHandler
         var outer = new StackPanel { Spacing = 6, Width = ThemePreviewWidth, VerticalAlignment = VerticalAlignment.Top };
         outer.Children.Add(new TextBlock
         {
-            Text = "Preview",
+            Text = L("Preview"),
             FontSize = 12,
             Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
         });
@@ -61,7 +62,7 @@ public partial class SettingsHandler
             BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
             BorderThickness = new Thickness(1),
             Margin = new Thickness(0, 0, 0, 4),
-            Child = new TextBlock { Text = "Search", FontSize = 10, VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock { Text = L("Search"), FontSize = 10, VerticalAlignment = VerticalAlignment.Center,
                                     Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush) },
         });
         list.Children.Add(MakePreviewListItem("Cyber Racer", selected: true));
@@ -98,34 +99,34 @@ public partial class SettingsHandler
         };
         card.Children.Add(new TextBlock
         {
-            Text = "Components",
+            Text = L("Components"),
             FontSize = 12,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
         });
         // Same colours as the real rows: installed / update / not installed
-        card.Children.Add(MakePreviewRow("ReShade", "Installed", "#5ECB7D", "Reinstall", "#182840", "#7AACDD", "#2A4468"));
-        card.Children.Add(MakePreviewRow("RenoDX", "Update", "#B898E8", "Update", "#201838", "#B898E8", "#3A2860"));
-        card.Children.Add(MakePreviewRow("OptiScaler", "Ready", "#A0AABB", "Install", null, null, null));
+        card.Children.Add(MakePreviewRow("ReShade", L("Installed"), "#5ECB7D", L("Reinstall"), "#182840", "#7AACDD", "#2A4468"));
+        card.Children.Add(MakePreviewRow("RenoDX", L("Update"), "#B898E8", L("Update"), "#201838", "#B898E8", "#3A2860"));
+        card.Children.Add(MakePreviewRow("OptiScaler", L("Ready"), "#A0AABB", L("Install"), null, null, null));
         page.Children.Add(card);
 
         // Accent, warning and error text as they appear on the page
         page.Children.Add(new TextBlock
         {
-            Text = "Extras",
+            Text = L("Extras"),
             FontSize = 12,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = UIFactory.Brush(ResourceKeys.AccentTealBrush),
         });
         page.Children.Add(new TextBlock
         {
-            Text = "Remove DXVK first",
+            Text = L("Remove DXVK first"),
             FontSize = 10,
             Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush),
         });
         page.Children.Add(new TextBlock
         {
-            Text = "Install failed",
+            Text = L("Install failed"),
             FontSize = 10,
             Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush),
         });
@@ -143,9 +144,9 @@ public partial class SettingsHandler
         };
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        footer.Children.Add(new TextBlock { Text = "Last checked: 5m ago", FontSize = 9,
+        footer.Children.Add(new TextBlock { Text = L("Last checked: 5m ago"), FontSize = 9,
             Foreground = UIFactory.Brush(ResourceKeys.FooterTextBrush) });
-        var links = new TextBlock { Text = "Patch Notes   MOTD   Updates", FontSize = 9,
+        var links = new TextBlock { Text = L("Patch Notes") + "   MOTD   " + L("Updates"), FontSize = 9,
             Foreground = UIFactory.Brush(ResourceKeys.FooterTextBrush) };
         Grid.SetColumn(links, 1);
         footer.Children.Add(links);
@@ -155,7 +156,7 @@ public partial class SettingsHandler
 
         outer.Children.Add(new TextBlock
         {
-            Text = "Changes show here and across RHI as you pick.",
+            Text = L("Changes show here and across RHI as you pick."),
             FontSize = 11,
             TextWrapping = TextWrapping.Wrap,
             Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
@@ -217,7 +218,7 @@ public partial class SettingsHandler
         Grid.SetColumn(btn, 2);
         row.Children.Add(btn);
 
-        var info = MakePreviewButton("Info",
+        var info = MakePreviewButton(L("Info"),
             UIFactory.Brush(ResourceKeys.AccentBlueBgBrush),
             UIFactory.Brush(ResourceKeys.AccentBlueBrush),
             UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush));

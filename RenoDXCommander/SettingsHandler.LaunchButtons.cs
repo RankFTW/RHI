@@ -5,6 +5,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -18,11 +19,11 @@ public partial class SettingsHandler
         _launchButtonRowsAdded = true;
         try
         {
-            AddLaunchButtonRow(_window.HdrAutoToggleCombo, "HDR button on game pages",
-                "Show or hide the HDR on launch button on game pages. Hidden, a game's own HDR choice still applies when you launch it from RHI.",
+            AddLaunchButtonRow(_window.HdrAutoToggleCombo, L("HDR button on game pages"),
+                L("Show or hide the HDR on launch button on game pages. Hidden, a game's own HDR choice still applies when you launch it from RHI."),
                 () => ViewModel.Settings.ShowHdrLaunchButton, v => ViewModel.Settings.ShowHdrLaunchButton = v);
-            AddLaunchButtonRow(_window.ResAutoToggleCombo, "Resolution button on game pages",
-                "Show or hide the Resolution switch button on game pages. Hidden, a game's own resolution choice still applies when you launch it from RHI.",
+            AddLaunchButtonRow(_window.ResAutoToggleCombo, L("Resolution button on game pages"),
+                L("Show or hide the Resolution switch button on game pages. Hidden, a game's own resolution choice still applies when you launch it from RHI."),
                 () => ViewModel.Settings.ShowResLaunchButton, v => ViewModel.Settings.ShowResLaunchButton = v);
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException)
@@ -44,8 +45,8 @@ public partial class SettingsHandler
             return;
         }
         var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-        combo.Items.Add(new ComboBoxItem { Content = "Show" });
-        combo.Items.Add(new ComboBoxItem { Content = "Hide" });
+        combo.Items.Add(new ComboBoxItem { Content = L("Show") });
+        combo.Items.Add(new ComboBoxItem { Content = L("Hide") });
         combo.SelectedIndex = get() ? 0 : 1;
         ToolTipService.SetToolTip(combo, tooltip);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, label);

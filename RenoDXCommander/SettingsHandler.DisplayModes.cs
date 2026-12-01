@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -38,24 +39,24 @@ public partial class SettingsHandler
             card.Child = outer;
             var head = new StackPanel { Spacing = 3 };
             var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            titleRow.Children.Add(new TextBlock { Text = "Display modes", Style = FindStyle("SettingsCardTitleStyle"), VerticalAlignment = VerticalAlignment.Center });
+            titleRow.Children.Add(new TextBlock { Text = L("Display modes"), Style = FindStyle("SettingsCardTitleStyle"), VerticalAlignment = VerticalAlignment.Center });
             titleRow.Children.Add(MakeDisplayModesInfoButton()); // same "i" as the DLDSR card: switching modes from a script
             head.Children.Add(titleRow);
             head.Children.Add(new TextBlock
             {
-                Text = "Save sets of the settings RHI applies to a game and switch between them from its page, e.g. one for your monitor and one for your TV, "
+                Text = L("Save sets of the settings RHI applies to a game and switch between them from its page, e.g. one for your monitor and one for your TV, "
                      + "or for trying different setups. Modes don't change your display themselves. Set a mode's values with Edit... "
                      + "(peak brightness, frame rate caps, keys, DLSS settings, DLDSR, HDR and resolution on launch, ...): every game you switch to that mode gets them. "
-                     + "For different values in one game, make it a Custom mode with the ⚙ beside its mode switch.",
+                     + "For different values in one game, make it a Custom mode with the ⚙ beside its mode switch."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
             outer.Children.Add(head);
             outer.Children.Add(new TextBlock
             {
-                Text = "A game set to a mode keeps its own values for what it swaps, so settings elsewhere in RHI that write to every game "
+                Text = L("A game set to a mode keeps its own values for what it swaps, so settings elsewhere in RHI that write to every game "
                      + "(peak brightness, frame rate cap, keys) skip it. Click the game's active mode again (or pick Off) to turn its mode off: "
-                     + "it goes back to your global settings. New games start with their mode off.",
+                     + "it goes back to your global settings. New games start with their mode off."),
                 Style = FindStyle("SettingsNoteStyle"),
                 Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush),
                 TextWrapping = TextWrapping.Wrap,
@@ -91,21 +92,21 @@ public partial class SettingsHandler
 
         // ── On / off ──
         var onCombo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-        onCombo.Items.Add(new ComboBoxItem { Content = "Off" });
-        onCombo.Items.Add(new ComboBoxItem { Content = "On" });
+        onCombo.Items.Add(new ComboBoxItem { Content = L("Off") });
+        onCombo.Items.Add(new ComboBoxItem { Content = L("On") });
         onCombo.SelectedIndex = vm.DisplayModesOn ? 1 : 0;
-        ToolTipService.SetToolTip(onCombo, "On shows the mode switch on game pages (Classic+, Tabs and Spotlight), beside the HDR and resolution buttons, "
-            + "and in the game menu. Off hides it; games keep the settings they have now.");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(onCombo, "Display modes");
+        ToolTipService.SetToolTip(onCombo, L("On shows the mode switch on game pages (Classic+, Tabs and Spotlight), beside the HDR and resolution buttons, "
+            + "and in the game menu. Off hides it; games keep the settings they have now."));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(onCombo, L("Display modes"));
         onCombo.SelectionChanged += (s, e) =>
         {
             if (onCombo.SelectedIndex < 0) return;
             vm.SetDisplayModesEnabled(onCombo.SelectedIndex == 1);
         };
-        _dmBody.Children.Add(SettingRow("Show on game pages", onCombo));
+        _dmBody.Children.Add(SettingRow(L("Show on game pages"), onCombo));
 
         // ── Modes ──
-        _dmBody.Children.Add(new TextBlock { Text = "Modes", Style = FindStyle("SettingsHeadStyle") });
+        _dmBody.Children.Add(new TextBlock { Text = L("Modes"), Style = FindStyle("SettingsHeadStyle") });
         for (int i = 0; i < modes.Count; i++)
         {
             var m = modes[i];
@@ -115,7 +116,7 @@ public partial class SettingsHandler
             int setCount = DisplayModeItems.All.Count(it => store.ModeDefault(m.Id, it.Key) != null);
             var label = new TextBlock
             {
-                Text = setCount == 0 ? $"{m.Name}  (nothing set)" : $"{m.Name}  ({setCount} setting{(setCount == 1 ? "" : "s")})",
+                Text = setCount == 0 ? L("{0}  (nothing set)", m.Name) : m.Name + "  (" + Plural(setCount, "1 setting", "{0} settings") + ")",
                 Style = FindStyle("SettingsLabelStyle"),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -124,55 +125,55 @@ public partial class SettingsHandler
             var buttons = new Controls.WrapPanel { HorizontalSpacing = 6, VerticalSpacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
             var id = m.Id;
             var name = m.Name;
-            buttons.Children.Add(DmButton("Edit...", DmKind.Normal, $"The values every game gets in {name} mode.",
+            buttons.Children.Add(DmButton(L("Edit..."), DmKind.Normal, L("The values every game gets in {0} mode.", name),
                 async () => await ShowModeDefaultsAsync(id)));
-            buttons.Children.Add(DmButton("Rename", DmKind.Normal, $"Rename {name}", async () =>
+            buttons.Children.Add(DmButton(L("Rename"), DmKind.Normal, L("Rename {0}", name), async () =>
             {
-                var newName = await PromptModeNameAsync("Rename mode", $"New name for {name}:", "Rename", name, id);
-                if (newName != null && vm.RenameDisplayMode(id, newName)) SetDmStatus($"Renamed {name} to {newName}.", false);
+                var newName = await PromptModeNameAsync(L("Rename mode"), L("New name for {0}:", name), L("Rename"), name, id);
+                if (newName != null && vm.RenameDisplayMode(id, newName)) SetDmStatus(L("Renamed {0} to {1}.", name, newName), false);
             }));
             // Both always shown (greyed at the ends) so the rows line up
-            var up = DmButton("Move up", DmKind.Normal, "Move this mode left on game pages", async () => { vm.MoveDisplayMode(id, -1); await Task.CompletedTask; });
+            var up = DmButton(L("Move up"), DmKind.Normal, L("Move this mode left on game pages"), async () => { vm.MoveDisplayMode(id, -1); await Task.CompletedTask; });
             up.IsEnabled = i > 0;
             buttons.Children.Add(up);
-            var down = DmButton("Move down", DmKind.Normal, "Move this mode right on game pages", async () => { vm.MoveDisplayMode(id, 1); await Task.CompletedTask; });
+            var down = DmButton(L("Move down"), DmKind.Normal, L("Move this mode right on game pages"), async () => { vm.MoveDisplayMode(id, 1); await Task.CompletedTask; });
             down.IsEnabled = i < modes.Count - 1;
             buttons.Children.Add(down);
             if (modes.Count > 1)
-                buttons.Children.Add(DmButton("Delete", DmKind.Danger, $"Delete {name}. Games in it have their mode turned off (back to your global settings).", async () =>
+                buttons.Children.Add(DmButton(L("Delete"), DmKind.Danger, L("Delete {0}. Games in it have their mode turned off (back to your global settings).", name), async () =>
                 {
-                    if (!await ConfirmAsync("Delete mode",
-                            $"Delete {name}? Games in {name} mode have their mode turned off: they go back to your global settings " +
-                            $"(running games are just set to Off), and the values games remembered for {name} are forgotten.",
-                            "Delete")) return;
+                    if (!await ConfirmAsync(L("Delete mode"),
+                            L("Delete {0}? Games in {0} mode have their mode turned off: they go back to your global settings " +
+                            "(running games are just set to Off), and the values games remembered for {0} are forgotten.", name),
+                            L("Delete"))) return;
                     var (deleted, turnedOff) = await vm.DeleteDisplayModeAsync(id);
                     if (deleted)
-                        SetDmStatus(turnedOff > 0 ? $"Deleted {name}. {turnedOff} game{(turnedOff == 1 ? "" : "s")} turned off." : $"Deleted {name}.", false);
+                        SetDmStatus(turnedOff > 0 ? L("Deleted {0}. {1}", name, Plural(turnedOff, "1 game turned off.", "{0} games turned off.")) : L("Deleted {0}.", name), false);
                 }));
             Grid.SetColumn(buttons, 1);
             row.Children.Add(buttons);
             _dmBody.Children.Add(row);
         }
         var addRow = new Controls.WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
-        var addBtn = DmButton("Add mode", DmKind.Primary, $"Add another mode (up to {DisplayModeStore.MaxModes}), e.g. Handheld or Projector.", async () =>
+        var addBtn = DmButton(L("Add mode"), DmKind.Primary, L("Add another mode (up to {0}), e.g. Handheld or Projector.", DisplayModeStore.MaxModes), async () =>
         {
-            var newName = await PromptModeNameAsync("Add mode", "Name for the new mode:", "Add", "", null);
+            var newName = await PromptModeNameAsync(L("Add mode"), L("Name for the new mode:"), L("Add"), "", null);
             if (newName == null) return;
             var newId = vm.AddDisplayMode(newName);
-            if (newId != null) SetDmStatus($"Added {newName}. Set its values with Edit..., or give a game its own values from its page.", false);
+            if (newId != null) SetDmStatus(L("Added {0}. Set its values with Edit..., or give a game its own values from its page.", newName), false);
         });
         addBtn.IsEnabled = modes.Count < DisplayModeStore.MaxModes;
         addRow.Children.Add(addBtn);
         _dmBody.Children.Add(addRow);
 
         // ── Switch all ──
-        _dmBody.Children.Add(new TextBlock { Text = "Switch all games", Style = FindStyle("SettingsHeadStyle") });
+        _dmBody.Children.Add(new TextBlock { Text = L("Switch all games"), Style = FindStyle("SettingsHeadStyle") });
         var allCombo = new ComboBox { Style = FindStyle("SettingsComboStyle"), MinWidth = 140 };
         foreach (var m in modes) allCombo.Items.Add(new ComboBoxItem { Content = m.Name });
-        allCombo.Items.Add(new ComboBoxItem { Content = "Off" }); // last: turns every game's mode off
+        allCombo.Items.Add(new ComboBoxItem { Content = L("Off") }); // last: turns every game's mode off
         allCombo.SelectedIndex = 0;
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(allCombo, "Mode to switch all games to");
-        var allBtn = DmButton("Switch", DmKind.Primary, "Switch every game to this mode, e.g. for an evening on the TV, or turn every game's mode off. Running and hidden games are skipped.",
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(allCombo, L("Mode to switch all games to"));
+        var allBtn = DmButton(L("Switch"), DmKind.Primary, L("Switch every game to this mode, e.g. for an evening on the TV, or turn every game's mode off. Running and hidden games are skipped."),
             async () =>
             {
                 int i = allCombo.SelectedIndex;
@@ -187,12 +188,12 @@ public partial class SettingsHandler
         allGrid.Children.Add(allCombo);
         Grid.SetColumn(allBtn, 1);
         allGrid.Children.Add(allBtn);
-        _dmBody.Children.Add(SettingRow("Switch every game to", allGrid, maxWidth: 300));
+        _dmBody.Children.Add(SettingRow(L("Switch every game to"), allGrid, maxWidth: 300));
         _dmBody.Children.Add(new TextBlock
         {
             Text = vm.DisplayModesOn
-                ? "Writes each game's values for that mode (Off: your global settings). Running and hidden games are skipped."
-                : "Turn on Show on game pages first.",
+                ? L("Writes each game's values for that mode (Off: your global settings). Running and hidden games are skipped.")
+                : L("Turn on Show on game pages first."),
             Style = FindStyle("SettingsHelpStyle"),
             TextWrapping = TextWrapping.Wrap,
         });
@@ -243,7 +244,7 @@ public partial class SettingsHandler
             catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
             {
                 CrashReporter.Log($"[SettingsHandler.DisplayModes] '{text}' failed — {ex.Message}");
-                SetDmStatus($"{text} failed: {ex.Message}", true);
+                SetDmStatus(L("{0} failed: {1}", text, ex.Message), true);
             }
             finally { _dmBusy = false; }
         };
@@ -267,18 +268,18 @@ public partial class SettingsHandler
         var store = vm.DisplayModeStore;
         var name = store.NameOf(modeId);
         if (name == null) return;
-        var cog = new CogDialog($"{name} Mode", _window.Content.XamlRoot);
-        cog.AddIntro($"What every game gets when you switch it to {name} mode. Anything set in any mode is changed by every game, " +
+        var cog = new CogDialog(L("{0} Mode", name), _window.Content.XamlRoot);
+        cog.AddIntro(L("What every game gets when you switch it to {0} mode. Anything set in any mode is changed by every game, " +
                      "and a game in a mode without a value for it gets its normal value back (your global setting, or what it had " +
                      "before display modes). Empty = not set. For different values in one game, make it a Custom mode with the ⚙ beside its mode switch. " +
-                     "Games already in this mode get a change the next time you switch them.");
+                     "Games already in this mode get a change the next time you switch them.", name));
         foreach (var group in DisplayModeItems.Groups)
         {
             cog.AddSection(group);
             foreach (var item in DisplayModeItems.All.Where(i => i.Group == group))
             {
                 var key = item.Key;
-                var editor = DisplayModeEditor.Build(item, store.ModeDefault(modeId, key), "Not set",
+                var editor = DisplayModeEditor.Build(item, store.ModeDefault(modeId, key), L("Not set"),
                     v => { vm.SetDisplayModeDefault(modeId, key, v); return Task.FromResult<string?>(null); },
                     (text, error) => { if (error) cog.SetError(text); else cog.SetSuccess(text); });
                 cog.AddRow(item.Label, editor, item.Help);
@@ -293,19 +294,19 @@ public partial class SettingsHandler
     {
         var vm = ViewModel;
         bool off = modeId == null;
-        if (!await ConfirmAsync(off ? "Turn off all games" : "Switch all games",
+        if (!await ConfirmAsync(off ? L("Turn off all games") : L("Switch all games"),
                 off
-                    ? "Turn every game's display mode off? Each game goes back to your global settings (and what it had before modes, " +
-                      "for settings without a global value). What it has now is kept for its current mode. Running and hidden games are skipped."
-                    : $"Switch every game to {modeName} mode? Each game gets its values for {modeName} (what it has now is kept for its current mode). " +
-                      "Running and hidden games are skipped.",
-                off ? "Turn off" : "Switch")) return;
+                    ? L("Turn every game's display mode off? Each game goes back to your global settings (and what it had before modes, " +
+                      "for settings without a global value). What it has now is kept for its current mode. Running and hidden games are skipped.")
+                    : L("Switch every game to {0} mode? Each game gets its values for {0} (what it has now is kept for its current mode). " +
+                      "Running and hidden games are skipped.", modeName),
+                off ? L("Turn off") : L("Switch"))) return;
 
-        var text = new TextBlock { Text = "Starting...", TextWrapping = TextWrapping.Wrap };
+        var text = new TextBlock { Text = L("Starting..."), TextWrapping = TextWrapping.Wrap };
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6 };
         var dialog = new ContentDialog
         {
-            Title = off ? "Turning display modes off" : $"Switching to {modeName}",
+            Title = off ? L("Turning display modes off") : L("Switching to {0}", modeName),
             Content = new StackPanel { Spacing = 12, Width = 380, Children = { text, bar } },
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -317,9 +318,9 @@ public partial class SettingsHandler
             result = await vm.SwitchAllDisplayModesAsync(modeId, progress, _window.LifetimeToken);
         }
         var msg = off
-            ? $"Turned off {result.Switched} game{(result.Switched == 1 ? "" : "s")}."
-            : $"Switched {result.Switched} game{(result.Switched == 1 ? "" : "s")} to {modeName}.";
-        if (result.Running > 0) msg += $" {result.Running} running game{(result.Running == 1 ? " was" : "s were")} skipped.";
+            ? Plural(result.Switched, "Turned off 1 game.", "Turned off {0} games.")
+            : L("Switched {0} to {1}.", Plural(result.Switched, "1 game", "{0} games"), modeName);
+        if (result.Running > 0) msg += " " + Plural(result.Running, "1 running game was skipped.", "{0} running games were skipped.");
         SetDmStatus(msg, false);
         _window.ShowStatusBarMessage(msg, TimeSpan.FromSeconds(8));
     }
@@ -331,7 +332,7 @@ public partial class SettingsHandler
             Title = title,
             Content = new TextBlock { Text = body, TextWrapping = TextWrapping.Wrap, MaxWidth = 460 },
             PrimaryButtonText = primary,
-            CloseButtonText = "Cancel",
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -343,7 +344,7 @@ public partial class SettingsHandler
     private async Task<string?> PromptModeNameAsync(string title, string prompt, string primary, string initial, string? renamingId)
     {
         var store = ViewModel.DisplayModeStore;
-        var box = new TextBox { Text = initial, MaxLength = DisplayModeStore.MaxNameLength, Width = 340, PlaceholderText = "e.g. Handheld" };
+        var box = new TextBox { Text = initial, MaxLength = DisplayModeStore.MaxNameLength, Width = 340, PlaceholderText = L("e.g. Handheld") };
         var error = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = TabsTheme.B("#FF9AA8"), Visibility = Visibility.Collapsed };
         var panel = new StackPanel { Spacing = 10 };
         panel.Children.Add(new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap });
@@ -354,7 +355,7 @@ public partial class SettingsHandler
             Title = title,
             Content = panel,
             PrimaryButtonText = primary,
-            CloseButtonText = "Cancel",
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,

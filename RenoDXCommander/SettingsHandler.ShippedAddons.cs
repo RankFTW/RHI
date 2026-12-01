@@ -6,6 +6,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -36,20 +37,20 @@ public partial class SettingsHandler
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
             row.Children.Add(new TextBlock
             {
-                Text = "Built-in add-ons",
+                Text = L("Built-in add-ons"),
                 Style = FindStyle("SettingsLabelStyle"),
                 VerticalAlignment = VerticalAlignment.Center,
             });
 
             var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            combo.Items.Add(new ComboBoxItem { Content = "Disabled" });
-            combo.Items.Add(new ComboBoxItem { Content = "Enabled" });
+            combo.Items.Add(new ComboBoxItem { Content = L("Disabled") });
+            combo.Items.Add(new ComboBoxItem { Content = L("Enabled") });
             combo.SelectedIndex = ViewModel.Settings.RsShippedAddonsEnabled ? 1 : 0;
             ToolTipService.SetToolTip(combo,
-                "ReShade's own Generic Depth and Effect Runtime Sync add-ons.\n"
+                L("ReShade's own Generic Depth and Effect Runtime Sync add-ons.\n"
               + "Disabled (RHI default): reshade.ini turns them off.\n"
               + "Enabled: RHI leaves them on. Depth-based shaders need Generic Depth.\n"
-              + "Applies the next time RHI writes a game's reshade.ini, or straight away with Write these to all games.");
+              + "Applies the next time RHI writes a game's reshade.ini, or straight away with Write these to all games."));
             combo.SelectionChanged += (s, e) =>
             {
                 if (combo.SelectedIndex < 0) return;

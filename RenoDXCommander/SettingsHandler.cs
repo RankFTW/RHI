@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -53,7 +54,7 @@ public partial class SettingsHandler
             // Sync toggle state with ViewModel
             // (without triggering the change handler, which confirms and redeploys shaders)
             SyncShaderModeCombo();
-            _window.AboutVersionText.Text = $"v{CrashReporter.AppVersion}  ·  Simplified PC Gaming by RankFTW";
+            _window.AboutVersionText.Text = $"v{CrashReporter.AppVersion}  ·  " + L("Simplified PC Gaming by RankFTW");
             // Show installed Windows App Runtime version
             // Populate addon watch folder textbox
             _window.AddonWatchFolderBox.Text = ViewModel.Settings.AddonWatchFolder;
@@ -321,7 +322,7 @@ public partial class SettingsHandler
         if (fpsIdx < 0 && fpsLimit > 0)
         {
             // Custom value — insert before "Custom..." at the end
-            fpsItems.Insert(fpsItems.Count - 1, $"{fpsLimit} FPS (Custom)");
+            fpsItems.Insert(fpsItems.Count - 1, L("{0} FPS (Custom)", fpsLimit));
             fpsIdx = fpsItems.Count - 2;
         }
         _window.FpsLimitCombo.ItemsSource = fpsItems.ToArray();
@@ -344,7 +345,7 @@ public partial class SettingsHandler
         if (dmfgFpsIdx < 0 && dmfgFps > 0 && dmfgFps != 0x01000000)
         {
             // Custom value — insert before "Custom..." at the end
-            dmfgFpsItems.Insert(dmfgFpsItems.Count - 1, $"{dmfgFps} FPS (Custom)");
+            dmfgFpsItems.Insert(dmfgFpsItems.Count - 1, L("{0} FPS (Custom)", dmfgFps));
             dmfgFpsIdx = dmfgFpsItems.Count - 2;
         }
         _window.DmfgTargetFpsCombo.ItemsSource = dmfgFpsItems.ToArray();
@@ -352,7 +353,7 @@ public partial class SettingsHandler
 
         // Global ReBAR Enable
         var isAdminForReBar = VulkanLayerService.IsRunningAsAdmin();
-        _window.GlobalReBarEnableCombo.ItemsSource = new[] { "Auto (Default)", "Off", "On" };
+        _window.GlobalReBarEnableCombo.ItemsSource = new[] { L("Auto (Default)"), L("Off"), L("On") };
         var globalReBarMode = snapshot.ReBarEnableMode ?? 1; // 0=Off, 1=Auto, 2=On
         _window.GlobalReBarEnableCombo.SelectedIndex = globalReBarMode == 0 ? 1 : globalReBarMode == 2 ? 2 : 0;
         _window.GlobalReBarEnableCombo.IsEnabled = isAdminForReBar;
