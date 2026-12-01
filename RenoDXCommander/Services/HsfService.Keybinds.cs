@@ -1,4 +1,4 @@
-// HsfService.Keybinds.cs — HSF's in-game hotkeys in HSF.ini ([HSF] FrameGenKey / MfgKey / OsdKey, Win32 virtual-key
+// HsfService.Keybinds.cs — HSF's in-game hotkeys in HSF.ini ([HSF] FrameGenKey / MfgKey / OsdKey / OsdCornerKey, Win32 virtual-key
 // codes, 0 = none), the keys HSF's menu sets in its KEYBINDS section. RHI writes Settings › Components › HSF's keys
 // into a new HSF.ini at install and on "Write keys to all HSF games"; the HSF ⚙ changes one game's keys.
 // HSF re-reads HSF.ini when it changes, so a change applies in a running game.
@@ -16,11 +16,12 @@ public partial class HsfService
         new("FrameGenKey", "Frame gen on/off", 0, "Turns HSF's frame generation on and off in game. HSF has no key for it by default."),
         new("MfgKey", "Multiplier", 0x76, "Cycles HSF's multiplier in game (2x up to what your card can do). HSF's default is F7."),
         new("OsdKey", "Overlay on/off", 0, "Turns HSF's on-screen overlay off, and back to the look it had. HSF has no key for it by default."),
+        new("OsdCornerKey", "Overlay corner", 0, "Moves HSF's on-screen overlay to the next corner of the screen."),
     };
 
     /// <summary>Every [HSF] key HSF uses as a hotkey, so one key never does two things (HSF clears the other one the same way).</summary>
     internal static readonly string[] AllHotkeyIniKeys =
-        { "FrameGenKey", "MfgKey", "OsdKey", "ViewKey", "InputKey", "DepthKey", "RecordKey", "DlssgCameraKey" };
+        { "FrameGenKey", "MfgKey", "OsdKey", "OsdCornerKey", "ViewKey", "InputKey", "DepthKey", "RecordKey", "DlssgCameraKey" };
 
     /// <summary>The game's key for <paramref name="bind"/>: HSF.ini's value, else HSF's default.</summary>
     public static int ReadKeybind(string installPath, Keybind bind)

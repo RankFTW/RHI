@@ -1,5 +1,5 @@
 // SettingsHandler.HsfKeys.cs -- "HSF" card in Settings › Components, to the right of the GITC Uplift card: HSF's
-// in-game keys (HSF.ini FrameGenKey / MfgKey / OsdKey). RHI writes the keys that are set into a game's HSF.ini when
+// in-game keys (HSF.ini FrameGenKey / MfgKey / OsdKey / OsdCornerKey). RHI writes the keys that are set into a game's HSF.ini when
 // it installs HSF there (a new HSF.ini only, so keys set for one game in the HSF ⚙ stay); "Write keys to all HSF
 // games" writes them to every game with HSF. None writes nothing (HSF's own default stays). Built in C# (XAML
 // constraint), from EnsureUpliftKeySetting.
@@ -18,6 +18,7 @@ public partial class SettingsHandler
         "FrameGenKey" => ViewModel.Settings.HsfFrameGenKey,
         "MfgKey"      => ViewModel.Settings.HsfMfgKey,
         "OsdKey"      => ViewModel.Settings.HsfOsdKey,
+        "OsdCornerKey" => ViewModel.Settings.HsfOsdCornerKey,
         _ => 0,
     };
 
@@ -28,6 +29,7 @@ public partial class SettingsHandler
             case "FrameGenKey": ViewModel.Settings.HsfFrameGenKey = vk; break;
             case "MfgKey":      ViewModel.Settings.HsfMfgKey = vk; break;
             case "OsdKey":      ViewModel.Settings.HsfOsdKey = vk; break;
+            case "OsdCornerKey": ViewModel.Settings.HsfOsdCornerKey = vk; break;
         }
     }
 

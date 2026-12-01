@@ -83,6 +83,7 @@ public partial class MainViewModel
         ["FrameGenKey"] = Settings.HsfFrameGenKey,
         ["MfgKey"] = Settings.HsfMfgKey,
         ["OsdKey"] = Settings.HsfOsdKey,
+        ["OsdCornerKey"] = Settings.HsfOsdCornerKey,
     };
 
     /// <summary>

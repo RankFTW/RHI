@@ -3,7 +3,7 @@
 1. Go to [github.com/settings/tokens](https://github.com/settings/tokens) and choose **Generate new token (classic)**. Any name and expiry will do; leave every box unticked.
 2. In RHI open **Settings → Accounts & Data → GitHub token**, paste it and click **Save**.
 
-## v2.9.7 Beta
+## v2.9.6.4 Beta
 
 ### New
 - **Support for Luma's upcoming standalone builds.** Luma's next builds, not released yet, will be the game's dxgi.dll themselves and load ReShade from beside them. RHI is ready for them: once they're out, it recognises them by itself, whether you install from the Luma row or drop the archive onto RHI. It installs Luma's dxgi.dll (keeping the game's own file as a backup), puts ReShade beside it as ReShade64.dll (ReShade32.dll in 32-bit games) so ReShade effects and add-ons such as RenoDX and ReLimiter still work, and keeps Luma's HDR setting in Luma.toml (the Luma ⚙'s HDR on First Boot sets it there, in every game). Today's Luma builds install as before.
@@ -16,6 +16,7 @@
 - Luma no longer needs ReShade installed first: Luma's install adds ReShade itself.
 - Settings › ReShade & RenoDX is now ReShade, RenoDX & Luma.
 - Peak brightness in Settings › ReShade, RenoDX & Luma now applies to Luma as well as RenoDX. Luma installs get it, and Write peak brightness to all games also writes it into every game where RHI installed Luma (running games are skipped).
+- HSF's keys (Settings › Components › HSF, and the HSF ⚙ in each game) have a new Overlay corner key, which moves HSF's on-screen overlay to the next corner of the screen. Write keys to all HSF games writes it too.
 - ZeroHook (Experimental) now updates itself, so RHI no longer updates it automatically, which could get in the way of ZeroHook's own updates. A new ⚙ on the ZeroHook row turns RHI's automatic updates back on and has an Update now button.
 
 ### Bug Fixes
