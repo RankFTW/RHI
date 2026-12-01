@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56214,
-  "generated": "2026-12-01T19:24:56Z",
+  "game_count": 56215,
+  "generated": "2026-12-01T21:24:56Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -75858,6 +75858,7 @@
     },
     "Hela: Of Mice & Magic": {
       "steam_appid": 3161310,
+      "dx12": true,
       "config_path": "%LOCALAPPDATA%\\Hela\\Saved\\Config\\Windows",
       "config_path_xbox": "%LOCALAPPDATA%\\Hela\\Saved\\Config\\WinGDK",
       "engine": "Unreal Engine 5"
@@ -151665,6 +151666,7 @@
     },
     "Space Hulk: Deathwing - Enhanced Edition": {
       "steam_appid": 816090,
+      "dx11": true,
       "config_path": "%LOCALAPPDATA%\\SpaceHulkEnhanced\\Saved\\Config\\WindowsNoEditor\\",
       "engine": "Unreal Engine 4"
     },
@@ -185329,6 +185331,7 @@
     "Upside-Down Dimensions": {
       "steam_appid": 613370
     },
+    "UpSoccer": {},
     "Uptasia": {
       "steam_appid": 719730
     },
