@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56215,
-  "generated": "2026-12-01T21:24:56Z",
+  "game_count": 56216,
+  "generated": "2026-12-01T23:24:57Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -89416,6 +89416,13 @@
     "Killbox": {
       "steam_appid": 652480
     },
+    "Killdozer Simulator": {
+      "steam_appid": 2849750,
+      "dx11": true,
+      "opengl": true,
+      "config_path": "%APPDATA%\\KILLDOZER SIMULATOR\\settings.cfg*, %APPDATA%\\KILLDOZER SIMULATOR\\camera.cfg*, %APPDATA%\\KILLDOZER SIMULATOR\\environment.cfg*, %APPDATA%\\KILLDOZER SIMULATOR\\map.cfg*",
+      "engine": "Godot"
+    },
     "Killer Backflip 5": {
       "steam_appid": 831480
     },
@@ -121592,7 +121599,10 @@
       "config_path": "%USERPROFILE%\\Documents\\カスガソフト\\忙しい人のためのようようむEXTRA\\",
       "engine": "KiriKiri"
     },
-    "PDC World Championship Darts": {},
+    "PDC World Championship Darts": {
+      "dx9": true,
+      "config_path": "<path-to-game>\\game.ini, <path-to-game>\\Configure"
+    },
     "PDC World Championship Darts 2008": {
       "dx9": true
     },
