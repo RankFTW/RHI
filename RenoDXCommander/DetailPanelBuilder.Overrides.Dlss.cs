@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -25,7 +26,7 @@ public partial class DetailPanelBuilder
 
         var columnLabel = new TextBlock
         {
-            Text = label,
+            Text = L(label), // the caller passes N("...") English; label stays English for the tooltip switch below
             FontSize = 11,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
@@ -35,12 +36,12 @@ public partial class DetailPanelBuilder
         if (!isPresent)
             ToolTipService.SetToolTip(columnLabel,
                 installedVersion?.StartsWith("1.") == true
-                    ? "DLSS / Streamline 1.x can't be swapped to 2.x or newer."
-                    : "This game doesn't include this DLL.");
+                    ? L("DLSS / Streamline 1.x can't be swapped to 2.x or newer.")
+                    : L("This game doesn't include this DLL."));
         col.Children.Add(columnLabel);
 
         // Version ComboBox
-        var versionLabel = new TextBlock { Text = "Version", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
+        var versionLabel = new TextBlock { Text = L("Version"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
         col.Children.Add(versionLabel);
 
         // Build items list with (Default) marker on the game's original/default version
@@ -132,11 +133,11 @@ public partial class DetailPanelBuilder
         };
 
         if (driverOverrideActive)
-            ToolTipService.SetToolTip(versionCombo, "NVIDIA Override is active — the driver is injecting its own latest DLL for this game. Select any other version to disable the override and deploy that version instead.");
+            ToolTipService.SetToolTip(versionCombo, L("NVIDIA Override is active — the driver is injecting its own latest DLL for this game. Select any other version to disable the override and deploy that version instead."));
         else if (onDriverOverrideToggled != null)
-            ToolTipService.SetToolTip(versionCombo, "Selects which DLL version is copied into the game folder. Default restores the original game DLL. Custom uses your own file from %LocalAppData%\\RHI\\Custom\\DLSS\\. NVIDIA Override lets the driver inject its own latest version instead of a file on disk — equivalent to enabling DLSS Override in NVIDIA App or Profile Inspector.");
+            ToolTipService.SetToolTip(versionCombo, L("Selects which DLL version is copied into the game folder. Default restores the original game DLL. Custom uses your own file from %LocalAppData%\\RHI\\Custom\\DLSS\\. NVIDIA Override lets the driver inject its own latest version instead of a file on disk — equivalent to enabling DLSS Override in NVIDIA App or Profile Inspector."));
         else
-            ToolTipService.SetToolTip(versionCombo, "Selects which DLL version is copied into the game folder. Default restores the original game DLL. Custom uses your own file from %LocalAppData%\\RHI\\Custom\\DLSS\\.");
+            ToolTipService.SetToolTip(versionCombo, L("Selects which DLL version is copied into the game folder. Default restores the original game DLL. Custom uses your own file from %LocalAppData%\\RHI\\Custom\\DLSS\\."));
 
         col.Children.Add(versionCombo);
 
@@ -189,7 +190,7 @@ public partial class DetailPanelBuilder
         // Preset ComboBox (only for SR, RR, FG)
         if (presets != null && isPresent)
         {
-            col.Children.Add(new TextBlock { Text = "Preset", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
+            col.Children.Add(new TextBlock { Text = L("Preset"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
 
             var presetItems = presets.Select(p => p.Name).ToList();
             int presetIdx = 0;
@@ -211,9 +212,9 @@ public partial class DetailPanelBuilder
             // Add tooltip explaining presets
             string presetTooltip = label switch
             {
-                "DLSS Super Resolution" => "Override the DLSS upscaling model. J/K use the 1st-gen transformer (DLSS 4.0). L/M use the 2nd-gen transformer (DLSS 4.5) with better temporal stability. NVIDIA Recommended uses NVIDIA's per-resolution preset selection.",
-                "Ray Reconstruction" => "Override the Ray Reconstruction denoising model. Higher presets are newer model iterations. NVIDIA Recommended uses NVIDIA's per-resolution preset selection.",
-                "Frame Generation" => "Override the Frame Generation interpolation model. Higher presets are newer model iterations. NVIDIA Recommended uses NVIDIA's per-resolution preset selection.",
+                "DLSS Super Resolution" => L("Override the DLSS upscaling model. J/K use the 1st-gen transformer (DLSS 4.0). L/M use the 2nd-gen transformer (DLSS 4.5) with better temporal stability. NVIDIA Recommended uses NVIDIA's per-resolution preset selection."),
+                "Ray Reconstruction" => L("Override the Ray Reconstruction denoising model. Higher presets are newer model iterations. NVIDIA Recommended uses NVIDIA's per-resolution preset selection."),
+                "Frame Generation" => L("Override the Frame Generation interpolation model. Higher presets are newer model iterations. NVIDIA Recommended uses NVIDIA's per-resolution preset selection."),
                 _ => ""
             };
             if (!string.IsNullOrEmpty(presetTooltip))
@@ -234,7 +235,7 @@ public partial class DetailPanelBuilder
         // Render Scale ComboBox (only for SR and RR)
         if (onRenderScaleSelected != null && isPresent)
         {
-            col.Children.Add(new TextBlock { Text = "Render Scale", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
+            col.Children.Add(new TextBlock { Text = L("Render Scale"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
             var rsOptions = DlssPresetService.RenderScaleOptions;
             var rsItems = rsOptions.Select(o => o.Name).ToList();
 
@@ -264,7 +265,7 @@ public partial class DetailPanelBuilder
                 MaxDropDownHeight = 300,
             };
             ToolTipService.SetToolTip(rsCombo,
-                "Override the DLSS render resolution scale. Off = game controls the scale.\nNamed presets set a fixed percentage. Custom lets you enter any value from 33-100%.");
+                L("Override the DLSS render resolution scale. Off = game controls the scale.\nNamed presets set a fixed percentage. Custom lets you enter any value from 33-100%."));
 
             bool rsInit = true;
             rsCombo.SelectionChanged += (s, ev) =>
@@ -287,7 +288,7 @@ public partial class DetailPanelBuilder
                         MaxLength = 3,
                     };
                     ToolTipService.SetToolTip(inputBox,
-                        "Render scale as a percentage of output resolution (33 to 100). Enter to apply, Esc to cancel.");
+                        L("Render scale as a percentage of output resolution (33 to 100). Enter to apply, Esc to cancel."));
                     inputBox.KeyDown += (ks, ke) =>
                     {
                         if (ke.Key == Windows.System.VirtualKey.Enter)
@@ -358,8 +359,8 @@ public partial class DetailPanelBuilder
         var reason = DlssStreamlineService.RestoreBlockedReason(dllPath, installPath);
         CrashReporter.Log($"[DetailPanelBuilder.ShowDlssRestoreRefusedAsync] Default refused for '{dllPath}' — {reason ?? "no reason found"}");
         return ShowDlssSwapErrorAsync(
-            $"{Path.GetFileName(dllPath)} was left as it is because another RHI component placed or uses it ({reason ?? "unknown"}). "
-            + "Uninstall that component to put the game's own file back.");
+            L("{0} was left as it is because another RHI component placed or uses it ({1}). "
+            + "Uninstall that component to put the game's own file back.", Path.GetFileName(dllPath), reason ?? L("unknown")));
     }
 
     /// <summary>Tells the user why a DLSS / Streamline swap couldn't be applied.</summary>
@@ -369,9 +370,9 @@ public partial class DetailPanelBuilder
         if (xamlRoot == null) return;
         await DialogService.ShowSafeAsync(new ContentDialog
         {
-            Title = "Couldn't change DLSS files",
+            Title = L("Couldn't change DLSS files"),
             Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
-            CloseButtonText = "OK",
+            CloseButtonText = L("OK"),
             XamlRoot = xamlRoot,
         });
     }

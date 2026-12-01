@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -54,14 +55,14 @@ public partial class DetailPanelBuilder
         if (!string.IsNullOrEmpty(driverVer))
             tb.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
             {
-                Text       = $"Driver {driverVer}  ·  ",
+                Text       = L("Driver {0}", driverVer) + "  ·  ",
                 Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
             });
         tb.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
         {
             Text = elevated
-                ? "✓ Running as admin — all driver profile settings are writable."
-                : "⚠ Admin rights required to write driver profile settings. Enable Admin Mode in Settings or restart as admin.",
+                ? L("✓ Running as admin — all driver profile settings are writable.")
+                : L("⚠ Admin rights required to write driver profile settings. Enable Admin Mode in Settings or restart as admin."),
             Foreground = UIFactory.Brush(elevated ? ResourceKeys.TextTertiaryBrush : ResourceKeys.AccentAmberDimBrush),
         });
         return tb;
@@ -82,7 +83,7 @@ public partial class DetailPanelBuilder
         // Driver version goes in the collapsed summary, not the title, so the
         // title matches the other sections.
         var driverVer = _dlssPresetService.DriverVersionString;
-        var driverHeaderText = "Driver Settings";
+        var driverHeaderText = L("Driver Settings");
 
         var driverArrow = new TextBlock
         {
@@ -139,8 +140,8 @@ public partial class DetailPanelBuilder
         {
             // No profile data to read: the summary is just the driver version
             if (!string.IsNullOrEmpty(driverVer)
-                && DetailPanelBuilder.MakeSectionSummaryInlines(new[] { ("Driver", (string?)driverVer) },
-                    "NVIDIA driver version.") is { } verTb)
+                && DetailPanelBuilder.MakeSectionSummaryInlines(new[] { (L("Driver"), (string?)driverVer) },
+                    L("NVIDIA driver version.")) is { } verTb)
             {
                 verTb.Tag = DriverSummaryTag;
                 verTb.Visibility = driverCollapsed ? Visibility.Visible : Visibility.Collapsed;
@@ -289,32 +290,32 @@ public partial class DetailPanelBuilder
                     _driverHeaderRow.Children.RemoveAt(i);
 
             var vsyncName = DlssPresetService.VSyncModeOptions
-                .FirstOrDefault(o => o.Value == data.VSyncMode).Name ?? "Default";
-            var smoothName = data.SmoothMotionEnable != 0 ? "On" : null;
+                .FirstOrDefault(o => o.Value == data.VSyncMode).Name ?? L("Default");
+            var smoothName = data.SmoothMotionEnable != 0 ? L("On") : null;
             // ReBarEnableMode: 0=Off, 1=Auto (default), 2=On
-            var rebarName = data.ReBarEnableMode == 2 ? "On"
-                          : data.ReBarEnableMode == 0 ? "Off"
+            var rebarName = data.ReBarEnableMode == 2 ? L("On")
+                          : data.ReBarEnableMode == 0 ? L("Off")
                           : null; // Auto = default, omit from summary
 
             var summaryEntries = new System.Collections.Generic.List<(string, string?)>();
             if (!string.IsNullOrEmpty(_driverSummaryVer))
-                summaryEntries.Add(("Driver", _driverSummaryVer));
-            summaryEntries.Add(("VSync", vsyncName));
+                summaryEntries.Add((L("Driver"), _driverSummaryVer));
+            summaryEntries.Add((L("VSync"), vsyncName));
             if (smoothName != null)
-                summaryEntries.Add(("Smooth", smoothName));
+                summaryEntries.Add((L("Smooth"), smoothName));
             if (rebarName != null)
-                summaryEntries.Add(("ReBAR", rebarName));
+                summaryEntries.Add((L("ReBAR"), rebarName));
             if (!data.PerGameGSyncEnabled)
-                summaryEntries.Add(("G-Sync", "Off"));
+                summaryEntries.Add((L("G-Sync"), L("Off")));
             if (data.PerGameFpsLimit is uint capFps)
-                summaryEntries.Add(("FPS Limit", capFps == 0 ? "Off" : $"{capFps}"));
+                summaryEntries.Add((L("FPS Limit"), capFps == 0 ? L("Off") : $"{capFps}"));
             if (data.LodBias is int lod)
-                summaryEntries.Add(("LOD Bias", DlssPresetService.FormatLodBias(lod)));
+                summaryEntries.Add((L("LOD Bias"), DlssPresetService.FormatLodBias(lod)));
             if (data.AnisoLevel != 0)
-                summaryEntries.Add(("AF", $"{data.AnisoLevel}x"));
+                summaryEntries.Add((L("AF"), $"{data.AnisoLevel}x"));
             var summaryTb = DetailPanelBuilder.MakeSectionSummaryInlines(summaryEntries,
-                "NVIDIA driver version and this game's driver profile settings.\n"
-                + "VSync is always shown. Smooth (Smooth Motion), ReBAR, G-Sync, FPS Limit, LOD Bias and AF (anisotropic filtering) appear only when they differ from the default.");
+                L("NVIDIA driver version and this game's driver profile settings.\n"
+                + "VSync is always shown. Smooth (Smooth Motion), ReBAR, G-Sync, FPS Limit, LOD Bias and AF (anisotropic filtering) appear only when they differ from the default."));
             if (summaryTb != null)
             {
                 summaryTb.Tag = DriverSummaryTag;
@@ -370,13 +371,13 @@ public partial class DetailPanelBuilder
 
             // ── Column 0: VSync ──
             var vsyncCol = new StackPanel { Spacing = 4 };
-            var vsyncLabel = new TextBlock { Text = "VSync and latency", FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush) };
-            ToolTipService.SetToolTip(vsyncLabel, "Vertical Sync settings — controls how the driver synchronizes frame rendering with your display's refresh rate.");
+            var vsyncLabel = new TextBlock { Text = L("VSync and latency"), FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush) };
+            ToolTipService.SetToolTip(vsyncLabel, L("Vertical Sync settings — controls how the driver synchronizes frame rendering with your display's refresh rate."));
             vsyncCol.Children.Add(vsyncLabel);
 
             // VSync Mode
             {
-                vsyncCol.Children.Add(new TextBlock { Text = "Mode", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
+                vsyncCol.Children.Add(new TextBlock { Text = L("Mode"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
                 var options = DlssPresetService.VSyncModeOptions;
                 uint current = d.VSyncMode;
                 var globalVSync = d.GlobalVSyncMode;
@@ -384,8 +385,8 @@ public partial class DetailPanelBuilder
                 var itemsList = new List<string>();
                 if (globalVSync.HasValue)
                 {
-                    var globalName = options.FirstOrDefault(o => o.Value == globalVSync.Value).Name ?? "App Controlled";
-                    itemsList.Add($"Global ({globalName})");
+                    var globalName = options.FirstOrDefault(o => o.Value == globalVSync.Value).Name ?? L("App Controlled");
+                    itemsList.Add(L("Global ({0})", globalName));
                 }
                 itemsList.AddRange(options.Select(o => o.Name));
                 var items = itemsList.ToArray();
@@ -414,16 +415,15 @@ public partial class DetailPanelBuilder
                     MaxDropDownHeight = 300,
                 };
                 ToolTipService.SetToolTip(combo, globalVSync.HasValue
-                    ? "Global = inherit from global setting. App Controlled: let the game decide. Force Off: disables VSync. Force On: locks to refresh rate. Fast Sync: renders freely, displays latest complete frame."
-                    : "VSync Mode — App Controlled: let the game decide. Force Off: disables VSync entirely. Force On: locks to refresh rate. Fast Sync: renders freely, displays latest complete frame.");
+                    ? L("Global = inherit from global setting. App Controlled: let the game decide. Force Off: disables VSync. Force On: locks to refresh rate. Fast Sync: renders freely, displays latest complete frame.")
+                    : L("VSync Mode — App Controlled: let the game decide. Force Off: disables VSync entirely. Force On: locks to refresh rate. Fast Sync: renders freely, displays latest complete frame."));
                 var init = true;
                 combo.SelectionChanged += (s, ev) =>
                 {
                     if (init) return;
                     int i = combo.SelectedIndex;
                     if (i < 0 || i >= items.Length) return;
-                    var selected = items[i];
-                    if (selected.StartsWith("Global"))
+                    if (globalVSync.HasValue && i == 0) // the "Global (...)" item
                     {
                         // Inherit from global — write the global value
                         var valueToWrite = globalVSync ?? options[0].Value;
@@ -447,7 +447,7 @@ public partial class DetailPanelBuilder
 
             // VSync Tear Control
             {
-                vsyncCol.Children.Add(new TextBlock { Text = "Tear Control", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
+                vsyncCol.Children.Add(new TextBlock { Text = L("Tear Control"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
                 var options = DlssPresetService.VSyncTearControlOptions;
                 uint current = d.VSyncTearControl;
                 var items = options.Select(o => o.Name).ToArray();
@@ -462,7 +462,7 @@ public partial class DetailPanelBuilder
                     CornerRadius = new CornerRadius(6),
                     MaxDropDownHeight = 300,
                 };
-                ToolTipService.SetToolTip(combo, "VSync Tear Control — Standard: normal VSync behavior. Adaptive: VSync on when FPS ≥ refresh rate, off when below (reduces stuttering at low FPS).");
+                ToolTipService.SetToolTip(combo, L("VSync Tear Control — Standard: normal VSync behavior. Adaptive: VSync on when FPS ≥ refresh rate, off when below (reduces stuttering at low FPS)."));
                 var init = true;
                 combo.SelectionChanged += (s, ev) =>
                 {
@@ -478,7 +478,7 @@ public partial class DetailPanelBuilder
 
             // Low Latency Mode (in VSync column)
             {
-                var lowLatencyLabel = new TextBlock { Text = "Low Latency", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
+                var lowLatencyLabel = new TextBlock { Text = L("Low Latency"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
                 vsyncCol.Children.Add(lowLatencyLabel);
                 var options = DlssPresetService.LowLatencyModeOptions;
                 uint current = d.LowLatencyMode;
@@ -492,7 +492,7 @@ public partial class DetailPanelBuilder
                 // so the reason goes on the visible label above it.
                 if (latencyLocked)
                     ToolTipService.SetToolTip(lowLatencyLabel,
-                        "Low Latency is locked to Ultra while Smooth Motion is on. Turn Smooth Motion Off to change this.");
+                        L("Low Latency is locked to Ultra while Smooth Motion is on. Turn Smooth Motion Off to change this."));
                 var combo2 = new ComboBox
                 {
                     ItemsSource = items,
@@ -505,8 +505,8 @@ public partial class DetailPanelBuilder
                     Opacity = latencyLocked ? 0.4 : 1.0,
                 };
                 ToolTipService.SetToolTip(combo2, latencyLocked
-                    ? "Low Latency is locked to Ultra while Smooth Motion is enabled. Turn off Smooth Motion to change this setting."
-                    : "Low Latency Mode — Off: game controls frame queue. On: limits pre-rendered frames to 1 (lower latency). Ultra: just-in-time frame submission (lowest latency, may reduce FPS slightly).");
+                    ? L("Low Latency is locked to Ultra while Smooth Motion is enabled. Turn off Smooth Motion to change this setting.")
+                    : L("Low Latency Mode — Off: game controls frame queue. On: limits pre-rendered frames to 1 (lower latency). Ultra: just-in-time frame submission (lowest latency, may reduce FPS slightly)."));
                 var init2 = true;
                 combo2.SelectionChanged += (s, ev) =>
                 {
@@ -527,14 +527,14 @@ public partial class DetailPanelBuilder
 
             // ── Column 4: Smooth Motion ──
             var smoothCol = new StackPanel { Spacing = 4 };
-            var smoothLabel = new TextBlock { Text = "Smooth Motion", FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush) };
-            ToolTipService.SetToolTip(smoothLabel, "NVIDIA Smooth Motion — driver-level frame generation. Adds interpolated frames for smoother visuals. RTX 40 Series+ required.");
+            var smoothLabel = new TextBlock { Text = L("Smooth Motion"), FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush) };
+            ToolTipService.SetToolTip(smoothLabel, L("NVIDIA Smooth Motion — driver-level frame generation. Adds interpolated frames for smoother visuals. RTX 40 Series+ required."));
             smoothCol.Children.Add(smoothLabel);
 
             // Enable
             bool smoothMotionEnabled;
             {
-                smoothCol.Children.Add(new TextBlock { Text = "Enable", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
+                smoothCol.Children.Add(new TextBlock { Text = L("Enable"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
                 var options = DlssPresetService.SmoothMotionEnableOptions;
                 uint current = d.SmoothMotionEnable;
                 smoothMotionEnabled = current != 0;
@@ -550,7 +550,7 @@ public partial class DetailPanelBuilder
                     CornerRadius = new CornerRadius(6),
                     MaxDropDownHeight = 300,
                 };
-                ToolTipService.SetToolTip(combo, "Smooth Motion Enable — Off: disabled. On: enables driver-level frame generation (RTX 40 Series+ only).");
+                ToolTipService.SetToolTip(combo, L("Smooth Motion Enable — Off: disabled. On: enables driver-level frame generation (RTX 40 Series+ only)."));
                 var init = true;
                 combo.SelectionChanged += (s, ev) =>
                 {
@@ -596,9 +596,9 @@ public partial class DetailPanelBuilder
 
             // APIs
             {
-                var apisLabel = new TextBlock { Text = "Allowed APIs", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
+                var apisLabel = new TextBlock { Text = L("Allowed APIs"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
                 if (!smoothMotionEnabled)
-                    ToolTipService.SetToolTip(apisLabel, "Turn Smooth Motion On to change this.");
+                    ToolTipService.SetToolTip(apisLabel, L("Turn Smooth Motion On to change this."));
                 smoothCol.Children.Add(apisLabel);
                 var options = DlssPresetService.SmoothMotionApisOptions;
                 uint current = d.SmoothMotionApis;
@@ -616,7 +616,7 @@ public partial class DetailPanelBuilder
                     IsEnabled = smoothMotionEnabled,
                     Opacity = smoothMotionEnabled ? 1.0 : 0.4,
                 };
-                ToolTipService.SetToolTip(combo, "Smooth Motion APIs — which graphics APIs Smooth Motion is allowed to hook. None = disabled for all APIs.");
+                ToolTipService.SetToolTip(combo, L("Smooth Motion APIs — which graphics APIs Smooth Motion is allowed to hook. None = disabled for all APIs."));
                 var init = true;
                 combo.SelectionChanged += (s, ev) =>
                 {
@@ -632,9 +632,9 @@ public partial class DetailPanelBuilder
 
             // Flip Pacing (combined — sets both Fullscreen and Windowed together)
             {
-                var flipPacingLabel = new TextBlock { Text = "Flip Pacing", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
+                var flipPacingLabel = new TextBlock { Text = L("Flip Pacing"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
                 if (!smoothMotionEnabled)
-                    ToolTipService.SetToolTip(flipPacingLabel, "Turn Smooth Motion On to change this.");
+                    ToolTipService.SetToolTip(flipPacingLabel, L("Turn Smooth Motion On to change this."));
                 smoothCol.Children.Add(flipPacingLabel);
                 var options = DlssPresetService.SmoothMotionFlipPacingFsOptions;
                 uint current = d.SmoothMotionFlipPacingFs;
@@ -652,7 +652,7 @@ public partial class DetailPanelBuilder
                     IsEnabled = smoothMotionEnabled,
                     Opacity = smoothMotionEnabled ? 1.0 : 0.4,
                 };
-                ToolTipService.SetToolTip(combo, "Flip Pacing — Off: prioritize lower latency. On: prioritize smoother frame pacing. Sets both fullscreen and windowed modes together.");
+                ToolTipService.SetToolTip(combo, L("Flip Pacing — Off: prioritize lower latency. On: prioritize smoother frame pacing. Sets both fullscreen and windowed modes together."));
                 var init = true;
                 combo.SelectionChanged += (s, ev) =>
                 {
@@ -679,13 +679,13 @@ public partial class DetailPanelBuilder
 
             // ── Column 6: Other (Power, G-Sync, FPS Limit) ──
             var powerCol = new StackPanel { Spacing = 4 };
-            var powerLabel = new TextBlock { Text = "Power, G-Sync and FPS", FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush) };
-            ToolTipService.SetToolTip(powerLabel, "Power management, G-Sync control and the driver frame rate limit for this game.");
+            var powerLabel = new TextBlock { Text = L("Power, G-Sync and FPS"), FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush) };
+            ToolTipService.SetToolTip(powerLabel, L("Power management, G-Sync control and the driver frame rate limit for this game."));
             powerCol.Children.Add(powerLabel);
 
             // Power Management Mode
             {
-                powerCol.Children.Add(new TextBlock { Text = "Power Mode", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
+                powerCol.Children.Add(new TextBlock { Text = L("Power Mode"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
                 var options = DlssPresetService.PowerManagementOptions;
                 uint current = d.PowerManagementMode;
                 var items = options.Select(o => o.Name).ToArray();
@@ -700,7 +700,7 @@ public partial class DetailPanelBuilder
                     CornerRadius = new CornerRadius(6),
                     MaxDropDownHeight = 300,
                 };
-                ToolTipService.SetToolTip(combo, "Power Management — Adaptive: GPU clocks down at idle. Maximum: locks GPU to highest clocks. Optimal: balanced (NVIDIA recommended).");
+                ToolTipService.SetToolTip(combo, L("Power Management — Adaptive: GPU clocks down at idle. Maximum: locks GPU to highest clocks. Optimal: balanced (NVIDIA recommended)."));
                 var init = true;
                 combo.SelectionChanged += (s, ev) =>
                 {
@@ -716,18 +716,18 @@ public partial class DetailPanelBuilder
 
             // G-Sync per-game toggle
             {
-                powerCol.Children.Add(new TextBlock { Text = "G-Sync", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
+                powerCol.Children.Add(new TextBlock { Text = L("G-Sync"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
                 bool gsyncEnabled = d.PerGameGSyncEnabled;
                 var gsyncCombo = new ComboBox
                 {
-                    ItemsSource = new[] { "Enabled", "Disabled" },
+                    ItemsSource = new[] { L("Enabled"), L("Disabled") },
                     SelectedIndex = gsyncEnabled ? 0 : 1,
                     FontSize = 11,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     CornerRadius = new CornerRadius(6),
                     MaxDropDownHeight = 300,
                 };
-                ToolTipService.SetToolTip(gsyncCombo, "Per-game G-Sync control. Disabled forces G-Sync off for this game regardless of global setting.");
+                ToolTipService.SetToolTip(gsyncCombo, L("Per-game G-Sync control. Disabled forces G-Sync off for this game regardless of global setting."));
                 var gsyncInit = true;
                 gsyncCombo.SelectionChanged += (s, ev) =>
                 {
@@ -746,10 +746,10 @@ public partial class DetailPanelBuilder
 
             // Per-game FPS limit (FPS Limiter V3). "Global" removes the game's own value so it follows the Settings page limit.
             {
-                powerCol.Children.Add(new TextBlock { Text = "FPS Limit", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
+                powerCol.Children.Add(new TextBlock { Text = L("FPS Limit"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
                 var presets = DlssPresetService.FpsLimiterPresets;
                 var globalFps = d.GlobalFpsLimit;
-                var globalItem = globalFps == 0 ? "Global (Off)" : $"Global ({globalFps} FPS)";
+                var globalItem = globalFps == 0 ? L("Global (Off)") : L("Global ({0} FPS)", globalFps);
 
                 // Builds the item list; a custom per-game value gets its own entry just above "Custom..."
                 (string[] Items, int Index) BuildFpsItems(uint? perGame)
@@ -759,7 +759,7 @@ public partial class DetailPanelBuilder
                     if (perGame == null) return (list.ToArray(), 0);
                     int presetIdx = Array.FindIndex(presets, o => o.Value == perGame.Value && o.Value != uint.MaxValue);
                     if (presetIdx >= 0) return (list.ToArray(), presetIdx + 1);
-                    list.Insert(list.Count - 1, $"{perGame.Value} FPS (Custom)");
+                    list.Insert(list.Count - 1, L("{0} FPS (Custom)", perGame.Value));
                     return (list.ToArray(), list.Count - 2);
                 }
 
@@ -776,9 +776,9 @@ public partial class DetailPanelBuilder
                 };
                 bool hasFrameLimiter = card.UlStatus is GameStatus.Installed or GameStatus.UpdateAvailable
                                     || card.DcStatus is GameStatus.Installed or GameStatus.UpdateAvailable;
-                var fpsTip = "NVIDIA driver frame rate limit for this game only. Global follows the limit set on the Settings page. Off turns the driver limit off for this game even when a global limit is set.";
+                var fpsTip = L("NVIDIA driver frame rate limit for this game only. Global follows the limit set on the Settings page. Off turns the driver limit off for this game even when a global limit is set.");
                 if (hasFrameLimiter)
-                    fpsTip += "\n\nReLimiter or Display Commander is installed for this game, so RHI set the driver limit to Off. Using both limiters at once can cause stutter.";
+                    fpsTip += "\n\n" + L("ReLimiter or Display Commander is installed for this game, so RHI set the driver limit to Off. Using both limiters at once can cause stutter.");
                 ToolTipService.SetToolTip(fpsCombo, fpsTip);
 
                 var fpsInit = true;
@@ -799,9 +799,8 @@ public partial class DetailPanelBuilder
                             PatchDriverSummary(d => d with { PerGameFpsLimit = null });
                             return;
                         }
-                        if (selected.EndsWith("(Custom)", StringComparison.Ordinal))
-                            return; // re-selected the existing custom value
-
+                        // Preset names are the service's own (untranslated) strings; the existing custom value
+                        // ("{0} FPS (Custom)") matches none of them, so re-selecting it changes nothing
                         int presetIdx = Array.FindIndex(presets, o => o.Name == selected);
                         if (presetIdx < 0) return;
                         if (presets[presetIdx].Value != uint.MaxValue)
@@ -817,10 +816,10 @@ public partial class DetailPanelBuilder
                         var textBox = new TextBox { PlaceholderText = "20-1000", FontSize = 13 };
                         var dialog = new ContentDialog
                         {
-                            Title = "Custom FPS Limit",
+                            Title = L("Custom FPS Limit"),
                             Content = textBox,
-                            PrimaryButtonText = "Set",
-                            CloseButtonText = "Cancel",
+                            PrimaryButtonText = L("Set"),
+                            CloseButtonText = L("Cancel"),
                             XamlRoot = fpsCombo.XamlRoot ?? _window.Content.XamlRoot,
                             RequestedTheme = ElementTheme.Dark,
                         };
@@ -855,7 +854,7 @@ public partial class DetailPanelBuilder
             // Restore Profile Defaults button — sits in the footer row under this column
             var restoreProfileBtn = new Button
             {
-                Content = "Restore Defaults",
+                Content = L("Restore Defaults"),
                 FontSize = 11,
                 Height = 32,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -867,21 +866,21 @@ public partial class DetailPanelBuilder
                 IsEnabled = nvidiaPresetService.IsSupported,
             };
             ToolTipService.SetToolTip(restoreProfileBtn,
-                "Restore this game's NVIDIA driver profile to factory defaults. Removes all custom settings (presets, render scale, MFG, driver overrides). This action is irreversible.");
+                L("Restore this game's NVIDIA driver profile to factory defaults. Removes all custom settings (presets, render scale, MFG, driver overrides). This action is irreversible."));
             restoreProfileBtn.Click += async (s, ev) =>
             {
                 var xamlRoot = (s as FrameworkElement)?.XamlRoot ?? _window.Content.XamlRoot;
                 var warningDialog = new ContentDialog
                 {
-                    Title = "Restore driver settings?",
+                    Title = L("Restore driver settings?"),
                     Content = new TextBlock
                     {
-                        Text = $"This will restore driver settings for {capturedName} back to the factory default and restore DLSS/Streamline DLLs to their original versions. This action is irreversible.",
+                        Text = L("This will restore driver settings for {0} back to the factory default and restore DLSS/Streamline DLLs to their original versions. This action is irreversible.", capturedName),
                         TextWrapping = TextWrapping.Wrap,
                         FontSize = 13,
                     },
-                    PrimaryButtonText = "Restore",
-                    CloseButtonText = "Cancel",
+                    PrimaryButtonText = L("Restore"),
+                    CloseButtonText = L("Cancel"),
                     XamlRoot = xamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 };
@@ -914,8 +913,8 @@ public partial class DetailPanelBuilder
 
             // ── Column 8: ReBAR ──
             var rebarCol = new StackPanel { Spacing = 4 };
-            var rebarLabel = new TextBlock { Text = "ReBAR", FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush) };
-            ToolTipService.SetToolTip(rebarLabel, "Resizable BAR — allows the CPU to access full GPU VRAM at once. Can improve performance by 5-10% in some titles. RTX 30+ and BIOS support required.");
+            var rebarLabel = new TextBlock { Text = L("ReBAR"), FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush) };
+            ToolTipService.SetToolTip(rebarLabel, L("Resizable BAR — allows the CPU to access full GPU VRAM at once. Can improve performance by 5-10% in some titles. RTX 30+ and BIOS support required."));
             rebarCol.Children.Add(rebarLabel);
 
             bool rebarEnabled = false; // set inside Enable block below
@@ -923,7 +922,7 @@ public partial class DetailPanelBuilder
 
             // Enable — Auto (Default) / Off / On using new 0x000BFA21 setting
             {
-                rebarCol.Children.Add(new TextBlock { Text = "Enable", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
+                rebarCol.Children.Add(new TextBlock { Text = L("Enable"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
 
                 uint rebarEnableMode = d.ReBarEnableMode;
                 // 0=Off→index 1, 1=Auto→index 0, 2=On→index 2
@@ -931,14 +930,14 @@ public partial class DetailPanelBuilder
 
                 var rebarEnableCombo = new ComboBox
                 {
-                    ItemsSource = new[] { "Auto (Default)", "Off", "On" },
+                    ItemsSource = new[] { L("Auto (Default)"), L("Off"), L("On") },
                     SelectedIndex = enableIdx,
                     FontSize = 11,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     CornerRadius = new CornerRadius(6),
                     MaxDropDownHeight = 300,
                 };
-                ToolTipService.SetToolTip(rebarEnableCombo, "Auto = driver decides. On = force-enable ReBAR. Off = force-disable ReBAR.");
+                ToolTipService.SetToolTip(rebarEnableCombo, L("Auto = driver decides. On = force-enable ReBAR. Off = force-disable ReBAR."));
                 var rebarComboInit = true;
                 rebarEnableCombo.SelectionChanged += (s, ev) =>
                 {
@@ -959,9 +958,9 @@ public partial class DetailPanelBuilder
 
             // Mode
             {
-                var rebarModeLabel = new TextBlock { Text = "Mode", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
+                var rebarModeLabel = new TextBlock { Text = L("Mode"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
                 if (!rebarEnabled)
-                    ToolTipService.SetToolTip(rebarModeLabel, "Set ReBAR Enable to On to change this.");
+                    ToolTipService.SetToolTip(rebarModeLabel, L("Set ReBAR Enable to On to change this."));
                 rebarCol.Children.Add(rebarModeLabel);
                 uint rebarMode = d.ReBarMode;
                 var modeItems = DlssPresetService.ReBarModes.Select(m => m.Name).ToList();
@@ -981,7 +980,7 @@ public partial class DetailPanelBuilder
                     IsEnabled = rebarEnabled,
                     Opacity = rebarEnabled ? 1.0 : 0.4,
                 };
-                ToolTipService.SetToolTip(rebarModeCombo, "Standard = conservative. Optimized = aggressive driver scheduling (used by NVIDIA-whitelisted titles).");
+                ToolTipService.SetToolTip(rebarModeCombo, L("Standard = conservative. Optimized = aggressive driver scheduling (used by NVIDIA-whitelisted titles)."));
                 var modeComboInit = true;
                 rebarModeCombo.SelectionChanged += (s, ev) =>
                 {
@@ -997,9 +996,9 @@ public partial class DetailPanelBuilder
 
             // Size Limit — always shows actual size values (no Global option)
             {
-                var rebarSizeLabel = new TextBlock { Text = "Size Limit", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
+                var rebarSizeLabel = new TextBlock { Text = L("Size Limit"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
                 if (!rebarEnabled)
-                    ToolTipService.SetToolTip(rebarSizeLabel, "Set ReBAR Enable to On to change this.");
+                    ToolTipService.SetToolTip(rebarSizeLabel, L("Set ReBAR Enable to On to change this."));
                 rebarCol.Children.Add(rebarSizeLabel);
 
                 var sizeItems = new List<string>();
@@ -1028,7 +1027,7 @@ public partial class DetailPanelBuilder
                     IsEnabled = rebarEnabled,
                     Opacity = rebarEnabled ? 1.0 : 0.4,
                 };
-                ToolTipService.SetToolTip(rebarSizeCombo, "1GB is optimal for most games. Decrease to 512MB if experiencing ReBAR-related stutters.");
+                ToolTipService.SetToolTip(rebarSizeCombo, L("1GB is optimal for most games. Decrease to 512MB if experiencing ReBAR-related stutters."));
                 var sizeComboInit = true;
                 rebarSizeCombo.SelectionChanged += (s, ev) =>
                 {

@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -36,7 +37,7 @@ internal sealed partial class DetailLayoutHost
     {
         if (_shotsRoot == null) return;
         _shotsRoot.Children.Clear();
-        _shotsRoot.Children.Add(MutedText("Looking for screenshots…"));
+        _shotsRoot.Children.Add(MutedText(L("Looking for screenshots…")));
         int seq = ++_shotsSeq;
 
         var rhiFolder = _window.ViewModel.BuildScreenshotSavePath(card.GameName);
@@ -137,18 +138,18 @@ internal sealed partial class DetailLayoutHost
         var head = new StackPanel { Spacing = 8 };
         head.Children.Add(new TextBlock
         {
-            Text = folder == null ? "No screenshots yet"
-                 : shots.Count == 0 ? "No screenshots yet"
-                 : shots.Count == 1 ? "1 screenshot" : $"{shots.Count} screenshots",
+            Text = folder == null ? L("No screenshots yet")
+                 : shots.Count == 0 ? L("No screenshots yet")
+                 : Plural(shots.Count, "1 screenshot", "{0} screenshots"),
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = TabsTheme.B(TabsTheme.TextPrimary),
         });
         if (customMissing)
-            head.Children.Add(MutedText($"Your folder for this game wasn't found: {custom}"));
+            head.Children.Add(MutedText(L("Your folder for this game wasn't found: {0}", custom)));
         else if (folder != null)
         {
-            if (usingCustom) head.Children.Add(MutedText("Your folder for this game"));
+            if (usingCustom) head.Children.Add(MutedText(L("Your folder for this game")));
             head.Children.Add(MutedText(folder));
         }
 
@@ -162,25 +163,25 @@ internal sealed partial class DetailLayoutHost
             buttons.Children.Add(b);
             return b;
         }
-        if (folder != null) AddButton("Open folder", null, () => ShowInExplorer(folder, select: null));
-        AddButton("Choose folder…",
-            "Pick the folder your screenshot tool saves to for this game (Steam, NVIDIA App, Game Bar…). RHI shows every picture in it.",
+        if (folder != null) AddButton(L("Open folder"), null, () => ShowInExplorer(folder, select: null));
+        AddButton(L("Choose folder…"),
+            L("Pick the folder your screenshot tool saves to for this game (Steam, NVIDIA App, Game Bar…). RHI shows every picture in it."),
             () => _ = ChooseScreenshotFolderAsync(card, customMissing ? card.InstallPath : folder ?? card.InstallPath));
         if (custom != null)
-            AddButton("Use default", "Go back to ReShade's screenshot folder", () => UseDefaultScreenshotFolder(card));
+            AddButton(L("Use default"), L("Go back to ReShade's screenshot folder"), () => UseDefaultScreenshotFolder(card));
         head.Children.Add(buttons);
 
-        const string otherTool = "Screenshots from another tool (Steam, NVIDIA App, Game Bar…) show up here once you pick its folder with Choose folder.";
+        string otherTool = L("Screenshots from another tool (Steam, NVIDIA App, Game Bar…) show up here once you pick its folder with Choose folder.");
         if (customMissing)
-            head.Children.Add(MutedText("Choose the folder again, or use Use default to go back to ReShade's screenshot folder."));
+            head.Children.Add(MutedText(L("Choose the folder again, or use Use default to go back to ReShade's screenshot folder.")));
         else if (shots.Count == 0)
             head.Children.Add(MutedText(usingCustom
-                ? "No pictures in this folder yet. Screenshots saved to it show up here."
+                ? L("No pictures in this folder yet. Screenshots saved to it show up here.")
                 : folder == null
-                ? "Take a screenshot in the game with ReShade's screenshot key (Print Screen by default), or set a folder in Settings › ReShade › Screenshot folder. " + otherTool
-                : "Take one in the game with ReShade's screenshot key (Print Screen by default). " + otherTool));
+                ? L("Take a screenshot in the game with ReShade's screenshot key (Print Screen by default), or set a folder in Settings › ReShade › Screenshot folder.") + " " + otherTool
+                : L("Take one in the game with ReShade's screenshot key (Print Screen by default).") + " " + otherTool));
         else
-            head.Children.Add(MutedText("Click a screenshot to open it. Right-click for more: set it as the banner, copy it or delete it."));
+            head.Children.Add(MutedText(L("Click a screenshot to open it. Right-click for more: set it as the banner, copy it or delete it.")));
         _shotsRoot.Children.Add(TabsTheme.MakeCard(head, 16));
         if (shots.Count == 0) return;
 
@@ -217,7 +218,7 @@ internal sealed partial class DetailLayoutHost
         if (_shotsRoot!.Children.LastOrDefault() is Button { Tag: "ShotsMore" } old) _shotsRoot.Children.Remove(old);
         if (end < shots.Count)
         {
-            var more = new Button { Content = $"Show more ({shots.Count - end} left)", Tag = "ShotsMore", HorizontalAlignment = HorizontalAlignment.Left };
+            var more = new Button { Content = L("Show more ({0} left)", shots.Count - end), Tag = "ShotsMore", HorizontalAlignment = HorizontalAlignment.Left };
             TabsTheme.Apply(more, TabsTheme.IconButton, height: 36, fontSize: 13);
             more.Click += (_, _) => AddShotThumbs(card, grid, shots, end);
             _shotsRoot.Children.Add(more);
@@ -229,7 +230,7 @@ internal sealed partial class DetailLayoutHost
         var image = new Image { Stretch = Stretch.UniformToFill };
         var fallback = new TextBlock
         {
-            Text = Path.GetExtension(file.Name).ToUpperInvariant().TrimStart('.') + " screenshot",
+            Text = L("{0} screenshot", Path.GetExtension(file.Name).ToUpperInvariant().TrimStart('.')),
             FontSize = 12,
             Foreground = TabsTheme.B(TabsTheme.TextMuted),
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -262,8 +263,8 @@ internal sealed partial class DetailLayoutHost
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
         };
-        ToolTipService.SetToolTip(btn, $"{file.Name}\n{file.LastWriteTime:g}\nClick to open, right-click for more");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(btn, $"Screenshot {file.LastWriteTime:g}");
+        ToolTipService.SetToolTip(btn, $"{file.Name}\n{file.LastWriteTime:g}\n" + L("Click to open, right-click for more"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(btn, L("Screenshot {0:g}", file.LastWriteTime));
         btn.Click += (_, _) => OpenShotFile(file.FullName);
         btn.ContextFlyout = MakeShotMenu(card, file, btn);
         return btn;
@@ -278,21 +279,21 @@ internal sealed partial class DetailLayoutHost
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
-        Add("Open", () => OpenShotFile(file.FullName));
+        Add(L("Open"), () => OpenShotFile(file.FullName));
         // HDR .jxr screenshots can't be shown as the banner
         bool bannerOk = !file.Extension.Equals(".jxr", StringComparison.OrdinalIgnoreCase);
-        Add(bannerOk ? "Set as banner" : "Set as banner (not for .jxr)", () => _ = _window.SetBannerFromFileAsync(card, file.FullName), bannerOk);
-        Add("Copy to clipboard", () => _ = CopyShotAsync(file.FullName));
-        Add("Show in folder", () => ShowInExplorer(file.DirectoryName ?? "", select: file.FullName));
+        Add(bannerOk ? L("Set as banner") : L("Set as banner (not for .jxr)"), () => _ = _window.SetBannerFromFileAsync(card, file.FullName), bannerOk);
+        Add(L("Copy to clipboard"), () => _ = CopyShotAsync(file.FullName));
+        Add(L("Show in folder"), () => ShowInExplorer(file.DirectoryName ?? "", select: file.FullName));
         menu.Items.Add(new MenuFlyoutSeparator());
-        Add("Delete (to the Recycle Bin)", () =>
+        Add(L("Delete (to the Recycle Bin)"), () =>
         {
             bool ok;
             try { ok = Overlay.OverlayNative.RecycleFile(file.FullName); }
             catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.DeleteShot] {ex.Message}"); ok = false; }
             CrashReporter.Log($"[DetailLayoutHost.DeleteShot] {(ok ? "Moved to the Recycle Bin" : "Couldn't delete")}: {file.Name}");
             if (ok && thumb.Parent is Panel p) p.Children.Remove(thumb);
-            else if (!ok) _window.ShowStatusBarMessage($"Couldn't delete {file.Name}", TimeSpan.FromSeconds(6));
+            else if (!ok) _window.ShowStatusBarMessage(L("Couldn't delete {0}", file.Name), TimeSpan.FromSeconds(6));
         });
         return menu;
     }
@@ -330,12 +331,12 @@ internal sealed partial class DetailLayoutHost
             data.SetStorageItems(new[] { file });
             Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
             Windows.ApplicationModel.DataTransfer.Clipboard.Flush();
-            _window.ShowStatusBarMessage($"Copied {Path.GetFileName(path)}", TimeSpan.FromSeconds(4));
+            _window.ShowStatusBarMessage(L("Copied {0}", Path.GetFileName(path)), TimeSpan.FromSeconds(4));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException)
         {
             CrashReporter.Log($"[DetailLayoutHost.CopyShot] {ex.Message}");
-            _window.ShowStatusBarMessage("Couldn't copy the screenshot", TimeSpan.FromSeconds(6));
+            _window.ShowStatusBarMessage(L("Couldn't copy the screenshot"), TimeSpan.FromSeconds(6));
         }
     }
 }

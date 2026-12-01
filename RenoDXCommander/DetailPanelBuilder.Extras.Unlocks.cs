@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -33,7 +34,7 @@ public partial class DetailPanelBuilder
         bool staged        = _window.ViewModel.AddonPackServiceInstance.IsDownloaded("MFG Ada Unlock");
 
         var   addonVersion = AddonPackService.LoadAddonVersion("MFG Ada Unlock");
-        string statusText  = isInstalled ? (string.IsNullOrEmpty(addonVersion) ? "Installed" : $"v{addonVersion}") : "Ready";
+        string statusText  = isInstalled ? (string.IsNullOrEmpty(addonVersion) ? L("Installed") : $"v{addonVersion}") : L("Ready");
         string statusColor = isInstalled ? "#5ECB7D" : "#A0AABB";
 
         var row = new Grid { ColumnSpacing = 8 };
@@ -52,11 +53,11 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        ToolTipService.SetToolTip(label, "MFG Unlock — DLSS multi frame generation (3x to 6x) on RTX 40, DLSS frame generation on RTX 20 and 30 (experimental), and Intel XeSS multi frame generation (XeMFG, 2x to 6x) on RTX 20 to 50, and NVIDIA's DLSS 5 neural rendering on the game's frames, as a ReShade add-on.\n"
-            + "DLSS 5: off by default; turn it on in the ⚙, which also installs NVIDIA's nvngx_dlssnr.dll beside the game's exe. Works in DirectX 12 and Vulkan games on RTX cards, best in games with DLSS Super Resolution or Ray Reconstruction.\n"
-            + "Methods: DLSS-G (NVIDIA's generator), XeMFG DLSS-G (Intel's model inside the game's DLSS frame generation) and XeMFG (Intel's model with its own presentation).\n"
-            + "Game: DLSS-G and XeMFG DLSS-G need the game's DLSS Frame Generation, or Add frame generation (experimental) in games with DLSS Super Resolution only. XeMFG can also use the game's XeSS or FSR 3.1 frame generation, or DLSS upscaling. DLSS 5 works in any DirectX 12 or Vulkan game.\n"
-            + "API: DirectX 12, Vulkan experimental (DLSS 5: DirectX 12 and Vulkan, no DirectX 11). 64-bit games only. Needs ReShade with add-on support. Not for games with anti-cheat.");
+        ToolTipService.SetToolTip(label, L("MFG Unlock — DLSS multi frame generation (3x to 6x) on RTX 40, DLSS frame generation on RTX 20 and 30 (experimental), and Intel XeSS multi frame generation (XeMFG, 2x to 6x) on RTX 20 to 50, and NVIDIA's DLSS 5 neural rendering on the game's frames, as a ReShade add-on.") + "\n"
+            + L("DLSS 5: off by default; turn it on in the ⚙, which also installs NVIDIA's nvngx_dlssnr.dll beside the game's exe. Works in DirectX 12 and Vulkan games on RTX cards, best in games with DLSS Super Resolution or Ray Reconstruction.") + "\n"
+            + L("Methods: DLSS-G (NVIDIA's generator), XeMFG DLSS-G (Intel's model inside the game's DLSS frame generation) and XeMFG (Intel's model with its own presentation).") + "\n"
+            + L("Game") + ": " + L("DLSS-G and XeMFG DLSS-G need the game's DLSS Frame Generation, or Add frame generation (experimental) in games with DLSS Super Resolution only. XeMFG can also use the game's XeSS or FSR 3.1 frame generation, or DLSS upscaling. DLSS 5 works in any DirectX 12 or Vulkan game.") + "\n"
+            + L("API") + ": " + L("DirectX 12, Vulkan experimental (DLSS 5: DirectX 12 and Vulkan, no DirectX 11). 64-bit games only. Needs ReShade with add-on support. Not for games with anti-cheat."));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -72,7 +73,7 @@ public partial class DetailPanelBuilder
         };
         if (isInstalled)
         {
-            ToolTipService.SetToolTip(statusBlock, "Click to open GitHub releases");
+            ToolTipService.SetToolTip(statusBlock, L("Click to open GitHub releases"));
             statusBlock.PointerPressed += (s, e) =>
                 _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/mavismmg/MFGAdaUnlock-RenoDx/releases"));
             AttachLinkCursor(statusBlock);
@@ -83,7 +84,7 @@ public partial class DetailPanelBuilder
         // Col 2 — Info button (always blue)
         var infoBtn = new Button
         {
-            Content = "Info",
+            Content = L("Info"),
             FontSize = 11,
             Padding = new Thickness(6, 2, 6, 2),
             Width = 36,
@@ -94,7 +95,7 @@ public partial class DetailPanelBuilder
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
         };
-        ToolTipService.SetToolTip(infoBtn, "Open MFG Unlock GitHub page");
+        ToolTipService.SetToolTip(infoBtn, L("Open MFG Unlock GitHub page"));
         infoBtn.Click += (s, e) =>
             _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/mavismmg/MFGAdaUnlock-RenoDx"));
         Grid.SetColumn(infoBtn, 2);
@@ -105,25 +106,25 @@ public partial class DetailPanelBuilder
         bool btnEnabled = true;
         // Only renodx-mfgunlock.addon64 is released: no 32-bit build
         bool is32Bit = card.Is32Bit;
-        const string Only64BitText = "MFG Unlock works in 64-bit games only.";
+        string Only64BitText = L("MFG Unlock works in 64-bit games only.");
         if (!rsInstalled)
         {
-            btnLabel   = "⚠  ReShade required";
+            btnLabel   = "⚠  " + L("ReShade required");
             btnEnabled = false;
         }
         else if (is32Bit)
         {
-            btnLabel   = "64-bit games only";
+            btnLabel   = L("64-bit games only");
             btnEnabled = false;
         }
         else if (!staged)
         {
-            btnLabel   = "⬇  Install MFG Unlock";
+            btnLabel   = "⬇  " + L("Install") + " MFG Unlock";
             btnEnabled = true; // will download on demand when clicked
         }
         else
         {
-            btnLabel = isInstalled ? "↺  Reinstall MFG Unlock" : "⬇  Install MFG Unlock";
+            btnLabel = isInstalled ? "↺  " + L("Reinstall") + " MFG Unlock" : "⬇  " + L("Install") + " MFG Unlock";
         }
 
         var installBtn = new Button
@@ -142,7 +143,7 @@ public partial class DetailPanelBuilder
         };
 
         if (!rsInstalled)
-            ToolTipService.SetToolTip(installBtn, "Install ReShade first — MFG Unlock requires it");
+            ToolTipService.SetToolTip(installBtn, L("Install ReShade first — MFG Unlock requires it"));
         else if (is32Bit)
         {
             ToolTipService.SetToolTip(installBtn, Only64BitText);
@@ -161,7 +162,7 @@ public partial class DetailPanelBuilder
         row.Children.Add(installBtn);
 
         // Col 4 — Cog
-        var cogBtn = CogDialog.MakeCogButton("MFG Unlock settings");
+        var cogBtn = CogDialog.MakeCogButton(L("MFG Unlock settings"));
         if (is32Bit)
         {
             cogBtn.IsEnabled = false;
@@ -198,7 +199,7 @@ public partial class DetailPanelBuilder
             Opacity = isInstalled ? 1.0 : 0,
             IsHitTestVisible = isInstalled,
         };
-        ToolTipService.SetToolTip(removeBtn, "Remove MFG Unlock from this game");
+        ToolTipService.SetToolTip(removeBtn, L("Remove MFG Unlock from this game"));
         removeBtn.Click += (s, e) =>
         {
             if (string.IsNullOrEmpty(installPath)) return;
@@ -231,7 +232,7 @@ public partial class DetailPanelBuilder
         if (installBtn != null)
         {
             installBtn.IsEnabled = false;
-            installBtn.Content   = "Downloading...";
+            installBtn.Content   = L("Downloading...");
         }
         try
         {
@@ -248,8 +249,8 @@ public partial class DetailPanelBuilder
             if (!File.Exists(stagedPath))
             {
                 CrashReporter.Log("[BuildMfgAdaUnlockRow] Staged file still not found after download attempt");
-                if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = "Download failed");
-                return "MFG Unlock couldn't be downloaded. Try again.";
+                if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Download failed"));
+                return L("MFG Unlock couldn't be downloaded. Try again.");
             }
 
             // Follow reshade.ini AddonPath; ReShade ignores addons in the game folder when it is set
@@ -263,7 +264,7 @@ public partial class DetailPanelBuilder
 
             // Intel's XeSS files for the mod's XeMFG modes, in the game's exe folder.
             // Not fatal: DLSS-G works without them.
-            if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = "Installing XeSS files...");
+            if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Installing XeSS files..."));
             var mfgSvc = App.Services.GetRequiredService<Rtx40MfgService>();
             await mfgSvc.EnsureXessStagingAsync().ConfigureAwait(false);
             if (!mfgSvc.DeployAdaXessFiles(installPath))
@@ -279,7 +280,7 @@ public partial class DetailPanelBuilder
         {
             CrashReporter.Log($"[BuildMfgAdaUnlockRow] Install failed — {ex.Message}");
             if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => { installBtn.IsEnabled = true; installBtn.Content = btnLabel; });
-            return $"MFG Unlock couldn't be installed: {ex.Message}";
+            return L("MFG Unlock couldn't be installed: {0}", ex.Message);
         }
     }
 
@@ -342,7 +343,7 @@ public partial class DetailPanelBuilder
         catch (Exception ex)
         {
             CrashReporter.Log($"[BuildMfgAdaUnlockRow] Remove failed — {ex.Message}");
-            return $"MFG Unlock couldn't be removed: {ex.Message}";
+            return L("MFG Unlock couldn't be removed: {0}", ex.Message);
         }
     }
 
@@ -411,7 +412,7 @@ public partial class DetailPanelBuilder
             GraphicsApiType.DirectX10 => "DirectX 10",
             GraphicsApiType.DirectX11 => "DirectX 11",
             GraphicsApiType.OpenGL    => "OpenGL",
-            _ => "an older graphics API",
+            _ => L("an older graphics API"),
         };
     }
 
@@ -420,34 +421,34 @@ public partial class DetailPanelBuilder
         var installPath = card.InstallPath ?? "";
         var iniPath = string.IsNullOrEmpty(installPath) ? "" : Path.Combine(installPath, MfgAdaIniName);
 
-        cog.AddIntro("MFG Unlock unlocks DLSS multi frame generation (3x to 6x) on RTX 40 Series GPUs, " +
+        cog.AddIntro(L("MFG Unlock unlocks DLSS multi frame generation (3x to 6x) on RTX 40 Series GPUs, " +
                      "brings DLSS frame generation (DLSS-G and XeMFG DLSS-G) to RTX 20 and 30 Series GPUs (experimental), " +
                      "runs Intel XeSS multi frame generation (XeMFG, 2x to 6x) on RTX 20 to RTX 50 Series GPUs, " +
-                     "and can run NVIDIA's DLSS 5 neural rendering on the game's frames (DLSS 5 below).");
+                     "and can run NVIDIA's DLSS 5 neural rendering on the game's frames (DLSS 5 below)."));
 
         // Graphics API support, from the mod's README (1.10.1). Dual-API games with
         // DirectX 12 get no warning: the user can run the DX12 version.
         var apis = new HashSet<GraphicsApiType>(card.DetectedApis ?? new HashSet<GraphicsApiType>()) { card.GraphicsApi };
         if (apis.Contains(GraphicsApiType.DirectX12)) { }
         else if (apis.Contains(GraphicsApiType.Vulkan))
-            cog.AddWarning("This is a Vulkan game. Vulkan support in MFG Unlock is experimental: DLSS-G and XeMFG DLSS-G need the game's own " +
+            cog.AddWarning(L("This is a Vulkan game. Vulkan support in MFG Unlock is experimental: DLSS-G and XeMFG DLSS-G need the game's own " +
                            "DLSS frame generation (or Add frame generation), and XeMFG needs the game to use DLSS Super Resolution or Ray Reconstruction. " +
-                           "Some Vulkan games also need a launch option before ReShade loads (for example +r_allowBlackListedLayers 1).");
+                           "Some Vulkan games also need a launch option before ReShade loads (for example +r_allowBlackListedLayers 1)."));
         else if (apis.Overlaps(new[] { GraphicsApiType.DirectX8, GraphicsApiType.DirectX9, GraphicsApiType.DirectX10,
                                        GraphicsApiType.DirectX11, GraphicsApiType.OpenGL }))
-            cog.AddWarning($"This game uses {ApiDisplayName(card.GraphicsApi, apis)}. MFG Unlock only works in DirectX 12 games " +
-                           "(and experimentally in Vulkan games), so it won't work here.");
+            cog.AddWarning(L("This game uses {0}. MFG Unlock only works in DirectX 12 games " +
+                           "(and experimentally in Vulkan games), so it won't work here.", ApiDisplayName(card.GraphicsApi, apis)));
 
-        cog.AddSection("Frame generation");
+        cog.AddSection(L("Frame generation"));
         Button? openIniBtn = null;
         ComboBox? dlssSrCombo = null;
         int current = string.IsNullOrEmpty(iniPath) ? 0 : ReadMfgAdaFgMethod(iniPath);
-        cog.AddCombo("Frame generation method",
-            "DLSS-G: NVIDIA's frame generation, 3x to 6x on RTX 40 Series and, experimentally, on RTX 20 and 30 Series (needs a DLSS Frame Generation DLL 310 or newer; " +
+        cog.AddCombo(L("Frame generation method"),
+            L("DLSS-G: NVIDIA's frame generation, 3x to 6x on RTX 40 Series and, experimentally, on RTX 20 and 30 Series (needs a DLSS Frame Generation DLL 310 or newer; " +
             "on RTX 20 and 30, start the game twice the first time and keep hardware-accelerated GPU scheduling on). " +
             "XeMFG DLSS-G: Intel's model generates the frames inside the game's DLSS frame generation, 2x to 6x; the mod recommends it for games with DLSS frame generation. " +
             "XeMFG: Intel's frame generation with its own presentation, 2x to 6x on RTX 20 to RTX 50 Series, for games without DLSS frame generation; it needs borderless or windowed mode. " +
-            "Restart the game after changing this, and turn frame generation on in the game's own menu.",
+            "Restart the game after changing this, and turn frame generation on in the game's own menu."),
             MfgAdaFgMethods, current,
             i =>
             {
@@ -456,7 +457,7 @@ public partial class DetailPanelBuilder
                 if (openIniBtn != null) openIniBtn.IsEnabled = true; // the ini may not have existed before
                 if (dlssSrCombo != null) dlssSrCombo.IsEnabled = i == 1; // DLSS-SR input is an XeMFG option
                 CrashReporter.Log($"[MfgAdaCog] '{card.GameName}': frame generation method = {MfgAdaFgMethods[i]}");
-                cog.SetSuccess("Saved. Restart the game if it's running.");
+                cog.SetSuccess(L("Saved. Restart the game if it's running."));
                 return true;
             },
             isEnabled: !string.IsNullOrEmpty(iniPath));
@@ -464,36 +465,36 @@ public partial class DetailPanelBuilder
         // [DLSSG] AddFrameGeneration (1.10.0): DLSS-G / XeMFG DLSS-G in games with DLSS Super Resolution only.
         // Needs the add-on in ReShade's [ADDON] LoadFromDllMain, which the mod adds itself.
         bool addFgOn = !string.IsNullOrEmpty(iniPath) && Dlssg20_30Service.ReadIniValue(iniPath, "DLSSG", "AddFrameGeneration") == "1";
-        cog.AddCombo("Add frame generation",
-            "Adds DLSS frame generation (DLSS-G or XeMFG DLSS-G) to games that have DLSS Super Resolution but no frame generation of their own. " +
+        cog.AddCombo(L("Add frame generation"),
+            L("Adds DLSS frame generation (DLSS-G or XeMFG DLSS-G) to games that have DLSS Super Resolution but no frame generation of their own. " +
             "Games without Streamline also need NVIDIA's Streamline files: install them with Install / update Streamline files in the mod's panel. " +
-            "It doesn't work with HDR that uses a 16-bit (scRGB) swap chain: turn the game's HDR off or use XeMFG. Restart the game after changing it.",
-            new[] { "Off", "On (experimental)" }, addFgOn ? 1 : 0,
+            "It doesn't work with HDR that uses a 16-bit (scRGB) swap chain: turn the game's HDR off or use XeMFG. Restart the game after changing it."),
+            new[] { L("Off"), L("On (experimental)") }, addFgOn ? 1 : 0,
             i =>
             {
                 if (string.IsNullOrEmpty(iniPath)) return false;
                 Dlssg20_30Service.WriteIniValue(iniPath, "DLSSG", "AddFrameGeneration", i == 1 ? "1" : "0");
                 if (openIniBtn != null) openIniBtn.IsEnabled = true;
                 CrashReporter.Log($"[MfgAdaCog] '{card.GameName}': Add frame generation = {(i == 1 ? "On" : "Off")}");
-                cog.SetSuccess("Saved. Restart the game if it's running.");
+                cog.SetSuccess(L("Saved. Restart the game if it's running."));
                 return true;
             },
             isEnabled: !string.IsNullOrEmpty(iniPath));
 
         // [Adapters] DlssSr: lets XeMFG work in games with DLSS Super Resolution but no frame generation
         bool dlssSrOn = !string.IsNullOrEmpty(iniPath) && Dlssg20_30Service.ReadIniValue(iniPath, "Adapters", "DlssSr") == "1";
-        dlssSrCombo = cog.AddCombo("DLSS-SR input (experimental)",
-            "For games that use DLSS Super Resolution but have no frame generation of their own. " +
+        dlssSrCombo = cog.AddCombo(L("DLSS-SR input (experimental)"),
+            L("For games that use DLSS Super Resolution but have no frame generation of their own. " +
             "The camera is assumed and the HUD is interpolated with the scene. Only used with XeMFG, and not in games with DLSS, FSR 3.1 or XeSS frame generation. " +
-            "Restart the game after changing it.",
-            new[] { "Off", "On" }, dlssSrOn ? 1 : 0,
+            "Restart the game after changing it."),
+            new[] { L("Off"), L("On") }, dlssSrOn ? 1 : 0,
             i =>
             {
                 if (string.IsNullOrEmpty(iniPath)) return false;
                 Dlssg20_30Service.WriteIniValue(iniPath, "Adapters", "DlssSr", i == 1 ? "1" : "0");
                 if (openIniBtn != null) openIniBtn.IsEnabled = true;
                 CrashReporter.Log($"[MfgAdaCog] '{card.GameName}': DLSS-SR input = {(i == 1 ? "On" : "Off")}");
-                cog.SetSuccess("Saved. Restart the game if it's running.");
+                cog.SetSuccess(L("Saved. Restart the game if it's running."));
                 return true;
             },
             isEnabled: !string.IsNullOrEmpty(iniPath) && current == 1);
@@ -502,29 +503,29 @@ public partial class DetailPanelBuilder
         switch (Rtx40MfgService.GetAdaXessState(installPath, out var xessDetail))
         {
             case Rtx40MfgService.AdaXessState.Ready:
-                cog.AddNote("Intel XeSS files (libxess_fg.dll and libxell.dll) are in the game folder, so XeMFG and XeMFG DLSS-G are ready.");
+                cog.AddNote(L("Intel XeSS files (libxess_fg.dll and libxell.dll) are in the game folder, so XeMFG and XeMFG DLSS-G are ready."));
                 break;
             case Rtx40MfgService.AdaXessState.WrongVersion:
-                cog.AddWarning($"The game folder has a version of Intel's XeSS files that MFG Unlock doesn't accept ({xessDetail}). " +
-                               "Reinstall MFG Unlock to replace them. The game's own copies are kept as a backup and put back if you remove the mod.");
+                cog.AddWarning(L("The game folder has a version of Intel's XeSS files that MFG Unlock doesn't accept ({0}). " +
+                               "Reinstall MFG Unlock to replace them. The game's own copies are kept as a backup and put back if you remove the mod.", xessDetail));
                 break;
             default:
-                cog.AddWarning($"Intel XeSS files are missing from the game folder ({xessDetail}). XeMFG and XeMFG DLSS-G need them. " +
-                               "Reinstall MFG Unlock to add them.");
+                cog.AddWarning(L("Intel XeSS files are missing from the game folder ({0}). XeMFG and XeMFG DLSS-G need them. " +
+                               "Reinstall MFG Unlock to add them.", xessDetail));
                 break;
         }
-        cog.AddNote("If XeMFG doesn't start, other copies of Intel's libxess_fg.dll or libxell.dll elsewhere in the game folder may be a " +
-                    "different version: use Install / update files in the mod's panel.");
+        cog.AddNote(L("If XeMFG doesn't start, other copies of Intel's libxess_fg.dll or libxell.dll elsewhere in the game folder may be a " +
+                    "different version: use Install / update files in the mod's panel."));
 
         // [DLSS5] (1.12.0): NVIDIA's DLSS 5 neural rendering, plus the NR DLL it needs
         AddMfgUnlockDlss5Section(cog, card, iniPath, apis);
 
-        cog.AddSection("Files");
-        cog.AddNote("Other settings are in the mod's panel in the ReShade overlay.");
-        openIniBtn = cog.MakeOpenFileButton("Open MFGAdaUnlock.ini", string.IsNullOrEmpty(iniPath) ? null : iniPath);
+        cog.AddSection(L("Files"));
+        cog.AddNote(L("Other settings are in the mod's panel in the ReShade overlay."));
+        openIniBtn = cog.MakeOpenFileButton(L("Open MFGAdaUnlock.ini"), string.IsNullOrEmpty(iniPath) ? null : iniPath);
         cog.AddButtons(
             openIniBtn,
-            cog.MakeButton("Open GitHub page", CogButtonKind.Secondary,
+            cog.MakeButton(L("Open GitHub page"), CogButtonKind.Secondary,
                 async () => { await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/mavismmg/MFGAdaUnlock-RenoDx")); }));
     }
 
@@ -546,7 +547,7 @@ public partial class DetailPanelBuilder
 
         _window.ViewModel.SetLastUiAction($"BuildDlssEnablerRow:StagedVersion({card.GameName})");
         // Status text
-        string statusText  = isInstalled ? (deSvc.StagedVersion ?? "Installed") : "Ready";
+        string statusText  = isInstalled ? (deSvc.StagedVersion ?? L("Installed")) : L("Ready");
         string statusColor = isInstalled ? "#5ECB7D" : "#A0AABB";
 
         _window.ViewModel.SetLastUiAction($"BuildDlssEnablerRow:BuildGrid({card.GameName})");
@@ -569,10 +570,10 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        ToolTipService.SetToolTip(label, "DLSS Enabler — standalone install: multi frame generation (2x to 6x) on any DirectX 12 GPU in games with DLSS Frame Generation (the other way to use DLSS Enabler is through OptiScaler).\n"
-            + "GPU: RTX 50 (native MFG, plus forced 5x / 6x), RTX 40 (hybrid MFG), RTX 20 and 30, GTX 10 and 16 (DP4a), AMD Radeon RDNA1 and newer, Intel Arc.\n"
-            + "Game: DirectX 12 with native DLSS Frame Generation (it answers the game's DLSS-G calls). 5x and 6x need the game's Streamline 2.11 or newer. Games with only DLSS upscaling need the OptiScaler route instead.\n"
-            + "API: DirectX 12. In game: ~ opens its menu, Insert the OptiScaler menu built into it, Ctrl+1 to Ctrl+6 switch the multiplier. Two separate ways to use it: this standalone install (one DLL; dxgi.dll is the usual name), or OptiScaler's Streamline/DLSS Enabler option. Use one or the other: with OptiScaler installed, the standalone install isn't offered.");
+        ToolTipService.SetToolTip(label, L("DLSS Enabler — standalone install: multi frame generation (2x to 6x) on any DirectX 12 GPU in games with DLSS Frame Generation (the other way to use DLSS Enabler is through OptiScaler).") + "\n"
+            + L("GPU") + ": " + L("RTX 50 (native MFG, plus forced 5x / 6x), RTX 40 (hybrid MFG), RTX 20 and 30, GTX 10 and 16 (DP4a), AMD Radeon RDNA1 and newer, Intel Arc.") + "\n"
+            + L("Game") + ": " + L("DirectX 12 with native DLSS Frame Generation (it answers the game's DLSS-G calls). 5x and 6x need the game's Streamline 2.11 or newer. Games with only DLSS upscaling need the OptiScaler route instead.") + "\n"
+            + L("API") + ": " + L("DirectX 12. In game: ~ opens its menu, Insert the OptiScaler menu built into it, Ctrl+1 to Ctrl+6 switch the multiplier. Two separate ways to use it: this standalone install (one DLL; dxgi.dll is the usual name), or OptiScaler's Streamline/DLSS Enabler option. Use one or the other: with OptiScaler installed, the standalone install isn't offered."));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -588,7 +589,7 @@ public partial class DetailPanelBuilder
         };
         if (isInstalled)
         {
-            ToolTipService.SetToolTip(statusBlock, $"Installed as: {currentDllName}\nClick to open GitHub releases");
+            ToolTipService.SetToolTip(statusBlock, L("Installed as: {0}\nClick to open GitHub releases", currentDllName));
             statusBlock.PointerPressed += (s, e) =>
                 _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/RankFTW/rhi-repo/releases"));
             AttachLinkCursor(statusBlock);
@@ -599,7 +600,7 @@ public partial class DetailPanelBuilder
         // Col 2 — Info button
         var infoBtn = new Button
         {
-            Content = "Info",
+            Content = L("Info"),
             FontSize = 11,
             Padding = new Thickness(6, 2, 6, 2),
             Width = 36,
@@ -610,7 +611,7 @@ public partial class DetailPanelBuilder
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
         };
-        ToolTipService.SetToolTip(infoBtn, "Open DLSS Enabler Nexus page");
+        ToolTipService.SetToolTip(infoBtn, L("Open DLSS Enabler Nexus page"));
         infoBtn.Click += (s, e) =>
             _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://www.nexusmods.com/site/mods/757"));
         Grid.SetColumn(infoBtn, 2);
@@ -619,9 +620,9 @@ public partial class DetailPanelBuilder
         // Col 3 — Install button
         string installBtnLabel;
         if (osConflict)
-            installBtnLabel = "Installed via OptiScaler";
+            installBtnLabel = L("Installed via OptiScaler");
         else
-            installBtnLabel = isInstalled ? "↺  Reinstall DLSS Enabler" : "⬇  Install DLSS Enabler";
+            installBtnLabel = isInstalled ? "↺  " + L("Reinstall") + " DLSS Enabler" : "⬇  " + L("Install") + " DLSS Enabler";
 
         var installBtn = new Button
         {
@@ -647,7 +648,7 @@ public partial class DetailPanelBuilder
             installBtn.IsEnabled = false;
             installBtn.IsHitTestVisible = false;
             installBtn.Opacity = 0.35;
-            ToolTipService.SetToolTip(installBtn, "Cannot install alongside OptiScaler — DLSS Enabler is already included within OptiScaler");
+            ToolTipService.SetToolTip(installBtn, L("Cannot install alongside OptiScaler — DLSS Enabler is already included within OptiScaler"));
         }
         else if (blocker is { } deBlocker)
         {
@@ -656,8 +657,8 @@ public partial class DetailPanelBuilder
         else
         {
             ToolTipService.SetToolTip(installBtn, isInstalled
-                ? $"Reinstall DLSS Enabler (currently '{currentDllName}')"
-                : "Install DLSS Enabler — choose which DLL name to use");
+                ? L("Reinstall DLSS Enabler (currently '{0}')", currentDllName)
+                : L("Install DLSS Enabler — choose which DLL name to use"));
 
             installBtn.Click += async (s, e) =>
             {
@@ -671,7 +672,7 @@ public partial class DetailPanelBuilder
         row.Children.Add(installBtn);
 
         // Col 4 — Cog button
-        var cogBtn = CogDialog.MakeCogButton(osConflict ? "Cannot install alongside OptiScaler" : "DLSS Enabler settings");
+        var cogBtn = CogDialog.MakeCogButton(osConflict ? L("Cannot install alongside OptiScaler") : L("DLSS Enabler settings"));
         cogBtn.IsEnabled = !osConflict;
         cogBtn.IsHitTestVisible = !osConflict;
         cogBtn.Opacity = osConflict ? 0.35 : 1.0;
@@ -704,7 +705,7 @@ public partial class DetailPanelBuilder
             Opacity = isInstalled ? 1.0 : 0,
             IsHitTestVisible = isInstalled,
         };
-        ToolTipService.SetToolTip(removeBtn, "Remove standalone DLSS Enabler from this game");
+        ToolTipService.SetToolTip(removeBtn, L("Remove standalone DLSS Enabler from this game"));
         removeBtn.Click += (s, e) =>
         {
             if (string.IsNullOrEmpty(installPath) || string.IsNullOrEmpty(currentDllName)) return;
@@ -731,7 +732,7 @@ public partial class DetailPanelBuilder
         if (installBtn != null)
         {
             installBtn.IsEnabled = false;
-            installBtn.Content   = "Installing...";
+            installBtn.Content   = L("Installing...");
         }
         try
         {
@@ -744,20 +745,20 @@ public partial class DetailPanelBuilder
             }
             if (installBtn != null)
             {
-                installBtn.Content   = "Install failed";
+                installBtn.Content   = L("Install failed");
                 installBtn.IsEnabled = true;
             }
-            return "DLSS Enabler couldn't be installed. See the log for details.";
+            return L("DLSS Enabler couldn't be installed. See the log for details.");
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[BuildDlssEnablerRow] Install failed — {ex.Message}");
             if (installBtn != null)
             {
-                installBtn.Content   = "Install failed";
+                installBtn.Content   = L("Install failed");
                 installBtn.IsEnabled = true;
             }
-            return $"DLSS Enabler couldn't be installed: {ex.Message}";
+            return L("DLSS Enabler couldn't be installed: {0}", ex.Message);
         }
     }
 
@@ -768,7 +769,7 @@ public partial class DetailPanelBuilder
         if (!deSvc.UninstallStandalone(card.InstallPath ?? "", currentDllName))
         {
             // Kept: the file there isn't DLSS Enabler any more, or it's in use. The record stays.
-            return $"Couldn't remove DLSS Enabler: {currentDllName} isn't DLSS Enabler or is in use (close the game and try again)";
+            return L("Couldn't remove DLSS Enabler: {0} isn't DLSS Enabler or is in use (close the game and try again)", currentDllName);
         }
         _window.ViewModel.SetDeInstalledAs(card.GameName, null, card.Source ?? "");
         RequestExtrasRebuild(card);
@@ -832,17 +833,17 @@ public partial class DetailPanelBuilder
             });
 
             if (isRecommended)
-                contentRow.Children.Add(MakeBadge("Recommended", "#1A3A20", "#6AE87A", "#2A5A30"));
+                contentRow.Children.Add(MakeBadge(L("Recommended"), "#1A3A20", "#6AE87A", "#2A5A30"));
             AddExtraDllBadges(contentRow, btn, option, "DLSS Enabler");
             if (!isRhiOwned && isDxgiConflict)
-                contentRow.Children.Add(MakeBadge("May conflict with ReShade/OS", "#2A1A10", "#CC9955", "#5A3A18"));
+                contentRow.Children.Add(MakeBadge(L("May conflict with ReShade/OS"), "#2A1A10", "#CC9955", "#5A3A18"));
             if (isCurrent)
-                contentRow.Children.Add(MakeBadge("Current", "#182840", "#7AACDD", "#2A4468"));
+                contentRow.Children.Add(MakeBadge(L("Current"), "#182840", "#7AACDD", "#2A4468"));
 
             btn.Content = contentRow;
 
             if (!isRhiOwned && isDxgiConflict)
-                ToolTipService.SetToolTip(btn, "dxgi.dll may conflict with ReShade or OS components if they also use this name.");
+                ToolTipService.SetToolTip(btn, L("dxgi.dll may conflict with ReShade or OS components if they also use this name."));
 
             btn.Tag    = name;
             btn.Click += (s, ev) =>
@@ -860,7 +861,7 @@ public partial class DetailPanelBuilder
 
         var pickerDialog = new ContentDialog
         {
-            Title = "Choose DLSS Enabler DLL name",
+            Title = L("Choose DLSS Enabler DLL name"),
             Content = new StackPanel
             {
                 Spacing = 8,
@@ -868,7 +869,7 @@ public partial class DetailPanelBuilder
                 {
                     new TextBlock
                     {
-                        Text = "Select the filename for the standalone DLSS Enabler DLL. Most games work with version.dll.",
+                        Text = L("Select the filename for the standalone DLSS Enabler DLL. Most games work with version.dll."),
                         FontSize = 11,
                         Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
                         TextWrapping = TextWrapping.Wrap,
@@ -876,7 +877,7 @@ public partial class DetailPanelBuilder
                     scrollViewer,
                 }
             },
-            CloseButtonText = "Cancel",
+            CloseButtonText = L("Cancel"),
             XamlRoot        = _window.Content.XamlRoot,
         };
 

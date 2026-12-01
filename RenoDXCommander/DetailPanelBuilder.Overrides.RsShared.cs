@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -116,10 +117,10 @@ public partial class DetailPanelBuilder
     {
         var dialog = new ContentDialog
         {
-            Title = "Vulkan ReShade Channel Override",
-            Content = "Vulkan games share a global ReShade layer.\n\n" + message,
-            PrimaryButtonText = "Apply to All Vulkan Games",
-            CloseButtonText = "Cancel",
+            Title = L("Vulkan ReShade Channel Override"),
+            Content = L("Vulkan games share a global ReShade layer.") + "\n\n" + message,
+            PrimaryButtonText = L("Apply to All Vulkan Games"),
+            CloseButtonText = L("Cancel"),
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
         };
@@ -148,7 +149,7 @@ public partial class DetailPanelBuilder
             var pickerContent = new StackPanel { Spacing = 12 };
             pickerContent.Children.Add(new TextBlock
             {
-                Text = "⚠ Older ReShade versions may not support newer addons.\nThe game will be excluded from automatic ReShade updates.",
+                Text = L("⚠ Older ReShade versions may not support newer addons.\nThe game will be excluded from automatic ReShade updates."),
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
                 FontSize = 12,
@@ -157,10 +158,10 @@ public partial class DetailPanelBuilder
 
             var pickerDialog = new ContentDialog
             {
-                Title = "Select Legacy ReShade Version",
+                Title = L("Select Legacy ReShade Version"),
                 Content = new ScrollViewer { Content = pickerContent, MaxHeight = 400 },
-                PrimaryButtonText = "Confirm",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Confirm"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -171,7 +172,7 @@ public partial class DetailPanelBuilder
 
             bool legacyIsVulkan = card.RequiresVulkanInstall;
             if (legacyIsVulkan
-                && !await ConfirmVulkanChannelAsync($"Switching to ReShade {pickedVersion} will change it for ALL Vulkan games."))
+                && !await ConfirmVulkanChannelAsync(L("Switching to ReShade {0} will change it for ALL Vulkan games.", pickedVersion)))
                 return false;
 
             if (!AuxInstallService.IsLegacyVersionCached(pickedVersion)
@@ -258,7 +259,7 @@ public partial class DetailPanelBuilder
         {
             // ── Vulkan game: affects ALL Vulkan games ──
             if (channelValue != null
-                && !await ConfirmVulkanChannelAsync("Changing the channel for this game will change it for ALL Vulkan games."))
+                && !await ConfirmVulkanChannelAsync(L("Changing the channel for this game will change it for ALL Vulkan games.")))
                 return false;
 
             foreach (var vCard in _window.ViewModel.AllCards.Where(c => c.RequiresVulkanInstall))
@@ -311,9 +312,9 @@ public partial class DetailPanelBuilder
         var pickerContent = new StackPanel { Spacing = 12 };
         pickerContent.Children.Add(new TextBlock
         {
-            Text = "An older ReShade version without add-on support, for games whose anti-cheat blocks add-ons.\n"
+            Text = L("An older ReShade version without add-on support, for games whose anti-cheat blocks add-ons.\n"
                  + "RenoDX, ReLimiter and Display Commander need add-ons and are removed from this game.\n"
-                 + "The game will be excluded from automatic ReShade updates.",
+                 + "The game will be excluded from automatic ReShade updates."),
             TextWrapping = TextWrapping.Wrap,
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             FontSize = 12,
@@ -322,10 +323,10 @@ public partial class DetailPanelBuilder
 
         var pickerDialog = new ContentDialog
         {
-            Title = "Select Legacy ReShade Version (No Addons)",
+            Title = L("Select Legacy ReShade Version (No Addons)"),
             Content = new ScrollViewer { Content = pickerContent, MaxHeight = 400 },
-            PrimaryButtonText = "Confirm",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Confirm"),
+            CloseButtonText = L("Cancel"),
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
         };
@@ -402,16 +403,16 @@ public partial class DetailPanelBuilder
             var warnContent = new StackPanel { Spacing = 8 };
             warnContent.Children.Add(new TextBlock
             {
-                Text = "No custom ReShade DLLs found.\n\nPlace your .dll files in:",
+                Text = L("No custom ReShade DLLs found.\n\nPlace your .dll files in:"),
                 TextWrapping = TextWrapping.Wrap,
             });
             warnContent.Children.Add(MakeFolderLink(12));
 
             await DialogService.ShowSafeAsync(new ContentDialog
             {
-                Title = "Custom ReShade Not Found",
+                Title = L("Custom ReShade Not Found"),
                 Content = warnContent,
-                CloseButtonText = "OK",
+                CloseButtonText = L("OK"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             });
@@ -439,9 +440,9 @@ public partial class DetailPanelBuilder
 
         var pickerResult = await DialogService.ShowSafeAsync(new ContentDialog
         {
-            Title = "Select Custom ReShade",
-            PrimaryButtonText = "Deploy",
-            CloseButtonText = "Cancel",
+            Title = L("Select Custom ReShade"),
+            PrimaryButtonText = L("Deploy"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -456,7 +457,7 @@ public partial class DetailPanelBuilder
         if (targetCardCustom?.RequiresVulkanInstall == true)
         {
             // Vulkan game: affects ALL Vulkan games
-            if (!await ConfirmVulkanChannelAsync("Changing the channel for this game will change it for ALL Vulkan games."))
+            if (!await ConfirmVulkanChannelAsync(L("Changing the channel for this game will change it for ALL Vulkan games.")))
                 return false;
 
             _gameNameService.CustomReShadeSelection[customKey] = selectedFilename;
@@ -603,10 +604,10 @@ public partial class DetailPanelBuilder
 
         var shaderResult = await DialogService.ShowSafeAsync(new ContentDialog
         {
-            Title = "Install Shaders?",
-            Content = "Also install the required shaders and textures?",
-            PrimaryButtonText = "Yes",
-            CloseButtonText = "No",
+            Title = L("Install Shaders?"),
+            Content = L("Also install the required shaders and textures?"),
+            PrimaryButtonText = L("Yes"),
+            CloseButtonText = L("No"),
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
         });

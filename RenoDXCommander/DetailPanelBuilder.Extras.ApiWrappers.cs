@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -44,7 +45,7 @@ public partial class DetailPanelBuilder
             Tag = card,
         };
         ToolTipService.SetToolTip(label, card.DxvkToggleTooltip
-            ?? "DXVK — translates DX8, DX9, DX10 and DX11 calls to Vulkan, enabling scRGB HDR with Lilium HDR shaders.");
+            ?? L("DXVK — translates DX8, DX9, DX10 and DX11 calls to Vulkan, enabling scRGB HDR with Lilium HDR shaders."));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -63,7 +64,7 @@ public partial class DetailPanelBuilder
         };
         if (card.IsDxvkInstalled && !isDisabled)
         {
-            ToolTipService.SetToolTip(statusBlock, "Click to open DXVK releases");
+            ToolTipService.SetToolTip(statusBlock, L("Click to open DXVK releases"));
             statusBlock.PointerPressed += (s, e) => _window.DetailDxvkStatus_PointerPressed(s, e);
             statusBlock.PointerEntered += (s, e) => _window.LinkText_PointerEntered(s, e);
             statusBlock.PointerExited  += (s, e) => _window.LinkText_PointerExited(s, e);
@@ -74,7 +75,7 @@ public partial class DetailPanelBuilder
         // Col 2 — Info button
         var infoBtn = new Button
         {
-            Content = "Info",
+            Content = L("Info"),
             FontSize = 11,
             Padding = new Thickness(6, 2, 6, 2),
             Width = 36,
@@ -91,7 +92,7 @@ public partial class DetailPanelBuilder
         bool hasDxvkNotes = _window.ViewModel.Manifest?.DxvkGameNotes != null
             && _window.ViewModel.Manifest.DxvkGameNotes.TryGetValue(card.GameName, out var dxvkNote)
             && !string.IsNullOrWhiteSpace(dxvkNote.Notes);
-        ToolTipService.SetToolTip(infoBtn, hasDxvkNotes ? "Per-game notes available" : "General DXVK info");
+        ToolTipService.SetToolTip(infoBtn, hasDxvkNotes ? L("Per-game notes available") : L("General DXVK info"));
         infoBtn.Click += (s, e) => _window.DxvkInfoButton_Click(s, e);
         Grid.SetColumn(infoBtn, 2);
         row.Children.Add(infoBtn);
@@ -119,7 +120,7 @@ public partial class DetailPanelBuilder
         row.Children.Add(installBtn);
 
         // Col 4 — Cog button
-        var cogBtn = CogDialog.MakeCogButton("DXVK Settings");
+        var cogBtn = CogDialog.MakeCogButton(L("DXVK Settings"));
         cogBtn.Tag = card;
         cogBtn.IsEnabled = !isDisabled;
         cogBtn.Opacity = isDisabled ? 0.35 : 1.0;
@@ -144,7 +145,7 @@ public partial class DetailPanelBuilder
             Opacity = showDelete ? 1.0 : 0.0,
             IsHitTestVisible = showDelete,
         };
-        ToolTipService.SetToolTip(deleteBtn, "Remove DXVK");
+        ToolTipService.SetToolTip(deleteBtn, L("Remove DXVK"));
         deleteBtn.Click += (s, e) => _window.UninstallDxvkButton_Click(s, e);
         Grid.SetColumn(deleteBtn, 5);
         row.Children.Add(deleteBtn);
@@ -167,7 +168,7 @@ public partial class DetailPanelBuilder
         // Status: show deployed version — prefer stored per-game override, else latest from manifest
         string? latestVersion = manifest?.DgVoodooVersions?.Keys.FirstOrDefault();
         var activeVersion = _window.ViewModel.GetDgVoodooVersion(gameName, store) ?? latestVersion;
-        string statusText  = isInstalled ? (activeVersion != null ? $"v{activeVersion}" : "Installed") : "Ready";
+        string statusText  = isInstalled ? (activeVersion != null ? $"v{activeVersion}" : L("Installed")) : L("Ready");
         string statusColor = isInstalled ? "#5ECB7D" : "#A0AABB";
 
         // ── Row grid ──────────────────────────────────────────────────────────
@@ -190,10 +191,10 @@ public partial class DetailPanelBuilder
         // The install button is disabled when the manifest lists no dgVoodoo2 versions and
         // disabled buttons show no tooltip, so the reason is added to this label.
         ToolTipService.SetToolTip(label,
-            "dgVoodoo2 — translates DX9 calls to DX11, enabling ReShade compute shaders and DLSS5 Feeder on DX9 games.\nDeploys D3D9.dll + dgVoodoo.conf to the game folder."
+            L("dgVoodoo2 — translates DX9 calls to DX11, enabling ReShade compute shaders and DLSS5 Feeder on DX9 games.\nDeploys D3D9.dll + dgVoodoo.conf to the game folder.")
             + (manifest?.DgVoodooVersions?.Count > 0
                 ? ""
-                : "\n\nInstall isn't available right now: no dgVoodoo2 versions are listed in the online data. Try Refresh later."));
+                : "\n\n" + L("Install isn't available right now: no dgVoodoo2 versions are listed in the online data. Try Refresh later.")));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -209,7 +210,7 @@ public partial class DetailPanelBuilder
         };
         if (isInstalled)
         {
-            ToolTipService.SetToolTip(statusBlock, "Click to open dgVoodoo2 releases page");
+            ToolTipService.SetToolTip(statusBlock, L("Click to open dgVoodoo2 releases page"));
             statusBlock.PointerPressed += (s, e) =>
                 _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/dege-diosg/dgVoodoo2/releases"));
             statusBlock.PointerEntered += (s, e) => _window.LinkText_PointerEntered(s, e);
@@ -221,7 +222,7 @@ public partial class DetailPanelBuilder
         // Col 2 — Info button
         var infoBtn = new Button
         {
-            Content = "Info",
+            Content = L("Info"),
             FontSize = 11,
             Padding = new Thickness(6, 2, 6, 2),
             Width = 36,
@@ -232,7 +233,7 @@ public partial class DetailPanelBuilder
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
         };
-        ToolTipService.SetToolTip(infoBtn, "Open dgVoodoo2 releases page");
+        ToolTipService.SetToolTip(infoBtn, L("Open dgVoodoo2 releases page"));
         infoBtn.Click += (s, e) =>
             _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/dege-diosg/dgVoodoo2/releases"));
         Grid.SetColumn(infoBtn, 2);
@@ -241,7 +242,7 @@ public partial class DetailPanelBuilder
         // Col 3 — Install button
         var installBtn = new Button
         {
-            Content = isInstalled ? "↺  Redeploy dgVoodoo2" : "⬇  Install dgVoodoo2",
+            Content = isInstalled ? "↺  " + L("Redeploy") + " dgVoodoo2" : "⬇  " + L("Install") + " dgVoodoo2",
             FontSize = 12,
             Height = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -260,8 +261,8 @@ public partial class DetailPanelBuilder
             IsEnabled = manifest?.DgVoodooVersions?.Count > 0,
         };
         ToolTipService.SetToolTip(installBtn,
-            isInstalled ? "Redeploy dgVoodoo2 — refreshes D3D9.dll and dgVoodoo.conf from staged version"
-                        : "Install dgVoodoo2 — deploys D3D9.dll and dgVoodoo.conf to the game folder");
+            isInstalled ? L("Redeploy dgVoodoo2 — refreshes D3D9.dll and dgVoodoo.conf from staged version")
+                        : L("Install dgVoodoo2 — deploys D3D9.dll and dgVoodoo.conf to the game folder"));
 
         installBtn.Click += async (s, ev) =>
         {
@@ -272,7 +273,7 @@ public partial class DetailPanelBuilder
         row.Children.Add(installBtn);
 
         // Col 4 — Cog
-        var cogBtn = CogDialog.MakeCogButton("dgVoodoo2 Settings");
+        var cogBtn = CogDialog.MakeCogButton(L("dgVoodoo2 Settings"));
         cogBtn.Click += async (s, ev) =>
         {
             try
@@ -283,7 +284,7 @@ public partial class DetailPanelBuilder
                 var versions = manifest?.DgVoodooVersions?.Keys.ToList() ?? new List<string>();
                 if (versions.Count == 0)
                 {
-                    cog.AddEmpty("No dgVoodoo2 versions are available in the manifest.");
+                    cog.AddEmpty(L("No dgVoodoo2 versions are available in the manifest."));
                     await cog.ShowAsync();
                     return;
                 }
@@ -298,7 +299,7 @@ public partial class DetailPanelBuilder
                 async Task RedeployAsync(string selectedVersion, string versionUrl)
                 {
                     if (versionCombo != null) versionCombo.IsEnabled = false;
-                    cog.SetStatus($"Deploying dgVoodoo2 v{selectedVersion}...");
+                    cog.SetStatus(L("Deploying dgVoodoo2 v{0}...", selectedVersion));
                     try
                     {
                         await Task.Run(() => dgSvc.EnsureStagedAsync(selectedVersion, versionUrl));
@@ -306,18 +307,18 @@ public partial class DetailPanelBuilder
                         if (redeployed.Count > 0)
                         {
                             CrashReporter.Log($"[BuildDgVoodooRow] Redeployed dgVoodoo2 v{selectedVersion} for '{gameName}'");
-                            cog.SetSuccess($"dgVoodoo2 v{selectedVersion} deployed to the game folder.");
+                            cog.SetSuccess(L("dgVoodoo2 v{0} deployed to the game folder.", selectedVersion));
                         }
                         else
                         {
                             CrashReporter.Log($"[BuildDgVoodooRow] Redeploy of v{selectedVersion} deployed no files for '{gameName}'");
-                            cog.SetError($"dgVoodoo2 v{selectedVersion} couldn't be deployed. See the log for details.");
+                            cog.SetError(L("dgVoodoo2 v{0} couldn't be deployed. See the log for details.", selectedVersion));
                         }
                     }
                     catch (Exception ex)
                     {
                         CrashReporter.Log($"[BuildDgVoodooRow] Redeploy failed — {ex.Message}");
-                        cog.SetError($"dgVoodoo2 v{selectedVersion} couldn't be deployed: {ex.Message}");
+                        cog.SetError(L("dgVoodoo2 v{0} couldn't be deployed: {1}", selectedVersion, ex.Message));
                     }
                     finally
                     {
@@ -326,8 +327,8 @@ public partial class DetailPanelBuilder
                     RequestExtrasRebuild(card);
                 }
 
-                versionCombo = cog.AddCombo("Version",
-                    "The dgVoodoo2 version used for this game. Older versions can work better with some games (e.g. 2.87.3 for Mass Effect).",
+                versionCombo = cog.AddCombo(L("Version"),
+                    L("The dgVoodoo2 version used for this game. Older versions can work better with some games (e.g. 2.87.3 for Mass Effect)."),
                     versions, currentIdx, i =>
                     {
                         var selectedVersion = versions[i];
@@ -337,11 +338,11 @@ public partial class DetailPanelBuilder
                         if (isInstalled && manifest?.DgVoodooVersions?.TryGetValue(selectedVersion, out var versionUrl) == true)
                             _ = RedeployAsync(selectedVersion, versionUrl);
                         else
-                            cog.SetSuccess($"Version set to {selectedVersion}. It will be used when you install dgVoodoo2.");
+                            cog.SetSuccess(L("Version set to {0}. It will be used when you install dgVoodoo2.", selectedVersion));
                     });
                 versionCombo.MaxDropDownHeight = 300;
 
-                cog.AddNote("If dgVoodoo2 is installed on this game, picking a version redeploys it to the game folder straight away.");
+                cog.AddNote(L("If dgVoodoo2 is installed on this game, picking a version redeploys it to the game folder straight away."));
 
                 await cog.ShowAsync();
             }
@@ -368,7 +369,7 @@ public partial class DetailPanelBuilder
             Opacity = isInstalled ? 1.0 : 0.0,
             IsHitTestVisible = isInstalled,
         };
-        ToolTipService.SetToolTip(removeBtn, "Remove dgVoodoo2 from this game");
+        ToolTipService.SetToolTip(removeBtn, L("Remove dgVoodoo2 from this game"));
         removeBtn.Click += (s, ev) =>
         {
             if (string.IsNullOrEmpty(installPath)) return;
@@ -447,15 +448,15 @@ public partial class DetailPanelBuilder
         var dgSvc       = App.Services.GetRequiredService<DgVoodooService>();
         var manifest    = _window.ViewModel.Manifest;
         if (string.IsNullOrEmpty(installPath) || manifest?.DgVoodooVersions == null || manifest.DgVoodooVersions.Count == 0)
-            return "No dgVoodoo2 versions are listed in the online data. Try Refresh later.";
+            return L("No dgVoodoo2 versions are listed in the online data. Try Refresh later.");
         // A custom DLL the user installed through RHI holds d3d9.dll: never overwrite it
         if (CustomDllService.OwnersInFolder(installPath).TryGetValue(DgVoodooService.D3D9Dll, out var customOwner))
         {
-            var why = $"{DgVoodooService.D3D9Dll} is used by {customOwner} in this game. Remove the custom DLL first, then install dgVoodoo2.";
+            var why = L("{0} is used by {1} in this game. Remove the custom DLL first, then install dgVoodoo2.", DgVoodooService.D3D9Dll, customOwner);
             CrashReporter.Log($"[BuildDgVoodooRow] '{gameName}': {why}");
             if (installBtn != null)
             {
-                installBtn.Content = "d3d9.dll in use";
+                installBtn.Content = L("d3d9.dll in use");
                 ToolTipService.SetToolTip(installBtn, why);
             }
             return why;
@@ -464,7 +465,7 @@ public partial class DetailPanelBuilder
         if (installBtn != null)
         {
             installBtn.IsEnabled = false;
-            installBtn.Content   = "Installing...";
+            installBtn.Content   = L("Installing...");
         }
         try
         {
@@ -530,20 +531,20 @@ public partial class DetailPanelBuilder
             }
             if (installBtn != null)
             {
-                installBtn.Content = "❌ Deploy failed";
+                installBtn.Content = "❌ " + L("Deploy failed");
                 installBtn.IsEnabled = true;
             }
-            return $"dgVoodoo2 v{versionEntry.Key} couldn't be deployed. See the log for details.";
+            return L("dgVoodoo2 v{0} couldn't be deployed. See the log for details.", versionEntry.Key);
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[BuildDgVoodooRow] Install failed for '{gameName}' — {ex.Message}");
             if (installBtn != null)
             {
-                installBtn.Content   = "❌ Failed";
+                installBtn.Content   = "❌ " + L("Failed");
                 installBtn.IsEnabled = true;
             }
-            return $"dgVoodoo2 couldn't be installed: {ex.Message}";
+            return L("dgVoodoo2 couldn't be installed: {0}", ex.Message);
         }
     }
 }

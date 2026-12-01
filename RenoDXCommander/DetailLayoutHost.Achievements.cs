@@ -12,6 +12,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -254,8 +255,19 @@ internal sealed partial class DetailLayoutHost
 
         // "You've unlocked 13/66 (19%)" + bar
         var count = new TextBlock { FontSize = 12, Foreground = TabsTheme.B(TabsTheme.TextControl), TextTrimming = TextTrimming.CharacterEllipsis };
-        count.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = $"You've unlocked {set.Unlocked}/{set.Total} " });
-        count.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = $"({set.PercentDone}%)", Foreground = TabsTheme.B(TabsTheme.TextMuted) });
+        // One sentence; the "(19%)" part keeps its muted colour wherever the translation puts it
+        var unlockedText = L("You've unlocked {0}/{1} ({2}%)", set.Unlocked, set.Total, set.PercentDone);
+        var pctText = $"({set.PercentDone}%)";
+        int pctAt = unlockedText.LastIndexOf(pctText, StringComparison.Ordinal);
+        if (pctAt < 0)
+            count.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = unlockedText });
+        else
+        {
+            if (pctAt > 0) count.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = unlockedText[..pctAt] });
+            count.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = pctText, Foreground = TabsTheme.B(TabsTheme.TextMuted) });
+            if (pctAt + pctText.Length < unlockedText.Length)
+                count.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = unlockedText[(pctAt + pctText.Length)..] });
+        }
         body.Children.Add(count);
         body.Children.Add(MakeProgressBar(set, 6));
 
@@ -264,7 +276,7 @@ internal sealed partial class DetailLayoutHost
         {
             body.Children.Add(new TextBlock
             {
-                Text = "No achievements unlocked yet",
+                Text = L("No achievements unlocked yet"),
                 FontSize = 12,
                 Foreground = TabsTheme.B(TabsTheme.TextMuted),
             });
@@ -349,7 +361,7 @@ internal sealed partial class DetailLayoutHost
         bool hadFocus = _achStrip?.FocusState is FocusState.Keyboard;
         _achStrip = TabsTheme.WrapTile(card, () => OpenPanel(AchievementsKey));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_achStrip,
-            $"Achievements: {set.Unlocked} of {set.Total} unlocked");
+            L("Achievements: {0} of {1} unlocked", set.Unlocked, set.Total));
         if (hadFocus)
         {
             var strip = _achStrip;
@@ -427,9 +439,9 @@ internal sealed partial class DetailLayoutHost
     {
         if (_achSet == null) return null;
         var root = new StackPanel { Spacing = 14 };
-        _achSearch = new TextBox { PlaceholderText = "Search achievements" };
+        _achSearch = new TextBox { PlaceholderText = L("Search achievements") };
         TabsTheme.StyleInput(_achSearch);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_achSearch, "Search achievements");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_achSearch, L("Search achievements"));
         _achSearch.TextChanged += (s, e) => RenderPanel(keepScroll: false);
         _achList = new StackPanel { Spacing = 6 };
         _achSummary = new Border(); // filled by RenderPanel
@@ -456,12 +468,12 @@ internal sealed partial class DetailLayoutHost
     private Button MakeHiddenAchToggle(Grid row)
     {
         bool on = ShowHiddenAch;
-        var b = new Button { Content = "Show hidden", Padding = new Thickness(14, 0, 14, 0), VerticalAlignment = VerticalAlignment.Stretch };
+        var b = new Button { Content = L("Show hidden"), Padding = new Thickness(14, 0, 14, 0), VerticalAlignment = VerticalAlignment.Stretch };
         TabsTheme.Apply(b, ToggleLook(on), height: double.NaN, fontSize: 12);
         ToolTipService.SetToolTip(b, on
-            ? "Hidden achievements show their name and description. Click to hide them again."
-            : "Show the name and description of hidden achievements (may spoil the story).");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, on ? "Show hidden achievements: on" : "Show hidden achievements: off");
+            ? L("Hidden achievements show their name and description. Click to hide them again.")
+            : L("Show the name and description of hidden achievements (may spoil the story)."));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, on ? L("Show hidden achievements: on") : L("Show hidden achievements: off"));
         b.Click += (s, e) =>
         {
             _window.ViewModel.Settings.ShowHiddenAchievements = !on;
@@ -489,7 +501,7 @@ internal sealed partial class DetailLayoutHost
         {
             if (query.Length == 0) return true;
             bool masked = a.IsMasked(showHidden);
-            return (masked ? "Hidden achievement" : a.Name).Contains(query, StringComparison.OrdinalIgnoreCase)
+            return (masked ? L("Hidden achievement") : a.Name).Contains(query, StringComparison.OrdinalIgnoreCase)
                 || (!masked && a.Description.Contains(query, StringComparison.OrdinalIgnoreCase));
         }
         var unlocked = set.Items.Where(a => a.Unlocked && Matches(a)).ToList();
@@ -499,16 +511,16 @@ internal sealed partial class DetailLayoutHost
         var rows = new List<Func<FrameworkElement>>();
         if (unlocked.Count > 0)
         {
-            rows.Add(() => ListHeading($"Unlocked ({unlocked.Count})"));
+            rows.Add(() => ListHeading(L("Unlocked ({0})", unlocked.Count)));
             rows.AddRange(unlocked.Select(a => (Func<FrameworkElement>)(() => MakeAchRow(set, a))));
         }
         if (locked.Count > 0)
         {
-            rows.Add(() => ListHeading($"Locked ({locked.Count})"));
+            rows.Add(() => ListHeading(L("Locked ({0})", locked.Count)));
             rows.AddRange(locked.Select(a => (Func<FrameworkElement>)(() => MakeAchRow(set, a))));
         }
         if (rows.Count == 0)
-            rows.Add(() => new TextBlock { Text = "No achievements match your search.", FontSize = 13, Foreground = TabsTheme.B(TabsTheme.TextMuted) });
+            rows.Add(() => new TextBlock { Text = L("No achievements match your search."), FontSize = 13, Foreground = TabsTheme.B(TabsTheme.TextMuted) });
 
         int seq = ++_achListSeq;
         _achList.Children.Clear();
@@ -533,7 +545,7 @@ internal sealed partial class DetailLayoutHost
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         top.Children.Add(new TextBlock
         {
-            Text = $"{set.Unlocked} of {set.Total} achievements earned",
+            Text = L("{0} of {1} achievements earned", set.Unlocked, set.Total),
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = TabsTheme.B(TabsTheme.TextPrimary),
@@ -553,14 +565,14 @@ internal sealed partial class DetailLayoutHost
         if (set.HasGamerscore)
             body.Children.Add(new TextBlock
             {
-                Text = $"{set.GamerscoreEarned:N0} of {set.GamerscoreTotal:N0} Gamerscore",
+                Text = L("{0:N0} of {1:N0} Gamerscore", set.GamerscoreEarned, set.GamerscoreTotal),
                 FontSize = 12,
                 Foreground = TabsTheme.B(TabsTheme.TextSecondary),
             });
         if (set.Store == AchievementStore.Xbox)
             body.Children.Add(new TextBlock
             {
-                Text = "From the Xbox app on this PC. Open the game in the Xbox app to bring this list up to date.",
+                Text = L("From the Xbox app on this PC. Open the game in the Xbox app to bring this list up to date."),
                 FontSize = 11,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = TabsTheme.B(TabsTheme.TextMuted),
@@ -569,8 +581,8 @@ internal sealed partial class DetailLayoutHost
             body.Children.Add(new TextBlock
             {
                 Text = set.Store == AchievementStore.Xbox
-                    ? "Rarity isn't in the Xbox app's data for this game."
-                    : "Rarity isn't available right now (Steam's global stats couldn't be reached).",
+                    ? L("Rarity isn't in the Xbox app's data for this game.")
+                    : L("Rarity isn't available right now (Steam's global stats couldn't be reached)."),
                 FontSize = 11,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = TabsTheme.B(TabsTheme.TextMuted),
@@ -595,13 +607,13 @@ internal sealed partial class DetailLayoutHost
         var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock
         {
-            Text = masked ? "Hidden achievement" : a.Name,
+            Text = masked ? L("Hidden achievement") : a.Name,
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap,
             Foreground = TabsTheme.B(a.Unlocked ? TabsTheme.TextPrimary : TabsTheme.TextSecondary),
         });
-        var desc = masked ? "Details are shown once you unlock it." : a.Description;
+        var desc = masked ? L("Details are shown once you unlock it.") : a.Description;
         if (desc.Length > 0)
             text.Children.Add(new TextBlock
             {
@@ -613,9 +625,9 @@ internal sealed partial class DetailLayoutHost
         // "45% done · 50 Gamerscore · 12.3% of players have this achievement"
         var c = System.Globalization.CultureInfo.CurrentCulture;
         var facts = new List<string>();
-        if (a.ProgressPercent is int done && !masked) facts.Add($"{done}% done");
-        if (a.Gamerscore is int g) facts.Add($"{g} Gamerscore");
-        if (a.Percent is double p) facts.Add($"{p.ToString("0.0", c)}% of players have this achievement");
+        if (a.ProgressPercent is int done && !masked) facts.Add(L("{0}% done", done));
+        if (a.Gamerscore is int g) facts.Add(L("{0} Gamerscore", g));
+        if (a.Percent is double p) facts.Add(L("{0}% of players have this achievement", p.ToString("0.0", c)));
         if (facts.Count > 0)
             text.Children.Add(new TextBlock
             {
@@ -636,7 +648,7 @@ internal sealed partial class DetailLayoutHost
         {
             var when = new TextBlock
             {
-                Text = a.UnlockedUtc is DateTime t ? "Unlocked " + FormatUnlock(t) : "Unlocked",
+                Text = a.UnlockedUtc is DateTime t ? L("Unlocked {0}", FormatUnlock(t)) : L("Unlocked"),
                 FontSize = 12,
                 Foreground = TabsTheme.B(TabsTheme.TextSecondary),
                 VerticalAlignment = VerticalAlignment.Center,

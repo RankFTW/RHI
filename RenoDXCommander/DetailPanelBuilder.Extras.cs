@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -39,7 +40,7 @@ public partial class DetailPanelBuilder
         };
         var exTitle = new TextBlock
         {
-            Text       = "Extras",
+            Text       = L("Extras"),
             FontSize   = 13,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
@@ -74,21 +75,21 @@ public partial class DetailPanelBuilder
         bool dgvInstalled = !string.IsNullOrEmpty(installPath) && dgSvc.IsDeployed(installPath);
         var exSummaryEntries = new List<(string, string?)>();
         if (!string.IsNullOrEmpty(vm.GetUalInstalledAs(gn, gs)))                           exSummaryEntries.Add(("ASI Loader", vm.GetUalInstalledAs(gn, gs)));
-        if (vm.GetRtx40MfgInstalled(gn, gs))                                               exSummaryEntries.Add(("Universal MFG", "On"));
-        if (card.MfgAdaInstalled)                                                          exSummaryEntries.Add(("MFG Unlock", "On"));
-        if (vm.GetDlssg2030Installed(gn, gs))                                              exSummaryEntries.Add(("20/30 FG", "On"));
+        if (vm.GetRtx40MfgInstalled(gn, gs))                                               exSummaryEntries.Add(("Universal MFG", L("On")));
+        if (card.MfgAdaInstalled)                                                          exSummaryEntries.Add(("MFG Unlock", L("On")));
+        if (vm.GetDlssg2030Installed(gn, gs))                                              exSummaryEntries.Add(("20/30 FG", L("On")));
         if (card.IsOsInstalled)
             exSummaryEntries.Add(("OptiScaler", ComponentOverrideNotes.Line(vm, card, "Os") is { } osNotes
                 ? $"{card.OsInstalledVersion} ({osNotes.Replace(" · ", ", ")})" : card.OsInstalledVersion));
-        if (HsfService.IsInstalledIn(installPath, card.Is32Bit))                           exSummaryEntries.Add(("HSF", "On"));
+        if (HsfService.IsInstalledIn(installPath, card.Is32Bit))                           exSummaryEntries.Add(("HSF", L("On")));
         var encoreSvc = App.Services.GetRequiredService<RtxEncoreService>();
-        if (encoreSvc.IsInstalledIn(installPath, vm.GetRtxEncoreInstalledAs(gn, gs)))      exSummaryEntries.Add(("RTX Encore", encoreSvc.StagedVersion ?? "On"));
-        if (!string.IsNullOrEmpty(vm.GetDeInstalledAs(gn, gs)))                            exSummaryEntries.Add(("DLSS Enabler", "On"));
-        if (card.IsDxvkInstalled)                                                           exSummaryEntries.Add(("DXVK", card.DxvkInstalledVersion ?? "On"));
+        if (encoreSvc.IsInstalledIn(installPath, vm.GetRtxEncoreInstalledAs(gn, gs)))      exSummaryEntries.Add(("RTX Encore", encoreSvc.StagedVersion ?? L("On")));
+        if (!string.IsNullOrEmpty(vm.GetDeInstalledAs(gn, gs)))                            exSummaryEntries.Add(("DLSS Enabler", L("On")));
+        if (card.IsDxvkInstalled)                                                           exSummaryEntries.Add(("DXVK", card.DxvkInstalledVersion ?? L("On")));
         if (dgvInstalled)                                                                   exSummaryEntries.Add(("dgVoodoo2", vm.GetDgVoodooVersion(gn, gs) ?? _window.ViewModel.Manifest?.DgVoodooVersions?.Keys.FirstOrDefault()));
-        if (vm.GetBfiPresenterInstalledAs(gn, gs) != null)                                  exSummaryEntries.Add(("BFI Presenter", "On"));
-        if (vm.CustomDlls.GetRecords(gn, gs) is { Count: > 0 } customDllRecs)               exSummaryEntries.Add(("Custom DLLs", customDllRecs.Count.ToString()));
-        var exSummary = DetailPanelBuilder.MakeSectionSummaryInlines(exSummaryEntries, "Extras installed for this game.");
+        if (vm.GetBfiPresenterInstalledAs(gn, gs) != null)                                  exSummaryEntries.Add(("BFI Presenter", L("On")));
+        if (vm.CustomDlls.GetRecords(gn, gs) is { Count: > 0 } customDllRecs)               exSummaryEntries.Add((L("Custom DLLs"), customDllRecs.Count.ToString()));
+        var exSummary = DetailPanelBuilder.MakeSectionSummaryInlines(exSummaryEntries, L("Extras installed for this game."));
         if (exSummary != null)
         {
             exSummary.Visibility = exCollapsed ? Visibility.Visible : Visibility.Collapsed;
@@ -118,7 +119,7 @@ public partial class DetailPanelBuilder
         // ── Frame generation groups, by what the game needs (all three layouts: Classic shows the
         //    separators, Tabs / Spotlight turn them into card titles) ──────────────────────────────
         // Frame gen for any game: adds frame generation itself (no DLSS-G of its own needed)
-        exBody.Children.Add(MakeExtrasSeparator("Frame Gen for Any Game"));
+        exBody.Children.Add(MakeExtrasSeparator(L("Frame Gen for Any Game")));
 
         // HSF row (manifest flag "hsf"; always shown where HSF is already installed, so it can be removed)
         __t0 = __exSw.ElapsedMilliseconds;
@@ -132,7 +133,7 @@ public partial class DetailPanelBuilder
 
         // Games with DLSS frame gen: unlock more multipliers / older RTX cards / other GPUs in the game's own DLSS-G.
         // DLSS Enabler standalone belongs here: it answers the game's DLSS Frame Generation calls (Nexus page, 4.x).
-        exBody.Children.Add(MakeExtrasSeparator("Games With DLSS Frame Gen"));
+        exBody.Children.Add(MakeExtrasSeparator(L("Games With DLSS Frame Gen")));
 
         __t0 = __exSw.ElapsedMilliseconds;
         BuildDlssEnablerRow(card, exBody);
@@ -151,7 +152,7 @@ public partial class DetailPanelBuilder
         CrashReporter.Log($"[BuildExtrasSection] Dlssg2030Row: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
 
         // ── Motion clarity: BFI Presenter (per game; DX add-on or Vulkan layer) ─
-        exBody.Children.Add(MakeExtrasSeparator("Motion Clarity"));
+        exBody.Children.Add(MakeExtrasSeparator(L("Motion Clarity")));
         __t0 = __exSw.ElapsedMilliseconds;
         BuildBfiPresenterRow(card, exBody);
         CrashReporter.Log($"[BuildExtrasSection] BfiPresenterRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
@@ -159,7 +160,7 @@ public partial class DetailPanelBuilder
         // ── API Upgrades sub-header + DXVK row ────────────────────────────────
         if (card.IsDxvkToggleVisible)
         {
-            exBody.Children.Add(MakeExtrasSeparator("API Upgrades"));
+            exBody.Children.Add(MakeExtrasSeparator(L("API Upgrades")));
             __t0 = __exSw.ElapsedMilliseconds;
             BuildDxvkRow(card, exBody);
             CrashReporter.Log($"[BuildExtrasSection] DxvkRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
@@ -171,14 +172,14 @@ public partial class DetailPanelBuilder
         if (isDx9ForDgv || dgvInstalled)
         {
             if (!card.IsDxvkToggleVisible) // Show separator only if DXVK row wasn't shown
-                exBody.Children.Add(MakeExtrasSeparator("API Upgrades"));
+                exBody.Children.Add(MakeExtrasSeparator(L("API Upgrades")));
             __t0 = __exSw.ElapsedMilliseconds;
             BuildDgVoodooRow(card, exBody);
             CrashReporter.Log($"[BuildExtrasSection] DgVoodooRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
         }
 
         // ── Other: the user's own DLLs from Custom\DLLs\ (every game) ─────────
-        exBody.Children.Add(MakeExtrasSeparator("Other"));
+        exBody.Children.Add(MakeExtrasSeparator(L("Other")));
         __t0 = __exSw.ElapsedMilliseconds;
         BuildCustomDllsRow(card, exBody);
         CrashReporter.Log($"[BuildExtrasSection] CustomDllsRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
@@ -328,10 +329,10 @@ public partial class DetailPanelBuilder
         // The game's OptiScaler overrides (DLL name, Update All) as a Game: line, shown under the name in Tabs / Spotlight
         var osNotes2 = ComponentOverrideNotes.For(_window.ViewModel, card, "Os");
         var osNoteLine = osNotes2.Count == 0 ? ""
-            : "\nGame: " + string.Join(" · ", osNotes2.Select(n => n.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".asi", StringComparison.OrdinalIgnoreCase) ? "installs as " + n : n));
+            : "\n" + L("Game") + ": " + string.Join(" · ", osNotes2.Select(n => n.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".asi", StringComparison.OrdinalIgnoreCase) ? L("installs as {0}", n) : n));
         ToolTipService.SetToolTip(label, osGreyed
-            ? "OptiScaler: upscaler and frame generation injector.\nNot available for 32-bit games." + osNoteLine
-            : "OptiScaler: upscaler and frame generation injector." + osNoteLine);
+            ? L("OptiScaler: upscaler and frame generation injector.\nNot available for 32-bit games.") + osNoteLine
+            : L("OptiScaler: upscaler and frame generation injector.") + osNoteLine);
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -363,7 +364,7 @@ public partial class DetailPanelBuilder
             if (OsVariants.IsCustom(osVariant) && OsCustomBuildService.Get(osVariant) is { } customOs)
             {
                 // Custom build: no releases page, open its folder instead
-                ToolTipService.SetToolTip(statusBlock, $"{customOs.Label}{(customOs.DllVersion != null ? $" ({customOs.DllVersion})" : "")}. Click to open its folder.");
+                ToolTipService.SetToolTip(statusBlock, L("{0}{1}. Click to open its folder.", customOs.Label, customOs.DllVersion != null ? $" ({customOs.DllVersion})" : ""));
                 var dir = customOs.Dir;
                 statusBlock.PointerPressed += (s, e) =>
                 {
@@ -374,7 +375,7 @@ public partial class DetailPanelBuilder
             }
             else
             {
-                ToolTipService.SetToolTip(statusBlock, "Click to open OptiScaler releases");
+                ToolTipService.SetToolTip(statusBlock, L("Click to open OptiScaler releases"));
                 statusBlock.PointerPressed += async (s, e) =>
                     await Windows.System.Launcher.LaunchUriAsync(new Uri(osWikiUrl));
             }
@@ -386,7 +387,7 @@ public partial class DetailPanelBuilder
         // Col 2 — Info button
         var infoBtn = new Button
         {
-            Content = "Info",
+            Content = L("Info"),
             FontSize = 11,
             Padding = new Thickness(6, 2, 6, 2),
             Width = 36,
@@ -399,7 +400,7 @@ public partial class DetailPanelBuilder
         var osVariantForInfo = _window.ViewModel.GetOsVariant(card.GameName, card.Source ?? "");
         if (OsForkService.Get(osVariantForInfo) is { RepoUrl: { } forkPage } forkInfo)
         {
-            ToolTipService.SetToolTip(infoBtn, $"Open {forkInfo.Label} GitHub page");
+            ToolTipService.SetToolTip(infoBtn, L("Open {0} GitHub page", forkInfo.Label));
             infoBtn.Click += (s, e) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(forkPage));
         }
         else if (osVariantForInfo == "DlssNr" || osVariantForInfo == "F5" || osVariantForInfo == "Nightly")
@@ -410,7 +411,7 @@ public partial class DetailPanelBuilder
                 ? "https://github.com/wilsjo2/OptiScaler-DLSSNR-PreSR-Multipass"
                 : "https://github.com/optiscaler/OptiScaler-nightly";
             var forkLabel = osVariantForInfo == "F5" ? "F5 DLSSNR" : osVariantForInfo == "DlssNr" ? "DLSS NR" : "OptiScaler Nightly";
-            ToolTipService.SetToolTip(infoBtn, $"Open {forkLabel} GitHub page");
+            ToolTipService.SetToolTip(infoBtn, L("Open {0} GitHub page", forkLabel));
             infoBtn.Click += (s, e) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(forkUrl));
         }
         else
@@ -451,7 +452,7 @@ public partial class DetailPanelBuilder
         row.Children.Add(installBtn);
 
         // Col 4 — Cog (⚙) button
-        var cogBtn = CogDialog.MakeCogButton("OptiScaler settings");
+        var cogBtn = CogDialog.MakeCogButton(L("OptiScaler settings"));
         cogBtn.Tag = card;
         cogBtn.IsEnabled = !osGreyed;
         cogBtn.Opacity = osGreyed ? 0.35 : 1.0;
@@ -476,7 +477,7 @@ public partial class DetailPanelBuilder
             Opacity = (osGreyed || !osShow) ? 0 : 1.0,
             IsHitTestVisible = osShow && !osGreyed,
         };
-        ToolTipService.SetToolTip(deleteBtn, "Remove OptiScaler");
+        ToolTipService.SetToolTip(deleteBtn, L("Remove OptiScaler"));
         deleteBtn.Click += (s, e) => _window.UninstallOsButton_Click(s, e);
         Grid.SetColumn(deleteBtn, 5);
         row.Children.Add(deleteBtn);

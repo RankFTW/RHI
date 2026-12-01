@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Controls;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -20,6 +21,19 @@ internal sealed partial class DetailLayoutHost
     internal bool IsTabs => Layout is MainLayout.Tabs or MainLayout.Spotlight;
 
     internal bool IsSpotlight => Layout == MainLayout.Spotlight;
+
+    // ── UI text read back from rows built elsewhere ───────────────────────────
+    // Rows from the section builders are matched by their text in a few places. That text may be English
+    // or translated (L()), so these accept both forms.
+
+    internal static bool TextIs(string? s, string english, StringComparison c = StringComparison.Ordinal) =>
+        s != null && (s.Equals(english, c) || s.Equals(L(english), c));
+
+    internal static bool StartsWithText(string? s, string english, StringComparison c = StringComparison.Ordinal) =>
+        s != null && (s.StartsWith(english, c) || s.StartsWith(L(english), c));
+
+    internal static bool EndsWithText(string? s, string english, StringComparison c = StringComparison.Ordinal) =>
+        s != null && (s.EndsWith(english, c) || s.EndsWith(L(english), c));
 
     // ── Section frames ────────────────────────────────────────────────────────
 
@@ -73,7 +87,7 @@ internal sealed partial class DetailLayoutHost
         _extrasDetails.Clear();
         _extrasRows.Clear();
         body.Children.Add(BuildExtrasDensitySwitch());
-        AddListGroups(body, items, "Loaders and upscalers", _extrasDetails, _extrasRows);
+        AddListGroups(body, items, L("Loaders and upscalers"), _extrasDetails, _extrasRows);
         ApplyExtrasDensity();
     }
 
@@ -88,7 +102,7 @@ internal sealed partial class DetailLayoutHost
         body.Spacing = 20;
         TabsTheme.Restyle(notice);
         body.Children.Add(notice);
-        AddListGroups(body, items, "Experimental", new List<UIElement>(), new List<Border>());
+        AddListGroups(body, items, L("Experimental"), new List<UIElement>(), new List<Border>());
     }
 
     /// <summary>
@@ -146,8 +160,8 @@ internal sealed partial class DetailLayoutHost
     private FrameworkElement BuildExtrasDensitySwitch()
     {
         var host = new Border { Width = 200, HorizontalAlignment = HorizontalAlignment.Right };
-        ToolTipService.SetToolTip(host, "Compact shows just the names and buttons, to save space. Hover a name for its details.");
-        void Fill() => host.Child = TabsTheme.MakeSegmented(new[] { "Detailed", "Compact" },
+        ToolTipService.SetToolTip(host, L("Compact shows just the names and buttons, to save space. Hover a name for its details."));
+        void Fill() => host.Child = TabsTheme.MakeSegmented(new[] { L("Detailed"), L("Compact") },
             _window.ViewModel.Settings.ExtrasCompact ? 1 : 0, i =>
             {
                 _window.ViewModel.Settings.ExtrasCompact = i == 1;
@@ -228,10 +242,10 @@ internal sealed partial class DetailLayoutHost
         if (Col(1) is TextBlock statusText && !string.IsNullOrWhiteSpace(statusText.Text))
         {
             bool unavailable = false;
-            if (string.Equals(statusText.Text.Trim(), "Ready", StringComparison.OrdinalIgnoreCase))
+            if (TextIs(statusText.Text.Trim(), "Ready", StringComparison.OrdinalIgnoreCase))
             {
                 unavailable = blockedReason != null;
-                statusText.Text = unavailable ? "Unavailable" : "Not installed";
+                statusText.Text = unavailable ? L("Unavailable") : L("Not installed");
             }
             Put(MakeStatusPill(statusText, unavailable), 1, HorizontalAlignment.Right);
         }
@@ -257,7 +271,7 @@ internal sealed partial class DetailLayoutHost
             {
                 StyleMainButton(mb);
                 mb.HorizontalAlignment = HorizontalAlignment.Stretch;
-                if (blockedReason != null) mb.Content = "Install";
+                if (blockedReason != null) mb.Content = L("Install");
             }
             Put(main, 2);
         }
@@ -280,21 +294,41 @@ internal sealed partial class DetailLayoutHost
         var first = ShortAction(text).Split(' ', 2)[0].TrimEnd('…', '.');
         if (first.Length == 0) return true;
         return ActionVerbs.Any(v => first.Equals(v, StringComparison.OrdinalIgnoreCase)
-                                 || first.Equals(v.TrimEnd('e') + "ing", StringComparison.OrdinalIgnoreCase))
-            || first.Equals("Redeploy", StringComparison.OrdinalIgnoreCase);
+                                 || first.Equals(v.TrimEnd('e') + "ing", StringComparison.OrdinalIgnoreCase)
+                                 || IsTranslatedVerb(first, v))
+            || first.Equals("Redeploy", StringComparison.OrdinalIgnoreCase)
+            || IsTranslatedVerb(first, "Redeploy");
     }
 
     /// <summary>"Installed via OptiScaler" → a short sentence saying why the button is off.</summary>
     private static string BlockedSentence(string reason)
     {
         var r = reason.Trim().TrimEnd('.');
-        if (r.EndsWith("via OptiScaler", StringComparison.OrdinalIgnoreCase))
-            return "Not needed: OptiScaler already provides this for the game.";
-        if (r.EndsWith(" required", StringComparison.OrdinalIgnoreCase))
-            return $"Needs {r[..^" required".Length]} installed first.";
-        if (r.EndsWith(" installed", StringComparison.OrdinalIgnoreCase))
-            return $"Can't be used while {r[..^" installed".Length]} is installed.";
+        if (EndsWithText(r, "via OptiScaler", StringComparison.OrdinalIgnoreCase)
+            || TextIs(r, "Installed via OptiScaler", StringComparison.OrdinalIgnoreCase))
+            return L("Not needed: OptiScaler already provides this for the game.");
+        if (TrimSuffix(r, " required") is { } needed)
+            return L("Needs {0} installed first.", needed);
+        if (TrimSuffix(r, " installed") is { } blocker)
+            return L("Can't be used while {0} is installed.", blocker);
         return r + ".";
+    }
+
+    /// <summary>The text before a suffix such as " required" (English or translated), or null when it doesn't end with it.</summary>
+    private static string? TrimSuffix(string r, string englishSuffix)
+    {
+        if (r.EndsWith(englishSuffix, StringComparison.OrdinalIgnoreCase)) return r[..^englishSuffix.Length];
+        var t = L(englishSuffix);
+        if (t != englishSuffix && t.Length > 0 && r.EndsWith(t, StringComparison.OrdinalIgnoreCase)) return r[..^t.Length];
+        return null;
+    }
+
+    /// <summary>True when a word is the first word of a translated action verb (translations only).</summary>
+    private static bool IsTranslatedVerb(string first, string englishVerb)
+    {
+        if (!IsTranslated) return false;
+        var t = L(englishVerb).Trim().Split(' ', 2)[0].TrimEnd('…', '.');
+        return t.Length > 0 && first.Equals(t, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -303,11 +337,16 @@ internal sealed partial class DetailLayoutHost
     /// </summary>
     private static TextBlock? RequirementLines(string tip)
     {
+        // English prefixes, plus their translations ("GPU" etc. through L()) once the tooltips are translated
         string[] keys = { "GPU", "Game", "API", "Note" };
+        var prefixes = keys.Select(k => k + ": ")
+            .Concat(IsTranslated ? keys.Select(k => L(k) + ": ") : Enumerable.Empty<string>())
+            .Distinct().ToArray();
         var lines = tip.Replace("\r", "").Split('\n')
             .Select(l => l.Trim())
-            .Select(l => (Line: l, Key: keys.FirstOrDefault(k => l.StartsWith(k + ": ", StringComparison.Ordinal))))
-            .Where(x => x.Key != null)
+            .Select(l => (Line: l, Prefix: prefixes.FirstOrDefault(p => l.StartsWith(p, StringComparison.Ordinal))))
+            .Where(x => x.Prefix != null)
+            .Select(x => (x.Line, Key: x.Prefix![..^2]))
             .ToList();
         if (lines.Count == 0) return null;
 
@@ -429,8 +468,20 @@ internal sealed partial class DetailLayoutHost
         return fields;
     }
 
-    private static readonly HashSet<string> GenericLabels = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> GenericLabelsEnglish = new(StringComparer.OrdinalIgnoreCase)
         { "Mode", "Enable", "Version", "DLL", "Type" };
+
+    /// <summary>The generic field labels, in English and (once translated) the UI language.</summary>
+    private static HashSet<string> GenericLabels
+    {
+        get
+        {
+            if (!IsTranslated) return GenericLabelsEnglish;
+            var set = new HashSet<string>(GenericLabelsEnglish, StringComparer.OrdinalIgnoreCase);
+            foreach (var l in GenericLabelsEnglish) set.Add(L(l));
+            return set;
+        }
+    }
 
     /// <summary>The mockup's field labels: a group's first generic field is named after the group.</summary>
     private static List<(string Label, ColumnField Field)> NameFields(List<ColumnField> fields, Func<string, string> shortGroup)
@@ -526,8 +577,13 @@ internal sealed partial class DetailLayoutHost
         if (!string.IsNullOrEmpty(driverVersion))
         {
             version = new TextBlock { FontSize = 12, Foreground = TabsTheme.B(TabsTheme.TextSecondary), VerticalAlignment = VerticalAlignment.Center };
-            version.Inlines.Add(new Run { Text = "Driver " });
+            // "Driver {0}" split around the version, so the version keeps its own colour
+            var driverFmt = L("Driver {0}");
+            int at = driverFmt.IndexOf("{0}", StringComparison.Ordinal);
+            if (at < 0) { driverFmt = "Driver {0}"; at = 7; }
+            if (at > 0) version.Inlines.Add(new Run { Text = driverFmt[..at] });
             version.Inlines.Add(new Run { Text = driverVersion, Foreground = TabsTheme.B(TabsTheme.Value) });
+            if (at + 3 < driverFmt.Length) version.Inlines.Add(new Run { Text = driverFmt[(at + 3)..] });
         }
 
         var content = new StackPanel { Spacing = 14 };
@@ -544,9 +600,14 @@ internal sealed partial class DetailLayoutHost
             TabsTheme.Detach(item);
             TabsTheme.Restyle(item);
             // The version is already in the card's header
-            if (item is TextBlock note && !string.IsNullOrEmpty(driverVersion)
-                && note.Text.StartsWith("Driver " + driverVersion, StringComparison.Ordinal))
-                note.Text = note.Text[("Driver " + driverVersion).Length..].TrimStart(' ', '·').TrimStart();
+            if (item is TextBlock note && !string.IsNullOrEmpty(driverVersion))
+            {
+                // English or translated ("Driver {0}") lead-in
+                var lead = new[] { "Driver " + driverVersion, L("Driver {0}", driverVersion) }
+                    .FirstOrDefault(p => note.Text.StartsWith(p, StringComparison.Ordinal));
+                if (lead != null)
+                    note.Text = note.Text[lead.Length..].TrimStart(' ', '·').TrimStart();
+            }
             if (item is Button b)
             {
                 b.Width = double.NaN;
@@ -559,22 +620,22 @@ internal sealed partial class DetailLayoutHost
         }
         if (foot.Children.Count > 0) content.Children.Add(foot);
 
-        return TabsTheme.TitledCard("Driver Settings", content, version);
+        return TabsTheme.TitledCard(L("Driver Settings"), content, version);
     }
 
     /// <summary>Classic's column title to the short group name used for field labels.</summary>
     private static string DriverGroupKey(string title) => title switch
     {
-        _ when title.Equals("VSync and latency", StringComparison.OrdinalIgnoreCase) => "VSync",
-        _ when title.Equals("Power, G-Sync and FPS", StringComparison.OrdinalIgnoreCase) => "Other",
+        _ when TextIs(title, "VSync and latency", StringComparison.OrdinalIgnoreCase) => "VSync",
+        _ when TextIs(title, "Power, G-Sync and FPS", StringComparison.OrdinalIgnoreCase) => "Other",
         _ => title,
     };
 
     /// <summary>Section headings for the driver groups (the same titles Classic uses).</summary>
     private static string DriverGroupTitle(string group) => group switch
     {
-        _ when group.Equals("VSync", StringComparison.OrdinalIgnoreCase) => "VSync and latency",
-        _ when group.Equals("Other", StringComparison.OrdinalIgnoreCase) => "Power, G-Sync and FPS",
+        _ when group.Equals("VSync", StringComparison.OrdinalIgnoreCase) => L("VSync and latency"),
+        _ when group.Equals("Other", StringComparison.OrdinalIgnoreCase) => L("Power, G-Sync and FPS"),
         _ => group,
     };
 
@@ -597,7 +658,7 @@ internal sealed partial class DetailLayoutHost
             if (!items.Any(i => i.Visibility == Visibility.Visible && i is not StackPanel { Children.Count: 0 }))
                 plain.Children.Add(new TextBlock
                 {
-                    Text = "No DLSS or Streamline files found in this game.",
+                    Text = L("No DLSS or Streamline files found in this game."),
                     FontSize = 13,
                     Foreground = TabsTheme.B(TabsTheme.TextSecondary),
                 });
@@ -606,7 +667,7 @@ internal sealed partial class DetailLayoutHost
         }
 
         var read = ReadColumns(columns)
-            .Select(f => f with { Group = f.Group == "DLSS Super Resolution" ? "Super Resolution" : f.Group })
+            .Select(f => f with { Group = TextIs(f.Group, "DLSS Super Resolution") ? L("Super Resolution") : f.Group })
             .ToList();
 
         // The Streamline column's button-only items are the section's actions (mockup header)
@@ -629,9 +690,10 @@ internal sealed partial class DetailLayoutHost
         // Like Classic+: one column per component (SR, RR, FG, NR) with a heading and its settings
         // stacked underneath, four across; Streamline wraps to the row below, one column wide.
         string[] order = { "Super Resolution", "Ray Reconstruction", "Frame Generation", "Neural Rendering", "Streamline" };
+        int OrderOf(string key) => Array.FindIndex(order, o => TextIs(key, o));
         var grid = new AutoFitGrid { MinColumnWidth = 200, MaxColumns = 4, ColumnSpacing = 24, RowSpacing = 20 };
         foreach (var group in fieldItems.GroupBy(f => f.Group)
-                     .OrderBy(g => Array.IndexOf(order, g.Key) is var i && i >= 0 ? i : order.Length))
+                     .OrderBy(g => OrderOf(g.Key) is var i && i >= 0 ? i : order.Length))
         {
             var col = new StackPanel { Spacing = 10 };
             var head = TabsTheme.SectionHeading(group.Key);
@@ -643,7 +705,7 @@ internal sealed partial class DetailLayoutHost
                 // The heading names the component, so the first (version) dropdown is just "Version";
                 // an unlabelled button under the others (Multi Frame Gen, Deploy DLL) stays unlabelled
                 string label = f.Label == null || (first && GenericLabels.Contains(f.Label))
-                    ? (first ? "Version" : "")
+                    ? (first ? L("Version") : "")
                     : f.Label;
                 // An unlabelled button keeps a blank label row, so it lines up with the dropdowns
                 // beside it (Multi Frame Gen next to Render Scale)
@@ -674,12 +736,12 @@ internal sealed partial class DetailLayoutHost
 
     private static string NrMethodDescription(string name) => name switch
     {
-        "ShortFuse DLSS Tool"      => "For most games with native DLSS (DX9, DX11, DX12, Vulkan).",
-        "DLSS5 Tool"               => "For DX12 games with native DLSS.",
-        "DLSS5 Tool + DX11 Bridge" => "For DX11 and Vulkan games with native DLSS.",
-        "DLSS5 Feeder"             => "For games without DLSS, including OpenGL, DX9 and 32-bit games.",
-        "GITC Uplift"              => "For any game, no DLSS needed. Easy to set up in the ReShade menu and light on performance.",
-        _                          => "",
+        _ when TextIs(name, "ShortFuse DLSS Tool")      => L("For most games with native DLSS (DX9, DX11, DX12, Vulkan)."),
+        _ when TextIs(name, "DLSS5 Tool")               => L("For DX12 games with native DLSS."),
+        _ when TextIs(name, "DLSS5 Tool + DX11 Bridge") => L("For DX11 and Vulkan games with native DLSS."),
+        _ when TextIs(name, "DLSS5 Feeder")             => L("For games without DLSS, including OpenGL, DX9 and 32-bit games."),
+        _ when TextIs(name, "GITC Uplift")              => L("For any game, no DLSS needed. Easy to set up in the ReShade menu and light on performance."),
+        _                                               => "",
     };
 
     /// <summary>
@@ -700,7 +762,7 @@ internal sealed partial class DetailLayoutHost
         if (row1 != null)
         {
             method = Descendants<ComboBox>(row1).FirstOrDefault(c => c.Items.OfType<ComboBoxItem>()
-                .Any(i => i.Content as string == "DLSS5 Feeder"));
+                .Any(i => TextIs(i.Content as string, "DLSS5 Feeder")));
             // Each column panel (label + dropdown) is kept whole and only restyled: the builder
             // shows/hides it and renames its label when the method changes (Bridge / Feeder Version)
             var grid = new AutoFitGrid { MinColumnWidth = 200, ColumnSpacing = 10, RowSpacing = 10 };
@@ -766,7 +828,7 @@ internal sealed partial class DetailLayoutHost
                     TextWrapping = TextWrapping.Wrap,
                     Foreground = TabsTheme.B(TabsTheme.TextSecondary),
                 };
-                var pick = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, Content = selected ? "Selected" : "Select" };
+                var pick = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, Content = selected ? L("Selected") : L("Select") };
                 TabsTheme.Apply(pick, selected ? TabsTheme.GreenButton : TabsTheme.BlueButton, height: 36);
                 pick.IsEnabled = opt.IsEnabled && !selected;
                 pick.Click += (s, e) => method.SelectedIndex = idx;
@@ -790,7 +852,7 @@ internal sealed partial class DetailLayoutHost
             }
             outer.Children.Add(methods);
         }
-        outer.Children.Add(TabsTheme.TitledCard("Setup", setup));
+        outer.Children.Add(TabsTheme.TitledCard(L("Setup"), setup));
         body.Children.Add(outer);
     }
 

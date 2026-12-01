@@ -13,6 +13,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using RenoDXCommander.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -142,7 +143,7 @@ internal sealed partial class DetailLayoutHost
 
         // Drag the bottom edge to set the height (saved); double-click goes back to automatic
         var grip = new Controls.ResizeGrip { VerticalAlignment = VerticalAlignment.Bottom, Reference = () => _window.LayoutRoot };
-        ToolTipService.SetToolTip(grip, "Drag to resize the banner. Double-click to reset.");
+        ToolTipService.SetToolTip(grip, L("Drag to resize the banner. Double-click to reset."));
         double dragStart = 0;
         grip.DragStarted += () => dragStart = layers.ActualHeight;
         grip.DragDelta += dy =>
@@ -204,10 +205,10 @@ internal sealed partial class DetailLayoutHost
 
         _spotBody = new StackPanel { Spacing = 18 };
         var status = new StackPanel { Spacing = 10 };
-        status.Children.Add(TabsTheme.SectionHeading("What's installed"));
+        status.Children.Add(TabsTheme.SectionHeading(L("What's installed")));
         status.Children.Add(_statusGrid);
         var tune = new StackPanel { Spacing = 10 };
-        tune.Children.Add(TabsTheme.SectionHeading("Tune this game"));
+        tune.Children.Add(TabsTheme.SectionHeading(L("Tune this game")));
         tune.Children.Add(_tuneGrid);
         tune.Children.Add(_tuneGrid2);
         _spotBody.Children.Add(status);
@@ -332,7 +333,7 @@ internal sealed partial class DetailLayoutHost
         };
         var close = TabsTheme.MakeIconButton(TabsTheme.GlyphClose, TabsTheme.IconButton, 12);
         close.Click += (s, e) => ClosePanel();
-        ToolTipService.SetToolTip(close, "Close");
+        ToolTipService.SetToolTip(close, L("Close"));
         // Previous / next section without leaving the panel (same order as LB / RB: Components, then the Tune tiles)
         _panelPrev = TabsTheme.MakeIconButton(TabsTheme.GlyphChevronLeft, TabsTheme.IconButton, 12);
         _panelPrev.Click += (s, e) => StepPanel(-1);
@@ -388,7 +389,7 @@ internal sealed partial class DetailLayoutHost
             Margin = new Thickness(-5, 0, 0, 0), // half outside the sheet, so it doesn't cover the content
             Reference = () => _window.LayoutRoot,
         };
-        ToolTipService.SetToolTip(grip, "Drag to change the panel's width. Double-click to reset.");
+        ToolTipService.SetToolTip(grip, L("Drag to change the panel's width. Double-click to reset."));
         double dragStart = 0;
         grip.DragStarted += () => dragStart = _panelSheet.ActualWidth;
         grip.DragDelta += dx =>
@@ -480,8 +481,8 @@ internal sealed partial class DetailLayoutHost
     }
 
     private static string PanelTitleFor(string key) =>
-        key == OverviewKey ? "Components" : key == AchievementsKey ? "Achievements"
-        : key == ScreenshotsKey ? "Screenshots" : key == ArtworkPickerKey ? "Artwork" : key == GameSettingsKey ? "Game settings" : GetTitle(key);
+        key == OverviewKey ? L("Components") : key == AchievementsKey ? L("Achievements")
+        : key == ScreenshotsKey ? L("Screenshots") : key == ArtworkPickerKey ? L("Artwork") : key == GameSettingsKey ? L("Game settings") : GetTitle(key);
 
     /// <summary>
     /// Shows the previous / next arrows for sections in the step order (not for Achievements, Screenshots, Artwork or
@@ -496,10 +497,10 @@ internal sealed partial class DetailLayoutHost
         _panelPrev.Visibility = _panelNext.Visibility = show;
         if (show == Visibility.Collapsed) return;
         string Neighbour(int delta) => PanelTitleFor(keys[((index + delta) % keys.Count + keys.Count) % keys.Count]);
-        ToolTipService.SetToolTip(_panelPrev, $"Previous: {Neighbour(-1)}");
-        ToolTipService.SetToolTip(_panelNext, $"Next: {Neighbour(1)}");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_panelPrev, $"Previous: {Neighbour(-1)}");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_panelNext, $"Next: {Neighbour(1)}");
+        ToolTipService.SetToolTip(_panelPrev, L("Previous: {0}", Neighbour(-1)));
+        ToolTipService.SetToolTip(_panelNext, L("Next: {0}", Neighbour(1)));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_panelPrev, L("Previous: {0}", Neighbour(-1)));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_panelNext, L("Next: {0}", Neighbour(1)));
     }
 
     /// <summary>Closes the panel and puts its section back on the (hidden) page.</summary>
@@ -613,7 +614,7 @@ internal sealed partial class DetailLayoutHost
                 Child = grid,
             };
             TabsTheme.UseHandCursor(card);
-            TabsTheme.SetHandTip(card, "Manage components");
+            TabsTheme.SetHandTip(card, L("Manage components"));
             Root = TabsTheme.WrapTile(card, () => _host.OpenPanel(OverviewKey));
             Root.Visibility = Visibility.Collapsed;
         }
@@ -627,8 +628,9 @@ internal sealed partial class DetailLayoutHost
             var installed = visible.FirstOrDefault(r => r.Delete.IsHitTestVisible && r.Delete.Opacity > 0.05);
             if (visible.Count > 1 && installed == null)
             {
-                _name.Text = "Frame limiter";
-                _status.Text = "Choose " + string.Join(" or ", visible.Select(Name));
+                _name.Text = L("Frame limiter");
+                // Two rows at most (ReLimiter, Display Commander)
+                _status.Text = L("Choose {0} or {1}", Name(visible[0]), Name(visible[1]));
                 _dot.Fill = TabsTheme.B("#3A4458");
                 return;
             }
@@ -637,15 +639,15 @@ internal sealed partial class DetailLayoutHost
             var status = (r.Status.Text ?? "").Replace("\r", "").Replace('\n', ' ').Trim();
             var tone = TabsTheme.ToneOf(r.Status.Foreground);
             bool notInstalled = status.Length == 0 || status == "—"
-                || string.Equals(status, "Ready", StringComparison.OrdinalIgnoreCase);
+                || TextIs(status, "Ready", StringComparison.OrdinalIgnoreCase);
             // Values in the Tune tiles' green: the version, then the component's overrides (channel, DLL name,
             // Update All) in brackets after it, as in the other summaries; " · " in the normal text colour between parts
             _status.Inlines.Clear();
             var parts = new List<(string Text, bool Value)>();
-            if (notInstalled) parts.Add(("Not installed", false));
+            if (notInstalled) parts.Add((L("Not installed"), false));
             else if (tone != TabsTheme.Tone.Purple) parts.Add((status, true));
-            else if (status.StartsWith("Update", StringComparison.OrdinalIgnoreCase)) parts.Add(("Update available", false));
-            else { parts.Add(("Update available", false)); parts.Add((status, true)); }
+            else if (StartsWithText(status, "Update", StringComparison.OrdinalIgnoreCase)) parts.Add((L("Update available"), false));
+            else { parts.Add((L("Update available"), false)); parts.Add((status, true)); }
             if (!notInstalled && _host._window.ViewModel is { SelectedGame: { } game } vm)
                 if (ComponentOverrideNotes.For(vm, game, r.Key, rsModes: true) is { Count: > 0 } notes)
                 {

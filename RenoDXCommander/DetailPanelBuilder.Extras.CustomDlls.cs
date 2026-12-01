@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -33,8 +34,8 @@ public partial class DetailPanelBuilder
         var records = vm.CustomDlls.GetRecords(card.GameName, card.Source ?? "");
         bool installed = records.Count > 0;
         var installPath = card.InstallPath ?? "";
-        string? blocked = string.IsNullOrEmpty(installPath) ? "The game has no install folder."
-            : XboxPaths.IsWindowsApps(installPath) ? "Not available for Game Pass / Microsoft Store (WindowsApps) folders."
+        string? blocked = string.IsNullOrEmpty(installPath) ? L("The game has no install folder.")
+            : XboxPaths.IsWindowsApps(installPath) ? L("Not available for Game Pass / Microsoft Store (WindowsApps) folders.")
             : null;
 
         var row = new Grid { ColumnSpacing = 8 };
@@ -48,17 +49,17 @@ public partial class DetailPanelBuilder
         // Col 0 — label (the tooltip's Game: line shows what's installed under the name in Tabs / Spotlight)
         var label = new TextBlock
         {
-            Text = "Custom DLLs",
+            Text = L("Custom DLLs"),
             FontSize = 12,
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
             Opacity = blocked != null ? 0.35 : 1.0,
         };
-        var summary = string.Join(", ", records.Select(r => $"{r.Source} as {r.InstalledAs}"));
+        var summary = string.Join(", ", records.Select(r => L("{0} as {1}", r.Source, r.InstalledAs)));
         ToolTipService.SetToolTip(label,
-            "Your own DLLs (for example Special K) from RHI's Custom\\DLLs folder, copied into the game under a name you pick. "
-            + "RHI keeps the game's own file and copies a newer version from the folder to every game that has it."
-            + (installed ? $"\nGame: {records.Count} installed: {summary}" : "")
+            L("Your own DLLs (for example Special K) from RHI's Custom\\DLLs folder, copied into the game under a name you pick. "
+            + "RHI keeps the game's own file and copies a newer version from the folder to every game that has it.")
+            + (installed ? "\n" + L("Game") + ": " + L("{0} installed: {1}", records.Count, summary) : "")
             + (blocked != null ? "\n\n" + blocked : ""));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
@@ -66,7 +67,7 @@ public partial class DetailPanelBuilder
         // Col 1 — status
         var statusBlock = new TextBlock
         {
-            Text = installed ? $"{records.Count} installed" : "Ready",
+            Text = installed ? L("{0} installed", records.Count) : L("Ready"),
             FontSize = 12,
             Foreground = UIFactory.GetBrush(installed ? "#5ECB7D" : "#A0AABB"),
             VerticalAlignment = VerticalAlignment.Center,
@@ -80,7 +81,7 @@ public partial class DetailPanelBuilder
         // Col 2 — Info: opens the folder the DLLs go in
         var infoBtn = new Button
         {
-            Content = "Info",
+            Content = L("Info"),
             FontSize = 11,
             Padding = new Thickness(6, 2, 6, 2),
             Width = 36,
@@ -91,7 +92,7 @@ public partial class DetailPanelBuilder
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
         };
-        ToolTipService.SetToolTip(infoBtn, "Open the custom DLL folder. Put your DLLs there, then use Install.");
+        ToolTipService.SetToolTip(infoBtn, L("Open the custom DLL folder. Put your DLLs there, then use Install."));
         infoBtn.Click += (s, e) => OpenCustomDllFolder();
         Grid.SetColumn(infoBtn, 2);
         row.Children.Add(infoBtn);
@@ -99,7 +100,7 @@ public partial class DetailPanelBuilder
         // Col 3 — Install / Manage (both open the picker)
         var installBtn = new Button
         {
-            Content = installed ? "Manage" : "Install",
+            Content = installed ? L("Manage") : L("Install"),
             FontSize = 12,
             Height = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -114,8 +115,8 @@ public partial class DetailPanelBuilder
             Opacity = blocked != null ? 0.35 : 1.0,
         };
         ToolTipService.SetToolTip(installBtn, installed
-            ? "Choose which custom DLLs are in this game and the name each one is installed as."
-            : "Pick custom DLLs from the folder to install in this game.");
+            ? L("Choose which custom DLLs are in this game and the name each one is installed as.")
+            : L("Pick custom DLLs from the folder to install in this game."));
         installBtn.Click += async (s, e) =>
         {
             try { await ShowCustomDllPickerAsync(card, installBtn.XamlRoot); }
@@ -126,7 +127,7 @@ public partial class DetailPanelBuilder
         row.Children.Add(installBtn);
 
         // Col 4 — ⚙
-        var cogBtn = CogDialog.MakeCogButton("Custom DLLs settings");
+        var cogBtn = CogDialog.MakeCogButton(L("Custom DLLs settings"));
         cogBtn.Tag = card;
         cogBtn.IsEnabled = blocked == null;
         cogBtn.Opacity = blocked != null ? 0.35 : 1.0;
@@ -155,7 +156,7 @@ public partial class DetailPanelBuilder
             Opacity = installed ? 1.0 : 0.0,
             IsHitTestVisible = installed,
         };
-        ToolTipService.SetToolTip(removeBtn, "Remove every custom DLL from this game");
+        ToolTipService.SetToolTip(removeBtn, L("Remove every custom DLL from this game"));
         removeBtn.Click += async (s, e) =>
         {
             try { await ConfirmRemoveAllCustomDllsAsync(card, removeBtn.XamlRoot); }
@@ -206,10 +207,10 @@ public partial class DetailPanelBuilder
         var owners = vm.NonCustomDllOwners(card);
         var names = CustomDllService.TargetNames(card.Is32Bit);
 
-        var cog = new CogDialog("Custom DLLs", xamlRoot);
+        var cog = new CogDialog(L("Custom DLLs"), xamlRoot);
         cog.UseApplyButton();
-        cog.AddIntro($"Tick the DLLs that should be in {card.GameName} and pick the name each one is installed as. "
-            + "Apply installs, removes and renames them to match. A name another RHI component uses is greyed out.");
+        cog.AddIntro(L("Tick the DLLs that should be in {0} and pick the name each one is installed as. "
+            + "Apply installs, removes and renames them to match. A name another RHI component uses is greyed out.", card.GameName));
 
         var usable = sources.Where(s => s.Usable && s.Is64Bit != card.Is32Bit).ToList();
         var lines = new List<CustomDllLine>();
@@ -240,7 +241,7 @@ public partial class DetailPanelBuilder
             {
                 // Its file is gone from the folder: it can still be removed, not installed under a new name
                 combo.IsEnabled = false;
-                ToolTipService.SetToolTip(box, $"{source} isn't in the custom DLL folder any more. Untick it to remove it from the game.");
+                ToolTipService.SetToolTip(box, L("{0} isn't in the custom DLL folder any more. Untick it to remove it from the game.", source));
             }
             lines.Add(line);
 
@@ -256,10 +257,10 @@ public partial class DetailPanelBuilder
         // Which line (other than this one) has picked a name, and which RHI component holds it
         string? BlockedBy(CustomDllLine self, string name)
         {
-            if (owners.TryGetValue(name, out var o)) return $"{o} has it";
+            if (owners.TryGetValue(name, out var o)) return L("{0} has it", o);
             var other = lines.FirstOrDefault(l => !ReferenceEquals(l, self) && l.Box.IsChecked == true
                 && string.Equals(l.Selected, name, StringComparison.OrdinalIgnoreCase));
-            return other != null ? $"picked for {other.Source}" : null;
+            return other != null ? L("picked for {0}", other.Source) : null;
         }
 
         bool refreshing = false;
@@ -293,7 +294,7 @@ public partial class DetailPanelBuilder
 
         if (usable.Count > 0 || records.Count > 0)
         {
-            cog.AddSection("DLLs in the folder");
+            cog.AddSection(L("DLLs in the folder"));
             foreach (var rec in records)
             {
                 var src = sources.FirstOrDefault(s => s.FileName.Equals(rec.Source, StringComparison.OrdinalIgnoreCase));
@@ -311,17 +312,17 @@ public partial class DetailPanelBuilder
         }
         else
         {
-            cog.AddEmpty($"There are no {(card.Is32Bit ? "32" : "64")}-bit DLLs in the custom DLL folder. Put your DLLs in it, then open this again.");
+            cog.AddEmpty(L("There are no {0}-bit DLLs in the custom DLL folder. Put your DLLs in it, then open this again.", card.Is32Bit ? "32" : "64"));
         }
 
         var unusable = sources.Where(s => !s.Usable || s.Is64Bit == card.Is32Bit).ToList();
         if (unusable.Count > 0)
-            cog.AddNote("Not offered: " + string.Join("; ", unusable.Select(s => s.Usable
-                ? $"{s.FileName} ({(s.Is64Bit ? "64" : "32")}-bit)"
-                : $"{s.FileName} ({s.Problem})")) + ".");
-        cog.AddNote("RHI keeps the game's own file under that name as <name>.original and puts it back when the DLL is removed.");
-        cog.AddButtons(cog.MakeButton("Open folder", CogButtonKind.Secondary, OpenCustomDllFolder,
-            "Open the custom DLL folder"));
+            cog.AddNote(L("Not offered: {0}.", string.Join("; ", unusable.Select(s => s.Usable
+                ? L("{0} ({1}-bit)", s.FileName, s.Is64Bit ? "64" : "32")
+                : $"{s.FileName} ({s.Problem})"))));
+        cog.AddNote(L("RHI keeps the game's own file under that name as <name>.original and puts it back when the DLL is removed."));
+        cog.AddButtons(cog.MakeButton(L("Open folder"), CogButtonKind.Secondary, OpenCustomDllFolder,
+            L("Open the custom DLL folder")));
 
         var result = await cog.ShowAsync();
         if (result != ContentDialogResult.Primary) return;
@@ -336,7 +337,7 @@ public partial class DetailPanelBuilder
         if (toRemove.Count == 0 && toInstall.Count == 0) return;
 
         if (toInstall.Count > 0 && records.Count == 0
-            && !await ConfirmAntiCheatAsync(card, "A custom DLL", AntiCheatNoticeKey.CustomDll, xamlRoot)) return;
+            && !await ConfirmAntiCheatAsync(card, N("A custom DLL"), AntiCheatNoticeKey.CustomDll, xamlRoot)) return;
 
         var game = MainViewModel.CustomDllGameFor(card);
         if (CustomDllService.FolderBlockedReason(game) is { } refused)
@@ -357,14 +358,14 @@ public partial class DetailPanelBuilder
         CrashReporter.Log($"[DetailPanelBuilder.CustomDlls] '{card.GameName}': {toRemove.Count} removed, {toInstall.Count} to install, {messages.Count} message(s)");
         RequestExtrasRebuild(card);
         if (messages.Count > 0) await ShowCustomDllMessagesAsync(xamlRoot, messages);
-        else _window.ShowStatusBarMessage($"Custom DLLs updated for {card.GameName}", TimeSpan.FromSeconds(6));
+        else _window.ShowStatusBarMessage(L("Custom DLLs updated for {0}", card.GameName), TimeSpan.FromSeconds(6));
     }
 
     private static async Task ShowCustomDllMessagesAsync(XamlRoot xamlRoot, IEnumerable<string> messages)
     {
         var dlg = new ContentDialog
         {
-            Title = "Custom DLLs",
+            Title = L("Custom DLLs"),
             Content = new TextBlock
             {
                 Text = string.Join("\n\n", messages),
@@ -372,7 +373,7 @@ public partial class DetailPanelBuilder
                 FontSize = 13,
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
             },
-            CloseButtonText = "OK",
+            CloseButtonText = L("OK"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -392,18 +393,18 @@ public partial class DetailPanelBuilder
 
         var (states, sources) = await Task.Run(() => (svc.GetStates(card.GameName, store), svc.ListSources()));
 
-        var cog = new CogDialog("Custom DLLs", xamlRoot);
-        cog.AddIntro("RHI copies each DLL into the game folder under the name you picked and keeps the game's own file as "
-            + "<name>.original. When a newer file with the same name is put in the custom DLL folder, RHI copies it to every game that has it.");
-        cog.AddButtons(cog.MakeButton("Open folder", CogButtonKind.Secondary, OpenCustomDllFolder, "Open the custom DLL folder"));
+        var cog = new CogDialog(L("Custom DLLs"), xamlRoot);
+        cog.AddIntro(L("RHI copies each DLL into the game folder under the name you picked and keeps the game's own file as "
+            + "<name>.original. When a newer file with the same name is put in the custom DLL folder, RHI copies it to every game that has it."));
+        cog.AddButtons(cog.MakeButton(L("Open folder"), CogButtonKind.Secondary, OpenCustomDllFolder, L("Open the custom DLL folder")));
 
         if (states.Count == 0)
         {
-            cog.AddNote("No custom DLLs are installed in this game. Use Install on the row to add some.");
+            cog.AddNote(L("No custom DLLs are installed in this game. Use Install on the row to add some."));
         }
         else
         {
-            cog.AddSection("Installed");
+            cog.AddSection(L("Installed"));
             var game = MainViewModel.CustomDllGameFor(card);
             foreach (var (rec, state) in states)
             {
@@ -413,26 +414,26 @@ public partial class DetailPanelBuilder
                 text.Inlines.Add(new Microsoft.UI.Xaml.Documents.LineBreak());
                 text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
                 {
-                    Text = $"Installed as {rec.InstalledAs} · {StateText(rec, state)}",
+                    Text = L("Installed as {0} · {1}", rec.InstalledAs, StateText(rec, state)),
                     Foreground = UIFactory.Brush(state is CustomDllState.UpToDate or CustomDllState.UpdatePending
                         ? ResourceKeys.TextTertiaryBrush : ResourceKeys.AccentAmberBrush),
                 });
 
                 var source = rec.Source;
                 Button? removeBtn = null;
-                removeBtn = cog.MakeButton("Remove", CogButtonKind.Danger, async () =>
+                removeBtn = cog.MakeButton(L("Remove"), CogButtonKind.Danger, async () =>
                 {
                     removeBtn!.IsEnabled = false;
                     var msg = await Task.Run(() => svc.Remove(game, source));
                     if (msg == null || msg.StartsWith("Note:", StringComparison.Ordinal))
-                        cog.SetSuccess(msg ?? $"{source} removed from {card.GameName}.");
+                        cog.SetSuccess(msg ?? L("{0} removed from {1}.", source, card.GameName));
                     else
                     {
                         cog.SetError(msg);
                         removeBtn.IsEnabled = true;
                     }
                     RequestExtrasRebuild(card);
-                }, $"Remove {source} from this game (the game's own {rec.InstalledAs} is put back)");
+                }, L("Remove {0} from this game (the game's own {1} is put back)", source, rec.InstalledAs));
 
                 var grid = new Grid { ColumnSpacing = CogDialog.ColumnGap };
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -445,18 +446,18 @@ public partial class DetailPanelBuilder
             }
         }
 
-        cog.AddNote("RHI only copies the DLL. Settings files the mod writes beside it (for example Special K's dxgi.ini) "
-            + "are never deleted, also not when the DLL is removed.");
+        cog.AddNote(L("RHI only copies the DLL. Settings files the mod writes beside it (for example Special K's dxgi.ini) "
+            + "are never deleted, also not when the DLL is removed."));
         await cog.ShowAsync();
     }
 
     private static string StateText(CustomDllRecord rec, CustomDllState state) => state switch
     {
-        CustomDllState.UpToDate => rec.UpdatedUtc is { } u ? $"Update applied {u.ToLocalTime():g}" : "Up to date",
-        CustomDllState.UpdatePending => "A newer file is in the folder; RHI copies it on the next check",
-        CustomDllState.SourceMissing => "Source missing from the custom DLL folder",
-        CustomDllState.ChangedOutsideRhi => "Changed outside RHI, left alone",
-        CustomDllState.Missing => "Removed from the game folder",
+        CustomDllState.UpToDate => rec.UpdatedUtc is { } u ? L("Update applied {0:g}", u.ToLocalTime()) : L("Up to date"),
+        CustomDllState.UpdatePending => L("A newer file is in the folder; RHI copies it on the next check"),
+        CustomDllState.SourceMissing => L("Source missing from the custom DLL folder"),
+        CustomDllState.ChangedOutsideRhi => L("Changed outside RHI, left alone"),
+        CustomDllState.Missing => L("Removed from the game folder"),
         _ => "",
     };
 
@@ -472,18 +473,18 @@ public partial class DetailPanelBuilder
 
         var dlg = new ContentDialog
         {
-            Title = "Remove custom DLLs",
+            Title = L("Remove custom DLLs"),
             Content = new TextBlock
             {
-                Text = $"Remove {(records.Count == 1 ? "the custom DLL" : $"all {records.Count} custom DLLs")} from {card.GameName}?\n\n"
-                    + string.Join("\n", records.Select(r => $"{r.Source} (installed as {r.InstalledAs})"))
-                    + "\n\nThe game's own files are put back. Settings files the mods wrote are kept.",
+                Text = (records.Count == 1 ? L("Remove the custom DLL from {0}?", card.GameName) : L("Remove all {0} custom DLLs from {1}?", records.Count, card.GameName)) + "\n\n"
+                    + string.Join("\n", records.Select(r => L("{0} (installed as {1})", r.Source, r.InstalledAs)))
+                    + "\n\n" + L("The game's own files are put back. Settings files the mods wrote are kept."),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 13,
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
             },
-            PrimaryButtonText = "Remove",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Remove"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,

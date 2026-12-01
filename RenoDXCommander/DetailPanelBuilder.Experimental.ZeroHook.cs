@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -23,9 +24,9 @@ public partial class DetailPanelBuilder
         bool pulled      = FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalZeroHook);
         string? version  = downloaded ? svc.InstalledVersion : null;
 
-        string statusText  = svc.IsUpdating ? "Updating..."
-                           : !downloaded ? "Not downloaded"
-                           : version != null ? "v" + version : "Downloaded";
+        string statusText  = svc.IsUpdating ? L("Updating...")
+                           : !downloaded ? L("Not downloaded")
+                           : version != null ? "v" + version : L("Downloaded");
         string statusColor = svc.IsUpdating ? "#E8C46A" : downloaded ? "#5ECB7D" : "#A0AABB";
 
         var row = new Grid { ColumnSpacing = 8 };
@@ -43,13 +44,13 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        var tip = "ZeroHook blocks overlay hooks (Steam, Discord, NVIDIA and AMD capture, RTSS and others) and background bloat "
-            + "system-wide, and shows which DLLs are loaded in a running game.\n"
-            + "Note: a third-party tool by GS, not part of RHI. RHI runs its script in Windows PowerShell as administrator "
-            + "(a UAC prompt unless RHI runs in Admin Mode).\n"
-            + "Note: its changes are machine-wide, for every game, and are undone with ZeroHook's own Restore buttons.\n"
-            + "Note: blocking NVIDIA's capture DLL also turns off NVIDIA's overlay, Instant Replay and recording, and most likely "
-            + "RTX HDR and game filters too (they need that overlay).";
+        var tip = L("ZeroHook blocks overlay hooks (Steam, Discord, NVIDIA and AMD capture, RTSS and others) and background bloat "
+            + "system-wide, and shows which DLLs are loaded in a running game.") + "\n"
+            + L("Note") + ": " + L("a third-party tool by GS, not part of RHI. RHI runs its script in Windows PowerShell as administrator "
+            + "(a UAC prompt unless RHI runs in Admin Mode).") + "\n"
+            + L("Note") + ": " + L("its changes are machine-wide, for every game, and are undone with ZeroHook's own Restore buttons.") + "\n"
+            + L("Note") + ": " + L("blocking NVIDIA's capture DLL also turns off NVIDIA's overlay, Instant Replay and recording, and most likely "
+            + "RTX HDR and game filters too (they need that overlay).");
         ToolTipService.SetToolTip(label, tip);
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
@@ -63,22 +64,22 @@ public partial class DetailPanelBuilder
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalTextAlignment = TextAlignment.Center,
         };
-        if (downloaded) ToolTipService.SetToolTip(statusBlock, $"Downloaded to {svc.ScriptPath}. "
+        if (downloaded) ToolTipService.SetToolTip(statusBlock, L("Downloaded to {0}.", svc.ScriptPath) + " "
             + (_window.ViewModel.Settings.ZeroHookAutoUpdate
-                ? "RHI keeps it up to date."
-                : "ZeroHook updates itself (RHI's automatic updates for it are off, see its settings)."));
+                ? L("RHI keeps it up to date.")
+                : L("ZeroHook updates itself (RHI's automatic updates for it are off, see its settings).")));
         Grid.SetColumn(statusBlock, 1);
         row.Children.Add(statusBlock);
 
         var infoBtn = new Button
         {
-            Content = "Info", FontSize = 11, Padding = new Thickness(6, 2, 6, 2), Width = 36, Height = 32,
+            Content = L("Info"), FontSize = 11, Padding = new Thickness(6, 2, 6, 2), Width = 36, Height = 32,
             Background = UIFactory.Brush(ResourceKeys.AccentBlueBgBrush),
             Foreground = UIFactory.Brush(ResourceKeys.AccentBlueBrush),
             BorderBrush = UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush),
             BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
         };
-        ToolTipService.SetToolTip(infoBtn, "Open ZeroHook's GitHub page");
+        ToolTipService.SetToolTip(infoBtn, L("Open ZeroHook's GitHub page"));
         infoBtn.Click += (_, _) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(ZeroHookService.RepoUrl));
         Grid.SetColumn(infoBtn, 2);
         row.Children.Add(infoBtn);
@@ -87,7 +88,7 @@ public partial class DetailPanelBuilder
         bool btnEnabled = !pulled;
         var mainBtn = new Button
         {
-            Content = pulled ? "⚠  Not offered right now" : downloaded ? "Open" : "⬇  Download and open",
+            Content = pulled ? "⚠  " + L("Not offered right now") : downloaded ? L("Open") : "⬇  " + L("Download and open"),
             FontSize = 12, Height = 32, HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = new CornerRadius(8),
             Background  = downloaded ? UIFactory.GetBrush("#182840") : UIFactory.Brush(ResourceKeys.AccentBlueBgBrush),
             Foreground  = downloaded ? UIFactory.GetBrush("#7AACDD") : UIFactory.Brush(ResourceKeys.AccentBlueBrush),
@@ -98,14 +99,14 @@ public partial class DetailPanelBuilder
         };
         if (pulled)
         {
-            const string pulledText = "ZeroHook has been taken out of RHI for now. You can still remove the downloaded copy.";
+            var pulledText = L("ZeroHook has been taken out of RHI for now. You can still remove the downloaded copy.");
             ToolTipService.SetToolTip(mainBtn, pulledText);
             ToolTipService.SetToolTip(label, $"{tip}\n\n{pulledText}"); // disabled buttons show no tooltip
         }
         else
             ToolTipService.SetToolTip(mainBtn, downloaded
-                ? "Open ZeroHook (as administrator). Its blocks apply to the whole PC; undo them with its Restore buttons."
-                : "Download ZeroHook from its author's GitHub release (checked against the release's checksum) and open it as administrator.");
+                ? L("Open ZeroHook (as administrator). Its blocks apply to the whole PC; undo them with its Restore buttons.")
+                : L("Download ZeroHook from its author's GitHub release (checked against the release's checksum) and open it as administrator."));
 
         mainBtn.Click += async (_, _) =>
         {
@@ -116,23 +117,23 @@ public partial class DetailPanelBuilder
                 mainBtn.IsEnabled = false;
                 if (!svc.HasScript) // not downloaded, or only the old ZeroHook.exe
                 {
-                    mainBtn.Content = "Downloading...";
+                    mainBtn.Content = L("Downloading...");
                     // Created on the UI thread, so the reports come back on it
-                    var progress = new Progress<double>(f => mainBtn.Content = $"Downloading {f:P0}");
+                    var progress = new Progress<double>(f => mainBtn.Content = L("Downloading {0:P0}", f));
                     bool ok = await Task.Run(() => svc.EnsureDownloadedAsync(progress));
                     if (!ok)
                     {
                         mainBtn.Content = oldContent;
                         mainBtn.IsEnabled = true;
-                        await ShowZeroHookMessageAsync(xamlRoot, "ZeroHook wasn't downloaded",
-                            svc.LastError ?? "Couldn't download ZeroHook. Try again later.");
+                        await ShowZeroHookMessageAsync(xamlRoot, L("ZeroHook wasn't downloaded"),
+                            svc.LastError ?? L("Couldn't download ZeroHook. Try again later."));
                         return;
                     }
                 }
-                mainBtn.Content = "Opening...";
+                mainBtn.Content = L("Opening...");
                 var (result, error) = await Task.Run(() => svc.Launch());
                 if ((result is ZeroHookLaunchResult.Failed or ZeroHookLaunchResult.NotDownloaded) && error != null)
-                    await ShowZeroHookMessageAsync(xamlRoot, "ZeroHook didn't open", error!);
+                    await ShowZeroHookMessageAsync(xamlRoot, L("ZeroHook didn't open"), error!);
                 // Give it a moment to start, then show "Running" / the new version
                 if (result == ZeroHookLaunchResult.Started) await Task.Delay(1500);
                 RequestExperimentalRebuild(card);
@@ -149,7 +150,7 @@ public partial class DetailPanelBuilder
         row.Children.Add(mainBtn);
 
         // ⚙: RHI's own settings for it (automatic updates); ZeroHook's settings live in ZeroHook
-        var cogBtn = CogDialog.MakeCogButton("ZeroHook settings");
+        var cogBtn = CogDialog.MakeCogButton(L("ZeroHook settings"));
         cogBtn.Click += async (_, _) =>
         {
             try { await ShowZeroHookCogAsync(svc, card, pulled); }
@@ -172,8 +173,8 @@ public partial class DetailPanelBuilder
             Opacity = downloaded ? 1.0 : 0,
             IsHitTestVisible = downloaded,
         };
-        ToolTipService.SetToolTip(removeBtn, "Delete the ZeroHook that RHI downloaded. Its Auto-Run runs ZeroHook's own copy and keeps going: "
-            + "turn it off and undo its blocks in ZeroHook first if you want them gone too.");
+        ToolTipService.SetToolTip(removeBtn, L("Delete the ZeroHook that RHI downloaded. Its Auto-Run runs ZeroHook's own copy and keeps going: "
+            + "turn it off and undo its blocks in ZeroHook first if you want them gone too."));
         removeBtn.Click += async (_, _) =>
         {
             var xamlRoot = removeBtn.XamlRoot ?? _window.Content.XamlRoot;
@@ -181,17 +182,17 @@ public partial class DetailPanelBuilder
             {
                 var confirm = new ContentDialog
                 {
-                    Title = "Remove ZeroHook?",
+                    Title = L("Remove ZeroHook?"),
                     Content = new TextBlock
                     {
-                        Text = "This deletes the ZeroHook that RHI downloaded. It doesn't undo what ZeroHook blocked, and its Auto-Run "
+                        Text = L("This deletes the ZeroHook that RHI downloaded. It doesn't undo what ZeroHook blocked, and its Auto-Run "
                              + "keeps running ZeroHook's own copy: use its Restore buttons and turn Auto-Run off there first if you "
-                             + "want those gone too.",
+                             + "want those gone too."),
                         TextWrapping = TextWrapping.Wrap,
                         MaxWidth = 460,
                     },
-                    PrimaryButtonText = "Remove",
-                    CloseButtonText = "Cancel",
+                    PrimaryButtonText = L("Remove"),
+                    CloseButtonText = L("Cancel"),
                     DefaultButton = ContentDialogButton.Close,
                     XamlRoot = xamlRoot,
                     RequestedTheme = ElementTheme.Dark,
@@ -202,7 +203,7 @@ public partial class DetailPanelBuilder
                 if (refusal != null)
                 {
                     removeBtn.IsEnabled = true;
-                    await ShowZeroHookMessageAsync(xamlRoot, "ZeroHook wasn't removed", refusal);
+                    await ShowZeroHookMessageAsync(xamlRoot, L("ZeroHook wasn't removed"), refusal);
                     return;
                 }
                 RequestExperimentalRebuild(card);
@@ -225,8 +226,8 @@ public partial class DetailPanelBuilder
             if (svc.LegacyAutoRunInUse == true)
                 body.Children.Add(new TextBlock
                 {
-                    Text = "Auto-Run is still using the old ZeroHook.exe, which RHI no longer updates. Open ZeroHook and turn "
-                         + "Auto-Run off and on again to switch it to the new version.",
+                    Text = L("Auto-Run is still using the old ZeroHook.exe, which RHI no longer updates. Open ZeroHook and turn "
+                         + "Auto-Run off and on again to switch it to the new version."),
                     FontSize = 11,
                     TextWrapping = TextWrapping.Wrap,
                     Foreground = UIFactory.GetBrush("#E8C46A"),
@@ -291,7 +292,7 @@ public partial class DetailPanelBuilder
                     away = 0;
                     bool running = await Task.Run(svc.IsRunning);
                     if (token.IsCancellationRequested) break;
-                    var text = running ? "Running" : idleText;
+                    var text = running ? L("Running") : idleText;
                     if (statusBlock.Text != text) statusBlock.Text = text;
                     // ZeroHook just closed: the user may have turned Auto-Run off and on, so the old exe can go
                     if (wasRunning && !running && svc.HasLegacyExe)
@@ -326,10 +327,10 @@ public partial class DetailPanelBuilder
     {
         var settings = _window.ViewModel.Settings;
         var cog = new CogDialog("ZeroHook", _window.Content.XamlRoot);
-        cog.AddSection("Updates");
-        cog.AddCombo("Automatic updates",
-            "ZeroHook updates itself. Turn this on to have RHI also download each new release when it starts and every 4 hours.",
-            new[] { "Off", "On" }, settings.ZeroHookAutoUpdate ? 1 : 0,
+        cog.AddSection(L("Updates"));
+        cog.AddCombo(L("Automatic updates"),
+            L("ZeroHook updates itself. Turn this on to have RHI also download each new release when it starts and every 4 hours."),
+            new[] { L("Off"), L("On") }, settings.ZeroHookAutoUpdate ? 1 : 0,
             i =>
             {
                 settings.ZeroHookAutoUpdate = i == 1;
@@ -339,20 +340,20 @@ public partial class DetailPanelBuilder
 
         if (svc.HasScript && !pulled)
         {
-            cog.AddButtons(cog.MakeButton("Update now", CogButtonKind.Secondary, async () =>
+            cog.AddButtons(cog.MakeButton(L("Update now"), CogButtonKind.Secondary, async () =>
             {
                 var before = svc.InstalledVersion;
                 await svc.UpdateIfNewerAsync("ShowZeroHookCogAsync");
                 var after = svc.InstalledVersion;
                 if (!string.Equals(before, after, StringComparison.OrdinalIgnoreCase))
-                    cog.SetSuccess($"Updated ZeroHook to v{after}.");
+                    cog.SetSuccess(L("Updated ZeroHook to v{0}.", after));
                 else if (svc.LatestVersion == null)
-                    cog.SetError("Couldn't check ZeroHook's latest release on GitHub. Try again later.");
+                    cog.SetError(L("Couldn't check ZeroHook's latest release on GitHub. Try again later."));
                 else if (string.Equals(svc.LatestVersion, after, StringComparison.OrdinalIgnoreCase))
-                    cog.SetSuccess($"ZeroHook v{after} is the latest version.");
+                    cog.SetSuccess(L("ZeroHook v{0} is the latest version.", after));
                 else
-                    cog.SetError($"Couldn't update ZeroHook to v{svc.LatestVersion}. Try again later.");
-            }, "Download ZeroHook's latest release now, if it's newer than the downloaded copy."));
+                    cog.SetError(L("Couldn't update ZeroHook to v{0}. Try again later.", svc.LatestVersion));
+            }, L("Download ZeroHook's latest release now, if it's newer than the downloaded copy.")));
         }
 
         await cog.ShowAsync();
@@ -366,7 +367,7 @@ public partial class DetailPanelBuilder
         {
             Title = title,
             Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 460 },
-            CloseButtonText = "OK",
+            CloseButtonText = L("OK"),
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
         });

@@ -12,6 +12,7 @@ using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Controls;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -74,12 +75,12 @@ internal sealed partial class DetailLayoutHost
         }
 
         var components = new StackPanel { Spacing = 12 };
-        components.Children.Add(TabsTheme.SectionHeading("Components"));
+        components.Children.Add(TabsTheme.SectionHeading(L("Components")));
         components.Children.Add(_cardsPanel);
         components.Children.Add(_noModNote);
 
         var glance = new StackPanel { Spacing = 12 };
-        glance.Children.Add(TabsTheme.SectionHeading("At a glance"));
+        glance.Children.Add(TabsTheme.SectionHeading(L("At a glance")));
         glance.Children.Add(_glancePanel);
 
         _overview.Children.Add(components);
@@ -131,12 +132,12 @@ internal sealed partial class DetailLayoutHost
 
     private static string GlanceFallback(string key) => key switch
     {
-        "NeuralRendering"     => "Not set up",
-        "NvidiaProfileDlss"   => "No DLSS or Streamline files found",
-        "NvidiaProfileDriver" => "NVIDIA driver settings for this game",
-        "Management"          => "Install folder, reset and report",
-        "Extras"              => "OptiScaler, frame generation unlocks, DXVK and more",
-        "Experimental"        => "New features that are still being tested",
+        "NeuralRendering"     => L("Not set up"),
+        "NvidiaProfileDlss"   => L("No DLSS or Streamline files found"),
+        "NvidiaProfileDriver" => L("NVIDIA driver settings for this game"),
+        "Management"          => L("Install folder, reset and report"),
+        "Extras"              => L("OptiScaler, frame generation unlocks, DXVK and more"),
+        "Experimental"        => L("New features that are still being tested"),
         _                     => "",
     };
 
@@ -182,7 +183,7 @@ internal sealed partial class DetailLayoutHost
             Padding = new Thickness(16, 14, 16, 14),
             Child = body,
         };
-        TabsTheme.SetHandTip(tile, $"Open {GetTitle(key)}");
+        TabsTheme.SetHandTip(tile, L("Open {0}", GetTitle(key)));
         TabsTheme.UseHandCursor(tile);
         var button = TabsTheme.WrapTile(tile, () => SelectTab(key));
         button.Tag = key; // controller support returns to the tile by its section key
@@ -245,7 +246,8 @@ internal sealed partial class DetailLayoutHost
         while (i < text.Length && !char.IsLetterOrDigit(text[i])) i++;
         var t = i < text.Length ? text[i..].Trim() : text.Trim();
         var first = t.Split(' ', 2)[0];
-        return ActionVerbs.Any(v => string.Equals(v, first, StringComparison.OrdinalIgnoreCase)) ? first : t;
+        return ActionVerbs.Any(v => string.Equals(v, first, StringComparison.OrdinalIgnoreCase) || IsTranslatedVerb(first, v))
+            ? first : t;
     }
 
     // ── Card descriptions ─────────────────────────────────────────────────────
@@ -264,38 +266,38 @@ internal sealed partial class DetailLayoutHost
                 if (card.UseNormalReShade)
                     return vm.GetReShadeChannelOverride(card.GameName, store) is { } legacyNoAddon
                            && Services.AuxInstallService.IsLegacyNoAddonChannel(legacyNoAddon)
-                        ? $"{legacyNoAddon} channel · addons off"
-                        : "No Addons channel · addons off";
+                        ? L("{0} channel · addons off", legacyNoAddon)
+                        : L("No Addons channel · addons off");
                 var channel = vm.GetReShadeChannelOverride(card.GameName, store) ?? Settings.ReShadeChannel;
                 if (string.IsNullOrWhiteSpace(channel)) channel = "Stable";
                 var shaders = vm.GetPerGameShaderMode(card.GameName, store);
                 var addons = vm.GetPerGameAddonMode(card.GameName, store);
                 var line = string.Equals(shaders, addons, StringComparison.OrdinalIgnoreCase)
-                    ? $"{channel} channel · {shaders.ToLowerInvariant()} shaders and addons"
-                    : $"{channel} channel · {shaders.ToLowerInvariant()} shaders · {addons.ToLowerInvariant()} addons";
-                if (card.RequiresVulkanInstall) line += " · Vulkan layer";
+                    ? L("{0} channel · {1} shaders and addons", channel, shaders.ToLowerInvariant())
+                    : L("{0} channel · {1} shaders · {2} addons", channel, shaders.ToLowerInvariant(), addons.ToLowerInvariant());
+                if (card.RequiresVulkanInstall) line += " · " + L("Vulkan layer");
                 return WithNotes(line, "Rs");
             }
             case "Rdx":
                 return WithNotes(!string.IsNullOrEmpty(card.InstalledAddonFileName) ? card.InstalledAddonFileName
-                    : card.IsRtxHdrEnabled  ? "NVIDIA RTX HDR is on for this game"
-                    : card.IsAutoHdrEnabled ? "Windows Auto HDR is on for this game"
-                    : "HDR mod for this game", "Rdx");
+                    : card.IsRtxHdrEnabled  ? L("NVIDIA RTX HDR is on for this game")
+                    : card.IsAutoHdrEnabled ? L("Windows Auto HDR is on for this game")
+                    : L("HDR mod for this game"), "Rdx");
             case "Luma":
             {
                 // The mod's Name is just the game's name, so describe it instead
                 var luma = card.LumaMod;
-                var line = luma?.IsGenericLuma == true ? "Generic Luma for DX11 Unreal Engine games"
-                    : luma?.Author is { Length: > 0 } a ? $"HDR mod for this game by {a}" : "HDR mod for this game";
-                if (luma?.RequiresDgVoodoo == true) line += " · installs dgVoodoo2";
+                var line = luma?.IsGenericLuma == true ? L("Generic Luma for DX11 Unreal Engine games")
+                    : luma?.Author is { Length: > 0 } a ? L("HDR mod for this game by {0}", a) : L("HDR mod for this game");
+                if (luma?.RequiresDgVoodoo == true) line += " · " + L("installs dgVoodoo2");
                 // Latest GitHub build, when it's newer than what's installed (Nexus-only mods have no build number)
                 if (luma?.DownloadUrl != null && LatestLumaBuild() is > 0 and var latest
                     && latest > (card.LumaRecord?.InstalledBuildNumber ?? 0))
-                    line = $"Build {latest} available · " + line;
+                    line = L("Build {0} available", latest) + " · " + line;
                 return line;
             }
-            case "Ref":    return "Needed for ReShade in RE Engine games";
-            case "DofFix": return "Fixes depth of field with RenoDX in Unreal Engine 5 games";
+            case "Ref":    return L("Needed for ReShade in RE Engine games");
+            case "DofFix": return L("Fixes depth of field with RenoDX in Unreal Engine 5 games");
             default:       return OverrideNotes(rowKey); // ReLimiter / Display Commander: only their overrides
         }
 
@@ -590,14 +592,14 @@ internal sealed partial class DetailLayoutHost
             CopyIcon(r.Info, _info);
             bool notes = HasInfoArrow(src.Content);
             _info.BorderBrush = TabsTheme.B(notes ? TabsTheme.Accent : "#263042");
-            ToolTipService.SetToolTip(_info, notes ? "This game has notes. Click to read them." : (TooltipText(r.Info) ?? "Info"));
+            ToolTipService.SetToolTip(_info, notes ? L("This game has notes. Click to read them.") : (TooltipText(r.Info) ?? L("Info")));
             CopyIcon(r.Cog, _cog);
-            ToolTipService.SetToolTip(_cog, TooltipText(r.Cog) ?? $"{_name.Text} settings");
+            ToolTipService.SetToolTip(_cog, TooltipText(r.Cog) ?? L("{0} settings", _name.Text));
 
             // ✕ is hidden with Opacity 0 in the row (keeps its column); hide it properly here
             bool showDelete = r.Delete.Visibility == Visibility.Visible && r.Delete.IsHitTestVisible && r.Delete.Opacity > 0.05;
             _delete.Visibility = showDelete ? Visibility.Visible : Visibility.Collapsed;
-            ToolTipService.SetToolTip(_delete, TooltipText(r.Delete) ?? $"Remove {_name.Text}");
+            ToolTipService.SetToolTip(_delete, TooltipText(r.Delete) ?? L("Remove {0}", _name.Text));
 
             UpdateProgress();
         }

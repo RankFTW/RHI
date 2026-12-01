@@ -4,6 +4,7 @@
 
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -37,7 +38,7 @@ public partial class DetailPanelBuilder
             string? blockedBy = owners.TryGetValue(name, out var owner) ? owner : null;
             if (blockedBy == null && isHooked && !isCurrent && !string.IsNullOrEmpty(card.InstallPath)
                 && File.Exists(Path.Combine(card.InstallPath, name)))
-                blockedBy = $"the game's own {ual}";
+                blockedBy = L("the game's own {0}", ual);
             bool isRecommended = blockedBy == null && string.Equals(name, recommended, StringComparison.OrdinalIgnoreCase);
             options.Add(new ExtraDllOption(name, isRecommended, isCurrent, blockedBy, isHooked, ual));
         }
@@ -48,15 +49,15 @@ public partial class DetailPanelBuilder
     private static void AddExtraDllBadges(StackPanel contentRow, Button btn, ExtraDllOption o, string extraName)
     {
         if (o.IsHooked)
-            contentRow.Children.Add(MakeBadge("Loaded by ASI Loader", "#1A2A3A", "#7AACDD", "#2A4A6A"));
+            contentRow.Children.Add(MakeBadge(L("Loaded by ASI Loader"), "#1A2A3A", "#7AACDD", "#2A4A6A"));
         if (o.BlockedBy != null)
         {
-            contentRow.Children.Add(MakeBadge($"In use by {o.BlockedBy}", "#2A1818", "#CC6666", "#5A2828"));
-            ToolTipService.SetToolTip(btn, $"In use by {o.BlockedBy}. Choose a different name.");
+            contentRow.Children.Add(MakeBadge(L("In use by {0}", o.BlockedBy), "#2A1818", "#CC6666", "#5A2828"));
+            ToolTipService.SetToolTip(btn, L("In use by {0}. Choose a different name.", o.BlockedBy));
         }
         else if (o.IsHooked)
             ToolTipService.SetToolTip(btn,
-                $"ASI Loader is installed as {o.UalName} and loads {o.Name} as the real {o.UalName}, so {extraName} runs alongside it. " +
-                $"If ASI Loader is removed, RHI renames this file back to {o.UalName}.");
+                L("ASI Loader is installed as {0} and loads {1} as the real {0}, so {2} runs alongside it. " +
+                "If ASI Loader is removed, RHI renames this file back to {0}.", o.UalName, o.Name, extraName));
     }
 }

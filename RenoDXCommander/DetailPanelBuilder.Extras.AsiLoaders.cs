@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -49,12 +50,12 @@ public partial class DetailPanelBuilder
         if (isInstalled)
         {
             var staged = card.Is32Bit ? ualSvc.StagedVersion32 : ualSvc.StagedVersion64;
-            statusText  = staged ?? "Installed";
+            statusText  = staged ?? L("Installed");
             statusColor = "#5ECB7D";
         }
         else
         {
-            statusText  = "Ready";
+            statusText  = L("Ready");
             statusColor = "#A0AABB";
         }
 
@@ -77,7 +78,7 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        ToolTipService.SetToolTip(label, "Ultimate ASI Loader — proxy DLL that loads .asi plugins into game processes.");
+        ToolTipService.SetToolTip(label, L("Ultimate ASI Loader — proxy DLL that loads .asi plugins into game processes."));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -93,7 +94,7 @@ public partial class DetailPanelBuilder
         };
         if (isInstalled)
         {
-            ToolTipService.SetToolTip(statusBlock, $"Installed as: {installedAs}\nClick to open GitHub releases");
+            ToolTipService.SetToolTip(statusBlock, L("Installed as: {0}\nClick to open GitHub releases", installedAs));
             statusBlock.PointerPressed += (s, e) =>
                 _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases"));
             AttachLinkCursor(statusBlock);
@@ -104,7 +105,7 @@ public partial class DetailPanelBuilder
         // Col 2 — Info button (matches Components style)
         var infoBtn = new Button
         {
-            Content = "Info",
+            Content = L("Info"),
             FontSize = 11,
             Padding = new Thickness(6, 2, 6, 2),
             Width = 36,
@@ -115,7 +116,7 @@ public partial class DetailPanelBuilder
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
         };
-        ToolTipService.SetToolTip(infoBtn, "Open Ultimate ASI Loader GitHub releases page");
+        ToolTipService.SetToolTip(infoBtn, L("Open Ultimate ASI Loader GitHub releases page"));
         infoBtn.Click += (s, e) =>
             _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases"));
         Grid.SetColumn(infoBtn, 2);
@@ -124,7 +125,7 @@ public partial class DetailPanelBuilder
         // Col 3 — Install button
         var installBtn = new Button
         {
-            Content = isInstalled ? "↺  Reinstall ASI Loader" : "⬇  Install ASI Loader",
+            Content = isInstalled ? "↺  " + L("Reinstall") + " ASI Loader" : "⬇  " + L("Install") + " ASI Loader",
             FontSize = 12,
             Height = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -142,8 +143,8 @@ public partial class DetailPanelBuilder
             BorderThickness = new Thickness(1),
         };
         ToolTipService.SetToolTip(installBtn, isInstalled
-            ? $"Reinstall Ultimate ASI Loader (currently '{installedAs}')"
-            : "Install Ultimate ASI Loader — choose which DLL name to use");
+            ? L("Reinstall Ultimate ASI Loader (currently '{0}')", installedAs)
+            : L("Install Ultimate ASI Loader — choose which DLL name to use"));
         installBtn.Click += async (s, e) =>
         {
             if (string.IsNullOrEmpty(installPath)) return;
@@ -156,7 +157,7 @@ public partial class DetailPanelBuilder
         row.Children.Add(installBtn);
 
         // Col 4 — Cog (empty for now, matches Components cog size/position)
-        var cogBtn = CogDialog.MakeCogButton("ASI Loader settings");
+        var cogBtn = CogDialog.MakeCogButton(L("ASI Loader settings"));
         cogBtn.Tag = card;
         cogBtn.Click += async (s, e) =>
         {
@@ -189,7 +190,7 @@ public partial class DetailPanelBuilder
             Opacity = isInstalled ? 1.0 : 0,
             IsHitTestVisible = isInstalled,
         };
-        ToolTipService.SetToolTip(removeBtn, "Remove Ultimate ASI Loader from this game");
+        ToolTipService.SetToolTip(removeBtn, L("Remove Ultimate ASI Loader from this game"));
         removeBtn.Click += (s, e) =>
         {
             if (string.IsNullOrEmpty(installPath)) return;
@@ -213,7 +214,7 @@ public partial class DetailPanelBuilder
         if (installBtn != null)
         {
             installBtn.IsEnabled = false;
-            installBtn.Content = "Installing...";
+            installBtn.Content = L("Installing...");
         }
         try
         {
@@ -229,19 +230,19 @@ public partial class DetailPanelBuilder
                     var chainedExtra = _window.ViewModel.OnUalChainedFile(card, chosen, hookedOriginal);
                     _ = DialogService.ShowSafeAsync(new ContentDialog
                     {
-                        Title = chainedExtra != null ? "Extra renamed" : "Original DLL chained",
+                        Title = chainedExtra != null ? L("Extra renamed") : L("Original DLL chained"),
                         Content = chainedExtra != null
-                            ? $"{chainedExtra} was renamed to '{hookedOriginal}' so ASI Loader loads it. It keeps working alongside ASI Loader."
-                            : $"The existing '{chosen}' was renamed to '{hookedOriginal}' so ASI Loader can chain-load it automatically.",
-                        CloseButtonText = "OK",
+                            ? L("{0} was renamed to '{1}' so ASI Loader loads it. It keeps working alongside ASI Loader.", chainedExtra, hookedOriginal)
+                            : L("The existing '{0}' was renamed to '{1}' so ASI Loader can chain-load it automatically.", chosen, hookedOriginal),
+                        CloseButtonText = L("OK"),
                         XamlRoot = _window.Content.XamlRoot,
                     });
                 }
                 RequestExtrasRebuild(card);
                 return null;
             }
-            if (installBtn != null) installBtn.Content = "❌ Install failed";
-            return "ASI Loader couldn't be installed. See the log for details.";
+            if (installBtn != null) installBtn.Content = "❌ " + L("Install failed");
+            return L("ASI Loader couldn't be installed. See the log for details.");
         }
         finally { if (installBtn != null) installBtn.IsEnabled = true; }
     }
@@ -337,27 +338,27 @@ public partial class DetailPanelBuilder
             });
 
             if (isRecommended)
-                contentRow.Children.Add(MakeBadge("Recommended", "#1A3A20", "#6AE87A", "#2A5A30"));
+                contentRow.Children.Add(MakeBadge(L("Recommended"), "#1A3A20", "#6AE87A", "#2A5A30"));
             if (isTaken)
-                contentRow.Children.Add(MakeBadge("In use", "#2A1818", "#CC6666", "#5A2828"));
+                contentRow.Children.Add(MakeBadge(L("In use"), "#2A1818", "#CC6666", "#5A2828"));
             if (reservedFor != null)
-                contentRow.Children.Add(MakeBadge($"Kept for {reservedFor}", "#2A1818", "#CC6666", "#5A2828"));
+                contentRow.Children.Add(MakeBadge(L("Kept for {0}", reservedFor), "#2A1818", "#CC6666", "#5A2828"));
             else if (isRhiOwned)
-                contentRow.Children.Add(MakeBadge("Used by RHI", "#2A1818", "#CC6666", "#5A2828"));
+                contentRow.Children.Add(MakeBadge(L("Used by RHI"), "#2A1818", "#CC6666", "#5A2828"));
             if (isRhiConflict && !isRhiOwned)
-                contentRow.Children.Add(MakeBadge("May conflict with ReShade/OS", "#2A1A10", "#CC9955", "#5A3A18"));
+                contentRow.Children.Add(MakeBadge(L("May conflict with ReShade/OS"), "#2A1A10", "#CC9955", "#5A3A18"));
             if (isCurrent)
-                contentRow.Children.Add(MakeBadge("Current", "#182840", "#7AACDD", "#2A4468"));
+                contentRow.Children.Add(MakeBadge(L("Current"), "#182840", "#7AACDD", "#2A4468"));
 
             btn.Content = contentRow;
 
             // Tooltip for taken files
             if (isTaken)
-                ToolTipService.SetToolTip(btn, $"'{name}' already exists in the game folder. Selecting it will rename the existing file to '{Path.GetFileNameWithoutExtension(name)}Hooked.dll' so ASI Loader can chain-load it.");
+                ToolTipService.SetToolTip(btn, L("'{0}' already exists in the game folder. Selecting it will rename the existing file to '{1}Hooked.dll' so ASI Loader can chain-load it.", name, Path.GetFileNameWithoutExtension(name)));
             else if (reservedFor != null)
-                ToolTipService.SetToolTip(btn, ReservedDllNames.Explain(card.GameName, name) + " Choose a different name.");
+                ToolTipService.SetToolTip(btn, ReservedDllNames.Explain(card.GameName, name) + " " + L("Choose a different name."));
             else if (isRhiOwned)
-                ToolTipService.SetToolTip(btn, "This filename is already used by an RHI-managed component (ReShade, OptiScaler, or DC). Choose a different name.");
+                ToolTipService.SetToolTip(btn, L("This filename is already used by an RHI-managed component (ReShade, OptiScaler, or DC). Choose a different name."));
 
             btn.Tag = name;
             btn.Click += (s, ev) =>
@@ -376,7 +377,7 @@ public partial class DetailPanelBuilder
 
         var dialog = new ContentDialog
         {
-            Title = "Choose ASI Loader DLL name",
+            Title = L("Choose ASI Loader DLL name"),
             Content = new StackPanel
             {
                 Spacing = 8,
@@ -384,7 +385,7 @@ public partial class DetailPanelBuilder
                 {
                     new TextBlock
                     {
-                        Text = "Select the filename for ASI Loader. Most games work with version.dll or winmm.dll.",
+                        Text = L("Select the filename for ASI Loader. Most games work with version.dll or winmm.dll."),
                         FontSize = 11,
                         Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
                         TextWrapping = TextWrapping.Wrap,
@@ -392,7 +393,7 @@ public partial class DetailPanelBuilder
                     scrollViewer,
                 }
             },
-            CloseButtonText = "Cancel",
+            CloseButtonText = L("Cancel"),
             XamlRoot = _window.Content.XamlRoot,
         };
 
@@ -414,7 +415,7 @@ public partial class DetailPanelBuilder
         bool isInstalled   = svc.IsInstalledIn(installPath, currentDllName);
         bool nrDeployed    = _window.ViewModel.GetRtxEncoreNrDllDeployed(gameName, store);
 
-        string statusText  = isInstalled ? (svc.StagedVersion ?? "Installed") : "Ready";
+        string statusText  = isInstalled ? (svc.StagedVersion ?? L("Installed")) : L("Ready");
         string statusColor = isInstalled ? "#5ECB7D" : "#A0AABB";
 
         _window.ViewModel.SetLastUiAction($"BuildRtxEncoreRow:BuildGrid({card.GameName})");
@@ -428,24 +429,24 @@ public partial class DetailPanelBuilder
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
 
         var label = new TextBlock { Text = "RTX Encore", FontSize = 12, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush), VerticalAlignment = VerticalAlignment.Center };
-        ToolTipService.SetToolTip(label, "RTX Encore — frame generation (2x to 6x), Smooth Motion and Neural Rendering for RTX 20, 30 and 40, in games with or without DLSS.\n"
-            + "GPU: RTX 30 and 40 (RTX 20 experimental). In games without DLSS: RTX 20 to 50 (tested on RTX 4090 only).\n"
-            + "Game: works with or without DLSS. In games without DLSS, RHI installs the NVIDIA files it needs; turn the features on in its settings or in-game menu (Insert).\n"
-            + "API: DirectX 11, 12 and Vulkan. No ReShade needed.");
+        ToolTipService.SetToolTip(label, L("RTX Encore — frame generation (2x to 6x), Smooth Motion and Neural Rendering for RTX 20, 30 and 40, in games with or without DLSS.") + "\n"
+            + L("GPU") + ": " + L("RTX 30 and 40 (RTX 20 experimental). In games without DLSS: RTX 20 to 50 (tested on RTX 4090 only).") + "\n"
+            + L("Game") + ": " + L("works with or without DLSS. In games without DLSS, RHI installs the NVIDIA files it needs; turn the features on in its settings or in-game menu (Insert).") + "\n"
+            + L("API") + ": " + L("DirectX 11, 12 and Vulkan. No ReShade needed."));
         Grid.SetColumn(label, 0); row.Children.Add(label);
 
         var statusBlock = new TextBlock { Text = statusText, FontSize = 12, Foreground = UIFactory.GetBrush(statusColor), VerticalAlignment = VerticalAlignment.Center, HorizontalTextAlignment = Microsoft.UI.Xaml.TextAlignment.Center, TextDecorations = isInstalled ? Windows.UI.Text.TextDecorations.Underline : Windows.UI.Text.TextDecorations.None };
-        if (isInstalled) { ToolTipService.SetToolTip(statusBlock, $"Installed as: {currentDllName}\nClick to open GitHub releases"); statusBlock.PointerPressed += (s, e) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(RtxEncoreService.RepoUrl + "/releases")); AttachLinkCursor(statusBlock); }
+        if (isInstalled) { ToolTipService.SetToolTip(statusBlock, L("Installed as: {0}\nClick to open GitHub releases", currentDllName)); statusBlock.PointerPressed += (s, e) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(RtxEncoreService.RepoUrl + "/releases")); AttachLinkCursor(statusBlock); }
         Grid.SetColumn(statusBlock, 1); row.Children.Add(statusBlock);
 
-        var infoBtn = new Button { Content = "Info", FontSize = 11, Padding = new Thickness(6, 2, 6, 2), Width = 36, Height = 32, Background = UIFactory.Brush(ResourceKeys.AccentBlueBgBrush), Foreground = UIFactory.Brush(ResourceKeys.AccentBlueBrush), BorderBrush = UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8) };
-        ToolTipService.SetToolTip(infoBtn, "Open RTX Encore GitHub page");
+        var infoBtn = new Button { Content = L("Info"), FontSize = 11, Padding = new Thickness(6, 2, 6, 2), Width = 36, Height = 32, Background = UIFactory.Brush(ResourceKeys.AccentBlueBgBrush), Foreground = UIFactory.Brush(ResourceKeys.AccentBlueBrush), BorderBrush = UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8) };
+        ToolTipService.SetToolTip(infoBtn, L("Open RTX Encore GitHub page"));
         infoBtn.Click += (s, e) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(RtxEncoreService.RepoUrl));
         Grid.SetColumn(infoBtn, 2); row.Children.Add(infoBtn);
 
-        string installBtnLabel = isInstalled ? "↺  Reinstall RTX Encore" : "⬇  Install RTX Encore";
+        string installBtnLabel = isInstalled ? "↺  " + L("Reinstall") + " RTX Encore" : "⬇  " + L("Install") + " RTX Encore";
         var installBtn = new Button { Content = installBtnLabel, FontSize = 12, Height = 32, HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = new CornerRadius(8), Background = isInstalled ? UIFactory.GetBrush("#182840") : UIFactory.Brush(ResourceKeys.AccentBlueBgBrush), Foreground = isInstalled ? UIFactory.GetBrush("#7AACDD") : UIFactory.Brush(ResourceKeys.AccentBlueBrush), BorderBrush = isInstalled ? UIFactory.GetBrush("#2A4468") : UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush), BorderThickness = new Thickness(1) };
-        ToolTipService.SetToolTip(installBtn, isInstalled ? $"Reinstall RTX Encore (currently '{currentDllName}')" : "Install RTX Encore — choose which DLL name to use");
+        ToolTipService.SetToolTip(installBtn, isInstalled ? L("Reinstall RTX Encore (currently '{0}')", currentDllName) : L("Install RTX Encore — choose which DLL name to use"));
         if (ExtraBlocker(card, ExtraKind.RtxEncore) is { } encoreBlocker)
             ApplyExtraBlock(installBtn, label, ExtraKind.RtxEncore, encoreBlocker);
         installBtn.Click += async (s, e) =>
@@ -461,7 +462,7 @@ public partial class DetailPanelBuilder
         };
         Grid.SetColumn(installBtn, 3); row.Children.Add(installBtn);
 
-        var cogBtn = CogDialog.MakeCogButton("RTX Encore settings");
+        var cogBtn = CogDialog.MakeCogButton(L("RTX Encore settings"));
         cogBtn.Click += async (s, e) =>
         {
             try { await ShowRtxEncoreSettingsAsync(card, svc, installPath, isInstalled, nrDeployed); }
@@ -470,7 +471,7 @@ public partial class DetailPanelBuilder
         Grid.SetColumn(cogBtn, 4); row.Children.Add(cogBtn);
 
         var removeBtn2 = new Button { Width = 36, Height = 32, Padding = new Thickness(0), Background = UIFactory.Brush(ResourceKeys.AccentRedBgBrush), Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush), BorderBrush = UIFactory.Brush(ResourceKeys.AccentPurpleBorderBrush), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Content = new TextBlock { Text = "✕", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush) }, Opacity = isInstalled ? 1.0 : 0, IsHitTestVisible = isInstalled };
-        ToolTipService.SetToolTip(removeBtn2, "Remove RTX Encore from this game");
+        ToolTipService.SetToolTip(removeBtn2, L("Remove RTX Encore from this game"));
         removeBtn2.Click += (s, e) =>
         {
             if (string.IsNullOrEmpty(installPath) || string.IsNullOrEmpty(currentDllName)) return;
@@ -494,15 +495,15 @@ public partial class DetailPanelBuilder
         var store       = card.Source ?? "";
         var installPath = card.InstallPath ?? "";
         void Show(string text) { if (installBtn != null) installBtn.Content = text; }
-        void Failed() { if (installBtn != null) { installBtn.Content = "Install failed"; installBtn.IsEnabled = true; } }
+        void Failed() { if (installBtn != null) { installBtn.Content = L("Install failed"); installBtn.IsEnabled = true; } }
 
         if (installBtn != null) installBtn.IsEnabled = false;
-        Show("Installing...");
+        Show(L("Installing..."));
         try
         {
             var oldModDir = string.IsNullOrEmpty(currentDllName) ? null : svc.ModDir(installPath, currentDllName);
             bool ok = await svc.InstallAsync(installPath, chosen, currentDllName);
-            if (!ok) { Failed(); return "RTX Encore couldn't be installed. See the log for details."; }
+            if (!ok) { Failed(); return L("RTX Encore couldn't be installed. See the log for details."); }
 
             _window.ViewModel.SetRtxEncoreInstalledAs(gameName, chosen, store);
 
@@ -526,9 +527,9 @@ public partial class DetailPanelBuilder
             var mfgSvc = App.Services.GetRequiredService<Rtx40MfgService>();
             var newModDir = svc.ModDir(installPath, chosen);
             bool keepGameIntel = _window.ViewModel.GetRtxEncoreKeepGameIntel(gameName, store);
-            Show(mfgSvc.IsEncoreIntelStagingReady ? "Installing XeSS files..." : "Downloading XeSS files...");
+            Show(mfgSvc.IsEncoreIntelStagingReady ? L("Installing XeSS files...") : L("Downloading XeSS files..."));
             bool staged = await mfgSvc.EnsureEncoreIntelStagingAsync();
-            Show("Installing XeSS files...");
+            Show(L("Installing XeSS files..."));
             bool xessOk = staged && await Task.Run(() =>
             {
                 if (oldModDir != null && !string.Equals(oldModDir, newModDir, StringComparison.OrdinalIgnoreCase))
@@ -541,7 +542,7 @@ public partial class DetailPanelBuilder
             // NVIDIA files for games without DLSS (DLSS upscaling + frame generation), only where the game has
             // none of its own; never over an existing file. Not fatal. Deliberately no RecordDlssFound: these
             // are RTX Encore's pinned builds, hidden from DLSS detection so swaps / auto-update never touch them.
-            Show("Installing NVIDIA files...");
+            Show(L("Installing NVIDIA files..."));
             var noDlss = await Task.Run(() => svc.DeployNoDlssRuntimesAsync(installPath, card.Is32Bit, card.IsOsInstalled,
                 App.Services.GetRequiredService<IDlssStreamlineService>()));
             CrashReporter.Log($"[RtxEncoreInstall] NVIDIA files for games without DLSS in '{installPath}': upscaling {(noDlss.Upscaling.Installed ? "installed" : noDlss.Upscaling.Reason)}, frame generation {(noDlss.FrameGeneration.Installed ? "installed" : noDlss.FrameGeneration.Reason)}");
@@ -557,7 +558,7 @@ public partial class DetailPanelBuilder
         {
             CrashReporter.Log($"[BuildRtxEncoreRow] Install failed — {ex.Message}");
             Failed();
-            return $"RTX Encore couldn't be installed: {ex.Message}";
+            return L("RTX Encore couldn't be installed: {0}", ex.Message);
         }
     }
 
@@ -602,8 +603,8 @@ public partial class DetailPanelBuilder
                     : System.IO.Path.Combine(card.InstallPath, name);
                 if (File.Exists(diskPath))
                 {
-                    try { var fvi = System.Diagnostics.FileVersionInfo.GetVersionInfo(diskPath); onDiskConflicts[name] = !string.IsNullOrEmpty(fvi.FileDescription) ? fvi.FileDescription : !string.IsNullOrEmpty(fvi.ProductName) ? fvi.ProductName : "existing file"; }
-                    catch { onDiskConflicts[name] = "existing file"; }
+                    try { var fvi = System.Diagnostics.FileVersionInfo.GetVersionInfo(diskPath); onDiskConflicts[name] = !string.IsNullOrEmpty(fvi.FileDescription) ? fvi.FileDescription : !string.IsNullOrEmpty(fvi.ProductName) ? fvi.ProductName : L("existing file"); }
+                    catch { onDiskConflicts[name] = L("existing file"); }
                 }
             }
         }
@@ -623,16 +624,16 @@ public partial class DetailPanelBuilder
             var btn = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 6, 10, 6), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), IsEnabled = !isRhiOwned, Opacity = isRhiOwned ? 0.4 : 1.0, Background = isCurrent ? UIFactory.Brush(ResourceKeys.AccentBlueBgBrush) : UIFactory.Brush(ResourceKeys.SurfaceOverlayBrush), BorderBrush = isCurrent ? UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush) : UIFactory.Brush(ResourceKeys.BorderDefaultBrush) };
             var contentRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             contentRow.Children.Add(new TextBlock { Text = name, FontSize = 12, Foreground = isRhiOwned ? UIFactory.Brush(ResourceKeys.TextTertiaryBrush) : UIFactory.Brush(ResourceKeys.TextPrimaryBrush), VerticalAlignment = VerticalAlignment.Center });
-            if (isRecommended) contentRow.Children.Add(MakeBadge("Recommended", "#1A3A20", "#6AE87A", "#2A5A30"));
-            if (isAsi)         contentRow.Children.Add(MakeBadge("ASI plugin",  "#1A2A3A", "#7AACDD", "#2A4A6A"));
+            if (isRecommended) contentRow.Children.Add(MakeBadge(L("Recommended"), "#1A3A20", "#6AE87A", "#2A5A30"));
+            if (isAsi)         contentRow.Children.Add(MakeBadge(L("ASI plugin"),  "#1A2A3A", "#7AACDD", "#2A4A6A"));
             AddExtraDllBadges(contentRow, btn, option, "RTX Encore");
-            if (!isRhiOwned && isOnDisk) contentRow.Children.Add(MakeBadge($"On disk: {onDiskConflicts[name]}", "#2A1A10", "#CC9955", "#5A3A18"));
-            if (isCurrent)     contentRow.Children.Add(MakeBadge("Current", "#182840", "#7AACDD", "#2A4468"));
+            if (!isRhiOwned && isOnDisk) contentRow.Children.Add(MakeBadge(L("On disk: {0}", onDiskConflicts[name]), "#2A1A10", "#CC9955", "#5A3A18"));
+            if (isCurrent)     contentRow.Children.Add(MakeBadge(L("Current"), "#182840", "#7AACDD", "#2A4468"));
             btn.Content = contentRow;
             // Blocked names got their tooltip from AddExtraDllBadges
             if (!isRhiOwned && isOnDisk && name.StartsWith("bink", StringComparison.OrdinalIgnoreCase))
-                ToolTipService.SetToolTip(btn, $"A '{name}' already exists ({onDiskConflicts[name]}). RTX Encore needs it beside it as '{System.IO.Path.GetFileNameWithoutExtension(name)}Hooked.dll': RHI renames it, and puts it back on uninstall.");
-            else if (!isRhiOwned && isOnDisk) ToolTipService.SetToolTip(btn, $"A '{name}' already exists ({onDiskConflicts[name]}). RHI will back it up and restore it on uninstall.");
+                ToolTipService.SetToolTip(btn, L("A '{0}' already exists ({1}). RTX Encore needs it beside it as '{2}Hooked.dll': RHI renames it, and puts it back on uninstall.", name, onDiskConflicts[name], System.IO.Path.GetFileNameWithoutExtension(name)));
+            else if (!isRhiOwned && isOnDisk) ToolTipService.SetToolTip(btn, L("A '{0}' already exists ({1}). RHI will back it up and restore it on uninstall.", name, onDiskConflicts[name]));
             btn.Tag = name;
             btn.Click += (s, ev) => { chosen = (s as Button)?.Tag as string; if (s is FrameworkElement fe) FindParentContentDialog(fe)?.Hide(); };
             listPanel.Children.Add(btn);
@@ -640,9 +641,9 @@ public partial class DetailPanelBuilder
 
         var pickerDialog = new ContentDialog
         {
-            Title = "Choose RTX Encore DLL name",
-            Content = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = "Select the filename for RTX Encore. Names in use by RHI components are disabled. Amber names already have a file on disk — RHI will back it up and restore on uninstall.", FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), TextWrapping = TextWrapping.Wrap }, scrollViewer } },
-            CloseButtonText = "Cancel", XamlRoot = _window.Content.XamlRoot, RequestedTheme = ElementTheme.Dark,
+            Title = L("Choose RTX Encore DLL name"),
+            Content = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = L("Select the filename for RTX Encore. Names in use by RHI components are disabled. Amber names already have a file on disk — RHI will back it up and restore on uninstall."), FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), TextWrapping = TextWrapping.Wrap }, scrollViewer } },
+            CloseButtonText = L("Cancel"), XamlRoot = _window.Content.XamlRoot, RequestedTheme = ElementTheme.Dark,
         };
         await DialogService.ShowSafeAsync(pickerDialog);
         return chosen;

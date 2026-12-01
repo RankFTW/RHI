@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -101,7 +102,7 @@ public partial class DetailPanelBuilder
         };
         var nrTitle = new TextBlock
         {
-            Text       = "Neural Rendering",
+            Text       = L("Neural Rendering"),
             FontSize   = 13,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
@@ -144,12 +145,12 @@ public partial class DetailPanelBuilder
                 _                       => effectiveMethod,
             };
             if (nrAnyInstalled)
-                nrSummaryEntries.Add(("NR Method", methodLabel));
+                nrSummaryEntries.Add((L("NR Method"), methodLabel));
             if (nrDllPresent)
-                nrSummaryEntries.Add(("NR DLL", nrDllVersion));
+                nrSummaryEntries.Add((L("NR DLL"), nrDllVersion));
             nrSummary = DetailPanelBuilder.MakeSectionSummaryInlines(nrSummaryEntries,
-                "Installed Neural Rendering method and NR DLL (nvngx_dlssnr.dll) version.\n"
-                + "DLSS Tool (SF) = ShortFuse DLSS Tool.");
+                L("Installed Neural Rendering method and NR DLL (nvngx_dlssnr.dll) version.\n"
+                + "DLSS Tool (SF) = ShortFuse DLSS Tool."));
             if (nrSummary != null)
             {
                 nrSummary.Visibility = nrCollapsed ? Visibility.Visible : Visibility.Collapsed;
@@ -186,7 +187,7 @@ public partial class DetailPanelBuilder
 
         // Method combo (col 0)
         var methodStack = new StackPanel { Spacing = 2 };
-        methodStack.Children.Add(new TextBlock { Text = "Method", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush) });
+        methodStack.Children.Add(new TextBlock { Text = L("Method"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush) });
 
         var methodCombo = new ComboBox
         {
@@ -208,26 +209,26 @@ public partial class DetailPanelBuilder
         // Reasons mirror the Enabled conditions in methodItems above.
         var greyedReasons = new List<string>();
         if (is32Bit)
-            greyedReasons.Add(showBridge ? "ShortFuse DLSS Tool, DLSS5 Tool and DX11 Bridge need a 64-bit game." : "ShortFuse DLSS Tool and DLSS5 Tool need a 64-bit game.");
+            greyedReasons.Add(showBridge ? L("ShortFuse DLSS Tool, DLSS5 Tool and DX11 Bridge need a 64-bit game.") : L("ShortFuse DLSS Tool and DLSS5 Tool need a 64-bit game."));
         else
         {
             if (card.GraphicsApi == GraphicsApiType.OpenGL)
-                greyedReasons.Add("ShortFuse DLSS Tool isn't available for OpenGL games.");
+                greyedReasons.Add(L("ShortFuse DLSS Tool isn't available for OpenGL games."));
             if (!hasDlss)
-                greyedReasons.Add(showBridge ? "DLSS5 Tool and DX11 Bridge need a game with native DLSS." : "DLSS5 Tool needs a game with native DLSS.");
+                greyedReasons.Add(showBridge ? L("DLSS5 Tool and DX11 Bridge need a game with native DLSS.") : L("DLSS5 Tool needs a game with native DLSS."));
             else if (showBridge && !(isDx11 || isVulkan))
-                greyedReasons.Add("DLSS5 Tool + DX11 Bridge needs a DX11 or Vulkan game.");
+                greyedReasons.Add(L("DLSS5 Tool + DX11 Bridge needs a DX11 or Vulkan game."));
         }
         var methodTip =
-            "GITC Uplift: Neural Rendering on any game, built for ease of use and performance (also great for virtual photography).\n" +
-            "ShortFuse DLSS Tool: alternative full-stack install for native-DLSS games.\n" +
-            "DLSS5 Tool: for DX12 native-DLSS games.\n" +
+            L("GITC Uplift: Neural Rendering on any game, built for ease of use and performance (also great for virtual photography).") + "\n" +
+            L("ShortFuse DLSS Tool: alternative full-stack install for native-DLSS games.") + "\n" +
+            L("DLSS5 Tool: for DX12 native-DLSS games.") + "\n" +
             (!showBridge ? ""
-                : FeatureFlags.Dx11Bridge ? "DLSS5 Tool + DX11 Bridge: for DX11/Vulkan native-DLSS games.\n"
-                : "DLSS5 Tool + DX11 Bridge: no longer offered. Remove it here, or switch to GITC Uplift.\n") +
-            "DLSS5 Feeder: for games with no native DLSS (DX11, DX12, Vulkan, 32-bit).";
+                : FeatureFlags.Dx11Bridge ? L("DLSS5 Tool + DX11 Bridge: for DX11/Vulkan native-DLSS games.") + "\n"
+                : L("DLSS5 Tool + DX11 Bridge: no longer offered. Remove it here, or switch to GITC Uplift.") + "\n") +
+            L("DLSS5 Feeder: for games with no native DLSS (DX11, DX12, Vulkan, 32-bit).");
         if (greyedReasons.Count > 0)
-            methodTip += "\n\nGreyed out for this game:\n" + string.Join("\n", greyedReasons);
+            methodTip += "\n\n" + L("Greyed out for this game:") + "\n" + string.Join("\n", greyedReasons);
         ToolTipService.SetToolTip(methodCombo, methodTip);
         methodStack.Children.Add(methodCombo);
         Grid.SetColumn(methodStack, 0);
@@ -235,7 +236,7 @@ public partial class DetailPanelBuilder
 
         // Pack version combo (col 1) — Feeder version or Bridge version, always "Latest" (managed by AddonPackService)
         var packVersionLabel = new TextBlock { FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush) };
-        packVersionLabel.Text = effectiveMethod == NrMethodFeeder ? "Feeder Version" : "Bridge Version";
+        packVersionLabel.Text = effectiveMethod == NrMethodFeeder ? L("Feeder Version") : L("Bridge Version");
         var packVersionStack = new StackPanel { Spacing = 2, Visibility = isFeederOrBridge ? Visibility.Visible : Visibility.Collapsed };
         packVersionStack.Children.Add(packVersionLabel);
         var packVersionCombo = new ComboBox
@@ -324,7 +325,7 @@ public partial class DetailPanelBuilder
                 _window.DispatcherQueue?.TryEnqueue(() =>
                 {
                     installBtn.IsEnabled = false;
-                    installBtn.Content   = "Swapping addon...";
+                    installBtn.Content   = L("Swapping addon...");
                 });
 
                 try
@@ -405,8 +406,8 @@ public partial class DetailPanelBuilder
 
         ToolTipService.SetToolTip(packVersionStack,
             effectiveMethod == NrMethodFeeder
-                ? "Version of dlss5-feed.addon64 to install."
-                : "Version of dlss5-bridge.addon64 to install.");
+                ? L("Version of dlss5-feed.addon64 to install.")
+                : L("Version of dlss5-bridge.addon64 to install."));
         packVersionStack.Children.Add(packVersionCombo);        Grid.SetColumn(packVersionStack, 1);
         row1.Children.Add(packVersionStack);
 
@@ -418,13 +419,13 @@ public partial class DetailPanelBuilder
         string AddonTypeForSel(string key) =>
             foveatedOn && IsDlss5ToolMethod(key) ? Renodx5AddonService.FoveatedSubDir : AddonTypeFor(key);
         string Dlss5VersionLabel(string key) =>
-            foveatedOn && IsDlss5ToolMethod(key) ? "DLSS5 Tool Version (Foveated)" : "DLSS5 Tool Version";
+            foveatedOn && IsDlss5ToolMethod(key) ? L("DLSS5 Tool Version (Foveated)") : L("DLSS5 Tool Version");
 
         // DLSS5 Tool / SF version combo (col 2)
         var addonVersionLabel = new TextBlock { FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush) };
-        addonVersionLabel.Text = effectiveMethod == NrMethodShortFuse ? "SF Version"
-                                : effectiveMethod == NrMethodUplift    ? "Uplift Version"
-                                : effectiveMethod == NrMethodFeeder    ? "DLSS5 Tool Version"
+        addonVersionLabel.Text = effectiveMethod == NrMethodShortFuse ? L("SF Version")
+                                : effectiveMethod == NrMethodUplift    ? L("Uplift Version")
+                                : effectiveMethod == NrMethodFeeder    ? L("DLSS5 Tool Version")
                                 : Dlss5VersionLabel(effectiveMethod);
         var addonVersionStack = new StackPanel { Spacing = 2 };
         addonVersionStack.Children.Add(addonVersionLabel);
@@ -492,7 +493,7 @@ public partial class DetailPanelBuilder
                         addonSwapInProgress = true;
                         var prevUp = installBtn.Content;
                         installBtn.IsEnabled = false;
-                        installBtn.Content   = "Swapping GITC Uplift...";
+                        installBtn.Content   = L("Swapping GITC Uplift...");
                         try { await SwapUpliftVersionAsync(card, useLatest ? null : sel, upliftSvc).ConfigureAwait(false); }
                         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
                         { CrashReporter.Log($"[NeuralRendering.AddonSwap] Uplift swap failed — {ex.Message}"); }
@@ -519,7 +520,7 @@ public partial class DetailPanelBuilder
                     _window.DispatcherQueue?.TryEnqueue(() =>
                     {
                         installBtn.IsEnabled = false;
-                        installBtn.Content   = "Swapping addon...";
+                        installBtn.Content   = L("Swapping addon...");
                     });
 
                     try
@@ -635,15 +636,15 @@ public partial class DetailPanelBuilder
 
         ToolTipService.SetToolTip(addonVersionCombo,
             effectiveMethod == NrMethodFeeder
-                ? "Version of renodx-dlss5.addon64 deployed as the neural consumer. The Feeder addon itself always uses the latest version."
-                : "Addon version to install. 'Latest' always installs the newest available and auto-updates.");
+                ? L("Version of renodx-dlss5.addon64 deployed as the neural consumer. The Feeder addon itself always uses the latest version.")
+                : L("Addon version to install. 'Latest' always installs the newest available and auto-updates."));
         addonVersionStack.Children.Add(addonVersionCombo);
         Grid.SetColumn(addonVersionStack, 2);
         row1.Children.Add(addonVersionStack);
 
         // NR version combo (col 3)
         var nrVersionStack = new StackPanel { Spacing = 2 };
-        nrVersionStack.Children.Add(new TextBlock { Text = "NR DLL Version", FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush) });
+        nrVersionStack.Children.Add(new TextBlock { Text = L("NR DLL Version"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush) });
 
         var nrVersionCombo = new ComboBox
         {
@@ -652,7 +653,7 @@ public partial class DetailPanelBuilder
             CornerRadius = new CornerRadius(6),
             MaxDropDownHeight = 300,
         };
-        ToolTipService.SetToolTip(nrVersionCombo, "NR DLL version to deploy. 'Latest' always uses the newest available. Change while installed to swap the NR DLL in-place.");
+        ToolTipService.SetToolTip(nrVersionCombo, L("NR DLL version to deploy. 'Latest' always uses the newest available. Change while installed to swap the NR DLL in-place."));
         nrVersionStack.Children.Add(nrVersionCombo);
         Grid.SetColumn(nrVersionStack, 3);
         row1.Children.Add(nrVersionStack);
@@ -708,7 +709,7 @@ public partial class DetailPanelBuilder
                     addonSwapInProgress = true;
                     var prevUp = installBtn.Content;
                     installBtn.IsEnabled = false;
-                    installBtn.Content   = "Swapping NR DLL...";
+                    installBtn.Content   = L("Swapping NR DLL...");
                     try
                     {
                         var src = await ResolveNrDllSourceAsync(sel, dlssSvc).ConfigureAwait(false);
@@ -737,7 +738,7 @@ public partial class DetailPanelBuilder
                 _window.DispatcherQueue?.TryEnqueue(() =>
                 {
                     installBtn.IsEnabled = false;
-                    installBtn.Content   = "Swapping NR DLL...";
+                    installBtn.Content   = L("Swapping NR DLL...");
                 });
 
                 try
@@ -946,8 +947,8 @@ public partial class DetailPanelBuilder
                 };
                 if (text.StartsWith("✓", StringComparison.Ordinal) || text.StartsWith("✗", StringComparison.Ordinal))
                     ToolTipService.SetToolTip(tagText, ok
-                        ? "Found in the game folder."
-                        : "Not found in the game folder.");
+                        ? L("Found in the game folder.")
+                        : L("Not found in the game folder."));
                 statusPanel.Children.Add(tagText);
             }
 
@@ -989,7 +990,7 @@ public partial class DetailPanelBuilder
                     Tag(ualOk  ? $"✓ ASI Loader ({ualName})" : "✗ ASI Loader", ualOk);
                     break;
                 case NrMethodFeeder:
-                    Tag(fei   ? "✓ Feeder Addon"            : "✗ Feeder Addon",  fei);
+                    Tag(fei   ? "✓ " + L("Feeder Addon") : "✗ " + L("Feeder Addon"),  fei);
                     // For 32-bit games DLSS5 Tool lives in host64\ — label accordingly
                     if (card.Is32Bit)
                     {
@@ -1005,7 +1006,7 @@ public partial class DetailPanelBuilder
                     Tag(feedFxPresent    ? "✓ Feed.fx"    : "✗ Feed.fx",    feedFxPresent);
                     // Feeder 2.0.0+ has its own motion vectors (DLSS5_MV_PROVIDER=5): LumeniteFX only matters for 3 / 4
                     if (feederMv is int mv && !FeederPreset.NeedsLumenite(mv))
-                        Tag(mv == FeederPreset.BuiltInProvider ? "✓ Built-in motion vectors" : $"Motion vectors: provider {mv}", true);
+                        Tag(mv == FeederPreset.BuiltInProvider ? "✓ " + L("Built-in motion vectors") : L("Motion vectors: provider {0}", mv), true);
                     else
                         Tag(lumeniteFxPresent ? "✓ LumeniteFX" : "✗ LumeniteFX", lumeniteFxPresent);
                     if (isDx9Feeder)
@@ -1013,16 +1014,16 @@ public partial class DetailPanelBuilder
                     break;
                 case NrMethodUplift:
                     Tag(uplift.Addon
-                        ? $"✓ GITC Uplift{(uplift.Version != null ? $" {uplift.Version}" : "")}{(uplift.Pinned ? " (pinned)" : "")}"
+                        ? $"✓ GITC Uplift{(uplift.Version != null ? $" {uplift.Version}" : "")}{(uplift.Pinned ? " " + L("(pinned)") : "")}"
                         : "✗ GITC Uplift", uplift.Addon);
-                    Tag(uplift.Helper  ? "✓ Helper"      : "✗ Helper",      uplift.Helper);
+                    Tag(uplift.Helper  ? "✓ " + L("Helper") : "✗ " + L("Helper"), uplift.Helper);
                     Tag(uplift.Dll     ? $"✓ NR DLL {uplift.DllVersion}" : "✗ NR DLL", uplift.Dll);
                     Tag(uplift.Shaders ? "✓ Uplift.fx"   : "✗ Uplift.fx",   uplift.Shaders);
                     if (uplift.Launchpad is bool lp)
                         Tag(lp ? "✓ Launchpad" : "✗ Launchpad", lp);
                     break;
                 default:
-                    Tag("Not installed", false);
+                    Tag(L("Not installed"), false);
                     break;
             }
         }
@@ -1062,43 +1063,43 @@ public partial class DetailPanelBuilder
             {
                 case NrMethodDlss5Tool:
                     descText.Text = hasDlss
-                        ? "For DX12 games with native DLSS. Deploys the DLSS5 Tool ReShade addon and nvngx_dlssnr.dll. Lighter alternative to ShortFuse DLSS Tool when you don't need the full Streamline stack."
-                        : "For DX12 games with native DLSS. This game has no detected DLSS — consider ShortFuse DLSS Tool instead.";
-                    descLink.Content = "DLSS5 Tool info →";
+                        ? L("For DX12 games with native DLSS. Deploys the DLSS5 Tool ReShade addon and nvngx_dlssnr.dll. Lighter alternative to ShortFuse DLSS Tool when you don't need the full Streamline stack.")
+                        : L("For DX12 games with native DLSS. This game has no detected DLSS — consider ShortFuse DLSS Tool instead.");
+                    descLink.Content = L("DLSS5 Tool info →");
                     descLink.NavigateUri = new Uri("https://discord.com/channels/1408098019194310818/1543802634991968366");
                     break;
                 case NrMethodDlss5ToolBridge:
-                    descText.Text = "For DX11 and Vulkan games with native DLSS. The bridge mirrors the game's DLSS onto a private DX12 session so the NR addon can hook it.";
-                    descLink.Content = "DX11 Bridge info →";
+                    descText.Text = L("For DX11 and Vulkan games with native DLSS. The bridge mirrors the game's DLSS onto a private DX12 session so the NR addon can hook it.");
+                    descLink.Content = L("DX11 Bridge info →");
                     descLink.NavigateUri = new Uri("https://github.com/NIGos/dlss5-bridge");
                     break;
                 case NrMethodShortFuse:
-                    descText.Text = "Recommended for most games with native DLSS. Deploys the full DLSS SR/RR/FG/NR stack and Streamline alongside the ReShade addon. Supports DX12, DX11, DX9, and Vulkan.";
-                    descLink.Content = "ShortFuse DLSS Tool info →";
+                    descText.Text = L("Recommended for most games with native DLSS. Deploys the full DLSS SR/RR/FG/NR stack and Streamline alongside the ReShade addon. Supports DX12, DX11, DX9, and Vulkan.");
+                    descLink.Content = L("ShortFuse DLSS Tool info →");
                     descLink.NavigateUri = new Uri("https://discord.com/channels/1408098019194310818/1543975158937821315");
                     break;
                 case NrMethodFeeder:
                     descText.Text = (is32Bit
-                        ? "For 32-bit games. Feeds a synthetic DLSS contract from ReShade depth and motion vectors. Deploys the Feeder addon and its 64-bit host, DLSS5 Tool (neural consumer), NR DLL, DLSS SR DLL and DLSS5_Feed.fx."
-                        : "For games with no native DLSS (DX11, DX12, Vulkan, OpenGL). Feeds a synthetic DLSS contract from ReShade depth and motion vectors. Deploys the Feeder addon, DLSS5 Tool (neural consumer), NR DLL, DLSS SR DLL and DLSS5_Feed.fx.")
-                        + " New installs use the motion vectors built into DLSS5_Feed.fx; one that already uses LumeniteFX keeps it. Press Alt+C in the game for the Feeder menu.";
-                    descLink.Content = "Feeder setup guide →";
+                        ? L("For 32-bit games. Feeds a synthetic DLSS contract from ReShade depth and motion vectors. Deploys the Feeder addon and its 64-bit host, DLSS5 Tool (neural consumer), NR DLL, DLSS SR DLL and DLSS5_Feed.fx.")
+                        : L("For games with no native DLSS (DX11, DX12, Vulkan, OpenGL). Feeds a synthetic DLSS contract from ReShade depth and motion vectors. Deploys the Feeder addon, DLSS5 Tool (neural consumer), NR DLL, DLSS SR DLL and DLSS5_Feed.fx."))
+                        + " " + L("New installs use the motion vectors built into DLSS5_Feed.fx; one that already uses LumeniteFX keeps it. Press Alt+C in the game for the Feeder menu.");
+                    descLink.Content = L("Feeder setup guide →");
                     descLink.NavigateUri = new Uri("https://github.com/jlrouzies-fr/DLSS5-Feeder");
                     break;
                 case NrMethodUplift:
                     descText.Text = (is32Bit || isDx9 || card.GraphicsApi == GraphicsApiType.DirectX10 || card.GraphicsApi == GraphicsApiType.OpenGL
-                            ? "Note: its DLSS-based options need a 64-bit DX11, DX12 or Vulkan game; in this game only the rest of it works.\n"
+                            ? L("Note: its DLSS-based options need a 64-bit DX11, DX12 or Vulkan game; in this game only the rest of it works.") + "\n"
                             : "")
-                        + "Neural Rendering through a ReShade addon, built for ease of use, stability and performance, and works with any game, no DLSS needed. It also works well for virtual photography. "
+                        + L("Neural Rendering through a ReShade addon, built for ease of use, stability and performance, and works with any game, no DLSS needed. It also works well for virtual photography. "
                         + "Deploys the Uplift addon, its 64-bit helper, the NR DLL (in its GITC-Uplift folder) and its shaders. "
                         + "In the game, open ReShade (Home), go to the GITC Uplift tab and tick Enable. "
                         + "From Uplift 2.0, NR starts off every time the game starts (games with their own DLSS lose it when NR starts with them); "
-                        + "the NR on/off key in Settings › Components › GITC Uplift turns it on and off in game."
+                        + "the NR on/off key in Settings › Components › GITC Uplift turns it on and off in game.")
                         + (card.HasDlssUpscaler
-                            ? " This game has DLSS: Uplift uses DLSS's motion vectors only while the game renders with DLSS, so set its upscaler to DLSS, or turn on iMMERSE Launchpad below."
+                            ? " " + L("This game has DLSS: Uplift uses DLSS's motion vectors only while the game renders with DLSS, so set its upscaler to DLSS, or turn on iMMERSE Launchpad below.")
                             : "")
-                        + (isVulkan || card.GraphicsApi == GraphicsApiType.OpenGL ? " Vulkan and OpenGL need ReShade 6.8 or newer." : "");
-                    descLink.Content = "GITC Uplift guide →";
+                        + (isVulkan || card.GraphicsApi == GraphicsApiType.OpenGL ? " " + L("Vulkan and OpenGL need ReShade 6.8 or newer.") : "");
+                    descLink.Content = L("GITC Uplift guide →");
                     descLink.NavigateUri = new Uri(UpliftService.ReleasesPage);
                     break;
             }
@@ -1143,10 +1144,10 @@ public partial class DetailPanelBuilder
             BorderBrush = UIFactory.Brush(ResourceKeys.AccentRedBrush),
             Content = new TextBlock { Text = "✕", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush) },
         };
-        ToolTipService.SetToolTip(removeBtn, "Remove the installed Neural Rendering method from this game.");
+        ToolTipService.SetToolTip(removeBtn, L("Remove the installed Neural Rendering method from this game."));
 
         // Cog button — always shown, opens method-specific settings
-        var sfCogBtn = CogDialog.MakeCogButton("ShortFuse DLSS Tool settings");
+        var sfCogBtn = CogDialog.MakeCogButton(L("ShortFuse DLSS Tool settings"));
         sfCogBtn.Height = 34; // matches the 34 px install and remove buttons in this row
         sfCogBtn.Visibility = effectiveMethod == NrMethodShortFuse ? Visibility.Visible : Visibility.Collapsed;
         sfCogBtn.Click += async (s, e) =>
@@ -1156,22 +1157,22 @@ public partial class DetailPanelBuilder
                 bool currentEnabled = _window.ViewModel.GetSfAutoConfigEnabled(gameName, store);
 
                 var cog = new CogDialog("ShortFuse DLSS Tool", _window.Content.XamlRoot);
-                cog.AddCombo("Auto-configure ReShade for FrameGen",
-                    "When On, installing ShortFuse DLSS Tool also sets ReShade up so FrameGen works correctly after ReShade. " +
-                    "Not needed on ShortFuse DLSS Tool v0.54 and above.",
-                    new[] { "Off", "On" }, currentEnabled ? 1 : 0, i =>
+                cog.AddCombo(L("Auto-configure ReShade for FrameGen"),
+                    L("When On, installing ShortFuse DLSS Tool also sets ReShade up so FrameGen works correctly after ReShade. " +
+                    "Not needed on ShortFuse DLSS Tool v0.54 and above."),
+                    new[] { L("Off"), L("On") }, currentEnabled ? 1 : 0, i =>
                     {
                         bool enabled = i == 1;
                         _window.ViewModel.SetSfAutoConfigEnabled(gameName, enabled, store);
                         CrashReporter.Log($"[DetailPanelBuilder.SfCog] Auto-configure ReShade for FrameGen = {enabled} for '{gameName}'");
                         cog.SetSuccess(enabled
-                            ? "Saved. Applies the next time ShortFuse DLSS Tool is installed or updated."
-                            : "Saved.");
+                            ? L("Saved. Applies the next time ShortFuse DLSS Tool is installed or updated.")
+                            : L("Saved."));
                     });
-                cog.AddNote("When On, installing ShortFuse DLSS Tool will:");
-                cog.AddNote("• Rename ReShade to Reshade64.asi");
-                cog.AddNote("• Install ASI Loader (winmm, then version, then dinput8)");
-                cog.AddNote("• Write HookStreamline=1 and HookDirectX=1 to reshade.ini");
+                cog.AddNote(L("When On, installing ShortFuse DLSS Tool will:"));
+                cog.AddNote(L("• Rename ReShade to Reshade64.asi"));
+                cog.AddNote(L("• Install ASI Loader (winmm, then version, then dinput8)"));
+                cog.AddNote(L("• Write HookStreamline=1 and HookDirectX=1 to reshade.ini"));
                 await cog.ShowAsync();
             }
             catch (Exception ex)
@@ -1201,21 +1202,21 @@ public partial class DetailPanelBuilder
             // Install button appearance
             if (isFeeder)
             {
-                installBtn.Content = "Install Feeder Addon";
+                installBtn.Content = L("Install Feeder Addon");
                 installBtn.Background  = UIFactory.Brush(ResourceKeys.AccentBlueBgBrush);
                 installBtn.Foreground  = UIFactory.Brush(ResourceKeys.AccentBlueBrush);
                 installBtn.BorderBrush = UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush);
             }
             else if (anyInstalled)
             {
-                installBtn.Content = "Reinstall";
+                installBtn.Content = L("Reinstall");
                 installBtn.Background  = UIFactory.Brush(ResourceKeys.SurfaceOverlayBrush);
                 installBtn.Foreground  = UIFactory.Brush(ResourceKeys.TextSecondaryBrush);
                 installBtn.BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush);
             }
             else
             {
-                installBtn.Content = "Install Neural Rendering";
+                installBtn.Content = L("Install Neural Rendering");
                 installBtn.Background  = UIFactory.Brush(ResourceKeys.AccentBlueBgBrush);
                 installBtn.Foreground  = UIFactory.Brush(ResourceKeys.AccentBlueBrush);
                 installBtn.BorderBrush = UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush);
@@ -1230,19 +1231,19 @@ public partial class DetailPanelBuilder
             // Pack version column (Feeder/Bridge only)
             bool showPackVersion = selKey == NrMethodFeeder || selKey == NrMethodDlss5ToolBridge;
             packVersionStack.Visibility = showPackVersion ? Visibility.Visible : Visibility.Collapsed;
-            packVersionLabel.Text = selKey == NrMethodFeeder ? "Feeder Version" : "Bridge Version";
+            packVersionLabel.Text = selKey == NrMethodFeeder ? L("Feeder Version") : L("Bridge Version");
             if (showPackVersion)
             {
                 PopulatePackVersionCombo(selKey);
                 ToolTipService.SetToolTip(packVersionStack,
                     selKey == NrMethodFeeder
-                        ? "Version of dlss5-feed.addon64 to install."
-                        : "Version of dlss5-bridge.addon64 to install.");
+                        ? L("Version of dlss5-feed.addon64 to install.")
+                        : L("Version of dlss5-bridge.addon64 to install."));
             }
 
             // DLSS5 Tool / SF / Uplift version label
-            addonVersionLabel.Text = selKey == NrMethodShortFuse ? "SF Version"
-                                   : selKey == NrMethodUplift    ? "Uplift Version"
+            addonVersionLabel.Text = selKey == NrMethodShortFuse ? L("SF Version")
+                                   : selKey == NrMethodUplift    ? L("Uplift Version")
                                    : Dlss5VersionLabel(selKey);
             if (foveatedGroup != null)
                 foveatedGroup.Visibility = IsDlss5ToolMethod(selKey) ? Visibility.Visible : Visibility.Collapsed;
@@ -1253,12 +1254,12 @@ public partial class DetailPanelBuilder
             addonVersionStack.Opacity   = 1.0;
             addonVersionCombo.IsEnabled = true;
             ToolTipService.SetToolTip(addonVersionStack, selKey == NrMethodUplift
-                ? "GITC Uplift version. 'Latest' installs the newest and keeps it up to date; a picked version stays as it is. Changing while installed swaps it in place."
+                ? L("GITC Uplift version. 'Latest' installs the newest and keeps it up to date; a picked version stays as it is. Changing while installed swaps it in place.")
                 : selKey == NrMethodFeeder
-                ? "Version of renodx-dlss5.addon64 deployed as the neural consumer. Changing while installed swaps the file in-place."
+                ? L("Version of renodx-dlss5.addon64 deployed as the neural consumer. Changing while installed swaps the file in-place.")
                 : selKey == NrMethodShortFuse
-                    ? "ShortFuse DLSS Tool (SF) addon version. Changing while installed swaps the file in-place without a full reinstall."
-                    : "Addon version to install. Changing while installed swaps the file in-place without a full reinstall.");
+                    ? L("ShortFuse DLSS Tool (SF) addon version. Changing while installed swaps the file in-place without a full reinstall.")
+                    : L("Addon version to install. Changing while installed swaps the file in-place without a full reinstall."));
 
             // Pack version combo — enabled always when visible (swap-in-place supported while installed)
             packVersionStack.Opacity   = showPackVersion ? 1.0 : 0.4;
@@ -1310,7 +1311,7 @@ public partial class DetailPanelBuilder
             methodCombo.IsEnabled  = false;
             installBtn.IsEnabled   = false;
             removeBtn.IsEnabled    = false;
-            installBtn.Content     = "Removing...";
+            installBtn.Content     = L("Removing...");
 
             try
             {
@@ -1417,7 +1418,7 @@ public partial class DetailPanelBuilder
         {
             installBtn.IsEnabled = false;
             removeBtn.IsEnabled  = false;
-            installBtn.Content   = "Installing...";
+            installBtn.Content   = L("Installing...");
 
             var selKey = (methodCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? effectiveMethod;
 
@@ -1428,7 +1429,7 @@ public partial class DetailPanelBuilder
             catch (Exception ex)
             {
                 CrashReporter.Log($"[NeuralRendering.Install] Failed for '{gameName}' — {ex.Message}");
-                _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = "Install failed");
+                _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Install failed"));
             }
             finally
             {
@@ -1528,7 +1529,7 @@ public partial class DetailPanelBuilder
             Margin = new Thickness(0, 4, 0, 0) };
         var costScalerLabel = new TextBlock
         {
-            Text = "NR Cost Scaler",
+            Text = L("NR Cost Scaler"),
             FontSize = 12,
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
@@ -1536,38 +1537,38 @@ public partial class DetailPanelBuilder
         // The toggle is disabled in some states and WinUI shows no tooltip on disabled
         // controls, so the reason is appended to this visible label's tooltip.
         var costScalerLabelTip =
-            "When On, installing a Neural Rendering method will also deploy the DLSS NR Cost Scaler proxy. " +
-            "Runs the neural model at reduced resolution (default 75%) for significant GPU savings while keeping native detail.";
+            L("When On, installing a Neural Rendering method will also deploy the DLSS NR Cost Scaler proxy. " +
+            "Runs the neural model at reduced resolution (default 75%) for significant GPU savings while keeping native detail.");
         if (!costScalerSvc.IsStagingReady)
-            costScalerLabelTip += "\n\nNot available yet: the Cost Scaler hasn't been downloaded. It will be available after the next launch.";
+            costScalerLabelTip += "\n\n" + L("Not available yet: the Cost Scaler hasn't been downloaded. It will be available after the next launch.");
         else if (nrMethodInstalled)
-            costScalerLabelTip += "\n\nLocked while a Neural Rendering method is installed. Remove it first, set Cost Scaler On, then install again.";
+            costScalerLabelTip += "\n\n" + L("Locked while a Neural Rendering method is installed. Remove it first, set Cost Scaler On, then install again.");
         ToolTipService.SetToolTip(costScalerLabel, costScalerLabelTip);
         var costScalerToggle = new ToggleSwitch
         {
             IsOn = costScalerPref,
-            OnContent = "On", OffContent = "Off",
+            OnContent = L("On"), OffContent = L("Off"),
             VerticalAlignment = VerticalAlignment.Center,
             MinWidth = 0,
             IsEnabled = costScalerToggleEnabled,
             Opacity = costScalerToggleEnabled ? 1.0 : 0.45,
         };
         if (!costScalerSvc.IsStagingReady)
-            ToolTipService.SetToolTip(costScalerToggle, "Cost Scaler not yet staged — will be available after first launch");
+            ToolTipService.SetToolTip(costScalerToggle, L("Cost Scaler not yet staged — will be available after first launch"));
         else if (nrMethodInstalled)
-            ToolTipService.SetToolTip(costScalerToggle, "Remove the installed NR method first, then toggle Cost Scaler On before reinstalling");
+            ToolTipService.SetToolTip(costScalerToggle, L("Remove the installed NR method first, then toggle Cost Scaler On before reinstalling"));
 
         // Installed indicator
         bool costScalerInstalled = DlssNrCostScalerService.IsInstalled(installPath);
         var costScalerStatus = new TextBlock
         {
-            Text = costScalerInstalled ? "Installed" : "",
+            Text = costScalerInstalled ? L("Installed") : "",
             FontSize = 11,
             Foreground = UIFactory.GetBrush("#5ECB7D"),
             VerticalAlignment = VerticalAlignment.Center,
         };
         if (costScalerInstalled)
-            ToolTipService.SetToolTip(costScalerStatus, "The NR Cost Scaler is in the game folder.");
+            ToolTipService.SetToolTip(costScalerStatus, L("The NR Cost Scaler is in the game folder."));
 
         // Toggle saves preference only — never installs or uninstalls
         costScalerToggle.Toggled += (s, ev) =>
@@ -1582,19 +1583,19 @@ public partial class DetailPanelBuilder
 
         // ── Foveated toggle (DLSS5 Tool / Bridge) — same row as Cost Scaler ──
         {
-            const string foveatedTip =
+            string foveatedTip = L(
                 "When On, the DLSS5 Tool uses FoveatedDLSS5 (by maximedgoulet) instead of the stock add-on. " +
                 "Neural Rendering runs at full resolution in the centre of the screen, at lower resolution around it, " +
                 "and is off at the edges, for a large performance gain (biggest on ultrawide screens).\n\n" +
                 "Pre-release. Based on an older DLSS5 Tool (7.5.0-rc5), so newer stock fixes may be missing. " +
                 "Works only when NR runs after upscaling. Turn on foveation and set the zones in the add-on's settings " +
                 "in the ReShade overlay (Add-ons > DLSS 5 Neural Rendering).\n\n" +
-                "Switching while installed swaps the add-on in place. The version list switches to Foveated releases.";
+                "Switching while installed swaps the add-on in place. The version list switches to Foveated releases.");
             foveatedGroup = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             foveatedGroup.Children.Add(new Border { Width = 1, Background = UIFactory.Brush(ResourceKeys.BorderDefaultBrush), VerticalAlignment = VerticalAlignment.Stretch, Margin = new Thickness(4, 0, 4, 0) });
             var foveatedLabel = new TextBlock
             {
-                Text = "Foveated",
+                Text = L("Foveated"),
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -1604,7 +1605,7 @@ public partial class DetailPanelBuilder
             var foveatedToggle = new ToggleSwitch
             {
                 IsOn = foveatedOn,
-                OnContent = "On", OffContent = "Off",
+                OnContent = L("On"), OffContent = L("Off"),
                 VerticalAlignment = VerticalAlignment.Center,
                 MinWidth = 0,
             };
@@ -1633,7 +1634,7 @@ public partial class DetailPanelBuilder
                     addonSwapInProgress = true;
                     var prevContent = installBtn.Content;
                     installBtn.IsEnabled = false;
-                    installBtn.Content   = on ? "Switching to Foveated..." : "Switching to stock...";
+                    installBtn.Content   = on ? L("Switching to Foveated...") : L("Switching to stock...");
                     bool ok = false;
                     try
                     {
@@ -1647,7 +1648,7 @@ public partial class DetailPanelBuilder
                     {
                         addonSwapInProgress = false;
                         installBtn.IsEnabled = true;
-                        installBtn.Content   = ok ? prevContent : "Switch failed";
+                        installBtn.Content   = ok ? prevContent : L("Switch failed");
                         RefreshStatus();
                     }
                 }
@@ -1667,12 +1668,12 @@ public partial class DetailPanelBuilder
         // ── GITC Uplift: iMMERSE Launchpad toggle (motion vectors from ReShade) ──
         {
             bool launchpadPref = _window.ViewModel.GetUpliftLaunchpad(gameName, card.HasDlssUpscaler, store);
-            const string launchpadTip =
+            string launchpadTip = L(
                 "Gives GITC Uplift motion vectors from iMMERSE Launchpad (by Marty McFly), a ReShade effect. " +
                 "RHI installs Launchpad and turns it on above the Uplift effect.\n\n" +
                 "On by default in games without DLSS, which have no motion vectors of their own. " +
                 "Games with DLSS use the game's motion vectors; turn this on if those look wrong in a game. " +
-                "Launchpad costs some performance.";
+                "Launchpad costs some performance.");
             launchpadRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 4, 0, 0) };
             var launchpadLabel = new TextBlock
             {
@@ -1685,7 +1686,7 @@ public partial class DetailPanelBuilder
             var launchpadToggle = new ToggleSwitch
             {
                 IsOn = launchpadPref,
-                OnContent = "On", OffContent = "Off",
+                OnContent = L("On"), OffContent = L("Off"),
                 VerticalAlignment = VerticalAlignment.Center,
                 MinWidth = 0,
             };
@@ -1708,20 +1709,20 @@ public partial class DetailPanelBuilder
                 {
                     if (!await Task.Run(() => UpliftService.IsRhiInstalled(installPath))) return; // applied at install
                     launchpadToggle.IsEnabled = false;
-                    launchpadStatus.Text = on ? "Installing..." : "Removing...";
+                    launchpadStatus.Text = on ? L("Installing...") : L("Removing...");
                     if (on && !UpliftService.LaunchpadStaged)
                         await _shaderPackService.EnsurePacksAsync(new[] { UpliftService.LaunchpadPackId });
                     bool ok = (!on || UpliftService.LaunchpadStaged)
                               && await Task.Run(() => upliftSvc.SetLaunchpad(installPath, on));
                     if (ok) await _window.ViewModel.DeployShadersForCardAsync(gameName);
                     else CrashReporter.Log($"[NeuralRendering.LaunchpadToggle] Launchpad {(on ? "on" : "off")} failed for '{gameName}'");
-                    launchpadStatus.Text = ok ? "" : "Failed";
+                    launchpadStatus.Text = ok ? "" : L("Failed");
                     RefreshStatus();
                 }
                 catch (Exception ex)
                 {
                     CrashReporter.Log($"[NeuralRendering.LaunchpadToggle] Unhandled error — {ex.Message}");
-                    launchpadStatus.Text = "Failed";
+                    launchpadStatus.Text = L("Failed");
                 }
                 finally { launchpadToggle.IsEnabled = true; }
             };
@@ -1739,12 +1740,12 @@ public partial class DetailPanelBuilder
             // ── ZZZ Mode toggle — appended to the same row as Cost Scaler ────
             bool sfZzzPref = _window.ViewModel.GetSfZzzMode(gameName, store);
             costScalerRow.Children.Add(new Border { Width = 1, Background = UIFactory.Brush(ResourceKeys.BorderDefaultBrush), VerticalAlignment = VerticalAlignment.Stretch, Margin = new Thickness(4, 0, 4, 0) });
-            const string zzzTip =
+            string zzzTip = L(
                 "When On, the ShortFuse addon is deployed as zzz_renodx-dlss.addon64 so it loads last in the ReShade addon order. " +
-                "Required for some games where other addons must initialise before the DLSS Tool.";
+                "Required for some games where other addons must initialise before the DLSS Tool.");
             var zzzLabel = new TextBlock
             {
-                Text = "ZZZ Load Order",
+                Text = L("ZZZ Load Order"),
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -1754,7 +1755,7 @@ public partial class DetailPanelBuilder
             var zzzToggle = new ToggleSwitch
             {
                 IsOn = sfZzzPref,
-                OnContent = "On", OffContent = "Off",
+                OnContent = L("On"), OffContent = L("Off"),
                 VerticalAlignment = VerticalAlignment.Center,
                 MinWidth = 0,
             };
@@ -1787,7 +1788,7 @@ public partial class DetailPanelBuilder
 
             nrBody.Children.Add(new TextBlock
             {
-                Text = "Cost Scaler is built into the ShortFuse addon — this toggle is no longer required but remains available if you prefer the standalone version.",
+                Text = L("Cost Scaler is built into the ShortFuse addon — this toggle is no longer required but remains available if you prefer the standalone version."),
                 FontSize = 10,
                 Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
                 TextWrapping = TextWrapping.Wrap,

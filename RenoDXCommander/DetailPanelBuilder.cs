@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System.IO;
 
@@ -138,7 +139,7 @@ public partial class DetailPanelBuilder
             _window.DetailEngineText.TextDecorations = isClickable ? Windows.UI.Text.TextDecorations.Underline : Windows.UI.Text.TextDecorations.None;
             _window.DetailEngineBadge.Tag = isClickable ? card : null;
             if (isClickable)
-                ToolTipService.SetToolTip(_window.DetailEngineBadge, "Click to cycle engine version (affects DOF Fix eligibility)");
+                ToolTipService.SetToolTip(_window.DetailEngineBadge, L("Click to cycle engine version (affects DOF Fix eligibility)"));
             else
                 ToolTipService.SetToolTip(_window.DetailEngineBadge, null);
         }
@@ -153,8 +154,8 @@ public partial class DetailPanelBuilder
         // 32-bit / 64-bit badge
         _window.Detail32BitBadge.Visibility = card.Is32Bit ? Visibility.Visible : Visibility.Collapsed;
         _window.Detail64BitBadge.Visibility = !card.Is32Bit ? Visibility.Visible : Visibility.Collapsed;
-        ToolTipService.SetToolTip(_window.Detail32BitBadge, "32-bit game. Some components aren't available for 32-bit games.");
-        ToolTipService.SetToolTip(_window.Detail64BitBadge, "64-bit game.");
+        ToolTipService.SetToolTip(_window.Detail32BitBadge, L("32-bit game. Some components aren't available for 32-bit games."));
+        ToolTipService.SetToolTip(_window.Detail64BitBadge, L("64-bit game."));
 
         // Wiki status badge — hidden from main UI, shown inside Info button dialog instead
         _window.DetailWikiBadge.Visibility = Visibility.Collapsed;
@@ -192,11 +193,11 @@ public partial class DetailPanelBuilder
                     var cursorProp = DetailPanelBuilder.CursorProp;
                     badge.PointerEntered += (s, e) => cursorProp?.SetValue(badge, handCursor);
                     badge.PointerExited += (s, e) => cursorProp?.SetValue(badge, arrowCursor);
-                    ToolTipService.SetToolTip(badge, $"Mod author: {author} — click to open their donation page");
+                    ToolTipService.SetToolTip(badge, L("Mod author: {0} — click to open their donation page", author));
                 }
                 else
                 {
-                    ToolTipService.SetToolTip(badge, $"Mod author: {author}");
+                    ToolTipService.SetToolTip(badge, L("Mod author: {0}", author));
                 }
                 _window.DetailAuthorBadgePanel.Children.Add(badge);
             }
@@ -240,7 +241,7 @@ public partial class DetailPanelBuilder
         {
             _window.DetailInstalledFile.Text = fileLabel;
             ToolTipService.SetToolTip(_window.DetailInstalledFileBadge,
-                fileLabel.Contains('·') ? "Installed HDR mod files" : "Installed HDR mod file");
+                fileLabel.Contains('·') ? L("Installed HDR mod files") : L("Installed HDR mod file"));
             _window.DetailInstalledFileBadge.Visibility = Visibility.Visible;
             _window.DetailSepModPlatform.Visibility = Visibility.Visible;
         }
@@ -291,14 +292,14 @@ public partial class DetailPanelBuilder
             _window.DetailModStatusIcon.Text = "✓";
             _window.DetailModStatusIcon.Foreground = UIFactory.Brush(ResourceKeys.AccentGreenBrush);
             _window.DetailModStatusIcon.Visibility = Visibility.Visible;
-            ToolTipService.SetToolTip(_window.DetailModStatusIcon, "HDR mod complete");
+            ToolTipService.SetToolTip(_window.DetailModStatusIcon, L("HDR mod complete"));
         }
         else if (string.Equals(modStatusText, "WIP", StringComparison.OrdinalIgnoreCase))
         {
             _window.DetailModStatusIcon.Text = "🔨";
             _window.DetailModStatusIcon.Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush);
             _window.DetailModStatusIcon.Visibility = Visibility.Visible;
-            ToolTipService.SetToolTip(_window.DetailModStatusIcon, "HDR mod in progress");
+            ToolTipService.SetToolTip(_window.DetailModStatusIcon, L("HDR mod in progress"));
         }
         else
         {
@@ -310,10 +311,10 @@ public partial class DetailPanelBuilder
         ApplyFavouriteButtonStyle(_window.DetailFavBtn, _window.DetailFavIcon, card.IsFavourite);
 
         _window.DetailHideBtn.Tag = card;
-        _window.DetailHideIcon.Text = card.IsHidden ? "Show" : "Hide";
+        _window.DetailHideIcon.Text = card.IsHidden ? L("Show") : L("Hide");
         ToolTipService.SetToolTip(_window.DetailHideBtn, card.IsHidden
-            ? "Show this game in the game list again."
-            : "Hide this game from the sidebar (find it again in the Hidden filter)");
+            ? L("Show this game in the game list again.")
+            : L("Hide this game from the sidebar (find it again in the Hidden filter)"));
         _window.DetailHideBtn.Foreground = UIFactory.Brush(ResourceKeys.ChipTextBrush);
 
         // Folder management buttons
@@ -345,8 +346,8 @@ public partial class DetailPanelBuilder
         _window.DetailUwFixBtn.Visibility = card.HasUwFixUrl ? Visibility.Visible : Visibility.Collapsed;
         if (card.HasUwFixUrl)
         {
-            var source = card.UwFixSource ?? "creator";
-            ToolTipService.SetToolTip(_window.DetailUwFixBtn, $"Open {source}'s ultrawide fix page");
+            var source = card.UwFixSource ?? L("creator");
+            ToolTipService.SetToolTip(_window.DetailUwFixBtn, L("Open {0}'s ultrawide fix page", source));
         }
 
         // Ultra+ link button
@@ -431,13 +432,13 @@ public partial class DetailPanelBuilder
         var overrideApis = vm.GetApiOverride(card.GameName, card.Source ?? "");
         if (overrideApis is { Count: > 0 })
         {
-            var detected = card.HasGraphicsApiBadge ? card.GraphicsApiLabel : "unknown";
+            var detected = card.HasGraphicsApiBadge ? card.GraphicsApiLabel : L("unknown");
             foreach (var name in overrideApis)
             {
                 var label = Enum.TryParse<GraphicsApiType>(name, ignoreCase: true, out var api) ? Services.GraphicsApiDetector.GetLabel(api) : name;
                 if (string.IsNullOrEmpty(label)) label = name;
-                AddHeaderBadge(window, $"{label} (override)",
-                    $"Graphics API set in the game's settings ⚙ (detected: {detected}). RHI installs for this API.");
+                AddHeaderBadge(window, L("{0} (override)", label),
+                    L("Graphics API set in the game's settings ⚙ (detected: {0}). RHI installs for this API.", detected));
             }
         }
         else if (card.HasGraphicsApiBadge)
@@ -446,7 +447,7 @@ public partial class DetailPanelBuilder
         // Launch arguments (game settings ⚙): a tag when set, the arguments on hover
         var args = vm.GetLaunchArgsOverride(card.GameName);
         if (!string.IsNullOrWhiteSpace(args))
-            AddHeaderBadge(window, "Launch args", $"Launch arguments, used when you start the game from RHI (game settings ⚙): {args}");
+            AddHeaderBadge(window, L("Launch args"), L("Launch arguments, used when you start the game from RHI (game settings ⚙): {0}", args));
 
         window.DetailGraphicsApiBadgePanel.Visibility =
             window.DetailGraphicsApiBadgePanel.Children.Count > 0
@@ -535,7 +536,7 @@ public partial class DetailPanelBuilder
                 GraphicsApiType.OpenGL    => "OpenGL",
                 _                         => label,
             };
-            ToolTipService.SetToolTip(badge, $"Detected graphics API: {apiName}");
+            ToolTipService.SetToolTip(badge, L("Detected graphics API: {0}", apiName));
             window.DetailGraphicsApiBadgePanel.Children.Add(badge);
         }
     }
@@ -589,39 +590,39 @@ public partial class DetailPanelBuilder
     /// </summary>
     internal static void ApplyFavouriteButtonStyle(Button btn, TextBlock label, bool isFavourite)
     {
-        label.Text = isFavourite ? "Favourited" : "Favourite";
+        label.Text = isFavourite ? L("Favourited") : L("Favourite");
         label.Foreground = UIFactory.Brush(isFavourite ? ResourceKeys.AccentAmberBrush : ResourceKeys.ChipTextBrush);
         btn.BorderBrush = UIFactory.Brush(ResourceKeys.BorderSubtleBrush);
         ToolTipService.SetToolTip(btn, isFavourite
-            ? "Favourite. Click to remove it from Favourites."
-            : "Add this game to Favourites (find it with the Favourites filter).");
+            ? L("Favourite. Click to remove it from Favourites.")
+            : L("Add this game to Favourites (find it with the Favourites filter)."));
     }
 
     /// <summary>HDR button tooltip that states the current setting for this game.</summary>
     internal static string HdrToggleTooltip(bool active, bool isOverride)
-        => HdrToggleTooltip(active, isOverride ? "set for this game" : "following Settings › Display & HDR");
+        => HdrToggleTooltip(active, isOverride ? L("set for this game") : L("following Settings › Display & HDR"));
 
     /// <summary>HDR button tooltip; <paramref name="source"/> says where the setting comes from.</summary>
     internal static string HdrToggleTooltip(bool active, string source)
     {
         return active
-            ? $"Windows HDR: On ({source}).\nWhen you launch the game from RHI, Windows HDR is turned on, then back off when the game closes.\nClick to turn off for this game."
-            : $"Windows HDR: Off ({source}).\nClick to turn Windows HDR on when you launch this game from RHI (and back off when it closes).";
+            ? L("Windows HDR: On ({0}).\nWhen you launch the game from RHI, Windows HDR is turned on, then back off when the game closes.\nClick to turn off for this game.", source)
+            : L("Windows HDR: Off ({0}).\nClick to turn Windows HDR on when you launch this game from RHI (and back off when it closes).", source);
     }
 
     /// <summary>RES button tooltip that states the current setting for this game.</summary>
     internal static string ResToggleTooltip(bool active, bool isOverride)
-        => ResToggleTooltip(active, isOverride ? "set for this game" : "following Settings › Display & HDR");
+        => ResToggleTooltip(active, isOverride ? L("set for this game") : L("following Settings › Display & HDR"));
 
     internal static string ResToggleTooltip(bool active, string source)
     {
         return active
-            ? $"Change resolution: On ({source}).\nWhen you launch the game from RHI, the display switches to your target resolution, then back when the game closes.\nClick to turn off for this game."
-            : $"Change resolution: Off ({source}).\nClick to switch to your target resolution when you launch this game from RHI (and back when it closes).";
+            ? L("Change resolution: On ({0}).\nWhen you launch the game from RHI, the display switches to your target resolution, then back when the game closes.\nClick to turn off for this game.", source)
+            : L("Change resolution: Off ({0}).\nClick to switch to your target resolution when you launch this game from RHI (and back when it closes).", source);
     }
 
     /// <summary>Tooltip for the arrow + title of every collapsible detail section header.</summary>
-    internal const string SectionHeaderTooltip = "Click to collapse or expand";
+    internal static string SectionHeaderTooltip => L("Click to collapse or expand");
 
     internal TextBlock MakeDragHandle(Border container)
     {
@@ -634,7 +635,7 @@ public partial class DetailPanelBuilder
             Margin            = new Thickness(0, 0, 8, 0),
             ManipulationMode  = Microsoft.UI.Xaml.Input.ManipulationModes.None,
         };
-        ToolTipService.SetToolTip(handle, "Drag to reorder sections");
+        ToolTipService.SetToolTip(handle, L("Drag to reorder sections"));
 
         var handCursor  = HandCursor;
         var arrowCursor = ArrowCursor;
@@ -905,8 +906,8 @@ public partial class DetailPanelBuilder
         if (card.IsDcInstalled)
             entries.Add(("DC", With("Dc", card.DcInstalledVersion)));
         if (card.IsLumaInstalled)
-            entries.Add(("Luma", "On"));
+            entries.Add(("Luma", L("On")));
 
-        return MakeSectionSummaryInlines(entries, "Installed components and versions.");
+        return MakeSectionSummaryInlines(entries, L("Installed components and versions."));
     }
 }

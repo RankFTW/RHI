@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -83,14 +84,14 @@ internal sealed partial class DetailLayoutHost
     /// <summary>Short name for a section, used on tabs.</summary>
     internal static string GetTitle(string key) => key switch
     {
-        "Components"          => "Components",
-        "NeuralRendering"     => "Neural Rendering",
+        "Components"          => L("Components"),
+        "NeuralRendering"     => L("Neural Rendering"),
         "NvidiaProfileDlss"   => "DLSS / Streamline",
-        "NvidiaProfileDriver" => "Driver Settings",
-        "Management"          => "Management",
-        "Extras"              => "Extras",
-        "Experimental"        => "Experimental",
-        OverviewKey           => "Overview",
+        "NvidiaProfileDriver" => L("Driver Settings"),
+        "Management"          => L("Management"),
+        "Extras"              => L("Extras"),
+        "Experimental"        => L("Experimental"),
+        OverviewKey           => L("Overview"),
         _                     => key,
     };
 

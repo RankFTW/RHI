@@ -5,6 +5,7 @@
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -40,13 +41,13 @@ public partial class DetailPanelBuilder
 
         var verItem = await DispatchAsync<string?>(_window.DispatcherQueue!, () => addonVersionCombo.SelectedItem as string).ConfigureAwait(false);
         var wanted = PinnedFromCombo(verItem);
-        _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = wanted == null ? "Downloading GITC Uplift..." : $"Downloading GITC Uplift v{wanted}...");
+        _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = wanted == null ? L("Downloading GITC Uplift...") : L("Downloading GITC Uplift v{0}...", wanted));
         var (sourceDir, pinned) = await upliftSvc.EnsureSourceAsync(wanted).ConfigureAwait(false);
         if (sourceDir == null)
             throw new InvalidOperationException("GITC Uplift couldn't be downloaded");
         _window.ViewModel.SetNrAddonVersion(gameName, pinned, store);
 
-        _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = "Getting the NR DLL...");
+        _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Getting the NR DLL..."));
         var sel = await DispatchAsync<string?>(_window.DispatcherQueue!, () => nrVersionCombo.SelectedItem as string).ConfigureAwait(false);
         var nrSrc = await ResolveNrDllSourceAsync(sel, dlssSvc).ConfigureAwait(false);
         if (nrSrc == null)
@@ -56,13 +57,13 @@ public partial class DetailPanelBuilder
         bool launchpad = _window.ViewModel.GetUpliftLaunchpad(gameName, card.HasDlssUpscaler, store);
         if (launchpad && !UpliftService.LaunchpadStaged)
         {
-            _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = "Downloading iMMERSE Launchpad...");
+            _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Downloading iMMERSE Launchpad..."));
             await _shaderPackService.EnsurePacksAsync(new[] { UpliftService.LaunchpadPackId }).ConfigureAwait(false);
         }
 
         int upliftKey = _window.ViewModel.Settings.UpliftEnableKey;
         bool keepRsIni = _window.ViewModel.GetKeepRsIniUpdated(gameName, store);
-        _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = "Installing GITC Uplift...");
+        _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Installing GITC Uplift..."));
         await Task.Run(() =>
         {
             upliftSvc.Install(installPath, card.Is32Bit, nrSrc, sourceDir, pinned);

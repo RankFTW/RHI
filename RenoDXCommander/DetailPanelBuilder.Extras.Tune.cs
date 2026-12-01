@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -62,9 +63,9 @@ public partial class DetailPanelBuilder
     internal static string TuneExtraOptionLabel(string id) => id switch
     {
         TuneExtraIds.AsiLoader or TuneExtraIds.RtxEncore or TuneExtraIds.DlssEnabler
-            or TuneExtraIds.UniversalMfg or TuneExtraIds.Dlssg2030 => "DLL name",
-        TuneExtraIds.Dxvk     => "Variant",
-        TuneExtraIds.DgVoodoo => "Version",
+            or TuneExtraIds.UniversalMfg or TuneExtraIds.Dlssg2030 => L("DLL name"),
+        TuneExtraIds.Dxvk     => L("Variant"),
+        TuneExtraIds.DgVoodoo => L("Version"),
         _                     => "",
     };
 
@@ -88,7 +89,7 @@ public partial class DetailPanelBuilder
     internal string? TuneExtraBlocked(GameCardViewModel card, string id)
     {
         var installPath = card.InstallPath ?? "";
-        if (string.IsNullOrEmpty(installPath)) return "This game has no install folder.";
+        if (string.IsNullOrEmpty(installPath)) return L("This game has no install folder.");
         string? Conflict(ExtraKind self) => ExtraBlocker(card, self) is { } b ? ExtraBlockReason(self, b) : null;
 
         switch (id)
@@ -97,20 +98,20 @@ public partial class DetailPanelBuilder
                 return null;
             case TuneExtraIds.Hsf:
                 if (!FeatureFlags.Hsf && !HsfService.IsInstalledIn(installPath, card.Is32Bit))
-                    return "HSF isn't available in this version of RHI's online data.";
+                    return L("HSF isn't available in this version of RHI's online data.");
                 if (MainViewModel.HsfBlock(card) is { } hsfBlock) return hsfBlock.Long;
                 return Conflict(ExtraKind.Hsf);
             case TuneExtraIds.RtxEncore:
                 return Conflict(ExtraKind.RtxEncore);
             case TuneExtraIds.DlssEnabler:
                 if (ExtraBlocker(card, ExtraKind.DlssEnabler) == ExtraKind.OptiScaler)
-                    return "Cannot install alongside OptiScaler — DLSS Enabler is already included within OptiScaler";
+                    return L("Cannot install alongside OptiScaler — DLSS Enabler is already included within OptiScaler");
                 return Conflict(ExtraKind.DlssEnabler);
             case TuneExtraIds.UniversalMfg:
                 return Conflict(ExtraKind.UniversalMfg);
             case TuneExtraIds.MfgUnlock:
-                if (!card.IsRsInstalled) return "Install ReShade first — MFG Unlock requires it";
-                if (card.Is32Bit) return "MFG Unlock works in 64-bit games only.";
+                if (!card.IsRsInstalled) return L("Install ReShade first — MFG Unlock requires it");
+                if (card.Is32Bit) return L("MFG Unlock works in 64-bit games only.");
                 return Conflict(ExtraKind.MfgUnlockAddon);
             case TuneExtraIds.Dlssg2030:
                 return Conflict(ExtraKind.Dlssg2030);
@@ -119,23 +120,23 @@ public partial class DetailPanelBuilder
                 var installedAs = _window.ViewModel.GetBfiPresenterInstalledAs(card.GameName, card.Source ?? "");
                 if (BfiPresenterService.IsInstalledIn(installPath, installedAs)) return null;
                 var (route, blocked) = BfiRouteFor(card);
-                return route == null ? blocked ?? "BFI Presenter isn't available in this game." : null;
+                return route == null ? blocked ?? L("BFI Presenter isn't available in this game.") : null;
             }
             case TuneExtraIds.Dxvk:
-                if (!card.IsDxvkToggleVisible) return "DXVK isn't offered for this game (DirectX 8 to 11 games only).";
-                if (!card.IsDxvkToggleEnabled) return card.DxvkToggleTooltip ?? "DXVK can't be installed in this game.";
-                if (card.DxvkIsInstalling) return "DXVK is being installed or removed already.";
+                if (!card.IsDxvkToggleVisible) return L("DXVK isn't offered for this game (DirectX 8 to 11 games only).");
+                if (!card.IsDxvkToggleEnabled) return card.DxvkToggleTooltip ?? L("DXVK can't be installed in this game.");
+                if (card.DxvkIsInstalling) return L("DXVK is being installed or removed already.");
                 return null;
             case TuneExtraIds.DgVoodoo:
             {
                 bool deployed = App.Services.GetRequiredService<DgVoodooService>().IsDeployed(installPath);
-                if (card.GraphicsApi != GraphicsApiType.DirectX9 && !deployed) return "dgVoodoo2 is for DirectX 9 games only.";
+                if (card.GraphicsApi != GraphicsApiType.DirectX9 && !deployed) return L("dgVoodoo2 is for DirectX 9 games only.");
                 if (!(_window.ViewModel.Manifest?.DgVoodooVersions?.Count > 0))
-                    return "No dgVoodoo2 versions are listed in the online data. Try Refresh later.";
+                    return L("No dgVoodoo2 versions are listed in the online data. Try Refresh later.");
                 return null;
             }
             default:
-                return $"Unknown extra '{id}'.";
+                return L("Unknown extra '{0}'.", id);
         }
     }
 
@@ -262,8 +263,8 @@ public partial class DetailPanelBuilder
                             && !string.Equals(o.Name, current, StringComparison.OrdinalIgnoreCase))
                         {
                             var path = Path.Combine(installPath, o.Name);
-                            if (!File.Exists(path)) blocked = $"nothing: the game has no {o.Name} (Bink names need the game's own Bink DLL)";
-                            else if (File.Exists(Rtx40MfgService.BinkHookedPath(path))) blocked = "another mod's Bink slot";
+                            if (!File.Exists(path)) blocked = L("nothing: the game has no {0} (Bink names need the game's own Bink DLL)", o.Name);
+                            else if (File.Exists(Rtx40MfgService.BinkHookedPath(path))) blocked = L("another mod's Bink slot");
                         }
                         return new TuneDllChoice(o.Name, blocked, o.IsRecommended);
                     }).ToList();
@@ -274,20 +275,20 @@ public partial class DetailPanelBuilder
                 if (wanted.Length == 0)
                     return (vm.GetDxvkVariantOverride(gn, gs) ?? vm.ResolveDxvkVariant(gn, gs).ToString(), null);
                 var hit = TuneDxvkVariants.FirstOrDefault(v => v.Equals(wanted, StringComparison.OrdinalIgnoreCase));
-                return hit != null ? (hit, null) : (null, $"'{wanted}' isn't a DXVK variant.");
+                return hit != null ? (hit, null) : (null, L("'{0}' isn't a DXVK variant.", wanted));
             }
             case TuneExtraIds.DgVoodoo:
             {
                 var versions = vm.Manifest?.DgVoodooVersions;
                 if (versions == null || versions.Count == 0)
-                    return (null, "No dgVoodoo2 versions are listed in the online data. Try Refresh later.");
+                    return (null, L("No dgVoodoo2 versions are listed in the online data. Try Refresh later."));
                 if (wanted.Length == 0)
                 {
                     var stored = vm.GetDgVoodooVersion(gn, gs);
                     return (!string.IsNullOrEmpty(stored) && versions.ContainsKey(stored) ? stored : versions.Keys.First(), null);
                 }
                 var match = versions.Keys.FirstOrDefault(k => k.Equals(wanted, StringComparison.OrdinalIgnoreCase));
-                return match != null ? (match, null) : (null, $"dgVoodoo2 {wanted} isn't in the online data any more.");
+                return match != null ? (match, null) : (null, L("dgVoodoo2 {0} isn't in the online data any more.", wanted));
             }
             default:
                 return ("", null);
@@ -312,11 +313,11 @@ public partial class DetailPanelBuilder
                     ?? allowed.FirstOrDefault(o => !onDisk(o.Name)).Name
                     ?? allowed.FirstOrDefault(o => o.Recommended).Name
                     ?? allowed.FirstOrDefault().Name;
-            return pick != null ? (pick, null) : (null, $"Every DLL name {label} can use is taken in this game.");
+            return pick != null ? (pick, null) : (null, L("Every DLL name {0} can use is taken in this game.", label));
         }
         var hit = options.FirstOrDefault(o => o.Name.Equals(wanted, StringComparison.OrdinalIgnoreCase));
-        if (hit.Name == null) return (null, $"{wanted} can't be used for {label} in this game.");
-        if (hit.BlockedBy != null) return (null, $"{wanted} is used by {hit.BlockedBy} in this game.");
+        if (hit.Name == null) return (null, L("{0} can't be used for {1} in this game.", wanted, label));
+        if (hit.BlockedBy != null) return (null, L("{0} is used by {1} in this game.", wanted, hit.BlockedBy));
         return (hit.Name, null);
     }
 
@@ -334,7 +335,7 @@ public partial class DetailPanelBuilder
         option ??= "";
         xamlRoot ??= _window.Content?.XamlRoot;
         CrashReporter.Log($"[DetailPanelBuilder.InstallExtraForTuneAsync] '{gn}': {id} ({(option.Length > 0 ? option : "default")})");
-        if (string.IsNullOrEmpty(installPath)) return "This game has no install folder.";
+        if (string.IsNullOrEmpty(installPath)) return L("This game has no install folder.");
 
         string? result;
         try
@@ -345,7 +346,7 @@ public partial class DetailPanelBuilder
                                       or HttpRequestException or TaskCanceledException or COMException)
         {
             CrashReporter.Log($"[DetailPanelBuilder.InstallExtraForTuneAsync] '{gn}': {id} failed — {ex.Message}");
-            result = $"{TuneExtraLabel(id)} couldn't be installed: {ex.Message}";
+            result = L("{0} couldn't be installed: {1}", TuneExtraLabel(id), ex.Message);
         }
         RequestExtrasRebuild(card);
         CrashReporter.Log($"[DetailPanelBuilder.InstallExtraForTuneAsync] '{gn}': {id} → {result ?? "installed"}");
@@ -368,7 +369,7 @@ public partial class DetailPanelBuilder
             case TuneExtraIds.AsiLoader:
             {
                 var name = Name();
-                if (name.Length == 0) return "No free DLL name for ASI Loader in this game.";
+                if (name.Length == 0) return L("No free DLL name for ASI Loader in this game.");
                 var previous = _auxInstallService.FindRecord(gn, installPath, UltimateAsiLoaderService.AddonType)?.InstalledAs;
                 return await InstallUalCoreAsync(card, name, previous, null);
             }
@@ -389,24 +390,24 @@ public partial class DetailPanelBuilder
                         () => st.RtxEncoreClosedSourceDismissed, () => st.RtxEncoreClosedSourceDismissed = true, xamlRoot))
                     return TuneCancelled;
                 var name = Name();
-                if (name.Length == 0) return "No free DLL name for RTX Encore in this game.";
+                if (name.Length == 0) return L("No free DLL name for RTX Encore in this game.");
                 return await InstallRtxEncoreCoreAsync(card, name, current, null, xamlRoot);
             }
             case TuneExtraIds.DlssEnabler:
             {
                 var name = Name();
-                if (name.Length == 0) return "No free DLL name for DLSS Enabler in this game.";
+                if (name.Length == 0) return L("No free DLL name for DLSS Enabler in this game.");
                 return await InstallDeCoreAsync(card, name, vm.GetDeInstalledAs(gn, gs), null);
             }
             case TuneExtraIds.UniversalMfg:
             {
                 bool hasHsf = HsfService.IsInstalledIn(installPath, false) || HsfService.IsInstalledIn(installPath, true);
                 var name = Name();
-                if (name.Length == 0) return "No free DLL name for Universal MFG Unlocker in this game.";
+                if (name.Length == 0) return L("No free DLL name for Universal MFG Unlocker in this game.");
                 return await InstallUmfgCoreAsync(card, hasHsf, name, null, xamlRoot);
             }
             case TuneExtraIds.MfgUnlock:
-                if (card.Is32Bit) return "MFG Unlock works in 64-bit games only.";
+                if (card.Is32Bit) return L("MFG Unlock works in 64-bit games only.");
                 return await InstallMfgAdaCoreAsync(card, null, "", xamlRoot);
             case TuneExtraIds.Dlssg2030:
             {
@@ -414,7 +415,7 @@ public partial class DetailPanelBuilder
                 var current = vm.GetDlssg2030InstalledAs(gn, gs);
                 bool isInstalled = svc.IsInstalledIn(installPath, current);
                 var name = Name();
-                if (name.Length == 0) return "No free DLL name for 20/30 FG Unlock in this game.";
+                if (name.Length == 0) return L("No free DLL name for 20/30 FG Unlock in this game.");
                 return await InstallDlssg2030CoreAsync(card, isInstalled, current, name, null, xamlRoot);
             }
             case TuneExtraIds.BfiPresenter:
@@ -422,7 +423,7 @@ public partial class DetailPanelBuilder
                 var installedAs = vm.GetBfiPresenterInstalledAs(gn, gs);
                 bool isInstalled = BfiPresenterService.IsInstalledIn(installPath, installedAs);
                 var (route, blocked) = isInstalled ? (BfiPresenterService.RouteOf(installedAs!), null) : BfiRouteFor(card);
-                if (route == null) return blocked ?? "BFI Presenter isn't available in this game.";
+                if (route == null) return blocked ?? L("BFI Presenter isn't available in this game.");
                 var choice = await ShowBfiInstallDialogAsync(card, route.Value, isInstalled, xamlRoot);
                 if (choice == null) return TuneCancelled;
                 var error = await InstallBfiPresenterAsync(card, route.Value, choice);
@@ -434,7 +435,7 @@ public partial class DetailPanelBuilder
                 if (option.Length > 0) vm.SetDgVoodooVersion(gn, option, gs);
                 return await InstallDgVoodooCoreAsync(card, null);
             default:
-                return $"Unknown extra '{id}'.";
+                return L("Unknown extra '{0}'.", id);
         }
     }
 
@@ -445,7 +446,7 @@ public partial class DetailPanelBuilder
     /// </summary>
     private async Task<string?> InstallDxvkForTuneAsync(GameCardViewModel card, string variant, XamlRoot? xamlRoot)
     {
-        if (card.DxvkIsInstalling) return "DXVK is being installed or removed already.";
+        if (card.DxvkIsInstalling) return L("DXVK is being installed or removed already.");
         if (variant.Length > 0) _window.ViewModel.SetDxvkVariantOverride(card.GameName, variant, card.Source ?? "");
 
         bool started = false, succeeded = false;
@@ -465,7 +466,7 @@ public partial class DetailPanelBuilder
 
         if (!started) return TuneCancelled;
         if (succeeded) return null;
-        return string.IsNullOrEmpty(lastMessage) ? "DXVK couldn't be installed. See the log for details." : lastMessage;
+        return string.IsNullOrEmpty(lastMessage) ? L("DXVK couldn't be installed. See the log for details.") : lastMessage;
     }
 
     /// <summary>Removes an extra for Tune's undo: the same work as the row's ✕. Null = removed (or not there), else why not.</summary>
@@ -519,13 +520,13 @@ public partial class DetailPanelBuilder
                 }
                 case TuneExtraIds.Dxvk:
                     if (!await vm.UninstallDxvkAsync(card))
-                        result = string.IsNullOrEmpty(card.DxvkActionMessage) ? "DXVK couldn't be removed. Close the game and try again." : card.DxvkActionMessage;
+                        result = string.IsNullOrEmpty(card.DxvkActionMessage) ? L("DXVK couldn't be removed. Close the game and try again.") : card.DxvkActionMessage;
                     break;
                 case TuneExtraIds.DgVoodoo:
                     UninstallDgVoodooCore(card);
                     break;
                 default:
-                    result = $"Unknown extra '{id}'.";
+                    result = L("Unknown extra '{0}'.", id);
                     break;
             }
         }
@@ -533,7 +534,7 @@ public partial class DetailPanelBuilder
                                       or HttpRequestException or TaskCanceledException or COMException)
         {
             CrashReporter.Log($"[DetailPanelBuilder.UninstallExtraForTuneAsync] '{gn}': {id} failed — {ex.Message}");
-            result = $"{TuneExtraLabel(id)} couldn't be removed: {ex.Message}";
+            result = L("{0} couldn't be removed: {1}", TuneExtraLabel(id), ex.Message);
         }
         RequestExtrasRebuild(card);
         CrashReporter.Log($"[DetailPanelBuilder.UninstallExtraForTuneAsync] '{gn}': {id} → {result ?? "removed"}");

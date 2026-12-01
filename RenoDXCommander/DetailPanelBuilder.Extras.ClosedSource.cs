@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -35,10 +36,10 @@ public partial class DetailPanelBuilder
             LineHeight = 20,
             Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
         });
-        Para($"{modName} is closed source: {author} publishes only the compiled files, not its code, so nobody outside can check what it does.");
-        var line = $"RHI downloads it unchanged from {author}'s GitHub releases. Only install it if you're OK with that. ";
+        Para(L("{0} is closed source: {1} publishes only the compiled files, not its code, so nobody outside can check what it does.", modName, author));
+        var line = L("RHI downloads it unchanged from {0}'s GitHub releases. Only install it if you're OK with that. ", author);
         if (githubUrl == null)
-            Para(line + "The Info button on its row opens its GitHub page.");
+            Para(line + L("The Info button on its row opens its GitHub page."));
         else
         {
             var tb = new TextBlock
@@ -48,22 +49,22 @@ public partial class DetailPanelBuilder
                 LineHeight = 20,
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
             };
-            tb.Inlines.Add(new Run { Text = line + "Its GitHub page: " });
+            tb.Inlines.Add(new Run { Text = line + L("Its GitHub page: ") });
             var link = new Hyperlink { NavigateUri = new Uri(githubUrl), Foreground = UIFactory.Brush(ResourceKeys.AccentBlueBrush) };
             link.Inlines.Add(new Run { Text = githubUrl.Replace("https://", "") });
             tb.Inlines.Add(link);
             tb.Inlines.Add(new Run { Text = "." });
             content.Children.Add(tb);
         }
-        var dontShow = new CheckBox { Content = "Don't show this again", FontSize = 12, Margin = new Thickness(0, 4, 0, 0) };
+        var dontShow = new CheckBox { Content = L("Don't show this again"), FontSize = 12, Margin = new Thickness(0, 4, 0, 0) };
         content.Children.Add(dontShow);
 
         var dialog = new ContentDialog
         {
-            Title = $"{modName} is closed source",
+            Title = L("{0} is closed source", modName),
             Content = content,
-            PrimaryButtonText = "Install",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Install"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,

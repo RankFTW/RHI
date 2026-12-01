@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -23,7 +24,7 @@ public partial class DetailPanelBuilder
             // Vulkan layer through DXVK, but not for 32-bit games (the author: frames don't reach the screen one per
             // refresh there; use the 32-bit add-on for DX11 games instead)
             if (card.Is32Bit)
-                return (null, "32-bit games through DXVK can't strobe cleanly (BFI Presenter's own testing). For a 32-bit DirectX 11 game, remove DXVK and use the DX add-on.");
+                return (null, L("32-bit games through DXVK can't strobe cleanly (BFI Presenter's own testing). For a 32-bit DirectX 11 game, remove DXVK and use the DX add-on."));
             return (BfiRoute.Vulkan, null);
         }
         bool vulkan = card.RequiresVulkanInstall || card.GraphicsApi == GraphicsApiType.Vulkan;
@@ -32,25 +33,25 @@ public partial class DetailPanelBuilder
         switch (card.GraphicsApi)
         {
             case GraphicsApiType.DirectX8:
-                return (null, "DirectX 8 games need crosire's d3d8to9 first (the game then runs as DirectX 9 with ReShade as d3d9.dll), or DXVK.");
+                return (null, L("DirectX 8 games need crosire's d3d8to9 first (the game then runs as DirectX 9 with ReShade as d3d9.dll), or DXVK."));
             case GraphicsApiType.DirectX10:
-                return (null, "The DX add-on covers Direct3D 12, 11 and 9 and OpenGL. DirectX 10 games can use it through DXVK (install DXVK, then BFI Presenter's Vulkan layer).");
+                return (null, L("The DX add-on covers Direct3D 12, 11 and 9 and OpenGL. DirectX 10 games can use it through DXVK (install DXVK, then BFI Presenter's Vulkan layer)."));
         }
         if (!card.IsRsInstalled)
-            return (null, "Install ReShade first: the DX add-on runs inside ReShade (the build with add-on support).");
+            return (null, L("Install ReShade first: the DX add-on runs inside ReShade (the build with add-on support)."));
         if (card.UseNormalReShade)
-            return (null, "This game uses the \"No Addons\" ReShade. BFI Presenter needs ReShade with add-on support.");
+            return (null, L("This game uses the \"No Addons\" ReShade. BFI Presenter needs ReShade with add-on support."));
         if (card.GraphicsApi == GraphicsApiType.DirectX9
             && Version.TryParse(card.RsInstalledVersion ?? "", out var rs) && rs < new Version(6, 8))
-            return (null, $"Direct3D 9 games need ReShade 6.8 or newer (this game has {card.RsInstalledVersion}).");
+            return (null, L("Direct3D 9 games need ReShade 6.8 or newer (this game has {0}).", card.RsInstalledVersion));
         if (card.GraphicsApi == GraphicsApiType.OpenGL && GpuInfoService.Cached is { Count: 0 })
-            return (null, "OpenGL games need an NVIDIA graphics card (BFI Presenter shares their frames through WGL_NV_DX_interop2).");
+            return (null, L("OpenGL games need an NVIDIA graphics card (BFI Presenter shares their frames through WGL_NV_DX_interop2)."));
         return (BfiRoute.Dx, null);
     }
 
     private static string BfiRouteLabel(BfiRoute route, bool is32Bit) => route == BfiRoute.Vulkan
-        ? "Vulkan layer"
-        : (is32Bit ? "DX add-on (32-bit)" : "DX add-on");
+        ? L("Vulkan layer")
+        : (is32Bit ? L("DX add-on (32-bit)") : L("DX add-on"));
 
     private void BuildBfiPresenterRow(GameCardViewModel card, StackPanel body)
     {
@@ -64,7 +65,7 @@ public partial class DetailPanelBuilder
         bool isInstalled = BfiPresenterService.IsInstalledIn(installPath, installedAs);
         var (route, blocked) = isInstalled ? (BfiPresenterService.RouteOf(installedAs!), null) : BfiRouteFor(card);
 
-        string statusText  = isInstalled ? (svc.AnyStagedVersion is { } v ? "v" + v : "Installed") : "Ready";
+        string statusText  = isInstalled ? (svc.AnyStagedVersion is { } v ? "v" + v : L("Installed")) : L("Ready");
         string statusColor = isInstalled ? "#5ECB7D" : "#A0AABB";
 
         var row = new Grid { ColumnSpacing = 8 };
@@ -82,11 +83,12 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        var tip = "BFI Presenter by artzox: black frame insertion for sharper motion on fixed-refresh displays (OLED and LCD; built on a 120 Hz OLED, "
-            + "higher refresh rates work too). Variable MPRT keeps full brightness. SDR and HDR. Flickers by design.\n"
-            + "Game: needs a fixed refresh rate (G-SYNC / VRR off) and no frame limiter. Works with DLSS, FSR and XeSS frame generation, not Lossless Scaling.\n"
-            + "API: Direct3D 12, 11 and 9 and OpenGL (NVIDIA) through a ReShade add-on; Vulkan and DXVK games through a Vulkan layer.";
-        if (isInstalled) tip += $"\n\nInstalled as the {BfiRouteLabel(route!.Value, card.Is32Bit)}.";
+        // "Game: " / "API: " prefixes are read back by DetailLayoutHost.RequirementLines (English or L("Game") + ": ")
+        var tip = L("BFI Presenter by artzox: black frame insertion for sharper motion on fixed-refresh displays (OLED and LCD; built on a 120 Hz OLED, "
+            + "higher refresh rates work too). Variable MPRT keeps full brightness. SDR and HDR. Flickers by design.") + "\n"
+            + L("Game") + ": " + L("needs a fixed refresh rate (G-SYNC / VRR off) and no frame limiter. Works with DLSS, FSR and XeSS frame generation, not Lossless Scaling.") + "\n"
+            + L("API") + ": " + L("Direct3D 12, 11 and 9 and OpenGL (NVIDIA) through a ReShade add-on; Vulkan and DXVK games through a Vulkan layer.");
+        if (isInstalled) tip += "\n\n" + L("Installed as the {0}.", BfiRouteLabel(route!.Value, card.Is32Bit));
         ToolTipService.SetToolTip(label, tip);
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
@@ -102,7 +104,7 @@ public partial class DetailPanelBuilder
         };
         if (isInstalled)
         {
-            ToolTipService.SetToolTip(statusBlock, "Click to open GitHub releases");
+            ToolTipService.SetToolTip(statusBlock, L("Click to open GitHub releases"));
             statusBlock.PointerPressed += (_, _) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(BfiPresenterService.ReleasesUrl));
             AttachLinkCursor(statusBlock);
         }
@@ -111,22 +113,22 @@ public partial class DetailPanelBuilder
 
         var infoBtn = new Button
         {
-            Content = "Info", FontSize = 11, Padding = new Thickness(6, 2, 6, 2), Width = 36, Height = 32,
+            Content = L("Info"), FontSize = 11, Padding = new Thickness(6, 2, 6, 2), Width = 36, Height = 32,
             Background = UIFactory.Brush(ResourceKeys.AccentBlueBgBrush),
             Foreground = UIFactory.Brush(ResourceKeys.AccentBlueBrush),
             BorderBrush = UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush),
             BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
         };
-        ToolTipService.SetToolTip(infoBtn, "Open BFI Presenter's GitHub page");
+        ToolTipService.SetToolTip(infoBtn, L("Open BFI Presenter's GitHub page"));
         infoBtn.Click += (_, _) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(BfiPresenterService.RepoUrl));
         Grid.SetColumn(infoBtn, 2);
         row.Children.Add(infoBtn);
 
-        string btnLabel = isInstalled ? "↺  Reinstall BFI Presenter" : "⬇  Install BFI Presenter";
+        string btnLabel = isInstalled ? "↺  " + L("Reinstall") + " BFI Presenter" : "⬇  " + L("Install") + " BFI Presenter";
         bool btnEnabled = isInstalled || route != null;
         var installBtn = new Button
         {
-            Content = btnEnabled ? btnLabel : "⚠  Not available here",
+            Content = btnEnabled ? btnLabel : "⚠  " + L("Not available here"),
             FontSize = 12, Height = 32, HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = new CornerRadius(8),
             Background  = isInstalled ? UIFactory.GetBrush("#182840") : UIFactory.Brush(ResourceKeys.AccentBlueBgBrush),
             Foreground  = isInstalled ? UIFactory.GetBrush("#7AACDD") : UIFactory.Brush(ResourceKeys.AccentBlueBrush),
@@ -142,7 +144,7 @@ public partial class DetailPanelBuilder
             ToolTipService.SetToolTip(label, $"{tip}\n\n{blocked}");
         }
         else if (route != null)
-            ToolTipService.SetToolTip(installBtn, $"Install the {BfiRouteLabel(route.Value, card.Is32Bit)} in this game");
+            ToolTipService.SetToolTip(installBtn, L("Install the {0} in this game", BfiRouteLabel(route.Value, card.Is32Bit)));
 
         installBtn.Click += async (_, _) =>
         {
@@ -153,18 +155,18 @@ public partial class DetailPanelBuilder
                 var choice = await ShowBfiInstallDialogAsync(card, route.Value, isInstalled, xamlRoot);
                 if (choice == null) return;
                 installBtn.IsEnabled = false;
-                installBtn.Content = "Downloading...";
+                installBtn.Content = L("Downloading...");
                 var error = await InstallBfiPresenterAsync(card, route.Value, choice);
                 if (error != null)
                 {
-                    installBtn.Content = "Install failed";
+                    installBtn.Content = L("Install failed");
                     installBtn.IsEnabled = true;
                     ToolTipService.SetToolTip(installBtn, error);
                     await DialogService.ShowSafeAsync(new ContentDialog
                     {
-                        Title = "BFI Presenter wasn't installed",
+                        Title = L("BFI Presenter wasn't installed"),
                         Content = new TextBlock { Text = error, TextWrapping = TextWrapping.Wrap },
-                        CloseButtonText = "OK",
+                        CloseButtonText = L("OK"),
                         XamlRoot = xamlRoot,
                         RequestedTheme = ElementTheme.Dark,
                     });
@@ -176,14 +178,14 @@ public partial class DetailPanelBuilder
                                           or HttpRequestException or TaskCanceledException or System.Runtime.InteropServices.COMException)
             {
                 CrashReporter.Log($"[BuildBfiPresenterRow] Install failed — {ex.Message}");
-                installBtn.Content = "Install failed";
+                installBtn.Content = L("Install failed");
                 installBtn.IsEnabled = true;
             }
         };
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);
 
-        var cogBtn = CogDialog.MakeCogButton("BFI Presenter settings");
+        var cogBtn = CogDialog.MakeCogButton(L("BFI Presenter settings"));
         cogBtn.Click += async (_, _) =>
         {
             try { await ShowBfiPresenterSettingsAsync(card); }
@@ -208,8 +210,8 @@ public partial class DetailPanelBuilder
             IsHitTestVisible = isInstalled,
         };
         ToolTipService.SetToolTip(removeBtn, route == BfiRoute.Vulkan
-            ? "Remove BFI Presenter from this game (deletes its BFIPresenter.ini, which switches the Vulkan layer on here). The layer stays installed for other games; remove it in the ⚙."
-            : "Remove BFI Presenter from this game (the add-on and its BFIPresenter.ini)");
+            ? L("Remove BFI Presenter from this game (deletes its BFIPresenter.ini, which switches the Vulkan layer on here). The layer stays installed for other games; remove it in the ⚙.")
+            : L("Remove BFI Presenter from this game (the add-on and its BFIPresenter.ini)"));
         removeBtn.Click += (_, _) =>
         {
             if (string.IsNullOrEmpty(installPath) || string.IsNullOrEmpty(installedAs)) return;
@@ -222,7 +224,7 @@ public partial class DetailPanelBuilder
         body.Children.Add(row);
     }
 
-    private const string BfiGameRunningText = "Close the game first: its files are in use.";
+    private static string BfiGameRunningText => L("Close the game first: its files are in use.");
 
     /// <summary>The BFI Presenter remove button's work (shared with Tune presets). Returns null, or why it wasn't removed.</summary>
     private string? UninstallBfiCore(GameCardViewModel card, string installedAs)
@@ -230,7 +232,7 @@ public partial class DetailPanelBuilder
         if (card.IsRunning) return BfiGameRunningText;
         var svc = App.Services.GetRequiredService<BfiPresenterService>();
         if (!svc.Uninstall(card.InstallPath ?? "", installedAs))
-            return "BFI Presenter couldn't be removed. Close the game and try again.";
+            return L("BFI Presenter couldn't be removed. Close the game and try again.");
         _window.ViewModel.SetBfiPresenterInstalledAs(card.GameName, null, card.Source ?? "");
         RequestExtrasRebuild(card);
         return null;
@@ -266,45 +268,45 @@ public partial class DetailPanelBuilder
             return cb;
         }
 
-        Para("BFI Presenter strobes the screen: it flickers by design. If you're sensitive to flicker or flashing images, take care. Ctrl+Shift+B turns the strobe off while playing.",
+        Para(L("BFI Presenter strobes the screen: it flickers by design. If you're sensitive to flicker or flashing images, take care. Ctrl+Shift+B turns the strobe off while playing."),
             ResourceKeys.AccentAmberBrush);
-        Para("ReShade add-ons and Vulkan layers can count as cheating in online games with anti-cheat. Don't use it there.");
+        Para(L("ReShade add-ons and Vulkan layers can count as cheating in online games with anti-cheat. Don't use it there."));
         Para(route == BfiRoute.Vulkan
-            ? "This is a Vulkan game, so BFI Presenter is installed as its Vulkan layer (once for your Windows user), and BFIPresenter.ini goes next to the game's exe, which switches the layer on for this game only."
-              + (card.IsDxvkInstalled ? " The game runs through DXVK; leave DXVK's frame limit off." : "")
-            : $"BFI Presenter goes next to ReShade as {(card.Is32Bit ? BfiPresenterService.Addon32 : BfiPresenterService.Addon64)}. BFI starts when the game first resizes its window; if it doesn't, change resolution or display mode once."
-              + (card.GraphicsApi is GraphicsApiType.DirectX11 or GraphicsApiType.DirectX9 ? " Use borderless or windowed mode: exclusive fullscreen isn't supported in DirectX 11 and 9 games." : ""));
-        Para("Needed in every game: a fixed refresh rate (no G-SYNC / VRR) and no frame limiter on the game (NVIDIA, RivaTuner, ReLimiter, Display Commander). In-game settings are in the BFI Presenter tab of the ReShade overlay.",
+            ? L("This is a Vulkan game, so BFI Presenter is installed as its Vulkan layer (once for your Windows user), and BFIPresenter.ini goes next to the game's exe, which switches the layer on for this game only.")
+              + (card.IsDxvkInstalled ? " " + L("The game runs through DXVK; leave DXVK's frame limit off.") : "")
+            : L("BFI Presenter goes next to ReShade as {0}. BFI starts when the game first resizes its window; if it doesn't, change resolution or display mode once.", card.Is32Bit ? BfiPresenterService.Addon32 : BfiPresenterService.Addon64)
+              + (card.GraphicsApi is GraphicsApiType.DirectX11 or GraphicsApiType.DirectX9 ? " " + L("Use borderless or windowed mode: exclusive fullscreen isn't supported in DirectX 11 and 9 games.") : ""));
+        Para(L("Needed in every game: a fixed refresh rate (no G-SYNC / VRR) and no frame limiter on the game (NVIDIA, RivaTuner, ReLimiter, Display Commander). In-game settings are in the BFI Presenter tab of the ReShade overlay."),
             ResourceKeys.TextSecondaryBrush);
 
         CheckBox? gsync = null, vsync = null, fps = null, power = null, ogl = null;
         if (nvidia)
         {
-            content.Children.Add(new TextBlock { Text = "NVIDIA settings for this game", FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0) });
-            gsync = Tick("G-SYNC off", true, "Sets G-SYNC off in this game's NVIDIA profile. BFI needs a fixed refresh rate; G-SYNC can pull the display below it.");
-            vsync = Tick("Vertical sync Force on", true, "Sets Vertical Sync to Force on in this game's NVIDIA profile. Never Force off or Fast Sync with BFI.");
-            fps   = Tick("NVIDIA frame rate limit off", true, "Sets Max Frame Rate off for this game (overrides a global limit). Any limiter acting on the game breaks the strobe; BFI Presenter has its own frame cap.");
-            power = Tick("Power management: prefer maximum performance", true, "So the graphics card doesn't clock down between frames (the BFI Presenter Manager offers this at install too).");
+            content.Children.Add(new TextBlock { Text = L("NVIDIA settings for this game"), FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0) });
+            gsync = Tick(L("G-SYNC off"), true, L("Sets G-SYNC off in this game's NVIDIA profile. BFI needs a fixed refresh rate; G-SYNC can pull the display below it."));
+            vsync = Tick(L("Vertical sync Force on"), true, L("Sets Vertical Sync to Force on in this game's NVIDIA profile. Never Force off or Fast Sync with BFI."));
+            fps   = Tick(L("NVIDIA frame rate limit off"), true, L("Sets Max Frame Rate off for this game (overrides a global limit). Any limiter acting on the game breaks the strobe; BFI Presenter has its own frame cap."));
+            power = Tick(L("Power management: prefer maximum performance"), true, L("So the graphics card doesn't clock down between frames (the BFI Presenter Manager offers this at install too)."));
             if (openGl)
-                ogl = Tick("Vulkan/OpenGL present method: prefer layered on DXGI swapchain", true, "Old OpenGL games that present by exchange block the presenter without it (DOOM 3 BFG ran at about 30 fps).");
+                ogl = Tick(L("Vulkan/OpenGL present method: prefer layered on DXGI swapchain"), true, L("Old OpenGL games that present by exchange block the presenter without it (DOOM 3 BFG ran at about 30 fps)."));
         }
 
-        content.Children.Add(new TextBlock { Text = "BFI Presenter settings", FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0) });
-        var bright = Tick("Full brightness (Gain 1.0, recommended)", true,
-            "BFI Presenter starts at Gain 0.5, where the lit refresh is unchanged and the picture is half as bright. The author recommends Gain 1.0 for full brightness, especially in HDR. Change it later in the ⚙ or the ReShade overlay.");
-        var lcd = Tick("My display is an LCD (IPS, VA or TN)", false,
-            "Turns on \"LCD: prevent image retention\". With BFI every lit refresh gets the same LCD drive voltage, which can leave a ghost image after long sessions. Not needed on OLED.");
+        content.Children.Add(new TextBlock { Text = L("BFI Presenter settings"), FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0) });
+        var bright = Tick(L("Full brightness (Gain 1.0, recommended)"), true,
+            L("BFI Presenter starts at Gain 0.5, where the lit refresh is unchanged and the picture is half as bright. The author recommends Gain 1.0 for full brightness, especially in HDR. Change it later in the ⚙ or the ReShade overlay."));
+        var lcd = Tick(L("My display is an LCD (IPS, VA or TN)"), false,
+            L("Turns on \"LCD: prevent image retention\". With BFI every lit refresh gets the same LCD drive voltage, which can leave a ghost image after long sessions. Not needed on OLED."));
         CheckBox? allUsers = null;
         if (route == BfiRoute.Vulkan && !VulkanLayerService.IsRunningAsAdmin() && !BfiPresenterService.IsLayerRegisteredForAllUsers)
-            allUsers = Tick("Also for games run as administrator (asks for administrator rights)", false,
-                "Windows' Vulkan loader ignores per-user layers in programs run as administrator: User Account Control off, Steam or the game set to run as administrator. Tick this if that applies here.");
+            allUsers = Tick(L("Also for games run as administrator (asks for administrator rights)"), false,
+                L("Windows' Vulkan loader ignores per-user layers in programs run as administrator: User Account Control off, Steam or the game set to run as administrator. Tick this if that applies here."));
 
         var dialog = new ContentDialog
         {
-            Title = reinstall ? "Reinstall BFI Presenter" : "Install BFI Presenter",
+            Title = reinstall ? L("Reinstall BFI Presenter") : L("Install BFI Presenter"),
             Content = new ScrollViewer { Content = content, MaxHeight = 560 },
-            PrimaryButtonText = reinstall ? "Reinstall" : "Install",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = reinstall ? L("Reinstall") : L("Install"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -335,7 +337,7 @@ public partial class DetailPanelBuilder
         {
             await svc.CheckForUpdateAsync(forceRefresh: true).ConfigureAwait(false);
             if (!await svc.EnsureStagingAsync(route).ConfigureAwait(false))
-                return (Rel: (string?)null, Error: (string?)"BFI Presenter couldn't be downloaded. Check your connection and try again.");
+                return (Rel: (string?)null, Error: (string?)L("BFI Presenter couldn't be downloaded. Check your connection and try again."));
 
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (choice.FullBrightness) values["Gain"] = "1.0";
@@ -347,7 +349,7 @@ public partial class DetailPanelBuilder
                 // A Vulkan-route install in the same game would leave its ini switching the layer on: remove it
                 if (existing != null && BfiPresenterService.RouteOf(existing) == BfiRoute.Vulkan) svc.Uninstall(installPath, existing);
                 rel = svc.InstallDx(installPath, is32);
-                if (rel == null) return (null, "Couldn't copy the add-on into the game's ReShade folder. Close the game and check the folder isn't read-only.");
+                if (rel == null) return (null, L("Couldn't copy the add-on into the game's ReShade folder. Close the game and check the folder isn't read-only."));
                 var ini = BfiPresenterService.IniPathOf(installPath, rel)!;
                 bool hasIni = File.Exists(ini);
                 // Keep the user's own settings on a reinstall: only fill in what isn't there yet
@@ -366,7 +368,7 @@ public partial class DetailPanelBuilder
                 var exeDir = exe != null ? Path.GetDirectoryName(exe)! : installPath;
                 bool newIni = !File.Exists(Path.Combine(exeDir, BfiPresenterService.IniFileName));
                 rel = svc.InstallVulkan(installPath, exeDir, newIni ? values : null);
-                if (rel == null) return (null, $"Couldn't put BFIPresenter.ini in '{exeDir}'. Check the folder isn't read-only.");
+                if (rel == null) return (null, L("Couldn't put BFIPresenter.ini in '{0}'. Check the folder isn't read-only.", exeDir));
             }
             return (rel, null);
         });

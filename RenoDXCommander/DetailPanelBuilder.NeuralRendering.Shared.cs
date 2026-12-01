@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -34,7 +35,7 @@ public partial class DetailPanelBuilder
         // Ensure ReShade is installed first — all NR methods require it
         if (!card.IsRsInstalled)
         {
-            _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = "Installing ReShade...");
+            _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Installing ReShade..."));
 
             // For DX9 Feeder: dgVoodoo2 will own d3d9.dll, so ReShade must be dxgi.dll.
             // Call InstallReShadeInternalAsync directly with the forced filename instead of
@@ -53,7 +54,7 @@ public partial class DetailPanelBuilder
             && card.RsRecord?.InstalledAs?.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase) == true)
         {
             // ReShade already installed as d3d9.dll (wrong for dgVoodoo) — reinstall as dxgi.dll
-            _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = "Fixing ReShade filename...");
+            _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Fixing ReShade filename..."));
             await _window.ViewModel.InstallReShadeInternalAsync(card, "dxgi.dll").ConfigureAwait(false);
             await Task.Delay(300).ConfigureAwait(false);
         }
@@ -277,14 +278,14 @@ public partial class DetailPanelBuilder
         var api = card.GraphicsApi;
         return key switch
         {
-            NrMethodShortFuse when is32 => "Needs a 64-bit game",
-            NrMethodShortFuse when api == GraphicsApiType.OpenGL => "Not for OpenGL games",
-            NrMethodDlss5Tool when is32 => "Needs a 64-bit game",
-            NrMethodDlss5Tool when !hasDlss => "Needs a game with DLSS",
-            NrMethodDlss5ToolBridge when !FeatureFlags.Dx11Bridge => "No longer offered: use GITC Uplift",
-            NrMethodDlss5ToolBridge when is32 => "Needs a 64-bit game",
-            NrMethodDlss5ToolBridge when !hasDlss => "Needs a game with DLSS",
-            NrMethodDlss5ToolBridge when api is not (GraphicsApiType.DirectX11 or GraphicsApiType.Vulkan) => "Needs a DirectX 11 or Vulkan game",
+            NrMethodShortFuse when is32 => L("Needs a 64-bit game"),
+            NrMethodShortFuse when api == GraphicsApiType.OpenGL => L("Not for OpenGL games"),
+            NrMethodDlss5Tool when is32 => L("Needs a 64-bit game"),
+            NrMethodDlss5Tool when !hasDlss => L("Needs a game with DLSS"),
+            NrMethodDlss5ToolBridge when !FeatureFlags.Dx11Bridge => L("No longer offered: use GITC Uplift"),
+            NrMethodDlss5ToolBridge when is32 => L("Needs a 64-bit game"),
+            NrMethodDlss5ToolBridge when !hasDlss => L("Needs a game with DLSS"),
+            NrMethodDlss5ToolBridge when api is not (GraphicsApiType.DirectX11 or GraphicsApiType.Vulkan) => L("Needs a DirectX 11 or Vulkan game"),
             _ => null,
         };
     }

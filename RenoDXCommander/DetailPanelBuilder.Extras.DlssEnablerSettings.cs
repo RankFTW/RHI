@@ -4,6 +4,7 @@
 
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System;
 using System.IO;
@@ -14,7 +15,7 @@ namespace RenoDXCommander;
 
 public partial class DetailPanelBuilder
 {
-    private static readonly string[] DeOffOn = { "Off", "On" };
+    private static string[] DeOffOn => new[] { L("Off"), L("On") };
     private static readonly string[] DeOffOnValues = { "false", "true" };
 
     /// <summary>⚙ dialog for the standalone DLSS Enabler. Every change is saved as soon as it's made.</summary>
@@ -41,15 +42,15 @@ public partial class DetailPanelBuilder
         }
 
         var cog = new CogDialog("DLSS Enabler", _window.Content.XamlRoot);
-        cog.AddIntro("Set frame generation before you play. These are saved in dlss-enabler.ini beside DLSS Enabler; "
+        cog.AddIntro(L("Set frame generation before you play. These are saved in dlss-enabler.ini beside DLSS Enabler; "
                      + "its in-game menu (~ by default) changes the same settings, plus ray tracing, colour, Reflex and debug options. "
-                     + "DLSS Enabler answers the game's own DLSS Frame Generation, so the game needs native DLSS-G (DirectX 12).");
+                     + "DLSS Enabler answers the game's own DLSS Frame Generation, so the game needs native DLSS-G (DirectX 12)."));
         if (!isInstalled)
-            cog.AddNote("Install DLSS Enabler to change these settings. RHI then creates dlss-enabler.ini with DLSS Enabler's defaults.");
+            cog.AddNote(L("Install DLSS Enabler to change these settings. RHI then creates dlss-enabler.ini with DLSS Enabler's defaults."));
         else if (!canEdit)
-            cog.AddWarning("Couldn't read or create dlss-enabler.ini in the game folder. Check that the folder can be written to.");
+            cog.AddWarning(L("Couldn't read or create dlss-enabler.ini in the game folder. Check that the folder can be written to."));
         if (card.IsRunning)
-            cog.AddWarning("The game is running. DLSS Enabler rewrites dlss-enabler.ini while it runs, so change these with the game closed.");
+            cog.AddWarning(L("The game is running. DLSS Enabler rewrites dlss-enabler.ini while it runs, so change these with the game closed."));
 
         // One dropdown bound to one value in dlss-enabler.ini. A current value not in the list is shown as an extra item.
         CogDialog.CompactCell Choice(string label, string help, string section, string key,
@@ -66,54 +67,54 @@ public partial class DetailPanelBuilder
                 if (!canEdit) return false;
                 DlssEnablerConfig.Set(cfgPath!, section, key, v[i]);
                 CrashReporter.Log($"[DlssEnablerCog] '{gameName}': {section}.{key} = {v[i]}");
-                cog.SetSuccess("Saved. Applies the next time the game starts.");
+                cog.SetSuccess(L("Saved. Applies the next time the game starts."));
                 return true;
             }, isEnabled: canEdit);
         }
 
-        cog.AddSection("Frame generation");
+        cog.AddSection(L("Frame generation"));
         cog.AddCompactGrid(
-            Choice("Forced FG activation",
-                "Loads DLSS frame generation even when the game doesn't ask for it, in Streamline 2 games whose frame generation option doesn't appear or stays off. Highly experimental: needs Reflex on in the game. It can't add frame generation to games without Streamline.",
+            Choice(L("Forced FG activation"),
+                L("Loads DLSS frame generation even when the game doesn't ask for it, in Streamline 2 games whose frame generation option doesn't appear or stays off. Highly experimental: needs Reflex on in the game. It can't add frame generation to games without Streamline."),
                 "Performance", "ForceLoadDLSSG", DeOffOn, DeOffOnValues, "false"),
-            Choice("Multiplier",
-                "Forces the frame generation multiplier. Game decides keeps the game's own choice; Off (1x) turns frame generation off. 5x and 6x need Streamline (sl.dlss_g) 2.11 or newer.",
+            Choice(L("Multiplier"),
+                L("Forces the frame generation multiplier. Game decides keeps the game's own choice; Off (1x) turns frame generation off. 5x and 6x need Streamline (sl.dlss_g) 2.11 or newer."),
                 "Performance", "MFGOverrideMode",
-                new[] { "Game decides", "Off (1x)", "2x", "3x", "4x", "5x", "6x" },
+                new[] { L("Game decides"), L("Off (1x)"), "2x", "3x", "4x", "5x", "6x" },
                 new[] { "0", "1", "2", "3", "4", "5", "6" }, "0"),
-            Choice("Dynamic MFG",
-                "Picks the multiplier automatically from the base frame rate, aiming for the target below.",
+            Choice(L("Dynamic MFG"),
+                L("Picks the multiplier automatically from the base frame rate, aiming for the target below."),
                 "Performance", "DynamicMFG", DeOffOn, DeOffOnValues, "false"),
-            Choice("Dynamic target FPS",
-                "Output frame rate Dynamic MFG aims for (30 to 300). Only used with Dynamic MFG on.",
+            Choice(L("Dynamic target FPS"),
+                L("Output frame rate Dynamic MFG aims for (30 to 300). Only used with Dynamic MFG on."),
                 "Performance", "DFGTargetFps",
                 new[] { "60", "90", "120", "144", "165", "180", "200", "240", "300" },
                 new[] { "60", "90", "120", "144", "165", "180", "200", "240", "300" }, "120"),
-            Choice("MFG hotkeys",
-                "Ctrl+1 to Ctrl+6 switch the multiplier while playing, no restart needed.",
+            Choice(L("MFG hotkeys"),
+                L("Ctrl+1 to Ctrl+6 switch the multiplier while playing, no restart needed."),
                 "Performance", "MFGHotkeys", DeOffOn, DeOffOnValues, "false"),
-            Choice("Generator",
-                "DLSS-G uses NVIDIA's frame generation where it can. FSR only forces AMD FSR frame generation instead, bypassing DLSS-G.",
-                "Debug", "UseFsrOnly", new[] { "DLSS-G", "FSR only" }, DeOffOnValues, "false"),
-            Choice("HUD detection",
-                "How the HUD is kept out of generated frames. Game uses what the game provides.",
-                "NGX", "HudDetectionMode", new[] { "Game", "Off", "On" }, new[] { "0", "1", "2" }, "0"),
+            Choice(L("Generator"),
+                L("DLSS-G uses NVIDIA's frame generation where it can. FSR only forces AMD FSR frame generation instead, bypassing DLSS-G."),
+                "Debug", "UseFsrOnly", new[] { "DLSS-G", L("FSR only") }, DeOffOnValues, "false"),
+            Choice(L("HUD detection"),
+                L("How the HUD is kept out of generated frames. Game uses what the game provides."),
+                "NGX", "HudDetectionMode", new[] { L("Game"), L("Off"), L("On") }, new[] { "0", "1", "2" }, "0"),
             Choice("GhostBuster",
-                "Anti-ghosting correction for generated frames.",
+                L("Anti-ghosting correction for generated frames."),
                 "GhostBuster", "Enabled", DeOffOn, DeOffOnValues, "true"));
 
-        cog.AddSection("Overlay");
+        cog.AddSection(L("Overlay"));
         cog.AddCompactGrid(
-            Choice("Status bar",
-                "DLSS Enabler's performance monitoring bar (Ctrl + ~ toggles it in game).",
+            Choice(L("Status bar"),
+                L("DLSS Enabler's performance monitoring bar (Ctrl + ~ toggles it in game)."),
                 "UI", "Monitoring", DeOffOn, DeOffOnValues, "true"),
-            Choice("Menu key",
-                "Key that opens DLSS Enabler's in-game menu. Insert opens the OptiScaler menu built into it (and RTX Encore's menu), so it isn't offered here.",
+            Choice(L("Menu key"),
+                L("Key that opens DLSS Enabler's in-game menu. Insert opens the OptiScaler menu built into it (and RTX Encore's menu), so it isn't offered here."),
                 "UI", "ToggleKey",
-                new[] { "~ (Tilde)", "F9", "F10", "F11", "F12" },
+                new[] { L("~ (Tilde)"), "F9", "F10", "F11", "F12" },
                 new[] { "Tilde", "F9", "F10", "F11", "F12" }, "Tilde"));
 
-        cog.AddButtons(cog.MakeOpenFileButton("Open dlss-enabler.ini", canEdit ? cfgPath : null));
+        cog.AddButtons(cog.MakeOpenFileButton(L("Open dlss-enabler.ini"), canEdit ? cfgPath : null));
         await cog.ShowAsync();
     }
 }

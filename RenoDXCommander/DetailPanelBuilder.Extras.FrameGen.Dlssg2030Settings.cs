@@ -4,6 +4,7 @@
 
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using System;
 using System.IO;
 using System.Linq;
@@ -20,11 +21,11 @@ public partial class DetailPanelBuilder
         bool hasIni = isInstalled && File.Exists(iniPath);
 
         var cog = new CogDialog("20/30 FG Unlock", _window.Content.XamlRoot);
-        cog.AddIntro("These settings are saved in the game's dlssg_sm86.ini. Exit the game completely and start it again for changes to apply. " +
+        cog.AddIntro(L("These settings are saved in the game's dlssg_sm86.ini. Exit the game completely and start it again for changes to apply. " +
                      "Needs NVIDIA driver R580 or newer; on older drivers the mod turns itself off. " +
-                     "Hardware-accelerated GPU scheduling must be on in Windows (Settings › System › Display › Graphics), or the game's frame generation option stays greyed out.");
+                     "Hardware-accelerated GPU scheduling must be on in Windows (Settings › System › Display › Graphics), or the game's frame generation option stays greyed out."));
         if (!hasIni)
-            cog.AddWarning("Install 20/30 FG Unlock on this game to change these settings.");
+            cog.AddWarning(L("Install 20/30 FG Unlock on this game to change these settings."));
 
         // One labelled dropdown bound to [section] key. Options are (label, ini value).
         ComboBox AddSetting(string label, string help, string section, string key, string fallback,
@@ -40,31 +41,31 @@ public partial class DetailPanelBuilder
                 try
                 {
                     Dlssg20_30Service.WriteIniValue(iniPath, section, key, value);
-                    cog.SetSuccess($"Saved {label}. Restart the game to apply.");
+                    cog.SetSuccess(L("Saved {0}. Restart the game to apply.", label));
                     CrashReporter.Log($"[Dlssg2030Settings] {section}.{key}={value} in '{installPath}'");
                     return true;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    cog.SetError($"Couldn't save {label}: {ex.Message}");
+                    cog.SetError(L("Couldn't save {0}: {1}", label, ex.Message));
                     CrashReporter.Log($"[Dlssg2030Settings] Write failed — {ex.Message}");
                     return false;
                 }
             }, isEnabled: hasIni);
         }
 
-        AddSetting("Frame Generation",
-            "Off leaves the game's own DLSS Frame Generation untouched (no FG on RTX 20/30) without uninstalling.",
+        AddSetting(L("Frame Generation"),
+            L("Off leaves the game's own DLSS Frame Generation untouched (no FG on RTX 20/30) without uninstalling."),
             "General", "Enabled", "1",
-            new[] { ("On", "1"), ("Off", "0") });
+            new[] { (L("On"), "1"), (L("Off"), "0") });
 
         ComboBox? framesCombo = null;
         bool engineIsXess = hasIni && "XeSS".Equals(Dlssg20_30Service.ReadIniValue(iniPath, "FrameGeneration", "Engine"), StringComparison.OrdinalIgnoreCase);
-        AddSetting("Engine",
-            "DLSS uses NVIDIA's frame generation model. XeSS uses Intel's model: up to 4X, uses about 0.5 GB more video memory, and on RTX 30 is faster at 1440p and below but slower at 4K. " +
-            "It doesn't work with HDR (16-bit) output, and a game it can't handle closes instead of falling back to DLSS.",
+        AddSetting(L("Engine"),
+            L("DLSS uses NVIDIA's frame generation model. XeSS uses Intel's model: up to 4X, uses about 0.5 GB more video memory, and on RTX 30 is faster at 1440p and below but slower at 4K. " +
+            "It doesn't work with HDR (16-bit) output, and a game it can't handle closes instead of falling back to DLSS."),
             "FrameGeneration", "Engine", "DLSS",
-            new[] { ("DLSS (default)", "DLSS"), ("XeSS", "XeSS") },
+            new[] { (L("DLSS (default)"), "DLSS"), ("XeSS", "XeSS") },
             beforeWrite: value =>
             {
                 engineIsXess = value == "XeSS";
@@ -74,43 +75,43 @@ public partial class DetailPanelBuilder
                 return true;
             });
 
-        framesCombo = AddSetting("Max Frames",
-            "The multiplier the mod tells the game it supports. The game's own menu can still pick a lower one. " +
-            "6X only works in games that offer 6X or Dynamic multi frame generation; games whose own frame generation stops at 4X stay at 4X.",
+        framesCombo = AddSetting(L("Max Frames"),
+            L("The multiplier the mod tells the game it supports. The game's own menu can still pick a lower one. " +
+            "6X only works in games that offer 6X or Dynamic multi frame generation; games whose own frame generation stops at 4X stay at 4X."),
             "FrameGeneration", "MaxGeneratedFrames", "3",
-            new[] { ("2X", "1"), ("3X", "2"), ("4X (default)", "3"), ("5X", "4"), ("6X", "5"), ("Game decides", "0") },
+            new[] { ("2X", "1"), ("3X", "2"), (L("4X (default)"), "3"), ("5X", "4"), ("6X", "5"), (L("Game decides"), "0") },
             beforeWrite: value =>
             {
                 if ((value == "4" || value == "5") && engineIsXess)
                 {
-                    cog.SetError("XeSS goes up to 4X. Switch Engine to DLSS for 5X or 6X.");
+                    cog.SetError(L("XeSS goes up to 4X. Switch Engine to DLSS for 5X or 6X."));
                     return false;
                 }
                 return true;
             });
 
-        AddSetting("Preset",
-            "A is the default. B cleans up the HUD in generated frames, but only works if the game provides the extra images (most don't). C is FG Lite: much cheaper to run, slightly lower quality.",
+        AddSetting(L("Preset"),
+            L("A is the default. B cleans up the HUD in generated frames, but only works if the game provides the extra images (most don't). C is FG Lite: much cheaper to run, slightly lower quality."),
             "DLSSG", "Preset", "A",
-            new[] { ("A (default)", "A"), ("B: HUD recomposition", "B"), ("C: FG Lite", "C") });
+            new[] { (L("A (default)"), "A"), (L("B: HUD recomposition"), "B"), (L("C: FG Lite"), "C") });
 
-        AddSetting("Speed Tier",
-            "How far the image may differ from NVIDIA's official output. Exact tiers match it bit for bit; Fast and Fastest are a few percent quicker with tiny differences.",
+        AddSetting(L("Speed Tier"),
+            L("How far the image may differ from NVIDIA's official output. Exact tiers match it bit for bit; Fast and Fastest are a few percent quicker with tiny differences."),
             "DLSSG", "Optimized", "1",
-            new[] { ("Exact", "0"), ("Exact, optimised (default)", "1"), ("Fast", "2"), ("Fastest", "3") });
+            new[] { (L("Exact"), "0"), (L("Exact, optimised (default)"), "1"), (L("Fast"), "2"), (L("Fastest"), "3") });
 
-        AddSetting("Super Resolution",
-            "RTX 20/30 only. Pins DLSS preset M or L. INT8 uses the mod's faster kernels: quicker in Performance and Ultra Performance, slower than the game's default in Quality, Balanced and DLAA. No effect while Ray Reconstruction is on.",
+        AddSetting(L("Super Resolution"),
+            L("RTX 20/30 only. Pins DLSS preset M or L. INT8 uses the mod's faster kernels: quicker in Performance and Ultra Performance, slower than the game's default in Quality, Balanced and DLAA. No effect while Ray Reconstruction is on."),
             "SuperResolution", "Mode", "Off",
-            new[] { ("Off (default)", "Off"), ("M-INT8", "M-INT8"), ("L-INT8", "L-INT8"), ("M-FP16", "M-FP16"), ("L-FP16", "L-FP16") });
+            new[] { (L("Off (default)"), "Off"), ("M-INT8", "M-INT8"), ("L-INT8", "L-INT8"), ("M-FP16", "M-FP16"), ("L-FP16", "L-FP16") });
 
-        AddSetting("Log detail",
-            "Details records whether the mod loaded and why frame generation is off. Use it to check the install or report a problem.",
+        AddSetting(L("Log detail"),
+            L("Details records whether the mod loaded and why frame generation is off. Use it to check the install or report a problem."),
             "Logging", "Level", "1",
-            new[] { ("Errors only (default)", "1"), ("Details", "2") });
+            new[] { (L("Errors only (default)"), "1"), (L("Details"), "2") });
 
-        cog.AddSection("Files");
-        cog.AddButtons(cog.MakeOpenFileButton("Open dlssg_sm86.ini", iniPath), cog.MakeOpenFileButton("Open log", logPath));
+        cog.AddSection(L("Files"));
+        cog.AddButtons(cog.MakeOpenFileButton(L("Open dlssg_sm86.ini"), iniPath), cog.MakeOpenFileButton(L("Open log"), logPath));
 
         await cog.ShowAsync();
     }

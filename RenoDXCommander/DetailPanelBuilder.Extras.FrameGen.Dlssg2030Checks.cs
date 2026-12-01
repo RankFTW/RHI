@@ -4,6 +4,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using System.Threading.Tasks;
 
 namespace RenoDXCommander;
@@ -16,18 +17,18 @@ public partial class DetailPanelBuilder
         if (xamlRoot == null) return true;
         var dialog = new ContentDialog
         {
-            Title = "OptiScaler is installed",
+            Title = L("OptiScaler is installed"),
             Content = new TextBlock
             {
-                Text = "OptiScaler is installed in this game. Turn off OptiScaler's frame generation: two frame generation mods in one game usually means no generated frames. "
-                     + "OptiScaler used only for upscaling or GPU spoofing is fine.",
+                Text = L("OptiScaler is installed in this game. Turn off OptiScaler's frame generation: two frame generation mods in one game usually means no generated frames. "
+                     + "OptiScaler used only for upscaling or GPU spoofing is fine."),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 13,
                 LineHeight = 20,
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
             },
-            PrimaryButtonText = "Continue",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Continue"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,

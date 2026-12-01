@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -239,7 +240,7 @@ public partial class DetailPanelBuilder
             // Disable for DLSS 1.x (not compatible with 2.x+ versions in manifest)
             bool srEnabled = hasDlss && !(card.DlssInstalledVersion?.StartsWith("1.") == true);
             bool srDriverOverride = dlssData?.SrDriverOverride == true;
-            var srCol = BuildDlssColumn("DLSS Super Resolution", srEnabled, dlssService.DlssVersions,
+            var srCol = BuildDlssColumn(N("DLSS Super Resolution"), srEnabled, dlssService.DlssVersions,
                 card.DlssInstalledVersion, DlssPresetService.SrPresets,
                 presetService.IsSupported && srEnabled ? (dlssData?.SrPreset ?? 0u) : 0u,
                 async (version) =>
@@ -270,7 +271,7 @@ public partial class DetailPanelBuilder
 
             // RR column
             bool rrDriverOverride = dlssData?.RrDriverOverride == true;
-            var rrCol = BuildDlssColumn("Ray Reconstruction", hasDlssd, dlssService.DlssdVersions,
+            var rrCol = BuildDlssColumn(N("Ray Reconstruction"), hasDlssd, dlssService.DlssdVersions,
                 card.DlssdInstalledVersion, DlssPresetService.RrPresets,
                 presetService.IsSupported && hasDlssd ? (dlssData?.RrPreset ?? 0u) : 0u,
                 async (version) =>
@@ -302,7 +303,7 @@ public partial class DetailPanelBuilder
             // FG column — no v1.x guard (FG can be updated from v1.0.0 to newer versions)
             bool fgEnabled = hasDlssg;
             bool fgDriverOverride = dlssData?.FgDriverOverride == true;
-            var fgCol = BuildDlssColumn("Frame Generation", fgEnabled, dlssService.DlssgVersions,
+            var fgCol = BuildDlssColumn(N("Frame Generation"), fgEnabled, dlssService.DlssgVersions,
                 card.DlssgInstalledVersion, DlssPresetService.FgPresets,
                 presetService.IsSupported && fgEnabled ? (dlssData?.FgPreset ?? 0u) : 0u,
                 async (version) =>
@@ -330,7 +331,7 @@ public partial class DetailPanelBuilder
             fgCol.Children.Add(new TextBlock { Text = " ", FontSize = 10, Margin = new Thickness(0, 2, 0, 0) });
             var mfgBtn = new Button
             {
-                Content = "Multi Frame Gen",
+                Content = L("Multi Frame Gen"),
                 FontSize = 11,
                 Height = 32,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -342,14 +343,14 @@ public partial class DetailPanelBuilder
                 IsEnabled = fgEnabled && presetService.IsSupported,
                 Opacity = (fgEnabled && presetService.IsSupported) ? 1.0 : 0.4,
             };
-            ToolTipService.SetToolTip(mfgBtn, "Configure NVIDIA Multi Frame Generation: mode, frame count multiplier, and dynamic target frame rate. Requires 50 Series GPU.");
+            ToolTipService.SetToolTip(mfgBtn, L("Configure NVIDIA Multi Frame Generation: mode, frame count multiplier, and dynamic target frame rate. Requires 50 Series GPU."));
             // Disabled buttons show no tooltip — when FG is present but NVAPI isn't available,
             // explain on the "Frame Generation" column label instead (a missing FG DLL is
             // already explained there by BuildDlssColumn).
             if (fgEnabled && !presetService.IsSupported
                 && fgCol.Children.Count > 0 && fgCol.Children[0] is TextBlock fgLabel)
                 ToolTipService.SetToolTip(fgLabel,
-                    "Multi Frame Gen needs access to NVIDIA driver settings, which isn't available on this PC.");
+                    L("Multi Frame Gen needs access to NVIDIA driver settings, which isn't available on this PC."));
             mfgBtn.Click += async (s, ev) =>
             {
                 var xamlRoot = (s as FrameworkElement)?.XamlRoot ?? _window.Content.XamlRoot;
@@ -404,7 +405,7 @@ public partial class DetailPanelBuilder
                 }
 
                 bool nrDriverOverride = dlssData?.NrDriverOverride == true;
-                var nrCol = BuildDlssColumn("Neural Rendering", hasDlssnr, dlssService.DlssnrVersions,
+                var nrCol = BuildDlssColumn(N("Neural Rendering"), hasDlssnr, dlssService.DlssnrVersions,
                     nrInstalledVersion, DlssPresetService.NrPresets,
                     presetService.IsSupported && hasDlssnr ? (dlssData?.NrPreset ?? 0u) : 0u,
                     async (version) =>
@@ -471,7 +472,7 @@ public partial class DetailPanelBuilder
                     if (version.StartsWith("Default", StringComparison.OrdinalIgnoreCase))
                     {
                         if (dlssService.RestoreStreamline(tc.DlssDetection.StreamlineFolder, tc.InstallPath) > 0)
-                            await ShowDlssSwapErrorAsync("Some Streamline files were left as they are because another RHI component placed or uses them. Uninstall that component to put the game's own files back.");
+                            await ShowDlssSwapErrorAsync(L("Some Streamline files were left as they are because another RHI component placed or uses them. Uninstall that component to put the game's own files back."));
                     }
                     else if (version == "Custom") await dlssService.SwapStreamlineCustomAsync(tc.DlssDetection.StreamlineFolder);
                     else await dlssService.SwapStreamlineAsync(tc.DlssDetection.StreamlineFolder, version);
@@ -496,7 +497,7 @@ public partial class DetailPanelBuilder
             bool restoreEnabled = card.HasAnyDlssBackup || hasNonDefaultPreset;
             var dlssRestoreBtn = new Button
             {
-                Content = "Restore DLSS/SL",
+                Content = L("Restore DLSS/SL"),
                 FontSize = 11,
                 Height = 32,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -559,7 +560,7 @@ public partial class DetailPanelBuilder
 
             var applyBtn = new Button
             {
-                Content = "Quick Apply",
+                Content = L("Quick Apply"),
                 FontSize = 11,
                 Height = 32,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -570,7 +571,7 @@ public partial class DetailPanelBuilder
                 CornerRadius = new CornerRadius(8),
                 IsEnabled = hasDefaults && card.HasAnyDlssStreamline,
             };
-            ToolTipService.SetToolTip(applyBtn, "Apply your configured DLSS/Streamline default versions, presets, and render scales to this game. Downloads versions on-demand if not cached.");
+            ToolTipService.SetToolTip(applyBtn, L("Apply your configured DLSS/Streamline default versions, presets, and render scales to this game. Downloads versions on-demand if not cached."));
             applyBtn.Click += async (s, ev) =>
             {
                 var targetCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
@@ -690,12 +691,12 @@ public partial class DetailPanelBuilder
             var applyWrap = new Border { Background = UIFactory.GetBrush("transparent"), Child = applyBtn };
             if (!applyBtn.IsEnabled)
                 ToolTipService.SetToolTip(applyWrap, !hasDefaults
-                    ? "Set DLSS defaults in Settings › DLSS / Streamline to use Quick Apply."
-                    : "This game has no DLSS or Streamline DLLs to apply defaults to.");
+                    ? L("Set DLSS defaults in Settings › DLSS / Streamline to use Quick Apply.")
+                    : L("This game has no DLSS or Streamline DLLs to apply defaults to."));
             var restoreWrap = new Border { Background = UIFactory.GetBrush("transparent"), Child = dlssRestoreBtn };
             if (!dlssRestoreBtn.IsEnabled)
                 ToolTipService.SetToolTip(restoreWrap,
-                    "Nothing to restore: no DLLs have been swapped and no presets or overrides are set for this game.");
+                    L("Nothing to restore: no DLLs have been swapped and no presets or overrides are set for this game."));
             slCol.Children.Add(applyWrap);
             slCol.Children.Add(new TextBlock { Text = " ", FontSize = 10, Margin = new Thickness(0, 2, 0, 0) });
             slCol.Children.Add(restoreWrap);
@@ -712,7 +713,7 @@ public partial class DetailPanelBuilder
                         child.Opacity = 0.4;
                 }
             }
-            ToolTipService.SetToolTip(dlssRestoreBtn, "Restore all DLSS and Streamline DLLs to their original game versions and reset presets to Default.");
+            ToolTipService.SetToolTip(dlssRestoreBtn, L("Restore all DLSS and Streamline DLLs to their original game versions and reset presets to Default."));
 
             Grid.SetColumn(slCol, slColumn);
             dlssRowGrid.Children.Add(slCol);
@@ -760,36 +761,36 @@ public partial class DetailPanelBuilder
 
             if (card.HasDlss)
             {
-                var val = card.CachedSrDriverOverride ? "NV Override"
+                var val = card.CachedSrDriverOverride ? L("NV Override")
                     : FormatDlssEntry(card.DlssInstalledVersion, dlssData?.SrPreset ?? 0u, DlssPresetService.SrPresets, dlssData?.SrRenderScale ?? 0u);
                 nvSummaryEntries.Add(("SR", val));
             }
             if (card.HasDlssd)
             {
-                var val = card.CachedRrDriverOverride ? "NV Override"
+                var val = card.CachedRrDriverOverride ? L("NV Override")
                     : FormatDlssEntry(card.DlssdInstalledVersion, dlssData?.RrPreset ?? 0u, DlssPresetService.RrPresets, dlssData?.RrRenderScale ?? 0u);
                 nvSummaryEntries.Add(("RR", val));
             }
             if (card.HasDlssg)
             {
-                var val = card.CachedFgDriverOverride ? "NV Override"
+                var val = card.CachedFgDriverOverride ? L("NV Override")
                     : FormatDlssEntry(card.DlssgInstalledVersion, dlssData?.FgPreset ?? 0u, DlssPresetService.FgPresets, 0u);
                 nvSummaryEntries.Add(("FG", val));
             }
             if (FeatureFlags.DlssNr && card.HasDlssnr)
             {
-                var val = card.CachedNrDriverOverride ? "NV Override"
+                var val = card.CachedNrDriverOverride ? L("NV Override")
                     : FormatDlssEntry(card.DlssnrInstalledVersion, dlssData?.NrPreset ?? 0u, DlssPresetService.NrPresets, 0u);
                 nvSummaryEntries.Add(("NR", val));
             }
             if (card.HasStreamline)
                 nvSummaryEntries.Add(("SL", card.StreamlineInstalledVersion));
 
-            var nvSummaryTip = "SR = Super Resolution, RR = Ray Reconstruction, FG = Frame Generation, "
-                + (FeatureFlags.DlssNr && card.HasDlssnr ? "NR = Neural Rendering, " : "")
-                + "SL = Streamline.\nEach shows DLL version · preset · render scale.";
-            if (nvSummaryEntries.Any(e => e.Item2 == "NV Override"))
-                nvSummaryTip += "\nNV Override = the NVIDIA driver supplies the DLL.";
+            var nvSummaryTip = L("SR = Super Resolution, RR = Ray Reconstruction, FG = Frame Generation, ")
+                + (FeatureFlags.DlssNr && card.HasDlssnr ? L("NR = Neural Rendering, ") : "")
+                + L("SL = Streamline.\nEach shows DLL version · preset · render scale.");
+            if (nvSummaryEntries.Any(e => e.Item2 == L("NV Override")))
+                nvSummaryTip += "\n" + L("NV Override = the NVIDIA driver supplies the DLL.");
             var nvSummaryTb = DetailPanelBuilder.MakeSectionSummaryInlines(nvSummaryEntries, nvSummaryTip);
             if (nvSummaryTb != null)
             {

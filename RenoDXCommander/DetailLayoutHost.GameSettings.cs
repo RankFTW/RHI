@@ -5,6 +5,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -18,7 +19,7 @@ internal sealed partial class DetailLayoutHost
     {
         if (_window.ViewModel.SelectedGame is not { } card) return null;
         var root = new StackPanel { Spacing = 14 };
-        root.Children.Add(MutedText("Settings that apply to this game only."));
+        root.Children.Add(MutedText(L("Settings that apply to this game only.")));
 
         foreach (var (title, rows) in BuildGameSettingsGroups(card, openDisplayModes: null))
             root.Children.Add(TabsTheme.TitledCard(title, rows));
@@ -33,8 +34,8 @@ internal sealed partial class DetailLayoutHost
     {
         if (_window.ViewModel.SelectedGame is not { } card || xamlRoot == null) return;
         bool openDisplayModes = false;
-        var cog = new CogDialog("Game", xamlRoot);
-        cog.AddIntro("Settings that apply to this game only.");
+        var cog = new CogDialog(L("Game"), xamlRoot);
+        cog.AddIntro(L("Settings that apply to this game only."));
         foreach (var (title, rows) in BuildGameSettingsGroups(card, () => { openDisplayModes = true; cog.Hide(); }))
         {
             cog.AddSection(title);
@@ -66,10 +67,10 @@ internal sealed partial class DetailLayoutHost
 
         return new()
         {
-            ("Game", game),
-            ("Launching", launching),
-            ("Overlay and display", overlay),
-            ("Reset", reset),
+            (L("Game"), game),
+            (L("Launching"), launching),
+            (L("Overlay and display"), overlay),
+            (L("Reset"), reset),
         };
     }
 
@@ -83,16 +84,16 @@ internal sealed partial class DetailLayoutHost
         var acf = SteamUpdateBlocker.FindAppManifest(card.InstallPath, card.DetectedGame?.SteamAppId);
         if (acf == null) return;
 
-        const string baseDesc = "Makes the game's Steam app manifest read-only so Steam can't update it. "
-            + "Steam may show the game as needing an update, and may not launch it until updates are allowed again. Turn off before verifying or uninstalling in Steam.";
+        string baseDesc = L("Makes the game's Steam app manifest read-only so Steam can't update it. "
+            + "Steam may show the game as needing an update, and may not launch it until updates are allowed again. Turn off before verifying or uninstalling in Steam.");
         var toggle = new ToggleSwitch
         {
             IsOn = SteamUpdateBlocker.IsBlocked(acf),
-            OnContent = "On",
-            OffContent = "Off",
+            OnContent = L("On"),
+            OffContent = L("Off"),
             MinWidth = 0,
         };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, "Block Steam updates");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, L("Block Steam updates"));
         var status = new TextBlock
         {
             FontSize = 12,
@@ -109,10 +110,10 @@ internal sealed partial class DetailLayoutHost
             reverting = true;
             toggle.IsOn = !toggle.IsOn;
             reverting = false;
-            status.Text = $"Couldn't change the app manifest: {error}";
+            status.Text = L("Couldn't change the app manifest: {0}", error);
             status.Visibility = Visibility.Visible;
         };
-        AddGameSettingRow(rows, "Block Steam updates", baseDesc, toggle);
+        AddGameSettingRow(rows, L("Block Steam updates"), baseDesc, toggle);
         rows.Children.Add(status);
     }
 
@@ -132,11 +133,11 @@ internal sealed partial class DetailLayoutHost
         var exeBox = new TextBox
         {
             Text = vm.GetLaunchExeOverride(name),
-            PlaceholderText = "Auto-detect (or paste path)",
+            PlaceholderText = L("Auto-detect (or paste path)"),
             FontSize = 12,
             Width = boxWidth,
         };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(exeBox, "Launch executable");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(exeBox, L("Launch executable"));
         void SaveExe()
         {
             if (exeBox.Text.Trim() == vm.GetLaunchExeOverride(name)) return;
@@ -146,7 +147,7 @@ internal sealed partial class DetailLayoutHost
         exeBox.LostFocus += (s, e) => SaveExe();
         exeBox.KeyDown += (s, e) => { if (e.Key == Windows.System.VirtualKey.Enter) SaveExe(); };
 
-        var browseBtn = new Button { Content = "Browse", Padding = new Thickness(14, 0, 14, 0) };
+        var browseBtn = new Button { Content = L("Browse"), Padding = new Thickness(14, 0, 14, 0) };
         TabsTheme.Apply(browseBtn, TabsTheme.BlueButton, height: 32, fontSize: 12);
         browseBtn.Click += async (s, e) =>
         {
@@ -159,7 +160,7 @@ internal sealed partial class DetailLayoutHost
             }
             catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.GameSettings] Browse for launch exe failed — {ex.Message}"); }
         };
-        var resetBtn = new Button { Content = "Reset launch options", Padding = new Thickness(14, 0, 14, 0) };
+        var resetBtn = new Button { Content = L("Reset launch options"), Padding = new Thickness(14, 0, 14, 0) };
         TabsTheme.Apply(resetBtn, TabsTheme.DangerButton, height: 32, fontSize: 12);
 
         var exePanel = new StackPanel { Spacing = 8, Width = boxWidth };
@@ -168,18 +169,18 @@ internal sealed partial class DetailLayoutHost
         btnRow.Children.Add(browseBtn);
         btnRow.Children.Add(resetBtn);
         exePanel.Children.Add(btnRow);
-        AddGameSettingRow(rows, "Launch executable",
-            "The program RHI starts when you launch this game. Leave blank to detect it automatically.", exePanel);
+        AddGameSettingRow(rows, L("Launch executable"),
+            L("The program RHI starts when you launch this game. Leave blank to detect it automatically."), exePanel);
 
         // ── Launch arguments ──
         var argsBox = new TextBox
         {
             Text = vm.GetLaunchArgsOverride(name),
-            PlaceholderText = "Launch arguments",
+            PlaceholderText = L("Launch arguments"),
             FontSize = 12,
             Width = boxWidth,
         };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(argsBox, "Launch arguments");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(argsBox, L("Launch arguments"));
         void SaveArgs()
         {
             if (argsBox.Text.Trim() == vm.GetLaunchArgsOverride(name)) return;
@@ -188,10 +189,10 @@ internal sealed partial class DetailLayoutHost
         }
         argsBox.LostFocus += (s, e) => SaveArgs();
         argsBox.KeyDown += (s, e) => { if (e.Key == Windows.System.VirtualKey.Enter) SaveArgs(); };
-        string argsDesc = "Command-line arguments passed to the game when RHI launches it.";
+        string argsDesc = L("Command-line arguments passed to the game when RHI launches it.");
         if (string.Equals(card.Source, "Epic", StringComparison.OrdinalIgnoreCase))
-            argsDesc += " Setting arguments turns off Epic's own launch link; games with Epic's anti-cheat may not start with them.";
-        AddGameSettingRow(rows, "Launch arguments", argsDesc, argsBox);
+            argsDesc += " " + L("Setting arguments turns off Epic's own launch link; games with Epic's anti-cheat may not start with them.");
+        AddGameSettingRow(rows, L("Launch arguments"), argsDesc, argsBox);
 
         resetBtn.Click += (s, e) =>
         {
@@ -210,11 +211,11 @@ internal sealed partial class DetailLayoutHost
         var toggle = new ToggleSwitch
         {
             IsOn = !vm.IsOverlayDisabled(name, store),
-            OnContent = "On",
-            OffContent = "Off",
+            OnContent = L("On"),
+            OffContent = L("Off"),
             MinWidth = 0,
         };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, "RHI overlay");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, L("RHI overlay"));
         toggle.Toggled += (s, e) =>
         {
             try
@@ -227,9 +228,9 @@ internal sealed partial class DetailLayoutHost
                 CrashReporter.Log($"[DetailLayoutHost.GameSettings] Overlay toggle for '{name}' failed — {ex.Message}");
             }
         };
-        string desc = "Open the RHI overlay over this game with its hotkey or the controller. When off, the hotkey goes to the game.";
-        if (!vm.Settings.RhiOverlayEnabled) desc += " The overlay is currently off for all games in Settings.";
-        AddGameSettingRow(rows, "RHI overlay", desc, toggle);
+        string desc = L("Open the RHI overlay over this game with its hotkey or the controller. When off, the hotkey goes to the game.");
+        if (!vm.Settings.RhiOverlayEnabled) desc += " " + L("The overlay is currently off for all games in Settings.");
+        AddGameSettingRow(rows, L("RHI overlay"), desc, toggle);
     }
 
     /// <summary>
@@ -240,13 +241,13 @@ internal sealed partial class DetailLayoutHost
     {
         var vm = _window.ViewModel;
         string name = card.GameName;
-        var combo = new ComboBox { MinWidth = 280, MaxWidth = 280, IsEnabled = false, PlaceholderText = "Reading displays..." };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, "Display layout on launch");
-        string desc = "Which displays are on when RHI launches this game (put back when it closes). "
-            + "Windows blocks HDR while displays are duplicated: pick one display to use HDR. Layouts are saved in Settings › Display.";
+        var combo = new ComboBox { MinWidth = 280, MaxWidth = 280, IsEnabled = false, PlaceholderText = L("Reading displays...") };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L("Display layout on launch"));
+        string desc = L("Which displays are on when RHI launches this game (put back when it closes). "
+            + "Windows blocks HDR while displays are duplicated: pick one display to use HDR. Layouts are saved in Settings › Display.");
         if (vm.DisplayModeOwns(card, DisplayModeItemKeys.DisplayLayout))
-            desc += $" Its {vm.ActiveDisplayModeName(card)} display mode sets this now.";
-        AddGameSettingRow(rows, "Display layout on launch", desc, combo);
+            desc += " " + L("Its {0} display mode sets this now.", vm.ActiveDisplayModeName(card));
+        AddGameSettingRow(rows, L("Display layout on launch"), desc, combo);
         _ = FillAsync();
 
         async Task FillAsync()
@@ -262,8 +263,8 @@ internal sealed partial class DetailLayoutHost
             var settingsLabel = DisplayLayoutService.Label(vm.Settings.DisplayLayoutDefault, monitors, saved);
             var choices = new List<(string Label, string? Value)>
             {
-                ($"Follow Settings ({settingsLabel})", null),
-                ("Don't change", DisplayLayoutService.Off),
+                (L("Follow Settings ({0})", settingsLabel), null),
+                (L("Don't change"), DisplayLayoutService.Off),
             };
             foreach (var c in DisplayLayoutService.Choices(monitors, saved)) choices.Add((c.Label, c.Value));
             var current = vm.GetDisplayLayoutOverride(name);
@@ -283,9 +284,9 @@ internal sealed partial class DetailLayoutHost
     private void AddDisplayModeRow(StackPanel rows, GameCardViewModel card, Action? openDisplayModes)
     {
         var vm = _window.ViewModel;
-        var btn = new Button { Content = "Choose...", Padding = new Thickness(14, 0, 14, 0) };
+        var btn = new Button { Content = L("Choose..."), Padding = new Thickness(14, 0, 14, 0) };
         TabsTheme.Apply(btn, TabsTheme.BlueButton, height: 34, fontSize: 12);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(btn, "Display mode settings");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(btn, L("Display mode settings"));
         btn.Click += async (s, e) =>
         {
             if (openDisplayModes != null) { openDisplayModes(); return; } // a cog: it closes, then the dialog opens
@@ -293,9 +294,9 @@ internal sealed partial class DetailLayoutHost
             catch (Exception ex) when (ex is InvalidOperationException) { CrashReporter.Log($"[DetailLayoutHost.GameSettings] Display modes — {ex.Message}"); }
         };
         string desc = vm.DisplayModesOn
-            ? $"What this game swaps between display modes (now {vm.ActiveDisplayModeName(card)}), and its values per mode."
-            : "What this game swaps between display modes, and its values per mode. Display modes are off in Settings › Display.";
-        AddGameSettingRow(rows, "Display modes", desc, btn);
+            ? L("What this game swaps between display modes (now {0}), and its values per mode.", vm.ActiveDisplayModeName(card))
+            : L("What this game swaps between display modes, and its values per mode. Display modes are off in Settings › Display.");
+        AddGameSettingRow(rows, L("Display modes"), desc, btn);
     }
 
     /// <summary>One setting: label and a one-line description on the left, the control on the right.</summary>

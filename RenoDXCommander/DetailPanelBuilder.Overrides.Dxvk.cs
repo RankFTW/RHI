@@ -4,6 +4,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -36,7 +37,7 @@ public partial class DetailPanelBuilder
         };
         var mgmtTitle = new TextBlock
         {
-            Text       = "Management",
+            Text       = L("Management"),
             FontSize   = 13,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
@@ -81,7 +82,7 @@ public partial class DetailPanelBuilder
 
         var changeFolderBtn = new Button
         {
-            Content = "Change install folder",
+            Content = L("Change install folder"),
             FontSize = 11,
             Height = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -93,7 +94,7 @@ public partial class DetailPanelBuilder
             Tag = card,
         };
         changeFolderBtn.Click += (s, ev) => _window.BrowseFolder_Click(s, ev);
-        ToolTipService.SetToolTip(changeFolderBtn, "Change the install folder for this game. Use when auto-detection picked the wrong directory.");
+        ToolTipService.SetToolTip(changeFolderBtn, L("Change the install folder for this game. Use when auto-detection picked the wrong directory."));
         Grid.SetColumn(changeFolderBtn, 0);
         mgmtRow.Children.Add(changeFolderBtn);
 
@@ -103,7 +104,7 @@ public partial class DetailPanelBuilder
 
         var resetFolderBtn = new Button
         {
-            Content = "Reset install folder",
+            Content = L("Reset install folder"),
             FontSize = 11,
             Height = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -117,8 +118,8 @@ public partial class DetailPanelBuilder
         };
         resetFolderBtn.Click += (s, ev) => _window.ResetInstallFolder_Click(s, ev);
         ToolTipService.SetToolTip(resetFolderBtn, card.IsManuallyAdded
-            ? "You added this game yourself, so there's no detected folder to go back to. Use Change install folder."
-            : "Go back to the install folder RHI detected, if you changed it.");
+            ? L("You added this game yourself, so there's no detected folder to go back to. Use Change install folder.")
+            : L("Go back to the install folder RHI detected, if you changed it."));
         Grid.SetColumn(resetFolderBtn, 2);
         mgmtRow.Children.Add(resetFolderBtn);
 
@@ -128,7 +129,7 @@ public partial class DetailPanelBuilder
 
         var removeGameBtn = new Button
         {
-            Content = "Remove from RHI",
+            Content = L("Remove from RHI"),
             FontSize = 11,
             Height = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -141,8 +142,8 @@ public partial class DetailPanelBuilder
         };
         removeGameBtn.Click += (s, ev) => _window.RemoveManualGame_Click(s, ev);
         ToolTipService.SetToolTip(removeGameBtn, card.IsManuallyAdded
-            ? "Remove this game from RHI. You added it yourself, so add it again to get it back."
-            : "Remove this game from RHI for good: it won't come back when RHI scans your games (unlike Hide). Undo in Settings › Tools & Maintenance › Removed games.");
+            ? L("Remove this game from RHI. You added it yourself, so add it again to get it back.")
+            : L("Remove this game from RHI for good: it won't come back when RHI scans your games (unlike Hide). Undo in Settings › Tools & Maintenance › Removed games."));
         Grid.SetColumn(removeGameBtn, 4);
         mgmtRow.Children.Add(removeGameBtn);
 
@@ -152,7 +153,7 @@ public partial class DetailPanelBuilder
 
         var reportBtn = new Button
         {
-            Content = "Copy Report",
+            Content = L("Copy Report"),
             FontSize = 11,
             Height = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -178,23 +179,23 @@ public partial class DetailPanelBuilder
         }
         reportBtn.Click += (s, ev) => CopyReport();
         Grid.SetColumn(reportBtn, 6);
-        ToolTipService.SetToolTip(reportBtn, "Copy a diagnostic report for this game to the clipboard. Useful for Discord or GitHub support.");
+        ToolTipService.SetToolTip(reportBtn, L("Copy a diagnostic report for this game to the clipboard. Useful for Discord or GitHub support."));
         mgmtRow.Children.Add(reportBtn);
 
         if (Layout.IsTabs)
         {
             // Tabs (mockup A): the same actions as tiles
             var tiles = new Controls.AutoFitGrid { MinColumnWidth = 220 };
-            tiles.Children.Add(TabsTheme.MakeTile("Change install folder", "Point RHI at a different folder for this game", false,
+            tiles.Children.Add(TabsTheme.MakeTile(L("Change install folder"), L("Point RHI at a different folder for this game"), false,
                 (s, ev) => _window.BrowseFolder_Click(changeFolderBtn, ev), TabsTooltip(changeFolderBtn)));
-            tiles.Children.Add(TabsTheme.MakeTile("Copy Report", "Copy this game’s setup to share for support", false,
+            tiles.Children.Add(TabsTheme.MakeTile(L("Copy Report"), L("Copy this game’s setup to share for support"), false,
                 (s, ev) => CopyReport(), TabsTooltip(reportBtn)));
             if (!card.IsManuallyAdded)
-                tiles.Children.Add(TabsTheme.MakeTile("Reset install folder", "Go back to the folder RHI detected", false,
+                tiles.Children.Add(TabsTheme.MakeTile(L("Reset install folder"), L("Go back to the folder RHI detected"), false,
                     (s, ev) => _window.ResetInstallFolder_Click(resetFolderBtn, ev), TabsTooltip(resetFolderBtn)));
-            tiles.Children.Add(TabsTheme.MakeTile("Remove from RHI", card.IsManuallyAdded
-                    ? "Remove this game you added yourself"
-                    : "Take this game out of RHI for good; undo in Settings", true,
+            tiles.Children.Add(TabsTheme.MakeTile(L("Remove from RHI"), card.IsManuallyAdded
+                    ? L("Remove this game you added yourself")
+                    : L("Take this game out of RHI for good; undo in Settings"), true,
                 (s, ev) => _window.RemoveManualGame_Click(removeGameBtn, ev), TabsTooltip(removeGameBtn)));
             mgmtBody.Children.Add(tiles);
             return;

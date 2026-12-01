@@ -9,6 +9,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -25,9 +26,9 @@ public partial class DetailPanelBuilder
         var installPath = card.InstallPath ?? "";
         const string Owner = Rtx40MfgService.MfgUnlockNrOwnerName;
         cog.AddSection("DLSS 5");
-        cog.AddIntro("MFG Unlock can run NVIDIA's DLSS 5 neural rendering on the game's frames in DirectX 12 and Vulkan games, "
+        cog.AddIntro(L("MFG Unlock can run NVIDIA's DLSS 5 neural rendering on the game's frames in DirectX 12 and Vulkan games, "
             + "together with frame generation and HDR. It works best in games with DLSS Super Resolution or Ray Reconstruction. "
-            + "It needs NVIDIA's nvngx_dlssnr.dll beside the game's exe: RHI installs it when you turn DLSS 5 on.");
+            + "It needs NVIDIA's nvngx_dlssnr.dll beside the game's exe: RHI installs it when you turn DLSS 5 on."));
         if (string.IsNullOrEmpty(installPath)) return;
 
         // DirectX 11 and older aren't supported (an unknown API is let through)
@@ -59,24 +60,24 @@ public partial class DetailPanelBuilder
 
         if (!apiOk)
         {
-            cog.AddNote($"This game uses {ApiDisplayName(card.GraphicsApi, apis)}: MFG Unlock's DLSS 5 works in DirectX 12 and Vulkan games only.");
+            cog.AddNote(L("This game uses {0}: MFG Unlock's DLSS 5 works in DirectX 12 and Vulkan games only.", ApiDisplayName(card.GraphicsApi, apis)));
             return;
         }
         if (family is GpuFamily.NotRtx)
         {
-            cog.AddNote("DLSS 5 needs an NVIDIA RTX card, so it isn't offered on this PC.");
+            cog.AddNote(L("DLSS 5 needs an NVIDIA RTX card, so it isn't offered on this PC."));
             return;
         }
         if (!isInstalled)
         {
-            cog.AddNote("Install MFG Unlock first to use DLSS 5.");
+            cog.AddNote(L("Install MFG Unlock first to use DLSS 5."));
             return;
         }
 
-        cog.AddNote(!present ? "nvngx_dlssnr.dll: not beside the game's exe yet."
-            : gamesOwn ? $"nvngx_dlssnr.dll{verText}: the game's own (left as it is)."
-            : owners.Count > 0 ? $"nvngx_dlssnr.dll{verText}: installed by RHI ({string.Join(", ", owners)})."
-            : $"nvngx_dlssnr.dll{verText}: installed by RHI.");
+        cog.AddNote(!present ? L("nvngx_dlssnr.dll: not beside the game's exe yet.")
+            : gamesOwn ? L("nvngx_dlssnr.dll{0}: the game's own (left as it is).", verText)
+            : owners.Count > 0 ? L("nvngx_dlssnr.dll{0}: installed by RHI ({1}).", verText, string.Join(", ", owners))
+            : L("nvngx_dlssnr.dll{0}: installed by RHI.", verText));
 
         // Another DLSS 5 add-on in the game: MFG Unlock's NR stands aside while it's loaded
         var rdx5Svc = App.Services.GetRequiredService<Renodx5AddonService>();
@@ -95,7 +96,7 @@ public partial class DetailPanelBuilder
         // On in the ini but the DLL is gone (deleted by antivirus or another tool): show Off, so On installs it again
         bool on = enabled && present;
         if (enabled && !present)
-            cog.AddWarning("DLSS 5 is on in MFGAdaUnlock.ini, but nvngx_dlssnr.dll is missing, so it can't run. Choose On to install it again.");
+            cog.AddWarning(L("DLSS 5 is on in MFGAdaUnlock.ini, but nvngx_dlssnr.dll is missing, so it can't run. Choose On to install it again."));
         bool suppress = false;
         Microsoft.UI.Xaml.Controls.ComboBox? combo = null;
         void Revert()
@@ -115,7 +116,7 @@ public partial class DetailPanelBuilder
                 await Task.Run(() => mfgSvc.RemoveNrDll(installPath, Owner));
                 on = false;
                 CrashReporter.Log($"[MfgAdaCog] '{card.GameName}': DLSS 5 = Off");
-                cog.SetSuccess("DLSS 5 off. Restart the game if it's running.");
+                cog.SetSuccess(L("DLSS 5 off. Restart the game if it's running."));
                 RequestExtrasRebuild(card);
                 await RefreshDlssAfterNrDllChangeAsync(card);
                 return;
@@ -129,20 +130,20 @@ public partial class DetailPanelBuilder
                     var cached = ResolveCachedNrDllPath(version);
                     if (cached == null)
                     {
-                        cog.SetStatus($"Downloading nvngx_dlssnr.dll {version}...");
+                        cog.SetStatus(L("Downloading nvngx_dlssnr.dll {0}...", version));
                         cached = await dlssS.EnsureSpecificDlssnrCachedAsync(version);
                     }
                     if (cached == null)
                     {
                         Revert();
-                        cog.SetError($"Couldn't download nvngx_dlssnr.dll {version}, so DLSS 5 stays off.");
+                        cog.SetError(L("Couldn't download nvngx_dlssnr.dll {0}, so DLSS 5 stays off.", version));
                         return;
                     }
                     var result = await Task.Run(() => mfgSvc.DeployNrDll(installPath, cached, Owner));
                     if (result == Rtx40MfgService.NrDeployResult.Failed)
                     {
                         Revert();
-                        cog.SetError("Couldn't copy nvngx_dlssnr.dll beside the game's exe, so DLSS 5 stays off. Check that the game folder is writable.");
+                        cog.SetError(L("Couldn't copy nvngx_dlssnr.dll beside the game's exe, so DLSS 5 stays off. Check that the game folder is writable."));
                         return;
                     }
                     // A game with no DLSS of its own may be in the scan skip cache: un-skip it so the NR DLL shows
@@ -151,7 +152,7 @@ public partial class DetailPanelBuilder
                 Dlssg20_30Service.WriteIniValue(iniPath, "DLSS5", "Enabled", "1");
                 on = true;
                 CrashReporter.Log($"[MfgAdaCog] '{card.GameName}': DLSS 5 = On");
-                cog.SetSuccess("DLSS 5 on. Restart the game once (it has to be on when the game starts); then Ctrl+F8 turns it on and off.");
+                cog.SetSuccess(L("DLSS 5 on. Restart the game once (it has to be on when the game starts); then Ctrl+F8 turns it on and off."));
                 RequestExtrasRebuild(card);
                 await RefreshDlssAfterNrDllChangeAsync(card);
             }
@@ -169,16 +170,16 @@ public partial class DetailPanelBuilder
             {
                 CrashReporter.Log($"[MfgAdaCog] DLSS 5 change failed — {ex.Message}");
                 Revert();
-                cog.SetError($"Couldn't change DLSS 5: {ex.Message}");
+                cog.SetError(L("Couldn't change DLSS 5: {0}", ex.Message));
             }
         }
 
-        combo = cog.AddCombo("DLSS 5 neural rendering",
-            "On writes Enabled=1 under [DLSS5] in MFGAdaUnlock.ini and installs nvngx_dlssnr.dll "
-            + $"{version} beside the game's exe if it isn't there (kept while another component still uses it). "
+        combo = cog.AddCombo(L("DLSS 5 neural rendering"),
+            L("On writes Enabled=1 under [DLSS5] in MFGAdaUnlock.ini and installs nvngx_dlssnr.dll "
+            + "{0} beside the game's exe if it isn't there (kept while another component still uses it). "
             + "Restart the game once after turning it on. In the game, Ctrl+F8 turns it on and off and Ctrl+F7 compares (left half without it). "
-            + "Look, resolution, passes and the rest are in the DLSS 5 tab of the mod's panel in the ReShade overlay.",
-            new[] { "Off", "On" }, on ? 1 : 0, i =>
+            + "Look, resolution, passes and the rest are in the DLSS 5 tab of the mod's panel in the ReShade overlay.", version),
+            new[] { L("Off"), L("On") }, on ? 1 : 0, i =>
             {
                 if (suppress) return true;
                 _ = ApplySafeAsync(i == 1);
@@ -186,9 +187,9 @@ public partial class DetailPanelBuilder
             });
 
         if (otherAddons.Count > 0)
-            cog.AddWarning($"{string.Join(" and ", otherAddons)} is also installed in this game. While another DLSS 5 add-on is loaded, "
-                + "MFG Unlock's DLSS 5 stands aside (Coexist in the DLSS 5 tab changes that). Use one or the other.");
+            cog.AddWarning(L("{0} is also installed in this game. While another DLSS 5 add-on is loaded, "
+                + "MFG Unlock's DLSS 5 stands aside (Coexist in the DLSS 5 tab changes that). Use one or the other.", string.Join(L(" and "), otherAddons)));
         if (apis.Contains(GraphicsApiType.Vulkan) && !apis.Contains(GraphicsApiType.DirectX12))
-            cog.AddNote("In Vulkan games, restart the game after turning DLSS 5 on: MFG Unlock adds what it needs to the game's device when the game starts.");
+            cog.AddNote(L("In Vulkan games, restart the game after turning DLSS 5 on: MFG Unlock adds what it needs to the game's device when the game starts."));
     }
 }

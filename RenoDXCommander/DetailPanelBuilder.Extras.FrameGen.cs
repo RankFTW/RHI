@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -38,18 +39,18 @@ public partial class DetailPanelBuilder
 
         var dontShowCheck = new CheckBox
         {
-            Content = "Don't show this again",
+            Content = L("Don't show this again"),
             FontSize = 12,
             Margin = new Thickness(0, 12, 0, 0),
         };
         var content = new StackPanel { Spacing = 4 };
         content.Children.Add(new TextBlock
         {
-            Text = "ReShade is installed in this game. Universal MFG Unlocker's XeSS frame generation (\"XeMFG standalone\" in its menu) "
+            Text = L("ReShade is installed in this game. Universal MFG Unlocker's XeSS frame generation (\"XeMFG standalone\" in its menu) "
                  + "doesn't start while ReShade is loaded: the mod's menu shows \"Waiting menu_factory_not_dxgi\". "
                  + "This happens whether ReShade is installed as a DLL or as an ASI.\n\n"
                  + "DLSS multi frame generation works as normal. To use XeMFG with ReShade, install OptiScaler (nightly, F5 or DLSS NR) "
-                 + "and set FG Output to XeFG in OptiScaler's settings; RHI then installs the mod as an OptiScaler plugin.",
+                 + "and set FG Output to XeFG in OptiScaler's settings; RHI then installs the mod as an OptiScaler plugin."),
             TextWrapping = TextWrapping.Wrap,
             FontSize = 13,
             LineHeight = 22,
@@ -59,10 +60,10 @@ public partial class DetailPanelBuilder
 
         var dialog = new ContentDialog
         {
-            Title = "XeMFG and ReShade",
+            Title = L("XeMFG and ReShade"),
             Content = content,
-            PrimaryButtonText = "Continue",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Continue"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -90,7 +91,7 @@ public partial class DetailPanelBuilder
         // Extras that can't be installed together (DetailPanelBuilder.Extras.Conflicts.cs)
         var blocker = ExtraBlocker(card, ExtraKind.Dlssg2030);
 
-        string statusText  = isInstalled ? (svc.StagedVersion ?? "Installed") : "Ready";
+        string statusText  = isInstalled ? (svc.StagedVersion ?? L("Installed")) : L("Ready");
         string statusColor = isInstalled ? "#5ECB7D" : "#A0AABB";
 
         var row = new Grid { ColumnSpacing = 8 };
@@ -109,10 +110,10 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        ToolTipService.SetToolTip(label, "20/30 FG Unlock — turns on a game's greyed-out DLSS Frame Generation on RTX 20 and 30 (up to 6x where the game allows it), with NVIDIA's or Intel's XeSS frame generation model.\n"
-            + "GPU: RTX 30 and RTX 20 (RTX 20 is less tested). RTX 40 and 50 work too: frame generation then runs the mod's own kernels instead of NVIDIA's. Needs NVIDIA driver R580 or newer and Hardware-accelerated GPU scheduling turned on in Windows.\n"
-            + "Game: must already have DLSS Frame Generation. Games with an old DLSS Frame Generation (3.8 or older, for example The Witcher 3 next-gen) don't get frame generation; games whose own frame generation stops at 4x stay at 4x.\n"
-            + "API: DirectX 12 only. No ASI Loader or ReShade needed. Not for online games with anti-cheat. Use one frame generation mod per game (not with OptiScaler's frame generation, DLSS Enabler or HSF).");
+        ToolTipService.SetToolTip(label, L("20/30 FG Unlock — turns on a game's greyed-out DLSS Frame Generation on RTX 20 and 30 (up to 6x where the game allows it), with NVIDIA's or Intel's XeSS frame generation model.") + "\n"
+            + L("GPU") + ": " + L("RTX 30 and RTX 20 (RTX 20 is less tested). RTX 40 and 50 work too: frame generation then runs the mod's own kernels instead of NVIDIA's. Needs NVIDIA driver R580 or newer and Hardware-accelerated GPU scheduling turned on in Windows.") + "\n"
+            + L("Game") + ": " + L("must already have DLSS Frame Generation. Games with an old DLSS Frame Generation (3.8 or older, for example The Witcher 3 next-gen) don't get frame generation; games whose own frame generation stops at 4x stay at 4x.") + "\n"
+            + L("API") + ": " + L("DirectX 12 only. No ASI Loader or ReShade needed. Not for online games with anti-cheat. Use one frame generation mod per game (not with OptiScaler's frame generation, DLSS Enabler or HSF)."));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -128,7 +129,7 @@ public partial class DetailPanelBuilder
         };
         if (isInstalled)
         {
-            ToolTipService.SetToolTip(statusBlock, $"Installed as: {currentDllName}\nClick to open GitHub releases");
+            ToolTipService.SetToolTip(statusBlock, L("Installed as: {0}\nClick to open GitHub releases", currentDllName));
             statusBlock.PointerPressed += (s, e) =>
                 _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/sdli1995/dlssg_for_sm86"));
             AttachLinkCursor(statusBlock);
@@ -139,7 +140,7 @@ public partial class DetailPanelBuilder
         // Col 2 — Info button
         var infoBtn = new Button
         {
-            Content = "Info",
+            Content = L("Info"),
             FontSize = 11,
             Padding = new Thickness(6, 2, 6, 2),
             Width = 36,
@@ -150,7 +151,7 @@ public partial class DetailPanelBuilder
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
         };
-        ToolTipService.SetToolTip(infoBtn, "Open 20/30 FG Unlock GitHub page");
+        ToolTipService.SetToolTip(infoBtn, L("Open 20/30 FG Unlock GitHub page"));
         infoBtn.Click += (s, e) =>
             _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/sdli1995/dlssg_for_sm86"));
         Grid.SetColumn(infoBtn, 2);
@@ -159,7 +160,7 @@ public partial class DetailPanelBuilder
         // Col 3 — Install button
         var installBtn = new Button
         {
-            Content = isInstalled ? "↺  Reinstall 20/30 FG" : "⬇  Install 20/30 FG",
+            Content = isInstalled ? "↺  " + L("Reinstall") + " 20/30 FG" : "⬇  " + L("Install") + " 20/30 FG",
             FontSize = 12,
             Height = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -177,8 +178,8 @@ public partial class DetailPanelBuilder
         else
         {
             ToolTipService.SetToolTip(installBtn, isInstalled
-                ? $"Reinstall 20/30 FG Unlock (currently deployed as {currentDllName})"
-                : "Install 20/30 FG Unlock — deploys the proxy DLL you choose, dlssg_sm86.ini and the dlssg_sm86 folder");
+                ? L("Reinstall 20/30 FG Unlock (currently deployed as {0})", currentDllName)
+                : L("Install 20/30 FG Unlock — deploys the proxy DLL you choose, dlssg_sm86.ini and the dlssg_sm86 folder"));
         }
 
         installBtn.Click += async (s, e) =>
@@ -191,7 +192,7 @@ public partial class DetailPanelBuilder
         row.Children.Add(installBtn);
 
         // Col 4 — Cog button
-        var cogBtn = CogDialog.MakeCogButton("20/30 FG Unlock settings");
+        var cogBtn = CogDialog.MakeCogButton(L("20/30 FG Unlock settings"));
         cogBtn.Click += async (s, e) =>
         {
             try { await ShowDlssg2030SettingsAsync(installPath, isInstalled); }
@@ -213,7 +214,7 @@ public partial class DetailPanelBuilder
             Opacity = isInstalled ? 1.0 : 0,
             IsHitTestVisible = isInstalled,
         };
-        ToolTipService.SetToolTip(removeBtn, "Remove 20/30 FG Unlock from this game");
+        ToolTipService.SetToolTip(removeBtn, L("Remove 20/30 FG Unlock from this game"));
         removeBtn.Click += (s, e) =>
         {
             if (string.IsNullOrEmpty(installPath)) return;
@@ -256,7 +257,7 @@ public partial class DetailPanelBuilder
             if (installBtn != null)
             {
                 installBtn.IsEnabled = false;
-                installBtn.Content   = "Installing...";
+                installBtn.Content   = L("Installing...");
             }
 
             // Only one proxy may be in the folder: if reinstalling under a different name,
@@ -284,21 +285,21 @@ public partial class DetailPanelBuilder
             CrashReporter.Log($"[BuildDlssg2030Row] '{gameName}': {(staged ? "install" : "download")} failed");
             if (installBtn != null)
             {
-                installBtn.Content   = staged ? "Install failed — see the log" : "Download failed — try again";
+                installBtn.Content   = staged ? L("Install failed — see the log") : L("Download failed — try again");
                 installBtn.IsEnabled = true;
             }
-            return staged ? "20/30 FG Unlock couldn't be installed. See the log for details."
-                          : "20/30 FG Unlock couldn't be downloaded. Try again.";
+            return staged ? L("20/30 FG Unlock couldn't be installed. See the log for details.")
+                          : L("20/30 FG Unlock couldn't be downloaded. Try again.");
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[BuildDlssg2030Row] Install failed — {ex.Message}");
             if (installBtn != null)
             {
-                installBtn.Content   = "Install failed — see the log";
+                installBtn.Content   = L("Install failed — see the log");
                 installBtn.IsEnabled = true;
             }
-            return $"20/30 FG Unlock couldn't be installed: {ex.Message}";
+            return L("20/30 FG Unlock couldn't be installed: {0}", ex.Message);
         }
     }
 
@@ -356,10 +357,10 @@ public partial class DetailPanelBuilder
                 VerticalAlignment = VerticalAlignment.Center,
             });
             if (isRecommended)
-                contentRow.Children.Add(MakeBadge("Recommended", "#1A3A20", "#6AE87A", "#2A5A30"));
+                contentRow.Children.Add(MakeBadge(L("Recommended"), "#1A3A20", "#6AE87A", "#2A5A30"));
             AddExtraDllBadges(contentRow, btn, option, "20/30 FG Unlock");
             if (isCurrent)
-                contentRow.Children.Add(MakeBadge("Current", "#182840", "#7AACDD", "#2A4468"));
+                contentRow.Children.Add(MakeBadge(L("Current"), "#182840", "#7AACDD", "#2A4468"));
 
             btn.Content = contentRow;
 
@@ -378,7 +379,7 @@ public partial class DetailPanelBuilder
 
         var pickerDialog = new ContentDialog
         {
-            Title = "Choose 20/30 FG Unlock DLL name",
+            Title = L("Choose 20/30 FG Unlock DLL name"),
             Content = new StackPanel
             {
                 Spacing = 8,
@@ -386,8 +387,8 @@ public partial class DetailPanelBuilder
                 {
                     new TextBlock
                     {
-                        Text = "Choose which proxy DLL the game loads. Start with version.dll; if frame generation doesn't appear in the game, reinstall with the next name in the list. dxgi.dll and d3d12.dll are a last resort and don't work in Vulkan games. "
-                             + "To check it loaded, set Log detail to Details in the ⚙ and look for the game's exe name in the mod's log.",
+                        Text = L("Choose which proxy DLL the game loads. Start with version.dll; if frame generation doesn't appear in the game, reinstall with the next name in the list. dxgi.dll and d3d12.dll are a last resort and don't work in Vulkan games. "
+                             + "To check it loaded, set Log detail to Details in the ⚙ and look for the game's exe name in the mod's log."),
                         FontSize = 11,
                         Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
                         TextWrapping = TextWrapping.Wrap,
@@ -395,7 +396,7 @@ public partial class DetailPanelBuilder
                     scrollViewer,
                 }
             },
-            CloseButtonText = "Cancel",
+            CloseButtonText = L("Cancel"),
             XamlRoot        = _window.Content.XamlRoot,
         };
 
@@ -421,7 +422,7 @@ public partial class DetailPanelBuilder
             && (HsfService.IsInstalledIn(installPath, false) || HsfService.IsInstalledIn(installPath, true));
 
         // Status
-        string statusText  = isInstalled ? (mfgSvc.StagedVersion ?? "Installed") : "Ready";
+        string statusText  = isInstalled ? (mfgSvc.StagedVersion ?? L("Installed")) : L("Ready");
         string statusColor = isInstalled ? "#5ECB7D" : "#A0AABB";
 
         var row = new Grid { ColumnSpacing = 8 };
@@ -441,11 +442,11 @@ public partial class DetailPanelBuilder
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap, // long name; wraps instead of clipping in the 120 px column
         };
-        ToolTipService.SetToolTip(label, "Universal MFG Unlocker (formerly RTX 40 MFG Unlock) — DLSS Multi Frame Generation (up to 6x) on RTX 20, 30 and 40, plus XeSS frame generation (XeMFG) on any GPU.\n"
-            + "GPU: RTX 20, 30 and 40 for DLSS MFG (RTX 50 has it natively). XeMFG on NVIDIA and AMD, Intel Arc experimental.\n"
-            + "Game: DLSS MFG needs the game's own DLSS Frame Generation. XeMFG standalone (experimental) also works with the game's DLSS, XeSS or FSR 3.1 upscaling. Not for games with anti-cheat.\n"
-            + "API: DirectX 12 and Vulkan (DLSS MFG in Vulkan is experimental, without Dynamic MFG). In DirectX 11 games only its menu and DLSS 5 run.\n"
-            + "No ReShade or ASI Loader needed. RHI also installs the XeSS files XeMFG needs.");
+        ToolTipService.SetToolTip(label, L("Universal MFG Unlocker (formerly RTX 40 MFG Unlock) — DLSS Multi Frame Generation (up to 6x) on RTX 20, 30 and 40, plus XeSS frame generation (XeMFG) on any GPU.") + "\n"
+            + L("GPU") + ": " + L("RTX 20, 30 and 40 for DLSS MFG (RTX 50 has it natively). XeMFG on NVIDIA and AMD, Intel Arc experimental.") + "\n"
+            + L("Game") + ": " + L("DLSS MFG needs the game's own DLSS Frame Generation. XeMFG standalone (experimental) also works with the game's DLSS, XeSS or FSR 3.1 upscaling. Not for games with anti-cheat.") + "\n"
+            + L("API") + ": " + L("DirectX 12 and Vulkan (DLSS MFG in Vulkan is experimental, without Dynamic MFG). In DirectX 11 games only its menu and DLSS 5 run.") + "\n"
+            + L("No ReShade or ASI Loader needed. RHI also installs the XeSS files XeMFG needs."));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -461,7 +462,7 @@ public partial class DetailPanelBuilder
         };
         if (isInstalled)
         {
-            ToolTipService.SetToolTip(statusBlock, $"Installed as: {currentDllName}\nClick to open GitHub releases page");
+            ToolTipService.SetToolTip(statusBlock, L("Installed as: {0}\nClick to open GitHub releases page", currentDllName));
             statusBlock.PointerPressed += (s, e) =>
                 _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/dashdogy/MFG-Unlocker/releases"));
             AttachLinkCursor(statusBlock);
@@ -472,7 +473,7 @@ public partial class DetailPanelBuilder
         // Col 2 — Info button
         var infoBtn = new Button
         {
-            Content = "Info",
+            Content = L("Info"),
             FontSize = 11,
             Padding = new Thickness(6, 2, 6, 2),
             Width = 36,
@@ -483,7 +484,7 @@ public partial class DetailPanelBuilder
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
         };
-        ToolTipService.SetToolTip(infoBtn, "Open the Universal MFG Unlocker GitHub page");
+        ToolTipService.SetToolTip(infoBtn, L("Open the Universal MFG Unlocker GitHub page"));
         infoBtn.Click += (s, e) =>
             _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/dashdogy/MFG-Unlocker"));
         Grid.SetColumn(infoBtn, 2);
@@ -492,7 +493,7 @@ public partial class DetailPanelBuilder
         // Col 3 — Install button
         var installBtn = new Button
         {
-            Content = isInstalled ? "↺  Reinstall Universal MFG Unlocker" : "⬇  Install Universal MFG Unlocker",
+            Content = isInstalled ? "↺  " + L("Reinstall") + " Universal MFG Unlocker" : "⬇  " + L("Install") + " Universal MFG Unlocker",
             FontSize = 12,
             Height = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -519,13 +520,13 @@ public partial class DetailPanelBuilder
             bool osPluginLikely = card.IsOsInstalled && !string.IsNullOrEmpty(installPath)
                 && System.IO.Directory.Exists(System.IO.Path.Combine(installPath, "OptiScaler"));
             ToolTipService.SetToolTip(installBtn,
-                isHsfMods ? "Reinstall Universal MFG Unlocker in HSF_streamline\\mods (loaded by HSF's helper)"
-                : isPluginInstall ? $"Reinstall Universal MFG Unlocker (loaded by OptiScaler from {currentDllName})"
+                isHsfMods ? L("Reinstall Universal MFG Unlocker in HSF_streamline\\mods (loaded by HSF's helper)")
+                : isPluginInstall ? L("Reinstall Universal MFG Unlocker (loaded by OptiScaler from {0})", currentDllName)
                 : osPluginLikely ? (isInstalled
-                    ? $"Reinstall Universal MFG Unlocker. OptiScaler is installed, so it moves from {currentDllName} into OptiScaler\\plugins."
-                    : "Install Universal MFG Unlocker as an OptiScaler plugin (OptiScaler\\plugins\\MFGUnlocker.asi), as its author recommends with OptiScaler.")
-                : isInstalled ? $"Reinstall Universal MFG Unlocker (currently deployed as {currentDllName})"
-                : "Install Universal MFG Unlocker — deploys the unlock DLL under a name you choose");
+                    ? L("Reinstall Universal MFG Unlocker. OptiScaler is installed, so it moves from {0} into OptiScaler\\plugins.", currentDllName)
+                    : L("Install Universal MFG Unlocker as an OptiScaler plugin (OptiScaler\\plugins\\MFGUnlocker.asi), as its author recommends with OptiScaler."))
+                : isInstalled ? L("Reinstall Universal MFG Unlocker (currently deployed as {0})", currentDllName)
+                : L("Install Universal MFG Unlocker — deploys the unlock DLL under a name you choose"));
         }
 
         installBtn.Click += async (s, e) =>
@@ -537,66 +538,66 @@ public partial class DetailPanelBuilder
         row.Children.Add(installBtn);
 
         // Col 4 — Cog button
-        var cogBtn = CogDialog.MakeCogButton("Universal MFG Unlocker settings");
+        var cogBtn = CogDialog.MakeCogButton(L("Universal MFG Unlocker settings"));
         cogBtn.Click += async (s, e) =>
         {
             try
             {
                 var cog = new CogDialog("Universal MFG Unlocker", _window.Content.XamlRoot);
-                cog.AddIntro("Press Backspace in-game to open the Universal MFG Unlocker menu. It offers these modes:");
-                cog.AddNote("• Follow game: uses the game's own MFG setting");
-                cog.AddNote("• Fixed 2x to 6x: forces a specific multiplier");
-                cog.AddNote("• Dynamic: targets the display refresh rate or a custom FPS value (not in Vulkan games)");
-                cog.AddIntro("If the picture freezes above 2x, try Frame Generation preset B, in the mod's menu or in this game's DLSS / Streamline section "
-                    + "(on RTX 30, restart the game after changing it).");
+                cog.AddIntro(L("Press Backspace in-game to open the Universal MFG Unlocker menu. It offers these modes:"));
+                cog.AddNote(L("• Follow game: uses the game's own MFG setting"));
+                cog.AddNote(L("• Fixed 2x to 6x: forces a specific multiplier"));
+                cog.AddNote(L("• Dynamic: targets the display refresh rate or a custom FPS value (not in Vulkan games)"));
+                cog.AddIntro(L("If the picture freezes above 2x, try Frame Generation preset B, in the mod's menu or in this game's DLSS / Streamline section "
+                    + "(on RTX 30, restart the game after changing it)."));
                 if (isInstalled)
-                    cog.AddNote($"Currently installed as: {currentDllName}");
+                    cog.AddNote(L("Currently installed as: {0}", currentDllName));
                 if (isInstalled && Rtx40MfgService.IsBinkName(currentDllName))
-                    cog.AddNote($"The game's own {currentDllName} is kept beside it as {System.IO.Path.GetFileNameWithoutExtension(currentDllName)}Hooked.dll, as the mod needs. Removing the mod puts it back.");
+                    cog.AddNote(L("The game's own {0} is kept beside it as {1}Hooked.dll, as the mod needs. Removing the mod puts it back.", currentDllName, System.IO.Path.GetFileNameWithoutExtension(currentDllName)));
 
                 // Stable OptiScaler (0.9) beside a proxy install: the mod doesn't support it
                 if (isInstalled && !isPluginInstall && !isHsfMods && card.IsOsInstalled && !string.IsNullOrEmpty(installPath)
                     && !System.IO.Directory.Exists(System.IO.Path.Combine(installPath, "OptiScaler")))
-                    cog.AddWarning("Stable OptiScaler (0.9) isn't supported by the mod. Use OptiScaler nightly, F5 or DLSS NR.");
+                    cog.AddWarning(L("Stable OptiScaler (0.9) isn't supported by the mod. Use OptiScaler nightly, F5 or DLSS NR."));
 
                 if (isPluginInstall)
                 {
-                    cog.AddSection("Loaded by OptiScaler");
-                    cog.AddIntro("OptiScaler loads the mod as a plugin, as its author recommends. Frame generation is chosen in OptiScaler, not here: "
+                    cog.AddSection(L("Loaded by OptiScaler"));
+                    cog.AddIntro(L("OptiScaler loads the mod as a plugin, as its author recommends. Frame generation is chosen in OptiScaler, not here: "
                         + "open OptiScaler's ⚙ and set FG Output to DLSSG for DLSS multi frame generation, or XeFG for XeMFG. "
-                        + "OptiScaler's default (Auto) runs no frame generation.");
-                    cog.AddNote("With a recent OptiScaler nightly (4 November 2026 or newer) the DLSS presets and DLSS 5 are in an \"MFG Unlocker\" tab of OptiScaler's menu; "
-                        + "older builds show the mod's menu beside OptiScaler's. If OptiScaler is removed, RHI moves the mod back next to the game's exe.");
-                    cog.AddNote("On RTX 30, DLSS multi frame generation through OptiScaler is experimental; if it doesn't start, use XeFG.");
-                    cog.AddNote("Through OptiScaler, XeFG works in DirectX 12 games. Vulkan games need the mod author's own OptiScaler build.");
-                    cog.AddNote("OptiScaler's frame limit counts generated frames, so raise or remove it at high multipliers.");
-                    cog.AddNote("XeMFG can also run as OptiScaler's DLSS frame generation, but only with the mod author's OptiScaler build. RHI doesn't install that build.");
-                    cog.AddButtons(cog.MakeButton("Author's OptiScaler build", CogButtonKind.Secondary,
+                        + "OptiScaler's default (Auto) runs no frame generation."));
+                    cog.AddNote(L("With a recent OptiScaler nightly (4 November 2026 or newer) the DLSS presets and DLSS 5 are in an \"MFG Unlocker\" tab of OptiScaler's menu; "
+                        + "older builds show the mod's menu beside OptiScaler's. If OptiScaler is removed, RHI moves the mod back next to the game's exe."));
+                    cog.AddNote(L("On RTX 30, DLSS multi frame generation through OptiScaler is experimental; if it doesn't start, use XeFG."));
+                    cog.AddNote(L("Through OptiScaler, XeFG works in DirectX 12 games. Vulkan games need the mod author's own OptiScaler build."));
+                    cog.AddNote(L("OptiScaler's frame limit counts generated frames, so raise or remove it at high multipliers."));
+                    cog.AddNote(L("XeMFG can also run as OptiScaler's DLSS frame generation, but only with the mod author's OptiScaler build. RHI doesn't install that build."));
+                    cog.AddButtons(cog.MakeButton(L("Author's OptiScaler build"), CogButtonKind.Secondary,
                         async () => { await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/dashdogy/OptiScaler/releases")); },
-                        "Open the releases page of the mod author's OptiScaler build"));
+                        L("Open the releases page of the mod author's OptiScaler build")));
                 }
 
                 if (isHsfMods || hasHsf)
                 {
-                    cog.AddSection("Used with HSF");
+                    cog.AddSection(L("Used with HSF"));
                     cog.AddIntro(isHsfMods
-                        ? "Installed in HSF_streamline\\mods: HSF's helper loads the unlocker from there (32-bit games). "
-                          + "Pick the multiplier in HSF's tab in ReShade's overlay. Removing HSF removes this copy too."
-                        : "HSF is installed in this game. Pick the multiplier in HSF's tab in ReShade's overlay.");
-                    cog.AddNote("No RTXMFG-XeSS folder: HSF's frame generation is DLSS, so XeMFG isn't used.");
+                        ? L("Installed in HSF_streamline\\mods: HSF's helper loads the unlocker from there (32-bit games). "
+                          + "Pick the multiplier in HSF's tab in ReShade's overlay. Removing HSF removes this copy too.")
+                        : L("HSF is installed in this game. Pick the multiplier in HSF's tab in ReShade's overlay."));
+                    cog.AddNote(L("No RTXMFG-XeSS folder: HSF's frame generation is DLSS, so XeMFG isn't used."));
                 }
 
-                cog.AddSection("XeSS frame generation (XeMFG)");
+                cog.AddSection(L("XeSS frame generation (XeMFG)"));
                 if (isHsfMods || hasHsf)
-                    cog.AddIntro("Not installed in games with HSF. If you want XeMFG here instead, remove HSF and reinstall the mod.");
+                    cog.AddIntro(L("Not installed in games with HSF. If you want XeMFG here instead, remove HSF and reinstall the mod."));
                 else if (isPluginInstall)
-                    cog.AddIntro("Through OptiScaler, XeMFG is OptiScaler's FG Output set to XeFG. It uses the XeSS files OptiScaler installs, so nothing else is needed.");
+                    cog.AddIntro(L("Through OptiScaler, XeMFG is OptiScaler's FG Output set to XeFG. It uses the XeSS files OptiScaler installs, so nothing else is needed."));
                 else
                 {
-                    cog.AddIntro("The mod can also run Intel's XeSS frame generation itself, 2x to 6x on any GPU (experimental, DirectX 12 and Vulkan). "
+                    cog.AddIntro(L("The mod can also run Intel's XeSS frame generation itself, 2x to 6x on any GPU (experimental, DirectX 12 and Vulkan). "
                         + "Tick XeMFG standalone in the in-game menu and pick the MFG mode. In games with DLSS Frame Generation, turn that on in the game; XeMFG replaces it. "
-                        + "Other games need DLSS, XeSS or FSR 3.1 upscaling on (Vulkan: DLSS only), with the game's own FSR or XeSS frame generation off.");
-                    cog.AddNote("It needs Intel's libxess_fg.dll and libxell.dll in an RTXMFG-XeSS folder next to the mod; RHI installs them with the mod.");
+                        + "Other games need DLSS, XeSS or FSR 3.1 upscaling on (Vulkan: DLSS only), with the game's own FSR or XeSS frame generation off."));
+                    cog.AddNote(L("It needs Intel's libxess_fg.dll and libxell.dll in an RTXMFG-XeSS folder next to the mod; RHI installs them with the mod."));
                 }
                 if (isInstalled && !isPluginInstall && !isHsfMods && !hasHsf && !string.IsNullOrEmpty(installPath))
                 {
@@ -604,18 +605,18 @@ public partial class DetailPanelBuilder
                     bool xessPresent = System.IO.File.Exists(System.IO.Path.Combine(xessDir, "libxess_fg.dll"))
                                     && System.IO.File.Exists(System.IO.Path.Combine(xessDir, "libxell.dll"));
                     if (xessPresent)
-                        cog.AddNote("XeSS files: installed.");
+                        cog.AddNote(L("XeSS files: installed."));
                     else
-                        cog.AddWarning("XeSS files: missing. Reinstall the mod to add them.");
+                        cog.AddWarning(L("XeSS files: missing. Reinstall the mod to add them."));
                 }
                 if (string.Equals(card.RsInstalledFile, "dxgi.dll", StringComparison.OrdinalIgnoreCase))
-                    cog.AddWarning("ReShade is installed as dxgi.dll in this game. With XeMFG at 5x and 6x, some generated frames may not reach the screen. "
-                        + "If that happens, give ReShade a different DLL name in the ReShade ⚙ › ReShade DLL name.");
+                    cog.AddWarning(L("ReShade is installed as dxgi.dll in this game. With XeMFG at 5x and 6x, some generated frames may not reach the screen. "
+                        + "If that happens, give ReShade a different DLL name in the ReShade ⚙ › ReShade DLL name."));
 
                 AddUmfgRtxHairSection(cog, card, mfgSvc, isInstalled, isHsfMods);
                 AddUmfgDlss5Section(cog, card, mfgSvc, isInstalled, isHsfMods);
 
-                cog.AddButtons(cog.MakeButton("Open GitHub page", CogButtonKind.Secondary,
+                cog.AddButtons(cog.MakeButton(L("Open GitHub page"), CogButtonKind.Secondary,
                     async () => { await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/dashdogy/MFG-Unlocker")); }));
                 await cog.ShowAsync();
             }
@@ -642,7 +643,7 @@ public partial class DetailPanelBuilder
             Opacity = isInstalled ? 1.0 : 0,
             IsHitTestVisible = isInstalled,
         };
-        ToolTipService.SetToolTip(removeBtn, "Remove Universal MFG Unlocker from this game");
+        ToolTipService.SetToolTip(removeBtn, L("Remove Universal MFG Unlocker from this game"));
         removeBtn.Click += async (s, e) =>
         {
             if (string.IsNullOrEmpty(installPath)) return;
@@ -668,7 +669,7 @@ public partial class DetailPanelBuilder
         var store       = card.Source ?? "";
         var installPath = card.InstallPath ?? "";
         var vm          = _window.ViewModel;
-        void Busy() { if (installBtn != null) { installBtn.IsEnabled = false; installBtn.Content = "Installing..."; } }
+        void Busy() { if (installBtn != null) { installBtn.IsEnabled = false; installBtn.Content = L("Installing..."); } }
 
         // With an OptiScaler 10 build installed by RHI the mod goes in OptiScaler\plugins (no name to pick).
         // Read the live location too: it can have moved since this panel was built.
@@ -747,20 +748,20 @@ public partial class DetailPanelBuilder
             }
             if (installBtn != null)
             {
-                installBtn.Content   = "Download failed — try again";
+                installBtn.Content   = L("Download failed — try again");
                 installBtn.IsEnabled = true;
             }
-            return "Universal MFG Unlocker couldn't be downloaded. Try again.";
+            return L("Universal MFG Unlocker couldn't be downloaded. Try again.");
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[BuildRtx40MfgRow] Install failed — {ex.Message}");
             if (installBtn != null)
             {
-                installBtn.Content   = "Install failed";
+                installBtn.Content   = L("Install failed");
                 installBtn.IsEnabled = true;
             }
-            return $"Universal MFG Unlocker couldn't be installed: {ex.Message}";
+            return L("Universal MFG Unlocker couldn't be installed: {0}", ex.Message);
         }
     }
 
@@ -790,7 +791,7 @@ public partial class DetailPanelBuilder
         {
             CrashReporter.Log($"[BuildRtx40MfgRow] Remove failed — {ex.Message}");
             if (removeBtn != null) removeBtn.IsEnabled = true;
-            return $"Universal MFG Unlocker couldn't be removed: {ex.Message}";
+            return L("Universal MFG Unlocker couldn't be removed: {0}", ex.Message);
         }
     }
 
@@ -850,26 +851,26 @@ public partial class DetailPanelBuilder
                 VerticalAlignment = VerticalAlignment.Center,
             });
             if (isRecommended)
-                contentRow.Children.Add(MakeBadge("Recommended", "#1A3A20", "#6AE87A", "#2A5A30"));
+                contentRow.Children.Add(MakeBadge(L("Recommended"), "#1A3A20", "#6AE87A", "#2A5A30"));
             AddExtraDllBadges(contentRow, btn, option, "Universal MFG Unlocker");
             if (!isRhiOwned && isDxgiConflict)
-                contentRow.Children.Add(MakeBadge("May conflict with ReShade/OS", "#2A1A10", "#CC9955", "#5A3A18"));
+                contentRow.Children.Add(MakeBadge(L("May conflict with ReShade/OS"), "#2A1A10", "#CC9955", "#5A3A18"));
             if (isCurrent)
-                contentRow.Children.Add(MakeBadge("Current", "#182840", "#7AACDD", "#2A4468"));
+                contentRow.Children.Add(MakeBadge(L("Current"), "#182840", "#7AACDD", "#2A4468"));
 
             btn.Content = contentRow;
 
             if (noGameBink)
             {
-                contentRow.Children.Add(MakeBadge("Game has no Bink DLL", "#2A1818", "#CC6666", "#5A2828"));
+                contentRow.Children.Add(MakeBadge(L("Game has no Bink DLL"), "#2A1818", "#CC6666", "#5A2828"));
                 ToolTipService.SetToolTip(btn, File.Exists(Rtx40MfgService.BinkHookedPath(Path.Combine(installDir, name)))
-                    ? $"{System.IO.Path.GetFileNameWithoutExtension(name)}Hooked.dll is already there: another mod uses this Bink name."
-                    : $"This game has no {name}. The mod's Bink route keeps the game's own {name} beside it as {System.IO.Path.GetFileNameWithoutExtension(name)}Hooked.dll, so it only works in games that ship one.");
+                    ? L("{0}Hooked.dll is already there: another mod uses this Bink name.", System.IO.Path.GetFileNameWithoutExtension(name))
+                    : L("This game has no {0}. The mod's Bink route keeps the game's own {0} beside it as {1}Hooked.dll, so it only works in games that ship one.", name, System.IO.Path.GetFileNameWithoutExtension(name)));
             }
             else if (!isRhiOwned && Rtx40MfgService.IsBinkName(name) && !isCurrent)
-                ToolTipService.SetToolTip(btn, $"RHI renames the game's {name} to {System.IO.Path.GetFileNameWithoutExtension(name)}Hooked.dll and keeps both, as the mod needs. Removing the mod puts it back.");
+                ToolTipService.SetToolTip(btn, L("RHI renames the game's {0} to {1}Hooked.dll and keeps both, as the mod needs. Removing the mod puts it back.", name, System.IO.Path.GetFileNameWithoutExtension(name)));
             if (!isRhiOwned && isDxgiConflict)
-                ToolTipService.SetToolTip(btn, "dxgi.dll may conflict with ReShade or OptiScaler if they also use this name.");
+                ToolTipService.SetToolTip(btn, L("dxgi.dll may conflict with ReShade or OptiScaler if they also use this name."));
 
             btn.Tag    = name;
             btn.Click += (s, ev) =>
@@ -887,7 +888,7 @@ public partial class DetailPanelBuilder
 
         var pickerDialog = new ContentDialog
         {
-            Title = "Choose Universal MFG Unlocker DLL name",
+            Title = L("Choose Universal MFG Unlocker DLL name"),
             Content = new StackPanel
             {
                 Spacing = 8,
@@ -895,8 +896,8 @@ public partial class DetailPanelBuilder
                 {
                     new TextBlock
                     {
-                        Text = "Choose a name the game loads early. Start with version.dll, then winmm.dll; if the mod's menu (Backspace) doesn't appear, reinstall with the next name. "
-                             + "Vulkan games may not load DirectX names such as dxgi.dll or d3d12.dll.",
+                        Text = L("Choose a name the game loads early. Start with version.dll, then winmm.dll; if the mod's menu (Backspace) doesn't appear, reinstall with the next name. "
+                             + "Vulkan games may not load DirectX names such as dxgi.dll or d3d12.dll."),
                         FontSize = 11,
                         Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
                         TextWrapping = TextWrapping.Wrap,
@@ -904,7 +905,7 @@ public partial class DetailPanelBuilder
                     scrollViewer,
                 }
             },
-            CloseButtonText = "Cancel",
+            CloseButtonText = L("Cancel"),
             XamlRoot        = _window.Content.XamlRoot,
         };
 

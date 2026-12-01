@@ -6,6 +6,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System.Collections.Generic;
 using System.Linq;
@@ -95,7 +96,7 @@ public partial class DetailPanelBuilder
 
     /// <summary>Why <paramref name="self"/> can't be installed while <paramref name="blocker"/> is (row tooltip and Tune).</summary>
     internal static string ExtraBlockReason(ExtraKind self, ExtraKind blocker) =>
-        $"{ExtraDisplayName(blocker)} is installed in this game and can't be used together with {ExtraDisplayName(self)}. Remove {ExtraDisplayName(blocker)} first.";
+        L("{0} is installed in this game and can't be used together with {1}. Remove {0} first.", ExtraDisplayName(blocker), ExtraDisplayName(self));
 
     /// <summary>Disables an Extras install button because <paramref name="blocker"/> is installed.</summary>
     private static void ApplyExtraBlock(Button installBtn, TextBlock? label, ExtraKind self, ExtraKind blocker, string? reason = null)
@@ -104,7 +105,7 @@ public partial class DetailPanelBuilder
         installBtn.IsEnabled        = false;
         installBtn.IsHitTestVisible = false;
         installBtn.Opacity          = 0.35;
-        installBtn.Content          = $"Remove {ExtraShortName(blocker)} first";
+        installBtn.Content          = L("Remove {0} first", ExtraShortName(blocker));
         ToolTipService.SetToolTip(installBtn, reason);
         // Disabled buttons show no tooltip: put the reason on the row's label too
         if (label != null)

@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -38,7 +39,7 @@ public partial class DetailPanelBuilder
         };
         var title = new TextBlock
         {
-            Text       = "Experimental",
+            Text       = L("Experimental"),
             FontSize   = 13,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
@@ -68,12 +69,12 @@ public partial class DetailPanelBuilder
         var installPath = card.InstallPath ?? "";
         bool urtiInstalled = UrtiService.IsInstalledIn(installPath);
         var summaryEntries = new List<(string, string?)>();
-        if (urtiInstalled) summaryEntries.Add(("URTI", "On"));
+        if (urtiInstalled) summaryEntries.Add(("URTI", L("On")));
         bool crcgiInstalled = CrcgiService.IsInstalledIn(installPath);
-        if (crcgiInstalled) summaryEntries.Add(("CRCGI", CrcgiService.InstalledVersion(installPath) is { } cv ? "v" + cv : "On"));
+        if (crcgiInstalled) summaryEntries.Add(("CRCGI", CrcgiService.InstalledVersion(installPath) is { } cv ? "v" + cv : L("On")));
         bool frameWarpInstalled = FrameWarpService.IsInstalledIn(installPath);
-        if (frameWarpInstalled) summaryEntries.Add(("FrameWarp", FrameWarpService.InstalledVersion(installPath) ?? "On"));
-        var summary = MakeSectionSummaryInlines(summaryEntries, "Experimental features installed for this game.");
+        if (frameWarpInstalled) summaryEntries.Add(("FrameWarp", FrameWarpService.InstalledVersion(installPath) ?? L("On")));
+        var summary = MakeSectionSummaryInlines(summaryEntries, L("Experimental features installed for this game."));
         if (summary != null)
         {
             summary.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
@@ -93,7 +94,7 @@ public partial class DetailPanelBuilder
         // ── Notice (one line) ─────────────────────────────────────────────────
         var notice = new TextBlock
         {
-            Text = "New and not fully tested. Expect rough edges, and remove an item if a game misbehaves.",
+            Text = L("New and not fully tested. Expect rough edges, and remove an item if a game misbehaves."),
             FontSize = 12,
             TextWrapping = TextWrapping.Wrap,
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -107,32 +108,32 @@ public partial class DetailPanelBuilder
         bool zeroHookDownloaded = App.Services.GetRequiredService<IZeroHookService>().IsDownloaded;
         if (!FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalZeroHook) || zeroHookDownloaded)
         {
-            body.Children.Add(MakeExtrasSeparator("Overlays and Hooks", _window.ExperimentalContainer));
+            body.Children.Add(MakeExtrasSeparator(L("Overlays and Hooks"), _window.ExperimentalContainer));
             BuildZeroHookRow(card, body);
             items++;
         }
         if (!FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalUrti) || urtiInstalled)
         {
-            body.Children.Add(MakeExtrasSeparator("Ray Tracing", _window.ExperimentalContainer));
+            body.Children.Add(MakeExtrasSeparator(L("Ray Tracing"), _window.ExperimentalContainer));
             BuildUrtiRow(card, body);
             items++;
         }
         if (!FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalCrcgi) || crcgiInstalled)
         {
-            body.Children.Add(MakeExtrasSeparator("Global Illumination", _window.ExperimentalContainer));
+            body.Children.Add(MakeExtrasSeparator(L("Global Illumination"), _window.ExperimentalContainer));
             BuildCrcgiRow(card, body);
             items++;
         }
         if (!FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalFrameWarp) || frameWarpInstalled)
         {
-            body.Children.Add(MakeExtrasSeparator("Reprojection", _window.ExperimentalContainer));
+            body.Children.Add(MakeExtrasSeparator(L("Reprojection"), _window.ExperimentalContainer));
             BuildFrameWarpRow(card, body);
             items++;
         }
         if (items == 0)
             body.Children.Add(new TextBlock
             {
-                Text = "Nothing to try here right now.",
+                Text = L("Nothing to try here right now."),
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
             });

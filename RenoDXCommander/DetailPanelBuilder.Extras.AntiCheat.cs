@@ -5,6 +5,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System;
 using System.Linq;
@@ -46,18 +47,18 @@ public partial class DetailPanelBuilder
             LineHeight = 20,
             Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
         });
-        Para($"{card.GameName} is on RHI's anti-cheat list.");
-        Para($"{modName} isn't supported in games with online anti-cheat, and using it there can get your account banned. "
-            + "Only continue if you play this game offline, or know its anti-cheat allows it.");
-        var dontShow = new CheckBox { Content = "Don't show this again", FontSize = 12, Margin = new Thickness(0, 4, 0, 0) };
+        Para(L("{0} is on RHI's anti-cheat list.", card.GameName));
+        Para(L("{0} isn't supported in games with online anti-cheat, and using it there can get your account banned. "
+            + "Only continue if you play this game offline, or know its anti-cheat allows it.", L(modName)));
+        var dontShow = new CheckBox { Content = L("Don't show this again"), FontSize = 12, Margin = new Thickness(0, 4, 0, 0) };
         content.Children.Add(dontShow);
 
         var dialog = new ContentDialog
         {
-            Title = "Anti-cheat game",
+            Title = L("Anti-cheat game"),
             Content = content,
-            PrimaryButtonText = "Continue",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Continue"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,

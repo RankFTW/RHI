@@ -4,6 +4,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -13,8 +14,8 @@ public partial class DetailPanelBuilder
         string capturedName, string installPath)
     {
         var col = new StackPanel { Spacing = 4 };
-        var title = new TextBlock { Text = "Texture Filtering", FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush) };
-        ToolTipService.SetToolTip(title, "Texture sharpness settings from NVIDIA Profile Inspector: LOD bias, anisotropic filtering and texture filtering quality.");
+        var title = new TextBlock { Text = L("Texture Filtering"), FontSize = 11, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush) };
+        ToolTipService.SetToolTip(title, L("Texture sharpness settings from NVIDIA Profile Inspector: LOD bias, anisotropic filtering and texture filtering quality."));
         col.Children.Add(title);
 
         ComboBox MakeCombo(IList<string> items, int index) => new()
@@ -33,25 +34,25 @@ public partial class DetailPanelBuilder
 
         // LOD Bias
         {
-            AddLabel("LOD Bias");
+            AddLabel(L("LOD Bias"));
             var options = DlssPresetService.LodBiasOptions;
             var items = options.Select(o => o.Name).ToList();
             // Default follows the global (base profile) value: show it
-            if (d.GlobalLodBias is int globalLod) items[0] = $"Global ({DlssPresetService.FormatLodBias(globalLod)})";
+            if (d.GlobalLodBias is int globalLod) items[0] = L("Global ({0})", DlssPresetService.FormatLodBias(globalLod));
             int idx = Array.FindIndex(options, o => o.Eighths == d.LodBias);
             if (idx < 0 && d.LodBias is int own)
             {
                 // A value set elsewhere (Profile Inspector) that isn't in the list: show it as it is
-                items.Add($"{DlssPresetService.FormatLodBias(own)}  (Custom)");
+                items.Add(L("{0}  (Custom)", DlssPresetService.FormatLodBias(own)));
                 idx = items.Count - 1;
             }
             var combo = MakeCombo(items, Math.Max(0, idx));
             ToolTipService.SetToolTip(combo,
-                "Texture LOD bias for this game. Negative values make textures sharper. Use it for games whose DLSS "
+                L("Texture LOD bias for this game. Negative values make textures sharper. Use it for games whose DLSS "
                 + "leaves textures blurry because they don't lower their own bias.\n\n"
                 + "A good start is the value marked for your DLSS mode. Too far negative causes shimmering.\n\n"
                 + "RHI also turns on Transparency Supersampling (all), which DX10, DX11 and DX12 games need for the bias "
-                + "to apply, and allows negative bias. Default removes these.");
+                + "to apply, and allows negative bias. Default removes these."));
             var init = true;
             combo.SelectionChanged += (s, e) =>
             {
@@ -72,20 +73,20 @@ public partial class DetailPanelBuilder
 
         // Anisotropic Filtering
         {
-            AddLabel("Anisotropic Filtering");
+            AddLabel(L("Anisotropic Filtering"));
             var options = DlssPresetService.AnisoOptions;
             var items = options.Select(o => o.Name).ToList();
-            if (d.GlobalAnisoLevel != 0) items[0] = $"Global ({d.GlobalAnisoLevel}x)";
+            if (d.GlobalAnisoLevel != 0) items[0] = L("Global ({0}x)", d.GlobalAnisoLevel);
             int idx = Array.FindIndex(options, o => o.Level == d.AnisoLevel);
             if (idx < 0)
             {
-                items.Add($"{d.AnisoLevel}x (Custom)");
+                items.Add(L("{0}x (Custom)", d.AnisoLevel));
                 idx = items.Count - 1;
             }
             var combo = MakeCombo(items, idx);
             ToolTipService.SetToolTip(combo,
-                "Forces anisotropic filtering, which keeps textures sharp at angles (floors, roads). App Controlled lets the game decide. "
-                + "Works in most DX9 to DX11 games; many DX12 and Vulkan games ignore it.");
+                L("Forces anisotropic filtering, which keeps textures sharp at angles (floors, roads). App Controlled lets the game decide. "
+                + "Works in most DX9 to DX11 games; many DX12 and Vulkan games ignore it."));
             var init = true;
             combo.SelectionChanged += (s, e) =>
             {
@@ -106,24 +107,24 @@ public partial class DetailPanelBuilder
 
         // Texture Filtering Quality
         {
-            AddLabel("Quality");
+            AddLabel(L("Quality"));
             var options = DlssPresetService.TextureQualityOptions;
             var items = options.Select(o => o.Name).ToList();
             if (d.GlobalTextureQuality is uint globalQ)
             {
                 int gi = Array.FindIndex(options, o => o.Value == globalQ);
-                items[0] = $"Global ({(gi > 0 ? options[gi].Name : $"0x{globalQ:X8}")})";
+                items[0] = L("Global ({0})", gi > 0 ? options[gi].Name : $"0x{globalQ:X8}");
             }
             int idx = Array.FindIndex(options, o => o.Value == d.TextureQuality);
             if (idx < 0)
             {
-                items.Add($"0x{d.TextureQuality:X8} (Custom)");
+                items.Add(L("{0} (Custom)", $"0x{d.TextureQuality:X8}"));
                 idx = items.Count - 1;
             }
             var combo = MakeCombo(items, idx);
             ToolTipService.SetToolTip(combo,
-                "Texture filtering quality. High Quality turns off the driver's filtering shortcuts (and trilinear optimization) "
-                + "for the cleanest textures at a very small cost. Default (or Global) follows your global driver setting, which is Quality unless you changed it.");
+                L("Texture filtering quality. High Quality turns off the driver's filtering shortcuts (and trilinear optimization) "
+                + "for the cleanest textures at a very small cost. Default (or Global) follows your global driver setting, which is Quality unless you changed it."));
             var init = true;
             combo.SelectionChanged += (s, e) =>
             {

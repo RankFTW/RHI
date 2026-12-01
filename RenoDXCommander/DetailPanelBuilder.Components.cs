@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -13,9 +14,9 @@ public partial class DetailPanelBuilder
     private readonly AddonInfoResolver _addonInfoResolver = new();
 
     /// <summary>Tooltip on the RenoDX row when the game has standalone Luma (Luma 2).</summary>
-    internal const string RdxWithLuma2Warning =
-        "RenoDX may not work with Luma 2, the Luma build installed in this game: Luma does the HDR itself. " +
-        "If the picture looks wrong (washed out, too bright or too dark), remove RenoDX.";
+    internal static string RdxWithLuma2Warning =>
+        L("RenoDX may not work with Luma 2, the Luma build installed in this game: Luma does the HDR itself. " +
+        "If the picture looks wrong (washed out, too bright or too dark), remove RenoDX.");
 
     /// <summary>
     /// Returns true when the Info button for this addon has real per-game content
@@ -70,7 +71,7 @@ public partial class DetailPanelBuilder
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        ToolTipService.SetToolTip(arrow, "This game has notes, see Info.");
+        ToolTipService.SetToolTip(arrow, L("This game has notes, see Info."));
         grid.Children.Add(arrow);
 
         return grid;
@@ -84,18 +85,20 @@ public partial class DetailPanelBuilder
     private static void SetComponentStatusTooltip(TextBlock status, bool installed, bool update, string? clickTarget)
     {
         string? tip;
-        if (status.Text.StartsWith("Installing", StringComparison.Ordinal))
+        // Status text comes from GameCardViewModel (and "Ready" from this file): English or translated
+        if (status.Text.StartsWith("Installing", StringComparison.Ordinal)
+            || status.Text.StartsWith(L("Installing"), StringComparison.Ordinal))
             tip = null;
         else if (update)
             tip = clickTarget != null
-                ? $"Update available. Click to open {clickTarget}."
-                : "Installed. An update is available.";
+                ? L("Update available. Click to open {0}.", clickTarget)
+                : L("Installed. An update is available.");
         else if (installed)
             tip = clickTarget != null
-                ? $"Installed version. Click to open {clickTarget}."
-                : "Installed version.";
-        else if (status.Text == "Ready")
-            tip = "Not installed.";
+                ? L("Installed version. Click to open {0}.", clickTarget)
+                : L("Installed version.");
+        else if (status.Text == "Ready" || status.Text == L("Ready"))
+            tip = L("Not installed.");
         else
             tip = null;
         ToolTipService.SetToolTip(status, tip);
@@ -161,7 +164,7 @@ public partial class DetailPanelBuilder
                 : Windows.UI.Text.TextDecorations.None;
             SetComponentStatusTooltip(_window.DetailRefStatus, card.IsRefInstalled,
                 card.RefStatus == GameStatus.UpdateAvailable,
-                card.IsRefInstalled ? "the REFramework nightly releases page" : null);
+                card.IsRefInstalled ? L("the REFramework nightly releases page") : null);
             _window.DetailRefInstallBtn.Tag = card;
             _window.DetailRefInstallBtn.Content = WithInfoArrow(card.RefActionLabel, HasRealInfoContent(card, AddonType.REFramework), card.RefStatus == GameStatus.UpdateAvailable, _window.DetailRefInstallBtn);
             _window.DetailRefInstallBtn.IsEnabled = card.IsRefNotInstalling;
@@ -192,13 +195,13 @@ public partial class DetailPanelBuilder
                 {
                     // Use cached Vulkan layer version from card instead of reading from disk
                     var vulkanVersion = card.VulkanLayerInstalledVersion;
-                    _window.DetailRsStatus.Text = (vulkanVersion ?? "Installed") + "\n(Vulkan)";
+                    _window.DetailRsStatus.Text = (vulkanVersion ?? L("Installed")) + "\n(Vulkan)";
                     _window.DetailRsStatus.Foreground = UIFactory.GetBrush("#5ECB7D");
                     _window.DetailRsStatus.TextDecorations = Windows.UI.Text.TextDecorations.Underline;
                 }
                 else
                 {
-                    _window.DetailRsStatus.Text = "Ready";
+                    _window.DetailRsStatus.Text = L("Ready");
                     _window.DetailRsStatus.Foreground = UIFactory.GetBrush("#A0AABB");
                     _window.DetailRsStatus.TextDecorations = Windows.UI.Text.TextDecorations.None;
                 }
@@ -287,8 +290,8 @@ public partial class DetailPanelBuilder
             SetComponentStatusTooltip(_window.DetailUlStatus, card.IsUlInstalled,
                 card.UlStatus == GameStatus.UpdateAvailable,
                 card.UlStatus == GameStatus.UpdateAvailable && _window.ViewModel.LatestUlReleasePageUrl != null
-                    ? "the latest ReLimiter release page"
-                    : card.IsUlInstalled ? "the ReLimiter feature guide" : null);
+                    ? L("the latest ReLimiter release page")
+                    : card.IsUlInstalled ? L("the ReLimiter feature guide") : null);
             _window.DetailUlInstallBtn.Tag = card;
             var ulLabel = WithInfoArrow(card.UlActionLabel, HasRealInfoContent(card, AddonType.ReLimiter), card.UlStatus == GameStatus.UpdateAvailable, _window.DetailUlInstallBtn);
             if (card.IsDcInstalled || card.UseNormalReShade)
@@ -341,7 +344,7 @@ public partial class DetailPanelBuilder
             _window.DetailDcStatus.Opacity = dcGreyed ? 0.35 : 1.0;
             SetComponentStatusTooltip(_window.DetailDcStatus, card.IsDcInstalled,
                 card.DcStatus == GameStatus.UpdateAvailable,
-                card.IsDcInstalled ? "the Display Commander latest build page" : null);
+                card.IsDcInstalled ? L("the Display Commander latest build page") : null);
             _window.DetailDcInstallBtn.Tag = card;
             var dcLabel = WithInfoArrow(card.DcActionLabel, HasRealInfoContent(card, AddonType.DisplayCommander), card.DcStatus == GameStatus.UpdateAvailable, _window.DetailDcInstallBtn);
             if (card.IsUlInstalled || card.UseNormalReShade)
@@ -388,7 +391,7 @@ public partial class DetailPanelBuilder
             SetComponentStatusTooltip(_window.DetailDofFixStatus, card.IsDofFixInstalled,
                 card.DofFixStatus == GameStatus.UpdateAvailable,
                 card.IsDofFixInstalled && !string.IsNullOrEmpty(card.DofFixInstalledVersion)
-                    ? "the installed version's release page" : null);
+                    ? L("the installed version's release page") : null);
             _window.DetailDofFixInstallBtn.Tag = card;
             _window.DetailDofFixInstallBtn.Content = WithInfoArrow(card.DofFixActionLabel, true, card.DofFixStatus == GameStatus.UpdateAvailable, _window.DetailDofFixInstallBtn);
             _window.DetailDofFixInstallBtn.IsEnabled = card.DofFixInstallEnabled && !dofGreyed;
@@ -432,7 +435,7 @@ public partial class DetailPanelBuilder
                 _window.DetailRdxLabel.TextDecorations = extStrike;
                 _window.DetailRdxLabel.Opacity = rdxGreyed ? 0.35 : 1.0;
 
-                _window.DetailRdxStatus.Text = card.IsRdxInstalled ? (card.RdxInstalledVersion ?? "Installed") : "";
+                _window.DetailRdxStatus.Text = card.IsRdxInstalled ? (card.RdxInstalledVersion ?? L("Installed")) : "";
                 _window.DetailRdxStatus.Foreground = UIFactory.GetBrush("#5ECB7D");
                 _window.DetailRdxStatus.TextDecorations = card.UseNormalReShade
                     ? Windows.UI.Text.TextDecorations.Strikethrough
@@ -442,7 +445,7 @@ public partial class DetailPanelBuilder
                 _window.DetailRdxStatus.Opacity = rdxGreyed ? 0.35 : 1.0;
                 SetComponentStatusTooltip(_window.DetailRdxStatus, card.IsRdxInstalled,
                     card.Status == GameStatus.UpdateAvailable,
-                    card.IsRdxInstalled ? "the mod's page" : null);
+                    card.IsRdxInstalled ? L("the mod's page") : null);
                 var extLabel = WithInfoArrow(card.ExternalDisplayLabel, HasRealInfoContent(card, AddonType.RenoDX), card.Status == GameStatus.UpdateAvailable, _window.DetailRdxInstallBtn);
                 _window.DetailRdxInstallBtn.Content = card.UseNormalReShade
                     ? (object)new TextBlock { Text = card.ExternalDisplayLabel, TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough }
@@ -482,7 +485,7 @@ public partial class DetailPanelBuilder
                 _window.DetailRdxStatus.Opacity = rdxGreyed ? 0.35 : 1.0;
                 SetComponentStatusTooltip(_window.DetailRdxStatus, card.IsRdxInstalled,
                     card.Status == GameStatus.UpdateAvailable,
-                    card.IsRdxInstalled ? "the mod's page" : null);
+                    card.IsRdxInstalled ? L("the mod's page") : null);
                 var rdxLabel = WithInfoArrow(card.InstallActionLabel, HasRealInfoContent(card, AddonType.RenoDX), card.Status == GameStatus.UpdateAvailable, _window.DetailRdxInstallBtn);
                 _window.DetailRdxInstallBtn.Content = card.UseNormalReShade
                     ? (object)new TextBlock { Text = card.InstallActionLabel, TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough }
@@ -522,7 +525,7 @@ public partial class DetailPanelBuilder
                 : Windows.UI.Text.TextDecorations.None;
             SetComponentStatusTooltip(_window.DetailLumaStatus, card.IsLumaInstalled,
                 card.LumaStatus == GameStatus.UpdateAvailable,
-                card.IsLumaInstalled ? "the Luma releases page" : null);
+                card.IsLumaInstalled ? L("the Luma releases page") : null);
             _window.DetailLumaInstallBtn.Tag = card;
             _window.DetailLumaInstallBtn.Content = WithInfoArrow(card.LumaActionLabel, HasRealInfoContent(card, AddonType.Luma), card.LumaStatus == GameStatus.UpdateAvailable, _window.DetailLumaInstallBtn);
             _window.DetailLumaInstallBtn.IsEnabled = card.IsLumaNotInstalling;
@@ -696,7 +699,8 @@ public partial class DetailPanelBuilder
         if (!queued && doRows) System.Threading.Interlocked.Exchange(ref _componentRowsRefreshQueued, 0);
     }
 
-    /// <summary>Returns a color hex string based on message content: green for installs, red for removals, blue default.</summary>
+    /// <summary>Returns a color hex string based on message content: green for installs, red for removals, blue default.
+    /// The ✅ / ✖ marks stay in translated messages too.</summary>
     private static string GetMessageColor(string message) =>
         message.Contains('✅') ? "#5ECB7D"
         : message.Contains('✖') ? "#E06060"

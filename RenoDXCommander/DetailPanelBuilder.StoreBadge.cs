@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -51,7 +52,7 @@ public partial class DetailPanelBuilder
 
         var appId = ResolveCommunityAppId(card, _window.ViewModel.Manifest);
         badge.Tag = appId;
-        ToolTipService.SetToolTip(badge, appId != null ? "Open the Steam Community page" : null);
+        ToolTipService.SetToolTip(badge, appId != null ? L("Open the Steam Community page") : null);
         // Underlined like the other clickable badges (engine, authors)
         _window.DetailSourceText.TextDecorations = appId != null
             ? Windows.UI.Text.TextDecorations.Underline
