@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56206,
-  "generated": "2026-11-30T23:22:54Z",
+  "game_count": 56211,
+  "generated": "2026-12-01T11:25:43Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -6412,6 +6412,12 @@
       "steam_appid": 2683150,
       "engine": "Unity"
     },
+    "Ale Abbey": {
+      "steam_appid": 2789460,
+      "dx11": true,
+      "config_path": "HKEY_CURRENT_USER\\Software\\HammerAndRavens\\AleAbbey\\",
+      "engine": "Unity"
+    },
     "Alea": {
       "steam_appid": 799770
     },
@@ -10602,6 +10608,11 @@
     },
     "Arclight Cascade": {
       "steam_appid": 391210
+    },
+    "Arco": {
+      "steam_appid": 2366970,
+      "opengl": true,
+      "engine": "LÖVE"
     },
     "Arcomage": {
       "config_path": "<path-to-game>\\Data\\Arcomage"
@@ -21641,6 +21652,11 @@
     },
     "Blooming Nightshade": {
       "steam_appid": 1148400
+    },
+    "Bloomtown: A Different Story": {
+      "steam_appid": 2445990,
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Different Sense\\Bloomtown a Different Story\\settings.dat",
+      "engine": "Unity"
     },
     "Bloons Adventure Time TD": {
       "steam_appid": 979060,
@@ -49576,6 +49592,8 @@
     },
     "Dreams in the Witch House": {
       "steam_appid": 1902850,
+      "opengl": true,
+      "config_path": "%USERPROFILE%\\Saved Games\\Dreams in the Witch House\\",
       "engine": "Adventure Game Studio"
     },
     "Dreams of Aether": {
@@ -81786,7 +81804,10 @@
       "engine": "Unity"
     },
     "I Was a Teenage Exocolonist": {
-      "steam_appid": 1148760
+      "steam_appid": 1148760,
+      "dx11": true,
+      "config_path": "%USERPROFILE%\\Documents\\Exocolonist\\Settings.json",
+      "engine": "Unity"
     },
     "I Was an Atomic Mutant!": {
       "engine": "SurRender 3D"
@@ -95010,6 +95031,12 @@
     "Lil' Blue Buddy": {
       "steam_appid": 658450
     },
+    "Lil' Guardsman": {
+      "steam_appid": 1924360,
+      "dx11": true,
+      "config_path": "HKEY_CURRENT_USER\\Software\\Hilltop Games\\LilGuardsman\\",
+      "engine": "Unity"
+    },
     "Lil' Sherman": {
       "steam_appid": 1210620,
       "config_path": "HKEY_CURRENT_USER\\Software\\Dabster Entertainment\\lil' Sherman - Dabster Entertainment"
@@ -104756,6 +104783,11 @@
     },
     "Mindball Play": {
       "steam_appid": 446850
+    },
+    "Mindcop": {
+      "steam_appid": 1517180,
+      "config_path": "%APPDATA%\\Mindcop2_3\\mc_settings.dat",
+      "engine": "GameMaker"
     },
     "MINDCUBES - Inside the Twisted Gravity Puzzle": {
       "steam_appid": 618170
@@ -124483,7 +124515,7 @@
     },
     "Planetary Annihilation: Titans": {
       "steam_appid": 386070,
-      "dx9": true,
+      "dx11": true,
       "opengl": true,
       "config_path": "%LOCALAPPDATA%\\Uber Entertainment\\Planetary Annihilation"
     },
@@ -136773,6 +136805,7 @@
     },
     "Roadwarden": {
       "steam_appid": 1155970,
+      "config_path": "%APPDATA%\\RenPy\\Roadwarden-Saves\\persistent",
       "engine": "Ren'Py"
     },
     "Roadworks - The Simulation": {
@@ -174330,6 +174363,8 @@
     },
     "The Séance of Blake Manor": {
       "steam_appid": 1395520,
+      "dx11": true,
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Spooky Doorway\\The Seance of Blake Manor\\SOBMOptions",
       "engine": "Unity"
     },
     "The Table at War": {
