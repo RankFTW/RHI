@@ -55,6 +55,13 @@ public static class FeatureFlags
     public static bool LumaStandalone
         => DevUnlockService.IsUnlocked || _manifestFlags?.LumaStandalone == true;
 
+    /// <summary>
+    /// Neural Rendering method "DLSS5 Tool + DX11 Bridge". Retired 1 Dec 2026 (GITC Uplift does the same in DX11 / Vulkan
+    /// games with DLSS, and the Bridge stopped getting releases); "dx11Bridge": true in the manifest brings it back for
+    /// new installs. Games that have it always see it, so it can be removed. Not affected by unlock.txt.
+    /// </summary>
+    public static bool Dx11Bridge => _manifestFlags?.Dx11Bridge == true;
+
     /// <summary>Experimental section item ids ("urti").</summary>
     public const string ExperimentalUrti = "urti";
     public const string ExperimentalCrcgi = "crcgi";

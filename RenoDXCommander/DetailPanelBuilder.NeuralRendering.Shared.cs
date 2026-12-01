@@ -234,9 +234,15 @@ public partial class DetailPanelBuilder
 
     // ── Tune presets ──────────────────────────────────────────────────────────
 
-    /// <summary>Method keys a Tune preset can pick (stored in settings.json: never rename).</summary>
-    internal static readonly IReadOnlyList<string> TuneNrMethods =
-        new[] { NrMethodUplift, NrMethodShortFuse, NrMethodDlss5Tool, NrMethodDlss5ToolBridge, NrMethodFeeder };
+    /// <summary>Method keys a Tune preset can pick (stored in settings.json: never rename). The retired DX11 Bridge
+    /// only while the manifest's <c>dx11Bridge</c> flag brings it back.</summary>
+    internal static IReadOnlyList<string> TuneNrMethods => FeatureFlags.Dx11Bridge
+        ? AllNrMethods
+        : new[] { NrMethodUplift, NrMethodShortFuse, NrMethodDlss5Tool, NrMethodFeeder };
+
+    /// <summary>Every method key, offered or not (for blocked checks on presets saved with a retired method).</summary>
+    internal static readonly IReadOnlyList<string> AllNrMethods = new[]
+        { NrMethodUplift, NrMethodShortFuse, NrMethodDlss5Tool, NrMethodDlss5ToolBridge, NrMethodFeeder };
 
     internal static string NrMethodLabel(string key) => key switch
     {
@@ -275,6 +281,7 @@ public partial class DetailPanelBuilder
             NrMethodShortFuse when api == GraphicsApiType.OpenGL => "Not for OpenGL games",
             NrMethodDlss5Tool when is32 => "Needs a 64-bit game",
             NrMethodDlss5Tool when !hasDlss => "Needs a game with DLSS",
+            NrMethodDlss5ToolBridge when !FeatureFlags.Dx11Bridge => "No longer offered: use GITC Uplift",
             NrMethodDlss5ToolBridge when is32 => "Needs a 64-bit game",
             NrMethodDlss5ToolBridge when !hasDlss => "Needs a game with DLSS",
             NrMethodDlss5ToolBridge when api is not (GraphicsApiType.DirectX11 or GraphicsApiType.Vulkan) => "Needs a DirectX 11 or Vulkan game",

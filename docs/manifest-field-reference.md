@@ -366,6 +366,7 @@ Override base download URLs for components. Active keys:
 ### `featureFlags` — `ManifestFeatureFlags`
 Switches features on or off for everyone without a release (`Services/FeatureFlags.cs`, applied in the cache, Init and BackgroundScan paths). `unlock.txt` turns the boolean ones on locally.
 - `dlssNr`, `nexusMods`, `resolutionControl`, `hsf`, `anrFg`: `bool`
+- `dx11Bridge`: `bool`. Brings back the retired Neural Rendering method "DLSS5 Tool + DX11 Bridge" for new installs (`FeatureFlags.Dx11Bridge`; absent = hidden, retired 1 Dec 2026 for GITC Uplift). Games that have the Bridge always see it, so it can be removed. Not affected by `unlock.txt`.
 - `experimentalHidden`: `string[]` of Experimental section item ids to pull (currently `"urti"`). A pulled item isn't offered for new installs; games that have it still show its row, for removal only (`FeatureFlags.IsExperimentalHidden`). Not affected by `unlock.txt`. Ids: `urti`, `framewarp`.
 
 ### `version` — `int`

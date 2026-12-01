@@ -382,6 +382,9 @@ public partial class SettingsHandler
         cog.AddSection("Neural Rendering");
         var nrMethods = new List<string> { TuneNr.None, TuneNr.Auto };
         nrMethods.AddRange(DetailPanelBuilder.TuneNrMethods);
+        // A preset saved with a method that's no longer offered (the retired DX11 Bridge) keeps showing it
+        if (!string.IsNullOrEmpty(preset.NrMethod) && !nrMethods.Contains(preset.NrMethod, StringComparer.OrdinalIgnoreCase))
+            nrMethods.Add(preset.NrMethod);
         var nrLabels = nrMethods.Select(m => m == TuneNr.None ? "Leave" : m == TuneNr.Auto ? "Auto (RHI's pick)" : DetailPanelBuilder.NrMethodLabel(m)).ToList();
         var nrDlls = new List<string> { "" };
         nrDlls.AddRange(dlss.DlssnrVersions);

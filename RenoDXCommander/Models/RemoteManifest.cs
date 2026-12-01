@@ -782,6 +782,13 @@ public class ManifestFeatureFlags
     [JsonPropertyName("anrFg")]
     public bool? AnrFg { get; set; }
 
+    /// <summary>
+    /// Offers "DLSS5 Tool + DX11 Bridge" in the Neural Rendering section again (retired 1 Dec 2026 in favour of GITC
+    /// Uplift). Absent / false = hidden for new installs, still shown where it's installed so it can be removed.
+    /// </summary>
+    [JsonPropertyName("dx11Bridge")]
+    public bool? Dx11Bridge { get; set; }
+
     /// <summary>Settings › Components › Luma card (standalone Luma builds). Shown anyway once a game has standalone Luma.</summary>
     [JsonPropertyName("lumaStandalone")]
     public bool? LumaStandalone { get; set; }

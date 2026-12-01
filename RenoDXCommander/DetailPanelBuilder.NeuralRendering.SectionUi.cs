@@ -65,6 +65,14 @@ public partial class DetailPanelBuilder
                 storedMethod = NrMethodUplift;
         }
 
+        // ── Retired DX11 Bridge (1 Dec 2026): only shown where it's installed, so it can be removed ──
+        bool showBridge = FeatureFlags.Dx11Bridge || bridgePresent;
+        if (!showBridge && storedMethod == NrMethodDlss5ToolBridge)
+        {
+            // Saved choice with nothing on disk: fall back to the default instead of offering a hidden method
+            storedMethod = dlss5Installed ? NrMethodDlss5Tool : null;
+        }
+
         // ── Auto-select if nothing stored/inferred: GITC Uplift (AutoNrMethod) ──
         string effectiveMethod = storedMethod ?? AutoNrMethod(card);
 
@@ -76,7 +84,7 @@ public partial class DetailPanelBuilder
             new { Name = "DLSS5 Tool",                 Key = NrMethodDlss5Tool,       Enabled = hasDlss && !is32Bit },
             new { Name = "DLSS5 Tool + DX11 Bridge",   Key = NrMethodDlss5ToolBridge, Enabled = hasDlss && (isDx11 || isVulkan) && !is32Bit },
             new { Name = "DLSS5 Feeder",               Key = NrMethodFeeder,          Enabled = true },
-        };
+        }.Where(m => m.Key != NrMethodDlss5ToolBridge || showBridge).ToArray();
         bool upliftSelectedAtBuild = effectiveMethod == NrMethodUplift;
 
         // ── Header ────────────────────────────────────────────────────────────
@@ -200,21 +208,23 @@ public partial class DetailPanelBuilder
         // Reasons mirror the Enabled conditions in methodItems above.
         var greyedReasons = new List<string>();
         if (is32Bit)
-            greyedReasons.Add("ShortFuse DLSS Tool, DLSS5 Tool and DX11 Bridge need a 64-bit game.");
+            greyedReasons.Add(showBridge ? "ShortFuse DLSS Tool, DLSS5 Tool and DX11 Bridge need a 64-bit game." : "ShortFuse DLSS Tool and DLSS5 Tool need a 64-bit game.");
         else
         {
             if (card.GraphicsApi == GraphicsApiType.OpenGL)
                 greyedReasons.Add("ShortFuse DLSS Tool isn't available for OpenGL games.");
             if (!hasDlss)
-                greyedReasons.Add("DLSS5 Tool and DX11 Bridge need a game with native DLSS.");
-            else if (!(isDx11 || isVulkan))
+                greyedReasons.Add(showBridge ? "DLSS5 Tool and DX11 Bridge need a game with native DLSS." : "DLSS5 Tool needs a game with native DLSS.");
+            else if (showBridge && !(isDx11 || isVulkan))
                 greyedReasons.Add("DLSS5 Tool + DX11 Bridge needs a DX11 or Vulkan game.");
         }
         var methodTip =
             "GITC Uplift: Neural Rendering on any game, built for ease of use and performance (also great for virtual photography).\n" +
             "ShortFuse DLSS Tool: alternative full-stack install for native-DLSS games.\n" +
             "DLSS5 Tool: for DX12 native-DLSS games.\n" +
-            "DLSS5 Tool + DX11 Bridge: for DX11/Vulkan native-DLSS games.\n" +
+            (!showBridge ? ""
+                : FeatureFlags.Dx11Bridge ? "DLSS5 Tool + DX11 Bridge: for DX11/Vulkan native-DLSS games.\n"
+                : "DLSS5 Tool + DX11 Bridge: no longer offered. Remove it here, or switch to GITC Uplift.\n") +
             "DLSS5 Feeder: for games with no native DLSS (DX11, DX12, Vulkan, 32-bit).";
         if (greyedReasons.Count > 0)
             methodTip += "\n\nGreyed out for this game:\n" + string.Join("\n", greyedReasons);

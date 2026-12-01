@@ -186,7 +186,7 @@ public partial class MainViewModel
             bool is32 = card.Is32Bit;
             nrInstalled = await Task.Run(() => DetailPanelBuilder.DetectInstalledNrMethod(path, is32));
             nrAuto = DetailPanelBuilder.AutoNrMethod(card);
-            foreach (var m in DetailPanelBuilder.TuneNrMethods)
+            foreach (var m in DetailPanelBuilder.AllNrMethods)
                 if (DetailPanelBuilder.NrMethodBlocked(card, m) is { } why) nrBlocked[m] = why;
         }
 
