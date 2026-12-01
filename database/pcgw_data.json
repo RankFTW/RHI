@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56211,
-  "generated": "2026-12-01T11:25:43Z",
+  "game_count": 56212,
+  "generated": "2026-12-01T13:25:56Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -141593,7 +141593,9 @@
     },
     "Scarlet Nexus": {
       "steam_appid": 775500,
-      "config_path": "%LOCALAPPDATA%\\ScarletNexus\\Saved\\Config\\WindowsNoEditor\\",
+      "dx11": true,
+      "dx12": true,
+      "config_path": "%LOCALAPPDATA%\\ScarletNexus\\Saved\\Config\\WindowsNoEditor\\, %LOCALAPPDATA%\\BANDAI NAMCO Entertainment\\SCARLET NEXUS\\Saved\\SaveGames\\<user-id>\\SAVEDATA_SYSTEM.sav",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\NAMCOBANDAIGamesInc.CODERed_gdy2aq6ez762w\\LocalCache\\Local\\ScarletNexus\\Saved\\Config\\WinGDK\\",
       "engine": "Unreal Engine 4"
     },
@@ -189193,6 +189195,10 @@
     "Walt Disney World Quest: Magical Racing Tour": {
       "config_path": "%WINDIR%\\disney.ini",
       "engine": "Crystal Engine"
+    },
+    "Waltz and Jam": {
+      "steam_appid": 2686570,
+      "engine": "Unity"
     },
     "Waltz of the Wizard (Legacy demo)": {
       "steam_appid": 436820,
