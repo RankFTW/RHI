@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56212,
-  "generated": "2026-12-01T13:25:56Z",
+  "game_count": 56214,
+  "generated": "2026-12-01T15:24:56Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -84600,6 +84600,7 @@
     "International Space Station Tour VR": {
       "steam_appid": 797200
     },
+    "International Super Karts": {},
     "International Tennis Pro": {
       "config_path": "<path-to-game>\\settings.cfg",
       "engine": "RenderWare"
@@ -153864,6 +153865,7 @@
     "Springs, Eternal": {
       "steam_appid": 3677850
     },
+    "Sprint Car Challenge": {},
     "Sprint Cars: Road to Knoxville": {
       "steam_appid": 12590,
       "dx9": true,
