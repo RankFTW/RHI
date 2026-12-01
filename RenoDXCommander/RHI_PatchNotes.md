@@ -30,6 +30,9 @@
 - Fixed reinstalling ReShade under a new DLL name deleting whatever file had since taken its old name, when that file wasn't ReShade.
 - Fixed installing RenoDX (and other changes RHI makes to reshade.ini, such as hotkeys) merging RenoDX preset settings that differ only in upper and lower case, such as toneMapPeakNits and ToneMapPeakNits. A reshade.ini template that sets both spellings (Unity mods read one, Unreal mods the other) lost one of them in every game.
 
+### Manifest Updates
+- Wargaming's games (World of Tanks, World of Tanks Blitz, World of Tanks: HEAT, World of Warships, World of Warships: Legends and World of Warplanes) are now hidden from RHI. Wargaming bans ReShade in its games and using it can get your account penalised, so RHI, and Tune, no longer offer to install anything there.
+
 ## v2.9.6.3
 
 ### New

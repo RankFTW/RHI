@@ -1041,7 +1041,7 @@ After copying, read from `g:\RDXC\Logs\`. For "latest log" requests, sort by Las
 - **Purpose**: Blocks detected game entries whose name starts with a given prefix, without needing individual `blacklist` entries. Useful for `"Battle.net."` which generates entries like `Battle.net.12345` that change with every launcher update.
 - **JSON key**: `"blacklistPrefixes"` — a `List<string>` in `RemoteManifest`.
 - **Check**: Applied in `MainViewModel.Init.cs` and `MainViewModel.BackgroundScan.cs` alongside the exact-match `_manifestBlacklist` check. Uses `g.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)`.
-- **Current entries**: `"Battle.net."` — covers all Battle.net launcher pseudo-games.
+- **Current entries**: `"Battle.net."` — covers all Battle.net launcher pseudo-games. `World of Tanks` / `World of Warships` / `World of Warplanes` (+ `World_of_*` for Wargaming Game Center folder names; issue #192, Dec 2026): Wargaming bans ReShade, so all their games are hidden (the manifest has no ReShade-only block).
 - **Manifest editor**: Global settings > Hide by name prefix.
 
 ## DLSS Trusted Cache Version Bump
