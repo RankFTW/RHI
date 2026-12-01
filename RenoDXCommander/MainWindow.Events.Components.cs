@@ -107,7 +107,7 @@ public sealed partial class MainWindow
                                     card.NotifyAll();
                                     if (dllNameCombo != null) dllNameCombo.IsEnabled = !turnOn;
                                     _detailPanelBuilder?.UpdateDetailComponentRows(card);
-                                    _detailPanelBuilder?.BuildOverridesPanel(card); // sections that show ReShade's file name follow the change
+                                    _detailPanelBuilder?.QueueOverridesRebuild(card.GameName); // sections and override notes that show ReShade's file name follow the change
                                 }
                                 catch (Exception ex)
                                 {

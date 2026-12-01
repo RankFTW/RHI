@@ -638,8 +638,8 @@ internal sealed partial class DetailLayoutHost
             var tone = TabsTheme.ToneOf(r.Status.Foreground);
             bool notInstalled = status.Length == 0 || status == "—"
                 || string.Equals(status, "Ready", StringComparison.OrdinalIgnoreCase);
-            // Values in the Tune tiles' green (the version, then the component's overrides: channel, DLL name,
-            // Update All), " · " between them in the normal text colour
+            // Values in the Tune tiles' green: the version, then the component's overrides (channel, DLL name,
+            // Update All) in brackets after it, as in the other summaries; " · " in the normal text colour between parts
             _status.Inlines.Clear();
             var parts = new List<(string Text, bool Value)>();
             if (notInstalled) parts.Add(("Not installed", false));
@@ -647,8 +647,12 @@ internal sealed partial class DetailLayoutHost
             else if (status.StartsWith("Update", StringComparison.OrdinalIgnoreCase)) parts.Add(("Update available", false));
             else { parts.Add(("Update available", false)); parts.Add((status, true)); }
             if (!notInstalled && _host._window.ViewModel is { SelectedGame: { } game } vm)
-                foreach (var note in ComponentOverrideNotes.For(vm, game, r.Key, rsModes: true))
-                    parts.Add((note, true));
+                if (ComponentOverrideNotes.For(vm, game, r.Key, rsModes: true) is { Count: > 0 } notes)
+                {
+                    var bracketed = $"({string.Join(", ", notes)})";
+                    if (parts.Count > 0 && parts[^1].Value) parts[^1] = ($"{parts[^1].Text} {bracketed}", true);
+                    else parts.Add((bracketed, true));
+                }
             for (int i = 0; i < parts.Count; i++)
             {
                 if (i > 0) _status.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = " · " });
