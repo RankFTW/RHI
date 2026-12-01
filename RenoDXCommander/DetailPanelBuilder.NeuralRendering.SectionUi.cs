@@ -65,25 +65,17 @@ public partial class DetailPanelBuilder
                 storedMethod = NrMethodUplift;
         }
 
-        // ── Auto-select best method if nothing stored/inferred ────────────────
-        // GITC Uplift replaces the DLSS5 Feeder default where all of Uplift works (64-bit DX11 / DX12 /
-        // Vulkan games without DLSS). DLSS games keep ShortFuse / the DX11 Bridge; 32-bit and OpenGL keep Feeder.
-        bool upliftApplicable = !is32Bit && (isDx11 || isDx12 || isVulkan);
-        string effectiveMethod = storedMethod ?? (
-            is32Bit                                          ? NrMethodFeeder :
-            card.GraphicsApi == GraphicsApiType.OpenGL       ? NrMethodFeeder :
-            !hasDlss                                         ? (upliftApplicable ? NrMethodUplift : NrMethodFeeder) :
-            (isDx11 || isVulkan)                             ? NrMethodDlss5ToolBridge :
-                                                               NrMethodShortFuse);
+        // ── Auto-select if nothing stored/inferred: GITC Uplift (AutoNrMethod) ──
+        string effectiveMethod = storedMethod ?? AutoNrMethod(card);
 
         // ── Build method combo items (show all, disable inapplicable) ─────────
         var methodItems = new[]
         {
+            new { Name = "GITC Uplift",                Key = NrMethodUplift,          Enabled = true },
             new { Name = "ShortFuse DLSS Tool",          Key = NrMethodShortFuse,       Enabled = !is32Bit && card.GraphicsApi != GraphicsApiType.OpenGL },
             new { Name = "DLSS5 Tool",                 Key = NrMethodDlss5Tool,       Enabled = hasDlss && !is32Bit },
             new { Name = "DLSS5 Tool + DX11 Bridge",   Key = NrMethodDlss5ToolBridge, Enabled = hasDlss && (isDx11 || isVulkan) && !is32Bit },
             new { Name = "DLSS5 Feeder",               Key = NrMethodFeeder,          Enabled = true },
-            new { Name = "GITC Uplift",                Key = NrMethodUplift,          Enabled = true },
         };
         bool upliftSelectedAtBuild = effectiveMethod == NrMethodUplift;
 
@@ -219,11 +211,11 @@ public partial class DetailPanelBuilder
                 greyedReasons.Add("DLSS5 Tool + DX11 Bridge needs a DX11 or Vulkan game.");
         }
         var methodTip =
+            "GITC Uplift: Neural Rendering on any game, built for ease of use and performance (also great for virtual photography).\n" +
+            "ShortFuse DLSS Tool: alternative full-stack install for native-DLSS games.\n" +
             "DLSS5 Tool: for DX12 native-DLSS games.\n" +
             "DLSS5 Tool + DX11 Bridge: for DX11/Vulkan native-DLSS games.\n" +
-            "ShortFuse DLSS Tool: alternative full-stack install for native-DLSS games.\n" +
-            "DLSS5 Feeder: for games with no native DLSS (DX11, DX12, Vulkan, 32-bit).\n" +
-            "GITC Uplift: Neural Rendering on any game, built for ease of use and performance (also great for virtual photography).";
+            "DLSS5 Feeder: for games with no native DLSS (DX11, DX12, Vulkan, 32-bit).";
         if (greyedReasons.Count > 0)
             methodTip += "\n\nGreyed out for this game:\n" + string.Join("\n", greyedReasons);
         ToolTipService.SetToolTip(methodCombo, methodTip);

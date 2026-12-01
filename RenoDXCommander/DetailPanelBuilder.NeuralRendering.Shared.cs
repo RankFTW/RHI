@@ -236,7 +236,7 @@ public partial class DetailPanelBuilder
 
     /// <summary>Method keys a Tune preset can pick (stored in settings.json: never rename).</summary>
     internal static readonly IReadOnlyList<string> TuneNrMethods =
-        new[] { NrMethodShortFuse, NrMethodDlss5Tool, NrMethodDlss5ToolBridge, NrMethodFeeder, NrMethodUplift };
+        new[] { NrMethodUplift, NrMethodShortFuse, NrMethodDlss5Tool, NrMethodDlss5ToolBridge, NrMethodFeeder };
 
     internal static string NrMethodLabel(string key) => key switch
     {
@@ -282,19 +282,11 @@ public partial class DetailPanelBuilder
         };
     }
 
-    /// <summary>The method the section picks for a game when none is chosen.</summary>
-    internal static string AutoNrMethod(GameCardViewModel card)
-    {
-        bool is32 = card.Is32Bit;
-        var api = card.GraphicsApi;
-        bool isDx11 = api == GraphicsApiType.DirectX11, isDx12 = api == GraphicsApiType.DirectX12, isVulkan = api == GraphicsApiType.Vulkan;
-        bool upliftApplicable = !is32 && (isDx11 || isDx12 || isVulkan);
-        return is32                              ? NrMethodFeeder
-             : api == GraphicsApiType.OpenGL     ? NrMethodFeeder
-             : !card.HasAnyDlssStreamline        ? (upliftApplicable ? NrMethodUplift : NrMethodFeeder)
-             : (isDx11 || isVulkan)              ? NrMethodDlss5ToolBridge
-             :                                     NrMethodShortFuse;
-    }
+    /// <summary>
+    /// The method the section picks for a game when none is chosen or installed: GITC Uplift for every game
+    /// (user decision 1 Dec 2026; Uplift 2.x runs DX9-12, Vulkan and OpenGL, 32- and 64-bit, with or without DLSS).
+    /// </summary>
+    internal static string AutoNrMethod(GameCardViewModel card) => NrMethodUplift;
 
     /// <summary>The method installed in the game folder, or null (file checks: call off the UI thread).</summary>
     internal static string? DetectInstalledNrMethod(string installPath, bool is32Bit)
