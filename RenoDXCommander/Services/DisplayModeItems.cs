@@ -33,6 +33,7 @@ public static class DisplayModeItemKeys
     public const string HdrDisplay = "HdrDisplay";
     public const string Resolution = "Resolution";
     public const string LaunchArgs = "LaunchArgs";
+    public const string DisplayLayout = "DisplayLayout";
 
     /// <summary>Items kept in reshade.ini (protected from ReShade installs / updates and the Settings "write to all" buttons).</summary>
     public static readonly IReadOnlyList<string> ReShadeIniItems = new[] { RdxPeakNits, RdxGameNits, RdxUiNits, RsPreset, RsOverlayKey, RsScreenshotKey, RsGamepadNav };
@@ -389,6 +390,13 @@ public static class DisplayModeItems
         },
         new()
         {
+            Key = DisplayModeItemKeys.DisplayLayout, Label = "Display layout on launch", Group = GroupLaunch, Kind = DisplayModeValueKind.Choice, AtLaunch = true,
+            Help = "Which displays are on when RHI launches the game, e.g. only the TV in TV mode (put back when it closes). "
+                 + "Duplicate blocks HDR in Windows, so switching to one display lets HDR turn on.",
+            Choices = DisplayLayoutChoices,
+        },
+        new()
+        {
             Key = DisplayModeItemKeys.LaunchArgs, Label = "Launch arguments", Group = GroupLaunch, Kind = DisplayModeValueKind.Text, AtLaunch = true,
             Help = "Arguments RHI passes to the game in this mode (instead of the ones in the game's ⚙), e.g. -fullscreen.",
         },
@@ -459,6 +467,20 @@ public static class DisplayModeItems
             CrashReporter.Log($"[DisplayModeItems.ResolutionChoices] {ex.Message}");
         }
         return _resolutions = list;
+    }
+
+    private static IReadOnlyList<(string, string)>? _layouts;
+    /// <summary>Saved layouts changed: the next list is read again.</summary>
+    public static void ResetDisplayLayoutChoices() => _layouts = null;
+    private static DateTime _layoutsRead;
+    /// <summary>Don't change, Extend / Duplicate, each display alone, saved layouts. Re-read at most every 10 seconds.</summary>
+    private static IReadOnlyList<(string, string)> DisplayLayoutChoices()
+    {
+        if (_layouts != null && DateTime.UtcNow - _layoutsRead < TimeSpan.FromSeconds(10)) return _layouts;
+        var list = new List<(string, string)> { ("Don't change", DisplayLayoutService.Off) };
+        list.AddRange(DisplayLayoutService.Choices(DisplayLayoutService.GetMonitors(), DisplayLayoutStore.Default.GetAll()));
+        _layoutsRead = DateTime.UtcNow;
+        return _layouts = list;
     }
 
     private static IReadOnlyList<(string, string)> HdrDisplayChoices()

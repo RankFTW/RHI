@@ -1,5 +1,5 @@
 // LaunchSessionStore.cs -- remembers games started from RHI and the display changes made for them,
-// so HDR / resolution are still put back when the game exits after RHI was refreshed or restarted.
+// so HDR / resolution / display layout are still put back when the game exits after RHI was refreshed or restarted.
 using System.Text.Json;
 
 namespace RenoDXCommander.Services;
@@ -23,11 +23,19 @@ public sealed class LaunchSession
     /// <summary>Resolution key ("WxH@Hz") to go back to; null = Windows' saved default.</summary>
     public string? ResolutionToRestore { get; set; }
 
+    public bool LayoutToggled { get; set; }
+    /// <summary>The display layout from before the launch (Display layout on launch).</summary>
+    public DisplayLayoutSnapshot? LayoutToRestore { get; set; }
+
     public bool Matches(string gameName, string? store) =>
         string.Equals(GameName, gameName, StringComparison.OrdinalIgnoreCase)
         && (string.IsNullOrEmpty(store) || string.IsNullOrEmpty(Store)
             || string.Equals(Store, store, StringComparison.OrdinalIgnoreCase));
 }
+
+/// <summary>What to put back when a game exits (LaunchSessionStore.Finish).</summary>
+public readonly record struct LaunchRevert(
+    bool RevertHdr, bool RevertResolution, string? ResolutionToRestore, bool RevertLayout, DisplayLayoutSnapshot? LayoutToRestore);
 
 /// <summary>
 /// Launch sessions saved in <c>%LocalAppData%\RHI\launch_sessions.json</c>. Written on launch,
@@ -79,17 +87,18 @@ public sealed class LaunchSessionStore
     }
 
     /// <summary>
-    /// Removes a finished session and says what to put back. HDR / resolution are left alone while
-    /// another game launched from RHI is still running and needs them; the resolution from before the first of
-    /// those launches is handed on to the session still running, so the last one to exit restores it.
+    /// Removes a finished session and says what to put back. HDR / resolution / display layout are left alone while
+    /// another game launched from RHI is still running and needs them; the resolution and layout from before the first
+    /// of those launches are handed on to the session still running, so the last one to exit restores them. The values
+    /// to restore come from the store (not the caller's copy of the session), so a handed-on value is used.
     /// </summary>
-    public (bool RevertHdr, bool RevertResolution) Finish(string id)
+    public LaunchRevert Finish(string id)
     {
         lock (_lock)
         {
             var list = Load();
             var s = list.FirstOrDefault(x => x.Id == id);
-            if (s == null) return (false, false);
+            if (s == null) return default;
             list.Remove(s);
 
             // Only games actually seen running count: a launch whose game never appeared (still starting,
@@ -102,8 +111,15 @@ public sealed class LaunchSessionStore
                 if (other == null) revertRes = true;
                 else if (s.StartedUtc < other.StartedUtc) other.ResolutionToRestore = s.ResolutionToRestore;
             }
+            bool revertLayout = false;
+            if (s.LayoutToggled)
+            {
+                var other = list.Where(x => x.LayoutToggled && x.GameSeen).OrderBy(x => x.StartedUtc).FirstOrDefault();
+                if (other == null) revertLayout = true;
+                else if (s.StartedUtc < other.StartedUtc) other.LayoutToRestore = s.LayoutToRestore;
+            }
             Save();
-            return (revertHdr, revertRes);
+            return new LaunchRevert(revertHdr, revertRes, s.ResolutionToRestore, revertLayout, s.LayoutToRestore);
         }
     }
 
@@ -145,5 +161,6 @@ public sealed class LaunchSessionStore
         StartedUtc = s.StartedUtc, GameSeen = s.GameSeen,
         HdrToggled = s.HdrToggled, HdrTargets = s.HdrTargets?.ToList(),
         ResToggled = s.ResToggled, ResolutionToRestore = s.ResolutionToRestore,
+        LayoutToggled = s.LayoutToggled, LayoutToRestore = s.LayoutToRestore,
     };
 }

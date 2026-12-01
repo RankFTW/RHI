@@ -401,6 +401,7 @@ public partial class SettingsHandler
         EnsureRtxVideoCard();
         EnsureMonitorsCard(); // after RTX Video: both insert below DLDSR, so Monitors ends up above it
         EnsureDisplayModesCard();
+        EnsureDisplayLayoutsCard(); // right after the HDR / resolution card
         EnsureColorThemeCard();
         EnsureLaunchButtonRows();
         EnsureShaderCompileRow();

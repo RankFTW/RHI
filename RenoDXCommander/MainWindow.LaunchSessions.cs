@@ -1,4 +1,4 @@
-// MainWindow.LaunchSessions.cs -- watches games launched from RHI and puts HDR / resolution back when
+// MainWindow.LaunchSessions.cs -- watches games launched from RHI and puts HDR / resolution / display layout back when
 // they exit. Sessions are saved (LaunchSessionStore), so this still happens after a Refresh or after
 // RHI was restarted while the game was running.
 using RenoDXCommander.Services;
@@ -140,21 +140,33 @@ public sealed partial class MainWindow
         return found;
     }
 
-    /// <summary>Puts HDR / resolution back (unless another game launched from RHI still needs them).</summary>
+    /// <summary>
+    /// Puts HDR, resolution and display layout back (unless another game launched from RHI still needs them), in the
+    /// reverse order of the launch: HDR off, resolution, then the layout from before.
+    /// </summary>
     private void RevertLaunchChanges(LaunchSession session)
     {
-        var (revertHdr, revertRes) = LaunchSessionStore.Default.Finish(session.Id);
-        if (revertHdr) HdrToggleService.DisableHdr(session.HdrTargets);
-        if (revertRes)
+        var r = LaunchSessionStore.Default.Finish(session.Id);
+        if (r.RevertHdr) HdrToggleService.DisableHdr(session.HdrTargets);
+        if (r.RevertResolution)
         {
-            var res = ResolutionToggleService.DisplayResolution.Parse(session.ResolutionToRestore);
+            var res = ResolutionToggleService.DisplayResolution.Parse(r.ResolutionToRestore);
             if (res != null) ResolutionToggleService.SetResolution(res);
             else ResolutionToggleService.RestoreResolution();
         }
+        string layout = "";
+        if (r.RevertLayout && r.LayoutToRestore != null)
+        {
+            var lr = DisplayLayoutService.Restore(r.LayoutToRestore);
+            layout = lr.Error == null ? $" — display layout put back ({r.LayoutToRestore.Summary})" : $" — display layout NOT put back: {lr.Error}";
+            if (lr.Error != null)
+                DispatcherQueue?.TryEnqueue(() => ShowStatusBarMessage(
+                    $"RHI couldn't put your display layout back ({lr.Error}). Use Win+P or Windows display settings.", TimeSpan.FromSeconds(20)));
+        }
         SetLaunchRunning(session, false);
-        var kept = (session.HdrToggled && !revertHdr) || (session.ResToggled && !revertRes)
+        var kept = (session.HdrToggled && !r.RevertHdr) || (session.ResToggled && !r.RevertResolution) || (session.LayoutToggled && !r.RevertLayout)
             ? " — another game launched from RHI is still running, so its display changes stay" : "";
-        _crashReporter.Log($"[MainWindow.MonitorProcess] '{session.GameName}' exited{(revertHdr ? " — HDR disabled" : "")}{(revertRes ? " — resolution restored" : "")}{kept}");
+        _crashReporter.Log($"[MainWindow.MonitorProcess] '{session.GameName}' exited{(r.RevertHdr ? " — HDR disabled" : "")}{(r.RevertResolution ? " — resolution restored" : "")}{layout}{kept}");
     }
 
     private void FinishLaunch(LaunchSession session, string reason)

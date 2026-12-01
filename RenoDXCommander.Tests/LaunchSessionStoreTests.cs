@@ -20,6 +20,10 @@ public class LaunchSessionStoreTests : IDisposable
         HdrToggled = hdr, ResToggled = res != null, ResolutionToRestore = res,
     };
 
+    private static (bool, bool) HdrRes(LaunchRevert r) => (r.RevertHdr, r.RevertResolution);
+
+    private static DisplayLayoutSnapshot Layout(string summary) => new() { Summary = summary, Signature = summary };
+
     [Fact]
     public void Session_IsReadBack_ByANewStore()
     {
@@ -54,10 +58,10 @@ public class LaunchSessionStoreTests : IDisposable
         var s = Session("Portal 2", DateTime.UtcNow, hdr: true, res: "2560x1440@144");
         store.Add(s);
 
-        Assert.Equal((true, true), store.Finish(s.Id));
+        Assert.Equal((true, true), HdrRes(store.Finish(s.Id)));
         Assert.Empty(store.GetAll());
         Assert.False(File.Exists(FilePath));
-        Assert.Equal((false, false), store.Finish(s.Id));
+        Assert.Equal((false, false), HdrRes(store.Finish(s.Id)));
     }
 
     [Fact]
@@ -72,10 +76,10 @@ public class LaunchSessionStoreTests : IDisposable
         store.MarkSeen(first.Id);
         store.MarkSeen(second.Id);
 
-        Assert.Equal((false, false), store.Finish(first.Id));
+        Assert.Equal((false, false), HdrRes(store.Finish(first.Id)));
         // B now puts back the desktop resolution from before A started, not A's game resolution
         Assert.Equal("2560x1440@144", Assert.Single(store.GetAll()).ResolutionToRestore);
-        Assert.Equal((true, true), store.Finish(second.Id));
+        Assert.Equal((true, true), HdrRes(store.Finish(second.Id)));
     }
 
     [Fact]
@@ -90,7 +94,7 @@ public class LaunchSessionStoreTests : IDisposable
         store.Add(played);
         store.MarkSeen(played.Id);
 
-        Assert.Equal((true, true), store.Finish(played.Id));
+        Assert.Equal((true, true), HdrRes(store.Finish(played.Id)));
     }
 
     [Fact]
@@ -99,6 +103,48 @@ public class LaunchSessionStoreTests : IDisposable
         var store = new LaunchSessionStore(FilePath);
         var s = Session("Portal 2", DateTime.UtcNow);
         store.Add(s);
-        Assert.Equal((false, false), store.Finish(s.Id));
+        Assert.Equal((false, false), HdrRes(store.Finish(s.Id)));
+    }
+
+    [Fact]
+    public void Finish_HandsOnResolutionAndLayout_ToTheGameStillRunning()
+    {
+        var store = new LaunchSessionStore(FilePath);
+        var t = DateTime.UtcNow;
+        var first = Session("A", t, res: "2560x1440@144");
+        first.LayoutToggled = true;
+        first.LayoutToRestore = Layout("Duplicate: TV + Monitor"); // the user's layout before any launch
+        var second = Session("B", t.AddMinutes(1), res: "1920x1080@120");
+        second.LayoutToggled = true;
+        second.LayoutToRestore = Layout("TV only");                // A's game layout
+        store.Add(first);
+        store.Add(second);
+        store.MarkSeen(first.Id);
+        store.MarkSeen(second.Id);
+
+        var r1 = store.Finish(first.Id);
+        Assert.False(r1.RevertLayout);
+        Assert.False(r1.RevertResolution);
+
+        // The caller's copy of B still has A's game values: what to restore comes from the store
+        var r2 = store.Finish(second.Id);
+        Assert.True(r2.RevertLayout);
+        Assert.Equal("Duplicate: TV + Monitor", r2.LayoutToRestore?.Summary);
+        Assert.True(r2.RevertResolution);
+        Assert.Equal("2560x1440@144", r2.ResolutionToRestore);
+    }
+
+    [Fact]
+    public void Session_Layout_IsReadBack_ByANewStore()
+    {
+        var s = Session("Portal 2", DateTime.UtcNow);
+        s.LayoutToggled = true;
+        s.LayoutToRestore = new DisplayLayoutSnapshot { Paths = "AAAA", Modes = "", PathMonitors = { @"\?\DISPLAY#X" }, Summary = "X only" };
+        new LaunchSessionStore(FilePath).Add(s);
+
+        var loaded = Assert.Single(new LaunchSessionStore(FilePath).GetAll());
+        Assert.True(loaded.LayoutToggled);
+        Assert.Equal("X only", loaded.LayoutToRestore?.Summary);
+        Assert.Equal(s.LayoutToRestore.PathMonitors, loaded.LayoutToRestore?.PathMonitors);
     }
 }

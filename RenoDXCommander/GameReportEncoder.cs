@@ -395,6 +395,7 @@ public static class GameReportEncoder
             ["encoreKeepGameIntel"] = vm.GetRtxEncoreKeepGameIntel(gameName, card.Source ?? ""),
             ["updateExcludedDC"] = vm.IsUpdateAllExcludedDc(gameName, card.Source ?? ""),
             ["updateExcludedOS"] = vm.IsUpdateAllExcludedOs(gameName, card.Source ?? ""),
+            ["displayLayout"] = gns.DisplayLayoutOverrides.TryGetValue(gameName, out var layoutOv) ? DisplayLayoutService.Kind(layoutOv) : null,
             ["launchExe"] = gns.LaunchExeOverrides.TryGetValue(gameName, out var launchOv) ? launchOv : "",
             ["keepRsIniUpdated"] = vm.GetKeepRsIniUpdated(gameName, card.Source ?? ""),
             ["rsLoadAsAsi"] = vm.GetRsAsiMode(gameName, card.Source ?? ""),

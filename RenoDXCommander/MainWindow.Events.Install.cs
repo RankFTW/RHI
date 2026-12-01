@@ -679,6 +679,29 @@ public sealed partial class MainWindow
                 launchArgs = modeArgs.Length > 0 ? modeArgs : null;
             }
 
+            // ── Display layout (first: HDR can only be turned on once the display is on its own) ──
+            bool layoutToggled = false;
+            DisplayLayoutSnapshot? layoutToRestore = null;
+            var (layoutValue, layoutSource) = ViewModel.ResolveDisplayLayout(card);
+            if (DisplayLayoutService.IsActive(layoutValue))
+            {
+                ShowStatusBarMessage("Switching the display layout...", TimeSpan.FromSeconds(5));
+                var (snap, result) = await Task.Run(() =>
+                {
+                    var before = DisplayLayoutService.Capture();
+                    return (before, before == null ? new DisplayLayoutResult(false, "couldn't read the current layout") : DisplayLayoutService.Apply(layoutValue!));
+                });
+                _crashReporter.Log($"[MainWindow.LaunchGameAsync] Display layout '{layoutValue}' ({layoutSource}): was '{snap?.Summary}' → changed={result.Changed}{(result.Error != null ? $", error: {result.Error}" : "")}");
+                if (result.Changed && snap != null)
+                {
+                    layoutToggled = true;
+                    layoutToRestore = snap;
+                    await Task.Delay(2000); // let Windows settle before HDR / resolution changes
+                }
+                if (result.Error != null)
+                    ShowStatusBarMessage($"Display layout not changed: {result.Error}", TimeSpan.FromSeconds(15));
+            }
+
             // ── HDR Auto-Toggle: resolve whether to enable ──
             var hdrOverride = _gameNameService.HdrToggleOverrides
                 .TryGetValue(gameName, out var hov) ? hov : null;
@@ -700,6 +723,8 @@ public sealed partial class MainWindow
                 // Always attempt to enable — IsHdrEnabled can report false positives on some configs
                 hdrTargets = ViewModel.DisplayModeHdrTargets(card) ?? ViewModel.Settings.HdrTargetDisplays;
                 HdrToggleService.EnableHdr(hdrTargets.Count > 0 ? hdrTargets : null);
+                if (layoutToggled)
+                    _crashReporter.Log($"[MainWindow.LaunchGameAsync] Layout after HDR on: '{await Task.Run(() => DisplayLayoutService.Capture()?.Summary)}'");
             }
             else
             {
@@ -753,6 +778,8 @@ public sealed partial class MainWindow
                 HdrTargets = hdrTargets is { Count: > 0 } ? hdrTargets.ToList() : null,
                 ResToggled = shouldToggleRes,
                 ResolutionToRestore = resolutionToRestore?.Key,
+                LayoutToggled = layoutToggled,
+                LayoutToRestore = layoutToRestore,
             };
 
             // Epic games launched from their exe need the Epic launcher running first
@@ -893,7 +920,7 @@ public sealed partial class MainWindow
 
             _crashReporter.Log($"[MainWindow.LaunchGameAsync] No launch method found for '{gameName}'");
             // Nothing was started: undo the display changes made above
-            if (shouldToggleHdr || shouldToggleRes)
+            if (shouldToggleHdr || shouldToggleRes || layoutToggled)
             {
                 LaunchSessionStore.Default.Add(session);
                 RevertLaunchChanges(session);

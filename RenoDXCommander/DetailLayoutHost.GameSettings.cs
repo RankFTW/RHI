@@ -54,6 +54,7 @@ internal sealed partial class DetailLayoutHost
 
         var launching = Group();
         AddLaunchRows(launching, card);
+        AddDisplayLayoutRow(launching, card);
         AddSteamUpdateBlockRow(launching, card);
 
         var overlay = Group();
@@ -229,6 +230,54 @@ internal sealed partial class DetailLayoutHost
         string desc = "Open the RHI overlay over this game with its hotkey or the controller. When off, the hotkey goes to the game.";
         if (!vm.Settings.RhiOverlayEnabled) desc += " The overlay is currently off for all games in Settings.";
         AddGameSettingRow(rows, "RHI overlay", desc, toggle);
+    }
+
+    /// <summary>
+    /// Display layout on launch (MainViewModel.DisplayLayout.cs): Follow Settings, Don't change, Extend / Duplicate, one
+    /// display, saved layouts. The list is read from Windows off the UI thread, so the box fills a moment later.
+    /// </summary>
+    private void AddDisplayLayoutRow(StackPanel rows, GameCardViewModel card)
+    {
+        var vm = _window.ViewModel;
+        string name = card.GameName;
+        var combo = new ComboBox { MinWidth = 280, MaxWidth = 280, IsEnabled = false, PlaceholderText = "Reading displays..." };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, "Display layout on launch");
+        string desc = "Which displays are on when RHI launches this game (put back when it closes). "
+            + "Windows blocks HDR while displays are duplicated: pick one display to use HDR. Layouts are saved in Settings › Display.";
+        if (vm.DisplayModeOwns(card, DisplayModeItemKeys.DisplayLayout))
+            desc += $" Its {vm.ActiveDisplayModeName(card)} display mode sets this now.";
+        AddGameSettingRow(rows, "Display layout on launch", desc, combo);
+        _ = FillAsync();
+
+        async Task FillAsync()
+        {
+            List<DisplayLayoutMonitor> monitors;
+            try { monitors = await Task.Run(DisplayLayoutService.GetMonitors); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
+            {
+                CrashReporter.Log($"[DetailLayoutHost.AddDisplayLayoutRow] {ex.Message}");
+                monitors = new();
+            }
+            var saved = DisplayLayoutStore.Default.GetAll();
+            var settingsLabel = DisplayLayoutService.Label(vm.Settings.DisplayLayoutDefault, monitors, saved);
+            var choices = new List<(string Label, string? Value)>
+            {
+                ($"Follow Settings ({settingsLabel})", null),
+                ("Don't change", DisplayLayoutService.Off),
+            };
+            foreach (var c in DisplayLayoutService.Choices(monitors, saved)) choices.Add((c.Label, c.Value));
+            var current = vm.GetDisplayLayoutOverride(name);
+            if (current != null && !choices.Any(c => string.Equals(c.Value, current, StringComparison.OrdinalIgnoreCase)))
+                choices.Add((DisplayLayoutService.Label(current, monitors, saved), current));
+            foreach (var c in choices) combo.Items.Add(c.Label);
+            combo.SelectedIndex = Math.Max(0, choices.FindIndex(c => string.Equals(c.Value, current, StringComparison.OrdinalIgnoreCase)));
+            combo.IsEnabled = true;
+            combo.SelectionChanged += (s, e) =>
+            {
+                if (combo.SelectedIndex < 0 || combo.SelectedIndex >= choices.Count) return;
+                vm.SetDisplayLayoutOverride(name, choices[combo.SelectedIndex].Value);
+            };
+        }
     }
 
     private void AddDisplayModeRow(StackPanel rows, GameCardViewModel card, Action? openDisplayModes)

@@ -217,7 +217,7 @@ public partial class MainViewModel
     public bool DisplayModeOwnsResolution(GameCardViewModel card) => DisplayModeOwns(card, DisplayModeItemKeys.Resolution);
 
     /// <summary>True when the game's active mode sets this launch item (a shared mode with a value, or Custom with it ticked).</summary>
-    private bool DisplayModeOwns(GameCardViewModel card, string itemKey)
+    internal bool DisplayModeOwns(GameCardViewModel card, string itemKey)
     {
         if (!DisplayModesOn) return false;
         var key = DisplayModeKey(card);

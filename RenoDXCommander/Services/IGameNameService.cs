@@ -164,6 +164,9 @@ public interface IGameNameService
     /// <summary>Per-game Resolution auto-toggle overrides. "On" or "Off". Absent = use global.</summary>
     Dictionary<string, string> ResToggleOverrides { get; }
 
+    /// <summary>Per-game display layout on launch (DisplayLayoutService values). Absent = use Settings.</summary>
+    Dictionary<string, string> DisplayLayoutOverrides { get; }
+
     /// <summary>Per-game launch executable overrides. Key = game name, Value = absolute exe path.</summary>
     Dictionary<string, string> LaunchExeOverrides { get; }
 

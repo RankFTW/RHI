@@ -246,6 +246,7 @@ public partial class DetailPanelBuilder
         // Launch executable and arguments
         _gameNameService.LaunchExeOverrides.Remove(name);
         _gameNameService.LaunchArgsOverrides.Remove(name);
+        _gameNameService.DisplayLayoutOverrides.Remove(name);
         vm.SaveSettingsPublic();
 
         // Card back to the auto-detected bitness and APIs (the overrides are cleared now)

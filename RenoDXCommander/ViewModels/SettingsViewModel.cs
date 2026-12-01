@@ -133,6 +133,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _resolutionAutoToggle;
     /// <summary>Target resolution key in "WxH@Hz" format. Empty = no override.</summary>
     [ObservableProperty] private string _resolutionTarget = "";
+
+    // ── Display layout on launch (DisplayLayoutService value; "Off" = don't change) ──
+    [ObservableProperty] private string _displayLayoutDefault = "Off";
     [ObservableProperty] private List<uint> _resTargetDisplays = new();
     // ── RenoDX Database source (dev-only) ─────────────────────────────────────
     /// <summary>Controls which data source feeds mod info. Values: "WikiOnly", "DbOnly", "Hybrid".</summary>
@@ -498,6 +501,7 @@ public partial class SettingsViewModel : ObservableObject
         }
         if (s.TryGetValue("ResolutionAutoToggle", out var ratVal)) ResolutionAutoToggle = ratVal == "true";
         if (s.TryGetValue("ResolutionTarget", out var rtVal)) ResolutionTarget = rtVal ?? "";
+        if (s.TryGetValue("DisplayLayoutDefault", out var dldVal) && !string.IsNullOrWhiteSpace(dldVal)) DisplayLayoutDefault = dldVal;
         if (s.TryGetValue("ResTargetDisplays", out var rtdVal))
         {
             try { ResTargetDisplays = System.Text.Json.JsonSerializer.Deserialize<List<uint>>(rtdVal) ?? new(); }
@@ -738,6 +742,7 @@ public partial class SettingsViewModel : ObservableObject
         if (HdrTargetDisplays.Count > 0) s["HdrTargetDisplays"] = System.Text.Json.JsonSerializer.Serialize(HdrTargetDisplays);
         s["ResolutionAutoToggle"] = ResolutionAutoToggle ? "true" : "false";
         if (!string.IsNullOrEmpty(ResolutionTarget)) s["ResolutionTarget"] = ResolutionTarget;
+        s["DisplayLayoutDefault"] = string.IsNullOrWhiteSpace(DisplayLayoutDefault) ? "Off" : DisplayLayoutDefault;
         if (ResTargetDisplays.Count > 0) s["ResTargetDisplays"] = System.Text.Json.JsonSerializer.Serialize(ResTargetDisplays);
         if (RenoDxDbSource != "DbOnly") s["RenoDxDbSource"] = RenoDxDbSource;
         else s.Remove("RenoDxDbSource"); // "DbOnly" is the new default — don't persist it

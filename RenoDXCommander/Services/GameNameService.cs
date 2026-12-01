@@ -97,6 +97,9 @@ public partial class GameNameService : IGameNameService
     /// <summary>Per-game Resolution auto-toggle overrides. Key = game name, Value = "On" or "Off". Absent = use global default.</summary>
     private Dictionary<string, string> _resToggleOverrides = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Per-game display layout on launch (DisplayLayoutService values). Key = game name. Absent = use Settings.</summary>
+    private Dictionary<string, string> _displayLayoutOverrides = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Per-game launch executable overrides. Key = game name, Value = absolute exe path.</summary>
     private Dictionary<string, string> _launchExeOverrides = new(StringComparer.OrdinalIgnoreCase);
 
@@ -263,6 +266,8 @@ public partial class GameNameService : IGameNameService
     public Dictionary<string, string> HdrToggleOverrides => _hdrToggleOverrides;
     /// <summary>Per-game Resolution auto-toggle overrides. "On" or "Off". Absent = use global.</summary>
     public Dictionary<string, string> ResToggleOverrides => _resToggleOverrides;
+    /// <summary>Per-game display layout on launch (DisplayLayoutService values). Absent = use Settings.</summary>
+    public Dictionary<string, string> DisplayLayoutOverrides => _displayLayoutOverrides;
     /// <summary>Per-game launch executable overrides. Key = game name, Value = absolute exe path.</summary>
     public Dictionary<string, string> LaunchExeOverrides => _launchExeOverrides;
     /// <summary>Per-game launch arguments. Key = game name, Value = arguments string.</summary>
@@ -693,6 +698,12 @@ public partial class GameNameService : IGameNameService
         foreach (var kv in resToggleOvDict)
             _resToggleOverrides[kv.Key] = kv.Value;
 
+        var layoutOvDict = Load<Dictionary<string, string>>("DisplayLayoutOverrides",
+            new(StringComparer.OrdinalIgnoreCase));
+        _displayLayoutOverrides = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var kv in layoutOvDict)
+            _displayLayoutOverrides[kv.Key] = kv.Value;
+
         _lumaTaaEnabled = new(StringComparer.OrdinalIgnoreCase);
         foreach (var g in Load<List<string>>("LumaTaaEnabled", new()))
             _lumaTaaEnabled.Add(g);
@@ -993,6 +1004,8 @@ public partial class GameNameService : IGameNameService
                 else s.Remove("NrPackVersion");
                 s["HdrToggleOverrides"] = JsonSerializer.Serialize(_hdrToggleOverrides);
                 s["ResToggleOverrides"] = JsonSerializer.Serialize(_resToggleOverrides);
+                if (_displayLayoutOverrides.Count > 0) s["DisplayLayoutOverrides"] = JsonSerializer.Serialize(_displayLayoutOverrides);
+                else s.Remove("DisplayLayoutOverrides");
                 s["LaunchExeOverrides"] = JsonSerializer.Serialize(_launchExeOverrides);
                 s["LaunchArgsOverrides"] = JsonSerializer.Serialize(_launchArgsOverrides);
                 s["EngineVersionOverrides"] = JsonSerializer.Serialize(_engineVersionOverrides);
@@ -1250,6 +1263,7 @@ public partial class GameNameService : IGameNameService
         // These four are name-only (not per-store) — use name-only migration
         MigrateDict(_hdrToggleOverrides, oldName, newName);
         MigrateDict(_resToggleOverrides, oldName, newName);
+        MigrateDict(_displayLayoutOverrides, oldName, newName);
         MigrateDict(_launchExeOverrides, oldName, newName);
         MigrateDict(_launchArgsOverrides, oldName, newName);
         MigrateDict(_engineVersionOverrides, oldName, newName);
