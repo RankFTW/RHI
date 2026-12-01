@@ -74,6 +74,9 @@ public sealed partial class MainWindow : Window
         var themePalette = ThemePresets.Resolve(viewModel.Settings.ColorTheme, viewModel.Settings.CustomThemeColors);
         if (themePalette != ThemePalette.Default) ThemeService.Apply(themePalette);
         InitializeComponent();
+        // UI language (Services/Localization.cs): MainWindow.xaml's own text, and the translators in About
+        LocalizationXaml.TranslateTree(Content);
+        LocalizationXaml.AddTranslatorCredits(AboutPanel);
         // Hide immediately if starting minimized — must be before any Activate() call
         if (App._startMinimized)
             AppWindow.Hide();

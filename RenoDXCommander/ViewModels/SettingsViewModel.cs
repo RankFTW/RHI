@@ -37,6 +37,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private int _uiScale = 100;
     /// <summary>Colour theme id (ThemePresets: "Default", "OledBlack", …, or "Custom").</summary>
     [ObservableProperty] private string _colorTheme = "Default";
+    /// <summary>UI language (Services/Localization.cs): a Languages file code ("fr", "zh-CN"), "en", or "" = follow Windows.
+    /// Read at startup by App.OnLaunched; a change applies after a restart.</summary>
+    [ObservableProperty] private string _uiLanguage = "";
     /// <summary>Colours picked for the Custom theme ("Background=#RRGGBB;Panel=…"). Empty = not set yet.</summary>
     [ObservableProperty] private string _customThemeColors = "";
     /// <summary>Standalone Luma (Settings › Luma): install ReShade beside Luma as ReShade64.dll / ReShade32.dll. Default on.</summary>
@@ -547,6 +550,7 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("PatchNotesFontSize", out var pnfVal) && double.TryParse(pnfVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pnf) && pnf > 0) PatchNotesFontSize = pnf;
         if (s.TryGetValue("PatchNotesNavHidden", out var pnhVal)) PatchNotesNavHidden = pnhVal == "true";
         if (s.TryGetValue("ColorTheme", out var ctVal) && !string.IsNullOrWhiteSpace(ctVal)) ColorTheme = ctVal;
+        if (s.TryGetValue("UiLanguage", out var uilVal)) UiLanguage = uilVal ?? "";
         if (s.TryGetValue("CustomThemeColors", out var cthVal)) CustomThemeColors = cthVal ?? "";
         if (s.TryGetValue("SavedThemes", out var svtVal)) SavedThemes = RenoDXCommander.Services.SavedThemes.Parse(svtVal);
         if (s.TryGetValue("TopBarScale", out var tbsVal) && int.TryParse(tbsVal, out var tbs)) TopBarScale = Math.Clamp(tbs, 50, 200);
@@ -774,6 +778,7 @@ public partial class SettingsViewModel : ObservableObject
         s["PatchNotesNavHidden"] = PatchNotesNavHidden ? "true" : "false";
         s["SpotlightCoverScale"] = SpotlightCoverScale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         s["ColorTheme"] = ColorTheme;
+        s["UiLanguage"] = UiLanguage;
         s["CustomThemeColors"] = CustomThemeColors;
         s["SavedThemes"] = RenoDXCommander.Services.SavedThemes.Serialize(SavedThemes);
         s["TopBarScale"] = TopBarScale.ToString(System.Globalization.CultureInfo.InvariantCulture);

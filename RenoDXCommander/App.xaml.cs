@@ -10,6 +10,10 @@ public partial class App : Application
     private Window? _window;
     internal static string? _pendingLaunchGame;
     internal static bool _startMinimized;
+    /// <summary>Set when this start is the restart after a language change: open Settings › General once the window is up.</summary>
+    private static bool _openSettingsAfterRestart;
+    /// <summary>Hand-off file for <see cref="_openSettingsAfterRestart"/> (survives the Admin Mode relaunch, which can't pass arguments).</summary>
+    internal const string RestartToSettingsFile = "rhi_restart_open_settings";
 
     /// <summary>
     /// The application-wide DI service provider.
@@ -280,7 +284,20 @@ public partial class App : Application
             catch (Exception ex) { CrashReporter.Log($"[App.OnLaunched] GPU driver version detection failed — {ex.Message}"); }
         });
 
-        if (!SingleInstanceService.TryAcquire())
+        // A restart (language change, MainWindow.RestartRhi): the old RHI is still closing, so wait for it
+        // instead of handing over to it
+        bool acquired = SingleInstanceService.TryAcquire();
+        if (!acquired && cmdArgs.Contains(MainWindow.RestartArg))
+        {
+            CrashReporter.Log("[App.OnLaunched] Restart: waiting for the previous RHI to close");
+            var waitUntil = DateTime.UtcNow.AddSeconds(15);
+            while (!acquired && DateTime.UtcNow < waitUntil)
+            {
+                await Task.Delay(250);
+                acquired = SingleInstanceService.TryAcquire();
+            }
+        }
+        if (!acquired)
         {
             // Another instance is running — forward the file or launch command and exit
             if (launchGameArg != null)
@@ -299,6 +316,25 @@ public partial class App : Application
         // Only the owning instance may migrate shared application data.
         MigrateLegacyAppData();
         DownloadsMigrationService.RunOnce();
+
+        // UI language, before any window or notice text is built (Services/Localization.cs)
+        Localization.Use(Localization.Resolve(SettingsViewModel.LoadSettingsFile().GetValueOrDefault("UiLanguage")));
+        var restartFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", RestartToSettingsFile);
+        if (File.Exists(restartFile))
+        {
+            try
+            {
+                var written = File.ReadAllText(restartFile).Trim();
+                File.Delete(restartFile);
+                // Only a fresh hand-off counts (a leftover file mustn't open Settings days later)
+                _openSettingsAfterRestart = DateTime.TryParse(written, null, System.Globalization.DateTimeStyles.RoundtripKind, out var at)
+                    && DateTime.UtcNow - at.ToUniversalTime() < TimeSpan.FromMinutes(2);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[App.OnLaunched] Couldn't read the restart file — {ex.Message}");
+            }
+        }
 
         // Store pending launch for after window initializes
         _pendingLaunchGame = launchGameArg;
@@ -336,6 +372,13 @@ public partial class App : Application
                     Directory.CreateDirectory(signalDir);
                     File.WriteAllText(Path.Combine(signalDir, "rhi_start_minimized"), "");
                 }
+                // A restart after a language change: the elevated copy opens Settings
+                if (_openSettingsAfterRestart)
+                {
+                    var signalDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+                    Directory.CreateDirectory(signalDir);
+                    File.WriteAllText(Path.Combine(signalDir, RestartToSettingsFile), DateTime.UtcNow.ToString("O"));
+                }
                 // Same for a desktop shortcut / jump list launch: hand the game over to the elevated instance
                 if (launchGameArg != null)
                 {
@@ -364,7 +407,7 @@ public partial class App : Application
                 CrashReporter.Log("[App.OnLaunched] The Admin Mode task didn't start RHI within 8 s — continuing without admin rights");
                 StartupNotice = "Admin Mode couldn't start RHI as administrator, so it's running without admin rights. Turn Admin Mode off and on again in Settings › General.";
                 // Clear the hand-off files the elevated copy would have read
-                foreach (var f in new[] { "rhi_start_minimized", "rhi_pending_launch" })
+                foreach (var f in new[] { "rhi_start_minimized", "rhi_pending_launch", RestartToSettingsFile })
                 {
                     try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", f)); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { CrashReporter.Log($"[App.OnLaunched] Couldn't delete '{f}' — {ex.Message}"); }
@@ -429,7 +472,15 @@ public partial class App : Application
             {
                 BackupArchive.ApplyData(backupPath, Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI"));
-                SettingsViewModel.UpdateSettingsFile(s => s["FirstLaunchSetupDone"] = "true", "App.OnLaunched.SetupRestore");
+                SettingsViewModel.UpdateSettingsFile(s =>
+                {
+                    s["FirstLaunchSetupDone"] = "true";
+                    // A language picked on this screen wins over the backup's (it's the user's latest choice)
+                    if (setupWindow.ChosenLanguage != null) s["UiLanguage"] = setupWindow.ChosenLanguage;
+                }, "App.OnLaunched.SetupRestore");
+                // The main window is built next: in the backup's language unless one was picked here
+                if (setupWindow.ChosenLanguage == null)
+                    Localization.Use(Localization.Resolve(SettingsViewModel.LoadSettingsFile().GetValueOrDefault("UiLanguage")));
                 CrashReporter.Log($"[App.OnLaunched] Setup: restored from '{backupPath}'");
                 StartMainAfterSetup();
             };
@@ -438,6 +489,7 @@ public partial class App : Application
                 SettingsViewModel.UpdateSettingsFile(s =>
                 {
                     s["FirstLaunchSetupDone"] = "true";
+                    if (setupWindow.ChosenLanguage != null) s["UiLanguage"] = setupWindow.ChosenLanguage;
                     if (!manageReShade)
                     {
                         s["GlobalSkipRsUpdates"] = "true";
@@ -483,6 +535,9 @@ public partial class App : Application
         {
             _window.Activate();
             CrashReporter.Log("[App.OnLaunched] MainWindow activated");
+            if (_openSettingsAfterRestart && _window is MainWindow mwRestart)
+                mwRestart.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
+                    () => mwRestart.OpenSettingsSection("General"));
         }
         else
         {

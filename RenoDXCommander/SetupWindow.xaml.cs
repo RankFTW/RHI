@@ -3,6 +3,8 @@
 //   1. How RHI handles ReShade (two choice tiles, "Manage it for me" selected)
 //   2. GitHub token (optional, recommended): link to make one, box + Check, saved through GitHubTokenSetup
 //   3. Restore from a backup (optional): picks a .rhibackup; then the ReShade choice comes from the backup
+// A language picker sits beside the title when RHI has a language besides English: picking one switches this
+// window at once (rebuilt, keeping what was entered) and the main window is built in it (ChosenLanguage).
 // A footer button finishes: it saves a typed-but-unchecked token first, then calls OnRestore(path) or
 // OnComplete(manageReShade). App.OnLaunched does the rest.
 
@@ -12,6 +14,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
 using WinRT.Interop;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -56,12 +59,17 @@ public sealed partial class SetupWindow : Window
     private Button? _finishBtn;
     private TextBlock? _finishNote;
     private bool _finishing;
+    private string? _restoreDescription;
+
+    /// <summary>The language picked here, or null when the picker wasn't touched (then the saved setting stays
+    /// "follow Windows", or a restored backup's choice).</summary>
+    public string? ChosenLanguage { get; private set; }
 
     public SetupWindow()
     {
         InitializeComponent();
 
-        Title = "RHI Setup";
+        Title = L("RHI Setup");
 
         // Size and position — scale by display DPI so window is correct at any Windows scaling setting
         var hwndForDpi = WindowNative.GetWindowHandle(this);
@@ -195,10 +203,19 @@ public sealed partial class SetupWindow : Window
 
         // ── Header ──
         var header = new StackPanel { Spacing = 8 };
-        header.Children.Add(Text("Welcome to RHI", 28, TabsTheme.TextPrimary, semiBold: true));
+        var titleRow = new Grid { ColumnSpacing = 16 };
+        titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        titleRow.Children.Add(Text(L("Welcome to RHI"), 28, TabsTheme.TextPrimary, semiBold: true));
+        if (BuildLanguagePicker() is { } picker)
+        {
+            Grid.SetColumn(picker, 1);
+            titleRow.Children.Add(picker);
+        }
+        header.Children.Add(titleRow);
         header.Children.Add(Text(
-            "RHI installs and keeps up to date ReShade, RenoDX, frame limiters and more for every game on your PC. "
-          + "Three quick choices and you're in.",
+            L("RHI installs and keeps up to date ReShade, RenoDX, frame limiters and more for every game on your PC. "
+          + "Three quick choices and you're in."),
             14, TabsTheme.TextSecondary));
         page.Children.Add(header);
 
@@ -217,10 +234,10 @@ public sealed partial class SetupWindow : Window
         var footerGrid = new Grid { ColumnSpacing = 16 };
         footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        _finishNote = Text("You can change all of this later in Settings.", 12, TabsTheme.TextMuted);
+        _finishNote = Text(L("You can change all of this later in Settings."), 12, TabsTheme.TextMuted);
         _finishNote.VerticalAlignment = VerticalAlignment.Center;
         footerGrid.Children.Add(_finishNote);
-        _finishBtn = MakeButton("Get started", PrimaryLook, 40);
+        _finishBtn = MakeButton(L("Get started"), PrimaryLook, 40);
         _finishBtn.MinWidth = 170;
         _finishBtn.Click += async (_, _) =>
         {
@@ -248,17 +265,75 @@ public sealed partial class SetupWindow : Window
         RootContent.Content = root;
     }
 
+    // ── Language ─────────────────────────────────────────────────────────────────
+
+    /// <summary>"Language [English v]", or null when English is the only language.</summary>
+    private FrameworkElement? BuildLanguagePicker()
+    {
+        var languages = Localization.Available();
+        if (languages.Count < 2) return null;
+        var combo = new ComboBox
+        {
+            MinWidth = 190,
+            Height = 34,
+            VerticalAlignment = VerticalAlignment.Center,
+            Background = TabsTheme.B("#0B0F17"),
+            BorderBrush = TabsTheme.B(TabsTheme.CardBorder),
+            CornerRadius = new CornerRadius(8),
+        };
+        foreach (var lang in languages)
+            combo.Items.Add(new ComboBoxItem { Content = SettingsHandler.LanguageLabel(lang), Tag = lang.Code });
+        combo.SelectedIndex = Math.Max(0, languages.ToList().FindIndex(l => l.Code.Equals(Localization.Current, StringComparison.OrdinalIgnoreCase)));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L("Language"));
+        ToolTipService.SetToolTip(combo, L("Partly translated languages show the rest in English. You can change this later in Settings › General."));
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (combo.SelectedItem is not ComboBoxItem { Tag: string code }) return;
+            if (code.Equals(Localization.Current, StringComparison.OrdinalIgnoreCase)) return;
+            ChosenLanguage = code;
+            Localization.Use(code);
+            CrashReporter.Log($"[SetupWindow.Language] '{code}'");
+            // After the selection event: rebuilding replaces this ComboBox
+            DispatcherQueue.TryEnqueue(Rebuild);
+        };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
+        var label = Text(L("Language"), 13, TabsTheme.TextSecondary);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        row.Children.Add(label);
+        row.Children.Add(combo);
+        return row;
+    }
+
+    /// <summary>Builds the page again in the new language, keeping the token, the ReShade choice and the backup.</summary>
+    private void Rebuild()
+    {
+        try
+        {
+            var token = _tokenBox?.Password ?? "";
+            bool tokenSaved = _tokenSaved;
+            var restorePath = _restorePath;
+            var restoreDescription = _restoreDescription;
+            Title = L("RHI Setup");
+            BuildContent();
+            if (_tokenBox != null && token.Length > 0) _tokenBox.Password = token; // resets _tokenSaved
+            _tokenSaved = tokenSaved;
+            if (tokenSaved) ShowStatus(_tokenStatus, L("Saved."), error: false, success: true);
+            if (restorePath != null) SetRestore(restorePath, restoreDescription);
+        }
+        catch (Exception ex) { CrashReporter.Log($"[SetupWindow.Rebuild] {ex.GetType().Name}: {ex.Message}"); }
+    }
+
     // ── 1. ReShade ───────────────────────────────────────────────────────────────
 
     private Border BuildReShadeCard()
     {
-        var (card, body) = Card("How should RHI handle ReShade?", null);
+        var (card, body) = Card(L("How should RHI handle ReShade?"), null);
         _choiceGrid = new Grid { ColumnSpacing = 12 };
         _choiceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         _choiceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         body.Children.Add(_choiceGrid);
         RefreshChoices();
-        _reShadeFromBackup = Text("Your backup brings back the choice you made before.", 12, TabsTheme.TextMuted);
+        _reShadeFromBackup = Text(L("Your backup brings back the choice you made before."), 12, TabsTheme.TextMuted);
         _reShadeFromBackup.Visibility = Visibility.Collapsed;
         body.Children.Add(_reShadeFromBackup);
         _reShadeCard = card;
@@ -270,12 +345,12 @@ public sealed partial class SetupWindow : Window
     {
         if (_choiceGrid == null) return;
         _choiceGrid.Children.Clear();
-        var manage = ChoiceTile("Manage it for me", recommended: true,
-            "Installs and updates ReShade in each game with the right DLL name, and keeps your shader packs in every game. "
-          + "Shaders already in a game folder are backed up first.",
+        var manage = ChoiceTile(L("Manage it for me"), recommended: true,
+            L("Installs and updates ReShade in each game with the right DLL name, and keeps your shader packs in every game. "
+          + "Shaders already in a game folder are backed up first."),
             _manageReShade, () => { _manageReShade = true; RefreshChoices(); });
-        var self = ChoiceTile("I'll manage it myself", recommended: false,
-            "For a hand-tuned ReShade setup. RHI won't install, update or change ReShade or shaders in your games.",
+        var self = ChoiceTile(L("I'll manage it myself"), recommended: false,
+            L("For a hand-tuned ReShade setup. RHI won't install, update or change ReShade or shaders in your games."),
             !_manageReShade, () => { _manageReShade = false; RefreshChoices(); });
         Grid.SetColumn(self, 1);
         _choiceGrid.Children.Add(manage);
@@ -301,7 +376,7 @@ public sealed partial class SetupWindow : Window
         Grid.SetColumn(ring, 1);
         head.Children.Add(ring);
         content.Children.Add(head);
-        if (recommended) content.Children.Add(new Border { HorizontalAlignment = HorizontalAlignment.Left, Child = Pill("Recommended", TabsTheme.GreenPill) });
+        if (recommended) content.Children.Add(new Border { HorizontalAlignment = HorizontalAlignment.Left, Child = Pill(L("Recommended"), TabsTheme.GreenPill) });
         content.Children.Add(Text(description, 12, TabsTheme.TextSecondary));
 
         var look = selected
@@ -327,19 +402,19 @@ public sealed partial class SetupWindow : Window
 
     private Border BuildTokenCard()
     {
-        var (card, body) = Card("Add a GitHub token",
-            "RHI downloads from GitHub. Without a token it can only ask GitHub 60 times an hour, and with a big library "
-          + "installs and update checks can fail until the hour is up. A free token raises that to 5,000.",
-            Pill("Recommended", TabsTheme.GreenPill));
+        var (card, body) = Card(L("Add a GitHub token"),
+            L("RHI downloads from GitHub. Without a token it can only ask GitHub 60 times an hour, and with a big library "
+          + "installs and update checks can fail until the hour is up. A free token raises that to 5,000."),
+            Pill(L("Recommended"), TabsTheme.GreenPill));
 
         var steps = new StackPanel { Spacing = 4 };
-        steps.Children.Add(Text("1.  Open GitHub and choose Generate token. Any name and expiry; leave every box unticked.", 13, TabsTheme.TextControl));
-        steps.Children.Add(Text("2.  Copy the token and paste it below.", 13, TabsTheme.TextControl));
+        steps.Children.Add(Text(L("1.  Open GitHub and choose Generate token. Any name and expiry; leave every box unticked."), 13, TabsTheme.TextControl));
+        steps.Children.Add(Text(L("2.  Copy the token and paste it below."), 13, TabsTheme.TextControl));
         body.Children.Add(steps);
 
         var link = new HyperlinkButton
         {
-            Content = "Make a token on GitHub",
+            Content = L("Make a token on GitHub"),
             NavigateUri = new Uri(GitHubTokenSetup.NewTokenUrl),
             Foreground = TabsTheme.B(TabsTheme.Link),
             Padding = new Thickness(0),
@@ -365,7 +440,7 @@ public sealed partial class SetupWindow : Window
             ShowStatus(_tokenStatus, "", error: false);
         };
         row.Children.Add(_tokenBox);
-        _tokenCheckBtn = MakeButton("Check and save", TabsTheme.BlueButton);
+        _tokenCheckBtn = MakeButton(L("Check and save"), TabsTheme.BlueButton);
         _tokenCheckBtn.Click += async (_, _) =>
         {
             try { await SaveTokenAsync(); }
@@ -378,7 +453,7 @@ public sealed partial class SetupWindow : Window
         _tokenStatus = Text("", 12, TabsTheme.TextSecondary);
         _tokenStatus.Visibility = Visibility.Collapsed;
         body.Children.Add(_tokenStatus);
-        body.Children.Add(Text("Optional. Kept on this PC only (not in backups). Add or change it later in Settings › Accounts & Data.", 12, TabsTheme.TextMuted));
+        body.Children.Add(Text(L("Optional. Kept on this PC only (not in backups). Add or change it later in Settings › Accounts & Data."), 12, TabsTheme.TextMuted));
         return card;
     }
 
@@ -387,25 +462,25 @@ public sealed partial class SetupWindow : Window
     {
         var pat = _tokenBox?.Password?.Trim() ?? "";
         if (string.IsNullOrEmpty(pat) || _tokenSaved) return true;
-        if (_tokenCheckBtn != null) { _tokenCheckBtn.IsEnabled = false; _tokenCheckBtn.Content = "Checking..."; }
+        if (_tokenCheckBtn != null) { _tokenCheckBtn.IsEnabled = false; _tokenCheckBtn.Content = L("Checking..."); }
         try
         {
             if (!GitHubTokenSetup.LooksLikeToken(pat))
-                ShowStatus(_tokenStatus, "That doesn't look like a GitHub token (they start with ghp_ or github_pat_). Checking it anyway...", error: false);
+                ShowStatus(_tokenStatus, L("That doesn't look like a GitHub token (they start with ghp_ or github_pat_). Checking it anyway..."), error: false);
             var http = App.Services.GetRequiredService<HttpClient>();
             var (ok, username, error) = await GitHubTokenSetup.ValidateAndSaveAsync(http, pat);
             if (!ok)
             {
-                ShowStatus(_tokenStatus, (error ?? "The token couldn't be saved.") + " Clear the box to carry on without one.", error: true);
+                ShowStatus(_tokenStatus, L("{0} Clear the box to carry on without one.", error ?? L("The token couldn't be saved.")), error: true);
                 return false;
             }
             _tokenSaved = true;
-            ShowStatus(_tokenStatus, username != null ? $"Saved. Signed in to GitHub as {username}." : "Saved.", error: false, success: true);
+            ShowStatus(_tokenStatus, username != null ? L("Saved. Signed in to GitHub as {0}.", username) : L("Saved."), error: false, success: true);
             return true;
         }
         finally
         {
-            if (_tokenCheckBtn != null) { _tokenCheckBtn.IsEnabled = true; _tokenCheckBtn.Content = "Check and save"; }
+            if (_tokenCheckBtn != null) { _tokenCheckBtn.IsEnabled = true; _tokenCheckBtn.Content = L("Check and save"); }
         }
     }
 
@@ -413,12 +488,12 @@ public sealed partial class SetupWindow : Window
 
     private Border BuildRestoreCard()
     {
-        var (card, body) = Card("Coming from another PC, or a reformat?",
-            "Restore a backup made in Settings › Tools & Maintenance › Backup and restore. Your settings, collections and "
-          + "per-game choices come back, and once your games are found RHI offers to install everything again.");
+        var (card, body) = Card(L("Coming from another PC, or a reformat?"),
+            L("Restore a backup made in Settings › Tools & Maintenance › Backup and restore. Your settings, collections and "
+          + "per-game choices come back, and once your games are found RHI offers to install everything again."));
 
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
-        _restorePickBtn = MakeButton("Choose a backup...", TabsTheme.IconButton);
+        _restorePickBtn = MakeButton(L("Choose a backup..."), TabsTheme.IconButton);
         _restorePickBtn.Click += async (_, _) =>
         {
             try { await PickRestoreAsync(); }
@@ -427,7 +502,7 @@ public sealed partial class SetupWindow : Window
         row.Children.Add(_restorePickBtn);
         _restoreClearBtn = new HyperlinkButton
         {
-            Content = "Don't restore",
+            Content = L("Don't restore"),
             Foreground = TabsTheme.B(TabsTheme.Link),
             FontSize = 13,
             VerticalAlignment = VerticalAlignment.Center,
@@ -455,7 +530,7 @@ public sealed partial class SetupWindow : Window
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
             SetRestore(null, null);
-            ShowStatus(_restoreStatus, ex is InvalidDataException ? ex.Message : $"The file couldn't be read: {ex.Message}", error: true);
+            ShowStatus(_restoreStatus, ex is InvalidDataException ? ex.Message : L("The file couldn't be read: {0}", ex.Message), error: true);
         }
     }
 
@@ -463,21 +538,22 @@ public sealed partial class SetupWindow : Window
     private void SetRestore(string? path, string? description)
     {
         _restorePath = path;
+        _restoreDescription = description;
         bool on = path != null;
         ShowStatus(_restoreStatus, description ?? "", error: false, success: on);
         if (_restoreClearBtn != null) _restoreClearBtn.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        if (_restorePickBtn != null) _restorePickBtn.Content = on ? "Choose another..." : "Choose a backup...";
+        if (_restorePickBtn != null) _restorePickBtn.Content = on ? L("Choose another...") : L("Choose a backup...");
         if (_reShadeCard != null)
         {
             _reShadeCard.Opacity = on ? 0.45 : 1;
             _reShadeCard.IsHitTestVisible = !on;
         }
         if (_reShadeFromBackup != null) _reShadeFromBackup.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        if (_finishBtn != null) _finishBtn.Content = on ? "Restore and get started" : "Get started";
+        if (_finishBtn != null) _finishBtn.Content = on ? L("Restore and get started") : L("Get started");
         if (_finishNote != null)
             _finishNote.Text = on
-                ? "RHI restores your settings, then lists what to reinstall once your games are found."
-                : "You can change all of this later in Settings.";
+                ? L("RHI restores your settings, then lists what to reinstall once your games are found.")
+                : L("You can change all of this later in Settings.");
     }
 
     // ── Finish ───────────────────────────────────────────────────────────────────
@@ -505,7 +581,7 @@ public sealed partial class SetupWindow : Window
                 catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
                 {
                     CrashReporter.Log($"[SetupWindow.Finish] Restore failed — {ex.Message}");
-                    ShowStatus(_restoreStatus, $"The backup couldn't be restored: {ex.Message}", error: true);
+                    ShowStatus(_restoreStatus, L("The backup couldn't be restored: {0}", ex.Message), error: true);
                 }
                 catch (Exception ex)
                 {

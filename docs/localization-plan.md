@@ -1,6 +1,8 @@
 # Localization plan (issue #68)
 
-Status: agreed design, not started (decisions 1 Dec 2026, RankFTW). Goal: translators add a language with one pull request of one file, and RHI's day-to-day development stays almost unchanged for the maintainer.
+Status: **step 1 (foundation) done** (1 Dec 2026). Next: step 2, wrapping the UI area by area. Decisions 1 Dec 2026, RankFTW.
+
+What exists: `Services/Localization.cs` (`L` / `Lc` / `Plural` / `N`, files, fallback, pseudo-language `qps`), `LocalizationXaml.cs` (MainWindow.xaml pass + About credits), `SettingsHandler.Language.cs` (Settings › General card, hidden until a language exists), `MainWindow.Restart.cs` (`RestartRhi`, `--restarting`, hand-off `rhi_restart_open_settings`), first-run picker in `SetupWindow.xaml.cs` (its text is wrapped), `Settings.UiLanguage`, `Languages/` (`en.json`, `STATUS.md`, `glossary.txt`), `tools/i18n.py`, `.github/workflows/translations.yml`, `docs/translating.md`, tests `LocalizationTests`. Differences from the plan below: the first-run picker isn't a controller start target (the setup window has no controller support); there's no `lang=` screenshot option yet (to look at a language: drop-in file, pick it, restart, then the screenshot hook). Goal: translators add a language with one pull request of one file, and RHI's day-to-day development stays almost unchanged for the maintainer.
 
 ## The idea in one paragraph
 

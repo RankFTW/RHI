@@ -403,6 +403,7 @@ public partial class SettingsHandler
         EnsureDisplayModesCard();
         EnsureDisplayLayoutsCard(); // right after the HDR / resolution card
         EnsureColorThemeCard();
+        EnsureLanguageCard();     // top of General; only when there is a language besides English
         EnsureLaunchButtonRows();
         EnsureShaderCompileRow();
         EnsureSteamGridDbCard();

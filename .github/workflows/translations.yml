@@ -1,0 +1,54 @@
+name: Translations
+
+# docs/translating.md, docs/localization-plan.md.
+# Pull requests: checks the code's L("...") calls and every Languages/<code>.json (placeholders, names to keep, JSON).
+# Pushes to main: the same check, then rewrites Languages/en.json (every UI string) and Languages/STATUS.md and
+# commits them when they changed, so the English list is never out of date by hand.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "RenoDXCommander/**/*.cs"
+      - "RenoDXCommander/MainWindow.xaml"
+      - "RenoDXCommander/Languages/**"
+      - "tools/i18n.py"
+      - ".github/workflows/translations.yml"
+  pull_request:
+    paths:
+      - "RenoDXCommander/**/*.cs"
+      - "RenoDXCommander/MainWindow.xaml"
+      - "RenoDXCommander/Languages/**"
+      - "tools/i18n.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: translations-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  translations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check
+        run: python tools/i18n.py check
+      - name: Update en.json and STATUS.md
+        if: github.event_name == 'push'
+        run: |
+          python tools/i18n.py extract
+          if git diff --quiet -- RenoDXCommander/Languages; then
+            echo "Nothing to update"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add RenoDXCommander/Languages/en.json RenoDXCommander/Languages/STATUS.md
+          git commit -m "Languages: update en.json and STATUS.md"
+          git pull --rebase origin main
+          git push

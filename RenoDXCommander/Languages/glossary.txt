@@ -1,0 +1,40 @@
+# Names that stay exactly as they are in every language (tools/i18n.py check enforces it).
+# One per line. If the English text contains one of these, the translation must contain it too, spelled the same.
+RHI
+ReShade
+RenoDX
+Luma
+OptiScaler
+ReLimiter
+Display Commander
+RE Framework
+DXVK
+dgVoodoo2
+DLSS
+DLAA
+DLDSR
+Streamline
+FrameWarp
+GITC Uplift
+Special K
+HDR
+NVIDIA
+AMD
+Intel
+DirectX
+Vulkan
+OpenGL
+GitHub
+Discord
+Steam
+Epic
+GOG
+Ubisoft
+Battle.net
+Xbox
+Game Pass
+EA
+PCGamingWiki
+SteamGridDB
+Nexus Mods
+Windows

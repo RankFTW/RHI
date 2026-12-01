@@ -39,6 +39,15 @@
     </AssemblyAttribute>
   </ItemGroup>
 
+  <!-- UI translations (Services/Localization.cs, docs/localization-plan.md): built into RHI.exe, so single-file
+       publish and the installer need nothing extra. en.json is the English list tools/i18n.py writes: embedded as
+       "template" (only for the translated %), never used as a language. -->
+  <ItemGroup>
+    <None Remove="Languages\**" />
+    <EmbeddedResource Include="Languages\*.json" Exclude="Languages\en.json" LogicalName="RHI.Languages.%(Filename).json" />
+    <EmbeddedResource Include="Languages\en.json" LogicalName="RHI.Languages.template.json" Condition="Exists('Languages\en.json')" />
+  </ItemGroup>
+
   <ItemGroup>
     <Content Include="icon.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
