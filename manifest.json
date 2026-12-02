@@ -219,6 +219,8 @@
   },
   "installPathOverrides": {
     "Warhammer 40,000: Space Marine 2": "client_pc\\root\\bin\\pc",
+    "WILD HEARTS™": "00_game\\target_origin\\ex",
+    "WILD HEARTS": "00_game\\target_origin\\ex",
     "Anno 117 - Pax Romana": "Bin\\Win64",
     "Anno 117: Pax Romana": "Bin\\Win64",
     "007 First Light": "Retail",
