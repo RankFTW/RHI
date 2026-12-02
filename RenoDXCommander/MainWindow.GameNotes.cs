@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -24,22 +25,22 @@ public sealed partial class MainWindow
                 TextWrapping = TextWrapping.Wrap,
                 Width = 520,
                 Height = 260,
-                PlaceholderText = "Codes, routes, settings to remember…",
+                PlaceholderText = L("Codes, routes, settings to remember…"),
             };
             ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
             var panel = new StackPanel { Spacing = 10 };
             panel.Children.Add(new TextBlock
             {
-                Text = "Only you see these. They're also on the RHI overlay's Info and links page while you play.",
+                Text = L("Only you see these. They're also on the RHI overlay's Info and links page while you play."),
                 TextWrapping = TextWrapping.Wrap,
             });
             panel.Children.Add(box);
             var dialog = new ContentDialog
             {
-                Title = $"Notes for {card.GameName}",
+                Title = L("Notes for {0}", card.GameName),
                 Content = panel,
-                PrimaryButtonText = "Save",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Save"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.None, // Enter makes a new line
                 XamlRoot = xamlRoot,
                 RequestedTheme = ElementTheme.Dark,

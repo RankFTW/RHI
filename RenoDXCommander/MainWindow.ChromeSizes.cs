@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -47,7 +48,7 @@ public sealed partial class MainWindow
                         Margin = new Thickness(0, 0, 0, -4), // straddles the edge
                     };
                     Grid.SetRow(_topBarGrip, Grid.GetRow(_xamlTopBar));
-                    ToolTipService.SetToolTip(_topBarGrip, "Drag to resize the top bar. Double-click to reset.");
+                    ToolTipService.SetToolTip(_topBarGrip, L("Drag to resize the top bar. Double-click to reset."));
                     HookTopBarGrip(_topBarGrip);
                     root.Children.Add(_topBarGrip);
                 }
@@ -68,7 +69,7 @@ public sealed partial class MainWindow
                 };
                 Grid.SetColumn(_listWidthGrip, 0);
                 Grid.SetRowSpan(_listWidthGrip, 2); // Spotlight adds a second row
-                ToolTipService.SetToolTip(_listWidthGrip, "Drag to resize the game list. Double-click to reset.");
+                ToolTipService.SetToolTip(_listWidthGrip, L("Drag to resize the game list. Double-click to reset."));
                 HookListGrip(_listWidthGrip);
                 GameViewPanel.Children.Add(_listWidthGrip);
                 GameViewPanel.SizeChanged += (s, e) =>
