@@ -21,6 +21,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -592,25 +593,25 @@ public sealed partial class MainWindow
         string name = game.GameName;
         if (game.IsRunning)
         {
-            ShowPadToast($"{name} is already running");
+            ShowPadToast(L("{0} is already running", name));
             return;
         }
         long now = Environment.TickCount64;
         if (string.Equals(_padLaunchedGame, name, StringComparison.OrdinalIgnoreCase) && now - _padLaunchedAt < PadRelaunchGuardMs)
         {
-            ShowPadToast($"Already launching {name}…");
+            ShowPadToast(L("Already launching {0}…", name));
             return;
         }
         if (layout.LaunchButton is not { IsEnabled: true, IsLoaded: true })
         {
-            ShowPadToast($"{name} can't be launched from here");
+            ShowPadToast(L("{0} can't be launched from here", name));
             return;
         }
         _padLaunchedGame = name;
         _padLaunchedAt = now;
         _padReturnToCover = true;
         CrashReporter.Log($"[MainWindow.PadLaunch] '{name}'");
-        ShowPadToast($"Launching {name}…", 5000);
+        ShowPadToast(L("Launching {0}…", name), 5000);
         layout.PadLaunch();
     }
 
@@ -645,7 +646,7 @@ public sealed partial class MainWindow
         var next = cycle[(current + 1) % cycle.Length];
         CrashReporter.Log($"[MainWindow.CycleMainFilter] {next}");
         Filter_Click(MainFilterButton(next), new RoutedEventArgs());
-        AfterListSwitch(next == "Detected" ? "All games" : next, focused);
+        AfterListSwitch(next == "Detected" ? L("All games") : next == "Installed" ? L("Installed") : L("Favourites"), focused);
     }
 
     /// <summary>Right stick click: the next collection; after the last one back to All games.</summary>
@@ -667,14 +668,14 @@ public sealed partial class MainWindow
         {
             CrashReporter.Log("[MainWindow.CycleCollection] back to All games");
             Filter_Click(MainFilterButton("Detected"), new RoutedEventArgs());
-            AfterListSwitch("All games", focused);
+            AfterListSwitch(L("All games"), focused);
         }
     }
 
     private void AfterListSwitch(string label, DependencyObject? focused)
     {
         int shown = ViewModel.DisplayedGames.Count;
-        ShowPadToast($"{label} · {shown} {(shown == 1 ? "game" : "games")}", 2500);
+        ShowPadToast(label + " · " + Plural(shown, "1 game", "{0} games"), 2500);
         // The shelf now shows another list: keep focus on its selected cover
         bool inShelf = focused != null && _shelf != null && IsWithin(focused, _shelf);
         if (inShelf) AfterLayout(FocusShelf);

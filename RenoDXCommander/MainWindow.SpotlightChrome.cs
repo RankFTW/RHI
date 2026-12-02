@@ -14,6 +14,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -260,11 +261,11 @@ public sealed partial class MainWindow
         try
         {
             var menu = new MenuFlyout();
-            var bottom = new ToggleMenuFlyoutItem { Text = "Covers below the game page", IsChecked = ViewModel.Settings.SpotlightShelfAtBottom };
-            ToolTipService.SetToolTip(bottom, "Move the search, filters and game covers below the game page");
+            var bottom = new ToggleMenuFlyoutItem { Text = L("Covers below the game page"), IsChecked = ViewModel.Settings.SpotlightShelfAtBottom };
+            ToolTipService.SetToolTip(bottom, L("Move the search, filters and game covers below the game page"));
             bottom.Click += (s, a) => SetShelfAtBottom(bottom.IsChecked);
-            var plain = new ToggleMenuFlyoutItem { Text = "No background", IsChecked = ViewModel.Settings.SpotlightShelfPlain };
-            ToolTipService.SetToolTip(plain, "The game list uses the page colour instead of its own panel colour");
+            var plain = new ToggleMenuFlyoutItem { Text = L("No background"), IsChecked = ViewModel.Settings.SpotlightShelfPlain };
+            ToolTipService.SetToolTip(plain, L("The game list uses the page colour instead of its own panel colour"));
             plain.Click += (s, a) =>
             {
                 ViewModel.Settings.SpotlightShelfPlain = plain.IsChecked;
@@ -488,7 +489,7 @@ public sealed partial class MainWindow
             Visibility = Visibility.Collapsed,
             Child = new TextBlock
             {
-                Text = "Update",
+                Text = L("Update"),
                 FontSize = 11,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = TabsTheme.B("#E4D8FF"),
@@ -616,23 +617,23 @@ public sealed partial class MainWindow
     private MenuFlyoutSubItem BuildArtworkMenu(GameCardViewModel card)
     {
         var key = ArtKey(card);
-        var sub = new MenuFlyoutSubItem { Text = "Artwork" };
+        var sub = new MenuFlyoutSubItem { Text = L("Artwork") };
         void Add(string text, Action action)
         {
             var item = new MenuFlyoutItem { Text = text };
             item.Click += (s, e) => action();
             sub.Items.Add(item);
         }
-        Add("Set custom cover...", () => _ = PickCustomArtAsync(card, SteamArtworkService.Kind.Cover));
-        Add("Set custom banner...", () => _ = PickCustomArtAsync(card, SteamArtworkService.Kind.Hero));
+        Add(L("Set custom cover..."), () => _ = PickCustomArtAsync(card, SteamArtworkService.Kind.Cover));
+        Add(L("Set custom banner..."), () => _ = PickCustomArtAsync(card, SteamArtworkService.Kind.Hero));
         sub.Items.Add(new MenuFlyoutSeparator());
-        Add("Browse covers...", () => _detailPanelBuilder.Layout.OpenArtworkPicker(card, SteamArtworkService.Kind.Cover));
-        Add("Browse banners...", () => _detailPanelBuilder.Layout.OpenArtworkPicker(card, SteamArtworkService.Kind.Hero));
+        Add(L("Browse covers..."), () => _detailPanelBuilder.Layout.OpenArtworkPicker(card, SteamArtworkService.Kind.Cover));
+        Add(L("Browse banners..."), () => _detailPanelBuilder.Layout.OpenArtworkPicker(card, SteamArtworkService.Kind.Hero));
         bool customCover = SteamArtworkService.TryGetCustom(key, SteamArtworkService.Kind.Cover) != null;
         bool customHero = SteamArtworkService.TryGetCustom(key, SteamArtworkService.Kind.Hero) != null;
         if (customCover || customHero) sub.Items.Add(new MenuFlyoutSeparator());
-        if (customCover) Add("Use Steam cover", () => ResetCustomArt(card, SteamArtworkService.Kind.Cover));
-        if (customHero) Add("Use Steam banner", () => ResetCustomArt(card, SteamArtworkService.Kind.Hero));
+        if (customCover) Add(L("Use Steam cover"), () => ResetCustomArt(card, SteamArtworkService.Kind.Cover));
+        if (customHero) Add(L("Use Steam banner"), () => ResetCustomArt(card, SteamArtworkService.Kind.Hero));
         return sub;
     }
 
@@ -642,8 +643,8 @@ public sealed partial class MainWindow
         {
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
             var title = kind == SteamArtworkService.Kind.Cover
-                ? $"Cover for {card.GameName} (tall image, about 2:3)"
-                : $"Banner for {card.GameName} (wide image)";
+                ? L("Cover for {0} (tall image, about 2:3)", card.GameName)
+                : L("Banner for {0} (wide image)", card.GameName);
             var file = await Task.Run(() =>
             {
                 var ofn = new NativeInterop.OpenFileName();
@@ -661,7 +662,7 @@ public sealed partial class MainWindow
             var saved = await Task.Run(() => SteamArtworkService.SetCustom(ArtKey(card), kind, file));
             if (saved == null)
             {
-                ShowStatusBarMessage($"Couldn't save the image for {card.GameName}", TimeSpan.FromSeconds(8));
+                ShowStatusBarMessage(L("Couldn't save the image for {0}", card.GameName), TimeSpan.FromSeconds(8));
                 return;
             }
             ShowArtChange(card, kind);
@@ -683,11 +684,11 @@ public sealed partial class MainWindow
             var saved = await Task.Run(() => SteamArtworkService.SetCustom(ArtKey(card), SteamArtworkService.Kind.Hero, file));
             if (saved == null)
             {
-                ShowStatusBarMessage($"Couldn't set the banner for {card.GameName}", TimeSpan.FromSeconds(8));
+                ShowStatusBarMessage(L("Couldn't set the banner for {0}", card.GameName), TimeSpan.FromSeconds(8));
                 return;
             }
             ShowArtChange(card, SteamArtworkService.Kind.Hero);
-            ShowStatusBarMessage($"Banner set for {card.GameName}. Right-click the banner › Artwork › Use Steam banner to undo.", TimeSpan.FromSeconds(8));
+            ShowStatusBarMessage(L("Banner set for {0}. Right-click the banner › Artwork › Use Steam banner to undo.", card.GameName), TimeSpan.FromSeconds(8));
         }
         catch (Exception ex)
         {

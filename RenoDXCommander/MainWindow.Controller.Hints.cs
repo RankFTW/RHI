@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 
@@ -105,47 +106,47 @@ public sealed partial class MainWindow
 
         if (popup != null)
         {
-            if (focused is ComboBoxItem) return new() { ("A", "Choose"), ("B", "Cancel") };
-            if (focused is MenuFlyoutSubItem) return new() { ("A", "Open"), ("B", _padSubmenus.Count > 0 ? "Back" : "Close") };
-            if (focused is MenuFlyoutItemBase) return new() { ("A", "Choose"), ("B", _padSubmenus.Count > 0 ? "Back" : "Close") };
-            var dialogHints = new List<(string, string)> { ("A", "Select"), ("B", "Close") };
-            if (PopupScroller(popup, focused) != null) dialogHints.Add(("Right stick", "Scroll"));
+            if (focused is ComboBoxItem) return new() { ("A", L("Choose")), ("B", L("Cancel")) };
+            if (focused is MenuFlyoutSubItem) return new() { ("A", L("Open")), ("B", _padSubmenus.Count > 0 ? L("Back") : L("Close")) };
+            if (focused is MenuFlyoutItemBase) return new() { ("A", L("Choose")), ("B", _padSubmenus.Count > 0 ? L("Back") : L("Close")) };
+            var dialogHints = new List<(string, string)> { ("A", L("Select")), ("B", L("Close")) };
+            if (PopupScroller(popup, focused) != null) dialogHints.Add(("Right stick", L("Scroll")));
             return dialogHints;
         }
 
         if (ViewModel.CurrentPage == AppPage.Settings)
-            return new() { ("A", "Select"), ("B", "Back to games"), ("LB / RB", "Section"), ("Right stick", "Scroll") };
+            return new() { ("A", L("Select")), ("B", L("Back to games")), ("LB / RB", L("Section")), ("Right stick", L("Scroll")) };
 
         var hints = new List<(string, string)>();
         string? select = focused switch
         {
             TextBox => null,                   // typing needs a keyboard
-            ComboBox => "Open",
-            ToggleSwitch => "Switch",
-            _ when focused != null && _shelf != null && IsWithin(focused, _shelf) => "Select",
-            _ => "Select",
+            ComboBox => L("Open"),
+            ToggleSwitch => L("Switch"),
+            _ when focused != null && _shelf != null && IsWithin(focused, _shelf) => L("Select"),
+            _ => L("Select"),
         };
         if (select != null) hints.Add(("A", select));
 
         if (layout.IsPanelOpen)
         {
-            hints.Add(("B", layout.IsCogInPanel ? "Back" : "Close"));
-            hints.Add(("LB / RB", "Section"));
-            hints.Add(("Y", "Launch"));
-            hints.Add(("RS", "Covers"));
+            hints.Add(("B", layout.IsCogInPanel ? L("Back") : L("Close")));
+            hints.Add(("LB / RB", L("Section")));
+            hints.Add(("Y", L("Launch")));
+            hints.Add(("RS", L("Covers")));
             return hints;
         }
 
         bool onShelf = focused != null && _shelf != null && IsWithin(focused, _shelf);
-        if (!onShelf) hints.Add(("B", "Covers"));
-        hints.Add(("Y", "Launch"));
-        hints.Add(("X", IsCollectionChip(focused, out _) ? "Collection menu" : "Game menu"));
-        hints.Add(("LB / RB", "Game"));
-        hints.Add(("LT / RT", "Skip 10"));
-        hints.Add(("LS", "Filter"));
-        hints.Add(("RS", ViewModel.CollectionNames.Count > 0 ? "Collection" : "Covers"));
-        hints.Add(("View", "Filters"));
-        hints.Add(("Menu", "Settings"));
+        if (!onShelf) hints.Add(("B", L("Covers")));
+        hints.Add(("Y", L("Launch")));
+        hints.Add(("X", IsCollectionChip(focused, out _) ? L("Collection menu") : L("Game menu")));
+        hints.Add(("LB / RB", L("Game")));
+        hints.Add(("LT / RT", L("Skip 10")));
+        hints.Add(("LS", L("Filter")));
+        hints.Add(("RS", ViewModel.CollectionNames.Count > 0 ? L("Collection") : L("Covers")));
+        hints.Add(("View", L("Filters")));
+        hints.Add(("Menu", L("Settings")));
         return hints;
     }
 

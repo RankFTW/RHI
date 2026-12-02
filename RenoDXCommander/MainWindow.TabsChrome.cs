@@ -12,6 +12,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Dispatching;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -158,7 +159,7 @@ public sealed partial class MainWindow
         _shelfPositionBtn.Height = 30;
         _shelfPositionBtn.Visibility = Visibility.Collapsed;
         _shelfPositionBtn.CornerRadius = new CornerRadius(6);
-        ToolTipService.SetToolTip(_shelfPositionBtn, "Game list options");
+        ToolTipService.SetToolTip(_shelfPositionBtn, L("Game list options"));
         _shelfPositionBtn.Click += ShelfPositionBtn_Click;
         Grid.SetColumn(_shelfPositionBtn, 1);
         _countsGrid.Children.Add(_shelfPositionBtn);
@@ -206,7 +207,7 @@ public sealed partial class MainWindow
         });
         var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         names.Children.Add(new TextBlock { Text = "RHI", FontSize = 16, FontWeight = Microsoft.UI.Text.FontWeights.Bold, CharacterSpacing = 20, Foreground = TabsTheme.B(TabsTheme.TextPrimary) });
-        names.Children.Add(new TextBlock { Text = "Simplified PC Gaming", FontSize = 11, Foreground = TabsTheme.B(TabsTheme.TextMuted) });
+        names.Children.Add(new TextBlock { Text = L("Simplified PC Gaming"), FontSize = 11, Foreground = TabsTheme.B(TabsTheme.TextMuted) });
         brand.Children.Add(names);
         // The brand takes you back to your games (from Settings)
         brand.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
@@ -220,22 +221,22 @@ public sealed partial class MainWindow
         {
             Padding = new Thickness(7, 1, 7, 1), CornerRadius = new CornerRadius(6),
             Background = TabsTheme.B("#1C3A2A"), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "New", FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = TabsTheme.B("#7FE0A0") },
+            Child = new TextBlock { Text = L("New"), FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = TabsTheme.B("#7FE0A0") },
             Visibility = Visibility.Collapsed,
         };
-        var mods = MakeNavItem("Available Mods", _navModsNew, e =>
+        var mods = MakeNavItem(L("Available Mods"), _navModsNew, e =>
         {
             if (NewModsBtn.Visibility == Visibility.Visible) NewModsButton_Click(NewModsBtn, e);
             else HdrModsListBtn_Click(HdrModsListBtn, e);
         });
-        TabsTheme.SetHandTip(mods, ToolTipService.GetToolTip(HdrModsListBtn) as string ?? "Browse every RenoDX and Luma mod");
+        TabsTheme.SetHandTip(mods, ToolTipService.GetToolTip(HdrModsListBtn) as string ?? L("Browse every RenoDX and Luma mod"));
         Button shaders = null!;
-        shaders = MakeNavItem("Shaders & Addons", null, e =>
+        shaders = MakeNavItem(L("Shaders & Addons"), null, e =>
         {
             var menu = new MenuFlyout();
-            var a = new MenuFlyoutItem { Text = "Global Shaders" };
+            var a = new MenuFlyoutItem { Text = L("Global Shaders") };
             a.Click += (s2, e2) => ChooseShadersButton_Click(ChooseShadersItem, e2);
-            var b = new MenuFlyoutItem { Text = "Global Addons" };
+            var b = new MenuFlyoutItem { Text = L("Global Addons") };
             b.Click += (s2, e2) => ReShadeAddonsButton_Click(ReShadeAddonsItem, e2);
             menu.Items.Add(a);
             menu.Items.Add(b);
@@ -248,12 +249,12 @@ public sealed partial class MainWindow
         _checkedText = new TextBlock { FontSize = 12, Foreground = TabsTheme.B(TabsTheme.TextMuted), VerticalAlignment = VerticalAlignment.Center };
         var refresh = TabsTheme.MakeIconButton("", TabsTheme.IconButton, 16); // refresh
         refresh.Click += (s, e) => RefreshButton_Click(RefreshBtn, e);
-        ToolTipService.SetToolTip(refresh, ToolTipService.GetToolTip(RefreshBtn) as string ?? "Check for updates and rescan your games. The selected game gets a full rescan (DLSS files and more).");
+        ToolTipService.SetToolTip(refresh, ToolTipService.GetToolTip(RefreshBtn) as string ?? L("Check for updates and rescan your games. The selected game gets a full rescan (DLSS files and more)."));
         _updateAllHost = new Grid();
 
         var help = new Button { Padding = new Thickness(12, 0, 12, 0) };
         var helpContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        helpContent.Children.Add(new TextBlock { Text = "Help", VerticalAlignment = VerticalAlignment.Center });
+        helpContent.Children.Add(new TextBlock { Text = L("Help"), VerticalAlignment = VerticalAlignment.Center });
         helpContent.Children.Add(TabsTheme.Icon("", 11));
         help.Content = helpContent;
         TabsTheme.Apply(help, TabsTheme.IconButton, height: 38, fontSize: 14);
@@ -261,7 +262,7 @@ public sealed partial class MainWindow
 
         // Layout switch: Classic+ / Tabs / Spotlight without going into Settings (filled in RefreshTabsChrome)
         _layoutSwitchHost = new Border { Width = 250, VerticalAlignment = VerticalAlignment.Center };
-        ToolTipService.SetToolTip(_layoutSwitchHost, string.Join("\n", TopBarLayouts.Select(x => $"{x.Label}: {x.Tip}")));
+        ToolTipService.SetToolTip(_layoutSwitchHost, string.Join("\n", TopBarLayouts.Select(x => $"{x.Label}: {L(x.Tip)}")));
 
         var settings = TabsTheme.MakeIconButton(TabsTheme.GlyphSettings, TabsTheme.IconButton, 16);
         // Opens Settings; on Settings it goes back to the games
@@ -270,7 +271,7 @@ public sealed partial class MainWindow
             if (ViewModel.CurrentPage == AppPage.Settings) ViewModel.NavigateToGameView();
             else SettingsButton_Click(SettingsBtn, e);
         };
-        ToolTipService.SetToolTip(settings, "Settings");
+        ToolTipService.SetToolTip(settings, L("Settings"));
         _settingsGear = settings;
 
         var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
@@ -340,9 +341,9 @@ public sealed partial class MainWindow
 
     private static readonly (MainLayout Layout, string Label, string Tip)[] TopBarLayouts =
     {
-        (MainLayout.Classic,   "Classic+",  "Every section of the game page in one long page"),
-        (MainLayout.Tabs,      "Tabs",      "An Overview, then one tab per section"),
-        (MainLayout.Spotlight, "Spotlight", "Game artwork, your games as covers, sections in a side panel"),
+        (MainLayout.Classic,   "Classic+",  N("Every section of the game page in one long page")),
+        (MainLayout.Tabs,      "Tabs",      N("An Overview, then one tab per section")),
+        (MainLayout.Spotlight, "Spotlight", N("Game artwork, your games as covers, sections in a side panel")),
     };
 
     private MainLayout CurrentMainLayout =>
@@ -378,8 +379,8 @@ public sealed partial class MainWindow
             i.Click += h;
             menu.Items.Add(i);
         }
-        Add("Quick Start", (s, e) => FaqButton_Click(FaqBtn, e));
-        Add("Guide", (s, e) => SupportGuide_Click(s, e));
+        Add(L("Quick Start"), (s, e) => FaqButton_Click(FaqBtn, e));
+        Add(L("Guide"), (s, e) => SupportGuide_Click(s, e));
         Add("Discord", (s, e) => SupportDiscord_Click(s, e));
         menu.Items.Add(new MenuFlyoutSeparator());
         Add("RenoDX Wiki", (s, e) => LinkRenoDxWiki_Click(s, e));
@@ -387,11 +388,11 @@ public sealed partial class MainWindow
         Add("RHI GitHub", (s, e) => LinkRhiGithub_Click(s, e));
         Add("ReLimiter GitHub", (s, e) => LinkReLimiterGithub_Click(s, e));
         menu.Items.Add(new MenuFlyoutSeparator());
-        Add("Patch notes", (s, e) => PatchNotesLink_Click(s, e));
-        Add("Message of the day", (s, e) => MotdButton_Click(s, e));
-        Add("Update log", (s, e) => UpdateLogButton_Click(UpdateLogBtn, e));
-        Add("About", (s, e) => AboutButton_Click(s, e));
-        Add("Donate", (s, e) => DonateButton_Click(DonateBtn, e));
+        Add(L("Patch notes"), (s, e) => PatchNotesLink_Click(s, e));
+        Add(L("Message of the day"), (s, e) => MotdButton_Click(s, e));
+        Add(L("Update log"), (s, e) => UpdateLogButton_Click(UpdateLogBtn, e));
+        Add(L("About"), (s, e) => AboutButton_Click(s, e));
+        Add(L("Donate"), (s, e) => DonateButton_Click(DonateBtn, e));
         menu.ShowAt(anchor, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
     }
 
@@ -417,7 +418,7 @@ public sealed partial class MainWindow
     // ── Sidebar ───────────────────────────────────────────────────────────────
 
     private static readonly (string Tag, string Label)[] MainFilters =
-        { ("Detected", "All"), ("Installed", "Installed"), ("Favourites", "Favourites"), ("Hidden", "Hidden") };
+        { ("Detected", N("All")), ("Installed", N("Installed")), ("Favourites", N("Favourites")), ("Hidden", N("Hidden")) };
 
     private Button MainFilterButton(string tag) => tag switch
     {
@@ -500,15 +501,15 @@ public sealed partial class MainWindow
         if (_segmentHost.Tag as string != key)
         {
             _segmentHost.Tag = key;
-            _segmentHost.Child = TabsTheme.MakeSegmented(MainFilters.Select(f => f.Label).ToList(), sel,
+            _segmentHost.Child = TabsTheme.MakeSegmented(MainFilters.Select(f => L(f.Label)).ToList(), sel,
                 i => Filter_Click(MainFilterButton(MainFilters[i].Tag), new RoutedEventArgs()),
                 track: TabsTheme.Card);
         }
         int extra = active.Count(f => !MainFilters.Any(m => m.Tag == f));
         _filtersBtn.Content = MakeFiltersLabel(extra, iconOnly: _spotlightOn);
         ToolTipService.SetToolTip(_filtersBtn, extra > 0
-            ? $"Filters ({extra} on): engine and mod filters, and your saved searches"
-            : "Filters: engine and mod filters, and your saved searches");
+            ? L("Filters ({0} on): engine and mod filters, and your saved searches", extra)
+            : L("Filters: engine and mod filters, and your saved searches"));
         // Spotlight shows the chips in a flyout instead (MainWindow.SpotlightFilters.cs)
         _chipsRow.Visibility = _filtersOpen && !_spotlightOn ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -521,7 +522,7 @@ public sealed partial class MainWindow
         if (!iconOnly || extra > 0)
             sp.Children.Add(new TextBlock
             {
-                Text = iconOnly ? extra.ToString() : extra > 0 ? $"Filters ({extra})" : "Filters",
+                Text = iconOnly ? extra.ToString() : extra > 0 ? L("Filters ({0})", extra) : L("Filters"),
                 VerticalAlignment = VerticalAlignment.Center,
             });
         return sp;
@@ -572,7 +573,7 @@ public sealed partial class MainWindow
                 _settingsGear.Background  = TabsTheme.B(onSettings ? "#22304A" : TabsTheme.IconButton.Bg);
                 _settingsGear.BorderBrush = TabsTheme.B(onSettings ? TabsTheme.Accent : TabsTheme.IconButton.Border);
                 _settingsGear.Foreground  = TabsTheme.B(onSettings ? TabsTheme.TextPrimary : TabsTheme.IconButton.Fg);
-                ToolTipService.SetToolTip(_settingsGear, onSettings ? "Back to your games" : "Settings");
+                ToolTipService.SetToolTip(_settingsGear, onSettings ? L("Back to your games") : L("Settings"));
             }
             if (_navModsNew != null) _navModsNew.Visibility = NewModsBtn.Visibility;
             RefreshLayoutSwitch();
@@ -580,7 +581,7 @@ public sealed partial class MainWindow
             if (_checkedText != null)
                 _checkedText.Text = DateTime.TryParse(ViewModel.Settings.LastUpdateCheckUtc, null,
                     System.Globalization.DateTimeStyles.RoundtripKind, out var last)
-                    ? "Checked " + Ago(DateTime.UtcNow - last.ToUniversalTime())
+                    ? L("Checked {0}", Ago(DateTime.UtcNow - last.ToUniversalTime()))
                     : "";
 
             int count = _lastUpdateCount;
@@ -605,10 +606,10 @@ public sealed partial class MainWindow
 
     private static string Ago(TimeSpan t)
     {
-        if (t.TotalMinutes < 1) return "just now";
-        if (t.TotalMinutes < 60) return $"{(int)t.TotalMinutes}m ago";
-        if (t.TotalHours < 24) return $"{(int)t.TotalHours}h {(int)t.Minutes}m ago";
-        return $"{(int)t.TotalDays}d ago";
+        if (t.TotalMinutes < 1) return L("just now");
+        if (t.TotalMinutes < 60) return L("{0}m ago", (int)t.TotalMinutes);
+        if (t.TotalHours < 24) return L("{0}h {1}m ago", (int)t.TotalHours, (int)t.Minutes);
+        return L("{0}d ago", (int)t.TotalDays);
     }
 
     /// <summary>Update All: purple with a count when there's something to update, else "All up to date".</summary>
@@ -618,7 +619,7 @@ public sealed partial class MainWindow
         Button b;
         if (count > 0)
         {
-            sp.Children.Add(new TextBlock { Text = "Update All", VerticalAlignment = VerticalAlignment.Center });
+            sp.Children.Add(new TextBlock { Text = L("Update All"), VerticalAlignment = VerticalAlignment.Center });
             sp.Children.Add(new Border
             {
                 Padding = new Thickness(8, 1, 8, 1), CornerRadius = new CornerRadius(6),
@@ -628,14 +629,14 @@ public sealed partial class MainWindow
             b = new Button { Content = sp, Padding = new Thickness(16, 0, 16, 0) };
             TabsTheme.Apply(b, TabsTheme.PurpleButton, height: 38, fontSize: 14);
             b.Click += (s, e) => UpdateAllButton_Click(UpdateBtn, e);
-            ToolTipService.SetToolTip(b, ToolTipService.GetToolTip(UpdateBtn) as string ?? $"Update {count} game(s)");
+            ToolTipService.SetToolTip(b, ToolTipService.GetToolTip(UpdateBtn) as string ?? L("Update {0} game(s)", count));
         }
         else
         {
             var tick = TabsTheme.Icon("", 13); // checkmark
             tick.Foreground = TabsTheme.B("#5ECB7D");
             sp.Children.Add(tick);
-            sp.Children.Add(new TextBlock { Text = "All up to date", VerticalAlignment = VerticalAlignment.Center });
+            sp.Children.Add(new TextBlock { Text = L("All up to date"), VerticalAlignment = VerticalAlignment.Center });
             b = new Button { Content = sp, Padding = new Thickness(16, 0, 16, 0), IsEnabled = false };
             TabsTheme.Apply(b, new TabsTheme.Look("#121824", "#263042", TabsTheme.TextMuted, "#121824", true), height: 38, fontSize: 14);
         }
