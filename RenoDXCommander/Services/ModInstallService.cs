@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -139,10 +140,10 @@ public class ModInstallService : IModInstallService
             CrashReporter.Log($"[ModInstallService.InstallAsync] Cache check for '{fileName}': cacheSize={cacheSize}, remoteSize={remoteSize?.ToString() ?? "null"}, sizeOk={sizeOk}, sizeExplicitMismatch={sizeExplicitMismatch}, isPE={HasPeSignature(cachePath)}");
             if (!sizeExplicitMismatch && HasPeSignature(cachePath))
             {
-                progress?.Report(("Installing from cache...", 50));
+                progress?.Report((L("Installing from cache..."), 50));
                 File.Copy(cachePath, destPath, overwrite: true);
                 usedCache = true;
-                progress?.Report(("✅ Installed from cache!", 100));
+                progress?.Report((L("✅ Installed from cache!"), 100));
             }
             else if (!HasPeSignature(cachePath))
             {
@@ -155,7 +156,7 @@ public class ModInstallService : IModInstallService
         // ── Step 3: fresh download if no usable cache ─────────────────────────────
         if (!usedCache)
         {
-            progress?.Report(("Downloading...", 0));
+            progress?.Report((L("Downloading..."), 0));
             HttpResponseMessage? response = null;
             var tried      = new List<string>();
             var candidates = new List<string> { resolvedUrl };
@@ -242,7 +243,7 @@ public class ModInstallService : IModInstallService
                     await cacheFile.WriteAsync(buffer.AsMemory(0, read));
                     downloaded += read;
                     if (total > 0)
-                        progress?.Report(($"Downloading... {downloaded / 1024} KB",
+                        progress?.Report((L("Downloading... {0} KB", downloaded / 1024),
                                           (double)downloaded / total * 100));
                 }
                 cacheFile.Flush();
@@ -288,7 +289,7 @@ public class ModInstallService : IModInstallService
         };
         SaveRecord(record);
         try { InstallCompleted?.Invoke(record); } catch (Exception ex) { CrashReporter.Log($"[ModInstallService.InstallAsync] InstallCompleted event handler failed — {ex.Message}"); }
-        progress?.Report(("Installed!", 100));
+        progress?.Report((L("Installed!"), 100));
         return record;
     }
 
@@ -309,7 +310,7 @@ public class ModInstallService : IModInstallService
         try { previousVersion = AuxInstallService.ReadInstalledVersion(addonDir, addonName); }
         catch (Exception ex) { CrashReporter.Log($"[ModInstallService.InstallZipPackageAsync] Could not read previous addon version — {ex.Message}"); }
 
-        progress?.Report(("Downloading...", 0));
+        progress?.Report((L("Downloading..."), 0));
         var tmp = cachePath + ".tmp";
         using (var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
         {
@@ -326,13 +327,13 @@ public class ModInstallService : IModInstallService
                 {
                     await file.WriteAsync(buf.AsMemory(0, read)).ConfigureAwait(false);
                     done += read;
-                    if (total > 0) progress?.Report(($"Downloading... {done / 1024} KB", (double)done / total * 100));
+                    if (total > 0) progress?.Report((L("Downloading... {0} KB", done / 1024), (double)done / total * 100));
                 }
             }
         }
         File.Move(tmp, cachePath, overwrite: true);
 
-        progress?.Report(("Installing...", 90));
+        progress?.Report((L("Installing..."), 90));
         string installedAddon;
         try { installedAddon = RenoDxZipPackage.Extract(cachePath, addonDir); }
         catch (InvalidDataException ex)
@@ -356,7 +357,7 @@ public class ModInstallService : IModInstallService
         };
         SaveRecord(record);
         try { InstallCompleted?.Invoke(record); } catch (Exception ex) { CrashReporter.Log($"[ModInstallService.InstallZipPackageAsync] InstallCompleted event handler failed — {ex.Message}"); }
-        progress?.Report(("Installed!", 100));
+        progress?.Report((L("Installed!"), 100));
         return record;
     }
 

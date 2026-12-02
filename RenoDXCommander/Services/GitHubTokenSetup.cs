@@ -2,6 +2,8 @@
 // applies it to the shared HttpClient (through GitHubAuthService, so it only goes to api.github.com). Used by
 // Settings › Accounts & Data and the first-run screen (SetupWindow), so both save it the same way.
 
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander.Services;
 
 public static class GitHubTokenSetup
@@ -20,7 +22,7 @@ public static class GitHubTokenSetup
     public static async Task<(bool Ok, string? Username, string? Error)> ValidateAndSaveAsync(HttpClient http, string pat)
     {
         pat = pat.Trim();
-        if (string.IsNullOrEmpty(pat)) return (false, null, "Enter a token first.");
+        if (string.IsNullOrEmpty(pat)) return (false, null, L("Enter a token first."));
 
         string? username = null;
         try
@@ -33,7 +35,7 @@ public static class GitHubTokenSetup
             if (!resp.IsSuccessStatusCode)
             {
                 CrashReporter.Log($"[GitHubTokenSetup.ValidateAndSaveAsync] GitHub refused the token ({(int)resp.StatusCode})");
-                return (false, null, "GitHub didn't accept this token. Check you copied all of it, and that it hasn't expired.");
+                return (false, null, L("GitHub didn't accept this token. Check you copied all of it, and that it hasn't expired."));
             }
             using var doc = System.Text.Json.JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
             if (doc.RootElement.TryGetProperty("login", out var login)) username = login.GetString();
@@ -41,7 +43,7 @@ public static class GitHubTokenSetup
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
             CrashReporter.Log($"[GitHubTokenSetup.ValidateAndSaveAsync] Couldn't check the token — {ex.Message}");
-            return (false, null, "RHI couldn't reach GitHub to check the token. Check your connection and try again.");
+            return (false, null, L("RHI couldn't reach GitHub to check the token. Check your connection and try again."));
         }
 
         try
@@ -53,7 +55,7 @@ public static class GitHubTokenSetup
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[GitHubTokenSetup.ValidateAndSaveAsync] Couldn't save — {ex.Message}");
-            return (false, null, $"The token couldn't be saved: {ex.Message}");
+            return (false, null, L("The token couldn't be saved: {0}", ex.Message));
         }
 
         DevUnlockService.ResetTokenCache();

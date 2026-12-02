@@ -18,6 +18,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -327,16 +328,16 @@ internal static class SteamGridDbService
                     finally { FullInFlight.TryRemove(dest, out Task<bool>? _); }
                 }, CancellationToken.None));
                 if (!await download.ConfigureAwait(false))
-                    return (null, "Couldn't download the image. Check your connection and try again.");
+                    return (null, L("Couldn't download the image. Check your connection and try again."));
             }
             if (ext != ".webp") return (dest, null);
 
             var png = Path.ChangeExtension(dest, ".png");
             if (File.Exists(png)) return (png, null);
             if (await ConvertToPngAsync(dest, png).ConfigureAwait(false)) return (png, null);
-            return (null, "This image is in WebP format, which Windows can't open on this PC. Pick another one.");
+            return (null, L("This image is in WebP format, which Windows can't open on this PC. Pick another one."));
         }
-        catch (OperationCanceledException) { return (null, "Cancelled."); }
+        catch (OperationCanceledException) { return (null, L("Cancelled.")); }
     }
 
     private static async Task<bool> ConvertToPngAsync(string src, string dest)

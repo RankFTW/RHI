@@ -3,6 +3,8 @@
 // a file, and put into a game as its OptiScaler.ini. The ini a game uses is remembered per game
 // (OsIniProfile) and deployed again after a reinstall or update.
 
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander.Services;
 
 public static class OsIniLibrary
@@ -82,7 +84,7 @@ public static class OsIniLibrary
     public static string? Deploy(string name, string gameDir, string? hotkey)
     {
         var source = PathFor(name);
-        if (!File.Exists(source)) return $"The saved ini \"{name}\" wasn't found.";
+        if (!File.Exists(source)) return L("The saved ini \"{0}\" wasn't found.", name);
         var dest = Path.Combine(gameDir, OptiScalerService.IniFileName);
         try
         {

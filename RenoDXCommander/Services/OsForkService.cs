@@ -14,6 +14,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -191,7 +192,7 @@ internal static class OsForkService
         try
         {
             fork = Get(variant)!;
-            progress?.Report(($"Checking {fork.Label}...", 8));
+            progress?.Report((L("Checking {0}...", fork.Label), 8));
             var latest = await FindLatestAsync(fork).ConfigureAwait(false);
             if (latest == null)
             {

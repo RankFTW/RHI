@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -85,7 +86,7 @@ public class ReShadeUpdateService : IReShadeUpdateService
         CrashReporter.Log("[ReShadeUpdateService.EnsureLatestAsync] Started");
         Directory.CreateDirectory(CacheDir);
 
-        progress?.Report(("Checking for ReShade updates...", 5));
+        progress?.Report((L("Checking for ReShade updates..."), 5));
         var latest = await CheckLatestVersionAsync();
         if (latest == null)
         {
@@ -104,7 +105,7 @@ public class ReShadeUpdateService : IReShadeUpdateService
             && new FileInfo(AuxInstallService.RsStagedPath32).Length > 1_000_000)
         {
             CrashReporter.Log($"[ReShadeUpdateService.EnsureLatestAsync] Already have v{version}");
-            progress?.Report(($"ReShade {version} is current", 100));
+            progress?.Report((L("ReShade {0} is current", version), 100));
             return false;
         }
 
@@ -114,7 +115,7 @@ public class ReShadeUpdateService : IReShadeUpdateService
 
         if (!File.Exists(exePath))
         {
-            progress?.Report(($"Downloading ReShade {version}...", 15));
+            progress?.Report((L("Downloading ReShade {0}...", version), 15));
             CrashReporter.Log($"[ReShadeUpdateService.EnsureLatestAsync] Downloading {url}");
 
             try
@@ -145,7 +146,7 @@ public class ReShadeUpdateService : IReShadeUpdateService
                         if (totalBytes > 0)
                         {
                             var pct = 15.0 + (downloaded / (double)totalBytes * 60.0);
-                            progress?.Report(($"Downloading ReShade {version}... {downloaded / 1024}KB", pct));
+                            progress?.Report((L("Downloading ReShade {0}... {1}KB", version, downloaded / 1024), pct));
                         }
                     }
                 }
@@ -207,7 +208,7 @@ public class ReShadeUpdateService : IReShadeUpdateService
         }
 
         // Extract DLLs from the exe (it has an appended ZIP archive)
-        progress?.Report(("Extracting ReShade DLLs...", 80));
+        progress?.Report((L("Extracting ReShade DLLs..."), 80));
         try
         {
             await _extractor.ExtractFileAsync(exePath, "ReShade64.dll", AuxInstallService.RsStagedPath64);
@@ -241,7 +242,7 @@ public class ReShadeUpdateService : IReShadeUpdateService
         }
         catch (Exception ex) { CrashReporter.Log($"[ReShadeUpdateService.EnsureLatestAsync] Failed to clean up old installers — {ex.Message}"); }
 
-        progress?.Report(($"ReShade {version} ready!", 100));
+        progress?.Report((L("ReShade {0} ready!", version), 100));
         CrashReporter.Log($"[ReShadeUpdateService.EnsureLatestAsync] Staged v{version} successfully");
         App.Services.GetRequiredService<IUpdateLogService>().Record(new Models.UpdateLogEntry
         {

@@ -6,6 +6,8 @@
 // File and NVIDIA work only: call it from a background thread. One switch at a time (a game's files mustn't be
 // written by two switches at once).
 
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander.Services;
 
 public sealed class DisplayModeService
@@ -43,12 +45,12 @@ public sealed class DisplayModeService
                 if (written.Count > 0)
                     parts.Add(string.Join(", ", written.Select(i => $"{i.Item.Label} {i.Item.Format(i.Value)}")));
                 if (launch.Count > 0)
-                    parts.Add("on launch: " + string.Join(", ", launch.Select(i => $"{i.Item.Label} {i.Item.Format(i.Value)}")));
-                var text = TurnedOff ? $"{GameName}: display mode off, using global settings" : $"{GameName}: {ModeName} mode";
+                    parts.Add(L("on launch: {0}", string.Join(", ", launch.Select(i => $"{i.Item.Label} {i.Item.Format(i.Value)}"))));
+                var text = TurnedOff ? L("{0}: display mode off, using global settings", GameName) : L("{0}: {1} mode", GameName, ModeName);
                 if (parts.Count > 0) text += ". " + string.Join("; ", parts);
-                else text += TurnedOff ? ". Nothing to change." : ". Nothing to change (no values set for this mode yet).";
+                else text += ". " + (TurnedOff ? L("Nothing to change.") : L("Nothing to change (no values set for this mode yet)."));
                 var failed = Items.Where(i => i.Problem != null && i.Written == false && i.Value != null).ToList();
-                if (failed.Count > 0) text += ". Couldn't set: " + string.Join(", ", failed.Select(i => i.Item.Label));
+                if (failed.Count > 0) text += ". " + L("Couldn't set: {0}", string.Join(", ", failed.Select(i => i.Item.Label)));
                 return text;
             }
         }

@@ -3,6 +3,7 @@
 // No file or UI work: GameNameService.Tune.cs saves the snapshot in settings.json, MainWindow.Tune.cs does the work.
 
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -107,12 +108,12 @@ public sealed class TunePresetStore
     public string? ValidateName(string? name, string? exceptId)
     {
         var n = (name ?? "").Trim();
-        if (n.Length == 0) return "Enter a name.";
-        if (n.Length > MaxNameLength) return $"Use {MaxNameLength} characters or fewer.";
+        if (n.Length == 0) return L("Enter a name.");
+        if (n.Length > MaxNameLength) return L("Use {0} characters or fewer.", MaxNameLength);
         lock (_lock)
             if (_presets.Any(p => p.Name.Equals(n, StringComparison.OrdinalIgnoreCase)
                                   && !p.Id.Equals(exceptId ?? "", StringComparison.OrdinalIgnoreCase)))
-                return "A preset with that name already exists.";
+                return L("A preset with that name already exists.");
         return null;
     }
 

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -281,7 +282,7 @@ public class UpdateService : IUpdateService
             using var transfer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             transfer.CancelAfter(TimeSpan.FromMinutes(10));
             var token = transfer.Token;
-            progress?.Report(("Downloading update...", 0));
+            progress?.Report((L("Downloading update..."), 0));
 
             using var request = new HttpRequestMessage(HttpMethod.Get, downloadUrl);
             request.Headers.UserAgent.Add(new ProductInfoHeaderValue("RHI", CurrentVersion.ToString()));
@@ -312,13 +313,13 @@ public class UpdateService : IUpdateService
                 if (totalBytes > 0)
                 {
                     var pct = (double)totalRead / totalBytes * 100;
-                    progress?.Report(($"Downloading update... {pct:F0}%", pct));
+                    progress?.Report((L("Downloading update... {0:F0}%", pct), pct));
                 }
             }
 
             if (totalBytes >= 0 && totalRead != totalBytes)
                 throw new IOException($"Incomplete installer download: expected {totalBytes} bytes, received {totalRead}.");
-            progress?.Report(("Download complete.", 100));
+            progress?.Report((L("Download complete."), 100));
             CrashReporter.Log($"[UpdateService.DownloadInstallerAsync] Downloaded installer to {tempPath} ({totalRead:N0} bytes)");
             return tempPath;
         }
@@ -330,7 +331,7 @@ public class UpdateService : IUpdateService
                 try { File.Delete(tempPath); }
                 catch (Exception cleanupError) { CrashReporter.Log($"[UpdateService] Partial download cleanup failed — {cleanupError.Message}"); }
             }
-            progress?.Report(($"Download failed: {ex.Message}", 0));
+            progress?.Report((L("Download failed: {0}", ex.Message), 0));
             return null;
         }
     }

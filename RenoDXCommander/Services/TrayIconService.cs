@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -101,8 +102,8 @@ public static class TrayIconService
             AppendMenu(hMenu, MF_SEPARATOR, 0, null);
         }
 
-        AppendMenu(hMenu, MF_STRING, 1, "Open RHI");
-        AppendMenu(hMenu, MF_STRING, 2, "Exit");
+        AppendMenu(hMenu, MF_STRING, 1, L("Open RHI"));
+        AppendMenu(hMenu, MF_STRING, 2, L("Exit"));
 
         // Required for the menu to close when clicking away
         SetForegroundWindow(_hwnd);
@@ -150,7 +151,7 @@ public static class TrayIconService
                 col.AddObject(link);
             }
 
-            cdl.AppendCategory("Recent", col);
+            cdl.AppendCategory(L("Recent"), col);
             cdl.CommitList();
 
             CrashReporter.Log($"[TrayIconService.UpdateJumpList] Set {recentGames.Count} games via ICustomDestinationList");

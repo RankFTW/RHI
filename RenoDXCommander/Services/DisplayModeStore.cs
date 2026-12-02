@@ -6,6 +6,7 @@
 // DisplayModeService reads and writes the game files, GameNameService saves the snapshot in settings.json.
 
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -119,13 +120,13 @@ public sealed class DisplayModeStore
     public string? ValidateName(string? name, string? exceptId = null)
     {
         var n = name?.Trim() ?? "";
-        if (n.Length == 0) return "Enter a name.";
-        if (n.Length > MaxNameLength) return $"Use {MaxNameLength} characters or fewer.";
-        if (n.Equals(CustomName, StringComparison.OrdinalIgnoreCase)) return "Custom is the name of a game's own mode. Pick another name.";
+        if (n.Length == 0) return L("Enter a name.");
+        if (n.Length > MaxNameLength) return L("Use {0} characters or fewer.", MaxNameLength);
+        if (n.Equals(CustomName, StringComparison.OrdinalIgnoreCase)) return L("Custom is the name of a game's own mode. Pick another name.");
         lock (_lock)
             if (_modes.Any(m => m.Name.Equals(n, StringComparison.OrdinalIgnoreCase)
                              && !m.Id.Equals(exceptId ?? "", StringComparison.OrdinalIgnoreCase)))
-                return "A mode with that name already exists.";
+                return L("A mode with that name already exists.");
         return null;
     }
 

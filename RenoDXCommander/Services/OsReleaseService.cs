@@ -14,6 +14,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -144,7 +145,7 @@ internal static class OsReleaseService
     internal static async Task<string?> StageAsync(OsRelease release, string slotDir, Action<string, string?> writeMeta,
         IProgress<(string message, double percent)>? progress, string label, CancellationToken ct)
     {
-        progress?.Report(($"Downloading {label} {release.Tag}...", 15));
+        progress?.Report((L("Downloading {0} {1}...", label, release.Tag), 15));
         var work = Path.Combine(Path.GetTempPath(), "RHI", "osrelease-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -152,12 +153,12 @@ internal static class OsReleaseService
             var (err, saved) = await OsCustomBuildService.DownloadAsync(new Uri(release.AssetUrl),
                 Path.Combine(work, "dl", Path.GetFileName(release.AssetName)), null, ct).ConfigureAwait(false);
             if (err != null) return err;
-            progress?.Report(($"Unpacking {label}...", 40));
+            progress?.Report((L("Unpacking {0}...", label), 40));
             var x = Path.Combine(work, "x");
             var exErr = await OsCustomBuildService.ExtractAsync(saved, x, ct).ConfigureAwait(false);
             if (exErr != null) return exErr;
             var dll = OsCustomBuildService.FindOptiScalerDll(x);
-            if (dll == null) return $"No OptiScaler.dll in {release.AssetName}.";
+            if (dll == null) return L("No OptiScaler.dll in {0}.", release.AssetName);
 
             var tmp = slotDir.TrimEnd('\\', '/') + ".tmp";
             if (Directory.Exists(tmp)) Directory.Delete(tmp, recursive: true);

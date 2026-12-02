@@ -12,6 +12,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -286,7 +287,7 @@ public static class OsIniEditor
     {
         var iniPath = Path.Combine(gameDir, OptiScalerService.IniFileName);
         if (values.Count == 0) return null;
-        if (!File.Exists(iniPath)) return "OptiScaler.ini wasn't found in the game folder.";
+        if (!File.Exists(iniPath)) return L("OptiScaler.ini wasn't found in the game folder.");
         try
         {
             if (backup) Backup(gameDir, iniPath);
