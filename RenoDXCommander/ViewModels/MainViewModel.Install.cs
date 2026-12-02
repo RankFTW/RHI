@@ -928,8 +928,10 @@ public partial class MainViewModel
             return;
         }
 
-        // Bespoke pre-install dialog for Control Ultimate Edition
-        if (string.Equals(card.GameName, ControlUePostInstallService.GameName, StringComparison.OrdinalIgnoreCase))
+        // Bespoke pre-install dialog for Control Ultimate Edition. Keyed on the mod's addon, not the game
+        // name, so every store's copy gets it (Epic detects the game as "Control").
+        if (ControlUePostInstallService.IsControlAddon(card.Mod.AddonFileName ?? "")
+            || string.Equals(card.GameName, ControlUePostInstallService.GameName, StringComparison.OrdinalIgnoreCase))
         {
             var controlOpts = await ControlUePostInstallService.ShowInstallDialogAsync(card.InstallPath);
             if (!controlOpts.Proceed)

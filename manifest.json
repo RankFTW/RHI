@@ -144,6 +144,7 @@
     "Borderlands: The Pre-Sequel": "Borderlands 2 \u0026 The Pre-Sequel",
     "Red Dead Redemption 2": "Red Dead Redemption 2 (Vulkan)",
     "BurnoutPR": "Burnout Paradise Remastered",
+    "Control": "Control Ultimate Edition",
     "Dead Island Definitive Edition": "Dead Island (\u0026 Riptide) Definitive Edition",
     "Tom Clancy\u0027s Splinter Cell Blacklist": "Splinter Cell: Blacklist",
     "Deus Ex: Human Revolution - Director\u0027s Cut": "Deus Ex: Human Revolution",
@@ -1404,6 +1405,7 @@
     "Tomb Raider": "https://www.nexusmods.com/games/tombraider2013",
     "Kingdoms of Amalur: Reckoning\u2122": "https://www.nexusmods.com/games/kingdomsofamalurreckoning",
     "Reckoning": "https://www.nexusmods.com/games/kingdomsofamalurreckoning",
+    "Control": "https://www.nexusmods.com/games/control",
     "Control Ultimate Edition": "https://www.nexusmods.com/games/control"
   },
   "pcgwUseAppId": true,
