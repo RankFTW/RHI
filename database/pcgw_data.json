@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56217,
-  "generated": "2026-12-02T09:24:58Z",
+  "generated": "2026-12-02T11:27:50Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -85674,7 +85674,6 @@
     },
     "Islets": {
       "steam_appid": 1669420,
-      "dx11": true,
       "config_path": "%LOCALAPPDATA%\\Islets_New2\\Settings.sav",
       "engine": "GameMaker"
     },
