@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander.Overlay;
@@ -41,23 +42,23 @@ internal sealed partial class OverlayWindow
         var settings = _settings();
         if (!settings.SteamAchievements && !settings.XboxAchievements)
         {
-            _achBox.Children.Add(MakeCard("Achievements", SmallText(
-                "Achievements are off. Turn them on in RHI's Settings › Achievements (Steam and Xbox).")));
+            _achBox.Children.Add(MakeCard(L("Achievements"), SmallText(
+                L("Achievements are off. Turn them on in RHI's Settings › Achievements (Steam and Xbox)."))));
             return;
         }
         var load = AchievementLoader(card);
         if (load == null)
         {
-            _achBox.Children.Add(MakeCard("Achievements", SmallText("RHI can't find achievements for this game.")));
+            _achBox.Children.Add(MakeCard(L("Achievements"), SmallText(L("RHI can't find achievements for this game."))));
             return;
         }
 
         _ovAchSummary = new Border();
-        _ovAchSearch = new TextBox { PlaceholderText = "Search achievements", FontSize = 15 };
+        _ovAchSearch = new TextBox { PlaceholderText = L("Search achievements"), FontSize = 15 };
         TabsTheme.StyleInput(_ovAchSearch);
         _ovAchSearch.FontSize = 15;
         _ovAchSearch.MinHeight = 40;
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_ovAchSearch, "Search achievements");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_ovAchSearch, L("Search achievements"));
         _ovAchSearch.TextChanged += (_, _) => RenderAchievementList();
         _ovAchList = new StackPanel { Spacing = 8 };
         _achBox.Children.Add(_ovAchSummary);
@@ -76,7 +77,7 @@ internal sealed partial class OverlayWindow
         else
         {
             _ovAchSet = null;
-            _ovAchSummary.Child = SmallText("Loading achievements…");
+            _ovAchSummary.Child = SmallText(L("Loading achievements…"));
         }
 
         // Always re-read (cheap when unchanged): new unlocks show up each time the page opens
@@ -101,12 +102,12 @@ internal sealed partial class OverlayWindow
     private Button MakeHiddenAchToggle(Grid row)
     {
         bool on = _settings().ShowHiddenAchievements;
-        var b = new Button { Content = "Show hidden", Padding = new Thickness(16, 0, 16, 0), VerticalAlignment = VerticalAlignment.Stretch };
+        var b = new Button { Content = L("Show hidden"), Padding = new Thickness(16, 0, 16, 0), VerticalAlignment = VerticalAlignment.Stretch };
         TabsTheme.Apply(b, DetailLayoutHost.ToggleLook(on), height: double.NaN, fontSize: 15);
         ToolTipService.SetToolTip(b, on
-            ? "Hidden achievements show their name and description. Click to hide them again."
-            : "Show the name and description of hidden achievements (may spoil the story).");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, on ? "Show hidden achievements: on" : "Show hidden achievements: off");
+            ? L("Hidden achievements show their name and description. Click to hide them again.")
+            : L("Show the name and description of hidden achievements (may spoil the story)."));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, on ? L("Show hidden achievements: on") : L("Show hidden achievements: off"));
         b.Click += (_, _) =>
         {
             _settings().ShowHiddenAchievements = !on;
@@ -129,8 +130,8 @@ internal sealed partial class OverlayWindow
         _ovAchGameKey = key;
         if (set == null)
         {
-            _ovAchSummary.Child = SmallText("No achievements found for this game. Steam lists them once you've run the game on this PC; "
-                + "for Xbox games, open the game's page in the Xbox app once.");
+            _ovAchSummary.Child = SmallText(L("No achievements found for this game. Steam lists them once you've run the game on this PC; "
+                + "for Xbox games, open the game's page in the Xbox app once."));
             _ovAchList?.Children.Clear();
             return;
         }
@@ -144,15 +145,15 @@ internal sealed partial class OverlayWindow
         var top = new Grid();
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        top.Children.Add(BigText($"{set.Unlocked} of {set.Total} earned"));
+        top.Children.Add(BigText(L("{0} of {1} earned", set.Unlocked, set.Total)));
         var pct = BigText($"{set.PercentDone}%");
         Grid.SetColumn(pct, 1);
         top.Children.Add(pct);
         body.Children.Add(top);
         body.Children.Add(ProgressBar(set));
         if (set.HasGamerscore)
-            body.Children.Add(SmallText($"{set.GamerscoreEarned:N0} of {set.GamerscoreTotal:N0} Gamerscore"));
-        _ovAchSummary.Child = MakeCard("Achievements", body, stretch: true);
+            body.Children.Add(SmallText(L("{0:N0} of {1:N0} Gamerscore", set.GamerscoreEarned, set.GamerscoreTotal)));
+        _ovAchSummary.Child = MakeCard(L("Achievements"), body, stretch: true);
         RenderAchievementList();
     }
 
@@ -165,7 +166,7 @@ internal sealed partial class OverlayWindow
         {
             if (query.Length == 0) return true;
             bool masked = a.IsMasked(showHidden);
-            return (masked ? "Hidden achievement" : a.Name).Contains(query, StringComparison.OrdinalIgnoreCase)
+            return (masked ? L("Hidden achievement") : a.Name).Contains(query, StringComparison.OrdinalIgnoreCase)
                 || (!masked && a.Description.Contains(query, StringComparison.OrdinalIgnoreCase));
         }
         var unlocked = set.Items.Where(a => a.Unlocked && Matches(a)).ToList();
@@ -176,15 +177,15 @@ internal sealed partial class OverlayWindow
         var rows = new List<Func<FrameworkElement>>();
         if (locked.Count > 0)
         {
-            rows.Add(() => Heading(set.HasRarity ? $"Locked ({locked.Count}), most earned first" : $"Locked ({locked.Count})"));
+            rows.Add(() => Heading(set.HasRarity ? L("Locked ({0}), most earned first", locked.Count) : L("Locked ({0})", locked.Count)));
             rows.AddRange(locked.Select(a => (Func<FrameworkElement>)(() => AchievementRow(set, a))));
         }
         if (unlocked.Count > 0)
         {
-            rows.Add(() => Heading($"Unlocked ({unlocked.Count})"));
+            rows.Add(() => Heading(L("Unlocked ({0})", unlocked.Count)));
             rows.AddRange(unlocked.Select(a => (Func<FrameworkElement>)(() => AchievementRow(set, a))));
         }
-        if (rows.Count == 0) rows.Add(() => SmallText("No achievements match your search."));
+        if (rows.Count == 0) rows.Add(() => SmallText(L("No achievements match your search.")));
 
         // Built in chunks so hundreds of achievements don't stall the overlay
         int seq = ++_ovAchListSeq;
@@ -226,20 +227,20 @@ internal sealed partial class OverlayWindow
         var text = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock
         {
-            Text = masked ? "Hidden achievement" : a.Name,
+            Text = masked ? L("Hidden achievement") : a.Name,
             FontSize = 17,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap,
             Foreground = TabsTheme.B(a.Unlocked ? TabsTheme.TextPrimary : TabsTheme.TextSecondary),
         });
-        var desc = masked ? "Details are shown once you unlock it." : a.Description;
+        var desc = masked ? L("Details are shown once you unlock it.") : a.Description;
         if (desc.Length > 0)
             text.Children.Add(new TextBlock { Text = desc, FontSize = 14, TextWrapping = TextWrapping.Wrap, Foreground = TabsTheme.B(TabsTheme.TextSecondary) });
         var c = System.Globalization.CultureInfo.CurrentCulture;
         var facts = new List<string>();
-        if (a.ProgressPercent is int done && !masked) facts.Add($"{done}% done");
-        if (a.Gamerscore is int g) facts.Add($"{g} Gamerscore");
-        if (a.Percent is double p) facts.Add($"{p.ToString("0.0", c)}% of players have it");
+        if (a.ProgressPercent is int done && !masked) facts.Add(L("{0}% done", done));
+        if (a.Gamerscore is int g) facts.Add(L("{0} Gamerscore", g));
+        if (a.Percent is double p) facts.Add(L("{0}% of players have it", p.ToString("0.0", c)));
         if (facts.Count > 0)
             text.Children.Add(new TextBlock { Text = string.Join(" · ", facts), FontSize = 13, Foreground = TabsTheme.B(TabsTheme.TextMuted) });
 

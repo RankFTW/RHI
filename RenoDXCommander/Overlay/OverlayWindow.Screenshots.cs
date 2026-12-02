@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander.Overlay;
@@ -34,10 +35,10 @@ internal sealed partial class OverlayWindow
         _shotFolder = ScreenshotLibraryService.FindFolder(card.InstallPath, rhiFolder, custom);
         if (_shotFolder == null)
         {
-            _shotBox.Children.Add(MakeCard("Screenshots", SmallText(
-                "No screenshot folder found for this game. Take a screenshot with ReShade (Print Screen by default), "
+            _shotBox.Children.Add(MakeCard(L("Screenshots"), SmallText(
+                L("No screenshot folder found for this game. Take a screenshot with ReShade (Print Screen by default), "
               + "or set a folder in RHI's Settings › ReShade › Screenshot folder. For another screenshot tool, "
-              + "choose its folder with Choose folder in the game's Screenshots panel in RHI.")));
+              + "choose its folder with Choose folder in the game's Screenshots panel in RHI."))));
             StopShotWatcher();
             return;
         }
@@ -64,17 +65,17 @@ internal sealed partial class OverlayWindow
     {
         _shotBox.Children.Clear();
         var header = new StackPanel { Spacing = 10 };
-        header.Children.Add(BigText(_shots.Count == 0 ? "No screenshots yet"
-            : _shots.Count == 1 ? "1 screenshot" : $"{_shots.Count} screenshots"));
+        header.Children.Add(BigText(_shots.Count == 0 ? L("No screenshots yet")
+            : Plural(_shots.Count, "1 screenshot", "{0} screenshots")));
         header.Children.Add(SmallText(_shotFolder ?? ""));
-        var openFolder = new Button { Content = "Open folder" };
+        var openFolder = new Button { Content = L("Open folder") };
         TabsTheme.Apply(openFolder, TabsTheme.IconButton, height: 40, fontSize: 14);
         openFolder.HorizontalAlignment = HorizontalAlignment.Left;
         openFolder.Click += (_, _) => OpenInExplorer(_shotFolder!, select: null);
         header.Children.Add(openFolder);
         if (_shots.Count == 0)
-            header.Children.Add(SmallText("Take one with ReShade's screenshot key (Print Screen by default). It shows up here straight away."));
-        _shotBox.Children.Add(MakeCard("Screenshots", header, stretch: true));
+            header.Children.Add(SmallText(L("Take one with ReShade's screenshot key (Print Screen by default). It shows up here straight away.")));
+        _shotBox.Children.Add(MakeCard(L("Screenshots"), header, stretch: true));
 
         var grid = new Controls.AutoFitGrid { MinColumnWidth = ThumbMinWidth, ColumnSpacing = 14, RowSpacing = 14, StretchFewItems = false };
         _shotBox.Children.Add(grid);
@@ -93,7 +94,7 @@ internal sealed partial class OverlayWindow
             var image = new Image { Stretch = Stretch.UniformToFill };
             var fallback = new TextBlock
             {
-                Text = Path.GetExtension(file.Name).ToUpperInvariant().TrimStart('.') + " screenshot",
+                Text = L("{0} screenshot", Path.GetExtension(file.Name).ToUpperInvariant().TrimStart('.')),
                 FontSize = 13,
                 Foreground = TabsTheme.B(TabsTheme.TextMuted),
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -135,7 +136,7 @@ internal sealed partial class OverlayWindow
         if (_shotBox.Children.LastOrDefault() is Button oldMore && oldMore.Tag as string == "ShotMore") _shotBox.Children.Remove(oldMore);
         if (_shotsShown < _shots.Count)
         {
-            var more = new Button { Content = $"Show more ({_shots.Count - _shotsShown} left)", Tag = "ShotMore" };
+            var more = new Button { Content = L("Show more ({0} left)", _shots.Count - _shotsShown), Tag = "ShotMore" };
             TabsTheme.Apply(more, TabsTheme.IconButton, height: 42, fontSize: 15);
             more.Click += (_, _) => AddThumbs(grid);
             _shotBox.Children.Add(more);
@@ -158,7 +159,7 @@ internal sealed partial class OverlayWindow
         double maxHeight = Math.Max(300, (_body.ActualHeight > 0 ? _body.ActualHeight : 700) - 110);
         int decode = (int)Math.Ceiling(Math.Max(1280, _body.ActualWidth) * Math.Max(1, Content?.XamlRoot?.RasterizationScale ?? 1));
         var image = new Image { Stretch = Stretch.Uniform, MaxHeight = maxHeight, HorizontalAlignment = HorizontalAlignment.Left };
-        var failed = SmallText("This screenshot can't be shown here (HDR .jxr screenshots often can't). Use Open to view it.");
+        var failed = SmallText(L("This screenshot can't be shown here (HDR .jxr screenshots often can't). Use Open to view it."));
         failed.Visibility = Visibility.Collapsed;
         var bmp = new BitmapImage { DecodePixelWidth = decode };
         bmp.ImageFailed += (_, _) => failed.Visibility = Visibility.Visible;
@@ -174,28 +175,28 @@ internal sealed partial class OverlayWindow
             bar.Children.Add(b);
             return b;
         }
-        Make("Back to screenshots", CloseViewer, TabsTheme.BlueButton);
-        var prev = Make("Previous", () => OpenViewer(_viewerIndex - 1, "Previous"));
-        var next = Make("Next", () => OpenViewer(_viewerIndex + 1, "Next"));
+        Make(L("Back to screenshots"), CloseViewer, TabsTheme.BlueButton);
+        var prev = Make(L("Previous"), () => OpenViewer(_viewerIndex - 1, "Previous"));
+        var next = Make(L("Next"), () => OpenViewer(_viewerIndex + 1, "Next"));
         prev.IsEnabled = index > 0;
         next.IsEnabled = index < _shots.Count - 1;
-        Make("Copy", () => _ = CopyShotAsync(file.FullName));
+        Make(L("Copy"), () => _ = CopyShotAsync(file.FullName));
         Button? delete = null;
-        delete = Make("Delete", () =>
+        delete = Make(L("Delete"), () =>
         {
             // Second click deletes (to the Recycle Bin)
             if (delete!.Tag as string != "Confirm")
             {
                 delete.Tag = "Confirm";
-                delete.Content = "Click again to delete";
+                delete.Content = L("Click again to delete");
                 return;
             }
             DeleteShot(_viewerIndex);
         });
-        Make("Open", () => OpenShot(file.FullName));
-        Make("Show in folder", () => OpenInExplorer(file.DirectoryName ?? "", select: file.FullName));
+        Make(L("Open"), () => OpenShot(file.FullName));
+        Make(L("Show in folder"), () => OpenInExplorer(file.DirectoryName ?? "", select: file.FullName));
 
-        var info = SmallText($"{file.Name}  ·  {file.LastWriteTime:g}  ·  {index + 1} of {_shots.Count}");
+        var info = SmallText(L("{0}  ·  {1:g}  ·  {2} of {3}", file.Name, file.LastWriteTime, index + 1, _shots.Count));
         _viewerBox.Children.Add(bar);
         _viewerBox.Children.Add(info);
         _viewerBox.Children.Add(image);

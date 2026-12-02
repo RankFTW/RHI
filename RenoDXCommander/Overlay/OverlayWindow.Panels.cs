@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml.Media;
 
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander.Overlay;
@@ -194,7 +195,7 @@ internal sealed partial class OverlayWindow
         var session = new StackPanel { Spacing = 4 };
         session.Children.Add(_sessionText);
         session.Children.Add(_sessionSince);
-        tiles.Children.Add(MakeCard("Session", session, stretch: true));
+        tiles.Children.Add(MakeCard(L("Session"), session, stretch: true));
         UpdateSessionText();
 
         // Total playtime from Steam's own records (read off the UI thread)
@@ -208,12 +209,12 @@ internal sealed partial class OverlayWindow
         if (appId is int id)
         {
             var value = BigText("…");
-            var note = SmallText("On Steam, not counting this session");
+            var note = SmallText(L("On Steam, not counting this session"));
             var rhiCount = RhiPlaytime(card!);
             var body = new StackPanel { Spacing = 4 };
             body.Children.Add(value);
             body.Children.Add(note);
-            var tile = MakeCard("Total playtime", body, stretch: true);
+            var tile = MakeCard(L("Total playtime"), body, stretch: true);
             tiles.Children.Add(tile);
             int openCount = _openCount;
             _ = Task.Run(() => SteamPlaytimeService.GetMinutes(id)).ContinueWith(t =>
@@ -238,13 +239,13 @@ internal sealed partial class OverlayWindow
             var body = new StackPanel { Spacing = 4 };
             body.Children.Add(BigText(FormatDuration(time)));
             body.Children.Add(SmallText(since));
-            tiles.Children.Add(MakeCard("Total playtime", body, stretch: true));
+            tiles.Children.Add(MakeCard(L("Total playtime"), body, stretch: true));
         }
 
         if (MakeHdrTile() is { } hdrTile) tiles.Children.Add(hdrTile);
 
         if (OverlayNative.Battery() is var (percent, charging))
-            tiles.Children.Add(MakeCard("Battery", BigText($"{percent}%{(charging ? ", charging" : "")}"), stretch: true));
+            tiles.Children.Add(MakeCard(L("Battery"), BigText(charging ? L("{0}%, charging", percent) : $"{percent}%"), stretch: true));
 
         _homeBox.Children.Add(tiles);
     }
@@ -256,17 +257,17 @@ internal sealed partial class OverlayWindow
         if (time < TimeSpan.FromMinutes(1)) return null;
         var since = GameJournalStore.CountingSince();
         return (time, since is DateTime d
-            ? $"Counted by RHI while the game is in front, since {d.ToLocalTime():d MMM yyyy}"
-            : "Counted by RHI while the game is in front");
+            ? L("Counted by RHI while the game is in front, since {0:d MMM yyyy}", d.ToLocalTime())
+            : L("Counted by RHI while the game is in front"));
     }
 
     private void UpdateSessionText()
     {
         if (_sessionText == null) return;
         // Big: the time played; small: since when (so the big line fits a narrow tile)
-        _sessionText.Text = _gameStart is DateTime start ? FormatDuration(DateTime.Now - start) : "Playing now";
+        _sessionText.Text = _gameStart is DateTime start ? FormatDuration(DateTime.Now - start) : L("Playing now");
         if (_sessionSince != null)
-            _sessionSince.Text = _gameStart is DateTime s ? $"Playing since {s:t}" : "";
+            _sessionSince.Text = _gameStart is DateTime s ? L("Playing since {0:t}", s) : "";
     }
 
     private TextBlock? _sessionSince;
@@ -279,7 +280,7 @@ internal sealed partial class OverlayWindow
         void Add(string name, GameStatus status, string text)
         {
             if (status is not (GameStatus.Installed or GameStatus.UpdateAvailable)) return;
-            var value = text is "Installed" or "Update" or "Ready" ? "" : text;
+            var value = text is "Installed" or "Update" or "Ready" ? "" : L(text);
             rows.Add((name, value, status == GameStatus.UpdateAvailable));
         }
         Add("ReShade", card.RsStatus, card.RsStatusText);
@@ -294,16 +295,16 @@ internal sealed partial class OverlayWindow
 
         var installed = rows.Count > 0
             ? MakeTable(rows)
-            : (UIElement)SmallText("RHI hasn't installed anything in this game yet.");
+            : (UIElement)SmallText(L("RHI hasn't installed anything in this game yet."));
         var gameBody = new StackPanel { Spacing = 10 };
         gameBody.Children.Add(installed);
         if (MakeDlssSection(card) is { } dlss)
         {
-            gameBody.Children.Add(SubHeading("DLSS and Streamline"));
+            gameBody.Children.Add(SubHeading(L("DLSS and Streamline")));
             gameBody.Children.Add(dlss);
         }
         if (MakeUltraPlusButton(card) is { } upButton) gameBody.Children.Add(upButton); // unlock_extra.txt only
-        _gameBox.Children.Add(MakeCard("This game", gameBody, stretch: true));
+        _gameBox.Children.Add(MakeCard(L("This game"), gameBody, stretch: true));
     }
 
     // ── Info and links ────────────────────────────────────────────────────────
@@ -319,16 +320,16 @@ internal sealed partial class OverlayWindow
             TextWrapping = TextWrapping.Wrap,
             MaxHeight = 140,
             FontSize = 16,
-            PlaceholderText = "Codes, routes, settings to remember… Only you see these.",
+            PlaceholderText = L("Codes, routes, settings to remember… Only you see these."),
         };
         TabsTheme.StyleInput(_notesBox);
         _notesBox.MinHeight = 76; // StyleInput sets a one-line height and small text
         _notesBox.FontSize = 15;
         ScrollViewer.SetVerticalScrollBarVisibility(_notesBox, ScrollBarVisibility.Auto);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_notesBox, "Your notes for this game");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_notesBox, L("Your notes for this game"));
         _notesBox.TextChanged += (_, _) => QueueNotesSave();
         _notesBox.LostFocus += (_, _) => SaveNotes();
-        _infoBox.Children.Add(MakeCard("Your notes", _notesBox, stretch: true));
+        _infoBox.Children.Add(MakeCard(L("Your notes"), _notesBox, stretch: true));
 
         // Mod notes and links share one card (kept short so the column fits without scrolling)
         var info = new StackPanel { Spacing = 10 };
@@ -353,10 +354,10 @@ internal sealed partial class OverlayWindow
         }
         Link("Nexus Mods", card.NexusModsUrl);
         Link("PCGamingWiki", card.PcgwUrl);
-        Link("Ultrawide fix", card.UwFixUrl);
+        Link(L("Ultrawide fix"), card.UwFixUrl);
         Link("Ultra+", card.UltraPlusUrl);
-        Link(card.IsLumaMode ? "RenoDX notes" : "Mod notes", card.NotesUrl);
-        if (card.IsLumaMode) Link("Luma notes", card.LumaNotesUrl);
+        Link(card.IsLumaMode ? L("RenoDX notes") : L("Mod notes"), card.NotesUrl);
+        if (card.IsLumaMode) Link(L("Luma notes"), card.LumaNotesUrl);
         Link("Discord", card.DiscordUrl);
         if (links.Count > 0)
         {
@@ -365,7 +366,7 @@ internal sealed partial class OverlayWindow
             {
                 var btn = new Button { Content = label };
                 TabsTheme.Apply(btn, TabsTheme.BlueButton, height: 36, fontSize: 14);
-                ToolTipService.SetToolTip(btn, "Opens in your browser, outside the game");
+                ToolTipService.SetToolTip(btn, L("Opens in your browser, outside the game"));
                 btn.Click += async (_, _) =>
                 {
                     Close(returnToGame: false); // the browser comes to the front
@@ -377,7 +378,7 @@ internal sealed partial class OverlayWindow
             info.Children.Add(wrap);
         }
         if (info.Children.Count > 0)
-            _infoBox.Children.Add(MakeCard(links.Count > 0 && info.Children.Count > 1 ? "Mod notes and links" : links.Count > 0 ? "Links" : "Mod notes", info, stretch: true));
+            _infoBox.Children.Add(MakeCard(links.Count > 0 && info.Children.Count > 1 ? L("Mod notes and links") : links.Count > 0 ? L("Links") : L("Mod notes"), info, stretch: true));
     }
 
     private TextBox? _notesBox;
@@ -454,7 +455,7 @@ internal sealed partial class OverlayWindow
                     Padding = new Thickness(10, 2, 10, 3),
                     HorizontalAlignment = HorizontalAlignment.Left,
                     VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Text = "Update available", FontSize = 13, Foreground = TabsTheme.B("#D9C8FF") },
+                    Child = new TextBlock { Text = L("Update available"), FontSize = 13, Foreground = TabsTheme.B("#D9C8FF") },
                 };
                 Grid.SetRow(pill, i);
                 Grid.SetColumn(pill, 2);

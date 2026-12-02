@@ -14,6 +14,7 @@ using Microsoft.UI.Xaml.Input;
 
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Overlay;
 
@@ -66,7 +67,7 @@ internal sealed partial class OverlayWindow : Window
         AppWindow.SetPresenter(presenter);
         AppWindow.IsShownInSwitchers = false; // not in Alt+Tab or the taskbar
 
-        _backButton = new Button { Content = "Back to game" };
+        _backButton = new Button { Content = L("Back to game") };
         TabsTheme.Apply(_backButton, TabsTheme.BlueButton, height: 44, fontSize: 15);
         _backButton.Click += (_, _) => Close(returnToGame: true);
 
@@ -162,7 +163,7 @@ internal sealed partial class OverlayWindow : Window
         }
 
         var card = game.Card;
-        _title.Text = card?.GameName ?? (game.ExePath != null ? Path.GetFileNameWithoutExtension(game.ExePath) : "Unknown game");
+        _title.Text = card?.GameName ?? (game.ExePath != null ? Path.GetFileNameWithoutExtension(game.ExePath) : L("Unknown game"));
         _subtitle.Text = card?.Source ?? "";
         // Cover the game's whole monitor (not just the work area); its shape sizes the screenshot thumbnails
         var info = new OverlayNative.MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<OverlayNative.MONITORINFO>() };
@@ -263,8 +264,8 @@ internal sealed partial class OverlayWindow : Window
     private void UpdateHint()
     {
         _hint.Text = _padUsed
-            ? "D-pad: move    A: select    B: back    LB / RB: previous / next column (screenshot when one is open)    Right stick: scroll    Hold View + Menu: close"
-            : $"Press {_hotkeyText()} or Esc to go back to the game";
+            ? L("D-pad: move    A: select    B: back    LB / RB: previous / next column (screenshot when one is open)    Right stick: scroll    Hold View + Menu: close")
+            : L("Press {0} or Esc to go back to the game", _hotkeyText());
     }
 
     /// <summary>A controller action while the overlay is open (MainWindow.Overlay.cs reads the controller).</summary>
@@ -332,8 +333,8 @@ internal sealed partial class OverlayWindow : Window
     internal static string FormatDuration(TimeSpan t)
     {
         if (t < TimeSpan.Zero) t = TimeSpan.Zero;
-        if (t.TotalMinutes < 1) return "less than a minute";
-        if (t.TotalHours < 1) return $"{(int)t.TotalMinutes} min";
-        return $"{(int)t.TotalHours} h {t.Minutes} min";
+        if (t.TotalMinutes < 1) return L("less than a minute");
+        if (t.TotalHours < 1) return L("{0} min", (int)t.TotalMinutes);
+        return L("{0} h {1} min", (int)t.TotalHours, t.Minutes);
     }
 }

@@ -13,6 +13,7 @@ using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.Services.UltraPlus;
 
 namespace RenoDXCommander.Overlay;
@@ -102,9 +103,9 @@ internal sealed partial class OverlayWindow
     private Button? MakeUltraPlusButton(RenoDXCommander.ViewModels.GameCardViewModel card)
     {
         if (!DevUnlockService.IsExtraUnlocked || UltraPlusFiles.Find(card.InstallPath) == null) return null;
-        var btn = new Button { Content = "Ultra+ settings", HorizontalAlignment = HorizontalAlignment.Left };
+        var btn = new Button { Content = L("Ultra+ settings"), HorizontalAlignment = HorizontalAlignment.Left };
         TabsTheme.Apply(btn, TabsTheme.PurpleButton, height: 40, fontSize: 14);
-        ToolTipService.SetToolTip(btn, "Change this game's Ultra+ settings and watch them change in the game");
+        ToolTipService.SetToolTip(btn, L("Change this game's Ultra+ settings and watch them change in the game"));
         btn.Click += (_, _) => EnterUltraPlus();
         return btn;
     }
@@ -117,7 +118,7 @@ internal sealed partial class OverlayWindow
         {
             CrashReporter.Log($"[OverlayWindow.UltraPlus] Couldn't open Ultra+ settings — {ex}");
             if (_upMode) ExitUltraPlus();
-            _hint.Text = "Couldn't open the Ultra+ settings. The log has the details.";
+            _hint.Text = L("Couldn't open the Ultra+ settings. The log has the details.");
         }
     }
 
@@ -142,9 +143,9 @@ internal sealed partial class OverlayWindow
             if (await Task.Run(() => UltraPlusFiles.Write(path, new Dictionary<string, string> { [UltraPlusConfig.AutoApplyKey] = "on" })))
             {
                 state = await Task.Run(() => UltraPlusFiles.Load(installPath)) ?? state;
-                notice = "Turned on Ultra+'s Automatically Apply Configuration so changes show straight away. Press F12 in the game once (or restart it) for Ultra+ to pick that up.";
+                notice = L("Turned on Ultra+'s Automatically Apply Configuration so changes show straight away. Press F12 in the game once (or restart it) for Ultra+ to pick that up.");
             }
-            else notice = "Ultra+'s Automatically Apply Configuration is off and RHI couldn't turn it on: changes apply when you press F12 in the game.";
+            else notice = L("Ultra+'s Automatically Apply Configuration is off and RHI couldn't turn it on: changes apply when you press F12 in the game.");
         }
 
         _up = state;
@@ -207,7 +208,7 @@ internal sealed partial class OverlayWindow
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var titles = new StackPanel { Spacing = 2 };
-        titles.Children.Add(new TextBlock { Text = "ULTRA+ SETTINGS", FontSize = 11, CharacterSpacing = 120, Foreground = TabsTheme.B(TabsTheme.TextMuted) });
+        titles.Children.Add(new TextBlock { Text = L("ULTRA+ SETTINGS"), FontSize = 11, CharacterSpacing = 120, Foreground = TabsTheme.B(TabsTheme.TextMuted) });
         titles.Children.Add(new TextBlock
         {
             Text = gameName, FontSize = 22, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
@@ -217,9 +218,9 @@ internal sealed partial class OverlayWindow
         titles.Children.Add(_upSubtitle);
         UpdateUpSubtitle();
         header.Children.Add(titles);
-        var back = new Button { Content = "Full overlay", VerticalAlignment = VerticalAlignment.Top };
+        var back = new Button { Content = L("Full overlay"), VerticalAlignment = VerticalAlignment.Top };
         TabsTheme.Apply(back, TabsTheme.BlueButton, height: 36, fontSize: 13);
-        ToolTipService.SetToolTip(back, "Back to the full RHI overlay (Esc)");
+        ToolTipService.SetToolTip(back, L("Back to the full RHI overlay (Esc)"));
         back.Click += (_, _) => ExitUltraPlus();
         Grid.SetColumn(back, 1);
         header.Children.Add(back);
@@ -230,11 +231,11 @@ internal sealed partial class OverlayWindow
         var findRow = new Grid { ColumnSpacing = 8 };
         findRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         findRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
-        var search = new TextBox { PlaceholderText = "Search settings", Text = _upSearch, FontSize = 14 };
+        var search = new TextBox { PlaceholderText = L("Search settings"), Text = _upSearch, FontSize = 14 };
         search.TextChanged += (_, _) => { _upSearch = search.Text.Trim(); RebuildUpList(); };
         findRow.Children.Add(search);
         _upCategories = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 14 };
-        ToolTipService.SetToolTip(_upCategories, "Show one group of settings, or only the ones changed from Ultra+'s defaults");
+        ToolTipService.SetToolTip(_upCategories, L("Show one group of settings, or only the ones changed from Ultra+'s defaults"));
         _upCategories.SelectionChanged += (_, _) =>
         {
             if (_upSilent || _upCategories.SelectedItem is not ComboBoxItem { Tag: string name } || name == _upCategory) return;
@@ -249,11 +250,11 @@ internal sealed partial class OverlayWindow
         var switches = new Grid { ColumnSpacing = 18 };
         switches.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         switches.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var desc = MakeUpSwitch("Descriptions", new[] { "Off", "On" }, _upPrefs.ShowDescriptions ? 1 : 0,
-            "On: every setting's description. Off: the description of the setting under the mouse shows at the bottom.",
+        var desc = MakeUpSwitch(L("Descriptions"), new[] { L("Off"), L("On") }, _upPrefs.ShowDescriptions ? 1 : 0,
+            L("On: every setting's description. Off: the description of the setting under the mouse shows at the bottom."),
             i => { _upPrefs.ShowDescriptions = i == 1; _upPrefs.Save(); ApplyUpDescriptionMode(); });
-        var numbers = MakeUpSwitch("Numbers", new[] { "Slider", "List" }, _upPrefs.NumbersAsList ? 1 : 0,
-            "How number settings are changed: a slider, or a list of every allowed value (like Ultra+ Manager).",
+        var numbers = MakeUpSwitch(L("Numbers"), new[] { L("Slider"), L("List") }, _upPrefs.NumbersAsList ? 1 : 0,
+            L("How number settings are changed: a slider, or a list of every allowed value (like Ultra+ Manager)."),
             i => { _upPrefs.NumbersAsList = i == 1; _upPrefs.Save(); RebuildUpList(keepScroll: true); });
         switches.Children.Add(desc);
         Grid.SetColumn(numbers, 1);
@@ -268,8 +269,8 @@ internal sealed partial class OverlayWindow
         presetRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         presetRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         presetRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        _upPresets = new ComboBox { PlaceholderText = "Apply a preset", HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 14 };
-        ToolTipService.SetToolTip(_upPresets, "Presets that came with Ultra+ for this game, then your own");
+        _upPresets = new ComboBox { PlaceholderText = L("Apply a preset"), HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 14 };
+        ToolTipService.SetToolTip(_upPresets, L("Presets that came with Ultra+ for this game, then your own"));
         FillUpPresets();
         _upPresets.SelectionChanged += (_, _) =>
         {
@@ -278,15 +279,15 @@ internal sealed partial class OverlayWindow
             _upSilent = true; _upPresets.SelectedIndex = -1; _upSilent = false;
         };
         presetRow.Children.Add(_upPresets);
-        var save = new Button { Content = "Save as preset" };
+        var save = new Button { Content = L("Save as preset") };
         TabsTheme.Apply(save, TabsTheme.BlueButton, height: 34, fontSize: 13);
-        ToolTipService.SetToolTip(save, "Save the current settings as your own preset for this game (Ultra+ Manager sees it too)");
+        ToolTipService.SetToolTip(save, L("Save the current settings as your own preset for this game (Ultra+ Manager sees it too)"));
         save.Click += (_, _) => { _upSaveRow.Visibility = Visibility.Visible; _upSaveName.Text = ""; _upSaveName.Focus(FocusState.Programmatic); };
         Grid.SetColumn(save, 1);
         presetRow.Children.Add(save);
-        var restore = new Button { Content = "Restore defaults" };
+        var restore = new Button { Content = L("Restore defaults") };
         TabsTheme.Apply(restore, TabsTheme.AmberButton, height: 34, fontSize: 13);
-        ToolTipService.SetToolTip(restore, "Set every setting back to Ultra+'s default. You can undo it.");
+        ToolTipService.SetToolTip(restore, L("Set every setting back to Ultra+'s default. You can undo it."));
         restore.Click += (_, _) => RestoreUpDefaults();
         Grid.SetColumn(restore, 2);
         presetRow.Children.Add(restore);
@@ -296,15 +297,15 @@ internal sealed partial class OverlayWindow
         _upSaveRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         _upSaveRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _upSaveRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        _upSaveName = new TextBox { PlaceholderText = "Preset name", FontSize = 14, MaxLength = 60 };
+        _upSaveName = new TextBox { PlaceholderText = L("Preset name"), FontSize = 14, MaxLength = 60 };
         _upSaveName.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; SaveUpPreset(); } };
         _upSaveRow.Children.Add(_upSaveName);
-        var saveOk = new Button { Content = "Save" };
+        var saveOk = new Button { Content = L("Save") };
         TabsTheme.Apply(saveOk, TabsTheme.GreenButton, height: 34, fontSize: 13);
         saveOk.Click += (_, _) => SaveUpPreset();
         Grid.SetColumn(saveOk, 1);
         _upSaveRow.Children.Add(saveOk);
-        var saveCancel = new Button { Content = "Cancel" };
+        var saveCancel = new Button { Content = L("Cancel") };
         TabsTheme.Apply(saveCancel, TabsTheme.IconButton, height: 34, fontSize: 13);
         saveCancel.Click += (_, _) => _upSaveRow.Visibility = Visibility.Collapsed;
         Grid.SetColumn(saveCancel, 2);
@@ -313,10 +314,10 @@ internal sealed partial class OverlayWindow
 
         var statusRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         _upStatus = new TextBlock { FontSize = 13, Foreground = TabsTheme.B(TabsTheme.TextSecondary), TextWrapping = TextWrapping.Wrap, MaxWidth = 380, VerticalAlignment = VerticalAlignment.Center };
-        _upUndo = new Button { Content = "Undo", Visibility = Visibility.Collapsed };
+        _upUndo = new Button { Content = L("Undo"), Visibility = Visibility.Collapsed };
         TabsTheme.Apply(_upUndo, TabsTheme.BlueButton, height: 30, fontSize: 12);
         _upUndo.Click += (_, _) => UndoUp();
-        _upDeletePreset = new Button { Content = "Delete preset", Visibility = Visibility.Collapsed };
+        _upDeletePreset = new Button { Content = L("Delete preset"), Visibility = Visibility.Collapsed };
         TabsTheme.Apply(_upDeletePreset, TabsTheme.DangerButton, height: 30, fontSize: 12);
         _upDeletePreset.Click += (_, _) => DeleteUpPreset();
         statusRow.Children.Add(_upStatus);
@@ -352,8 +353,8 @@ internal sealed partial class OverlayWindow
         bottom.Children.Add(new TextBlock
         {
             Text = UltraPlusData.HasData
-                ? "Ultra+ by the Ultra+ team. Setting names, descriptions and costs from Ultra+ Manager. Esc: full overlay."
-                : "Ultra+ by the Ultra+ team. Esc: full overlay.",
+                ? L("Ultra+ by the Ultra+ team. Setting names, descriptions and costs from Ultra+ Manager. Esc: full overlay.")
+                : L("Ultra+ by the Ultra+ team. Esc: full overlay."),
             FontSize = 11, Foreground = TabsTheme.B(TabsTheme.TextMuted), TextWrapping = TextWrapping.Wrap,
         });
         Grid.SetRow(bottom, 4);
@@ -404,8 +405,8 @@ internal sealed partial class OverlayWindow
                     UpChanged => visible.Count(IsUpChanged),
                     _ => visible.Count(s => CategoryOf(s).Equals(name, StringComparison.OrdinalIgnoreCase)),
                 };
-                var label = name switch { UpAll => "All settings", UpChanged => "Changed from default", _ => ShortCategory(name) };
-                var item = new ComboBoxItem { Content = $"{label}  ({count})", Tag = name };
+                var label = name switch { UpAll => L("All settings"), UpChanged => L("Changed from default"), _ => ShortCategory(name) };
+                var item = new ComboBoxItem { Content = L("{0}  ({1})", label, count), Tag = name };
                 if (label != name && name is not (UpAll or UpChanged)) ToolTipService.SetToolTip(item, name);
                 _upCategories.Items.Add(item);
                 if (name == _upCategory) _upCategories.SelectedItem = item;
@@ -428,7 +429,7 @@ internal sealed partial class OverlayWindow
     }
 
     private static string ShortCategory(string name) =>
-        name.StartsWith("Upscaling", StringComparison.OrdinalIgnoreCase) ? "Upscaling and FG" : name;
+        name.StartsWith("Upscaling", StringComparison.OrdinalIgnoreCase) ? L("Upscaling and FG") : name;
 
     // ── Rows ─────────────────────────────────────────────────────────────────
 
@@ -478,7 +479,7 @@ internal sealed partial class OverlayWindow
         if (items.Count == 0)
             _upList.Children.Add(new TextBlock
             {
-                Text = _upCategory == UpChanged ? "Nothing is changed from Ultra+'s defaults." : "No settings match.",
+                Text = _upCategory == UpChanged ? L("Nothing is changed from Ultra+'s defaults.") : L("No settings match."),
                 FontSize = 14, Foreground = TabsTheme.B(TabsTheme.TextSecondary), Margin = new Thickness(2, 8, 0, 0),
             });
         TabsTheme.Restyle(_upList);
@@ -510,8 +511,8 @@ internal sealed partial class OverlayWindow
             Foreground = TabsTheme.B(TabsTheme.TextPrimary),
         });
         var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        row.Changed = new TextBlock { Text = "Changed", FontSize = 11, Foreground = TabsTheme.B("#D9C8FF"), VerticalAlignment = VerticalAlignment.Center };
-        ToolTipService.SetToolTip(row.Changed, "Not Ultra+'s default");
+        row.Changed = new TextBlock { Text = L("Changed"), FontSize = 11, Foreground = TabsTheme.B("#D9C8FF"), VerticalAlignment = VerticalAlignment.Center };
+        ToolTipService.SetToolTip(row.Changed, L("Not Ultra+'s default"));
         row.Cost = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
         row.State = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
         meta.Children.Add(row.Changed);
@@ -519,10 +520,10 @@ internal sealed partial class OverlayWindow
         if (!string.IsNullOrEmpty(s.Shortcut))
         {
             var key = new TextBlock { Text = s.Shortcut, FontSize = 11, Foreground = TabsTheme.B(TabsTheme.TextMuted), VerticalAlignment = VerticalAlignment.Center };
-            ToolTipService.SetToolTip(key, $"Ultra+ toggles this with {s.Shortcut} in the game when its keybinds are on");
+            ToolTipService.SetToolTip(key, L("Ultra+ toggles this with {0} in the game when its keybinds are on", s.Shortcut));
             meta.Children.Add(key);
         }
-        row.Reset = new Button { Content = "Reset", Padding = new Thickness(8, 1, 8, 2) };
+        row.Reset = new Button { Content = L("Reset"), Padding = new Thickness(8, 1, 8, 2) };
         TabsTheme.Apply(row.Reset, TabsTheme.IconButton, height: 24, fontSize: 11);
         row.Reset.Click += (_, _) => { if (_up != null) WriteUpValues(new() { [s.Key] = _up.DefaultOf(s) }, undo: null, status: null); };
         meta.Children.Add(row.Reset);
@@ -582,8 +583,8 @@ internal sealed partial class OverlayWindow
             row.SliderValue = new TextBlock { FontSize = 14, Foreground = TabsTheme.B(TabsTheme.TextPrimary), HorizontalAlignment = HorizontalAlignment.Right };
             if (choices.Contains("game", StringComparer.OrdinalIgnoreCase))
             {
-                row.GameDefault = new CheckBox { Content = "Game default", FontSize = 12, MinWidth = 0 };
-                ToolTipService.SetToolTip(row.GameDefault, "Use the game's own value");
+                row.GameDefault = new CheckBox { Content = L("Game default"), FontSize = 12, MinWidth = 0 };
+                ToolTipService.SetToolTip(row.GameDefault, L("Use the game's own value"));
                 row.GameDefault.Click += (_, _) =>
                 {
                     if (row.GameDefault.IsChecked == true) WriteUpValues(new() { [s.Key] = "game" }, null, null);
@@ -669,7 +670,7 @@ internal sealed partial class OverlayWindow
                 if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n))
                     row.Slider.Value = Math.Clamp(n, row.Slider.Minimum, row.Slider.Maximum);
                 row.Slider.Opacity = isGame ? 0.45 : 1;
-                row.SliderValue!.Text = isGame ? "Game" : FormatUpNumber(s, row.Slider.Value);
+                row.SliderValue!.Text = isGame ? L("Game") : FormatUpNumber(s, row.Slider.Value);
             }
         }
         finally { _upSilent = false; }
@@ -677,20 +678,20 @@ internal sealed partial class OverlayWindow
         bool changed = IsUpChanged(s);
         row.Changed.Visibility = changed ? Visibility.Visible : Visibility.Collapsed;
         row.Reset.Visibility = changed ? Visibility.Visible : Visibility.Collapsed;
-        if (_up != null) ToolTipService.SetToolTip(row.Reset, $"Back to Ultra+'s default: {_up.DefaultOf(s)}");
+        if (_up != null) ToolTipService.SetToolTip(row.Reset, L("Back to Ultra+'s default: {0}", _up.DefaultOf(s)));
         var cost = UltraPlusData.CostOf(s.Key, value);
         (string text, string colour) = cost?.ToLowerInvariant() switch
         {
-            "low" => ("Low cost", "#7FE0A0"),
-            "medium" => ("Medium cost", "#F0C35A"),
-            "high" => ("High cost", "#FF9F6B"),
-            "very_high" => ("Very high cost", "#FF7A8A"),
+            "low" => (L("Low cost"), "#7FE0A0"),
+            "medium" => (L("Medium cost"), "#F0C35A"),
+            "high" => (L("High cost"), "#FF9F6B"),
+            "very_high" => (L("Very high cost"), "#FF7A8A"),
             _ => ("", TabsTheme.TextMuted),
         };
         row.Cost.Text = text;
         row.Cost.Foreground = TabsTheme.B(colour);
         row.Cost.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (text.Length > 0) ToolTipService.SetToolTip(row.Cost, "Performance cost of the current value (Ultra+ Manager's estimate)");
+        if (text.Length > 0) ToolTipService.SetToolTip(row.Cost, L("Performance cost of the current value (Ultra+ Manager's estimate)"));
     }
 
     private void ApplyUpDescriptionMode()
@@ -701,7 +702,7 @@ internal sealed partial class OverlayWindow
         {
             _upInfo.Visibility = _upPrefs.ShowDescriptions ? Visibility.Collapsed : Visibility.Visible;
             if (!_upPrefs.ShowDescriptions && string.IsNullOrEmpty(_upInfo.Text))
-                _upInfo.Text = "Point at a setting to see what it does.";
+                _upInfo.Text = L("Point at a setting to see what it does.");
         }
     }
 
@@ -734,15 +735,15 @@ internal sealed partial class OverlayWindow
                 foreach (var key in changes.Keys)
                 {
                     if (!_upRows.TryGetValue(key, out var row)) continue;
-                    row.State.Text = ok ? "Applied" : "Not applied";
+                    row.State.Text = ok ? L("Applied") : L("Not applied");
                     row.State.Foreground = TabsTheme.B(ok ? "#7FE0A0" : "#FF9AA8");
-                    ToolTipService.SetToolTip(row.State, ok ? null : "RHI couldn't write Ultra+'s settings file. Is it read-only, or open in another program?");
+                    ToolTipService.SetToolTip(row.State, ok ? null : L("RHI couldn't write Ultra+'s settings file. Is it read-only, or open in another program?"));
                     if (ok) ClearAppliedLater(row, seq);
                 }
                 if (status != null || undo != null || !ok)
                 {
                     _upUndoValues = ok ? undo : null;
-                    SetUpStatus(ok ? status : "Couldn't save the change: Ultra+'s settings file couldn't be written.", showUndo: ok && undo != null);
+                    SetUpStatus(ok ? status : L("Couldn't save the change: Ultra+'s settings file couldn't be written."), showUndo: ok && undo != null);
                 }
                 RebuildUpChipCounts();
             });
@@ -754,7 +755,7 @@ internal sealed partial class OverlayWindow
         var t = DispatcherQueue.CreateTimer();
         t.Interval = TimeSpan.FromSeconds(1.6);
         t.IsRepeating = false;
-        t.Tick += (_, _) => { t.Stop(); if (seq == _upWriteSeq && row.State.Text == "Applied") row.State.Text = ""; };
+        t.Tick += (_, _) => { t.Stop(); if (seq == _upWriteSeq && row.State.Text == L("Applied")) row.State.Text = ""; };
         t.Start();
     }
 
@@ -768,8 +769,8 @@ internal sealed partial class OverlayWindow
         bool live = _upValues.TryGetValue(UltraPlusConfig.AutoApplyKey, out var v) && v.Equals("on", StringComparison.OrdinalIgnoreCase);
         var version = _up?.Version != null ? $"Ultra+ {_up.Version} · " : "";
         _upSubtitle.Text = version + (live
-            ? "changes apply in the game as you make them"
-            : "Automatically Apply Configuration is off: press F12 in the game to apply changes");
+            ? L("changes apply in the game as you make them")
+            : L("Automatically Apply Configuration is off: press F12 in the game to apply changes"));
         _upSubtitle.Foreground = TabsTheme.B(live ? TabsTheme.TextSecondary : "#F0C35A");
     }
 
@@ -808,8 +809,8 @@ internal sealed partial class OverlayWindow
         _upLastCustomPreset = p.IsCustom ? p.StorageName : null;
         var undo = CurrentUpValues(values.Keys);
         WriteUpValues(values, undo, changed == 0
-            ? $"{p.DisplayName}: the settings already match."
-            : $"Applied {p.DisplayName} ({changed} setting{(changed == 1 ? "" : "s")} changed).");
+            ? L("{0}: the settings already match.", p.DisplayName)
+            : L("Applied {0} ({1})", p.DisplayName, Plural(changed, "1 setting changed", "{0} settings changed")));
         CrashReporter.Log($"[OverlayWindow.UltraPlus] Preset '{p.StorageName}' ({changed} changed)");
         if (changed == 0) SetUpStatus(_upStatus.Text, showDelete: p.IsCustom);
     }
@@ -821,8 +822,8 @@ internal sealed partial class OverlayWindow
         // Keep live-apply on: restoring the defaults would otherwise switch it off again
         values.Remove(UltraPlusConfig.AutoApplyKey);
         _upLastCustomPreset = null;
-        if (values.Count == 0) { SetUpStatus("Every setting is already at Ultra+'s default."); return; }
-        WriteUpValues(values, CurrentUpValues(values.Keys), $"Restored Ultra+'s defaults ({values.Count} setting{(values.Count == 1 ? "" : "s")}).");
+        if (values.Count == 0) { SetUpStatus(L("Every setting is already at Ultra+'s default.")); return; }
+        WriteUpValues(values, CurrentUpValues(values.Keys), L("Restored Ultra+'s defaults ({0}).", Plural(values.Count, "1 setting", "{0} settings")));
     }
 
     private void UndoUp()
@@ -830,8 +831,8 @@ internal sealed partial class OverlayWindow
         if (_upUndoValues is not { } undo) return;
         _upUndoValues = null;
         _upLastCustomPreset = null;
-        WriteUpValues(undo, null, "Undone.");
-        SetUpStatus("Undone.");
+        WriteUpValues(undo, null, L("Undone."));
+        SetUpStatus(L("Undone."));
     }
 
     private void FillUpPresets()
@@ -840,12 +841,12 @@ internal sealed partial class OverlayWindow
         _upPresets.Items.Clear();
         foreach (var p in _up?.Presets ?? Array.Empty<UltraPlusPreset>())
         {
-            var item = new ComboBoxItem { Content = p.IsCustom ? $"{p.DisplayName} (yours)" : p.DisplayName, Tag = p };
+            var item = new ComboBoxItem { Content = p.IsCustom ? L("{0} (yours)", p.DisplayName) : p.DisplayName, Tag = p };
             if (p.Description != null) ToolTipService.SetToolTip(item, p.Description);
             _upPresets.Items.Add(item);
         }
         _upPresets.IsEnabled = _upPresets.Items.Count > 0;
-        if (_upPresets.Items.Count == 0) _upPresets.PlaceholderText = "No presets for this game";
+        if (_upPresets.Items.Count == 0) _upPresets.PlaceholderText = L("No presets for this game");
         _upSilent = false;
     }
 
@@ -862,7 +863,7 @@ internal sealed partial class OverlayWindow
             if (error != null) { SetUpStatus(error); return; }
             _upSaveRow.Visibility = Visibility.Collapsed;
             await ReloadUpStateAsync();
-            SetUpStatus($"Saved your preset \"{name}\".");
+            SetUpStatus(L("Saved your preset \"{0}\".", name));
         }
         catch (Exception ex)
         {
@@ -879,7 +880,7 @@ internal sealed partial class OverlayWindow
             bool ok = await Task.Run(() => UltraPlusFiles.DeletePreset(dir, name));
             _upLastCustomPreset = null;
             await ReloadUpStateAsync();
-            SetUpStatus(ok ? $"Deleted your preset \"{name}\"." : "Couldn't delete the preset.");
+            SetUpStatus(ok ? L("Deleted your preset \"{0}\".", name) : L("Couldn't delete the preset."));
         }
         catch (Exception ex)
         {

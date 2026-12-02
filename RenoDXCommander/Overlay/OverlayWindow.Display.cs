@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander.Overlay;
@@ -24,11 +25,11 @@ internal sealed partial class OverlayWindow
             var color = info.GetAdvancedColorInfo();
             bool hdr = color.CurrentAdvancedColorKind == Microsoft.Graphics.Display.DisplayAdvancedColorKind.HighDynamicRange;
             var body = new StackPanel { Spacing = 4 };
-            body.Children.Add(BigText(hdr ? "On" : "Off"));
+            body.Children.Add(BigText(hdr ? L("On") : L("Off")));
             double peak = color.MaxLuminanceInNits;
             body.Children.Add(SmallText(hdr
-                ? peak > 0 ? $"Peak {Math.Round(peak):0} nits" : "Windows HDR is on"
-                : "Windows HDR is off on this monitor"));
+                ? peak > 0 ? L("Peak {0:0} nits", Math.Round(peak)) : L("Windows HDR is on")
+                : L("Windows HDR is off on this monitor")));
             return MakeCard("HDR", body, stretch: true);
         }
         catch (Exception ex)
@@ -66,13 +67,13 @@ internal sealed partial class OverlayWindow
                 if (!has) return;
                 var parts = new List<string> { version! };
                 if (preset is uint pr) parts.Add(PresetText(pr));
-                if (scale is uint sc && sc > 0) parts.Add($"{sc}% scale");
+                if (scale is uint sc && sc > 0) parts.Add(L("{0}% scale", sc));
                 rows.Add((name, string.Join("   ·   ", parts), false));
             }
-            Row("Super Resolution", hasSr, card.DlssInstalledVersion, p?.Sr, p?.SrScale);
-            Row("Ray Reconstruction", hasRr, card.DlssdInstalledVersion, p?.Rr, p?.RrScale);
-            Row("Frame Generation", hasFg, card.DlssgInstalledVersion, p?.Fg, null);
-            Row("Neural Rendering", hasNr, card.DlssnrInstalledVersion, p?.Nr, null);
+            Row(L("Super Resolution"), hasSr, card.DlssInstalledVersion, p?.Sr, p?.SrScale);
+            Row(L("Ray Reconstruction"), hasRr, card.DlssdInstalledVersion, p?.Rr, p?.RrScale);
+            Row(L("Frame Generation"), hasFg, card.DlssgInstalledVersion, p?.Fg, null);
+            Row(L("Neural Rendering"), hasNr, card.DlssnrInstalledVersion, p?.Nr, null);
             Row("Streamline", hasSl, card.StreamlineInstalledVersion, null, null);
             holder.Child = MakeTable(rows);
         }
@@ -112,7 +113,7 @@ internal sealed partial class OverlayWindow
                     {
                         if (openCount != _openCount || !IsOpen) return;
                         Render(presets);
-                        note.Text = "Presets from the NVIDIA profile. Default: the game picks.";
+                        note.Text = L("Presets from the NVIDIA profile. Default: the game picks.");
                         note.Visibility = Visibility.Visible;
                     });
                 }
@@ -127,9 +128,9 @@ internal sealed partial class OverlayWindow
     /// <summary>"Preset K", "Default preset", "NVIDIA recommended preset".</summary>
     internal static string PresetText(uint value) => value switch
     {
-        0 => "Default preset",
-        0x00FFFFFF or 0x00FFFFFE => "NVIDIA recommended preset",
-        >= 1 and <= 26 => $"Preset {(char)('A' + value - 1)}",
-        _ => $"Preset 0x{value:X}",
+        0 => L("Default preset"),
+        0x00FFFFFF or 0x00FFFFFE => L("NVIDIA recommended preset"),
+        >= 1 and <= 26 => L("Preset {0}", (char)('A' + value - 1)),
+        _ => L("Preset 0x{0:X}", value),
     };
 }
