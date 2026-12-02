@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Controls;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -131,10 +132,10 @@ public static partial class ShaderPopupHelper
     private static void SetExpanded(Button b, bool open)
     {
         int n = b.Tag is int c ? c : 0;
-        b.Content = open ? "Hide shaders" : n == 1 ? "Show 1 shader" : $"Show {n} shaders";
+        b.Content = open ? L("Hide shaders") : Plural(n, "Show 1 shader", "Show {0} shaders");
     }
 
     /// <summary>Category heading text with how many of its packs are selected.</summary>
     private static string HeadingText(string category, int selected, int total)
-        => selected > 0 ? $"{category}   {selected} of {total} selected" : category;
+        => selected > 0 ? L("{0}   {1} of {2} selected", category, selected, total) : category;
 }

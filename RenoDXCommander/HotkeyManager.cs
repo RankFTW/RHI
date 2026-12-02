@@ -1,3 +1,5 @@
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander;
 
 /// <summary>
@@ -10,10 +12,10 @@ public static class HotkeyManager
 
     private static readonly Dictionary<int, string> VkNames = new()
     {
-        [8] = "Backspace", [9] = "Tab", [13] = "Enter", [19] = "Pause", [20] = "Caps Lock",
-        [27] = "Escape", [32] = "Space", [33] = "Page Up", [34] = "Page Down",
-        [35] = "End", [36] = "Home", [37] = "Left", [38] = "Up", [39] = "Right", [40] = "Down",
-        [44] = "Print Screen", [45] = "Insert", [46] = "Delete",
+        [8] = N("Backspace"), [9] = N("Tab"), [13] = N("Enter"), [19] = N("Pause"), [20] = N("Caps Lock"),
+        [27] = N("Escape"), [32] = N("Space"), [33] = N("Page Up"), [34] = N("Page Down"),
+        [35] = N("End"), [36] = N("Home"), [37] = N("Left"), [38] = N("Up"), [39] = N("Right"), [40] = N("Down"),
+        [44] = N("Print Screen"), [45] = N("Insert"), [46] = N("Delete"),
         [48] = "0", [49] = "1", [50] = "2", [51] = "3", [52] = "4",
         [53] = "5", [54] = "6", [55] = "7", [56] = "8", [57] = "9",
         [65] = "A", [66] = "B", [67] = "C", [68] = "D", [69] = "E", [70] = "F",
@@ -28,7 +30,7 @@ public static class HotkeyManager
         [118] = "F7", [119] = "F8", [120] = "F9", [121] = "F10", [122] = "F11", [123] = "F12",
         [124] = "F13", [125] = "F14", [126] = "F15", [127] = "F16", [128] = "F17", [129] = "F18",
         [130] = "F19", [131] = "F20", [132] = "F21", [133] = "F22", [134] = "F23", [135] = "F24",
-        [144] = "Num Lock", [145] = "Scroll Lock",
+        [144] = N("Num Lock"), [145] = N("Scroll Lock"),
         [186] = ";", [187] = "=", [188] = ",", [189] = "-", [190] = ".", [191] = "/",
         [192] = "`", [219] = "[", [220] = "\\", [221] = "]", [222] = "'",
     };
@@ -72,13 +74,13 @@ public static class HotkeyManager
     /// </summary>
     public static string FormatHotkeyDisplay(int vk, bool shift, bool ctrl, bool alt)
     {
-        if (vk == 0) return "None";
+        if (vk == 0) return L("None");
 
         var parts = new List<string>();
         if (ctrl) parts.Add("Ctrl");
         if (shift) parts.Add("Shift");
         if (alt) parts.Add("Alt");
-        parts.Add(VkNames.TryGetValue(vk, out var name) ? name : $"Key {vk}");
+        parts.Add(VkNames.TryGetValue(vk, out var name) ? L(name) : L("Key {0}", vk));
         return string.Join(" + ", parts);
     }
 
