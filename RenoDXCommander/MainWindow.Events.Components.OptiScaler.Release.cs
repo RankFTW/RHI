@@ -118,16 +118,56 @@ public sealed partial class MainWindow
         update.Visibility = Visibility.Collapsed;
         ToolTipService.SetToolTip(update, L("Install the newest release on this game. Your OptiScaler.ini settings are kept."));
 
+        // Install / Reinstall and Uninstall here too, so a version picked above can be installed
+        // without closing the ⚙ and going back to the row. Same flows as the row's buttons.
+        var blocker = _detailPanelBuilder?.ExtraBlocker(card, ExtraKind.OptiScaler);
+        var install = CogDialog.StyledButton(isInstalled ? L("Reinstall") : L("Install"), CogButtonKind.Primary, compact: true);
+        install.IsEnabled = card.OsInstallEnabled && blocker == null;
+        ToolTipService.SetToolTip(install, blocker != null
+            ? L("Another component in this game blocks OptiScaler. See the OptiScaler row in Extras.")
+            : isInstalled
+                ? L("Install the version chosen below again. Your OptiScaler.ini settings are kept.")
+                : L("Install the version chosen below on this game."));
+        var uninstall = CogDialog.StyledButton(L("Uninstall"), CogButtonKind.Danger, compact: true);
+        uninstall.Visibility = isInstalled ? Visibility.Visible : Visibility.Collapsed;
+        uninstall.IsEnabled = !card.OsIsInstalling;
+        ToolTipService.SetToolTip(uninstall, L("Remove OptiScaler from this game."));
+
         var row = new Grid { ColumnSpacing = 8 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        for (int i = 0; i < 4; i++)
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.Children.Add(text);
         Grid.SetColumn(check, 1);
         row.Children.Add(check);
         Grid.SetColumn(update, 2);
         row.Children.Add(update);
+        Grid.SetColumn(install, 3);
+        row.Children.Add(install);
+        Grid.SetColumn(uninstall, 4);
+        row.Children.Add(uninstall);
         ctx.Ungated.Add(row);
+
+        install.Click += async (s, e) =>
+        {
+            try
+            {
+                ctx.Cog.Hide(); // one dialog at a time: the install may ask something; progress shows on the game
+                await _installEventHandler.InstallOptiScalerAsync(card, ctx.Sender);
+                ReopenOsCog(ctx);
+            }
+            catch (Exception ex) { CrashReporter.Log($"[OsCog] Install from the cog failed — {ex.Message}"); }
+        };
+        uninstall.Click += (s, e) =>
+        {
+            try
+            {
+                ctx.Cog.Hide();
+                _installEventHandler.UninstallOptiScaler(card);
+                ReopenOsCog(ctx);
+            }
+            catch (Exception ex) { CrashReporter.Log($"[OsCog] Uninstall from the cog failed — {ex.Message}"); }
+        };
 
         string installed = isInstalled ? (card.OsInstalledVersion ?? L("installed")) : L("not installed");
         var pinned = ViewModel.GetOsPinnedRelease(card.GameName, store);
@@ -161,6 +201,7 @@ public sealed partial class MainWindow
             else { state = L("update available"); canUpdate = true; }
             text.Text = L("Installed: {0} · Latest: {1} ({2})", installed, latest, state);
             update.Visibility = canUpdate ? Visibility.Visible : Visibility.Collapsed;
+            install.Visibility = canUpdate ? Visibility.Collapsed : Visibility.Visible; // Update does the same, with the new release
             if (canUpdate && checkedNow)
             {
                 card.OsStatus = GameStatus.UpdateAvailable;

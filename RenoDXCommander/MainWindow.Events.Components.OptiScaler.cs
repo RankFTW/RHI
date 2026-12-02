@@ -609,6 +609,9 @@ public sealed partial class MainWindow
         string selectedBuildItem = L("Latest (auto-update)");
         if (!string.IsNullOrEmpty(currentBuild) && currentBuild.Length == 8 && currentBuild.All(char.IsDigit))
             selectedBuildItem = $"{currentBuild[..4]}-{currentBuild[4..6]}-{currentBuild[6..8]}";
+        // A pinned build older than the newest 30 (Control's 20261004) still shows as the pin, not as Latest
+        if (selectedBuildItem != L("Latest (auto-update)") && !buildItems.Contains(selectedBuildItem))
+            buildItems.Add(selectedBuildItem);
 
         var buildCombo = CogDialog.MakeCombo(buildItems, OsIndexOf(buildItems, selectedBuildItem, 0), isEnabled: !isInstalled);
         buildCombo.Opacity = isInstalled ? CogDialog.DisabledOpacity : 1.0;

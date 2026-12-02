@@ -1344,6 +1344,42 @@ public partial class OptiScalerService
                 return;
             }
 
+            // The list only has the newest 30 nightlies: an older pinned build (Control's 20261004)
+            // is looked up by its tag instead.
+            if (assetName == null || downloadUrl == null)
+            {
+                try
+                {
+                    var tagUrl = NightlyReleasesApi[..NightlyReleasesApi.IndexOf("/releases", StringComparison.Ordinal)]
+                        + $"/releases/tags/nightly-{buildDate}";
+                    var tagJson = await _etagCache.GetWithETagAsync(_http, tagUrl).ConfigureAwait(false);
+                    if (tagJson == null)
+                    {
+                        using var resp = await _http.GetAsync(tagUrl).ConfigureAwait(false);
+                        tagJson = resp.IsSuccessStatusCode ? await resp.Content.ReadAsStringAsync().ConfigureAwait(false) : null;
+                    }
+                    if (tagJson != null)
+                    {
+                        using var tagDoc = JsonDocument.Parse(tagJson);
+                        if (tagDoc.RootElement.ValueKind == JsonValueKind.Object
+                            && tagDoc.RootElement.TryGetProperty("assets", out var tagAssets))
+                            foreach (var asset in tagAssets.EnumerateArray())
+                            {
+                                var name = asset.GetProperty("name").GetString() ?? "";
+                                if (!name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase)) continue;
+                                assetName = name;
+                                downloadUrl = asset.GetProperty("browser_download_url").GetString();
+                                break;
+                            }
+                    }
+                    CrashReporter.Log($"[OptiScalerService.EnsureNightlyBuildStagingAsync] Build {buildDate} not in the newest 30; by tag: {(downloadUrl != null ? "found" : "not found")}");
+                }
+                catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException or InvalidOperationException or KeyNotFoundException)
+                {
+                    CrashReporter.Log($"[OptiScalerService.EnsureNightlyBuildStagingAsync] Lookup by tag failed for {buildDate} — {ex.Message}");
+                }
+            }
+
             if (assetName == null || downloadUrl == null)
             {
                 CrashReporter.Log($"[OptiScalerService.EnsureNightlyBuildStagingAsync] No .7z asset found for build {buildDate}");
