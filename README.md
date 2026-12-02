@@ -4,7 +4,7 @@
 
 RHI finds your games on eight storefronts, then installs, updates and removes the mods that make them look and run better. One click per game, with everything backed up and reversible.
 
-**[Download the latest release](https://github.com/RankFTW/RHI/releases/latest)** · **[Detailed Guide](docs/DETAILED_GUIDE.md)** · **[Discord](https://discord.gg/ultraplace)**
+**[Download the latest release](https://github.com/RankFTW/RHI/releases/latest)** · **[Detailed Guide](docs/DETAILED_GUIDE.md)** · **[Discord](https://discord.gg/ultraplace)** · **[Translate RHI](#translations)**
 
 ![RHI showing a game's page with Components, Neural Rendering and Extras](docs/images/game_view.png)
 
@@ -91,7 +91,30 @@ Game not detected? Add its folder in Settings, click **+** next to the search bo
 
 ## Translations
 
-RHI's text can be translated, one file per language: no programming or building needed, and you can do it all in your browser. See [docs/translating.md](docs/translating.md) to start a language or help finish one, and [Languages/STATUS.md](RenoDXCommander/Languages/STATUS.md) for how far each is. Translators are credited on RHI's About page.
+RHI can be shown in other languages, and **every translation comes from volunteers**. If you speak another language, you can help people use RHI in theirs, even if you only translate part of it.
+
+**Available now**
+
+| Language | Status |
+|---|---|
+| English | Built in |
+| Deutsch (German) | Complete, machine-translated: corrections from German speakers are very welcome |
+
+Live progress for every language: [Languages/STATUS.md](RenoDXCommander/Languages/STATUS.md). Pick a language in **Settings › General › Language** or on the first-run screen; if you've never picked one, RHI follows your Windows language.
+
+**Help translate**
+
+No programming, no tools and no building: a language is one text file, and you can do everything in your web browser.
+
+1. Read the short guide: **[docs/translating.md](docs/translating.md)** (the rules fit on one screen).
+2. Copy [`en.json`](RenoDXCommander/Languages/en.json) to a file named after your language code (`fr.json`, `zh-CN.json`, `pt-BR.json`...), or open your language's file if it already exists.
+3. Translate the text on the right of each line. Keep `{0}`, `{1}` and names like ReShade, RenoDX and DLSS as they are.
+4. Try it: put the file in `%LocalAppData%\RHI\Languages`, pick it in Settings › General › Language and restart RHI.
+5. Send it as a pull request with just that file. A check runs automatically and points out mistakes.
+
+Partial translations are welcome: anything not translated yet shows in English, so nothing breaks. When RHI adds new text, it appears in `en.json` and STATUS.md shows what's left for your language. Translators are credited on RHI's About page.
+
+Questions, or want to claim a language so two people don't do the same one? Say so in [issue #68](https://github.com/RankFTW/RHI/issues/68).
 
 ---
 
