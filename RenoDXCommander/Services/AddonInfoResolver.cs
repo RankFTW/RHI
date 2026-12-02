@@ -1,5 +1,6 @@
 using RenoDXCommander.Models;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -16,29 +17,29 @@ public class AddonInfoResolver
 {
     // ── Generic fallback text constants (Tier 3) ──────────────────────────────────
 
-    public const string FallbackREFramework =
-        "RE Framework is a modding framework for RE Engine games. It enables ReShade injection and other mods by hooking into the game's rendering pipeline.";
+    public static string FallbackREFramework => L(
+        "RE Framework is a modding framework for RE Engine games. It enables ReShade injection and other mods by hooking into the game's rendering pipeline.");
 
-    public const string FallbackReShade =
-        "ReShade is a post-processing injector that adds visual effects to games. It is required by RenoDX to apply HDR tone mapping and color grading.";
+    public static string FallbackReShade => L(
+        "ReShade is a post-processing injector that adds visual effects to games. It is required by RenoDX to apply HDR tone mapping and color grading.");
 
-    public const string FallbackRenoDX =
-        "RenoDX is an HDR mod framework that upgrades SDR games to HDR using ReShade. It provides per-game tone mapping and color space conversion.";
+    public static string FallbackRenoDX => L(
+        "RenoDX is an HDR mod framework that upgrades SDR games to HDR using ReShade. It provides per-game tone mapping and color space conversion.");
 
-    public const string FallbackNativeHdr =
-        "This game is set to use UE-Extended. It is automatically configured to use native HDR and an Engine.ini will be automatically deployed upon installation. If there is an ingame HDR option then enable that too.";
+    public static string FallbackNativeHdr => L(
+        "This game is set to use UE-Extended. It is automatically configured to use native HDR and an Engine.ini will be automatically deployed upon installation. If there is an ingame HDR option then enable that too.");
 
-    public const string FallbackReLimiter =
-        "ReLimiter is a frame limiter that works alongside ReShade to reduce input lag and improve frame pacing in games.";
+    public static string FallbackReLimiter => L(
+        "ReLimiter is a frame limiter that works alongside ReShade to reduce input lag and improve frame pacing in games.");
 
-    public const string FallbackDisplayCommander =
-        "Display Commander is a frame limiter that works alongside ReShade to reduce input lag and improve frame pacing.";
+    public static string FallbackDisplayCommander => L(
+        "Display Commander is a frame limiter that works alongside ReShade to reduce input lag and improve frame pacing.");
 
-    public const string FallbackOptiScaler =
-        "OptiScaler is an upscaling compatibility layer that enables FSR, XeSS, or DLSS across different GPU vendors, allowing you to use any upscaler regardless of your hardware.";
+    public static string FallbackOptiScaler => L(
+        "OptiScaler is an upscaling compatibility layer that enables FSR, XeSS, or DLSS across different GPU vendors, allowing you to use any upscaler regardless of your hardware.");
 
-    public const string FallbackLuma =
-        "Luma is an alternative HDR mod framework that provides native HDR output for supported games, bypassing the need for ReShade-based injection.";
+    public static string FallbackLuma => L(
+        "Luma is an alternative HDR mod framework that provides native HDR output for supported games, bypassing the need for ReShade-based injection.");
 
     /// <summary>
     /// Returns the generic fallback text for the given addon type.
@@ -85,6 +86,7 @@ public class AddonInfoResolver
                 {
                     var dbNote = card.Notes
                         .Replace("⚠ In-game HDR must be turned ON for UE-Extended to work correctly in this title.", "")
+                        .Replace(L("⚠ In-game HDR must be turned ON for UE-Extended to work correctly in this title."), "")
                         .Trim();
                     if (!string.IsNullOrWhiteSpace(dbNote))
                         wikiResult = new AddonInfoResult
@@ -132,6 +134,7 @@ public class AddonInfoResolver
         {
             var notesWithoutWarning = card.Notes
                 .Replace("⚠ In-game HDR must be turned ON for UE-Extended to work correctly in this title.", "")
+                .Replace(L("⚠ In-game HDR must be turned ON for UE-Extended to work correctly in this title."), "")
                 .Trim();
             if (!string.IsNullOrWhiteSpace(notesWithoutWarning))
                 fallbackText = fallbackText + "\n\n" + notesWithoutWarning;
@@ -169,10 +172,10 @@ public class AddonInfoResolver
         var source = GetSourceType(card, addon, manifest, osWikiData, hdrDatabase);
         return source switch
         {
-            InfoSourceType.Manifest => "Per-game notes available",
-            InfoSourceType.Wiki     => "Wiki info available",
-            InfoSourceType.Fallback => "General addon info",
-            _ => "General addon info"
+            InfoSourceType.Manifest => L("Per-game notes available"),
+            InfoSourceType.Wiki     => L("Wiki info available"),
+            InfoSourceType.Fallback => L("General addon info"),
+            _ => L("General addon info")
         };
     }
 
@@ -324,7 +327,7 @@ public class AddonInfoResolver
         {
             Content = content,
             Url = card.NameUrl,
-            UrlLabel = !string.IsNullOrEmpty(card.NameUrl) ? "View wiki page" : null,
+            UrlLabel = !string.IsNullOrEmpty(card.NameUrl) ? L("View wiki page") : null,
             Source = InfoSourceType.Wiki,
             WikiStatusLabel = card.WikiStatusLabel,
             WikiStatusBadgeBg = card.WikiStatusBadgeBackground,
@@ -367,7 +370,7 @@ public class AddonInfoResolver
         {
             Content = content,
             Url = url,
-            UrlLabel = url != null ? "View wiki page" : null,
+            UrlLabel = url != null ? L("View wiki page") : null,
             Source = InfoSourceType.Wiki,
             OptiScalerCompat = stdEntry,
             OptiScalerFsr4Compat = fsr4Entry
@@ -405,8 +408,8 @@ public class AddonInfoResolver
         {
             var upscalers = stdEntry.Upscalers.Count > 0
                 ? string.Join(", ", stdEntry.Upscalers)
-                : "None listed";
-            parts.Add($"OptiScaler Compatibility: {stdEntry.Status}\nUpscalers: {upscalers}");
+                : L("None listed");
+            parts.Add(L("OptiScaler Compatibility: {0}\nUpscalers: {1}", stdEntry.Status, upscalers));
             if (!string.IsNullOrWhiteSpace(stdEntry.Notes))
                 parts.Add(stdEntry.Notes);
         }
@@ -415,8 +418,8 @@ public class AddonInfoResolver
         {
             var upscalers = fsr4Entry.Upscalers.Count > 0
                 ? string.Join(", ", fsr4Entry.Upscalers)
-                : "None listed";
-            parts.Add($"FSR4 Compatibility: {fsr4Entry.Status}\nUpscalers: {upscalers}");
+                : L("None listed");
+            parts.Add(L("FSR4 Compatibility: {0}\nUpscalers: {1}", fsr4Entry.Status, upscalers));
             if (!string.IsNullOrWhiteSpace(fsr4Entry.Notes))
                 parts.Add(fsr4Entry.Notes);
         }

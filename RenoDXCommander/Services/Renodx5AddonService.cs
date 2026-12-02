@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -608,7 +609,7 @@ public class Renodx5AddonService
         Action<string> onComplete, Func<Task> autoRedeploy)
     {
         Directory.CreateDirectory(_stagingDir);
-        progress?.Report(($"Downloading {displayName}...", 10));
+        progress?.Report((L("Downloading {0}...", displayName), 10));
 
         var (version, downloadUrl) = await FetchLatestReleaseInfoAsync(tagPrefix, stagedFileName, zipPrefix).ConfigureAwait(false);
         if (string.IsNullOrEmpty(version) || string.IsNullOrEmpty(downloadUrl))
@@ -627,7 +628,7 @@ public class Renodx5AddonService
                 return;
         }
 
-        progress?.Report(($"Downloading {displayName}...", 30));
+        progress?.Report((L("Downloading {0}...", displayName), 30));
 
         try
         {
@@ -676,13 +677,13 @@ public class Renodx5AddonService
         catch (Exception ex)
         {
             _crashReporter.Log($"[Renodx5AddonService.DownloadAndStageAsync] Download failed for '{tagPrefix}' — {ex.Message}");
-            progress?.Report(($"{displayName} download failed: {ex.Message}", 0));
+            progress?.Report((L("{0} download failed: {1}", displayName, ex.Message), 0));
             return;
         }
 
-        progress?.Report(($"{displayName} ready", 90));
+        progress?.Report((L("{0} ready", displayName), 90));
         await autoRedeploy().ConfigureAwait(false);
-        progress?.Report(($"{displayName} ready", 100));
+        progress?.Report((L("{0} ready", displayName), 100));
     }
 
     private async Task<(string? version, string? downloadUrl)> FetchLatestReleaseInfoAsync(

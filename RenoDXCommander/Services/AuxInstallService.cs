@@ -1,6 +1,7 @@
 // AuxInstallService.cs — Core scaffolding: constructor, constants, staging paths, INI/DB paths, and IAuxFileService implementations
 using System.Diagnostics;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -488,7 +489,7 @@ public partial class AuxInstallService : IAuxInstallService, IAuxFileService
 
         // "6.3.3 (No Addons)" downloads the installer without add-on support into its own folder
         var url = LegacyDownloadUrl(version);
-        progress?.Report(($"Downloading ReShade {version}...", 10));
+        progress?.Report((L("Downloading ReShade {0}...", version), 10));
         CrashReporter.Log($"[AuxInstallService.DownloadLegacyReShadeAsync] Downloading {url}");
 
         var tempExe = Path.Combine(destDir, "ReShade_Setup.exe");
@@ -501,7 +502,7 @@ public partial class AuxInstallService : IAuxInstallService, IAuxFileService
             using (var fileStream = File.Create(tempExe))
                 await netStream.CopyToAsync(fileStream);
 
-            progress?.Report(($"Extracting ReShade {version}...", 60));
+            progress?.Report((L("Extracting ReShade {0}...", version), 60));
 
             // Extract using bundled 7z.exe (same as ReShadeUpdateService)
             var sevenZipPath = AppPaths.Bundled7Zip;
@@ -536,7 +537,7 @@ public partial class AuxInstallService : IAuxInstallService, IAuxFileService
                 return false;
             }
 
-            progress?.Report(($"ReShade {version} ready!", 100));
+            progress?.Report((L("ReShade {0} ready!", version), 100));
             CrashReporter.Log($"[AuxInstallService.DownloadLegacyReShadeAsync] v{version} staged successfully");
             return true;
         }

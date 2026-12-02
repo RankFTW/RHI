@@ -4,6 +4,7 @@
 
 using System.Runtime.InteropServices;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -49,7 +50,7 @@ public partial class InstallFolderMigrationService : IInstallFolderMigrationServ
         if (InstallFolderMover.SamePath(oldDir, newDir)) { outcome.NothingToMove = true; return outcome; }
         if (InstallFolderMover.IsWindowsApps(newDir) || InstallFolderMover.IsWindowsApps(oldDir))
         {
-            outcome.Reason = "RHI can't change files in Game Pass / Microsoft Store (WindowsApps) folders.";
+            outcome.Reason = N("RHI can't change files in Game Pass / Microsoft Store (WindowsApps) folders.");
             CrashReporter.Log($"[InstallFolderMigrationService.Migrate] '{request.GameName}' skipped — WindowsApps folder");
             return outcome;
         }
@@ -73,7 +74,7 @@ public partial class InstallFolderMigrationService : IInstallFolderMigrationServ
         var running = FindRunningProcess(new[] { request.GameRoot, oldDir, newDir });
         if (running != null)
         {
-            outcome.Reason = "the game is running. Close it and try again.";
+            outcome.Reason = N("the game is running. Close it and try again.");
             CrashReporter.Log($"[InstallFolderMigrationService.Migrate] '{request.GameName}' skipped — '{running}' is running from the game folder");
             return outcome;
         }

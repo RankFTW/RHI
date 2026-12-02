@@ -20,6 +20,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -532,7 +533,7 @@ public class ZeroHookService : IZeroHookService
                 if (!response.IsSuccessStatusCode)
                 {
                     CrashReporter.Log($"[ZeroHookService.Download] HTTP {(int)response.StatusCode} for {_assetUrl}");
-                    LastError = $"Couldn't download ZeroHook (HTTP {(int)response.StatusCode}).";
+                    LastError = L("Couldn't download ZeroHook (HTTP {0}).", (int)response.StatusCode);
                     return false;
                 }
                 long total = response.Content.Headers.ContentLength ?? _assetSize;
@@ -550,7 +551,7 @@ public class ZeroHookService : IZeroHookService
             }
             if (!TryInstallVerified(tmp, _assetSize, _assetSha256, _latestVersion))
             {
-                LastError = "ZeroHook's download didn't match the release (size or checksum). Try again later.";
+                LastError = L("ZeroHook's download didn't match the release (size or checksum). Try again later.");
                 return false;
             }
             LastError = null;
@@ -559,7 +560,7 @@ public class ZeroHookService : IZeroHookService
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[ZeroHookService.Download] Failed — {ex.Message}");
-            LastError = $"Couldn't download ZeroHook: {ex.Message}";
+            LastError = L("Couldn't download ZeroHook: {0}", ex.Message);
             DeleteQuietly(tmp);
             return false;
         }
@@ -575,7 +576,7 @@ public class ZeroHookService : IZeroHookService
             if (HasScript) return true;
             if (!await CheckLatestAsync().ConfigureAwait(false))
             {
-                LastError = "Couldn't find ZeroHook's latest release on GitHub. Try again later.";
+                LastError = L("Couldn't find ZeroHook's latest release on GitHub. Try again later.");
                 return false;
             }
             bool ok = await DownloadAndSwapAsync(progress).ConfigureAwait(false);
@@ -633,7 +634,7 @@ public class ZeroHookService : IZeroHookService
 
     public (ZeroHookLaunchResult Result, string? Error) Launch()
     {
-        if (!HasScript) return (ZeroHookLaunchResult.NotDownloaded, "ZeroHook isn't downloaded.");
+        if (!HasScript) return (ZeroHookLaunchResult.NotDownloaded, L("ZeroHook isn't downloaded."));
         try
         {
             // runas: the UAC prompt (none in Admin Mode); WindowStyle Hidden keeps the console out of sight, ZeroHook's
@@ -656,18 +657,18 @@ public class ZeroHookService : IZeroHookService
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
             CrashReporter.Log($"[ZeroHookService.Launch] Failed — {ex.Message}");
-            return (ZeroHookLaunchResult.Failed, $"Couldn't open ZeroHook: {ex.Message}");
+            return (ZeroHookLaunchResult.Failed, L("Couldn't open ZeroHook: {0}", ex.Message));
         }
     }
 
-    public const string RefuseRunningText = "The old ZeroHook.exe is running. Close ZeroHook first, then remove it.";
-    public const string RefuseAutoRunText =
+    public static string RefuseRunningText => L("The old ZeroHook.exe is running. Close ZeroHook first, then remove it.");
+    public static string RefuseAutoRunText => L(
         "ZeroHook's Auto-Run still starts the old ZeroHook.exe every time you sign in. Open ZeroHook, turn Auto-Run off "
         + "there (and on again if you want to keep it), then remove it here. (Removing it first would leave a scheduled "
-        + "task pointing at a missing file.)";
-    public const string RefuseUnknownText =
+        + "task pointing at a missing file.)");
+    public static string RefuseUnknownText => L(
         "RHI couldn't check whether ZeroHook's Auto-Run still starts the old ZeroHook.exe, so it left ZeroHook in place. "
-        + "Open ZeroHook, turn Auto-Run off (and on again if you want to keep it), then try again.";
+        + "Open ZeroHook, turn Auto-Run off (and on again if you want to keep it), then try again.");
 
     public string? Remove()
     {
@@ -698,7 +699,7 @@ public class ZeroHookService : IZeroHookService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[ZeroHookService.Remove] Failed — {ex.Message}");
-            return $"Couldn't remove ZeroHook: {ex.Message}";
+            return L("Couldn't remove ZeroHook: {0}", ex.Message);
         }
     }
 }

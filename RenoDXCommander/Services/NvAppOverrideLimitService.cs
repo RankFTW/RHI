@@ -7,6 +7,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -39,7 +40,7 @@ public static class NvAppOverrideLimitService
         try
         {
             if (!Directory.Exists(NvBackendDir))
-                return new Result(false, "The NVIDIA App isn't installed for this Windows user, so there's nothing to change.");
+                return new Result(false, L("The NVIDIA App isn't installed for this Windows user, so there's nothing to change."));
 
             var files = new List<(string Path, bool IsJson)>();
             var json = Path.Combine(NvBackendDir, "ApplicationStorage.json");
@@ -47,7 +48,7 @@ public static class NvAppOverrideLimitService
             foreach (var db in Directory.EnumerateFiles(NvBackendDir, "fingerprint.db", SearchOption.AllDirectories))
                 files.Add((db, false));
             if (files.Count == 0)
-                return new Result(false, "Couldn't find the NVIDIA App's settings files. Open the NVIDIA App once, then try again.");
+                return new Result(false, L("Couldn't find the NVIDIA App's settings files. Open the NVIDIA App once, then try again."));
 
             string? backupDir = null;
             int changedFlags = 0, changedFiles = 0, skipped = 0;
@@ -88,28 +89,28 @@ public static class NvAppOverrideLimitService
             if (changedFlags == 0)
             {
                 return skipped > 0
-                    ? new Result(false, "The NVIDIA App's files are in a format RHI doesn't recognise, so nothing was changed. A newer NVIDIA App may have changed how it stores these settings.")
-                    : new Result(true, "The limits are already removed. Nothing needed changing.");
+                    ? new Result(false, L("The NVIDIA App's files are in a format RHI doesn't recognise, so nothing was changed. A newer NVIDIA App may have changed how it stores these settings."))
+                    : new Result(true, L("The limits are already removed. Nothing needed changing."));
             }
 
             PruneBackups(5);
             var restart = RestartServices();
             CrashReporter.Log($"[NvAppOverrideLimitService.RemoveLimits] {changedFlags} flag(s) cleared in {changedFiles} file(s), backup in {backupDir}");
-            var msg = "The NVIDIA App will no longer reset DLSS overrides on games it doesn't support. " +
-                      $"A backup of its original files is in {backupDir}.";
+            var msg = L("The NVIDIA App will no longer reset DLSS overrides on games it doesn't support. " +
+                      "A backup of its original files is in {0}.", backupDir);
             return restart == null
-                ? new Result(true, msg + "\n\nThe NVIDIA services were restarted. Run this again after a driver or NVIDIA App update.")
+                ? new Result(true, msg + "\n\n" + L("The NVIDIA services were restarted. Run this again after a driver or NVIDIA App update."))
                 : new Result(false, msg + "\n\n" + restart);
         }
         catch (UnauthorizedAccessException ex)
         {
             CrashReporter.Log($"[NvAppOverrideLimitService.RemoveLimits] Access denied: {ex.Message}");
-            return new Result(false, "Windows didn't allow RHI to change the NVIDIA App's files. Close the NVIDIA App and try again.");
+            return new Result(false, L("Windows didn't allow RHI to change the NVIDIA App's files. Close the NVIDIA App and try again."));
         }
         catch (IOException ex)
         {
             CrashReporter.Log($"[NvAppOverrideLimitService.RemoveLimits] IO error: {ex.Message}");
-            return new Result(false, "A file was in use and couldn't be changed. Close the NVIDIA App and try again.\n\n" + ex.Message);
+            return new Result(false, L("A file was in use and couldn't be changed. Close the NVIDIA App and try again.") + "\n\n" + ex.Message);
         }
     }
 
@@ -133,13 +134,13 @@ public static class NvAppOverrideLimitService
         try
         {
             using var p = Process.Start(psi);
-            if (p == null) return "The NVIDIA services couldn't be restarted. Restart your PC for the change to take effect.";
+            if (p == null) return L("The NVIDIA services couldn't be restarted. Restart your PC for the change to take effect.");
             if (!p.WaitForExit(60_000))
-                return "Restarting the NVIDIA services took too long. Restart your PC for the change to take effect.";
+                return L("Restarting the NVIDIA services took too long. Restart your PC for the change to take effect.");
             if (p.ExitCode != 0)
             {
                 CrashReporter.Log($"[NvAppOverrideLimitService.RestartServices] Exit code {p.ExitCode}");
-                return "The NVIDIA services couldn't be restarted. Restart your PC for the change to take effect.";
+                return L("The NVIDIA services couldn't be restarted. Restart your PC for the change to take effect.");
             }
             CrashReporter.Log("[NvAppOverrideLimitService.RestartServices] Services restarted");
             return null;
@@ -147,12 +148,12 @@ public static class NvAppOverrideLimitService
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
             CrashReporter.Log("[NvAppOverrideLimitService.RestartServices] UAC prompt cancelled");
-            return "The NVIDIA services weren't restarted because the Windows admin prompt was cancelled. Restart your PC for the change to take effect.";
+            return L("The NVIDIA services weren't restarted because the Windows admin prompt was cancelled. Restart your PC for the change to take effect.");
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
             CrashReporter.Log($"[NvAppOverrideLimitService.RestartServices] {ex.Message}");
-            return "The NVIDIA services couldn't be restarted. Restart your PC for the change to take effect.";
+            return L("The NVIDIA services couldn't be restarted. Restart your PC for the change to take effect.");
         }
     }
 

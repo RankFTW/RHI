@@ -25,6 +25,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -178,7 +179,7 @@ public class FrameWarpService
             var version = LatestVersion;
             if (url == null || version == null)
             {
-                if (!IsStagingReady) LastError = "Couldn't find FrameWarp's latest release on GitHub. Try again later.";
+                if (!IsStagingReady) LastError = L("Couldn't find FrameWarp's latest release on GitHub. Try again later.");
                 return IsStagingReady;
             }
             Directory.CreateDirectory(Path.GetDirectoryName(StagingDir)!);
@@ -192,7 +193,7 @@ public class FrameWarpService
                     if (!response.IsSuccessStatusCode)
                     {
                         _crashReporter.Log($"[FrameWarpService.EnsureStaging] HTTP {(int)response.StatusCode} for {url}");
-                        if (!IsStagingReady) LastError = $"Couldn't download FrameWarp (HTTP {(int)response.StatusCode}).";
+                        if (!IsStagingReady) LastError = L("Couldn't download FrameWarp (HTTP {0}).", (int)response.StatusCode);
                         return IsStagingReady;
                     }
                     await using var net = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
@@ -224,7 +225,7 @@ public class FrameWarpService
                 if (!complete)
                 {
                     _crashReporter.Log($"[FrameWarpService.EnsureStaging] {version} is missing files — keeping the current copy");
-                    if (!IsStagingReady) LastError = "FrameWarp's download is missing files. Try again later.";
+                    if (!IsStagingReady) LastError = L("FrameWarp's download is missing files. Try again later.");
                     return IsStagingReady;
                 }
                 File.WriteAllText(Path.Combine(newDir, "version.txt"), version);
@@ -238,7 +239,7 @@ public class FrameWarpService
                                           or UnauthorizedAccessException or InvalidDataException)
             {
                 _crashReporter.Log($"[FrameWarpService.EnsureStaging] Failed — {ex.Message}");
-                if (!IsStagingReady) LastError = $"Couldn't download FrameWarp: {ex.Message}";
+                if (!IsStagingReady) LastError = L("Couldn't download FrameWarp: {0}", ex.Message);
                 return IsStagingReady;
             }
             finally
@@ -573,7 +574,7 @@ public class FrameWarpService
             using (var response = await _http.GetAsync(LatewarpUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
             {
                 if (!response.IsSuccessStatusCode)
-                    return $"Couldn't download NVIDIA Latewarp (HTTP {(int)response.StatusCode}).";
+                    return L("Couldn't download NVIDIA Latewarp (HTTP {0}).", (int)response.StatusCode);
                 await using var net = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
                 await using var file = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 1024, useAsync: true);
                 await net.CopyToAsync(file).ConfigureAwait(false);
@@ -588,7 +589,7 @@ public class FrameWarpService
                 {
                     using var zip = ZipFile.OpenRead(tmp);
                     var entry = zip.Entries.FirstOrDefault(e => e.Name.Equals(LatewarpDll, StringComparison.OrdinalIgnoreCase));
-                    if (entry == null) return "The NVIDIA Latewarp download has no nvngx_latewarp.dll.";
+                    if (entry == null) return L("The NVIDIA Latewarp download has no nvngx_latewarp.dll.");
                     entry.ExtractToFile(candidate, overwrite: true);
                 }
                 else File.Copy(tmp, candidate, overwrite: true);
@@ -597,7 +598,7 @@ public class FrameWarpService
                 {
                     File.Delete(candidate);
                     _crashReporter.Log($"[FrameWarpService.EnsureLatewarp] SHA256 {sha} doesn't match {LatewarpSha256} — not used");
-                    return "The downloaded nvngx_latewarp.dll isn't the expected NVIDIA build, so RHI didn't use it.";
+                    return L("The downloaded nvngx_latewarp.dll isn't the expected NVIDIA build, so RHI didn't use it.");
                 }
                 File.Move(candidate, dest, overwrite: true);
                 _crashReporter.Log("[FrameWarpService.EnsureLatewarp] Staged nvngx_latewarp.dll (hash verified)");
@@ -609,7 +610,7 @@ public class FrameWarpService
                                       or UnauthorizedAccessException or InvalidDataException)
         {
             _crashReporter.Log($"[FrameWarpService.EnsureLatewarp] Failed — {ex.Message}");
-            return $"Couldn't download NVIDIA Latewarp: {ex.Message}";
+            return L("Couldn't download NVIDIA Latewarp: {0}", ex.Message);
         }
     }
 

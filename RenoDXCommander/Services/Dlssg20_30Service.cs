@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -137,7 +138,7 @@ public class Dlssg20_30Service
         var newPkg   = Path.Combine(_stagingDir, "pkg.new");
         try
         {
-            progress?.Report(("Downloading 20/30 FG Unlock...", 10));
+            progress?.Report((L("Downloading 20/30 FG Unlock..."), 10));
             using (var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
             {
                 if (!response.IsSuccessStatusCode)
@@ -151,7 +152,7 @@ public class Dlssg20_30Service
                 await net.CopyToAsync(file).ConfigureAwait(false);
             }
 
-            progress?.Report(("Extracting 20/30 FG Unlock...", 70));
+            progress?.Report((L("Extracting 20/30 FG Unlock..."), 70));
             if (Directory.Exists(newPkg)) Directory.Delete(newPkg, recursive: true);
             Directory.CreateDirectory(newPkg);
             int extracted = 0;
@@ -191,7 +192,7 @@ public class Dlssg20_30Service
             LatestVersion = tag;
             HasUpdate = false;
             _crashReporter.Log($"[Dlssg20_30Service.EnsureStaging] Staged {tag} ({extracted} files)");
-            progress?.Report(("20/30 FG Unlock ready", 100));
+            progress?.Report((L("20/30 FG Unlock ready"), 100));
 
             try
             {

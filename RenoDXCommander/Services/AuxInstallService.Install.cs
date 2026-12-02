@@ -1,6 +1,7 @@
 // AuxInstallService.Install.cs — ReShade install/uninstall, update detection, and DB persistence
 using System.Text.Json;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -42,7 +43,7 @@ public partial class AuxInstallService
         }
 
         // ── Ensure staged DLLs exist (downloaded from reshade.me) ────────────────
-        progress?.Report(("Preparing ReShade files...", 10));
+        progress?.Report((L("Preparing ReShade files..."), 10));
         EnsureReShadeStaging();
 
         var effectiveChannel = channel ?? ChannelStable;
@@ -69,7 +70,7 @@ public partial class AuxInstallService
         // If this is a legacy version and not cached, download it on-demand
         if (!File.Exists(rsStagedPath) && (!useNormalReShade || legacyNoAddon) && IsLegacyVersion(effectiveChannel))
         {
-            progress?.Report(($"Downloading ReShade {effectiveChannel}...", 15));
+            progress?.Report((L("Downloading ReShade {0}...", effectiveChannel), 15));
             var downloaded = await DownloadLegacyReShadeAsync(effectiveChannel, _http, progress);
             if (downloaded)
                 rsStagedPath = GetStagedPathForChannel(effectiveChannel, use32Bit);
@@ -96,11 +97,11 @@ public partial class AuxInstallService
         {
             case ForeignBackupResult.Blocked:
                 throw new ReShadeInstallRefusedException(
-                    $"{destName} in the game folder isn't ReShade, and {destName}.original already holds a backup of an earlier file. " +
-                    "RHI won't overwrite either. Move one of them out of the game folder and try again.");
+                    L("{0} in the game folder isn't ReShade, and {0}.original already holds a backup of an earlier file. " +
+                    "RHI won't overwrite either. Move one of them out of the game folder and try again.", destName));
             case ForeignBackupResult.Failed:
                 throw new ReShadeInstallRefusedException(
-                    $"Couldn't back up the existing {destName} in the game folder (is the game running?). Nothing was changed.");
+                    L("Couldn't back up the existing {0} in the game folder (is the game running?). Nothing was changed.", destName));
         }
 
         // ── Record-aware cleanup: remove old non-standard DLL if InstalledAs differs ─
@@ -123,14 +124,14 @@ public partial class AuxInstallService
         }
 
         // ── Copy staged DLL to game folder ────────────────────────────────────────
-        progress?.Report(("Installing ReShade...", 80));
+        progress?.Report((L("Installing ReShade..."), 80));
         File.Copy(rsStagedPath, destPath, overwrite: true);
 
         // Deploy reshade.ini alongside the DLL (skip if caller has locked ini updates for this game).
         if (mergeIni && File.Exists(RsIniPath))
             MergeRsIni(installPath, screenshotSavePath, overlayHotkey, screenshotHotkey, gameName);
 
-        progress?.Report(("ReShade installed!", 100));
+        progress?.Report((L("ReShade installed!"), 100));
 
         // ── Shader deployment ─────────────────────────────────────────────────────
         // Build exclusions off the calling thread to avoid blocking the UI thread
@@ -166,20 +167,20 @@ public partial class AuxInstallService
     public static string? ReShadeTargetBlockedReason(string gameName, string installPath, string destName)
     {
         if (ReservedDllNames.IsReserved(gameName, destName))
-            return ReservedDllNames.Explain(gameName, destName) + " Choose another DLL name for ReShade.";
+            return ReservedDllNames.Explain(gameName, destName) + " " + L("Choose another DLL name for ReShade.");
 
         string? owner = null;
         try { owner = OtherDllOwnerResolver?.Invoke(gameName, installPath, destName); }
         catch (InvalidOperationException ex) // card list changed while it was read
         { CrashReporter.Log($"[AuxInstallService.ReShadeTargetBlockedReason] Owner lookup failed for '{gameName}' — {ex.Message}"); }
         if (owner != null)
-            return $"{destName} is used by {owner} in this game. RHI won't install ReShade over it. " +
-                   $"Choose another DLL name for ReShade, or remove {owner} first.";
+            return L("{0} is used by {1} in this game. RHI won't install ReShade over it. " +
+                   "Choose another DLL name for ReShade, or remove {1} first.", destName, owner);
 
         var destPath = Path.Combine(installPath, destName);
         if (IsForeignForReShade(destPath) && HasRealBackup(destPath))
-            return $"{destName} in the game folder isn't ReShade, and {destName}.original already holds a backup of an earlier file. " +
-                   "RHI won't overwrite either. Move one of them out of the game folder and try again.";
+            return L("{0} in the game folder isn't ReShade, and {0}.original already holds a backup of an earlier file. " +
+                   "RHI won't overwrite either. Move one of them out of the game folder and try again.", destName);
         return null;
     }
 
