@@ -599,6 +599,12 @@ internal sealed partial class DetailLayoutHost
         {
             TabsTheme.Detach(item);
             TabsTheme.Restyle(item);
+            // "621.47 available" row (DetailPanelBuilder.MakeDriverUpdateRow) goes between the columns and the footer
+            if (item is FrameworkElement { Tag: DetailPanelBuilder.DriverUpdateRowTag })
+            {
+                content.Children.Insert(content.Children.Count, item);
+                continue;
+            }
             // The version is already in the card's header
             if (item is TextBlock note && !string.IsNullOrEmpty(driverVersion))
             {

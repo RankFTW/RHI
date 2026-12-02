@@ -117,6 +117,7 @@ public partial class App : Application
         services.AddSingleton<Lazy<IDxvkService>>(sp => new Lazy<IDxvkService>(() => sp.GetRequiredService<IDxvkService>()));
         services.AddSingleton<IDlssStreamlineService, DlssStreamlineService>();
         services.AddSingleton<DlssPresetService>();
+        services.AddSingleton<INvidiaDriverUpdateService, NvidiaDriverUpdateService>();
         services.AddSingleton<DofFixService>();
         services.AddSingleton<UltimateAsiLoaderService>();
         services.AddSingleton<DlssNrCostScalerService>();

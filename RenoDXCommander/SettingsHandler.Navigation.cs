@@ -386,6 +386,7 @@ public partial class SettingsHandler
     {
         EnsureSettingsPageHooks();
         EnsureNvAppLimitsPanel();
+        EnsureDriverUpdatesCard();    // Driver Settings › Driver updates
         EnsureCustomFoldersCard();   // Game library card, which holds the Removed games button
         EnsureRemovedGamesButton();
         EnsureCustomDllFolderButton(); // Tools › Folders and logs, after Custom

@@ -140,7 +140,7 @@ public partial class DetailPanelBuilder
         {
             // No profile data to read: the summary is just the driver version
             if (!string.IsNullOrEmpty(driverVer)
-                && DetailPanelBuilder.MakeSectionSummaryInlines(new[] { (L("Driver"), (string?)driverVer) },
+                && DetailPanelBuilder.MakeSectionSummaryInlines(new[] { (L("Driver"), (string?)DriverSummaryVersion(driverVer)) },
                     L("NVIDIA driver version.")) is { } verTb)
             {
                 verTb.Tag = DriverSummaryTag;
@@ -149,6 +149,7 @@ public partial class DetailPanelBuilder
             }
 
             bool elevated = VulkanLayerService.IsRunningAsAdmin();
+            if (MakeDriverUpdateRow() is { } updRow0) driverBody.Children.Add(updRow0);
             driverBody.Children.Add(MakeDriverFooterText(elevated, new Thickness(0, 4, 0, 0)));
             return;
         }
@@ -299,7 +300,7 @@ public partial class DetailPanelBuilder
 
             var summaryEntries = new System.Collections.Generic.List<(string, string?)>();
             if (!string.IsNullOrEmpty(_driverSummaryVer))
-                summaryEntries.Add((L("Driver"), _driverSummaryVer));
+                summaryEntries.Add((L("Driver"), DriverSummaryVersion(_driverSummaryVer)));
             summaryEntries.Add((L("VSync"), vsyncName));
             if (smoothName != null)
                 summaryEntries.Add((L("Smooth"), smoothName));
@@ -1067,6 +1068,8 @@ public partial class DetailPanelBuilder
             footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(colW) });
             Grid.SetColumn(restoreProfileBtn, 1);
             footerGrid.Children.Add(restoreProfileBtn);
+            var updateRow = MakeDriverUpdateRow();
+            if (updateRow != null) footerGrid.Children.Add(updateRow); // Tabs moves it above the footer, Classic shows it before the grid
             _window.ViewModel.SetLastUiAction($"BuildDriverProfileSectionWithData:AddToTree({capturedName})");
             var enqueued = _window.DispatcherQueue?.TryEnqueue(
                 Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
@@ -1084,6 +1087,7 @@ public partial class DetailPanelBuilder
                     }
                     else
                     {
+                        if (updateRow != null) { footerGrid.Children.Remove(updateRow); targetPanel.Children.Add(updateRow); }
                         targetPanel.Children.Add(nvidiaGrid);
                         _window.ViewModel.SetLastUiAction($"BuildDriverProfileSectionWithData:AddingNotice({capturedName})");
                         targetPanel.Children.Add(footerGrid);

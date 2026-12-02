@@ -724,6 +724,16 @@ public sealed partial class MainWindow
 
     private async void ExportNvidiaProfiles_Click(object sender, RoutedEventArgs e)
     {
+        try { await BackupNvidiaProfilesAsync(Content.XamlRoot, showResult: true); }
+        catch (Exception ex) { CrashReporter.Log($"[MainWindow.ExportNvidiaProfiles_Click] {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>
+    /// Writes the NVIDIA driver profile backup (%LocalAppData%/RHI/nvidia_profiles_backup.json). Shared by Settings › Profiles
+    /// Backup and the driver update flow. With showResult false it shows nothing. True when a backup was written.
+    /// </summary>
+    internal async Task<bool> BackupNvidiaProfilesAsync(XamlRoot xamlRoot, bool showResult)
+    {
         try
         {
             var presetService = App.Services.GetRequiredService<DlssPresetService>();
@@ -737,15 +747,16 @@ public sealed partial class MainWindow
 
             if (data.Count == 0)
             {
-                await DialogService.ShowSafeAsync(new ContentDialog
+                CrashReporter.Log("[MainWindow.BackupNvidiaProfilesAsync] No custom profile settings to back up");
+                if (showResult) await DialogService.ShowSafeAsync(new ContentDialog
                 {
                     Title = L("Export"),
                     Content = L("No custom profile settings found to export."),
                     CloseButtonText = L("OK"),
-                    XamlRoot = Content.XamlRoot,
+                    XamlRoot = xamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 });
-                return;
+                return false;
             }
 
             var json = System.Text.Json.JsonSerializer.Serialize(data, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
@@ -755,30 +766,43 @@ public sealed partial class MainWindow
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
             System.IO.File.WriteAllText(path, json);
 
-            await DialogService.ShowSafeAsync(new ContentDialog
+            CrashReporter.Log($"[MainWindow.BackupNvidiaProfilesAsync] Backed up {data.Count} profile(s)");
+            if (showResult) await DialogService.ShowSafeAsync(new ContentDialog
             {
                 Title = L("Export Complete"),
                 Content = L("Exported {0} profile(s) to:", data.Count) + "\n" + path,
                 CloseButtonText = L("OK"),
-                XamlRoot = Content.XamlRoot,
+                XamlRoot = xamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             });
+            return true;
         }
         catch (Exception ex)
         {
-            CrashReporter.Log($"[ExportNvidiaProfiles_Click] Error: {ex.GetType().Name}: {ex.Message}");
-            await DialogService.ShowSafeAsync(new ContentDialog
+            CrashReporter.Log($"[MainWindow.BackupNvidiaProfilesAsync] Error: {ex.GetType().Name}: {ex.Message}");
+            if (showResult) await DialogService.ShowSafeAsync(new ContentDialog
             {
                 Title = L("Export Failed"),
                 Content = L("An error occurred during export:") + "\n" + ex.Message,
                 CloseButtonText = L("OK"),
-                XamlRoot = Content.XamlRoot,
+                XamlRoot = xamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             });
         }
+        return false;
     }
 
     private async void ImportNvidiaProfiles_Click(object sender, RoutedEventArgs e)
+    {
+        try { await RestoreNvidiaProfilesAsync(Content.XamlRoot, confirm: true); }
+        catch (Exception ex) { CrashReporter.Log($"[MainWindow.ImportNvidiaProfiles_Click] {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>
+    /// Imports nvidia_profiles_backup.json into the driver profiles. Shared by Settings › Profiles Restore and the driver
+    /// update flow (which asks its own question first: confirm false). True when the import ran.
+    /// </summary>
+    internal async Task<bool> RestoreNvidiaProfilesAsync(XamlRoot xamlRoot, bool confirm)
     {
         try
         {
@@ -793,15 +817,15 @@ public sealed partial class MainWindow
                     Title = L("Import"),
                     Content = L("No backup file found at:") + "\n" + path + "\n\n" + L("Backup profiles first."),
                     CloseButtonText = L("OK"),
-                    XamlRoot = Content.XamlRoot,
+                    XamlRoot = xamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 });
-                return;
+                return false;
             }
 
             var json = System.IO.File.ReadAllText(path);
             var data = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(json);
-            if (data == null || data.Count == 0) return;
+            if (data == null || data.Count == 0) return false;
 
             // Confirm before proceeding — importing overwrites driver profile settings irreversibly
             bool isAdmin = VulkanLayerService.IsRunningAsAdmin();
@@ -809,6 +833,8 @@ public sealed partial class MainWindow
             if (!isAdmin)
                 warningText += "\n\n" + L("You are not running as admin. Settings that require elevated privileges (e.g. ReBAR) will not be restored. Run RHI as admin to import all settings.");
 
+            if (confirm)
+            {
             var confirmResult = await DialogService.ShowSafeAsync(new ContentDialog
             {
                 Title = L("Restore Profiles"),
@@ -820,10 +846,11 @@ public sealed partial class MainWindow
                 },
                 PrimaryButtonText = L("Import"),
                 CloseButtonText = L("Cancel"),
-                XamlRoot = Content.XamlRoot,
+                XamlRoot = xamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             });
-            if (confirmResult != ContentDialogResult.Primary) return;
+            if (confirmResult != ContentDialogResult.Primary) return false;
+            }
 
             // Show progress dialog
             var progressText = new TextBlock
@@ -841,12 +868,12 @@ public sealed partial class MainWindow
             {
                 Title = L("Importing..."),
                 Content = progressPanel,
-                XamlRoot = Content.XamlRoot,
+                XamlRoot = xamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
 
             await using var progressSession = await DialogService.ShowProgressAsync(progressDialog);
-            if (progressSession == null) return;
+            if (progressSession == null) return false;
 
             var presetService = App.Services.GetRequiredService<DlssPresetService>();
             var count = await Task.Run(() => presetService.ImportProfiles(data));
@@ -861,13 +888,15 @@ public sealed partial class MainWindow
                 Title = L("Import Complete"),
                 Content = L("Imported {0} profile(s) from backup.", count),
                 CloseButtonText = L("OK"),
-                XamlRoot = Content.XamlRoot,
+                XamlRoot = xamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             });
+            return true;
         }
         catch (Exception ex)
         {
-            CrashReporter.Log($"[MainWindow.ImportNvidiaProfiles_Click] Unhandled error — {ex.Message}\n{ex.StackTrace}");
+            CrashReporter.Log($"[MainWindow.RestoreNvidiaProfilesAsync] Unhandled error — {ex.Message}\n{ex.StackTrace}");
+            return false;
         }
     }
 

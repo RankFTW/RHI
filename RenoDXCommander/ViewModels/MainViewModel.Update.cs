@@ -302,6 +302,9 @@ public partial class MainViewModel
                 // Automatic backup (Settings › Backup and restore): reads cards, so it starts on the UI thread
                 DispatcherQueue?.TryEnqueue(() => _ = MaybeAutoBackupAsync("periodic"));
 
+                // NVIDIA driver check (cached 6 h, so most ticks do nothing)
+                _ = RunDriverUpdateCheckAsync("periodic");
+
                 // The list fetches below don't depend on each other or on the component refreshes further down,
                 // so they run alongside them and are awaited before the update check.
 

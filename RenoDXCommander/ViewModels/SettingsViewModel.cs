@@ -129,6 +129,16 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _displayModesEnabled;
     /// <summary>Tune button next to the game's name (Settings › Tune presets). On by default.</summary>
     [ObservableProperty] private bool _tunePresetsEnabled = true;
+    // NVIDIA driver updates (docs/nvidia-driver-updates-plan.md)
+    [ObservableProperty] private bool _driverUpdateNotify = true;
+    /// <summary>"GameReady" or "Studio".</summary>
+    [ObservableProperty] private string _driverUpdateBranch = "GameReady";
+    [ObservableProperty] private string _driverUpdateSeenVersion = "";
+    /// <summary>"DriverOnly", "Full" or "Custom".</summary>
+    [ObservableProperty] private string _driverInstallMode = "DriverOnly";
+    [ObservableProperty] private string _driverInstallComponents = "";
+    [ObservableProperty] private bool _driverCleanInstall;
+    [ObservableProperty] private string _lastSeenDriverVersion = "";
     // Show the HDR / Resolution launch buttons on game pages (hidden = still applied at launch)
     [ObservableProperty] private bool _showHdrLaunchButton = true;
     [ObservableProperty] private bool _showResLaunchButton = true;
@@ -495,6 +505,13 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("HdrAutoToggle", out var hatVal)) HdrAutoToggle = hatVal == "true";
         if (s.TryGetValue("DisplayModesEnabled", out var dmeVal)) DisplayModesEnabled = dmeVal == "true";
         TunePresetsEnabled = !s.TryGetValue("TunePresetsEnabled", out var tpeVal) || tpeVal != "false";
+        DriverUpdateNotify = !s.TryGetValue("DriverUpdateNotify", out var dunVal) || dunVal != "false";
+        DriverUpdateBranch = s.TryGetValue("DriverUpdateBranch", out var dubVal) && dubVal == "Studio" ? "Studio" : "GameReady";
+        DriverUpdateSeenVersion = s.TryGetValue("DriverUpdateSeenVersion", out var dusVal) ? dusVal ?? "" : "";
+        DriverInstallMode = s.TryGetValue("DriverInstallMode", out var dimVal) && dimVal is "Full" or "Custom" ? dimVal : "DriverOnly";
+        DriverInstallComponents = s.TryGetValue("DriverInstallComponents", out var dicVal) ? dicVal ?? "" : "";
+        DriverCleanInstall = s.TryGetValue("DriverCleanInstall", out var dciVal) && dciVal == "true";
+        LastSeenDriverVersion = s.TryGetValue("LastSeenDriverVersion", out var lsdVal) ? lsdVal ?? "" : "";
         ShowHdrLaunchButton = !s.TryGetValue("ShowHdrLaunchButton", out var shlbVal) || shlbVal != "false";
         ShowResLaunchButton = !s.TryGetValue("ShowResLaunchButton", out var srlbVal) || srlbVal != "false";
         if (s.TryGetValue("HdrTargetDisplays", out var htdVal))
@@ -741,6 +758,13 @@ public partial class SettingsViewModel : ObservableObject
         s["HdrAutoToggle"] = HdrAutoToggle ? "true" : "false";
         s["DisplayModesEnabled"] = DisplayModesEnabled ? "true" : "false";
         s["TunePresetsEnabled"] = TunePresetsEnabled ? "true" : "false";
+        s["DriverUpdateNotify"] = DriverUpdateNotify ? "true" : "false";
+        s["DriverUpdateBranch"] = DriverUpdateBranch;
+        s["DriverUpdateSeenVersion"] = DriverUpdateSeenVersion;
+        s["DriverInstallMode"] = DriverInstallMode;
+        s["DriverInstallComponents"] = DriverInstallComponents;
+        s["DriverCleanInstall"] = DriverCleanInstall ? "true" : "false";
+        s["LastSeenDriverVersion"] = LastSeenDriverVersion;
         s["ShowHdrLaunchButton"] = ShowHdrLaunchButton ? "true" : "false";
         s["ShowResLaunchButton"] = ShowResLaunchButton ? "true" : "false";
         if (HdrTargetDisplays.Count > 0) s["HdrTargetDisplays"] = System.Text.Json.JsonSerializer.Serialize(HdrTargetDisplays);

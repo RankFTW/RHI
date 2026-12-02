@@ -28,6 +28,7 @@ public sealed partial class MainWindow
     /// </summary>
     private void SetUpRestoreAndBackupHooks()
     {
+        SetUpDriverUpdateHooks();
         ViewModel.LibraryScanned += () =>
         {
             if (IsShuttingDown) return;
@@ -52,13 +53,14 @@ public sealed partial class MainWindow
                 await Task.Delay(1500); // let the list settle (selection, detail panel) before the dialog
                 if (IsShuttingDown || ViewModel.IsLoading) { _restoreReviewStarted = false; return; }
                 await ShowRestoreReviewAsync(plan);
-                return;
             }
-            if (!_startupBackupDone && !_restoreReviewStarted)
+            else if (!_startupBackupDone && !_restoreReviewStarted)
             {
                 _startupBackupDone = true;
                 await ViewModel.MaybeAutoBackupAsync("startup");
             }
+            // NVIDIA driver check, restore-after-update question and new-driver pop-up (MainWindow.DriverUpdate.cs)
+            if (!IsShuttingDown) await DriverCheckAfterScanAsync();
         }
         catch (Exception ex)
         {
