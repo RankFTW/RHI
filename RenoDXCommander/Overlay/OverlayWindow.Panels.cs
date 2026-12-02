@@ -427,18 +427,43 @@ internal sealed partial class OverlayWindow
     }
 
     /// <summary>Name | value | "Update available" rows.</summary>
+    /// <summary>Joins the parts of one table value ("310.9.16", "Preset K", "75% scale").</summary>
+    internal const string ValueSeparator = "   ·   ";
+
+    /// <summary>
+    /// A table value. Several parts (joined with <see cref="ValueSeparator"/>) wrap as whole parts, with the
+    /// separator only between parts on the same line.
+    /// </summary>
+    private static FrameworkElement MakeTableValue(string value)
+    {
+        TextBlock Text(string t) => new() { Text = t, FontSize = 17, Foreground = TabsTheme.B(TabsTheme.TextPrimary), TextWrapping = TextWrapping.Wrap };
+        var parts = value.Split(ValueSeparator);
+        if (parts.Length == 1) return Text(value);
+        var panel = new SeparatedWrapPanel();
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (i > 0)
+                // Spaced with margins: a TextBlock leaves trailing spaces out of its measured width
+                panel.Children.Add(new TextBlock { Text = "·", FontSize = 17, Margin = new Thickness(10, 0, 10, 0), Foreground = TabsTheme.B(TabsTheme.TextSecondary) });
+            panel.Children.Add(Text(parts[i]));
+        }
+        return panel;
+    }
+
     private static Grid MakeTable(List<(string Name, string Value, bool Update)> rows)
     {
-        var grid = new Grid { ColumnSpacing = 32, RowSpacing = 10 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        // Values take the rest of the width and wrap (issue #195: long DLSS preset names ran off the card's edge);
+        // spacing is on the cells so an empty pill column adds none.
+        var grid = new Grid { RowSpacing = 10 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         for (int i = 0; i < rows.Count; i++)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var (name, value, update) = rows[i];
-            var n = new TextBlock { Text = name, FontSize = 17, Foreground = TabsTheme.B(TabsTheme.TextSecondary) };
-            var v = new TextBlock { Text = value, FontSize = 17, Foreground = TabsTheme.B(TabsTheme.TextPrimary) };
+            var n = new TextBlock { Text = name, FontSize = 17, Foreground = TabsTheme.B(TabsTheme.TextSecondary), Margin = new Thickness(0, 0, 24, 0) };
+            var v = MakeTableValue(value);
             Grid.SetRow(n, i);
             Grid.SetRow(v, i);
             Grid.SetColumn(v, 1);
@@ -455,6 +480,7 @@ internal sealed partial class OverlayWindow
                     Padding = new Thickness(10, 2, 10, 3),
                     HorizontalAlignment = HorizontalAlignment.Left,
                     VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(16, 0, 0, 0),
                     Child = new TextBlock { Text = L("Update available"), FontSize = 13, Foreground = TabsTheme.B("#D9C8FF") },
                 };
                 Grid.SetRow(pill, i);

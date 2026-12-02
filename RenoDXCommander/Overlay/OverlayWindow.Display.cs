@@ -68,7 +68,7 @@ internal sealed partial class OverlayWindow
                 var parts = new List<string> { version! };
                 if (preset is uint pr) parts.Add(PresetText(pr));
                 if (scale is uint sc && sc > 0) parts.Add(L("{0}% scale", sc));
-                rows.Add((name, string.Join("   ·   ", parts), false));
+                rows.Add((name, string.Join(ValueSeparator, parts), false));
             }
             Row(L("Super Resolution"), hasSr, card.DlssInstalledVersion, p?.Sr, p?.SrScale);
             Row(L("Ray Reconstruction"), hasRr, card.DlssdInstalledVersion, p?.Rr, p?.RrScale);

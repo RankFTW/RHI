@@ -3,7 +3,7 @@
 1. Go to [github.com/settings/tokens](https://github.com/settings/tokens) and choose **Generate new token (classic)**. Any name and expiry will do; leave every box unticked.
 2. In RHI open **Settings → Accounts & Data → GitHub token**, paste it and click **Save**.
 
-## v2.9.6.4 Beta 3
+## v2.9.6.4 Beta 4
 
 ### New
 - **RHI can now be translated, and speaks German.** All of RHI's own text (Settings, the game page, every ⚙ window, dialogs, status messages, the top bar and game list, controller hints and the RHI overlay) can now be shown in other languages. Pick one in Settings › General › Language (RHI restarts once) or on the first-run screen; if you've never picked one, RHI follows your Windows language. Drop-down choices are translated too, while RHI keeps saving the same settings underneath, so switching language never changes how a game is set up. Game and mod names, the FAQ, logs, Copy Report and text from RHI's online data stay in English, and anything not translated yet simply shows in English.
@@ -33,6 +33,8 @@
 - DLSS5 Tool + DX11 Bridge is no longer offered in the Neural Rendering section: GITC Uplift does the same in DirectX 11 and Vulkan games with DLSS, with one install, and the Bridge is no longer being updated. Games that already have the Bridge still show it, so you can remove it or switch to another method there as before (removing it also takes out the DLSS5 Tool and puts back the game's DLSS files). Tune presets that used it skip Neural Rendering and say why.
 
 ### Bug Fixes
+- Fixed the RHI overlay's This game card cutting off DLSS preset names (such as NVIDIA recommended preset) at its right edge. Long values now wrap onto a second line.
+- Fixed punctuation keys showing as a number (such as "Alt + Key 223" for Alt + ` on UK keyboards) in the RHI overlay and RHI's key settings. They now show the character your keyboard layout types.
 - Fixed Control from the Epic Games Store not getting the Control Ultimate Edition RenoDX mod and its setup unless you renamed the game. It now gets the same as the Steam copy: the mod, the install dialog with the OptiScaler frame generation option, and the DLSS and renderer.ini steps.
 - Fixed OptiScaler nightly builds older than the newest 30 not downloading when a game is pinned to one (Control Ultimate Edition's frame generation option uses the 4 October 2026 build), and the OptiScaler ⚙ showing such a pin as Latest.
 - Fixed RHI putting back the wrong resolution when two games launched from RHI with Change resolution on were running at the same time: closing the second game set the first game's resolution instead of your desktop's.

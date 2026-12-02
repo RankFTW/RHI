@@ -80,8 +80,30 @@ public static class HotkeyManager
         if (ctrl) parts.Add("Ctrl");
         if (shift) parts.Add("Shift");
         if (alt) parts.Add("Alt");
-        parts.Add(VkNames.TryGetValue(vk, out var name) ? L(name) : L("Key {0}", vk));
+        parts.Add(LayoutKeyName(vk) ?? (VkNames.TryGetValue(vk, out var name) ? L(name) : L("Key {0}", vk)));
         return string.Join(" + ", parts);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint MapVirtualKeyW(uint code, uint mapType);
+
+    /// <summary>
+    /// The character a punctuation key (VK_OEM_*, 186-226) types on the user's keyboard layout. These keys move
+    /// between layouts (the ` key is 192 on US keyboards, 223 on UK ones, which showed as "Key 223"). Null for
+    /// other keys or when Windows has no character for it.
+    /// </summary>
+    private static string? LayoutKeyName(int vk)
+    {
+        if (vk < 186 || vk > 226) return null;
+        try
+        {
+            uint ch = MapVirtualKeyW((uint)vk, 2) & 0x7FFFFFFF; // MAPVK_VK_TO_CHAR; top bit = dead key
+            return ch > 32 ? ((char)ch).ToString() : null;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
