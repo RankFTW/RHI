@@ -1,7 +1,8 @@
-Hi everyone. I need you to try ReLimiter v4. We make ReLimiter ourselves, and v4 is a whole new pacing core, the best it has ever been. If you've never used it, please give it a go: pick a game, install ReLimiter from its card, and RHI does the rest.
+Hi everyone. I'd love your help with something. ZeroHook is a new tool in the Experimental section. It stops processes your PC doesn't need from running in the background, and we want to make it even better.
 
-v4 paces every frame to one even rhythm and works out by itself the best place to hold each frame, on the GPU where the game allows it. The defaults are the recommended settings, so there's nothing to tune. Its cap follows your display's VRR range on its own, so you stay inside G-SYNC without tearing. DLSS Frame Generation needs no setup either: v4 picks it up, from 2x right up to 6x, and paces the real frames so the generated ones land evenly. In Phantom Blade Zero with 2x frame generation, the 1% low went from 48 to 70 fps and hitches dropped from 325 a minute to 48. It also gets along with HSF and MFG Unlocker.
+If you'd like to help, open ZeroHook and click Share System Scan in the top right corner. It saves a zip file to your desktop. Post that file in the ZeroHook channel on The Ultra Place Discord: https://discord.gg/uExaD7ak3
 
-The overlay shows what's happening: frame pacing, jitter and hitches, NVIDIA PC Latency (press the PC Latency (PCL) button in Settings › Components › ReLimiter once, then sign out and back in), DLSS info, and a clock if you want one. Save your own OSD presets and share them across games.
+Every scan helps: the more people share one, the better ZeroHook gets.
 
-v4 needs an NVIDIA card and is built and tested for 64-bit DirectX 12 games with Reflex. If another game doesn't get along with it, pick v3 in ReLimiter's ⚙ › Version and please tell me on Discord which game so we can fix it. Every report helps. Thank you, Rank
+Thank you,
+Rank
