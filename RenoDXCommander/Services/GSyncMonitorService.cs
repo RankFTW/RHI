@@ -13,6 +13,7 @@ using System.Management;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -27,9 +28,9 @@ public record GSyncMonitorInfo(string GdiName, string FriendlyName, string? Prof
 public static class GSyncMonitorService
 {
     /// <summary>Shown wherever RHI restarts the graphics driver (G-SYNC ⚙, DLDSR Apply, DLDSR smoothness).</summary>
-    public const string OverclockResetNote =
-        "Restarting the graphics driver resets GPU overclocks and undervolts (MSI Afterburner, the NVIDIA app's "
-        + "Performance tuning and similar tools), so reapply them afterwards.";
+    public static string OverclockResetNote =>
+        L("Restarting the graphics driver resets GPU overclocks and undervolts (MSI Afterburner, the NVIDIA app's "
+        + "Performance tuning and similar tools), so reapply them afterwards.");
 
     // ── NVAPI (live state) ────────────────────────────────────────────────────
 

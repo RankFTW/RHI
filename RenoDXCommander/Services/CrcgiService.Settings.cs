@@ -7,6 +7,7 @@
 
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -170,18 +171,18 @@ public partial class CrcgiService
     public async Task<string?> ApplyAuthorPresetAsync(string installPath, AuthorPreset preset, AuthorPreset? targets, string exeDir, UpliftService uplift)
     {
         var section = EffectSection(installPath);
-        if (section == null) return "Install CRCGI first.";
+        if (section == null) return L("Install CRCGI first.");
         try
         {
             var text = await _http.GetStringAsync(preset.Url).ConfigureAwait(false);
             var body = CrcgiPreset.GetSection(text, section);
             if (body == null || body.Count == 0)
-                return $"The preset has no [{section}] section, so it's for another CRCGI version.";
+                return L("The preset has no [{0}] section, so it's for another CRCGI version.", section);
 
             var path = PresetFile(installPath);
             if (File.Exists(path) && !File.Exists(path + PresetBackupSuffix)) File.Copy(path, path + PresetBackupSuffix);
             if (!EditPreset(installPath, t => CrcgiPreset.ReplaceSection(t, section, body), $"Author preset '{preset.Name}'"))
-                return "Couldn't write the game's ReShade preset. Close the game and try again.";
+                return L("Couldn't write the game's ReShade preset. Close the game and try again.");
             if (StagedTechniqueToken is { } token) uplift.EnableTechnique(installPath, token);
 
             if (targets != null)
@@ -199,7 +200,7 @@ public partial class CrcgiService
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
         {
             _crashReporter.Log($"[CrcgiService.ApplyAuthorPreset] '{preset.Name}' — {ex.Message}");
-            return $"Couldn't apply the preset: {ex.Message}";
+            return L("Couldn't apply the preset: {0}", ex.Message);
         }
     }
 }

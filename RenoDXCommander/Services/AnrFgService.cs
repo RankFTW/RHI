@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -147,7 +148,7 @@ public class AnrFgService
     /// </summary>
     public string? Install(string gameInstallPath)
     {
-        if (!IsStagingReady) return "ANR FG isn't downloaded yet.";
+        if (!IsStagingReady) return L("ANR FG isn't downloaded yet.");
         var dest = GetInstallDir(gameInstallPath);
         try
         {
@@ -169,7 +170,7 @@ public class AnrFgService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[AnrFgService.Install] '{dest}' — {ex.Message}");
-            return $"Couldn't copy ANR FG into the game: {ex.Message}";
+            return L("Couldn't copy ANR FG into the game: {0}", ex.Message);
         }
     }
 

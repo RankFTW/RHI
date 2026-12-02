@@ -17,6 +17,7 @@
 using System.IO.Compression;
 using System.Text.Json;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -148,7 +149,7 @@ public class UrtiService
             var version = LatestVersion;
             if (url == null || version == null)
             {
-                if (!IsStagingReady) LastError = "Couldn't find URTI's latest release on GitHub. Try again later.";
+                if (!IsStagingReady) LastError = L("Couldn't find URTI's latest release on GitHub. Try again later.");
                 return IsStagingReady;
             }
 
@@ -164,7 +165,7 @@ public class UrtiService
                     if (!response.IsSuccessStatusCode)
                     {
                         _crashReporter.Log($"[UrtiService.EnsureStaging] HTTP {(int)response.StatusCode} for {url}");
-                        if (!IsStagingReady) LastError = $"Couldn't download URTI (HTTP {(int)response.StatusCode}).";
+                        if (!IsStagingReady) LastError = L("Couldn't download URTI (HTTP {0}).", (int)response.StatusCode);
                         return IsStagingReady;
                     }
                     await using var net  = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
@@ -187,7 +188,7 @@ public class UrtiService
                 if (!StagedFiles.All(f => File.Exists(Path.Combine(newDir, f))))
                 {
                     _crashReporter.Log($"[UrtiService.EnsureStaging] {version} is missing files — keeping the current copy");
-                    if (!IsStagingReady) LastError = "URTI's download is missing files. Try again later.";
+                    if (!IsStagingReady) LastError = L("URTI's download is missing files. Try again later.");
                     return IsStagingReady;
                 }
                 File.WriteAllText(Path.Combine(newDir, "version.txt"), version);
@@ -201,7 +202,7 @@ public class UrtiService
                                           or UnauthorizedAccessException or InvalidDataException)
             {
                 _crashReporter.Log($"[UrtiService.EnsureStaging] Failed — {ex.Message}");
-                if (!IsStagingReady) LastError = $"Couldn't download URTI: {ex.Message}";
+                if (!IsStagingReady) LastError = L("Couldn't download URTI: {0}", ex.Message);
                 return IsStagingReady;
             }
             finally

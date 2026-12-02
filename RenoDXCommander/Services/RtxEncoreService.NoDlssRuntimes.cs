@@ -17,6 +17,7 @@
 
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -66,16 +67,16 @@ public partial class RtxEncoreService
 
     // ── Decision (pure, unit tested) ──────────────────────────────────────────
 
-    public const string ReasonGameHasDlss   = "the game has its own DLSS";
-    public const string ReasonGameHasFg     = "the game has its own DLSS Frame Generation or Streamline";
-    public const string ReasonOptiScaler    = "OptiScaler is installed";
-    public const string ReasonHsf           = "HSF is installed";
-    public const string ReasonDownload      = "download failed";
-    public const string ReasonBadBuild      = "files didn't match the versions RTX Encore accepts";
-    public const string Reason32Bit         = "32-bit game";
-    public const string ReasonWriteFailed   = "the game folder couldn't be written to";
-    public const string ReasonUserRemoved   = "removed from the game folder (RHI doesn't put back files you removed)";
-    public static string ReasonTaken(string name) => $"a file with the same name is already there ({name})";
+    public static string ReasonGameHasDlss   => L("the game has its own DLSS");
+    public static string ReasonGameHasFg     => L("the game has its own DLSS Frame Generation or Streamline");
+    public static string ReasonOptiScaler    => L("OptiScaler is installed");
+    public static string ReasonHsf           => L("HSF is installed");
+    public static string ReasonDownload      => L("download failed");
+    public static string ReasonBadBuild      => L("files didn't match the versions RTX Encore accepts");
+    public static string Reason32Bit         => L("32-bit game");
+    public static string ReasonWriteFailed   => L("the game folder couldn't be written to");
+    public static string ReasonUserRemoved   => L("removed from the game folder (RHI doesn't put back files you removed)");
+    public static string ReasonTaken(string name) => L("a file with the same name is already there ({0})", name);
 
     /// <summary>
     /// Why a unit must not be installed, or null when it may be. <paramref name="takenFile"/> is the first

@@ -12,6 +12,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -75,14 +76,14 @@ internal static class RealtimeGpuPriorityService
             bool? has = elevated ? HasRight(new SecurityIdentifier(sid)) : null;
             bool ok = has.HasValue ? has == grant : exit == 0;
             CrashReporter.Log($"[RealtimeGpuPriorityService.SetAsync] exit {exit}, granted now {has?.ToString() ?? "unreadable without admin"}, ok={ok}");
-            if (!ok) return (false, $"Windows didn't make the change (error {exit}).");
+            if (!ok) return (false, L("Windows didn't make the change (error {0}).", exit));
             WriteMarker(grant);
             return (true, null);
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) // the admin prompt was declined
         {
             CrashReporter.Log("[RealtimeGpuPriorityService.SetAsync] Admin prompt declined");
-            return (false, "The Windows admin prompt was cancelled, so nothing changed.");
+            return (false, L("The Windows admin prompt was cancelled, so nothing changed."));
         }
         catch (Exception ex) when (ex is SystemException or InvalidOperationException)
         {

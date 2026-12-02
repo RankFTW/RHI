@@ -9,6 +9,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -79,13 +80,13 @@ internal static class PclPermissionService
             CrashReporter.Log($"[PclPermissionService.SetAsync] net.exe exit {exit}, member now {member?.ToString() ?? "unknown"}");
             if (member == enable) return (true, null);
             return (false, member == null
-                ? "RHI couldn't check the Performance Log Users group afterwards."
-                : $"Windows didn't make the change (net.exe exit code {exit}).");
+                ? L("RHI couldn't check the Performance Log Users group afterwards.")
+                : L("Windows didn't make the change (net.exe exit code {0}).", exit));
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) // ERROR_CANCELLED: the admin prompt was declined
         {
             CrashReporter.Log("[PclPermissionService.SetAsync] Admin prompt declined");
-            return (false, "The Windows admin prompt was cancelled, so nothing changed.");
+            return (false, L("The Windows admin prompt was cancelled, so nothing changed."));
         }
         catch (Exception ex) when (ex is SystemException or InvalidOperationException)
         {

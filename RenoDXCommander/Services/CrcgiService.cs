@@ -19,6 +19,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -180,7 +181,7 @@ public partial class CrcgiService
             var version = LatestVersion;
             if (url == null || version == null)
             {
-                if (!IsStagingReady) LastError = "Couldn't find CRCGI's latest release on GitHub. Try again later.";
+                if (!IsStagingReady) LastError = L("Couldn't find CRCGI's latest release on GitHub. Try again later.");
                 return IsStagingReady;
             }
 
@@ -195,7 +196,7 @@ public partial class CrcgiService
                     if (!response.IsSuccessStatusCode)
                     {
                         _crashReporter.Log($"[CrcgiService.EnsureStaging] HTTP {(int)response.StatusCode} for {url}");
-                        if (!IsStagingReady) LastError = $"Couldn't download CRCGI (HTTP {(int)response.StatusCode}).";
+                        if (!IsStagingReady) LastError = L("Couldn't download CRCGI (HTTP {0}).", (int)response.StatusCode);
                         return IsStagingReady;
                     }
                     await using var net  = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
@@ -227,7 +228,7 @@ public partial class CrcgiService
                 if (effect == null || !File.Exists(Path.Combine(newDir, Addon64)) || !File.Exists(Path.Combine(newDir, Addon32)))
                 {
                     _crashReporter.Log($"[CrcgiService.EnsureStaging] {version} is missing files — keeping the current copy");
-                    if (!IsStagingReady) LastError = "CRCGI's download is missing files. Try again later.";
+                    if (!IsStagingReady) LastError = L("CRCGI's download is missing files. Try again later.");
                     return IsStagingReady;
                 }
                 File.WriteAllText(Path.Combine(newDir, EffectListName), effect);
@@ -242,7 +243,7 @@ public partial class CrcgiService
                                           or UnauthorizedAccessException or InvalidDataException)
             {
                 _crashReporter.Log($"[CrcgiService.EnsureStaging] Failed — {ex.Message}");
-                if (!IsStagingReady) LastError = $"Couldn't download CRCGI: {ex.Message}";
+                if (!IsStagingReady) LastError = L("Couldn't download CRCGI: {0}", ex.Message);
                 return IsStagingReady;
             }
             finally

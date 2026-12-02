@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -299,7 +300,7 @@ public partial class RtxEncoreService
         }
 
         Directory.CreateDirectory(_stagingDir);
-        progress?.Report(("Downloading RTX Encore...", 10));
+        progress?.Report((L("Downloading RTX Encore..."), 10));
 
         var (version, downloadUrl) = await FetchLatestReleaseInfoAsync().ConfigureAwait(false);
         if (string.IsNullOrEmpty(version) || string.IsNullOrEmpty(downloadUrl))
@@ -308,7 +309,7 @@ public partial class RtxEncoreService
             return;
         }
 
-        progress?.Report(("Downloading RTX Encore...", 30));
+        progress?.Report((L("Downloading RTX Encore..."), 30));
 
         try
         {
@@ -366,7 +367,7 @@ public partial class RtxEncoreService
             _crashReporter.Log($"[RtxEncoreService.EnsureStaging] Download failed — {ex.Message}");
         }
 
-        progress?.Report(("RTX Encore ready", 100));
+        progress?.Report((L("RTX Encore ready"), 100));
     }
 
     // ── Install ───────────────────────────────────────────────────────────────
