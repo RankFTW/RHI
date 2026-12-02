@@ -5,6 +5,7 @@
 // Pure logic (no UI), unit tested in GameCollectionTests.
 
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -63,13 +64,13 @@ public sealed class GameCollectionStore
     private string? ValidateLocked(string? name, string? renaming, out string clean)
     {
         clean = (name ?? "").Trim();
-        if (clean.Length == 0) return "Enter a name for the collection.";
-        if (clean.Length > MaxNameLength) return $"Collection names can be up to {MaxNameLength} characters.";
-        if (clean.Any(char.IsControl)) return "Collection names can't contain control characters.";
-        if (ReservedNames.Contains(clean)) return $"\"{clean}\" is the name of a built-in filter. Pick another name.";
+        if (clean.Length == 0) return L("Enter a name for the collection.");
+        if (clean.Length > MaxNameLength) return L("Collection names can be up to {0} characters.", MaxNameLength);
+        if (clean.Any(char.IsControl)) return L("Collection names can't contain control characters.");
+        if (ReservedNames.Contains(clean)) return L("\"{0}\" is the name of a built-in filter. Pick another name.", clean);
         var existing = FindLocked(clean);
         if (existing != null && (renaming == null || !existing.Name.Equals(renaming, StringComparison.OrdinalIgnoreCase)))
-            return $"You already have a collection called \"{existing.Name}\".";
+            return L("You already have a collection called \"{0}\".", existing.Name);
         return null;
     }
 
@@ -92,7 +93,7 @@ public sealed class GameCollectionStore
         {
             renamed = "";
             var c = FindLocked(oldName);
-            if (c == null) return "That collection no longer exists.";
+            if (c == null) return L("That collection no longer exists.");
             var error = ValidateLocked(newName, c.Name, out renamed);
             if (error != null) return error;
             bool wasActive = _activeName != null && _activeName.Equals(c.Name, StringComparison.OrdinalIgnoreCase);

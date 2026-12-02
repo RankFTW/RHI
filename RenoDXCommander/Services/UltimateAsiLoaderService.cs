@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using RenoDXCommander.Models;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -145,7 +146,7 @@ public class UltimateAsiLoaderService
         }
 
         Directory.CreateDirectory(stagingDir);
-        progress?.Report(("Downloading ASI Loader...", 10));
+        progress?.Report((L("Downloading ASI Loader..."), 10));
 
         var (version, assets, body) = await FetchLatestReleaseInfoAsync().ConfigureAwait(false);
         if (string.IsNullOrEmpty(version) || assets == null || !assets.TryGetValue(assetName, out var downloadUrl))
@@ -154,12 +155,12 @@ public class UltimateAsiLoaderService
             return;
         }
 
-        progress?.Report(("Downloading ASI Loader...", 30));
+        progress?.Report((L("Downloading ASI Loader..."), 30));
 
         try
         {
             var zipBytes = await _http.GetByteArrayAsync(downloadUrl).ConfigureAwait(false);
-            progress?.Report(("Extracting...", 70));
+            progress?.Report((L("Extracting..."), 70));
 
             // Extract dinput8.dll from the zip
             using var ms  = new MemoryStream(zipBytes);
@@ -189,7 +190,7 @@ public class UltimateAsiLoaderService
             _crashReporter.Log($"[UltimateAsiLoaderService.EnsureStagingAsync] Failed — {ex.Message}");
         }
 
-        progress?.Report(("ASI Loader ready", 100));
+        progress?.Report((L("ASI Loader ready"), 100));
     }
 
     // ── Install / Uninstall ───────────────────────────────────────────────────
@@ -294,7 +295,7 @@ public class UltimateAsiLoaderService
             }
         }
 
-        progress?.Report(("Deploying ASI Loader...", 80));
+        progress?.Report((L("Deploying ASI Loader..."), 80));
 
         try
         {
@@ -326,7 +327,7 @@ public class UltimateAsiLoaderService
         };
         _auxInstaller.SaveAuxRecord(record);
 
-        progress?.Report(("ASI Loader installed!", 100));
+        progress?.Report((L("ASI Loader installed!"), 100));
         return (true, hookedOriginal);
     }
 

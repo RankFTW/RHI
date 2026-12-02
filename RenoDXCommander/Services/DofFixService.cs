@@ -3,6 +3,7 @@ using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -86,7 +87,7 @@ public class DofFixService : IDofFixService
         }
 
         Directory.CreateDirectory(_stagingDir);
-        progress?.Report(("Downloading DOF Fix...", 10));
+        progress?.Report((L("Downloading DOF Fix..."), 10));
 
         var (version, downloadUrl, body) = await FetchLatestReleaseInfoAsync().ConfigureAwait(false);
         if (string.IsNullOrEmpty(version) || string.IsNullOrEmpty(downloadUrl))
@@ -95,7 +96,7 @@ public class DofFixService : IDofFixService
             return;
         }
 
-        progress?.Report(("Downloading DOF Fix...", 30));
+        progress?.Report((L("Downloading DOF Fix..."), 30));
 
         try
         {
@@ -114,7 +115,7 @@ public class DofFixService : IDofFixService
             _crashReporter.Log($"[DofFixService.EnsureStagingAsync] Download failed ({downloadUrl}) — {ex.Message}");
         }
 
-        progress?.Report(("DOF Fix ready", 100));
+        progress?.Report((L("DOF Fix ready"), 100));
     }
 
     /// <summary>
@@ -147,7 +148,7 @@ public class DofFixService : IDofFixService
         await EnsureStagingAsync(progress).ConfigureAwait(false);
         if (!IsStagingReady) return false;
 
-        progress?.Report(("Deploying DOF Fix...", 70));
+        progress?.Report((L("Deploying DOF Fix..."), 70));
 
         var src = Path.Combine(_stagingDir, AddonFileName);
         var dest = Path.Combine(installPath, AddonFileName);
@@ -155,7 +156,7 @@ public class DofFixService : IDofFixService
         {
             File.Copy(src, dest, overwrite: true);
             _crashReporter.Log($"[DofFixService.InstallAsync] Deployed to {installPath}");
-            progress?.Report(("DOF Fix installed!", 100));
+            progress?.Report((L("DOF Fix installed!"), 100));
             return true;
         }
         catch (Exception ex)

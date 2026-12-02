@@ -1,3 +1,5 @@
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander.Services;
 
 /// <summary>
@@ -27,18 +29,18 @@ public sealed class DlssSwapException : Exception
         return inner switch
         {
             DirectoryNotFoundException when windowsApps =>
-                "This Game Pass game's folder has changed, most likely because the game updated. " +
-                "Click Refresh in RHI, then try again.",
+                N("This Game Pass game's folder has changed, most likely because the game updated. " +
+                "Click Refresh in RHI, then try again."),
             DirectoryNotFoundException =>
-                "The game folder no longer exists at this location. The game may have been moved, updated or uninstalled. " +
-                "Click Refresh in RHI, then try again.",
+                N("The game folder no longer exists at this location. The game may have been moved, updated or uninstalled. " +
+                "Click Refresh in RHI, then try again."),
             UnauthorizedAccessException when windowsApps =>
-                "Windows blocks changes to Game Pass games installed in the protected WindowsApps folder, " +
-                "so RHI can't change DLSS files for this game.",
+                N("Windows blocks changes to Game Pass games installed in the protected WindowsApps folder, " +
+                "so RHI can't change DLSS files for this game."),
             UnauthorizedAccessException =>
-                "Windows denied access to the game folder. Try running RHI as administrator.",
+                N("Windows denied access to the game folder. Try running RHI as administrator."),
             IOException =>
-                "The DLSS file is in use. Close the game and try again.",
+                N("The DLSS file is in use. Close the game and try again."),
             _ => inner.Message,
         };
     }

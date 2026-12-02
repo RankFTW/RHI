@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using RenoDXCommander.Models;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -97,7 +98,7 @@ public class DlssEnablerService
         }
 
         Directory.CreateDirectory(_stagingDir);
-        progress?.Report(("Downloading DLSS Enabler...", 10));
+        progress?.Report((L("Downloading DLSS Enabler..."), 10));
 
         var (version, downloadUrl) = await FetchLatestReleaseInfoAsync().ConfigureAwait(false);
         if (string.IsNullOrEmpty(version) || string.IsNullOrEmpty(downloadUrl))
@@ -106,7 +107,7 @@ public class DlssEnablerService
             return;
         }
 
-        progress?.Report(("Downloading DLSS Enabler...", 30));
+        progress?.Report((L("Downloading DLSS Enabler..."), 30));
 
         try
         {
@@ -148,11 +149,11 @@ public class DlssEnablerService
         catch (Exception ex)
         {
             _crashReporter.Log($"[DlssEnablerService.EnsureStagingAsync] Download failed ({downloadUrl}) — {ex.Message}");
-            progress?.Report(($"DLSS Enabler download failed: {ex.Message}", 0));
+            progress?.Report((L("DLSS Enabler download failed: {0}", ex.Message), 0));
             return;
         }
 
-        progress?.Report(("DLSS Enabler ready", 90));
+        progress?.Report((L("DLSS Enabler ready"), 90));
 
         // ── Auto-deploy to all games where DLSS Enabler is enabled ────────────
         try
@@ -189,7 +190,7 @@ public class DlssEnablerService
             _crashReporter.Log($"[DlssEnablerService.EnsureStagingAsync] Auto-deploy loop failed — {ex.Message}");
         }
 
-        progress?.Report(("DLSS Enabler ready", 100));
+        progress?.Report((L("DLSS Enabler ready"), 100));
     }
 
     // ── Install / Uninstall / Detection ───────────────────────────────────────

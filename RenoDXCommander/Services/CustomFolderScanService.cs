@@ -4,6 +4,7 @@
 // without an exe are left out. Nothing is added here: MainViewModel offers the results to the user.
 
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -221,35 +222,35 @@ public sealed class CustomFolderScanService : ICustomFolderScanService
     public static string? ValidateFolder(string path, IEnumerable<string> existing)
     {
         var p = NormalizePath(path);
-        if (p.Length == 0) return "No folder was chosen.";
-        if (!Directory.Exists(p)) return $"The folder \"{p}\" doesn't exist.";
-        if (p.Length <= 3) return "Pick the folder that holds your games, not a whole drive.";
+        if (p.Length == 0) return L("No folder was chosen.");
+        if (!Directory.Exists(p)) return L("The folder \"{0}\" doesn't exist.", p);
+        if (p.Length <= 3) return L("Pick the folder that holds your games, not a whole drive.");
 
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         if (!string.IsNullOrEmpty(windows) && IsSameOrInside(p, windows))
-            return "The Windows folder can't be used as a game folder.";
+            return L("The Windows folder can't be used as a game folder.");
 
         var segments = p.Split('\\', StringSplitOptions.RemoveEmptyEntries);
         if (segments.Any(s => s.Equals("WindowsApps", StringComparison.OrdinalIgnoreCase)))
-            return "Game Pass / Microsoft Store folders (WindowsApps) can't be used. RHI finds those games on its own.";
+            return L("Game Pass / Microsoft Store folders (WindowsApps) can't be used. RHI finds those games on its own.");
         if (segments.Any(s => s.Equals("steamapps", StringComparison.OrdinalIgnoreCase)))
-            return "Steam library folders can't be used. RHI finds Steam games on its own.";
+            return L("Steam library folders can't be used. RHI finds Steam games on its own.");
 
         foreach (var sf in new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86,
                                    Environment.SpecialFolder.UserProfile })
         {
             var sp = Environment.GetFolderPath(sf);
             if (!string.IsNullOrEmpty(sp) && p.Equals(NormalizePath(sp), StringComparison.OrdinalIgnoreCase))
-                return $"\"{p}\" holds far more than games. Pick the folder that holds your games.";
+                return L("\"{0}\" holds far more than games. Pick the folder that holds your games.", p);
         }
 
         foreach (var raw in existing)
         {
             var e = NormalizePath(raw);
             if (e.Length == 0) continue;
-            if (p.Equals(e, StringComparison.OrdinalIgnoreCase)) return "That folder is already on the list.";
-            if (IsSameOrInside(p, e)) return $"That folder is inside \"{e}\", which is already on the list.";
-            if (IsSameOrInside(e, p)) return $"That folder contains \"{e}\", which is already on the list. Remove it first.";
+            if (p.Equals(e, StringComparison.OrdinalIgnoreCase)) return L("That folder is already on the list.");
+            if (IsSameOrInside(p, e)) return L("That folder is inside \"{0}\", which is already on the list.", e);
+            if (IsSameOrInside(e, p)) return L("That folder contains \"{0}\", which is already on the list. Remove it first.", e);
         }
         return null;
     }

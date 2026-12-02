@@ -12,6 +12,8 @@
 //   new folder already has RHI's own copy (F + F.original there) → the new copy wins, the old one
 //   is removed and its backup restored.
 
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander.Services;
 
 /// <summary>One file or folder to move, with absolute source and destination paths.</summary>
@@ -96,8 +98,8 @@ public static class InstallFolderMover
     {
         if (!Directory.Exists(plan.OldDir)) return $"old folder '{plan.OldDir}' no longer exists";
         if (!Directory.Exists(plan.NewDir)) return $"new folder '{plan.NewDir}' doesn't exist";
-        if (IsWindowsApps(plan.NewDir)) return "the new folder is a protected WindowsApps folder";
-        if (SamePath(plan.OldDir, plan.NewDir)) return "the old and new folders are the same";
+        if (IsWindowsApps(plan.NewDir)) return N("the new folder is a protected WindowsApps folder");
+        if (SamePath(plan.OldDir, plan.NewDir)) return N("the old and new folders are the same");
         if (!CanWrite(plan.NewDir)) return $"RHI can't write to '{plan.NewDir}'";
         if (!CanWrite(plan.OldDir)) return $"RHI can't write to '{plan.OldDir}'";
 

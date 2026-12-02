@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -197,7 +198,7 @@ public partial class DlssStreamlineService
         // No backup = no overwrite (plain overwrite below has no other backup).
         if (!BackupStreamlineToAppData(gameFolder))
             throw DlssSwapException.From(gameFolder, new InvalidOperationException(
-                "RHI couldn't back up this game's Streamline files, so they were left unchanged."));
+                N("RHI couldn't back up this game's Streamline files, so they were left unchanged.")));
 
         // Only replace files that already exist in the game folder
         int replaced = 0;
@@ -276,7 +277,7 @@ public partial class DlssStreamlineService
         // Back up original files to AppData before replacing (no backup = no overwrite)
         if (!BackupStreamlineToAppData(gameFolder))
             throw DlssSwapException.From(gameFolder, new InvalidOperationException(
-                "RHI couldn't back up this game's Streamline files, so they were left unchanged."));
+                N("RHI couldn't back up this game's Streamline files, so they were left unchanged.")));
 
         int replaced = 0;
         foreach (var slDll in KnownStreamlineDlls)

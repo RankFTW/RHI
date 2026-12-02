@@ -371,7 +371,7 @@ public partial class DetailPanelBuilder
         await DialogService.ShowSafeAsync(new ContentDialog
         {
             Title = L("Couldn't change DLSS files"),
-            Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
+            Content = new TextBlock { Text = L(message), TextWrapping = TextWrapping.Wrap },
             CloseButtonText = L("OK"),
             XamlRoot = xamlRoot,
         });

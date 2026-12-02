@@ -1,5 +1,6 @@
 using RenoDXCommander.Models;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -79,7 +80,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         foreach (var card in targets)
         {
             card.IsInstalling  = true;
-            card.ActionMessage = "Updating...";
+            card.ActionMessage = L("Updating...");
 
             string? originalSnapshotUrl = card.Mod!.SnapshotUrl;
             bool swappedTo32 = card.Is32Bit && card.Mod.SnapshotUrl32 != null;
@@ -167,14 +168,14 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                     card.InstalledAddonFileName = record.AddonFileName;
                     card.RdxInstalledVersion    = AuxInstallService.ReadInstalledVersion(record.InstallPath, record.AddonFileName);
                     card.Status                 = GameStatus.Installed;
-                    card.ActionMessage          = "✅ Updated!";
+                    card.ActionMessage          = L("✅ Updated!");
                     card.NotifyAll();
                     card.FadeMessage(m => card.ActionMessage = m, card.ActionMessage);
                 });
             }
             catch (Exception ex)
             {
-                card.ActionMessage = $"❌ Failed: {ex.Message}";
+                card.ActionMessage = L("❌ Failed: {0}", ex.Message);
             }
             finally
             {
@@ -227,7 +228,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                         _crashReporter.Log($"[UpdateOrchestrationService.UpdateAllReShade] Skipping {card.GameName} — foreign dxgi.dll detected");
                         dispatcherQueue?.TryEnqueue(() =>
                         {
-                            card.RsActionMessage = "⚠ Skipped — unknown dxgi.dll";
+                            card.RsActionMessage = L("⚠ Skipped — unknown dxgi.dll");
                         });
                         continue;
                     }
@@ -235,7 +236,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
             }
 
             card.RsIsInstalling  = true;
-            card.RsActionMessage = "Updating...";
+            card.RsActionMessage = L("Updating...");
             try
             {
                 var progress = new Progress<(string msg, double pct)>(p =>
@@ -273,7 +274,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                     card.RsInstalledFile    = record.InstalledAs;
                     card.RsInstalledVersion = _auxFileService.ReadInstalledVersion(record.InstallPath, record.InstalledAs);
                     card.RsStatus           = GameStatus.Installed;
-                    card.RsActionMessage    = "✅ Updated!";
+                    card.RsActionMessage    = L("✅ Updated!");
                     card.NotifyAll();
                     card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
                 });
@@ -281,18 +282,18 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
             catch (FileNotFoundException ex)
             {
                 // Expected when the game uses the Custom channel and its DLL was removed from the Custom folder.
-                dispatcherQueue?.TryEnqueue(() => card.RsActionMessage = "❌ ReShade DLL not found — see Custom ReShade folder");
+                dispatcherQueue?.TryEnqueue(() => card.RsActionMessage = L("❌ ReShade DLL not found — see Custom ReShade folder"));
                 _crashReporter.Log($"[UpdateOrchestrationService.UpdateAllReShade] Skipped '{card.GameName}' — {ex.Message.Replace('\n', ' ')}");
             }
             catch (ReShadeInstallRefusedException ex)
             {
                 // Name held by another RHI component, or a foreign DLL that can't be backed up: nothing changed
                 _crashReporter.Log($"[UpdateOrchestrationService.UpdateAllReShade] Skipped '{card.GameName}' — {ex.Message}");
-                dispatcherQueue?.TryEnqueue(() => card.RsActionMessage = $"Skipped: {ex.Message}");
+                dispatcherQueue?.TryEnqueue(() => card.RsActionMessage = L("Skipped: {0}", ex.Message));
             }
             catch (Exception ex)
             {
-                card.RsActionMessage = $"❌ Failed: {ex.Message}";
+                card.RsActionMessage = L("❌ Failed: {0}", ex.Message);
                 _crashReporter.WriteCrashReport("UpdateAllReShade", ex, note: $"Game: {card.GameName}");
             }
             finally { dispatcherQueue?.TryEnqueue(() => card.RsIsInstalling = false); }
@@ -328,7 +329,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
             foreach (var vCard in vulkanTargets)
             {
                 vCard.RsIsInstalling = true;
-                vCard.RsActionMessage = "Updating Vulkan ReShade...";
+                vCard.RsActionMessage = L("Updating Vulkan ReShade...");
                 try
                 {
                     if (keepRsIniUpdatedResolver == null || keepRsIniUpdatedResolver(vCard.GameName, vCard.Source ?? ""))
@@ -341,14 +342,14 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                         vCard.RsInstalledVersion = vulkanVersion;
                         vCard.SetVulkanLayerInstalledVersion(vulkanVersion);
                         vCard.RsStatus = GameStatus.Installed;
-                        vCard.RsActionMessage = layerUpdated ? "✅ Updated!" : "✅ Up to date";
+                        vCard.RsActionMessage = layerUpdated ? L("✅ Updated!") : L("✅ Up to date");
                         vCard.NotifyAll();
                         vCard.FadeMessage(m => vCard.RsActionMessage = m, vCard.RsActionMessage);
                     });
                 }
                 catch (Exception ex)
                 {
-                    vCard.RsActionMessage = $"❌ Failed: {ex.Message}";
+                    vCard.RsActionMessage = L("❌ Failed: {0}", ex.Message);
                     _crashReporter.WriteCrashReport("UpdateAllReShade.Vulkan", ex, note: $"Game: {vCard.GameName}");
                 }
                 finally { dispatcherQueue?.TryEnqueue(() => vCard.RsIsInstalling = false); }
@@ -371,7 +372,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         foreach (var card in targets)
         {
             card.RefIsInstalling = true;
-            card.RefActionMessage = "Updating...";
+            card.RefActionMessage = L("Updating...");
             try
             {
                 var progress = new Progress<(string msg, double pct)>(p =>
@@ -386,14 +387,14 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                     card.RefRecord = record;
                     card.RefInstalledVersion = record.InstalledVersion;
                     card.RefStatus = GameStatus.Installed;
-                    card.RefActionMessage = "✅ Updated!";
+                    card.RefActionMessage = L("✅ Updated!");
                     card.NotifyAll();
                     card.FadeMessage(m => card.RefActionMessage = m, card.RefActionMessage);
                 });
             }
             catch (Exception ex)
             {
-                card.RefActionMessage = $"❌ Failed: {ex.Message}";
+                card.RefActionMessage = L("❌ Failed: {0}", ex.Message);
                 _crashReporter.WriteCrashReport("UpdateAllREFramework", ex, note: $"Game: {card.GameName}");
             }
             finally { dispatcherQueue?.TryEnqueue(() => card.RefIsInstalling = false); }
@@ -416,7 +417,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         foreach (var card in targets)
         {
             card.DofFixIsInstalling = true;
-            card.DofFixActionMessage = "Updating...";
+            card.DofFixActionMessage = L("Updating...");
             try
             {
                 var progress = new Progress<(string msg, double pct)>(p =>
@@ -432,19 +433,19 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                     {
                         card.DofFixInstalledVersion = dofFixService.StagedVersion;
                         card.DofFixStatus = GameStatus.Installed;
-                        card.DofFixActionMessage = "✅ Updated!";
+                        card.DofFixActionMessage = L("✅ Updated!");
                         card.NotifyAll();
                         card.FadeMessage(m => card.DofFixActionMessage = m, card.DofFixActionMessage);
                     }
                     else
                     {
-                        card.DofFixActionMessage = "❌ Update failed";
+                        card.DofFixActionMessage = L("❌ Update failed");
                     }
                 });
             }
             catch (Exception ex)
             {
-                card.DofFixActionMessage = $"❌ Failed: {ex.Message}";
+                card.DofFixActionMessage = L("❌ Failed: {0}", ex.Message);
                 _crashReporter.WriteCrashReport("UpdateAllDofFix", ex, note: $"Game: {card.GameName}");
             }
             finally { dispatcherQueue?.TryEnqueue(() => card.DofFixIsInstalling = false); }

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using SharpCompress.Archives;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -210,7 +211,7 @@ public partial class ShaderPackService
             $"versionMatch={versionMatch} cacheExists={cacheExists} hasExtracted={hasExtracted}");
 
         // ── Download ──────────────────────────────────────────────────────────────
-        progress?.Report($"Downloading {pack.DisplayName}...");
+        progress?.Report(L("Downloading {0}...", pack.DisplayName));
         CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Downloading from {downloadUrl}");
 
         Directory.CreateDirectory(DownloadPaths.Shaders);
@@ -238,7 +239,7 @@ public partial class ShaderPackService
                     await file.WriteAsync(buf.AsMemory(0, read));
                     received += read;
                     if (total > 0)
-                        progress?.Report($"Downloading {pack.DisplayName}... {received / 1024} KB / {total / 1024} KB");
+                        progress?.Report(L("Downloading {0}... {1} KB / {2} KB", pack.DisplayName, received / 1024, total / 1024));
                 }
             }
 
@@ -253,7 +254,7 @@ public partial class ShaderPackService
         }
 
         // ── Extract ───────────────────────────────────────────────────────────────
-        progress?.Report($"Extracting {pack.DisplayName}...");
+        progress?.Report(L("Extracting {0}...", pack.DisplayName));
         try
         {
             Directory.CreateDirectory(ShadersDir);
@@ -370,7 +371,7 @@ public partial class ShaderPackService
 
         await SaveStoredVersionAsync(pack.Id, versionToken);
         ClearIncludeCache();
-        progress?.Report($"{pack.DisplayName} updated.");
+        progress?.Report(L("{0} updated.", pack.DisplayName));
         CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Done. Version = {versionToken}");
         App.Services.GetRequiredService<IUpdateLogService>().Record(new Models.UpdateLogEntry
         {

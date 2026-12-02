@@ -298,7 +298,7 @@ public partial class MainViewModel
         catch (Exception ex) when (ex is DlssSwapException or IOException or UnauthorizedAccessException or HttpRequestException or TaskCanceledException)
         {
             CrashReporter.Log($"[MainViewModel.ApplyTuneDllAsync] '{card.GameName}' {slot} → {version} failed — {ex.Message}");
-            return (null, ex.Message);
+            return (null, L(ex.Message));
         }
         _dlssStreamlineService.RecordDlssFound(card.GameName);
         card.RefreshDlssVersions(_dlssStreamlineService);
@@ -364,7 +364,7 @@ public partial class MainViewModel
         catch (Exception ex) when (ex is DlssSwapException or IOException or UnauthorizedAccessException or HttpRequestException or TaskCanceledException)
         {
             CrashReporter.Log($"[MainViewModel.RevertTuneDllAsync] '{card.GameName}' {slot} failed — {ex.Message}");
-            return $"{label}: {ex.Message}";
+            return $"{label}: {L(ex.Message)}";
         }
         card.RefreshDlssVersions(_dlssStreamlineService);
         CrashReporter.Log($"[MainViewModel.RevertTuneDllAsync] '{card.GameName}' {slot} put back ({(d.HadBackup ? d.PreviousVersion : "game's own file")})");
