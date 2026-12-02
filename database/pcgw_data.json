@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56217,
-  "generated": "2026-12-02T13:25:58Z",
+  "generated": "2026-12-02T17:26:58Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -52773,8 +52773,8 @@
     "EFootball": {
       "steam_appid": 1665460,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\KONAMI\\eFootball\\ST\\",
-      "config_path_xbox": "%USERPROFILE%\\Documents\\KONAMI\\eFootball\\MS\\",
+      "config_path": "%USERPROFILE%\\Documents\\KONAMI\\eFootball\\ST",
+      "config_path_xbox": "%USERPROFILE%\\Documents\\KONAMI\\eFootball\\MS",
       "engine": "Unreal Engine 4"
     },
     "EFootball PES 2020": {
