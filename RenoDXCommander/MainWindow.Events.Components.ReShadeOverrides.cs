@@ -113,7 +113,7 @@ public sealed partial class MainWindow
             if (!cog.IsEmbedded) { closeThenRun(() => dp.PickReShadePresetAsync(card, gameName)); return; }
             if (await dp.PickReShadePresetAsync(card, gameName))
             {
-                shaderCombo.SelectedItem = dp.GetShaderModeDisplay(card);
+                (shaderCombo.Tag as Action)?.Invoke(); // re-reads the saved mode (items are shown translated)
                 cog.SetSuccess(L("Presets and their shaders installed."));
             }
         }, L("Pick .ini preset files to copy to this game's folder. Place presets in the reshade-presets folder."));
@@ -173,15 +173,19 @@ public sealed partial class MainWindow
         Action<Func<Task>> closeThenRun,
         Func<bool>? enabled = null)
     {
+        // The items are values (saved / compared in English); the dropdown shows them translated and picks go by index
         var (items, selected) = read();
-        var combo = CogDialog.MakeCombo(items, items.IndexOf(selected), enabled?.Invoke() ?? true);
+        static List<string> Shown(IList<string> values) => values.Select(v => L(v)).ToList();
+        var combo = CogDialog.MakeCombo(Shown(items), items.IndexOf(selected), enabled?.Invoke() ?? true);
         bool quiet = false, busy = false;
+        string? PickedValue() => combo.SelectedIndex >= 0 && combo.SelectedIndex < items.Count ? items[combo.SelectedIndex] : null;
 
         void Reload()
         {
             var (newItems, newSel) = read();
             quiet = true;
-            combo.ItemsSource = newItems;
+            items = newItems;
+            combo.ItemsSource = Shown(newItems);
             combo.SelectedIndex = newItems.IndexOf(newSel);
             quiet = false;
             combo.IsEnabled = enabled?.Invoke() ?? true;
@@ -200,7 +204,7 @@ public sealed partial class MainWindow
             {
                 cog.ClearStatus();
                 if (await apply(picked))
-                    cog.SetSuccess(L("{0}: {1}.", L(label), read().Selected));
+                    cog.SetSuccess(L("{0}: {1}.", L(label), L(read().Selected)));
             }
             catch (Exception ex)
             {
@@ -216,13 +220,13 @@ public sealed partial class MainWindow
 
         combo.SelectionChanged += async (_, _) =>
         {
-            if (quiet || busy || combo.SelectedItem is not string picked) return;
+            if (quiet || busy || PickedValue() is not { } picked) return;
             await PickAsync(picked);
         };
         combo.DropDownClosed += async (_, _) =>
         {
             if (quiet || busy || reopenItem == null) return;
-            if (combo.SelectedItem as string == reopenItem && read().Selected == reopenItem)
+            if (PickedValue() == reopenItem && read().Selected == reopenItem)
                 await PickAsync(reopenItem);
         };
 

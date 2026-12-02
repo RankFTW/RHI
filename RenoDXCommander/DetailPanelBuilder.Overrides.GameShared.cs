@@ -5,12 +5,13 @@
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
 public partial class DetailPanelBuilder
 {
-    internal static readonly string[] BitnessItems = { "Auto", "32-bit", "64-bit" };
+    internal static readonly string[] BitnessItems = { N("Auto"), "32-bit", "64-bit" };
 
     // ── Bitness ─────────────────────────────────────────────────────────────────
 

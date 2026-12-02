@@ -29,11 +29,11 @@ internal static class ComponentOverrideNotes
             case "Rs":
                 if (rsModes)
                 {
-                    if (vm.GetReShadeChannelOverride(name, store) is { Length: > 0 } channel) notes.Add(L("{0} channel", channel));
+                    if (vm.GetReShadeChannelOverride(name, store) is { Length: > 0 } channel) notes.Add(L("{0} channel", L(channel)));
                     var shaders = vm.GetPerGameShaderMode(name, store);
-                    if (!string.IsNullOrEmpty(shaders) && shaders != "Global") notes.Add(L("{0} shaders", shaders));
+                    if (!string.IsNullOrEmpty(shaders) && shaders != "Global") notes.Add(L("{0} shaders", L(shaders)));
                     var addons = vm.GetPerGameAddonMode(name, store);
-                    if (!string.IsNullOrEmpty(addons) && addons != "Global") notes.Add(L("{0} addons", addons));
+                    if (!string.IsNullOrEmpty(addons) && addons != "Global") notes.Add(L("{0} addons", L(addons)));
                 }
                 // "Load ReShade as ASI" wins over the DLL name (not for Vulkan, where ReShade is a global layer)
                 if (!card.RequiresVulkanInstall && vm.GetRsAsiMode(name, store)) notes.Add(Services.AuxInstallService.RsAsiName(card.Is32Bit));

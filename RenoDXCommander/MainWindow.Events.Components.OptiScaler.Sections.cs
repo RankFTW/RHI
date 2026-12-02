@@ -27,7 +27,7 @@ public sealed partial class MainWindow
         cog.AddSection(L("Frame Generation"));
 
         // FG Enabled — master on/off
-        var fgEnabledItems = new[] { "Auto (false)", "True" };
+        var fgEnabledItems = new[] { N("Auto (false)"), N("True") };
         var currentFgEnabled = ReadOsIniSectionValue(card.InstallPath, "FrameGen", "Enabled", "");
         var fgEnabledCell = OsComboCell(cog, N("FG Enabled"),
             L("Turns OptiScaler frame generation on. Auto leaves it off."),
@@ -53,7 +53,7 @@ public sealed partial class MainWindow
 
         bool combinedOn = ViewModel.GetOsDeployStreamline(card.GameName, store);
         ComboBox? slVersionCombo = null;
-        var yesNo = new[] { "No", "Yes" };
+        var yesNo = new[] { N("No"), N("Yes") };
         var combinedCell = OsComboCell(cog, N("Streamline/DLSS Enabler"),
             L("Yes copies Streamline and DLSS Enabler into the game's OptiScaler folder; needed for DLSS Frame Generation through OptiScaler. No removes them."),
             yesNo, combinedOn ? 1 : 0,
@@ -72,7 +72,7 @@ public sealed partial class MainWindow
                         _optiScalerService.DeployStreamlineToGame(card.InstallPath);
                         _ = _dlssEnablerService.InstallAsync(osDir);
                         // Swap to the selected version immediately so the combo reflects reality
-                        var selVer = slVersionCombo?.SelectedItem as string;
+                        var selVer = OsValue(slVersionCombo) as string;
                         if (!string.IsNullOrEmpty(selVer))
                         {
                             var slDir = Path.Combine(card.InstallPath, "OptiScaler", "Streamline");
@@ -121,7 +121,7 @@ public sealed partial class MainWindow
 
         // FG Input
         var fgInputCurrent = OsIniToFgInput(ViewModel.GetOsFgInput(card.GameName, store));
-        var fgInputItems = OsWithValue(new[] { "Auto (Default)", "OptiFG (Upscaler)", "DLSSG via Streamline", "DLSSG via Nvngx", "FSR 3.1 FG", "FSR 3.0 FG", "XeFG" }, fgInputCurrent);
+        var fgInputItems = OsWithValue(new[] { N("Auto (Default)"), "OptiFG (Upscaler)", "DLSSG via Streamline", "DLSSG via Nvngx", "FSR 3.1 FG", "FSR 3.0 FG", "XeFG" }, fgInputCurrent);
         var fgInputCell = OsComboCell(cog, N("FG Input"),
             L("Frame generation input OptiScaler hooks (FGInput). Auto lets OptiScaler decide."),
             fgInputItems, OsIndexOf(fgInputItems, fgInputCurrent),
@@ -136,7 +136,7 @@ public sealed partial class MainWindow
         // FG Output
 
         var fgOutputCurrent = OsIniToFgOutput(ViewModel.GetOsFgOutput(card.GameName, store));
-        var fgOutputItems = OsWithValue(new[] { "Auto (Default)", "FSR FG", "DLSSG", "XeFG" }, fgOutputCurrent);
+        var fgOutputItems = OsWithValue(new[] { N("Auto (Default)"), "FSR FG", "DLSSG", "XeFG" }, fgOutputCurrent);
         var fgOutputCell = OsComboCell(cog, N("FG Output"),
             L("Frame generation OptiScaler runs (FGOutput). Auto lets OptiScaler decide."),
             fgOutputItems, OsIndexOf(fgOutputItems, fgOutputCurrent),
@@ -151,7 +151,7 @@ public sealed partial class MainWindow
 
         // Built-in replacements, then custom providers found in OptiScaler's custom folder (e.g. ANR FG)
         var nvngxCurrent = OsIniToFgNvngx(ViewModel.GetOsFgNvngxReplacement(card.GameName, store));
-        var nvngxBase = new[] { "None (Real DLSSG)", "Nukem's", "Enabler", "FSR 3/4 FG", "Combo" };
+        var nvngxBase = new[] { N("None (Real DLSSG)"), "Nukem's", "Enabler", "FSR 3/4 FG", "Combo" };
         var nvngxItems = OsWithValue(nvngxBase
             .Concat(OptiScalerService.FindCustomFgProviders(card.InstallPath)
                 .Where(n => !nvngxBase.Contains(OsIniToFgNvngx(n))))
@@ -173,7 +173,7 @@ public sealed partial class MainWindow
 
         // HUD Fix — [OptiFG] HUDFix
         var hudFixCurrent = ReadOsIniSectionValue(card.InstallPath, "OptiFG", "HUDFix", "auto");
-        var hudFixItems = new[] { "Default", "On", "Off" };
+        var hudFixItems = new[] { N("Default"), N("On"), N("Off") };
         var hudFixSelected = hudFixCurrent.Equals("true", StringComparison.OrdinalIgnoreCase) ? "On"
                            : hudFixCurrent.Equals("false", StringComparison.OrdinalIgnoreCase) ? "Off"
                            : "Default";
@@ -188,7 +188,7 @@ public sealed partial class MainWindow
             });
 
         // Force Reflex — [fakenvapi] ForceReflex
-        var forceReflexItems = new[] { "Auto (0)", "Force Disable (1)", "Force Enable (2)" };
+        var forceReflexItems = new[] { N("Auto (0)"), N("Force Disable (1)"), N("Force Enable (2)") };
         var currentForceReflex = ReadOsIniSectionValue(card.InstallPath, "fakenvapi", "ForceReflex", "");
         var forceReflexCell = OsComboCell(cog, N("Force Reflex"),
             L("Reflex state when using DLSS FG (ForceReflex in [fakenvapi]). Auto follows the in-game setting."),
@@ -200,7 +200,7 @@ public sealed partial class MainWindow
             });
 
         // Use Games Reflex Markers — [DLSSG] UseGamesReflexMarkers
-        var markersItems = new[] { "True", "False" };
+        var markersItems = new[] { N("True"), N("False") };
         var currentReflexMarkers = ReadOsIniSectionValue(card.InstallPath, "DLSSG", "UseGamesReflexMarkers", "");
         var markersCell = OsComboCell(cog, N("Use Games Reflex Markers"),
             L("Use the game's own Reflex markers to time frame generation. Default is True."),
@@ -294,7 +294,7 @@ public sealed partial class MainWindow
             });
 
         // Disable Flip Metering — [NvApi] DisableFlipMetering
-        var flipItems = new[] { "Default", "On" };
+        var flipItems = new[] { N("Default"), N("On") };
         var flipCurrent = ReadOsIniSectionValue(card.InstallPath, "NvApi", "DisableFlipMetering", "auto");
         var flipCell = OsComboCell(cog, N("Disable Flip Metering"),
             L("On sets DisableFlipMetering=true. Fixes a thick frame-time graph with Nukem's FG and fakenvapi."),
@@ -356,7 +356,7 @@ public sealed partial class MainWindow
             });
 
         // FSR Crash Fix
-        var fsrItems = new[] { "None", "FSR2", "FSR3", "FSR3.1" };
+        var fsrItems = new[] { N("None"), "FSR2", "FSR3", "FSR3.1" };
         var fsrFixCell = OsComboCell(cog, N("FSR Crash Fix"),
             L("Adds the native DX12 key for the chosen FSR version to Engine.ini (FSR3.1 also sets r.FidelityFX.FSR3.UseRHI=0). None removes them."),
             fsrItems, OsIndexOf(fsrItems, ViewModel.GetOsFsrCrashFix(card.GameName, store)),
@@ -435,7 +435,7 @@ public sealed partial class MainWindow
         cog.AddSection(L("Neural Rendering"));
 
         string ReadNrIni(string key) => ReadOsIniSectionValue(card.InstallPath, "DlssNr", key, "auto");
-        var defaultOnOff = new[] { "Default", "On", "Off" };
+        var defaultOnOff = new[] { N("Default"), N("On"), N("Off") };
         int DefaultOnOffIndex(string raw) =>
             raw.Equals("true", StringComparison.OrdinalIgnoreCase) ? 1
             : raw.Equals("false", StringComparison.OrdinalIgnoreCase) ? 2 : 0;
@@ -507,7 +507,7 @@ public sealed partial class MainWindow
             });
 
         // Passes
-        var passesItems = new[] { "Default", "1", "2", "3" };
+        var passesItems = new[] { N("Default"), "1", "2", "3" };
         var nrPassesRaw = ReadNrIni("Passes");
         var nrPassesCell = OsComboCell(cog, N("Passes"),
             L("Number of NR model passes. Each extra pass costs about twice the model time and improves quality."),
@@ -532,7 +532,7 @@ public sealed partial class MainWindow
             });
 
         // Apply to Finished Picture
-        var finishedItems = new[] { "Default", "On" };
+        var finishedItems = new[] { N("Default"), N("On") };
         var nrFinishedCell = OsComboCell(cog, N("Apply to Finished Picture"),
             L("Applies NR to the finished picture, after all of the game's lighting and effects. Helps with green noise. Native DX12 only."),
             finishedItems, ReadNrIni("FinishedPicture").Equals("true", StringComparison.OrdinalIgnoreCase) ? 1 : 0,

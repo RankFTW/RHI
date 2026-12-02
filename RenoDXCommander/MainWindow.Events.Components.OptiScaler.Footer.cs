@@ -136,42 +136,42 @@ public sealed partial class MainWindow
     /// <summary>Copies the dialog's current selections into <paramref name="p"/> (name untouched).</summary>
     private static void CaptureOsPreset(OsCogContext ctx, OsPreset p)
     {
-        string? capturedFgInput     = ctx.FgInputCombo?.SelectedItem is string fgi ? OsFgInputToIni(fgi) : null;
-        string? capturedFgOutput    = ctx.FgOutputCombo?.SelectedItem is string fgo ? OsFgOutputToIni(fgo) : null;
-        string? capturedFgNvngx     = ctx.FgNvngxCombo?.SelectedItem is string fgns ? OsFgNvngxToIni(fgns) : null;
-        bool?   capturedDeploySl    = ctx.CombinedCombo?.SelectedItem as string == "Yes";
-        string? capturedSrPreset    = ctx.SrPresetCombo?.SelectedItem is string srp ? (OsSrPresetMap.FirstOrDefault(m => m.Label == srp).Value ?? "auto") : null;
-        string? capturedRrPreset    = ctx.RrPresetCombo?.SelectedItem is string rrp ? (OsRrPresetMap.FirstOrDefault(m => m.Label == rrp).Value ?? "auto") : null;
-        string? capturedRenderScale = ctx.RsCombo?.SelectedItem as string;
-        bool?   capturedFlip        = ctx.FlipCombo?.SelectedItem as string == "On";
-        string? capturedHudFix      = ctx.HudFixCombo?.SelectedItem is string hf ? (hf == "On" ? "true" : hf == "Off" ? "false" : "auto") : null;
+        string? capturedFgInput     = OsValue(ctx.FgInputCombo) is string fgi ? OsFgInputToIni(fgi) : null;
+        string? capturedFgOutput    = OsValue(ctx.FgOutputCombo) is string fgo ? OsFgOutputToIni(fgo) : null;
+        string? capturedFgNvngx     = OsValue(ctx.FgNvngxCombo) is string fgns ? OsFgNvngxToIni(fgns) : null;
+        bool?   capturedDeploySl    = OsValue(ctx.CombinedCombo) as string == "Yes";
+        string? capturedSrPreset    = OsValue(ctx.SrPresetCombo) is string srp ? (OsSrPresetMap.FirstOrDefault(m => m.Label == srp).Value ?? "auto") : null;
+        string? capturedRrPreset    = OsValue(ctx.RrPresetCombo) is string rrp ? (OsRrPresetMap.FirstOrDefault(m => m.Label == rrp).Value ?? "auto") : null;
+        string? capturedRenderScale = OsValue(ctx.RsCombo) as string;
+        bool?   capturedFlip        = OsValue(ctx.FlipCombo) as string == "On";
+        string? capturedHudFix      = OsValue(ctx.HudFixCombo) is string hf ? (hf == "On" ? "true" : hf == "Off" ? "false" : "auto") : null;
 
-        string? capturedVariant     = ctx.VariantCombo?.SelectedItem as string; // "Stable", "Nightly", "DLSS NR", "F5 DLSSNR"
-        string? capturedUpscalerApi = ctx.ApiCombo?.SelectedItem as string;     // "DX11", "DX12", "Vulkan"
-        string? capturedUpscaler    = ctx.ApiCombo?.SelectedItem is string upApi && ctx.ApiUpscalerCombo?.SelectedItem is string upSel
+        string? capturedVariant     = OsValue(ctx.VariantCombo) as string; // "Stable", "Nightly", "DLSS NR", "F5 DLSSNR"
+        string? capturedUpscalerApi = OsValue(ctx.ApiCombo) as string;     // "DX11", "DX12", "Vulkan"
+        string? capturedUpscaler    = OsValue(ctx.ApiCombo) is string upApi && OsValue(ctx.ApiUpscalerCombo) is string upSel
                                       ? OsUpscalerOptionToIni(upApi, upSel) : null;
-        string? capturedFgEnabled   = ctx.FgEnabledCombo?.SelectedItem is string fge
+        string? capturedFgEnabled   = OsValue(ctx.FgEnabledCombo) is string fge
                                       ? (fge == "True" ? "true" : fge == "Auto (false)" ? "auto" : null) : null;
-        string? capturedForceReflex = ctx.ForceReflexCombo?.SelectedItem is string fr ? fr switch
+        string? capturedForceReflex = OsValue(ctx.ForceReflexCombo) is string fr ? fr switch
                                       { "Force Disable (1)" => "1", "Force Enable (2)" => "2", _ => "0" } : null;
-        string? capturedReflexMarkers = ctx.ReflexMarkersCombo?.SelectedItem is string rm
+        string? capturedReflexMarkers = OsValue(ctx.ReflexMarkersCombo) is string rm
                                         ? (rm == "False" ? "false" : "true") : null;
-        string? capturedDxgi        = ctx.DxgiCombo?.SelectedItem is string dx
+        string? capturedDxgi        = OsValue(ctx.DxgiCombo) is string dx
                                       ? (dx == "True" ? "true" : dx == "False" ? "false" : "auto") : null;
         float?  capturedFps        = null;
-        if (ctx.FpsLimitCombo?.SelectedItem is string fpsSel)
+        if (OsValue(ctx.FpsLimitCombo) is string fpsSel)
         {
             if (fpsSel == "Off") capturedFps = 0f;
             else { var m = OsVrrPresets.FirstOrDefault(v => v.Label == fpsSel); if (m.Label != null) capturedFps = m.Fps; }
         }
         // NR fields (only non-null for DLSS NR / F5)
-        string? capturedNrRuntime      = ctx.NrRuntimeCombo?.SelectedItem as string;
-        string? capturedNrEnabled      = ctx.NrEnabledCombo?.SelectedItem is string ne ? (ne == "On" ? "true" : ne == "Off" ? "false" : "auto") : null;
-        string? capturedNrRunBeforeSr  = ctx.NrRunBeforeSrCombo?.SelectedItem is string rb ? (rb == "On" ? "true" : rb == "Off" ? "false" : "auto") : null;
-        string? capturedNrPasses       = ctx.NrPassesCombo?.SelectedItem is string np && np != "Default" ? np : ctx.NrPassesCombo != null ? "auto" : null;
-        string? capturedNrWorkingScale = ctx.NrWorkingScaleCombo?.SelectedItem is string nws
+        string? capturedNrRuntime      = OsValue(ctx.NrRuntimeCombo) as string;
+        string? capturedNrEnabled      = OsValue(ctx.NrEnabledCombo) is string ne ? (ne == "On" ? "true" : ne == "Off" ? "false" : "auto") : null;
+        string? capturedNrRunBeforeSr  = OsValue(ctx.NrRunBeforeSrCombo) is string rb ? (rb == "On" ? "true" : rb == "Off" ? "false" : "auto") : null;
+        string? capturedNrPasses       = OsValue(ctx.NrPassesCombo) is string np && np != "Default" ? np : ctx.NrPassesCombo != null ? "auto" : null;
+        string? capturedNrWorkingScale = OsValue(ctx.NrWorkingScaleCombo) is string nws
                                          ? (OsNrScaleMap.FirstOrDefault(m => m.Label == nws).Value ?? "auto") : null;
-        string? capturedNrFinishedPic  = ctx.NrFinishedPicCombo?.SelectedItem is string nfp ? (nfp == "On" ? "true" : "false") : null;
+        string? capturedNrFinishedPic  = OsValue(ctx.NrFinishedPicCombo) is string nfp ? (nfp == "On" ? "true" : "false") : null;
 
         p.FgInput               = capturedFgInput;
         p.FgOutput              = capturedFgOutput;

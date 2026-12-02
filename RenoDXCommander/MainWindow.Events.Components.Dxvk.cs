@@ -65,7 +65,7 @@ public sealed partial class MainWindow
                 currentVariantDisplay = "Lilium HDR";
             }
 
-            var variantItems = new List<string> { "Lilium HDR", "Development", "Stable" };
+            var variantItems = new List<string> { "Lilium HDR", N("Development"), N("Stable") }; // values: shown translated, picked by index
             int variantIdx = variantItems.IndexOf(currentVariantDisplay);
             if (variantIdx < 0) variantIdx = 0;
 
@@ -86,7 +86,7 @@ public sealed partial class MainWindow
             variantCombo = cog.AddCombo(L("Variant"),
                 L("Lilium HDR (default) is an HDR-focused build. Development is the latest nightly build, Stable the last release. " +
                 "Changing it on a game with DXVK installed uninstalls DXVK so you can install the new variant."),
-                variantItems, variantIdx, i =>
+                variantItems.Select(v => L(v)).ToList(), variantIdx, i =>
                 {
                     var selected = variantItems[i];
                     if (liliumPresetRow != null)

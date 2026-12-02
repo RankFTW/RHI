@@ -61,17 +61,24 @@ internal sealed partial class DetailLayoutHost
             nameRow);
 
         // ── Bitness ──
-        var bitness = new ComboBox { ItemsSource = DetailPanelBuilder.BitnessItems, SelectedItem = dp.GetBitnessDisplay(card), MinWidth = 140 };
+        // Items are values ("Auto" is saved / compared in English): shown translated, picked by index
+        var bitness = new ComboBox
+        {
+            ItemsSource = DetailPanelBuilder.BitnessItems.Select(v => L(v)).ToList(),
+            SelectedIndex = Array.IndexOf(DetailPanelBuilder.BitnessItems, dp.GetBitnessDisplay(card)),
+            MinWidth = 140,
+        };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(bitness, L("Bitness"));
         bitness.SelectionChanged += (s, e) =>
         {
             try
             {
-                if (bitness.SelectedItem is not string sel || sel == dp.GetBitnessDisplay(card)) return;
+                if (bitness.SelectedIndex < 0 || DetailPanelBuilder.BitnessItems[bitness.SelectedIndex] is not { } sel
+                    || sel == dp.GetBitnessDisplay(card)) return;
                 bool removed = dp.ApplyBitnessOverride(card, name, sel, rebuildNow: false);
                 Status(removed
-                    ? L("Bitness set to {0}. The game's bitness changed, so its components were uninstalled: install them again.", sel)
-                    : L("Bitness set to {0}.", sel));
+                    ? L("Bitness set to {0}. The game's bitness changed, so its components were uninstalled: install them again.", L(sel))
+                    : L("Bitness set to {0}.", L(sel)));
             }
             catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.GameSettings] Bitness for '{name}' — {ex.Message}"); }
         };
@@ -80,17 +87,23 @@ internal sealed partial class DetailLayoutHost
             bitness);
 
         // ── Graphics API ──
-        var api = new ComboBox { ItemsSource = DetailPanelBuilder.ApiItems, SelectedItem = dp.GetApiDisplay(card), MinWidth = 140 };
+        var api = new ComboBox
+        {
+            ItemsSource = DetailPanelBuilder.ApiItems.Select(v => L(v)).ToList(),
+            SelectedIndex = Array.IndexOf(DetailPanelBuilder.ApiItems, dp.GetApiDisplay(card)),
+            MinWidth = 140,
+        };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(api, L("Graphics API"));
         api.SelectionChanged += (s, e) =>
         {
             try
             {
-                if (api.SelectedItem is not string sel || sel == dp.GetApiDisplay(card)) return;
+                if (api.SelectedIndex < 0 || DetailPanelBuilder.ApiItems[api.SelectedIndex] is not { } sel
+                    || sel == dp.GetApiDisplay(card)) return;
                 bool removed = dp.ApplyApiOverride(card, name, sel, rebuildNow: false);
                 Status(removed
-                    ? L("Graphics API set to {0}. ReShade was removed because the game moved between DirectX and Vulkan: install it again.", sel)
-                    : L("Graphics API set to {0}.", sel));
+                    ? L("Graphics API set to {0}. ReShade was removed because the game moved between DirectX and Vulkan: install it again.", L(sel))
+                    : L("Graphics API set to {0}.", L(sel)));
             }
             catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.GameSettings] Graphics API for '{name}' — {ex.Message}"); }
         };

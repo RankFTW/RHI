@@ -13,11 +13,11 @@ namespace RenoDXCommander;
 
 public partial class DetailPanelBuilder
 {
-    internal const string RsChannelLegacyItem = "Legacy...";
+    internal static readonly string RsChannelLegacyItem = N("Legacy...");
     /// <summary>Opens the same version picker for builds without add-on support (not for Vulkan games).</summary>
-    internal const string RsChannelLegacyNoAddonItem = "Legacy No Addons...";
-    internal static readonly string[] ShaderModeItems = { "Global", "Custom", "Select", "Off" };
-    internal static readonly string[] AddonModeItems = { "Global", "Select", "Off" };
+    internal static readonly string RsChannelLegacyNoAddonItem = N("Legacy No Addons...");
+    internal static readonly string[] ShaderModeItems = { N("Global"), N("Custom"), N("Select"), N("Off") };
+    internal static readonly string[] AddonModeItems = { N("Global"), N("Select"), N("Off") };
 
     /// <summary>
     /// After a per-game setting changed in a ⚙: rebuilds the sections below Components at low priority (several depend
@@ -76,7 +76,7 @@ public partial class DetailPanelBuilder
     internal (List<string> Items, string Selected) GetRsChannelChoices(GameCardViewModel card)
     {
         var gameName = card.GameName;
-        var items = new List<string> { "Stable", "Nightly", "Custom", "No Addons", RsChannelLegacyItem };
+        var items = new List<string> { N("Stable"), N("Nightly"), N("Custom"), N("No Addons"), RsChannelLegacyItem };
         // Vulkan games share one layer and are never set to No Addons, so the legacy No Addons builds aren't offered
         if (!card.RequiresVulkanInstall) items.Add(RsChannelLegacyNoAddonItem);
         // For Vulkan games, show the effective Vulkan-wide override (any Vulkan game's override applies to all)

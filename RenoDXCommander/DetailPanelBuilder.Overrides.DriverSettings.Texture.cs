@@ -36,7 +36,7 @@ public partial class DetailPanelBuilder
         {
             AddLabel(L("LOD Bias"));
             var options = DlssPresetService.LodBiasOptions;
-            var items = options.Select(o => o.Name).ToList();
+            var items = options.Select(o => L(o.Name)).ToList();
             // Default follows the global (base profile) value: show it
             if (d.GlobalLodBias is int globalLod) items[0] = L("Global ({0})", DlssPresetService.FormatLodBias(globalLod));
             int idx = Array.FindIndex(options, o => o.Eighths == d.LodBias);
@@ -75,7 +75,7 @@ public partial class DetailPanelBuilder
         {
             AddLabel(L("Anisotropic Filtering"));
             var options = DlssPresetService.AnisoOptions;
-            var items = options.Select(o => o.Name).ToList();
+            var items = options.Select(o => L(o.Name)).ToList();
             if (d.GlobalAnisoLevel != 0) items[0] = L("Global ({0}x)", d.GlobalAnisoLevel);
             int idx = Array.FindIndex(options, o => o.Level == d.AnisoLevel);
             if (idx < 0)
@@ -109,7 +109,7 @@ public partial class DetailPanelBuilder
         {
             AddLabel(L("Quality"));
             var options = DlssPresetService.TextureQualityOptions;
-            var items = options.Select(o => o.Name).ToList();
+            var items = options.Select(o => L(o.Name)).ToList();
             if (d.GlobalTextureQuality is uint globalQ)
             {
                 int gi = Array.FindIndex(options, o => o.Value == globalQ);

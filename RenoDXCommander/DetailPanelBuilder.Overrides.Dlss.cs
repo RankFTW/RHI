@@ -121,9 +121,14 @@ public partial class DetailPanelBuilder
             }
         }
 
+        // items are values ("Default", "Custom", "NVIDIA Override", versions): shown translated, picked by index
+        static string Shown(string v) =>
+            v.StartsWith("Default (", StringComparison.Ordinal) ? L("Default ({0})", v.Substring("Default (".Length).TrimEnd(')'))
+            : v is "None" or "Custom" or "NVIDIA Override" or "Default" ? L(v)
+            : v;
         var versionCombo = new ComboBox
         {
-            ItemsSource = items,
+            ItemsSource = items.Select(Shown).ToList(),
             SelectedIndex = selectedIndex,
             FontSize = 11,
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -142,10 +147,15 @@ public partial class DetailPanelBuilder
         col.Children.Add(versionCombo);
 
         bool versionInit = true;
+        int lastVersionIdx = selectedIndex;
         versionCombo.SelectionChanged += async (s, ev) =>
         {
             if (versionInit) return;
-            var selected = versionCombo.SelectedItem as string;
+            int idx = versionCombo.SelectedIndex;
+            if (idx < 0 || idx >= items.Count) return;
+            var selected = items[idx];
+            var previous = lastVersionIdx >= 0 && lastVersionIdx < items.Count ? items[lastVersionIdx] : null;
+            lastVersionIdx = idx;
             if (string.IsNullOrEmpty(selected)) return;
 
             if (selected == "NVIDIA Override")
@@ -156,7 +166,7 @@ public partial class DetailPanelBuilder
             }
 
             // If we were on NVIDIA Override and switched away, disable it first
-            if (driverOverrideActive || (ev.RemovedItems.Count > 0 && ev.RemovedItems[0] as string == "NVIDIA Override"))
+            if (driverOverrideActive || previous == "NVIDIA Override")
                 onDriverOverrideToggled?.Invoke(false);
 
             versionCombo.IsEnabled = false;
@@ -172,10 +182,10 @@ public partial class DetailPanelBuilder
             {
                 CrashReporter.Log($"[DetailPanelBuilder.BuildDlssColumn] {label} swap to '{selected}' failed — {ex.Message}");
                 // Put the dropdown back to what is actually on disk
-                if (ev.RemovedItems.Count > 0)
+                if (previous != null)
                 {
                     versionInit = true;
-                    versionCombo.SelectedItem = ev.RemovedItems[0];
+                    versionCombo.SelectedIndex = lastVersionIdx = items.IndexOf(previous);
                     versionInit = false;
                 }
                 await ShowDlssSwapErrorAsync(ex.Message);
@@ -192,7 +202,7 @@ public partial class DetailPanelBuilder
         {
             col.Children.Add(new TextBlock { Text = L("Preset"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
 
-            var presetItems = presets.Select(p => p.Name).ToList();
+            var presetItems = presets.Select(p => L(p.Name)).ToList(); // names are N() values; picked by index
             int presetIdx = 0;
             for (int i = 0; i < presets.Length; i++)
             {
@@ -237,7 +247,7 @@ public partial class DetailPanelBuilder
         {
             col.Children.Add(new TextBlock { Text = L("Render Scale"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
             var rsOptions = DlssPresetService.RenderScaleOptions;
-            var rsItems = rsOptions.Select(o => o.Name).ToList();
+            var rsItems = rsOptions.Select(o => L(o.Name)).ToList(); // names are N() values; picked by index
 
             // Determine current selection
             int rsIdx = 0; // Off

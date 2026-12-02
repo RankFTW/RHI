@@ -385,10 +385,10 @@ public partial class DetailPanelBuilder
                 var itemsList = new List<string>();
                 if (globalVSync.HasValue)
                 {
-                    var globalName = options.FirstOrDefault(o => o.Value == globalVSync.Value).Name ?? L("App Controlled");
+                    var globalName = L(options.FirstOrDefault(o => o.Value == globalVSync.Value).Name ?? "App Controlled");
                     itemsList.Add(L("Global ({0})", globalName));
                 }
-                itemsList.AddRange(options.Select(o => o.Name));
+                itemsList.AddRange(options.Select(o => L(o.Name)));
                 var items = itemsList.ToArray();
 
                 // Determine selected index
@@ -450,7 +450,7 @@ public partial class DetailPanelBuilder
                 vsyncCol.Children.Add(new TextBlock { Text = L("Tear Control"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
                 var options = DlssPresetService.VSyncTearControlOptions;
                 uint current = d.VSyncTearControl;
-                var items = options.Select(o => o.Name).ToArray();
+                var items = options.Select(o => L(o.Name)).ToArray();
                 int idx = Array.FindIndex(options, o => o.Value == current);
                 if (idx < 0) idx = 0;
                 var combo = new ComboBox
@@ -482,7 +482,7 @@ public partial class DetailPanelBuilder
                 vsyncCol.Children.Add(lowLatencyLabel);
                 var options = DlssPresetService.LowLatencyModeOptions;
                 uint current = d.LowLatencyMode;
-                var items = options.Select(o => o.Name).ToArray();
+                var items = options.Select(o => L(o.Name)).ToArray();
                 int idx = Array.FindIndex(options, o => o.Value == current);
                 if (idx < 0) idx = 0;
                 // Locked to Ultra while Smooth Motion is enabled — must turn off Smooth Motion first
@@ -538,7 +538,7 @@ public partial class DetailPanelBuilder
                 var options = DlssPresetService.SmoothMotionEnableOptions;
                 uint current = d.SmoothMotionEnable;
                 smoothMotionEnabled = current != 0;
-                var items = options.Select(o => o.Name).ToArray();
+                var items = options.Select(o => L(o.Name)).ToArray();
                 int idx = Array.FindIndex(options, o => o.Value == current);
                 if (idx < 0) idx = 0;
                 var combo = new ComboBox
@@ -602,7 +602,7 @@ public partial class DetailPanelBuilder
                 smoothCol.Children.Add(apisLabel);
                 var options = DlssPresetService.SmoothMotionApisOptions;
                 uint current = d.SmoothMotionApis;
-                var items = options.Select(o => o.Name).ToArray();
+                var items = options.Select(o => L(o.Name)).ToArray();
                 int idx = Array.FindIndex(options, o => o.Value == current);
                 if (idx < 0) idx = 0;
                 var combo = new ComboBox
@@ -638,7 +638,7 @@ public partial class DetailPanelBuilder
                 smoothCol.Children.Add(flipPacingLabel);
                 var options = DlssPresetService.SmoothMotionFlipPacingFsOptions;
                 uint current = d.SmoothMotionFlipPacingFs;
-                var items = options.Select(o => o.Name).ToArray();
+                var items = options.Select(o => L(o.Name)).ToArray();
                 int idx = Array.FindIndex(options, o => o.Value == current);
                 if (idx < 0) idx = 0;
                 var combo = new ComboBox
@@ -688,7 +688,7 @@ public partial class DetailPanelBuilder
                 powerCol.Children.Add(new TextBlock { Text = L("Power Mode"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
                 var options = DlssPresetService.PowerManagementOptions;
                 uint current = d.PowerManagementMode;
-                var items = options.Select(o => o.Name).ToArray();
+                var items = options.Select(o => L(o.Name)).ToArray();
                 int idx = Array.FindIndex(options, o => o.Value == current);
                 if (idx < 0) idx = 0;
                 var combo = new ComboBox
@@ -755,7 +755,7 @@ public partial class DetailPanelBuilder
                 (string[] Items, int Index) BuildFpsItems(uint? perGame)
                 {
                     var list = new List<string> { globalItem };
-                    list.AddRange(presets.Select(o => o.Name));
+                    list.AddRange(presets.Select(o => L(o.Name)));
                     if (perGame == null) return (list.ToArray(), 0);
                     int presetIdx = Array.FindIndex(presets, o => o.Value == perGame.Value && o.Value != uint.MaxValue);
                     if (presetIdx >= 0) return (list.ToArray(), presetIdx + 1);
@@ -799,9 +799,9 @@ public partial class DetailPanelBuilder
                             PatchDriverSummary(d => d with { PerGameFpsLimit = null });
                             return;
                         }
-                        // Preset names are the service's own (untranslated) strings; the existing custom value
+                        // Items show the preset names translated; the existing custom value
                         // ("{0} FPS (Custom)") matches none of them, so re-selecting it changes nothing
-                        int presetIdx = Array.FindIndex(presets, o => o.Name == selected);
+                        int presetIdx = Array.FindIndex(presets, o => L(o.Name) == selected);
                         if (presetIdx < 0) return;
                         if (presets[presetIdx].Value != uint.MaxValue)
                         {
@@ -963,7 +963,7 @@ public partial class DetailPanelBuilder
                     ToolTipService.SetToolTip(rebarModeLabel, L("Set ReBAR Enable to On to change this."));
                 rebarCol.Children.Add(rebarModeLabel);
                 uint rebarMode = d.ReBarMode;
-                var modeItems = DlssPresetService.ReBarModes.Select(m => m.Name).ToList();
+                var modeItems = DlssPresetService.ReBarModes.Select(m => L(m.Name)).ToList();
 
                 // Select current effective mode: per-game value, or default to Standard (index 0)
                 int modeIdx = Array.FindIndex(DlssPresetService.ReBarModes, m => m.Value == rebarMode);

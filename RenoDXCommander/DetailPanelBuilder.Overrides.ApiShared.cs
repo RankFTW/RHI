@@ -5,12 +5,13 @@
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
 public partial class DetailPanelBuilder
 {
-    internal static readonly string[] ApiItems = { "Auto", "DirectX8", "DirectX9", "DirectX10", "DirectX11", "DirectX12", "Vulkan", "OpenGL" };
+    internal static readonly string[] ApiItems = { N("Auto"), "DirectX8", "DirectX9", "DirectX10", "DirectX11", "DirectX12", "Vulkan", "OpenGL" };
 
     /// <summary>The saved override as a dropdown item ("Auto" when none).</summary>
     internal string GetApiDisplay(GameCardViewModel card)

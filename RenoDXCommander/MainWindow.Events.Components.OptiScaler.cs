@@ -89,11 +89,11 @@ public sealed partial class MainWindow
 
     // DLSS SR preset: 10=J, 11=K, 12=L, 13=M
     private static readonly (string Label, string Value)[] OsSrPresetMap =
-        { ("Default", "auto"), ("J", "10"), ("K", "11"), ("L", "12"), ("M", "13") };
+        { (N("Default"), "auto"), ("J", "10"), ("K", "11"), ("L", "12"), ("M", "13") };
 
     // DLSS RR preset: 3=D, 4=E, 5=F
     private static readonly (string Label, string Value)[] OsRrPresetMap =
-        { ("Default", "auto"), ("D", "3"), ("E", "4"), ("F", "5") };
+        { (N("Default"), "auto"), ("D", "3"), ("E", "4"), ("F", "5") };
 
     // Render Scale — UpscaleRatioOverrideValue
     private static readonly (string Label, float Ratio)[] OsRenderScaleMap =
@@ -112,7 +112,7 @@ public sealed partial class MainWindow
     };
 
     private static readonly (string Label, string Value)[] OsNrScaleMap =
-        { ("Default", "auto"), ("0.5x (half)", "0.5"), ("0.75x", "0.75"), ("1.0x (full)", "1.0"), ("1.5x (supersample)", "1.5") };
+        { (N("Default"), "auto"), (N("0.5x (half)"), "0.5"), ("0.75x", "0.75"), (N("1.0x (full)"), "1.0"), (N("1.5x (supersample)"), "1.5") };
 
     // ── Upscaler option mapping ──────────────────────────────────────────────────
 
@@ -237,6 +237,21 @@ public sealed partial class MainWindow
 
     private const double OsComboColumnWidth = 160;
 
+    /// <summary>The English values behind each <see cref="OsComboCell"/> dropdown (its items are shown translated).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ComboBox, IList<string>> _osComboValues = new();
+
+    /// <summary>
+    /// The picked value of an OptiScaler ⚙ dropdown in English (what the ini and presets use), whatever language
+    /// the dropdown shows. Dropdowns not built by <see cref="OsComboCell"/> hold their values as items.
+    /// </summary>
+    private static string? OsValue(ComboBox? combo)
+    {
+        if (combo == null || combo.SelectedIndex < 0) return null;
+        return _osComboValues.TryGetValue(combo, out var values) && combo.SelectedIndex < values.Count
+            ? values[combo.SelectedIndex]
+            : combo.SelectedItem as string;
+    }
+
     /// <summary>
     /// A dropdown cell that calls <paramref name="onChanged"/> when the user picks an item (never during
     /// construction). Returning false, or throwing, reverts the pick; errors show in the dialog's status line.
@@ -244,7 +259,10 @@ public sealed partial class MainWindow
     private static OsCell OsComboCell(CogDialog cog, string label, string help, IList<string> items, int selectedIndex,
         Func<int, bool> onChanged, bool isEnabled = true)
     {
-        var combo = CogDialog.MakeCombo(items, selectedIndex, isEnabled);
+        // Items are values (written to OptiScaler.ini, saved in presets): the dropdown shows them translated,
+        // picks go by index, and code that reads the pick back uses OsValue(combo).
+        var combo = CogDialog.MakeCombo(items.Select(i => L(i)).ToList(), selectedIndex, isEnabled);
+        _osComboValues.AddOrUpdate(combo, items);
         int last = combo.SelectedIndex;
         bool reverting = false;
         combo.SelectionChanged += (_, _) =>
@@ -400,7 +418,7 @@ public sealed partial class MainWindow
             };
 
             // ── Framerate limit ──────────────────────────────────────────────
-            var fpsLabels = new[] { "Off" }.Concat(OsVrrPresets.Select(p => p.Label)).ToArray();
+            var fpsLabels = new[] { N("Off") }.Concat(OsVrrPresets.Select(p => p.Label)).ToArray();
             var fpsCell = OsComboCell(cog, N("Framerate Limit"),
                 L("Caps the frame rate, using Reflex where possible. Each value sits a few fps under a common refresh rate for VRR. Off removes the cap."),
                 fpsLabels, OsIndexOf(fpsLabels, ReadOsFramerateLabel(card.InstallPath)),
@@ -420,7 +438,7 @@ public sealed partial class MainWindow
             ctx.FpsLimitCombo = fpsCell.Combo;
 
             // ── DXGI spoofing — [Spoofing] Dxgi ──────────────────────────────
-            var dxgiItems = new[] { "Auto (Default)", "True", "False" };
+            var dxgiItems = new[] { N("Auto (Default)"), N("True"), N("False") };
             var dxgiCurrent = ReadOsIniSectionValue(card.InstallPath, "Spoofing", "Dxgi", "auto");
             var dxgiCell = OsComboCell(cog, N("DXGI Spoofing"),
                 L("Makes the game see an NVIDIA GPU (Dxgi in [Spoofing]) so it offers DLSS options. Auto turns it on for AMD and Intel GPUs and off for NVIDIA. " +

@@ -272,9 +272,11 @@ internal sealed partial class DetailLayoutHost
                 if (string.IsNullOrWhiteSpace(channel)) channel = "Stable";
                 var shaders = vm.GetPerGameShaderMode(card.GameName, store);
                 var addons = vm.GetPerGameAddonMode(card.GameName, store);
+                // Saved values are English; English lowercases them mid-sentence, a translation keeps its own casing
+                static string Mode(string v) { var t = L(v); return t == v ? v.ToLowerInvariant() : t; }
                 var line = string.Equals(shaders, addons, StringComparison.OrdinalIgnoreCase)
-                    ? L("{0} channel · {1} shaders and addons", channel, shaders.ToLowerInvariant())
-                    : L("{0} channel · {1} shaders · {2} addons", channel, shaders.ToLowerInvariant(), addons.ToLowerInvariant());
+                    ? L("{0} channel · {1} shaders and addons", L(channel), Mode(shaders))
+                    : L("{0} channel · {1} shaders · {2} addons", L(channel), Mode(shaders), Mode(addons));
                 if (card.RequiresVulkanInstall) line += " · " + L("Vulkan layer");
                 return WithNotes(line, "Rs");
             }
