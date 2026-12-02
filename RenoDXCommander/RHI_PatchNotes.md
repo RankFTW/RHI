@@ -3,7 +3,7 @@
 1. Go to [github.com/settings/tokens](https://github.com/settings/tokens) and choose **Generate new token (classic)**. Any name and expiry will do; leave every box unticked.
 2. In RHI open **Settings → Accounts & Data → GitHub token**, paste it and click **Save**.
 
-## v2.9.6.4 Beta 1
+## v2.9.6.4 Beta 2
 
 ### New
 - **RHI can now be translated, and speaks German.** All of RHI's own text (Settings, the game page, every ⚙ window, dialogs, status messages, the top bar and game list, controller hints and the RHI overlay) can now be shown in other languages. Pick one in Settings › General › Language (RHI restarts once) or on the first-run screen; if you've never picked one, RHI follows your Windows language. Drop-down choices are translated too, while RHI keeps saving the same settings underneath, so switching language never changes how a game is set up. Game and mod names, the FAQ, logs, Copy Report and text from RHI's online data stay in English, and anything not translated yet simply shows in English.
