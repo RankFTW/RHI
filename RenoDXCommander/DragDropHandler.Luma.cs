@@ -3,6 +3,7 @@ using System.IO.Compression;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -155,7 +156,7 @@ public partial class DragDropHandler
                         };
                         dialog = new Microsoft.UI.Xaml.Controls.ContentDialog
                         {
-                            Title = "Select Folder",
+                            Title = L("Select Folder"),
                             Content = new Microsoft.UI.Xaml.Controls.StackPanel
                             {
                                 Spacing = 8,
@@ -163,15 +164,15 @@ public partial class DragDropHandler
                                 {
                                     new Microsoft.UI.Xaml.Controls.TextBlock
                                     {
-                                        Text = "This archive contains multiple game folders.\nSelect the folder to install:",
+                                        Text = L("This archive contains multiple game folders.\nSelect the folder to install:"),
                                         TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                                         FontSize = 12,
                                     },
                                     combo,
                                 }
                             },
-                            PrimaryButtonText = "Install",
-                            CloseButtonText = "Cancel",
+                            PrimaryButtonText = L("Install"),
+                            CloseButtonText = L("Cancel"),
                             XamlRoot = _window.Content.XamlRoot,
                             RequestedTheme = Microsoft.UI.Xaml.ElementTheme.Dark,
                         };

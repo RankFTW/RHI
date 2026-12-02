@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -78,14 +79,14 @@ public partial class DragDropHandler
         if (e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems))
         {
             e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
-            e.DragUIOverride.Caption = "Drop to add game, install addon, install preset, or extract archive";
+            e.DragUIOverride.Caption = L("Drop to add game, install addon, install preset, or extract archive");
             e.DragUIOverride.IsCaptionVisible = true;
             e.DragUIOverride.IsGlyphVisible = true;
         }
         else if (e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.Text))
         {
             e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
-            e.DragUIOverride.Caption = "Drop URL to download addon";
+            e.DragUIOverride.Caption = L("Drop URL to download addon");
             e.DragUIOverride.IsCaptionVisible = true;
             e.DragUIOverride.IsGlyphVisible = true;
         }
@@ -215,18 +216,18 @@ public partial class DragDropHandler
                                     };
                                     var pickerDialog = new Microsoft.UI.Xaml.Controls.ContentDialog
                                     {
-                                        Title = "🌙 Install Luma Addon",
+                                        Title = "🌙 " + L("Install Luma Addon"),
                                         Content = new Microsoft.UI.Xaml.Controls.StackPanel
                                         {
                                             Spacing = 8,
                                             Children =
                                             {
-                                                new Microsoft.UI.Xaml.Controls.TextBlock { Text = $"Install {addonName} to:", TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap, FontSize = 12 },
+                                                new Microsoft.UI.Xaml.Controls.TextBlock { Text = L("Install {0} to:", addonName), TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap, FontSize = 12 },
                                                 combo,
                                             }
                                         },
-                                        PrimaryButtonText = "Install",
-                                        CloseButtonText = "Cancel",
+                                        PrimaryButtonText = L("Install"),
+                                        CloseButtonText = L("Cancel"),
                                         XamlRoot = _window.Content.XamlRoot,
                                         RequestedTheme = Microsoft.UI.Xaml.ElementTheme.Dark,
                                     };
@@ -285,18 +286,18 @@ public partial class DragDropHandler
                                     };
                                     var pickerDialog = new Microsoft.UI.Xaml.Controls.ContentDialog
                                     {
-                                        Title = "Install Luma Mod",
+                                        Title = L("Install Luma Mod"),
                                         Content = new Microsoft.UI.Xaml.Controls.StackPanel
                                         {
                                             Spacing = 8,
                                             Children =
                                             {
-                                                new Microsoft.UI.Xaml.Controls.TextBlock { Text = $"Luma mod detected: {Path.GetFileName(file.Path)}\n\nSelect game to install to:", TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap, FontSize = 12 },
+                                                new Microsoft.UI.Xaml.Controls.TextBlock { Text = L("Luma mod detected: {0}\n\nSelect game to install to:", Path.GetFileName(file.Path)), TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap, FontSize = 12 },
                                                 combo,
                                             }
                                         },
-                                        PrimaryButtonText = "Install",
-                                        CloseButtonText = "Cancel",
+                                        PrimaryButtonText = L("Install"),
+                                        CloseButtonText = L("Cancel"),
                                         XamlRoot = _window.Content.XamlRoot,
                                         RequestedTheme = Microsoft.UI.Xaml.ElementTheme.Dark,
                                     };

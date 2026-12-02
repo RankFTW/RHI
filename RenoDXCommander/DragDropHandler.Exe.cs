@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 using System.Text.RegularExpressions;
 
@@ -55,9 +56,9 @@ public partial class DragDropHandler
         {
             var dupDialog = new ContentDialog
             {
-                Title           = "Game Already Exists",
-                Content         = $"\"{existingCard.GameName}\" is already in your library at:\n{existingCard.InstallPath}",
-                CloseButtonText = "OK",
+                Title           = L("Game Already Exists"),
+                Content         = L("\"{0}\" is already in your library at:\n{1}", existingCard.GameName, existingCard.InstallPath),
+                CloseButtonText = L("OK"),
                 XamlRoot        = _window.Content.XamlRoot,
                 Background      = UIFactory.Brush(ResourceKeys.SurfaceToolbarBrush),
                 RequestedTheme  = ElementTheme.Dark,
@@ -73,18 +74,18 @@ public partial class DragDropHandler
             EngineType.Unreal       => "Unreal Engine",
             EngineType.UnrealLegacy => "Unreal Engine (Legacy)",
             EngineType.Unity        => "Unity",
-            _                       => "Unknown"
+            _                       => L("Unknown")
         };
 
         var confirmPanel = new StackPanel { Spacing = 8 };
         confirmPanel.Children.Add(new TextBlock
         {
-            Text = "Game name:", Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+            Text = L("Game name:"), Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
         });
         confirmPanel.Children.Add(nameBox);
         confirmPanel.Children.Add(new TextBlock
         {
-            Text = $"Engine: {engineLabel}\nInstall path: {installPath}",
+            Text = L("Engine: {0}\nInstall path: {1}", engineLabel, installPath),
             TextWrapping = TextWrapping.Wrap,
             Foreground   = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
             FontSize     = 12, Margin = new Thickness(0, 6, 0, 0),
@@ -92,10 +93,10 @@ public partial class DragDropHandler
 
         var confirmDialog = new ContentDialog
         {
-            Title             = "➕ Add Dropped Game",
+            Title             = "➕ " + L("Add Dropped Game"),
             Content           = confirmPanel,
-            PrimaryButtonText = "Add Game",
-            CloseButtonText   = "Cancel",
+            PrimaryButtonText = L("Add Game"),
+            CloseButtonText   = L("Cancel"),
             XamlRoot          = _window.Content.XamlRoot,
             Background        = UIFactory.Brush(ResourceKeys.SurfaceToolbarBrush),
             RequestedTheme    = ElementTheme.Dark,

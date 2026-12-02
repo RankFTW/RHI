@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -32,10 +33,10 @@ public class MassDeployHandler
                                                   && !c.IsHidden && vm.GetKeepRsIniUpdated(c.GameName, c.Source ?? "")).ToList();
             var confirmDialog = new ContentDialog
             {
-                Title = "Confirm Mass Deployment",
-                Content = $"This will deploy ReShade.ini to {eligible.Count} game(s) with ReShade installed (hidden games and games with Keep reshade.ini updated off are skipped).\n\nCustom hotkey and screenshot path settings are preserved.\n\nContinue?",
-                PrimaryButtonText = "Deploy",
-                CloseButtonText = "Cancel",
+                Title = L("Confirm Mass Deployment"),
+                Content = L("This will deploy ReShade.ini to {0} game(s) with ReShade installed (hidden games and games with Keep reshade.ini updated off are skipped).\n\nCustom hotkey and screenshot path settings are preserved.\n\nContinue?", eligible.Count),
+                PrimaryButtonText = L("Deploy"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -83,10 +84,10 @@ public class MassDeployHandler
             var eligible = _window.ViewModel.AllCards.Where(c => c.UlStatus == GameStatus.Installed && !string.IsNullOrEmpty(c.InstallPath) && !c.IsHidden).ToList();
             var confirmDialog = new ContentDialog
             {
-                Title = "Confirm Mass Deployment",
-                Content = $"This will deploy relimiter.ini to {eligible.Count} game(s) with ReLimiter installed.\n\nContinue?",
-                PrimaryButtonText = "Deploy",
-                CloseButtonText = "Cancel",
+                Title = L("Confirm Mass Deployment"),
+                Content = L("This will deploy relimiter.ini to {0} game(s) with ReLimiter installed.\n\nContinue?", eligible.Count),
+                PrimaryButtonText = L("Deploy"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -124,10 +125,10 @@ public class MassDeployHandler
             var eligible = _window.ViewModel.AllCards.Where(c => c.DcStatus == GameStatus.Installed && !string.IsNullOrEmpty(c.InstallPath) && !c.IsHidden).ToList();
             var confirmDialog = new ContentDialog
             {
-                Title = "Confirm Mass Deployment",
-                Content = $"This will deploy DisplayCommander.ini to {eligible.Count} game(s) with Display Commander installed.\n\nContinue?",
-                PrimaryButtonText = "Deploy",
-                CloseButtonText = "Cancel",
+                Title = L("Confirm Mass Deployment"),
+                Content = L("This will deploy DisplayCommander.ini to {0} game(s) with Display Commander installed.\n\nContinue?", eligible.Count),
+                PrimaryButtonText = L("Deploy"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -174,10 +175,10 @@ public class MassDeployHandler
             var eligible = _window.ViewModel.AllCards.Where(c => c.OsStatus == GameStatus.Installed && !string.IsNullOrEmpty(c.InstallPath) && !c.IsHidden).ToList();
             var confirmDialog = new ContentDialog
             {
-                Title = "Confirm Mass Deployment",
-                Content = $"This will deploy OptiScaler.ini to {eligible.Count} game(s) with OptiScaler installed.\n\nContinue?",
-                PrimaryButtonText = "Deploy",
-                CloseButtonText = "Cancel",
+                Title = L("Confirm Mass Deployment"),
+                Content = L("This will deploy OptiScaler.ini to {0} game(s) with OptiScaler installed.\n\nContinue?", eligible.Count),
+                PrimaryButtonText = L("Deploy"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -213,13 +214,13 @@ public class MassDeployHandler
     private async Task ShowDeployResult(string iniName, int count)
     {
         var message = count > 0
-            ? $"✅ Deployed {iniName} to {count} game(s)."
-            : $"No games found with the corresponding component installed.";
+            ? "✅ " + L("Deployed {0} to {1} game(s).", iniName, count)
+            : L("No games found with the corresponding component installed.");
         var dialog = new ContentDialog
         {
-            Title = "Mass INI Deployment",
+            Title = L("Mass INI Deployment"),
             Content = message,
-            CloseButtonText = "OK",
+            CloseButtonText = L("OK"),
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
         };
@@ -242,9 +243,9 @@ public class MassDeployHandler
         {
             var noGamesDialog = new ContentDialog
             {
-                Title = "No Games Available",
-                Content = "No games with ReShade installed were found. Install ReShade on at least one game first.",
-                CloseButtonText = "OK",
+                Title = L("No Games Available"),
+                Content = L("No games with ReShade installed were found. Install ReShade on at least one game first."),
+                CloseButtonText = L("OK"),
                 XamlRoot = xamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -258,14 +259,14 @@ public class MassDeployHandler
         // Select All / Deselect All buttons
         var selectAllBtn = new Button
         {
-            Content = "Select All",
+            Content = L("Select All"),
             FontSize = 11,
             Padding = new Thickness(8, 4, 8, 4),
             Margin = new Thickness(0, 0, 8, 8),
         };
         var deselectAllBtn = new Button
         {
-            Content = "Deselect All",
+            Content = L("Deselect All"),
             FontSize = 11,
             Padding = new Thickness(8, 4, 8, 4),
             Margin = new Thickness(0, 0, 0, 8),
@@ -301,11 +302,11 @@ public class MassDeployHandler
 
         var gameDialog = new ContentDialog
         {
-            Title = $"Select Games — {string.Join(", ", selectedPresets)}",
+            Title = L("Select Games — {0}", string.Join(", ", selectedPresets)),
             Content = gameScrollViewer,
-            PrimaryButtonText = "Deploy",
+            PrimaryButtonText = L("Deploy"),
             IsPrimaryButtonEnabled = false,
-            CloseButtonText = "Cancel",
+            CloseButtonText = L("Cancel"),
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
             MinWidth = 500,
@@ -350,10 +351,10 @@ public class MassDeployHandler
         // ── 4. Offer shader installation ─────────────────────────────────────
         var shaderDialog = new ContentDialog
         {
-            Title = "🔧 Install Shaders?",
-            Content = $"Presets deployed to {selectedGames.Count} game(s).\n\nAlso install the required shader packs for these games?",
-            PrimaryButtonText = "Yes",
-            CloseButtonText = "No",
+            Title = "🔧 " + L("Install Shaders?"),
+            Content = L("Presets deployed to {0} game(s).\n\nAlso install the required shader packs for these games?", selectedGames.Count),
+            PrimaryButtonText = L("Yes"),
+            CloseButtonText = L("No"),
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
         };
