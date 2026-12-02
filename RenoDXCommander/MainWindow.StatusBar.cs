@@ -76,7 +76,7 @@ public sealed partial class MainWindow
         if (!string.IsNullOrEmpty(activity)) return activity;
 
         // Problems stay visible until the next successful scan
-        if (vm.StatusText.Contains("offline mode", StringComparison.OrdinalIgnoreCase)
+        if (vm.IsOfflineStatus
             || vm.StatusText.StartsWith("Error", StringComparison.OrdinalIgnoreCase)
             || vm.StatusText.StartsWith(L("Error loading"), StringComparison.OrdinalIgnoreCase))
             return vm.StatusText + (string.IsNullOrEmpty(vm.SubStatusText) ? "" : $"  —  {vm.SubStatusText}");

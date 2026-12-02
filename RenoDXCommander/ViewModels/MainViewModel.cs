@@ -237,8 +237,20 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public void RefreshStatusBarText()
     {
-        if (!string.IsNullOrEmpty(StatusText) && ShowsGameCount(StatusText))
+        if (!string.IsNullOrEmpty(StatusText) && (ShowsGameCount(StatusText) || IsOfflineStatus))
             StatusText = L("{0} games detected · {1} ReShade installs", _allCards.Count, InstalledCount);
+    }
+
+    private string? _offlineStatusText;
+
+    /// <summary>True while the status line is the scan's "offline mode" line (any language; clears itself when the text changes).</summary>
+    public bool IsOfflineStatus => _offlineStatusText != null && StatusText == _offlineStatusText;
+
+    /// <summary>The scan's result line: the game and ReShade counts, or the offline-mode line when the mod data couldn't be fetched.</summary>
+    private void SetScanStatus(int detected, bool offline)
+    {
+        _offlineStatusText = offline ? L("{0} games detected · offline mode (mod info unavailable)", detected) : null;
+        StatusText = _offlineStatusText ?? L("{0} games detected · {1} ReShade installs", detected, InstalledCount);
     }
 
     /// <summary>The status bar shows the "N games detected · ..." line (English, or its translation: the words between the two numbers).</summary>

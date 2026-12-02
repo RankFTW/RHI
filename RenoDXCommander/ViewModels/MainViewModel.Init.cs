@@ -999,9 +999,7 @@ public partial class MainViewModel
             StartCustomFolderScan("InitializeAsync");
 
             var offlineMode = wikiFetchFailed;
-            StatusText    = offlineMode
-                ? $"{detectedGames.Count} games detected · offline mode (mod info unavailable)"
-                : $"{detectedGames.Count} games detected · {InstalledCount} ReShade installs";
+            SetScanStatus(detectedGames.Count, offlineMode);
             SubStatusText = "";
         }
         catch (Exception ex)

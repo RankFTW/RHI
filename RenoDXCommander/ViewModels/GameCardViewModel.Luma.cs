@@ -53,6 +53,11 @@ public partial class GameCardViewModel
         : LumaStatus == GameStatus.Installed
             ? (LumaRecord?.InstalledBuildNumber > 0 ? $"Build {LumaRecord.InstalledBuildNumber}" : N("Installed"))
         : N("Ready");
+    /// <summary><see cref="LumaStatusText"/> as shown (it stays English for Copy Report and comparisons).</summary>
+    public string LumaStatusDisplay =>
+        !IsLumaInstalling && LumaStatus == GameStatus.Installed && LumaRecord?.InstalledBuildNumber > 0
+            ? L("Build {0}", LumaRecord.InstalledBuildNumber)
+            : L(LumaStatusText);
     public string LumaStatusColor => IsLumaInstalling ? "#D4A856"
         : LumaStatus == GameStatus.UpdateAvailable ? "#B898E8"
         : LumaStatus == GameStatus.Installed       ? "#5ECB7D"

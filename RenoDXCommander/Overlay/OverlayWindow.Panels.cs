@@ -277,15 +277,15 @@ internal sealed partial class OverlayWindow
     private void BuildGamePanel(GameCardViewModel card)
     {
         var rows = new List<(string Name, string Value, bool Update)>();
-        void Add(string name, GameStatus status, string text)
+        void Add(string name, GameStatus status, string text, string? shown = null)
         {
             if (status is not (GameStatus.Installed or GameStatus.UpdateAvailable)) return;
-            var value = text is "Installed" or "Update" or "Ready" ? "" : L(text);
+            var value = text is "Installed" or "Update" or "Ready" ? "" : shown ?? L(text);
             rows.Add((name, value, status == GameStatus.UpdateAvailable));
         }
         Add("ReShade", card.RsStatus, card.RsStatusText);
         Add("RenoDX", card.Status, card.RdxStatusText);
-        if (card.IsLumaMode) Add("Luma", card.LumaStatus, card.LumaStatusText);
+        if (card.IsLumaMode) Add("Luma", card.LumaStatus, card.LumaStatusText, card.LumaStatusDisplay);
         Add("ReLimiter", card.UlStatus, card.UlStatusText);
         Add("Display Commander", card.DcStatus, card.DcStatusText);
         if (card.IsREEngineGame) Add("RE Framework", card.RefStatus, card.RefStatusText);

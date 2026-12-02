@@ -594,9 +594,7 @@ public partial class MainViewModel
             var offlineMode = wikiFetchFailed;
             DispatcherQueue?.TryEnqueue(() =>
             {
-                StatusText = offlineMode
-                    ? $"{detectedGames.Count} games detected · offline mode (mod info unavailable)"
-                    : $"{detectedGames.Count} games detected · {InstalledCount} ReShade installs";
+                SetScanStatus(detectedGames.Count, offlineMode);
                 SubStatusText = "";
 
                 // Re-scroll to selected game after merge (cards may have shifted)

@@ -109,6 +109,11 @@ public partial class GameCardViewModel
         : Status == GameStatus.Installed       ? (RdxInstalledVersion ?? N("Installed"))
         : HdrToggleName != null                ? $"{HdrToggleName} on"
         : Mod?.SnapshotUrl != null             ? N("Ready") : "—";
+    /// <summary><see cref="RdxStatusText"/> as shown (it stays English for Copy Report and comparisons).</summary>
+    public string RdxStatusDisplay =>
+        !IsInstalling && Status is not (GameStatus.UpdateAvailable or GameStatus.Installed) && HdrToggleName != null
+            ? L("{0} on", HdrToggleName)
+            : L(RdxStatusText);
     public string RdxStatusColor => IsInstalling ? "#D4A856"
         : Status == GameStatus.UpdateAvailable ? "#B898E8"
         : Status == GameStatus.Installed       ? "#5ECB7D"
@@ -163,8 +168,20 @@ public partial class GameCardViewModel
         Status == GameStatus.UpdateAvailable && IsRdxInstalled
             ? L("⬆  Update RenoDX")
             : IsRdxInstalled && !string.IsNullOrEmpty(ExternalLabel)
-                ? "↺  " + ExternalLabel.Replace("Download", "Redownload")
-                : "⬇  " + ExternalLabel;
+                ? "↺  " + ShownExternalLabel(ExternalLabel, redownload: true)
+                : "⬇  " + ShownExternalLabel(ExternalLabel, redownload: false);
+
+    /// <summary>
+    /// ExternalLabel is a value (RHI's two built-in labels in English, or a manifest label): RHI's own are shown
+    /// translated; a manifest label stays as written (with the old English "Redownload" rewrite).
+    /// </summary>
+    private static string ShownExternalLabel(string? label, bool redownload) => label switch
+    {
+        "Download from Nexus Mods" => redownload ? L("Redownload from Nexus Mods") : L("Download from Nexus Mods"),
+        "Download from Discord"    => redownload ? L("Redownload from Discord")    : L("Download from Discord"),
+        null                       => "",
+        _                          => redownload ? label.Replace("Download", "Redownload") : label,
+    };
 
     // Compact list item highlight — purple when any component has an update available
     private bool AnyUpdateAvailable => Status == GameStatus.UpdateAvailable

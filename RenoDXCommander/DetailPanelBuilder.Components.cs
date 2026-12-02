@@ -475,7 +475,7 @@ public partial class DetailPanelBuilder
                 bool rdxModInstalled = card.Status is GameStatus.Installed or GameStatus.UpdateAvailable;
                 _window.DetailRdxLabel.Text = !rdxModInstalled && card.HdrToggleName is { } hdrName ? hdrName : "RenoDX HDR";
 
-                _window.DetailRdxStatus.Text = L(card.RdxStatusText);
+                _window.DetailRdxStatus.Text = card.RdxStatusDisplay;
                 _window.DetailRdxStatus.Foreground = UIFactory.GetBrush(card.RdxStatusColor);
                 _window.DetailRdxStatus.TextDecorations = card.UseNormalReShade
                     ? Windows.UI.Text.TextDecorations.Strikethrough
@@ -518,7 +518,7 @@ public partial class DetailPanelBuilder
         if (hasLumaRow)
         {
             _window.DetailLumaRow.Visibility = Visibility.Visible;
-            _window.DetailLumaStatus.Text = L(card.LumaStatusText);
+            _window.DetailLumaStatus.Text = card.LumaStatusDisplay;
             _window.DetailLumaStatus.Foreground = UIFactory.GetBrush(card.LumaStatusColor);
             _window.DetailLumaStatus.TextDecorations = card.IsLumaInstalled
                 ? Windows.UI.Text.TextDecorations.Underline
