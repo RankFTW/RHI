@@ -116,6 +116,14 @@ public static class Localization
         return list;
     }
 
+    /// <summary>
+    /// True for a file name that is a language code ("de", "fr", "zh-CN", "pt-BR", "sr-Latn"): a 2-3 letter language,
+    /// then optional "-" parts of 2-8 letters / digits. Keeps copies and backups ("de.backup-2026-12-02", "de (old)")
+    /// in the drop-in folder out of the language list.
+    /// </summary>
+    public static bool IsLanguageCode(string name) =>
+        System.Text.RegularExpressions.Regex.IsMatch(name, "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$");
+
     /// <summary>Languages that have a file (embedded or drop-in), without English.</summary>
     public static IReadOnlyList<string> AvailableCodes()
     {
@@ -127,7 +135,11 @@ public static class Localization
         {
             if (Directory.Exists(DropInFolder))
                 foreach (var f in Directory.EnumerateFiles(DropInFolder, "*.json"))
-                    codes.Add(Path.GetFileNameWithoutExtension(f));
+                {
+                    var name = Path.GetFileNameWithoutExtension(f);
+                    if (IsLanguageCode(name)) codes.Add(name);
+                    else CrashReporter.Log($"[Localization.AvailableCodes] Skipped '{Path.GetFileName(f)}': not named like a language code (fr.json, zh-CN.json)");
+                }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

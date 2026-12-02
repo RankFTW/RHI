@@ -15,6 +15,20 @@ public class LocalizationTests : IDisposable
 {
     public void Dispose() => Use(English);
 
+    [Theory]
+    [InlineData("de", true)]
+    [InlineData("fr", true)]
+    [InlineData("zh-CN", true)]
+    [InlineData("pt-BR", true)]
+    [InlineData("sr-Latn", true)]
+    [InlineData("de.backup-2026-12-02", false)]
+    [InlineData("de (old)", false)]
+    [InlineData("german", false)]
+    [InlineData("de_DE", false)]
+    [InlineData("", false)]
+    public void IsLanguageCode_AcceptsCodesOnly(string name, bool expected) =>
+        Assert.Equal(expected, IsLanguageCode(name));
+
     private static void UseJson(string code, string json) =>
         UseForTests(code, Parse(json, "test") ?? throw new InvalidOperationException("bad test json"));
 
