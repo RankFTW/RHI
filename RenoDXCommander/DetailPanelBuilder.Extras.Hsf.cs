@@ -392,7 +392,7 @@ public partial class DetailPanelBuilder
             if (svc.WriteKeybind(installPath, bind, vk))
             {
                 RefreshOthers(bind.IniKey);
-                cog.SetSuccess(L("{0} set to {1}.", bind.Label, SingleKeyBox.Text(vk)));
+                cog.SetSuccess(L("{0} set to {1}.", L(bind.Label), SingleKeyBox.Text(vk)));
                 return vk;
             }
             cog.SetError(L("Couldn't change HSF.ini. Close the game and try again."));
@@ -405,11 +405,11 @@ public partial class DetailPanelBuilder
             var keyBox = SingleKeyBox.Create(HsfService.ReadKeybind(installPath, b),
                 vk => Write(b, vk),
                 () => Write(b, globals.TryGetValue(b.IniKey, out var g) && g > 0 ? g : b.Default),
-                b.Help, L("Back to the key from Settings › Components › HSF, or HSF's default"));
+                L(b.Help), L("Back to the key from Settings › Components › HSF, or HSF's default"));
             keyBox.MaxWidth = 260;
             keyBox.HorizontalAlignment = HorizontalAlignment.Left;
             boxes[b.IniKey] = keyBox;
-            cog.AddRow(b.Label, keyBox, b.Help);
+            cog.AddRow(L(b.Label), keyBox, L(b.Help));
         }
     }
 

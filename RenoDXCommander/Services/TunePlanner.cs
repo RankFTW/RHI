@@ -3,6 +3,7 @@
 // with what changes, or why it's skipped. MainWindow.Tune.cs shows the plan, then runs the steps that aren't skipped.
 
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -17,9 +18,9 @@ public static class TuneDllSlots
 
     public static string Label(string slot) => slot switch
     {
-        Sr => "DLSS Super Resolution",
-        Rr => "DLSS Ray Reconstruction",
-        Fg => "DLSS Frame Generation",
+        Sr => L("DLSS Super Resolution"),
+        Rr => L("DLSS Ray Reconstruction"),
+        Fg => L("DLSS Frame Generation"),
         Sl => "Streamline",
         _ => slot,
     };
@@ -35,7 +36,7 @@ public static class TuneComponentIds
     public static bool IsExtra(string id) => id.StartsWith(ExtraPrefix, StringComparison.Ordinal);
     public static string ExtraOf(string id) => id[ExtraPrefix.Length..];
 
-    public static string Label(string id) => id == NeuralRendering ? "Neural Rendering"
+    public static string Label(string id) => id == NeuralRendering ? L("Neural Rendering")
         : IsExtra(id) ? DetailPanelBuilder.TuneExtraLabel(ExtraOf(id))
         : BackupComponents.Label(id);
 
@@ -139,14 +140,14 @@ public static class TunePlanner
         bool rsWillBe = g.RsInstalled;
         if (preset.ReShade)
         {
-            string? skip = g.RsInstalled ? "Already installed" : g.RsBlocked;
+            string? skip = g.RsInstalled ? L("Already installed") : g.RsBlocked;
             Add(plan, TuneStepKind.Install, BackupComponents.ReShade, "ReShade", skip);
             if (skip == null) rsWillBe = true;
         }
 
         // Add-on based components need ReShade with add-on support
-        string? AddonNeeds() => g.NoAddons ? "Needs ReShade with add-ons (this game uses the No Addons channel)"
-            : !rsWillBe ? "Needs ReShade" : null;
+        string? AddonNeeds() => g.NoAddons ? L("Needs ReShade with add-ons (this game uses the No Addons channel)")
+            : !rsWillBe ? L("Needs ReShade") : null;
 
         // ── HDR mod ──
         string hdr = preset.HdrMod ?? "";
@@ -154,17 +155,17 @@ public static class TunePlanner
             hdr = g.HasRenoDxMod || g.RdxInstalled ? TuneHdrMod.RenoDx : TuneHdrMod.Luma;
         if (hdr == TuneHdrMod.RenoDx)
         {
-            string? skip = g.RdxInstalled ? "Already installed"
-                : !g.HasRenoDxMod ? "No RenoDX mod for this game"
-                : g.LumaInstalled ? "Luma is installed"
+            string? skip = g.RdxInstalled ? L("Already installed")
+                : !g.HasRenoDxMod ? L("No RenoDX mod for this game")
+                : g.LumaInstalled ? L("Luma is installed")
                 : AddonNeeds();
             Add(plan, TuneStepKind.Install, BackupComponents.RenoDx, "RenoDX", skip);
         }
         else if (hdr == TuneHdrMod.Luma)
         {
-            string? skip = g.LumaInstalled ? "Already installed"
-                : !g.HasLumaMod ? "No Luma mod for this game"
-                : g.RdxInstalled ? "RenoDX is installed"
+            string? skip = g.LumaInstalled ? L("Already installed")
+                : !g.HasLumaMod ? L("No Luma mod for this game")
+                : g.RdxInstalled ? L("RenoDX is installed")
                 : null; // Luma installs ReShade itself
             Add(plan, TuneStepKind.Install, BackupComponents.Luma, "Luma", skip);
         }
@@ -172,15 +173,15 @@ public static class TunePlanner
         // ── Frame limiter ──
         if (preset.FrameLimiter == TuneLimiter.ReLimiter)
         {
-            string? skip = g.UlInstalled ? "Already installed"
-                : g.DcInstalled ? "Display Commander is installed"
+            string? skip = g.UlInstalled ? L("Already installed")
+                : g.DcInstalled ? L("Display Commander is installed")
                 : AddonNeeds();
             Add(plan, TuneStepKind.Install, BackupComponents.ReLimiter, "ReLimiter", skip);
         }
         else if (preset.FrameLimiter == TuneLimiter.DisplayCommander)
         {
-            string? skip = g.DcInstalled ? "Already installed"
-                : g.UlInstalled ? "ReLimiter is installed"
+            string? skip = g.DcInstalled ? L("Already installed")
+                : g.UlInstalled ? L("ReLimiter is installed")
                 : AddonNeeds();
             Add(plan, TuneStepKind.Install, BackupComponents.DisplayCommander, "Display Commander", skip);
         }
@@ -192,14 +193,14 @@ public static class TunePlanner
         if (preset.OptiScaler)
         {
             string name = preset.OsDllName ?? "";
-            string? skip = g.OsInstalled ? "Already installed"
-                : name.Length > 0 && name.Equals(g.RsFileName, StringComparison.OrdinalIgnoreCase) ? $"{name} is ReShade's file name in this game"
-                : name.Length > 0 && name.Equals(g.DcFileName, StringComparison.OrdinalIgnoreCase) ? $"{name} is Display Commander's file name in this game"
+            string? skip = g.OsInstalled ? L("Already installed")
+                : name.Length > 0 && name.Equals(g.RsFileName, StringComparison.OrdinalIgnoreCase) ? L("{0} is ReShade's file name in this game", name)
+                : name.Length > 0 && name.Equals(g.DcFileName, StringComparison.OrdinalIgnoreCase) ? L("{0} is Display Commander's file name in this game", name)
                 : null;
             plan.Steps.Add(new TuneStep
             {
                 Kind = TuneStepKind.Install, Id = BackupComponents.OptiScaler, Label = "OptiScaler",
-                Detail = name.Length > 0 ? $"as {name}" : "", Target = name, Skip = skip,
+                Detail = name.Length > 0 ? L("as {0}", name) : "", Target = name, Skip = skip,
             });
         }
 
@@ -214,17 +215,17 @@ public static class TunePlanner
             string method = auto ? g.NrAuto : preset.NrMethod;
             string methodLabel = DetailPanelBuilder.NrMethodLabel(method);
             string? skip = g.NrInstalled != null
-                    ? (g.NrInstalled == method ? "Already installed" : $"{DetailPanelBuilder.NrMethodLabel(g.NrInstalled)} is installed")
-                : string.IsNullOrEmpty(method) ? "No method for this game"
+                    ? (g.NrInstalled == method ? L("Already installed") : L("{0} is installed", DetailPanelBuilder.NrMethodLabel(g.NrInstalled)))
+                : string.IsNullOrEmpty(method) ? L("No method for this game")
                 : g.NrBlocked.TryGetValue(method, out var why) ? $"{methodLabel}: {why}"
-                : g.NoAddons ? "Needs ReShade with add-ons (this game uses the No Addons channel)"
+                : g.NoAddons ? L("Needs ReShade with add-ons (this game uses the No Addons channel)")
                 : null;
             var parts = new List<string> { methodLabel };
-            if (!auto && !string.IsNullOrEmpty(preset.NrAddonVersion)) parts.Add($"version {preset.NrAddonVersion}");
-            parts.Add($"NR DLL {(string.IsNullOrEmpty(preset.NrDllVersion) ? "latest" : preset.NrDllVersion)}");
+            if (!auto && !string.IsNullOrEmpty(preset.NrAddonVersion)) parts.Add(L("version {0}", preset.NrAddonVersion));
+            parts.Add(L("NR DLL {0}", string.IsNullOrEmpty(preset.NrDllVersion) ? L("latest") : preset.NrDllVersion));
             plan.Steps.Add(new TuneStep
             {
-                Kind = TuneStepKind.Install, Id = TuneComponentIds.NeuralRendering, Label = "Neural Rendering",
+                Kind = TuneStepKind.Install, Id = TuneComponentIds.NeuralRendering, Label = L("Neural Rendering"),
                 Detail = string.Join(", ", parts), Target = method, Skip = skip,
             });
         }
@@ -250,14 +251,14 @@ public static class TunePlanner
             string target = item.Format(value);
             string? skip = null;
             string detail = "";
-            if (!g.NvidiaReady) skip = "No NVIDIA graphics card / driver found";
+            if (!g.NvidiaReady) skip = L("No NVIDIA graphics card / driver found");
             else if (DlssSlotOf(item.Key) is { } slot && !HasUsableDll(g, slot))
-                skip = $"The game has no {TuneDllSlots.Label(slot)}";
+                skip = L("The game has no {0}", TuneDllSlots.Label(slot));
             else if (!g.IsAdmin && AdminItems.Contains(item.Key, StringComparer.OrdinalIgnoreCase))
-                skip = "Needs Admin Mode";
+                skip = L("Needs Admin Mode");
             else if (g.NvidiaNow.TryGetValue(item.Key, out var now))
             {
-                if (now.Equals(value, StringComparison.OrdinalIgnoreCase)) skip = $"Already {target}";
+                if (now.Equals(value, StringComparison.OrdinalIgnoreCase)) skip = L("Already {0}", target);
                 else detail = $"{item.Format(now)} → {target}";
             }
             else detail = target;
@@ -269,7 +270,7 @@ public static class TunePlanner
         return plan;
     }
 
-    public static string NvidiaLabel(DisplayModeItem item) => item.Group == TuneItems.GroupDriver ? item.Label : "DLSS " + item.Label;
+    public static string NvidiaLabel(DisplayModeItem item) => item.Group == TuneItems.GroupDriver ? L(item.Label) : "DLSS " + L(item.Label);
 
     /// <summary>The DLL a DLSS item depends on, or null for driver settings.</summary>
     public static string? DlssSlotOf(string key) => key switch
@@ -292,29 +293,29 @@ public static class TunePlanner
         string? target = null;
         string? skip = null;
         string? detail = null;
-        if (f == null || !f.Present) skip = $"The game has no {label} file";
-        else if (slot != TuneDllSlots.Fg && IsV1(f.Version)) skip = "Version 1 can't be updated";
+        if (f == null || !f.Present) skip = L("The game has no {0} file", label);
+        else if (slot != TuneDllSlots.Fg && IsV1(f.Version)) skip = L("Version 1 can't be updated");
         else if (want.Equals(TuneDll.DriverOverride, StringComparison.OrdinalIgnoreCase))
         {
-            if (slot == TuneDllSlots.Sl) skip = "Streamline has no NVIDIA Override";
-            else if (!nvidiaReady) skip = "No NVIDIA graphics card / driver found";
-            else if (f.DriverOverride) skip = "NVIDIA Override is already on";
+            if (slot == TuneDllSlots.Sl) skip = L("Streamline has no NVIDIA Override");
+            else if (!nvidiaReady) skip = L("No NVIDIA graphics card / driver found");
+            else if (f.DriverOverride) skip = L("NVIDIA Override is already on");
             else { target = TuneDll.DriverOverride; detail = $"{f.Version ?? "?"} → NVIDIA Override"; }
         }
-        else if (f.DriverOverride) skip = "NVIDIA Override is on for it";
+        else if (f.DriverOverride) skip = L("NVIDIA Override is on for it");
         else if (want.Equals(TuneDll.Custom, StringComparison.OrdinalIgnoreCase))
         {
-            if (!f.CustomAvailable) skip = "No custom file in RHI's Custom folder";
-            else if (string.Equals(f.Version, TuneDll.Custom, StringComparison.OrdinalIgnoreCase)) skip = "Already Custom";
+            if (!f.CustomAvailable) skip = L("No custom file in RHI's Custom folder");
+            else if (string.Equals(f.Version, TuneDll.Custom, StringComparison.OrdinalIgnoreCase)) skip = L("Already Custom");
             else target = TuneDll.Custom;
         }
         else
         {
             target = want.Equals(TuneDll.Newest, StringComparison.OrdinalIgnoreCase) ? f.Versions.FirstOrDefault() : want;
-            if (string.IsNullOrEmpty(target)) skip = "No versions available (DLSS list not loaded)";
+            if (string.IsNullOrEmpty(target)) skip = L("No versions available (DLSS list not loaded)");
             else if (!want.Equals(TuneDll.Newest, StringComparison.OrdinalIgnoreCase)
-                     && !f.Versions.Contains(target, StringComparer.OrdinalIgnoreCase)) skip = $"Version {target} isn't available";
-            else if (SameVersion(f.Version, target)) skip = $"Already {target}";
+                     && !f.Versions.Contains(target, StringComparer.OrdinalIgnoreCase)) skip = L("Version {0} isn't available", target);
+            else if (SameVersion(f.Version, target)) skip = L("Already {0}", target);
         }
         return new TuneStep
         {
@@ -335,12 +336,12 @@ public static class TunePlanner
         if (preset.Extras == null || !preset.Extras.TryGetValue(id, out var wanted)) return;
         string label = DetailPanelBuilder.TuneExtraLabel(id);
         var (option, error) = g.ExtrasOption.TryGetValue(id, out var o) ? o : (wanted, null);
-        string? skip = g.ExtrasInstalled.Contains(id) ? "Already installed"
+        string? skip = g.ExtrasInstalled.Contains(id) ? L("Already installed")
             : g.ExtrasBlocked.TryGetValue(id, out var why) ? why
             : error;
         string optLabel = DetailPanelBuilder.TuneExtraOptionLabel(id);
         string detail = skip == null && !string.IsNullOrEmpty(option)
-            ? (optLabel == "DLL name" ? $"as {option}" : $"{optLabel.ToLowerInvariant()} {option}") : "";
+            ? (optLabel == "DLL name" || optLabel == L("DLL name") ? L("as {0}", option) : $"{optLabel.ToLowerInvariant()} {option}") : "";
         plan.Steps.Add(new TuneStep
         {
             Kind = TuneStepKind.Install, Id = TuneComponentIds.ExtraPrefix + id, Label = label,
@@ -357,17 +358,17 @@ public static class TunePlanner
         var lines = new List<string>();
         foreach (var c in Enumerable.Reverse(st.Installed))
             lines.Add(c == TuneComponentIds.NeuralRendering && st.NrMethodInstalled != null
-                ? $"Remove Neural Rendering ({DetailPanelBuilder.NrMethodLabel(st.NrMethodInstalled)})"
-                : $"Remove {TuneComponentIds.Label(c)}");
+                ? L("Remove Neural Rendering ({0})", DetailPanelBuilder.NrMethodLabel(st.NrMethodInstalled))
+                : L("Remove {0}", TuneComponentIds.Label(c)));
         foreach (var (slot, d) in st.Dlls)
-            lines.Add(d.DriverOverride ? $"NVIDIA Override off for {TuneDllSlots.Label(slot)}"
+            lines.Add(d.DriverOverride ? L("NVIDIA Override off for {0}", TuneDllSlots.Label(slot))
                 : d.HadBackup
-                ? $"{TuneDllSlots.Label(slot)} back to {d.PreviousVersion ?? "the version before"}"
-                : $"{TuneDllSlots.Label(slot)} back to the game's own file");
+                ? L("{0} back to {1}", TuneDllSlots.Label(slot), d.PreviousVersion ?? L("the version before"))
+                : L("{0} back to the game's own file", TuneDllSlots.Label(slot)));
         foreach (var (key, before) in st.NvidiaBefore)
             if (TuneItems.Get(key) is { } item) lines.Add(before.Equals(TuneItems.FollowGlobal, StringComparison.OrdinalIgnoreCase)
-                ? $"{NvidiaLabel(item)} back to the global setting"
-                : $"{NvidiaLabel(item)} back to {item.Format(before)}");
+                ? L("{0} back to the global setting", NvidiaLabel(item))
+                : L("{0} back to {1}", NvidiaLabel(item), item.Format(before)));
         return lines;
     }
 }

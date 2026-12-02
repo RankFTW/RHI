@@ -12,6 +12,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -107,24 +108,24 @@ public partial class CustomDllService : ICustomDllService
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             var buf = new byte[4096];
             int n = fs.Read(buf, 0, buf.Length);
-            if (n < 0x40 || buf[0] != 'M' || buf[1] != 'Z') return (false, "not a Windows DLL (no MZ header)");
+            if (n < 0x40 || buf[0] != 'M' || buf[1] != 'Z') return (false, L("not a Windows DLL (no MZ header)"));
             int pe = BitConverter.ToInt32(buf, 0x3C);
-            if (pe < 0 || pe + 24 > n) return (false, "not a Windows DLL (PE header out of range)");
+            if (pe < 0 || pe + 24 > n) return (false, L("not a Windows DLL (PE header out of range)"));
             if (buf[pe] != 'P' || buf[pe + 1] != 'E' || buf[pe + 2] != 0 || buf[pe + 3] != 0)
-                return (false, "not a Windows DLL (no PE header)");
+                return (false, L("not a Windows DLL (no PE header)"));
             ushort machine = BitConverter.ToUInt16(buf, pe + 4);
             ushort characteristics = BitConverter.ToUInt16(buf, pe + 22);
-            if ((characteristics & 0x2000) == 0) return (false, "not a DLL (it's a program)");
+            if ((characteristics & 0x2000) == 0) return (false, L("not a DLL (it's a program)"));
             return machine switch
             {
                 0x8664 => (true, null),
                 0x014C => (false, null),
-                _ => (false, $"unsupported machine type 0x{machine:X4}"),
+                _ => (false, L("unsupported machine type 0x{0:X4}", machine)),
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return (false, $"can't be read ({ex.Message})");
+            return (false, L("can't be read ({0})", ex.Message));
         }
     }
 
@@ -258,11 +259,11 @@ public partial class CustomDllService : ICustomDllService
     /// <summary>Why nothing can be written into the game folder, or null.</summary>
     internal static string? FolderBlockedReason(CustomDllGame game)
     {
-        if (string.IsNullOrEmpty(game.InstallPath)) return "The game has no install folder.";
+        if (string.IsNullOrEmpty(game.InstallPath)) return L("The game has no install folder.");
         if (XboxPaths.IsWindowsApps(game.InstallPath))
-            return "RHI can't write into Game Pass / Microsoft Store (WindowsApps) folders.";
-        if (!Directory.Exists(game.InstallPath)) return $"The game folder doesn't exist: {game.InstallPath}";
-        if (game.IsRunning) return $"{game.GameName} is running. Close it and try again.";
+            return L("RHI can't write into Game Pass / Microsoft Store (WindowsApps) folders.");
+        if (!Directory.Exists(game.InstallPath)) return L("The game folder doesn't exist: {0}", game.InstallPath);
+        if (game.IsRunning) return L("{0} is running. Close it and try again.", game.GameName);
         return null;
     }
 
@@ -281,38 +282,38 @@ public partial class CustomDllService : ICustomDllService
         const string tag = "[CustomDllService.Install]";
         if (FolderBlockedReason(game) is { } blocked) return blocked;
         var target = CleanTargetName(targetName);
-        if (target == null) return $"'{targetName}' isn't a usable DLL name.";
+        if (target == null) return L("'{0}' isn't a usable DLL name.", targetName);
         var srcPath = FileHelper.SafeCombine(_folder, source);
-        if (srcPath == null || !File.Exists(srcPath)) return $"{source} isn't in the custom DLL folder any more.";
+        if (srcPath == null || !File.Exists(srcPath)) return L("{0} isn't in the custom DLL folder any more.", source);
         var (is64, problem) = ReadPe(srcPath);
-        if (problem != null) return $"{source} can't be used: {problem}.";
+        if (problem != null) return L("{0} can't be used: {1}.", source, problem);
         if (is64 == game.Is32Bit)
-            return $"{source} is a {(is64 ? "64" : "32")}-bit DLL and {game.GameName} is a {(game.Is32Bit ? "32" : "64")}-bit game.";
+            return L("{0} is a {1}-bit DLL and {2} is a {3}-bit game.", source, is64 ? "64" : "32", game.GameName, game.Is32Bit ? "32" : "64");
 
         if (otherOwners != null && otherOwners.TryGetValue(target, out var owner))
-            return $"{target} is used by {owner} in this game. Pick another name.";
+            return L("{0} is used by {1} in this game. Pick another name.", target, owner);
         var ownersHere = OwnersInFolder(game.InstallPath);
         if (ownersHere.TryGetValue(target, out var customOwner) && customOwner != OwnerLabel(source))
-            return $"{target} is used by {customOwner}. Two custom DLLs can't share a name.";
+            return L("{0} is used by {1}. Two custom DLLs can't share a name.", target, customOwner);
         if (ManifestOwnerOf(game.InstallPath, target) is { } manOwner)
-            return $"{target} is used by {manOwner} in this game. Pick another name.";
+            return L("{0} is used by {1} in this game. Pick another name.", target, manOwner);
 
         var destPath = FileHelper.SafeCombine(game.InstallPath, target);
-        if (destPath == null) return $"'{target}' isn't a usable DLL name.";
+        if (destPath == null) return L("'{0}' isn't a usable DLL name.", target);
 
         lock (DbLock)
         {
             var db = LoadDb();
             var list = db.TryGetValue(game.Key, out var l) ? l : new List<CustomDllRecord>();
             if (list.FirstOrDefault(r => r.Source.Equals(source, StringComparison.OrdinalIgnoreCase)) is { } already)
-                return $"{source} is already installed in this game as {already.InstalledAs}.";
+                return L("{0} is already installed in this game as {1}.", source, already.InstalledAs);
             if (list.FirstOrDefault(r => r.InstalledAs.Equals(target, StringComparison.OrdinalIgnoreCase)) is { } taken)
-                return $"{target} is already used by {taken.Source}. Two custom DLLs can't share a name.";
+                return L("{0} is already used by {1}. Two custom DLLs can't share a name.", target, taken.Source);
 
             // A file there plus a backup beside it: overwriting would lose one of them
             if (File.Exists(destPath) && File.Exists(destPath + ".original"))
-                return $"{target} and {target}.original are both in the game folder already. RHI won't overwrite either. " +
-                       "Move one of them out of the game folder and try again.";
+                return L("{0} and {0}.original are both in the game folder already. RHI won't overwrite either. " +
+                       "Move one of them out of the game folder and try again.", target);
 
             var tmp = destPath + ".rhi-tmp";
             try
@@ -327,7 +328,7 @@ public partial class CustomDllService : ICustomDllService
                 CrashReporter.Log($"{tag} '{game.GameName}': {source} → {target} failed — {ex.Message}");
                 TryDelete(tmp, tag);
                 if (!File.Exists(destPath)) AuxInstallService.SentinelRestore(destPath); // put the game's file back
-                return $"Couldn't copy {source} into the game folder: {ex.Message}";
+                return L("Couldn't copy {0} into the game folder: {1}", source, ex.Message);
             }
 
             string hash;
@@ -357,7 +358,7 @@ public partial class CustomDllService : ICustomDllService
     public string? Remove(CustomDllGame game, string source)
     {
         const string tag = "[CustomDllService.Remove]";
-        if (game.IsRunning) return $"{game.GameName} is running. Close it and try again.";
+        if (game.IsRunning) return L("{0} is running. Close it and try again.", game.GameName);
         lock (DbLock)
         {
             var db = LoadDb();
@@ -378,7 +379,7 @@ public partial class CustomDllService : ICustomDllService
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                     {
                         CrashReporter.Log($"{tag} '{game.GameName}': couldn't read {rec.InstalledAs} — {ex.Message}");
-                        return $"Couldn't read {rec.InstalledAs} in the game folder: {ex.Message}";
+                        return L("Couldn't read {0} in the game folder: {1}", rec.InstalledAs, ex.Message);
                     }
                     if (!string.Equals(hash, rec.Sha256, StringComparison.OrdinalIgnoreCase))
                     {
@@ -391,7 +392,7 @@ public partial class CustomDllService : ICustomDllService
                     {
                         AuxInstallService.SentinelRestore(path); // deletes RHI's copy, puts the game's file back
                         if (File.Exists(path) && SameHash(path, rec.Sha256))
-                            return $"Couldn't remove {rec.InstalledAs} (is the game running?). Nothing was changed.";
+                            return L("Couldn't remove {0} (is the game running?). Nothing was changed.", rec.InstalledAs);
                     }
                     else
                     {
@@ -399,7 +400,7 @@ public partial class CustomDllService : ICustomDllService
                         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                         {
                             CrashReporter.Log($"{tag} '{game.GameName}': delete {rec.InstalledAs} failed — {ex.Message}");
-                            return $"Couldn't remove {rec.InstalledAs}: {ex.Message}";
+                            return L("Couldn't remove {0}: {1}", rec.InstalledAs, ex.Message);
                         }
                     }
                 }

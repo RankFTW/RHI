@@ -3,6 +3,8 @@
 // and writes when shared presets is on, and writes them there and into each game's relimiter.ini ([FrameLimiter]).
 // Names from ReLimiter's config.cpp: the two files use different key names for the same setting.
 
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander.Services;
 
 internal static class ReLimiterPresetKeys
@@ -12,11 +14,11 @@ internal static class ReLimiterPresetKeys
 
     internal static readonly Bind[] Keys =
     [
-        new("Previous OSD preset", "prev_key", "osd_preset_prev_key", "Switches the on-screen display to the previous preset."),
-        new("Next OSD preset", "next_key", "osd_preset_next_key", "Switches the on-screen display to the next preset."),
-        new("Move OSD", "position_cycle_key", "osd_position_cycle_key", "Moves the on-screen display to the next corner of the screen."),
-        new("Blackout other monitors", "blackout_key", "blackout_key", "Covers your other monitors with black, and back."),
-        new("OLED Care", "oled_care_key", "oled_care_key", "Covers the game monitor (or every monitor, with All Monitors on in ReLimiter) to protect an OLED screen, and back."),
+        new(N("Previous OSD preset"), "prev_key", "osd_preset_prev_key", N("Switches the on-screen display to the previous preset.")),
+        new(N("Next OSD preset"), "next_key", "osd_preset_next_key", N("Switches the on-screen display to the next preset.")),
+        new(N("Move OSD"), "position_cycle_key", "osd_position_cycle_key", N("Moves the on-screen display to the next corner of the screen.")),
+        new(N("Blackout other monitors"), "blackout_key", "blackout_key", N("Covers your other monitors with black, and back.")),
+        new(N("OLED Care"), "oled_care_key", "oled_care_key", N("Covers the game monitor (or every monitor, with All Monitors on in ReLimiter) to protect an OLED screen, and back.")),
     ];
 
     internal const string Section = "Presets";

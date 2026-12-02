@@ -3,6 +3,8 @@
 // into a new HSF.ini at install and on "Write keys to all HSF games"; the HSF ⚙ changes one game's keys.
 // HSF re-reads HSF.ini when it changes, so a change applies in a running game.
 
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander.Services;
 
 public partial class HsfService
@@ -13,10 +15,10 @@ public partial class HsfService
     /// <summary>The keys RHI manages, in the order HSF's KEYBINDS section shows them.</summary>
     public static readonly Keybind[] Keybinds =
     {
-        new("FrameGenKey", "Frame gen on/off", 0, "Turns HSF's frame generation on and off in game. HSF has no key for it by default."),
-        new("MfgKey", "Multiplier", 0x76, "Cycles HSF's multiplier in game (2x up to what your card can do). HSF's default is F7."),
-        new("OsdKey", "Overlay on/off", 0, "Turns HSF's on-screen overlay off, and back to the look it had. HSF has no key for it by default."),
-        new("OsdCornerKey", "Overlay corner", 0, "Moves HSF's on-screen overlay to the next corner of the screen."),
+        new("FrameGenKey", N("Frame gen on/off"), 0, N("Turns HSF's frame generation on and off in game. HSF has no key for it by default.")),
+        new("MfgKey", N("Multiplier"), 0x76, N("Cycles HSF's multiplier in game (2x up to what your card can do). HSF's default is F7.")),
+        new("OsdKey", N("Overlay on/off"), 0, N("Turns HSF's on-screen overlay off, and back to the look it had. HSF has no key for it by default.")),
+        new("OsdCornerKey", N("Overlay corner"), 0, N("Moves HSF's on-screen overlay to the next corner of the screen.")),
     };
 
     /// <summary>Every [HSF] key HSF uses as a hotkey, so one key never does two things (HSF clears the other one the same way).</summary>

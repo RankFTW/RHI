@@ -405,7 +405,7 @@ public partial class MainViewModel
                         if (old != null) before[key] = old;
                         CrashReporter.Log($"[MainViewModel.ApplyTuneNvidiaAsync] '{ctx.GameName}' {key}: {old} → {value}");
                     }
-                    else errors.Add($"{TunePlanner.NvidiaLabel(item)}: {err}");
+                    else errors.Add($"{TunePlanner.NvidiaLabel(item)}: {L(err)}");
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException or IOException)
                 {

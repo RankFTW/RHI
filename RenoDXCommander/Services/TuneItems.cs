@@ -4,6 +4,7 @@
 // Items shared with Display modes (SR / RR preset and scale, FPS limit) are taken from DisplayModeItems.
 
 using System.Globalization;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -40,11 +41,11 @@ public static class TuneItemKeys
 
 public static class TuneItems
 {
-    public const string GroupDlssPresets = "DLSS presets";
-    public const string GroupDlssScale = "DLSS render scale";
-    public const string GroupDriver = "Driver settings";
+    public static readonly string GroupDlssPresets = N("DLSS presets");
+    public static readonly string GroupDlssScale = N("DLSS render scale");
+    public static readonly string GroupDriver = N("Driver settings");
 
-    private const string WriteFailed = "Couldn't write the NVIDIA profile";
+    private static readonly string WriteFailed = N("Couldn't write the NVIDIA profile");
 
     private static IReadOnlyList<DisplayModeItem>? _all;
 
@@ -93,7 +94,7 @@ public static class TuneItems
     };
 
     private static string S(uint v) => v.ToString(CultureInfo.InvariantCulture);
-    private static string? NeedNvidia(DisplayModeContext c) => c.NvidiaReady ? null : "No NVIDIA graphics card / driver found";
+    private static string? NeedNvidia(DisplayModeContext c) => c.NvidiaReady ? null : N("No NVIDIA graphics card / driver found");
 
     private static IReadOnlyList<(string, string)> Opts((string Name, uint Value)[] list)
         => list.Select(o => (o.Name, S(o.Value))).ToList();
@@ -125,32 +126,32 @@ public static class TuneItems
         var list = new List<DisplayModeItem>
         {
             // ── DLSS presets ──
-            Copy(TuneItemKeys.SrPreset, "Super Resolution preset", GroupDlssPresets),
-            Copy(TuneItemKeys.RrPreset, "Ray Reconstruction preset", GroupDlssPresets),
+            Copy(TuneItemKeys.SrPreset, N("Super Resolution preset"), GroupDlssPresets),
+            Copy(TuneItemKeys.RrPreset, N("Ray Reconstruction preset"), GroupDlssPresets),
             new()
             {
-                Key = TuneItemKeys.FgPreset, Label = "Frame Generation preset", Group = GroupDlssPresets, Kind = DisplayModeValueKind.Choice,
-                Help = "The driver's DLSS Frame Generation preset override for this game (NVIDIA profile).",
+                Key = TuneItemKeys.FgPreset, Label = N("Frame Generation preset"), Group = GroupDlssPresets, Kind = DisplayModeValueKind.Choice,
+                Help = N("The driver's DLSS Frame Generation preset override for this game (NVIDIA profile)."),
                 Choices = () => Opts(DlssPresetService.FgPresets),
                 Unavailable = NeedNvidia,
                 Read = c => S(c.Nvidia!.GetFgPreset(c.GameName, c.InstallPath)),
                 Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetFgPreset(c.GameName, c.InstallPath, p) ? null : WriteFailed,
             },
             // ── DLSS render scale ──
-            Copy(TuneItemKeys.SrScale, "Super Resolution render scale", GroupDlssScale),
-            Copy(TuneItemKeys.RrScale, "Ray Reconstruction render scale", GroupDlssScale),
+            Copy(TuneItemKeys.SrScale, N("Super Resolution render scale"), GroupDlssScale),
+            Copy(TuneItemKeys.RrScale, N("Ray Reconstruction render scale"), GroupDlssScale),
 
             // ── Driver settings (Driver Settings section, same order) ──
-            Uint(TuneItemKeys.VSync, "VSync", "The driver's vertical sync mode for this game.",
+            Uint(TuneItemKeys.VSync, N("VSync"), N("The driver's vertical sync mode for this game."),
                 DlssPresetService.VSyncModeOptions, (n, g, p) => n.GetVSyncMode(g, p), (n, g, p, v) => n.SetVSyncMode(g, p, v)),
-            Uint(TuneItemKeys.TearControl, "Tear control", "Standard or Adaptive VSync.",
+            Uint(TuneItemKeys.TearControl, N("Tear control"), N("Standard or Adaptive VSync."),
                 DlssPresetService.VSyncTearControlOptions, (n, g, p) => n.GetVSyncTearControl(g, p), (n, g, p, v) => n.SetVSyncTearControl(g, p, v)),
-            Uint(TuneItemKeys.LowLatency, "Low latency", "NVIDIA Low Latency Mode (Off, On or Ultra). ReLimiter turns it off when it installs.",
+            Uint(TuneItemKeys.LowLatency, N("Low latency"), N("NVIDIA Low Latency Mode (Off, On or Ultra). ReLimiter turns it off when it installs."),
                 DlssPresetService.LowLatencyModeOptions, (n, g, p) => n.GetLowLatencyMode(g, p), (n, g, p, v) => n.SetLowLatencyMode(g, p, v)),
             new()
             {
-                Key = TuneItemKeys.SmoothMotion, Label = "Smooth Motion", Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
-                Help = "NVIDIA Smooth Motion (driver frame generation, RTX 40 series and newer). On also allows it for every API, as the game page does.",
+                Key = TuneItemKeys.SmoothMotion, Label = N("Smooth Motion"), Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
+                Help = N("NVIDIA Smooth Motion (driver frame generation, RTX 40 series and newer). On also allows it for every API, as the game page does."),
                 Choices = () => Opts(DlssPresetService.SmoothMotionEnableOptions),
                 Unavailable = NeedNvidia,
                 Read = c => S(c.Nvidia!.GetSmoothMotionEnable(c.GameName, c.InstallPath)),
@@ -167,38 +168,38 @@ public static class TuneItems
                     return ok ? null : WriteFailed;
                 },
             },
-            Uint(TuneItemKeys.SmoothMotionApis, "Smooth Motion APIs", "Which graphics APIs Smooth Motion works in.",
+            Uint(TuneItemKeys.SmoothMotionApis, N("Smooth Motion APIs"), N("Which graphics APIs Smooth Motion works in."),
                 DlssPresetService.SmoothMotionApisOptions, (n, g, p) => n.GetSmoothMotionApis(g, p), (n, g, p, v) => n.SetSmoothMotionApis(g, p, v)),
-            Uint(TuneItemKeys.FlipPacing, "Smooth Motion flip pacing", "Smooth Motion's flip pacing (On favours smoothness, Off latency).",
+            Uint(TuneItemKeys.FlipPacing, N("Smooth Motion flip pacing"), N("Smooth Motion's flip pacing (On favours smoothness, Off latency)."),
                 DlssPresetService.SmoothMotionFlipPacingFsOptions, (n, g, p) => n.GetSmoothMotionFlipPacingFs(g, p),
                 (n, g, p, v) => n.SetSmoothMotionFlipPacingFs(g, p, v) & n.SetSmoothMotionFlipPacingWin(g, p, v == 0xFFFFFFFF ? 1u : v)),
-            Uint(TuneItemKeys.PowerMode, "Power mode", "The driver's power management mode for this game.",
+            Uint(TuneItemKeys.PowerMode, N("Power mode"), N("The driver's power management mode for this game."),
                 DlssPresetService.PowerManagementOptions, (n, g, p) => n.GetPowerManagementMode(g, p), (n, g, p, v) => n.SetPowerManagementMode(g, p, v)),
             new()
             {
-                Key = TuneItemKeys.GSync, Label = "G-SYNC", Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
-                Help = "G-SYNC on (the driver's normal setting) or off for this game.",
-                Choices = () => new List<(string, string)> { ("Enabled", "1"), ("Disabled", "0") },
+                Key = TuneItemKeys.GSync, Label = N("G-SYNC"), Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
+                Help = N("G-SYNC on (the driver's normal setting) or off for this game."),
+                Choices = () => new List<(string, string)> { (L("Enabled"), "1"), (L("Disabled"), "0") },
                 Unavailable = NeedNvidia,
                 Read = c => c.Nvidia!.GetPerGameGSyncEnabled(c.GameName, c.InstallPath) ? "1" : "0",
                 Write = (c, v) => c.Nvidia!.SetPerGameGSyncEnabled(c.GameName, c.InstallPath, v != "0") ? null : WriteFailed,
             },
-            Copy(TuneItemKeys.FpsLimit, "FPS limit", GroupDriver),
+            Copy(TuneItemKeys.FpsLimit, N("FPS limit"), GroupDriver),
             new()
             {
-                Key = TuneItemKeys.ReBar, Label = "ReBAR", Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
-                Help = "Resizable BAR for this game. Can ask for administrator rights.",
-                Choices = () => new List<(string, string)> { ("Auto (Default)", "1"), ("Off", "0"), ("On", "2") },
+                Key = TuneItemKeys.ReBar, Label = N("ReBAR"), Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
+                Help = N("Resizable BAR for this game. Can ask for administrator rights."),
+                Choices = () => new List<(string, string)> { (L("Auto (Default)"), "1"), (L("Off"), "0"), (L("On"), "2") },
                 Unavailable = NeedNvidia,
                 Read = c => S(c.Nvidia!.GetReBarEnableMode(c.GameName, c.InstallPath)),
                 Write = (c, v) => uint.TryParse(v, out var n) && c.Nvidia!.SetReBarEnableMode(c.GameName, c.InstallPath, n) ? null : WriteFailed,
             },
-            Uint(TuneItemKeys.ReBarMode, "ReBAR mode", "Standard or Optimized (with ReBAR On).",
+            Uint(TuneItemKeys.ReBarMode, N("ReBAR mode"), N("Standard or Optimized (with ReBAR On)."),
                 DlssPresetService.ReBarModes, (n, g, p) => n.GetReBarMode(g, p), (n, g, p, v) => n.SetReBarMode(g, p, v)),
             new()
             {
-                Key = TuneItemKeys.ReBarSize, Label = "ReBAR size limit", Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
-                Help = "ReBAR's size limit (with ReBAR On).",
+                Key = TuneItemKeys.ReBarSize, Label = N("ReBAR size limit"), Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
+                Help = N("ReBAR's size limit (with ReBAR On)."),
                 Choices = () => DlssPresetService.ReBarSizeLimits.Select(o => (o.Name, o.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
                 Unavailable = NeedNvidia,
                 Read = c => c.Nvidia!.GetReBarSizeLimit(c.GameName, c.InstallPath).ToString(CultureInfo.InvariantCulture),
@@ -206,8 +207,8 @@ public static class TuneItems
             },
             new()
             {
-                Key = TuneItemKeys.LodBias, Label = "LOD bias", Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
-                Help = "Texture LOD bias for this game (DirectX).",
+                Key = TuneItemKeys.LodBias, Label = N("LOD bias"), Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
+                Help = N("Texture LOD bias for this game (DirectX)."),
                 Choices = () => DlssPresetService.LodBiasOptions
                     .Select(o => (o.Name, o.Eighths?.ToString(CultureInfo.InvariantCulture) ?? "default")).ToList(),
                 Unavailable = NeedNvidia,
@@ -219,13 +220,13 @@ public static class TuneItems
                     return c.Nvidia!.SetLodBias(c.GameName, c.InstallPath, e) ? null : WriteFailed;
                 },
             },
-            Uint(TuneItemKeys.Aniso, "Anisotropic filtering", "The driver's anisotropic filtering for this game.",
+            Uint(TuneItemKeys.Aniso, N("Anisotropic filtering"), N("The driver's anisotropic filtering for this game."),
                 DlssPresetService.AnisoOptions.Select(o => (o.Name, o.Level)).ToArray(),
                 (n, g, p) => n.GetAnisoLevel(g, p), (n, g, p, v) => n.SetAnisoLevel(g, p, v)),
             new()
             {
-                Key = TuneItemKeys.TextureQuality, Label = "Texture filtering quality", Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
-                Help = "The driver's texture filtering quality for this game.",
+                Key = TuneItemKeys.TextureQuality, Label = N("Texture filtering quality"), Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
+                Help = N("The driver's texture filtering quality for this game."),
                 Choices = () => DlssPresetService.TextureQualityOptions
                     .Select(o => (o.Name, o.Value?.ToString(CultureInfo.InvariantCulture) ?? "default")).ToList(),
                 Unavailable = NeedNvidia,

@@ -4,6 +4,7 @@
 // Plan: docs/backup-restore-plan.md.
 
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -21,10 +22,10 @@ internal static class BackupRestoreHelper
         var ofn = new NativeInterop.OpenFileName();
         ofn.structSize = System.Runtime.InteropServices.Marshal.SizeOf(ofn);
         ofn.hwndOwner = hwnd;
-        ofn.filter = "RHI backups (*.rhibackup)\0*.rhibackup\0All files (*.*)\0*.*\0";
+        ofn.filter = L("RHI backups (*.rhibackup)") + "\0*.rhibackup\0" + L("All files (*.*)") + "\0*.*\0";
         ofn.file = new string(new char[1024]);
         ofn.maxFile = ofn.file.Length;
-        ofn.title = "Choose an RHI backup";
+        ofn.title = L("Choose an RHI backup");
         if (!string.IsNullOrEmpty(startFolder) && Directory.Exists(startFolder)) ofn.initialDir = startFolder;
         ofn.flags = 0x00080000 | 0x00001000; // OFN_EXPLORER | OFN_FILEMUSTEXIST
         return NativeInterop.GetOpenFileName(ref ofn) ? ofn.file.TrimEnd('\0') : null;
@@ -35,8 +36,9 @@ internal static class BackupRestoreHelper
     {
         int installs = m.Games.Sum(g => g.Components.Count);
         var when = m.CreatedUtc.ToLocalTime().ToString("d MMMM yyyy, HH:mm");
-        var text = $"Made {when} by RHI {m.RhiVersion}: {m.Games.Count} {(m.Games.Count == 1 ? "game" : "games")} with {installs} {(installs == 1 ? "install" : "installs")}";
-        if (m.HasNvidia) text += ", NVIDIA driver settings";
+        var text = L("Made {0} by RHI {1}: {2} with {3}", when, m.RhiVersion,
+            Plural(m.Games.Count, "1 game", "{0} games"), Plural(installs, "1 install", "{0} installs"));
+        if (m.HasNvidia) text += ", " + L("NVIDIA driver settings");
         return text + ".";
     }
 

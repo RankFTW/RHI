@@ -35,6 +35,7 @@ using System.IO.Compression;
 using System.Net.Http;
 using System.Text.Json;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -201,10 +202,10 @@ public partial class HsfService
         static bool On(string? v) => v != null && v != "0";
         var drive = Dlssg20_30Service.ReadIniValue(ini, "HSF", "InGameDlssg");
         var bring = Dlssg20_30Service.ReadIniValue(ini, "HSF", "SlBringIn");
-        if (drive == "0" || bring == "0") return "D3D12 routes switched off in HSF.ini";
-        if (On(drive)) return "In game: the game's own Streamline";
-        if (On(bring)) return "In game: HSF's own Streamline";
-        return "Picked by HSF (DirectX 9 / 11 / Vulkan games, or not decided yet)";
+        if (drive == "0" || bring == "0") return L("D3D12 routes switched off in HSF.ini");
+        if (On(drive)) return L("In game: the game's own Streamline");
+        if (On(bring)) return L("In game: HSF's own Streamline");
+        return L("Picked by HSF (DirectX 9 / 11 / Vulkan games, or not decided yet)");
     }
 
     /// <summary>The ⚙ dialog's "HSF decides" choice (HSF_streamline\rhi-hsf-route.txt; leaves with the folder).</summary>
@@ -434,7 +435,7 @@ public partial class HsfService
             var json = await _etagCache.GetWithETagAsync(_http, ReleasesApiUrl).ConfigureAwait(false);
             if (json == null)
             {
-                LastError = "Couldn't read HSF's releases from GitHub. Check your connection, or add a GitHub token (Settings › Accounts) if you've hit GitHub's hourly limit.";
+                LastError = L("Couldn't read HSF's releases from GitHub. Check your connection, or add a GitHub token (Settings › Accounts) if you've hit GitHub's hourly limit.");
                 _crashReporter.Log("[HsfService.FetchNewest] Release list request failed (offline or rate-limited)");
                 return null;
             }
@@ -557,7 +558,7 @@ public partial class HsfService
             var bytes = await DownloadAsync(rel).ConfigureAwait(false);
             if (bytes == null)
             {
-                LastError = "Couldn't download HSF. Check your connection and try again.";
+                LastError = L("Couldn't download HSF. Check your connection and try again.");
                 return false;
             }
 
@@ -581,7 +582,7 @@ public partial class HsfService
             {
                 // Upstream changed the package layout: never record a version without the files
                 _crashReporter.Log($"[HsfService.Stage] {rel.AssetName} is missing expected files — not staged");
-                LastError = "This HSF release has a layout RHI doesn't know yet.";
+                LastError = L("This HSF release has a layout RHI doesn't know yet.");
                 Directory.Delete(temp, true);
                 return false;
             }
@@ -601,7 +602,7 @@ public partial class HsfService
             _crashReporter.Log($"[HsfService.Stage] {rel.Version} failed — {ex.Message}");
             if (AntivirusGuard.IsVirusError(ex))
                 AntivirusGuard.Report(DisplayName, rel.Version, Path.Combine(StagingDir, StreamlineFolder, HelperExe));
-            LastError = $"Couldn't unpack HSF: {ex.Message}";
+            LastError = L("Couldn't unpack HSF: {0}", ex.Message);
             return false;
         }
         finally

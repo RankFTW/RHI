@@ -6,6 +6,7 @@
 
 using System.Text;
 using System.Text.RegularExpressions;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -34,26 +35,26 @@ internal static class UlV4Rules
     /// <summary>Decides whether a game can use ReLimiter v4. Pure.</summary>
     internal static UlV4Verdict Check(bool is32Bit, bool vulkan, bool dxvk, bool openGl, UlGpuState gpu, UlDx12State dx12)
     {
-        if (gpu == UlGpuState.NotNvidia) return Blocked("ReLimiter v4 needs an NVIDIA graphics card. This game stays on v3.");
+        if (gpu == UlGpuState.NotNvidia) return Blocked(L("ReLimiter v4 needs an NVIDIA graphics card. This game stays on v3."));
 
         // v4 is the default for every game on an NVIDIA card (user decision 23 Nov 2026; before that only 64-bit DX12
         // games moved automatically). Setups v4 isn't tested in get a note; the user can pick v3 in the cog.
         var notes = new List<string>();
         bool untested = is32Bit || vulkan || dxvk || openGl;
         if (is32Bit)
-            notes.Add("ReLimiter v4 is untested in 32-bit games; it gives them a plain frame rate cap.");
+            notes.Add(L("ReLimiter v4 is untested in 32-bit games; it gives them a plain frame rate cap."));
         if (vulkan)
-            notes.Add("ReLimiter v4 is untested in Vulkan games.");
+            notes.Add(L("ReLimiter v4 is untested in Vulkan games."));
         else if (dxvk)
-            notes.Add("ReLimiter v4 is untested with DXVK, which runs the game through Vulkan.");
+            notes.Add(L("ReLimiter v4 is untested with DXVK, which runs the game through Vulkan."));
         if (openGl)
-            notes.Add("ReLimiter v4 is untested in OpenGL games.");
+            notes.Add(L("ReLimiter v4 is untested in OpenGL games."));
         if (!untested && dx12 == UlDx12State.No)
-            notes.Add("ReLimiter v4 is built for DirectX 12 and may not work as intended in this game.");
+            notes.Add(L("ReLimiter v4 is built for DirectX 12 and may not work as intended in this game."));
         if (gpu == UlGpuState.Unknown)
-            notes.Add("RHI couldn't detect your graphics card, so this game isn't moved to v4 automatically. v4 needs an NVIDIA card.");
+            notes.Add(L("RHI couldn't detect your graphics card, so this game isn't moved to v4 automatically. v4 needs an NVIDIA card."));
         else if (untested || dx12 == UlDx12State.No)
-            notes.Add("If it doesn't work well, pick v3 here.");
+            notes.Add(L("If it doesn't work well, pick v3 here."));
 
         bool auto = gpu == UlGpuState.Nvidia;
         return new UlV4Verdict(true, auto, null, notes.Count == 0 ? null : string.Join(" ", notes));
@@ -247,7 +248,7 @@ internal static class UlV4Rules
     internal const string PacingKey = "pacing_preference";
     internal const string DefaultPacingPreference = "balanced";
     internal static readonly string[] PacingPreferences = { "latency", "balanced", "smooth" };
-    internal static readonly string[] PacingLabels = { "Lower latency", "Balanced", "Smoother" };
+    internal static readonly string[] PacingLabels = { N("Lower latency"), N("Balanced"), N("Smoother") };
 
     /// <summary>The value as ReLimiter writes it, or null when it isn't one of the three. Pure.</summary>
     internal static string? NormalizePacing(string? value)

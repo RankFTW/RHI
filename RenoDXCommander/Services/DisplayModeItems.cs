@@ -6,6 +6,7 @@
 
 using System.Globalization;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -94,7 +95,7 @@ public sealed class DisplayModeItem
     /// <summary>A value as shown to the user ("700 nits", "F12", "On", ...).</summary>
     public string Format(string? value)
     {
-        if (value == null) return "Not set";
+        if (value == null) return L("Not set");
         switch (Kind)
         {
             case DisplayModeValueKind.Choice:
@@ -103,12 +104,12 @@ public sealed class DisplayModeItem
             case DisplayModeValueKind.ReShadeKey:
                 return HotkeyManager.FormatHotkeyDisplay(value);
             case DisplayModeValueKind.Text:
-                return value.Length == 0 ? "None" : value;
+                return value.Length == 0 ? L("None") : value;
             case DisplayModeValueKind.Number:
             case DisplayModeValueKind.Decimal:
-                if (Key is DisplayModeItemKeys.UlTargetFps && IsZero(value)) return "Auto VRR"; // ReLimiter 4.0.4+: no Off
-                if (Key is DisplayModeItemKeys.DcFpsLimit && IsZero(value)) return "Off";
-                return Unit == null ? value : $"{value} {Unit}";
+                if (Key is DisplayModeItemKeys.UlTargetFps && IsZero(value)) return L("Auto VRR"); // ReLimiter 4.0.4+: no Off
+                if (Key is DisplayModeItemKeys.DcFpsLimit && IsZero(value)) return L("Off");
+                return Unit == null ? value : $"{value} {L(Unit)}";
             default:
                 return value;
         }
@@ -141,11 +142,11 @@ public sealed class DisplayModeItem
 /// <summary>All items, in the order they're listed.</summary>
 public static class DisplayModeItems
 {
-    public const string GroupHdr = "HDR and brightness";
-    public const string GroupFrameRate = "Frame rate";
-    public const string GroupImage = "Image";
-    public const string GroupControls = "Controls";
-    public const string GroupLaunch = "When RHI launches the game";
+    public static readonly string GroupHdr = N("HDR and brightness");
+    public static readonly string GroupFrameRate = N("Frame rate");
+    public static readonly string GroupImage = N("Image");
+    public static readonly string GroupControls = N("Controls");
+    public static readonly string GroupLaunch = N("When RHI launches the game");
 
     public static IReadOnlyList<string> Groups { get; } = new[] { GroupHdr, GroupFrameRate, GroupImage, GroupControls, GroupLaunch };
 
@@ -156,11 +157,11 @@ public static class DisplayModeItems
 
     // ── Reasons ───────────────────────────────────────────────────────────────
 
-    private const string NoReShadeIni = "ReShade isn't installed (no reshade.ini)";
-    private const string NoRenoDx = "No RenoDX mod installed";
-    private const string NoReLimiter = "ReLimiter isn't installed (no relimiter.ini)";
-    private const string NoDc = "Display Commander isn't installed (no DisplayCommander.ini)";
-    private const string NoNvidia = "Needs an NVIDIA GPU and driver";
+    private static readonly string NoReShadeIni = N("ReShade isn't installed (no reshade.ini)");
+    private static readonly string NoRenoDx = N("No RenoDX mod installed");
+    private static readonly string NoReLimiter = N("ReLimiter isn't installed (no relimiter.ini)");
+    private static readonly string NoDc = N("Display Commander isn't installed (no DisplayCommander.ini)");
+    private static readonly string NoNvidia = N("Needs an NVIDIA GPU and driver");
 
     private static string? NeedReShade(DisplayModeContext c) => File.Exists(c.ReShadeIni) ? null : NoReShadeIni;
     private static string? NeedRenoDx(DisplayModeContext c) => !c.HasRenoDx ? NoRenoDx : NeedReShade(c);
@@ -171,33 +172,33 @@ public static class DisplayModeItems
     private static IReadOnlyList<DisplayModeItem> Build() => new List<DisplayModeItem>
     {
         // ── HDR and brightness ────────────────────────────────────────────────
-        RdxNits(DisplayModeItemKeys.RdxPeakNits, "toneMapPeakNits", "Peak brightness (RenoDX)",
-            "RenoDX's peak brightness. Set it to your display's peak: TVs and monitors are often very different."),
-        RdxNits(DisplayModeItemKeys.RdxGameNits, "toneMapGameNits", "Game brightness (RenoDX)",
-            "RenoDX's game (paper white) brightness. A darker room usually wants a lower value."),
-        RdxNits(DisplayModeItemKeys.RdxUiNits, "toneMapUINits", "UI brightness (RenoDX)",
-            "RenoDX's brightness for menus and the HUD."),
+        RdxNits(DisplayModeItemKeys.RdxPeakNits, "toneMapPeakNits", N("Peak brightness (RenoDX)"),
+            N("RenoDX's peak brightness. Set it to your display's peak: TVs and monitors are often very different. Saved as toneMapPeakNits in every [renodx-preset] section of reshade.ini.")),
+        RdxNits(DisplayModeItemKeys.RdxGameNits, "toneMapGameNits", N("Game brightness (RenoDX)"),
+            N("RenoDX's game (paper white) brightness. A darker room usually wants a lower value. Saved as toneMapGameNits in every [renodx-preset] section of reshade.ini.")),
+        RdxNits(DisplayModeItemKeys.RdxUiNits, "toneMapUINits", N("UI brightness (RenoDX)"),
+            N("RenoDX's brightness for menus and the HUD. Saved as toneMapUINits in every [renodx-preset] section of reshade.ini.")),
         new()
         {
-            Key = DisplayModeItemKeys.RtxHdrPeak, Label = "RTX HDR peak brightness", Group = GroupHdr, Kind = DisplayModeValueKind.Number,
-            Unit = "nits", Min = 100, Max = 10000,
-            Help = "Peak brightness for NVIDIA RTX HDR (NVIDIA driver profile). Only for games with RTX HDR turned on in the RenoDX ⚙.",
-            Unavailable = c => !c.IsRtxHdrEnabled ? "RTX HDR isn't on for this game" : NeedNvidia(c),
+            Key = DisplayModeItemKeys.RtxHdrPeak, Label = N("RTX HDR peak brightness"), Group = GroupHdr, Kind = DisplayModeValueKind.Number,
+            Unit = N("nits"), Min = 100, Max = 10000,
+            Help = N("Peak brightness for NVIDIA RTX HDR (NVIDIA driver profile). Only for games with RTX HDR turned on in the RenoDX ⚙."),
+            Unavailable = c => !c.IsRtxHdrEnabled ? N("RTX HDR isn't on for this game") : NeedNvidia(c),
             Read = c =>
             {
                 uint v = c.Nvidia!.GetRtxHdrPeakBrightness(c.GameName, c.InstallPath);
                 return v > 0 ? v.ToString(CultureInfo.InvariantCulture) : null;
             },
             Write = (c, v) => uint.TryParse(v, out var n) && c.Nvidia!.SetRtxHdrPeakBrightness(c.GameName, c.InstallPath, n)
-                ? null : "Couldn't write the NVIDIA profile",
+                ? null : N("Couldn't write the NVIDIA profile"),
         },
 
         // ── Frame rate ────────────────────────────────────────────────────────
         new()
         {
-            Key = DisplayModeItemKeys.UlTargetFps, Label = "ReLimiter frame rate cap", Group = GroupFrameRate, Kind = DisplayModeValueKind.Number,
+            Key = DisplayModeItemKeys.UlTargetFps, Label = N("ReLimiter frame rate cap"), Group = GroupFrameRate, Kind = DisplayModeValueKind.Number,
             Unit = "FPS", Min = 20, Max = 1000, AllowZero = true,
-            Help = "target_fps in the game's relimiter.ini. 0 = off.",
+            Help = N("target_fps in the game's relimiter.ini. 0 = off."),
             Unavailable = NeedReLimiter,
             // No relimiter.ini = no value (not "off"); a file without target_fps = off
             Read = c => !File.Exists(c.ReLimiterIni) ? null
@@ -205,7 +206,7 @@ public static class DisplayModeItems
                 && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n.ToString(CultureInfo.InvariantCulture) : "0",
             Write = (c, v) =>
             {
-                if (!int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) return "Not a number";
+                if (!int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) return N("Not a number");
                 AuxInstallService.ApplyUlTargetFps(c.ReLimiterIni, n);
                 foreach (var extra in ReLimiterExtraInis(c)) AuxInstallService.ApplyUlTargetFps(extra, n);
                 return null;
@@ -213,9 +214,9 @@ public static class DisplayModeItems
         },
         new()
         {
-            Key = DisplayModeItemKeys.DcFpsLimit, Label = "Display Commander FPS limit", Group = GroupFrameRate, Kind = DisplayModeValueKind.Decimal,
+            Key = DisplayModeItemKeys.DcFpsLimit, Label = N("Display Commander FPS limit"), Group = GroupFrameRate, Kind = DisplayModeValueKind.Decimal,
             Unit = "FPS", Min = 20, Max = 1000, AllowZero = true,
-            Help = "fps_limit in the game's DisplayCommander.ini. 0 = no limit. Decimals allowed (e.g. 117.5).",
+            Help = N("fps_limit in the game's DisplayCommander.ini. 0 = no limit. Decimals allowed (e.g. 117.5)."),
             Unavailable = NeedDc,
             Read = c => !File.Exists(c.DcIni) ? null
                 : Dlssg20_30Service.ReadIniValue(c.DcIni, "DisplayCommander", "fps_limit") is { } v
@@ -225,8 +226,8 @@ public static class DisplayModeItems
         },
         new()
         {
-            Key = DisplayModeItemKeys.DriverFpsCap, Label = "NVIDIA driver FPS limit", Group = GroupFrameRate, Kind = DisplayModeValueKind.Choice,
-            Help = "The driver's Max Frame Rate for this game (NVIDIA profile). Follow global = no value of its own.",
+            Key = DisplayModeItemKeys.DriverFpsCap, Label = N("NVIDIA driver FPS limit"), Group = GroupFrameRate, Kind = DisplayModeValueKind.Choice,
+            Help = N("The driver's Max Frame Rate for this game (NVIDIA profile). Follow global = no value of its own."),
             Choices = DriverFpsChoices,
             Unavailable = NeedNvidia,
             Read = c => c.Nvidia!.GetPerGameFpsLimit(c.GameName, c.InstallPath) is uint v ? v.ToString(CultureInfo.InvariantCulture) : "global",
@@ -235,13 +236,13 @@ public static class DisplayModeItems
                 bool ok = v == "global"
                     ? c.Nvidia!.ClearPerGameFpsLimit(c.GameName, c.InstallPath)
                     : uint.TryParse(v, out var n) && c.Nvidia!.SetPerGameFpsLimit(c.GameName, c.InstallPath, n);
-                return ok ? null : "Couldn't write the NVIDIA profile";
+                return ok ? null : N("Couldn't write the NVIDIA profile");
             },
         },
         new()
         {
-            Key = DisplayModeItemKeys.MfgMode, Label = "DLSS frame generation", Group = GroupFrameRate, Kind = DisplayModeValueKind.Choice,
-            Help = "The driver's frame generation override for this game: off, a fixed multiplier (e.g. 2x for a 120 Hz TV, 4x for a 240 Hz monitor) or dynamic.",
+            Key = DisplayModeItemKeys.MfgMode, Label = N("DLSS frame generation"), Group = GroupFrameRate, Kind = DisplayModeValueKind.Choice,
+            Help = N("The driver's frame generation override for this game: off, a fixed multiplier (e.g. 2x for a 120 Hz TV, 4x for a 240 Hz monitor) or dynamic."),
             Choices = () => MfgChoices,
             Unavailable = NeedNvidia,
             Read = c =>
@@ -279,51 +280,51 @@ public static class DisplayModeItems
         // ── Image ─────────────────────────────────────────────────────────────
         new()
         {
-            Key = DisplayModeItemKeys.DlssSrPreset, Label = "DLSS Super Resolution preset", Group = GroupImage, Kind = DisplayModeValueKind.Choice,
-            Help = "The driver's DLSS SR preset override for this game (NVIDIA profile).",
+            Key = DisplayModeItemKeys.DlssSrPreset, Label = N("DLSS Super Resolution preset"), Group = GroupImage, Kind = DisplayModeValueKind.Choice,
+            Help = N("The driver's DLSS SR preset override for this game (NVIDIA profile)."),
             Choices = () => DlssPresetService.SrPresets.Select(p => (p.Name, p.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
             Unavailable = NeedNvidia,
             Read = c => c.Nvidia!.GetSrPreset(c.GameName, c.InstallPath).ToString(CultureInfo.InvariantCulture),
-            Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetSrPreset(c.GameName, c.InstallPath, p) ? null : "Couldn't write the NVIDIA profile",
+            Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetSrPreset(c.GameName, c.InstallPath, p) ? null : N("Couldn't write the NVIDIA profile"),
         },
         new()
         {
-            Key = DisplayModeItemKeys.DlssSrScale, Label = "DLSS Super Resolution render scale", Group = GroupImage, Kind = DisplayModeValueKind.Choice,
-            Help = "The driver's DLSS SR render scale override, e.g. Performance on a 4K TV and Quality on a 1440p monitor.",
+            Key = DisplayModeItemKeys.DlssSrScale, Label = N("DLSS Super Resolution render scale"), Group = GroupImage, Kind = DisplayModeValueKind.Choice,
+            Help = N("The driver's DLSS SR render scale override, e.g. Performance on a 4K TV and Quality on a 1440p monitor."),
             Choices = () => DlssPresetService.RenderScaleOptions.Where(o => o.Value != 0xFFFFFFFF)
                 .Select(o => (o.Name, o.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
             Unavailable = NeedNvidia,
             Read = c => c.Nvidia!.GetSrRenderScale(c.GameName, c.InstallPath).ToString(CultureInfo.InvariantCulture),
-            Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetSrRenderScale(c.GameName, c.InstallPath, p) ? null : "Couldn't write the NVIDIA profile",
+            Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetSrRenderScale(c.GameName, c.InstallPath, p) ? null : N("Couldn't write the NVIDIA profile"),
         },
         new()
         {
-            Key = DisplayModeItemKeys.DlssRrPreset, Label = "DLSS Ray Reconstruction preset", Group = GroupImage, Kind = DisplayModeValueKind.Choice,
-            Help = "The driver's DLSS Ray Reconstruction preset override for this game (NVIDIA profile). Used in games with ray reconstruction.",
+            Key = DisplayModeItemKeys.DlssRrPreset, Label = N("DLSS Ray Reconstruction preset"), Group = GroupImage, Kind = DisplayModeValueKind.Choice,
+            Help = N("The driver's DLSS Ray Reconstruction preset override for this game (NVIDIA profile). Used in games with ray reconstruction."),
             Choices = () => DlssPresetService.RrPresets.Select(p => (p.Name, p.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
             Unavailable = NeedNvidia,
             Read = c => c.Nvidia!.GetRrPreset(c.GameName, c.InstallPath).ToString(CultureInfo.InvariantCulture),
-            Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetRrPreset(c.GameName, c.InstallPath, p) ? null : "Couldn't write the NVIDIA profile",
+            Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetRrPreset(c.GameName, c.InstallPath, p) ? null : N("Couldn't write the NVIDIA profile"),
         },
         new()
         {
-            Key = DisplayModeItemKeys.DlssRrScale, Label = "DLSS Ray Reconstruction render scale", Group = GroupImage, Kind = DisplayModeValueKind.Choice,
-            Help = "The driver's DLSS Ray Reconstruction render scale override. Used instead of the Super Resolution one while ray reconstruction is on.",
+            Key = DisplayModeItemKeys.DlssRrScale, Label = N("DLSS Ray Reconstruction render scale"), Group = GroupImage, Kind = DisplayModeValueKind.Choice,
+            Help = N("The driver's DLSS Ray Reconstruction render scale override. Used instead of the Super Resolution one while ray reconstruction is on."),
             Choices = () => DlssPresetService.RenderScaleOptions.Where(o => o.Value != 0xFFFFFFFF)
                 .Select(o => (o.Name, o.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
             Unavailable = NeedNvidia,
             Read = c => c.Nvidia!.GetRrRenderScale(c.GameName, c.InstallPath).ToString(CultureInfo.InvariantCulture),
-            Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetRrRenderScale(c.GameName, c.InstallPath, p) ? null : "Couldn't write the NVIDIA profile",
+            Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetRrRenderScale(c.GameName, c.InstallPath, p) ? null : N("Couldn't write the NVIDIA profile"),
         },
         new()
         {
-            Key = DisplayModeItemKeys.RsPreset, Label = "ReShade preset", Group = GroupImage, Kind = DisplayModeValueKind.Text,
-            Help = "The ReShade preset file the game loads (PresetPath in reshade.ini), e.g. a sharper preset for the TV. A name like TV.ini is relative to the game folder.",
+            Key = DisplayModeItemKeys.RsPreset, Label = N("ReShade preset"), Group = GroupImage, Kind = DisplayModeValueKind.Text,
+            Help = N("The ReShade preset file the game loads (PresetPath in reshade.ini), e.g. a sharper preset for the TV. A name like TV.ini is relative to the game folder."),
             Unavailable = NeedReShade,
             Read = c => Dlssg20_30Service.ReadIniValue(c.ReShadeIni, "GENERAL", "PresetPath"),
             Write = (c, v) =>
             {
-                if (v.Length == 0) return "Enter a preset file name";
+                if (v.Length == 0) return N("Enter a preset file name");
                 Dlssg20_30Service.WriteIniValue(c.ReShadeIni, "GENERAL", "PresetPath", v);
                 return null;
             },
@@ -332,24 +333,24 @@ public static class DisplayModeItems
         // ── Controls ──────────────────────────────────────────────────────────
         new()
         {
-            Key = DisplayModeItemKeys.RsOverlayKey, Label = "ReShade overlay key", Group = GroupControls, Kind = DisplayModeValueKind.ReShadeKey,
-            Help = "The key that opens the ReShade overlay. Saved to every reshade*.ini in the game folder.",
+            Key = DisplayModeItemKeys.RsOverlayKey, Label = N("ReShade overlay key"), Group = GroupControls, Kind = DisplayModeValueKind.ReShadeKey,
+            Help = N("The key that opens the ReShade overlay. Saved to every reshade*.ini in the game folder."),
             Unavailable = NeedReShade,
             Read = c => Dlssg20_30Service.ReadIniValue(c.ReShadeIni, "INPUT", "KeyOverlay"),
             Write = (c, v) => { foreach (var f in ReShadeInis(c)) AuxInstallService.ApplyOverlayHotkey(f, v); return null; },
         },
         new()
         {
-            Key = DisplayModeItemKeys.RsScreenshotKey, Label = "ReShade screenshot key", Group = GroupControls, Kind = DisplayModeValueKind.ReShadeKey,
-            Help = "The key for a ReShade screenshot (Backspace = none). Saved to every reshade*.ini in the game folder.",
+            Key = DisplayModeItemKeys.RsScreenshotKey, Label = N("ReShade screenshot key"), Group = GroupControls, Kind = DisplayModeValueKind.ReShadeKey,
+            Help = N("The key for a ReShade screenshot (Backspace = none). Saved to every reshade*.ini in the game folder."),
             Unavailable = NeedReShade,
             Read = c => Dlssg20_30Service.ReadIniValue(c.ReShadeIni, "INPUT", "KeyScreenshot"),
             Write = (c, v) => { foreach (var f in ReShadeInis(c)) AuxInstallService.ApplyScreenshotHotkey(f, v); return null; },
         },
         new()
         {
-            Key = DisplayModeItemKeys.RsGamepadNav, Label = "ReShade controller navigation", Group = GroupControls, Kind = DisplayModeValueKind.Choice,
-            Help = "Lets a controller move around the ReShade overlay (GamepadNavigation in reshade.ini). Handy on the TV.",
+            Key = DisplayModeItemKeys.RsGamepadNav, Label = N("ReShade controller navigation"), Group = GroupControls, Kind = DisplayModeValueKind.Choice,
+            Help = N("Lets a controller move around the ReShade overlay (GamepadNavigation in reshade.ini). Handy on the TV."),
             Choices = () => OffOn01,
             Unavailable = NeedReShade,
             Read = c => Dlssg20_30Service.ReadIniValue(c.ReShadeIni, "INPUT", "GamepadNavigation") is { } v ? (v == "1" ? "1" : "0") : "0",
@@ -357,8 +358,8 @@ public static class DisplayModeItems
         },
         new()
         {
-            Key = DisplayModeItemKeys.UlOsdKey, Label = "ReLimiter OSD key", Group = GroupControls, Kind = DisplayModeValueKind.ReLimiterKey,
-            Help = "The key that shows ReLimiter's on-screen display (osd_toggle_key in relimiter.ini).",
+            Key = DisplayModeItemKeys.UlOsdKey, Label = N("ReLimiter OSD key"), Group = GroupControls, Kind = DisplayModeValueKind.ReLimiterKey,
+            Help = N("The key that shows ReLimiter's on-screen display (osd_toggle_key in relimiter.ini)."),
             Unavailable = NeedReLimiter,
             Read = c => Dlssg20_30Service.ReadIniValue(c.ReLimiterIni, "FrameLimiter", "osd_toggle_key"),
             Write = (c, v) =>
@@ -372,40 +373,40 @@ public static class DisplayModeItems
         // ── When RHI launches the game ────────────────────────────────────────
         new()
         {
-            Key = DisplayModeItemKeys.Hdr, Label = "Windows HDR on launch", Group = GroupLaunch, Kind = DisplayModeValueKind.Choice, AtLaunch = true,
-            Help = "Turn Windows HDR on when RHI launches the game (off again when it closes). The HDR button on the game page sets this for the current mode.",
+            Key = DisplayModeItemKeys.Hdr, Label = N("Windows HDR on launch"), Group = GroupLaunch, Kind = DisplayModeValueKind.Choice, AtLaunch = true,
+            Help = N("Turn Windows HDR on when RHI launches the game (off again when it closes). The HDR button on the game page sets this for the current mode."),
             Choices = () => OffOn,
         },
         new()
         {
-            Key = DisplayModeItemKeys.HdrDisplay, Label = "HDR display", Group = GroupLaunch, Kind = DisplayModeValueKind.Choice, AtLaunch = true,
-            Help = "Which display gets HDR turned on, e.g. the TV in TV mode. Settings = the displays chosen in Settings › Display.",
+            Key = DisplayModeItemKeys.HdrDisplay, Label = N("HDR display"), Group = GroupLaunch, Kind = DisplayModeValueKind.Choice, AtLaunch = true,
+            Help = N("Which display gets HDR turned on, e.g. the TV in TV mode. Settings = the displays chosen in Settings › Display."),
             Choices = HdrDisplayChoices,
         },
         new()
         {
-            Key = DisplayModeItemKeys.Resolution, Label = "Resolution on launch", Group = GroupLaunch, Kind = DisplayModeValueKind.Choice, AtLaunch = true,
-            Help = "Switch the desktop resolution when RHI launches the game (put back when it closes). On = the target resolution in Settings › Display.",
+            Key = DisplayModeItemKeys.Resolution, Label = N("Resolution on launch"), Group = GroupLaunch, Kind = DisplayModeValueKind.Choice, AtLaunch = true,
+            Help = N("Switch the desktop resolution when RHI launches the game (put back when it closes). On = the target resolution in Settings › Display."),
             Choices = ResolutionChoices,
         },
         new()
         {
-            Key = DisplayModeItemKeys.DisplayLayout, Label = "Display layout on launch", Group = GroupLaunch, Kind = DisplayModeValueKind.Choice, AtLaunch = true,
-            Help = "Which displays are on when RHI launches the game, e.g. only the TV in TV mode (put back when it closes). "
-                 + "Duplicate blocks HDR in Windows, so switching to one display lets HDR turn on.",
+            Key = DisplayModeItemKeys.DisplayLayout, Label = N("Display layout on launch"), Group = GroupLaunch, Kind = DisplayModeValueKind.Choice, AtLaunch = true,
+            Help = N("Which displays are on when RHI launches the game, e.g. only the TV in TV mode (put back when it closes). "
+                 + "Duplicate blocks HDR in Windows, so switching to one display lets HDR turn on."),
             Choices = DisplayLayoutChoices,
         },
         new()
         {
-            Key = DisplayModeItemKeys.LaunchArgs, Label = "Launch arguments", Group = GroupLaunch, Kind = DisplayModeValueKind.Text, AtLaunch = true,
-            Help = "Arguments RHI passes to the game in this mode (instead of the ones in the game's ⚙), e.g. -fullscreen.",
+            Key = DisplayModeItemKeys.LaunchArgs, Label = N("Launch arguments"), Group = GroupLaunch, Kind = DisplayModeValueKind.Text, AtLaunch = true,
+            Help = N("Arguments RHI passes to the game in this mode (instead of the ones in the game's ⚙), e.g. -fullscreen."),
         },
     };
 
     private static DisplayModeItem RdxNits(string key, string iniKey, string label, string help) => new()
     {
-        Key = key, Label = label, Group = GroupHdr, Kind = DisplayModeValueKind.Number, Unit = "nits", Min = 1, Max = 10000,
-        Help = help + $" Saved as {iniKey} in every [renodx-preset] section of reshade.ini.",
+        Key = key, Label = label, Group = GroupHdr, Kind = DisplayModeValueKind.Number, Unit = N("nits"), Min = 1, Max = 10000,
+        Help = help,
         Unavailable = NeedRenoDx,
         Read = c => ReadRdx(c.ReShadeIni, iniKey),
         Write = (c, v) => WriteRdx(c.ReShadeIni, iniKey, v),
@@ -417,7 +418,7 @@ public static class DisplayModeItems
     /// <summary>Writes the value to every [renodx-preset*] section (all spellings), like the RenoDX ⚙.</summary>
     internal static string? WriteRdx(string iniPath, string iniKey, string value)
     {
-        if (!File.Exists(iniPath)) return "reshade.ini wasn't found";
+        if (!File.Exists(iniPath)) return N("reshade.ini wasn't found");
         RenoDxPresetIni.Write(iniPath, iniKey, value);
         return null;
     }
@@ -436,19 +437,19 @@ public static class DisplayModeItems
 
     // ── Choice lists ──────────────────────────────────────────────────────────
 
-    private static readonly IReadOnlyList<(string, string)> OffOn = new[] { ("Off", "Off"), ("On", "On") };
-    private static readonly IReadOnlyList<(string, string)> OffOn01 = new[] { ("Off", "0"), ("On", "1") };
+    private static IReadOnlyList<(string, string)> OffOn => new[] { (L("Off"), "Off"), (L("On"), "On") };
+    private static IReadOnlyList<(string, string)> OffOn01 => new[] { (L("Off"), "0"), (L("On"), "1") };
 
-    private static readonly IReadOnlyList<(string, string)> MfgChoices = new[]
+    private static IReadOnlyList<(string, string)> MfgChoices => new[]
     {
-        ("Off", "off"), ("2x", "fixed:1"), ("3x", "fixed:2"), ("4x", "fixed:3"), ("5x", "fixed:4"), ("6x", "fixed:5"), ("Dynamic", "dynamic"),
+        (L("Off"), "off"), ("2x", "fixed:1"), ("3x", "fixed:2"), ("4x", "fixed:3"), ("5x", "fixed:4"), ("6x", "fixed:5"), (L("Dynamic"), "dynamic"),
     };
 
     private static IReadOnlyList<(string, string)> DriverFpsChoices()
     {
-        var list = new List<(string, string)> { ("Follow global", "global"), ("Off", "0") };
+        var list = new List<(string, string)> { (L("Follow global"), "global"), (L("Off"), "0") };
         foreach (var fps in new uint[] { 30, 40, 48, 50, 58, 60, 72, 90, 97, 100, 116, 117, 120, 138, 141, 144, 157, 160, 165, 175, 196, 200, 224, 225, 240, 280, 300, 360, 480 })
-            list.Add(($"{fps} FPS", fps.ToString(CultureInfo.InvariantCulture)));
+            list.Add((L("{0} FPS", fps), fps.ToString(CultureInfo.InvariantCulture)));
         return list;
     }
 
@@ -456,7 +457,7 @@ public static class DisplayModeItems
     private static IReadOnlyList<(string, string)> ResolutionChoices()
     {
         if (_resolutions != null) return _resolutions;
-        var list = new List<(string, string)> { ("Off", "Off"), ("On (Settings target)", "On") };
+        var list = new List<(string, string)> { (L("Off"), "Off"), (L("On (Settings target)"), "On") };
         try
         {
             foreach (var r in ResolutionToggleService.GetSupportedResolutions().OrderByDescending(r => r.Width).ThenByDescending(r => r.Height).ThenByDescending(r => r.RefreshRate))
@@ -477,7 +478,7 @@ public static class DisplayModeItems
     private static IReadOnlyList<(string, string)> DisplayLayoutChoices()
     {
         if (_layouts != null && DateTime.UtcNow - _layoutsRead < TimeSpan.FromSeconds(10)) return _layouts;
-        var list = new List<(string, string)> { ("Don't change", DisplayLayoutService.Off) };
+        var list = new List<(string, string)> { (L("Don't change"), DisplayLayoutService.Off) };
         list.AddRange(DisplayLayoutService.Choices(DisplayLayoutService.GetMonitors(), DisplayLayoutStore.Default.GetAll()));
         _layoutsRead = DateTime.UtcNow;
         return _layouts = list;
@@ -485,7 +486,7 @@ public static class DisplayModeItems
 
     private static IReadOnlyList<(string, string)> HdrDisplayChoices()
     {
-        var list = new List<(string, string)> { ("Settings", "default") };
+        var list = new List<(string, string)> { (L("Settings"), "default") };
         try
         {
             foreach (var d in HdrToggleService.GetAllDisplays().Where(d => d.HdrSupported))

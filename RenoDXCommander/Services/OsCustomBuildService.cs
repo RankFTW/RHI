@@ -12,6 +12,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -29,7 +30,7 @@ internal sealed record OsCustomBuild(
 {
     /// <summary>Internal variant value ("Custom:&lt;slug&gt;").</summary>
     public string Id => OsVariants.CustomPrefix + Slug;
-    public string Label => "Custom: " + Name;
+    public string Label => L("Custom: {0}", Name);
 }
 
 /// <summary>Result of adding or replacing a build: the build, or an error to show.</summary>
@@ -166,7 +167,7 @@ internal static class OsCustomBuildService
             string input;
             if (IsUrl(source, out var uri))
             {
-                progress?.Report("Downloading...");
+                progress?.Report(L("Downloading..."));
                 var fileName = Path.GetFileName(Uri.UnescapeDataString(uri!.AbsolutePath));
                 if (string.IsNullOrWhiteSpace(fileName) || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
                     fileName = "download";
@@ -182,7 +183,7 @@ internal static class OsCustomBuildService
                 input = Path.GetFullPath(source);
                 origin = input;
             }
-            else return new(null, "That file, folder or link couldn't be found.", null);
+            else return new(null, L("That file, folder or link couldn't be found."), null);
 
             // Unpack (or take the folder / DLL as it is)
             string searchRoot;
@@ -195,7 +196,7 @@ internal static class OsCustomBuildService
             }
             else
             {
-                progress?.Report("Unpacking...");
+                progress?.Report(L("Unpacking..."));
                 searchRoot = Path.Combine(work, "x");
                 var err = await ExtractAsync(input, searchRoot, ct).ConfigureAwait(false);
                 if (err != null) return new(null, err, null);
@@ -203,11 +204,11 @@ internal static class OsCustomBuildService
 
             var dll = FindOptiScalerDll(searchRoot);
             if (dll == null)
-                return new(null, "No OptiScaler.dll was found in it (looked up to 3 folders deep).", null);
+                return new(null, L("No OptiScaler.dll was found in it (looked up to 3 folders deep)."), null);
             var buildRoot = Path.GetDirectoryName(dll)!;
 
             // Copy into place: <slug>.tmp\build, then swap in
-            progress?.Report("Copying...");
+            progress?.Report(L("Copying..."));
             Directory.CreateDirectory(Root);
             var slug = replaceSlug ?? MakeSlug(name);
             var slugDir = Path.Combine(Root, slug);
@@ -236,14 +237,14 @@ internal static class OsCustomBuildService
             CrashReporter.Log($"[OsCustomBuildService.ImportAsync] {(replaceSlug != null ? "Replaced" : "Added")} '{meta.Name}' ({slug}) from {origin}: version {meta.DllVersion ?? "?"}, OptiScaler 10 layout {Directory.Exists(Path.Combine(slugDir, BuildFolder, "OptiScaler"))}, NR DLL {meta.NeedsNrDll}");
             Reload();
             var note = looksRight ? null
-                : "Note: this OptiScaler.dll doesn't identify itself as OptiScaler. It was added anyway; make sure it's the build you meant.";
+                : L("Note: this OptiScaler.dll doesn't identify itself as OptiScaler. It was added anyway; make sure it's the build you meant.");
             return new(Get(slug), null, note);
         }
-        catch (OperationCanceledException) { return new(null, "Cancelled.", null); }
+        catch (OperationCanceledException) { return new(null, L("Cancelled."), null); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or HttpRequestException)
         {
             CrashReporter.Log($"[OsCustomBuildService.ImportAsync] {source}: {ex.Message}");
-            return new(null, $"Couldn't add it: {ex.Message}", null);
+            return new(null, L("Couldn't add it: {0}", ex.Message), null);
         }
         finally
         {
@@ -259,10 +260,10 @@ internal static class OsCustomBuildService
         var http = App.Services.GetRequiredService<HttpClient>();
         using var resp = await http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode)
-            return ($"The download failed ({(int)resp.StatusCode} {resp.ReasonPhrase}). Discord links expire after a while: copy a fresh one.", dest);
+            return (L("The download failed ({0} {1}). Discord links expire after a while: copy a fresh one.", (int)resp.StatusCode, resp.ReasonPhrase), dest);
         var type = resp.Content.Headers.ContentType?.MediaType ?? "";
         if (type.StartsWith("text/html", StringComparison.OrdinalIgnoreCase))
-            return ("That link opens a web page, not a file. Use the direct download link (right-click the download button › Copy link).", dest);
+            return (L("That link opens a web page, not a file. Use the direct download link (right-click the download button › Copy link)."), dest);
         // Prefer the server's file name (keeps the right extension for unpacking)
         var serverName = resp.Content.Headers.ContentDisposition?.FileNameStar ?? resp.Content.Headers.ContentDisposition?.FileName;
         if (!string.IsNullOrWhiteSpace(serverName))
@@ -286,8 +287,8 @@ internal static class OsCustomBuildService
                 {
                     lastReport = done;
                     progress?.Report(total is long t && t > 0
-                        ? $"Downloading... {done * 100 / t}%"
-                        : $"Downloading... {done / (1024 * 1024)} MB");
+                        ? L("Downloading... {0}%", done * 100 / t)
+                        : L("Downloading... {0} MB", done / (1024 * 1024)));
                 }
             }
         }
@@ -326,7 +327,7 @@ internal static class OsCustomBuildService
             return null;
         }
         var sevenZip = AppPaths.Find7Zip();
-        if (sevenZip == null) return "7-Zip wasn't found, so this archive can't be unpacked. Try a zip, or unpack it and add the folder.";
+        if (sevenZip == null) return L("7-Zip wasn't found, so this archive can't be unpacked. Try a zip, or unpack it and add the folder.");
         var psi = new ProcessStartInfo
         {
             FileName = sevenZip,
@@ -340,7 +341,7 @@ internal static class OsCustomBuildService
         psi.ArgumentList.Add("-o" + dest);
         psi.ArgumentList.Add("-y");
         using var proc = Process.Start(psi);
-        if (proc == null) return "7-Zip couldn't be started.";
+        if (proc == null) return L("7-Zip couldn't be started.");
         var stdout = proc.StandardOutput.ReadToEndAsync(ct);
         var stderr = proc.StandardError.ReadToEndAsync(ct);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -351,13 +352,13 @@ internal static class OsCustomBuildService
             try { proc.Kill(entireProcessTree: true); }
             catch (InvalidOperationException ex) { CrashReporter.Log($"[OsCustomBuildService.ExtractAsync] Kill — {ex.Message}"); }
             if (ct.IsCancellationRequested) throw;
-            return "Unpacking took too long and was stopped.";
+            return L("Unpacking took too long and was stopped.");
         }
         await Task.WhenAll(stdout, stderr).ConfigureAwait(false);
         if (proc.ExitCode != 0)
         {
             CrashReporter.Log($"[OsCustomBuildService.ExtractAsync] 7z exit {proc.ExitCode}: {stderr.Result}");
-            return "The archive couldn't be unpacked (it may be damaged or password protected).";
+            return L("The archive couldn't be unpacked (it may be damaged or password protected).");
         }
         return null;
     }

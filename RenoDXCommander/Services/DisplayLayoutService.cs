@@ -14,6 +14,7 @@
 // change on every boot; Remap() fits them to the current IDs before applying. All calls block: use Task.Run.
 
 using System.Runtime.InteropServices;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -167,30 +168,30 @@ public static partial class DisplayLayoutService
         var list = new List<(string, string)>();
         if (monitors.Count != 1)
         {
-            list.Add(("Extend all displays", Extend));
-            list.Add(("Duplicate all displays", Clone));
+            list.Add((L("Extend all displays"), Extend));
+            list.Add((L("Duplicate all displays"), Clone));
         }
-        foreach (var m in monitors) list.Add(($"Only {m.Name}", OnlyPrefix + m.DevicePath));
-        foreach (var s in saved) list.Add(($"Saved: {s.Name}", SavedPrefix + s.Id));
+        foreach (var m in monitors) list.Add((L("Only {0}", m.Name), OnlyPrefix + m.DevicePath));
+        foreach (var s in saved) list.Add((L("Saved: {0}", s.Name), SavedPrefix + s.Id));
         return list;
     }
 
     /// <summary>A value as shown to the user. Unknown displays / deleted layouts say so.</summary>
     public static string Label(string? value, List<DisplayLayoutMonitor> monitors, IReadOnlyList<SavedDisplayLayout> saved)
     {
-        if (!IsActive(value)) return "Don't change";
-        if (value!.Equals(Extend, StringComparison.OrdinalIgnoreCase)) return "Extend all displays";
-        if (value.Equals(Clone, StringComparison.OrdinalIgnoreCase)) return "Duplicate all displays";
+        if (!IsActive(value)) return L("Don't change");
+        if (value!.Equals(Extend, StringComparison.OrdinalIgnoreCase)) return L("Extend all displays");
+        if (value.Equals(Clone, StringComparison.OrdinalIgnoreCase)) return L("Duplicate all displays");
         if (value.StartsWith(OnlyPrefix, StringComparison.OrdinalIgnoreCase))
         {
             var path = value[OnlyPrefix.Length..];
             var m = monitors.FirstOrDefault(x => x.DevicePath.Equals(path, StringComparison.OrdinalIgnoreCase));
-            return m != null ? $"Only {m.Name}" : "Only a display that isn't connected";
+            return m != null ? L("Only {0}", m.Name) : L("Only a display that isn't connected");
         }
         if (value.StartsWith(SavedPrefix, StringComparison.OrdinalIgnoreCase))
         {
             var s = saved.FirstOrDefault(x => x.Id.Equals(value[SavedPrefix.Length..], StringComparison.OrdinalIgnoreCase));
-            return s != null ? $"Saved: {s.Name}" : "A saved layout that was deleted";
+            return s != null ? L("Saved: {0}", s.Name) : L("A saved layout that was deleted");
         }
         return value;
     }
@@ -209,7 +210,7 @@ public static partial class DisplayLayoutService
             if (value.StartsWith(SavedPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 var saved = DisplayLayoutStore.Default.Get(value[SavedPrefix.Length..]);
-                if (saved == null) return new(false, "the saved layout was deleted");
+                if (saved == null) return new(false, N("the saved layout was deleted"));
                 var current = Capture();
                 if (current != null && current.Signature == saved.Layout.Signature)
                 {
@@ -275,9 +276,9 @@ public static partial class DisplayLayoutService
     private static DisplayLayoutResult ApplyOnly(string devicePath)
     {
         var q = Query(QDC_ONLY_ACTIVE_PATHS);
-        if (q == null) return new(false, "couldn't read the current layout");
+        if (q == null) return new(false, N("couldn't read the current layout"));
         if (!GetMonitors().Any(m => m.DevicePath.Equals(devicePath, StringComparison.OrdinalIgnoreCase)))
-            return new(false, "that display isn't connected");
+            return new(false, N("that display isn't connected"));
 
         int idx = FindPath(q.Value.Paths, devicePath);
         if (idx >= 0 && q.Value.Paths.Length == 1)
@@ -338,7 +339,7 @@ public static partial class DisplayLayoutService
         active = ActiveCount();
         CrashReporter.Log($"[DisplayLayoutService.ApplyOnly] Retry with Windows' modes → {ErrorText(trc)}, active displays: {active}");
         if (active <= 1) return new(true, null);
-        return new(true, "Windows left the other displays on");
+        return new(true, N("Windows left the other displays on"));
     }
 
     /// <summary>How many displays are on now (-1 when it can't be read).</summary>
@@ -394,12 +395,12 @@ public static partial class DisplayLayoutService
         var modes = FromBytes<MODE_INFO>(Convert.FromBase64String(snap.Modes));
         if (paths.Length == 0 || paths.Length != snap.PathMonitors.Count || modes.Length != snap.ModeAdapters.Count)
         {
-            why = "the saved layout is damaged";
+            why = N("the saved layout is damaged");
             return null;
         }
 
         var all = Query(QDC_ALL_PATHS);
-        if (all == null) { why = "couldn't read the displays from Windows"; return null; }
+        if (all == null) { why = N("couldn't read the displays from Windows"); return null; }
         var adapterNames = new Dictionary<long, string>();
         var adapterByPath = new Dictionary<string, LUID>(StringComparer.OrdinalIgnoreCase);
         var targetByMonitor = new Dictionary<string, (LUID Adapter, uint Id)>(StringComparer.OrdinalIgnoreCase);
@@ -422,12 +423,12 @@ public static partial class DisplayLayoutService
             var monitor = snap.PathMonitors[i];
             if (monitor.Length == 0 || !targetByMonitor.TryGetValue(monitor, out var target))
             {
-                why = "a display in that layout isn't connected";
+                why = N("a display in that layout isn't connected");
                 return null;
             }
             if (!adapterByPath.TryGetValue(snap.PathSourceAdapters[i], out var srcAdapter))
             {
-                why = "a graphics adapter in that layout wasn't found";
+                why = N("a graphics adapter in that layout wasn't found");
                 return null;
             }
             targetIds[(snap.PathTargetAdapters[i].ToLowerInvariant(), paths[i].targetInfo.id)] = target.Id;
@@ -439,7 +440,7 @@ public static partial class DisplayLayoutService
         for (int j = 0; j < modes.Length; j++)
         {
             var ap = snap.ModeAdapters[j];
-            if (!adapterByPath.TryGetValue(ap, out var luid)) { why = "a graphics adapter in that layout wasn't found"; return null; }
+            if (!adapterByPath.TryGetValue(ap, out var luid)) { why = N("a graphics adapter in that layout wasn't found"); return null; }
             if (modes[j].infoType == MODE_TARGET && targetIds.TryGetValue((ap.ToLowerInvariant(), modes[j].id), out var newId))
                 modes[j].id = newId;
             modes[j].adapterId = luid;

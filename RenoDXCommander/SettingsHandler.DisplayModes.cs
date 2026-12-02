@@ -275,14 +275,14 @@ public partial class SettingsHandler
                      "Games already in this mode get a change the next time you switch them.", name));
         foreach (var group in DisplayModeItems.Groups)
         {
-            cog.AddSection(group);
+            cog.AddSection(L(group));
             foreach (var item in DisplayModeItems.All.Where(i => i.Group == group))
             {
                 var key = item.Key;
                 var editor = DisplayModeEditor.Build(item, store.ModeDefault(modeId, key), L("Not set"),
                     v => { vm.SetDisplayModeDefault(modeId, key, v); return Task.FromResult<string?>(null); },
                     (text, error) => { if (error) cog.SetError(text); else cog.SetSuccess(text); });
-                cog.AddRow(item.Label, editor, item.Help);
+                cog.AddRow(L(item.Label), editor, L(item.Help));
             }
         }
         await cog.ShowAsync();
