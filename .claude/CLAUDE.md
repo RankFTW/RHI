@@ -139,3 +139,5 @@ This app writes DLLs and ini files into users' game installs; mistakes break gam
 ## Delegating to sub-agents
 
 Delegate file splits, multi-file refactors (4+ files), and features touching model + service + UI + persistence. Don't delegate single-file edits, manifest changes or small bug fixes. Sub-agent prompts must include the goal, file paths, build command, these rules, and relevant code snippets.
+
+Sub-agents run on Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL` in user settings); this session stays on Opus. The lead session reviews each sub-agent's report and diff before building, testing and committing, and fixes the risky spots (text compared as values, logic changes) itself. Use `i18n-worker` for localization batches. One agent at a time unless the user asks for more. Pass `model: "opus"` only for work Sonnet can't be trusted with, and say so.
