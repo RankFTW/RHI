@@ -10,6 +10,7 @@
 //   open=displaymodesinfo          (optional: open the Display modes card's "i" dialog: switching modes from a script)
 //   open=urticog                   (optional: open the selected game's URTI ⚙)
 //   open=framewarpcog              (optional: open the selected game's FrameWarp ⚙)
+//   open=rscog | oscog             (optional: open the selected game's ReShade / OptiScaler ⚙; use layout=Classic for a dialog)
 //   close=dialogs                  (optional: close open dialogs first)
 //   open=setup                     (optional: open a preview of the first-run window; capture it from the screen)
 //   backup=<folder>                (optional: make a backup in that folder now)
@@ -220,6 +221,15 @@ public sealed partial class MainWindow
         {
             _ = _detailPanelBuilder.ShowFrameWarpSettingsAsync(fwCard);
             waitMs = Math.Max(waitMs, 3500);
+        }
+        if (ViewModel.SelectedGame is { } cogCard
+            && (string.Equals(Opt("open"), "rscog", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Opt("open"), "oscog", StringComparison.OrdinalIgnoreCase)))
+        {
+            var stand = new Button { Tag = cogCard }; // the handlers read the card from the sender's Tag
+            if (string.Equals(Opt("open"), "rscog", StringComparison.OrdinalIgnoreCase)) RsCogButton_Click(stand, new RoutedEventArgs());
+            else OsCogButton_Click(stand, new RoutedEventArgs());
+            waitMs = Math.Max(waitMs, 3000);
         }
         if (int.TryParse(Opt("wait"), out var w) && w > 0) waitMs = w;
         bool detail = string.Equals(Opt("target"), "detail", StringComparison.OrdinalIgnoreCase);

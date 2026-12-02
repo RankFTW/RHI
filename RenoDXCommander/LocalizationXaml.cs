@@ -39,7 +39,8 @@ internal static class LocalizationXaml
                 return;
             case ComboBox cb:
                 SetHeaderAndPlaceholder(cb, ref changed);
-                return; // items are values
+                if (IndexOnlyCombos.Contains(cb.Name)) TranslateItems(cb, ref changed);
+                return; // other combos' items are values
             case TextBox tbx:
                 Set(tbx, TextBox.PlaceholderTextProperty, tbx.PlaceholderText, v => tbx.PlaceholderText = v, ref changed);
                 if (tbx.Header is string th) Set(tbx, TextBox.HeaderProperty, th, v => tbx.Header = v, ref changed);
@@ -116,6 +117,41 @@ internal static class LocalizationXaml
             case MenuFlyoutItem mi:
                 Set(mi, MenuFlyoutItem.TextProperty, mi.Text, v => mi.Text = v, ref changed);
                 break;
+        }
+    }
+
+    /// <summary>
+    /// MainWindow.xaml dropdowns whose handlers read the pick by index only (checked Dec 2026), so their string items
+    /// can be shown translated. Leave out any whose text is saved or compared (OsHotkeyCombo saves the key name,
+    /// OsGpuCombo the GPU name, ColorRangeCombo / ResolutionTargetCombo are values, RenoDxDbSourceCombo reads ComboBoxItems).
+    /// </summary>
+    private static readonly HashSet<string> IndexOnlyCombos = new(StringComparer.Ordinal)
+    {
+        "BackgroundUpdateChecksCombo", "AutoUpdateComponentsCombo", "AutoUpdateDlssCombo", "AutoUpdateStreamlineCombo",
+        "CloseToTrayCombo", "RecentGamesCombo", "StartWithWindowsCombo", "AdminModeCombo", "DropHelperCombo",
+        "PerGameScreenshotCombo", "RsVariableListUseTabsCombo", "CustomShadersCombo", "CacheAllShadersCombo",
+        "HdrAutoToggleCombo", "ResAutoToggleCombo", "UlSharedPresetsCombo", "UlDlssHooksCombo", "OsDlssInputsCombo",
+    };
+
+    // Item words of those dropdowns that aren't used in L() elsewhere, so tools/i18n.py lists them
+    private static readonly string[] IndexOnlyComboWords = { N("Minimal"), N("Tree"), N("RHI Managed") };
+
+    /// <summary>ComboBoxItem content is changed in place (no selection change, so no handler runs); a plain string
+    /// item is only replaced while nothing is selected (replacing the selected item would fire SelectionChanged).</summary>
+    private static void TranslateItems(ComboBox cb, ref int changed)
+    {
+        for (int i = 0; i < cb.Items.Count; i++)
+        {
+            if (cb.Items[i] is ComboBoxItem { Content: string content } item)
+            {
+                var t = L(content);
+                if (t != content) { item.Content = t; changed++; }
+            }
+            else if (cb.Items[i] is string s && cb.SelectedIndex < 0)
+            {
+                var t = L(s);
+                if (t != s) { cb.Items[i] = t; changed++; }
+            }
         }
     }
 

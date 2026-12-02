@@ -175,6 +175,27 @@ public partial class App : Application
         };
     }
 
+    /// <summary>
+    /// Dev only (unlock.txt): a language code in %LocalAppData%\RHI\dev_language.txt (e.g. "qps", "de") is used instead of
+    /// the saved one for every start while the file exists, without changing the setting. For screenshots of a
+    /// translation (docs/localization-plan.md, "Testing layouts"); delete the file to go back.
+    /// </summary>
+    private static string? DevLanguageOverride()
+    {
+        if (!DevUnlockService.IsUnlocked) return null;
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "dev_language.txt");
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var code = File.ReadAllText(path).Trim();
+            if (code.Length == 0) return null;
+            CrashReporter.Log($"[App.DevLanguageOverride] Using '{code}' from dev_language.txt (setting unchanged)");
+            return code;
+        }
+        catch (IOException ex) { CrashReporter.Log($"[App.DevLanguageOverride] {ex.Message}"); return null; }
+        catch (UnauthorizedAccessException ex) { CrashReporter.Log($"[App.DevLanguageOverride] {ex.Message}"); return null; }
+    }
+
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         // Single-instance check: if another instance is already running,
@@ -318,7 +339,7 @@ public partial class App : Application
         DownloadsMigrationService.RunOnce();
 
         // UI language, before any window or notice text is built (Services/Localization.cs)
-        Localization.Use(Localization.Resolve(SettingsViewModel.LoadSettingsFile().GetValueOrDefault("UiLanguage")));
+        Localization.Use(Localization.Resolve(DevLanguageOverride() ?? SettingsViewModel.LoadSettingsFile().GetValueOrDefault("UiLanguage")));
         var restartFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", RestartToSettingsFile);
         if (File.Exists(restartFile))
         {

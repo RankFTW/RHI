@@ -289,8 +289,8 @@ public partial class DetailPanelBuilder
                 if (_driverHeaderRow.Children[i] is TextBlock { Tag: DriverSummaryTag })
                     _driverHeaderRow.Children.RemoveAt(i);
 
-            var vsyncName = DlssPresetService.VSyncModeOptions
-                .FirstOrDefault(o => o.Value == data.VSyncMode).Name ?? L("Default");
+            var vsyncName = L(DlssPresetService.VSyncModeOptions
+                .FirstOrDefault(o => o.Value == data.VSyncMode).Name ?? "Default");
             var smoothName = data.SmoothMotionEnable != 0 ? L("On") : null;
             // ReBarEnableMode: 0=Off, 1=Auto (default), 2=On
             var rebarName = data.ReBarEnableMode == 2 ? L("On")
@@ -1005,7 +1005,7 @@ public partial class DetailPanelBuilder
                 var sizeValues = new List<ulong>();
                 foreach (var sl in DlssPresetService.ReBarSizeLimits)
                 {
-                    sizeItems.Add(sl.Name);
+                    sizeItems.Add(L(sl.Name)); // picked by index (sizeValues)
                     sizeValues.Add(sl.Value);
                 }
 
