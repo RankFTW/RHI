@@ -1,4 +1,5 @@
 using System.Globalization;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -34,7 +35,7 @@ public partial class DlssPresetService
 
     private static (string Name, int? Eighths)[] BuildLodBiasOptions()
     {
-        var list = new List<(string, int?)> { ("Default", null) };
+        var list = new List<(string, int?)> { (N("Default"), null) };
         for (int e = -24; e <= 8; e++)
         {
             var name = FormatLodBias(e);
@@ -59,7 +60,7 @@ public partial class DlssPresetService
     /// <summary>Anisotropic filtering choices. 0 = App controlled (not set).</summary>
     public static readonly (string Name, uint Level)[] AnisoOptions =
     [
-        ("App Controlled", 0),
+        (N("App Controlled"), 0),
         ("2x", 2),
         ("4x", 4),
         ("8x", 8),
@@ -69,11 +70,11 @@ public partial class DlssPresetService
     /// <summary>Texture filtering quality choices. null = Default (not set, the driver uses Quality).</summary>
     public static readonly (string Name, uint? Value)[] TextureQualityOptions =
     [
-        ("Default", null),
-        ("High Quality", TEXTURE_QUALITY_HIGH),
-        ("Quality", 0x00000000),
-        ("Performance", 0x0000000A),
-        ("High Performance", 0x00000014),
+        (N("Default"), null),
+        (N("High Quality"), TEXTURE_QUALITY_HIGH),
+        (N("Quality"), 0x00000000),
+        (N("Performance"), 0x0000000A),
+        (N("High Performance"), 0x00000014),
     ];
 
     // ── LOD bias ─────────────────────────────────────────────────────────────

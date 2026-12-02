@@ -10,6 +10,7 @@
 //   4. Clear SR DLSS preset    → delete from NVIDIA driver profile (inherits global)
 
 using Microsoft.Extensions.DependencyInjection;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -63,7 +64,7 @@ public static class ControlUePostInstallService
 
             content.Children.Add(new Microsoft.UI.Xaml.Controls.TextBlock
             {
-                Text = "⚠ This is NOT an HDR mod.",
+                Text = L("⚠ This is NOT an HDR mod."),
                 FontSize = 14,
                 FontWeight = new Windows.UI.Text.FontWeight(700),
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
@@ -71,11 +72,11 @@ public static class ControlUePostInstallService
 
             content.Children.Add(new Microsoft.UI.Xaml.Controls.TextBlock
             {
-                Text = "It fixes RT noise using Ray Reconstruction. Two strategies (pick one, they are mutually exclusive):\n"
+                Text = L("It fixes RT noise using Ray Reconstruction. Two strategies (pick one, they are mutually exclusive):\n"
                      + "  •  Turn off the in-game RT denoiser and use DLSS Super Resolution preset M or L\n"
                      + "  •  Use Ray Reconstruction with extra inputs derived from the game's shaders "
                      + "(game denoiser is turned off here too — RR needs that)\n\n"
-                     + "⚠ DLSS, Ray Tracing, and SSAO must all be enabled in-game for Ray Reconstruction to work correctly.",
+                     + "⚠ DLSS, Ray Tracing, and SSAO must all be enabled in-game for Ray Reconstruction to work correctly."),
                 TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                 FontSize = 13,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -83,7 +84,7 @@ public static class ControlUePostInstallService
 
             content.Children.Add(new Microsoft.UI.Xaml.Controls.TextBlock
             {
-                Text = "Required in-game settings:",
+                Text = L("Required in-game settings:"),
                 FontSize = 12,
                 FontWeight = new Windows.UI.Text.FontWeight(600),
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
@@ -92,10 +93,10 @@ public static class ControlUePostInstallService
 
             content.Children.Add(new Microsoft.UI.Xaml.Controls.TextBlock
             {
-                Text = "  •  DLSS ON  •  SSAO ON  •  Post-processing HIGH\n"
+                Text = L("  •  DLSS ON  •  SSAO ON  •  Post-processing HIGH\n"
                      + "  •  Screen-space reflections HIGH (temporarily turn off RT to change, or set render preset to High/Ultra)\n"
                      + "  •  RT Reflections ON  •  RT Indirect Diffuse ON\n"
-                     + "  •  Render resolution must use even integers (can be set in renderer.ini)",
+                     + "  •  Render resolution must use even integers (can be set in renderer.ini)"),
                 TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.InlineDescriptionBrush),
@@ -103,7 +104,7 @@ public static class ControlUePostInstallService
 
             content.Children.Add(new Microsoft.UI.Xaml.Controls.TextBlock
             {
-                Text = "Clicking Install will also:",
+                Text = L("Clicking Install will also:"),
                 FontSize = 13,
                 FontWeight = new Windows.UI.Text.FontWeight(600),
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
@@ -112,11 +113,11 @@ public static class ControlUePostInstallService
 
             content.Children.Add(new Microsoft.UI.Xaml.Controls.TextBlock
             {
-                Text = "  •  Upgrade nvngx_dlss.dll to the newest available version\n"
+                Text = L("  •  Upgrade nvngx_dlss.dll to the newest available version\n"
                      + "  •  Deploy nvngx_dlssd.dll (DLSS Ray Reconstruction runtime)\n"
                      + "  •  Set renderer.ini HDR preset to the correct value\n"
                      + "  •  Clear the DLSS SR preset set in the NVIDIA driver profile for this game\n"
-                     + "  •  If OptiScaler FG = Yes: installs OptiScaler Nightly build 2026-10-04 with Frame Generation pre-configured, deploys Streamline and nvngx_dlssg.dll, renames OptiScaler to winmm.dll and ReShade to dxgi.dll, and applies all required FG INI settings",
+                     + "  •  If OptiScaler FG = Yes: installs OptiScaler Nightly build 2026-10-04 with Frame Generation pre-configured, deploys Streamline and nvngx_dlssg.dll, renames OptiScaler to winmm.dll and ReShade to dxgi.dll, and applies all required FG INI settings"),
                 TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                 FontSize = 13,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -124,7 +125,7 @@ public static class ControlUePostInstallService
 
             content.Children.Add(new Microsoft.UI.Xaml.Controls.TextBlock
             {
-                Text = "These extra changes are not reverted when uninstalling the mod.",
+                Text = L("These extra changes are not reverted when uninstalling the mod."),
                 TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
@@ -147,20 +148,20 @@ public static class ControlUePostInstallService
             var optiStack = new Microsoft.UI.Xaml.Controls.StackPanel { Spacing = 4 };
             optiStack.Children.Add(new Microsoft.UI.Xaml.Controls.TextBlock
             {
-                Text = "Install OptiScaler FG",
+                Text = L("Install OptiScaler FG"),
                 FontSize = 12,
                 FontWeight = new Windows.UI.Text.FontWeight(600),
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
             });
             var optiCombo = new Microsoft.UI.Xaml.Controls.ComboBox
             {
-                ItemsSource = new[] { "No", "Yes" },
+                ItemsSource = new[] { L("No"), L("Yes") },
                 SelectedIndex = 0,
                 HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch,
                 MaxDropDownHeight = 300,
             };
             Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(optiCombo,
-                "Installs OptiScaler Nightly with Frame Generation configured for Control UE.\nRenames OptiScaler to winmm.dll and ReShade to dxgi.dll.");
+                L("Installs OptiScaler Nightly with Frame Generation configured for Control UE.\nRenames OptiScaler to winmm.dll and ReShade to dxgi.dll."));
             optiStack.Children.Add(optiCombo);
             Microsoft.UI.Xaml.Controls.Grid.SetColumn(optiStack, 0);
             comboRow.Children.Add(optiStack);
@@ -169,14 +170,14 @@ public static class ControlUePostInstallService
             var hdrStack = new Microsoft.UI.Xaml.Controls.StackPanel { Spacing = 4 };
             hdrStack.Children.Add(new Microsoft.UI.Xaml.Controls.TextBlock
             {
-                Text = "Using HDR?",
+                Text = L("Using HDR?"),
                 FontSize = 12,
                 FontWeight = new Windows.UI.Text.FontWeight(600),
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
             });
             var hdrCombo = new Microsoft.UI.Xaml.Controls.ComboBox
             {
-                ItemsSource = new[] { "No", "Yes" },
+                ItemsSource = new[] { L("No"), L("Yes") },
                 SelectedIndex = 0,
                 HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch,
                 MaxDropDownHeight = 300,
@@ -184,7 +185,7 @@ public static class ControlUePostInstallService
                 Opacity = 0.45,
             };
             Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(hdrCombo,
-                "If Yes, writes FgSlHdr10=1 to reshade.ini so the FG shader uses HDR10. Only available when installing OptiScaler FG.");
+                L("If Yes, writes FgSlHdr10=1 to reshade.ini so the FG shader uses HDR10. Only available when installing OptiScaler FG."));
             hdrStack.Children.Add(hdrCombo);
             Microsoft.UI.Xaml.Controls.Grid.SetColumn(hdrStack, 1);
             comboRow.Children.Add(hdrStack);
@@ -194,7 +195,7 @@ public static class ControlUePostInstallService
             // Wire OptiScaler combo → enable/disable HDR combo
             optiCombo.SelectionChanged += (s, e) =>
             {
-                bool optiOn = optiCombo.SelectedItem as string == "Yes";
+                bool optiOn = optiCombo.SelectedIndex == 1; // items: No, Yes
                 hdrCombo.IsEnabled = optiOn;
                 hdrCombo.Opacity   = optiOn ? 1.0 : 0.45;
                 if (!optiOn) hdrCombo.SelectedIndex = 0;
@@ -202,10 +203,10 @@ public static class ControlUePostInstallService
 
             var dialog = new Microsoft.UI.Xaml.Controls.ContentDialog
             {
-                Title = "Control Ultimate Edition — RenoDX Mod",
+                Title = L("Control Ultimate Edition — RenoDX Mod"),
                 Content = content,
-                PrimaryButtonText = "Install",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Install"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = Microsoft.UI.Xaml.Controls.ContentDialogButton.Primary,
                 XamlRoot = xamlRoot,
                 RequestedTheme = Microsoft.UI.Xaml.ElementTheme.Dark,
@@ -217,8 +218,8 @@ public static class ControlUePostInstallService
 
             return new ControlUeInstallOptions(
                 Proceed: true,
-                InstallOptiScalerFg: optiCombo.SelectedItem as string == "Yes",
-                UseHdr: hdrCombo.SelectedItem as string == "Yes");
+                InstallOptiScalerFg: optiCombo.SelectedIndex == 1,
+                UseHdr: hdrCombo.SelectedIndex == 1);
         }
         catch (Exception ex)
         {

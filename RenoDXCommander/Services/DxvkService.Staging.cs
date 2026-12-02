@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -79,11 +80,11 @@ public partial class DxvkService
             if (IsStagingReady && !HasUpdate)
             {
                 CrashReporter.Log("[DxvkService.EnsureStagingAsync] Staging already valid — skipping download");
-                progress?.Report(("DXVK staging ready", 100));
+                progress?.Report((L("DXVK staging ready"), 100));
                 return;
             }
 
-            progress?.Report(("Checking DXVK release...", 5));
+            progress?.Report((L("Checking DXVK release..."), 5));
 
             // Remember the version file's time: a new one means a download completed,
             // which is then checked for files an antivirus removed straight away.
@@ -137,12 +138,12 @@ public partial class DxvkService
             && IsStagingReady)
         {
             CrashReporter.Log($"[DxvkService.EnsureStagingNightlyAsync] Already up to date ({versionTag})");
-            progress?.Report(("DXVK up to date", 100));
+            progress?.Report((L("DXVK up to date"), 100));
             return;
         }
 
         var assetName = $"dxvk-master-{versionTag}.zip";
-        progress?.Report(($"Downloading DXVK nightly ({assetName})...", 10));
+        progress?.Report((L("Downloading DXVK nightly ({0})...", assetName), 10));
         CrashReporter.Log($"[DxvkService.EnsureStagingNightlyAsync] Downloading {assetName} from {downloadUrl}");
 
         // ── Download the .zip archive to a temp file ─────────────────────
@@ -162,7 +163,7 @@ public partial class DxvkService
         }
 
         // ── Extract the .zip archive (single pass) ──────────────────────
-        progress?.Report(("Extracting DXVK...", 75));
+        progress?.Report((L("Extracting DXVK..."), 75));
         try
         {
             if (!await ExtractZipToStagingAsync(tempArchive).ConfigureAwait(false))
@@ -177,7 +178,7 @@ public partial class DxvkService
         WriteVersionTag(versionTag);
         UpdateHistory.Record("DXVK", "DXVK (Development)", cachedVersion, versionTag);
 
-        progress?.Report(("DXVK staging ready", 100));
+        progress?.Report((L("DXVK staging ready"), 100));
         CrashReporter.Log("[DxvkService.EnsureStagingNightlyAsync] Staging complete");
     }
 
@@ -250,14 +251,14 @@ public partial class DxvkService
             && IsStagingReady)
         {
             CrashReporter.Log($"[DxvkService.EnsureStagingGitHubAsync] Already up to date ({tagName})");
-            progress?.Report(("DXVK up to date", 100));
+            progress?.Report((L("DXVK up to date"), 100));
             return;
         }
         // The author's latest is older than staged (a pulled release): stay until the user picks Roll back
         if (IsStagingReady && PulledReleases.Holds("DXVK", cachedVersion, tagName))
             return;
 
-        progress?.Report(($"Downloading DXVK ({assetName})...", 10));
+        progress?.Report((L("Downloading DXVK ({0})...", assetName), 10));
         CrashReporter.Log($"[DxvkService.EnsureStagingGitHubAsync] Downloading {assetName} from {downloadUrl}");
 
         // ── Download the .tar.gz archive to a temp file ──────────────────
@@ -280,7 +281,7 @@ public partial class DxvkService
         // 7-Zip requires two passes for .tar.gz:
         //   Pass 1: 7z x archive.tar.gz → produces archive.tar
         //   Pass 2: 7z x archive.tar    → produces the directory tree
-        progress?.Report(("Extracting DXVK...", 75));
+        progress?.Report((L("Extracting DXVK..."), 75));
         try
         {
             if (!await ExtractTarGzToStagingAsync(tempArchive).ConfigureAwait(false))
@@ -295,7 +296,7 @@ public partial class DxvkService
         WriteVersionTag(tagName ?? "unknown");
         UpdateHistory.Record("DXVK", "DXVK", cachedVersion, tagName);
 
-        progress?.Report(("DXVK staging ready", 100));
+        progress?.Report((L("DXVK staging ready"), 100));
         CrashReporter.Log("[DxvkService.EnsureStagingGitHubAsync] Staging complete");
     }
 
@@ -370,14 +371,14 @@ public partial class DxvkService
             && IsStagingReadyForVariant(DxvkVariant.LiliumHdr))
         {
             CrashReporter.Log($"[DxvkService.EnsureStagingLiliumAsync] Already up to date ({tagName})");
-            progress?.Report(("DXVK Lilium HDR up to date", 100));
+            progress?.Report((L("DXVK Lilium HDR up to date"), 100));
             return;
         }
         // The author's latest is older than staged (a pulled release): stay until the user picks Roll back
         if (IsStagingReadyForVariant(DxvkVariant.LiliumHdr) && PulledReleases.Holds("DXVK (Lilium HDR)", cachedVersion, tagName))
             return;
 
-        progress?.Report(($"Downloading DXVK Lilium HDR ({assetName})...", 10));
+        progress?.Report((L("Downloading DXVK Lilium HDR ({0})...", assetName), 10));
         CrashReporter.Log($"[DxvkService.EnsureStagingLiliumAsync] Downloading {assetName} from {downloadUrl}");
 
         // ── Download the .7z archive to a temp file ──────────────────────
@@ -400,7 +401,7 @@ public partial class DxvkService
         // ── Extract the .7z archive ──────────────────────────────────────
         // Lilium's archive has structure: normal/x64/*.dll and normal/x32/*.dll
         // We need to extract and remap to x64/ and x32/ in the staging dir.
-        progress?.Report(("Extracting DXVK Lilium HDR...", 75));
+        progress?.Report((L("Extracting DXVK Lilium HDR..."), 75));
         try
         {
             if (!await ExtractLilium7zToStagingAsync(tempArchive, liliumDir).ConfigureAwait(false))
@@ -418,7 +419,7 @@ public partial class DxvkService
         _selectedVariant = savedVariant;
         UpdateHistory.Record("DXVK", "DXVK (Lilium HDR)", cachedVersion, tagName);
 
-        progress?.Report(("DXVK Lilium HDR staging ready", 100));
+        progress?.Report((L("DXVK Lilium HDR staging ready"), 100));
         CrashReporter.Log("[DxvkService.EnsureStagingLiliumAsync] Staging complete");
     }
 
@@ -555,7 +556,7 @@ public partial class DxvkService
                 if (total > 0)
                 {
                     var pct = pctStart + (double)downloaded / total * (pctEnd - pctStart);
-                    progress?.Report(($"Downloading DXVK... {downloaded / 1024} KB / {total / 1024} KB", pct));
+                    progress?.Report((L("Downloading DXVK... {0} KB / {1} KB", downloaded / 1024, total / 1024), pct));
                 }
             }
         }

@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using NvAPIWrapper;
 using NvAPIWrapper.DRS;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -341,52 +342,52 @@ public partial class DlssPresetService
     // ── Preset values ─────────────────────────────────────────────────────────
     public static (string Name, uint Value)[] SrPresets =
     [
-        ("Default", 0x00000000),
+        (N("Default"), 0x00000000),
         ("J - TF1", 0x0000000A),
         ("K - TF1", 0x0000000B),
         ("L - TF2", 0x0000000C),
         ("M - TF2", 0x0000000D),
-        ("NVIDIA Recommended", 0x00FFFFFF),
+        (N("NVIDIA Recommended"), 0x00FFFFFF),
     ];
 
     public static (string Name, uint Value)[] RrPresets =
     [
-        ("Default", 0x00000000),
+        (N("Default"), 0x00000000),
         ("D - TF1", 0x00000004),
         ("E - TF1", 0x00000005),
-        ("NVIDIA Recommended", 0x00FFFFFF),
+        (N("NVIDIA Recommended"), 0x00FFFFFF),
     ];
 
     public static (string Name, uint Value)[] FgPresets =
     [
-        ("Default", 0x00000000),
+        (N("Default"), 0x00000000),
         ("A", 0x00000001),
         ("B", 0x00000002),
-        ("NVIDIA Recommended", 0x00FFFFFE),
+        (N("NVIDIA Recommended"), 0x00FFFFFE),
     ];
 
     /// <summary>Neural Rendering (DLSS NR) presets. A–O are dev-only; merged via dlssPresetsDev.nr in manifest.</summary>
     public static (string Name, uint Value)[] NrPresets =
     [
-        ("Default", 0x00000000),
-        ("NVIDIA Recommended", 0x00FFFFFF),
+        (N("Default"), 0x00000000),
+        (N("NVIDIA Recommended"), 0x00FFFFFF),
     ];
 
     /// <summary>Named render scale options for SR and RR. "Custom" is handled separately via a TextBox.</summary>
     public static readonly (string Name, uint Value)[] RenderScaleOptions =
     [
-        ("Off", 0),
+        (N("Off"), 0),
         ("100% DLAA", 100),
-        ("99% DLAA Alt", 99),
-        ("88% DLAA Lite", 88),
-        ("77% Ultra Quality", 77),
-        ("75% Quality+", 75),
-        ("67% Quality", 67),
-        ("58% Balanced", 58),
-        ("50% Performance", 50),
-        ("45% Performance-", 45),
-        ("33% Ultra Perf", 33),
-        ("Custom", 0xFFFFFFFF), // Sentinel — actual value comes from TextBox
+        (N("99% DLAA Alt"), 99),
+        (N("88% DLAA Lite"), 88),
+        (N("77% Ultra Quality"), 77),
+        (N("75% Quality+"), 75),
+        (N("67% Quality"), 67),
+        (N("58% Balanced"), 58),
+        (N("50% Performance"), 50),
+        (N("45% Performance-"), 45),
+        (N("33% Ultra Perf"), 33),
+        (N("Custom"), 0xFFFFFFFF), // Sentinel — actual value comes from TextBox
     ];
 
     // ── State ─────────────────────────────────────────────────────────────────

@@ -102,7 +102,7 @@ public sealed partial class MainWindow
             var isDx9Api = card.DxvkRecord?.InstalledDlls?.Any(d => d.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase)) == true
                            || card.GraphicsApi is GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9;
             var presetArray = isDx9Api ? DxvkService.LiliumD3d9Presets : DxvkService.LiliumD3d11Presets;
-            var presetNames = presetArray.Select(p => p.Name).ToList();
+            var presetNames = presetArray.Select(p => L(p.Name)).ToList();
             int currentPresetIdx = ViewModel.GetLiliumPreset(gameName, store);
 
             var liliumPresetCombo = cog.AddCombo(L("Lilium Preset"),

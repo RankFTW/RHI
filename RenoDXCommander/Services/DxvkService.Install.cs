@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -38,7 +39,7 @@ public partial class DxvkService
     {
         try
         {
-            progress?.Report(("Preparing DXVK install...", 5));
+            progress?.Report((L("Preparing DXVK install..."), 5));
 
             // ── 1. Ensure staging is ready ───────────────────────────────
             if (!IsStagingReady)
@@ -49,8 +50,8 @@ public partial class DxvkService
                 {
                     CrashReporter.Log("[DxvkService.InstallAsync] Staging still not ready — aborting");
                     progress?.Report((AntivirusGuard.IsBlocked(AntivirusComponentName)
-                        ? "DXVK couldn't be downloaded: your antivirus removed its files. Add an exclusion for %LocalAppData%\\RHI and try again."
-                        : "DXVK staging not available", 0));
+                        ? L("DXVK couldn't be downloaded: your antivirus removed its files. Add an exclusion for %LocalAppData%\\RHI and try again.")
+                        : L("DXVK staging not available"), 0));
                     return false;
                 }
             }
@@ -64,7 +65,7 @@ public partial class DxvkService
             {
                 var msg = $"Cannot deploy DXVK to '{card.InstallPath}' — path is under a protected system directory.";
                 CrashReporter.Log($"[DxvkService.InstallAsync] {msg}");
-                progress?.Report((msg, 0));
+                progress?.Report((L("Cannot deploy DXVK to '{0}' — path is under a protected system directory.", card.InstallPath), 0));
                 return false;
             }
 
@@ -72,7 +73,7 @@ public partial class DxvkService
             {
                 var msg = $"Game directory does not exist: '{card.InstallPath}'";
                 CrashReporter.Log($"[DxvkService.InstallAsync] {msg}");
-                progress?.Report((msg, 0));
+                progress?.Report((L("Game directory does not exist: '{0}'", card.InstallPath), 0));
                 return false;
             }
 
@@ -84,7 +85,7 @@ public partial class DxvkService
             {
                 var msg = $"{heldName} is used by {customHeld[heldName]} in this game. Remove it first, then install DXVK.";
                 CrashReporter.Log($"[DxvkService.InstallAsync] {card.GameName}: {msg}");
-                progress?.Report((msg, 0));
+                progress?.Report((L("{0} is used by {1} in this game. Remove it first, then install DXVK.", heldName, customHeld[heldName]), 0));
                 return false;
             }
 
@@ -95,11 +96,12 @@ public partial class DxvkService
                 var msg = $"DXVK's {archFolder}\\{dllNames[0]} is missing from RHI's download folder. "
                         + "If your antivirus removed it, add an exclusion for %LocalAppData%\\RHI and install DXVK again.";
                 CrashReporter.Log($"[DxvkService.InstallAsync] {msg}");
-                progress?.Report((msg, 0));
+                progress?.Report((L("DXVK's {0}\\{1} is missing from RHI's download folder. "
+                        + "If your antivirus removed it, add an exclusion for %LocalAppData%\\RHI and install DXVK again.", archFolder, dllNames[0]), 0));
                 return false;
             }
 
-            progress?.Report(("Resolving deployment paths...", 15));
+            progress?.Report((L("Resolving deployment paths..."), 15));
 
             // ── DX8/DX9 Direct Mode ─────────────────────────────────────
             // All variants deploy DXVK as d3d9.dll directly for DX8/DX9 games.
@@ -109,13 +111,13 @@ public partial class DxvkService
 
             if (isDx9DirectMode)
             {
-                progress?.Report(("Deploying DXVK as d3d9.dll...", 35));
+                progress?.Report((L("Deploying DXVK as d3d9.dll..."),35));
 
                 var srcDll = Path.Combine(StagingDir, archFolder, "d3d9.dll");
                 if (!File.Exists(srcDll))
                 {
                     CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9: staged d3d9.dll not found at '{srcDll}'");
-                    progress?.Report(("DXVK d3d9.dll not found in staging", 0));
+                    progress?.Report((L("DXVK d3d9.dll not found in staging"), 0));
                     return false;
                 }
 
@@ -147,12 +149,12 @@ public partial class DxvkService
                 try
                 {
                     // Step 3: Deploy DXVK as d3d9.dll
-                    progress?.Report(("Deploying DXVK as d3d9.dll...", 50));
+                    progress?.Report((L("Deploying DXVK as d3d9.dll..."),50));
                     CopyFileWithLockHandling(srcDll, localReshade, "d3d9.dll", card.GameName);
                     CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9: deployed DXVK as d3d9.dll (variant={_selectedVariant})");
 
                     // Step 4: Deploy dxvk.conf
-                    progress?.Report(("Configuring dxvk.conf...", 60));
+                    progress?.Report((L("Configuring dxvk.conf..."),60));
                     var dx9ConfPath = Path.Combine(card.InstallPath, "dxvk.conf");
                     bool dx9DeployedConf = false;
                     try
@@ -170,7 +172,7 @@ public partial class DxvkService
                     }
 
                     // Step 5: Deploy Vulkan reshade.ini + footprint (no [PROXY] section)
-                    progress?.Report(("Configuring Vulkan ReShade...", 70));
+                    progress?.Report((L("Configuring Vulkan ReShade..."), 70));
                     AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, screenshotSavePath, overlayHotkey, screenshotHotkey);
                     VulkanFootprintService.Create(card.InstallPath);
                     CrashReporter.Log("[DxvkService.InstallAsync] Direct DX9: deployed Vulkan reshade.ini + footprint");
@@ -178,7 +180,7 @@ public partial class DxvkService
                     // Step 5b: Lilium HDR only — set NVIDIA profile settings for HDR present mode
                     if (_selectedVariant == DxvkVariant.LiliumHdr)
                     {
-                        progress?.Report(("Setting NVIDIA profile...", 78));
+                        progress?.Report((L("Setting NVIDIA profile..."), 78));
                         try
                         {
                             var presetSvc = App.Services.GetRequiredService<DlssPresetService>();
@@ -192,7 +194,7 @@ public partial class DxvkService
                     }
 
                     // Step 6: Save tracking record (a reinstall keeps the earlier install's backups)
-                    progress?.Report(("Saving install record...", 85));
+                    progress?.Report((L("Saving install record..."),85));
                     var dx9BackedUp = MergeBackedUpFiles(
                         foreignBackedUp ? new List<string> { "d3d9.dll" } : new List<string>(),
                         FindRecord(card.GameName, card.InstallPath)?.BackedUpFiles);
@@ -243,7 +245,7 @@ public partial class DxvkService
                 card.RefreshBackupState(); // populate VulkanRsIniExists so panel shows correctly
                 card.NotifyAll();
 
-                progress?.Report(("DXVK installed!", 100));
+                progress?.Report((L("DXVK installed!"), 100));
                 CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9 install complete for {card.GameName} (variant={_selectedVariant})");
                 return true;
             }
@@ -263,9 +265,10 @@ public partial class DxvkService
             {
                 var dest = FileHelper.SafeCombine(pluginsFolder, dll);
                 if (dest != null && CanWritePluginCopy(dest)) continue;
-                var msg = $"DXVK's {dll} has to go in OptiScaler's plugins folder, but '{Path.GetRelativePath(card.InstallPath, dest ?? pluginsFolder)}' already holds another file. Move it out of the way and install DXVK again.";
+                var heldRel = Path.GetRelativePath(card.InstallPath, dest ?? pluginsFolder);
+                var msg = $"DXVK's {dll} has to go in OptiScaler's plugins folder, but '{heldRel}' already holds another file. Move it out of the way and install DXVK again.";
                 CrashReporter.Log($"[DxvkService.InstallAsync] {card.GameName}: {msg}");
-                progress?.Report((msg, 0));
+                progress?.Report((L("DXVK's {0} has to go in OptiScaler's plugins folder, but '{1}' already holds another file. Move it out of the way and install DXVK again.", dll, heldRel), 0));
                 return false;
             }
 
@@ -275,10 +278,10 @@ public partial class DxvkService
             // - DXVK also needs to deploy dxgi.dll for DX10/DX11 games
             // - If we deploy DXVK's dxgi.dll first, then the ReShade uninstall
             //   deletes it thinking it's removing the old ReShade DLL
-            progress?.Report(("Switching ReShade mode...", 25));
+            progress?.Report((L("Switching ReShade mode..."), 25));
             await SwitchReShadeForDxvkAsync(card, dxvkEnabled: true, screenshotSavePath, overlayHotkey, screenshotHotkey);
 
-            progress?.Report(("Deploying DXVK DLLs...", 35));
+            progress?.Report((L("Deploying DXVK DLLs..."), 35));
 
             var backedUpFiles = new List<string>();
 
@@ -309,7 +312,7 @@ public partial class DxvkService
                 }
             }
 
-            progress?.Report(("Configuring dxvk.conf...", 65));
+            progress?.Report((L("Configuring dxvk.conf..."),65));
 
             // ── 9. Deploy default dxvk.conf if none exists ───────────────
             var confPath = Path.Combine(card.InstallPath, "dxvk.conf");
@@ -345,7 +348,7 @@ public partial class DxvkService
                 CrashReporter.Log($"[DxvkService.InstallAsync] Failed to deploy dxvk.conf — {ex.Message}");
             }
 
-            progress?.Report(("Saving install record...", 80));
+            progress?.Report((L("Saving install record..."),80));
 
             // ── 10. Create and persist DxvkInstalledRecord ───────────────
             // A reinstall finds its own DLLs (no new backup), so keep the backups the first install
@@ -403,7 +406,7 @@ public partial class DxvkService
             }
             card.NotifyAll();
 
-            progress?.Report(("DXVK installed!", 100));
+            progress?.Report((L("DXVK installed!"), 100));
             CrashReporter.Log($"[DxvkService.InstallAsync] Install complete for {card.GameName}");
             return true;
         }
@@ -411,7 +414,7 @@ public partial class DxvkService
         {
             var msg = $"File is in use — close {card.GameName} and retry.";
             CrashReporter.Log($"[DxvkService.InstallAsync] {msg} — {ioEx.Message}");
-            progress?.Report(($"❌ {msg}", 0));
+            progress?.Report(("❌ " + L("File is in use — close {0} and retry.", card.GameName), 0));
             return false;
         }
         catch (Exception ex)
@@ -419,7 +422,7 @@ public partial class DxvkService
             CrashReporter.Log($"[DxvkService.InstallAsync] {card.GameName} — {ex.Message}");
             CrashReporter.WriteCrashReport("DxvkService.InstallAsync", ex,
                 note: $"Game: {card.GameName}, Path: {card.InstallPath}");
-            progress?.Report(($"❌ Install failed: {ex.Message}", 0));
+            progress?.Report(("❌ " + L("Install failed: {0}", ex.Message), 0));
             return false;
         }
     }
@@ -692,7 +695,7 @@ public partial class DxvkService
             CrashReporter.Log($"[DxvkService.Uninstall] {card.GameName} — {ex.Message}");
             CrashReporter.WriteCrashReport("DxvkService.Uninstall", ex,
                 note: $"Game: {card.GameName}, Path: {card.InstallPath}");
-            return $"Uninstall failed: {ex.Message}";
+            return L("Uninstall failed: {0}", ex.Message);
         }
     }
 
@@ -724,8 +727,8 @@ public partial class DxvkService
             if (err == null) continue;
             CrashReporter.Log($"[DxvkService.UninstallPreflight] '{path}' — {err.Message}");
             return err is UnauthorizedAccessException
-                ? $"RHI isn't allowed to change '{Path.GetFileName(path)}' (access denied). Check the game folder's permissions, or turn on Admin Mode, and try again."
-                : $"'{Path.GetFileName(path)}' is in use. Close {gameName} and try again.";
+                ? L("RHI isn't allowed to change '{0}' (access denied). Check the game folder's permissions, or turn on Admin Mode, and try again.", Path.GetFileName(path))
+                : L("'{0}' is in use. Close {1} and try again.", Path.GetFileName(path), gameName);
         }
         return null;
     }
@@ -739,7 +742,7 @@ public partial class DxvkService
     {
         try
         {
-            progress?.Report(("Preparing DXVK update...", 5));
+            progress?.Report((L("Preparing DXVK update..."), 5));
 
             // ── 1. Re-stage latest DXVK if needed ────────────────────────
             if (HasUpdate)
@@ -755,8 +758,8 @@ public partial class DxvkService
                 {
                     CrashReporter.Log("[DxvkService.UpdateAsync] Staging not ready after download — aborting");
                     progress?.Report((AntivirusGuard.IsBlocked(AntivirusComponentName)
-                        ? "DXVK couldn't be downloaded: your antivirus removed its files. Add an exclusion for %LocalAppData%\\RHI and try again."
-                        : "DXVK staging not available", 0));
+                        ? L("DXVK couldn't be downloaded: your antivirus removed its files. Add an exclusion for %LocalAppData%\\RHI and try again.")
+                        : L("DXVK staging not available"), 0));
                     return;
                 }
             }
@@ -769,7 +772,7 @@ public partial class DxvkService
                 return;
             }
 
-            progress?.Report(("Updating DXVK DLLs...", 30));
+            progress?.Report((L("Updating DXVK DLLs..."), 30));
 
             // ── 2. Determine arch folder for staging ─────────────────────
             // For direct DX9 mode (any variant), card.GraphicsApi is Vulkan (runtime override) — use the
@@ -816,7 +819,7 @@ public partial class DxvkService
                 }
             }
 
-            progress?.Report(("Saving updated record...", 80));
+            progress?.Report((L("Saving updated record..."), 80));
 
             // ── 5. Rewrite dxvk.conf for direct DX9 installs ────────────
             if (isDx9DirectInstall)
@@ -851,21 +854,21 @@ public partial class DxvkService
             card.DxvkRecord = existingRecord;
             HasUpdate = false;
 
-            progress?.Report(("DXVK updated!", 100));
+            progress?.Report((L("DXVK updated!"), 100));
             CrashReporter.Log($"[DxvkService.UpdateAsync] Update complete for {card.GameName}");
         }
         catch (IOException ioEx) when (IsFileLockedException(ioEx))
         {
             var msg = $"File is in use — close {card.GameName} and retry.";
             CrashReporter.Log($"[DxvkService.UpdateAsync] {msg} — {ioEx.Message}");
-            progress?.Report(($"❌ {msg}", 0));
+            progress?.Report(("❌ " + L("File is in use — close {0} and retry.", card.GameName), 0));
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[DxvkService.UpdateAsync] {card.GameName} — {ex.Message}");
             CrashReporter.WriteCrashReport("DxvkService.UpdateAsync", ex,
                 note: $"Game: {card.GameName}, Path: {card.InstallPath}");
-            progress?.Report(($"❌ Update failed: {ex.Message}", 0));
+            progress?.Report(("❌ " + L("Update failed: {0}", ex.Message), 0));
         }
     }
 
@@ -879,7 +882,7 @@ public partial class DxvkService
             if (string.IsNullOrEmpty(card.InstallPath) || !Directory.Exists(card.InstallPath))
             {
                 CrashReporter.Log($"[DxvkService.CopyConfToGame] Invalid install path for '{card.GameName}'");
-                return "The game folder wasn't found.";
+                return L("The game folder wasn't found.");
             }
 
             var destPath = Path.Combine(card.InstallPath, "dxvk.conf");
@@ -1036,7 +1039,7 @@ public partial class DxvkService
 
         var original = d3d9Path + ".original";
         if (File.Exists(original))
-            return "d3d9.dll in this game belongs to another mod or RHI component, and its backup slot (d3d9.dll.original) is already used. Uninstall that mod first, then install DXVK.";
+            return L("d3d9.dll in this game belongs to another mod or RHI component, and its backup slot (d3d9.dll.original) is already used. Uninstall that mod first, then install DXVK.");
 
         File.Move(d3d9Path, original);
         foreignBackedUp = true;

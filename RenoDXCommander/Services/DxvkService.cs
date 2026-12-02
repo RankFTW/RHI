@@ -1,6 +1,7 @@
 using System.Text;
 using RenoDXCommander.Models;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -221,7 +222,7 @@ public partial class DxvkService : IDxvkService
     /// </summary>
     public static readonly (string Name, string Content)[] LiliumD3d9Presets =
     [
-        ("Safest", """
+        (N("Safest"), """
         dxvk.enableAsync                          = true
         dxvk.gplAsyncCache                        = true
         d3d9.enableSwapChainUpgrade               = true
@@ -229,7 +230,7 @@ public partial class DxvkService : IDxvkService
         d3d9.upgradeSwapChainColorSpaceTo         = scRGB
         d3d9.enforceWindowModeInternally          = disabled
         """),
-        ("2nd Safest", """
+        (N("2nd Safest"), """
         dxvk.enableAsync                          = true
         dxvk.gplAsyncCache                        = true
         d3d9.enableBackBufferUpgrade              = true
@@ -239,7 +240,7 @@ public partial class DxvkService : IDxvkService
         d3d9.upgradeSwapChainColorSpaceTo         = scRGB
         d3d9.enforceWindowModeInternally          = disabled
         """),
-        ("Slightly Unsafe", """
+        (N("Slightly Unsafe"), """
         dxvk.enableAsync                          = true
         dxvk.gplAsyncCache                        = true
         d3d9.enableSwapChainUpgrade               = true
@@ -249,7 +250,7 @@ public partial class DxvkService : IDxvkService
         d3d9.upgradeBackBufferTo                  = rgba16_sfloat
         d3d9.enforceWindowModeInternally          = disabled
         """),
-        ("Unsafer", """
+        (N("Unsafer"), """
         dxvk.enableAsync                          = true
         dxvk.gplAsyncCache                        = true
         d3d9.enableRenderTargetUpgrades           = true
@@ -272,7 +273,7 @@ public partial class DxvkService : IDxvkService
         d3d9.upgradeSwapChainColorSpaceTo         = scRGB
         d3d9.enforceWindowModeInternally          = disabled
         """),
-        ("Even Unsafer", """
+        (N("Even Unsafer"), """
         dxvk.enableAsync                          = true
         dxvk.gplAsyncCache                        = true
         d3d9.enableRenderTargetUpgrades           = true
@@ -295,7 +296,7 @@ public partial class DxvkService : IDxvkService
         d3d9.upgradeSwapChainColorSpaceTo         = scRGB
         d3d9.enforceWindowModeInternally          = disabled
         """),
-        ("Experimental", """
+        (N("Experimental"), """
         dxvk.enableAsync                          = true
         dxvk.gplAsyncCache                        = true
         d3d9.enableRenderTargetUpgrades           = true
@@ -338,14 +339,14 @@ public partial class DxvkService : IDxvkService
     /// </summary>
     public static readonly (string Name, string Content)[] LiliumD3d11Presets =
     [
-        ("Safest", """
+        (N("Safest"), """
         dxvk.enableAsync                              = true
         dxvk.gplAsyncCache                            = true
         d3d11.enableSwapChainUpgrade                  = true
         d3d11.upgradeSwapChainFormatTo                = rgba16_sfloat
         d3d11.upgradeSwapChainColorSpaceTo            = scRGB
         """),
-        ("2nd Safest", """
+        (N("2nd Safest"), """
         dxvk.enableAsync                              = true
         dxvk.gplAsyncCache                            = true
         d3d11.enableBackBufferUpgrade                 = true
@@ -354,7 +355,7 @@ public partial class DxvkService : IDxvkService
         d3d11.upgradeSwapChainFormatTo                = rgba16_sfloat
         d3d11.upgradeSwapChainColorSpaceTo            = scRGB
         """),
-        ("Slightly Unsafe", """
+        (N("Slightly Unsafe"), """
         dxvk.enableAsync                              = true
         dxvk.gplAsyncCache                            = true
         d3d11.enableBackBufferUpgrade                 = true
@@ -363,7 +364,7 @@ public partial class DxvkService : IDxvkService
         d3d11.upgradeSwapChainFormatTo                = rgba16_sfloat
         d3d11.upgradeSwapChainColorSpaceTo            = scRGB
         """),
-        ("Unsafer", """
+        (N("Unsafer"), """
         dxvk.enableAsync                              = true
         dxvk.gplAsyncCache                            = true
         d3d11.enableRenderTargetUpgrades              = true
@@ -384,7 +385,7 @@ public partial class DxvkService : IDxvkService
         d3d11.upgradeSwapChainFormatTo                = rgba16_sfloat
         d3d11.upgradeSwapChainColorSpaceTo            = scRGB
         """),
-        ("Even Unsafer", """
+        (N("Even Unsafer"), """
         dxvk.enableAsync                              = true
         dxvk.gplAsyncCache                            = true
         d3d11.enableRenderTargetUpgrades              = true
@@ -405,7 +406,7 @@ public partial class DxvkService : IDxvkService
         d3d11.upgradeSwapChainFormatTo                = rgba16_sfloat
         d3d11.upgradeSwapChainColorSpaceTo            = scRGB
         """),
-        ("Slightly Experimental", """
+        (N("Slightly Experimental"), """
         dxvk.enableAsync                              = true
         dxvk.gplAsyncCache                            = true
         d3d11.enableRenderTargetUpgrades              = true
@@ -426,7 +427,7 @@ public partial class DxvkService : IDxvkService
         d3d11.upgradeSwapChainFormatTo                = rgba16_sfloat
         d3d11.upgradeSwapChainColorSpaceTo            = scRGB
         """),
-        ("Fully Experimental", """
+        (N("Fully Experimental"), """
         dxvk.enableAsync                              = true
         dxvk.gplAsyncCache                            = true
         d3d11.enableRenderTargetUpgrades              = true

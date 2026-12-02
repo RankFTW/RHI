@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using NvAPIWrapper;
 using NvAPIWrapper.DRS;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -51,25 +52,25 @@ public partial class DlssPresetService
 
     public static readonly (string Name, uint Value)[] VSyncModeOptions =
     [
-        ("App Controlled", 0x60925292),
-        ("Force Off", 0x08416747),
-        ("Force On", 0x47814940),
-        ("Fast Sync", 0x18888888),
+        (N("App Controlled"), 0x60925292),
+        (N("Force Off"), 0x08416747),
+        (N("Force On"), 0x47814940),
+        (N("Fast Sync"), 0x18888888),
     ];
 
     public static readonly (string Name, uint Value)[] VSyncTearControlOptions =
     [
-        ("Standard", 0x96861077),
-        ("Adaptive", 0x99941284),
+        (N("Standard"), 0x96861077),
+        (N("Adaptive"), 0x99941284),
     ];
 
     // ── Power / CPU option arrays ─────────────────────────────────────────────
 
     public static readonly (string Name, uint Value)[] PowerManagementOptions =
     [
-        ("Optimal Performance", 0x00000005),
-        ("Adaptive", 0x00000000),
-        ("Maximum Performance", 0x00000001),
+        (N("Optimal Performance"), 0x00000005),
+        (N("Adaptive"), 0x00000000),
+        (N("Maximum Performance"), 0x00000001),
     ];
 
     // ── Latency option arrays ─────────────────────────────────────────────────
@@ -77,35 +78,35 @@ public partial class DlssPresetService
     /// <summary>Combined Low Latency Mode options matching NVIDIA App behavior.</summary>
     public static readonly (string Name, uint Value)[] LowLatencyModeOptions =
     [
-        ("Off", 0x00000000),
+        (N("Off"), 0x00000000),
         ("On", 0x00000001),
-        ("Ultra", 0x00000002),
+        (N("Ultra"), 0x00000002),
     ];
 
     // ── Smooth Motion option arrays ───────────────────────────────────────────
 
     public static readonly (string Name, uint Value)[] SmoothMotionEnableOptions =
     [
-        ("Off", 0x00000000),
-        ("On [40 Series+]", 0x00000001),
+        (N("Off"), 0x00000000),
+        (N("On [40 Series+]"), 0x00000001),
     ];
 
     public static readonly (string Name, uint Value)[] SmoothMotionApisOptions =
     [
-        ("None", 0x00000000),
+        (N("None"), 0x00000000),
         ("DX12", 0x00000001),
         ("DX11", 0x00000002),
         ("DX11/12", 0x00000003),
         ("VK", 0x00000004),
         ("DX12, VK", 0x00000005),
         ("DX11, VK", 0x00000006),
-        ("All [DX11/12, VK]", 0x00000007),
+        (N("All [DX11/12, VK]"), 0x00000007),
     ];
 
     public static readonly (string Name, uint Value)[] SmoothMotionFlipPacingFsOptions =
     [
-        ("Off [Latency]", 0x00000000),
-        ("On [Pacing]", 0xFFFFFFFF),
+        (N("Off [Latency]"), 0x00000000),
+        (N("On [Pacing]"), 0xFFFFFFFF),
     ];
 
     // ── Shader Cache option arrays ────────────────────────────────────────────
@@ -118,92 +119,92 @@ public partial class DlssPresetService
         ("5GB", 0x00001400),
         ("10GB", 0x00002800),
         ("12GB", 0x00003000),
-        ("16GB (Default)", 0x00004000),
+        (N("16GB (Default)"), 0x00004000),
         ("24GB", 0x00006000),
         ("32GB", 0x00008000),
         ("48GB", 0x0000C000),
         ("64GB", 0x00010000),
         ("100GB", 0x00019000),
-        ("Unlimited", 0xFFFFFFFF),
+        (N("Unlimited"), 0xFFFFFFFF),
     ];
 
     public static readonly (string Name, uint Value)[] ShaderPrecompileOptions =
     [
-        ("Off", 0x00000000),
-        ("Low (Default)", 0x00000001),
-        ("Medium", 0x00000002),
-        ("High", 0x00000003),
+        (N("Off"), 0x00000000),
+        (N("Low (Default)"), 0x00000001),
+        (N("Medium"), 0x00000002),
+        (N("High"), 0x00000003),
     ];
 
     // ── G-Sync / Refresh Rate option arrays ───────────────────────────────────
 
     public static readonly (string Name, uint Value)[] GSyncModeOptions =
     [
-        ("Off", 0x00000000),
-        ("Fullscreen only", 0x00000001),
-        ("Fullscreen/Windowed", 0x00000002),
+        (N("Off"), 0x00000000),
+        (N("Fullscreen only"), 0x00000001),
+        (N("Fullscreen/Windowed"), 0x00000002),
     ];
 
     public static readonly (string Name, uint Value)[] PreferredRefreshRateOptions =
     [
-        ("App Setting", 0x00000000),
-        ("Highest available", 0x00000001),
+        (N("App Setting"), 0x00000000),
+        (N("Highest available"), 0x00000001),
     ];
 
     public static readonly (string Name, uint Value)[] GSyncEnableOptions =
     [
-        ("Enabled", 0x00000001),
-        ("Disabled", 0x00000000),
+        (N("Enabled"), 0x00000001),
+        (N("Disabled"), 0x00000000),
     ];
 
     public static readonly (string Name, uint Value)[] FpsLimiterPresets =
     [
-        ("Off", 0),
-        ("59 FPS (60Hz VRR Cap)", 59),
-        ("73 FPS (75Hz VRR Cap)", 73),
-        ("97 FPS (100Hz VRR Cap)", 97),
-        ("116 FPS (120Hz VRR Cap)", 116),
-        ("138 FPS (144Hz VRR Cap)", 138),
-        ("157 FPS (165Hz VRR Cap)", 157),
-        ("171 FPS (180Hz VRR Cap)", 171),
-        ("189 FPS (200Hz VRR Cap)", 189),
-        ("224 FPS (240Hz VRR Cap)", 224),
-        ("258 FPS (280Hz VRR Cap)", 258),
-        ("275 FPS (300Hz VRR Cap)", 275),
-        ("324 FPS (360Hz VRR Cap)", 324),
-        ("416 FPS (480Hz VRR Cap)", 416),
-        ("Custom...", uint.MaxValue),
+        (N("Off"), 0),
+        (N("59 FPS (60Hz VRR Cap)"), 59),
+        (N("73 FPS (75Hz VRR Cap)"), 73),
+        (N("97 FPS (100Hz VRR Cap)"), 97),
+        (N("116 FPS (120Hz VRR Cap)"), 116),
+        (N("138 FPS (144Hz VRR Cap)"), 138),
+        (N("157 FPS (165Hz VRR Cap)"), 157),
+        (N("171 FPS (180Hz VRR Cap)"), 171),
+        (N("189 FPS (200Hz VRR Cap)"), 189),
+        (N("224 FPS (240Hz VRR Cap)"), 224),
+        (N("258 FPS (280Hz VRR Cap)"), 258),
+        (N("275 FPS (300Hz VRR Cap)"), 275),
+        (N("324 FPS (360Hz VRR Cap)"), 324),
+        (N("416 FPS (480Hz VRR Cap)"), 416),
+        (N("Custom..."), uint.MaxValue),
     ];
 
     // ── DMFG option arrays (global defaults) ──────────────────────────────────
 
     public static readonly (string Name, uint Value)[] DmfgFrameCountOptions =
     [
-        ("Off", 0x00000000),
-        ("3x [50 Series+]", 0x00000002),
-        ("4x [50 Series+]", 0x00000003),
-        ("5x [50 Series+]", 0x00000004),
-        ("6x [50 Series+]", 0x00000005),
+        (N("Off"), 0x00000000),
+        (N("3x [50 Series+]"), 0x00000002),
+        (N("4x [50 Series+]"), 0x00000003),
+        (N("5x [50 Series+]"), 0x00000004),
+        (N("6x [50 Series+]"), 0x00000005),
     ];
 
     public static readonly (string Name, uint Value)[] DmfgTargetFpsOptions =
     [
-        ("Off", 0x00000000),
-        ("Max Refresh Rate", 0x01000000),
-        ("59 FPS (60Hz VRR Cap)", 59),
-        ("73 FPS (75Hz VRR Cap)", 73),
-        ("97 FPS (100Hz VRR Cap)", 97),
-        ("116 FPS (120Hz VRR Cap)", 116),
-        ("138 FPS (144Hz VRR Cap)", 138),
-        ("157 FPS (165Hz VRR Cap)", 157),
-        ("171 FPS (180Hz VRR Cap)", 171),
-        ("189 FPS (200Hz VRR Cap)", 189),
-        ("224 FPS (240Hz VRR Cap)", 224),
-        ("258 FPS (280Hz VRR Cap)", 258),
-        ("275 FPS (300Hz VRR Cap)", 275),
-        ("324 FPS (360Hz VRR Cap)", 324),
-        ("416 FPS (480Hz VRR Cap)", 416),
-        ("Custom...", uint.MaxValue),
+        (N("Off"), 0x00000000),
+        (N("Max Refresh Rate"), 0x01000000),
+        (N("59 FPS (60Hz VRR Cap)"), 59),
+        (N("73 FPS (75Hz VRR Cap)"), 73),
+        (N("97 FPS (100Hz VRR Cap)"), 97),
+        (N("116 FPS (120Hz VRR Cap)"), 116),
+        (N("138 FPS (144Hz VRR Cap)"), 138),
+        (N("157 FPS (165Hz VRR Cap)"), 157),
+        (N("171 FPS (180Hz VRR Cap)"), 171),
+        (N("189 FPS (200Hz VRR Cap)"), 189),
+        (N("224 FPS (240Hz VRR Cap)"), 224),
+        (N("258 FPS (280Hz VRR Cap)"), 258),
+        (N("275 FPS (300Hz VRR Cap)"), 275),
+        (N("324 FPS (360Hz VRR Cap)"), 324),
+        (N("416 FPS (480Hz VRR Cap)"), 416),
+        (N("Custom..."), uint.MaxValue),
     ];
 
     // ── Own values (Tune undo) ────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 using RenoDXCommander.Models;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -45,7 +46,7 @@ public partial class OptiScalerService
                 FirstTimeWarningAcknowledged = true;
             }
 
-            progress?.Report(("Preparing OptiScaler install...", 5));
+            progress?.Report((L("Preparing OptiScaler install..."), 5));
 
             // ── 2. Resolve effective staging dir based on variant ────────────
             bool isNightly = variant.Equals("Nightly", StringComparison.OrdinalIgnoreCase);
@@ -58,7 +59,7 @@ public partial class OptiScalerService
             if (isCustom && customBuild == null)
             {
                 CrashReporter.Log($"[OptiScalerService] {card.GameName}: custom build {variant} no longer exists — aborting");
-                progress?.Report(("This custom OptiScaler build was removed. Pick another version in the OptiScaler settings.", 0));
+                progress?.Report((L("This custom OptiScaler build was removed. Pick another version in the OptiScaler settings."), 0));
                 return null;
             }
             // Recommended fork (manifest osForks, OsForkService): downloaded / updated from its GitHub releases
@@ -67,7 +68,7 @@ public partial class OptiScalerService
             if (isFork && fork == null)
             {
                 CrashReporter.Log($"[OptiScalerService] {card.GameName}: fork {variant} is no longer listed — aborting");
-                progress?.Report(("This OptiScaler fork is no longer available. Pick another version in the OptiScaler settings.", 0));
+                progress?.Report((L("This OptiScaler fork is no longer available. Pick another version in the OptiScaler settings."), 0));
                 return null;
             }
             // A game pinned to a release of Stable / DLSS NR / F5 / a fork (OptiScaler ⚙ › Release). The pin
@@ -94,7 +95,7 @@ public partial class OptiScalerService
                 if (effectiveStagingDir.Length == 0)
                 {
                     CrashReporter.Log($"[OptiScalerService] {card.GameName}: pinned release {nightlyBuildHint} of {variant} unavailable — aborting");
-                    progress?.Report(($"Release {nightlyBuildHint} couldn't be downloaded. Pick another in the OptiScaler settings (Release), or Latest.", 0));
+                    progress?.Report((L("Release {0} couldn't be downloaded. Pick another in the OptiScaler settings (Release), or Latest.", nightlyBuildHint), 0));
                     return null;
                 }
                 isOs10Build = Directory.Exists(Path.Combine(effectiveStagingDir, "OptiScaler"));
@@ -122,7 +123,7 @@ public partial class OptiScalerService
             // A pinned nightly build is installed as pinned.
             if (!isFixedDir && !(isNightly && !string.IsNullOrEmpty(nightlyBuildHint)))
             {
-                progress?.Report(("Checking for a newer OptiScaler release...", 6));
+                progress?.Report((L("Checking for a newer OptiScaler release..."), 6));
                 if (isF5) await CheckForF5UpdateAsync();
                 else if (isDlssNr) await CheckForDlssNrUpdateAsync();
                 else if (isNightly) await CheckForNightlyUpdateAsync();
@@ -151,8 +152,8 @@ public partial class OptiScalerService
             {
                 CrashReporter.Log($"[OptiScalerService.InstallAsync] {variant} has no OptiScaler.dll — aborting");
                 progress?.Report((isFork
-                    ? "This OptiScaler fork couldn't be downloaded. Check your connection (or GitHub token) and try again."
-                    : "This custom OptiScaler build is missing its files. Re-import it in Settings.", 0));
+                    ? L("This OptiScaler fork couldn't be downloaded. Check your connection (or GitHub token) and try again.")
+                    : L("This custom OptiScaler build is missing its files. Re-import it in Settings."), 0));
                 return null;
             }
             if (!stagingReady || hasUpdate)
@@ -166,7 +167,7 @@ public partial class OptiScalerService
                 if (!stagingReady)
                 {
                     CrashReporter.Log($"[OptiScalerService.InstallAsync] {variant} staging still not ready after download attempt — aborting");
-                    progress?.Report(($"OptiScaler {variant} staging not available", 0));
+                    progress?.Report((L("OptiScaler {0} staging not available", variant), 0));
                     return null;
                 }
                 var stagedAfter = isF5 ? StagedVersionF5 : isDlssNr ? StagedVersionDlssNr : isNightly ? GetLatestStagedNightlyBuild() : StagedVersion;
@@ -203,7 +204,7 @@ public partial class OptiScalerService
             if (ReservedDllNames.IsReserved(card.GameName, effectiveDllName))
             {
                 CrashReporter.Log($"[OptiScalerService.InstallAsync] {card.GameName}: aborting — {ReservedDllNames.Explain(card.GameName, effectiveDllName)}");
-                progress?.Report((ReservedDllNames.Explain(card.GameName, effectiveDllName) + " Pick another DLL name for OptiScaler in its settings.", 0));
+                progress?.Report((ReservedDllNames.Explain(card.GameName, effectiveDllName) + " " + L("Pick another DLL name for OptiScaler in its settings."), 0));
                 return null;
             }
 
@@ -212,7 +213,7 @@ public partial class OptiScalerService
                 && LumaService.HasStandaloneLuma(card.InstallPath))
             {
                 CrashReporter.Log($"[OptiScalerService.InstallAsync] {card.GameName}: '{effectiveDllName}' is Luma's — aborting");
-                progress?.Report(($"{effectiveDllName} is used by Luma in this game. Pick another DLL name for OptiScaler in its settings.", 0));
+                progress?.Report((L("{0} is used by Luma in this game. Pick another DLL name for OptiScaler in its settings.", effectiveDllName), 0));
                 return null;
             }
 
@@ -220,11 +221,11 @@ public partial class OptiScalerService
             if (CustomDllService.OwnersInFolder(card.InstallPath).TryGetValue(effectiveDllName, out var customOwner))
             {
                 CrashReporter.Log($"[OptiScalerService.InstallAsync] {card.GameName}: '{effectiveDllName}' is used by {customOwner} — aborting");
-                progress?.Report(($"{effectiveDllName} is used by {customOwner}. Pick another DLL name for OptiScaler in its settings, or remove the custom DLL first.", 0));
+                progress?.Report((L("{0} is used by {1}. Pick another DLL name for OptiScaler in its settings, or remove the custom DLL first.", effectiveDllName, customOwner), 0));
                 return null;
             }
 
-            progress?.Report(("Copying OptiScaler files...", 20));
+            progress?.Report((L("Copying OptiScaler files..."), 20));
 
             // ── 4. ReShade coexistence — rename RS DLL to ReShade64.dll BEFORE deploying files ──
             // This MUST happen before file deployment because OptiScaler may use the same
@@ -458,7 +459,7 @@ public partial class OptiScalerService
                 }
             }
 
-            progress?.Report(("Configuring OptiScaler INI...", 60));
+            progress?.Report((L("Configuring OptiScaler INI..."), 60));
 
             // ── 5. INI seeding and deployment ────────────────────────────────
             Directory.CreateDirectory(AuxInstallService.InisDir);
@@ -549,7 +550,7 @@ public partial class OptiScalerService
             // ── 5b. DlssNr/F5 variant: deploy forwarder + nvngx_dlssnr.dll ─────
             if (needsNrDll)
             {
-                progress?.Report(("Deploying DLSS NR runtime...", 72));
+                progress?.Report((L("Deploying DLSS NR runtime..."), 72));
                 try
                 {
                     var cachedNrDll = await GetNrRuntimeForAsync(card);
@@ -572,7 +573,7 @@ public partial class OptiScalerService
                 }
             }
 
-            progress?.Report(("Saving install record...", 80));
+            progress?.Report((L("Saving install record..."), 80));
 
             // ── 6. Create/update AuxInstalledRecord ──────────────────────────
             var record = new AuxInstalledRecord
@@ -661,7 +662,7 @@ public partial class OptiScalerService
             {
                 try
                 {
-                    progress?.Report(("Downloading OptiPatcher...", 85));
+                    progress?.Report((L("Downloading OptiPatcher..."), 85));
                     await EnsureOptiPatcherStagingAsync(progress);
 
                     var stagedAsi = Path.Combine(OptiPatcherStagingDir, OptiPatcherFileName);
@@ -681,7 +682,7 @@ public partial class OptiScalerService
                             var rootPlugins = Path.GetDirectoryName(staleAsi)!;
                             if (!Directory.EnumerateFileSystemEntries(rootPlugins).Any()) Directory.Delete(rootPlugins);
                         }
-                        progress?.Report(("OptiPatcher deployed", 90));
+                        progress?.Report((L("OptiPatcher deployed"), 90));
                     }
                     else
                     {
@@ -705,7 +706,7 @@ public partial class OptiScalerService
             else if (isNightly) HasUpdateNightly = false;
             else HasUpdate = false;
 
-            progress?.Report(("OptiScaler installed!", 100));
+            progress?.Report((L("OptiScaler installed!"), 100));
             CrashReporter.Log($"[OptiScalerService.InstallAsync] Install complete for {card.GameName}");
 
             return record;
@@ -713,7 +714,7 @@ public partial class OptiScalerService
         catch (Exception ex)
         {
             CrashReporter.Log($"[OptiScalerService.InstallAsync] {card.GameName} — {ex.GetType().Name}: {ex.Message}");
-            progress?.Report(($"Install failed: {ex.Message}", 0));
+            progress?.Report((L("Install failed: {0}", ex.Message), 0));
             if (ranV10Hook)
             {
                 try { V10InstallFailedHook?.Invoke(card); }
@@ -1307,7 +1308,7 @@ public partial class OptiScalerService
     {
         try
         {
-            progress?.Report(("Preparing OptiScaler update...", 5));
+            progress?.Report((L("Preparing OptiScaler update..."), 5));
 
             // ── Read variant from tracking record ─────────────────────────
             var record = _auxInstaller.FindRecord(card.GameName, card.InstallPath, AddonType);
@@ -1323,7 +1324,7 @@ public partial class OptiScalerService
             if (isCustom && customBuild == null)
             {
                 CrashReporter.Log($"[OptiScalerService] {card.GameName}: custom build {variant} no longer exists — aborting");
-                progress?.Report(("This custom OptiScaler build was removed. Pick another version in the OptiScaler settings.", 0));
+                progress?.Report((L("This custom OptiScaler build was removed. Pick another version in the OptiScaler settings."), 0));
                 return;
             }
             // Recommended fork (manifest osForks, OsForkService): downloaded / updated from its GitHub releases
@@ -1332,7 +1333,7 @@ public partial class OptiScalerService
             if (isFork && fork == null)
             {
                 CrashReporter.Log($"[OptiScalerService] {card.GameName}: fork {variant} is no longer listed — aborting");
-                progress?.Report(("This OptiScaler fork is no longer available. Pick another version in the OptiScaler settings.", 0));
+                progress?.Report((L("This OptiScaler fork is no longer available. Pick another version in the OptiScaler settings."), 0));
                 return;
             }
             // A game pinned to a release of Stable / DLSS NR / F5 / a fork (OptiScaler ⚙ › Release). The pin
@@ -1360,7 +1361,7 @@ public partial class OptiScalerService
                 if (effectiveStagingDir.Length == 0)
                 {
                     CrashReporter.Log($"[OptiScalerService] {card.GameName}: pinned release {nightlyBuildHint} of {variant} unavailable — aborting");
-                    progress?.Report(($"Release {nightlyBuildHint} couldn't be downloaded. Pick another in the OptiScaler settings (Release), or Latest.", 0));
+                    progress?.Report((L("Release {0} couldn't be downloaded. Pick another in the OptiScaler settings (Release), or Latest.", nightlyBuildHint), 0));
                     return;
                 }
                 isOs10Build = Directory.Exists(Path.Combine(effectiveStagingDir, "OptiScaler"));
@@ -1400,7 +1401,7 @@ public partial class OptiScalerService
                 if (after == null || string.Equals(before, after, StringComparison.Ordinal))
                 {
                     CrashReporter.Log($"[OptiScalerService.UpdateAsync] Nightly update couldn't be downloaded — '{card.GameName}' left on {before}");
-                    progress?.Report(("OptiScaler Nightly update couldn't be downloaded", 0));
+                    progress?.Report((L("OptiScaler Nightly update couldn't be downloaded"), 0));
                     return;
                 }
                 effectiveNightlyBuild = after;
@@ -1423,7 +1424,7 @@ public partial class OptiScalerService
                 {
                     // Nothing new to put in the game: leave it as it is
                     CrashReporter.Log($"[OptiScalerService.UpdateAsync] {variant} update couldn't be downloaded — '{card.GameName}' left on {before}");
-                    progress?.Report(($"OptiScaler {variant} update couldn't be downloaded", 0));
+                    progress?.Report((L("OptiScaler {0} update couldn't be downloaded", variant), 0));
                     return;
                 }
             }
@@ -1437,8 +1438,8 @@ public partial class OptiScalerService
             {
                 CrashReporter.Log($"[OptiScalerService.UpdateAsync] {variant} has no OptiScaler.dll — aborting");
                 progress?.Report((isFork
-                    ? "This OptiScaler fork couldn't be downloaded. Check your connection (or GitHub token) and try again."
-                    : "This custom OptiScaler build is missing its files. Re-import it in Settings.", 0));
+                    ? L("This OptiScaler fork couldn't be downloaded. Check your connection (or GitHub token) and try again.")
+                    : L("This custom OptiScaler build is missing its files. Re-import it in Settings."), 0));
                 return;
             }
             if (!stagingReady)
@@ -1465,7 +1466,7 @@ public partial class OptiScalerService
                 if (!stagingReady)
                 {
                     CrashReporter.Log($"[OptiScalerService.UpdateAsync] {variant} staging still not ready after download attempt — aborting");
-                    progress?.Report(($"OptiScaler {variant} staging not available", 0));
+                    progress?.Report((L("OptiScaler {0} staging not available", variant), 0));
                     return;
                 }
             }
@@ -1477,11 +1478,11 @@ public partial class OptiScalerService
             if (string.IsNullOrEmpty(installedDll))
             {
                 CrashReporter.Log($"[OptiScalerService.UpdateAsync] No installed DLL filename found for {card.GameName} — aborting");
-                progress?.Report(("Update failed: no installed DLL found", 0));
+                progress?.Report((L("Update failed: no installed DLL found"), 0));
                 return;
             }
 
-            progress?.Report(("Updating OptiScaler files...", 20));
+            progress?.Report((L("Updating OptiScaler files..."), 20));
 
             // Files OptiScaler put in the game folder last time (rhi_install.txt), so a file this build
             // adds that the game also ships gets a .original backup. Null = unknown (very old install).
@@ -1711,7 +1712,7 @@ public partial class OptiScalerService
                 }
             }
 
-            progress?.Report(("Updating tracking record...", 80));
+            progress?.Report((L("Updating tracking record..."), 80));
 
             // ── 5. Update tracking record with new version ───────────────────
             if (record != null)
@@ -1794,14 +1795,14 @@ public partial class OptiScalerService
                     CrashReporter.Log($"[OptiScalerService.UpdateAsync] {card.GameName}: rhi_install.txt not updated");
             }
 
-            progress?.Report(("OptiScaler updated!", 100));
+            progress?.Report((L("OptiScaler updated!"), 100));
             CrashReporter.Log($"[OptiScalerService.UpdateAsync] Update complete for {card.GameName}");
         }
         catch (Exception ex)
         {
             // Type + stack included: some failures here (e.g. WinUI COM errors) have an empty Message
             CrashReporter.Log($"[OptiScalerService.UpdateAsync] {card.GameName} — {ex.GetType().Name} (0x{ex.HResult:X8}): {ex.Message}\n{ex.StackTrace}");
-            progress?.Report(($"Update failed: {ex.Message}", 0));
+            progress?.Report((L("Update failed: {0}", ex.Message), 0));
         }
     }
 

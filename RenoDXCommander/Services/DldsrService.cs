@@ -14,6 +14,7 @@ using System.Management;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Win32;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -313,7 +314,7 @@ public class DldsrService : IDldsrService
     public async Task<bool> ApplyStateAsync(string label, IProgress<string>? progress = null, int? smoothnessOverride = null)
     {
         CrashReporter.Log($"[DldsrService.ApplyStateAsync] Applying state '{label}'" + (smoothnessOverride.HasValue ? $" with smoothness override {smoothnessOverride}%" : ""));
-        progress?.Report("Loading capture...");
+        progress?.Report(L("Loading capture..."));
         var captures = LoadCaptures();
         var capture = captures.FirstOrDefault(c => c.Label.Equals(label, StringComparison.OrdinalIgnoreCase));
         if (capture == null)
@@ -332,7 +333,7 @@ public class DldsrService : IDldsrService
         }
 
         // Write capture to ProgramData for SYSTEM-accessible path (user temp is inaccessible to SYSTEM)
-        progress?.Report("Preparing DLDSR configuration...");
+        progress?.Report(L("Preparing DLDSR configuration..."));
         Directory.CreateDirectory(ProgramDataDir);
         var stateFile = Path.Combine(ProgramDataDir, "dldsr-state.json");
         try
@@ -380,7 +381,7 @@ public class DldsrService : IDldsrService
         }
 
         // Execute registry writes via scheduled task (SYSTEM privilege)
-        progress?.Report("Writing DLDSR configuration...");
+        progress?.Report(L("Writing DLDSR configuration..."));
         if (!await ExecuteAsSystemAsync(stateFile))
         {
             CrashReporter.Log("[DldsrService.ApplyStateAsync] Failed to execute registry writes");
@@ -388,7 +389,7 @@ public class DldsrService : IDldsrService
         }
 
         // Restart GPU adapter
-        progress?.Report("Restarting GPU adapter...");
+        progress?.Report(L("Restarting GPU adapter..."));
         if (!await RestartGpuAdapterAsync())
         {
             CrashReporter.Log("[DldsrService.ApplyStateAsync] Failed to restart GPU adapter");
@@ -396,7 +397,7 @@ public class DldsrService : IDldsrService
         }
 
         // Wait for displays to come back
-        progress?.Report("Waiting for displays...");
+        progress?.Report(L("Waiting for displays..."));
         await Task.Delay(12000);
 
         CrashReporter.Log($"[DldsrService.ApplyStateAsync] Successfully applied '{label}'");
@@ -757,7 +758,7 @@ try {
         }
 
         CrashReporter.Log($"[DldsrService.SetSmoothnessAsync] Setting smoothness to {smoothness}%");
-        progress?.Report("Reading current DLDSR state...");
+        progress?.Report(L("Reading current DLDSR state..."));
 
         try
         {
@@ -831,7 +832,7 @@ try {
                 return false;
             }
 
-            progress?.Report("Preparing smoothness configuration...");
+            progress?.Report(L("Preparing smoothness configuration..."));
 
             // Build a capture with modified smoothness
             var monitors = new List<DldsrMonitorCapture>();
@@ -868,7 +869,7 @@ try {
             CrashReporter.Log($"[DldsrService.SetSmoothnessAsync] Wrote state file to {stateFile}");
 
             // Execute registry writes via scheduled task (SYSTEM privilege)
-            progress?.Report("Writing smoothness configuration...");
+            progress?.Report(L("Writing smoothness configuration..."));
             if (!await ExecuteAsSystemAsync(stateFile))
             {
                 CrashReporter.Log("[DldsrService.SetSmoothnessAsync] Failed to execute registry writes");
@@ -878,14 +879,14 @@ try {
             // GPU restart required — the driver reads DisplayDatabase at adapter startup only,
             // not live. nvcontainer.exe updates smoothness live via a privileged IPC channel
             // that is not available to third-party apps.
-            progress?.Report("Restarting GPU adapter...");
+            progress?.Report(L("Restarting GPU adapter..."));
             if (!await RestartGpuAdapterAsync())
             {
                 CrashReporter.Log("[DldsrService.SetSmoothnessAsync] Failed to restart GPU adapter");
                 return false;
             }
 
-            progress?.Report("Waiting for displays...");
+            progress?.Report(L("Waiting for displays..."));
             await Task.Delay(12000);
 
             CrashReporter.Log($"[DldsrService.SetSmoothnessAsync] Successfully set smoothness to {smoothness}%");

@@ -97,7 +97,7 @@ public static class TuneItems
     private static string? NeedNvidia(DisplayModeContext c) => c.NvidiaReady ? null : N("No NVIDIA graphics card / driver found");
 
     private static IReadOnlyList<(string, string)> Opts((string Name, uint Value)[] list)
-        => list.Select(o => (o.Name, S(o.Value))).ToList();
+        => list.Select(o => (L(o.Name), S(o.Value))).ToList();
 
     private static DisplayModeItem Copy(string key, string label, string group)
     {
@@ -200,7 +200,7 @@ public static class TuneItems
             {
                 Key = TuneItemKeys.ReBarSize, Label = N("ReBAR size limit"), Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
                 Help = N("ReBAR's size limit (with ReBAR On)."),
-                Choices = () => DlssPresetService.ReBarSizeLimits.Select(o => (o.Name, o.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
+                Choices = () => DlssPresetService.ReBarSizeLimits.Select(o => (L(o.Name), o.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
                 Unavailable = NeedNvidia,
                 Read = c => c.Nvidia!.GetReBarSizeLimit(c.GameName, c.InstallPath).ToString(CultureInfo.InvariantCulture),
                 Write = (c, v) => ulong.TryParse(v, out var n) && c.Nvidia!.SetReBarSizeLimit(c.GameName, c.InstallPath, n) ? null : WriteFailed,
@@ -210,7 +210,7 @@ public static class TuneItems
                 Key = TuneItemKeys.LodBias, Label = N("LOD bias"), Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
                 Help = N("Texture LOD bias for this game (DirectX)."),
                 Choices = () => DlssPresetService.LodBiasOptions
-                    .Select(o => (o.Name, o.Eighths?.ToString(CultureInfo.InvariantCulture) ?? "default")).ToList(),
+                    .Select(o => (L(o.Name), o.Eighths?.ToString(CultureInfo.InvariantCulture) ?? "default")).ToList(),
                 Unavailable = NeedNvidia,
                 Read = c => c.Nvidia!.GetLodBias(c.GameName, c.InstallPath)?.ToString(CultureInfo.InvariantCulture) ?? "default",
                 Write = (c, v) =>
@@ -221,14 +221,14 @@ public static class TuneItems
                 },
             },
             Uint(TuneItemKeys.Aniso, N("Anisotropic filtering"), N("The driver's anisotropic filtering for this game."),
-                DlssPresetService.AnisoOptions.Select(o => (o.Name, o.Level)).ToArray(),
+                DlssPresetService.AnisoOptions.Select(o => (L(o.Name), o.Level)).ToArray(),
                 (n, g, p) => n.GetAnisoLevel(g, p), (n, g, p, v) => n.SetAnisoLevel(g, p, v)),
             new()
             {
                 Key = TuneItemKeys.TextureQuality, Label = N("Texture filtering quality"), Group = GroupDriver, Kind = DisplayModeValueKind.Choice,
                 Help = N("The driver's texture filtering quality for this game."),
                 Choices = () => DlssPresetService.TextureQualityOptions
-                    .Select(o => (o.Name, o.Value?.ToString(CultureInfo.InvariantCulture) ?? "default")).ToList(),
+                    .Select(o => (L(o.Name), o.Value?.ToString(CultureInfo.InvariantCulture) ?? "default")).ToList(),
                 Unavailable = NeedNvidia,
                 Read = c => c.Nvidia!.GetTextureQuality(c.GameName, c.InstallPath)?.ToString(CultureInfo.InvariantCulture) ?? "default",
                 Write = (c, v) =>

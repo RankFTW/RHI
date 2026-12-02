@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -18,11 +19,11 @@ public partial class OptiScalerService
             if (IsStagingReady && !HasUpdate)
             {
                 CrashReporter.Log("[OptiScalerService.EnsureStagingAsync] Staging already valid — skipping download");
-                progress?.Report(("OptiScaler staging ready", 100));
+                progress?.Report((L("OptiScaler staging ready"), 100));
                 return;
             }
 
-            progress?.Report(("Checking OptiScaler release...", 5));
+            progress?.Report((L("Checking OptiScaler release..."), 5));
 
             // ── 2. Fetch latest release metadata from GitHub API ─────────────────
             string? json;
@@ -86,7 +87,7 @@ public partial class OptiScalerService
             {
                 CrashReporter.Log($"[OptiScalerService.EnsureStagingAsync] Already up to date ({tagName})");
                 HasUpdate = false; // the staged build is the latest
-                progress?.Report(("OptiScaler up to date", 100));
+                progress?.Report((L("OptiScaler up to date"), 100));
                 return;
             }
             if (IsStagingReady && PulledReleases.Holds("OptiScaler", cachedVersion, tagName))
@@ -95,7 +96,7 @@ public partial class OptiScalerService
                 return;
             }
 
-            progress?.Report(($"Downloading OptiScaler ({assetName})...", 10));
+            progress?.Report((L("Downloading OptiScaler ({0})...", assetName), 10));
             CrashReporter.Log($"[OptiScalerService.EnsureStagingAsync] Downloading {assetName} from {downloadUrl}");
 
             // ── 5. Download the .7z archive to a temp file ──────────────────────
@@ -126,7 +127,7 @@ public partial class OptiScalerService
                         if (total > 0)
                         {
                             var pct = 10 + (double)downloaded / total * 60; // 10–70%
-                            progress?.Report(($"Downloading OptiScaler... {downloaded / 1024} KB / {total / 1024} KB", pct));
+                            progress?.Report((L("Downloading OptiScaler... {0} KB / {1} KB", downloaded / 1024, total / 1024), pct));
                         }
                     }
                 }
@@ -141,7 +142,7 @@ public partial class OptiScalerService
             }
 
             // ── 6. Extract the .7z archive to staging using bundled 7z.exe ──────
-            progress?.Report(("Extracting OptiScaler...", 75));
+            progress?.Report((L("Extracting OptiScaler..."), 75));
             try
             {
                 var sevenZipExe = AppPaths.Find7Zip();
@@ -247,7 +248,7 @@ public partial class OptiScalerService
                 CrashReporter.Log($"[OptiScalerService.EnsureStagingAsync] Failed to write version file — {ex.Message}");
             }
 
-            progress?.Report(("OptiScaler staging ready", 100));
+            progress?.Report((L("OptiScaler staging ready"), 100));
             CrashReporter.Log("[OptiScalerService.EnsureStagingAsync] Staging complete");
         }
         catch (Exception ex)
@@ -420,7 +421,7 @@ public partial class OptiScalerService
     {
         try
         {
-            progress?.Report(("Checking OptiPatcher release...", 0));
+            progress?.Report((L("Checking OptiPatcher release..."), 0));
 
             // ── 1. Fetch rolling release metadata from GitHub API ────────────
             string? json;
@@ -491,11 +492,11 @@ public partial class OptiScalerService
                 && File.Exists(stagedAsiPath))
             {
                 CrashReporter.Log($"[OptiScalerService.EnsureOptiPatcherStagingAsync] Already up to date ({version})");
-                progress?.Report(("OptiPatcher up to date", 100));
+                progress?.Report((L("OptiPatcher up to date"), 100));
                 return;
             }
 
-            progress?.Report(($"Downloading OptiPatcher ({version})...", 30));
+            progress?.Report((L("Downloading OptiPatcher ({0})...", version), 30));
             CrashReporter.Log($"[OptiScalerService.EnsureOptiPatcherStagingAsync] Downloading {OptiPatcherFileName} from {downloadUrl}");
 
             // ── 4. Download the .asi file directly ──────────────────────────
@@ -533,7 +534,7 @@ public partial class OptiScalerService
             // ── 6. Auto-deploy to all games that have OptiPatcher installed ──
             SyncOptiPatcherToGames();
 
-            progress?.Report(("OptiPatcher staging ready", 100));
+            progress?.Report((L("OptiPatcher staging ready"), 100));
             CrashReporter.Log("[OptiScalerService.EnsureOptiPatcherStagingAsync] Staging complete");
             App.Services.GetRequiredService<IUpdateLogService>().Record(new Models.UpdateLogEntry
             {
@@ -674,7 +675,7 @@ public partial class OptiScalerService
     {
         try
         {
-            progress?.Report(("Checking DLSS cache...", 0));
+            progress?.Report((L("Checking DLSS cache..."), 0));
 
             var dlssSvc = _dlssStreamlineServiceLazy.Value;
 
@@ -682,16 +683,16 @@ public partial class OptiScalerService
             if (dlssSvc.DlssVersions.Count == 0)
                 await dlssSvc.FetchManifestAsync().ConfigureAwait(false);
 
-            progress?.Report(("Caching latest DLSS SR...", 20));
+            progress?.Report((L("Caching latest DLSS SR..."), 20));
             await dlssSvc.EnsureNewestDlssCachedAsync().ConfigureAwait(false);
 
-            progress?.Report(("Caching latest DLSS RR...", 50));
+            progress?.Report((L("Caching latest DLSS RR..."), 50));
             await dlssSvc.EnsureNewestDlssdCachedAsync().ConfigureAwait(false);
 
-            progress?.Report(("Caching latest DLSS FG...", 80));
+            progress?.Report((L("Caching latest DLSS FG..."), 80));
             await dlssSvc.EnsureNewestDlssgCachedAsync().ConfigureAwait(false);
 
-            progress?.Report(("DLSS cache ready", 100));
+            progress?.Report((L("DLSS cache ready"), 100));
             CrashReporter.Log("[OptiScalerService.EnsureDlssStagingAsync] All DLSS DLLs cached from dlss_manifest.json");
         }
         catch (Exception ex)
@@ -855,11 +856,11 @@ public partial class OptiScalerService
             if (IsStagingReadyNightly && !HasUpdateNightly)
             {
                 CrashReporter.Log("[OptiScalerService.EnsureNightlyStagingAsync] Staging already valid — skipping");
-                progress?.Report(("OptiScaler Nightly staging ready", 100));
+                progress?.Report((L("OptiScaler Nightly staging ready"), 100));
                 return;
             }
 
-            progress?.Report(("Checking OptiScaler Nightly release...", 5));
+            progress?.Report((L("Checking OptiScaler Nightly release..."), 5));
             // When an update is known, invalidate the ETag so we get a fresh response
             // instead of a 304 that would return the old tagName.
             if (HasUpdateNightly) _etagCache.Invalidate(NightlyReleasesApi);
@@ -873,7 +874,7 @@ public partial class OptiScalerService
             if (json == null)
             {
                 CrashReporter.Log("[OptiScalerService.EnsureNightlyStagingAsync] ETag hit — staging is current");
-                progress?.Report(("OptiScaler Nightly up to date", 100));
+                progress?.Report((L("OptiScaler Nightly up to date"), 100));
                 return;
             }
 
@@ -928,7 +929,7 @@ public partial class OptiScalerService
                 var newestAvailable = _availableNightlyBuilds.FirstOrDefault();
                 if (newestAvailable == null || string.Equals(newestAvailable, tagName, StringComparison.Ordinal))
                     HasUpdateNightly = false;
-                progress?.Report(("OptiScaler Nightly up to date", 100));
+                progress?.Report((L("OptiScaler Nightly up to date"), 100));
                 return;
             }
 
@@ -1276,11 +1277,11 @@ public partial class OptiScalerService
             if (IsNightlyBuildStaged(buildDate))
             {
                 CrashReporter.Log($"[OptiScalerService.EnsureNightlyBuildStagingAsync] Build {buildDate} already staged — skipping");
-                progress?.Report(($"OptiScaler Nightly {buildDate} ready", 100));
+                progress?.Report((L("OptiScaler Nightly {0} ready", buildDate), 100));
                 return;
             }
 
-            progress?.Report(($"Checking OptiScaler Nightly {buildDate}...", 5));
+            progress?.Report((L("Checking OptiScaler Nightly {0}...", buildDate), 5));
 
             // Fetch the releases list to find the download URL for this specific build
             string? json;
@@ -1389,7 +1390,7 @@ public partial class OptiScalerService
                     await file.WriteAsync(buf.AsMemory(0, read));
                     downloaded += read;
                     if (total > 0)
-                        progress?.Report(($"Downloading {buildDate}... {downloaded / 1024} KB / {total / 1024} KB", 10 + (double)downloaded / total * 60));
+                        progress?.Report((L("Downloading {0}... {1} KB / {2} KB", buildDate, downloaded / 1024, total / 1024), 10 + (double)downloaded / total * 60));
                 }
             }
         }
@@ -1400,7 +1401,7 @@ public partial class OptiScalerService
             return;
         }
 
-        progress?.Report(($"Extracting OptiScaler Nightly {buildDate}...", 75));
+        progress?.Report((L("Extracting OptiScaler Nightly {0}...", buildDate), 75));
         try
         {
             var sevenZipExe = AppPaths.Find7Zip();
@@ -1474,7 +1475,7 @@ public partial class OptiScalerService
             if (System.IO.File.Exists(tempArchive)) try { System.IO.File.Delete(tempArchive); } catch (Exception ex) { CrashReporter.Log($"[OptiScalerService.DownloadNightlyBuild] Temp archive cleanup failed — {ex.Message}"); }
         }
 
-        progress?.Report(($"OptiScaler Nightly {buildDate} ready", 100));
+        progress?.Report((L("OptiScaler Nightly {0} ready", buildDate), 100));
     }
 
     // ── DLSS NR variant staging ───────────────────────────────────────────────
@@ -1489,7 +1490,7 @@ public partial class OptiScalerService
         if (!_dlssNrStagingLock.Wait(0))
         {
             CrashReporter.Log("[OptiScalerService.EnsureDlssNrStagingAsync] Another download is running — waiting for it");
-            progress?.Report(("Waiting for the OptiScaler DLSS NR download already running...", 5));
+            progress?.Report((L("Waiting for the OptiScaler DLSS NR download already running..."), 5));
             await _dlssNrStagingLock.WaitAsync().ConfigureAwait(false);
         }
         try { await EnsureDlssNrStagingAsyncCoreAsync(progress).ConfigureAwait(false); }
@@ -1504,11 +1505,11 @@ public partial class OptiScalerService
             if (IsStagingReadyDlssNr && !HasUpdateDlssNr)
             {
                 CrashReporter.Log("[OptiScalerService.EnsureDlssNrStagingAsync] Staging already valid — skipping");
-                progress?.Report(("OptiScaler DLSS NR staging ready", 100));
+                progress?.Report((L("OptiScaler DLSS NR staging ready"), 100));
                 return;
             }
 
-            progress?.Report(("Checking OptiScaler DLSS NR release...", 5));
+            progress?.Report((L("Checking OptiScaler DLSS NR release..."), 5));
             string? json;
             try { json = await _etagCache.GetWithETagAsync(_http, DlssNrReleasesApi).ConfigureAwait(false); }
             catch (Exception ex)
@@ -1582,7 +1583,7 @@ public partial class OptiScalerService
             {
                 CrashReporter.Log($"[OptiScalerService.EnsureDlssNrStagingAsync] Already up to date ({tagName})");
                 HasUpdateDlssNr = false; // the staged build is the latest
-                progress?.Report(("OptiScaler DLSS NR up to date", 100));
+                progress?.Report((L("OptiScaler DLSS NR up to date"), 100));
                 return;
             }
             if (IsStagingReadyDlssNr && PulledReleases.Holds("OptiScaler (DLSS NR)", cachedVersion, tagName))
@@ -1591,7 +1592,7 @@ public partial class OptiScalerService
                 return;
             }
 
-            progress?.Report(($"Downloading OptiScaler DLSS NR ({assetName})...", 10));
+            progress?.Report((L("Downloading OptiScaler DLSS NR ({0})...", assetName), 10));
             CrashReporter.Log($"[OptiScalerService.EnsureDlssNrStagingAsync] Downloading {assetName} from {downloadUrl}");
 
             Directory.CreateDirectory(DlssNrStagingDir);
@@ -1621,7 +1622,7 @@ public partial class OptiScalerService
                         if (total > 0)
                         {
                             var pct = 10 + (double)downloaded / total * 60;
-                            progress?.Report(($"Downloading OptiScaler DLSS NR... {downloaded / 1024} KB / {total / 1024} KB", pct));
+                            progress?.Report((L("Downloading OptiScaler DLSS NR... {0} KB / {1} KB", downloaded / 1024, total / 1024), pct));
                         }
                     }
                 }
@@ -1635,7 +1636,7 @@ public partial class OptiScalerService
                 return;
             }
 
-            progress?.Report(("Extracting OptiScaler DLSS NR...", 75));
+            progress?.Report((L("Extracting OptiScaler DLSS NR..."), 75));
             try
             {
                 var tempExtractDir = Path.Combine(Path.GetTempPath(), $"RHI_optiscaler_dlssnr_{Guid.NewGuid():N}");
@@ -1686,7 +1687,7 @@ public partial class OptiScalerService
             }
 
             HasUpdateDlssNr = false;
-            progress?.Report(("OptiScaler DLSS NR staging ready", 100));
+            progress?.Report((L("OptiScaler DLSS NR staging ready"), 100));
             CrashReporter.Log("[OptiScalerService.EnsureDlssNrStagingAsync] Staging complete");
         }
         catch (Exception ex)
@@ -1736,7 +1737,7 @@ public partial class OptiScalerService
         if (!_f5StagingLock.Wait(0))
         {
             CrashReporter.Log("[OptiScalerService.EnsureF5StagingAsync] Another download is running — waiting for it");
-            progress?.Report(("Waiting for the OptiScaler F5 DLSSNR download already running...", 5));
+            progress?.Report((L("Waiting for the OptiScaler F5 DLSSNR download already running..."), 5));
             await _f5StagingLock.WaitAsync().ConfigureAwait(false);
         }
         try { await EnsureF5StagingAsyncCoreAsync(progress).ConfigureAwait(false); }
@@ -1751,11 +1752,11 @@ public partial class OptiScalerService
             if (IsStagingReadyF5 && !HasUpdateF5)
             {
                 CrashReporter.Log("[OptiScalerService.EnsureF5StagingAsync] Staging already valid — skipping");
-                progress?.Report(("OptiScaler F5 DLSSNR staging ready", 100));
+                progress?.Report((L("OptiScaler F5 DLSSNR staging ready"), 100));
                 return;
             }
 
-            progress?.Report(("Checking OptiScaler F5 DLSSNR release...", 5));
+            progress?.Report((L("Checking OptiScaler F5 DLSSNR release..."), 5));
             string? json;
             try { json = await _etagCache.GetWithETagAsync(_http, F5ReleasesApi).ConfigureAwait(false); }
             catch (Exception ex)
@@ -1814,7 +1815,7 @@ public partial class OptiScalerService
             {
                 CrashReporter.Log($"[OptiScalerService.EnsureF5StagingAsync] Already up to date ({tagName})");
                 HasUpdateF5 = false; // the staged build is the latest
-                progress?.Report(("OptiScaler F5 DLSSNR up to date", 100));
+                progress?.Report((L("OptiScaler F5 DLSSNR up to date"), 100));
                 return;
             }
             if (IsStagingReadyF5 && PulledReleases.Holds("OptiScaler (F5 DLSSNR)", cachedVersion, tagName))
@@ -1823,7 +1824,7 @@ public partial class OptiScalerService
                 return;
             }
 
-            progress?.Report(($"Downloading OptiScaler F5 DLSSNR ({assetName})...", 10));
+            progress?.Report((L("Downloading OptiScaler F5 DLSSNR ({0})...", assetName), 10));
             CrashReporter.Log($"[OptiScalerService.EnsureF5StagingAsync] Downloading {assetName} from {downloadUrl}");
 
             Directory.CreateDirectory(F5StagingDir);
@@ -1847,7 +1848,7 @@ public partial class OptiScalerService
                 {
                     await file.WriteAsync(buf.AsMemory(0, read)).ConfigureAwait(false);
                     downloaded += read;
-                    if (total > 0) progress?.Report(($"Downloading F5 DLSSNR... {downloaded / 1024 / 1024} MB / {total / 1024 / 1024} MB", 10 + (double)downloaded / total * 80));
+                    if (total > 0) progress?.Report((L("Downloading F5 DLSSNR... {0} MB / {1} MB", downloaded / 1024 / 1024, total / 1024 / 1024), 10 + (double)downloaded / total * 80));
                 }
                 CrashReporter.Log($"[OptiScalerService.EnsureF5StagingAsync] Downloaded {downloaded} bytes");
             }
@@ -1902,7 +1903,7 @@ public partial class OptiScalerService
             }
 
             HasUpdateF5 = false;
-            progress?.Report(("OptiScaler F5 DLSSNR staging ready", 100));
+            progress?.Report((L("OptiScaler F5 DLSSNR staging ready"), 100));
             CrashReporter.Log("[OptiScalerService.EnsureF5StagingAsync] Staging complete");
         }
         catch (Exception ex)

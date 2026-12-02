@@ -282,7 +282,7 @@ public static class DisplayModeItems
         {
             Key = DisplayModeItemKeys.DlssSrPreset, Label = N("DLSS Super Resolution preset"), Group = GroupImage, Kind = DisplayModeValueKind.Choice,
             Help = N("The driver's DLSS SR preset override for this game (NVIDIA profile)."),
-            Choices = () => DlssPresetService.SrPresets.Select(p => (p.Name, p.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
+            Choices = () => DlssPresetService.SrPresets.Select(p => (L(p.Name), p.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
             Unavailable = NeedNvidia,
             Read = c => c.Nvidia!.GetSrPreset(c.GameName, c.InstallPath).ToString(CultureInfo.InvariantCulture),
             Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetSrPreset(c.GameName, c.InstallPath, p) ? null : N("Couldn't write the NVIDIA profile"),
@@ -292,7 +292,7 @@ public static class DisplayModeItems
             Key = DisplayModeItemKeys.DlssSrScale, Label = N("DLSS Super Resolution render scale"), Group = GroupImage, Kind = DisplayModeValueKind.Choice,
             Help = N("The driver's DLSS SR render scale override, e.g. Performance on a 4K TV and Quality on a 1440p monitor."),
             Choices = () => DlssPresetService.RenderScaleOptions.Where(o => o.Value != 0xFFFFFFFF)
-                .Select(o => (o.Name, o.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
+                .Select(o => (L(o.Name), o.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
             Unavailable = NeedNvidia,
             Read = c => c.Nvidia!.GetSrRenderScale(c.GameName, c.InstallPath).ToString(CultureInfo.InvariantCulture),
             Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetSrRenderScale(c.GameName, c.InstallPath, p) ? null : N("Couldn't write the NVIDIA profile"),
@@ -301,7 +301,7 @@ public static class DisplayModeItems
         {
             Key = DisplayModeItemKeys.DlssRrPreset, Label = N("DLSS Ray Reconstruction preset"), Group = GroupImage, Kind = DisplayModeValueKind.Choice,
             Help = N("The driver's DLSS Ray Reconstruction preset override for this game (NVIDIA profile). Used in games with ray reconstruction."),
-            Choices = () => DlssPresetService.RrPresets.Select(p => (p.Name, p.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
+            Choices = () => DlssPresetService.RrPresets.Select(p => (L(p.Name), p.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
             Unavailable = NeedNvidia,
             Read = c => c.Nvidia!.GetRrPreset(c.GameName, c.InstallPath).ToString(CultureInfo.InvariantCulture),
             Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetRrPreset(c.GameName, c.InstallPath, p) ? null : N("Couldn't write the NVIDIA profile"),
@@ -311,7 +311,7 @@ public static class DisplayModeItems
             Key = DisplayModeItemKeys.DlssRrScale, Label = N("DLSS Ray Reconstruction render scale"), Group = GroupImage, Kind = DisplayModeValueKind.Choice,
             Help = N("The driver's DLSS Ray Reconstruction render scale override. Used instead of the Super Resolution one while ray reconstruction is on."),
             Choices = () => DlssPresetService.RenderScaleOptions.Where(o => o.Value != 0xFFFFFFFF)
-                .Select(o => (o.Name, o.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
+                .Select(o => (L(o.Name), o.Value.ToString(CultureInfo.InvariantCulture))).ToList(),
             Unavailable = NeedNvidia,
             Read = c => c.Nvidia!.GetRrRenderScale(c.GameName, c.InstallPath).ToString(CultureInfo.InvariantCulture),
             Write = (c, v) => uint.TryParse(v, out var p) && c.Nvidia!.SetRrRenderScale(c.GameName, c.InstallPath, p) ? null : N("Couldn't write the NVIDIA profile"),
