@@ -5,6 +5,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -161,7 +162,7 @@ public partial class MainViewModel
                 AfterFolderMigration(game.Name, store, oldDir, newDir, outcome);
                 var shown = InstallFolderMover.IsInside(newDir, root) && !InstallFolderMover.SamePath(newDir, root)
                     ? Path.GetRelativePath(root, newDir) : newDir;
-                var msg = $"Moved {game.Name}'s mods to {shown}";
+                var msg = L("Moved {0}'s mods to {1}", game.Name, shown);
                 lock (_folderMigrationNotices) _folderMigrationNotices.Add((game.Name, store, msg));
             }
             else if (!outcome.NothingToMove)

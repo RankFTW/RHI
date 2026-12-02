@@ -5,6 +5,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -33,7 +34,7 @@ public partial class MainViewModel
         if (!await CheckInstallWarningAsync(card.GameName, "renodx")) return;
 
         card.IsInstalling = true;
-        card.ActionMessage = "Fetching mod info...";
+        card.ActionMessage = L("Fetching mod info...");
 
         try
         {
@@ -41,7 +42,7 @@ public partial class MainViewModel
             if (latestFile == null)
             {
                 _crashReporter.Log($"[MainViewModel.InstallNexusModAsync] No MAIN file found for '{card.GameName}'");
-                DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = "No downloadable file found."; card.IsInstalling = false; });
+                DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("No downloadable file found."); card.IsInstalling = false; });
                 return;
             }
 
@@ -50,7 +51,7 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             _crashReporter.Log($"[MainViewModel.InstallNexusModAsync] '{card.GameName}' — {ex.Message}");
-            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = $"Install failed: {ex.Message}"; card.IsInstalling = false; });
+            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("Install failed: {0}", ex.Message); card.IsInstalling = false; });
         }
     }
 
@@ -82,7 +83,7 @@ public partial class MainViewModel
         if (!await CheckInstallWarningAsync(card.GameName, "renodx")) return;
 
         card.IsInstalling = true;
-        card.ActionMessage = "Resolving download link...";
+        card.ActionMessage = L("Resolving download link...");
 
         try
         {
@@ -107,7 +108,7 @@ public partial class MainViewModel
             if (uri == null)
             {
                 _crashReporter.Log($"[MainViewModel.HandleNxmLinkAsync] Could not resolve download URI for '{card.GameName}'");
-                DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = "Could not resolve download link."; card.IsInstalling = false; });
+                DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("Could not resolve download link."); card.IsInstalling = false; });
                 return;
             }
 
@@ -133,7 +134,7 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             _crashReporter.Log($"[MainViewModel.HandleNxmLinkAsync] '{card.GameName}' — {ex.Message}");
-            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = $"Install failed: {ex.Message}"; card.IsInstalling = false; });
+            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("Install failed: {0}", ex.Message); card.IsInstalling = false; });
         }
     }
 
@@ -160,13 +161,13 @@ public partial class MainViewModel
     {
         var nexusDl = App.Services.GetRequiredService<NexusDownloadService>();
 
-        DispatcherQueue?.TryEnqueue(() => card.ActionMessage = "Resolving download link...");
+        DispatcherQueue?.TryEnqueue(() => card.ActionMessage = L("Resolving download link..."));
 
         var uri = await nexusDl.GetDownloadUriAsync(domain, modId, file.FileId).ConfigureAwait(false);
         if (uri == null)
         {
             _crashReporter.Log($"[MainViewModel.InstallNexusFileAsync] Could not get CDN URI for '{card.GameName}' file {file.FileId}");
-            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = "Download link unavailable."; card.IsInstalling = false; });
+            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("Download link unavailable."); card.IsInstalling = false; });
             return;
         }
 
@@ -181,7 +182,7 @@ public partial class MainViewModel
     {
         if (string.IsNullOrEmpty(card.InstallPath))
         {
-            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = "No install path set."; card.IsInstalling = false; });
+            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("No install path set."); card.IsInstalling = false; });
             return;
         }
 
@@ -194,13 +195,13 @@ public partial class MainViewModel
         var tempPath = await nexusDl.DownloadToTempAsync(uri, progress).ConfigureAwait(false);
         if (tempPath == null)
         {
-            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = "Download failed."; card.IsInstalling = false; });
+            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("Download failed."); card.IsInstalling = false; });
             return;
         }
 
         try
         {
-            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = "Extracting..."; card.InstallProgress = 50; });
+            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("Extracting..."); card.InstallProgress = 50; });
 
             // ── Extract to a temp dir ─────────────────────────────────────────
             var tempExtractDir = Path.Combine(Path.GetTempPath(), $"nexus_extract_{Guid.NewGuid():N}");
@@ -243,7 +244,7 @@ public partial class MainViewModel
                         _crashReporter.Log($"[MainViewModel.DownloadAndDeployNexusFileAsync] 7z extraction {(timedOut ? "timed out" : $"failed (exit {proc.ExitCode})")} for '{card.GameName}' — not deploying. {err}");
                         DispatcherQueue?.TryEnqueue(() =>
                         {
-                            card.ActionMessage = timedOut ? "Extraction timed out. Nothing was installed." : "Extraction failed. Nothing was installed.";
+                            card.ActionMessage = timedOut ? L("Extraction timed out. Nothing was installed.") : L("Extraction failed. Nothing was installed.");
                             card.IsInstalling = false;
                         });
                         return;
@@ -264,14 +265,14 @@ public partial class MainViewModel
                 if (addonFiles.Count == 0)
                 {
                     _crashReporter.Log($"[MainViewModel.DownloadAndDeployNexusFileAsync] No renodx-*.addon64/32 found in archive for '{card.GameName}'");
-                    DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = "No addon file found in archive."; card.IsInstalling = false; });
+                    DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("No addon file found in archive."); card.IsInstalling = false; });
                     return;
                 }
 
                 var addonPath    = addonFiles[0];
                 var addonFileName = Path.GetFileName(addonPath);
 
-                DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = "Deploying..."; card.InstallProgress = 75; });
+                DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("Deploying..."); card.InstallProgress = 75; });
 
                 // ── Deploy to game folder ─────────────────────────────────────
                 var deployDir = ModInstallService.GetAddonDeployPath(card.InstallPath);
@@ -357,7 +358,7 @@ public partial class MainViewModel
                     card.Status                 = GameStatus.Installed;
                     card.IsInstalling           = false;
                     card.InstallProgress        = 0;
-                    card.FadeMessage(m => card.ActionMessage = m, "✅ Installed!");
+                    card.FadeMessage(m => card.ActionMessage = m, L("✅ Installed!"));
                     _crashReporter.Log($"[MainViewModel.DownloadAndDeployNexusFileAsync] Complete: '{card.GameName}' — {addonFileName}");
 
                     if (!string.IsNullOrEmpty(card.InstallPath))

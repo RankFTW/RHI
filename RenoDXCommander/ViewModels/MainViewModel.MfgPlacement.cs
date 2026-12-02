@@ -3,6 +3,7 @@
 // has an OptiScaler 10 build (nightly, F5, DLSS NR) installed by RHI. Stable 0.9.x is left alone.
 
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using Directory = System.IO.Directory;
 using File = System.IO.File;
 using Path = System.IO.Path;
@@ -77,8 +78,8 @@ public partial class MainViewModel
     /// </summary>
     public async Task<string?> EnsureUniversalMfgForPresetAsync(GameCardViewModel card)
     {
-        if (string.IsNullOrEmpty(card.InstallPath)) return "This game has no install folder.";
-        if (card.MfgAdaInstalled) return "MFG Unlock is installed, which conflicts with Universal MFG Unlocker. Remove it from the Extras section first.";
+        if (string.IsNullOrEmpty(card.InstallPath)) return L("This game has no install folder.");
+        if (card.MfgAdaInstalled) return L("MFG Unlock is installed, which conflicts with Universal MFG Unlocker. Remove it from the Extras section first.");
 
         var installPath = card.InstallPath;
         var store       = card.Source ?? "";
@@ -101,9 +102,9 @@ public partial class MainViewModel
                     .FirstOrDefault(n => !File.Exists(Path.Combine(installPath, n))) ?? "";
             if (target.Length == 0)
                 return ReservedDllNames.For(card.GameName).Count > 0
-                    ? "Couldn't install Universal MFG Unlocker: dinput8.dll is taken in this game, and version.dll / winmm.dll are kept free for "
-                      + string.Join(" / ", ReservedDllNames.For(card.GameName).Values) + ". Install it from Extras and pick a name."
-                    : "Couldn't install Universal MFG Unlocker: version.dll, winmm.dll and dinput8.dll are all taken in this game. Install it from Extras and pick a name.";
+                    ? L("Couldn't install Universal MFG Unlocker: dinput8.dll is taken in this game, and version.dll / winmm.dll are kept free for {0}. Install it from Extras and pick a name.",
+                      string.Join(" / ", ReservedDllNames.For(card.GameName).Values))
+                    : L("Couldn't install Universal MFG Unlocker: version.dll, winmm.dll and dinput8.dll are all taken in this game. Install it from Extras and pick a name.");
 
             bool ok = await Task.Run(async () =>
             {
@@ -114,7 +115,7 @@ public partial class MainViewModel
                 await _rtx40MfgService.PrepareRtxHairStagingAsync(installPath, target).ConfigureAwait(false);
                 return _rtx40MfgService.Install(installPath, target);
             });
-            if (!ok) return "Couldn't download Universal MFG Unlocker. Try again, or install it from Extras.";
+            if (!ok) return L("Couldn't download Universal MFG Unlocker. Try again, or install it from Extras.");
 
             RecordMfgLocation(card, target);
             _crashReporter.Log($"[MainViewModel.EnsureUniversalMfgForPreset] Installed for '{card.GameName}' as {target}");
@@ -123,7 +124,7 @@ public partial class MainViewModel
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Net.Http.HttpRequestException)
         {
             _crashReporter.Log($"[MainViewModel.EnsureUniversalMfgForPreset] '{card.GameName}' — {ex.Message}");
-            return $"Couldn't install Universal MFG Unlocker: {ex.Message}";
+            return L("Couldn't install Universal MFG Unlocker: {0}", ex.Message);
         }
     }
 

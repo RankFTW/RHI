@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using System.Text.Json;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -70,7 +71,7 @@ public partial class MainViewModel
         var specific = GetGenericNote(gameName, genericNotes);
         return string.IsNullOrEmpty(specific)
             ? ""
-            : "📋 Game-specific settings:\n" + specific;
+            : L("📋 Game-specific settings:") + "\n" + specific;
     }
 
     /// <summary>
@@ -1226,7 +1227,7 @@ public partial class MainViewModel
         }
 
         // 14. Set StatusText to show cached game count
-        StatusText    = $"{_allCards.Count} games";
+        StatusText    = Plural(_allCards.Count, "1 game", "{0} games");
         SubStatusText = "";
 
         _crashReporter.Log($"[MainViewModel.LoadCacheAndBuildCardsAsync] Cache phase complete — {_allCards.Count} cards displayed");

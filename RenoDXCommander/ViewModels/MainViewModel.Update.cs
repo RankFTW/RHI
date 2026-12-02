@@ -3,6 +3,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -280,7 +281,7 @@ public partial class MainViewModel
             try
             {
                 _crashReporter.Log($"[MainViewModel] Periodic update check triggered ({interval.TotalHours:0}h timer)");
-                using var activity = BeginActivity("Refreshing mod lists...");
+                using var activity = BeginActivity(L("Refreshing mod lists..."));
 
                 // Re-fetch manifest (picks up new game entries, overrides, etc.)
                 try

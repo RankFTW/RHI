@@ -5,6 +5,7 @@
 
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -109,9 +110,9 @@ public partial class MainViewModel
     {
         string path = card.InstallPath ?? "";
         string? blocker = null;
-        if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) blocker = "The game's folder wasn't found. Refresh the game list or set its folder first.";
-        else if (XboxPaths.IsWindowsApps(path)) blocker = "The game is in a protected Game Pass folder (WindowsApps) that RHI can't write to.";
-        else if (card.IsRunning) blocker = "The game is running. Close it first.";
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) blocker = L("The game's folder wasn't found. Refresh the game list or set its folder first.");
+        else if (XboxPaths.IsWindowsApps(path)) blocker = L("The game is in a protected Game Pass folder (WindowsApps) that RHI can't write to.");
+        else if (card.IsRunning) blocker = L("The game is running. Close it first.");
 
         var det = card.DlssDetection;
         var dlls = new Dictionary<string, (bool Present, string? Version, IReadOnlyList<string> Versions)>(StringComparer.OrdinalIgnoreCase)
@@ -196,7 +197,7 @@ public partial class MainViewModel
             Blocker = blocker,
             RsInstalled = card.IsRsInstalled,
             RsBlocked = card.IsREEngineGame && !card.IsRefInstalled && !card.ExcludeFromUpdateAllRef
-                ? "Install RE Framework first (RE Engine game)" : null,
+                ? L("Install RE Framework first (RE Engine game)") : null,
             NoAddons = card.UseNormalReShade,
             IsVulkan = card.RequiresVulkanInstall,
             HasRenoDxMod = card.Mod != null && !card.IsExternalOnly,
@@ -245,7 +246,7 @@ public partial class MainViewModel
     public async Task<(TunedDll? Record, string? Error)> ApplyTuneDllAsync(GameCardViewModel card, string slot, string version)
     {
         var (target, current) = TuneDllTarget(card, slot);
-        if (string.IsNullOrEmpty(target)) return (null, "File not found");
+        if (string.IsNullOrEmpty(target)) return (null, L("File not found"));
         if (version == TuneDll.DriverOverride)
         {
             // No file changes: the driver loads its own latest DLL for the game
@@ -260,7 +261,7 @@ public partial class MainViewModel
             if (!ok)
             {
                 CrashReporter.Log($"[MainViewModel.ApplyTuneDllAsync] '{game}' {slot} NVIDIA Override failed");
-                return (null, "Couldn't turn on the NVIDIA Override");
+                return (null, L("Couldn't turn on the NVIDIA Override"));
             }
             CrashReporter.Log($"[MainViewModel.ApplyTuneDllAsync] '{game}' {slot}: NVIDIA Override on");
             return (new TunedDll { Path = target, DriverOverride = true, PreviousVersion = current, NewVersion = current }, null);
@@ -314,7 +315,7 @@ public partial class MainViewModel
         if (d.DriverOverride)
         {
             string game = card.GameName, path = card.InstallPath ?? "";
-            if (!_dlssPresetService.IsSupported) return $"{label}: NVIDIA Override left on (no NVIDIA driver found)";
+            if (!_dlssPresetService.IsSupported) return L("{0}: NVIDIA Override left on (no NVIDIA driver found)", label);
             bool ok = await Task.Run(() => slot switch
             {
                 TuneDllSlots.Sr => _dlssPresetService.SetSrDriverOverride(game, path, false),
@@ -322,14 +323,14 @@ public partial class MainViewModel
                 TuneDllSlots.Fg => _dlssPresetService.SetFgDriverOverride(game, path, false),
                 _ => true,
             });
-            if (!ok) return $"{label}: couldn't turn the NVIDIA Override off";
+            if (!ok) return L("{0}: couldn't turn the NVIDIA Override off", label);
             CrashReporter.Log($"[MainViewModel.RevertTuneDllAsync] '{game}' {slot}: NVIDIA Override off");
             return null;
         }
         var (_, current) = TuneDllTarget(card, slot);
         // Changed since tuning (by hand, Update All, a game update): the game keeps what it has now
         if (d.NewVersion != null && current != null && !TunePlanner.SameVersion(current, d.NewVersion))
-            return $"{label} left on {current} (changed since tuning)";
+            return L("{0} left on {1} (changed since tuning)", label, current);
         try
         {
             if (!d.HadBackup)
@@ -338,7 +339,7 @@ public partial class MainViewModel
                 bool restored = slot == TuneDllSlots.Sl
                     ? _dlssStreamlineService.RestoreStreamline(d.Path, card.InstallPath) == 0
                     : _dlssStreamlineService.Restore(d.Path, card.InstallPath);
-                if (!restored) return $"{label} kept (another component owns the file)";
+                if (!restored) return L("{0} kept (another component owns the file)", label);
             }
             else
             {
@@ -350,7 +351,7 @@ public partial class MainViewModel
                     _ => _dlssStreamlineService.StreamlineVersions,
                 };
                 var prev = versions.FirstOrDefault(v => TunePlanner.SameVersion(v, d.PreviousVersion));
-                if (prev == null) return $"{label} left on {current} ({d.PreviousVersion ?? "the old version"} isn't in the download list)";
+                if (prev == null) return L("{0} left on {1} ({2} isn't in the download list)", label, current, d.PreviousVersion ?? L("the old version"));
                 switch (slot)
                 {
                     case TuneDllSlots.Sr: await _dlssStreamlineService.SwapDlssAsync(d.Path, prev); break;
@@ -425,7 +426,7 @@ public partial class MainViewModel
             var errors = new List<string>();
             if (ctx.Nvidia?.IsSupported != true)
             {
-                if (before.Count > 0) errors.Add("NVIDIA settings not put back: no NVIDIA driver found");
+                if (before.Count > 0) errors.Add(L("NVIDIA settings not put back: no NVIDIA driver found"));
                 return errors;
             }
             // Reverse of the order they were applied in (ReBAR Off last, so it clears what ReBAR mode / size put back)

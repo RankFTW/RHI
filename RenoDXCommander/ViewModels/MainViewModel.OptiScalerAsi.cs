@@ -4,6 +4,7 @@
 
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using File = System.IO.File;
 using IOException = System.IO.IOException;
 using Path = System.IO.Path;
@@ -38,7 +39,7 @@ public partial class MainViewModel
         var gameName = card.GameName;
         var target = on ? OptiScalerService.AsiName : ResolveOsDllNameForAsiOff(card);
         if (target == null)
-            return "Every DLL name OptiScaler can use is taken by another component in this game. Remove one of them first.";
+            return L("Every DLL name OptiScaler can use is taken by another component in this game. Remove one of them first.");
 
         var osRecord = string.IsNullOrEmpty(card.InstallPath)
             ? null
@@ -97,7 +98,7 @@ public partial class MainViewModel
         if (GetRhiDllOwners(card).TryGetValue(target, out var owner) && owner != "OptiScaler")
         {
             CrashReporter.Log($"[MainViewModel.RenameInstalledOptiScaler] '{target}' is used by {owner} in '{installPath}' — not renaming");
-            return $"{target} is used by {owner} in this game. Remove {owner} first.";
+            return L("{0} is used by {1} in this game. Remove {1} first.", target, owner);
         }
 
         var src  = Path.Combine(installPath, current);
@@ -108,7 +109,7 @@ public partial class MainViewModel
             {
                 AuxInstallService.SentinelBackup(dest); // moves a game file aside, or writes a 0-byte sentinel
                 if (File.Exists(dest))
-                    return $"{target} already exists in the game folder and couldn't be backed up. Remove it, then try again.";
+                    return L("{0} already exists in the game folder and couldn't be backed up. Remove it, then try again.", target);
                 File.Move(src, dest);
                 AuxInstallService.SentinelRestore(src); // the game's own file at the old name comes back
                 CrashReporter.Log($"[MainViewModel.RenameInstalledOptiScaler] '{current}' → '{target}' in '{installPath}'");
@@ -130,7 +131,7 @@ public partial class MainViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[MainViewModel.RenameInstalledOptiScaler] Failed '{current}' → '{target}' — {ex.Message}");
-            return $"Couldn't rename OptiScaler: {ex.Message}";
+            return L("Couldn't rename OptiScaler: {0}", ex.Message);
         }
     }
 }

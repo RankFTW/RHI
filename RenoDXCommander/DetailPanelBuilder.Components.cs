@@ -157,7 +157,7 @@ public partial class DetailPanelBuilder
         _window.DetailRefRow.Visibility = card.RefRowVisibility;
         if (card.RefRowVisibility == Visibility.Visible)
         {
-            _window.DetailRefStatus.Text = card.RefStatusText;
+            _window.DetailRefStatus.Text = L(card.RefStatusText);
             _window.DetailRefStatus.Foreground = UIFactory.GetBrush(card.RefStatusColor);
             _window.DetailRefStatus.TextDecorations = card.IsRefInstalled
                 ? Windows.UI.Text.TextDecorations.Underline
@@ -225,7 +225,7 @@ public partial class DetailPanelBuilder
             else
             {
                 // Standard DX ReShade install path
-                _window.DetailRsStatus.Text = card.RsStatusText;
+                _window.DetailRsStatus.Text = L(card.RsStatusText);
                 _window.DetailRsStatus.Foreground = UIFactory.GetBrush(card.RsStatusColor);
                 _window.DetailRsStatus.TextDecorations = card.IsRsInstalled
                     ? Windows.UI.Text.TextDecorations.Underline
@@ -280,7 +280,7 @@ public partial class DetailPanelBuilder
             _window.DetailUlLabel.TextDecorations = ulStrike;
             _window.DetailUlLabel.Opacity = ulGreyed ? 0.35 : 1.0;
 
-            _window.DetailUlStatus.Text = card.UlStatusText;
+            _window.DetailUlStatus.Text = L(card.UlStatusText);
             _window.DetailUlStatus.Foreground = UIFactory.GetBrush(card.UlStatusColor);
             _window.DetailUlStatus.TextDecorations = card.IsUlInstalled
                 ? Windows.UI.Text.TextDecorations.Underline
@@ -335,7 +335,7 @@ public partial class DetailPanelBuilder
             _window.DetailDcLabel.TextDecorations = dcStrike;
             _window.DetailDcLabel.Opacity = dcGreyed ? 0.35 : 1.0;
 
-            _window.DetailDcStatus.Text = card.DcStatusText;
+            _window.DetailDcStatus.Text = L(card.DcStatusText);
             _window.DetailDcStatus.Foreground = UIFactory.GetBrush(card.DcStatusColor);
             _window.DetailDcStatus.TextDecorations = card.IsDcInstalled
                 ? Windows.UI.Text.TextDecorations.Underline
@@ -383,7 +383,7 @@ public partial class DetailPanelBuilder
         if (card.DofFixRowVisibility == Visibility.Visible)
         {
             bool dofGreyed = !card.IsRsInstalled && !card.ExcludeFromUpdateAllReShade;
-            _window.DetailDofFixStatus.Text = card.DofFixStatusText;
+            _window.DetailDofFixStatus.Text = L(card.DofFixStatusText);
             _window.DetailDofFixStatus.Foreground = UIFactory.GetBrush(card.DofFixStatusColor);
             _window.DetailDofFixStatus.TextDecorations = card.IsDofFixInstalled
                 ? Windows.UI.Text.TextDecorations.Underline
@@ -475,7 +475,7 @@ public partial class DetailPanelBuilder
                 bool rdxModInstalled = card.Status is GameStatus.Installed or GameStatus.UpdateAvailable;
                 _window.DetailRdxLabel.Text = !rdxModInstalled && card.HdrToggleName is { } hdrName ? hdrName : "RenoDX HDR";
 
-                _window.DetailRdxStatus.Text = card.RdxStatusText;
+                _window.DetailRdxStatus.Text = L(card.RdxStatusText);
                 _window.DetailRdxStatus.Foreground = UIFactory.GetBrush(card.RdxStatusColor);
                 _window.DetailRdxStatus.TextDecorations = card.UseNormalReShade
                     ? Windows.UI.Text.TextDecorations.Strikethrough
@@ -518,7 +518,7 @@ public partial class DetailPanelBuilder
         if (hasLumaRow)
         {
             _window.DetailLumaRow.Visibility = Visibility.Visible;
-            _window.DetailLumaStatus.Text = card.LumaStatusText;
+            _window.DetailLumaStatus.Text = L(card.LumaStatusText);
             _window.DetailLumaStatus.Foreground = UIFactory.GetBrush(card.LumaStatusColor);
             _window.DetailLumaStatus.TextDecorations = card.IsLumaInstalled
                 ? Windows.UI.Text.TextDecorations.Underline

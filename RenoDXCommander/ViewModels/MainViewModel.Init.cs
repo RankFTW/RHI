@@ -9,6 +9,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -187,7 +188,7 @@ public partial class MainViewModel
     private async Task FullRefreshCoreAsync(IProgress<string>? progress)
     {
         // Clear all caches so every game is re-scanned from disk.
-        progress?.Report("Clearing caches...");
+        progress?.Report(L("Clearing caches..."));
         _engineTypeCache.Clear();
         _resolvedPathCache.Clear();
         _addonFileCache.Clear();
@@ -196,7 +197,7 @@ public partial class MainViewModel
         _dlssStreamlineService.ClearScanCaches();
 
         // Validate installed.json — remove records where the addon file no longer exists on disk
-        progress?.Report("Validating install records...");
+        progress?.Report(L("Validating install records..."));
         try
         {
             var records = _installer.LoadAll();
@@ -364,14 +365,14 @@ public partial class MainViewModel
             bool hasCachedLibrary = savedLib != null && !forceRescan;
             if (hasCachedLibrary)
             {
-                StatusText    = $"Library loaded ({savedLib!.Games.Count} games, scanned {FormatAge(savedLib.LastScanned)})";
-                SubStatusText = "Checking for new games and fetching latest mod info...";
+                StatusText    = L("Library loaded ({0} games, scanned {1})", savedLib!.Games.Count, FormatAge(savedLib.LastScanned));
+                SubStatusText = L("Checking for new games and fetching latest mod info...");
                 addonCache    = savedLib.AddonScanCache;
             }
             else
             {
-                StatusText    = "Scanning game library...";
-                SubStatusText = "Running store scans + wiki fetch simultaneously...";
+                StatusText    = L("Scanning game library...");
+                SubStatusText = L("Running store scans + wiki fetch simultaneously...");
                 addonCache    = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
             }
 
@@ -558,7 +559,7 @@ public partial class MainViewModel
             });
 
             // 3. Await detection first — this never needs network
-            progress?.Report("Detecting games...");
+            progress?.Report(L("Detecting games..."));
             var freshGames = await detectTask;
 
             // 4. Await network tasks individually so failures don't block game display
@@ -791,7 +792,7 @@ public partial class MainViewModel
             // a visual gap where the update badge disappears until the network check completes.
             // (prevUpdateStatus was captured at the top of InitializeAsync before _allCards.Clear())
 
-            SubStatusText = "Matching mods and checking install status...";
+            SubStatusText = L("Matching mods and checking install status...");
 
             // Ensure Nexus Mods dictionary and PCGW AppID cache are ready before building cards
             await nexusInitTask;
@@ -801,7 +802,7 @@ public partial class MainViewModel
             await ultraPlusInitTask;
 
             _crashReporter.Log($"[MainViewModel.InitializeAsync] Building cards for {allGames.Count} games...");
-            progress?.Report($"Building cards for {allGames.Count} games...");
+            progress?.Report(L("Building cards for {0} games...", allGames.Count));
             _allCards = await Task.Run(() => BuildCards(allGames, records, auxRecords, addonCache, _genericNotes));
             _allCards = WithoutRemovedGames(_allCards);
             PropagateDispatcherToCards();
@@ -1005,7 +1006,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            StatusText = "Error loading";
+            StatusText = L("Error loading");
             SubStatusText = ex.Message;
             _crashReporter.WriteCrashReport("InitializeAsync", ex);
         }

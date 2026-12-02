@@ -4,6 +4,7 @@
 
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -108,8 +109,8 @@ public partial class MainViewModel
     /// </summary>
     public async Task<(string? Path, string? Error)> CreateBackupAsync(string folder, bool onlyIfChanged, string reason)
     {
-        if (string.IsNullOrWhiteSpace(folder)) return (null, "Choose a backup folder first.");
-        if (!await _backupLock.WaitAsync(0)) return (null, "A backup is already being made.");
+        if (string.IsNullOrWhiteSpace(folder)) return (null, L("Choose a backup folder first."));
+        if (!await _backupLock.WaitAsync(0)) return (null, L("A backup is already being made."));
         try
         {
             var (manifest, paths) = BuildBackupSnapshot();
@@ -159,8 +160,8 @@ public partial class MainViewModel
         {
             CrashReporter.Log($"[MainViewModel.CreateBackupAsync] ({reason}) Failed — {ex.Message}");
             return (null, ex is UnauthorizedAccessException
-                ? "RHI can't write to the backup folder. Choose another folder."
-                : $"The backup couldn't be written: {ex.Message}");
+                ? L("RHI can't write to the backup folder. Choose another folder.")
+                : L("The backup couldn't be written: {0}", ex.Message));
         }
         finally
         {

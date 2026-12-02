@@ -77,7 +77,8 @@ public sealed partial class MainWindow
 
         // Problems stay visible until the next successful scan
         if (vm.StatusText.Contains("offline mode", StringComparison.OrdinalIgnoreCase)
-            || vm.StatusText.StartsWith("Error", StringComparison.OrdinalIgnoreCase))
+            || vm.StatusText.StartsWith("Error", StringComparison.OrdinalIgnoreCase)
+            || vm.StatusText.StartsWith(L("Error loading"), StringComparison.OrdinalIgnoreCase))
             return vm.StatusText + (string.IsNullOrEmpty(vm.SubStatusText) ? "" : $"  —  {vm.SubStatusText}");
 
         return FormatIdleStatus(vm.Settings.BackgroundUpdateChecks, vm.Settings.LastUpdateCheckUtc,

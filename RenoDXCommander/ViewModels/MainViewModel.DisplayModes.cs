@@ -5,6 +5,7 @@
 
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -90,12 +91,12 @@ public partial class MainViewModel
         if (!DisplayModesOn) return null;
         if (card.IsRunning)
         {
-            refused?.Invoke($"Close {card.GameName} first: games write their settings when they close, which would undo the switch.");
+            refused?.Invoke(L("Close {0} first: games write their settings when they close, which would undo the switch.", card.GameName));
             return null;
         }
         if (string.IsNullOrEmpty(card.InstallPath))
         {
-            refused?.Invoke("This game has no install folder.");
+            refused?.Invoke(L("This game has no install folder."));
             return null;
         }
         var ctx = BuildDisplayModeContext(card);
@@ -129,7 +130,7 @@ public partial class MainViewModel
                 if (ct.IsCancellationRequested) break;
                 var (card, ctx) = targets[i];
                 if (store.ItemsFor(ctx.Key).Count == 0) continue;
-                progress?.Report((modeId == null ? $"Turning off: {ctx.GameName}" : $"{modeName} mode: {ctx.GameName}",
+                progress?.Report((modeId == null ? L("Turning off: {0}", ctx.GameName) : L("{0} mode: {1}", modeName, ctx.GameName),
                     (double)i / Math.Max(1, targets.Count) * 100));
                 try
                 {
@@ -189,7 +190,7 @@ public partial class MainViewModel
         SaveNameMappings();
         NotifyDisplayModesChanged();
         if (item.AtLaunch || !DisplayModeStore.IsCustom(store.ActiveModeId(key))) return null;
-        if (card.IsRunning) return "Saved. The game is running, so it's written the next time you switch modes.";
+        if (card.IsRunning) return L("Saved. The game is running, so it's written the next time you switch modes.");
         var ctx = BuildDisplayModeContext(card);
         var svc = DisplayModeService;
         return await Task.Run(() => svc.ValueFor(ctx, DisplayModeStore.CustomId, item) is { } v ? svc.ApplyNow(ctx, item, v) : null);
@@ -253,8 +254,8 @@ public partial class MainViewModel
         var key = DisplayModeKey(card);
         if (DisplayModeStore.ActiveModeId(key) is not { } mode) return null;
         if (!DisplayModeStore.IsCustom(mode))
-            return $"{DisplayModeStore.NameOf(mode)} mode sets this for every game. Change it in Settings › Display › Display modes, "
-                 + "or make a Custom mode for this game with the ⚙ beside its mode switch.";
+            return L("{0} mode sets this for every game. Change it in Settings › Display › Display modes, "
+                 + "or make a Custom mode for this game with the ⚙ beside its mode switch.", DisplayModeStore.NameOf(mode));
         DisplayModeStore.SetInCustom(key, itemKey, true);
         DisplayModeStore.SetCustomValue(key, itemKey, value);
         SaveNameMappings();

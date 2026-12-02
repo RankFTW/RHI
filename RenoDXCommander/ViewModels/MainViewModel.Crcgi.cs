@@ -5,6 +5,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -13,12 +14,12 @@ public partial class MainViewModel
     /// <summary>Why CRCGI can't go into this game (a short button label and the full reason), or null when it can.</summary>
     public (string Short, string Long)? CrcgiBlock(GameCardViewModel card)
     {
-        if (string.IsNullOrEmpty(card.InstallPath)) return ("No install folder", "This game has no install folder.");
-        if (card.IsDxvkBlacklisted) return ("Anti-cheat game", "This game is on RHI's anti-cheat list. CRCGI's add-on hooks the game's rendering: never use it online.");
+        if (string.IsNullOrEmpty(card.InstallPath)) return (L("No install folder"), L("This game has no install folder."));
+        if (card.IsDxvkBlacklisted) return (L("Anti-cheat game"), L("This game is on RHI's anti-cheat list. CRCGI's add-on hooks the game's rendering: never use it online."));
         if (CrcgiIsNativeDx9(card))
-            return ("Needs DirectX 10 or newer", "CRCGI needs DirectX 10 or newer, Vulkan or OpenGL. DirectX 9 games work through DXVK (install DXVK from Extras first).");
-        if (!card.IsRsInstalled) return ("Install ReShade first", "Install ReShade first: CRCGI is a ReShade effect and add-on.");
-        if (card.UseNormalReShade) return ("Needs ReShade with addons", "CRCGI's add-on needs ReShade with add-on support. Change this game's ReShade channel from No Addons.");
+            return (L("Needs DirectX 10 or newer"), L("CRCGI needs DirectX 10 or newer, Vulkan or OpenGL. DirectX 9 games work through DXVK (install DXVK from Extras first)."));
+        if (!card.IsRsInstalled) return (L("Install ReShade first"), L("Install ReShade first: CRCGI is a ReShade effect and add-on."));
+        if (card.UseNormalReShade) return (L("Needs ReShade with addons"), L("CRCGI's add-on needs ReShade with add-on support. Change this game's ReShade channel from No Addons."));
         return null;
     }
 
@@ -46,7 +47,7 @@ public partial class MainViewModel
             var error = await Task.Run(async () =>
             {
                 if (!await svc.EnsureStagingAsync().ConfigureAwait(false))
-                    return svc.LastError ?? "Couldn't download CRCGI. Try again later.";
+                    return svc.LastError ?? L("Couldn't download CRCGI. Try again later.");
                 svc.Install(installPath, is32);
                 // The effect reads the game's depth through Generic Depth (RHI's reshade.ini disables it by default)
                 AuxInstallService.WriteShippedAddonsSetting(installPath, enabled: true, [AuxInstallService.GenericDepth]);
@@ -64,8 +65,8 @@ public partial class MainViewModel
         {
             _crashReporter.Log($"[MainViewModel.InstallCrcgi] '{card.GameName}' — {ex.Message}");
             return ex is UnauthorizedAccessException
-                ? "Couldn't write into the game folder (access denied). Close the game, or try Admin Mode."
-                : $"Couldn't install CRCGI: {ex.Message}";
+                ? L("Couldn't write into the game folder (access denied). Close the game, or try Admin Mode.")
+                : L("Couldn't install CRCGI: {0}", ex.Message);
         }
     }
 

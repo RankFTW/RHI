@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -62,15 +63,17 @@ public partial class MainViewModel
             else
             {
                 static string Mb(long b) => (b / 1048576.0).ToString(b < 10 * 1048576 ? "0.0" : "0", System.Globalization.CultureInfo.InvariantCulture);
-                var size = shown.Total is long t && t > 0 ? $"{Mb(shown.Received)} of {Mb(t)} MB" : $"{Mb(shown.Received)} MB";
+                var size = shown.Total is long t && t > 0 ? L("{0} of {1} MB", Mb(shown.Received), Mb(t)) : L("{0} MB", Mb(shown.Received));
                 int others = _updateCheckDownloads.Count - 1;
-                text = $"Checking for updates: downloading {_updateCheckLastDownload} ({size})" + (others > 0 ? $" and {others} more" : "");
+                text = others > 0
+                    ? L("Checking for updates: downloading {0} ({1}) and {2} more", _updateCheckLastDownload, size, others)
+                    : L("Checking for updates: downloading {0} ({1})", _updateCheckLastDownload, size);
             }
         }
         activity.SetText(text);
     }
 
-    private const string UpdateCheckIdleText = "Checking for updates...";
+    private static string UpdateCheckIdleText => L("Checking for updates...");
 
     private async Task CheckForUpdatesCoreAsync(List<GameCardViewModel> cards, List<InstalledModRecord> records, List<AuxInstalledRecord> auxRecords, bool userInitiated)
     {

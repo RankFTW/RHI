@@ -2,6 +2,7 @@
 // Shown in the game's ⚙ (Game settings), which reads and writes through these.
 
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -45,10 +46,10 @@ public partial class MainViewModel
         var ofn = new NativeInterop.OpenFileName();
         ofn.structSize = System.Runtime.InteropServices.Marshal.SizeOf(ofn);
         ofn.hwndOwner = hwnd;
-        ofn.filter = "Executables (*.exe)\0*.exe\0All Files (*.*)\0*.*\0";
+        ofn.filter = L("Executables (*.exe)") + "\0*.exe\0" + L("All Files (*.*)") + "\0*.*\0";
         ofn.file = new string(new char[260]);
         ofn.maxFile = ofn.file.Length;
-        ofn.title = "Select Game Executable";
+        ofn.title = L("Select Game Executable");
         var browseDir = card.InstallPath is { Length: > 0 } bp && Directory.Exists(bp) ? bp
                       : card.DetectedGame?.InstallPath is { Length: > 0 } dp && Directory.Exists(dp) ? dp
                       : Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);

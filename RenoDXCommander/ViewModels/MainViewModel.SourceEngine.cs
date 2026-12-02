@@ -4,6 +4,7 @@
 
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -77,7 +78,7 @@ public partial class MainViewModel
     {
         if (card.DxvkRecord != null)
         {
-            card.ActionMessage = "Turn off DXVK for this game first. The Source mod sets up its own DXVK.";
+            card.ActionMessage = L("Turn off DXVK for this game first. The Source mod sets up its own DXVK.");
             return false;
         }
         if (card.InstalledRecord == null && ConfirmSourceEngineInstall != null && !await ConfirmSourceEngineInstall(card))
@@ -96,7 +97,7 @@ public partial class MainViewModel
         }
         if (card.RequiresVulkanInstall)
         {
-            card.ActionMessage = "This game is set to Vulkan in RHI. Set its Graphics API to DirectX 9 in the game's ⚙ (beside its name), then install again.";
+            card.ActionMessage = L("This game is set to Vulkan in RHI. Set its Graphics API to DirectX 9 in the game's ⚙ (beside its name), then install again.");
             return false;
         }
 
@@ -108,12 +109,12 @@ public partial class MainViewModel
         if (!reShadeReady)
         {
             _crashReporter.Log($"[MainViewModel.PrepareSourceInstallAsync] '{card.GameName}': installing ReShade as {SourceEngineSetup.ReShadeDll}");
-            card.ActionMessage = "Installing ReShade...";
+            card.ActionMessage = L("Installing ReShade...");
             await InstallReShadeInternalAsync(card, SourceEngineSetup.ReShadeDll);
         }
         if (!File.Exists(Path.Combine(card.InstallPath, SourceEngineSetup.ReShadeDll)))
         {
-            card.ActionMessage = "ReShade couldn't be installed as d3d9.dll. See the ReShade row.";
+            card.ActionMessage = L("ReShade couldn't be installed as d3d9.dll. See the ReShade row.");
             return false;
         }
         return true;

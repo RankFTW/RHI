@@ -4,6 +4,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -12,9 +13,9 @@ public partial class MainViewModel
     /// <summary>NVIDIA profile value of the Multi Frame Generation mode setting for Dynamic (DMFG); see MfgDialog.</summary>
     private const uint MfgModeDynamic = 0x00000004;
 
-    internal const string UlDmfgWarning =
+    internal static string UlDmfgWarning => L(
         "Dynamic Multi Frame Generation (DMFG) is on for this game in its NVIDIA driver settings, and ReLimiter v4 doesn't support it. " +
-        "Turn it off before using ReLimiter v4: DLSS / Streamline › Multi Frame Gen › FG Mode, choose Default or Fixed.";
+        "Turn it off before using ReLimiter v4: DLSS / Streamline › Multi Frame Gen › FG Mode, choose Default or Fixed.");
 
     /// <summary>
     /// True when the game's NVIDIA profile has Multi Frame Generation set to Dynamic.
@@ -63,9 +64,9 @@ public partial class MainViewModel
     /// One notice shared by every MFG mod found by <see cref="InstalledMfgModsForUl"/>, shown before a ReLimiter v4 install
     /// until the user ticks "Don't show this again" (user decision, Nov 2026: replaces the per-mod warnings).
     /// </summary>
-    internal const string UlMfgModsNotice =
+    internal static string UlMfgModsNotice => L(
         "There's no guarantee ReLimiter v4 will work with the frame generation mods in Extras (Universal MFG Unlocker, "
-        + "MFG Ada Unlock, 20/30 FG Unlock, DLSS Enabler). Work has gone into making them compatible, and it's ongoing.";
+        + "MFG Ada Unlock, 20/30 FG Unlock, DLSS Enabler). Work has gone into making them compatible, and it's ongoing.");
 
     /// <summary>
     /// True when installing ReLimiter in this game now would put v4 there: the pinned release, else Automatic / the

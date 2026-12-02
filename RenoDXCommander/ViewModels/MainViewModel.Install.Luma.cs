@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -44,7 +45,7 @@ public partial class MainViewModel
 
         if (string.IsNullOrEmpty(card.InstallPath) || !Directory.Exists(card.InstallPath))
         {
-            card.RsActionMessage = "No install path — use 📁 to pick the game folder.";
+            card.RsActionMessage = L("No install path — use 📁 to pick the game folder.");
             return;
         }
 
@@ -54,7 +55,7 @@ public partial class MainViewModel
             && !(card.LumaFeatureEnabled && card.IsLumaMode)
             && !card.ExcludeFromUpdateAllRef)
         {
-            card.RsActionMessage = "⚠ Install RE Framework first.";
+            card.RsActionMessage = L("⚠ Install RE Framework first.");
             return;
         }
 
@@ -96,7 +97,7 @@ public partial class MainViewModel
             if (otherOwner != null)
             {
                 _crashReporter.Log($"[InstallReShadeAsync] {card.GameName}: '{destName}' is used by {otherOwner} — not installing");
-                card.RsActionMessage = $"Skipped: {destName} is used by {otherOwner}. Choose another DLL name for ReShade, or remove {otherOwner} first.";
+                card.RsActionMessage = L("Skipped: {0} is used by {1}. Choose another DLL name for ReShade, or remove {1} first.", destName, otherOwner);
                 return;
             }
             if (AuxInstallService.IsForeignForReShade(destPath))
@@ -105,7 +106,7 @@ public partial class MainViewModel
                 {
                     // The install would refuse anyway: it never replaces a real .original backup
                     _crashReporter.Log($"[InstallReShadeAsync] {card.GameName}: foreign '{destName}' and a non-empty '{destName}.original' — not installing");
-                    card.RsActionMessage = $"⚠ Skipped — {destName} isn't ReShade and {destName}.original already exists. Move one of them out of the game folder.";
+                    card.RsActionMessage = L("⚠ Skipped — {0} isn't ReShade and {0}.original already exists. Move one of them out of the game folder.", destName);
                     return;
                 }
                 if (ConfirmForeignDxgiOverwrite != null)
@@ -113,20 +114,20 @@ public partial class MainViewModel
                     var confirmed = await ConfirmForeignDxgiOverwrite(card, destPath);
                     if (!confirmed)
                     {
-                        card.RsActionMessage = $"⚠ Skipped — unknown {destName} found. Use Overrides to proceed.";
+                        card.RsActionMessage = L("⚠ Skipped — unknown {0} found. Use Overrides to proceed.", destName);
                         return;
                     }
                 }
                 else
                 {
-                    card.RsActionMessage = $"⚠ Skipped — unknown {destName} found.";
+                    card.RsActionMessage = L("⚠ Skipped — unknown {0} found.", destName);
                     return;
                 }
             }
         }
 
         card.RsIsInstalling  = true;
-        card.RsActionMessage = "Starting ReShade download...";
+        card.RsActionMessage = L("Starting ReShade download...");
         try
         {
             var progress = new Progress<(string msg, double pct)>(p =>
@@ -169,7 +170,7 @@ public partial class MainViewModel
                 card.RsInstalledFile    = record.InstalledAs;
                 card.RsInstalledVersion = AuxInstallService.ReadInstalledVersion(record.InstallPath, record.InstalledAs);
                 card.RsStatus           = GameStatus.Installed;
-                card.RsActionMessage    = "✅ ReShade installed!";
+                card.RsActionMessage    = L("✅ ReShade installed!");
                 card.NotifyAll();
                 card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
                 _filterViewModel.UpdateCounts();
@@ -183,11 +184,11 @@ public partial class MainViewModel
         {
             // Nothing was changed; not a crash
             _crashReporter.Log($"[InstallReShadeAsync] {card.GameName}: refused — {ex.Message}");
-            card.RsActionMessage = $"Skipped: {ex.Message}";
+            card.RsActionMessage = L("Skipped: {0}", ex.Message);
         }
         catch (Exception ex)
         {
-            card.RsActionMessage = $"❌ ReShade Failed: {ex.Message}";
+            card.RsActionMessage = L("❌ ReShade Failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("InstallReShadeAsync", ex, note: $"Game: {card.GameName}");
         }
         finally
@@ -207,7 +208,7 @@ public partial class MainViewModel
         if (IsVulkanLayerInstalledFunc())
         {
             card.RsIsInstalling  = true;
-            card.RsActionMessage = "Installing Vulkan ReShade...";
+            card.RsActionMessage = L("Installing Vulkan ReShade...");
             try
             {
                 // The layer is shared: make sure it holds the chosen channel's build, not whatever was there before
@@ -225,7 +226,7 @@ public partial class MainViewModel
                 {
                     card.RsInstalledVersion = vulkanVersion;
                     card.RsStatus        = GameStatus.Installed;
-                    card.RsActionMessage = "✅ Vulkan ReShade installed!";
+                    card.RsActionMessage = L("✅ Vulkan ReShade installed!");
                     card.NotifyAll();
                     card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
                     _filterViewModel.UpdateCounts();
@@ -241,7 +242,7 @@ public partial class MainViewModel
             }
             catch (Exception ex)
             {
-                card.RsActionMessage = $"❌ Vulkan ReShade Failed: {ex.Message}";
+                card.RsActionMessage = L("❌ Vulkan ReShade Failed: {0}", ex.Message);
                 _crashReporter.WriteCrashReport("InstallReShadeVulkanAsync", ex, note: $"Game: {card.GameName}");
             }
             finally
@@ -260,7 +261,7 @@ public partial class MainViewModel
             if (ShowVulkanAdminRequiredDialog != null)
                 await ShowVulkanAdminRequiredDialog();
             else
-                card.RsActionMessage = "⚠ Administrator privileges are required for Vulkan layer installation. Restart RHI as admin.";
+                card.RsActionMessage = L("⚠ Administrator privileges are required for Vulkan layer installation. Restart RHI as admin.");
             return;
         }
 
@@ -272,14 +273,14 @@ public partial class MainViewModel
                 var proceed = await ShowVulkanLayerWarningDialog();
                 if (!proceed)
                 {
-                    card.RsActionMessage = "Vulkan layer install cancelled.";
+                    card.RsActionMessage = L("Vulkan layer install cancelled.");
                     return;
                 }
             }
         }
 
         card.RsIsInstalling  = true;
-        card.RsActionMessage = "Installing Vulkan ReShade layer...";
+        card.RsActionMessage = L("Installing Vulkan ReShade layer...");
         try
         {
             // 3. Install the global Vulkan layer (copies DLL, writes manifest, registers in registry)
@@ -309,7 +310,7 @@ public partial class MainViewModel
             {
                 card.RsInstalledVersion = vulkanVersion;
                 card.RsStatus        = GameStatus.Installed;
-                card.RsActionMessage = "✅ ReShade installed (Vulkan Layer)!";
+                card.RsActionMessage = L("✅ ReShade installed (Vulkan Layer)!");
                 card.NotifyAll();
                 card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
                 _filterViewModel.UpdateCounts();
@@ -325,7 +326,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            card.RsActionMessage = $"❌ Vulkan ReShade Failed: {ex.Message}";
+            card.RsActionMessage = L("❌ Vulkan ReShade Failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("InstallReShadeVulkanAsync", ex, note: $"Game: {card.GameName}");
         }
         finally
@@ -348,7 +349,7 @@ public partial class MainViewModel
             if (ShowVulkanAdminRequiredDialog != null)
                 await ShowVulkanAdminRequiredDialog();
             else
-                card.RsActionMessage = "⚠ Administrator privileges are required for GAC symlink installation. Restart RHI as admin.";
+                card.RsActionMessage = L("⚠ Administrator privileges are required for GAC symlink installation. Restart RHI as admin.");
             return;
         }
 
@@ -361,7 +362,7 @@ public partial class MainViewModel
         dllFileName ??= "dxgi.dll"; // default — DX11/DX12 games use dxgi.dll
 
         card.RsIsInstalling = true;
-        card.RsActionMessage = "Installing ReShade (GAC symlink)...";
+        card.RsActionMessage = L("Installing ReShade (GAC symlink)...");
         try
         {
             AuxInstallService.EnsureReShadeStaging();
@@ -391,7 +392,7 @@ public partial class MainViewModel
                 card.RsInstalledFile = dllFileName;
                 card.RsInstalledVersion = version;
                 card.RsStatus = GameStatus.Installed;
-                card.RsActionMessage = "✅ ReShade installed (GAC symlink)!";
+                card.RsActionMessage = L("✅ ReShade installed (GAC symlink)!");
                 card.NotifyAll();
                 card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
                 DeployAddonsForCard(card.GameName);
@@ -401,7 +402,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            card.RsActionMessage = $"❌ GAC ReShade Failed: {ex.Message}";
+            card.RsActionMessage = L("❌ GAC ReShade Failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("InstallReShadeGacAsync", ex, note: $"Game: {card.GameName}");
         }
         finally
@@ -426,7 +427,7 @@ public partial class MainViewModel
         // GAC symlink removal requires admin (files are in C:\Windows\...)
         if (isGacGame && !IsRunningAsAdminFunc())
         {
-            card.RsActionMessage = "⚠ Administrator privileges required to remove GAC symlinks. Enable Admin Mode in Settings.";
+            card.RsActionMessage = L("⚠ Administrator privileges required to remove GAC symlinks. Enable Admin Mode in Settings.");
             card.NotifyAll();
             return;
         }
@@ -444,7 +445,7 @@ public partial class MainViewModel
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 _crashReporter.Log($"[UninstallReShade] '{card.GameName}': '{rsDll}' is in use — {ex.Message}");
-                card.RsActionMessage = "ReShade is in use (is the game running?). Close the game and try again.";
+                card.RsActionMessage = L("ReShade is in use (is the game running?). Close the game and try again.");
                 card.NotifyAll();
                 return;
             }
@@ -489,7 +490,7 @@ public partial class MainViewModel
             card.RsInstalledFile    = null;
             card.RsInstalledVersion = null;
             card.RsStatus           = GameStatus.NotInstalled;
-            card.RsActionMessage    = "✖ ReShade removed.";
+            card.RsActionMessage    = L("✖ ReShade removed.");
             card.NotifyAll();
             card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
             _filterViewModel.UpdateCounts();
@@ -497,7 +498,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            card.RsActionMessage = $"❌ Uninstall failed: {ex.Message}";
+            card.RsActionMessage = L("❌ Uninstall failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("UninstallReShade", ex, note: $"Game: {card.GameName}");
         }
     }
@@ -540,7 +541,7 @@ public partial class MainViewModel
             // Refresh cached VulkanRsIniExists before notifying UI — panel reads this directly
             await Task.Run(() => card.RefreshBackupState());
             card.RsStatus        = GameStatus.NotInstalled;
-            card.RsActionMessage = "✖ Vulkan ReShade removed.";
+            card.RsActionMessage = L("✖ Vulkan ReShade removed.");
             card.NotifyAll();
             card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
             _filterViewModel.UpdateCounts();
@@ -548,7 +549,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            card.RsActionMessage = $"❌ Uninstall failed: {ex.Message}";
+            card.RsActionMessage = L("❌ Uninstall failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("UninstallVulkanReShade", ex, note: $"Game: {card.GameName}");
         }
     }
@@ -562,7 +563,7 @@ public partial class MainViewModel
 
         if (string.IsNullOrEmpty(card.InstallPath) || !Directory.Exists(card.InstallPath))
         {
-            card.RefActionMessage = "No install path — use 📁 to pick the game folder.";
+            card.RefActionMessage = L("No install path — use 📁 to pick the game folder.");
             return;
         }
 
@@ -572,7 +573,7 @@ public partial class MainViewModel
         if (GetRhiDllOwners(card).TryGetValue(REFrameworkService.DllFileName, out var dinputOwner)
             && !dinputOwner.Equals("RE Framework", StringComparison.OrdinalIgnoreCase))
         {
-            card.RefActionMessage = $"dinput8.dll is used by {dinputOwner}. Move {dinputOwner} to another DLL name or uninstall it, then install RE Framework.";
+            card.RefActionMessage = L("dinput8.dll is used by {0}. Move {0} to another DLL name or uninstall it, then install RE Framework.", dinputOwner);
             _crashReporter.Log($"[MainViewModel.InstallREFrameworkAsync] '{card.GameName}': dinput8.dll is used by {dinputOwner} — not installing");
             return;
         }
@@ -581,7 +582,7 @@ public partial class MainViewModel
         if (!await CheckInstallWarningAsync(card.GameName, "reframework")) return;
 
         card.RefIsInstalling = true;
-        card.RefActionMessage = "Starting RE Framework download...";
+        card.RefActionMessage = L("Starting RE Framework download...");
         try
         {
             var progress = new Progress<(string msg, double pct)>(p =>
@@ -595,14 +596,14 @@ public partial class MainViewModel
                 card.RefRecord = record;
                 card.RefInstalledVersion = record.InstalledVersion;
                 card.RefStatus = GameStatus.Installed;
-                card.RefActionMessage = "✅ RE Framework installed!";
+                card.RefActionMessage = L("✅ RE Framework installed!");
                 card.NotifyAll();
                 card.FadeMessage(m => card.RefActionMessage = m, card.RefActionMessage);
             });
         }
         catch (Exception ex)
         {
-            card.RefActionMessage = $"❌ RE Framework Failed: {ex.Message}";
+            card.RefActionMessage = L("❌ RE Framework Failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("InstallREFrameworkAsync", ex, note: $"Game: {card.GameName}");
         }
         finally
@@ -622,13 +623,13 @@ public partial class MainViewModel
             card.RefRecord = null;
             card.RefInstalledVersion = null;
             card.RefStatus = GameStatus.NotInstalled;
-            card.RefActionMessage = "✖ RE Framework removed.";
+            card.RefActionMessage = L("✖ RE Framework removed.");
             card.NotifyAll();
             card.FadeMessage(m => card.RefActionMessage = m, card.RefActionMessage);
         }
         catch (Exception ex)
         {
-            card.RefActionMessage = $"❌ Uninstall failed: {ex.Message}";
+            card.RefActionMessage = L("❌ Uninstall failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("UninstallREFramework", ex, note: $"Game: {card.GameName}");
         }
     }
@@ -1017,7 +1018,7 @@ public partial class MainViewModel
         if (!skipWarning && !await CheckInstallWarningAsync(card.GameName, "luma")) return;
 
         card.IsLumaInstalling = true;
-        card.LumaActionMessage = "Installing Luma...";
+        card.LumaActionMessage = L("Installing Luma...");
         try
         {
             LumaInstalledRecord record;
@@ -1030,16 +1031,16 @@ public partial class MainViewModel
                 var parsed = NexusUpdateService.ParseNexusUrl(mod.NexusUrl);
                 if (parsed == null)
                 {
-                    card.LumaActionMessage = "❌ Invalid Nexus URL.";
+                    card.LumaActionMessage = L("❌ Invalid Nexus URL.");
                     return;
                 }
 
-                card.LumaActionMessage = "Fetching mod info...";
+                card.LumaActionMessage = L("Fetching mod info...");
                 var latestFile = await nexusDl.GetLatestMainFileAsync(parsed.Value.Domain, parsed.Value.ModId).ConfigureAwait(false);
                 if (latestFile == null)
                 {
                     _crashReporter.Log($"[InstallLumaAsync] Nexus — no MAIN file for '{card.GameName}'");
-                    DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = "No downloadable file found on Nexus.");
+                    DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("No downloadable file found on Nexus."));
                     return;
                 }
 
@@ -1047,7 +1048,7 @@ public partial class MainViewModel
                 if (uri == null)
                 {
                     _crashReporter.Log($"[InstallLumaAsync] Nexus — could not resolve CDN URI for '{card.GameName}'");
-                    DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = "Could not resolve Nexus download link.");
+                    DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("Could not resolve Nexus download link."));
                     return;
                 }
 
@@ -1057,7 +1058,7 @@ public partial class MainViewModel
                 var tempPath = await nexusDl.DownloadToTempAsync(uri, progress).ConfigureAwait(false);
                 if (tempPath == null)
                 {
-                    DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = "Download failed.");
+                    DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("Download failed."));
                     return;
                 }
 
@@ -1089,7 +1090,7 @@ public partial class MainViewModel
             {
                 // Bespoke drag-drop install — no download URL available
                 _crashReporter.Log($"[InstallLumaAsync] '{card.GameName}' Luma mod has no download URL (bespoke drag-drop install) — cannot reinstall automatically");
-                DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = "Drop a Luma archive onto the card to reinstall.");
+                DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("Drop a Luma archive onto the card to reinstall."));
                 return;
             }
             else
@@ -1122,7 +1123,7 @@ public partial class MainViewModel
             {
                 card.LumaRecord = record;
                 card.LumaStatus = GameStatus.Installed;
-                card.LumaActionMessage = "Luma installed!";
+                card.LumaActionMessage = L("Luma installed!");
                 card.FadeMessage(m => card.LumaActionMessage = m, card.LumaActionMessage);
                 // Rebuild the detail panel so the addon label and author badge update immediately
                 RequestDetailPanelRebuild?.Invoke(card);
@@ -1138,7 +1139,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = $"❌ Install failed: {ex.Message}");
+            DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("❌ Install failed: {0}", ex.Message));
             _crashReporter.WriteCrashReport("InstallLuma", ex, note: $"Game: {card.GameName}");
         }
         finally
@@ -1163,7 +1164,7 @@ public partial class MainViewModel
         // Deploy RHI's newest DLSS version (Luma bundles its own — RHI manages it instead)
         try
         {
-            DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = "Updating DLSS...");
+            DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("Updating DLSS..."));
             var newestDlssPath = await _dlssStreamlineService.EnsureNewestDlssCachedAsync();
             if (newestDlssPath != null && File.Exists(newestDlssPath))
             {
@@ -1203,7 +1204,7 @@ public partial class MainViewModel
             // Luma's bundled ReShade DLL was excluded from the zip — RHI manages ReShade.
             // When dgVoodoo2 is being deployed: force ReShade to dxgi.dll so it hooks dgVoodoo's
             // DX11 output rather than competing with dgVoodoo2 for the d3d9.dll slot.
-            DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = "Installing ReShade...");
+            DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("Installing ReShade..."));
             await InstallReShadeInternalAsync(card, needsDgVoodoo ? "dxgi.dll" : null);
         }
 
@@ -1215,7 +1216,7 @@ public partial class MainViewModel
         {
             try
             {
-                DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = "Installing dgVoodoo2...");
+                DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("Installing dgVoodoo2..."));
                 var dgVoodooSvc = App.Services.GetRequiredService<DgVoodooService>();
 
                 // Prefer the version recommended by the wiki for this specific mod.
@@ -1311,10 +1312,10 @@ public partial class MainViewModel
             // Luma 2 does its own HDR; RenoDX alongside it can break the picture (kept installed: user decision)
             _crashReporter.Log($"[ApplyLumaPostInstall] '{card.GameName}': standalone Luma with RenoDX installed — warned");
             card.FadeMessage(m => card.LumaActionMessage = m,
-                "Luma installed. RenoDX may not work with Luma 2: if the picture looks wrong, remove RenoDX.", 12000);
+                L("Luma installed. RenoDX may not work with Luma 2: if the picture looks wrong, remove RenoDX."), 12000);
         }
         else
-            card.FadeMessage(m => card.LumaActionMessage = m, "✅ Luma installed!");
+            card.FadeMessage(m => card.LumaActionMessage = m, L("✅ Luma installed!"));
     }
 
     [RelayCommand]
@@ -1347,7 +1348,7 @@ public partial class MainViewModel
             _lumaService.Uninstall(card.LumaRecord);
             card.LumaRecord = null;
             card.LumaStatus = GameStatus.NotInstalled;
-            card.LumaActionMessage = "✖ Luma removed.";
+            card.LumaActionMessage = L("✖ Luma removed.");
             RequestDetailPanelRebuild?.Invoke(card);
 
             // Clean up nvngx_dlss.dll deployed by ApplyLumaPostInstallAsync.
@@ -1381,7 +1382,7 @@ public partial class MainViewModel
             bool wasDgVoodooGame = wasDgVoodoo;
             if ((wasDgVoodooGame || wasStandalone) && card.IsRsInstalled)
             {
-                card.LumaActionMessage = "Restoring ReShade...";
+                card.LumaActionMessage = L("Restoring ReShade...");
                 _ = InstallReShadeInternalAsync(card, forceFilename: null);
             }
             else if (card.IsRsInstalled)
@@ -1483,7 +1484,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            card.LumaActionMessage = $"❌ Uninstall failed: {ex.Message}";
+            card.LumaActionMessage = L("❌ Uninstall failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("UninstallLuma", ex, note: $"Game: {card.GameName}");
         }
     }
@@ -1543,10 +1544,10 @@ public partial class MainViewModel
 
             var dialog = new Microsoft.UI.Xaml.Controls.ContentDialog
             {
-                Title = $"⚠ Install Note — {gameName}",
+                Title = L("⚠ Install Note — {0}", gameName),
                 Content = dialogContent,
-                PrimaryButtonText = "Continue",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Continue"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = Microsoft.UI.Xaml.Controls.ContentDialogButton.Primary,
                 XamlRoot = xamlRoot,
             };
@@ -1632,7 +1633,7 @@ public partial class MainViewModel
 
             card.UseNormalReShade = true;
             card.RsStatus = GameStatus.NotInstalled;
-            card.RsActionMessage = "Normal ReShade selected — click Install to deploy.";
+            card.RsActionMessage = L("Normal ReShade selected — click Install to deploy.");
             card.NotifyAll();
             card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
             _crashReporter.Log($"[SetUseNormalReShade] '{card.GameName}' flagged for normal ReShade (not installed yet)");
@@ -1668,7 +1669,7 @@ public partial class MainViewModel
 
             card.UseNormalReShade = false;
             card.RsStatus = GameStatus.NotInstalled;
-            card.RsActionMessage = "Addon ReShade selected — click Install to deploy.";
+            card.RsActionMessage = L("Addon ReShade selected — click Install to deploy.");
             card.NotifyAll();
             card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
             _crashReporter.Log($"[SetUseNormalReShade] '{card.GameName}' flagged for addon ReShade (not installed yet)");

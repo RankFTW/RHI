@@ -5,6 +5,7 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -156,7 +157,7 @@ public partial class MainViewModel
             return;
 
         card.IsInstalling = true;
-        card.ActionMessage = "Installing emulator addons...";
+        card.ActionMessage = L("Installing emulator addons...");
         _crashReporter.Log($"[MainViewModel.InstallEmulatorAddonsAsync] Starting bundle install for {card.GameName}");
 
         int installed = 0;
@@ -175,7 +176,7 @@ public partial class MainViewModel
                     failed++;
                     continue;
                 }
-                card.ActionMessage = $"Downloading {wikiName}... ({installed + 1}/{card.EmulatorAddonNames.Count})";
+                card.ActionMessage = L("Downloading {0}... ({1}/{2})", wikiName, installed + 1, card.EmulatorAddonNames.Count);
 
                 try
                 {
@@ -212,8 +213,8 @@ public partial class MainViewModel
                 card.Status = installed > 0 ? GameStatus.Installed : GameStatus.Available;
                 card.InstalledAddonFileName = $"{installed} addons";
                 card.ActionMessage = failed == 0
-                    ? $"✅ {installed} addons installed!"
-                    : $"✅ {installed} installed, {failed} failed.";
+                    ? L("✅ {0} addons installed!", installed)
+                    : L("✅ {0} installed, {1} failed.", installed, failed);
                 card.FadeMessage(m => card.ActionMessage = m, card.ActionMessage);
                 card.NotifyAll();
                 _filterViewModel.UpdateCounts();
@@ -222,7 +223,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            card.ActionMessage = $"❌ Failed: {ex.Message}";
+            card.ActionMessage = L("❌ Failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("InstallEmulatorAddonsAsync", ex, note: $"Game: {card.GameName}");
         }
         finally
@@ -299,7 +300,7 @@ public partial class MainViewModel
 
         card.Status = GameStatus.Available;
         card.InstalledAddonFileName = null;
-        card.ActionMessage = $"✖ {removed} addons removed.";
+        card.ActionMessage = L("✖ {0} addons removed.", removed);
         card.FadeMessage(m => card.ActionMessage = m, card.ActionMessage);
         card.NotifyAll();
         SaveLibrary();
@@ -341,16 +342,16 @@ public partial class MainViewModel
     /// <summary>Error is null on success, else why it didn't install. IniReset = relimiter.ini was replaced (v3 ↔ v4).</summary>
     private async Task<(string? Error, bool IniReset)> InstallUlCoreAsync(GameCardViewModel card, bool binaryOnly)
     {
-        if (string.IsNullOrEmpty(card.InstallPath)) return ("The game has no install folder.", false);
+        if (string.IsNullOrEmpty(card.InstallPath)) return (L("The game has no install folder."), false);
 
         // Mutual exclusion guard: ReLimiter cannot be installed when DC is installed
-        if (card.IsDcInstalled) return ("Display Commander is installed on this game.", false);
+        if (card.IsDcInstalled) return (L("Display Commander is installed on this game."), false);
 
         // Check for manifest-driven install warning
-        if (!binaryOnly && !await CheckInstallWarningAsync(card.GameName, "relimiter")) return ("Cancelled.", false);
+        if (!binaryOnly && !await CheckInstallWarningAsync(card.GameName, "relimiter")) return (L("Cancelled."), false);
 
         card.UlIsInstalling = true;
-        card.UlActionMessage = "Downloading ReLimiter...";
+        card.UlActionMessage = L("Downloading ReLimiter...");
         card.UlProgress = 0;
         try
         {
@@ -512,8 +513,8 @@ public partial class MainViewModel
                     ?? ReadUlInstalledVersion(card.Is32Bit);
                 card.UlStatus = GameStatus.Installed;
                 card.UlActionMessage = binaryOnly
-                    ? $"✅ ReLimiter {(pinnedTag ?? "latest")} installed!"
-                    : "✅ ReLimiter installed!";
+                    ? L("✅ ReLimiter {0} installed!", pinnedTag ?? "latest")
+                    : L("✅ ReLimiter installed!");
                 card.UlIsInstalling = false;
                 card.NotifyAll();
                 card.FadeMessage(m => card.UlActionMessage = m, card.UlActionMessage);
@@ -525,7 +526,7 @@ public partial class MainViewModel
         {
             DispatcherQueue?.TryEnqueue(() =>
             {
-                card.UlActionMessage = $"❌ Install failed: {ex.Message}";
+                card.UlActionMessage = L("❌ Install failed: {0}", ex.Message);
                 card.UlIsInstalling = false;
                 card.NotifyAll();
             });
@@ -552,13 +553,13 @@ public partial class MainViewModel
             var latestVer = UlV4Rules.ParseVersion(_latestUlVersion);
             if (latestVer == null || cachedVer == null || UlV4Rules.SameVersion(cachedVer, latestVer))
             {
-                progress?.Report(("Installing from cache...", 50));
+                progress?.Report((L("Installing from cache..."), 50));
                 return;
             }
             if (IsNewerThan(cachedVer, latestVer))
             {
                 CrashReporter.Log($"[MainViewModel.EnsureUlCachedAsync] Cached {UlV4Rules.DisplayVersion(cachedVer)} is newer than the latest release ({_latestUlVersion}) — keeping it (test build)");
-                progress?.Report(("Installing from cache...", 50));
+                progress?.Report((L("Installing from cache..."), 50));
                 return;
             }
             CrashReporter.Log($"[MainViewModel.EnsureUlCachedAsync] Cached {UlV4Rules.DisplayVersion(cachedVer)} isn't the latest ({_latestUlVersion}) — downloading again");
@@ -581,7 +582,7 @@ public partial class MainViewModel
         Directory.CreateDirectory(DownloadPaths.FrameLimiter);
         var tempPath = GetUlCachePath(is32Bit) + ".tmp";
 
-        progress?.Report(("Downloading...", 0));
+        progress?.Report((L("Downloading..."), 0));
         using var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
         resp.EnsureSuccessStatusCode();
 
@@ -598,7 +599,7 @@ public partial class MainViewModel
                 await file.WriteAsync(buffer.AsMemory(0, read));
                 downloaded += read;
                 if (total > 0)
-                    progress?.Report(($"Downloading... {downloaded / 1024} KB", (double)downloaded / total * 100));
+                    progress?.Report((L("Downloading... {0} KB", downloaded / 1024), (double)downloaded / total * 100));
             }
         }
 
@@ -608,7 +609,7 @@ public partial class MainViewModel
         // Save version metadata for update detection
         if (!string.IsNullOrEmpty(_latestUlVersion))
             SaveUlMeta(_latestUlVersion, is32Bit);
-        progress?.Report(("Downloaded!", 100));
+        progress?.Report((L("Downloaded!"), 100));
     }
 
     /// <summary>True when the cached "latest" build is newer than the latest release (a test build put there by hand).</summary>
@@ -721,13 +722,13 @@ public partial class MainViewModel
             card.UlInstalledFile = null;
             card.UlInstalledVersion = null;
             card.UlStatus = GameStatus.NotInstalled;
-            card.UlActionMessage = "✖ ReLimiter removed.";
+            card.UlActionMessage = L("✖ ReLimiter removed.");
             card.NotifyAll();
             card.FadeMessage(m => card.UlActionMessage = m, card.UlActionMessage);
         }
         catch (Exception ex)
         {
-            card.UlActionMessage = $"❌ Uninstall failed: {ex.Message}";
+            card.UlActionMessage = L("❌ Uninstall failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("UninstallUl", ex, note: $"Game: {card.GameName}");
         }
     }
@@ -797,7 +798,7 @@ public partial class MainViewModel
         // forceDownload (reinstall): download again; the cached file is only replaced once the download is complete
         if (!forceDownload && File.Exists(GetDcCachePath(is32Bit)))
         {
-            progress?.Report(("Installing from cache...", 50));
+            progress?.Report((L("Installing from cache..."), 50));
             return;
         }
 
@@ -818,7 +819,7 @@ public partial class MainViewModel
         Directory.CreateDirectory(DownloadPaths.FrameLimiter);
         var tempPath = GetDcCachePath(is32Bit) + ".tmp";
 
-        progress?.Report(("Downloading...", 0));
+        progress?.Report((L("Downloading..."), 0));
         using var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
         resp.EnsureSuccessStatusCode();
 
@@ -835,7 +836,7 @@ public partial class MainViewModel
                 await file.WriteAsync(buffer.AsMemory(0, read));
                 downloaded += read;
                 if (total > 0)
-                    progress?.Report(($"Downloading... {downloaded / 1024} KB", (double)downloaded / total * 100));
+                    progress?.Report((L("Downloading... {0} KB", downloaded / 1024), (double)downloaded / total * 100));
             }
         }
 
@@ -845,7 +846,7 @@ public partial class MainViewModel
         // Save version metadata for update detection
         if (!string.IsNullOrEmpty(_latestDcVersion))
             SaveDcMeta(_latestDcVersion, is32Bit);
-        progress?.Report(("Downloaded!", 100));
+        progress?.Report((L("Downloaded!"), 100));
     }
 
     private async Task FetchLatestDcReleaseInfoAsync(bool is32Bit)
@@ -923,7 +924,7 @@ public partial class MainViewModel
         if (dcName.Equals(LumaPackage.StandaloneDll, StringComparison.OrdinalIgnoreCase) && LumaService.HasStandaloneLuma(card.InstallPath))
         {
             _crashReporter.Log($"[MainViewModel.InstallDcAsync] '{card.GameName}': {dcName} is Luma's — not installing");
-            card.DcActionMessage = $"{dcName} is used by Luma in this game. Choose another DLL name for Display Commander.";
+            card.DcActionMessage = L("{0} is used by Luma in this game. Choose another DLL name for Display Commander.", dcName);
             return;
         }
 
@@ -931,7 +932,7 @@ public partial class MainViewModel
         if (!await CheckInstallWarningAsync(card.GameName, "dc")) return;
 
         card.DcIsInstalling = true;
-        card.DcActionMessage = "Downloading Display Commander...";
+        card.DcActionMessage = L("Downloading Display Commander...");
         card.DcProgress = 0;
         try
         {
@@ -1024,7 +1025,7 @@ public partial class MainViewModel
                 if (cachedVersion == "latest_build") cachedVersion = null;
                 card.DcInstalledVersion = peVersion ?? cachedVersion ?? ReadDcInstalledVersion(card.Is32Bit);
                 card.DcStatus = GameStatus.Installed;
-                card.DcActionMessage = "✅ Display Commander installed!";
+                card.DcActionMessage = L("✅ Display Commander installed!");
                 card.DcIsInstalling = false;
                 card.NotifyAll();
                 card.FadeMessage(m => card.DcActionMessage = m, card.DcActionMessage);
@@ -1034,7 +1035,7 @@ public partial class MainViewModel
         {
             DispatcherQueue?.TryEnqueue(() =>
             {
-                card.DcActionMessage = $"❌ Install failed: {ex.Message}";
+                card.DcActionMessage = L("❌ Install failed: {0}", ex.Message);
                 card.DcIsInstalling = false;
                 card.NotifyAll();
             });
@@ -1077,13 +1078,13 @@ public partial class MainViewModel
             card.DcInstalledFile = null;
             card.DcInstalledVersion = null;
             card.DcStatus = GameStatus.NotInstalled;
-            card.DcActionMessage = "✖ Display Commander removed.";
+            card.DcActionMessage = L("✖ Display Commander removed.");
             card.NotifyAll();
             card.FadeMessage(m => card.DcActionMessage = m, card.DcActionMessage);
         }
         catch (Exception ex)
         {
-            card.DcActionMessage = $"❌ Uninstall failed: {ex.Message}";
+            card.DcActionMessage = L("❌ Uninstall failed: {0}", ex.Message);
             _crashReporter.WriteCrashReport("UninstallDc", ex, note: $"Game: {card.GameName}");
         }
     }
@@ -1182,7 +1183,7 @@ public partial class MainViewModel
             sections.Add((currentHeader, currentBody.ToString().TrimEnd()));
 
         if (sections.Count == 0)
-            return "(No changelog entries found)";
+            return L("(No changelog entries found)");
 
         // Find the section matching the installed version
         int startIndex = 0;

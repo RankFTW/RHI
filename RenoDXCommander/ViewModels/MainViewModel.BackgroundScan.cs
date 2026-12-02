@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Text.Json;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -23,8 +24,8 @@ public partial class MainViewModel
     private async Task RunBackgroundScanAndMergeAsync(SavedGameLibrary savedLib, bool isStartup = false)
     {
         IsBackgroundScanning = true;
-        BackgroundScanStatusText = "Scanning for changes...";
-        using var activity = BeginActivity("Checking for new games and mod info...");
+        BackgroundScanStatusText = L("Scanning for changes...");
+        using var activity = BeginActivity(L("Checking for new games and mod info..."));
         _crashReporter.Log("[MainViewModel.RunBackgroundScanAndMergeAsync] Starting background scan...");
 
         try
@@ -1007,10 +1008,10 @@ public partial class MainViewModel
     private static string FormatAge(DateTime utc)
     {
         var age = DateTime.UtcNow - utc;
-        if (age.TotalMinutes < 1) return "just now";
-        if (age.TotalHours   < 1) return $"{(int)age.TotalMinutes}m ago";
-        if (age.TotalDays    < 1) return $"{(int)age.TotalHours}h ago";
-        return $"{(int)age.TotalDays}d ago";
+        if (age.TotalMinutes < 1) return L("just now");
+        if (age.TotalHours   < 1) return L("{0}m ago", (int)age.TotalMinutes);
+        if (age.TotalDays    < 1) return L("{0}h ago", (int)age.TotalHours);
+        return L("{0}d ago", (int)age.TotalDays);
     }
 
     /// <summary>

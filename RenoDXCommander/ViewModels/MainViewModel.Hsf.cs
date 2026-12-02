@@ -5,6 +5,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -13,19 +14,19 @@ public partial class MainViewModel
     /// <summary>Why HSF can't go into this game (a short button label and the full reason), or null when it can.</summary>
     public static (string Short, string Long)? HsfBlock(GameCardViewModel card)
     {
-        if (string.IsNullOrEmpty(card.InstallPath)) return ("No install folder", "This game has no install folder.");
+        if (string.IsNullOrEmpty(card.InstallPath)) return (L("No install folder"), L("This game has no install folder."));
         if (card.GraphicsApi == GraphicsApiType.OpenGL && !card.RequiresVulkanInstall)
-            return ("Not for OpenGL", "HSF supports DirectX 9, 11, 12 and Vulkan games, not OpenGL.");
+            return (L("Not for OpenGL"), L("HSF supports DirectX 9, 11, 12 and Vulkan games, not OpenGL."));
         bool vulkan = HsfIsVulkan(card);
         if (vulkan && card.Is32Bit)
-            return ("64-bit Vulkan only", "HSF supports 64-bit Vulkan games only.");
-        if (card.IsDxvkInstalled) return ("Remove DXVK first", "DXVK is installed in this game. HSF needs the game's own DirectX; remove DXVK first.");
-        if (card.IsDxvkBlacklisted) return ("Anti-cheat game", "This game is on RHI's anti-cheat list. Never use HSF in a game with online anti-cheat.");
-        if (!card.IsRsInstalled) return ("Install ReShade first", "Install ReShade first: HSF is a ReShade add-on.");
-        if (card.UseNormalReShade) return ("Needs ReShade with addons", "HSF needs ReShade with add-on support. Change this game's ReShade channel from No Addons.");
+            return (L("64-bit Vulkan only"), L("HSF supports 64-bit Vulkan games only."));
+        if (card.IsDxvkInstalled) return (L("Remove DXVK first"), L("DXVK is installed in this game. HSF needs the game's own DirectX; remove DXVK first."));
+        if (card.IsDxvkBlacklisted) return (L("Anti-cheat game"), L("This game is on RHI's anti-cheat list. Never use HSF in a game with online anti-cheat."));
+        if (!card.IsRsInstalled) return (L("Install ReShade first"), L("Install ReShade first: HSF is a ReShade add-on."));
+        if (card.UseNormalReShade) return (L("Needs ReShade with addons"), L("HSF needs ReShade with add-on support. Change this game's ReShade channel from No Addons."));
         if (vulkan && File.Exists(Path.Combine(card.InstallPath, "dxgi.dll"))
             && AuxInstallService.IsReShadeFile(Path.Combine(card.InstallPath, "dxgi.dll")))
-            return ("Remove ReShade's dxgi.dll", "A DirectX copy of ReShade (dxgi.dll) is in this game's folder. In a Vulkan game it keeps ReShade's Vulkan layer out, and HSF with it: remove that dxgi.dll first.");
+            return (L("Remove ReShade's dxgi.dll"), L("A DirectX copy of ReShade (dxgi.dll) is in this game's folder. In a Vulkan game it keeps ReShade's Vulkan layer out, and HSF with it: remove that dxgi.dll first."));
         return null;
     }
 
@@ -47,7 +48,7 @@ public partial class MainViewModel
             return null;
         if (v >= new Version(6, 8)) return null;
         if (card.GraphicsApi == GraphicsApiType.DirectX9 && v >= new Version(6, 5)) return null;
-        return $"ReShade {text} is installed here. HSF is tested with ReShade 6.8 (with add-on support); update ReShade if frame generation doesn't start.";
+        return L("ReShade {0} is installed here. HSF is tested with ReShade 6.8 (with add-on support); update ReShade if frame generation doesn't start.", text);
     }
 
     /// <summary>
@@ -101,7 +102,7 @@ public partial class MainViewModel
             var error = await Task.Run(async () =>
             {
                 if (!await svc.EnsureStagingAsync().ConfigureAwait(false))
-                    return svc.LastError ?? "Couldn't download HSF. Try again later.";
+                    return svc.LastError ?? L("Couldn't download HSF. Try again later.");
                 if (launchpadOn && !UpliftService.LaunchpadStaged)
                     await _shaderPackService.EnsurePacksAsync(new[] { UpliftService.LaunchpadPackId }).ConfigureAwait(false);
                 // The global HSF keys go into a new HSF.ini only: an existing one keeps the keys set for this game
@@ -131,8 +132,8 @@ public partial class MainViewModel
         {
             _crashReporter.Log($"[MainViewModel.InstallHsf] '{card.GameName}' — {ex.Message}");
             return ex is UnauthorizedAccessException
-                ? "Couldn't write into the game folder (access denied). Close the game, or try Admin Mode."
-                : $"Couldn't install HSF: {ex.Message}";
+                ? L("Couldn't write into the game folder (access denied). Close the game, or try Admin Mode.")
+                : L("Couldn't install HSF: {0}", ex.Message);
         }
     }
 
@@ -144,7 +145,7 @@ public partial class MainViewModel
     public async Task<string?> InstallHsfBetaAsync(GameCardViewModel card, string packageRoot, string label)
     {
         if (HsfBlockReason(card) is { } reason) return reason;
-        if (string.IsNullOrEmpty(card.InstallPath)) return "This game has no install folder.";
+        if (string.IsNullOrEmpty(card.InstallPath)) return L("This game has no install folder.");
         var installPath = card.InstallPath;
         var svc = App.Services.GetRequiredService<HsfService>();
         bool launchpadOn = !HsfService.IsRhiInstalled(installPath) || HsfService.ReadMarker(installPath).LaunchpadOn;
@@ -176,9 +177,9 @@ public partial class MainViewModel
         {
             _crashReporter.Log($"[MainViewModel.InstallHsfBeta] '{card.GameName}' — {ex.Message}");
             return ex is UnauthorizedAccessException
-                ? "Couldn't write into the game folder (access denied). Close the game, or try Admin Mode."
+                ? L("Couldn't write into the game folder (access denied). Close the game, or try Admin Mode.")
                 : ex is IOException
-                    ? $"Couldn't copy the files. If the game is running, close it and try again. ({ex.Message})"
+                    ? L("Couldn't copy the files. If the game is running, close it and try again. ({0})", ex.Message)
                     : ex.Message;
         }
     }
@@ -216,8 +217,8 @@ public partial class MainViewModel
     /// </summary>
     public async Task<string?> InstallMfgForHsfAsync(GameCardViewModel card, string? proxyName)
     {
-        if (string.IsNullOrEmpty(card.InstallPath)) return "This game has no install folder.";
-        if (card.MfgAdaInstalled) return "MFG Unlock is installed, which conflicts with Universal MFG Unlocker. Remove it from the Extras section first.";
+        if (string.IsNullOrEmpty(card.InstallPath)) return L("This game has no install folder.");
+        if (card.MfgAdaInstalled) return L("MFG Unlock is installed, which conflicts with Universal MFG Unlocker. Remove it from the Extras section first.");
         var installPath = card.InstallPath;
         try
         {
@@ -228,7 +229,7 @@ public partial class MainViewModel
                     await _rtx40MfgService.EnsureStagingAsync().ConfigureAwait(false);
                 return (_rtx40MfgService.Install(installPath, t), t);
             });
-            if (!ok) return "Couldn't download Universal MFG Unlocker. Try again, or install it from its own row.";
+            if (!ok) return L("Couldn't download Universal MFG Unlocker. Try again, or install it from its own row.");
             RecordMfgLocation(card, target);
             _crashReporter.Log($"[MainViewModel.InstallMfgForHsf] '{card.GameName}' as {target}");
             return null;
@@ -236,7 +237,7 @@ public partial class MainViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Net.Http.HttpRequestException)
         {
             _crashReporter.Log($"[MainViewModel.InstallMfgForHsf] '{card.GameName}' — {ex.Message}");
-            return $"Couldn't install Universal MFG Unlocker: {ex.Message}";
+            return L("Couldn't install Universal MFG Unlocker: {0}", ex.Message);
         }
     }
 
@@ -256,14 +257,14 @@ public partial class MainViewModel
         bool versionReserved = ReservedDllNames.IsReserved(card.GameName, "version.dll"); // Cyberpunk 2077: Cyber Engine Tweaks
         if (!versionReserved && !File.Exists(Path.Combine(dir, "version.dll"))) return ("version.dll", null);
         if (versionReserved && HsfIsDx12(card))
-            return (null, ReservedDllNames.Explain(card.GameName, "version.dll") + " In DirectX 12 games Universal MFG Unlocker only loads as "
-                + "version.dll (HSF 0.10), so RHI can't install it for HSF here. MFG Unlock (Extras) is the other unlocker HSF works with.");
+            return (null, L("{0} In DirectX 12 games Universal MFG Unlocker only loads as "
+                + "version.dll (HSF 0.10), so RHI can't install it for HSF here. MFG Unlock (Extras) is the other unlocker HSF works with.", ReservedDllNames.Explain(card.GameName, "version.dll")));
         if (HsfIsDx12(card))
-            return (null, "version.dll in this game belongs to another mod. In DirectX 12 games Universal MFG Unlocker only loads as version.dll "
-                + "(HSF 0.10), so free that name first, then install it from its row in Extras.");
+            return (null, L("version.dll in this game belongs to another mod. In DirectX 12 games Universal MFG Unlocker only loads as version.dll "
+                + "(HSF 0.10), so free that name first, then install it from its row in Extras."));
         var free = ReservedDllNames.Allowed(card.GameName, new[] { "winmm.dll", "dinput8.dll" }).FirstOrDefault(n => !File.Exists(Path.Combine(dir, n)));
         return free != null ? (free, null)
-            : (null, "version.dll, winmm.dll and dinput8.dll are all taken in this game. Install Universal MFG Unlocker from its row in Extras and pick a name.");
+            : (null, L("version.dll, winmm.dll and dinput8.dll are all taken in this game. Install Universal MFG Unlocker from its row in Extras and pick a name."));
     }
 
     /// <summary>Installs Universal MFG Unlocker for HSF under <see cref="HsfMfgAutoName"/>'s name (the HSF ⚙'s XeMFG offer). Returns an error, or null.</summary>

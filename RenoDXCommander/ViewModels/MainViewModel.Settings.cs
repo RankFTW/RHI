@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Text.Json;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -2396,8 +2397,8 @@ public partial class MainViewModel
         if (!dlssHasNewVersion && !slHasNewVersion) return;
 
         using var activity = BeginActivity(dlssHasNewVersion && _settingsViewModel.AutoUpdateDlss
-            ? $"Updating DLSS to {newestDlss}..."
-            : $"Updating Streamline to {newestSl}...");
+            ? L("Updating DLSS to {0}...", newestDlss)
+            : L("Updating Streamline to {0}...", newestSl));
 
         int dlssUpdated = 0, slUpdated = 0;
 

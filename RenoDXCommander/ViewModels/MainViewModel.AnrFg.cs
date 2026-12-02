@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -16,8 +17,8 @@ public partial class MainViewModel
     /// </summary>
     public async Task<string?> EnsureAnrFgForPresetAsync(GameCardViewModel card)
     {
-        if (string.IsNullOrEmpty(card.InstallPath)) return "This game has no install folder.";
-        if (!card.IsOsInstalled) return "Install OptiScaler (Nightly) first.";
+        if (string.IsNullOrEmpty(card.InstallPath)) return L("This game has no install folder.");
+        if (!card.IsOsInstalled) return L("Install OptiScaler (Nightly) first.");
 
         var installPath = card.InstallPath;
         var record = _auxInstaller.FindRecord(card.GameName, installPath, OptiScalerService.AddonType);
@@ -27,7 +28,7 @@ public partial class MainViewModel
         if (!supported)
         {
             _crashReporter.Log($"[MainViewModel.EnsureAnrFgForPreset] '{card.GameName}': OptiScaler {variant} ({record?.InstalledAs ?? "no record"}) can't load custom frame generation providers");
-            return $"This OptiScaler version ({OsVariants.Label(variant)}) can't load ANR FG yet. Set Version to Nightly, or a build based on a recent Nightly, then apply the preset again.";
+            return L("This OptiScaler version ({0}) can't load ANR FG yet. Set Version to Nightly, or a build based on a recent Nightly, then apply the preset again.", OsVariants.Label(variant));
         }
 
         var anr = App.Services.GetRequiredService<AnrFgService>();
@@ -36,7 +37,7 @@ public partial class MainViewModel
             var error = await Task.Run(async () =>
             {
                 if (!await anr.EnsureStagingAsync().ConfigureAwait(false))
-                    return "Couldn't download ANR FG. Try again later.";
+                    return L("Couldn't download ANR FG. Try again later.");
                 return anr.Install(installPath);
             });
             if (error == null)
@@ -46,7 +47,7 @@ public partial class MainViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Net.Http.HttpRequestException)
         {
             _crashReporter.Log($"[MainViewModel.EnsureAnrFgForPreset] '{card.GameName}' — {ex.Message}");
-            return $"Couldn't install ANR FG: {ex.Message}";
+            return L("Couldn't install ANR FG: {0}", ex.Message);
         }
     }
 }

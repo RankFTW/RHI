@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -909,7 +910,7 @@ public partial class MainViewModel
             card.Mod.SnapshotUrl = card.Mod.SnapshotUrl32;
         if (string.IsNullOrEmpty(card.InstallPath))
         {
-            card.ActionMessage = "No install path — use 📁 to pick the game folder.";
+            card.ActionMessage = L("No install path — use 📁 to pick the game folder.");
             return;
         }
 
@@ -948,7 +949,7 @@ public partial class MainViewModel
         }
 
         card.IsInstalling = true;
-        card.ActionMessage = "Starting download...";
+        card.ActionMessage = L("Starting download...");
         _crashReporter.Log($"[MainViewModel.InstallModAsync] Install started: {card.GameName} → {card.InstallPath}");
         try
         {
@@ -963,7 +964,7 @@ public partial class MainViewModel
             bool isSourceInstall = card.Mod.IsGenericSource;
             if (isSourceInstall)
             {
-                card.ActionMessage = "Setting up DXVK...";
+                card.ActionMessage = L("Setting up DXVK...");
                 await ApplySourceSetupAsync(card);
                 AddSourceLaunchArg(card);
             }
@@ -1155,8 +1156,8 @@ public partial class MainViewModel
                 card.RdxInstalledVersion    = AuxInstallService.ReadInstalledVersion(record.InstallPath, record.AddonFileName);
                 card.Status                 = GameStatus.Installed;
                 card.FadeMessage(m => card.ActionMessage = m, isSourceInstall
-                    ? "✅ Installed! Set High Dynamic Range to Full in the game's video settings."
-                    : "✅ Installed! Press Home in-game to open ReShade.");
+                    ? L("✅ Installed! Set High Dynamic Range to Full in the game's video settings.")
+                    : L("✅ Installed! Press Home in-game to open ReShade."));
                 _crashReporter.Log($"[MainViewModel.InstallModAsync] Install complete: {card.GameName} — {record.AddonFileName}");
                 // Reset Nexus baseline so update indicator clears after install
                 _nexusUpdateService.ResetBaseline(card.GameName);
@@ -1177,7 +1178,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            DispatcherQueue?.TryEnqueue(() => card.ActionMessage = $"❌ Failed: {ex.Message}");
+            DispatcherQueue?.TryEnqueue(() => card.ActionMessage = L("❌ Failed: {0}", ex.Message));
             _crashReporter.WriteCrashReport("InstallModAsync", ex, note: $"Game: {card.GameName}, Path: {card.InstallPath}");
         }
         finally
@@ -1218,7 +1219,7 @@ public partial class MainViewModel
         card.InstalledAddonFileName = null;
         card.RdxInstalledVersion    = null;
         card.Status                 = GameStatus.Available;
-        card.ActionMessage          = "✖ Mod removed.";
+        card.ActionMessage          = L("✖ Mod removed.");
         card.FadeMessage(m => card.ActionMessage = m, card.ActionMessage);
         // Clear the addon file cache so the next Refresh doesn't think a file is still there.
         if (!string.IsNullOrEmpty(card.InstallPath))

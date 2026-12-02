@@ -3,6 +3,7 @@
 
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using File = System.IO.File;
 using IOException = System.IO.IOException;
 using Path = System.IO.Path;
@@ -87,7 +88,7 @@ public partial class MainViewModel
         if (owner != null)
         {
             CrashReporter.Log($"[MainViewModel.RenameInstalledReShade] '{target}' is used by {owner} in '{installPath}' — not renaming ReShade");
-            return $"{target} is used by {owner} in this game. Choose another DLL name for ReShade, or remove {owner} first.";
+            return L("{0} is used by {1} in this game. Choose another DLL name for ReShade, or remove {1} first.", target, owner);
         }
 
         var src  = Path.Combine(installPath, current);
@@ -105,7 +106,7 @@ public partial class MainViewModel
             {
                 AuxInstallService.BackupForeignDll(dest); // only moves recognised game/foreign DLLs aside
                 if (File.Exists(dest))
-                    return $"{target} already exists in the game folder. Remove it or choose another DLL name, then try again.";
+                    return L("{0} already exists in the game folder. Remove it or choose another DLL name, then try again.", target);
             }
             File.Move(src, dest);
             AuxInstallService.RestoreForeignDll(src);
@@ -117,7 +118,7 @@ public partial class MainViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[MainViewModel.RenameInstalledReShade] Failed '{current}' → '{target}' — {ex.Message}");
-            return $"Couldn't rename ReShade: {ex.Message}";
+            return L("Couldn't rename ReShade: {0}", ex.Message);
         }
     }
 }

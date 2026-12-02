@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Collections;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using Microsoft.UI.Xaml;
 
 namespace RenoDXCommander.ViewModels;
@@ -86,7 +87,7 @@ public partial class MainViewModel : ObservableObject
         set => _settingsViewModel.LastSeenVersion = value;
     }
 
-    public string UpdateButtonTooltip => "Update ReShade, RenoDX, ReLimiter, Display Commander, OptiScaler, RE Framework, DXVK, Luma and DOF Fix for all games";
+    public string UpdateButtonTooltip => L("Update ReShade, RenoDX, ReLimiter, Display Commander, OptiScaler, RE Framework, DXVK, Luma and DOF Fix for all games");
 
     /// <summary>
     /// The global shader picker button is disabled while custom shaders are active.
@@ -236,8 +237,19 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public void RefreshStatusBarText()
     {
-        if (!string.IsNullOrEmpty(StatusText) && StatusText.Contains("games detected"))
-            StatusText = $"{_allCards.Count} games detected · {InstalledCount} ReShade installs";
+        if (!string.IsNullOrEmpty(StatusText) && ShowsGameCount(StatusText))
+            StatusText = L("{0} games detected · {1} ReShade installs", _allCards.Count, InstalledCount);
+    }
+
+    /// <summary>The status bar shows the "N games detected · ..." line (English, or its translation: the words between the two numbers).</summary>
+    private static bool ShowsGameCount(string text)
+    {
+        if (text.Contains("games detected")) return true;
+        var t = L("{0} games detected · {1} ReShade installs");
+        int a = t.IndexOf("{0}", StringComparison.Ordinal), b = t.IndexOf("{1}", StringComparison.Ordinal);
+        if (a < 0 || b < a + 3) return false;
+        var words = t.Substring(a + 3, b - a - 3).Trim();
+        return words.Length > 0 && text.Contains(words, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -692,7 +704,7 @@ public partial class MainViewModel : ObservableObject
 
     // Settings file I/O delegated to SettingsViewModel
 
-    [ObservableProperty] private string _statusText = "Loading...";
+    [ObservableProperty] private string _statusText = L("Loading...");
     [ObservableProperty] private string _subStatusText = "";
     [ObservableProperty] private bool _isLoading = true;
     [ObservableProperty] private bool _isBackgroundScanning;

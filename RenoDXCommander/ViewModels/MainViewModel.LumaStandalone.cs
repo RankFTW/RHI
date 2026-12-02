@@ -7,6 +7,7 @@
 
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -47,7 +48,7 @@ public partial class MainViewModel
             && !owner.Equals("Luma", StringComparison.OrdinalIgnoreCase))
         {
             _crashReporter.Log($"[MainViewModel.PrepareStandaloneLuma] '{card.GameName}': {dll} is used by {owner} — not installing");
-            return $"This Luma build is {dll}, which {owner} uses in this game. Remove {owner} (or give it another DLL name) first.";
+            return L("This Luma build is {0}, which {1} uses in this game. Remove {1} (or give it another DLL name) first.", dll, owner);
         }
 
         // A file RHI doesn't know: ask, as the ReShade install does
@@ -56,9 +57,9 @@ public partial class MainViewModel
         if (File.Exists(dllPath) && !ownLuma && !rhiReShade && !AuxInstallService.IsReShadeFileStrict(dllPath))
         {
             if (AuxInstallService.HasRealBackup(dllPath))
-                return $"{dll} in the game folder isn't from RHI, and {dll}.original already holds a backup. Move one of them out of the game folder.";
+                return L("{0} in the game folder isn't from RHI, and {0}.original already holds a backup. Move one of them out of the game folder.", dll);
             if (ConfirmForeignDxgiOverwrite == null || !await ConfirmForeignDxgiOverwrite(card, dllPath))
-                return $"Skipped: the game folder has a {dll} that isn't from RHI.";
+                return L("Skipped: the game folder has a {0} that isn't from RHI.", dll);
         }
 
         lock (_lumaStandalonePending) _lumaStandalonePending.Add(NormDir(dir));
@@ -68,7 +69,7 @@ public partial class MainViewModel
         bool wantReShade = rsInstalled || (_settingsViewModel.LumaInstallsReShade && !card.RequiresVulkanInstall);
         if (wantReShade)
         {
-            card.LumaActionMessage = rsInstalled ? "Moving ReShade beside Luma..." : "Installing ReShade...";
+            card.LumaActionMessage = rsInstalled ? L("Moving ReShade beside Luma...") : L("Installing ReShade...");
             await InstallReShadeInternalAsync(card, null);
         }
 
@@ -78,7 +79,7 @@ public partial class MainViewModel
             && AuxInstallService.IsReShadeFileStrict(dllPath))
         {
             lock (_lumaStandalonePending) _lumaStandalonePending.Remove(NormDir(dir));
-            return $"ReShade couldn't be moved out of {dll} for Luma: {card.RsActionMessage}";
+            return L("ReShade couldn't be moved out of {0} for Luma: {1}", dll, card.RsActionMessage);
         }
         _crashReporter.Log($"[MainViewModel.PrepareStandaloneLuma] '{card.GameName}': ready for standalone Luma (ReShade: {card.RsRecord?.InstalledAs ?? "none"})");
         return null;
