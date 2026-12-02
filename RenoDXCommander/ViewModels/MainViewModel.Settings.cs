@@ -199,8 +199,18 @@ public partial class MainViewModel
                 _ => DxvkVariant.Development,
             };
         }
-        return _dxvkService.SelectedVariant;
+        // The saved global choice, not the service's current value: that is swapped while a per-game
+        // variant installs, and on a normal launch it was never loaded from settings (review 3.1)
+        return GlobalDxvkVariant();
     }
+
+    /// <summary>The global DXVK variant saved in settings (Lilium HDR when nothing is saved).</summary>
+    public DxvkVariant GlobalDxvkVariant() => _settingsViewModel.DxvkVariant switch
+    {
+        "Stable" => DxvkVariant.Stable,
+        "Development" => DxvkVariant.Development,
+        _ => DxvkVariant.LiliumHdr,
+    };
 
     // ── OptiScaler Variant Override ───────────────────────────────────────────
 

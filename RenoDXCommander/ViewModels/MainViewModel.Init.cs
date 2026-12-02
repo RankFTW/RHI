@@ -519,12 +519,7 @@ public partial class MainViewModel
                 try
                 {
                     // Sync the saved DXVK variant to the service before staging
-                    _dxvkService.SelectedVariant = _settingsViewModel.DxvkVariant switch
-                    {
-                        "Stable" => DxvkVariant.Stable,
-                        "LiliumHdr" => DxvkVariant.LiliumHdr,
-                        _ => DxvkVariant.Development,
-                    };
+                    _dxvkService.SelectedVariant = GlobalDxvkVariant();
 
 
                     // Only download the globally selected variant at startup, and only when a

@@ -84,7 +84,7 @@ Delete `RDXC_VULKAN_FOOTPRINT` unconditionally BEFORE calling `SwitchReShadeForD
 `HandleDxvkToggleAsync` must re-resolve API after uninstall using `_DetectAllApisForCard` + `DetectGraphicsApi`.
 
 ### _selectedVariant must be synced on startup
-Defaults to `DxvkVariant.Development` but settings.json may have "LiliumHdr". Sync in dxvk staging task before `EnsureStagingAsync` + `IsLoadingSettings` guard.
+The service defaults to `DxvkVariant.LiliumHdr`; settings.json may have "Development" / "Stable". Both init paths set it from `MainViewModel.GlobalDxvkVariant()` in their dxvk staging task before `EnsureStagingAsync`, and `ResolveDxvkVariant` falls back to `GlobalDxvkVariant()`, never to `_dxvkService.SelectedVariant` (that is swapped during per-game installs). Until Dec 2026 only the full-scan path synced it, so on a normal launch every game without its own choice resolved to Lilium HDR.
 
 ### EnsureStagingAsync skip guard
 Guard must be `if (IsStagingReady && !HasUpdate) return;` — allows re-staging when update detected.

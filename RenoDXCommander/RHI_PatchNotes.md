@@ -6,6 +6,10 @@
 ## v2.9.6.4 Beta 4
 
 ### New
+- **NVIDIA driver updates.** On NVIDIA cards, RHI now checks for new drivers (Game Ready or Studio, whichever you choose) and tells you when one is out, with a link to NVIDIA's release notes. Click OK to dismiss it, or Download and install. The same button is in each game's Driver Settings section and in the new Driver updates card in Settings › Driver Settings, which also has Check now and the options.
+  - Before installing, RHI offers to back up your driver profile settings. Once the new driver is running, it offers to restore them (the last backup, if there was nothing to back up because the card had no working driver).
+  - **Driver only** (the default) installs just the display driver and the NVIDIA Control Panel, without the NVIDIA App, telemetry and other extras, like NVCleanstall. **Choose components...** lets you tick what you want (HD Audio for sound over HDMI / DisplayPort, PhysX, the NVIDIA App and more; the NVIDIA App brings NVIDIA's telemetry with it); **Full NVIDIA installer** runs NVIDIA's normal setup. Clean install is a tick box. Laptops always keep their power management parts.
+  - RHI downloads the driver from NVIDIA, checks that it's signed by NVIDIA, then runs NVIDIA's own installer, and closes itself while the driver is replaced, opening again once NVIDIA's installer closes. It won't start while another NVIDIA installer is open, and it still offers the driver when the card has no working driver (for example after a failed install).
 - **RHI can now be translated, and speaks German.** All of RHI's own text (Settings, the game page, every ⚙ window, dialogs, status messages, the top bar and game list, controller hints and the RHI overlay) can now be shown in other languages. Pick one in Settings › General › Language (RHI restarts once) or on the first-run screen; if you've never picked one, RHI follows your Windows language. Drop-down choices are translated too, while RHI keeps saving the same settings underneath, so switching language never changes how a game is set up. Game and mod names, the FAQ, logs, Copy Report and text from RHI's online data stay in English, and anything not translated yet simply shows in English.
   - **German (Deutsch)** is the first language, covering all of RHI's text.
   - **Translate RHI into your language**: a language is one text file, made and sent from your web browser on GitHub, no programming or building needed. Put your file in `%LocalAppData%\RHI\Languages` to try it in RHI before sending it. A check on GitHub catches mistakes such as a missing `{0}` or a translated product name, and translators are credited on RHI's About page. How to start: docs/translating.md on GitHub.
@@ -15,37 +19,65 @@
   - In games with the new builds, OptiScaler, DXVK, Display Commander, the Extras and Custom DLLs don't take dxgi.dll, and ReShade's DLL name stays ReShade64.dll.
   - RenoDX may not work alongside the new builds, because Luma does the HDR itself. RHI leaves RenoDX installed but says so when Luma is installed, and the RenoDX row turns amber with a tooltip explaining why.
   - When the new builds are released, Settings › ReShade, RenoDX & Luma gets a Luma card: Install ReShade with Luma (on by default) chooses whether ReShade goes in with them, and Luma menu key sets the key that opens Luma's menu in game, with Write key to all Luma games.
-- **NVIDIA driver updates.** On NVIDIA cards, RHI now checks for new drivers (Game Ready or Studio, whichever you choose) and tells you when one is out, with a link to NVIDIA's release notes. Click OK to dismiss it, or Download and install. The same button is in each game's Driver Settings section and in the new Driver updates card in Settings › Driver Settings, which also has Check now and the options.
-  - Before installing, RHI offers to back up your driver profile settings. Once the new driver is running, it offers to restore them (the last backup, if there was nothing to back up because the card had no working driver).
-  - **Driver only** (the default) installs just the display driver and the NVIDIA Control Panel, without the NVIDIA App, telemetry and other extras, like NVCleanstall. **Choose components...** lets you tick what you want (HD Audio for sound over HDMI / DisplayPort, PhysX, the NVIDIA App and more; the NVIDIA App brings NVIDIA's telemetry with it); **Full NVIDIA installer** runs NVIDIA's normal setup. Clean install is a tick box. Laptops always keep their power management parts.
-  - RHI downloads the driver from NVIDIA, checks that it's signed by NVIDIA, then runs NVIDIA's own installer, and closes itself while the driver is replaced, opening again once NVIDIA's installer closes. It won't start while another NVIDIA installer is open, and it still offers the driver when the card has no working driver (for example after a failed install).
 
 ### Changes
-- Luma no longer needs ReShade installed first: Luma's install adds ReShade itself.
-- Settings › ReShade & RenoDX is now ReShade, RenoDX & Luma.
-- Peak brightness in Settings › ReShade, RenoDX & Luma now applies to Luma as well as RenoDX. Luma installs get it, and Write peak brightness to all games also writes it into every game where RHI installed Luma (running games are skipped).
-- HSF's keys (Settings › Components › HSF, and the HSF ⚙ in each game) have a new Overlay corner key, which moves HSF's on-screen overlay to the next corner of the screen. Write keys to all HSF games writes it too.
-- ZeroHook (Experimental) now updates itself, so RHI no longer updates it automatically, which could get in the way of ZeroHook's own updates. A new ⚙ on the ZeroHook row turns RHI's automatic updates back on and has an Update now button.
-- The OptiScaler ⚙ has Install (Reinstall when installed) and Uninstall buttons at the top, next to Check now, so you can pick a version and install it without leaving the ⚙. The ⚙ opens again when it's done.
-- The OptiScaler ⚙ has a new Load as ASI setting, like ReShade's. On renames OptiScaler to OptiScaler.asi so an ASI loader (such as ASI Loader in Extras) loads it, which leaves names like dxgi.dll free for ReShade or other mods. Installs and updates keep the name, the DLL name is greyed out while it's on, and RHI warns you when the game has no ASI loader yet. Off goes back to the default DLL name.
-- With Load ReShade as ASI on, ReShade's name (ReShade64.asi or ReShade32.asi) now shows next to its version, like OptiScaler's DLL name: in brackets in What's installed and the Components summary, and on the Overview cards. What's installed also puts a component's other settings, such as not in Update All, in brackets after the version instead of after dots.
+
+**Neural Rendering**
 - GITC Uplift is now the Neural Rendering section's default method for every game and is first in the Method list, including games with DLSS and 32-bit, DirectX 9 and OpenGL games, where RHI used to pick ShortFuse's DLSS Tool, DLSS5 Tool + DX11 Bridge or DLSS5 Feeder. Games with a method already chosen or installed keep it, and Tune presets set to the automatic method now install Uplift.
 - DLSS5 Tool + DX11 Bridge is no longer offered in the Neural Rendering section: GITC Uplift does the same in DirectX 11 and Vulkan games with DLSS, with one install, and the Bridge is no longer being updated. Games that already have the Bridge still show it, so you can remove it or switch to another method there as before (removing it also takes out the DLSS5 Tool and puts back the game's DLSS files). Tune presets that used it skip Neural Rendering and say why.
 
+**OptiScaler**
+- The OptiScaler ⚙ has Install (Reinstall when installed) and Uninstall buttons at the top, next to Check now, so you can pick a version and install it without leaving the ⚙. The ⚙ opens again when it's done.
+- The OptiScaler ⚙ has a new Load as ASI setting, like ReShade's. On renames OptiScaler to OptiScaler.asi so an ASI loader (such as ASI Loader in Extras) loads it, which leaves names like dxgi.dll free for ReShade or other mods. Installs and updates keep the name, the DLL name is greyed out while it's on, and RHI warns you when the game has no ASI loader yet. Off goes back to the default DLL name.
+
+**ReShade, RenoDX and Luma**
+- Luma no longer needs ReShade installed first: Luma's install adds ReShade itself.
+- Peak brightness in Settings › ReShade, RenoDX & Luma now applies to Luma as well as RenoDX. Luma installs get it, and Write peak brightness to all games also writes it into every game where RHI installed Luma (running games are skipped).
+- With Load ReShade as ASI on, ReShade's name (ReShade64.asi or ReShade32.asi) now shows next to its version, like OptiScaler's DLL name: in brackets in What's installed and the Components summary, and on the Overview cards. What's installed also puts a component's other settings, such as not in Update All, in brackets after the version instead of after dots.
+- Settings › ReShade & RenoDX is now ReShade, RenoDX & Luma.
+
+**Game settings**
+- Change install folder and Reset install folder moved from Management to the game's settings (⚙ next to its name), as Install folder in the Launching group, next to Launch executable. The current folder is shown there too.
+
+**Other components**
+- ZeroHook (Experimental) now updates itself, so RHI no longer updates it automatically, which could get in the way of ZeroHook's own updates. A new ⚙ on the ZeroHook row turns RHI's automatic updates back on and has an Update now button.
+- HSF's keys (Settings › Components › HSF, and the HSF ⚙ in each game) have a new Overlay corner key, which moves HSF's on-screen overlay to the next corner of the screen. Write keys to all HSF games writes it too.
+
 ### Bug Fixes
-- Fixed the RHI overlay's This game card cutting off DLSS preset names (such as NVIDIA recommended preset) at its right edge. Long values now wrap onto a second line.
-- Fixed punctuation keys showing as a number (such as "Alt + Key 223" for Alt + ` on UK keyboards) in the RHI overlay and RHI's key settings. They now show the character your keyboard layout types.
-- Fixed Control from the Epic Games Store not getting the Control Ultimate Edition RenoDX mod and its setup unless you renamed the game. It now gets the same as the Steam copy: the mod, the install dialog with the OptiScaler frame generation option, and the DLSS and renderer.ini steps.
-- Fixed OptiScaler nightly builds older than the newest 30 not downloading when a game is pinned to one (Control Ultimate Edition's frame generation option uses the 4 October 2026 build), and the OptiScaler ⚙ showing such a pin as Latest.
-- Fixed RHI putting back the wrong resolution when two games launched from RHI with Change resolution on were running at the same time: closing the second game set the first game's resolution instead of your desktop's.
+
+**Installs and updates**
 - Fixed RHI putting an older version of a component into your games as an "update" when its author pulled a release (FrameWarp went from 2.5.0 back to 2.4.0 when 2.5.0 was turned into a pre-release). RHI now never goes back to an older release on its own. It keeps the version you have, says so in the status bar, and Component Updates (Updates, bottom right) lists the pulled release with two buttons: Roll back to the author's latest, or Keep the one you have.
 - Fixed reinstalling ReShade under a new DLL name deleting whatever file had since taken its old name, when that file wasn't ReShade.
-- Fixed picking your own FPS limit again in Settings › Driver Settings (the "FPS (Custom)" entry, after choosing another limit in between) setting a broken limit instead of keeping yours. The same applies to DLSS Multi Frame Generation's target FPS.
 - Fixed installing RenoDX (and other changes RHI makes to reshade.ini, such as hotkeys) merging RenoDX preset settings that differ only in upper and lower case, such as toneMapPeakNits and ToneMapPeakNits. A reshade.ini template that sets both spellings (Unity mods read one, Unreal mods the other) lost one of them in every game.
+- Fixed DXVK games without their own DXVK choice using Lilium HDR on a normal start when Settings had Development or Stable picked. Update All and automatic updates could then install Lilium HDR's DLLs in them. Only starting with Refresh read the setting.
+- Fixed Nexus Mods downloads trusting the file name the server sends (each download now goes into its own new folder under just its file name), and a download cut short being installed. Nexus download keys are no longer written to RHI's log.
+- Fixed OptiScaler nightly builds older than the newest 30 not downloading when a game is pinned to one (Control Ultimate Edition's frame generation option uses the 4 October 2026 build), and the OptiScaler ⚙ showing such a pin as Latest.
+
+**Games and detection**
+- Fixed Control from the Epic Games Store not getting the Control Ultimate Edition RenoDX mod and its setup unless you renamed the game. It now gets the same as the Steam copy: the mod, the install dialog with the OptiScaler frame generation option, and the DLSS and renderer.ini steps.
+- Fixed the Battle.net launcher's own version folders (such as Battle.net.17438) showing up as games.
+- Fixed the ultrawide fixes list missing about 26 of Lyall's fixes: only the first 50 of his repositories were read.
+
+**Launching and driver settings**
+- Fixed RHI putting back the wrong resolution when two games launched from RHI with Change resolution on were running at the same time: closing the second game set the first game's resolution instead of your desktop's.
+- Fixed picking your own FPS limit again in Settings › Driver Settings (the "FPS (Custom)" entry, after choosing another limit in between) setting a broken limit instead of keeping yours. The same applies to DLSS Multi Frame Generation's target FPS.
+- Fixed a failed attempt to create a game's NVIDIA profile leaving an empty profile behind, which made every later attempt for that game fail.
+
+**RHI overlay**
+- Fixed the RHI overlay's This game card cutting off DLSS preset names (such as NVIDIA recommended preset) at its right edge. Long values now wrap onto a second line.
+- Fixed punctuation keys showing as a number (such as "Alt + Key 223" for Alt + ` on UK keyboards) in the RHI overlay and RHI's key settings. They now show the character your keyboard layout types.
+- Fixed notes typed in the RHI overlay just before RHI closed not being saved.
+- Fixed the RHI overlay reading the game's screenshot folder while it opens (and every time a screenshot is added), which could make it stutter with large folders. It now reads the folder in the background.
+
+**Other**
+- Fixed the OptiScaler ⚙ in the Tabs layout reopening over another game when you switched games while it was installing or switching versions.
+- Fixed Copy Report always showing the overridden Graphics API as the detected one, and added the game's DXVK version choice to it.
 
 ### Manifest Updates
 - Wargaming's games (World of Tanks, World of Tanks Blitz, World of Tanks: HEAT, World of Warships, World of Warships: Legends and World of Warplanes) are now hidden from RHI. Wargaming bans ReShade in its games and using it can get your account penalised, so RHI, and Tune, no longer offer to install anything there.
+- Tom Clancy's Rainbow Six Siege is now on the anti-cheat list under the name RHI detects (it was listed as Rainbow Six Siege only, so the anti-cheat warnings didn't apply).
 - WILD HEARTS now installs mods into the game's own folder (00_game\target_origin\ex) instead of the EA app's __Installer folder.
+- ZERO PARADES: Director's Cut gets the same settings as before the game was renamed (64-bit, DirectX 12, RenoDX upgrade setting).
 
 ## v2.9.6.3
 

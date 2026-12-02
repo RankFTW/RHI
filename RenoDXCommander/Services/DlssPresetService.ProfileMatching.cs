@@ -544,6 +544,7 @@ public partial class DlssPresetService
         if (_session == null || _cachedProfiles == null) return null;
         if (string.IsNullOrEmpty(installPath) || !Directory.Exists(installPath)) return null;
 
+        DriverSettingsProfile? created = null; // set while the new profile has no application yet
         try
         {
             // Use manifest launchExeOverride if available — avoids picking wrong exe (e.g. a diag/launcher)
@@ -583,9 +584,11 @@ public partial class DlssPresetService
 
             // Create the profile
             var profile = DriverSettingsProfile.CreateProfile(_session, profileName, null);
+            created = profile;
 
             // Add the exe as an application
             ProfileApplication.CreateApplication(profile, gameExe, profileName, "", Array.Empty<string>(), false, "");
+            created = null; // complete: from here on it's a normal profile
 
             _session.Save();
 
@@ -605,6 +608,13 @@ public partial class DlssPresetService
         catch (Exception ex)
         {
             CrashReporter.Log($"[DlssPresetService.CreateProfileForGame] Failed for '{gameName}' — {ex.Message}");
+            // An empty profile (adding the exe failed) would be saved by the next Save() and block every
+            // later attempt with a duplicate name: take it out of the session again
+            if (created != null)
+            {
+                try { created.Delete(); CrashReporter.Log($"[DlssPresetService.CreateProfileForGame] Removed the empty profile for '{gameName}'"); }
+                catch (Exception delEx) { CrashReporter.Log($"[DlssPresetService.CreateProfileForGame] Couldn't remove the empty profile for '{gameName}' — {delEx.Message}"); }
+            }
             return null;
         }
     }

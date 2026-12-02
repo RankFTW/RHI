@@ -26,13 +26,53 @@ internal sealed partial class OverlayWindow
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _shotRefreshTimer;
 
     private bool ViewerOpen => _viewerIndex >= 0;
+    private int _shotLoadSeq; // newer reads win over older ones still running
 
+    /// <summary>
+    /// Fills the Screenshots box. The folder is found and listed in the background (it used to be read on the
+    /// UI thread on every open and every watcher refresh), then the box is drawn and the dashboard re-arranged.
+    /// </summary>
     private void BuildScreenshotsPanel(GameCardViewModel card)
     {
         _viewerIndex = -1;
+        int seq = ++_shotLoadSeq, openCount = _openCount;
         var rhiFolder = _screenshotFolder(card.GameName);
         var custom = _customScreenshotFolder(card.GameName, card.Source ?? "");
-        _shotFolder = ScreenshotLibraryService.FindFolder(card.InstallPath, rhiFolder, custom);
+        bool perGame = _settings().PerGameScreenshotFolders;
+        string installPath = card.InstallPath;
+        string? exePath = _game?.ExePath;
+        _ = Task.Run(() =>
+        {
+            string? folder = null;
+            List<FileInfo> shots = new();
+            try
+            {
+                folder = ScreenshotLibraryService.FindFolder(installPath, rhiFolder, custom);
+                if (folder != null)
+                {
+                    // Other tools don't name files after the exe: show everything in the folder the user chose
+                    bool isCustom = custom != null && SamePath(folder, custom);
+                    bool own = isCustom
+                               || (perGame && rhiFolder != null && SamePath(folder, rhiFolder))
+                               || SamePath(folder, installPath);
+                    shots = ScreenshotLibraryService.List(folder, isCustom ? null : exePath, own);
+                }
+            }
+            catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.BuildScreenshotsPanel] {ex.GetType().Name}: {ex.Message}"); }
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (seq != _shotLoadSeq || openCount != _openCount || !IsOpen || ViewerOpen) return;
+                ShowScreenshots(folder, shots);
+                _layoutMode = -1; // the box may have been empty before (not in a column)
+                ArrangeDashboard(_body.ActualWidth);
+            });
+        });
+    }
+
+    private void ShowScreenshots(string? folder, List<FileInfo> shots)
+    {
+        _shotBox.Children.Clear();
+        _shotFolder = folder;
         if (_shotFolder == null)
         {
             _shotBox.Children.Add(MakeCard(L("Screenshots"), SmallText(
@@ -43,12 +83,7 @@ internal sealed partial class OverlayWindow
             return;
         }
 
-        // Other tools don't name files after the exe: show everything in the folder the user chose
-        bool isCustom = custom != null && SamePath(_shotFolder, custom);
-        bool own = isCustom
-                   || (_settings().PerGameScreenshotFolders && rhiFolder != null && SamePath(_shotFolder, rhiFolder))
-                   || SamePath(_shotFolder, card.InstallPath);
-        _shots = ScreenshotLibraryService.List(_shotFolder, isCustom ? null : _game?.ExePath, own);
+        _shots = shots;
         _shotsShown = 0;
         StartShotWatcher(_shotFolder);
         RenderShotGrid();
@@ -314,11 +349,7 @@ internal sealed partial class OverlayWindow
             {
                 // Only the grid refreshes; the large view keeps what you're looking at
                 if (IsOpen && !ViewerOpen && _game?.Card is { } c)
-                {
-                    BuildScreenshotsPanel(c);
-                    _layoutMode = -1; // the box may have been empty before (not in a column)
-                    ArrangeDashboard(_body.ActualWidth);
-                }
+                    BuildScreenshotsPanel(c); // re-arranges the dashboard once the folder has been read
                 else if (ViewerOpen) _shotsChanged = true;
             };
         }

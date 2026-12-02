@@ -158,6 +158,9 @@ public partial class MainViewModel
             var dxvkTask     = Task.Run(async () => {
                 try
                 {
+                    // Sync the saved DXVK variant to the service first (only the full-scan path did,
+                    // so a normal launch staged and resolved Lilium HDR for every game; review 3.1)
+                    _dxvkService.SelectedVariant = GlobalDxvkVariant();
                     // Only download the globally selected variant, and only when a game uses DXVK.
                     // Other variants, and first installs, download on demand.
                     if (ShouldAutoStageDxvk("RunBackgroundScanAndMergeAsync"))

@@ -71,61 +71,11 @@ public partial class DetailPanelBuilder
             Layout.SetCollapsed(mgmtSectionKey, nowCollapsed);
         };
 
+        // Change / Reset install folder moved to the game settings ⚙ (Launching › Install folder), Dec 2026
         var mgmtRow = new Grid { ColumnSpacing = 0 };
         mgmtRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         mgmtRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         mgmtRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        mgmtRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        mgmtRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        mgmtRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        mgmtRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        var changeFolderBtn = new Button
-        {
-            Content = L("Change install folder"),
-            FontSize = 11,
-            Height = 32,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Background = UIFactory.Brush(ResourceKeys.SurfaceOverlayBrush),
-            Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
-            BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Tag = card,
-        };
-        changeFolderBtn.Click += (s, ev) => _window.BrowseFolder_Click(s, ev);
-        ToolTipService.SetToolTip(changeFolderBtn, L("Change the install folder for this game. Use when auto-detection picked the wrong directory."));
-        Grid.SetColumn(changeFolderBtn, 0);
-        mgmtRow.Children.Add(changeFolderBtn);
-
-        var sep1 = new Border { Width = 1, Background = UIFactory.Brush(ResourceKeys.BorderDefaultBrush), Margin = new Thickness(8, 4, 8, 4) };
-        Grid.SetColumn(sep1, 1);
-        mgmtRow.Children.Add(sep1);
-
-        var resetFolderBtn = new Button
-        {
-            Content = L("Reset install folder"),
-            FontSize = 11,
-            Height = 32,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Background = UIFactory.Brush(ResourceKeys.SurfaceOverlayBrush),
-            Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
-            BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Tag = card,
-            IsEnabled = !card.IsManuallyAdded,
-        };
-        resetFolderBtn.Click += (s, ev) => _window.ResetInstallFolder_Click(s, ev);
-        ToolTipService.SetToolTip(resetFolderBtn, card.IsManuallyAdded
-            ? L("You added this game yourself, so there's no detected folder to go back to. Use Change install folder.")
-            : L("Go back to the install folder RHI detected, if you changed it."));
-        Grid.SetColumn(resetFolderBtn, 2);
-        mgmtRow.Children.Add(resetFolderBtn);
-
-        var sepReset = new Border { Width = 1, Background = UIFactory.Brush(ResourceKeys.BorderDefaultBrush), Margin = new Thickness(8, 4, 8, 4) };
-        Grid.SetColumn(sepReset, 3);
-        mgmtRow.Children.Add(sepReset);
 
         var removeGameBtn = new Button
         {
@@ -144,11 +94,11 @@ public partial class DetailPanelBuilder
         ToolTipService.SetToolTip(removeGameBtn, card.IsManuallyAdded
             ? L("Remove this game from RHI. You added it yourself, so add it again to get it back.")
             : L("Remove this game from RHI for good: it won't come back when RHI scans your games (unlike Hide). Undo in Settings › Tools & Maintenance › Removed games."));
-        Grid.SetColumn(removeGameBtn, 4);
+        Grid.SetColumn(removeGameBtn, 0);
         mgmtRow.Children.Add(removeGameBtn);
 
         var sep2 = new Border { Width = 1, Background = UIFactory.Brush(ResourceKeys.BorderDefaultBrush), Margin = new Thickness(8, 4, 8, 4) };
-        Grid.SetColumn(sep2, 5);
+        Grid.SetColumn(sep2, 1);
         mgmtRow.Children.Add(sep2);
 
         var reportBtn = new Button
@@ -178,7 +128,7 @@ public partial class DetailPanelBuilder
             }
         }
         reportBtn.Click += (s, ev) => CopyReport();
-        Grid.SetColumn(reportBtn, 6);
+        Grid.SetColumn(reportBtn, 2);
         ToolTipService.SetToolTip(reportBtn, L("Copy a diagnostic report for this game to the clipboard. Useful for Discord or GitHub support."));
         mgmtRow.Children.Add(reportBtn);
 
@@ -186,13 +136,8 @@ public partial class DetailPanelBuilder
         {
             // Tabs (mockup A): the same actions as tiles
             var tiles = new Controls.AutoFitGrid { MinColumnWidth = 220 };
-            tiles.Children.Add(TabsTheme.MakeTile(L("Change install folder"), L("Point RHI at a different folder for this game"), false,
-                (s, ev) => _window.BrowseFolder_Click(changeFolderBtn, ev), TabsTooltip(changeFolderBtn)));
             tiles.Children.Add(TabsTheme.MakeTile(L("Copy Report"), L("Copy this game’s setup to share for support"), false,
                 (s, ev) => CopyReport(), TabsTooltip(reportBtn)));
-            if (!card.IsManuallyAdded)
-                tiles.Children.Add(TabsTheme.MakeTile(L("Reset install folder"), L("Go back to the folder RHI detected"), false,
-                    (s, ev) => _window.ResetInstallFolder_Click(resetFolderBtn, ev), TabsTooltip(resetFolderBtn)));
             tiles.Children.Add(TabsTheme.MakeTile(L("Remove from RHI"), card.IsManuallyAdded
                     ? L("Remove this game you added yourself")
                     : L("Take this game out of RHI for good; undo in Settings"), true,

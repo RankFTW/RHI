@@ -20,7 +20,9 @@ public partial class UltrawideFixService : IUltrawideFixService
     private readonly IGameDetectionService _gameDetection;
 
     // ── Source URLs ────────────────────────────────────────────────────────────
-    private const string LyallApiUrl   = "https://codeberg.org/api/v1/users/Lyall/repos?limit=50";
+    // Codeberg returns at most 50 repos a page; LyallPagesMax stops a runaway loop
+    private const string LyallApiUrl   = "https://codeberg.org/api/v1/users/Lyall/repos?limit=50&page=";
+    private const int LyallPagesMax = 10;
     private const string RoseReadmeUrl = "https://raw.githubusercontent.com/RoseTheFlower/UltrawideIndex/main/README.md";
     private const string P1xelReadmeUrl = "https://raw.githubusercontent.com/p1xel8ted/UltrawideFixes/main/README.md";
 
@@ -161,7 +163,7 @@ public partial class UltrawideFixService : IUltrawideFixService
 
     private async Task InitLyallAsync(bool forceRefresh)
     {
-        var json = await FetchOrLoadCache(LyallApiUrl, LyallCachePath, "Lyall", forceRefresh);
+        var json = await FetchOrLoadCache(LyallApiUrl, LyallCachePath, "Lyall", forceRefresh, FetchLyallPagesAsync);
         if (json == null) return;
 
         try
@@ -197,6 +199,26 @@ public partial class UltrawideFixService : IUltrawideFixService
         {
             CrashReporter.Log($"[UltrawideFixService] Lyall parse failed — {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Every page of Lyall's repo list as one JSON array. Only the first 50 used to be read, so 26 fixes
+    /// (76 repos, Dec 2026) never showed.
+    /// </summary>
+    private async Task<string> FetchLyallPagesAsync()
+    {
+        var all = new List<JsonElement>();
+        for (int page = 1; page <= LyallPagesMax; page++)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, LyallApiUrl + page);
+            using var resp = await _http.SendAsync(req).ConfigureAwait(false);
+            resp.EnsureSuccessStatusCode();
+            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
+            int count = 0;
+            foreach (var repo in doc.RootElement.EnumerateArray()) { all.Add(repo.Clone()); count++; }
+            if (count == 0) break;
+        }
+        return JsonSerializer.Serialize(all);
     }
 
     // ── RoseTheFlower (GitHub raw README) ─────────────────────────────────────
@@ -322,7 +344,8 @@ public partial class UltrawideFixService : IUltrawideFixService
 
     // ── Shared fetch/cache helper ─────────────────────────────────────────────
 
-    private async Task<string?> FetchOrLoadCache(string url, string cachePath, string label, bool forceRefresh)
+    private async Task<string?> FetchOrLoadCache(string url, string cachePath, string label, bool forceRefresh,
+        Func<Task<string>>? fetch = null)
     {
         // Check cache freshness
         bool cacheFresh = false;
@@ -360,9 +383,12 @@ public partial class UltrawideFixService : IUltrawideFixService
             // GitHubTokenHandler to api.github.com only, so Codeberg never sees it (it used to
             // reject the old default "Bearer ghp_..." header with 401, hence a separate client here).
             string content;
-            using (var req = new HttpRequestMessage(HttpMethod.Get, url))
-            using (var resp = await _http.SendAsync(req).ConfigureAwait(false))
+            if (fetch != null)
+                content = await fetch().ConfigureAwait(false);
+            else
             {
+                using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                using var resp = await _http.SendAsync(req).ConfigureAwait(false);
                 resp.EnsureSuccessStatusCode();
                 content = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
             }

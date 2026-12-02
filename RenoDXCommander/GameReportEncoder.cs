@@ -283,7 +283,9 @@ public static class GameReportEncoder
         // Graphics API: if user has an API override, the card already shows the overridden value.
         // Re-detect the raw API to get the original auto-detected value.
         var autoApiStr = apiStr; // fallback
-        if (gns.ApiOverrides.ContainsKey(gameName) && !string.IsNullOrEmpty(card.InstallPath))
+        // Per-store key: a name-only lookup never matched, so the detected API was always the overridden one
+        var storeKey = Models.GameKey.From(gameName, card.Source ?? "").ToKey();
+        if (gns.ApiOverrides.ContainsKey(storeKey) && !string.IsNullOrEmpty(card.InstallPath))
         {
             // Temporarily ignore the override by detecting fresh
             var rawApi = vm.DetectGraphicsApi(card.InstallPath, Models.EngineType.Unknown, null);
@@ -302,7 +304,6 @@ public static class GameReportEncoder
         };
 
         // Corrected (user override) values — use composite key for per-store overrides
-        var storeKey = Models.GameKey.From(gameName, card.Source ?? "").ToKey();
         var bitnessOv = gns.BitnessOverrides.TryGetValue(storeKey, out var bv) ? bv : "Auto";
         var apiOv = gns.ApiOverrides.TryGetValue(storeKey, out var av) ? string.Join(", ", av) : "Auto";
         var channelOv = gns.ReShadeChannelOverrides.TryGetValue(storeKey, out var chv) ? chv : "Global";
@@ -381,6 +382,7 @@ public static class GameReportEncoder
             ["bitnessOverride"] = bitnessOv,
             ["apiOverride"] = apiOv,
             ["reShadeChannelOverride"] = channelOv,
+            ["dxvkVariantOverride"] = dxvkVariantOv,
             ["folderOverride"] = folderOv,
             ["dllOverride"] = dllOv,
             ["dcDllOverride"] = dcDllOv,

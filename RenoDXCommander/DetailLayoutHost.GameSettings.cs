@@ -21,7 +21,7 @@ internal sealed partial class DetailLayoutHost
         var root = new StackPanel { Spacing = 14 };
         root.Children.Add(MutedText(L("Settings that apply to this game only.")));
 
-        foreach (var (title, rows) in BuildGameSettingsGroups(card, openDisplayModes: null))
+        foreach (var (title, rows) in BuildGameSettingsGroups(card, openDisplayModes: null, runAfterClose: null))
             root.Children.Add(TabsTheme.TitledCard(title, rows));
         return root;
     }
@@ -34,19 +34,27 @@ internal sealed partial class DetailLayoutHost
     {
         if (_window.ViewModel.SelectedGame is not { } card || xamlRoot == null) return;
         bool openDisplayModes = false;
+        Func<Task>? afterClose = null;
         var cog = new CogDialog(L("Game"), xamlRoot);
         cog.AddIntro(L("Settings that apply to this game only."));
-        foreach (var (title, rows) in BuildGameSettingsGroups(card, () => { openDisplayModes = true; cog.Hide(); }))
+        foreach (var (title, rows) in BuildGameSettingsGroups(card, () => { openDisplayModes = true; cog.Hide(); },
+                     action => { afterClose = action; cog.Hide(); }))
         {
             cog.AddSection(title);
             cog.AddContent(rows);
         }
         await cog.ShowAsync();
         if (openDisplayModes) await _window.ShowDisplayModeGameDialogAsync(card);
+        if (afterClose != null) await afterClose();
     }
 
-    /// <summary>The settings in groups (a titled card each in Spotlight, a section each in the cog). New rows go in the matching group.</summary>
-    private List<(string Title, StackPanel Rows)> BuildGameSettingsGroups(GameCardViewModel card, Action? openDisplayModes)
+    /// <summary>
+    /// The settings in groups (a titled card each in Spotlight, a section each in the cog). New rows go in the matching group.
+    /// <paramref name="runAfterClose"/>: the cog closes and then runs the action (for steps that open their own dialog);
+    /// null = run it straight away (Spotlight's panel).
+    /// </summary>
+    private List<(string Title, StackPanel Rows)> BuildGameSettingsGroups(GameCardViewModel card, Action? openDisplayModes,
+        Action<Func<Task>>? runAfterClose)
     {
         StackPanel Group() => new() { Spacing = 16 };
 
@@ -54,6 +62,7 @@ internal sealed partial class DetailLayoutHost
         AddIdentityRows(game, card);          // name, bitness, Graphics API
 
         var launching = Group();
+        AddInstallFolderRow(launching, card, runAfterClose);
         AddLaunchRows(launching, card);
         AddDisplayLayoutRow(launching, card);
         AddSteamUpdateBlockRow(launching, card);
@@ -115,6 +124,46 @@ internal sealed partial class DetailLayoutHost
         };
         AddGameSettingRow(rows, L("Block Steam updates"), baseDesc, toggle);
         rows.Children.Add(status);
+    }
+
+    /// <summary>
+    /// Install folder: the folder RHI installs into, with Change (folder picker) and Reset (back to the detected
+    /// folder; detected games only). Both may offer to move RHI's installs, which is a dialog, so in the cog they
+    /// run after it closes. Moved here from Management (Dec 2026).
+    /// </summary>
+    private void AddInstallFolderRow(StackPanel rows, GameCardViewModel card, Action<Func<Task>>? runAfterClose)
+    {
+        var path = new TextBlock
+        {
+            Text = string.IsNullOrEmpty(card.InstallPath) ? L("Not found") : card.InstallPath,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = TabsTheme.B(TabsTheme.TextPrimary),
+        };
+        // The handlers read the card from the sender's Tag and the dialog's XamlRoot from the sender
+        var changeBtn = new Button { Content = L("Change"), Padding = new Thickness(14, 0, 14, 0), Tag = card };
+        TabsTheme.Apply(changeBtn, TabsTheme.BlueButton, height: 32, fontSize: 12);
+        ToolTipService.SetToolTip(changeBtn, L("Change the install folder for this game. Use when auto-detection picked the wrong directory."));
+        var resetBtn = new Button { Content = L("Reset"), Padding = new Thickness(14, 0, 14, 0), Tag = card };
+        TabsTheme.Apply(resetBtn, TabsTheme.DangerButton, height: 32, fontSize: 12);
+        ToolTipService.SetToolTip(resetBtn, L("Go back to the install folder RHI detected, if you changed it."));
+
+        void Run(Func<Task> action)
+        {
+            if (runAfterClose != null) runAfterClose(action);
+            else _ = action();
+        }
+        changeBtn.Click += (s, e) => Run(() => { _window.BrowseFolder_Click(changeBtn, e); return Task.CompletedTask; });
+        resetBtn.Click += (s, e) => Run(() => { _window.ResetInstallFolder_Click(resetBtn, e); return Task.CompletedTask; });
+
+        var panel = new StackPanel { Spacing = 8, Width = 280 };
+        panel.Children.Add(path);
+        var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        btnRow.Children.Add(changeBtn);
+        if (!card.IsManuallyAdded) btnRow.Children.Add(resetBtn);
+        panel.Children.Add(btnRow);
+        AddGameSettingRow(rows, L("Install folder"),
+            L("Where RHI installs mods for this game. Change it if RHI picked the wrong folder; Reset goes back to the one it detected."), panel);
     }
 
     /// <summary>

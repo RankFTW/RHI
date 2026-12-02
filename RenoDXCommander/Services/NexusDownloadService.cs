@@ -164,7 +164,8 @@ public class NexusDownloadService
             var url = $"{BaseUrl}/games/{domain}/mods/{modId}/files/{fileId}/download_link" +
                       $"?key={Uri.EscapeDataString(key)}&expires={Uri.EscapeDataString(expires)}";
 
-            CrashReporter.Log($"[NexusDownloadService.GetDownloadUriWithNxmKeyAsync] GET {url}");
+            // The nxm key and expiry are a download credential: keep them out of the log
+            CrashReporter.Log($"[NexusDownloadService.GetDownloadUriWithNxmKeyAsync] GET {BaseUrl}/games/{domain}/mods/{modId}/files/{fileId}/download_link?key=***");
 
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             AddHeaders(request);
@@ -215,11 +216,10 @@ public class NexusDownloadService
             }
 
             var totalBytes = response.Content.Headers.ContentLength;
-            var fileName = GetFileNameFromResponse(response) ?? $"nexus_download_{DateTime.Now:yyyyMMddHHmmss}.zip";
-            var tempPath = Path.Combine(Path.GetTempPath(), fileName);
-
-            // Remove stale temp file if present
-            if (File.Exists(tempPath)) File.Delete(tempPath);
+            // The name comes from the server: keep only the file name part (no folders, no "..") and give
+            // each download its own new folder, so it can't land outside it or replace another file
+            var fileName = SafeFileName(GetFileNameFromResponse(response)) ?? $"nexus_download_{DateTime.Now:yyyyMMddHHmmss}.zip";
+            var tempPath = Path.Combine(NewDownloadFolder(), fileName);
 
             using var contentStream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
             using var fileStream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None,
@@ -247,6 +247,16 @@ public class NexusDownloadService
                 }
             }
 
+            if (totalBytes is long expected && expected > 0 && downloaded != expected)
+            {
+                CrashReporter.Log($"[NexusDownloadService.DownloadToTempAsync] Cut short: {downloaded:N0} of {expected:N0} bytes");
+                fileStream.Close();
+                try { File.Delete(tempPath); }
+                catch (Exception delEx) when (delEx is IOException or UnauthorizedAccessException) { CrashReporter.Log($"[NexusDownloadService.DownloadToTempAsync] Couldn't delete the partial file — {delEx.Message}"); }
+                progress?.Report((L("The download was cut short."), 0));
+                return null;
+            }
+
             CrashReporter.Log($"[NexusDownloadService.DownloadToTempAsync] Downloaded {downloaded:N0} bytes to {tempPath}");
             progress?.Report((L("Download complete"), 100));
             return tempPath;
@@ -260,6 +270,37 @@ public class NexusDownloadService
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /// <summary>The file name part of a server-supplied name, or null when nothing usable is left.</summary>
+    internal static string? SafeFileName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        var file = Path.GetFileName(name.Replace('/', '\\').Trim().Trim('"'));
+        foreach (var c in Path.GetInvalidFileNameChars()) file = file.Replace(c, '_');
+        file = file.Trim().TrimEnd('.');
+        return file.Length == 0 || file == ".." ? null : file;
+    }
+
+    /// <summary>
+    /// A new, empty folder for one download under %TEMP%\RHI_nexus. Folders from earlier downloads older
+    /// than a day are removed first (the installs delete their file, not the folder).
+    /// </summary>
+    private static string NewDownloadFolder()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "RHI_nexus");
+        try
+        {
+            if (Directory.Exists(root))
+                foreach (var old in Directory.GetDirectories(root))
+                    if (DateTime.UtcNow - Directory.GetCreationTimeUtc(old) > TimeSpan.FromDays(1))
+                        try { Directory.Delete(old, recursive: true); }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { CrashReporter.Log($"[NexusDownloadService.NewDownloadFolder] Couldn't remove '{old}' — {ex.Message}"); }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { CrashReporter.Log($"[NexusDownloadService.NewDownloadFolder] Clean-up failed — {ex.Message}"); }
+        var dir = Path.Combine(root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
 
     private void AddHeaders(HttpRequestMessage request, string? apiKeyOverride = null)
     {

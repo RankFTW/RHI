@@ -230,6 +230,7 @@ internal sealed partial class OverlayWindow : Window
         _timer.Stop();
         _allowDestroy = true;
         GamePauser.Resume();
+        SaveNotes(); // notes typed just before RHI exits (the caller saves the journal after this)
         try { base.Close(); }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {

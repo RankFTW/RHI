@@ -354,7 +354,19 @@ public sealed partial class MainWindow
     {
         ctx.Cog.Hide();
         var rebuildTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
-        rebuildTimer.Tick += (_, _) => { rebuildTimer.Stop(); OsCogButton_Click(ctx.Sender, ctx.Args); };
+        rebuildTimer.Tick += (_, _) =>
+        {
+            rebuildTimer.Stop();
+            // Another game picked in the meantime: don't open this game's ⚙ over that game's page
+            // (compared by name + store: a Refresh replaces the card objects)
+            if (ViewModel.SelectedGame is not { } shown
+                || GameKey.FromCard(shown.GameName, shown.Source ?? "").ToKey() != GameKey.FromCard(ctx.Card.GameName, ctx.Card.Source ?? "").ToKey())
+            {
+                CrashReporter.Log($"[MainWindow.ReopenOsCog] '{ctx.Card.GameName}' is no longer selected; not reopening");
+                return;
+            }
+            OsCogButton_Click(ctx.Sender, ctx.Args);
+        };
         rebuildTimer.Start();
     }
 

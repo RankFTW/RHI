@@ -396,7 +396,7 @@ RHI checks the folders when it starts, on Refresh and when you click **Scan now*
 
 ## When a game moves
 
-- **Management → Change install folder** points RHI at the right folder. **Reset install folder** goes back to the one RHI detected.
+- **Install folder** in the game's settings (⚙ next to its name) points RHI at the right folder with **Change**. **Reset** goes back to the one RHI detected.
 - After either, RHI offers to move the game's mods, settings and presets to the new folder. When RHI corrects a folder itself, it moves them automatically. Nothing is moved while the game is running.
 - **Game Pass games** installed to an Xbox games folder (the Xbox app's default) use that folder, which doesn't change when the game updates, so installed mods stay recognised. RHI can't write inside `C:\Program Files\WindowsApps\`.
 
@@ -1624,7 +1624,7 @@ If RHI's window ever stops responding, RHI restarts itself and reopens the game 
 | Downloads or update checks failing | Add a [GitHub token](#add-a-github-token-recommended). |
 | Game not detected | Add its folder under Settings → Tools & Maintenance → **Game library**, click the green **+** next to the search box, or drag the game's exe onto the window. |
 | Antivirus deleted a download | RHI tells you when this happens. Add an exclusion for `%LOCALAPPDATA%\RHI\` in your antivirus, then install again. |
-| "Game folder not found" when installing | The game was moved or reinstalled. Click the Refresh button to find the new folder, or use Management → **Change install folder**. |
+| "Game folder not found" when installing | The game was moved or reinstalled. Click the Refresh button to find the new folder, or use **Install folder › Change** in the game's settings (⚙ next to its name). |
 | Wrong RenoDX mod matched | RenoDX ⚙ → **Mod matching** → **Wiki mod name**. |
 | ReShade doesn't load | Check the install folder is the one with the game's exe. Check **Graphics API** in Game settings ⚙. Try a different **ReShade DLL name** in ReShade ⚙ → Setup. |
 | Game crashes with OptiScaler and ReShade | Give ReShade a different name (for example `d3d12.dll`) in ReShade ⚙ → Setup. |

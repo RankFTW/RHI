@@ -277,11 +277,11 @@ public sealed partial class MainWindow
         {
             _overlayPadTimer?.Stop();
             _playtimeTimer?.Stop();
-            GameJournalStore.Save();
             RemoveForegroundHook();
             _overlayHotkey?.Dispose();
             _overlayHotkey = null;
-            _overlayWindow?.Destroy();
+            _overlayWindow?.Destroy(); // saves the notes being typed into the journal
+            GameJournalStore.Save();
             _overlayWindow = null;
         }
         catch (Exception ex)

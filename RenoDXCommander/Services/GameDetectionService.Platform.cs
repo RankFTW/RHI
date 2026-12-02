@@ -494,9 +494,10 @@ public partial class GameDetectionService
             {
                 if (!seen.Add(gameDir)) continue;
                 var dirName = Path.GetFileName(gameDir);
-                // Skip the launcher folder itself
+                // Skip the launcher's own folders: "Battle.net" and its version folders ("Battle.net.17438"),
+                // which showed up as games
                 if (string.IsNullOrEmpty(dirName)
-                    || dirName.Equals("Battle.net", StringComparison.OrdinalIgnoreCase)
+                    || dirName.StartsWith("Battle.net", StringComparison.OrdinalIgnoreCase)
                     || dirName.Equals("Agent", StringComparison.OrdinalIgnoreCase))
                     continue;
                 try { if (!HasFileShallow(gameDir, "*.exe", MaxScanDepth / 2)) continue; } catch (Exception ex) { CrashReporter.Log($"[GameDetectionService.FindBattleNetGames] Exe check failed for '{gameDir}' — {ex.Message}"); continue; }

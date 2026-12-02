@@ -132,7 +132,7 @@ public sealed partial class MainWindow
         panel.Children.Add(BuildFaqSpecialSection("+", "AccentAmberBrush",
             "Adding Games Manually",
             "If a game isn't detected, click the green + next to the search box and choose its .exe, or drag the .exe onto the RHI window. RHI adds it to your library and detects its engine.",
-            "Wrong folder? Use Management → Change install folder.\nManually added games can be removed with Management → Reset / Remove game."));
+            "Wrong folder? Open the game's settings (⚙ next to its name) and use Install folder › Change.\nManually added games can be removed with Management → Remove from RHI."));
 
         // Updating Everything
         panel.Children.Add(BuildFaqSpecialSection("↑", "AccentGreenBrush",

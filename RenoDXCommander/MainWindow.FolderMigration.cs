@@ -1,4 +1,4 @@
-// MainWindow.FolderMigration.cs -- Management › Change install folder / Reset install folder, and
+// MainWindow.FolderMigration.cs -- game settings ⚙ › Install folder (Change / Reset), and
 // moving a game's installed mods to its new folder (offered after a manual change, automatic when
 // the manifest moves a game's folder: MainViewModel.FolderMigration.cs).
 
@@ -53,7 +53,7 @@ public sealed partial class MainWindow
         PopulateDetailPanel(card);
     }
 
-    /// <summary>Management › Reset install folder: back to the auto-detected folder (detected games only).</summary>
+    /// <summary>Game settings ⚙ › Install folder › Reset: back to the auto-detected folder (detected games only).</summary>
     internal async void ResetInstallFolder_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -150,7 +150,7 @@ public sealed partial class MainWindow
             Title = L("Mods not moved"),
             Content = MakeMoveDialogText(
                 L("RHI couldn't move the mods for {0}: {1}", card.GameName, outcome.Reason != null ? L(outcome.Reason) : L("unknown error")),
-                L("Nothing was changed, so they're still in the old folder. Try again with the Reset install folder or Change install folder buttons.")),
+                L("Nothing was changed, so they're still in the old folder. Try again with Change or Reset under Install folder in the game's settings (⚙ next to its name).")),
             CloseButtonText = L("OK"),
             XamlRoot = xamlRoot,
         });
