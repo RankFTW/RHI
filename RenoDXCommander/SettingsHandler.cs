@@ -292,12 +292,12 @@ public partial class SettingsHandler
     private void PopulateNvApiCombosFromSnapshot(DlssPresetService presetSvc, NvApiSettingsSnapshot snapshot)
     {
         // Shader Cache Size
-        _window.ShaderCacheSizeCombo.ItemsSource = DlssPresetService.ShaderCacheSizeOptions.Select(o => o.Name).ToArray();
+        _window.ShaderCacheSizeCombo.ItemsSource = DlssPresetService.ShaderCacheSizeOptions.Select(o => L(o.Name)).ToArray();
         var cacheIdx = Array.FindIndex(DlssPresetService.ShaderCacheSizeOptions, o => o.Value == snapshot.ShaderCacheSize);
         _window.ShaderCacheSizeCombo.SelectedIndex = cacheIdx >= 0 ? cacheIdx : 0;
 
         // Shader Precompile
-        _window.ShaderPrecompileCombo.ItemsSource = DlssPresetService.ShaderPrecompileOptions.Select(o => o.Name).ToArray();
+        _window.ShaderPrecompileCombo.ItemsSource = DlssPresetService.ShaderPrecompileOptions.Select(o => L(o.Name)).ToArray();
         var precompIdx = Array.FindIndex(DlssPresetService.ShaderPrecompileOptions, o => o.Value == snapshot.ShaderPrecompile);
         _window.ShaderPrecompileCombo.SelectedIndex = precompIdx >= 0 ? precompIdx : 0;
 
@@ -306,17 +306,17 @@ public partial class SettingsHandler
 
         // G-Sync Enable (+ the per-monitor ⚙)
         EnsureGSyncMonitorsCog();
-        _window.GSyncEnableCombo.ItemsSource = DlssPresetService.GSyncEnableOptions.Select(o => o.Name).ToArray();
+        _window.GSyncEnableCombo.ItemsSource = DlssPresetService.GSyncEnableOptions.Select(o => L(o.Name)).ToArray();
         var gsyncEnableIdx = Array.FindIndex(DlssPresetService.GSyncEnableOptions, o => o.Value == snapshot.GSyncEnabled);
         _window.GSyncEnableCombo.SelectedIndex = gsyncEnableIdx >= 0 ? gsyncEnableIdx : 0;
 
         // G-Sync Mode
-        _window.GSyncModeCombo.ItemsSource = DlssPresetService.GSyncModeOptions.Select(o => o.Name).ToArray();
+        _window.GSyncModeCombo.ItemsSource = DlssPresetService.GSyncModeOptions.Select(o => L(o.Name)).ToArray();
         var gsyncIdx = Array.FindIndex(DlssPresetService.GSyncModeOptions, o => o.Value == snapshot.GSyncMode);
         _window.GSyncModeCombo.SelectedIndex = gsyncIdx >= 0 ? gsyncIdx : 1; // Default: Fullscreen only
 
         // FPS Limit
-        var fpsItems = DlssPresetService.FpsLimiterPresets.Select(o => o.Name).ToList();
+        var fpsItems = DlssPresetService.FpsLimiterPresets.Select(o => L(o.Name)).ToList();
         var fpsLimit = snapshot.FpsLimit ?? 0;
         var fpsIdx = Array.FindIndex(DlssPresetService.FpsLimiterPresets, o => o.Value == fpsLimit);
         if (fpsIdx < 0 && fpsLimit > 0)
@@ -329,17 +329,17 @@ public partial class SettingsHandler
         _window.FpsLimitCombo.SelectedIndex = fpsIdx >= 0 ? fpsIdx : 0;
 
         // Preferred Refresh Rate
-        _window.PreferredRefreshRateCombo.ItemsSource = DlssPresetService.PreferredRefreshRateOptions.Select(o => o.Name).ToArray();
+        _window.PreferredRefreshRateCombo.ItemsSource = DlssPresetService.PreferredRefreshRateOptions.Select(o => L(o.Name)).ToArray();
         var refreshIdx = Array.FindIndex(DlssPresetService.PreferredRefreshRateOptions, o => o.Value == snapshot.PreferredRefreshRate);
         _window.PreferredRefreshRateCombo.SelectedIndex = refreshIdx >= 0 ? refreshIdx : 0; // Default: App Setting
 
         // DMFG Frame Count
-        _window.DmfgFrameCountCombo.ItemsSource = DlssPresetService.DmfgFrameCountOptions.Select(o => o.Name).ToArray();
+        _window.DmfgFrameCountCombo.ItemsSource = DlssPresetService.DmfgFrameCountOptions.Select(o => L(o.Name)).ToArray();
         var dmfgCountIdx = Array.FindIndex(DlssPresetService.DmfgFrameCountOptions, o => o.Value == snapshot.DmfgFrameCount);
         _window.DmfgFrameCountCombo.SelectedIndex = dmfgCountIdx >= 0 ? dmfgCountIdx : 0;
 
         // DMFG Target FPS
-        var dmfgFpsItems = DlssPresetService.DmfgTargetFpsOptions.Select(o => o.Name).ToList();
+        var dmfgFpsItems = DlssPresetService.DmfgTargetFpsOptions.Select(o => L(o.Name)).ToList();
         var dmfgFps = snapshot.DmfgTargetFps ?? 0;
         var dmfgFpsIdx = Array.FindIndex(DlssPresetService.DmfgTargetFpsOptions, o => o.Value == dmfgFps);
         if (dmfgFpsIdx < 0 && dmfgFps > 0 && dmfgFps != 0x01000000)
@@ -360,7 +360,7 @@ public partial class SettingsHandler
         _window.GlobalReBarEnableCombo.Opacity = isAdminForReBar ? 1.0 : 0.4;
 
         // Global ReBAR Size
-        _window.GlobalReBarSizeCombo.ItemsSource = DlssPresetService.ReBarSizeLimits.Select(o => o.Name).ToArray();
+        _window.GlobalReBarSizeCombo.ItemsSource = DlssPresetService.ReBarSizeLimits.Select(o => L(o.Name)).ToArray();
         var globalReBarSize = snapshot.ReBarSizeLimit ?? 0x40000000;
         var rebarSizeIdx = Array.FindIndex(DlssPresetService.ReBarSizeLimits, o => o.Value == globalReBarSize);
         _window.GlobalReBarSizeCombo.SelectedIndex = rebarSizeIdx >= 0 ? rebarSizeIdx : 1; // Default: 1GB
@@ -374,14 +374,14 @@ public partial class SettingsHandler
             : Microsoft.UI.Xaml.Visibility.Visible;
 
         // Global VSync
-        _window.GlobalVSyncCombo.ItemsSource = DlssPresetService.VSyncModeOptions.Select(o => o.Name).ToArray();
+        _window.GlobalVSyncCombo.ItemsSource = DlssPresetService.VSyncModeOptions.Select(o => L(o.Name)).ToArray();
         var vsyncIdx = snapshot.VSyncMode.HasValue
             ? Array.FindIndex(DlssPresetService.VSyncModeOptions, o => o.Value == snapshot.VSyncMode.Value)
             : 0; // Default: App Controlled
         _window.GlobalVSyncCombo.SelectedIndex = vsyncIdx >= 0 ? vsyncIdx : 0;
 
         // Global Power Mode
-        _window.GlobalPowerModeCombo.ItemsSource = DlssPresetService.PowerManagementOptions.Select(o => o.Name).ToArray();
+        _window.GlobalPowerModeCombo.ItemsSource = DlssPresetService.PowerManagementOptions.Select(o => L(o.Name)).ToArray();
         var powerIdx = snapshot.PowerMode.HasValue
             ? Array.FindIndex(DlssPresetService.PowerManagementOptions, o => o.Value == snapshot.PowerMode.Value)
             : 0; // Default: Optimal Performance

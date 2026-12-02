@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -37,7 +38,7 @@ public sealed partial class MainWindow
         // install), so say so instead of leaving an empty list with no explanation
         if (MainViewModel.PendingRestorePlan() != null)
             DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
-                ShowStatusBarMessage("Backup restored. RHI is finding your games; the list of installs to restore opens when it's done.",
+                ShowStatusBarMessage(L("Backup restored. RHI is finding your games; the list of installs to restore opens when it's done."),
                     TimeSpan.FromMinutes(5)));
     }
 
@@ -108,8 +109,8 @@ public sealed partial class MainWindow
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
             row.Children.Add(title);
-            string note = card == null ? "Not found on this PC. Install the game, then Refresh, to restore it later."
-                : !folderOk ? "Found, but its folder is missing. Refresh or set the folder, then restore it later."
+            string note = card == null ? L("Not found on this PC. Install the game, then Refresh, to restore it later.")
+                : !folderOk ? L("Found, but its folder is missing. Refresh or set the folder, then restore it later.")
                 : card.InstallPath;
             row.Children.Add(new TextBlock
             {
@@ -125,12 +126,12 @@ public sealed partial class MainWindow
                 bool installed = card != null && IsComponentInstalled(card, comp.Id);
                 var box = new CheckBox
                 {
-                    Content = BackupComponents.Label(comp.Id) + (installed ? " (installed)" : ""),
+                    Content = installed ? L("{0} (installed)", BackupComponents.Label(comp.Id)) : BackupComponents.Label(comp.Id),
                     IsChecked = folderOk && !installed,
                     IsEnabled = folderOk && !installed,
                     MinWidth = 0,
                 };
-                if (comp.Detail != null) ToolTipService.SetToolTip(box, $"Was: {comp.Detail}");
+                if (comp.Detail != null) ToolTipService.SetToolTip(box, L("Was: {0}", comp.Detail));
                 boxes.Children.Add(box);
                 if (folderOk && !installed) componentBoxes.Add((box, new RestoreItem(card!, game, comp.Id)));
             }
@@ -138,13 +139,13 @@ public sealed partial class MainWindow
             {
                 var box = new CheckBox
                 {
-                    Content = game.ConfigFiles.Count == 1 ? "1 config file" : $"{game.ConfigFiles.Count} config files",
+                    Content = Plural(game.ConfigFiles.Count, "1 config file", "{0} config files"),
                     IsChecked = folderOk,
                     IsEnabled = folderOk,
                     MinWidth = 0,
                 };
                 ToolTipService.SetToolTip(box, string.Join("\n", game.ConfigFiles)
-                    + "\n\nPut back after the installs. A file that's already in the game folder is kept.");
+                    + "\n\n" + L("Put back after the installs. A file that's already in the game folder is kept."));
                 boxes.Children.Add(box);
                 if (folderOk) configBoxes.Add((box, card!, game));
             }
@@ -156,9 +157,9 @@ public sealed partial class MainWindow
         var content = new StackPanel { Spacing = 12 };
         content.Children.Add(new TextBlock
         {
-            Text = $"Your RHI settings were restored from the backup made {plan.BackupCreatedUtc.ToLocalTime():d MMMM yyyy}. "
+            Text = L("Your RHI settings were restored from the backup made {0:d MMMM yyyy}. "
                  + "Here's what RHI had installed in each game. Untick anything you don't want, then Restore to install it again. "
-                 + "It uses your restored settings, so versions, pins and per-game choices come back too.",
+                 + "It uses your restored settings, so versions, pins and per-game choices come back too.", plan.BackupCreatedUtc.ToLocalTime()),
             TextWrapping = TextWrapping.Wrap,
         });
         if (!GitHubTokenHandler.HasToken)
@@ -166,8 +167,8 @@ public sealed partial class MainWindow
             // Many installs in a row can use up GitHub's 60 requests an hour without a token
             content.Children.Add(new TextBlock
             {
-                Text = "Tip: add a GitHub token first (Settings › Accounts & Data), then choose Later and restart RHI. "
-                     + "Without one, GitHub allows 60 requests an hour, and restoring many games can run out: those installs then fail.",
+                Text = L("Tip: add a GitHub token first (Settings › Accounts & Data), then choose Later and restart RHI. "
+                     + "Without one, GitHub allows 60 requests an hour, and restoring many games can run out: those installs then fail."),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush),
@@ -175,8 +176,8 @@ public sealed partial class MainWindow
         }
         if (plan.HasNvidia)
         {
-            nvidiaBox = new CheckBox { Content = "NVIDIA driver settings (game profiles RHI changed, and your global settings)", IsChecked = true };
-            ToolTipService.SetToolTip(nvidiaBox, "Writes the saved NVIDIA profile settings back into the driver. Settings that need admin rights (ReBAR) are skipped unless RHI runs as administrator.");
+            nvidiaBox = new CheckBox { Content = L("NVIDIA driver settings (game profiles RHI changed, and your global settings)"), IsChecked = true };
+            ToolTipService.SetToolTip(nvidiaBox, L("Writes the saved NVIDIA profile settings back into the driver. Settings that need admin rights (ReBAR) are skipped unless RHI runs as administrator."));
             content.Children.Add(nvidiaBox);
         }
         content.Children.Add(new ScrollViewer
@@ -188,7 +189,7 @@ public sealed partial class MainWindow
         });
         content.Children.Add(new TextBlock
         {
-            Text = "Extras (HSF, RTX Encore, MFG unlockers and others) and DLSS / Streamline swaps aren't reinstalled: set them up again from each game's page. Their settings were restored.",
+            Text = L("Extras (HSF, RTX Encore, MFG unlockers and others) and DLSS / Streamline swaps aren't reinstalled: set them up again from each game's page. Their settings were restored."),
             FontSize = 12,
             TextWrapping = TextWrapping.Wrap,
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -196,11 +197,11 @@ public sealed partial class MainWindow
 
         var dialog = new ContentDialog
         {
-            Title = "Restore your games",
+            Title = L("Restore your games"),
             Content = content,
-            PrimaryButtonText = "Restore",
-            SecondaryButtonText = "Don't restore",
-            CloseButtonText = "Later",
+            PrimaryButtonText = L("Restore"),
+            SecondaryButtonText = L("Don't restore"),
+            CloseButtonText = L("Later"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot,
         };
@@ -210,13 +211,13 @@ public sealed partial class MainWindow
         {
             CrashReporter.Log("[MainWindow.ShowRestoreReviewAsync] User chose not to restore installs");
             BackupArchive.ClearRestore(MainViewModel.RhiDataDir);
-            ShowStatusBarMessage("Your settings stay restored; nothing was installed.", TimeSpan.FromSeconds(8));
+            ShowStatusBarMessage(L("Your settings stay restored; nothing was installed."), TimeSpan.FromSeconds(8));
             return;
         }
         if (result != ContentDialogResult.Primary)
         {
             CrashReporter.Log("[MainWindow.ShowRestoreReviewAsync] Later: the review comes back on the next start");
-            ShowStatusBarMessage("Restore postponed. RHI asks again next time it starts.", TimeSpan.FromSeconds(10));
+            ShowStatusBarMessage(L("Restore postponed. RHI asks again next time it starts."), TimeSpan.FromSeconds(10));
             return;
         }
 
@@ -236,14 +237,14 @@ public sealed partial class MainWindow
         int configCount = 0;
         CrashReporter.Log($"[MainWindow.RunRestoreAsync] {items.Count} installs in {games.Count} games, {configs.Count} config sets, NVIDIA={nvidia}");
 
-        using (ViewModel.BeginActivity("Restoring your games..."))
+        using (ViewModel.BeginActivity(L("Restoring your games...")))
         {
             int n = 0;
             foreach (var card in games)
             {
                 if (IsShuttingDown) return;
                 n++;
-                ShowStatusBarMessage($"Restoring {n} of {games.Count}: {card.GameName}...", TimeSpan.FromMinutes(10));
+                ShowStatusBarMessage(L("Restoring {0} of {1}: {2}...", n, games.Count, card.GameName), TimeSpan.FromMinutes(10));
 
                 var cfg = configs.FirstOrDefault(c => ReferenceEquals(c.Card, card));
                 // Config files already in the folder before the installs are the user's: kept
@@ -274,7 +275,7 @@ public sealed partial class MainWindow
 
             if (nvidia)
             {
-                ShowStatusBarMessage("Restoring NVIDIA driver settings...", TimeSpan.FromMinutes(2));
+                ShowStatusBarMessage(L("Restoring NVIDIA driver settings..."), TimeSpan.FromMinutes(2));
                 try
                 {
                     var json = await File.ReadAllTextAsync(Path.Combine(rhiDir, "restore", BackupArchive.NvidiaEntry));
@@ -289,14 +290,14 @@ public sealed partial class MainWindow
                 catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException or InvalidOperationException)
                 {
                     CrashReporter.Log($"[MainWindow.RunRestoreAsync] NVIDIA settings not restored — {ex.Message}");
-                    failed.Add("NVIDIA driver settings");
+                    failed.Add(L("NVIDIA driver settings"));
                 }
             }
         }
 
         BackupArchive.ClearRestore(rhiDir);
         ViewModel.SaveLibraryPublic();
-        ShowStatusBarMessage("Restore finished.", TimeSpan.FromSeconds(8));
+        ShowStatusBarMessage(L("Restore finished."), TimeSpan.FromSeconds(8));
         if (ViewModel.SelectedGame is { } selected) PopulateDetailPanel(selected);
         await ShowRestoreSummaryAsync(installed, failed, configCount);
     }
@@ -344,22 +345,22 @@ public sealed partial class MainWindow
     private async Task ShowRestoreSummaryAsync(List<string> installed, List<string> failed, int configCount)
     {
         var text = installed.Count == 0 && failed.Count == 0
-            ? "Nothing needed installing."
-            : $"Installed {installed.Count} {(installed.Count == 1 ? "component" : "components")}.";
-        if (configCount > 0) text += $" Put back {configCount} config {(configCount == 1 ? "file" : "files")}.";
+            ? L("Nothing needed installing.")
+            : Plural(installed.Count, "Installed 1 component.", "Installed {0} components.");
+        if (configCount > 0) text += " " + Plural(configCount, "Put back 1 config file.", "Put back {0} config files.");
         if (failed.Count > 0)
-            text += "\n\nThese didn't install (the game's page shows why; you can install them from there):\n"
-                  + string.Join("\n", failed.Take(30)) + (failed.Count > 30 ? $"\n…and {failed.Count - 30} more" : "");
+            text += "\n\n" + L("These didn't install (the game's page shows why; you can install them from there):") + "\n"
+                  + string.Join("\n", failed.Take(30)) + (failed.Count > 30 ? "\n" + L("…and {0} more", failed.Count - 30) : "");
         var dialog = new ContentDialog
         {
-            Title = "Restore finished",
+            Title = L("Restore finished"),
             Content = new ScrollViewer
             {
                 Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },
                 MaxHeight = 400,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             },
-            CloseButtonText = "OK",
+            CloseButtonText = L("OK"),
             XamlRoot = Content.XamlRoot,
         };
         await DialogService.ShowSafeAsync(dialog);

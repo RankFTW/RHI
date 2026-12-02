@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -152,27 +153,27 @@ public sealed partial class MainWindow
                 };
                 chip.RightTapped += (s, e) => { e.Handled = true; ShowCollectionMenu(chip, n); };
                 ToolTipService.SetToolTip(chip, on
-                    ? $"Showing {name}. Click again to show all games. Right-click to rename, move or delete it."
-                    : $"Show the games in {name}. Right-click to rename, move or delete it.");
+                    ? L("Showing {0}. Click again to show all games. Right-click to rename, move or delete it.", name)
+                    : L("Show the games in {0}. Right-click to rename, move or delete it.", name));
                 _collectionsWrap.Children.Add(chip);
             }
-            var add = MakeCollectionChip("+ Collection", false);
+            var add = MakeCollectionChip(L("+ Collection"), false);
             add.Tag = CollectionNewChipTag;
             add.Click += async (s, e) =>
             {
                 try { await NewCollectionAsync(add.XamlRoot ?? Content?.XamlRoot, null); }
                 catch (Exception ex) { CrashReporter.Log($"[MainWindow.NewCollectionChip_Click] {ex.Message}"); }
             };
-            ToolTipService.SetToolTip(add, "New collection. Add games to it from a game's menu (right-click a game) or in Manage.");
+            ToolTipService.SetToolTip(add, L("New collection. Add games to it from a game's menu (right-click a game) or in Manage."));
             _collectionsWrap.Children.Add(add);
-            var manage = MakeCollectionChip("Manage", false);
+            var manage = MakeCollectionChip(L("Manage"), false);
             manage.Tag = CollectionManageChipTag;
             manage.Click += async (s, e) =>
             {
                 try { await ShowCollectionManagerAsync(manage.XamlRoot ?? Content?.XamlRoot, null); }
                 catch (Exception ex) { CrashReporter.Log($"[MainWindow.ManageCollectionsChip_Click] {ex.Message}"); }
             };
-            ToolTipService.SetToolTip(manage, "Create, rename, reorder and delete collections, and tick the games in each one.");
+            ToolTipService.SetToolTip(manage, L("Create, rename, reorder and delete collections, and tick the games in each one."));
             _collectionsWrap.Children.Add(manage);
             UpdateCollectionEmptyText();
         }
@@ -233,23 +234,23 @@ public sealed partial class MainWindow
             int index = ViewModel.CollectionStore.IndexOf(name);
             if (index < 0) return;
             var menu = new MenuFlyout();
-            var rename = new MenuFlyoutItem { Text = "Rename…" };
+            var rename = new MenuFlyoutItem { Text = L("Rename…") };
             rename.Click += async (s, e) =>
             {
                 try { await RenameCollectionAsync(anchor.XamlRoot ?? Content?.XamlRoot, name); }
                 catch (Exception ex) { CrashReporter.Log($"[MainWindow.CollectionRename_Click] {ex.Message}"); }
             };
-            var left = new MenuFlyoutItem { Text = "Move left", IsEnabled = index > 0 };
+            var left = new MenuFlyoutItem { Text = L("Move left"), IsEnabled = index > 0 };
             left.Click += (s, e) => MoveCollectionFromUi(name, -1);
-            var right = new MenuFlyoutItem { Text = "Move right", IsEnabled = index < names.Count - 1 };
+            var right = new MenuFlyoutItem { Text = L("Move right"), IsEnabled = index < names.Count - 1 };
             right.Click += (s, e) => MoveCollectionFromUi(name, 1);
-            var delete = new MenuFlyoutItem { Text = "Delete…" };
+            var delete = new MenuFlyoutItem { Text = L("Delete…") };
             delete.Click += async (s, e) =>
             {
                 try { await DeleteCollectionAsync(anchor.XamlRoot ?? Content?.XamlRoot, name); }
                 catch (Exception ex) { CrashReporter.Log($"[MainWindow.CollectionDelete_Click] {ex.Message}"); }
             };
-            var manage = new MenuFlyoutItem { Text = "Manage collections…" };
+            var manage = new MenuFlyoutItem { Text = L("Manage collections…") };
             manage.Click += async (s, e) =>
             {
                 try { await ShowCollectionManagerAsync(anchor.XamlRoot ?? Content?.XamlRoot, name); }
@@ -294,7 +295,7 @@ public sealed partial class MainWindow
     /// <summary>The game menu's "Add to collection" submenu: a tick per collection, then "New collection…".</summary>
     private MenuFlyoutSubItem BuildCollectionsMenu(GameCardViewModel card)
     {
-        var sub = new MenuFlyoutSubItem { Text = "Add to collection" };
+        var sub = new MenuFlyoutSubItem { Text = L("Add to collection") };
         var names = ViewModel.CollectionNames;
         foreach (var name in names)
         {
@@ -308,21 +309,21 @@ public sealed partial class MainWindow
                     bool member = ((ToggleMenuFlyoutItem)d).IsChecked;
                     ViewModel.SetCollectionMembership(n, card, member);
                     if (_padHints?.Visibility == Visibility.Visible)
-                        ShowPadToast(member ? $"Added {card.GameName} to {n}" : $"Removed {card.GameName} from {n}");
+                        ShowPadToast(member ? L("Added {0} to {1}", card.GameName, n) : L("Removed {0} from {1}", card.GameName, n));
                 }
                 catch (Exception ex) { CrashReporter.Log($"[MainWindow.CollectionToggle] {ex.Message}"); }
             });
             sub.Items.Add(item);
         }
         if (names.Count > 0) sub.Items.Add(new MenuFlyoutSeparator());
-        var create = new MenuFlyoutItem { Text = "New collection…" };
+        var create = new MenuFlyoutItem { Text = L("New collection…") };
         create.Click += async (s, e) =>
         {
             try { await NewCollectionAsync((s as FrameworkElement)?.XamlRoot ?? Content?.XamlRoot, new[] { card }); }
             catch (Exception ex) { CrashReporter.Log($"[MainWindow.NewCollectionMenu_Click] {ex.Message}"); }
         };
         sub.Items.Add(create);
-        var manage = new MenuFlyoutItem { Text = "Manage collections…" };
+        var manage = new MenuFlyoutItem { Text = L("Manage collections…") };
         manage.Click += async (s, e) =>
         {
             try { await ShowCollectionManagerAsync((s as FrameworkElement)?.XamlRoot ?? Content?.XamlRoot, null); }
@@ -339,22 +340,22 @@ public sealed partial class MainWindow
     {
         if (xamlRoot == null) return;
         int count = games?.Count ?? 0;
-        var name = await PromptCollectionNameAsync(xamlRoot, "New collection",
-            count == 1 ? $"Name the new collection. {games![0].GameName} will be added to it."
-            : count > 1 ? $"Name the new collection. The {count} selected games will be added to it."
-            : "Name the new collection. Add games to it from a game's menu or in Manage.",
-            "Create", "", null);
+        var name = await PromptCollectionNameAsync(xamlRoot, L("New collection"),
+            count == 1 ? L("Name the new collection. {0} will be added to it.", games![0].GameName)
+            : count > 1 ? L("Name the new collection. The {0} selected games will be added to it.", count)
+            : L("Name the new collection. Add games to it from a game's menu or in Manage."),
+            L("Create"), "", null);
         if (name == null) return;
         var error = ViewModel.CreateCollection(name, games, out var created);
         if (error != null) { CrashReporter.Log($"[MainWindow.NewCollectionAsync] {error}"); return; }
         if (_padHints?.Visibility == Visibility.Visible)
-            ShowPadToast(count == 1 ? $"Added {games![0].GameName} to {created}" : count > 1 ? $"Added {count} games to {created}" : $"Created {created}");
+            ShowPadToast(count == 1 ? L("Added {0} to {1}", games![0].GameName, created) : count > 1 ? L("Added {0} games to {1}", count, created) : L("Created {0}", created));
     }
 
     private async Task RenameCollectionAsync(XamlRoot? xamlRoot, string name)
     {
         if (xamlRoot == null) return;
-        var newName = await PromptCollectionNameAsync(xamlRoot, "Rename collection", $"New name for {name}:", "Rename", name, name);
+        var newName = await PromptCollectionNameAsync(xamlRoot, L("Rename collection"), L("New name for {0}:", name), L("Rename"), name, name);
         if (newName == null || newName == name) return;
         var error = ViewModel.RenameCollection(name, newName);
         if (error != null) CrashReporter.Log($"[MainWindow.RenameCollectionAsync] {error}");
@@ -366,15 +367,16 @@ public sealed partial class MainWindow
         int count = ViewModel.CollectionStore.GetMembers(name)?.Count ?? 0;
         var dialog = new ContentDialog
         {
-            Title = "Delete collection",
+            Title = L("Delete collection"),
             Content = new TextBlock
             {
-                Text = $"Delete the collection \"{name}\"{(count > 0 ? $" ({count} {(count == 1 ? "game" : "games")})" : "")}?\n\n" +
-                       "Only the collection is removed. The games stay in your library with their mods and settings.",
+                Text = count > 0
+                    ? L("Delete the collection \"{0}\" ({1})?\n\n" + "Only the collection is removed. The games stay in your library with their mods and settings.", name, Plural(count, "1 game", "{0} games"))
+                    : L("Delete the collection \"{0}\"?\n\n" + "Only the collection is removed. The games stay in your library with their mods and settings.", name),
                 TextWrapping = TextWrapping.Wrap,
             },
-            PrimaryButtonText = "Delete",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Delete"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -393,7 +395,7 @@ public sealed partial class MainWindow
         string primary, string initial, string? renaming)
     {
         var store = ViewModel.CollectionStore;
-        var box = new TextBox { Text = initial, MaxLength = GameCollectionStore.MaxNameLength, Width = 340, PlaceholderText = "e.g. Racing" };
+        var box = new TextBox { Text = initial, MaxLength = GameCollectionStore.MaxNameLength, Width = 340, PlaceholderText = L("e.g. Racing") };
         var error = new TextBlock
         {
             FontSize = 12,
@@ -411,7 +413,7 @@ public sealed partial class MainWindow
             Title = title,
             Content = panel,
             PrimaryButtonText = primary,
-            CloseButtonText = "Cancel",
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -464,10 +466,10 @@ public sealed partial class MainWindow
         }
         int members = ViewModel.CollectionStore.GetMembers(name)?.Count ?? 0;
         _collectionEmptyText.Text = members == 0
-            ? $"No games in {name} yet. Add games from a game's menu or with Manage."
+            ? L("No games in {0} yet. Add games from a game's menu or with Manage.", name)
             : !string.IsNullOrWhiteSpace(ViewModel.SearchQuery) || ViewModel.Filter.ActiveCustomFilterName != null
-                ? $"None of the games in {name} match the search."
-                : $"The games in {name} are hidden or no longer detected.";
+                ? L("None of the games in {0} match the search.", name)
+                : L("The games in {0} are hidden or no longer detected.", name);
         _collectionEmptyText.Visibility = Visibility.Visible;
     }
 }

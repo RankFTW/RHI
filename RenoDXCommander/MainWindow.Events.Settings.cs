@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -28,9 +29,9 @@ public sealed partial class MainWindow
             {
                 var dlg = new ContentDialog
                 {
-                    Title = "RHI is up to date",
-                    Content = $"You're running v{Services.CrashReporter.AppVersion} — no updates available.",
-                    CloseButtonText = "OK",
+                    Title = L("RHI is up to date"),
+                    Content = L("You're running v{0} — no updates available.", Services.CrashReporter.AppVersion),
+                    CloseButtonText = L("OK"),
                     XamlRoot = Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 };
@@ -261,7 +262,7 @@ public sealed partial class MainWindow
         {
             DlssDefaultsSummaryPanel.Children.Add(new TextBlock
             {
-                Text = "No defaults configured yet.",
+                Text = L("No defaults configured yet."),
                 FontSize = 11,
                 Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
             });
@@ -280,9 +281,9 @@ public sealed partial class MainWindow
 
         var srCol = new StackPanel { Spacing = 2 };
         srCol.Children.Add(new TextBlock { Text = "DLSS", FontSize = 10, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush) });
-        if (s.DefaultSrDriverOverride) srCol.Children.Add(MakeSummaryText("NVIDIA Override"));
+        if (s.DefaultSrDriverOverride) srCol.Children.Add(MakeSummaryText(L("NVIDIA Override")));
         else if (!string.IsNullOrEmpty(s.DefaultDlssVersion)) srCol.Children.Add(MakeSummaryText(s.DefaultDlssVersion));
-        if (s.DefaultSrPreset != 0) srCol.Children.Add(MakeSummaryText($"Preset {DlssPresetService.SrPresets.FirstOrDefault(p => p.Value == s.DefaultSrPreset).Name ?? "?"}"));
+        if (s.DefaultSrPreset != 0) srCol.Children.Add(MakeSummaryText(L("Preset {0}", L(DlssPresetService.SrPresets.FirstOrDefault(p => p.Value == s.DefaultSrPreset).Name ?? "?"))));
         if (s.DefaultSrRenderScale != 0) srCol.Children.Add(MakeSummaryText($"{s.DefaultSrRenderScale}%"));
         Grid.SetColumn(srCol, 0);
         grid.Children.Add(srCol);
@@ -291,9 +292,9 @@ public sealed partial class MainWindow
 
         var rrCol = new StackPanel { Spacing = 2 };
         rrCol.Children.Add(new TextBlock { Text = "RR", FontSize = 10, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush) });
-        if (s.DefaultRrDriverOverride) rrCol.Children.Add(MakeSummaryText("NVIDIA Override"));
+        if (s.DefaultRrDriverOverride) rrCol.Children.Add(MakeSummaryText(L("NVIDIA Override")));
         else if (!string.IsNullOrEmpty(s.DefaultDlssdVersion)) rrCol.Children.Add(MakeSummaryText(s.DefaultDlssdVersion));
-        if (s.DefaultRrPreset != 0) rrCol.Children.Add(MakeSummaryText($"Preset {DlssPresetService.RrPresets.FirstOrDefault(p => p.Value == s.DefaultRrPreset).Name ?? "?"}"));
+        if (s.DefaultRrPreset != 0) rrCol.Children.Add(MakeSummaryText(L("Preset {0}", L(DlssPresetService.RrPresets.FirstOrDefault(p => p.Value == s.DefaultRrPreset).Name ?? "?"))));
         if (s.DefaultRrRenderScale != 0) rrCol.Children.Add(MakeSummaryText($"{s.DefaultRrRenderScale}%"));
         Grid.SetColumn(rrCol, 2);
         grid.Children.Add(rrCol);
@@ -302,9 +303,9 @@ public sealed partial class MainWindow
 
         var fgCol = new StackPanel { Spacing = 2 };
         fgCol.Children.Add(new TextBlock { Text = "FG", FontSize = 10, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush) });
-        if (s.DefaultFgDriverOverride) fgCol.Children.Add(MakeSummaryText("NVIDIA Override"));
+        if (s.DefaultFgDriverOverride) fgCol.Children.Add(MakeSummaryText(L("NVIDIA Override")));
         else if (!string.IsNullOrEmpty(s.DefaultDlssgVersion)) fgCol.Children.Add(MakeSummaryText(s.DefaultDlssgVersion));
-        if (s.DefaultFgPreset != 0) fgCol.Children.Add(MakeSummaryText($"Preset {DlssPresetService.FgPresets.FirstOrDefault(p => p.Value == s.DefaultFgPreset).Name ?? "?"}"));
+        if (s.DefaultFgPreset != 0) fgCol.Children.Add(MakeSummaryText(L("Preset {0}", L(DlssPresetService.FgPresets.FirstOrDefault(p => p.Value == s.DefaultFgPreset).Name ?? "?"))));
         Grid.SetColumn(fgCol, 4);
         grid.Children.Add(fgCol);
 
@@ -394,14 +395,16 @@ public sealed partial class MainWindow
         if (_shaderCacheComboInit) return;
         if (sender is not ComboBox combo || combo.SelectedIndex < 0) return;
 
-        var selectedText = combo.SelectedItem as string;
-        if (selectedText == "Custom...")
+        // "Custom..." is always the last item (language-independent check)
+        if (combo.SelectedIndex == combo.Items.Count - 1)
         {
             FpsLimitCombo_Custom(combo);
             return;
         }
 
         var presets = DlssPresetService.FpsLimiterPresets;
+        // An inserted "<n> FPS (Custom)" item sits just before "Custom...": it is already the saved value
+        if (combo.Items.Count > presets.Length && combo.SelectedIndex == combo.Items.Count - 2) return;
         if (combo.SelectedIndex < presets.Length)
         {
             var value = presets[combo.SelectedIndex].Value;
@@ -445,10 +448,10 @@ public sealed partial class MainWindow
             var textBox = new TextBox { PlaceholderText = "20-1000", FontSize = 13 };
             var dialog = new ContentDialog
             {
-                Title = "Custom FPS Limit",
+                Title = L("Custom FPS Limit"),
                 Content = textBox,
-                PrimaryButtonText = "Set",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Set"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = this.Content.XamlRoot,
                 RequestedTheme = Microsoft.UI.Xaml.ElementTheme.Dark,
             };
@@ -464,10 +467,10 @@ public sealed partial class MainWindow
 
                 // Add the custom value to the combo and select it
                 _shaderCacheComboInit = true;
-                var items = DlssPresetService.FpsLimiterPresets.Select(o => o.Name).ToList();
-                items.Add($"{fps} FPS (Custom)");
+                var items = DlssPresetService.FpsLimiterPresets.Select(o => L(o.Name)).ToList();
+                items.Insert(items.Count - 1, L("{0} FPS (Custom)", fps)); // before "Custom...", which stays last
                 combo.ItemsSource = items.ToArray();
-                combo.SelectedIndex = items.Count - 1;
+                combo.SelectedIndex = items.Count - 2;
                 _shaderCacheComboInit = false;
             }
             else
@@ -517,14 +520,16 @@ public sealed partial class MainWindow
         if (_shaderCacheComboInit) return;
         if (sender is not ComboBox combo || combo.SelectedIndex < 0) return;
 
-        var selectedText = combo.SelectedItem as string;
-        if (selectedText == "Custom...")
+        // "Custom..." is always the last item (language-independent check)
+        if (combo.SelectedIndex == combo.Items.Count - 1)
         {
             DmfgTargetFpsCombo_Custom(combo);
             return;
         }
 
         var options = DlssPresetService.DmfgTargetFpsOptions;
+        // An inserted "<n> FPS (Custom)" item sits just before "Custom...": it is already the saved value
+        if (combo.Items.Count > options.Length && combo.SelectedIndex == combo.Items.Count - 2) return;
         if (combo.SelectedIndex < options.Length)
         {
             var value = options[combo.SelectedIndex].Value;
@@ -540,10 +545,10 @@ public sealed partial class MainWindow
             var textBox = new TextBox { PlaceholderText = "20-1000", FontSize = 13 };
             var dialog = new ContentDialog
             {
-                Title = "Custom DMFG Target FPS",
+                Title = L("Custom DMFG Target FPS"),
                 Content = textBox,
-                PrimaryButtonText = "Set",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Set"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = this.Content.XamlRoot,
                 RequestedTheme = Microsoft.UI.Xaml.ElementTheme.Dark,
             };
@@ -554,8 +559,8 @@ public sealed partial class MainWindow
                 _ = Task.Run(() => presetService.SetGlobalDmfgTargetFps(fps));
 
                 _shaderCacheComboInit = true;
-                var items = DlssPresetService.DmfgTargetFpsOptions.Select(o => o.Name).ToList();
-                items.Insert(items.Count - 1, $"{fps} FPS (Custom)");
+                var items = DlssPresetService.DmfgTargetFpsOptions.Select(o => L(o.Name)).ToList();
+                items.Insert(items.Count - 1, L("{0} FPS (Custom)", fps));
                 combo.ItemsSource = items.ToArray();
                 combo.SelectedIndex = items.Count - 2;
                 _shaderCacheComboInit = false;
@@ -653,10 +658,10 @@ public sealed partial class MainWindow
 
             var confirm = new ContentDialog
             {
-                Title = "Create missing profiles?",
-                Content = "RHI will create an NVIDIA driver profile for every game in your library that doesn't have one. Hidden games are skipped and existing profiles are not changed.",
-                PrimaryButtonText = "Create",
-                CloseButtonText = "Cancel",
+                Title = L("Create missing profiles?"),
+                Content = L("RHI will create an NVIDIA driver profile for every game in your library that doesn't have one. Hidden games are skipped and existing profiles are not changed."),
+                PrimaryButtonText = L("Create"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -682,19 +687,19 @@ public sealed partial class MainWindow
             });
 
             var content = created.Count > 0
-                ? $"Created {created.Count} profile(s):\n\n• " + string.Join("\n• ", created)
-                : "All games already have NVIDIA profiles.";
+                ? L("Created {0} profile(s):", created.Count) + "\n\n• " + string.Join("\n• ", created)
+                : L("All games already have NVIDIA profiles.");
 
             var dialog = new ContentDialog
             {
-                Title = "Create Missing Profiles",
+                Title = L("Create Missing Profiles"),
                 Content = new ScrollViewer
                 {
                     Content = new TextBlock { Text = content, TextWrapping = TextWrapping.Wrap, FontSize = 12 },
                     MaxHeight = 400,
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 },
-                CloseButtonText = "OK",
+                CloseButtonText = L("OK"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -712,10 +717,10 @@ public sealed partial class MainWindow
     /// </summary>
     private static string DldsrFailureText(string action) =>
         VulkanLayerService.IsRunningAsAdmin()
-            ? $"RHI couldn't {action}. The log (Settings › Tools & Maintenance › Logs) has the details."
-            : $"RHI couldn't {action} because it isn't running as administrator. DLDSR changes need admin rights.\n\n"
-            + "Turn on Admin Mode in Settings › General (one Windows prompt, then RHI always starts with admin rights), "
-            + "or close RHI and start it with Run as administrator, then try again.";
+            ? L("RHI couldn't {0}. The log (Settings › Tools & Maintenance › Logs) has the details.", action)
+            : L("RHI couldn't {0} because it isn't running as administrator. DLDSR changes need admin rights.", action) + "\n\n"
+            + L("Turn on Admin Mode in Settings › General (one Windows prompt, then RHI always starts with admin rights), "
+            + "or close RHI and start it with Run as administrator, then try again.");
 
     private async void ExportNvidiaProfiles_Click(object sender, RoutedEventArgs e)
     {
@@ -734,9 +739,9 @@ public sealed partial class MainWindow
             {
                 await DialogService.ShowSafeAsync(new ContentDialog
                 {
-                    Title = "Export",
-                    Content = "No custom profile settings found to export.",
-                    CloseButtonText = "OK",
+                    Title = L("Export"),
+                    Content = L("No custom profile settings found to export."),
+                    CloseButtonText = L("OK"),
                     XamlRoot = Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 });
@@ -752,9 +757,9 @@ public sealed partial class MainWindow
 
             await DialogService.ShowSafeAsync(new ContentDialog
             {
-                Title = "Export Complete",
-                Content = $"Exported {data.Count} profile(s) to:\n{path}",
-                CloseButtonText = "OK",
+                Title = L("Export Complete"),
+                Content = L("Exported {0} profile(s) to:", data.Count) + "\n" + path,
+                CloseButtonText = L("OK"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             });
@@ -764,9 +769,9 @@ public sealed partial class MainWindow
             CrashReporter.Log($"[ExportNvidiaProfiles_Click] Error: {ex.GetType().Name}: {ex.Message}");
             await DialogService.ShowSafeAsync(new ContentDialog
             {
-                Title = "Export Failed",
-                Content = $"An error occurred during export:\n{ex.Message}",
-                CloseButtonText = "OK",
+                Title = L("Export Failed"),
+                Content = L("An error occurred during export:") + "\n" + ex.Message,
+                CloseButtonText = L("OK"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             });
@@ -785,9 +790,9 @@ public sealed partial class MainWindow
             {
                 await DialogService.ShowSafeAsync(new ContentDialog
                 {
-                    Title = "Import",
-                    Content = $"No backup file found at:\n{path}\n\nBackup profiles first.",
-                    CloseButtonText = "OK",
+                    Title = L("Import"),
+                    Content = L("No backup file found at:") + "\n" + path + "\n\n" + L("Backup profiles first."),
+                    CloseButtonText = L("OK"),
                     XamlRoot = Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 });
@@ -800,21 +805,21 @@ public sealed partial class MainWindow
 
             // Confirm before proceeding — importing overwrites driver profile settings irreversibly
             bool isAdmin = VulkanLayerService.IsRunningAsAdmin();
-            var warningText = "This will overwrite your current NVIDIA driver profile settings with the saved backup. This cannot be undone.";
+            var warningText = L("This will overwrite your current NVIDIA driver profile settings with the saved backup. This cannot be undone.");
             if (!isAdmin)
-                warningText += "\n\nYou are not running as admin. Settings that require elevated privileges (e.g. ReBAR) will not be restored. Run RHI as admin to import all settings.";
+                warningText += "\n\n" + L("You are not running as admin. Settings that require elevated privileges (e.g. ReBAR) will not be restored. Run RHI as admin to import all settings.");
 
             var confirmResult = await DialogService.ShowSafeAsync(new ContentDialog
             {
-                Title = "Restore Profiles",
+                Title = L("Restore Profiles"),
                 Content = new TextBlock
                 {
                     Text = warningText,
                     TextWrapping = TextWrapping.Wrap,
                     FontSize = 12,
                 },
-                PrimaryButtonText = "Import",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Import"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             });
@@ -823,7 +828,7 @@ public sealed partial class MainWindow
             // Show progress dialog
             var progressText = new TextBlock
             {
-                Text = "Importing profiles...",
+                Text = L("Importing profiles..."),
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
                 TextWrapping = TextWrapping.Wrap,
@@ -834,7 +839,7 @@ public sealed partial class MainWindow
 
             var progressDialog = new ContentDialog
             {
-                Title = "Importing...",
+                Title = L("Importing..."),
                 Content = progressPanel,
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -853,9 +858,9 @@ public sealed partial class MainWindow
 
             await DialogService.ShowSafeAsync(new ContentDialog
             {
-                Title = "Import Complete",
-                Content = $"Imported {count} profile(s) from backup.",
-                CloseButtonText = "OK",
+                Title = L("Import Complete"),
+                Content = L("Imported {0} profile(s) from backup.", count),
+                CloseButtonText = L("OK"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             });
@@ -875,9 +880,9 @@ public sealed partial class MainWindow
             {
                 await DialogService.ShowSafeAsync(new ContentDialog
                 {
-                    Title = "Digital Vibrance",
-                    Content = "No NVIDIA displays detected. Digital Vibrance requires an NVIDIA GPU with compatible drivers.",
-                    CloseButtonText = "OK",
+                    Title = L("Digital Vibrance"),
+                    Content = L("No NVIDIA displays detected. Digital Vibrance requires an NVIDIA GPU with compatible drivers."),
+                    CloseButtonText = L("OK"),
                     XamlRoot = Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 });
@@ -899,7 +904,7 @@ public sealed partial class MainWindow
 
             var displayLabel = new TextBlock
             {
-                Text = "Monitor",
+                Text = L("Monitor"),
                 FontSize = 11,
                 Foreground = UIFactory.Brush(ResourceKeys.InlineDescriptionBrush),
             };
@@ -923,7 +928,7 @@ public sealed partial class MainWindow
 
             var sliderLabel = new TextBlock
             {
-                Text = "Digital Vibrance (0 = desaturated, 50 = neutral, 100 = maximum)",
+                Text = L("Digital Vibrance (0 = desaturated, 50 = neutral, 100 = maximum)"),
                 FontSize = 11,
                 Foreground = UIFactory.Brush(ResourceKeys.InlineDescriptionBrush),
                 TextWrapping = TextWrapping.Wrap,
@@ -959,7 +964,7 @@ public sealed partial class MainWindow
             // Buttons row
             var saveBtn = new Button
             {
-                Content = "Save",
+                Content = L("Save"),
                 Background = UIFactory.Brush(ResourceKeys.AccentBlueBgBrush),
                 Foreground = UIFactory.Brush(ResourceKeys.AccentBlueBrush),
                 BorderBrush = UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush),
@@ -970,7 +975,7 @@ public sealed partial class MainWindow
             };
             var resetBtn = new Button
             {
-                Content = "Reset to 50",
+                Content = L("Reset to 50"),
                 CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(16, 6, 16, 6),
                 FontSize = 12,
@@ -994,7 +999,7 @@ public sealed partial class MainWindow
                     var level = (int)slider.Value;
                     settings.DigitalVibranceSettings[displays[idx].Index.ToString()] = level;
                     ViewModel.SaveSettingsPublic();
-                    statusText.Text = $"Saved: Display {displays[idx].Name} = {level}%";
+                    statusText.Text = L("Saved: Display {0} = {1}%", displays[idx].Name, level);
                     CrashReporter.Log($"[DigitalVibrance_Click] Saved display {displays[idx].Index} ({displays[idx].Name}) = {level}");
                 }
             };
@@ -1009,7 +1014,7 @@ public sealed partial class MainWindow
                     DigitalVibranceService.SetLevel(displays[idx].Index, 50);
                     settings.DigitalVibranceSettings[displays[idx].Index.ToString()] = 50;
                     ViewModel.SaveSettingsPublic();
-                    statusText.Text = $"Reset: Display {displays[idx].Name} = 50% (neutral)";
+                    statusText.Text = L("Reset: Display {0} = 50% (neutral)", displays[idx].Name);
                 }
             };
 
@@ -1032,9 +1037,9 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title = "Digital Vibrance",
+                Title = L("Digital Vibrance"),
                 Content = panel,
-                CloseButtonText = "Close",
+                CloseButtonText = L("Close"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -1053,15 +1058,15 @@ public sealed partial class MainWindow
         {
             var confirmDialog = new ContentDialog
             {
-                Title = "Reset all game profiles?",
+                Title = L("Reset all game profiles?"),
                 Content = new TextBlock
                 {
-                    Text = "This will remove ALL per-game NVIDIA driver profile overrides (DLSS/Streamline versions, presets, render scales, ReBAR, VSync, Smooth Motion, Low Latency, Power Mode — everything) AND reset global settings (Shader Cache, G-Sync, Refresh Rate, ReBAR) to defaults.\n\nAll profiles will return to NVIDIA factory defaults. This cannot be undone.",
+                    Text = L("This will remove ALL per-game NVIDIA driver profile overrides (DLSS/Streamline versions, presets, render scales, ReBAR, VSync, Smooth Motion, Low Latency, Power Mode — everything) AND reset global settings (Shader Cache, G-Sync, Refresh Rate, ReBAR) to defaults.\n\nAll profiles will return to NVIDIA factory defaults. This cannot be undone."),
                     TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                     FontSize = 13,
                 },
-                PrimaryButtonText = "Reset All",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Reset All"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -1080,7 +1085,7 @@ public sealed partial class MainWindow
                 // Show progress dialog
                 var progressPanel = new StackPanel { Spacing = 8 };
                 var progressRing = new ProgressRing { IsActive = true, Width = 20, Height = 20 };
-                var progressText = new TextBlock { Text = "Preparing...", FontSize = 13, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush) };
+                var progressText = new TextBlock { Text = L("Preparing..."), FontSize = 13, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush) };
                 var progressRow = new StackPanel { Orientation = Microsoft.UI.Xaml.Controls.Orientation.Horizontal, Spacing = 12 };
                 progressRow.Children.Add(progressRing);
                 progressRow.Children.Add(progressText);
@@ -1088,7 +1093,7 @@ public sealed partial class MainWindow
 
                 var progressDialog = new ContentDialog
                 {
-                    Title = "Resetting...",
+                    Title = L("Resetting..."),
                     Content = progressPanel,
                     XamlRoot = Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
@@ -1115,7 +1120,7 @@ public sealed partial class MainWindow
 
                     // Reset global profile
                     DispatcherQueue?.TryEnqueue(() =>
-                        progressText.Text = "Resetting global settings...");
+                        progressText.Text = L("Resetting global settings..."));
                     presetSvc.ResetGlobalProfile();
                 });
 
@@ -1137,9 +1142,9 @@ public sealed partial class MainWindow
 
                 await DialogService.ShowSafeAsync(new ContentDialog
                 {
-                    Title = "Profiles Reset",
-                    Content = $"Reset {resetCount} game profile(s) and global settings to factory defaults.",
-                    CloseButtonText = "OK",
+                    Title = L("Profiles Reset"),
+                    Content = L("Reset {0} game profile(s) and global settings to factory defaults.", resetCount),
+                    CloseButtonText = L("OK"),
                     XamlRoot = Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 });
@@ -1149,9 +1154,9 @@ public sealed partial class MainWindow
                 CrashReporter.Log($"[ResetAllNvidiaProfiles_Click] Error: {ex.GetType().Name}: {ex.Message}");
                 await DialogService.ShowSafeAsync(new ContentDialog
                 {
-                    Title = "Reset Failed",
-                    Content = $"Error: {ex.Message}",
-                    CloseButtonText = "OK",
+                    Title = L("Reset Failed"),
+                    Content = L("Error: {0}", ex.Message),
+                    CloseButtonText = L("OK"),
                     XamlRoot = Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
                 });
@@ -1169,10 +1174,10 @@ public sealed partial class MainWindow
         {
             var confirmDialog = new ContentDialog
             {
-                Title = "Clear NVIDIA Shader Cache",
-                Content = "This will permanently delete the NVIDIA DXCache and GLCache folders. This cannot be undone.\n\nAll games will need to rebuild their shader caches on next launch, which may cause brief stuttering or longer load times the first time. This can fix shader corruption, persistent stuttering, or graphical issues after driver updates.",
-                PrimaryButtonText = "Clear",
-                CloseButtonText = "Cancel",
+                Title = L("Clear NVIDIA Shader Cache"),
+                Content = L("This will permanently delete the NVIDIA DXCache and GLCache folders. This cannot be undone.\n\nAll games will need to rebuild their shader caches on next launch, which may cause brief stuttering or longer load times the first time. This can fix shader corruption, persistent stuttering, or graphical issues after driver updates."),
+                PrimaryButtonText = L("Clear"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -1213,14 +1218,14 @@ public sealed partial class MainWindow
             }
 
             var message = filesFailed > 0
-                ? $"Shader cache folders cleared. {filesDeleted} files deleted, {filesFailed} files skipped (in use by running games). Shaders will recompile on next game launch."
-                : $"Shader cache folders cleared. {filesDeleted} files deleted. Shaders will recompile on next game launch.";
+                ? L("Shader cache folders cleared. {0} files deleted, {1} files skipped (in use by running games). Shaders will recompile on next game launch.", filesDeleted, filesFailed)
+                : L("Shader cache folders cleared. {0} files deleted. Shaders will recompile on next game launch.", filesDeleted);
 
             await DialogService.ShowSafeAsync(new ContentDialog
             {
-                Title = "Shader Cache Cleared",
+                Title = L("Shader Cache Cleared"),
                 Content = message,
-                CloseButtonText = "OK",
+                CloseButtonText = L("OK"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             });
@@ -1337,7 +1342,7 @@ public sealed partial class MainWindow
             {
                 var cb = new CheckBox
                 {
-                    Content = $"{display.Name}{(display.HdrSupported ? "" : " (no HDR)")}",
+                    Content = display.Name + (display.HdrSupported ? "" : " " + L("(no HDR)")),
                     IsChecked = currentSelection.Contains(display.TargetId),
                     IsEnabled = display.HdrSupported,
                     FontSize = 13,
@@ -1348,7 +1353,7 @@ public sealed partial class MainWindow
 
             panel.Children.Add(new TextBlock
             {
-                Text = "Leave all unchecked to enable HDR on the primary display only.",
+                Text = L("Leave all unchecked to enable HDR on the primary display only."),
                 FontSize = 11,
                 Foreground = UIFactory.Brush(ResourceKeys.InlineDescriptionBrush),
                 Margin = new Thickness(0, 4, 0, 0),
@@ -1356,10 +1361,10 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title = "Select HDR Monitors",
+                Title = L("Select HDR Monitors"),
                 Content = panel,
-                PrimaryButtonText = "Save",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Save"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -1551,13 +1556,13 @@ public sealed partial class MainWindow
     private static string ColorApplyFailureText(string displayName, string depth, string range, int status) => status switch
     {
         NvColorService.NVAPI_NOT_SUPPORTED or NvColorService.NVAPI_INVALID_ARGUMENT =>
-            $"{displayName} doesn't support {depth} with {range} range at its current resolution and refresh rate. "
-            + "Pick a lower colour depth, or lower the refresh rate if the monitor only offers it at lower ones.",
+            L("{0} doesn't support {1} with {2} range at its current resolution and refresh rate. "
+            + "Pick a lower colour depth, or lower the refresh rate if the monitor only offers it at lower ones.", displayName, depth, range),
         NvColorService.NVAPI_INVALID_USER_PRIVILEGE =>
-            $"Couldn't apply colour settings to {displayName}: the NVIDIA driver needs RHI to run as administrator. Turn on Admin Mode in Settings.",
+            L("Couldn't apply colour settings to {0}: the NVIDIA driver needs RHI to run as administrator. Turn on Admin Mode in Settings.", displayName),
         NvColorService.StatusNotAvailable =>
-            $"Couldn't apply colour settings to {displayName}: the NVIDIA driver interface isn't available.",
-        _ => $"The NVIDIA driver couldn't apply {depth}, {range} to {displayName} (error {status}).",
+            L("Couldn't apply colour settings to {0}: the NVIDIA driver interface isn't available.", displayName),
+        _ => L("The NVIDIA driver couldn't apply {0}, {1} to {2} (error {3}).", depth, range, displayName, status),
     };
 
     private async void ColorApplyBtn_Click(object sender, RoutedEventArgs e)
@@ -1582,11 +1587,11 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title   = "Output Colour Settings",
+                Title   = L("Output Colour Settings"),
                 Content = ok
-                    ? $"Applied to {display.Name}: {depthLabel}, {rangeLabel}."
+                    ? L("Applied to {0}: {1}, {2}.", display.Name, depthLabel, rangeLabel)
                     : ColorApplyFailureText(display.Name, depthLabel, rangeLabel, status),
-                CloseButtonText = "OK",
+                CloseButtonText = L("OK"),
                 XamlRoot        = Content.XamlRoot,
                 RequestedTheme  = ElementTheme.Dark,
             };
@@ -1623,7 +1628,7 @@ public sealed partial class MainWindow
 
             panel.Children.Add(new TextBlock
             {
-                Text = "Leave all unchecked to change resolution on the primary display only.",
+                Text = L("Leave all unchecked to change resolution on the primary display only."),
                 FontSize = 11,
                 Foreground = UIFactory.Brush(ResourceKeys.InlineDescriptionBrush),
                 Margin = new Thickness(0, 4, 0, 0),
@@ -1631,10 +1636,10 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title = "Select Resolution Monitors",
+                Title = L("Select Resolution Monitors"),
                 Content = panel,
-                PrimaryButtonText = "Save",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Save"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -1708,7 +1713,7 @@ public sealed partial class MainWindow
 
             content.Children.Add(new TextBlock
             {
-                Text = "How DLDSR Control Works",
+                Text = L("How DLDSR Control Works"),
                 FontSize = 14,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
@@ -1716,9 +1721,9 @@ public sealed partial class MainWindow
 
             content.Children.Add(new TextBlock
             {
-                Text = "DLDSR (Deep Learning Dynamic Super Resolution) renders games at higher resolutions and downscales with AI for sharper image quality. This feature lets you switch DLDSR presets without opening NVIDIA Control Panel.\n\n" +
+                Text = L("DLDSR (Deep Learning Dynamic Super Resolution) renders games at higher resolutions and downscales with AI for sharper image quality. This feature lets you switch DLDSR presets without opening NVIDIA Control Panel.\n\n" +
                        "DLDSR uses a Lanczos algorithm — less jaggies, more stable, but can look slightly painterly. Standard DSR uses a Gaussian filter — more natural but with more aliasing. DLDSR is generally sharper than DSR at equivalent settings.\n\n" +
-                       "Recommended factors: DLDSR 2.25x offers the best balance of quality and performance. DSR 4.00x uses significantly more VRAM. DLDSR 1.78x is the most VRAM-friendly option.",
+                       "Recommended factors: DLDSR 2.25x offers the best balance of quality and performance. DSR 4.00x uses significantly more VRAM. DLDSR 1.78x is the most VRAM-friendly option."),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -1726,7 +1731,7 @@ public sealed partial class MainWindow
 
             content.Children.Add(new TextBlock
             {
-                Text = "Initial Setup (One Time)",
+                Text = L("Initial Setup (One Time)"),
                 FontSize = 13,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = UIFactory.Brush(ResourceKeys.AccentTealBrush),
@@ -1735,11 +1740,11 @@ public sealed partial class MainWindow
 
             content.Children.Add(new TextBlock
             {
-                Text = "1. Open NVIDIA Control Panel → Manage 3D Settings → Global Settings\n" +
+                Text = L("1. Open NVIDIA Control Panel → Manage 3D Settings → Global Settings\n" +
                        "2. Find \"DSR - Factors\" and enable the DLDSR factors you want (e.g. 1.78x DL, 2.25x DL)\n" +
                        "3. Click Apply and wait for the ~15 second display blackout\n" +
                        "4. Come back here and click \"Capture Current\" to save this state\n" +
-                       "5. Repeat steps 2-4 for each DLDSR configuration you want to save (e.g. \"Off\", \"2.25x only\", \"1.78x + 2.25x\")",
+                       "5. Repeat steps 2-4 for each DLDSR configuration you want to save (e.g. \"Off\", \"2.25x only\", \"1.78x + 2.25x\")"),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -1747,7 +1752,7 @@ public sealed partial class MainWindow
 
             content.Children.Add(new TextBlock
             {
-                Text = "Daily Use",
+                Text = L("Daily Use"),
                 FontSize = 13,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = UIFactory.Brush(ResourceKeys.AccentTealBrush),
@@ -1756,7 +1761,7 @@ public sealed partial class MainWindow
 
             content.Children.Add(new TextBlock
             {
-                Text = "Select a saved state from the dropdown and click Apply. RHI writes the registry values directly and triggers a display reset (~15 seconds of blackout while the driver reinitializes).",
+                Text = L("Select a saved state from the dropdown and click Apply. RHI writes the registry values directly and triggers a display reset (~15 seconds of blackout while the driver reinitializes)."),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -1764,7 +1769,7 @@ public sealed partial class MainWindow
 
             content.Children.Add(new TextBlock
             {
-                Text = "DSR Smoothness",
+                Text = L("DSR Smoothness"),
                 FontSize = 13,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = UIFactory.Brush(ResourceKeys.AccentTealBrush),
@@ -1773,7 +1778,7 @@ public sealed partial class MainWindow
 
             content.Children.Add(new TextBlock
             {
-                Text = "Controls the sharpening/smoothing applied during downscale. 100 = no sharpening (pure Lanczos downscale). Lower values add sharpening — the image gets progressively sharper as you reduce it.\n\n" +
+                Text = L("Controls the sharpening/smoothing applied during downscale. 100 = no sharpening (pure Lanczos downscale). Lower values add sharpening — the image gets progressively sharper as you reduce it.\n\n" +
                        "Recommended DLDSR smoothness values (from r/MotionClarity):\n" +
                        "  • 100 — No sharpening\n" +
                        "  • 80 — Sharp without artifacts\n" +
@@ -1782,7 +1787,7 @@ public sealed partial class MainWindow
                        "  • 55-65 — Similar clarity to DSR 4.00x at 0% (recommended range)\n" +
                        "  • 45 — As sharp as DSR 4.00x everywhere\n\n" +
                        "Note: DLDSR uses a Lanczos algorithm — it is naturally much sharper than standard DSR (Gaussian), so it requires higher smoothness values for a comparable look.\n\n" +
-                       "Changing smoothness causes the same ~15 second display blackout as applying a full state. Tip: set smoothness first, then click Apply — both will apply together in a single restart.",
+                       "Changing smoothness causes the same ~15 second display blackout as applying a full state. Tip: set smoothness first, then click Apply — both will apply together in a single restart."),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -1798,9 +1803,9 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title = "DLDSR Control",
+                Title = L("DLDSR Control"),
                 Content = scrollViewer,
-                CloseButtonText = "Got it",
+                CloseButtonText = L("Got it"),
                 XamlRoot = Content.XamlRoot,
             };
             await DialogService.ShowSafeAsync(dialog);
@@ -1820,15 +1825,15 @@ public sealed partial class MainWindow
 
             var confirm = new ContentDialog
             {
-                Title = "Apply DLDSR state?",
+                Title = L("Apply DLDSR state?"),
                 Content = new TextBlock
                 {
-                    Text = $"Your screen will go black for about 15 seconds while the driver applies '{selectedLabel}'.\n\n"
+                    Text = L("Your screen will go black for about 15 seconds while the driver applies '{0}'.", selectedLabel) + "\n\n"
                         + GSyncMonitorService.OverclockResetNote,
                     TextWrapping = TextWrapping.Wrap,
                 },
-                PrimaryButtonText = "Apply",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Apply"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -1836,7 +1841,7 @@ public sealed partial class MainWindow
             if (await DialogService.ShowSafeAsync(confirm) != ContentDialogResult.Primary) return;
 
             DldsrApplyBtn.IsEnabled = false;
-            DldsrApplyBtn.Content = "Applying...";
+            DldsrApplyBtn.Content = L("Applying...");
 
             try
             {
@@ -1867,9 +1872,9 @@ public sealed partial class MainWindow
                     _crashReporter.Log($"[DLDSR] Failed to apply state '{selectedLabel}'");
                     var dlg = new ContentDialog
                     {
-                        Title = "DLDSR Apply Failed",
-                        Content = DldsrFailureText("apply this DLDSR setting"),
-                        CloseButtonText = "OK",
+                        Title = L("DLDSR Apply Failed"),
+                        Content = DldsrFailureText(L("apply this DLDSR setting")),
+                        CloseButtonText = L("OK"),
                         XamlRoot = Content.XamlRoot,
                     };
                     await DialogService.ShowSafeAsync(dlg);
@@ -1880,9 +1885,9 @@ public sealed partial class MainWindow
                 _crashReporter.Log($"[DLDSR] Exception applying state — {ex.Message}");
                 var dlg = new ContentDialog
                 {
-                    Title = "DLDSR Apply Failed",
+                    Title = L("DLDSR Apply Failed"),
                     Content = ex.Message,
-                    CloseButtonText = "OK",
+                    CloseButtonText = L("OK"),
                     XamlRoot = Content.XamlRoot,
                 };
                 await DialogService.ShowSafeAsync(dlg);
@@ -1890,7 +1895,7 @@ public sealed partial class MainWindow
             finally
             {
                 DldsrApplyBtn.IsEnabled = true;
-                DldsrApplyBtn.Content = "Apply";
+                DldsrApplyBtn.Content = L("Apply");
             }
         }
         catch (Exception ex)
@@ -1906,13 +1911,13 @@ public sealed partial class MainWindow
             // Show input dialog to get a label for the capture
             var inputBox = new TextBox
             {
-                PlaceholderText = "e.g. DLDSR 2.25x + 1.78x",
+                PlaceholderText = L("e.g. DLDSR 2.25x + 1.78x"),
                 FontSize = 12,
                 Width = 300,
             };
             var dialog = new ContentDialog
             {
-                Title = "Capture DLDSR State",
+                Title = L("Capture DLDSR State"),
                 Content = new StackPanel
                 {
                     Spacing = 8,
@@ -1920,7 +1925,7 @@ public sealed partial class MainWindow
                     {
                         new TextBlock
                         {
-                            Text = "Enter a label for this DLDSR configuration.\nFirst enable the DLDSR factors you want in NVIDIA Control Panel, then capture here.",
+                            Text = L("Enter a label for this DLDSR configuration.\nFirst enable the DLDSR factors you want in NVIDIA Control Panel, then capture here."),
                             FontSize = 12,
                             TextWrapping = TextWrapping.Wrap,
                             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -1928,8 +1933,8 @@ public sealed partial class MainWindow
                         inputBox,
                     },
                 },
-                PrimaryButtonText = "Capture",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Capture"),
+                CloseButtonText = L("Cancel"),
                 XamlRoot = Content.XamlRoot,
             };
 
@@ -1941,9 +1946,9 @@ public sealed partial class MainWindow
             {
                 var errDlg = new ContentDialog
                 {
-                    Title = "Invalid Label",
-                    Content = "Please enter a label for the capture.",
-                    CloseButtonText = "OK",
+                    Title = L("Invalid Label"),
+                    Content = L("Please enter a label for the capture."),
+                    CloseButtonText = L("OK"),
                     XamlRoot = Content.XamlRoot,
                 };
                 await DialogService.ShowSafeAsync(errDlg);
@@ -1963,9 +1968,9 @@ public sealed partial class MainWindow
                 _crashReporter.Log($"[DLDSR] Failed to capture state — {ex.Message}");
                 var errDlg = new ContentDialog
                 {
-                    Title = "DLDSR Capture Failed",
+                    Title = L("DLDSR Capture Failed"),
                     Content = ex.Message,
-                    CloseButtonText = "OK",
+                    CloseButtonText = L("OK"),
                     XamlRoot = Content.XamlRoot,
                 };
                 await DialogService.ShowSafeAsync(errDlg);
@@ -1986,10 +1991,10 @@ public sealed partial class MainWindow
 
             var confirm = new ContentDialog
             {
-                Title = "Delete DLDSR Capture",
-                Content = $"Delete the capture '{selectedLabel}'?",
-                PrimaryButtonText = "Delete",
-                CloseButtonText = "Cancel",
+                Title = L("Delete DLDSR Capture"),
+                Content = L("Delete the capture '{0}'?", selectedLabel),
+                PrimaryButtonText = L("Delete"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = Content.XamlRoot,
             };
@@ -2030,15 +2035,15 @@ public sealed partial class MainWindow
             // This restarts the graphics driver too (SetSmoothnessAsync), so ask first like DLDSR Apply does
             var confirm = new ContentDialog
             {
-                Title = "Apply DLDSR smoothness?",
+                Title = L("Apply DLDSR smoothness?"),
                 Content = new TextBlock
                 {
-                    Text = $"Your screen will go black for about 15 seconds while the driver applies {smoothness}% smoothness.\n\n"
+                    Text = L("Your screen will go black for about 15 seconds while the driver applies {0}% smoothness.", smoothness) + "\n\n"
                         + GSyncMonitorService.OverclockResetNote,
                     TextWrapping = TextWrapping.Wrap,
                 },
-                PrimaryButtonText = "Apply",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Apply"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -2046,7 +2051,7 @@ public sealed partial class MainWindow
             if (await DialogService.ShowSafeAsync(confirm) != ContentDialogResult.Primary) return;
 
             DldsrSmoothnessApplyBtn.IsEnabled = false;
-            DldsrSmoothnessApplyBtn.Content = "Setting...";
+            DldsrSmoothnessApplyBtn.Content = L("Setting...");
 
             try
             {
@@ -2065,9 +2070,9 @@ public sealed partial class MainWindow
                     _crashReporter.Log($"[DLDSR] Failed to set smoothness to {smoothness}%");
                     var dlg = new ContentDialog
                     {
-                        Title = "Smoothness Apply Failed",
-                        Content = DldsrFailureText("set DSR smoothness"),
-                        CloseButtonText = "OK",
+                        Title = L("Smoothness Apply Failed"),
+                        Content = DldsrFailureText(L("set DSR smoothness")),
+                        CloseButtonText = L("OK"),
                         XamlRoot = Content.XamlRoot,
                     };
                     await DialogService.ShowSafeAsync(dlg);
@@ -2078,9 +2083,9 @@ public sealed partial class MainWindow
                 _crashReporter.Log($"[DLDSR] Exception setting smoothness — {ex.Message}");
                 var dlg = new ContentDialog
                 {
-                    Title = "Smoothness Apply Failed",
+                    Title = L("Smoothness Apply Failed"),
                     Content = ex.Message,
-                    CloseButtonText = "OK",
+                    CloseButtonText = L("OK"),
                     XamlRoot = Content.XamlRoot,
                 };
                 await DialogService.ShowSafeAsync(dlg);
@@ -2088,7 +2093,7 @@ public sealed partial class MainWindow
             finally
             {
                 DldsrSmoothnessApplyBtn.IsEnabled = true;
-                DldsrSmoothnessApplyBtn.Content = "Set";
+                DldsrSmoothnessApplyBtn.Content = L("Set");
             }
         }
         catch (Exception ex)
@@ -2194,14 +2199,14 @@ public sealed partial class MainWindow
             var enablePanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             enablePanel.Children.Add(new TextBlock
             {
-                Text = "Auto-apply peak nits on deploy",
+                Text = L("Auto-apply peak nits on deploy"),
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
                 VerticalAlignment = VerticalAlignment.Center,
             });
             var enableCombo = new ComboBox { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
-            enableCombo.Items.Add("Off");
-            enableCombo.Items.Add("On");
+            enableCombo.Items.Add(L("Off")); // read back by SelectedIndex
+            enableCombo.Items.Add(L("On"));
             enableCombo.SelectedIndex = settings.PeakNitsEnabled ? 1 : 0;
             enablePanel.Children.Add(enableCombo);
             content.Children.Add(enablePanel);
@@ -2209,22 +2214,22 @@ public sealed partial class MainWindow
             // Preset checkboxes
             content.Children.Add(new TextBlock
             {
-                Text = "Apply to presets:",
+                Text = L("Apply to presets:"),
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
                 Margin = new Thickness(0, 4, 0, 0),
             });
 
-            var cb1 = new CheckBox { Content = "Preset 1", IsChecked = settings.PeakNitsPresets.Contains(1), FontSize = 12 };
-            var cb2 = new CheckBox { Content = "Preset 2", IsChecked = settings.PeakNitsPresets.Contains(2), FontSize = 12 };
-            var cb3 = new CheckBox { Content = "Preset 3", IsChecked = settings.PeakNitsPresets.Contains(3), FontSize = 12 };
+            var cb1 = new CheckBox { Content = L("Preset {0}", 1), IsChecked = settings.PeakNitsPresets.Contains(1), FontSize = 12 };
+            var cb2 = new CheckBox { Content = L("Preset {0}", 2), IsChecked = settings.PeakNitsPresets.Contains(2), FontSize = 12 };
+            var cb3 = new CheckBox { Content = L("Preset {0}", 3), IsChecked = settings.PeakNitsPresets.Contains(3), FontSize = 12 };
             content.Children.Add(cb1);
             content.Children.Add(cb2);
             content.Children.Add(cb3);
 
             content.Children.Add(new TextBlock
             {
-                Text = "Unchecked presets keep their existing per-preset values.",
+                Text = L("Unchecked presets keep their existing per-preset values."),
                 FontSize = 11,
                 Foreground = UIFactory.Brush(ResourceKeys.InlineDescriptionBrush),
                 TextWrapping = TextWrapping.Wrap,
@@ -2232,10 +2237,10 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title = "Peak Nits Settings",
+                Title = L("Peak Nits Settings"),
                 Content = content,
-                PrimaryButtonText = "Save",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = L("Save"),
+                CloseButtonText = L("Cancel"),
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = (sender as FrameworkElement)?.XamlRoot ?? Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
@@ -2269,7 +2274,7 @@ public sealed partial class MainWindow
 
     private void AboutButton_Click(object sender, RoutedEventArgs e)
     {
-        AboutVersionText.Text = $"v{CrashReporter.AppVersion}  ·  Simplified PC Gaming by RankFTW";
+        AboutVersionText.Text = L("v{0}  ·  Simplified PC Gaming by RankFTW", CrashReporter.AppVersion);
         // Show installed Windows App Runtime version — scan WindowsApps for the installed runtime folder
         try
         {
@@ -2311,7 +2316,7 @@ public sealed partial class MainWindow
                 {
                     wikiListPanel.Children.Add(new TextBlock
                     {
-                        Text = $"... and {newWikiMods.Count - 30} more",
+                        Text = L("... and {0} more", newWikiMods.Count - 30),
                         FontSize = 12,
                         FontStyle = Windows.UI.Text.FontStyle.Italic,
                         Foreground = (SolidColorBrush)Application.Current.Resources["TextTertiaryBrush"],
@@ -2321,7 +2326,7 @@ public sealed partial class MainWindow
                 var wikiSection = new StackPanel { Spacing = 8 };
                 wikiSection.Children.Add(new TextBlock
                 {
-                    Text = $"🖥️ {newWikiMods.Count} new RenoDX mod{(newWikiMods.Count == 1 ? "" : "s")}:",
+                    Text = "🖥️ " + Plural(newWikiMods.Count, "1 new RenoDX mod:", "{0} new RenoDX mods:"),
                     FontSize = 13,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                     Foreground = (SolidColorBrush)Application.Current.Resources["TextPrimaryBrush"],
@@ -2352,7 +2357,7 @@ public sealed partial class MainWindow
                 {
                     ultraPlusListPanel.Children.Add(new TextBlock
                     {
-                        Text = $"... and {newUltraPlusMods.Count - 30} more",
+                        Text = L("... and {0} more", newUltraPlusMods.Count - 30),
                         FontSize = 12,
                         FontStyle = Windows.UI.Text.FontStyle.Italic,
                         Foreground = (SolidColorBrush)Application.Current.Resources["TextTertiaryBrush"],
@@ -2372,7 +2377,7 @@ public sealed partial class MainWindow
                 });
                 ultraPlusHeader.Children.Add(new TextBlock
                 {
-                    Text = $"{newUltraPlusMods.Count} new Ultra+ mod{(newUltraPlusMods.Count == 1 ? "" : "s")}:",
+                    Text = Plural(newUltraPlusMods.Count, "1 new Ultra+ mod:", "{0} new Ultra+ mods:"),
                     FontSize = 13,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                     Foreground = (SolidColorBrush)Application.Current.Resources["TextPrimaryBrush"],
@@ -2405,7 +2410,7 @@ public sealed partial class MainWindow
                 {
                     lumaListPanel.Children.Add(new TextBlock
                     {
-                        Text = $"... and {newLumaMods.Count - 30} more",
+                        Text = L("... and {0} more", newLumaMods.Count - 30),
                         FontSize = 12,
                         FontStyle = Windows.UI.Text.FontStyle.Italic,
                         Foreground = (SolidColorBrush)Application.Current.Resources["TextTertiaryBrush"],
@@ -2415,7 +2420,7 @@ public sealed partial class MainWindow
                 var lumaSection = new StackPanel { Spacing = 8 };
                 lumaSection.Children.Add(new TextBlock
                 {
-                    Text = $"🌙 {newLumaMods.Count} new Luma mod{(newLumaMods.Count == 1 ? "" : "s")}:",
+                    Text = "🌙 " + Plural(newLumaMods.Count, "1 new Luma mod:", "{0} new Luma mods:"),
                     FontSize = 13,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                     Foreground = (SolidColorBrush)Application.Current.Resources["TextPrimaryBrush"],
@@ -2432,10 +2437,10 @@ public sealed partial class MainWindow
             var totalCount = newWikiMods.Count + newUltraPlusMods.Count + newLumaMods.Count;
             var dialog = new ContentDialog
             {
-                Title = "New Mods Available",
+                Title = L("New Mods Available"),
                 Content = contentPanel,
-                PrimaryButtonText = "Dismiss",
-                CloseButtonText = "Close",
+                PrimaryButtonText = L("Dismiss"),
+                CloseButtonText = L("Close"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             };
@@ -2476,7 +2481,7 @@ public sealed partial class MainWindow
             // ── Search box ────────────────────────────────────────────────────────
             var searchBox = new TextBox
             {
-                PlaceholderText = "Search games, or type RenoDX, Luma or Ultra+ to filter…",
+                PlaceholderText = L("Search games, or type RenoDX, Luma or Ultra+ to filter…"),
                 FontSize        = 13,
                 Margin          = new Thickness(0, 0, 0, 10),
             };
@@ -2488,7 +2493,7 @@ public sealed partial class MainWindow
             headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
             headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
 
-            void AddHeader(string text, int col)
+            void AddHeader(string text, int col, bool isUltraPlus = false)
             {
                 var tb = new TextBlock
                 {
@@ -2499,15 +2504,15 @@ public sealed partial class MainWindow
                     HorizontalAlignment = col == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Center,
                     VerticalAlignment   = VerticalAlignment.Center,
                 };
-                if (text == "Ultra+")
-                    ToolTipService.SetToolTip(tb, "Games with an Ultra+ graphics mod on theultraplace.com.");
+                if (isUltraPlus)
+                    ToolTipService.SetToolTip(tb, L("Games with an Ultra+ graphics mod on theultraplace.com."));
                 Grid.SetColumn(tb, col);
                 headerGrid.Children.Add(tb);
             }
-            AddHeader("Game",   0);
+            AddHeader(L("Game"), 0);
             AddHeader("RenoDX", 1);
             AddHeader("Luma",   2);
-            AddHeader("Ultra+", 3);
+            AddHeader("Ultra+", 3, isUltraPlus: true);
 
             // ── Virtualised ListView — only renders visible rows ──────────────────
             var listView = new ListView
@@ -2537,9 +2542,9 @@ public sealed partial class MainWindow
                     VerticalAlignment   = VerticalAlignment.Center,
                 };
 
-                var statusTip = status == "Done" ? $"{modName} mod available."
-                              : status == "WIP"  ? $"{modName} mod work in progress."
-                              : $"{modName} mod not available.";
+                var statusTip = status == "Done" ? L("{0} mod available.", modName)
+                              : status == "WIP"  ? L("{0} mod work in progress.", modName)
+                              : L("{0} mod not available.", modName);
 
                 FrameworkElement cell = tick;
                 if (status != null && !string.IsNullOrEmpty(url)
@@ -2555,7 +2560,7 @@ public sealed partial class MainWindow
                         HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment   = VerticalAlignment.Center,
                     };
-                    ToolTipService.SetToolTip(link, $"{statusTip} Click to open its page.");
+                    ToolTipService.SetToolTip(link, statusTip + " " + L("Click to open its page."));
                     cell = link;
                 }
                 else
@@ -2646,7 +2651,7 @@ public sealed partial class MainWindow
             // ── Assemble dialog content ───────────────────────────────────────────
             var countLabel = new TextBlock
             {
-                Text       = $"{allEntries.Count(m => m.HasRenoDX)} RenoDX Mods, {allEntries.Count(m => m.HasLuma)} Luma Mods, {allEntries.Count(m => m.HasUltraPlus)} Ultra+ Mods",
+                Text       = L("{0} RenoDX Mods, {1} Luma Mods, {2} Ultra+ Mods", allEntries.Count(m => m.HasRenoDX), allEntries.Count(m => m.HasLuma), allEntries.Count(m => m.HasUltraPlus)),
                 FontSize   = 11,
                 Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
                 Margin     = new Thickness(0, 0, 0, 10),
@@ -2666,9 +2671,9 @@ public sealed partial class MainWindow
 
             var dlg = new ContentDialog
             {
-                Title           = "Available Mods",
+                Title           = L("Available Mods"),
                 Content         = content,
-                CloseButtonText = "Close",
+                CloseButtonText = L("Close"),
                 XamlRoot        = Content.XamlRoot,
                 RequestedTheme  = ElementTheme.Dark,
                 DefaultButton   = ContentDialogButton.Close,

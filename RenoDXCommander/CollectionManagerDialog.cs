@@ -15,6 +15,7 @@ using Microsoft.UI.Xaml.Input;
 using RenoDXCommander.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -42,7 +43,7 @@ internal sealed class CollectionManagerDialog
     // Left
     private readonly StackPanel _listPanel = new() { Spacing = 4 };
     private readonly StackPanel _editPanel = new() { Spacing = 6, Visibility = Visibility.Collapsed };
-    private readonly TextBox _nameBox = new() { MaxLength = GameCollectionStore.MaxNameLength, PlaceholderText = "e.g. Racing" };
+    private readonly TextBox _nameBox = new() { MaxLength = GameCollectionStore.MaxNameLength, PlaceholderText = L("e.g. Racing") };
     private readonly TextBlock _nameError = MakeText(12, "#FF9AA8");
     private Button _saveBtn = new();
     private readonly StackPanel _confirmPanel = new() { Spacing = 6, Visibility = Visibility.Collapsed };
@@ -53,7 +54,7 @@ internal sealed class CollectionManagerDialog
     // Right
     private readonly TextBlock _title = new() { FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _subtitle = MakeText(12, TabsTheme.TextMuted);
-    private readonly TextBox _search = new() { PlaceholderText = "Search games" };
+    private readonly TextBox _search = new() { PlaceholderText = L("Search games") };
     private readonly Grid _segmentHost = new() { ColumnSpacing = 4 };
     private readonly StackPanel _gamesPanel = new() { Spacing = 2 };
     private readonly ScrollViewer _gamesScroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -89,9 +90,9 @@ internal sealed class CollectionManagerDialog
 
         _dialog = new ContentDialog
         {
-            Title = "Manage collections",
+            Title = L("Manage collections"),
             Content = root,
-            CloseButtonText = "Close",
+            CloseButtonText = L("Close"),
             DefaultButton = ContentDialogButton.None,
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
@@ -132,7 +133,7 @@ internal sealed class CollectionManagerDialog
         left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var heading = MakeText(12, TabsTheme.TextMuted);
-        heading.Text = "COLLECTIONS";
+        heading.Text = L("COLLECTIONS");
         heading.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
         left.Children.Add(heading);
 
@@ -192,7 +193,7 @@ internal sealed class CollectionManagerDialog
         Grid.SetRow(footer, 3);
         _rightContent.Children.Add(footer);
 
-        _noCollections.Text = "You don't have any collections yet. Click New to make one, then tick the games that belong in it. A game can be in as many collections as you like.";
+        _noCollections.Text = L("You don't have any collections yet. Click New to make one, then tick the games that belong in it. A game can be in as many collections as you like.");
         _noCollections.VerticalAlignment = VerticalAlignment.Center;
 
         right.Children.Add(_rightContent);
@@ -234,7 +235,7 @@ internal sealed class CollectionManagerDialog
                 Tag = on && _editing == null && !_confirmingDelete ? PadStartTag : null,
             };
             TabsTheme.Apply(btn, on ? RowSelectedLook : RowLook, height: 34, fontSize: 13);
-            ToolTipService.SetToolTip(btn, $"{name}: {count} {(count == 1 ? "game" : "games")}");
+            ToolTipService.SetToolTip(btn, L("{0}: {1}", name, Plural(count, "1 game", "{0} games")));
             string n = name;
             btn.Click += (s, e) => Select(n);
             _listPanel.Children.Add(btn);
@@ -249,19 +250,19 @@ internal sealed class CollectionManagerDialog
         bool has = _selected != null;
         int index = has ? _vm.CollectionStore.IndexOf(_selected!) : -1;
         int total = _vm.CollectionNames.Count;
-        var newBtn = MakeButton("New", TabsTheme.BlueButton, () => StartEdit(""));
-        ToolTipService.SetToolTip(newBtn, "Make a new collection.");
-        _renameBtn = MakeButton("Rename", TabsTheme.IconButton, () => { if (_selected != null) StartEdit(_selected); });
+        var newBtn = MakeButton(L("New"), TabsTheme.BlueButton, () => StartEdit(""));
+        ToolTipService.SetToolTip(newBtn, L("Make a new collection."));
+        _renameBtn = MakeButton(L("Rename"), TabsTheme.IconButton, () => { if (_selected != null) StartEdit(_selected); });
         _renameBtn.IsEnabled = has;
-        _upBtn = MakeButton("Move up", TabsTheme.IconButton, () => Move(-1));
+        _upBtn = MakeButton(L("Move up"), TabsTheme.IconButton, () => Move(-1));
         _upBtn.IsEnabled = has && index > 0;
-        ToolTipService.SetToolTip(_upBtn, "Move this collection earlier in the collection chips.");
-        _downBtn = MakeButton("Move down", TabsTheme.IconButton, () => Move(1));
+        ToolTipService.SetToolTip(_upBtn, L("Move this collection earlier in the collection chips."));
+        _downBtn = MakeButton(L("Move down"), TabsTheme.IconButton, () => Move(1));
         _downBtn.IsEnabled = has && index >= 0 && index < total - 1;
-        ToolTipService.SetToolTip(_downBtn, "Move this collection later in the collection chips.");
-        _deleteBtn = MakeButton("Delete", TabsTheme.DangerButton, StartDelete);
+        ToolTipService.SetToolTip(_downBtn, L("Move this collection later in the collection chips."));
+        _deleteBtn = MakeButton(L("Delete"), TabsTheme.DangerButton, StartDelete);
         _deleteBtn.IsEnabled = has;
-        ToolTipService.SetToolTip(_deleteBtn, "Delete this collection. The games stay in your library.");
+        ToolTipService.SetToolTip(_deleteBtn, L("Delete this collection. The games stay in your library."));
         _actions.Children.Add(newBtn);
         _actions.Children.Add(_renameBtn);
         _actions.Children.Add(_upBtn);
@@ -285,7 +286,7 @@ internal sealed class CollectionManagerDialog
     {
         if (_selected == null) return;
         int count = _vm.CollectionStore.GetMembers(_selected)?.Count ?? 0;
-        _subtitle.Text = $"{count} {(count == 1 ? "game" : "games")}. Tick a game to add it, untick to take it out. Hidden games stay out of the game list.";
+        _subtitle.Text = L("{0}. Tick a game to add it, untick to take it out. Hidden games stay out of the game list.", Plural(count, "1 game", "{0} games"));
     }
 
     /// <summary>In collection / All games switch (rebuilt when it changes; refocuses the pressed side).</summary>
@@ -295,7 +296,7 @@ internal sealed class CollectionManagerDialog
         _segmentHost.ColumnDefinitions.Clear();
         Button? selectedBtn = null;
         int col = 0;
-        foreach (var (text, all) in new[] { ("In collection", false), ("All games", true) })
+        foreach (var (text, all) in new[] { (L("In collection"), false), (L("All games"), true) })
         {
             bool on = all == _showAll;
             var b = new Button { Content = text, Padding = new Thickness(12, 0, 12, 0) };
@@ -309,7 +310,7 @@ internal sealed class CollectionManagerDialog
                 RefreshSegment(true);
                 RefreshGames();
             };
-            ToolTipService.SetToolTip(b, all ? "Every game in your library, ticked when it's in this collection." : "Only the games in this collection.");
+            ToolTipService.SetToolTip(b, all ? L("Every game in your library, ticked when it's in this collection.") : L("Only the games in this collection."));
             _segmentHost.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Grid.SetColumn(b, col++);
             _segmentHost.Children.Add(b);
@@ -337,7 +338,7 @@ internal sealed class CollectionManagerDialog
             if (_matches.Count > _limit)
             {
                 int left = _matches.Count - _limit;
-                var more = MakeButton($"Show more ({left} more)", TabsTheme.IconButton, () =>
+                var more = MakeButton(L("Show more ({0} more)", left), TabsTheme.IconButton, () =>
                 {
                     int firstNew = _limit;
                     _limit += PageSize;
@@ -351,9 +352,9 @@ internal sealed class CollectionManagerDialog
             {
                 var empty = MakeText(13, TabsTheme.TextMuted);
                 empty.Margin = new Thickness(0, 8, 0, 0);
-                empty.Text = query.Length > 0 ? $"No games match \"{query}\"."
-                    : _showAll ? "No games detected yet."
-                    : "No games in this collection yet. Switch to All games and tick the ones you want.";
+                empty.Text = query.Length > 0 ? L("No games match \"{0}\".", query)
+                    : _showAll ? L("No games detected yet.")
+                    : L("No games in this collection yet. Switch to All games and tick the ones you want.");
                 _gamesPanel.Children.Add(empty);
             }
             RefreshBulkActions();
@@ -396,8 +397,8 @@ internal sealed class CollectionManagerDialog
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.Children.Add(new TextBlock { Text = entry.Name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
-        string note = entry.Card == null ? "not detected"
-            : entry.Card.IsHidden ? "hidden"
+        string note = entry.Card == null ? L("not detected")
+            : entry.Card.IsHidden ? L("hidden")
             : "";
         var store = new TextBlock
         {
@@ -419,7 +420,7 @@ internal sealed class CollectionManagerDialog
             Padding = new Thickness(8, 0, 0, 0),
         };
         if (entry.Card == null)
-            ToolTipService.SetToolTip(box, $"{entry.Name} isn't detected right now. It stays in the collection until you untick it.");
+            ToolTipService.SetToolTip(box, L("{0} isn't detected right now. It stays in the collection until you untick it.", entry.Name));
         // Handlers after IsChecked is set, so building the row changes nothing
         box.Checked += (s, e) => SetMember(entry, true);
         box.Unchecked += (s, e) => SetMember(entry, false);
@@ -437,13 +438,13 @@ internal sealed class CollectionManagerDialog
 
         if (_showAll)
         {
-            var add = MakeButton(searching ? $"Add all matching ({toAdd})" : $"Add all ({toAdd})", TabsTheme.BlueButton, () => Bulk(true));
+            var add = MakeButton(searching ? L("Add all matching ({0})", toAdd) : L("Add all ({0})", toAdd), TabsTheme.BlueButton, () => Bulk(true));
             add.IsEnabled = toAdd > 0;
-            ToolTipService.SetToolTip(add, "Add every game in the list below (all matches, not only the ones shown) to this collection.");
+            ToolTipService.SetToolTip(add, L("Add every game in the list below (all matches, not only the ones shown) to this collection."));
             _bulkActions.Children.Add(add);
         }
-        string removeText = _confirmBulkRemove ? $"Click again to remove {toRemove} games"
-            : searching ? $"Remove all matching ({toRemove})" : $"Remove all ({toRemove})";
+        string removeText = _confirmBulkRemove ? L("Click again to remove {0} games", toRemove)
+            : searching ? L("Remove all matching ({0})", toRemove) : L("Remove all ({0})", toRemove);
         var remove = MakeButton(removeText, TabsTheme.DangerButton, () =>
         {
             // Many games at once: ask with a second click (the games themselves are never touched)
@@ -457,7 +458,7 @@ internal sealed class CollectionManagerDialog
             Bulk(false);
         });
         remove.IsEnabled = toRemove > 0;
-        ToolTipService.SetToolTip(remove, "Take every game in the list below out of this collection. The games stay in your library.");
+        ToolTipService.SetToolTip(remove, L("Take every game in the list below out of this collection. The games stay in your library."));
         _bulkActions.Children.Add(remove);
     }
 
@@ -481,7 +482,7 @@ internal sealed class CollectionManagerDialog
         try
         {
             if (_vm.SetCollectionMembership(_selected, new[] { entry.Key }, member) == 0) return;
-            _status.Text = member ? $"Added {entry.Name} to {_selected}." : $"Removed {entry.Name} from {_selected}.";
+            _status.Text = member ? L("Added {0} to {1}.", entry.Name, _selected) : L("Removed {0} from {1}.", entry.Name, _selected);
             _confirmBulkRemove = false;
             AfterMembershipChange();
         }
@@ -499,8 +500,8 @@ internal sealed class CollectionManagerDialog
             var keys = _matches.Select(e => e.Key).ToList();
             int changed = _vm.SetCollectionMembership(_selected, keys, member);
             _status.Text = member
-                ? $"Added {changed} {(changed == 1 ? "game" : "games")} to {_selected}."
-                : $"Removed {changed} {(changed == 1 ? "game" : "games")} from {_selected}.";
+                ? L("Added {0} to {1}.", Plural(changed, "1 game", "{0} games"), _selected)
+                : L("Removed {0} from {1}.", Plural(changed, "1 game", "{0} games"), _selected);
             _confirmBulkRemove = false;
             // Keep the rows where they are (unticked ones stay listed until the view changes)
             // The store has already changed, so the rows' own handlers find nothing to do
@@ -530,7 +531,7 @@ internal sealed class CollectionManagerDialog
             if (_listPanel.Children[i] is not Button { Content: Grid row } btn || row.Children.Count < 2 || row.Children[1] is not TextBlock count) continue;
             int n = _vm.CollectionStore.GetMembers(names[i])?.Count ?? 0;
             count.Text = n.ToString();
-            ToolTipService.SetToolTip(btn, $"{names[i]}: {n} {(n == 1 ? "game" : "games")}");
+            ToolTipService.SetToolTip(btn, L("{0}: {1}", names[i], Plural(n, "1 game", "{0} games")));
         }
     }
 
@@ -553,15 +554,15 @@ internal sealed class CollectionManagerDialog
         bool isNew = renaming.Length == 0;
         _editPanel.Children.Clear();
         var label = MakeText(12, TabsTheme.TextSecondary);
-        label.Text = isNew ? "Name for the new collection" : $"New name for {renaming}";
+        label.Text = isNew ? L("Name for the new collection") : L("New name for {0}", renaming);
         _editPanel.Children.Add(label);
         _nameBox.Text = isNew ? SuggestName() : renaming;
         _editPanel.Children.Add(_nameBox);
         _editPanel.Children.Add(_nameError);
         var buttons = new WrapPanel { HorizontalSpacing = 6, VerticalSpacing = 6 };
-        _saveBtn = MakeButton(isNew ? "Create" : "Save", TabsTheme.BlueButton, SaveName);
+        _saveBtn = MakeButton(isNew ? L("Create") : L("Save"), TabsTheme.BlueButton, SaveName);
         _saveBtn.Tag = PadStartTag;
-        var cancel = MakeButton("Cancel", TabsTheme.IconButton, () => { CloseEditors(); RefreshList(focusSelected: true); });
+        var cancel = MakeButton(L("Cancel"), TabsTheme.IconButton, () => { CloseEditors(); RefreshList(focusSelected: true); });
         buttons.Children.Add(_saveBtn);
         buttons.Children.Add(cancel);
         _editPanel.Children.Add(buttons);
@@ -590,7 +591,7 @@ internal sealed class CollectionManagerDialog
     {
         for (int i = 1; i < 1000; i++)
         {
-            var name = $"Collection {i}";
+            var name = L("Collection {0}", i);
             if (!_vm.CollectionStore.Exists(name)) return name;
         }
         return "";
@@ -618,14 +619,14 @@ internal sealed class CollectionManagerDialog
                 if (error != null) { _nameError.Text = error; _nameError.Visibility = Visibility.Visible; return; }
                 _selected = created;
                 _showAll = true; // a new collection is empty: show the library to tick games in
-                _status.Text = $"Created {created}. Tick the games that belong in it.";
+                _status.Text = L("Created {0}. Tick the games that belong in it.", created);
             }
             else
             {
                 var error = _vm.RenameCollection(_editing, _nameBox.Text);
                 if (error != null) { _nameError.Text = error; _nameError.Visibility = Visibility.Visible; return; }
                 _selected = _vm.CollectionStore.GetName(_nameBox.Text.Trim()) ?? _selected;
-                _status.Text = $"Renamed to {_selected}.";
+                _status.Text = L("Renamed to {0}.", _selected);
             }
             CloseEditors();
             _limit = PageSize;
@@ -648,11 +649,13 @@ internal sealed class CollectionManagerDialog
         _confirmingDelete = true;
         int count = _vm.CollectionStore.GetMembers(_selected)?.Count ?? 0;
         _confirmPanel.Children.Clear();
-        _confirmText.Text = $"Delete \"{_selected}\"{(count > 0 ? $" ({count} {(count == 1 ? "game" : "games")})" : "")}? Only the collection is removed. The games stay in your library with their mods and settings.";
+        _confirmText.Text = count > 0
+            ? L("Delete \"{0}\" ({1})? Only the collection is removed. The games stay in your library with their mods and settings.", _selected, Plural(count, "1 game", "{0} games"))
+            : L("Delete \"{0}\"? Only the collection is removed. The games stay in your library with their mods and settings.", _selected);
         _confirmPanel.Children.Add(_confirmText);
         var buttons = new WrapPanel { HorizontalSpacing = 6, VerticalSpacing = 6 };
-        var delete = MakeButton("Delete", TabsTheme.DangerButton, ConfirmDelete);
-        var cancel = MakeButton("Cancel", TabsTheme.IconButton, () => { CloseEditors(); RefreshList(focusSelected: true); });
+        var delete = MakeButton(L("Delete"), TabsTheme.DangerButton, ConfirmDelete);
+        var cancel = MakeButton(L("Cancel"), TabsTheme.IconButton, () => { CloseEditors(); RefreshList(focusSelected: true); });
         cancel.Tag = PadStartTag; // Cancel is the safe default
         buttons.Children.Add(delete);
         buttons.Children.Add(cancel);
@@ -674,7 +677,7 @@ internal sealed class CollectionManagerDialog
             var left = _vm.CollectionNames;
             _selected = left.Count == 0 ? null : left[Math.Clamp(index, 0, left.Count - 1)];
             _showAll = _selected != null && (_vm.CollectionStore.GetMembers(_selected)?.Count ?? 0) == 0;
-            _status.Text = $"Deleted {deleted}.";
+            _status.Text = L("Deleted {0}.", deleted);
             CloseEditors();
             _limit = PageSize;
             RefreshList(focusSelected: true);

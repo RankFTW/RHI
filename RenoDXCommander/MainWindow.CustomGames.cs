@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -50,7 +51,7 @@ public sealed partial class MainWindow
                     Foreground = UIFactory.Brush(ResourceKeys.AccentBlueBrush),
                 };
                 ToolTipService.SetToolTip(_customGamesNotice,
-                    "RHI found games in your custom game folders (Settings › Tools & Maintenance) that aren't in your list yet. Click to choose which to add.");
+                    L("RHI found games in your custom game folders (Settings › Tools & Maintenance) that aren't in your list yet. Click to choose which to add."));
                 _customGamesNotice.Click += async (s, e) =>
                 {
                     try { await ShowCustomGamesReviewAsync(); }
@@ -58,9 +59,7 @@ public sealed partial class MainWindow
                 };
                 host.Children.Insert(0, _customGamesNotice);
             }
-            _customGamesNotice.Content = n == 1
-                ? "1 new game found in your custom folders · Review"
-                : $"{n} new games found in your custom folders · Review";
+            _customGamesNotice.Content = Plural(n, "1 new game found in your custom folders · Review", "{0} new games found in your custom folders · Review");
             _customGamesNotice.Visibility = n > 0 && !_customGamesNoticeDismissed ? Visibility.Visible : Visibility.Collapsed;
         }
         catch (Exception ex)
@@ -85,15 +84,15 @@ public sealed partial class MainWindow
             foreach (var c in candidates)
             {
                 var check = new CheckBox { IsChecked = true, MinWidth = 0, VerticalAlignment = VerticalAlignment.Center };
-                ToolTipService.SetToolTip(check, "Include this game");
-                var nameBox = new TextBox { Text = c.SuggestedName, FontSize = 13, PlaceholderText = "Game name" };
-                ToolTipService.SetToolTip(nameBox, "The name shown in RHI. Use the game's real title so RHI can find its mods.");
+                ToolTipService.SetToolTip(check, L("Include this game"));
+                var nameBox = new TextBox { Text = c.SuggestedName, FontSize = 13, PlaceholderText = L("Game name") };
+                ToolTipService.SetToolTip(nameBox, L("The name shown in RHI. Use the game's real title so RHI can find its mods."));
                 var exeCombo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
                 foreach (var exe in c.Exes)
                     exeCombo.Items.Add($"{exe.RelativePath}  ({FormatExeSize(exe.SizeBytes)})");
                 exeCombo.SelectedIndex = 0;
                 ToolTipService.SetToolTip(exeCombo,
-                    "The exe RHI launches and installs next to. The best match is picked; change it if it's a launcher or the wrong version.");
+                    L("The exe RHI launches and installs next to. The best match is picked; change it if it's a launcher or the wrong version."));
 
                 var head = new Grid { ColumnSpacing = 8 };
                 head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -109,7 +108,7 @@ public sealed partial class MainWindow
                 exeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 exeRow.Children.Add(new TextBlock
                 {
-                    Text = "Exe", FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
+                    Text = L("Exe"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
                     Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
                 });
                 Grid.SetColumn(exeCombo, 1);
@@ -118,13 +117,13 @@ public sealed partial class MainWindow
                 if (c.IsAmbiguous)
                     body.Children.Add(new TextBlock
                     {
-                        Text = "Check the exe: more than one looks like the game.",
+                        Text = L("Check the exe: more than one looks like the game."),
                         FontSize = 11, Margin = new Thickness(40, 0, 0, 0), TextWrapping = TextWrapping.Wrap,
                         Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush),
                     });
                 body.Children.Add(new TextBlock
                 {
-                    Text = $"Engine: {EngineLabel(c.Engine)}  ·  {c.FolderPath}",
+                    Text = L("Engine: {0}  ·  {1}", EngineLabel(c.Engine), c.FolderPath),
                     FontSize = 11, Margin = new Thickness(40, 0, 0, 0), TextWrapping = TextWrapping.Wrap,
                     IsTextSelectionEnabled = true,
                     Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
@@ -144,8 +143,8 @@ public sealed partial class MainWindow
             var content = new StackPanel { Spacing = 10 };
             content.Children.Add(new TextBlock
             {
-                Text = "These folders in your custom game folders look like games that aren't in your list. "
-                     + "Check the name and exe, then add the ones you want. Ignored games aren't offered again.",
+                Text = L("These folders in your custom game folders look like games that aren't in your list. "
+                     + "Check the name and exe, then add the ones you want. Ignored games aren't offered again."),
                 TextWrapping = TextWrapping.Wrap, FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             });
@@ -159,11 +158,11 @@ public sealed partial class MainWindow
 
             var dialog = new ContentDialog
             {
-                Title = candidates.Count == 1 ? "New game in your custom folders" : $"{candidates.Count} new games in your custom folders",
+                Title = Plural(candidates.Count, "New game in your custom folders", "{0} new games in your custom folders"),
                 Content = content,
-                PrimaryButtonText = "Add selected",
-                SecondaryButtonText = "Ignore selected",
-                CloseButtonText = "Not now",
+                PrimaryButtonText = L("Add selected"),
+                SecondaryButtonText = L("Ignore selected"),
+                CloseButtonText = L("Not now"),
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = root,
                 Background = UIFactory.Brush(ResourceKeys.SurfaceToolbarBrush),
@@ -178,7 +177,7 @@ public sealed partial class MainWindow
             {
                 ViewModel.IgnoreCustomGames(picked.Select(r => r.C).ToList());
                 if (picked.Count > 0)
-                    ShowStatusBarMessage(picked.Count == 1 ? "1 game ignored" : $"{picked.Count} games ignored", TimeSpan.FromSeconds(6));
+                    ShowStatusBarMessage(Plural(picked.Count, "1 game ignored", "{0} games ignored"), TimeSpan.FromSeconds(6));
                 return 0;
             }
             if (result != ContentDialogResult.Primary)
@@ -209,20 +208,20 @@ public sealed partial class MainWindow
             }
             CrashReporter.Log($"[MainWindow.ShowCustomGamesReviewAsync] Added {added} of {picked.Count}; {errors.Count} error(s)");
             if (added > 0)
-                ShowStatusBarMessage(added == 1 ? "1 game added from your custom folders" : $"{added} games added from your custom folders", TimeSpan.FromSeconds(8));
+                ShowStatusBarMessage(Plural(added, "1 game added from your custom folders", "{0} games added from your custom folders"), TimeSpan.FromSeconds(8));
             UpdateCustomGamesNotice();
 
             if (errors.Count > 0 && !IsShuttingDown && Content?.XamlRoot is { } root2)
             {
                 await DialogService.ShowSafeAsync(new ContentDialog
                 {
-                    Title = added > 0 ? "Some games weren't added" : "Games not added",
+                    Title = added > 0 ? L("Some games weren't added") : L("Games not added"),
                     Content = new ScrollViewer
                     {
                         MaxHeight = 360,
                         Content = new TextBlock { Text = string.Join("\n", errors), TextWrapping = TextWrapping.Wrap, FontSize = 13, IsTextSelectionEnabled = true },
                     },
-                    CloseButtonText = "OK",
+                    CloseButtonText = L("OK"),
                     XamlRoot = root2,
                     Background = UIFactory.Brush(ResourceKeys.SurfaceToolbarBrush),
                     RequestedTheme = ElementTheme.Dark,
@@ -242,7 +241,7 @@ public sealed partial class MainWindow
         EngineType.UnrealLegacy => "Unreal Engine (Legacy)",
         EngineType.Unity        => "Unity",
         EngineType.REEngine     => "RE Engine",
-        _                       => "Unknown",
+        _                       => L("Unknown"),
     };
 
     private static string FormatExeSize(long bytes)

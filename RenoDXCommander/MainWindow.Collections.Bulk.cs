@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -62,14 +63,14 @@ public sealed partial class MainWindow
         try
         {
             var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight };
-            menu.Items.Add(new MenuFlyoutItem { Text = $"{games.Count} games selected", IsEnabled = false });
+            menu.Items.Add(new MenuFlyoutItem { Text = L("{0} games selected", games.Count), IsEnabled = false });
             menu.Items.Add(new MenuFlyoutSeparator());
 
             var keys = games.Select(MainViewModel.CollectionKeyOf).ToList();
             var names = ViewModel.CollectionNames;
 
             // Add to collection: one item per collection (adds every picked game), then New collection…
-            var add = new MenuFlyoutSubItem { Text = "Add to collection" };
+            var add = new MenuFlyoutSubItem { Text = L("Add to collection") };
             foreach (var name in names)
             {
                 var members = ViewModel.CollectionStore.GetMembers(name);
@@ -77,19 +78,19 @@ public sealed partial class MainWindow
                 string n = name;
                 var item = new MenuFlyoutItem
                 {
-                    Text = missing == 0 ? $"{name} (all already in it)" : missing == games.Count ? name : $"{name} ({missing} not in it yet)",
+                    Text = missing == 0 ? L("{0} (all already in it)", name) : missing == games.Count ? name : L("{0} ({1} not in it yet)", name, missing),
                     IsEnabled = missing > 0,
                 };
                 item.Click += (s, e) =>
                 {
                     int changed = ViewModel.SetCollectionMembership(n, keys, true);
-                    ShowStatusBarMessage($"Added {changed} {(changed == 1 ? "game" : "games")} to {n}.", TimeSpan.FromSeconds(5));
+                    ShowStatusBarMessage(L("Added {0} to {1}.", Plural(changed, "1 game", "{0} games"), n), TimeSpan.FromSeconds(5));
                     UpdateCollectionEmptyText();
                 };
                 add.Items.Add(item);
             }
             if (names.Count > 0) add.Items.Add(new MenuFlyoutSeparator());
-            var create = new MenuFlyoutItem { Text = "New collection…" };
+            var create = new MenuFlyoutItem { Text = L("New collection…") };
             create.Click += async (s, e) =>
             {
                 try { await NewCollectionAsync(anchor.XamlRoot ?? Content?.XamlRoot, games); }
@@ -99,25 +100,25 @@ public sealed partial class MainWindow
             menu.Items.Add(add);
 
             // Remove from collection: only collections that hold at least one of them
-            var remove = new MenuFlyoutSubItem { Text = "Remove from collection" };
+            var remove = new MenuFlyoutSubItem { Text = L("Remove from collection") };
             foreach (var name in names)
             {
                 var members = ViewModel.CollectionStore.GetMembers(name);
                 int inIt = members == null ? 0 : keys.Count(members.Contains);
                 if (inIt == 0) continue;
                 string n = name;
-                var item = new MenuFlyoutItem { Text = inIt == games.Count ? name : $"{name} ({inIt} in it)" };
+                var item = new MenuFlyoutItem { Text = inIt == games.Count ? name : L("{0} ({1} in it)", name, inIt) };
                 item.Click += (s, e) =>
                 {
                     int changed = ViewModel.SetCollectionMembership(n, keys, false);
-                    ShowStatusBarMessage($"Removed {changed} {(changed == 1 ? "game" : "games")} from {n}.", TimeSpan.FromSeconds(5));
+                    ShowStatusBarMessage(L("Removed {0} from {1}.", Plural(changed, "1 game", "{0} games"), n), TimeSpan.FromSeconds(5));
                     UpdateCollectionEmptyText();
                 };
                 remove.Items.Add(item);
             }
             if (remove.Items.Count > 0) menu.Items.Add(remove);
 
-            var manage = new MenuFlyoutItem { Text = "Manage collections…" };
+            var manage = new MenuFlyoutItem { Text = L("Manage collections…") };
             manage.Click += async (s, e) =>
             {
                 try { await ShowCollectionManagerAsync(anchor.XamlRoot ?? Content?.XamlRoot, null); }
@@ -126,7 +127,7 @@ public sealed partial class MainWindow
             menu.Items.Add(manage);
 
             menu.Items.Add(new MenuFlyoutSeparator());
-            var clear = new MenuFlyoutItem { Text = "Clear selection" };
+            var clear = new MenuFlyoutItem { Text = L("Clear selection") };
             clear.Click += (s, e) => ClearMultiSelection();
             menu.Items.Add(clear);
 
