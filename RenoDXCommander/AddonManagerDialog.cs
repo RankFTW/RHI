@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -29,14 +30,14 @@ public static class AddonManagerDialog
         {
             var emptyDlg = new ContentDialog
             {
-                Title = "ReShade Addon Manager",
+                Title = L("ReShade Addon Manager"),
                 Content = new TextBlock
                 {
-                    Text = "No addons available. Try refreshing.",
+                    Text = L("No addons available. Try refreshing."),
                     FontSize = 13,
                     Foreground = Brush(ResourceKeys.TextPrimaryBrush),
                 },
-                CloseButtonText = "Close",
+                CloseButtonText = L("Close"),
                 XamlRoot = xamlRoot,
                 Background = Brush(ResourceKeys.SurfaceOverlayBrush),
                 MinWidth = 750,
@@ -55,7 +56,7 @@ public static class AddonManagerDialog
             "RHI", "Custom", "Addons");
         var folderLink = new HyperlinkButton
         {
-            Content = "Place custom .addon64/.addon32 files here",
+            Content = L("Place custom .addon64/.addon32 files here"),
             FontSize = 11,
             Foreground = Brush(ResourceKeys.AccentBlueBrush),
             Padding = new Thickness(0),
@@ -88,7 +89,7 @@ public static class AddonManagerDialog
         {
             panel.Children.Add(new TextBlock
             {
-                Text = "Custom Addons",
+                Text = L("Custom Addons"),
                 FontSize = 12,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = Brush(ResourceKeys.TextPrimaryBrush),
@@ -112,9 +113,9 @@ public static class AddonManagerDialog
 
         var dlg = new ContentDialog
         {
-            Title = "ReShade Addon Manager",
+            Title = L("ReShade Addon Manager"),
             Content = scrollViewer,
-            CloseButtonText = "Close",
+            CloseButtonText = L("Close"),
             XamlRoot = xamlRoot,
             Background = Brush(ResourceKeys.SurfaceOverlayBrush),
             MinWidth = 820,
@@ -192,7 +193,7 @@ public static class AddonManagerDialog
             VerticalAlignment = VerticalAlignment.Center,
             Visibility = isDownloaded ? Visibility.Visible : Visibility.Collapsed,
         };
-        ToolTipService.SetToolTip(tickMark, isCustomAddon ? "Local file." : "Downloaded.");
+        ToolTipService.SetToolTip(tickMark, isCustomAddon ? L("Local file.") : L("Downloaded."));
         nameRow.Children.Add(tickMark);
         textPanel.Children.Add(nameRow);
 
@@ -200,7 +201,7 @@ public static class AddonManagerDialog
         {
             textPanel.Children.Add(new TextBlock
             {
-                Text = entry.PackageDescription,
+                Text = L(entry.PackageDescription),
                 FontSize = 11,
                 Opacity = 0.6,
                 Foreground = Brush(ResourceKeys.TextPrimaryBrush),
@@ -213,7 +214,7 @@ public static class AddonManagerDialog
         {
             textPanel.Children.Add(new HyperlinkButton
             {
-                Content = "How to use",
+                Content = L("How to use"),
                 NavigateUri = new Uri(entry.RepositoryUrl),
                 FontSize = 11,
                 Foreground = Brush(ResourceKeys.AccentBlueBrush),
@@ -241,12 +242,12 @@ public static class AddonManagerDialog
             var toggle = new ToggleSwitch
             {
                 IsOn = isEnabled,
-                OnContent = "On",
-                OffContent = "Off",
+                OnContent = L("On"),
+                OffContent = L("Off"),
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            ToolTipService.SetToolTip(toggle, "On: downloads the addon if needed and adds it to the global addon set used by games set to Global addons."
-                + "\nOff: removes it from that set. Downloaded files are kept.");
+            ToolTipService.SetToolTip(toggle, L("On: downloads the addon if needed and adds it to the global addon set used by games set to Global addons."
+                + "\nOff: removes it from that set. Downloaded files are kept."));
 
             toggle.Toggled += async (s, ev) =>
             {
@@ -265,12 +266,12 @@ public static class AddonManagerDialog
                             await addonPackService.DownloadAddonAsync(entry);
                             // The service logs and swallows most errors, so check the result
                             if (!addonPackService.IsDownloaded(entry.PackageName))
-                                failure = "Download failed. Check your connection and try again.";
+                                failure = L("Download failed. Check your connection and try again.");
                         }
                         catch (Exception ex)
                         {
                             CrashReporter.Log($"[AddonManagerDialog.BuildAddonRow] Download failed for '{entry.PackageName}' — {ex.Message}");
-                            failure = $"Download failed: {ex.Message}";
+                            failure = L("Download failed: {0}", ex.Message);
                         }
 
                         if (failure != null)
@@ -328,7 +329,7 @@ public static class AddonManagerDialog
         {
             rightElement = new HyperlinkButton
             {
-                Content = "Repository",
+                Content = L("Repository"),
                 NavigateUri = new Uri(entry.RepositoryUrl!),
                 FontSize = 11,
                 Foreground = Brush(ResourceKeys.AccentBlueBrush),

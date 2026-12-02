@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -46,9 +47,9 @@ public partial class DialogService
                 CrashReporter.Log("[DialogService.BackToStableAsync] No stable release found");
                 var dlg = new ContentDialog
                 {
-                    Title           = "Already on stable",
-                    Content         = new TextBlock { Text = "No stable release was found — you may already be on the latest.", TextWrapping = TextWrapping.Wrap },
-                    CloseButtonText = "OK",
+                    Title           = L("Already on stable"),
+                    Content         = new TextBlock { Text = L("No stable release was found — you may already be on the latest."), TextWrapping = TextWrapping.Wrap },
+                    CloseButtonText = L("OK"),
                     XamlRoot        = _window.Content.XamlRoot,
                     Background      = Brush(ResourceKeys.SurfaceRaisedBrush),
                     RequestedTheme  = ElementTheme.Dark,
@@ -113,7 +114,7 @@ public partial class DialogService
     {
         var dlg = new ContentDialog
         {
-            Title   = "🔄 Update Available",
+            Title   = L("🔄 Update Available"),
             Content = new StackPanel
             {
                 Spacing = 8,
@@ -124,15 +125,15 @@ public partial class DialogService
                         TextWrapping = TextWrapping.Wrap,
                         Foreground   = Brush(ResourceKeys.TextSecondaryBrush),
                         FontSize     = 14,
-                        Text         = $"A new version of RHI is available!\n\n" +
-                                       $"Installed:  v{updateInfo.CurrentDisplayVersion ?? AppVersionInfo.Display}\n" +
-                                       $"Available:  v{updateInfo.DisplayVersion ?? updateInfo.RemoteVersion.ToString()}\n\n" +
-                                       "Would you like to update now?",
+                        Text         = L("A new version of RHI is available!\n\n" +
+                                       "Installed:  v{0}\n" +
+                                       "Available:  v{1}\n\n" +
+                                       "Would you like to update now?", updateInfo.CurrentDisplayVersion ?? AppVersionInfo.Display, updateInfo.DisplayVersion ?? updateInfo.RemoteVersion.ToString()),
                     },
                 },
             },
-            PrimaryButtonText   = "Update Now",
-            CloseButtonText     = "Later",
+            PrimaryButtonText   = L("Update Now"),
+            CloseButtonText     = L("Later"),
             XamlRoot            = _window.Content.XamlRoot,
             Background          = Brush(ResourceKeys.SurfaceRaisedBrush),
             RequestedTheme      = ElementTheme.Dark,
@@ -150,7 +151,7 @@ public partial class DialogService
         // Create a non-dismissable progress dialog
         var progressText = new TextBlock
         {
-            Text         = "Starting download...",
+            Text         = L("Starting download..."),
             TextWrapping = TextWrapping.Wrap,
             Foreground   = Brush(ResourceKeys.TextSecondaryBrush),
             FontSize     = 13,
@@ -165,7 +166,7 @@ public partial class DialogService
         };
         var downloadDlg = new ContentDialog
         {
-            Title   = "⬇ Downloading Update",
+            Title   = L("⬇ Downloading Update"),
             Content = new StackPanel
             {
                 Spacing = 12,
@@ -197,9 +198,9 @@ public partial class DialogService
         if (string.IsNullOrEmpty(installerPath))
         {
             // Download failed — update dialog to show error with a Close button
-            progressText.Text = "❌ Download failed. Please try again later or download manually from GitHub.";
+            progressText.Text = L("❌ Download failed. Please try again later or download manually from GitHub.");
             progressBar.Value = 0;
-            downloadDlg.CloseButtonText = "Close";
+            downloadDlg.CloseButtonText = L("Close");
             await progressSession.Completion;
             return;
         }
@@ -264,7 +265,7 @@ public partial class DialogService
 
             // Updates install silently now (issue #76): say plainly that it worked
             if (updatedFromOlder && !_window.IsShuttingDown)
-                _window.ShowStatusBarMessage($"Updated to RHI {AppVersionInfo.Display}.", TimeSpan.FromSeconds(20));
+                _window.ShowStatusBarMessage(L("Updated to RHI {0}.", AppVersionInfo.Display), TimeSpan.FromSeconds(20));
 
             if (!_window.IsShuttingDown) await ShowPatchNotesDialogAsync();
         }
@@ -477,8 +478,9 @@ public partial class DialogService
             }
             Highlight(-1);
             markdown.Text = versionsHit == 0
-                ? $"Nothing in the patch notes mentions \"{query}\"."
-                : $"**{linesHit}** matching line{(linesHit == 1 ? "" : "s")} in **{versionsHit}** version{(versionsHit == 1 ? "" : "s")}. Click a version on the left to read all of it.\n\n" + sb;
+                ? L("Nothing in the patch notes mentions \"{0}\".", query)
+                : L("**{0}** {1} in **{2}** {3}. Click a version on the left to read all of it.", linesHit, linesHit == 1 ? L("matching line") : L("matching lines"),
+                    versionsHit, versionsHit == 1 ? L("version") : L("versions")) + "\n\n" + sb;
             scrollViewer.ChangeView(null, 0, null, true);
         }
 
@@ -544,9 +546,9 @@ public partial class DialogService
         }
 
         // Search box (compact, top of the left column): 250 ms after typing stops, Esc clears
-        var search = new TextBox { PlaceholderText = "Search notes", Margin = new Thickness(0, 0, 10, 10) };
+        var search = new TextBox { PlaceholderText = L("Search notes"), Margin = new Thickness(0, 0, 10, 10) };
         TabsTheme.StyleInput(search);
-        ToolTipService.SetToolTip(search, "Search every version's notes (e.g. OptiScaler, crash, Vulkan)");
+        ToolTipService.SetToolTip(search, L("Search every version's notes (e.g. OptiScaler, crash, Vulkan)"));
         var searchTimer = search.DispatcherQueue.CreateTimer();
         searchTimer.Interval = TimeSpan.FromMilliseconds(250);
         searchTimer.IsRepeating = false;
@@ -567,7 +569,7 @@ public partial class DialogService
             }
         };
 
-        var navHeading = TabsTheme.SectionHeading("Versions");
+        var navHeading = TabsTheme.SectionHeading(L("Versions"));
         navHeading.FontSize = 11;
         navHeading.Margin = new Thickness(12, 2, 0, 8);
         var navPanel = new Grid { Width = navWidth, Height = bodyHeight + 32 };
@@ -595,9 +597,9 @@ public partial class DialogService
             return b;
         }
         var toggleIcon = new FontIcon { Glyph = "", FontSize = 12 };
-        var toggleNav = StripButton(toggleIcon, "Hide the versions and search");
-        var bigger = StripButton("+", "Bigger text");
-        var smaller = StripButton("−", "Smaller text");
+        var toggleNav = StripButton(toggleIcon, L("Hide the versions and search"));
+        var bigger = StripButton("+", L("Bigger text"));
+        var smaller = StripButton("−", L("Smaller text"));
         var strip = new StackPanel { Spacing = 6 };
         strip.Children.Add(toggleNav);
         strip.Children.Add(bigger);
@@ -608,7 +610,7 @@ public partial class DialogService
             navPanel.Visibility = hidden ? Visibility.Collapsed : Visibility.Visible;
             card.Width = hidden ? cardWidth + navWidth + layoutGap : cardWidth;
             toggleIcon.Glyph = hidden ? "" : "";
-            ToolTipService.SetToolTip(toggleNav, hidden ? "Show the versions and search" : "Hide the versions and search");
+            ToolTipService.SetToolTip(toggleNav, hidden ? L("Show the versions and search") : L("Hide the versions and search"));
         }
         toggleNav.Click += (s, e) =>
         {
@@ -649,14 +651,14 @@ public partial class DialogService
         ApplyNavHidden(settings.PatchNotesNavHidden);
 
         if (sections.Count > 0) ShowVersion(0);
-        else markdown.Text = "No patch notes available.";
+        else markdown.Text = L("No patch notes available.");
 
         var dlg = new ContentDialog
         {
-            Title              = CogDialog.MakeDialogTitle("What's New",
-                                     "Patch notes for every RHI version. Pick one on the left, or search them all."),
+            Title              = CogDialog.MakeDialogTitle(L("What's New"),
+                                     L("Patch notes for every RHI version. Pick one on the left, or search them all.")),
             Content            = sections.Count > 1 ? layout : card,
-            CloseButtonText    = "Close",
+            CloseButtonText    = L("Close"),
             XamlRoot           = _window.Content.XamlRoot,
             RequestedTheme     = ElementTheme.Dark,
         };
@@ -749,9 +751,9 @@ public partial class DialogService
 
         var dlg = new ContentDialog
         {
-            Title = CogDialog.MakeDialogTitle("Message from RHI", "News and notices from RankFTW"),
+            Title = CogDialog.MakeDialogTitle(L("Message from RHI"), L("News and notices from RankFTW")),
             Content = card,
-            CloseButtonText = "OK",
+            CloseButtonText = L("OK"),
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
         };

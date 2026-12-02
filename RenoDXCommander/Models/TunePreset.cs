@@ -2,6 +2,8 @@
 // name installs / applies in one go, and removes again on a second click (only what Tune itself added or changed).
 // Saved in settings.json as "TunePresets" (TuneData). Store: Services/TunePresetStore.cs.
 
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander.Models;
 
 /// <summary>Values of <see cref="TunePreset.HdrMod"/>. Never rename: stored in settings.json.</summary>
@@ -44,9 +46,9 @@ public static class TuneDll
 
     public static string Label(string? value) => value switch
     {
-        null or "" => "Leave",
-        Newest => "Newest",
-        DriverOverride => "NVIDIA Override",
+        null or "" => N("Leave"),
+        Newest => N("Newest"),
+        DriverOverride => N("NVIDIA Override"),
         _ => value,
     };
 }

@@ -6,6 +6,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -26,14 +27,14 @@ internal static class DisplayModeEditor
             try
             {
                 var error = await set(v);
-                if (error != null) { report(error, true); return; }
+                if (error != null) { report(L(error), true); return; }
                 current = v;
-                report(v == null ? $"{item.Label}: {unsetLabel}." : $"{item.Label}: {item.Format(v)}.", false);
+                report(v == null ? $"{L(item.Label)}: {unsetLabel}." : $"{L(item.Label)}: {item.Format(v)}.", false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
                 CrashReporter.Log($"[DisplayModeEditor] {item.Key} save failed — {ex.Message}");
-                report($"Couldn't save {item.Label}: {ex.Message}", true);
+                report(L("Couldn't save {0}: {1}", L(item.Label), ex.Message), true);
             }
         }
 
@@ -59,7 +60,7 @@ internal static class DisplayModeEditor
                     last = combo.SelectedIndex;
                     await Save(values[combo.SelectedIndex]);
                 };
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, item.Label);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L(item.Label));
                 return combo;
             }
 
@@ -68,10 +69,10 @@ internal static class DisplayModeEditor
             {
                 bool reshade = item.Kind == DisplayModeValueKind.ReShadeKey;
                 string Shown() => current == null ? "" : item.Format(current);
-                var box = CogDialog.MakeTextBox(Shown(), unsetLabel + " - click, then press a key");
+                var box = CogDialog.MakeTextBox(Shown(), L("{0} - click, then press a key", unsetLabel));
                 box.IsReadOnly = true;
-                box.GotFocus += (_, _) => box.PlaceholderText = "Press a key...";
-                box.LostFocus += (_, _) => { box.PlaceholderText = unsetLabel + " - click, then press a key"; box.Text = Shown(); };
+                box.GotFocus += (_, _) => box.PlaceholderText = L("Press a key...");
+                box.LostFocus += (_, _) => { box.PlaceholderText = L("{0} - click, then press a key", unsetLabel); box.Text = Shown(); };
                 box.KeyDown += async (_, ev) =>
                 {
                     var key = ev.Key;
@@ -91,8 +92,8 @@ internal static class DisplayModeEditor
                     await Save(v);
                     box.Text = Shown();
                 };
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, item.Label);
-                var clear = CogDialog.StyledButton("Clear", CogButtonKind.Secondary, compact: true);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, L(item.Label));
+                var clear = CogDialog.StyledButton(L("Clear"), CogButtonKind.Secondary, compact: true);
                 ToolTipService.SetToolTip(clear, unsetLabel);
                 clear.Click += async (_, _) => { await Save(null); box.Text = Shown(); };
                 return CogDialog.Inline(box, clear);
@@ -103,13 +104,13 @@ internal static class DisplayModeEditor
                 string placeholder = item.Kind switch
                 {
                     DisplayModeValueKind.Number or DisplayModeValueKind.Decimal =>
-                        unsetLabel + (item.AllowZero ? $" ({item.Min:0}-{item.Max:0}, 0 = off)" : $" ({item.Min:0}-{item.Max:0})"),
+                        item.AllowZero ? L("{0} ({1:0}-{2:0}, 0 = off)", unsetLabel, item.Min, item.Max) : $"{unsetLabel} ({item.Min:0}-{item.Max:0})",
                     _ => unsetLabel,
                 };
                 var box = CogDialog.MakeTextBox(current ?? "", placeholder);
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, item.Label);
-                var setBtn = CogDialog.StyledButton("Set", CogButtonKind.Secondary, compact: true);
-                var clear = CogDialog.StyledButton("Clear", CogButtonKind.Secondary, compact: true);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, L(item.Label));
+                var setBtn = CogDialog.StyledButton(L("Set"), CogButtonKind.Secondary, compact: true);
+                var clear = CogDialog.StyledButton(L("Clear"), CogButtonKind.Secondary, compact: true);
                 ToolTipService.SetToolTip(clear, unsetLabel);
 
                 async Task SetFromBox()
@@ -118,7 +119,7 @@ internal static class DisplayModeEditor
                     if (item.Kind == DisplayModeValueKind.Text)
                     {
                         // Launch arguments may be empty on purpose (no arguments in this mode)
-                        if (text.Trim().Length == 0 && item.Key != DisplayModeItemKeys.LaunchArgs) { report($"Enter a value for {item.Label}, or press Clear.", true); return; }
+                        if (text.Trim().Length == 0 && item.Key != DisplayModeItemKeys.LaunchArgs) { report(L("Enter a value for {0}, or press Clear.", L(item.Label)), true); return; }
                         await Save(text.Trim());
                         return;
                     }
@@ -126,8 +127,8 @@ internal static class DisplayModeEditor
                     if (norm == null)
                     {
                         report(item.AllowZero
-                            ? $"Enter a number from {item.Min:0} to {item.Max:0} (0 = off)."
-                            : $"Enter a number from {item.Min:0} to {item.Max:0}.", true);
+                            ? L("Enter a number from {0:0} to {1:0} (0 = off).", item.Min, item.Max)
+                            : L("Enter a number from {0:0} to {1:0}.", item.Min, item.Max), true);
                         return;
                     }
                     box.Text = norm;

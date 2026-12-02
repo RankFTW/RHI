@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using System.IO;
 
 namespace RenoDXCommander;
@@ -45,14 +46,14 @@ public static class AddonPopupHelper
         {
             var emptyDlg = new ContentDialog
             {
-                Title = "Select Addons",
+                Title = L("Select Addons"),
                 Content = new TextBlock
                 {
-                    Text = "No addons available.",
+                    Text = L("No addons available."),
                     FontSize = 13,
                     Foreground = Brush(ResourceKeys.TextPrimaryBrush),
                 },
-                CloseButtonText = "Close",
+                CloseButtonText = L("Close"),
                 XamlRoot = xamlRoot,
                 Background = Brush(ResourceKeys.SurfaceOverlayBrush),
                 MinWidth = 750,
@@ -73,7 +74,7 @@ public static class AddonPopupHelper
             "RHI", "Custom", "Addons");
         var folderLink = new HyperlinkButton
         {
-            Content = "Place custom .addon64/.addon32 files here",
+            Content = L("Place custom .addon64/.addon32 files here"),
             FontSize = 11,
             Foreground = Brush(ResourceKeys.AccentBlueBrush),
             Padding = new Thickness(0),
@@ -132,7 +133,7 @@ public static class AddonPopupHelper
                 VerticalAlignment = VerticalAlignment.Center,
                 Visibility = isDownloaded ? Visibility.Visible : Visibility.Collapsed,
             };
-            ToolTipService.SetToolTip(tickMark, "Downloaded.");
+            ToolTipService.SetToolTip(tickMark, L("Downloaded."));
             nameRow.Children.Add(tickMark);
             textPanel.Children.Add(nameRow);
 
@@ -140,7 +141,7 @@ public static class AddonPopupHelper
             {
                 textPanel.Children.Add(new TextBlock
                 {
-                    Text = entry.PackageDescription,
+                    Text = L(entry.PackageDescription),
                     FontSize = 11,
                     Opacity = 0.6,
                     Foreground = Brush(ResourceKeys.TextPrimaryBrush),
@@ -154,7 +155,7 @@ public static class AddonPopupHelper
             {
                 textPanel.Children.Add(new HyperlinkButton
                 {
-                    Content = "How to use",
+                    Content = L("How to use"),
                     NavigateUri = new Uri(entry.RepositoryUrl),
                     FontSize = 11,
                     Foreground = Brush(ResourceKeys.AccentBlueBrush),
@@ -199,18 +200,18 @@ public static class AddonPopupHelper
             var toggle = new ToggleSwitch
             {
                 IsOn = isSelected,
-                OnContent = "On",
-                OffContent = "Off",
+                OnContent = L("On"),
+                OffContent = L("Off"),
                 VerticalAlignment = VerticalAlignment.Center,
                 IsEnabled = !peerIsSelected,
                 Opacity = peerIsSelected ? 0.35 : 1.0,
             };
             if (peerIsSelected)
                 ToolTipService.SetToolTip(toggle, rtx40MfgConflict
-                    ? "Universal MFG Unlocker is already installed and conflicts with this addon. Remove it from the Extras section first."
+                    ? L("Universal MFG Unlocker is already installed and conflicts with this addon. Remove it from the Extras section first.")
                     : extrasInstalledConflict
-                    ? "MFG Unlock is installed from the Extras section. Remove it there to change it here."
-                    : $"Disable {mutualExclusivePeer} first to enable this addon.");
+                    ? L("MFG Unlock is installed from the Extras section. Remove it there to change it here.")
+                    : L("Disable {0} first to enable this addon.", mutualExclusivePeer));
 
             // Capture for the lambda
             var capturedEntry = entry;
@@ -258,7 +259,7 @@ public static class AddonPopupHelper
                         peer.Toggle.IsEnabled = !toggle.IsOn;
                         peer.Toggle.Opacity = toggle.IsOn ? 0.35 : 1.0;
                         if (toggle.IsOn)
-                            ToolTipService.SetToolTip(peer.Toggle, $"Disable {entry.PackageName} first to enable this addon.");
+                            ToolTipService.SetToolTip(peer.Toggle, L("Disable {0} first to enable this addon.", entry.PackageName));
                         else
                             ToolTipService.SetToolTip(peer.Toggle, null);
                     }
@@ -312,7 +313,7 @@ public static class AddonPopupHelper
         {
             panel.Children.Add(new TextBlock
             {
-                Text = "Custom Addons",
+                Text = L("Custom Addons"),
                 FontSize = 12,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = Brush(ResourceKeys.TextPrimaryBrush),
@@ -340,7 +341,7 @@ public static class AddonPopupHelper
                     Foreground = Brush(ResourceKeys.AccentGreenBrush),
                     VerticalAlignment = VerticalAlignment.Center,
                 };
-                ToolTipService.SetToolTip(localTick, "Local file.");
+                ToolTipService.SetToolTip(localTick, L("Local file."));
                 nameRow.Children.Add(localTick);
                 textPanel.Children.Add(nameRow);
 
@@ -348,7 +349,7 @@ public static class AddonPopupHelper
                 {
                     textPanel.Children.Add(new TextBlock
                     {
-                        Text = entry.PackageDescription,
+                        Text = L(entry.PackageDescription),
                         FontSize = 11,
                         Opacity = 0.6,
                         Foreground = Brush(ResourceKeys.TextPrimaryBrush),
@@ -361,8 +362,8 @@ public static class AddonPopupHelper
                 var toggle = new ToggleSwitch
                 {
                     IsOn = isSelected,
-                    OnContent = "On",
-                    OffContent = "Off",
+                    OnContent = L("On"),
+                    OffContent = L("Off"),
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 toggle.Toggled += (s, ev) => { if (suppressToggle) return; };
@@ -397,10 +398,10 @@ public static class AddonPopupHelper
 
         var dlg = new ContentDialog
         {
-            Title = "Select Addons",
+            Title = L("Select Addons"),
             Content = scrollViewer,
-            PrimaryButtonText = "Deploy",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Deploy"),
+            CloseButtonText = L("Cancel"),
             XamlRoot = xamlRoot,
             Background = Brush(ResourceKeys.SurfaceOverlayBrush),
             MinWidth = 750,

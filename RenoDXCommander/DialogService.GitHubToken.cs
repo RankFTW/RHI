@@ -7,6 +7,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -51,20 +52,20 @@ public partial class DialogService
 
             var content = new StackPanel { Spacing = 10, MaxWidth = 520 };
             void Para(string text) => content.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 13, LineHeight = 20 });
-            if (demo) Para("(Demo: nothing has changed. This is what users see when GitHub stops accepting their token.)");
-            Para("GitHub no longer accepts the token saved in RHI. It has expired, or it was revoked.");
-            Para("Until you add a new one, RHI is back to GitHub's limit of 60 requests an hour, which isn't always enough for "
-                + "installs and update checks.");
-            Para("To fix it: make a new token on GitHub (choose Generate new token (classic), any name and expiry, leave every box "
-                + "unticked), then paste it in Settings › Accounts & Data › GitHub token and click Save.");
+            if (demo) Para(L("(Demo: nothing has changed. This is what users see when GitHub stops accepting their token.)"));
+            Para(L("GitHub no longer accepts the token saved in RHI. It has expired, or it was revoked."));
+            Para(L("Until you add a new one, RHI is back to GitHub's limit of 60 requests an hour, which isn't always enough for "
+                + "installs and update checks."));
+            Para(L("To fix it: make a new token on GitHub (choose Generate new token (classic), any name and expiry, leave every box "
+                + "unticked), then paste it in Settings › Accounts & Data › GitHub token and click Save."));
 
             var dialog = new ContentDialog
             {
-                Title = "Your GitHub token has expired",
+                Title = L("Your GitHub token has expired"),
                 Content = content,
-                PrimaryButtonText = "Make a new token",
-                SecondaryButtonText = "Open Settings",
-                CloseButtonText = "Later",
+                PrimaryButtonText = L("Make a new token"),
+                SecondaryButtonText = L("Open Settings"),
+                CloseButtonText = L("Later"),
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,

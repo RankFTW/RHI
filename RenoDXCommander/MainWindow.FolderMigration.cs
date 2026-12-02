@@ -5,6 +5,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -105,11 +106,11 @@ public sealed partial class MainWindow
         {
             await DialogService.ShowSafeAsync(new ContentDialog
             {
-                Title = "Mods stay in the old folder",
+                Title = L("Mods stay in the old folder"),
                 Content = MakeMoveDialogText(
-                    "The new folder is a Game Pass / Microsoft Store (WindowsApps) folder, which RHI can't write to, "
-                    + $"so the mods installed for {card.GameName} stay in the old folder:", oldFolder),
-                CloseButtonText = "OK",
+                    L("The new folder is a Game Pass / Microsoft Store (WindowsApps) folder, which RHI can't write to, "
+                    + "so the mods installed for {0} stay in the old folder:", card.GameName), oldFolder),
+                CloseButtonText = L("OK"),
                 XamlRoot = xamlRoot,
             });
             return;
@@ -117,13 +118,13 @@ public sealed partial class MainWindow
 
         var dialog = new ContentDialog
         {
-            Title = "Move this game's installed mods to the new folder?",
+            Title = L("Move this game's installed mods to the new folder?"),
             Content = MakeMoveDialogText(
-                $"{card.GameName} has mods installed by RHI in the old folder. Move them, with their settings and presets, "
-                + "to the new folder? RHI puts the game's own files back in the old folder.",
-                $"From: {oldFolder}\nTo: {newFolder}"),
-            PrimaryButtonText = "Move",
-            CloseButtonText = "Leave them",
+                L("{0} has mods installed by RHI in the old folder. Move them, with their settings and presets, "
+                + "to the new folder? RHI puts the game's own files back in the old folder.", card.GameName),
+                L("From: {0}\nTo: {1}", oldFolder, newFolder)),
+            PrimaryButtonText = L("Move"),
+            CloseButtonText = L("Leave them"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = xamlRoot,
         };
@@ -139,18 +140,18 @@ public sealed partial class MainWindow
         {
             ViewModel.ApplyFolderMigrationToCard(card, oldFolder, newFolder);
             RefreshShownGameAfterFolderChange(card);
-            ShowStatusBarMessage($"Moved {card.GameName}'s mods to the new folder", TimeSpan.FromSeconds(8));
+            ShowStatusBarMessage(L("Moved {0}'s mods to the new folder", card.GameName), TimeSpan.FromSeconds(8));
             return;
         }
         if (outcome.NothingToMove) return;
 
         await DialogService.ShowSafeAsync(new ContentDialog
         {
-            Title = "Mods not moved",
+            Title = L("Mods not moved"),
             Content = MakeMoveDialogText(
-                $"RHI couldn't move the mods for {card.GameName}: {outcome.Reason ?? "unknown error"}",
-                "Nothing was changed, so they're still in the old folder. Try again with the Reset install folder or Change install folder buttons."),
-            CloseButtonText = "OK",
+                L("RHI couldn't move the mods for {0}: {1}", card.GameName, outcome.Reason != null ? L(outcome.Reason) : L("unknown error")),
+                L("Nothing was changed, so they're still in the old folder. Try again with the Reset install folder or Change install folder buttons.")),
+            CloseButtonText = L("OK"),
             XamlRoot = xamlRoot,
         });
     }

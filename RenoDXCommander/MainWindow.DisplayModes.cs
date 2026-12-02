@@ -7,6 +7,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -71,11 +72,11 @@ public sealed partial class MainWindow
     private (bool On, string Source) ResolveHdrButton(GameCardViewModel card)
     {
         if (ViewModel.DisplayModeOwnsHdr(card) && ViewModel.DisplayModeHdrOn(card) is bool modeOn)
-            return (modeOn, $"set by its {ViewModel.ActiveDisplayModeName(card)} display mode");
+            return (modeOn, L("set by its {0} display mode", ViewModel.ActiveDisplayModeName(card)));
         var ov = _gameNameService.HdrToggleOverrides.TryGetValue(card.GameName, out var v) ? v : null;
         return ov != null
-            ? (string.Equals(ov, "On", StringComparison.OrdinalIgnoreCase), "set for this game")
-            : (ViewModel.Settings.HdrAutoToggle, "following Settings › Display & HDR");
+            ? (string.Equals(ov, "On", StringComparison.OrdinalIgnoreCase), L("set for this game"))
+            : (ViewModel.Settings.HdrAutoToggle, L("following Settings › Display & HDR"));
     }
 
     private (bool On, string Source) ResolveResButton(GameCardViewModel card)
@@ -83,15 +84,15 @@ public sealed partial class MainWindow
         if (ViewModel.DisplayModeOwnsResolution(card) && ViewModel.DisplayModeResolution(card) is { } mv)
         {
             var name = ViewModel.ActiveDisplayModeName(card);
-            if (mv.Equals("Off", StringComparison.OrdinalIgnoreCase)) return (false, $"set by its {name} display mode");
-            if (mv.Equals("On", StringComparison.OrdinalIgnoreCase)) return (true, $"set by its {name} display mode");
+            if (mv.Equals("Off", StringComparison.OrdinalIgnoreCase)) return (false, L("set by its {0} display mode", name));
+            if (mv.Equals("On", StringComparison.OrdinalIgnoreCase)) return (true, L("set by its {0} display mode", name));
             var r = ResolutionToggleService.DisplayResolution.Parse(mv);
-            return (true, $"set by its {name} display mode: {r?.Label ?? mv}");
+            return (true, L("set by its {0} display mode: {1}", name, r?.Label ?? mv));
         }
         var ov = _gameNameService.ResToggleOverrides.TryGetValue(card.GameName, out var v) ? v : null;
         return ov != null
-            ? (string.Equals(ov, "On", StringComparison.OrdinalIgnoreCase), "set for this game")
-            : (ViewModel.Settings.ResolutionAutoToggle, "following Settings › Display & HDR");
+            ? (string.Equals(ov, "On", StringComparison.OrdinalIgnoreCase), L("set for this game"))
+            : (ViewModel.Settings.ResolutionAutoToggle, L("following Settings › Display & HDR"));
     }
 
     /// <summary>HDR button click while the game's display mode sets HDR: flips it for the current mode. False = not handled.</summary>
@@ -162,17 +163,17 @@ public sealed partial class MainWindow
             }
             else
             {
-                var text = new TextBlock { Text = ViewModel.ActiveDisplayModeName(card), FontSize = 11 };
+                var text = new TextBlock { Text = active == null ? L("Off") : ViewModel.ActiveDisplayModeName(card), FontSize = 11 };
                 var b = MakeClassicChip(text);
                 StyleClassicToggle(b, text, active != null);
-                ToolTipService.SetToolTip(b, "Display mode. Click to switch.");
+                ToolTipService.SetToolTip(b, L("Display mode. Click to switch."));
                 b.Click += (s, e) => ShowDisplayModeMenu(card, b);
                 _dmClassicHost.Children.Add(b);
             }
             var cogText = new TextBlock { Text = "⚙", FontSize = 11 };
             var cog = MakeClassicChip(cogText);
             StyleClassicToggle(cog, cogText, false);
-            ToolTipService.SetToolTip(cog, "Display mode settings for this game: its mode, and a Custom mode just for this game");
+            ToolTipService.SetToolTip(cog, L("Display mode settings for this game: its mode, and a Custom mode just for this game"));
             cog.Click += async (s, e) => await ShowDisplayModeGameDialogAsync(card);
             _dmClassicHost.Children.Add(cog);
         }
@@ -221,7 +222,7 @@ public sealed partial class MainWindow
                 };
                 TabsTheme.Apply(b, DetailLayoutHost.ToggleLook(on), height: 36, fontSize: 12);
                 ToolTipService.SetToolTip(b, ModeButtonTooltip(card, m.Name, on));
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, $"{m.Name} display mode");
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, L("{0} display mode", m.Name));
                 string? id = on ? null : m.Id; // the active mode again = turn it off
                 b.Click += async (s, e) => { await SwitchDisplayModeFromUiAsync(card, id); afterChange(); };
                 AddButton(b, true);
@@ -229,17 +230,17 @@ public sealed partial class MainWindow
         }
         else
         {
-            var b = new Button { Content = $"Display mode: {ViewModel.ActiveDisplayModeName(card)}", HorizontalAlignment = HorizontalAlignment.Stretch };
+            var b = new Button { Content = L("Display mode: {0}", active == null ? L("Off") : ViewModel.ActiveDisplayModeName(card)), HorizontalAlignment = HorizontalAlignment.Stretch };
             TabsTheme.Apply(b, DetailLayoutHost.ToggleLook(active != null), height: 36, fontSize: 12);
-            ToolTipService.SetToolTip(b, "Display mode. Click to switch.");
+            ToolTipService.SetToolTip(b, L("Display mode. Click to switch."));
             b.Click += (s, e) => ShowDisplayModeMenu(card, b, afterChange);
             AddButton(b, true);
         }
 
         var cog = new Button { Width = 36, Padding = new Thickness(0), Content = TabsTheme.Icon("", 15) };
         TabsTheme.Apply(cog, TabsTheme.IconButton with { Fg = TabsTheme.TextSecondary }, height: 36);
-        ToolTipService.SetToolTip(cog, "Display mode settings for this game: its mode, and a Custom mode just for this game");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(cog, "Display mode settings");
+        ToolTipService.SetToolTip(cog, L("Display mode settings for this game: its mode, and a Custom mode just for this game"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(cog, L("Display mode settings"));
         cog.Click += async (s, e) => { await ShowDisplayModeGameDialogAsync(card); afterChange(); };
         AddButton(cog, false);
         return grid;
@@ -248,18 +249,18 @@ public sealed partial class MainWindow
     private string ModeButtonTooltip(GameCardViewModel card, string modeName, bool on)
     {
         var items = ViewModel.DisplayModeStore.ItemsFor(MainViewModel.DisplayModeKey(card))
-            .Select(DisplayModeItems.Get).Where(i => i != null).Select(i => i!.Label).ToList();
-        var what = items.Count == 0 ? "nothing yet (set what modes change in Settings › Display › Display modes, or per game with the ⚙)" : string.Join(", ", items);
+            .Select(DisplayModeItems.Get).Where(i => i != null).Select(i => L(i!.Label)).ToList();
+        var what = items.Count == 0 ? L("nothing yet (set what modes change in Settings › Display › Display modes, or per game with the ⚙)") : string.Join(", ", items);
         return on
-            ? $"{modeName} mode is active for this game.\nSwaps: {what}.\nClick to turn it off: the game goes back to your global settings."
-            : $"Switch this game to {modeName} mode.\nSwaps: {what}.";
+            ? L("{0} mode is active for this game.\nSwaps: {1}.\nClick to turn it off: the game goes back to your global settings.", modeName, what)
+            : L("Switch this game to {0} mode.\nSwaps: {1}.", modeName, what);
     }
 
     private void ShowDisplayModeMenu(GameCardViewModel card, FrameworkElement anchor, Action? afterChange = null)
     {
         var menu = new MenuFlyout();
         var active = ViewModel.ActiveDisplayModeId(card);
-        var off = new ToggleMenuFlyoutItem { Text = "Off (global settings)", IsChecked = active == null };
+        var off = new ToggleMenuFlyoutItem { Text = L("Off (global settings)"), IsChecked = active == null };
         off.Click += async (s, e) => { await SwitchDisplayModeFromUiAsync(card, null); afterChange?.Invoke(); };
         menu.Items.Add(off);
         foreach (var m in ViewModel.DisplayModeStore.ModesFor(MainViewModel.DisplayModeKey(card)))
@@ -296,7 +297,7 @@ public sealed partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             CrashReporter.Log($"[MainWindow.SwitchDisplayModeFromUiAsync] '{card.GameName}' — {ex.Message}");
-            ShowStatusBarMessage($"Couldn't switch display mode: {ex.Message}", TimeSpan.FromSeconds(8));
+            ShowStatusBarMessage(L("Couldn't switch display mode: {0}", ex.Message), TimeSpan.FromSeconds(8));
         }
         finally
         {
@@ -318,9 +319,9 @@ public sealed partial class MainWindow
     private MenuFlyoutSubItem? BuildDisplayModeMenu(GameCardViewModel card)
     {
         if (!ViewModel.DisplayModesOn) return null;
-        var sub = new MenuFlyoutSubItem { Text = "Display mode" };
+        var sub = new MenuFlyoutSubItem { Text = L("Display mode") };
         var active = ViewModel.ActiveDisplayModeId(card);
-        var off = new ToggleMenuFlyoutItem { Text = "Off (global settings)", IsChecked = active == null };
+        var off = new ToggleMenuFlyoutItem { Text = L("Off (global settings)"), IsChecked = active == null };
         off.Click += async (s, e) =>
         {
             try { await SwitchDisplayModeFromUiAsync(card, null); }
@@ -339,7 +340,7 @@ public sealed partial class MainWindow
             sub.Items.Add(item);
         }
         sub.Items.Add(new MenuFlyoutSeparator());
-        var settings = new MenuFlyoutItem { Text = "Display mode settings..." };
+        var settings = new MenuFlyoutItem { Text = L("Display mode settings...") };
         settings.Click += async (s, e) => await ShowDisplayModeGameDialogAsync(card);
         sub.Items.Add(settings);
         return sub;
@@ -366,30 +367,30 @@ public sealed partial class MainWindow
                 inGame = vm.DisplayModeService.ReadCurrent(ctx, items);
             });
 
-            var cog = new CogDialog("Display Mode Settings", Content.XamlRoot);
-            cog.AddIntro($"Pick the display mode for {card.GameName}. Your modes from Settings › Display › Display modes apply to every game. " +
+            var cog = new CogDialog(L("Display Mode Settings"), Content.XamlRoot);
+            cog.AddIntro(L("Pick the display mode for {0}. Your modes from Settings › Display › Display modes apply to every game. " +
                          "Below you can make a Custom mode just for this game: it shows beside your other modes only here, and changes only " +
-                         "what you tick in it. Off = no mode: the game uses your global settings.");
+                         "what you tick in it. Off = no mode: the game uses your global settings.", card.GameName));
             if (!vm.DisplayModesOn)
-                cog.AddWarning("Display modes are off. Turn them on in Settings › Display to show the switch on game pages.");
+                cog.AddWarning(L("Display modes are off. Turn them on in Settings › Display to show the switch on game pages."));
             if (card.IsRunning)
-                cog.AddWarning("The game is running. Close it before switching modes.");
+                cog.AddWarning(L("The game is running. Close it before switching modes."));
 
             // ── Mode ──
-            cog.AddSection("Mode");
+            cog.AddSection(L("Mode"));
             var modes = store.ModesFor(key).ToList();
             bool rebuildingCombo = false;
             ComboBox? modeCombo = null;
             var customPanel = new StackPanel { Spacing = 8 };
-            List<string> ModeChoices() => new[] { "Off" }.Concat(modes.Select(m => m.Name)).ToList();
+            List<string> ModeChoices() => new[] { L("Off") }.Concat(modes.Select(m => m.Name)).ToList();
             int ActiveIndex() => modes.FindIndex(m => m.Id.Equals(store.ActiveModeId(key) ?? "", StringComparison.OrdinalIgnoreCase)) + 1;
-            modeCombo = cog.AddCombo("Current mode",
-                "Switching writes that mode's values to the game. Pick the current mode again to re-apply them. " +
-                "Off writes your global settings back (and what the game had before modes, for settings without a global value).",
+            modeCombo = cog.AddCombo(L("Current mode"),
+                L("Switching writes that mode's values to the game. Pick the current mode again to re-apply them. " +
+                "Off writes your global settings back (and what the game had before modes, for settings without a global value)."),
                 ModeChoices(), ActiveIndex(), i =>
                 {
                     if (rebuildingCombo) return true;
-                    if (!vm.DisplayModesOn) { cog.SetError("Turn display modes on in Settings › Display first."); return false; }
+                    if (!vm.DisplayModesOn) { cog.SetError(L("Turn display modes on in Settings › Display first.")); return false; }
                     _ = SwitchFromDialogAsync(i == 0 ? null : modes[i - 1].Id);
                     return true;
                 });
@@ -417,7 +418,7 @@ public sealed partial class MainWindow
             }
 
             // ── Custom mode for this game ──
-            cog.AddSection($"Custom mode for {card.GameName}");
+            cog.AddSection(L("Custom mode for {0}", card.GameName));
             cog.AddContent(customPanel);
 
             void Report(string text, bool error) { if (error) cog.SetError(text); else cog.SetSuccess(text); }
@@ -427,27 +428,27 @@ public sealed partial class MainWindow
                 customPanel.Children.Clear();
                 if (!store.HasCustom(key))
                 {
-                    customPanel.Children.Add(MutedLine("Make a mode just for this game: tick the settings it changes and set their values. " +
-                        "It shows as Custom beside your other modes, only for this game, and wins over them while it's picked."));
-                    customPanel.Children.Add(cog.MakeButton("Create custom mode", CogButtonKind.Primary, () =>
+                    customPanel.Children.Add(MutedLine(L("Make a mode just for this game: tick the settings it changes and set their values. " +
+                        "It shows as Custom beside your other modes, only for this game, and wins over them while it's picked.")));
+                    customPanel.Children.Add(cog.MakeButton(L("Create custom mode"), CogButtonKind.Primary, () =>
                     {
                         vm.CreateCustomDisplayMode(card);
                         RefreshModeCombo();
                         BuildCustom();
                         RefreshDisplayModeUi(card);
-                        cog.SetSuccess("Custom mode made. Tick what it changes, then pick Custom as the current mode.");
+                        cog.SetSuccess(L("Custom mode made. Tick what it changes, then pick Custom as the current mode."));
                     }));
                     return;
                 }
 
                 bool inCustom = DisplayModeStore.IsCustom(store.ActiveModeId(key));
                 customPanel.Children.Add(MutedLine(inCustom
-                    ? "The game is in Custom: changes here are written to it now. Settings you don't tick get the game's normal values."
-                    : "Tick the settings Custom changes and set their values. Settings you don't tick get the game's normal values while it's in Custom. Pick Custom as the current mode above to use it."));
+                    ? L("The game is in Custom: changes here are written to it now. Settings you don't tick get the game's normal values.")
+                    : L("Tick the settings Custom changes and set their values. Settings you don't tick get the game's normal values while it's in Custom. Pick Custom as the current mode above to use it.")));
 
                 foreach (var group in DisplayModeItems.Groups)
                 {
-                    var head = TabsTheme.SectionHeading(group);
+                    var head = TabsTheme.SectionHeading(L(group));
                     head.FontSize = 11;
                     head.Margin = new Thickness(0, 6, 0, 0);
                     customPanel.Children.Add(head);
@@ -455,15 +456,15 @@ public sealed partial class MainWindow
                         customPanel.Children.Add(CustomRow(item, inCustom));
                 }
 
-                var delete = cog.MakeButton("Delete custom mode", CogButtonKind.Danger, async () =>
+                var delete = cog.MakeButton(L("Delete custom mode"), CogButtonKind.Danger, async () =>
                 {
                     await vm.DeleteCustomDisplayModeAsync(card);
                     RefreshModeCombo();
                     inGame = await Task.Run(() => vm.DisplayModeService.ReadCurrent(ctx, items));
                     BuildCustom();
                     RefreshDisplayModeUi(card);
-                    cog.SetSuccess(inCustom ? "Custom mode deleted. The game's mode is off: it's back on your global settings." : "Custom mode deleted.");
-                }, "Removes this game's Custom mode. If the game is in it, its mode is turned off first.");
+                    cog.SetSuccess(inCustom ? L("Custom mode deleted. The game's mode is off: it's back on your global settings.") : L("Custom mode deleted."));
+                }, L("Removes this game's Custom mode. If the game is in it, its mode is turned off first."));
                 delete.Margin = new Thickness(0, 8, 0, 0);
                 customPanel.Children.Add(delete);
             }
@@ -478,12 +479,12 @@ public sealed partial class MainWindow
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 var cb = new CheckBox
                 {
-                    Content = new TextBlock { Text = item.Label, FontSize = 12, TextWrapping = TextWrapping.Wrap },
+                    Content = new TextBlock { Text = L(item.Label), FontSize = 12, TextWrapping = TextWrapping.Wrap },
                     IsChecked = on,
                     MinWidth = 0,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
-                ToolTipService.SetToolTip(cb, reason == null ? item.Help : $"{item.Help}\n\nNot available for this game now: {reason}.");
+                ToolTipService.SetToolTip(cb, reason == null ? L(item.Help) : L("{0}\n\nNot available for this game now: {1}.", L(item.Help), L(reason)));
                 cb.Checked += async (_, _) => await TickAsync(item, true);
                 cb.Unchecked += async (_, _) => await TickAsync(item, false);
                 grid.Children.Add(cb);
@@ -491,17 +492,17 @@ public sealed partial class MainWindow
                 FrameworkElement right;
                 if (on)
                 {
-                    var unset = item.AtLaunch ? "Not set (the game's own setting)" : "Not set (normal value)";
+                    var unset = item.AtLaunch ? L("Not set (the game's own setting)") : L("Not set (normal value)");
                     right = DisplayModeEditor.Build(item, store.CustomValue(key, item.Key), unset,
                         v => vm.SetCustomDisplayModeItemAsync(card, item, true, v), Report);
                     right.HorizontalAlignment = HorizontalAlignment.Stretch;
                 }
                 else
                 {
-                    string note = reason != null ? $"Not available now: {reason}"
-                        : item.AtLaunch ? "Not changed (used when RHI launches the game)"
-                        : inGame.TryGetValue(item.Key, out var now) && now != null ? $"Not changed (now {item.Format(now)})"
-                        : "Not changed";
+                    string note = reason != null ? L("Not available now: {0}", L(reason))
+                        : item.AtLaunch ? L("Not changed (used when RHI launches the game)")
+                        : inGame.TryGetValue(item.Key, out var now) && now != null ? L("Not changed (now {0})", item.Format(now))
+                        : L("Not changed");
                     right = new TextBlock
                     {
                         Text = note,
@@ -523,7 +524,7 @@ public sealed partial class MainWindow
                 var value = store.CustomValue(key, item.Key)
                     ?? (inGame.TryGetValue(item.Key, out var now) ? now : null);
                 var problem = await vm.SetCustomDisplayModeItemAsync(card, item, on, value);
-                if (problem != null) cog.SetError(problem);
+                if (problem != null) cog.SetError(L(problem));
                 BuildCustom();
                 RefreshDisplayModeUi(card);
             }

@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using WinRT.Interop;
 
 namespace RenoDXCommander;
@@ -25,7 +26,7 @@ public sealed class UpdateLogWindow : Window
     {
         _updateLogService = updateLogService;
 
-        Title = "Component Updates";
+        Title = L("Component Updates");
 
         // Size — 720 × 500 logical px, DPI-scaled
         var hwnd = WindowNative.GetWindowHandle(this);
@@ -109,14 +110,14 @@ public sealed class UpdateLogWindow : Window
         };
         var entries = _updateLogService.GetAll();
         countText.Text = entries.Count == 0
-            ? "No updates recorded yet."
-            : $"{entries.Count} update{(entries.Count == 1 ? "" : "s")} recorded";
+            ? L("No updates recorded yet.")
+            : Plural(entries.Count, "1 update recorded", "{0} updates recorded");
         Grid.SetColumn(countText, 0);
         footerRow.Children.Add(countText);
 
         var clearBtn = new Button
         {
-            Content     = "Clear History",
+            Content     = L("Clear History"),
             FontSize    = 11,
             Padding     = new Thickness(10, 4, 10, 4),
             Margin      = new Thickness(0, 0, 8, 0),
@@ -124,7 +125,7 @@ public sealed class UpdateLogWindow : Window
             Foreground  = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
         };
-        ToolTipService.SetToolTip(clearBtn, "Delete the whole update history. This can't be undone.");
+        ToolTipService.SetToolTip(clearBtn, L("Delete the whole update history. This can't be undone."));
         clearBtn.Click += async (_, _) =>
         {
             try
@@ -134,10 +135,10 @@ public sealed class UpdateLogWindow : Window
                 if (xamlRoot == null) return;
                 var confirm = new ContentDialog
                 {
-                    Title             = "Clear update history?",
-                    Content           = "This deletes every entry in the update history. It can't be undone.",
-                    PrimaryButtonText = "Clear History",
-                    CloseButtonText   = "Cancel",
+                    Title             = L("Clear update history?"),
+                    Content           = L("This deletes every entry in the update history. It can't be undone."),
+                    PrimaryButtonText = L("Clear History"),
+                    CloseButtonText   = L("Cancel"),
                     DefaultButton     = ContentDialogButton.Close,
                     XamlRoot          = xamlRoot,
                     RequestedTheme    = ElementTheme.Dark,
@@ -150,7 +151,7 @@ public sealed class UpdateLogWindow : Window
                 {
                     listPanel.Children.Clear();
                     BuildEntryList(listPanel);
-                    countText.Text = "No updates recorded yet.";
+                    countText.Text = L("No updates recorded yet.");
                 });
             }
             catch (Exception ex)
@@ -163,7 +164,7 @@ public sealed class UpdateLogWindow : Window
 
         var closeBtn = new Button
         {
-            Content     = "Close",
+            Content     = L("Close"),
             FontSize    = 11,
             Padding     = new Thickness(10, 4, 10, 4),
             Background  = UIFactory.Brush(ResourceKeys.AccentBlueBgBrush),
@@ -190,7 +191,7 @@ public sealed class UpdateLogWindow : Window
         {
             listPanel.Children.Add(new TextBlock
             {
-                Text       = "No component updates have been recorded yet.\n\nUpdates are captured whenever RHI downloads a new version of ReShade, RenoDX addons, shader packs, OptiScaler, Display Commander, or other components.",
+                Text       = L("No component updates have been recorded yet.\n\nUpdates are captured whenever RHI downloads a new version of ReShade, RenoDX addons, shader packs, OptiScaler, Display Commander, or other components."),
                 FontSize   = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
                 TextWrapping = TextWrapping.Wrap,
@@ -206,8 +207,8 @@ public sealed class UpdateLogWindow : Window
         string GroupLabel(DateTime dt)
         {
             var d = dt.ToLocalTime().Date;
-            if (d == today)     return "Today";
-            if (d == yesterday) return "Yesterday";
+            if (d == today)     return L("Today");
+            if (d == yesterday) return L("Yesterday");
             return d.ToString("d MMMM yyyy");
         }
 
@@ -247,7 +248,7 @@ public sealed class UpdateLogWindow : Window
 
         listPanel.Children.Add(new TextBlock
         {
-            Text       = "Releases pulled by their authors",
+            Text       = L("Releases pulled by their authors"),
             FontSize   = 11,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush),
@@ -264,8 +265,8 @@ public sealed class UpdateLogWindow : Window
 
             var text = new TextBlock
             {
-                Text = $"{p.Component}: the author pulled {p.Current}, and their latest release is now {p.Latest}. "
-                     + $"RHI kept {p.Current}. Roll back if the author pulled it because of a problem.",
+                Text = L("{0}: the author pulled {1}, and their latest release is now {2}. "
+                     + "RHI kept {1}. Roll back if the author pulled it because of a problem.", p.Component, p.Current, p.Latest),
                 FontSize     = 12,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground   = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -275,7 +276,7 @@ public sealed class UpdateLogWindow : Window
 
             var rollBack = new Button
             {
-                Content     = $"Roll back to {p.Latest}",
+                Content     = L("Roll back to {0}", p.Latest),
                 FontSize    = 11,
                 Padding     = new Thickness(10, 4, 10, 4),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -283,14 +284,14 @@ public sealed class UpdateLogWindow : Window
                 Foreground  = UIFactory.Brush(ResourceKeys.AccentBlueBrush),
                 BorderBrush = UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush),
             };
-            ToolTipService.SetToolTip(rollBack, $"RHI checks for updates now and puts {p.Component} {p.Latest} into the games that have {p.Component}.");
+            ToolTipService.SetToolTip(rollBack, L("RHI checks for updates now and puts {0} {1} into the games that have {0}.", p.Component, p.Latest));
             rollBack.Click += (_, _) => { PulledReleases.RollBack(p.Component); RebuildList(listPanel); };
             Grid.SetColumn(rollBack, 1);
             row.Children.Add(rollBack);
 
             var keep = new Button
             {
-                Content     = $"Keep {p.Current}",
+                Content     = L("Keep {0}", p.Current),
                 FontSize    = 11,
                 Padding     = new Thickness(10, 4, 10, 4),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -298,7 +299,7 @@ public sealed class UpdateLogWindow : Window
                 Foreground  = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
                 BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
             };
-            ToolTipService.SetToolTip(keep, $"Stay on {p.Current}. RHI updates {p.Component} again when its author releases something newer.");
+            ToolTipService.SetToolTip(keep, L("Stay on {0}. RHI updates {1} again when its author releases something newer.", p.Current, p.Component));
             keep.Click += (_, _) => { PulledReleases.Keep(p.Component); RebuildList(listPanel); };
             Grid.SetColumn(keep, 2);
             row.Children.Add(keep);
@@ -412,10 +413,11 @@ public sealed class UpdateLogWindow : Window
         var newVer = FormatVersion(entry.NewVersion);
         var oldVer = FormatVersion(entry.OldVersion);
 
+        // "Updated" is the internal value for an unreadable version; translated only when shown
         if (!string.IsNullOrEmpty(oldVer) && oldVer != "Updated")
-            return $"{oldVer}  →  {newVer}";
+            return $"{oldVer}  →  {(newVer == "Updated" ? L("Updated") : newVer)}";
         return string.IsNullOrEmpty(newVer) || newVer == "Updated"
-            ? "Updated"
+            ? L("Updated")
             : newVer;
     }
 

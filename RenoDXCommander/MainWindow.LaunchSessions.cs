@@ -2,6 +2,7 @@
 // they exit. Sessions are saved (LaunchSessionStore), so this still happens after a Refresh or after
 // RHI was restarted while the game was running.
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -161,7 +162,7 @@ public sealed partial class MainWindow
             layout = lr.Error == null ? $" — display layout put back ({r.LayoutToRestore.Summary})" : $" — display layout NOT put back: {lr.Error}";
             if (lr.Error != null)
                 DispatcherQueue?.TryEnqueue(() => ShowStatusBarMessage(
-                    $"RHI couldn't put your display layout back ({lr.Error}). Use Win+P or Windows display settings.", TimeSpan.FromSeconds(20)));
+                    L("RHI couldn't put your display layout back ({0}). Use Win+P or Windows display settings.", L(lr.Error)), TimeSpan.FromSeconds(20)));
         }
         SetLaunchRunning(session, false);
         var kept = (session.HdrToggled && !r.RevertHdr) || (session.ResToggled && !r.RevertResolution) || (session.LayoutToggled && !r.RevertLayout)

@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
 
 namespace RenoDXCommander;
@@ -27,14 +28,14 @@ public sealed partial class MainWindow
         bool busy = _tuneBusyGames.Contains(key);
         var st = ViewModel.TunedStateFor(card);
         if (st != null)
-            return (true, busy ? "Working..." : "Tuned", busy ? "Working on this game..." :
-                $"Tuned with {st.PresetName}. Click to remove what tuning added and put back what it changed.", true, busy);
+            return (true, busy ? L("Working...") : L("Tuned"), busy ? L("Working on this game...") :
+                L("Tuned with {0}. Click to remove what tuning added and put back what it changed.", st.PresetName), true, busy);
         var visible = ViewModel.TunePresetStore.Visible;
         if (visible.Count == 0) return (false, "", "", false, false);
         string tip = visible.Count == 1
-            ? $"Tune this game with {visible[0].Name}: installs and applies everything in the preset in one go. You see the plan first."
-            : "Tune this game with one of your presets: installs and applies everything in it in one go. You see the plan first.";
-        return (true, busy ? "Working..." : "Tune", busy ? "Working on this game..." : tip, false, busy);
+            ? L("Tune this game with {0}: installs and applies everything in the preset in one go. You see the plan first.", visible[0].Name)
+            : L("Tune this game with one of your presets: installs and applies everything in it in one go. You see the plan first.");
+        return (true, busy ? L("Working...") : L("Tune"), busy ? L("Working on this game...") : tip, false, busy);
     }
 
     /// <summary>Puts the Tune button after the Classic+ header's game settings cog, once.</summary>
@@ -42,9 +43,9 @@ public sealed partial class MainWindow
     {
         if (_classicTuneBtn != null) return;
         if (DetailGameName.Parent is not Grid row) return; // EnsureClassicGameSettingsButton made it
-        var btn = new Button { Content = "Tune", Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        var btn = new Button { Content = L("Tune"), Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         TabsTheme.Apply(btn, TuneLook, height: 28, fontSize: 12);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(btn, "Tune");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(btn, L("Tune"));
         btn.Click += async (s, e) =>
         {
             try { if (btn.Tag is GameCardViewModel c) await TuneButtonClickAsync(btn, c); }
@@ -132,7 +133,7 @@ public sealed partial class MainWindow
             menu.Items.Add(item);
         }
         menu.Items.Add(new MenuFlyoutSeparator());
-        var manage = new MenuFlyoutItem { Text = "Edit presets..." };
+        var manage = new MenuFlyoutItem { Text = L("Edit presets...") };
         manage.Click += (s, e) => OpenTunePresetSettings();
         menu.Items.Add(manage);
         menu.ShowAt(anchor);
@@ -179,13 +180,13 @@ public sealed partial class MainWindow
 
         if (plan.Blocker != null)
         {
-            await ShowTuneMessageAsync($"Can't tune {card.GameName}", plan.Blocker, xamlRoot);
+            await ShowTuneMessageAsync(L("Can't tune {0}", card.GameName), plan.Blocker, xamlRoot);
             return;
         }
         if (!plan.Running.Any())
         {
-            await ShowTuneMessageAsync($"{card.GameName} is already tuned",
-                $"Nothing in {preset.Name} needs doing for this game:\n\n" + string.Join("\n", plan.Skipped.Select(s => $"{s.Label}: {s.Skip}")), xamlRoot);
+            await ShowTuneMessageAsync(L("{0} is already tuned", card.GameName),
+                L("Nothing in {0} needs doing for this game:", preset.Name) + "\n\n" + string.Join("\n", plan.Skipped.Select(s => $"{s.Label}: {s.Skip}")), xamlRoot);
             return;
         }
         if (!await ConfirmTunePlanAsync(card, preset, plan, xamlRoot)) return;
@@ -196,13 +197,13 @@ public sealed partial class MainWindow
         SetTuneBusy(card, true);
         try
         {
-            using (ViewModel.BeginActivity($"Tuning {card.GameName}..."))
+            using (ViewModel.BeginActivity(L("Tuning {0}...", card.GameName)))
             {
                 // Components, in the plan's order (ReShade first)
                 foreach (var step in plan.Running.Where(s => s.Kind == TuneStepKind.Install))
                 {
                     if (IsShuttingDown) return;
-                    ShowStatusBarMessage($"Tuning {card.GameName}: installing {step.Label}...", TimeSpan.FromMinutes(5));
+                    ShowStatusBarMessage(L("Tuning {0}: installing {1}...", card.GameName, step.Label), TimeSpan.FromMinutes(5));
                     if (step.Id == TuneComponentIds.NeuralRendering)
                     {
                         await TuneNeuralRenderingAsync(card, preset, step, state, done, failed);
@@ -219,7 +220,7 @@ public sealed partial class MainWindow
                         if (step.Id == BackupComponents.OptiScaler && !TuneOsDllName(card, step.Target, state, failed)) continue;
                         if (!await InstallForTuneAsync(card, step.Id, xamlRoot))
                         {
-                            failed.Add($"{step.Label}: cancelled");
+                            failed.Add(L("{0}: cancelled", step.Label));
                             continue;
                         }
                         // Some installs (ReLimiter, Display Commander) set the card's status through a queued UI update
@@ -227,9 +228,9 @@ public sealed partial class MainWindow
                         if (IsComponentInstalled(card, step.Id))
                         {
                             state.Installed.Add(step.Id);
-                            done.Add($"Installed {step.Label}");
+                            done.Add(L("Installed {0}", step.Label));
                         }
-                        else failed.Add($"{step.Label}: didn't install (the game's page shows why)");
+                        else failed.Add(L("{0}: didn't install (the game's page shows why)", step.Label));
                     }
                     catch (Exception ex)
                     {
@@ -242,7 +243,7 @@ public sealed partial class MainWindow
                 foreach (var step in plan.Running.Where(s => s.Kind == TuneStepKind.Dll))
                 {
                     if (IsShuttingDown) return;
-                    ShowStatusBarMessage($"Tuning {card.GameName}: {step.Label} {TuneDll.Label(step.Target)}...", TimeSpan.FromMinutes(5));
+                    ShowStatusBarMessage(L("Tuning {0}: {1} {2}...", card.GameName, step.Label, L(TuneDll.Label(step.Target))), TimeSpan.FromMinutes(5));
                     var (rec, err) = await ViewModel.ApplyTuneDllAsync(card, step.Id, step.Target);
                     if (rec == null && err == null) continue; // an earlier step (Neural Rendering) already put that version in
                     if (rec != null)
@@ -257,7 +258,7 @@ public sealed partial class MainWindow
                 var nv = plan.Running.Where(s => s.Kind == TuneStepKind.Nvidia).ToList();
                 if (nv.Count > 0)
                 {
-                    ShowStatusBarMessage($"Tuning {card.GameName}: NVIDIA settings...", TimeSpan.FromMinutes(2));
+                    ShowStatusBarMessage(L("Tuning {0}: NVIDIA settings...", card.GameName), TimeSpan.FromMinutes(2));
                     var (before, errors) = await ViewModel.ApplyTuneNvidiaAsync(card, nv.Select(s => (s.Id, s.Target)).ToList());
                     foreach (var (k, v) in before) state.NvidiaBefore[k] = v;
                     foreach (var s in nv.Where(s => before.ContainsKey(s.Id))) done.Add($"{s.Label}: {s.Detail}");
@@ -275,7 +276,8 @@ public sealed partial class MainWindow
             foreach (var f in failed) CrashReporter.Log($"[MainWindow.TuneAsync]   failed: {f}");
         }
 
-        ShowStatusBarMessage(failed.Count == 0 ? $"Tuned {card.GameName}." : $"Tuned {card.GameName} with {failed.Count} problem{(failed.Count == 1 ? "" : "s")}.", TimeSpan.FromSeconds(8));
+        ShowStatusBarMessage(failed.Count == 0 ? L("Tuned {0}.", card.GameName)
+            : failed.Count == 1 ? L("Tuned {0} with {1} problem.", card.GameName, failed.Count) : L("Tuned {0} with {1} problems.", card.GameName, failed.Count), TimeSpan.FromSeconds(8));
         // Summary first: the DLSS / Driver Settings sections don't draw while a dialog is open (freeze guard)
         await ShowTuneSummaryAsync(card, done, failed, plan.Skipped.Select(s => $"{s.Label}: {s.Skip}").ToList(), tuning: true, xamlRoot);
         RefreshAfterTune(card);
@@ -357,7 +359,7 @@ public sealed partial class MainWindow
             // An extra installed earlier in this run can rule this one out (e.g. two frame generation unlocks)
             if (_detailPanelBuilder.TuneExtraBlocked(card, id) is { } why)
             {
-                failed.Add($"{step.Label}: {why}");
+                failed.Add($"{step.Label}: {L(why)}");
                 return;
             }
             var settingBefore = _detailPanelBuilder.GetTuneExtraSetting(card, id);
@@ -368,13 +370,13 @@ public sealed partial class MainWindow
             {
                 state.Installed.Add(step.Id);
                 if (id is "DXVK" or "dgVoodoo2") state.SettingsBefore[TuneSettingKeys.ExtraPrefix + id] = settingBefore ?? "";
-                done.Add($"Installed {step.Label}" + (string.IsNullOrEmpty(step.Detail) ? "" : $" ({step.Detail})"));
+                done.Add(string.IsNullOrEmpty(step.Detail) ? L("Installed {0}", step.Label) : L("Installed {0} ({1})", step.Label, step.Detail));
             }
             else
             {
                 // Put back a variant / version the install set, since nothing was installed
                 if (id is "DXVK" or "dgVoodoo2") _detailPanelBuilder.SetTuneExtraSetting(card, id, settingBefore);
-                failed.Add($"{step.Label}: {(err == "Cancelled" ? "cancelled" : err ?? "didn't install (the Extras section shows why)")}");
+                failed.Add($"{step.Label}: {(err == DetailPanelBuilder.TuneCancelled ? L("cancelled") : err != null ? L(err) : L("didn't install (the Extras section shows why)"))}");
             }
         }
         catch (Exception ex)
@@ -392,7 +394,7 @@ public sealed partial class MainWindow
         if (current.Equals(name, StringComparison.OrdinalIgnoreCase)) return true;
         if (!_detailPanelBuilder.ApplyOsDllName(card, card.GameName, name))
         {
-            failed.Add($"OptiScaler: {name} is used by ReShade or Display Commander in this game");
+            failed.Add(L("OptiScaler: {0} is used by ReShade or Display Commander in this game", name));
             return false;
         }
         state.SettingsBefore[TuneSettingKeys.OsDllName] = current;
@@ -422,14 +424,14 @@ public sealed partial class MainWindow
             {
                 state.Installed.Add(TuneComponentIds.NeuralRendering);
                 state.NrMethodInstalled = step.Target;
-                done.Add($"Installed Neural Rendering ({step.Detail})");
+                done.Add(L("Installed Neural Rendering ({0})", step.Detail));
             }
-            else failed.Add($"Neural Rendering: {DetailPanelBuilder.NrMethodLabel(step.Target)} didn't install (the Neural Rendering section shows why)");
+            else failed.Add(L("Neural Rendering: {0} didn't install (the Neural Rendering section shows why)", DetailPanelBuilder.NrMethodLabel(step.Target)));
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[MainWindow.TuneNeuralRenderingAsync] {ex.GetType().Name}: {ex.Message}");
-            failed.Add($"Neural Rendering: {ex.Message}");
+            failed.Add(L("Neural Rendering: {0}", ex.Message));
         }
     }
 
@@ -439,24 +441,24 @@ public sealed partial class MainWindow
     {
         if (card.IsRunning)
         {
-            await ShowTuneMessageAsync($"Can't remove tuning from {card.GameName}", "The game is running. Close it first.", xamlRoot);
+            await ShowTuneMessageAsync(L("Can't remove tuning from {0}", card.GameName), L("The game is running. Close it first."), xamlRoot);
             return;
         }
         var lines = TunePlanner.DescribeUndo(st);
         var body = new StackPanel { Spacing = 8 };
         body.Children.Add(new TextBlock
         {
-            Text = $"{card.GameName} was tuned with {st.PresetName} on {st.TunedUtc.ToLocalTime():d MMM yyyy}. "
-                 + "This removes what tuning added and puts back what it changed. Anything you installed or changed yourself stays.",
+            Text = L("{0} was tuned with {1} on {2:d MMM yyyy}. "
+                 + "This removes what tuning added and puts back what it changed. Anything you installed or changed yourself stays.", card.GameName, st.PresetName, st.TunedUtc.ToLocalTime()),
             TextWrapping = TextWrapping.Wrap,
         });
-        body.Children.Add(BulletList(lines.Count > 0 ? lines : new List<string> { "Nothing to put back" }));
+        body.Children.Add(BulletList(lines.Count > 0 ? lines : new List<string> { L("Nothing to put back") }));
         var dialog = new ContentDialog
         {
-            Title = "Remove tuning?",
+            Title = L("Remove tuning?"),
             Content = new ScrollViewer { Content = body, MaxHeight = 460, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            PrimaryButtonText = "Remove tuning",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Remove tuning"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = xamlRoot,
         };
@@ -468,21 +470,21 @@ public sealed partial class MainWindow
         SetTuneBusy(card, true);
         try
         {
-            using (ViewModel.BeginActivity($"Removing tuning from {card.GameName}..."))
+            using (ViewModel.BeginActivity(L("Removing tuning from {0}...", card.GameName)))
             {
                 // NVIDIA settings
                 if (st.NvidiaBefore.Count > 0)
                 {
                     var errs = await ViewModel.RevertTuneNvidiaAsync(card, st.NvidiaBefore);
                     problems.AddRange(errs);
-                    if (errs.Count < st.NvidiaBefore.Count) done.Add("NVIDIA settings put back");
+                    if (errs.Count < st.NvidiaBefore.Count) done.Add(L("NVIDIA settings put back"));
                 }
 
                 // DLSS / Streamline files
                 foreach (var (slot, d) in st.Dlls)
                 {
                     var err = await ViewModel.RevertTuneDllAsync(card, slot, d);
-                    if (err == null) done.Add($"{TuneDllSlots.Label(slot)} put back");
+                    if (err == null) done.Add(L("{0} put back", TuneDllSlots.Label(slot)));
                     else problems.Add(err);
                 }
 
@@ -503,8 +505,8 @@ public sealed partial class MainWindow
                         {
                             var err = await _detailPanelBuilder.UninstallExtraForTuneAsync(card, extra);
                             await FlushDispatcherAsync();
-                            if (err == null && !await Task.Run(() => _detailPanelBuilder.TuneExtraInstalled(card, extra))) done.Add($"Removed {label}");
-                            else problems.Add($"{label}: {err ?? "wasn't removed (the Extras section shows why)"}");
+                            if (err == null && !await Task.Run(() => _detailPanelBuilder.TuneExtraInstalled(card, extra))) done.Add(L("Removed {0}", label));
+                            else problems.Add($"{label}: {(err != null ? L(err) : L("wasn't removed (the Extras section shows why)"))}");
                         }
                         catch (Exception ex)
                         {
@@ -516,15 +518,15 @@ public sealed partial class MainWindow
                     if (!IsComponentInstalled(card, id)) continue; // already removed by hand
                     if (id == BackupComponents.ReShade && card.RequiresVulkanInstall)
                     {
-                        problems.Add("ReShade kept: in Vulkan games it's shared by every Vulkan game (remove it from the ReShade row if you want)");
+                        problems.Add(L("ReShade kept: in Vulkan games it's shared by every Vulkan game (remove it from the ReShade row if you want)"));
                         continue;
                     }
                     try
                     {
                         UninstallForTune(card, id);
                         await FlushDispatcherAsync();
-                        if (!IsComponentInstalled(card, id)) done.Add($"Removed {label}");
-                        else problems.Add($"{label} wasn't removed (the game's page shows why)");
+                        if (!IsComponentInstalled(card, id)) done.Add(L("Removed {0}", label));
+                        else problems.Add(L("{0} wasn't removed (the game's page shows why)", label));
                     }
                     catch (Exception ex)
                     {
@@ -544,7 +546,7 @@ public sealed partial class MainWindow
             foreach (var p in problems) CrashReporter.Log($"[MainWindow.UntuneAsync]   left: {p}");
         }
 
-        ShowStatusBarMessage(problems.Count == 0 ? $"Removed tuning from {card.GameName}." : $"Removed tuning from {card.GameName}; some things were left.", TimeSpan.FromSeconds(8));
+        ShowStatusBarMessage(problems.Count == 0 ? L("Removed tuning from {0}.", card.GameName) : L("Removed tuning from {0}; some things were left.", card.GameName), TimeSpan.FromSeconds(8));
         if (problems.Count > 0)
             await ShowTuneSummaryAsync(card, done, problems, new List<string>(), tuning: false, xamlRoot);
         RefreshAfterTune(card); // after the dialog (freeze guard skips sections while one is open)
@@ -560,20 +562,20 @@ public sealed partial class MainWindow
         if (now == null) return; // removed by hand
         if (now != method)
         {
-            problems.Add($"Neural Rendering kept: it's {DetailPanelBuilder.NrMethodLabel(now)} now, not what tuning installed");
+            problems.Add(L("Neural Rendering kept: it's {0} now, not what tuning installed", DetailPanelBuilder.NrMethodLabel(now)));
             return;
         }
         try
         {
             await _detailPanelBuilder.RemoveNrForTuneAsync(card, method);
             var after = await Task.Run(() => DetailPanelBuilder.DetectInstalledNrMethod(path, is32));
-            if (after == null) done.Add($"Removed Neural Rendering ({DetailPanelBuilder.NrMethodLabel(method)})");
-            else problems.Add("Neural Rendering wasn't fully removed (the Neural Rendering section shows what's left)");
+            if (after == null) done.Add(L("Removed Neural Rendering ({0})", DetailPanelBuilder.NrMethodLabel(method)));
+            else problems.Add(L("Neural Rendering wasn't fully removed (the Neural Rendering section shows what's left)"));
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[MainWindow.UntuneNeuralRenderingAsync] {ex.GetType().Name}: {ex.Message}");
-            problems.Add($"Neural Rendering: {ex.Message}");
+            problems.Add(L("Neural Rendering: {0}", ex.Message));
         }
     }
 
@@ -623,24 +625,24 @@ public sealed partial class MainWindow
         var body = new StackPanel { Spacing = 8 };
         body.Children.Add(new TextBlock
         {
-            Text = $"{preset.Name} will do this in {card.GameName}. Clicking the game's Tuned button later removes it again.",
+            Text = L("{0} will do this in {1}. Clicking the game's Tuned button later removes it again.", preset.Name, card.GameName),
             TextWrapping = TextWrapping.Wrap,
         });
-        body.Children.Add(Heading("Changes"));
+        body.Children.Add(Heading(L("Changes")));
         body.Children.Add(BulletList(plan.Running.Select(s => s.Kind == TuneStepKind.Install
-            ? $"Install {s.Label}" : string.IsNullOrEmpty(s.Detail) ? s.Label : $"{s.Label}: {s.Detail}").ToList()));
+            ? L("Install {0}", s.Label) : string.IsNullOrEmpty(s.Detail) ? s.Label : $"{s.Label}: {s.Detail}").ToList()));
         var skipped = plan.Skipped.ToList();
         if (skipped.Count > 0)
         {
-            body.Children.Add(Heading("Skipped"));
+            body.Children.Add(Heading(L("Skipped")));
             body.Children.Add(BulletList(skipped.Select(s => $"{s.Label}: {s.Skip}").ToList(), dim: true));
         }
         var dialog = new ContentDialog
         {
-            Title = $"Tune {card.GameName}",
+            Title = L("Tune {0}", card.GameName),
             Content = new ScrollViewer { Content = body, MaxHeight = 460, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            PrimaryButtonText = "Tune",
-            CloseButtonText = "Cancel",
+            PrimaryButtonText = L("Tune"),
+            CloseButtonText = L("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = xamlRoot,
         };
@@ -650,16 +652,16 @@ public sealed partial class MainWindow
     private async Task ShowTuneSummaryAsync(GameCardViewModel card, List<string> done, List<string> failed, List<string> skipped, bool tuning, XamlRoot? xamlRoot)
     {
         var body = new StackPanel { Spacing = 8 };
-        if (done.Count > 0) { body.Children.Add(Heading(tuning ? "Done" : "Put back")); body.Children.Add(BulletList(done)); }
-        if (failed.Count > 0) { body.Children.Add(Heading(tuning ? "Didn't work" : "Left as it is")); body.Children.Add(BulletList(failed)); }
-        if (skipped.Count > 0) { body.Children.Add(Heading("Skipped")); body.Children.Add(BulletList(skipped, dim: true)); }
+        if (done.Count > 0) { body.Children.Add(Heading(tuning ? L("Done") : L("Put back"))); body.Children.Add(BulletList(done)); }
+        if (failed.Count > 0) { body.Children.Add(Heading(tuning ? L("Didn't work") : L("Left as it is"))); body.Children.Add(BulletList(failed)); }
+        if (skipped.Count > 0) { body.Children.Add(Heading(L("Skipped"))); body.Children.Add(BulletList(skipped, dim: true)); }
         if (tuning && done.Count == 0)
-            body.Children.Add(new TextBlock { Text = "Nothing changed, so the game isn't marked as tuned.", TextWrapping = TextWrapping.Wrap });
+            body.Children.Add(new TextBlock { Text = L("Nothing changed, so the game isn't marked as tuned."), TextWrapping = TextWrapping.Wrap });
         var dialog = new ContentDialog
         {
-            Title = tuning ? $"Tuned {card.GameName}" : $"Removed tuning from {card.GameName}",
+            Title = tuning ? L("Tuned {0}", card.GameName) : L("Removed tuning from {0}", card.GameName),
             Content = new ScrollViewer { Content = body, MaxHeight = 460, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            CloseButtonText = "OK",
+            CloseButtonText = L("OK"),
             XamlRoot = xamlRoot,
         };
         await DialogService.ShowSafeAsync(dialog);
@@ -676,7 +678,7 @@ public sealed partial class MainWindow
                 MaxHeight = 400,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             },
-            CloseButtonText = "OK",
+            CloseButtonText = L("OK"),
             XamlRoot = xamlRoot,
         };
         await DialogService.ShowSafeAsync(dialog);
