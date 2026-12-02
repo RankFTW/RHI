@@ -89,6 +89,10 @@ Game not detected? Add its folder in Settings, click **+** next to the search bo
 - An NVIDIA card for DLSS presets, driver settings and Neural Rendering. ReShade, RenoDX, Luma and OptiScaler work on any card.
 - **Recommended: a free GitHub token** (no permissions needed). Without one GitHub allows 60 requests an hour, which can make downloads and update checks fail. Add it in Settings → Accounts & Data.
 
+## Translations
+
+RHI's text can be translated, one file per language: no programming or building needed, and you can do it all in your browser. See [docs/translating.md](docs/translating.md) to start a language or help finish one, and [Languages/STATUS.md](RenoDXCommander/Languages/STATUS.md) for how far each is. Translators are credited on RHI's About page.
+
 ---
 
 ## Credits

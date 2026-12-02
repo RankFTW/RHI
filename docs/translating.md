@@ -2,7 +2,7 @@
 
 Thank you for helping translate RHI. You don't need to be a programmer, install anything or build RHI: a translation is **one text file** per language, and you can do everything in your web browser on GitHub.
 
-> **Good to know:** RHI is still being prepared for translation. Most of the Settings page, the component ⚙ windows and the game page sections can already be translated; some messages, dialogs and parts of the game list will follow in later updates. Until then those parts stay in English even with a complete translation. New text appears in the list automatically as it's prepared (see [Keeping your translation up to date](#keeping-your-translation-up-to-date)).
+> **Good to know:** everything RHI writes itself can be translated: Settings, the game page, the ⚙ windows, dialogs, status messages, the top bar and game list, the controller hints and the RHI overlay. A few things always stay English (see [What isn't translated](#what-isnt-translated)). New text appears in the list automatically when RHI changes (see [Keeping your translation up to date](#keeping-your-translation-up-to-date)).
 
 ## Contents
 
@@ -75,7 +75,7 @@ You need a free GitHub account.
    - `"_language"`: your language's name in your language (`"Français"`, `"Deutsch"`, `"简体中文"`). This is what people see in the language list.
    - `"_translators"`: your name or nickname, in quotes: `["Ilithy"]`. Several people: `["Ilithy", "Someone"]`.
 5. Translate the text on the **right** of each line. You can save part of the work and continue later.
-6. Click **Commit changes...**, then **Propose changes**, then **Create pull request**. Write which language it is in the title.
+6. Click **Commit changes...**, then **Propose changes**, then **Create pull request**. Write which language it is in the title. On the pull request page you can add `?template=translation.md` to the address before creating it to get a short checklist.
 
 **Continue an existing language**
 
@@ -155,10 +155,10 @@ Open the failed check (**Details**) to see the messages. What they mean:
 ## What isn't translated
 
 - Names of games, mods, components and stores.
-- Text that comes from online data: install warnings and game notes, mod information from the RenoDX wiki, the message of the day, patch notes, PCGamingWiki information, OptiScaler presets.
+- Text that comes from online data: install warnings and game notes, mod information from the RenoDX wiki, the message of the day, patch notes, PCGamingWiki information, OptiScaler presets, Ultra+ settings.
 - The FAQ and help pages (English for now).
 - RHI's logs and Copy Report: they stay English so problems can be read by anyone.
-- Values that RHI also saves or compares, such as some drop-down choices (ReShade channels, OptiScaler options). Some of these may become translatable later.
+- Version and build names (Stable, Nightly, DLSS NR...), file names, key combinations RHI writes for ReShade, and the replies of the `--display-mode` command line (scripts read them).
 - ReShade's own menu and add-on menus inside games.
 
 ## For people who use git
