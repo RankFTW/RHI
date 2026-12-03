@@ -80,6 +80,8 @@
 - Fixed a security issue in the library RHI uses to open shader and add-on pack archives (SharpCompress, updated to 1.0).
 
 ### Manifest Updates
+- Far Cry 3 now gets its RenoDX mod (the Dunia Engine mod it shares with Far Cry 2), installed into the game's bin folder as a 32-bit DirectX 11 game, with a note that the game must run in DirectX 11 for it to work.
+- Far Cry 5 now installs into the game's bin folder with ReShade set up for DirectX 11, RenoDX and Luma can be installed together, and launching it from RHI starts FarCry5.exe.
 - Wargaming's games (World of Tanks, World of Tanks Blitz, World of Tanks: HEAT, World of Warships, World of Warships: Legends and World of Warplanes) are now hidden from RHI. Wargaming bans ReShade in its games and using it can get your account penalised, so RHI, and Tune, no longer offer to install anything there.
 - Tom Clancy's Rainbow Six Siege is now on the anti-cheat list under the name RHI detects (it was listed as Rainbow Six Siege only, so the anti-cheat warnings didn't apply).
 - WILD HEARTS now installs mods into the game's own folder (00_game\target_origin\ex) instead of the EA app's __Installer folder.
