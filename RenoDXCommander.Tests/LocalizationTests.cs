@@ -96,13 +96,29 @@ public class LocalizationTests : IDisposable
     public void Parse_ReadsInfoKeys_AndIgnoresNonText()
     {
         var f = Parse("""
-            { "_language": " Français ", "_translators": ["Ilithy", "", 3], "_note": "x",
+            { "_language": " Français ", "_translators": ["Ilithy", "", 3], "_storage_ folder deleted.": "x",
               "A": "a", "B": 5, "C": null, }
             """, "test");
         Assert.NotNull(f);
         Assert.Equal("Français", f!.Name);
         Assert.Equal(new[] { "Ilithy" }, f.Translators);
-        Assert.Equal(new[] { "A" }, f.Strings.Keys);
+        // Only _language / _translators are file info: UI text can start with "_" (issue #68)
+        Assert.Equal(new[] { "A", "_storage_ folder deleted." }, f.Strings.Keys.OrderBy(k => k, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Overlay_DownloadedWins_EmbeddedFillsGaps()
+    {
+        var embedded = Parse("""{ "_language": "Deutsch", "_translators": ["A"], "Old": "alt", "Both": "eingebaut", "Kept": "bleibt" }""", "e")!;
+        var downloaded = Parse("""{ "_language": "Deutsch", "Both": "neu", "Kept": "", "New": "neu2" }""", "d")!;
+        var f = Localization.Overlay(embedded, downloaded)!;
+        Assert.Equal("neu", f.Strings["Both"]);      // downloaded fix wins
+        Assert.Equal("bleibt", f.Strings["Kept"]);   // empty download doesn't wipe a translation
+        Assert.Equal("alt", f.Strings["Old"]);       // dropped on main, still used by this version
+        Assert.Equal("neu2", f.Strings["New"]);
+        Assert.Equal(new[] { "A" }, f.Translators);  // downloaded file named nobody
+        Assert.Same(embedded, Localization.Overlay(embedded, null));
+        Assert.Same(downloaded, Localization.Overlay(null, downloaded));
     }
 
     [Theory]

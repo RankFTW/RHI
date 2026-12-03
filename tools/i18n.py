@@ -9,7 +9,8 @@
   python tools/i18n.py missing <code> List the English strings <code>.json doesn't translate yet.
 
 UI text in the code is English inside L("..."), Lc("context", "..."), Plural(n, "...", "...") or N("...").
-The English text is the key; a language file maps it to the translation. Keys starting with "_" describe the file.
+The English text is the key; a language file maps it to the translation. "_language" and "_translators" describe the
+file (only those two: UI text may itself start with "_"). Lc() keys are "context|English".
 """
 
 import json
@@ -28,7 +29,8 @@ XAML_FILES = [os.path.join(APP, "MainWindow.xaml")]
 XAML_ATTRS = ("Text", "Content", "Header", "PlaceholderText", "ToolTipService.ToolTip", "OnContent", "OffContent")
 FUNCS = {"L", "Lc", "Plural", "N"}
 SKIP_DIRS = {"obj", "bin"}
-PLACEHOLDER = re.compile(r"(?<!\{)\{(\d+)(?:[,:][^}]*)?\}(?!\})")
+META = ("_language", "_translators")
+FORMAT_ITEM = re.compile(r"(\d+)\s*(,\s*-?\d+\s*)?(:[^{}]*)?")
 
 
 # ── C# scanning ──────────────────────────────────────────────────────────────
@@ -214,7 +216,7 @@ class Lexer:
         return False
 
 
-def scan_cs(path, found, errors):
+def scan_cs(path, found, errors, lc):
     text = open(path, encoding="utf-8-sig").read()
     lx = Lexer(text, os.path.relpath(path, ROOT))
     ident = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -277,6 +279,7 @@ def scan_cs(path, found, errors):
             v2, kind2 = lx.literal_expr()
             if kind2 == "ok":
                 found.setdefault(ctx + "|" + v2, where)
+                lc[ctx + "|" + v2] = v2
             elif kind2 == "interp":
                 errors.append(f"{where}: Lc() takes a \"...\" literal, not $\"...\"")
             continue
@@ -298,18 +301,20 @@ def scan_xaml(path, found):
 
 
 def collect():
-    found, errors = {}, []
+    """(found: key -> where, errors, lc: Lc() key -> its English). Only Lc() keys have a context part: plain text
+    can contain "|" ("... < > |.")."""
+    found, errors, lc = {}, [], {}
     for dirpath, dirnames, filenames in os.walk(APP):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
         for f in filenames:
             if f.endswith(".cs"):
                 try:
-                    scan_cs(os.path.join(dirpath, f), found, errors)
+                    scan_cs(os.path.join(dirpath, f), found, errors, lc)
                 except SyntaxError as e:
                     errors.append(f"could not read {e}")
     for x in XAML_FILES:
         scan_xaml(x, found)
-    return found, errors
+    return found, errors, lc
 
 
 # ── Language files ───────────────────────────────────────────────────────────
@@ -342,12 +347,34 @@ def write_json(path, data):
         fh.write("\n")
 
 
-def english_of(key):
-    return key.split("|", 1)[1] if "|" in key else key
+def english_of(key, lc):
+    return lc.get(key, key)
 
 
-def placeholders(s):
-    return sorted(PLACEHOLDER.findall(s))
+def format_items(s):
+    """The {0} / {1,5} / {0:P0} items in a .NET format string, as written (spaces removed), sorted; None when
+    string.Format would throw (a lone { or }, or a {...} that isn't a format item)."""
+    items, i = [], 0
+    while i < len(s):
+        c = s[i]
+        if c == "{":
+            if s.startswith("{{", i):
+                i += 2; continue
+            end = s.find("}", i + 1)
+            if end < 0:
+                return None
+            body = s[i + 1:end]
+            if not FORMAT_ITEM.fullmatch(body):
+                return None
+            items.append(re.sub(r"\s+", "", body))
+            i = end + 1
+        elif c == "}":
+            if s.startswith("}}", i):
+                i += 2; continue
+            return None
+        else:
+            i += 1
+    return sorted(items)
 
 
 def glossary():
@@ -361,19 +388,19 @@ def template_keys():
     if not os.path.exists(TEMPLATE):
         return set()
     data, _ = load_lang(TEMPLATE)
-    return {k for k in data if not k.startswith("_")}
+    return {k for k in data if k not in META}
 
 
 # ── Commands ─────────────────────────────────────────────────────────────────
 
 def cmd_extract():
-    found, errors = collect()
+    found, errors, lc = collect()
     for e in errors:
         print("ERROR", e)
     os.makedirs(LANG_DIR, exist_ok=True)
     data = {"_language": "", "_translators": []}
     for k in sorted(found, key=lambda s: (s.lower(), s)):
-        data[k] = english_of(k)
+        data[k] = english_of(k, lc)
     write_json(TEMPLATE, data)
     keys = set(found)
     rows = []
@@ -384,7 +411,7 @@ def cmd_extract():
             rows.append(f"| {code} | (unreadable: {ex.__class__.__name__}) | | | |")
             continue
         done = sum(1 for k in keys if isinstance(d.get(k), str) and d.get(k))
-        unused = sum(1 for k in d if not k.startswith("_") and k not in keys)
+        unused = sum(1 for k in d if k not in META and k not in keys)
         pct = round(100 * done / len(keys)) if keys else 0
         rows.append(f"| {code} | {d.get('_language') or '?'} | {pct}% ({done} of {len(keys)}) | {len(keys) - done} | {unused} |")
     with open(STATUS, "w", encoding="utf-8", newline="\n") as fh:
@@ -400,9 +427,9 @@ def cmd_extract():
 
 def cmd_check():
     errors, warnings = [], []
-    found, code_errors = collect()
+    found, code_errors, lc = collect()
     errors += code_errors
-    keys = template_keys() or set(found)
+    keys = set(found)  # this checkout's code, not en.json (which CI only rewrites after the push)
     terms = glossary()
     for code in lang_files():
         path = os.path.join(LANG_DIR, code + ".json")
@@ -421,7 +448,7 @@ def cmd_check():
         if "_translators" in d and not (isinstance(d["_translators"], list) and all(isinstance(x, str) for x in d["_translators"])):
             errors.append(f"{name}: \"_translators\" must be a list of names")
         for k, v in d.items():
-            if k.startswith("_"):
+            if k in META:
                 continue
             if not isinstance(v, str):
                 errors.append(f"{name}: the value for \"{k}\" must be text"); continue
@@ -430,10 +457,19 @@ def cmd_check():
                 continue
             if not v:
                 continue
-            if placeholders(english_of(k)) != placeholders(v):
-                errors.append(f"{name}: \"{k}\": keep the same {{0}} {{1}}... as the English (English {placeholders(english_of(k))}, yours {placeholders(v)})")
+            en = english_of(k, lc)
+            en_items = format_items(en)
+            if en_items:  # formatted with string.Format: the translation must format the same way
+                yours = format_items(v)
+                if yours is None:
+                    errors.append(f"{name}: \"{k}\": a {{ or }} that isn't part of {{0}} {{1}}... (write {{{{ or }}}} for a brace)")
+                elif yours != en_items:
+                    errors.append(f"{name}: \"{k}\": keep the same {{0}} {{1}}... as the English, including anything after : "
+                                  f"(English {en_items}, yours {yours}; the order may change)")
+            elif en_items is not None and format_items(v):
+                errors.append(f"{name}: \"{k}\": the English has no {{0}} {{1}}..., so the translation can't have them either")
             for term in terms:
-                if re.search(r"(?<![A-Za-z])" + re.escape(term) + r"(?![A-Za-z])", english_of(k)) and term not in v:
+                if re.search(r"(?<![A-Za-z])" + re.escape(term) + r"(?![A-Za-z])", en) and term not in v:
                     errors.append(f"{name}: \"{k}\": keep \"{term}\" as it is (see Languages/glossary.txt)")
     for w in warnings:
         print("warning:", w)
@@ -452,16 +488,13 @@ def cmd_sync(code):
     if os.path.exists(path):
         d, _ = load_lang(path)
     out = {"_language": d.get("_language", ""), "_translators": d.get("_translators", [])}
-    for k, v in d.items():
-        if k.startswith("_") and k not in out:
-            out[k] = v
     added = 0
     for k in sorted(keys, key=lambda s: (s.lower(), s)):
         v = d.get(k)
         if not isinstance(v, str):
             v = ""; added += 1
         out[k] = v
-    removed = sum(1 for k in d if not k.startswith("_") and k not in keys)
+    removed = sum(1 for k in d if k not in META and k not in keys)
     write_json(path, out)
     print(f"{code}.json: {added} new string(s) to translate, {removed} removed")
     return 0

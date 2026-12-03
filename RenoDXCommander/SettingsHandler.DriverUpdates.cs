@@ -45,7 +45,7 @@ public partial class SettingsHandler
             outer.Children.Add(new TextBlock { Text = L("Driver updates"), Style = FindStyle("SettingsCardTitleStyle") });
             outer.Children.Add(new TextBlock
             {
-                Text = L("RHI checks NVIDIA for a newer driver for your graphics card and can download and install it, with or without the extras (Control Panel, NVIDIA App, PhysX)."),
+                Text = L("RHI checks NVIDIA for a newer driver for your graphics card and can download and install it, with or without the extras (NVIDIA App, HD Audio, PhysX)."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });

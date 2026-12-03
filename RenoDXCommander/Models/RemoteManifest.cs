@@ -429,6 +429,14 @@ public class RemoteManifest
     public ManifestFeatureFlags? FeatureFlags { get; set; }
 
     /// <summary>
+    /// Language codes ("de", "zh-CN") whose RenoDXCommander/Languages/&lt;code&gt;.json RHI downloads from GitHub main
+    /// (<see cref="Services.LanguageUpdateService"/>): fixes to bundled languages and new languages without a new
+    /// build. Absent = none. A code taken off the list has its downloaded copy deleted (the bundled copy stays).
+    /// </summary>
+    [JsonPropertyName("languages")]
+    public List<string>? Languages { get; set; }
+
+    /// <summary>
     /// List of legacy ReShade versions available in the per-game version picker.
     /// Managed server-side — when a new stable releases, the old version is added here.
     /// </summary>

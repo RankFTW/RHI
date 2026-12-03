@@ -369,6 +369,9 @@ Switches features on or off for everyone without a release (`Services/FeatureFla
 - `dx11Bridge`: `bool`. Brings back the retired Neural Rendering method "DLSS5 Tool + DX11 Bridge" for new installs (`FeatureFlags.Dx11Bridge`; absent = hidden, retired 1 Dec 2026 for GITC Uplift). Games that have the Bridge always see it, so it can be removed. Not affected by `unlock.txt`.
 - `experimentalHidden`: `string[]` of Experimental section item ids to pull (currently `"urti"`). A pulled item isn't offered for new installs; games that have it still show its row, for removal only (`FeatureFlags.IsExperimentalHidden`). Not affected by `unlock.txt`. Ids: `urti`, `framewarp`.
 
+### `languages` — `List<string>`
+Language codes (`"de"`, `"zh-CN"`) whose `RenoDXCommander/Languages/<code>.json` RHI downloads from GitHub main (`Services/LanguageUpdateService.cs`, raw.githubusercontent.com with ETag, so no API requests; started after the manifest loads in the Init, BackgroundScan and periodic paths). Saved in `%LocalAppData%\RHI\Languages\downloaded\`; a downloaded file is laid over the copy built into RHI.exe (its non-empty strings win, strings only the built-in copy has stay), and a translator's drop-in file wins over both. A new language shows in the language list once downloaded; the UI language is picked at startup, so changes show from the next start. A code taken off the list has its downloaded copy deleted. Only list files that are on main (a missing one is logged as a 404). Absent = nothing downloaded (older versions ignore the field). Added 2.9.6.4 Beta 5.
+
 ### `version` — `int`
 Manifest version integer. Logged on every `ApplyManifest` call for diagnostics.
 

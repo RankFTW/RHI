@@ -293,6 +293,7 @@ public partial class MainViewModel
                         AuxInstallService.GlobalManifest = _manifest;
                         ApplyManifest(_manifest);
                         OsForkService.SetDefinitions(_manifest.OsForks);
+                        _ = Task.Run(() => LanguageUpdateService.SyncAsync(_http, _manifest?.Languages)); // manifest "languages": used from the next start
                         _pcgwService.CheckManifestCacheVersion(_manifest);
                         _crashReporter.Log("[MainViewModel] Periodic manifest refresh complete");
                     }

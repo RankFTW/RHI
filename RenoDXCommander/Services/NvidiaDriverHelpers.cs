@@ -154,12 +154,12 @@ public static class NvidiaDriverHelpers
 
     public const string DisplayDriverId = "Display.Driver";
 
-    /// <summary>The optional parts, in the order shown. NvTelemetry is never offered (always dropped).</summary>
+    /// <summary>The optional parts, in the order shown. NvTelemetry is never offered (always dropped). No NVIDIA Control Panel:
+    /// current drivers don't bundle it (it comes from the Microsoft Store).</summary>
     public static readonly NvidiaDriverComponent[] Components =
     {
         new("Display.Driver", N("Display driver"), N("Required"), true, true, false, new[] { "Display.Driver" }),
         new("HDAudio", N("HD Audio driver"), N("HDMI / DisplayPort sound (TVs)"), false, false, false, new[] { "HDAudio" }),
-        new("NvCpl", N("NVIDIA Control Panel"), "", true, false, false, new[] { "NvCpl" }),
         new("PhysX", N("PhysX"), N("Older games"), false, false, false, new[] { "PhysX" }),
         new("NvApp", N("NVIDIA App"), N("RTX Video in Settings needs it"), false, false, false,
             new[] { "NvApp", "NvApp.MessageBus", "NvBackend", "NvContainer", "GFExperience", "GFExperience.NvStreamSrv" }),

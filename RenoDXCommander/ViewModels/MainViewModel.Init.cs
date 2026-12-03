@@ -598,6 +598,7 @@ public partial class MainViewModel
             _dlssPresetService.ApplyManifestProfileConfig(_manifest);
             FeatureFlags.ApplyManifest(_manifest?.FeatureFlags);
             OsForkService.SetDefinitions(_manifest?.OsForks); // recommended OptiScaler forks
+            _ = Task.Run(() => LanguageUpdateService.SyncAsync(_http, _manifest?.Languages)); // manifest "languages": used from the next start
             _dofFixService.SetSkipGames(_manifest?.DofFixSkipGames);
             _dofFixService.SetForceGames(_manifest?.DofFixForceGames);
             if (_manifest?.ComponentUrls?.TryGetValue("ueDofFix", out var dofFixUrl) == true)

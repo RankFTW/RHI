@@ -1,8 +1,10 @@
 // Localization.cs -- RHI's UI translations (docs/localization-plan.md, issue #68).
 // The English text in the code is the key: UI text is written as L("Updates") or L("Installed ReShade in {0}", name).
 // A language is one flat JSON file, Languages/<code>.json: { "_language": "Français", "_translators": [...],
-// "English text": "translation", ... }. Language files are embedded in RHI.exe; a file with the same name in
-// %LocalAppData%\RHI\Languages\ wins, so translators can test without building. Anything missing, empty or broken
+// "English text": "translation", ... }. Language files are embedded in RHI.exe; the ones listed in the manifest's
+// "languages" are also downloaded from GitHub main (LanguageUpdateService, Languages\downloaded\) and laid over the
+// embedded copy, so fixes and new languages need no new build. A file with the same name in
+// %LocalAppData%\RHI\Languages\ wins over both, so translators can test without building. Anything missing, empty or broken
 // falls back to English, per string. Only the UI language changes: CurrentCulture is never touched (ini / number
 // parsing must not change with the language). Logs, Copy Report, names and internal values are never translated.
 //
@@ -41,6 +43,9 @@ public static class Localization
     /// <summary>Folder for drop-in language files (win over the embedded ones).</summary>
     public static string DropInFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "Languages");
+
+    /// <summary>Language files downloaded from GitHub main (<see cref="LanguageUpdateService"/>).</summary>
+    public static string DownloadedFolder => Path.Combine(DropInFolder, "downloaded");
 
     // ── Lookups ─────────────────────────────────────────────────────────────────────
 
@@ -104,12 +109,13 @@ public static class Localization
     public static IReadOnlyList<LanguageInfo> Available()
     {
         var list = new List<LanguageInfo> { new(English, "English", 100, Array.Empty<string>()) };
-        int total = TemplateCount();
+        int total = TemplateKeys().Count;
         foreach (var code in AvailableCodes())
         {
             var file = LoadFile(code);
             if (file == null) continue;
-            int pct = total > 0 ? (int)Math.Min(100, Math.Round(100.0 * file.Strings.Count(kv => kv.Value.Length > 0) / total)) : -1;
+            var template = TemplateKeys();
+            int pct = total > 0 ? (int)Math.Min(100, Math.Round(100.0 * file.Strings.Count(kv => kv.Value.Length > 0 && template.Contains(kv.Key)) / total)) : -1;
             list.Add(new LanguageInfo(code, file.Name ?? code, pct, file.Translators));
         }
         if (DevUnlockService.IsUnlocked) list.Add(new LanguageInfo(Pseudo, "Pseudo (testing)", 100, Array.Empty<string>()));
@@ -144,6 +150,16 @@ public static class Localization
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[Localization.AvailableCodes] Drop-in folder unreadable — {ex.Message}");
+        }
+        try
+        {
+            if (Directory.Exists(DownloadedFolder))
+                foreach (var f in Directory.EnumerateFiles(DownloadedFolder, "*.json"))
+                    if (Path.GetFileNameWithoutExtension(f) is var name && IsLanguageCode(name)) codes.Add(name);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[Localization.AvailableCodes] Downloaded languages unreadable — {ex.Message}");
         }
         codes.Remove(English); // en.json is the template, never a language
         codes.Remove(TemplateName); // the embedded copy of en.json (only for the translated %)
@@ -249,14 +265,42 @@ public static class Localization
         {
             CrashReporter.Log($"[Localization.LoadFile] Drop-in '{code}.json' unreadable — {ex.Message}");
         }
-        using var stream = typeof(Localization).Assembly.GetManifestResourceStream(ResourcePrefix + code + ".json");
-        if (stream == null) return null;
-        using var reader = new StreamReader(stream, Encoding.UTF8);
-        return Parse(reader.ReadToEnd(), "embedded " + code + ".json");
+        LanguageFile? downloaded = null;
+        try
+        {
+            var path = Path.Combine(DownloadedFolder, code + ".json");
+            if (File.Exists(path)) downloaded = Parse(File.ReadAllText(path, Encoding.UTF8), "downloaded " + code + ".json");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[Localization.LoadFile] Downloaded '{code}.json' unreadable — {ex.Message}");
+        }
+        LanguageFile? embedded = null;
+        using (var stream = typeof(Localization).Assembly.GetManifestResourceStream(ResourcePrefix + code + ".json"))
+            if (stream != null)
+            {
+                using var reader = new StreamReader(stream, Encoding.UTF8);
+                embedded = Parse(reader.ReadToEnd(), "embedded " + code + ".json");
+            }
+        return Overlay(embedded, downloaded);
     }
 
-    /// <summary>Reads a language file. Keys starting with "_" are information about the file; anything that isn't a
-    /// string value is ignored. Null (logged) when the file isn't a JSON object.</summary>
+    /// <summary>The downloaded file laid over the embedded one: its non-empty strings, name and translators win; strings
+    /// only the embedded copy has stay (main's file may have dropped strings this RHI version still shows).</summary>
+    internal static LanguageFile? Overlay(LanguageFile? embedded, LanguageFile? downloaded)
+    {
+        if (downloaded == null) return embedded;
+        if (embedded == null) return downloaded;
+        var strings = new Dictionary<string, string>(embedded.Strings, StringComparer.Ordinal);
+        foreach (var (k, v) in downloaded.Strings)
+            if (v.Length > 0 || !strings.ContainsKey(k)) strings[k] = v;
+        return new LanguageFile(downloaded.Name ?? embedded.Name,
+            downloaded.Translators.Count > 0 ? downloaded.Translators : embedded.Translators, strings);
+    }
+
+    /// <summary>Reads a language file. "_language" and "_translators" are information about the file (only those two:
+    /// UI text may itself start with "_", e.g. "_storage_ folder deleted."); anything that isn't a string value is
+    /// ignored. Null (logged) when the file isn't a JSON object.</summary>
     internal static LanguageFile? Parse(string json, string source)
     {
         try
@@ -276,7 +320,7 @@ public static class Localization
                 else if (p.Name == "_translators" && p.Value.ValueKind == JsonValueKind.Array)
                     translators.AddRange(p.Value.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String)
                         .Select(v => v.GetString()!.Trim()).Where(s => s.Length > 0));
-                else if (!p.Name.StartsWith('_') && p.Value.ValueKind == JsonValueKind.String)
+                else if (p.Name is not ("_language" or "_translators") && p.Value.ValueKind == JsonValueKind.String)
                     strings[p.Name] = p.Value.GetString() ?? "";
             }
             return new LanguageFile(string.IsNullOrWhiteSpace(name) ? null : name.Trim(), translators, strings);
@@ -288,21 +332,22 @@ public static class Localization
         }
     }
 
-    private static int? _templateCount;
+    private static IReadOnlySet<string>? _templateKeys;
 
-    /// <summary>Number of strings in the English template (embedded en.json's key count), for the translated %.</summary>
-    private static int TemplateCount()
+    /// <summary>The strings in the English template (embedded en.json), for the translated %. Only these count, so
+    /// strings RHI no longer uses don't inflate it.</summary>
+    private static IReadOnlySet<string> TemplateKeys()
     {
-        if (_templateCount is { } n) return n;
+        if (_templateKeys is { } k) return k;
         using var stream = typeof(Localization).Assembly.GetManifestResourceStream(ResourcePrefix + TemplateName + ".json");
-        int count = 0;
+        var keys = new HashSet<string>(StringComparer.Ordinal);
         if (stream != null)
         {
             using var reader = new StreamReader(stream, Encoding.UTF8);
-            count = Parse(reader.ReadToEnd(), "template")?.Strings.Count ?? 0;
+            if (Parse(reader.ReadToEnd(), "template") is { } t) keys.UnionWith(t.Strings.Keys);
         }
-        _templateCount = count;
-        return count;
+        _templateKeys = keys;
+        return keys;
     }
 
     // ── Pseudo-language ─────────────────────────────────────────────────────────────

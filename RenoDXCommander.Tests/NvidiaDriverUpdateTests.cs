@@ -131,7 +131,7 @@ public class NvidiaDriverUpdateTests
         Assert.Contains("NVPCF", df); // desktop: not kept
         Assert.DoesNotContain("Display.Driver", df);
         Assert.Contains("HDAudio", df); // Driver only: no HD Audio (user decision 2 Dec 2026)
-        Assert.DoesNotContain("NvCpl", df);
+        Assert.Contains("NvCpl", df); // not offered: current drivers don't bundle the Control Panel
         Assert.DoesNotContain("NVI2", df);
         Assert.Equal(new[] { "junk.bin" }, dfi);
 
@@ -148,13 +148,13 @@ public class NvidiaDriverUpdateTests
         var desktop = NvidiaDriverHelpers.DefaultComponentIds(false);
         Assert.Contains("Display.Driver", desktop);
         Assert.DoesNotContain("HDAudio", desktop);
-        Assert.Contains("NvCpl", desktop);
+        Assert.DoesNotContain("NvCpl", desktop);
         Assert.DoesNotContain("PhysX", desktop);
         Assert.DoesNotContain("NvApp", desktop);
         Assert.DoesNotContain("NVPCF", desktop);
         Assert.Contains("NVPCF", NvidiaDriverHelpers.DefaultComponentIds(true));
         Assert.Contains("Display.Driver", NvidiaDriverHelpers.EffectiveComponents(Array.Empty<string>(), false));
-        Assert.Equal(new[] { "NvCpl", "PhysX" }, NvidiaDriverHelpers.ComponentIdsFromSetting("NvCpl,Bogus,PhysX", false));
+        Assert.Equal(new[] { "PhysX" }, NvidiaDriverHelpers.ComponentIdsFromSetting("NvCpl,Bogus,PhysX", false));
     }
     [Fact]
     public void ParseAnswer_reads_getDispDrvrByDevid_DriverAttributes()

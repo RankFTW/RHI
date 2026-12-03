@@ -82,7 +82,7 @@ You need a free GitHub account.
 1. Open its file in the [Languages folder](../RenoDXCommander/Languages) and click the pencil (**Edit**). GitHub makes your copy for you.
 2. Translate, then **Commit changes... › Propose changes › Create pull request**.
 
-A check runs on every pull request and says whether something needs fixing (see [below](#if-the-check-on-your-pull-request-fails)). Then RHI's developer reviews it and adds it to the next RHI release. You can open several small pull requests over time: that's easier to review than one huge one.
+A check runs on every pull request and says whether something needs fixing (see [below](#if-the-check-on-your-pull-request-fails)). Then RHI's developer reviews it and merges it. Once it's merged, RHI downloads the updated file by itself, so people get your translation (and later fixes to it) without waiting for an RHI update; it's also built into the next release. You can open several small pull requests over time: that's easier to review than one huge one.
 
 **Tip:** for a large file, a text editor is more comfortable than the browser. Any editor that saves **UTF-8** works (Notepad on Windows 10/11 does; [VS Code](https://code.visualstudio.com/) and [Notepad++](https://notepad-plus-plus.org/) also show mistakes in JSON). Copy the finished text back into the GitHub editor.
 
