@@ -216,7 +216,7 @@ public sealed partial class MainWindow
 
         // Nav: Available Mods (New) / Shaders & Addons. Both open over the game page, so there is
         // no Library tab: the brand and the Settings gear lead back to the games.
-        var nav = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        var nav = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         _navModsNew = new Border
         {
             Padding = new Thickness(7, 1, 7, 1), CornerRadius = new CornerRadius(6),
@@ -305,20 +305,25 @@ public sealed partial class MainWindow
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         sp.Children.Add(new TextBlock { Text = text, FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
         if (extra != null) sp.Children.Add(extra);
+        // Framed like the Help button (IconButton look) so they read as buttons
         var item = new Border
         {
-            Padding = new Thickness(14, 8, 14, 8),
+            Padding = new Thickness(14, 7, 14, 7),
             CornerRadius = new CornerRadius(8),
-            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new Thickness(1),
             Child = sp,
         };
         SetNavSelected(item, false);
         TabsTheme.UseHandCursor(item);
         item.PointerEntered += (s, e) =>
         {
-            if (item.Tag is not true) item.Background = TabsTheme.B("#1E2738");
+            if (item.Tag is not true)
+            {
+                item.Background  = TabsTheme.B(TabsTheme.IconButton.HoverBg);
+                item.BorderBrush = TabsTheme.B("#34405A");
+            }
         };
-        item.PointerExited += (s, e) => { if (item.Tag is not true) item.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent); };
+        item.PointerExited += (s, e) => { if (item.Tag is not true) SetNavSelected(item, false); };
         var button = new Button
         {
             Content = item,
@@ -338,7 +343,8 @@ public sealed partial class MainWindow
     private static void SetNavSelected(Border item, bool selected)
     {
         item.Tag = selected;
-        item.Background = selected ? TabsTheme.B("#18202E") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        item.Background  = TabsTheme.B(selected ? "#18202E" : TabsTheme.IconButton.Bg);
+        item.BorderBrush = TabsTheme.B(selected ? TabsTheme.Accent : TabsTheme.IconButton.Border);
         if (item.Child is StackPanel { Children.Count: > 0 } sp && sp.Children[0] is TextBlock tb)
         {
             tb.Foreground = TabsTheme.B(selected ? TabsTheme.TextPrimary : TabsTheme.TextSecondary);

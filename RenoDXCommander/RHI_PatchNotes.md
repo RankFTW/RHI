@@ -41,6 +41,9 @@
 **Game settings**
 - Change install folder and Reset install folder moved from Management to the game's settings (⚙ next to its name), as Install folder in the Launching group, next to Launch executable. The current folder is shown there too.
 
+**Top bar**
+- Available Mods, Shaders & Addons and ZeroHook in the top bar now have a frame like the buttons beside them, so it's clearer they can be clicked.
+
 **Settings**
 - Settings is reorganised so things are easier to find and take less scrolling, with nothing removed:
   - A new **Launch & presets** section holds what RHI does when it launches a game: the When a game starts card (HDR, resolution, Minimise while a game runs and Display layout), plus Display modes and Tune presets.
