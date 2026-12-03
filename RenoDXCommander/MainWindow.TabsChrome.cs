@@ -244,6 +244,13 @@ public sealed partial class MainWindow
         });
         nav.Children.Add(mods);
         nav.Children.Add(shaders);
+        // ZeroHook: system-wide third-party tool (MainWindow.ZeroHook.cs); shown per Settings › Tools › ZeroHook
+        Button zeroHook = null!;
+        zeroHook = MakeNavItem("ZeroHook", null, e => _ = OpenZeroHookFromTopBarAsync(zeroHook));
+        TabsTheme.SetHandTip(zeroHook, L("Open ZeroHook by GS, which stops overlays and background bloat hooking into your games."));
+        _navZeroHook = zeroHook;
+        RefreshZeroHookNavItem();
+        nav.Children.Add(zeroHook);
 
         // Right: checked time, refresh, Update All, Help, Settings
         _checkedText = new TextBlock { FontSize = 12, Foreground = TabsTheme.B(TabsTheme.TextMuted), VerticalAlignment = VerticalAlignment.Center };
@@ -576,6 +583,7 @@ public sealed partial class MainWindow
                 ToolTipService.SetToolTip(_settingsGear, onSettings ? L("Back to your games") : L("Settings"));
             }
             if (_navModsNew != null) _navModsNew.Visibility = NewModsBtn.Visibility;
+            RefreshZeroHookNavItem();
             RefreshLayoutSwitch();
 
             if (_checkedText != null)

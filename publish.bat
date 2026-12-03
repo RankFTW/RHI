@@ -7,6 +7,12 @@ set SRC=RenoDXCommander
 :: still running after 10 s is force-stopped, and only then is there a 2 s wait for the file locks to go.
 powershell -NoProfile -Command "$sig = Join-Path $env:LOCALAPPDATA 'RHI\rhi_shutdown_requested'; if (Get-Process RHI -ErrorAction SilentlyContinue) { New-Item -ItemType File -Force $sig | Out-Null; $i = 0; while ((Get-Process RHI -ErrorAction SilentlyContinue) -and $i -lt 20) { Start-Sleep -Milliseconds 500; $i++ } }; $left = Get-Process RHI,'RHI-Stats','RHI.DropHelper' -ErrorAction SilentlyContinue; if ($left) { $left | Stop-Process -Force -ErrorAction SilentlyContinue; Remove-Item $sig -Force -ErrorAction SilentlyContinue; Start-Sleep 2 }"
 
+:: Keep the translation list current before building (en.json is embedded in RHI.exe for the language %),
+:: and say how many German strings still need translating. Not fatal: CI runs the same extract on main.
+python tools\i18n.py extract
+if errorlevel 1 echo WARNING: tools\i18n.py extract failed - en.json may be out of date
+python tools\i18n.py missing de 2>&1 | findstr /b /c:"-- "
+
 dotnet publish %SRC%\RenoDXCommander.csproj -c Release -r win-x64 -p:PublishSingleFile=true -p:Platform=x64 --self-contained false -o "%OUT%"
 if not errorlevel 1 goto published
 echo dotnet publish failed, trying MSBuild...

@@ -52,7 +52,9 @@
   - Lists of display modes, Tune presets and OptiScaler custom builds show Edit... and a **⋯** menu (rename, move, hide, delete, replace) instead of a row of buttons.
   - The GitHub token card no longer repeats that the token is in use on a second line.
 **Other components**
-- ZeroHook (Experimental) now updates itself, so RHI no longer updates it automatically, which could get in the way of ZeroHook's own updates. A new ⚙ on the ZeroHook row turns RHI's automatic updates back on and has an Update now button.
+- **ZeroHook is out of Experimental and now in the top bar**, after Shaders & Addons. It works on the whole PC rather than one game, so clicking **ZeroHook** in the top bar opens it (downloading it first if needed). ZeroHook is made by GS and has been supported by RHI from the start; the first time you click it, RHI gives a short introduction to what it does.
+  - A new **ZeroHook** card in Settings › Tools & Maintenance shows the installed version and has Show in top bar (to hide it from the top bar), Automatic updates, Open, Update now, GitHub page and Remove.
+  - ZeroHook now updates itself, so RHI no longer updates it automatically, which could get in the way of ZeroHook's own updates. Turn Automatic updates on in its Settings card to have RHI update it too.
 - HSF's keys (Settings › Components › GITC Uplift and HSF keys, and the HSF ⚙ in each game) have a new Overlay corner key, which moves HSF's on-screen overlay to the next corner of the screen. Write keys to all HSF games writes it too.
 
 ### Bug Fixes

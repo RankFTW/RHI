@@ -549,7 +549,7 @@ public partial class MainViewModel
             // CRCGI: same for the global illumination effect + add-on
             await RefreshCrcgiInstallsAsync("RunBackgroundScanAndMergeAsync");
                 await RefreshFrameWarpInstallsAsync("RunBackgroundScanAndMergeAsync");
-                // ZeroHook (system-wide tool): silent update only when its ⚙ › Automatic updates is on (ZeroHook updates itself)
+                // ZeroHook (system-wide tool): silent update only when Settings › Tools › ZeroHook › Automatic updates is on (ZeroHook updates itself)
                 await UpdateZeroHookIfEnabledAsync("RunBackgroundScanAndMergeAsync");
 
                 // Start periodic update check timer (fires every 4h while app is running)
