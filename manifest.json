@@ -661,7 +661,8 @@
     "Crimson Desert Enhanced": "DX12",
     "The Witcher 3: Wild Hunt - Complete Edition": "DX12",
     "Lords of the Fallen": "DX12",
-    "Batman: Arkham City GOTY": "DX11"
+    "Batman: Arkham City GOTY": "DX11",
+    "Far Cry® 3": "DX11"
   },
   "dlssPathOverrides": {
     "The Sinking City 2": "Engine\\Plugins\\FrogwaresPlugins\\ThirdPartyPlugins\\Nvidia\\DLSS\\Binaries\\ThirdParty\\Win64",
@@ -676,6 +677,7 @@
     "Assassin\u0027s Creed IV Black Flag",
     "Batman: Arkham Asylum GOTY Edition",
     "Far Cry 3",
+    "Far Cry® 3",
     "Max Payne 3",
     "Ori and the Blind Forest: Definitive Edition",
     "Saints Row 2",
@@ -926,7 +928,8 @@
     "XF Extreme Formula": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
     "RoboCop: Rogue City": "https://mqhaji.github.io/renodx/renodx-robocop.addon64",
     "Routine": "https://github.com/mqhaji/renodx/releases/download/snapshot/renodx-routine.addon64",
-    "The Witcher 3: Wild Hunt - Game of the Year Edition": "https://oopydoopy.github.io/renodx/renodx-thewitcher3remastered.addon64"
+    "The Witcher 3: Wild Hunt - Game of the Year Edition": "https://oopydoopy.github.io/renodx/renodx-thewitcher3remastered.addon64",
+    "Far Cry® 3": "https://clshortfuse.github.io/renodx/renodx-duniaengine.addon32"
   },
   "dllNameOverrides": {
     "Aliens: Dark Descent": {
@@ -1243,6 +1246,11 @@
       "notes": "\u2139\uFE0F Native HDR can be enabled using Ultra\u002B.",
       "notesUrl": "https://theultraplace.com/games/subnautica2/",
       "notesUrlLabel": "Ultra\u002B"
+    },
+    "Far Cry® 3": {
+      "notes": "⚠️ Far Cry 3 must run in DX11 for RenoDX to work.",
+      "notesUrl": "https://www.nexusmods.com/farcry3/mods/354",
+      "notesUrlLabel": "Far Cry 3 Nexus Link"
     }
   },
   "reshadeGameInfo": {
