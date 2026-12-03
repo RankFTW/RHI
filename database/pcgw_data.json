@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56220,
-  "generated": "2026-12-03T11:28:00Z",
+  "generated": "2026-12-03T15:28:00Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -48630,7 +48630,7 @@
     "Dragon Ball: Sparking! Zero": {
       "steam_appid": 1790600,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\SparkingZERO\\Saved\\Config\\Windows\\",
+      "config_path": "%LOCALAPPDATA%\\SparkingZERO\\Saved\\Config\\Windows\\Engine.ini, %LOCALAPPDATA%\\SparkingZERO\\Saved\\Config\\, Windows\\GameUserSettings.ini",
       "engine": "Unreal Engine 5"
     },
     "Dragon Ball: The Breakers": {
