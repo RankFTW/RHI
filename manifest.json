@@ -192,7 +192,8 @@
     "Total War: WARHAMMER III": "Total War: Warhammer 3",
     "Trine 5: A Clockwork Conspiracy": "Trine 5",
     "Tomb Raider": "Tomb Raider (2013)",
-    "DEATH STRANDING DIRECTOR'S CUT": "Death Stranding : Director's Cut"
+    "DEATH STRANDING DIRECTOR'S CUT": "Death Stranding : Director's Cut",
+    "Far Cry® 3": "Far Cry 2 (dx10) · Far Cry 3 (dx11)"
   },
   "lumaNameOverrides": {
     "Borderlands 2": "Borderlands 2 and The Pre-Sequel",
@@ -283,7 +284,8 @@
     "Watch_Dogs": "bin",
     "Far Cry New Dawn": "bin",
     "Far Cry 6": "bin",
-    "HELLDIVERS™ 2": "bin"
+    "HELLDIVERS™ 2": "bin",
+    "Far Cry® 3": "bin"
   },
   "installPathMigrations": {
     "Phantom Blade Zero": "platform\\steam"
