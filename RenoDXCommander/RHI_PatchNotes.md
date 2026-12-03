@@ -3,7 +3,7 @@
 1. Go to [github.com/settings/tokens](https://github.com/settings/tokens) and choose **Generate new token (classic)**. Any name and expiry will do; leave every box unticked.
 2. In RHI open **Settings → Accounts & Data → GitHub token**, paste it and click **Save**.
 
-## v2.9.6.4 Beta 4
+## v2.9.6.4 Beta 5
 
 ### New
 - **NVIDIA driver updates.** On NVIDIA cards, RHI now checks for new drivers (Game Ready or Studio, whichever you choose) and tells you when one is out, with a link to NVIDIA's release notes. Click OK to dismiss it, or Download and install. The same button is in each game's Driver Settings section and in the new Driver updates card in Settings › Driver Settings, which also has Check now and the options.
@@ -63,12 +63,14 @@
 - Fixed RHI putting back the wrong resolution when two games launched from RHI with Change resolution on were running at the same time: closing the second game set the first game's resolution instead of your desktop's.
 - Fixed picking your own FPS limit again in Settings › Driver Settings (the "FPS (Custom)" entry, after choosing another limit in between) setting a broken limit instead of keeping yours. The same applies to DLSS Multi Frame Generation's target FPS.
 - Fixed a failed attempt to create a game's NVIDIA profile leaving an empty profile behind, which made every later attempt for that game fail.
+- Fixed RHI keeping an extra copy of NVIDIA's profile database (about 16 MB) in memory each time it reloaded the driver settings, for example after resetting a game's profile or changing ReBAR.
 
 **RHI overlay**
 - Fixed the RHI overlay's This game card cutting off DLSS preset names (such as NVIDIA recommended preset) at its right edge. Long values now wrap onto a second line.
 - Fixed punctuation keys showing as a number (such as "Alt + Key 223" for Alt + ` on UK keyboards) in the RHI overlay and RHI's key settings. They now show the character your keyboard layout types.
 - Fixed notes typed in the RHI overlay just before RHI closed not being saved.
 - Fixed the RHI overlay reading the game's screenshot folder while it opens (and every time a screenshot is added), which could make it stutter with large folders. It now reads the folder in the background.
+- Fixed RHI using several hundred MB more memory after the RHI overlay was first opened, until RHI closed: the overlay kept every screenshot it showed at its full file size (about 15 MB each for 4K or ultrawide PNGs), not just the small picture. The Spotlight Screenshots panel did the same.
 
 **Other**
 - Fixed the OptiScaler ⚙ in the Tabs layout reopening over another game when you switched games while it was installing or switching versions.

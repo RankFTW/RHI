@@ -406,6 +406,33 @@ public partial class DlssPresetService
     private void InvalidateProfileLookupCache() => _profileLookupCache.Clear();
 
     /// <summary>
+    /// Makes <paramref name="fresh"/> the session and closes the one it replaces. Each session holds a copy of the
+    /// driver's whole profile database (~16 MB native) until it's closed, and reloads used to just drop the old one.
+    /// Closed a minute later, not at once, because a caller may still be using one of its profiles.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_session))]
+    private void SwapSession(DriverSettingsSession fresh)
+    {
+        var old = _session;
+        _session = fresh;
+        if (old == null || ReferenceEquals(old, fresh)) return;
+        _ = Task.Delay(TimeSpan.FromMinutes(1)).ContinueWith(_ =>
+        {
+            if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+            {
+                CrashReporter.Log("[DlssPresetService.SwapSession] Lock busy; the previous session is left to the garbage collector");
+                return;
+            }
+            try { old.Dispose(); }
+            catch (Exception ex) when (ex is NvAPIWrapper.Native.Exceptions.NVIDIAApiException or InvalidOperationException or ObjectDisposedException)
+            {
+                CrashReporter.Log($"[DlssPresetService.SwapSession] Closing the previous session failed — {ex.Message}");
+            }
+            finally { _sessionLock.Release(); }
+        }, TaskScheduler.Default);
+    }
+
+    /// <summary>
     /// Generic exe names excluded from profile matching — these appear in many games
     /// and cause false matches against unrelated NVIDIA profiles.
     /// </summary>
@@ -470,7 +497,7 @@ public partial class DlssPresetService
             }
             catch { DriverVersionString = ""; }
 
-            _session = DriverSettingsSession.CreateAndLoad();
+            SwapSession(DriverSettingsSession.CreateAndLoad());
             // Build the profile cache into a local dict first, then assign atomically.
             // This prevents a race where GetPreset/FindProfile reads the field while
             // Initialize() is still enumerating _session.Profiles to populate it.

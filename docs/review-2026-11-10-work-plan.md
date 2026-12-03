@@ -368,7 +368,7 @@ Do these one at a time, in this order (cheapest and safest first). After each, l
   - `ManifestService.Normalize` throws on a case collision; `FetchAsync` falls back without overwriting the cache.
   - Name matching table (required for 4.3 G).
   - Delete the tautological `NextViewLayout_*` tests (`CoreLogicTests.cs:75-99`), which test a local `switch` for the removed Compact layout, and the `ViewLayout.Compact` enum member if unused.
-- [ ] **6.5 Startup performance. [R]**
+- [-] **6.5 Startup performance. [R]** **Decided against (3 Dec 2026):** startup measured at ~1.5 s to the cached list and ~5 s to the merged scan, all background; the user judged the small gain not worth the risk of notes / game-list lookups changing.
   - JSON re-read per card: `LumaService.GetRecordByPath` (`S\LumaService.cs:991`), `_dxvkService.FindRecord` (`S\DxvkService.Tracking.cs:27`, called at `BuildCards.cs:1315`), `ReadUlInstalledVersion` / `ReadDcInstalledVersion`. Load each once before the loop.
   - `GetGenericNote` per card (`VM\MainViewModel.Init.cs:58-97`): parses `settings.json` and runs five regexes over every generic-note key. Precompute one normalised dictionary per build (estimated 0.5-2 s per scan).
   - `MatchesGameSet` per card (`VM\MainViewModel.GameMatching.cs:817`): pre-normalise the sets once in `ApplyManifest`.

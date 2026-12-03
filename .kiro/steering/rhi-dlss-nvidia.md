@@ -59,6 +59,8 @@ vngx_dlssnr.dll`) match by relative path. Treating every bare name as "any folde
 - "Default" must DELETE settings, not write zero (blocks inheritance). Use `DeletePreset`.
 - **`DeleteSetting` fails for non-standard IDs**: catches exception, falls back to writing 0 via raw NVAPI.
 
+- **Session reloads go through `SwapSession`** (Dec 2026): each `DriverSettingsSession` holds a copy of the whole profile database (~16 MB native, measured) until disposed; reloads used to drop the old one for the finalizer. `SwapSession` disposes it a minute later under `_sessionLock` (a caller may still hold one of its profiles). Never assign `_session` directly.
+
 ### Profile Matching (`FindProfile`)
 1. Exact title match
 2. Fuzzy title (strip ™, ®, colons)

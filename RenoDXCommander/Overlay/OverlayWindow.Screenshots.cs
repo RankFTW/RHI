@@ -118,6 +118,19 @@ internal sealed partial class OverlayWindow
         AddThumbs(grid);
     }
 
+    private static async Task LoadThumbAsync(Image image, TextBlock fallback, string path, int width)
+    {
+        try
+        {
+            if (!await ThumbnailLoader.LoadAsync(image, path, width)) fallback.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            fallback.Visibility = Visibility.Visible;
+            CrashReporter.Log($"[OverlayWindow.LoadThumbAsync] {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
     private void AddThumbs(Panel grid)
     {
         int end = Math.Min(_shots.Count, _shotsShown + ShotPageSize);
@@ -136,10 +149,8 @@ internal sealed partial class OverlayWindow
                 VerticalAlignment = VerticalAlignment.Center,
                 Visibility = Visibility.Collapsed,
             };
-            var bmp = new BitmapImage { DecodePixelWidth = decode };
-            bmp.ImageFailed += (_, _) => fallback.Visibility = Visibility.Visible; // e.g. some HDR .jxr files
-            try { bmp.UriSource = new Uri(file.FullName); image.Source = bmp; }
-            catch (UriFormatException) { fallback.Visibility = Visibility.Visible; }
+            // Scaled decode: a BitmapImage kept every full-size screenshot file in memory (~15 MB each)
+            _ = LoadThumbAsync(image, fallback, file.FullName, decode);
             var cell = new Grid { Height = ThumbMinWidth * _thumbAspect, Background = TabsTheme.B("#1A2130") };
             // Height follows the width the grid gives it, in the screen's shape
             cell.SizeChanged += (_, e) =>

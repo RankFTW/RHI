@@ -225,6 +225,19 @@ internal sealed partial class DetailLayoutHost
         }
     }
 
+    private static async Task LoadShotThumbAsync(Image image, TextBlock fallback, string path, int width)
+    {
+        try
+        {
+            if (!await ThumbnailLoader.LoadAsync(image, path, width)) fallback.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            fallback.Visibility = Visibility.Visible;
+            CrashReporter.Log($"[DetailLayoutHost.LoadShotThumbAsync] {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
     private Button MakeShotThumb(GameCardViewModel card, FileInfo file, double aspect, int decode)
     {
         var image = new Image { Stretch = Stretch.UniformToFill };
@@ -237,10 +250,8 @@ internal sealed partial class DetailLayoutHost
             VerticalAlignment = VerticalAlignment.Center,
             Visibility = Visibility.Collapsed,
         };
-        var bmp = new BitmapImage { DecodePixelWidth = decode };
-        bmp.ImageFailed += (_, _) => fallback.Visibility = Visibility.Visible; // e.g. some HDR .jxr files
-        try { bmp.UriSource = new Uri(file.FullName); image.Source = bmp; }
-        catch (UriFormatException) { fallback.Visibility = Visibility.Visible; }
+        // Scaled decode: a BitmapImage kept every full-size screenshot file in memory (~15 MB each)
+        _ = LoadShotThumbAsync(image, fallback, file.FullName, decode);
 
         var cell = new Grid { Height = Math.Round(ShotThumbWidth * aspect), Background = TabsTheme.B("#1A2130") };
         cell.SizeChanged += (_, e) =>

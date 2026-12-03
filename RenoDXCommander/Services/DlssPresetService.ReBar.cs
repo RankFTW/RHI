@@ -216,7 +216,7 @@ $session.Save()
             // Reload session
             try
             {
-                _session = DriverSettingsSession.CreateAndLoad();
+                SwapSession(DriverSettingsSession.CreateAndLoad());
                 _cachedProfiles = new(StringComparer.OrdinalIgnoreCase);
                 foreach (var p in _session.Profiles) _cachedProfiles.TryAdd(p.Name, p);
                 InvalidateProfileLookupCache();
@@ -450,7 +450,7 @@ if ($null -ne $profile) {{
             try { File.Delete(scriptPath); } catch (Exception) { /* temp file in %TEMP%; a leftover is harmless */ }
 
             // Reload session to reflect changes made by the elevated process
-            _session = DriverSettingsSession.CreateAndLoad();
+            SwapSession(DriverSettingsSession.CreateAndLoad());
             _cachedProfiles = new Dictionary<string, DriverSettingsProfile>(StringComparer.OrdinalIgnoreCase);
             foreach (var p in _session.Profiles)
                 _cachedProfiles.TryAdd(p.Name, p);

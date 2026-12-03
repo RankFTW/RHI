@@ -571,7 +571,7 @@ $destroyDel.Invoke($hSession) | Out-Null
             try { File.Delete(scriptPath); } catch (Exception) { /* temp file in %TEMP%; a leftover is harmless */ }
 
             // Reload session to reflect changes
-            _session = DriverSettingsSession.CreateAndLoad();
+            SwapSession(DriverSettingsSession.CreateAndLoad());
             _cachedProfiles = new Dictionary<string, DriverSettingsProfile>(StringComparer.OrdinalIgnoreCase);
             foreach (var p in _session.Profiles)
                 _cachedProfiles.TryAdd(p.Name, p);
@@ -1150,7 +1150,7 @@ $session.Save()
             // Reload session
             try
             {
-                _session = DriverSettingsSession.CreateAndLoad();
+                SwapSession(DriverSettingsSession.CreateAndLoad());
                 _cachedProfiles = new Dictionary<string, DriverSettingsProfile>(StringComparer.OrdinalIgnoreCase);
                 foreach (var p in _session.Profiles)
                     _cachedProfiles.TryAdd(p.Name, p);
