@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56222,
-  "generated": "2026-12-03T21:29:00Z",
+  "game_count": 56224,
+  "generated": "2026-12-03T23:29:02Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -101022,6 +101022,9 @@
       "config_path": "%USERPROFILE%\\Documents\\Telltale Games\\Guardians of the Galaxy\\",
       "engine": "Telltale Tool"
     },
+    "Marvel's Iron Man": {
+      "engine": "Unreal Engine 5"
+    },
     "Marvel's Midnight Suns": {
       "steam_appid": 368260,
       "dx11": true,
@@ -132313,8 +132316,8 @@
       "steam_appid": 1144200,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\ReadyOrNot\\Saved\\Config\\Windows\\",
-      "config_path_xbox": "%LOCALAPPDATA%\\ReadyOrNot\\Saved\\Config\\WinGDK\\",
+      "config_path": "%LOCALAPPDATA%\\ReadyOrNot\\Saved\\Config\\Windows",
+      "config_path_xbox": "%LOCALAPPDATA%\\ReadyOrNot\\Saved\\Config\\WinGDK",
       "engine": "Unreal Engine 4"
     },
     "Ready Player One: OASIS Beta": {
@@ -176130,6 +176133,9 @@
       "steam_appid": 6980,
       "config_path": "<path-to-game>\\save\\SaveGames\\User Options\\options.ini, <path-to-game>\\System\\Default.ini",
       "engine": "Unreal Engine 2"
+    },
+    "Thief: Reign of Ash": {
+      "steam_appid": 4708820
     },
     "Thief: The Dark Project": {
       "steam_appid": 211600,
