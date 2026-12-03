@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56217,
-  "generated": "2026-12-03T05:27:34Z",
+  "game_count": 56218,
+  "generated": "2026-12-03T07:28:00Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -132005,6 +132005,12 @@
       "steam_appid": 207490,
       "dx9": true,
       "config_path": "HKEY_CURRENT_USER\\Software\\Ubisoft\\RaymanOrigins\\Settings\\",
+      "engine": "UbiArt Framework"
+    },
+    "Rayman Origins: Enhanced Edition": {
+      "steam_appid": 4315530,
+      "dx9": true,
+      "config_path": "%LOCALAPPDATA%\\Ubisoft\\Rayman Origins Enhanced Edition\\<user-id>\\",
       "engine": "UbiArt Framework"
     },
     "Rayman Premiers Clics": {
