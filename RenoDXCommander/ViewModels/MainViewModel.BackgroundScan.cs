@@ -901,6 +901,10 @@ public partial class MainViewModel
                     // without these the anti-cheat list / DXVK API overrides stayed off until Refresh.
                     e.IsDxvkBlacklisted       = f.IsDxvkBlacklisted;
                     e.HasDxvkApiOverride      = f.HasDxvkApiOverride;
+                    // A game update can change the engine (RE Framework row), and the emulator's add-on
+                    // list comes from the manifest, which the cache phase may not have had.
+                    e.IsREEngineGame          = f.IsREEngineGame;
+                    if (f.IsEmulator) e.EmulatorAddonNames = f.EmulatorAddonNames;
 
                     // ── DOF Fix (eligibility uses the manifest's skip / force lists, unknown in the cache phase) ──
                     e.IsDofFixEligible        = f.IsDofFixEligible;

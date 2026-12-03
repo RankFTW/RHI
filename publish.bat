@@ -56,3 +56,6 @@ copy /y "%USERPROFILE%\.nuget\packages\microsoft.diagnostics.runtime\3.1.512801\
 for %%F in ("RHI.exe" "RHI.DropHelper.exe" "RHI.DropHelper.runtimeconfig.json" "icon.ico" "7z.exe" "7z.dll" "ReShade.ini" "ReShade.Vulkan.ini" "ReShade64.json" "RHI_PatchNotes.md" "relimiter.ini" "reshade.rdr2.ini" "DisplayCommander.ini" "dxvk.conf" "Assets\icons\steam.ico" "Assets\icons\Ultra+.png" "OptiScaler_nightly.nvidia.ini" "OptiScaler_nightly.amd-dlss.ini" "OptiScaler_nightly.amd-nodlss.ini" "OptiScaler_dlssnr.nvidia.ini" "OptiScaler_dlssnr.amd-dlss.ini" "OptiScaler_dlssnr.amd-nodlss.ini" "OptiScaler_f5.nvidia.ini" "OptiScaler_f5.amd-dlss.ini" "OptiScaler_f5.amd-nodlss.ini" "OptiScaler.nvidia.ini" "OptiScaler.amd-dlss.ini" "OptiScaler.amd-nodlss.ini" "Microsoft.Diagnostics.Runtime.dll") do (
     if not exist "%OUT%\%%~F" ( echo MISSING %%~F & exit /b 1 )
 )
+
+:: Show when RHI.exe was written, so an old exe left in place by a failed step is easy to spot
+for %%I in ("%OUT%\RHI.exe") do echo Published RHI.exe %%~tI

@@ -57,6 +57,7 @@
 - Fixed Control from the Epic Games Store not getting the Control Ultimate Edition RenoDX mod and its setup unless you renamed the game. It now gets the same as the Steam copy: the mod, the install dialog with the OptiScaler frame generation option, and the DLSS and renderer.ini steps.
 - Fixed the Battle.net launcher's own version folders (such as Battle.net.17438) showing up as games.
 - Fixed the ultrawide fixes list missing about 26 of Lyall's fixes: only the first 50 of his repositories were read.
+- Fixed a game that became an RE Engine game after an update not getting its RE Framework row until the next start, and update checks for the Ryubing emulator's RenoDX mods finding nothing, when RHI started from its saved game list.
 
 **Launching and driver settings**
 - Fixed RHI putting back the wrong resolution when two games launched from RHI with Change resolution on were running at the same time: closing the second game set the first game's resolution instead of your desktop's.
@@ -72,6 +73,7 @@
 **Other**
 - Fixed the OptiScaler ⚙ in the Tabs layout reopening over another game when you switched games while it was installing or switching versions.
 - Fixed Copy Report always showing the overridden Graphics API as the detected one, and added the game's DXVK version choice to it.
+- Fixed a security issue in the library RHI uses to open shader and add-on pack archives (SharpCompress, updated to 1.0).
 
 ### Manifest Updates
 - Wargaming's games (World of Tanks, World of Tanks Blitz, World of Tanks: HEAT, World of Warships, World of Warships: Legends and World of Warplanes) are now hidden from RHI. Wargaming bans ReShade in its games and using it can get your account penalised, so RHI, and Tune, no longer offer to install anything there.

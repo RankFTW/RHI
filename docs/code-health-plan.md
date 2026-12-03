@@ -232,7 +232,7 @@ New homes (2.9.6): game settings ⚙ = Game name, Bitness, Graphics API, Launch 
   - ETag cache behaviour
   - `GameKey` composite migration
 - [ ] **Dependencies:**
-  - `Microsoft.Win32.Registry` is redundant on .NET 8 and later. Remove it.
+  - `Microsoft.Win32.Registry` is redundant on .NET 8 and later. Remove it. **Done** (no project references it; checked 3 Dec 2026).
   - `NvAPIWrapper` is abandoned. Plan to replace it or vendor it.
   - `MarkdownTextBlock` is a preview package. Watch for a stable release.
   - ManifestEditor package versions are out of step with the app. Use `Directory.Packages.props` for central versions.

@@ -690,7 +690,7 @@ public partial class MainViewModel
             {
                 newCard.IsEmulator = true;
                 newCard.VulkanRenderingPath = "Vulkan";
-                if (_manifest?.EmulatorGames?.TryGetValue("Ryubing", out var emuConfigCache) == true)
+                if ((_manifest ?? cachedManifest)?.EmulatorGames?.TryGetValue("Ryubing", out var emuConfigCache) == true)
                 {
                     newCard.EmulatorAddonNames = emuConfigCache.Addons;
                     newCard.Mod = new GameMod

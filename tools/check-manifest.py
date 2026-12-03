@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Checks manifest.json and dlss_manifest.json before they're pushed (pushing to main is a deploy).
+"""Checks manifest.json, dlss_manifest.json and optiscaler_presets.json before they're pushed (pushing to main is a deploy).
 
 Fails on:
   - invalid JSON
   - duplicate keys in the same object (the app silently keeps only the last one)
+  - the same game name twice in a list (e.g. a game listed twice in dxvkBlacklist): harmless
+    to the app, but almost always a copy-paste slip
   - keys that differ only by case inside the fields ManifestService.Normalize() makes
     case-insensitive: Normalize() throws and every user falls back to the stale cached manifest
 
@@ -23,7 +25,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MANIFESTS = ["manifest.json", "dlss_manifest.json"]
+MANIFESTS = ["manifest.json", "dlss_manifest.json", "optiscaler_presets.json"]
 SERVICE = ROOT / "RenoDXCommander" / "Services" / "ManifestService.cs"
 MODEL = ROOT / "RenoDXCommander" / "Models" / "RemoteManifest.cs"
 
@@ -45,9 +47,26 @@ def case_insensitive_fields():
     return {json_names.get(p, p[0].lower() + p[1:]) for p in props}
 
 
+def list_duplicates(node, where, problems):
+    """Strings that appear more than once in the same list (compared ignoring case, as the app does)."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            list_duplicates(v, f"{where}.{k}" if where else k, problems)
+    elif isinstance(node, list):
+        seen = {}
+        for item in node:
+            if isinstance(item, str):
+                low = item.lower()
+                if low in seen:
+                    problems.append(f"{where}: {item!r} listed twice" + ("" if seen[low] == item else f" (also as {seen[low]!r})"))
+                else:
+                    seen[low] = item
+            else:
+                list_duplicates(item, f"{where}[]", problems)
+
+
 def check(path, ci_fields):
     problems = []
-    current_path = []
 
     def hook(pairs):
         keys = [k for k, _ in pairs]
@@ -63,6 +82,8 @@ def check(path, ci_fields):
         data = json.loads(text, object_pairs_hook=hook)
     except json.JSONDecodeError as e:
         return [f"invalid JSON: {e}"]
+
+    list_duplicates(data, "", problems)
 
     if isinstance(data, dict):
         for field in ci_fields:

@@ -142,13 +142,13 @@ Background: on a normal launch the cards the user keeps are the cache cards from
   - Scenario: saved global variant is Development or Stable and a game has a DXVK install with no per-game override. On a normal launch it resolves to Lilium HDR; Update All or the silent updater deploys Lilium DLLs over it.
   - Fix: set `SelectedVariant` once at startup before either branch, or make `ResolveDxvkVariant` read the setting.
 
-- [ ] **3.2 The merge drops manifest-driven flags. [V for the missing properties and the null `_manifest` call]**
+- [x] **3.2 The merge drops manifest-driven flags. [V for the missing properties and the null `_manifest` call]** (3 Dec 2026: the DXVK / DOF Fix flags were already merged; `IsREEngineGame` and the emulator add-on list now are too, and the cache phase reads Ryubing's add-ons from the cached manifest. The cache-phase `ApplyManifestCardOverrides` stays null-manifest: the merge copies notes, mod and external-only fields. Not done: the `DlssDetection` "Also".)
   - Not in the merge list: `IsDxvkBlacklisted`, `HasDxvkApiOverride`, `IsDofFixEligible`, `DofFixStatus`, `DofFixInstalledVersion`, `EmulatorAddonNames`, `IsREEngineGame`. `VM\MainViewModel.CacheLoad.cs:1120` calls `ApplyManifestCardOverrides(_manifest, _allCards)` with a null manifest; `CacheLoad.cs:650` reads `_manifest` for emulator games; `CacheLoad.cs:820` computes DOF Fix eligibility before the skip/force lists are set.
   - Consequences on a normal launch: the DXVK toggle is offered for anti-cheat games; `dofFixForceGames` get no DOF Fix row; Ryubing's update check finds 0 cards; a game that becomes RE Engine has no RE Framework row until next launch.
   - Fix: add the missing properties to the merge block; pass `cachedManifest` at `CacheLoad.cs:1120` and use it at `:650`; call `SetSkipGames`/`SetForceGames` from the cached manifest before the cache loop.
   - Also: `DlssDetection` is merged only when the fresh value is non-null (`BackgroundScan.cs:838`), so DLSS removed by a game update stays on the card. Clear it when the game was actually scanned and has none.
 
-- [ ] **3.3 Game Pass ReShade auto-reinstall never fires on a normal launch. [V]**
+- [x] **3.3 Game Pass ReShade auto-reinstall never fires on a normal launch. [V]** (Obsolete: the reinstall code was removed in `2dd5a7d0`.)
   - `_pendingRsReinstall` is filled in `VM\MainViewModel.BuildCards.cs:639` and consumed only in `VM\MainViewModel.Init.cs:782-808`.
   - Fix: move that block into a helper and call it after `MergeCardsAsync` too.
 
@@ -217,7 +217,7 @@ Before each deletion, confirm it against the current data (the lists came from s
 - [ ] **`optiScalerWikiNames."CODE VEIN II"`** → "Code Vein 2" was not found on the standard compatibility list (the FSR4 list wasn't checked).
 - [x] **`nexusUrlOverrides."Tunguska: The Visitation - Final Cut"`**: Nexus now calls it "Enhanced Edition". (2 Dec 2026: no change needed. The override is keyed by the detected name, still "... - Final Cut", and the URL uses the game's Nexus domain, not its title.)
 - [ ] **`pcgw_data.json` is partly mis-encoded.** 388 game titles and 7 `name_overrides` keys are UTF-8 read as an OEM code page, e.g. `BatmanÔäó: Arkham Knight`, `Stellar BladeÔäó`, `Far Cry┬« 2: Fortune's Edition`, `AssassinÔÇÖs Creed┬« III`. Those keys can never match. `tools/pcgw-fetch/fetch_pcgw_data.py` and `PcgwDataService.cs` both use UTF-8 explicitly, so find where the corruption enters (probably an earlier read being round-tripped). Fix in the tool, never by hand-editing the JSON.
-- [ ] **`check-manifest.py` checks dictionary keys only**, so duplicate items in list fields pass. Add a duplicate check for lists.
+- [x] **`check-manifest.py` checks dictionary keys only**, so duplicate items in list fields pass. Add a duplicate check for lists. (3 Dec 2026: lists are checked too, ignoring case, and `optiscaler_presets.json` is checked; it found `Skyrim Creation Kit` twice in `blacklist`.)
 
 ### 4.3 Code changes that retire classes of entries
 
@@ -356,9 +356,9 @@ Do these one at a time, in this order (cheapest and safest first). After each, l
 
 ## Phase 6: build, tests, tooling, performance
 
-- [~] **6.1 `publish.bat` fails silently.** (27 Nov, `2f81e006`: the DropHelper build and missing loose files now stop it with exit 1; the publish fallback already had its check. Still open: print `RHI.exe`'s timestamp at the end.) No check after the publish fallback; it builds DropHelper and copies with `>nul` regardless; no `exit /b`. A failed build leaves the old `RHI.exe` in place and looks like success. Add `if errorlevel 1 exit /b 1` after the publish fallback and the DropHelper build, and print `RHI.exe`'s timestamp at the end. (See the memory note "Close RHI before publishing".)
+- [x] **6.1 `publish.bat` fails silently.** (27 Nov, `2f81e006`: the DropHelper build and missing loose files now stop it with exit 1; the publish fallback already had its check. Still open: print `RHI.exe`'s timestamp at the end.) No check after the publish fallback; it builds DropHelper and copies with `>nul` regardless; no `exit /b`. A failed build leaves the old `RHI.exe` in place and looks like success. Add `if errorlevel 1 exit /b 1` after the publish fallback and the DropHelper build, and print `RHI.exe`'s timestamp at the end. (See the memory note "Close RHI before publishing".) (3 Dec 2026: prints `RHI.exe`'s timestamp at the end.)
 - [ ] **6.2 CI.** Only `manifest-check.yml` runs today. Blocker: the ClrMD DLL is referenced by a hard-coded `%USERPROFILE%\.nuget\packages\microsoft.diagnostics.runtime\3.1.512801\...` path in the csproj and the last line of `publish.bat`. Suggested (untested): `<PackageDownload Include="Microsoft.Diagnostics.Runtime" Version="[3.1.512801]" />` and `$(NuGetPackageRoot)` in the `None Include` path; check it doesn't bring back the XAML-compiler crash the csproj comment describes. Then a `windows-latest` job running `dotnet test RenoDXCommander.Tests/RenoDXCommander.Tests.csproj -p:Platform=x64`. Ask the user before adding workflows.
-- [ ] **6.3 SharpCompress 0.37.2 has a moderate advisory** (GHSA-6c8g-7p36-r338), and `<NoWarn>NU1902</NoWarn>` in the csproj hides that class of warning. Update, remove the NoWarn, re-test 7z/rar/zip extraction (it handles untrusted archives).
+- [x] **6.3 SharpCompress 0.37.2 has a moderate advisory** (GHSA-6c8g-7p36-r338), and `<NoWarn>NU1902</NoWarn>` in the csproj hides that class of warning. Update, remove the NoWarn, re-test 7z/rar/zip extraction (it handles untrusted archives). (3 Dec 2026: 1.0.0, `NoWarn NU1902` removed, `SharpCompressArchiveTests` reads zip and 7z the way RHI does; rar not tested, no way to make one.)
 - [ ] **6.4 Tests to add** (all without UI):
   - Real manifest files through the real model (see 4.4).
   - `RenameGame` completeness: reflect over every per-game `Dictionary`/`HashSet` field in `GameNameService`, seed a key, rename, assert none still holds the old name.

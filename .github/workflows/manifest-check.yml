@@ -9,6 +9,7 @@ on:
     paths:
       - manifest.json
       - dlss_manifest.json
+      - optiscaler_presets.json
       - tools/check-manifest.py
       - RenoDXCommander/Services/ManifestService.cs
       - RenoDXCommander/Models/RemoteManifest.cs
@@ -16,6 +17,7 @@ on:
     paths:
       - manifest.json
       - dlss_manifest.json
+      - optiscaler_presets.json
 
 jobs:
   check:
