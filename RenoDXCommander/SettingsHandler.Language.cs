@@ -1,4 +1,5 @@
-// SettingsHandler.Language.cs -- the "Language" card at the top of Settings › General (docs/localization-plan.md).
+// SettingsHandler.Language.cs -- the Language row at the top of Settings › General › "Language and appearance"
+// (docs/localization-plan.md; its own card at the top of General if the Appearance card couldn't be made).
 // Built in C# (XAML constraint) the first time Settings opens, and only when there's a language besides English
 // (or the dev pseudo-language with unlock.txt). Picking a language saves it; it applies after a restart, offered
 // here with a "Restart now" button (MainWindow.RestartRhi reopens on Settings › General).
@@ -35,18 +36,26 @@ public partial class SettingsHandler
                 return;
             }
 
+            // In the Appearance card's left column (above Colours) when it's there, else a card of its own
+            var inAppearance = _appearanceColours;
             var card = new Border { Style = FindStyle("SettingsCardStyle") };
-            var body = new StackPanel { Spacing = 10 };
-            card.Child = body;
-            var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = L("Language"), Style = FindStyle("SettingsCardTitleStyle") });
-            head.Children.Add(new TextBlock
+            var body = new StackPanel { Spacing = inAppearance != null ? 9 : 10 };
+            var languageNote = L("The language of RHI's own text. Game and mod names, the FAQ and notes from RHI's online data stay in English.");
+            if (inAppearance == null)
             {
-                Text = L("The language of RHI's own text. Game and mod names, the FAQ and notes from RHI's online data stay in English."),
-                Style = FindStyle("SettingsCardDescStyle"),
-                TextWrapping = TextWrapping.Wrap,
-            });
-            body.Children.Add(head);
+                card.Child = body;
+                var head = new StackPanel { Spacing = 3 };
+                head.Children.Add(new TextBlock { Text = L("Language"), Style = FindStyle("SettingsCardTitleStyle") });
+                head.Children.Add(new TextBlock
+                {
+                    Text = languageNote,
+                    Style = FindStyle("SettingsCardDescStyle"),
+                    TextWrapping = TextWrapping.Wrap,
+                });
+                body.Children.Add(head);
+            }
+            else
+                body.Children.Add(new TextBlock { Text = L("Language"), Style = FindStyle("SettingsHeadStyle") });
 
             var row = new Grid { ColumnSpacing = 10 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -56,7 +65,8 @@ public partial class SettingsHandler
             foreach (var lang in languages)
                 combo.Items.Add(new ComboBoxItem { Content = LanguageLabel(lang), Tag = lang.Code });
             combo.SelectedIndex = Math.Max(0, languages.ToList().FindIndex(l => l.Code.Equals(Current, StringComparison.OrdinalIgnoreCase)));
-            ToolTipService.SetToolTip(combo, L("Partly translated languages show the rest in English. Translations are made by RHI's users: see docs/translating.md on RHI's GitHub to help."));
+            ToolTipService.SetToolTip(combo, languageNote + "\n\n"
+                + L("Partly translated languages show the rest in English. Translations are made by RHI's users: see docs/translating.md on RHI's GitHub to help."));
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L("Language"));
             combo.SelectionChanged += (_, _) =>
             {
@@ -77,6 +87,7 @@ public partial class SettingsHandler
 
             // Shown after a change: the new language needs a restart
             _languageRestartPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Visibility = Visibility.Collapsed };
+            if (inAppearance != null) _languageRestartPanel.Orientation = Orientation.Vertical; // half-width column
             _languageRestartPanel.Children.Add(new TextBlock
             {
                 Text = L("RHI shows the new language after a restart."),
@@ -102,6 +113,16 @@ public partial class SettingsHandler
             };
             _languageRestartPanel.Children.Add(restart);
             body.Children.Add(_languageRestartPanel);
+
+            if (inAppearance != null)
+            {
+                inAppearance.Children.Insert(0, body);
+                body.Margin = new Thickness(0, 0, 0, 6);
+                if (_appearanceTitle != null) _appearanceTitle.Text = L("Language and appearance");
+                if (_appearanceDesc != null)
+                    _appearanceDesc.Text = L("RHI's language, colours and sizes. Pick a theme, or Custom to choose your own colours. Colours and sizes change straight away.");
+                return;
+            }
 
             // First card of the section, under its heading
             int at = 0;

@@ -393,6 +393,8 @@ public partial class SettingsHandler
         EnsureBackupCard();           // after the Game library card, in Tools & Maintenance
         EnsureOsCustomBuildsCard();
         EnsureControllerSetting();
+        EnsureLaunchSection();         // Launch & presets, after Displays (before the cards that go in it)
+        EnsureDisplaysLayout();        // Displays: Colour and DLDSR cards in two columns
         EnsureMinimiseForGameSetting();
         EnsureShippedAddonsSetting();
         EnsureOverlaySideSetting();   // under Built-in add-ons
@@ -409,7 +411,7 @@ public partial class SettingsHandler
         EnsureLaunchButtonRows();
         EnsureShaderCompileRow();
         EnsureSteamGridDbCard();
-        EnsureTunePresetsSection();  // before the nav, so it gets a jump button (just before Components)
+        EnsureTunePresetsSection();  // a card in Launch & presets, after Display modes
         EnsureRhiOverlaySection();   // before the nav, so it gets a jump button (just before Tools)
         EnsureAchievementsSection(); // a card in the overlay section, so after it
         EnsureSettingsNavigation();
@@ -424,6 +426,8 @@ public partial class SettingsHandler
         _restoreKey = ViewModel.Settings.SettingsLastSection;
         // Achievements was its own section before 2.9.5 Beta 3; it's a card in the overlay section now
         if (string.Equals(_restoreKey, "Achievements", StringComparison.OrdinalIgnoreCase)) _restoreKey = "RhiOverlay";
+        // Tune presets was its own section before 2.9.6.4 Beta 6; it's a card in Launch & presets now
+        if (string.Equals(_restoreKey, "Tune", StringComparison.OrdinalIgnoreCase)) _restoreKey = LaunchSectionKey;
         if (string.IsNullOrEmpty(_restoreKey) || FindSection(_restoreKey) == null)
             _restoreKey = _sections.Count > 0 ? _sections[0].Key : null;
         SetHighlightedSection(_restoreKey);

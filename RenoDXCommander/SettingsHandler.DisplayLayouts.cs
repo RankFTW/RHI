@@ -1,7 +1,8 @@
-// SettingsHandler.DisplayLayouts.cs -- Settings › Display › "Display layout on launch" card (built in C#, XAML
-// constraint): the default layout RHI switches to when it launches a game (put back when the game closes), and
-// saved layouts (any arrangement the user sets up in Windows, saved with Save current layout). Inserted after the
-// HDR / resolution card the first time Settings opens; re-read each time Settings opens.
+// SettingsHandler.DisplayLayouts.cs -- "Display layout" in Settings › Launch & presets › When a game starts (right
+// column; built in C#, XAML constraint): the default layout RHI switches to when it launches a game (put back when
+// the game closes), and saved layouts (any arrangement the user sets up in Windows, saved with Save current layout).
+// Added the first time Settings opens (its own card in Displays if Launch & presets couldn't be made); re-read each
+// time Settings opens.
 // Windows calls: Services/DisplayLayoutService.cs; saved layouts: Services/DisplayLayoutStore.cs.
 
 using Microsoft.UI.Xaml;
@@ -26,38 +27,46 @@ public partial class SettingsHandler
         if (_dlCardFailed) return;
         try
         {
-            StackPanel? section = null;
-            foreach (var child in _window.SettingsCardsPanel.Children)
-                if (child is StackPanel sp && sp.Tag is string t && t == "Section:Display") { section = sp; break; }
-            if (section == null)
-            {
-                _dlCardFailed = true;
-                CrashReporter.Log("[SettingsHandler.EnsureDisplayLayoutsCard] Display section not found — card not added");
-                return;
-            }
-
-            var card = new Border { Style = FindStyle("SettingsCardStyle") };
-            var outer = new StackPanel { Spacing = 10 };
-            card.Child = outer;
-            var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = L("Display layout on launch"), Style = FindStyle("SettingsCardTitleStyle") });
-            head.Children.Add(new TextBlock
-            {
-                Text = L("Which displays are on when RHI launches a game: extend, duplicate, one display only, or a layout you saved. "
-                     + "Your layout from before is put back when the game closes. Windows can't turn HDR on while displays are duplicated, "
-                     + "so switching to one display first lets HDR on launch work. Each game can have its own choice in its ⚙ (Launching)."),
-                Style = FindStyle("SettingsCardDescStyle"),
-                TextWrapping = TextWrapping.Wrap,
-            });
-            outer.Children.Add(head);
-            _dlBody = new StackPanel { Spacing = 10 };
-            outer.Children.Add(_dlBody);
+            var head = MakeCardHead(L("Display layout"),
+                L("Which displays are on while the game runs."),
+                L("Which displays are on when RHI launches a game: extend, duplicate, one display only, or a layout you saved. "
+                + "Your layout from before is put back when the game closes. Windows can't turn HDR on while displays are duplicated, "
+                + "so switching to one display first lets HDR on launch work. Each game can have its own choice in its ⚙ (Launching)."),
+                titleStyle: "SettingsHeadStyle");
+            _dlBody = new StackPanel { Spacing = 9 };
             _dlStatus = new TextBlock { Style = FindStyle("SettingsNoteStyle"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
-            outer.Children.Add(_dlStatus);
 
-            int idx = section.Children.IndexOf(_window.ResolutionControlCard);
-            if (idx >= 0) section.Children.Insert(idx + 1, card);
-            else section.Children.Add(card);
+            EnsureLaunchSection();
+            if (_launchRightCol is { } col)
+            {
+                head.Margin = new Thickness(0, 6, 0, 0);
+                col.Children.Add(head);
+                col.Children.Add(_dlBody);
+                col.Children.Add(_dlStatus);
+            }
+            else
+            {
+                // Fallback: its own card in the Displays section, after the Colour card
+                StackPanel? section = null;
+                foreach (var child in _window.SettingsCardsPanel.Children)
+                    if (child is StackPanel sp && sp.Tag is string t && t == "Section:Display") { section = sp; break; }
+                if (section == null)
+                {
+                    _dlCardFailed = true;
+                    _dlBody = null;
+                    CrashReporter.Log("[SettingsHandler.EnsureDisplayLayoutsCard] Display section not found — card not added");
+                    return;
+                }
+                var card = new Border { Style = FindStyle("SettingsCardStyle") };
+                var outer = new StackPanel { Spacing = 10 };
+                card.Child = outer;
+                outer.Children.Add(head);
+                outer.Children.Add(_dlBody);
+                outer.Children.Add(_dlStatus);
+                int idx = section.Children.IndexOf(_window.ResolutionControlCard);
+                if (idx >= 0) section.Children.Insert(idx + 1, card);
+                else section.Children.Add(card);
+            }
             _ = LoadDisplayLayoutsCardAsync();
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException)
@@ -110,7 +119,7 @@ public partial class SettingsHandler
             if (combo.SelectedIndex < 0 || combo.SelectedIndex >= choices.Count) return;
             ViewModel.SetDisplayLayoutDefault(choices[combo.SelectedIndex].Value);
         };
-        _dlBody.Children.Add(SettingRow(L("Default for all games"), combo, 300));
+        _dlBody.Children.Add(SettingRow(L("Default for all games"), combo));
         _dlBody.Children.Add(new TextBlock
         {
             Text = current != null ? L("Now: {0}", current) : L("Couldn't read the current layout from Windows."),
@@ -119,14 +128,13 @@ public partial class SettingsHandler
         });
 
         // ── Saved layouts ──
-        _dlBody.Children.Add(new TextBlock { Text = L("Saved layouts"), Style = FindStyle("SettingsHeadStyle"), Margin = new Thickness(0, 6, 0, 0) });
-        _dlBody.Children.Add(new TextBlock
-        {
-            Text = L("For any other arrangement: set Windows up the way you want it (Win+P or Windows display settings), "
-                 + "then save it here. RHI keeps which displays are on, which are duplicated, their positions and resolutions."),
-            Style = FindStyle("SettingsHelpStyle"),
-            TextWrapping = TextWrapping.Wrap,
-        });
+        var savedHead = MakeCardHead(L("Saved layouts"),
+            L("Set Windows up the way you want, then save it to pick it above."),
+            L("For any other arrangement: set Windows up the way you want it (Win+P or Windows display settings), "
+            + "then save it here. RHI keeps which displays are on, which are duplicated, their positions and resolutions."),
+            titleStyle: "SettingsHeadStyle");
+        savedHead.Margin = new Thickness(0, 6, 0, 0);
+        _dlBody.Children.Add(savedHead);
 
         var nameBox = new TextBox
         {

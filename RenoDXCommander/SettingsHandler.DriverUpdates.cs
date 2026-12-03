@@ -41,19 +41,18 @@ public partial class SettingsHandler
             }
 
             var settings = ViewModel.Settings;
-            var outer = new StackPanel { Spacing = 9 };
-            outer.Children.Add(new TextBlock { Text = L("Driver updates"), Style = FindStyle("SettingsCardTitleStyle") });
-            outer.Children.Add(new TextBlock
-            {
-                Text = L("RHI checks NVIDIA for a newer driver for your graphics card and can download and install it, with or without the extras (NVIDIA App, HD Audio, PhysX)."),
-                Style = FindStyle("SettingsCardDescStyle"),
-                TextWrapping = TextWrapping.Wrap,
-            });
+            var outer = new StackPanel { Spacing = 12 };
+            outer.Children.Add(MakeCardHead(L("Driver updates"),
+                L("RHI checks NVIDIA for a newer driver for your graphics card and can download and install it, with or without the extras (NVIDIA App, HD Audio, PhysX).")));
 
+            // Two columns: the driver you have and the newest one on the left, the options on the right
+            outer.Children.Add(MakeTwoColumns(out var stateCol, out var optionsCol));
+            stateCol.Children.Add(new TextBlock { Text = L("Your driver"), Style = FindStyle("SettingsHeadStyle") });
+            optionsCol.Children.Add(new TextBlock { Text = L("Options"), Style = FindStyle("SettingsHeadStyle") });
             _driverInstalledText = new TextBlock { Style = FindStyle("SettingsLabelStyle"), TextWrapping = TextWrapping.Wrap };
             _driverLatestText = new TextBlock { Style = FindStyle("SettingsLabelStyle"), TextWrapping = TextWrapping.Wrap };
-            outer.Children.Add(_driverInstalledText);
-            outer.Children.Add(_driverLatestText);
+            stateCol.Children.Add(_driverInstalledText);
+            stateCol.Children.Add(_driverLatestText);
 
             var buttons = new Controls.WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
             var check = DriverButton(L("Check now"), false, L("Ask NVIDIA for the newest driver now."));
@@ -74,7 +73,7 @@ public partial class SettingsHandler
             _driverNotesBtn = DriverButton(L("Release notes"), false, L("Open NVIDIA's page for this driver in the browser."));
             _driverNotesBtn.Click += (s, e) => _window.OpenDriverReleaseNotes();
             buttons.Children.Add(_driverNotesBtn);
-            outer.Children.Add(buttons);
+            stateCol.Children.Add(buttons);
 
             var branch = new ComboBox { Style = FindStyle("SettingsComboStyle") };
             branch.Items.Add(new ComboBoxItem { Content = L("Game Ready") });
@@ -89,7 +88,7 @@ public partial class SettingsHandler
                 catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.DriverUpdates] Check failed — {ex.Message}"); }
                 RefreshDriverUpdatesCard();
             };
-            outer.Children.Add(SettingRow(L("Driver type"), branch));
+            optionsCol.Children.Add(SettingRow(L("Driver type"), branch));
 
             var notify = new ComboBox { Style = FindStyle("SettingsComboStyle") };
             notify.Items.Add(new ComboBoxItem { Content = L("Off") });
@@ -101,7 +100,7 @@ public partial class SettingsHandler
                 if (_driverCardRefreshing || notify.SelectedIndex < 0) return;
                 ViewModel.SetDriverUpdateOption("Notify", notify.SelectedIndex == 1 ? "true" : "false");
             };
-            outer.Children.Add(SettingRow(L("Tell me about new drivers"), notify));
+            optionsCol.Children.Add(SettingRow(L("Tell me about new drivers"), notify));
 
             var mode = new ComboBox { Style = FindStyle("SettingsComboStyle") };
             mode.Items.Add(new ComboBoxItem { Content = L("Driver only (recommended)") });
@@ -114,7 +113,7 @@ public partial class SettingsHandler
                 if (_driverCardRefreshing || mode.SelectedIndex < 0) return;
                 ViewModel.SetDriverUpdateOption("Mode", DriverModes[mode.SelectedIndex]);
             };
-            outer.Children.Add(SettingRow(L("Install type"), mode));
+            optionsCol.Children.Add(SettingRow(L("Install type"), mode));
 
             _driverUpdateCard = new Border { Style = FindStyle("SettingsCardStyle"), Child = outer };
             int index = Math.Min(1, section.Children.Count); // after the heading + description block

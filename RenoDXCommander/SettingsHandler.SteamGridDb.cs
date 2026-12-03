@@ -58,20 +58,22 @@ public partial class SettingsHandler
             var card = new Border { Style = FindStyle("SettingsCardStyle") };
             var body = new StackPanel { Spacing = 9 };
             card.Child = body;
-            body.Children.Add(new TextBlock { Text = L("Artwork"), Style = FindStyle("SettingsCardTitleStyle") });
-            body.Children.Add(new TextBlock
-            {
-                Text = L("Covers and banners in the Spotlight layout. With your own free SteamGridDB API key you can also browse "
-                     + "community art for your games (right-click a game › Artwork › Browse covers / Browse banners)."),
-                Style = FindStyle("SettingsNoteStyle"),
-                TextWrapping = TextWrapping.Wrap,
-            });
+            body.Spacing = 12;
+            body.Children.Add(MakeCardHead(L("Artwork"),
+                L("Covers and banners in the Spotlight layout."),
+                L("Covers and banners in the Spotlight layout. With your own free SteamGridDB API key you can also browse "
+                + "community art for your games (right-click a game › Artwork › Browse covers / Browse banners).")));
 
-            body.Children.Add(MakeArtOnOffRow(N("Use my Steam library artwork"), ViewModel.Settings.UseSteamLibraryArt,
+            // Two columns: where art comes from on the left, the SteamGridDB key on the right
+            body.Children.Add(MakeTwoColumns(out var artCol, out var keyCol));
+            artCol.Children.Add(new TextBlock { Text = L("Sources"), Style = FindStyle("SettingsHeadStyle") });
+            keyCol.Children.Add(new TextBlock { Text = "SteamGridDB", Style = FindStyle("SettingsHeadStyle") });
+
+            artCol.Children.Add(MakeArtOnOffRow(N("Use my Steam library artwork"), ViewModel.Settings.UseSteamLibraryArt,
                 L("Show the covers and banners you set for your games in Steam (including games added to Steam as non-Steam games),\n"
               + "instead of Steam's own art. Art you pick in RHI still comes first."),
                 on => ViewModel.Settings.UseSteamLibraryArt = on));
-            body.Children.Add(MakeArtOnOffRow(N("Fill in missing artwork from SteamGridDB"), ViewModel.Settings.AutoSteamGridDbArt,
+            artCol.Children.Add(MakeArtOnOffRow(N("Fill in missing artwork from SteamGridDB"), ViewModel.Settings.AutoSteamGridDbArt,
                 L("For games Steam has no cover or banner for, use the top-rated one on SteamGridDB.\n"
               + "Needs your SteamGridDB API key below."),
                 on => ViewModel.Settings.AutoSteamGridDbArt = on));
@@ -82,7 +84,7 @@ public partial class SettingsHandler
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
             row.Children.Add(new TextBlock
             {
-                Text = L("SteamGridDB API key"),
+                Text = L("API key"),
                 Style = FindStyle("SettingsLabelStyle"),
                 VerticalAlignment = VerticalAlignment.Center,
             });
@@ -108,10 +110,10 @@ public partial class SettingsHandler
             inner.Children.Add(_sgdbSaveBtn);
             Grid.SetColumn(inner, 1);
             row.Children.Add(inner);
-            body.Children.Add(row);
+            keyCol.Children.Add(row);
 
             _sgdbStatus = new TextBlock { Style = FindStyle("SettingsNoteStyle"), TextWrapping = TextWrapping.Wrap };
-            body.Children.Add(_sgdbStatus);
+            keyCol.Children.Add(_sgdbStatus);
 
             var buttons = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
             var link = new HyperlinkButton
@@ -139,7 +141,7 @@ public partial class SettingsHandler
                 _window.ReloadAllArt();
             };
             buttons.Children.Add(_sgdbClearBtn);
-            body.Children.Add(buttons);
+            keyCol.Children.Add(buttons);
 
             // After the existing Accounts card(s): the section's last child
             section.Children.Add(card);

@@ -1177,7 +1177,8 @@
                         <!-- ══════════════════════════════════════════════════════════
                              SETTINGS SECTIONS — each section is an unnamed StackPanel with
                              Tag="Section:<Key>" (found from C# by Tag, never by x:Name).
-                             Keys: General, Accounts, ReShade, Display, Dlss, Driver, Components, Tools.
+                             Keys: General, Accounts, ReShade, Display, Dlss, Driver, Components, Tools. C# adds Launch
+                             (after Display) and RhiOverlay (before Tools).
                              New settings go into the matching section.
                              ══════════════════════════════════════════════════════════ -->
 
@@ -1253,7 +1254,7 @@
 
                                         <Border Grid.Column="1" Width="1" Background="{StaticResource BorderDefaultBrush}"/>
 
-                                        <!-- Right: Automatic updates (Components, DLSS, Streamline) -->
+                                        <!-- Right: Automatic updates (Components; DLSS and Streamline are in the DLSS / Streamline section) -->
                                         <StackPanel Grid.Column="2" Spacing="9" Margin="20,0,0,0" VerticalAlignment="Top">
                                             <TextBlock Text="Automatic updates" Style="{StaticResource SettingsHeadStyle}"/>
                                             <Grid ColumnSpacing="10">
@@ -1272,34 +1273,8 @@
                                             </Grid>
                                             <TextBlock Style="{StaticResource SettingsHelpStyle}"
                                                        Text="ReShade, RenoDX, ReLimiter, Display Commander, OptiScaler, RE Framework, Luma, DXVK and DOF Fix, installed in the background."/>
-                                            <Grid ColumnSpacing="10">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="*" MaxWidth="210"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="DLSS" Style="{StaticResource SettingsLabelStyle}"/>
-                                                <ComboBox Grid.Column="1" x:Name="AutoUpdateDlssCombo" x:FieldModifier="internal"
-                                                          Style="{StaticResource SettingsComboStyle}"
-                                                          ToolTipService.ToolTip="Swaps games to the newest DLSS when a new version is released. Only affects games on the previous latest version; older versions you picked yourself are left alone."
-                                                          SelectionChanged="AutoUpdateDlssCombo_SelectionChanged">
-                                                    <ComboBoxItem Content="Off"/>
-                                                    <ComboBoxItem Content="On"/>
-                                                </ComboBox>
-                                            </Grid>
-                                            <Grid ColumnSpacing="10">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="*" MaxWidth="210"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Streamline" Style="{StaticResource SettingsLabelStyle}"/>
-                                                <ComboBox Grid.Column="1" x:Name="AutoUpdateStreamlineCombo" x:FieldModifier="internal"
-                                                          Style="{StaticResource SettingsComboStyle}"
-                                                          ToolTipService.ToolTip="Swaps games to the newest Streamline when a new version is released. Only affects games on the previous latest version; older versions you picked yourself are left alone."
-                                                          SelectionChanged="AutoUpdateStreamlineCombo_SelectionChanged">
-                                                    <ComboBoxItem Content="Off"/>
-                                                    <ComboBoxItem Content="On"/>
-                                                </ComboBox>
-                                            </Grid>
+                                            <TextBlock Style="{StaticResource SettingsNoteStyle}"
+                                                       Text="DLSS and Streamline updates are in the DLSS / Streamline section."/>
                                             <TextBlock Style="{StaticResource SettingsNoteStyle}"
                                                        Text="RHI's own updates are never installed without asking."/>
                                         </StackPanel>
@@ -1869,17 +1844,80 @@
                              ══════════════════════════════════════════════════════════ -->
                         <StackPanel Tag="Section:Display" Spacing="12">
                             <StackPanel Spacing="3">
-                                <TextBlock Text="Display &amp; HDR" FontSize="18" FontWeight="Bold"
+                                <TextBlock Text="Displays" FontSize="18" FontWeight="Bold"
                                            Foreground="{StaticResource TextPrimaryBrush}"/>
-                                <TextBlock Text="What happens to your screen when you launch a game through RHI, and display options without the NVIDIA Control Panel."
+                                <TextBlock Text="Your monitors as they are now: resolution and HDR, colour output, DLDSR and RTX Video, without the NVIDIA Control Panel."
                                            FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
                             </StackPanel>
 
-                            <!-- Card: Display -->
+                            <!-- HDR / resolution on launch: moved into Launch &amp; presets › When a game starts the first time
+                                 Settings opens (SettingsHandler.LaunchSection.cs); shown here only if that fails -->
+                            <StackPanel x:Name="LaunchHdrResColumn" x:FieldModifier="internal" Spacing="9" VerticalAlignment="Top">
+                                <TextBlock Text="HDR and resolution" Style="{StaticResource SettingsHeadStyle}"/>
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*" MaxWidth="210"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Windows HDR" Style="{StaticResource SettingsLabelStyle}"/>
+                                    <Grid Grid.Column="1" ColumnSpacing="6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="HdrAutoToggleCombo" x:FieldModifier="internal"
+                                                  Style="{StaticResource SettingsComboStyle}"
+                                                  ToolTipService.ToolTip="When On, Windows HDR is automatically enabled when launching a game through RHI and disabled when the game exits."
+                                                  SelectionChanged="HdrAutoToggleCombo_SelectionChanged">
+                                            <ComboBoxItem Content="Off"/>
+                                            <ComboBoxItem Content="On"/>
+                                        </ComboBox>
+                                        <Button Grid.Column="1" Content="⚙" Click="HdrSelectMonitors_Click"
+                                                Style="{StaticResource SettingsIconButtonStyle}" Foreground="{StaticResource SettingsLabelBrush}"
+                                                ToolTipService.ToolTip="Select which monitors to enable HDR on. Empty = primary display only."/>
+                                    </Grid>
+                                </Grid>
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*" MaxWidth="210"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Change resolution" Style="{StaticResource SettingsLabelStyle}"/>
+                                    <Grid Grid.Column="1" ColumnSpacing="6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="ResAutoToggleCombo" x:FieldModifier="internal"
+                                                  Style="{StaticResource SettingsComboStyle}"
+                                                  ToolTipService.ToolTip="When On, switches to the target resolution on game launch and restores it on exit."
+                                                  SelectionChanged="ResAutoToggleCombo_SelectionChanged">
+                                            <ComboBoxItem Content="Off"/>
+                                            <ComboBoxItem Content="On"/>
+                                        </ComboBox>
+                                        <Button Grid.Column="1" Content="⚙" Click="ResSelectMonitors_Click"
+                                                Style="{StaticResource SettingsIconButtonStyle}" Foreground="{StaticResource SettingsLabelBrush}"
+                                                ToolTipService.ToolTip="Select which monitors to change resolution on."/>
+                                    </Grid>
+                                </Grid>
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*" MaxWidth="210"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Resolution" Style="{StaticResource SettingsLabelStyle}"/>
+                                    <ComboBox Grid.Column="1" x:Name="ResolutionTargetCombo" x:FieldModifier="internal"
+                                              Style="{StaticResource SettingsComboStyle}"
+                                              ToolTipService.ToolTip="Desktop resolution to switch to before a game launches. Restored on game exit."
+                                              SelectionChanged="ResolutionTargetCombo_SelectionChanged"/>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Card: Colour (output colour, Digital vibrance). Monitors (C#) goes above it, DLDSR and RTX Video below -->
                             <Border x:Name="ResolutionControlCard" x:FieldModifier="internal"
                                     Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel Spacing="12">
-                                    <TextBlock Text="Display" Style="{StaticResource SettingsCardTitleStyle}"/>
+                                    <TextBlock Text="Colour" Style="{StaticResource SettingsCardTitleStyle}"/>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
@@ -1887,74 +1925,8 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <!-- Left: When a game starts (HDR + resolution auto-toggle, target resolution) -->
+                                        <!-- Left: Output colour -->
                                         <StackPanel Grid.Column="0" Spacing="9" Margin="0,0,20,0" VerticalAlignment="Top">
-                                            <TextBlock Text="When a game starts" Style="{StaticResource SettingsHeadStyle}"/>
-                                            <TextBlock Style="{StaticResource SettingsNoteStyle}"
-                                                       Text="Undone automatically when the game closes."/>
-                                            <Grid ColumnSpacing="10">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="*" MaxWidth="210"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Windows HDR" Style="{StaticResource SettingsLabelStyle}"/>
-                                                <Grid Grid.Column="1" ColumnSpacing="6">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <ComboBox x:Name="HdrAutoToggleCombo" x:FieldModifier="internal"
-                                                              Style="{StaticResource SettingsComboStyle}"
-                                                              ToolTipService.ToolTip="When On, Windows HDR is automatically enabled when launching a game through RHI and disabled when the game exits."
-                                                              SelectionChanged="HdrAutoToggleCombo_SelectionChanged">
-                                                        <ComboBoxItem Content="Off"/>
-                                                        <ComboBoxItem Content="On"/>
-                                                    </ComboBox>
-                                                    <Button Grid.Column="1" Content="⚙" Click="HdrSelectMonitors_Click"
-                                                            Style="{StaticResource SettingsIconButtonStyle}" Foreground="{StaticResource SettingsLabelBrush}"
-                                                            ToolTipService.ToolTip="Select which monitors to enable HDR on. Empty = primary display only."/>
-                                                </Grid>
-                                            </Grid>
-                                            <Grid ColumnSpacing="10">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="*" MaxWidth="210"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Change resolution" Style="{StaticResource SettingsLabelStyle}"/>
-                                                <Grid Grid.Column="1" ColumnSpacing="6">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <ComboBox x:Name="ResAutoToggleCombo" x:FieldModifier="internal"
-                                                              Style="{StaticResource SettingsComboStyle}"
-                                                              ToolTipService.ToolTip="When On, switches to the target resolution on game launch and restores it on exit."
-                                                              SelectionChanged="ResAutoToggleCombo_SelectionChanged">
-                                                        <ComboBoxItem Content="Off"/>
-                                                        <ComboBoxItem Content="On"/>
-                                                    </ComboBox>
-                                                    <Button Grid.Column="1" Content="⚙" Click="ResSelectMonitors_Click"
-                                                            Style="{StaticResource SettingsIconButtonStyle}" Foreground="{StaticResource SettingsLabelBrush}"
-                                                            ToolTipService.ToolTip="Select which monitors to change resolution on."/>
-                                                </Grid>
-                                            </Grid>
-                                            <Grid ColumnSpacing="10">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="*" MaxWidth="210"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Resolution" Style="{StaticResource SettingsLabelStyle}"/>
-                                                <ComboBox Grid.Column="1" x:Name="ResolutionTargetCombo" x:FieldModifier="internal"
-                                                          Style="{StaticResource SettingsComboStyle}"
-                                                          ToolTipService.ToolTip="Desktop resolution to switch to before a game launches. Restored on game exit."
-                                                          SelectionChanged="ResolutionTargetCombo_SelectionChanged"/>
-                                            </Grid>
-                                        </StackPanel>
-
-                                        <Border Grid.Column="1" Width="1" Background="{StaticResource BorderDefaultBrush}"/>
-
-                                        <!-- Right: Output colour -->
-                                        <StackPanel Grid.Column="2" Spacing="9" Margin="20,0,0,0" VerticalAlignment="Top">
                                             <TextBlock Text="Output colour" Style="{StaticResource SettingsHeadStyle}"
                                                        ToolTipService.ToolTip="Set display colour depth and dynamic range without opening NVIDIA Control Panel."/>
                                             <!-- Monitor row: C# hides the combo's parent row when no NVIDIA display is found -->
@@ -2006,26 +1978,29 @@
                                                     <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="SettingsButtonBlueBrush"/>
                                                 </Button.Resources>
                                             </Button>
-                                            <Grid ColumnSpacing="10">
+                                        </StackPanel>
+
+                                        <!-- Right: Digital vibrance -->
+                                        <Border Grid.Column="1" Width="1" Background="{StaticResource BorderDefaultBrush}"/>
+                                        <Grid Grid.Column="2" ColumnSpacing="10" Margin="20,0,0,0" VerticalAlignment="Top">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*" MaxWidth="210"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Digital vibrance" Style="{StaticResource SettingsLabelStyle}"/>
+                                            <Grid Grid.Column="1" ColumnSpacing="6">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="*" MaxWidth="210"/>
+                                                    <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Digital vibrance" Style="{StaticResource SettingsLabelStyle}"/>
-                                                <Grid Grid.Column="1" ColumnSpacing="6">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="Per monitor" FontSize="12" VerticalAlignment="Center"
-                                                               Foreground="{StaticResource SettingsHelpBrush}"/>
-                                                    <Button Grid.Column="1" Content="Adjust"
-                                                            Click="DigitalVibrance_Click"
-                                                            Style="{StaticResource SettingsIconButtonStyle}" Foreground="{StaticResource SettingsLabelBrush}"
-                                                            ToolTipService.ToolTip="Adjust NVIDIA Digital Vibrance (color saturation) per-display. Saved values are automatically restored on app startup."/>
-                                                </Grid>
+                                                <TextBlock Text="Per monitor" FontSize="12" VerticalAlignment="Center"
+                                                           Foreground="{StaticResource SettingsHelpBrush}"/>
+                                                <Button Grid.Column="1" Content="Adjust"
+                                                        Click="DigitalVibrance_Click"
+                                                        Style="{StaticResource SettingsIconButtonStyle}" Foreground="{StaticResource SettingsLabelBrush}"
+                                                        ToolTipService.ToolTip="Adjust NVIDIA Digital Vibrance (color saturation) per-display. Saved values are automatically restored on app startup."/>
                                             </Grid>
-                                        </StackPanel>
+                                        </Grid>
                                     </Grid>
                                 </StackPanel>
                             </Border>
@@ -2156,16 +2131,14 @@
                                                 <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="SettingsButtonBlueBrush"/>
                                             </Button.Resources>
                                         </Button>
-                                        <TextBlock Style="{StaticResource SettingsNoteStyle}" Foreground="{StaticResource AccentBlueBrush}"
-                                                   Text="Automatic DLSS and Streamline updates: General › Updates."/>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
 
-                            <!-- Card: Indicator, frame generation and batch deploy -->
+                            <!-- Card: Updates, indicator, frame generation and batch deploy -->
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel Spacing="12">
-                                    <TextBlock Text="Indicator, frame generation and batch deploy" Style="{StaticResource SettingsCardTitleStyle}"/>
+                                    <TextBlock Text="Updates and options" Style="{StaticResource SettingsCardTitleStyle}"/>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
@@ -2224,9 +2197,38 @@
 
                                         <Border Grid.Column="1" Width="1" Background="{StaticResource BorderDefaultBrush}"/>
 
-                                        <!-- Right: Batch deploy -->
+                                        <!-- Right: Automatic updates (moved from General › Updates in Dec 2026) + Batch deploy -->
                                         <StackPanel Grid.Column="2" Spacing="9" Margin="20,0,0,0" VerticalAlignment="Top">
-                                            <TextBlock Text="Batch deploy" Style="{StaticResource SettingsHeadStyle}"/>
+                                            <TextBlock Text="Automatic updates" Style="{StaticResource SettingsHeadStyle}"/>
+                                            <Grid ColumnSpacing="10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*" MaxWidth="210"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="DLSS" Style="{StaticResource SettingsLabelStyle}"/>
+                                                <ComboBox Grid.Column="1" x:Name="AutoUpdateDlssCombo" x:FieldModifier="internal"
+                                                          Style="{StaticResource SettingsComboStyle}"
+                                                          ToolTipService.ToolTip="Swaps games to the newest DLSS when a new version is released. Only affects games on the previous latest version; older versions you picked yourself are left alone."
+                                                          SelectionChanged="AutoUpdateDlssCombo_SelectionChanged">
+                                                    <ComboBoxItem Content="Off"/>
+                                                    <ComboBoxItem Content="On"/>
+                                                </ComboBox>
+                                            </Grid>
+                                            <Grid ColumnSpacing="10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*" MaxWidth="210"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Streamline" Style="{StaticResource SettingsLabelStyle}"/>
+                                                <ComboBox Grid.Column="1" x:Name="AutoUpdateStreamlineCombo" x:FieldModifier="internal"
+                                                          Style="{StaticResource SettingsComboStyle}"
+                                                          ToolTipService.ToolTip="Swaps games to the newest Streamline when a new version is released. Only affects games on the previous latest version; older versions you picked yourself are left alone."
+                                                          SelectionChanged="AutoUpdateStreamlineCombo_SelectionChanged">
+                                                    <ComboBoxItem Content="Off"/>
+                                                    <ComboBoxItem Content="On"/>
+                                                </ComboBox>
+                                            </Grid>
+                                            <TextBlock Text="Batch deploy" Style="{StaticResource SettingsHeadStyle}" Margin="0,6,0,0"/>
                                             <TextBlock Style="{StaticResource SettingsNoteStyle}"
                                                        Text="Put DLSS and Streamline versions and presets on many games at once."/>
                                             <Button Content="Batch deploy" Click="MassDlssDeploy_Click"
@@ -2484,7 +2486,7 @@
                             <StackPanel Spacing="3">
                                 <TextBlock Text="Components" FontSize="18" FontWeight="Bold"
                                            Foreground="{StaticResource TextPrimaryBrush}"/>
-                                <TextBlock Text="Defaults for ReLimiter, OptiScaler and GITC Uplift. Each game's ⚙ overrides these."
+                                <TextBlock Text="Defaults for ReLimiter, OptiScaler, GITC Uplift and HSF. Each game's ⚙ overrides these."
                                            FontSize="12" LineHeight="17" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
                             </StackPanel>
 
@@ -2569,8 +2571,8 @@
 
                                         <Border Grid.Column="1" Width="1" Background="{StaticResource BorderDefaultBrush}"/>
 
-                                        <!-- Right: OptiScaler -->
-                                        <StackPanel Grid.Column="2" Spacing="9" Margin="20,0,0,0" VerticalAlignment="Top">
+                                        <!-- Right: OptiScaler (Custom builds is added under it in C#, SettingsHandler.OsCustomBuilds.cs) -->
+                                        <StackPanel x:Name="OsSettingsColumn" x:FieldModifier="internal" Grid.Column="2" Spacing="9" Margin="20,0,0,0" VerticalAlignment="Top">
                                             <TextBlock Text="OptiScaler" Style="{StaticResource SettingsHeadStyle}"
                                                        ToolTipService.ToolTip="GPU type, DLSS input settings, and overlay hotkey for OptiScaler installations."/>
                                             <Grid ColumnSpacing="10">

@@ -1,4 +1,4 @@
-// SettingsHandler.LaunchButtons.cs -- Settings › Display & HDR › Display › "When a game starts": two Show / Hide
+// SettingsHandler.LaunchButtons.cs -- Settings › Launch & presets › When a game starts (HDR and resolution): two Show / Hide
 // rows (built in C#, XAML constraint) for the HDR and Resolution buttons on game pages, each placed under its own
 // setting. Hiding a button only hides it: a game's own HDR / resolution choice still applies at launch.
 
@@ -35,9 +35,9 @@ public partial class SettingsHandler
     /// <summary>Inserts a Show / Hide row just below the setting row that holds <paramref name="anchor"/>.</summary>
     private void AddLaunchButtonRow(FrameworkElement anchor, string label, string tooltip, Func<bool> get, Action<bool> set)
     {
-        // Searched down from the card: FrameworkElement.Parent was null for these XAML elements
+        // Searched down from the column: FrameworkElement.Parent was null for these XAML elements
         var path = new List<UIElement>();
-        bool found = FindPath(_window.ResolutionControlCard, anchor, path);
+        bool found = FindPath(_window.LaunchHdrResColumn, anchor, path);
         int ci = found ? path.FindLastIndex(e => e is StackPanel) : -1; // the column; the next element is the row
         if (ci < 0 || ci + 1 >= path.Count || path[ci] is not StackPanel column || path[ci + 1] is not FrameworkElement row)
         {

@@ -1,6 +1,6 @@
-// SettingsHandler.Monitors.cs -- Settings › Display › "Monitors" card (built in C#, XAML constraint): desktop
-// resolution, refresh rate and Windows HDR for each connected monitor. Inserted after the DLDSR card (so above
-// RTX Video) the first time Settings opens; re-read each time Settings opens. A resolution or refresh rate change
+// SettingsHandler.Monitors.cs -- Settings › Displays › "Monitors" card (built in C#, XAML constraint): desktop
+// resolution, refresh rate and Windows HDR for each connected monitor. Inserted as the section's first card (above
+// Colour) the first time Settings opens; re-read each time Settings opens. A resolution or refresh rate change
 // shows "Keep these display settings?" and goes back after 15 seconds unless kept, like Windows does.
 // Windows calls: Services/HdrToggleService.Monitors.cs and Services/ResolutionToggleService.Monitors.cs.
 
@@ -52,22 +52,16 @@ public partial class SettingsHandler
             var card = new Border { Style = FindStyle("SettingsCardStyle") };
             var outer = new StackPanel { Spacing = 10 };
             card.Child = outer;
-            var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = L("Monitors"), Style = FindStyle("SettingsCardTitleStyle") });
-            head.Children.Add(new TextBlock
-            {
-                Text = L("Desktop resolution, refresh rate and Windows HDR for each connected monitor. Changes apply straight away. "
-                     + "After a resolution or refresh rate change, choose Keep within {0} seconds or it goes back, "
-                     + "so a monitor that goes blank comes back on its own.", MonRevertSeconds),
-                Style = FindStyle("SettingsCardDescStyle"),
-                TextWrapping = TextWrapping.Wrap,
-            });
-            outer.Children.Add(head);
+            outer.Children.Add(MakeCardHead(L("Monitors"),
+                L("Desktop resolution, refresh rate and Windows HDR for each connected monitor. Changes apply straight away."),
+                L("After a resolution or refresh rate change, choose Keep within {0} seconds or it goes back, "
+                + "so a monitor that goes blank comes back on its own.", MonRevertSeconds)));
             _monBody = new StackPanel { Spacing = 14 };
             outer.Children.Add(_monBody);
 
-            int idx = section.Children.IndexOf(_window.DldsrControlCard);
-            if (idx >= 0) section.Children.Insert(idx + 1, card);
+            // First card of the section: the monitors as they are now, then Colour, DLDSR and RTX Video
+            int idx = section.Children.IndexOf(_window.ResolutionControlCard);
+            if (idx >= 0) section.Children.Insert(idx, card);
             else section.Children.Add(card);
             _ = LoadMonitorsCardAsync();
         }

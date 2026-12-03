@@ -1,6 +1,7 @@
-// SettingsHandler.TunePresets.cs -- Settings › "Tune presets" section (built in C#, XAML constraint), inserted before
-// Components so it gets a jump button: the on/off switch for the Tune button on game pages, the preset list (edit,
-// rename, move, hide, delete; the built-in RHI Tuned can be reset instead of deleted) and Add preset.
+// SettingsHandler.TunePresets.cs -- "Tune presets" card in Settings › Launch & presets (built in C#, XAML
+// constraint; SettingsHandler.LaunchSection.cs makes the section): the on/off switch for the Tune button on game
+// pages, the preset list (Edit... plus a "⋯" menu: rename, move, hide, delete; the built-in RHI Tuned can be reset
+// instead of deleted) and Add preset.
 // Data: MainViewModel.Tune.cs. Editor: ShowTunePresetEditorAsync (a CogDialog).
 
 using Microsoft.UI.Xaml;
@@ -14,8 +15,8 @@ namespace RenoDXCommander;
 
 public partial class SettingsHandler
 {
-    private const string TuneSectionKey = "Tune";
     private StackPanel? _tuneBody;
+    private Border? _tuneCard;
     private TextBlock? _tuneStatus;
     private bool _tuneSectionFailed;
 
@@ -25,59 +26,31 @@ public partial class SettingsHandler
         if (_tuneSectionFailed) return;
         try
         {
-            var panel = _window.SettingsCardsPanel;
-            int index = -1;
-            for (int i = 0; i < panel.Children.Count; i++)
-                if (panel.Children[i] is StackPanel sp && sp.Tag is string t && t == "Section:Components") { index = i; break; }
-            if (index < 0)
+            var section = EnsureLaunchSection();
+            if (section == null)
             {
                 _tuneSectionFailed = true;
-                CrashReporter.Log("[SettingsHandler.EnsureTunePresetsSection] Components section not found — section not added");
+                CrashReporter.Log("[SettingsHandler.EnsureTunePresetsSection] Launch & presets section not found — card not added");
                 return;
             }
-
-            var section = new StackPanel { Tag = "Section:" + TuneSectionKey, Spacing = 12 };
-            var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock
-            {
-                Text = L("Tune presets"),
-                FontSize = 18,
-                FontWeight = Microsoft.UI.Text.FontWeights.Bold,
-                Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
-            });
-            head.Children.Add(new TextBlock
-            {
-                Text = L("One-click setups for the Tune button next to a game's name."),
-                FontSize = 12,
-                LineHeight = 17,
-                TextWrapping = TextWrapping.Wrap,
-                Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
-            });
-            section.Children.Add(head);
 
             var card = new Border { Style = FindStyle("SettingsCardStyle") };
             var outer = new StackPanel { Spacing = 10 };
             card.Child = outer;
-            var cardHead = new StackPanel { Spacing = 3 };
-            cardHead.Children.Add(new TextBlock { Text = L("Presets"), Style = FindStyle("SettingsCardTitleStyle") });
-            cardHead.Children.Add(new TextBlock
-            {
-                Text = L("A preset is a list of things to install and settings to apply: ReShade, an HDR mod (RenoDX or Luma), a frame limiter "
-                     + "(ReLimiter or Display Commander), DLSS and Streamline versions, DLSS presets and render scale, and NVIDIA driver settings. "
-                     + "Tune shows what it will do in that game first and skips what doesn't apply. Click the game's Tuned button to undo it: "
-                     + "only what tuning added or changed is removed or put back."),
-                Style = FindStyle("SettingsCardDescStyle"),
-                TextWrapping = TextWrapping.Wrap,
-            });
-            outer.Children.Add(cardHead);
+            outer.Children.Add(MakeCardHead(L("Tune presets"),
+                L("One-click setups for the Tune button next to a game's name."),
+                L("A preset is a list of things to install and settings to apply: ReShade, an HDR mod (RenoDX or Luma), a frame limiter "
+                + "(ReLimiter or Display Commander), DLSS and Streamline versions, DLSS presets and render scale, and NVIDIA driver settings. "
+                + "Tune shows what it will do in that game first and skips what doesn't apply. Click the game's Tuned button to undo it: "
+                + "only what tuning added or changed is removed or put back.")));
 
             _tuneBody = new StackPanel { Spacing = 10 };
             outer.Children.Add(_tuneBody);
             _tuneStatus = new TextBlock { Style = FindStyle("SettingsNoteStyle"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
             outer.Children.Add(_tuneStatus);
 
+            _tuneCard = card;
             section.Children.Add(card);
-            panel.Children.Insert(index, section);
             ViewModel.TunePresetsChanged += () => _window.DispatcherQueue.TryEnqueue(() =>
             {
                 if (_window.SettingsPanel.Visibility == Visibility.Visible) RefreshTunePresetsCard();
@@ -92,8 +65,8 @@ public partial class SettingsHandler
         }
     }
 
-    /// <summary>Opens the Tune presets section (from a game page's Tune menu).</summary>
-    internal void JumpToTunePresets() => JumpToSection(TuneSectionKey, animate: true, saveAsLast: false);
+    /// <summary>Opens Settings › Launch & presets at the Tune presets card (from a game page's Tune menu).</summary>
+    internal void JumpToTunePresets() => JumpToCard(LaunchSectionKey, _tuneCard);
 
     private void RefreshTunePresetsCard()
     {
@@ -102,6 +75,8 @@ public partial class SettingsHandler
         var vm = ViewModel;
         var store = vm.TunePresetStore;
         var presets = store.Presets;
+        // Two columns: the switch on the left, the list of presets on the right
+        _tuneBody.Children.Add(MakeTwoColumns(out var leftCol, out var rightCol));
 
         var onCombo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
         onCombo.Items.Add(new ComboBoxItem { Content = L("Off") });
@@ -115,9 +90,15 @@ public partial class SettingsHandler
             if (onCombo.SelectedIndex < 0) return;
             vm.SetTunePresetsEnabled(onCombo.SelectedIndex == 1);
         };
-        _tuneBody.Children.Add(SettingRow(L("Show on game pages"), onCombo));
+        leftCol.Children.Add(SettingRow(L("Show on game pages"), onCombo));
+        leftCol.Children.Add(new TextBlock
+        {
+            Text = L("With more than one preset shown, the game page's Tune button opens a menu to pick one."),
+            Style = FindStyle("SettingsHelpStyle"),
+            TextWrapping = TextWrapping.Wrap,
+        });
 
-        _tuneBody.Children.Add(new TextBlock { Text = L("Presets"), Style = FindStyle("SettingsHeadStyle") });
+        rightCol.Children.Add(new TextBlock { Text = L("Presets"), Style = FindStyle("SettingsHeadStyle") });
         for (int i = 0; i < presets.Count; i++)
         {
             var p = presets[i];
@@ -143,41 +124,42 @@ public partial class SettingsHandler
             ToolTipService.SetToolTip(label, TuneSummary(p));
             row.Children.Add(label);
 
-            var buttons = new Controls.WrapPanel { HorizontalSpacing = 6, VerticalSpacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
+            // Edit... and a "⋯" menu for the rest
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
             buttons.Children.Add(DmButton(L("Edit..."), DmKind.Normal, L("Choose what {0} installs and applies.", name),
                 async () => await ShowTunePresetEditorAsync(id)));
-            buttons.Children.Add(DmButton(L("Rename"), DmKind.Normal, L("Rename {0}", name), async () =>
+            var actions = new List<RowAction>
             {
-                var newName = await PromptTuneNameAsync(L("Rename preset"), L("New name for {0}:", name), L("Rename"), name, id);
-                if (newName != null && vm.RenameTunePreset(id, newName)) SetTuneStatus(L("Renamed {0} to {1}.", name, newName), false);
-            }));
-            var up = DmButton(L("Move up"), DmKind.Normal, L("Move this preset up in the game page's Tune menu"),
-                async () => { vm.MoveTunePreset(id, -1); await Task.CompletedTask; });
-            up.IsEnabled = i > 0;
-            buttons.Children.Add(up);
-            var down = DmButton(L("Move down"), DmKind.Normal, L("Move this preset down in the game page's Tune menu"),
-                async () => { vm.MoveTunePreset(id, 1); await Task.CompletedTask; });
-            down.IsEnabled = i < presets.Count - 1;
-            buttons.Children.Add(down);
-            buttons.Children.Add(DmButton(p.Hidden ? L("Show") : L("Hide"), DmKind.Normal,
-                p.Hidden ? L("Offer {0} on game pages again.", name) : L("Don't offer {0} on game pages (it's kept here, and games tuned with it can still be untuned).", name),
-                async () => { vm.SetTunePresetHidden(id, !p.Hidden); await Task.CompletedTask; }));
+                new(L("Rename"), L("Rename {0}", name), async () =>
+                {
+                    var newName = await PromptTuneNameAsync(L("Rename preset"), L("New name for {0}:", name), L("Rename"), name, id);
+                    if (newName != null && vm.RenameTunePreset(id, newName)) SetTuneStatus(L("Renamed {0} to {1}.", name, newName), false);
+                }),
+                new(L("Move up"), L("Move this preset up in the game page's Tune menu"),
+                    async () => { vm.MoveTunePreset(id, -1); await Task.CompletedTask; }, Enabled: i > 0),
+                new(L("Move down"), L("Move this preset down in the game page's Tune menu"),
+                    async () => { vm.MoveTunePreset(id, 1); await Task.CompletedTask; }, Enabled: i < presets.Count - 1),
+                new(p.Hidden ? L("Show") : L("Hide"),
+                    p.Hidden ? L("Offer {0} on game pages again.", name) : L("Don't offer {0} on game pages (it's kept here, and games tuned with it can still be untuned).", name),
+                    async () => { vm.SetTunePresetHidden(id, !p.Hidden); await Task.CompletedTask; }),
+            };
             if (builtIn)
-                buttons.Children.Add(DmButton(L("Reset"), DmKind.Danger, L("Put {0}'s settings back to what RHI ships: ReShade, RenoDX, ReLimiter, newest DLSS and Streamline, SR preset M, RR preset F, FG preset B.", name), async () =>
+                actions.Add(new(L("Reset"), L("Put {0}'s settings back to what RHI ships: ReShade, RenoDX, ReLimiter, newest DLSS and Streamline, SR preset M, RR preset F, FG preset B.", name), async () =>
                 {
                     if (!await ConfirmAsync(L("Reset preset"), L("Put {0}'s settings back to RHI's defaults? Your changes to it are lost. Games already tuned with it aren't changed.", name), L("Reset"))) return;
                     if (vm.ResetBuiltInTunePreset()) SetTuneStatus(L("{0} is back to RHI's defaults.", name), false);
-                }));
+                }, Danger: true));
             else
-                buttons.Children.Add(DmButton(L("Delete"), DmKind.Danger, L("Delete {0}. Games tuned with it stay tuned and can still be untuned.", name), async () =>
+                actions.Add(new(L("Delete"), L("Delete {0}. Games tuned with it stay tuned and can still be untuned.", name), async () =>
                 {
                     var note = tuned > 0 ? " " + Plural(tuned, "{0} game is tuned with it: they stay tuned, and their Tuned button still removes it.", "{0} games are tuned with it: they stay tuned, and their Tuned button still removes it.") : "";
                     if (!await ConfirmAsync(L("Delete preset"), L("Delete {0}?", name) + note, L("Delete"))) return;
                     if (vm.DeleteTunePreset(id)) SetTuneStatus(L("Deleted {0}.", name), false);
-                }));
+                }, Danger: true));
+            buttons.Children.Add(MakeRowMenuButton(name, actions, RunDmActionAsync));
             Grid.SetColumn(buttons, 1);
             row.Children.Add(buttons);
-            _tuneBody.Children.Add(row);
+            rightCol.Children.Add(row);
         }
 
         var addRow = new Controls.WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
@@ -192,13 +174,7 @@ public partial class SettingsHandler
         });
         addBtn.IsEnabled = presets.Count < TunePresetStore.MaxPresets;
         addRow.Children.Add(addBtn);
-        _tuneBody.Children.Add(addRow);
-        _tuneBody.Children.Add(new TextBlock
-        {
-            Text = L("With more than one preset shown, the game page's Tune button opens a menu to pick one."),
-            Style = FindStyle("SettingsHelpStyle"),
-            TextWrapping = TextWrapping.Wrap,
-        });
+        rightCol.Children.Add(addRow);
     }
 
     private void SetTuneStatus(string text, bool error)

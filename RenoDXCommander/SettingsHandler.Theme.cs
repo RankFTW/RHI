@@ -18,6 +18,9 @@ public partial class SettingsHandler
     private TextBlock? _themeContrastNote;
     /// <summary>The Appearance card's right column, where EnsureUiScaleRow puts the size rows.</summary>
     private StackPanel? _appearanceSizes;
+    /// <summary>The Appearance card's left column and heading texts, where EnsureLanguageCard puts the Language row.</summary>
+    private StackPanel? _appearanceColours;
+    private TextBlock? _appearanceTitle, _appearanceDesc;
     private readonly Dictionary<string, (Border Swatch, TextBlock Hex)> _themeSwatches = new();
     private bool _themeCardFailed;
     private bool _themeSelecting;
@@ -44,13 +47,15 @@ public partial class SettingsHandler
             var outer = new StackPanel { Spacing = 10 };
             card.Child = outer;
             var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = L("Appearance"), Style = FindStyle("SettingsCardTitleStyle") });
-            head.Children.Add(new TextBlock
+            _appearanceTitle = new TextBlock { Text = L("Appearance"), Style = FindStyle("SettingsCardTitleStyle") };
+            head.Children.Add(_appearanceTitle);
+            _appearanceDesc = new TextBlock
             {
                 Text = L("RHI's colours and sizes. Pick a theme, or Custom to choose your own colours. Changes show straight away."),
                 Style = FindStyle("SettingsCardDescStyle"),
                 TextWrapping = TextWrapping.Wrap,
-            });
+            };
+            head.Children.Add(_appearanceDesc);
             outer.Children.Add(head);
 
             // Colours left, sizes right (the usual two-column Settings grid)
@@ -67,6 +72,7 @@ public partial class SettingsHandler
             topCols.Children.Add(topDivider);
             topCols.Children.Add(_appearanceSizes);
             colourCol.Children.Add(new TextBlock { Text = L("Colours"), Style = FindStyle("SettingsHeadStyle") });
+            _appearanceColours = colourCol;
             _appearanceSizes.Children.Add(new TextBlock { Text = L("Sizes"), Style = FindStyle("SettingsHeadStyle") });
             outer.Children.Add(topCols);
 

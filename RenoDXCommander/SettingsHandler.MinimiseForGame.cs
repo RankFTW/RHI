@@ -1,5 +1,6 @@
-// SettingsHandler.MinimiseForGame.cs -- the "Minimise while a game runs" row in Settings › General ›
-// Windows and Admin Mode, under Start with Windows. Built in C# (XAML constraint).
+// SettingsHandler.MinimiseForGame.cs -- the "Minimise while a game runs" row in Settings › Launch & presets ›
+// When a game starts (right column, top; under Start with Windows in General if that section couldn't be made).
+// Built in C# (XAML constraint).
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -23,11 +24,20 @@ public partial class SettingsHandler
         if (_minimiseForGameRowFailed) return;
         try
         {
-            if (FindRowWith(_window.SettingsCardsPanel, _window.StartWithWindowsCombo, null) is not (Grid startRow, StackPanel column))
+            // Launch & presets › When a game starts, right column (top); else General, under Start with Windows
+            EnsureLaunchSection();
+            var launchCol = _launchRightCol;
+            Grid? startRow = null;
+            StackPanel? column = null;
+            if (launchCol == null)
             {
-                _minimiseForGameRowFailed = true;
-                CrashReporter.Log("[SettingsHandler.EnsureMinimiseForGameSetting] Start with Windows row not found — setting not added");
-                return;
+                if (FindRowWith(_window.SettingsCardsPanel, _window.StartWithWindowsCombo, null) is not (Grid r, StackPanel c))
+                {
+                    _minimiseForGameRowFailed = true;
+                    CrashReporter.Log("[SettingsHandler.EnsureMinimiseForGameSetting] Start with Windows row not found — setting not added");
+                    return;
+                }
+                (startRow, column) = (r, c);
             }
 
             var row = new Grid { ColumnSpacing = 10 };
@@ -59,7 +69,12 @@ public partial class SettingsHandler
             Grid.SetColumn(combo, 1);
             row.Children.Add(combo);
 
-            column.Children.Insert(column.Children.IndexOf(startRow) + 1, row);
+            if (launchCol != null)
+            {
+                launchCol.Children.Insert(0, new TextBlock { Text = L("RHI's window"), Style = FindStyle("SettingsHeadStyle") });
+                launchCol.Children.Insert(1, row);
+            }
+            else column!.Children.Insert(column.Children.IndexOf(startRow!) + 1, row);
             _minimiseForGameCombo = combo;
         }
         catch (Exception ex)

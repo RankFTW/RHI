@@ -1,5 +1,5 @@
-// SettingsHandler.UpliftKey.cs -- "GITC Uplift" card in Settings › Components, after the ReLimiter and OptiScaler
-// card: Uplift's NR on/off key ([Uplift] EnableKey in reshade.ini, a Win32 virtual-key code). RHI writes it into a
+// SettingsHandler.UpliftKey.cs -- "GITC Uplift and HSF keys" card in Settings › Components, after the ReLimiter and
+// OptiScaler card. Left column (here): Uplift's NR on/off key ([Uplift] EnableKey in reshade.ini, a Win32 virtual-key code). RHI writes it into a
 // game's reshade.ini when it installs Uplift there; "Write key to all Uplift games" writes it to every game with
 // Uplift. None (Uplift's default) writes nothing. Built in C# (XAML constraint), added the first time Settings opens.
 
@@ -45,13 +45,16 @@ public partial class SettingsHandler
                 return;
             }
 
+            // One card, two columns: GITC Uplift left, HSF right (SettingsHandler.HsfKeys.cs)
             var card = new Border { Style = FindStyle("SettingsCardStyle") };
-            var body = new StackPanel { Spacing = 9 };
-            card.Child = body;
-            body.Children.Add(new TextBlock { Text = "GITC Uplift", Style = FindStyle("SettingsCardTitleStyle") });
+            var outer = new StackPanel { Spacing = 12 };
+            card.Child = outer;
+            outer.Children.Add(new TextBlock { Text = L("GITC Uplift and HSF keys"), Style = FindStyle("SettingsCardTitleStyle") });
+            outer.Children.Add(MakeTwoColumns(out var body, out var hsfColumn));
+            body.Children.Add(new TextBlock { Text = "GITC Uplift", Style = FindStyle("SettingsHeadStyle") });
 
-            // Same shape as the other settings rows: [label | box ↺] in one half-width column
-            var row = new Grid { ColumnSpacing = 10, MaxWidth = 470, HorizontalAlignment = HorizontalAlignment.Left };
+            // Same shape as the other settings rows: [label | box ↺]
+            var row = new Grid { ColumnSpacing = 10 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
             var label = new TextBlock { Text = L("NR on/off key"), Style = FindStyle("SettingsLabelStyle"), VerticalAlignment = VerticalAlignment.Center };
@@ -109,17 +112,8 @@ public partial class SettingsHandler
             };
             body.Children.Add(write);
 
-            // GITC Uplift and HSF side by side (SettingsHandler.HsfKeys.cs)
-            var pair = new Grid { ColumnSpacing = 12 };
-            pair.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            pair.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            card.VerticalAlignment = VerticalAlignment.Stretch;
-            pair.Children.Add(card);
-            var hsfCard = BuildHsfKeysCard();
-            hsfCard.VerticalAlignment = VerticalAlignment.Stretch;
-            Grid.SetColumn(hsfCard, 1);
-            pair.Children.Add(hsfCard);
-            section.Children.Insert(section.Children.IndexOf(osCard) + 1, pair);
+            BuildHsfKeysColumn(hsfColumn);
+            section.Children.Insert(section.Children.IndexOf(osCard) + 1, card);
             _upliftKeyBox = box;
         }
         catch (Exception ex)

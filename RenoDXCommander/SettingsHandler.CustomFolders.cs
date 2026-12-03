@@ -54,8 +54,10 @@ public partial class SettingsHandler
             });
             body.Children.Add(head);
 
-            body.Children.Add(new TextBlock { Text = L("Custom game folders"), Style = FindStyle("SettingsHeadStyle") });
-            body.Children.Add(new TextBlock
+            // Two columns: custom game folders on the left, removed games on the right
+            body.Children.Add(MakeTwoColumns(out var foldersCol, out var removedCol));
+            foldersCol.Children.Add(new TextBlock { Text = L("Custom game folders"), Style = FindStyle("SettingsHeadStyle") });
+            foldersCol.Children.Add(new TextBlock
             {
                 Text = L("Folders RHI checks for games from outside the supported stores, such as DRM-free downloads. "
                      + "Each folder inside one is treated as a game. Games found are offered to you to add, never added on their own."),
@@ -64,7 +66,7 @@ public partial class SettingsHandler
             });
 
             _customFoldersList = new StackPanel { Spacing = 6 };
-            body.Children.Add(_customFoldersList);
+            foldersCol.Children.Add(_customFoldersList);
 
             var buttons = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
             var addBtn = MakeCustomFoldersButton(L("Add folder"), primary: true,
@@ -107,7 +109,7 @@ public partial class SettingsHandler
                 catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.CustomFolders] Forget ignored failed — {ex.Message}"); }
             };
             buttons.Children.Add(_customFoldersForgetBtn);
-            body.Children.Add(buttons);
+            foldersCol.Children.Add(buttons);
 
             _customFoldersStatus = new TextBlock
             {
@@ -115,18 +117,18 @@ public partial class SettingsHandler
                 TextWrapping = TextWrapping.Wrap,
                 Visibility = Visibility.Collapsed,
             };
-            body.Children.Add(_customFoldersStatus);
+            foldersCol.Children.Add(_customFoldersStatus);
 
             // Removed games (button added by EnsureRemovedGamesButton)
-            body.Children.Add(new TextBlock { Text = L("Removed games"), Style = FindStyle("SettingsHeadStyle"), Margin = new Thickness(0, 6, 0, 0) });
-            body.Children.Add(new TextBlock
+            removedCol.Children.Add(new TextBlock { Text = L("Removed games"), Style = FindStyle("SettingsHeadStyle") });
+            removedCol.Children.Add(new TextBlock
             {
                 Text = L("Games you took out with Remove from RHI in a game's Management section. Open the list to put one back."),
                 Style = FindStyle("SettingsHelpStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
             _removedGamesHost = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
-            body.Children.Add(_removedGamesHost);
+            removedCol.Children.Add(_removedGamesHost);
 
             // After the heading, before the Tools card
             section.Children.Insert(Math.Min(1, section.Children.Count), card);

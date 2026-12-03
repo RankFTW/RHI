@@ -1,4 +1,4 @@
-// SettingsHandler.RtxVideo.cs -- Settings › Display › "RTX Video" card (built in C#, XAML constraint): RTX Video
+// SettingsHandler.RtxVideo.cs -- Settings › Displays › "RTX Video" card (built in C#, XAML constraint): RTX Video
 // Super Resolution and RTX Video HDR, the NVIDIA App's System › Video settings for video in browsers and players.
 // Inserted after the DLDSR card the first time Settings opens; re-read from the driver each time Settings opens.
 // Driver calls: Services/RtxVideoService.cs (background thread). Changes apply at once (sliders 400 ms after the
@@ -41,16 +41,10 @@ public partial class SettingsHandler
             var card = new Border { Style = FindStyle("SettingsCardStyle") };
             var outer = new StackPanel { Spacing = 10 };
             card.Child = outer;
-            var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = "RTX Video", Style = FindStyle("SettingsCardTitleStyle") });
-            head.Children.Add(new TextBlock
-            {
-                Text = L("RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, not games. "
-                     + "These are the NVIDIA App's System › Video settings; changes apply straight away."),
-                Style = FindStyle("SettingsCardDescStyle"),
-                TextWrapping = TextWrapping.Wrap,
-            });
-            outer.Children.Add(head);
+            outer.Children.Add(MakeCardHead("RTX Video",
+                L("Super Resolution and HDR for videos in browsers and video players, not games."),
+                L("RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, not games. "
+                + "These are the NVIDIA App's System › Video settings; changes apply straight away.")));
             _rvBody = new StackPanel { Spacing = 10 };
             outer.Children.Add(_rvBody);
 

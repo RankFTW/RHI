@@ -1,4 +1,4 @@
-// SettingsHandler.HsfKeys.cs -- "HSF" card in Settings › Components, to the right of the GITC Uplift card: HSF's
+// SettingsHandler.HsfKeys.cs -- "HSF" column of the "GITC Uplift and HSF keys" card in Settings › Components: HSF's
 // in-game keys (HSF.ini FrameGenKey / MfgKey / OsdKey / OsdCornerKey). RHI writes the keys that are set into a game's HSF.ini when
 // it installs HSF there (a new HSF.ini only, so keys set for one game in the HSF ⚙ stay); "Write keys to all HSF
 // games" writes them to every game with HSF. None writes nothing (HSF's own default stays). Built in C# (XAML
@@ -34,13 +34,10 @@ public partial class SettingsHandler
         }
     }
 
-    /// <summary>The HSF card: one key row per HSF hotkey, and the write-to-all button.</summary>
-    private Border BuildHsfKeysCard()
+    /// <summary>Fills the HSF column: a heading, one key row per HSF hotkey, and the write-to-all button.</summary>
+    private void BuildHsfKeysColumn(StackPanel body)
     {
-        var card = new Border { Style = FindStyle("SettingsCardStyle") };
-        var body = new StackPanel { Spacing = 9 };
-        card.Child = body;
-        body.Children.Add(new TextBlock { Text = "HSF", Style = FindStyle("SettingsCardTitleStyle") });
+        body.Children.Add(new TextBlock { Text = "HSF", Style = FindStyle("SettingsHeadStyle") });
 
         var boxes = new Dictionary<string, Grid>();
         foreach (var bind in HsfService.Keybinds)
@@ -76,7 +73,6 @@ public partial class SettingsHandler
             catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.WriteHsfKeysToAll] Unhandled error — {ex.Message}"); }
         };
         body.Children.Add(write);
-        return card;
     }
 
     /// <summary>Saves one global HSF key; another global HSF key on the same key goes back to None (one key, one job).</summary>

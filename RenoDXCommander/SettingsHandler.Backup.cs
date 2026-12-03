@@ -42,17 +42,17 @@ public partial class SettingsHandler
             var body = new StackPanel { Spacing = 10 };
             card.Child = body;
 
-            var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = L("Backup and restore"), Style = FindStyle("SettingsCardTitleStyle") });
-            head.Children.Add(new TextBlock
-            {
-                Text = L("Keep a copy of your RHI setup for a reformat or a new PC: settings and per-game choices, what RHI "
-                     + "installed in each game, their config files and your NVIDIA driver settings. Restoring brings it all back "
-                     + "and offers to install everything again."),
-                Style = FindStyle("SettingsCardDescStyle"),
-                TextWrapping = TextWrapping.Wrap,
-            });
-            body.Children.Add(head);
+            body.Children.Add(MakeCardHead(L("Backup and restore"),
+                L("A copy of your RHI setup for a reformat or a new PC."),
+                L("Keep a copy of your RHI setup for a reformat or a new PC: settings and per-game choices, what RHI "
+                + "installed in each game, their config files and your NVIDIA driver settings. Restoring brings it all back "
+                + "and offers to install everything again.") + "\n\n"
+                + L("Not included: your GitHub token and API keys, downloads RHI can get again, and extras (HSF, RTX Encore, "
+                + "MFG unlockers and others), which you install again from Extras. Their settings are kept.")));
+
+            // Two columns: where and when on the left, the actions on the right
+            body.Children.Add(MakeTwoColumns(out var leftCol, out var rightCol));
+            leftCol.Children.Add(new TextBlock { Text = L("Backup folder"), Style = FindStyle("SettingsHeadStyle") });
 
             // Backup folder
             var folderRow = new Grid { ColumnSpacing = 10 };
@@ -75,7 +75,7 @@ public partial class SettingsHandler
             };
             Grid.SetColumn(chooseBtn, 1);
             folderRow.Children.Add(chooseBtn);
-            body.Children.Add(folderRow);
+            leftCol.Children.Add(folderRow);
 
             // Automatic backups
             var autoRow = new Grid { ColumnSpacing = 10 };
@@ -103,10 +103,12 @@ public partial class SettingsHandler
             };
             Grid.SetColumn(_autoBackupCombo, 1);
             autoRow.Children.Add(_autoBackupCombo);
-            body.Children.Add(autoRow);
+            leftCol.Children.Add(autoRow);
 
             _backupLastText = new TextBlock { Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap };
-            body.Children.Add(_backupLastText);
+            leftCol.Children.Add(_backupLastText);
+
+            rightCol.Children.Add(new TextBlock { Text = L("Back up and restore"), Style = FindStyle("SettingsHeadStyle") });
 
             var buttons = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
             _backupNowBtn = MakeCustomFoldersButton(L("Back up now"), primary: true, L("Make a backup in the backup folder now."));
@@ -136,7 +138,7 @@ public partial class SettingsHandler
                 catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.Backup] Open folder failed — {ex.Message}"); }
             };
             buttons.Children.Add(_backupOpenBtn);
-            body.Children.Add(buttons);
+            rightCol.Children.Add(buttons);
 
             _backupStatus = new TextBlock
             {
@@ -144,15 +146,7 @@ public partial class SettingsHandler
                 TextWrapping = TextWrapping.Wrap,
                 Visibility = Visibility.Collapsed,
             };
-            body.Children.Add(_backupStatus);
-
-            body.Children.Add(new TextBlock
-            {
-                Text = L("Not included: your GitHub token and API keys, downloads RHI can get again, and extras (HSF, RTX Encore, "
-                     + "MFG unlockers and others), which you install again from Extras. Their settings are kept."),
-                Style = FindStyle("SettingsHelpStyle"),
-                TextWrapping = TextWrapping.Wrap,
-            });
+            rightCol.Children.Add(_backupStatus);
 
             // After the Game library card (heading at 0, Game library at 1 when it was added)
             int at = 1;

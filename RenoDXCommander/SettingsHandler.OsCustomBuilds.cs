@@ -1,4 +1,5 @@
-// SettingsHandler.OsCustomBuilds.cs -- "Custom OptiScaler builds" card at the end of Settings › Components:
+// SettingsHandler.OsCustomBuilds.cs -- "Custom builds" under the OptiScaler settings in Settings › Components
+// (OptiScaler column of the ReLimiter and OptiScaler card; its own card at the end of the section as a fallback):
 // add any OptiScaler build from a download link (GitHub, Discord, anywhere), an archive, a folder or an
 // OptiScaler.dll, then pick it per game in the OptiScaler ⚙ or as the Default version. Each build is a
 // fixed copy RHI never updates (OsCustomBuildService). Built in C# (XAML constraint), inserted the first
@@ -28,10 +29,12 @@ public partial class SettingsHandler
         if (_osCustomCardFailed) return;
         try
         {
+            // Under the OptiScaler settings (XAML OsSettingsColumn); else a card at the end of Components
+            var osColumn = _window.OsSettingsColumn;
             StackPanel? section = null;
             foreach (var child in _window.SettingsCardsPanel.Children)
                 if (child is StackPanel sp && sp.Tag is string t && t == "Section:Components") { section = sp; break; }
-            if (section == null)
+            if (section == null && osColumn == null)
             {
                 _osCustomCardFailed = true;
                 CrashReporter.Log("[SettingsHandler.EnsureOsCustomBuildsCard] Components section not found — card not added");
@@ -39,20 +42,17 @@ public partial class SettingsHandler
             }
 
             var card = new Border { Style = FindStyle("SettingsCardStyle") };
-            var body = new StackPanel { Spacing = 10 };
-            card.Child = body;
+            var body = new StackPanel { Spacing = osColumn != null ? 9 : 10 };
+            if (osColumn == null) card.Child = body;
 
-            var head = new StackPanel { Spacing = 3 };
-            head.Children.Add(new TextBlock { Text = L("Custom OptiScaler builds"), Style = FindStyle("SettingsCardTitleStyle") });
-            head.Children.Add(new TextBlock
-            {
-                Text = L("Add any OptiScaler build: a download link (GitHub, Discord or anywhere else), a zip, 7z or rar, a folder, "
-                     + "or an OptiScaler.dll. Then pick it in a game's OptiScaler settings, or as the Default version above. "
-                     + "RHI installs it like the other versions but never updates it: add the new one yourself when it changes. "
-                     + "Only add builds from people you trust."),
-                Style = FindStyle("SettingsCardDescStyle"),
-                TextWrapping = TextWrapping.Wrap,
-            });
+            var head = MakeCardHead(osColumn != null ? L("Custom builds") : L("Custom OptiScaler builds"),
+                L("Your own OptiScaler builds, to pick per game or as the Default version."),
+                L("Add any OptiScaler build: a download link (GitHub, Discord or anywhere else), a zip, 7z or rar, a folder, "
+                + "or an OptiScaler.dll. Then pick it in a game's OptiScaler settings, or as the Default version above. "
+                + "RHI installs it like the other versions but never updates it: add the new one yourself when it changes. "
+                + "Only add builds from people you trust."),
+                titleStyle: osColumn != null ? "SettingsHeadStyle" : "SettingsCardTitleStyle");
+            if (osColumn != null) head.Margin = new Thickness(0, 8, 0, 0);
             body.Children.Add(head);
 
             _osCustomList = new StackPanel { Spacing = 8 };
@@ -64,10 +64,11 @@ public partial class SettingsHandler
             linkRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             _osCustomLinkBox = new TextBox
             {
-                PlaceholderText = L("Paste a download link (GitHub release file, Discord attachment, ...)"),
+                PlaceholderText = L("Paste a download link"),
                 Style = FindStyle("SettingsTextBoxStyle"),
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_osCustomLinkBox, L("Custom OptiScaler download link"));
+            ToolTipService.SetToolTip(_osCustomLinkBox, L("Paste a download link (GitHub release file, Discord attachment, ...)"));
             var addLink = MakeCustomFoldersButton(L("Add link"), primary: true,
                 L("Downloads the build once and adds it. Use the file's direct link: for Discord, right-click the attachment › Copy Link."));
             addLink.Click += async (s, e) =>
@@ -117,7 +118,8 @@ public partial class SettingsHandler
             };
             body.Children.Add(_osCustomStatus);
 
-            section.Children.Add(card);
+            if (osColumn != null) osColumn.Children.Add(body);
+            else section!.Children.Add(card);
             OsCustomBuildService.Changed += () => _window.DispatcherQueue.TryEnqueue(RefreshOsCustomBuildsCard);
             RefreshOsCustomBuildsCard();
         }
@@ -205,10 +207,17 @@ public partial class SettingsHandler
         };
         actions.Children.Add(nr);
 
-        var replace = MakeCustomFoldersButton(L("Replace"), primary: false,
-            L("Swap this build's files for a newer version (from the link box, a file or a folder). Games using it can be updated straight after."));
-        var flyout = new MenuFlyout();
-        var fromLink = new MenuFlyoutItem { Text = L("From the link above") };
+        // Replace / Rename / Remove in a "⋯" menu, so a row fits in the half-width column
+        var more = new Button { Content = "⋯", Style = FindStyle("SettingsIconButtonStyle"), VerticalAlignment = VerticalAlignment.Center,
+            Foreground = UIFactory.Brush(ResourceKeys.SettingsLabelBrush) };
+        more.Resources["ButtonForegroundPointerOver"] = more.Foreground;
+        more.Resources["ButtonForegroundPressed"] = more.Foreground;
+        ToolTipService.SetToolTip(more, L("More actions for {0}", build.Name));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(more, L("More actions for {0}", build.Name));
+        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight };
+        var replace = new MenuFlyoutSubItem { Text = L("Replace") };
+        ToolTipService.SetToolTip(replace, L("Swap this build's files for a newer version (from the link box, a file or a folder). Games using it can be updated straight after."));
+        var fromLink = new MenuFlyoutItem { Text = L("From the link box") };
         fromLink.Click += async (s, e) =>
         {
             var link = _osCustomLinkBox?.Text.Trim() ?? "";
@@ -227,24 +236,27 @@ public partial class SettingsHandler
             var folder = await _window.PickFolderAsync();
             if (!string.IsNullOrEmpty(folder)) await AddOsCustomBuildAsync(folder, replace: build);
         };
-        flyout.Items.Add(fromLink);
-        flyout.Items.Add(fromFile);
-        flyout.Items.Add(fromFolder);
-        replace.Flyout = flyout;
-        actions.Children.Add(replace);
+        replace.Items.Add(fromLink);
+        replace.Items.Add(fromFile);
+        replace.Items.Add(fromFolder);
+        menu.Items.Add(replace);
 
-        var rename = MakeCustomFoldersButton(L("Rename"), primary: false, L("Change the name shown in the version lists."));
+        var rename = new MenuFlyoutItem { Text = L("Rename") };
+        ToolTipService.SetToolTip(rename, L("Change the name shown in the version lists."));
         rename.Click += async (s, e) =>
         {
             var name = await AskOsCustomNameAsync(L("Rename custom build"), build.Name);
             if (name == null || name == build.Name) return;
             if (!OsCustomBuildService.Rename(build.Slug, name)) SetOsCustomStatus(L("Couldn't rename it."), error: true);
         };
-        actions.Children.Add(rename);
-
-        var remove = MakeCustomFoldersButton(L("Remove"), primary: false, L("Delete this build from RHI. Games that have it installed keep their files."));
+        menu.Items.Add(rename);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        var remove = new MenuFlyoutItem { Text = L("Remove"), Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush) };
+        ToolTipService.SetToolTip(remove, L("Delete this build from RHI. Games that have it installed keep their files."));
         remove.Click += async (s, e) => await RemoveOsCustomBuildAsync(build);
-        actions.Children.Add(remove);
+        menu.Items.Add(remove);
+        more.Flyout = menu;
+        actions.Children.Add(more);
 
         Grid.SetColumn(actions, 1);
         row.Children.Add(actions);

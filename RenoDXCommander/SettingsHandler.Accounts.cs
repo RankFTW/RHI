@@ -212,21 +212,17 @@ public partial class SettingsHandler
         // Update the PAT status text to show file state
         if (hasPat && GitHubTokenHandler.TokenRejected)
         {
-            _window.GitHubPatStatusText.Text = L("GitHub rejected this token (expired or revoked), so RHI isn't using it. Generate a new one and save it here.");
+            _window.GitHubPatStatusText.Text = GitHubPatRejectedText;
             _window.GitHubPatStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberDimBrush);
             _window.GitHubPatStatusText.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
         }
-        else if (hasPat)
+        else if (hasPat && GitHubPatStatusShowsRejection())
         {
-            _window.GitHubPatStatusText.Text = L("PAT file active — 5,000 req/hr (persists across restarts)");
-            _window.GitHubPatStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentGreenBrush);
-            _window.GitHubPatStatusText.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
+            // A rejection shown earlier is out of date once the token works again
+            _window.GitHubPatStatusText.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
         }
-        else
-        {
-            // Only hide if we haven't just shown a save/clear message
-            // (leave it visible if it was just set by a button click)
-        }
+        // Otherwise leave it: the status line above already says "Using PAT · 5,000 req/hr", so this line
+        // only shows a message a button just set (saved, cleared, errors)
 
         if (App._gitHubTokenExpiredOnStartup)
         {
@@ -249,6 +245,13 @@ public partial class SettingsHandler
             _window.GitHubDisconnectRow.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
         }
     }
+
+    private static string GitHubPatRejectedText =>
+        L("GitHub rejected this token (expired or revoked), so RHI isn't using it. Generate a new one and save it here.");
+
+    private bool GitHubPatStatusShowsRejection() =>
+        _window.GitHubPatStatusText.Visibility == Microsoft.UI.Xaml.Visibility.Visible
+        && _window.GitHubPatStatusText.Text == GitHubPatRejectedText;
 
     public void GitHubDisconnectBtn_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
