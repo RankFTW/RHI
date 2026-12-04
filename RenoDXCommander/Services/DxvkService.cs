@@ -665,50 +665,11 @@ public partial class DxvkService : IDxvkService
         try
         {
             if (!File.Exists(filePath)) return false;
-
-            using var stream = File.OpenRead(filePath);
-            var bufferSize = (int)Math.Min(stream.Length, 2 * 1024 * 1024);
-            var buffer = new byte[bufferSize];
-            int totalRead = 0;
-            while (totalRead < bufferSize)
-            {
-                int read = stream.Read(buffer, totalRead, bufferSize - totalRead);
-                if (read == 0) break;
-                totalRead += read;
-            }
-
-            foreach (var signature in DxvkSignatures)
-            {
-                if (ContainsSequence(buffer, totalRead, signature))
-                    return true;
-            }
+            return FileHelper.FileContainsAnySequence(filePath, DxvkSignatures, maxBytes: 2 * 1024 * 1024);
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[DxvkService.IsDxvkFile] Error scanning '{filePath}' — {ex.Message}");
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// Searches for a byte sequence within a buffer using a simple sliding-window scan.
-    /// </summary>
-    private static bool ContainsSequence(byte[] buffer, int bufferLength, byte[] sequence)
-    {
-        if (sequence.Length == 0 || bufferLength < sequence.Length) return false;
-        var limit = bufferLength - sequence.Length;
-        for (int i = 0; i <= limit; i++)
-        {
-            bool match = true;
-            for (int j = 0; j < sequence.Length; j++)
-            {
-                if (buffer[i + j] != sequence[j])
-                {
-                    match = false;
-                    break;
-                }
-            }
-            if (match) return true;
         }
         return false;
     }

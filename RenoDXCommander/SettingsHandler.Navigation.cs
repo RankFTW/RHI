@@ -416,6 +416,7 @@ public partial class SettingsHandler
         EnsureRhiOverlaySection();   // before the nav, so it gets a jump button (just before Tools)
         EnsureAchievementsSection(); // a card in the overlay section, so after it
         EnsureSettingsNavigation();
+        _cachedSearchIndex = null;
         StartUpdateCountdown();
         if (wasAlreadyOpen || _settingsScroll == null) return; // keep the current position
 
@@ -788,7 +789,7 @@ public partial class SettingsHandler
         {
             var sv = _settingsScroll;
             if (sv == null || _searchResultsPanel == null) return;
-            var q = System.Text.RegularExpressions.Regex.Replace(rawQuery ?? "", @"\s+", " ").Trim();
+            var q = s_whitespaceRegex.Replace(rawQuery ?? "", " ").Trim();
             if (string.Equals(q, _appliedSearchQuery, StringComparison.Ordinal)) return;
             if (q.Length == 0) { ExitSettingsSearch(clearBox: false, restoreScroll: true); return; }
 
@@ -803,7 +804,7 @@ public partial class SettingsHandler
                 EndCardFlash();
             }
 
-            var entries = BuildSettingsSearchIndex();
+            var entries = _cachedSearchIndex ??= BuildSettingsSearchIndex();
             _appliedSearchQuery = q;
 
             // Hide every section (and the hidden vestigial panel) — remember originals
@@ -1236,8 +1237,12 @@ public partial class SettingsHandler
 
     // ── Text extraction helpers ───────────────────────────────────────────────
 
+    private List<SearchEntry>? _cachedSearchIndex;
+    private static readonly System.Text.RegularExpressions.Regex s_whitespaceRegex =
+        new(@"\s+", System.Text.RegularExpressions.RegexOptions.Compiled);
+
     private static string NormalizeSearchText(string? s)
-        => string.IsNullOrWhiteSpace(s) ? "" : System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ").Trim();
+        => string.IsNullOrWhiteSpace(s) ? "" : s_whitespaceRegex.Replace(s, " ").Trim();
 
     private static string? GetTooltipText(DependencyObject? node)
     {

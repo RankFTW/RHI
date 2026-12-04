@@ -16,6 +16,9 @@ public static class GraphicsApiDetector
 
     // ── API detection cache ───────────────────────────────────────────────────────
     private static readonly ConcurrentDictionary<string, HashSet<GraphicsApiType>> _apiCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly JsonSerializerOptions s_compactJson = new() { WriteIndented = false };
+    private static int _cacheLoaded;
+    private static readonly object _cacheLoadLock = new();
 
     private static string CacheFilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "api_cache.json");
@@ -28,10 +31,32 @@ public static class GraphicsApiDetector
         => $"{filePath}|{lastWriteUtc.Ticks}";
 
     /// <summary>
+    /// Loads the API detection cache from disk once if not already loaded (thread-safe).
+    /// </summary>
+    public static void EnsureCacheLoaded()
+    {
+        if (Volatile.Read(ref _cacheLoaded) != 0) return;
+        lock (_cacheLoadLock)
+        {
+            if (_cacheLoaded != 0) return;
+            LoadCacheCore();
+            Volatile.Write(ref _cacheLoaded, 1);
+        }
+    }
+
+    /// <summary>
     /// Loads the API detection cache from disk into memory.
-    /// Call once during app startup.
     /// </summary>
     public static void LoadCache()
+    {
+        lock (_cacheLoadLock)
+        {
+            LoadCacheCore();
+            Volatile.Write(ref _cacheLoaded, 1);
+        }
+    }
+
+    private static void LoadCacheCore()
     {
         try
         {
@@ -74,7 +99,7 @@ public static class GraphicsApiDetector
             foreach (var (key, apis) in _apiCache)
                 dict[key] = apis.Select(a => a.ToString()).ToList();
 
-            var json = JsonSerializer.Serialize(dict, new JsonSerializerOptions { WriteIndented = false });
+            var json = JsonSerializer.Serialize(dict, s_compactJson);
             File.WriteAllText(CacheFilePath, json);
         }
         catch (Exception ex)
@@ -86,7 +111,11 @@ public static class GraphicsApiDetector
     /// <summary>
     /// Clears the in-memory API detection cache. Called on full refresh.
     /// </summary>
-    public static void ClearCache() => _apiCache.Clear();
+    public static void ClearCache()
+    {
+        _apiCache.Clear();
+        Volatile.Write(ref _cacheLoaded, 1);
+    }
 
     private static readonly Dictionary<string, GraphicsApiType> DllMap = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -330,6 +359,8 @@ public static class GraphicsApiDetector
 
         if (string.IsNullOrEmpty(exePath))
             return result;
+
+        EnsureCacheLoaded();
 
         // Check cache first (keyed by path + last write time)
         try

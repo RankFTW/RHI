@@ -89,9 +89,9 @@ public partial class MainViewModel
         // True when PCGW names an engine other than the ones detection looks for. Unreal (any
         // version), Unity and RE Engine — or no PCGW entry — still get the full scan, so a wrong
         // or missing PCGW entry can't stop a supported engine being detected.
-        bool PcgwSaysOtherEngine(string gameName, out string? pcgwEngine)
+        bool PcgwSaysOtherEngine(string gameName, int? steamAppId, out string? pcgwEngine)
         {
-            pcgwEngine = _pcgwService.GetCachedApiInfo(gameName)?.Engine;
+            pcgwEngine = _pcgwService.GetCachedApiInfo(gameName, steamAppId)?.Engine;
             if (string.IsNullOrWhiteSpace(pcgwEngine)) return false;
             return !(pcgwEngine.Contains("Unreal", StringComparison.OrdinalIgnoreCase)
                   || pcgwEngine.Contains("Unity", StringComparison.OrdinalIgnoreCase)
@@ -140,7 +140,7 @@ public partial class MainViewModel
                 engine = Enum.TryParse<EngineType>(cachedEngine, out var e) ? e : EngineType.Unknown;
                 if (engine == EngineType.Unknown) Interlocked.Increment(ref unknownReused);
             }
-            else if (PcgwSaysOtherEngine(game.Name, out var pcgwEngine))
+            else if (PcgwSaysOtherEngine(game.Name, game.SteamAppId, out var pcgwEngine))
             {
                 // PCGW names an engine RHI has no special handling for (Frostbite, RAGE, Northlight…),
                 // so the marker scan would only end in Unknown. Just find the exe folder.
@@ -277,6 +277,13 @@ public partial class MainViewModel
         var lumaRecords = LumaService.GetAllRecords();
         var dxvkRecords = _dxvkService.LoadAllRecords();
 
+        // Pre-index normalized generic notes once for O(1) lookup inside Parallel.ForEach
+        var normalizedGenericNotes = BuildNormalizedGenericNotes(genericNotes);
+
+        // Batch DLSS scan-cache & trusted-path JSON flushes across the entire parallel build
+        _dlssStreamlineService.BeginScanBatch();
+        try
+        {
         Parallel.ForEach(gameInfos, (item) =>
         {
             var gameStopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -777,7 +784,7 @@ public partial class MainViewModel
                                        : engine == EngineType.UnrealLegacy ? "Unreal (Legacy)"
                                        : engine == EngineType.Unity        ? "Unity"
                                        : engine == EngineType.REEngine     ? "RE Engine" : "",
-                Notes                  = effectiveMod != null ? BuildNotes(game.Name, effectiveMod, fallback, genericNotes, isNativeHdr) : "",
+                Notes                  = effectiveMod != null ? BuildNotes(game.Name, effectiveMod, fallback, genericNotes, isNativeHdr, normalizedGenericNotes) : "",
                 InstalledAddonFileName = record?.AddonFileName,
                 RdxInstalledVersion = record != null ? AuxInstallService.ReadInstalledVersion(record.InstallPath, record.AddonFileName) : null,
                 IsHidden               = _hiddenGames.Contains(gameKey),
@@ -915,7 +922,7 @@ public partial class MainViewModel
             // trust PCGW for any API it reports — not just DX12.
             if (!hasUserApiOverride && _manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true)
             {
-                var pcgwInfo = _pcgwService.GetCachedApiInfo(game.Name);
+                var pcgwInfo = _pcgwService.GetCachedApiInfo(game.Name, game.SteamAppId);
                 if (pcgwInfo != null && pcgwInfo.HasDirectX12
                     && (newCard.GraphicsApi == GraphicsApiType.DirectX11
                         || newCard.GraphicsApi == GraphicsApiType.Unknown))
@@ -1453,7 +1460,7 @@ public partial class MainViewModel
             // Manifest engineHintOverrides and user overrides take precedence and are already set above.
             if (string.IsNullOrEmpty(newCard.EngineHint))
             {
-                var pcgwInfoForEngine = _pcgwService.GetCachedApiInfo(game.Name);
+                var pcgwInfoForEngine = _pcgwService.GetCachedApiInfo(game.Name, game.SteamAppId);
                 if (pcgwInfoForEngine?.Engine != null)
                 {
                     newCard.EngineHint = pcgwInfoForEngine.Engine;
@@ -1702,6 +1709,11 @@ public partial class MainViewModel
             if (elapsedMs > slowGameThresholdMs)
                 _crashReporter.Log($"[BuildCards] SLOW: '{game.Name}' took {elapsedMs}ms ({installPath})");
             });
+        }
+        finally
+        {
+            _dlssStreamlineService.EndScanBatch();
+        }
 
         cards.AddRange(cardBag);
 

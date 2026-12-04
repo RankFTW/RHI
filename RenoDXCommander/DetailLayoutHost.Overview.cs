@@ -121,11 +121,20 @@ internal sealed partial class DetailLayoutHost
         RefreshGlance();
     }
 
-    /// <summary>A section's collapsed-header summary changed (some are filled in later, in the background).</summary>
+    private bool _summaryRefreshQueued;
+
+    /// <summary>A section's collapsed-header summary changed (coalesced per UI tick so 5-7 updates build tiles once).</summary>
     internal void SummaryChanged()
     {
-        if (IsSpotlight) { RefreshTuneTiles(); return; }
-        if (_overview?.Visibility == Visibility.Visible) RefreshGlance();
+        if (!IsSpotlight && _overview?.Visibility != Visibility.Visible) return;
+        if (_summaryRefreshQueued) return;
+        _summaryRefreshQueued = true;
+        _window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            _summaryRefreshQueued = false;
+            if (IsSpotlight) RefreshTuneTiles();
+            else if (_overview?.Visibility == Visibility.Visible) RefreshGlance();
+        });
     }
 
     // ── At a glance ───────────────────────────────────────────────────────────

@@ -175,15 +175,11 @@ public sealed partial class NvidiaDriverUpdateService : INvidiaDriverUpdateServi
     {
         try
         {
-            using (var searcher = new ManagementObjectSearcher("SELECT PNPDeviceID FROM Win32_VideoController WHERE PNPDeviceID LIKE 'PCI\\\\VEN_10DE%'"))
+            // Reuse GpuInfoService's cached Win32_VideoController query instead of running a second WMI query
+            foreach (var adapter in GpuInfoService.GetNvidiaAdapters())
             {
-                foreach (var obj in searcher.Get())
-                {
-                    using (obj)
-                    {
-                        _dida ??= NvidiaDriverHelpers.BuildDida(obj["PNPDeviceID"] as string);
-                    }
-                }
+                _dida ??= NvidiaDriverHelpers.BuildDida(adapter.PnpDeviceId);
+                if (_dida != null) break;
             }
             // A card with no driver (failed install, error 28) isn't a Win32_VideoController: find it among PnP devices
             // by its PCI display class (CC_03xx), not its HD Audio function on the same card

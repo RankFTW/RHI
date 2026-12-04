@@ -614,8 +614,11 @@ public partial class DetailPanelBuilder
         Layout.RefreshOverviewProgress();
     }
 
-    // 1 while a queued callback is already going to run UpdateDetailComponentRows
-    private int _componentRowsRefreshQueued;
+    // Coalesce bursts (e.g. NotifyAll() firing ~218 properties) into a single UI-thread pass
+    private readonly object _pendingPropsLock = new();
+    private readonly HashSet<string> _pendingProps = new(StringComparer.Ordinal);
+    private int _detailPropsFlushQueued;
+    private int _progressRefreshQueued;
 
     public void DetailCard_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -624,46 +627,83 @@ public partial class DetailPanelBuilder
             && name is not ("ActionMessage" or "MessageVisibility")
             && (name.EndsWith("Progress") || name.EndsWith("ActionMessage") || name.EndsWith("MessageVisibility")))
         {
-            _dispatcherQueue.TryEnqueue(() =>
+            if (System.Threading.Interlocked.Exchange(ref _progressRefreshQueued, 1) == 0)
             {
-                if (_currentDetailCard == null) return;
-                UpdateDetailProgressRows(_currentDetailCard);
-                UpdateOsFeedback(_currentDetailCard);
-            });
+                bool ok = _dispatcherQueue.TryEnqueue(() =>
+                {
+                    System.Threading.Interlocked.Exchange(ref _progressRefreshQueued, 0);
+                    if (_currentDetailCard == null) return;
+                    UpdateDetailProgressRows(_currentDetailCard);
+                    UpdateOsFeedback(_currentDetailCard);
+                });
+                if (!ok) System.Threading.Interlocked.Exchange(ref _progressRefreshQueued, 0);
+            }
             return;
         }
-        // One row refresh covers every change made before it runs (NotifyAll raises ~218 properties).
-        bool doRows = System.Threading.Interlocked.Exchange(ref _componentRowsRefreshQueued, 1) == 0;
+
+        lock (_pendingPropsLock)
+        {
+            if (!string.IsNullOrEmpty(e.PropertyName))
+                _pendingProps.Add(e.PropertyName);
+        }
+
+        if (System.Threading.Interlocked.Exchange(ref _detailPropsFlushQueued, 1) != 0)
+            return;
+
         bool queued = _dispatcherQueue.TryEnqueue(() =>
         {
-            if (doRows) System.Threading.Interlocked.Exchange(ref _componentRowsRefreshQueued, 0); // clear first
+            HashSet<string> batch;
+            lock (_pendingPropsLock)
+            {
+                batch = new HashSet<string>(_pendingProps, StringComparer.Ordinal);
+                _pendingProps.Clear();
+                System.Threading.Interlocked.Exchange(ref _detailPropsFlushQueued, 0);
+            }
+
             if (_currentDetailCard == null) return;
-            if (doRows) UpdateDetailComponentRows(_currentDetailCard);
-            OnExtrasCardPropertyChanged(_currentDetailCard, e.PropertyName);
-            if (e.PropertyName is "IsRunning" or "IsFavourite" or "IsHidden" or "Is32Bit" or "GraphicsApiLabel")
+            var card = _currentDetailCard;
+            UpdateDetailComponentRows(card);
+
+            // Run OnExtrasCardPropertyChanged once for the burst (with a matching extras trigger if any)
+            string? extrasTrigger = null;
+            foreach (var p in batch)
+            {
+                if (p is "IsOsInstalled" or "OsActionLabel" or "OsStatusText"
+                    or "OsStatusColor" or "OsDeleteVisibility" or "OsRowVisibility"
+                    or "OsInstallEnabled" or "OsBtnBackground" or "OsInstalledFile" or "Is32Bit"
+                    or "MfgAdaInstalled" or "Rtx40MfgInstalled")
+                {
+                    extrasTrigger = p;
+                    break;
+                }
+            }
+            OnExtrasCardPropertyChanged(card, extrasTrigger);
+
+            if (batch.Contains("IsRunning") || batch.Contains("IsFavourite") || batch.Contains("IsHidden")
+                || batch.Contains("Is32Bit") || batch.Contains("GraphicsApiLabel"))
                 _dispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, Layout.RefreshHeader);
 
             // Refresh 32-bit / 64-bit badge when bitness changes
-            if (e.PropertyName is "Is32Bit" or "Is32BitBadgeVisibility")
+            if (batch.Contains("Is32Bit") || batch.Contains("Is32BitBadgeVisibility"))
             {
-                _window.Detail32BitBadge.Visibility = _currentDetailCard.Is32Bit
+                _window.Detail32BitBadge.Visibility = card.Is32Bit
                     ? Visibility.Visible : Visibility.Collapsed;
-                _window.Detail64BitBadge.Visibility = !_currentDetailCard.Is32Bit
+                _window.Detail64BitBadge.Visibility = !card.Is32Bit
                     ? Visibility.Visible : Visibility.Collapsed;
             }
 
             // Refresh Graphics API badges when API changes
-            if (e.PropertyName is "HasGraphicsApiBadge" or "GraphicsApiLabel")
+            if (batch.Contains("HasGraphicsApiBadge") || batch.Contains("GraphicsApiLabel"))
             {
-                UpdateGraphicsApiBadges(_window, _currentDetailCard);
+                UpdateGraphicsApiBadges(_window, card);
             }
 
             // Refresh addon file badge when install state changes
-            if (e.PropertyName is "InstalledAddonFileName" or "Status" or "ActionMessage")
+            if (batch.Contains("InstalledAddonFileName") || batch.Contains("Status") || batch.Contains("ActionMessage"))
             {
-                if (!string.IsNullOrEmpty(_currentDetailCard.InstalledAddonFileName))
+                if (!string.IsNullOrEmpty(card.InstalledAddonFileName))
                 {
-                    _window.DetailInstalledFile.Text = $"{_currentDetailCard.InstalledAddonFileName}";
+                    _window.DetailInstalledFile.Text = $"{card.InstalledAddonFileName}";
                     _window.DetailInstalledFileBadge.Visibility = Visibility.Visible;
                     _window.DetailSepModPlatform.Visibility = Visibility.Visible;
                 }
@@ -674,29 +714,17 @@ public partial class DetailPanelBuilder
                 }
             }
 
-            // Refresh PCGW / Nexus Mods link visibility when URLs change
-            if (e.PropertyName is "PcgwUrl" or "HasPcgwUrl")
-            {
-                _window.DetailPcgwBtn.Visibility = _currentDetailCard.HasPcgwUrl
-                    ? Visibility.Visible : Visibility.Collapsed;
-            }
-            if (e.PropertyName is "NexusModsUrl" or "HasNexusModsUrl")
-            {
-                _window.DetailNexusModsBtn.Visibility = _currentDetailCard.HasNexusModsUrl
-                    ? Visibility.Visible : Visibility.Collapsed;
-            }
-            if (e.PropertyName is "UwFixUrl" or "HasUwFixUrl")
-            {
-                _window.DetailUwFixBtn.Visibility = _currentDetailCard.HasUwFixUrl
-                    ? Visibility.Visible : Visibility.Collapsed;
-            }
-            if (e.PropertyName is "UltraPlusUrl" or "HasUltraPlusUrl")
-            {
-                _window.DetailUltraPlusBtn.Visibility = _currentDetailCard.HasUltraPlusUrl
-                    ? Visibility.Visible : Visibility.Collapsed;
-            }
+            // Refresh PCGW / Nexus Mods / UW Fix / Ultra+ link visibility when URLs change
+            if (batch.Contains("PcgwUrl") || batch.Contains("HasPcgwUrl"))
+                _window.DetailPcgwBtn.Visibility = card.HasPcgwUrl ? Visibility.Visible : Visibility.Collapsed;
+            if (batch.Contains("NexusModsUrl") || batch.Contains("HasNexusModsUrl"))
+                _window.DetailNexusModsBtn.Visibility = card.HasNexusModsUrl ? Visibility.Visible : Visibility.Collapsed;
+            if (batch.Contains("UwFixUrl") || batch.Contains("HasUwFixUrl"))
+                _window.DetailUwFixBtn.Visibility = card.HasUwFixUrl ? Visibility.Visible : Visibility.Collapsed;
+            if (batch.Contains("UltraPlusUrl") || batch.Contains("HasUltraPlusUrl"))
+                _window.DetailUltraPlusBtn.Visibility = card.HasUltraPlusUrl ? Visibility.Visible : Visibility.Collapsed;
         });
-        if (!queued && doRows) System.Threading.Interlocked.Exchange(ref _componentRowsRefreshQueued, 0);
+        if (!queued) System.Threading.Interlocked.Exchange(ref _detailPropsFlushQueued, 0);
     }
 
     /// <summary>Returns a color hex string based on message content: green for installs, red for removals, blue default.

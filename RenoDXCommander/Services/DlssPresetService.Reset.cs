@@ -108,7 +108,7 @@ public partial class DlssPresetService
                     {
                         foreach (var settingId in invisibleSettings)
                         {
-                            try { SetSettingRawNvApi(sessionH, profileH, settingId, 0); } catch (Exception) { /* setting unsupported on this driver; nothing to reset */ }
+                            try { SetSettingRawNvApi(sessionH, profileH, settingId, 0, save: false); } catch (Exception) { /* setting unsupported on this driver; nothing to reset */ }
                         }
                         if (_nativeSaveSettings != null)
                             _nativeSaveSettings(sessionH);
@@ -210,7 +210,7 @@ public partial class DlssPresetService
             var baseHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && baseHandle != IntPtr.Zero)
             {
-                SetSettingRawNvApi(sessionHandle, baseHandle, SHADER_PRECOMPILE_ID, 0x00000001); // Low (default)
+                SetSettingRawNvApi(sessionHandle, baseHandle, SHADER_PRECOMPILE_ID, 0x00000001, save: false); // Low (default)
             }
 
             _session.Save();
@@ -233,10 +233,7 @@ public partial class DlssPresetService
         try
         {
             SwapSession(DriverSettingsSession.CreateAndLoad());
-            _cachedProfiles = new Dictionary<string, DriverSettingsProfile>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in _session.Profiles)
-                _cachedProfiles.TryAdd(p.Name, p);
-            InvalidateProfileLookupCache();
+            PopulateProfileCachesFromSession();
         }
         catch (Exception reloadEx)
         {

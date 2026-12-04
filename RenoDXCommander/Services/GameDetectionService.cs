@@ -487,12 +487,54 @@ public partial class GameDetectionService : IGameDetectionService
 
     // ── Matching ──────────────────────────────────────────────────────────────────
 
+    private static readonly Regex s_sequelSuffixRegex = new(@"^[ivxlcdm0-9]+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private sealed class ModMatchIndex
+    {
+        public readonly int SourceCount;
+        public readonly (GameMod Mod, string Norm)[] Entries;
+        public readonly Dictionary<string, GameMod> ByExactNorm;
+
+        public ModMatchIndex(IEnumerable<GameMod> mods, int count, Func<string, string> normalize)
+        {
+            SourceCount = count;
+            var list = count >= 0 ? new List<(GameMod, string)>(count) : new List<(GameMod, string)>();
+            var exact = count >= 0
+                ? new Dictionary<string, GameMod>(count, StringComparer.Ordinal)
+                : new Dictionary<string, GameMod>(StringComparer.Ordinal);
+            foreach (var m in mods)
+            {
+                var norm = normalize(m.Name);
+                list.Add((m, norm));
+                exact.TryAdd(norm, m);
+            }
+            Entries = list.ToArray();
+            ByExactNorm = exact;
+        }
+    }
+
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<IEnumerable<GameMod>, ModMatchIndex> _modIndexCache = new();
+
+    private ModMatchIndex GetModMatchIndex(IEnumerable<GameMod> mods)
+    {
+        int count = mods is ICollection<GameMod> col ? col.Count : (mods is IReadOnlyCollection<GameMod> rcol ? rcol.Count : -1);
+        if (count >= 0 && _modIndexCache.TryGetValue(mods, out var cached) && cached.SourceCount == count)
+            return cached;
+
+        var built = new ModMatchIndex(mods, count, NormalizeName);
+        if (count >= 0)
+            _modIndexCache.AddOrUpdate(mods, built);
+        return built;
+    }
+
     public GameMod? MatchGame(
         DetectedGame game,
         IEnumerable<GameMod> mods,
         Dictionary<string, string>? nameMappings = null)
     {
-        var modList = mods.Select(m => (mod: m, norm: NormalizeName(m.Name))).ToList();
+        var index = GetModMatchIndex(mods);
+        var entries = index.Entries;
+        var byExact = index.ByExactNorm;
         var name = NormalizeName(game.Name);
 
         // 0. User-defined name mappings take absolute priority.
@@ -503,55 +545,71 @@ public partial class GameDetectionService : IGameDetectionService
             // Try direct key lookup first (exact stored name)
             if (nameMappings.TryGetValue(game.Name, out var mapped) && !string.IsNullOrEmpty(mapped))
             {
-                var mappedNorm = NormalizeName(mapped);
-                var byMapped = modList.FirstOrDefault(t => t.norm == mappedNorm);
-                if (byMapped.mod != null) return byMapped.mod;
+                if (byExact.TryGetValue(NormalizeName(mapped), out var byMapped)) return byMapped;
                 // Target wiki name not found in mod list — fall through to auto-match
             }
             // Try normalised key comparison (handles minor capitalisation/spacing differences)
-            var gameNormForMap = NormalizeName(game.Name);
             foreach (var kv in nameMappings)
             {
-                if (NormalizeName(kv.Key) == gameNormForMap && !string.IsNullOrEmpty(kv.Value))
+                if (NormalizeName(kv.Key) == name && !string.IsNullOrEmpty(kv.Value))
                 {
-                    var mappedNorm = NormalizeName(kv.Value);
-                    var byMapped = modList.FirstOrDefault(t => t.norm == mappedNorm);
-                    if (byMapped.mod != null) return byMapped.mod;
+                    if (byExact.TryGetValue(NormalizeName(kv.Value), out var byMapped)) return byMapped;
                 }
             }
         }
 
         // 1. Exact normalised match — covers diacritics, punctuation, TM symbols.
-        var exact = modList.FirstOrDefault(t => t.norm == name);
-        if (exact.mod != null) return exact.mod;
+        if (byExact.TryGetValue(name, out var exact)) return exact;
 
         // 2. Game name contains the mod name — e.g. detected "Code Vein GOTY" matches wiki "Code Vein".
         //    Pick the longest (most specific) mod name that fits inside the game name.
-        var containedBy = modList
-            .Where(t => name.Contains(t.norm))
-            .OrderByDescending(t => t.norm.Length)
-            .FirstOrDefault();
-        if (containedBy.mod != null) return containedBy.mod;
+        GameMod? bestContained = null;
+        int bestContainedLen = -1;
+        for (int i = 0; i < entries.Length; i++)
+        {
+            var (mod, norm) = entries[i];
+            if (norm.Length > bestContainedLen && name.Contains(norm, StringComparison.Ordinal))
+            {
+                bestContained = mod;
+                bestContainedLen = norm.Length;
+            }
+        }
+        if (bestContained != null) return bestContained;
 
         // 3. Mod name contains the game name — abbreviated detected name.
-        //    Only match when game name appears at the START of the mod name.
+        //    Only match when game name appears at the START of the mod name (shortest non-sequel first).
         //    Reject if the extra suffix is a sequel indicator (II, III, 2, 3…).
-        foreach (var t in modList.Where(t => t.norm.StartsWith(name)).OrderBy(t => t.norm.Length))
+        GameMod? bestPrefix = null;
+        int bestPrefixLen = int.MaxValue;
+        for (int i = 0; i < entries.Length; i++)
         {
-            var suffix = t.norm.Substring(name.Length);
-            if (string.IsNullOrEmpty(suffix)) return t.mod;
-            var isSequel = System.Text.RegularExpressions.Regex.IsMatch(suffix, @"^[ivxlcdm0-9]+$");
-            if (!isSequel) return t.mod;
+            var (mod, norm) = entries[i];
+            if (norm.Length >= bestPrefixLen || !norm.StartsWith(name, StringComparison.Ordinal)) continue;
+            var suffix = norm.Substring(name.Length);
+            if (suffix.Length == 0) return mod;
+            if (!s_sequelSuffixRegex.IsMatch(suffix))
+            {
+                bestPrefix = mod;
+                bestPrefixLen = norm.Length;
+            }
         }
+        if (bestPrefix != null) return bestPrefix;
 
         if (CrashReporter.VerboseLogging)
-            CrashReporter.Log($"[GameDetectionService.MatchGame] No match for '{game.Name}' (norm='{name}') against {modList.Count} wiki mods");
-        // Log close matches for diagnostics
-        var closeMatches = modList
-            .Where(t => t.norm.Contains(name) || name.Contains(t.norm))
-            .Select(t => $"'{t.mod.Name}'→'{t.norm}'")
-            .Take(5);
-        if (closeMatches.Any())
+            CrashReporter.Log($"[GameDetectionService.MatchGame] No match for '{game.Name}' (norm='{name}') against {entries.Length} wiki mods");
+        // Log close matches for diagnostics (single pass, capped at 5)
+        List<string>? closeMatches = null;
+        for (int i = 0; i < entries.Length; i++)
+        {
+            var (mod, norm) = entries[i];
+            if (norm.Contains(name, StringComparison.Ordinal) || name.Contains(norm, StringComparison.Ordinal))
+            {
+                closeMatches ??= new List<string>(5);
+                closeMatches.Add($"'{mod.Name}'→'{norm}'");
+                if (closeMatches.Count == 5) break;
+            }
+        }
+        if (closeMatches != null)
             CrashReporter.Log($"[GameDetectionService.MatchGame] Close matches: [{string.Join(", ", closeMatches)}]");
         return null;
     }
@@ -589,28 +647,63 @@ public partial class GameDetectionService : IGameDetectionService
         var original = name;
         if (_normCache.TryGetValue(original, out var hit)) return hit;
 
-        // 1. Strip common trademark/copyright symbols that are never part of the title
-        name = name.Replace("™", "").Replace("®", "").Replace("©", "");
-
-        // 2. Decompose unicode into base character + combining marks,
-        //    then drop the combining marks (diacritics).
-        //    e.g. ö (U+00F6) → o (U+006F) + ̈ (U+0308) → o
-        var decomposed = name.Normalize(NormalizationForm.FormD);
-        var sb = new StringBuilder(decomposed.Length);
-        foreach (var ch in decomposed)
+        // Fast ASCII-only path (avoids Unicode FormD normalization and regex completely)
+        bool allAscii = true;
+        for (int i = 0; i < original.Length; i++)
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
-                sb.Append(ch);
+            if (original[i] >= 128) { allAscii = false; break; }
         }
 
-        // 3. Lower-case, then strip everything that isn't a letter or digit.
-        //    This handles ':', '-', ''', '!', spaces, etc. uniformly.
-        var result = Regex.Replace(sb.ToString().ToLowerInvariant(), @"[^a-z0-9]", "");
-        // Capped: PcgwService normalises 56,000 titles through this method and those must not all be kept.
-        if (_normCache.Count < 20000) _normCache[original] = result;
+        string result;
+        if (allAscii)
+        {
+            if (original.Length <= 256)
+            {
+                Span<char> buf = stackalloc char[original.Length];
+                int len = 0;
+                for (int i = 0; i < original.Length; i++)
+                {
+                    char c = original[i];
+                    if ((uint)(c - 'A') <= 'Z' - 'A') buf[len++] = (char)(c | 0x20);
+                    else if ((uint)(c - 'a') <= 'z' - 'a' || (uint)(c - '0') <= '9' - '0') buf[len++] = c;
+                }
+                result = new string(buf[..len]);
+            }
+            else
+            {
+                var sb = new StringBuilder(original.Length);
+                for (int i = 0; i < original.Length; i++)
+                {
+                    char c = original[i];
+                    if ((uint)(c - 'A') <= 'Z' - 'A') sb.Append((char)(c | 0x20));
+                    else if ((uint)(c - 'a') <= 'z' - 'a' || (uint)(c - '0') <= '9' - '0') sb.Append(c);
+                }
+                result = sb.ToString();
+            }
+        }
+        else
+        {
+            // Decompose unicode into base character + combining marks, drop marks, keep ASCII a-z0-9.
+            // Trademark/copyright symbols (™, ®, ©) are dropped naturally since they are not ASCII a-z0-9.
+            var decomposed = original.Normalize(NormalizationForm.FormD);
+            var sb = new StringBuilder(decomposed.Length);
+            foreach (var ch in decomposed)
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark) continue;
+                char lower = char.ToLowerInvariant(ch);
+                if ((uint)(lower - 'a') <= 'z' - 'a' || (uint)(lower - '0') <= '9' - '0')
+                    sb.Append(lower);
+            }
+            result = sb.ToString();
+        }
+
+        // Capped with a lock-free counter (ConcurrentDictionary.Count acquires all bucket locks!).
+        if (Volatile.Read(ref _normCacheCount) < 20000 && _normCache.TryAdd(original, result))
+            Interlocked.Increment(ref _normCacheCount);
         return result;
     }
 
     // MatchGame normalises every mod name again for each game; remember the results.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _normCache = new(StringComparer.Ordinal);
+    private int _normCacheCount;
 }

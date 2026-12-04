@@ -241,13 +241,125 @@ public static class Localization
         _formatFailures.Clear();
     }
 
-    /// <summary>Translators of every language file, for About (language name → names).</summary>
-    public static IReadOnlyList<(string Language, IReadOnlyList<string> Translators)> Credits() =>
-        Available().Where(l => l.Translators.Count > 0).Select(l => (l.Name, l.Translators)).ToList();
+    /// <summary>Translators of every language file, for About (language name → names).
+    /// Reads only _language and _translators metadata without parsing translation bodies or en.json.</summary>
+    public static IReadOnlyList<(string Language, IReadOnlyList<string> Translators)> Credits()
+    {
+        var list = new List<(string Language, IReadOnlyList<string> Translators)>();
+        foreach (var code in AvailableCodes())
+        {
+            var meta = LoadMetadata(code);
+            if (meta is { Translators.Count: > 0 })
+                list.Add((meta.Name ?? code, meta.Translators));
+        }
+        return list;
+    }
 
     // ── Files ───────────────────────────────────────────────────────────────────────
 
     internal sealed record LanguageFile(string? Name, IReadOnlyList<string> Translators, IReadOnlyDictionary<string, string> Strings);
+    private sealed record LanguageMetadata(string? Name, IReadOnlyList<string> Translators);
+
+    private static LanguageMetadata? LoadMetadata(string code)
+    {
+        try
+        {
+            var dropIn = Path.Combine(DropInFolder, code + ".json");
+            if (File.Exists(dropIn))
+            {
+                var parsed = ParseMetadata(File.ReadAllBytes(dropIn), dropIn);
+                if (parsed != null) return parsed;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[Localization.LoadMetadata] Drop-in '{code}.json' unreadable — {ex.Message}");
+        }
+        LanguageMetadata? downloaded = null;
+        try
+        {
+            var path = Path.Combine(DownloadedFolder, code + ".json");
+            if (File.Exists(path)) downloaded = ParseMetadata(File.ReadAllBytes(path), "downloaded " + code + ".json");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[Localization.LoadMetadata] Downloaded '{code}.json' unreadable — {ex.Message}");
+        }
+        LanguageMetadata? embedded = null;
+        using (var stream = typeof(Localization).Assembly.GetManifestResourceStream(ResourcePrefix + code + ".json"))
+            if (stream != null)
+            {
+                using var ms = new MemoryStream((int)Math.Min(stream.Length, 2 * 1024 * 1024));
+                stream.CopyTo(ms);
+                embedded = ParseMetadata(ms.GetBuffer().AsSpan(0, (int)ms.Length), "embedded " + code + ".json");
+            }
+        if (downloaded == null) return embedded;
+        if (embedded == null) return downloaded;
+        return new LanguageMetadata(
+            downloaded.Name ?? embedded.Name,
+            downloaded.Translators.Count > 0 ? downloaded.Translators : embedded.Translators);
+    }
+
+    private static LanguageMetadata? ParseMetadata(ReadOnlySpan<byte> utf8, string source)
+    {
+        try
+        {
+            // Strip UTF-8 BOM if present
+            if (utf8.Length >= 3 && utf8[0] == 0xEF && utf8[1] == 0xBB && utf8[2] == 0xBF)
+                utf8 = utf8[3..];
+            var reader = new Utf8JsonReader(utf8, new JsonReaderOptions
+            {
+                CommentHandling = JsonCommentHandling.Skip,
+                AllowTrailingCommas = true,
+            });
+            if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return null;
+            string? name = null;
+            var translators = new List<string>();
+            bool sawName = false, sawTranslators = false;
+            while (reader.Read())
+            {
+                if (reader.TokenType == JsonTokenType.EndObject) break;
+                if (reader.TokenType != JsonTokenType.PropertyName) continue;
+                if (reader.ValueTextEquals("_language"u8))
+                {
+                    if (!reader.Read()) break;
+                    if (reader.TokenType == JsonTokenType.String) name = reader.GetString();
+                    else reader.Skip();
+                    sawName = true;
+                }
+                else if (reader.ValueTextEquals("_translators"u8))
+                {
+                    if (!reader.Read()) break;
+                    if (reader.TokenType == JsonTokenType.StartArray)
+                    {
+                        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                        {
+                            if (reader.TokenType == JsonTokenType.String)
+                            {
+                                var s = reader.GetString()?.Trim();
+                                if (!string.IsNullOrEmpty(s)) translators.Add(s);
+                            }
+                            else reader.Skip();
+                        }
+                    }
+                    else reader.Skip();
+                    sawTranslators = true;
+                }
+                else
+                {
+                    if (!reader.Read()) break;
+                    reader.Skip();
+                }
+                if (sawName && sawTranslators) break;
+            }
+            return new LanguageMetadata(string.IsNullOrWhiteSpace(name) ? null : name.Trim(), translators);
+        }
+        catch (JsonException ex)
+        {
+            CrashReporter.Log($"[Localization.ParseMetadata] {source} isn't valid JSON — {ex.Message}");
+            return null;
+        }
+    }
 
     private static LanguageFile? LoadFile(string code)
     {

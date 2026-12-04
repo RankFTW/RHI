@@ -144,7 +144,7 @@ public partial class DlssPresetService
                 CrashReporter.Log($"[DlssPresetService.DeletePreset] DeleteSetting 0x{settingId:X8} failed for '{gameName}' — {delEx.Message}");
                 var defaultValue = GetSettingDefaultValue(settingId);
                 if (defaultValue.HasValue)
-                    SetPresetCore(profile, settingId, defaultValue.Value, gameName);
+                    SetPresetCore(profile, settingId, defaultValue.Value, gameName, save: false);
             }
             _session.Save();
             CrashReporter.Log($"[DlssPresetService.DeletePreset] Deleted 0x{settingId:X8} for '{gameName}'");
@@ -162,15 +162,143 @@ public partial class DlssPresetService
     }
 
     /// <summary>
-    /// Core set-and-save without acquiring the session lock — caller must hold _sessionLock.
+    /// Writes multiple DWORD settings on a game's profile under one session lock and one <c>_session.Save()</c>.
+    /// </summary>
+    private bool SetPresetsBatch(string gameName, string installPath, ReadOnlySpan<(uint SettingId, uint Value)> settings)
+    {
+        if (!_isSupported || _session == null || _cachedProfiles == null || settings.IsEmpty)
+            return false;
+
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.SetPresetsBatch] Lock timeout for '{gameName}' — NVAPI may be hung. Skipping.");
+            return false;
+        }
+        try
+        {
+            var profile = FindProfile(gameName, installPath);
+            if (profile == null)
+            {
+                if (!AutoCreateProfiles)
+                {
+                    CrashReporter.Log($"[DlssPresetService.SetPresetsBatch] No profile found for '{gameName}' (auto-create disabled)");
+                    return false;
+                }
+                profile = CreateProfileForGame(gameName, installPath);
+                if (profile == null) return false;
+            }
+            else if (AutoCreateProfiles && !string.IsNullOrEmpty(installPath) && Directory.Exists(installPath))
+            {
+                EnsureExeRegistered(profile, gameName, installPath);
+            }
+
+            var sessionHandle = IntPtr.Zero;
+            var profileHandle = IntPtr.Zero;
+            bool allOk = true;
+            bool anyWritten = false;
+
+            for (int i = 0; i < settings.Length; i++)
+            {
+                var (settingId, value) = settings[i];
+                try
+                {
+                    profile.SetSetting(settingId, value);
+                    anyWritten = true;
+                }
+                catch (Exception ex) when (ex.Message.Contains("SETTING_NOT_FOUND"))
+                {
+                    if (sessionHandle == IntPtr.Zero)
+                    {
+                        sessionHandle = GetHandlePtr(_session.Handle);
+                        profileHandle = GetHandlePtr(profile.Handle);
+                    }
+                    if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero
+                        && SetSettingRawNvApi(sessionHandle, profileHandle, settingId, value, save: false))
+                    {
+                        anyWritten = true;
+                    }
+                    else
+                    {
+                        allOk = false;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[DlssPresetService.SetPresetsBatch] Error 0x{settingId:X8} for '{gameName}' — {ex.Message}");
+                    allOk = false;
+                }
+            }
+
+            if (anyWritten)
+                _session.Save();
+
+            return allOk && anyWritten;
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.SetPresetsBatch] Error for '{gameName}' — {ex.Message}");
+            return false;
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Deletes multiple settings from a game's profile under one session lock and one <c>_session.Save()</c>.
+    /// </summary>
+    private bool DeletePresetsBatch(string gameName, string installPath, ReadOnlySpan<uint> settingIds)
+    {
+        if (!_isSupported || _session == null || _cachedProfiles == null || settingIds.IsEmpty)
+            return false;
+
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.DeletePresetsBatch] Lock timeout for '{gameName}' — NVAPI may be hung. Skipping.");
+            return false;
+        }
+        try
+        {
+            var profile = FindProfile(gameName, installPath);
+            if (profile == null) return false;
+
+            for (int i = 0; i < settingIds.Length; i++)
+            {
+                var settingId = settingIds[i];
+                try { profile.DeleteSetting(settingId); }
+                catch (Exception delEx)
+                {
+                    CrashReporter.Log($"[DlssPresetService.DeletePresetsBatch] DeleteSetting 0x{settingId:X8} failed for '{gameName}' — {delEx.Message}");
+                    var defaultValue = GetSettingDefaultValue(settingId);
+                    if (defaultValue.HasValue)
+                        SetPresetCore(profile, settingId, defaultValue.Value, gameName, save: false);
+                }
+            }
+            _session.Save();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.DeletePresetsBatch] Error for '{gameName}' — {ex.Message}");
+            return false;
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Core set without acquiring the session lock — caller must hold _sessionLock.
     /// Used by DeletePreset's fallback path to avoid re-entrant lock acquisition.
     /// </summary>
-    private void SetPresetCore(DriverSettingsProfile profile, uint settingId, uint preset, string gameName)
+    private void SetPresetCore(DriverSettingsProfile profile, uint settingId, uint preset, string gameName, bool save = true)
     {
         try
         {
             profile.SetSetting(settingId, preset);
-            _session?.Save();
+            if (save) _session?.Save();
         }
         catch (Exception ex)
         {
@@ -229,8 +357,7 @@ public partial class DlssPresetService
         try
         {
             File.WriteAllText(ProfileNameCachePath,
-                System.Text.Json.JsonSerializer.Serialize(_persistentProfileNameCache,
-                    new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+                System.Text.Json.JsonSerializer.Serialize(_persistentProfileNameCache, SafeJsonFile.Indented));
         }
         catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.SavePersistentProfileCache] Failed to write profile name cache — {ex.Message}"); }
     }
@@ -251,26 +378,59 @@ public partial class DlssPresetService
     // nothing RHI set reached the game. Lookups by name go through ProfileByName (exact case first), and a match with a
     // case twin is checked against the driver for the game's real exe path (ResolveCaseTwin).
     private Dictionary<string, DriverSettingsProfile>? _exactProfiles;
+    private Dictionary<string, DriverSettingsProfile>? _normalizedProfiles;
     private HashSet<string>? _caseTwinNames;
     private object? _exactProfilesFor;
+
+    /// <summary>
+    /// Single-pass build of all profile lookup tables (<c>_cachedProfiles</c>, <c>_exactProfiles</c>,
+    /// <c>_caseTwinNames</c>, <c>_normalizedProfiles</c>) from <c>_session.Profiles</c>.
+    /// Eliminates the second full 4,000-profile enumeration previously performed by <see cref="EnsureExactProfiles"/>.
+    /// </summary>
+    private void PopulateProfileCachesFromSession()
+    {
+        if (_session == null) return;
+        var ci = new Dictionary<string, DriverSettingsProfile>(StringComparer.OrdinalIgnoreCase);
+        var exact = new Dictionary<string, DriverSettingsProfile>(StringComparer.Ordinal);
+        var normalized = new Dictionary<string, DriverSettingsProfile>(StringComparer.Ordinal);
+        var twins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in _session.Profiles)
+        {
+            if (!ci.TryAdd(p.Name, p))
+                twins.Add(p.Name);
+            exact.TryAdd(p.Name, p);
+            normalized.TryAdd(NormalizeForMatch(p.Name), p);
+        }
+        _exactProfiles = exact;
+        _normalizedProfiles = normalized;
+        _caseTwinNames = twins;
+        _exactProfilesFor = ci;
+        _cachedProfiles = ci; // single atomic publish
+        InvalidateProfileLookupCache();
+        if (twins.Count > 0)
+            CrashReporter.Log($"[DlssPresetService.PopulateProfileCachesFromSession] {twins.Count} profile name(s) exist in two spellings");
+    }
 
     private void EnsureExactProfiles()
     {
         var map = _cachedProfiles;
         if (map == null || _session == null || ReferenceEquals(_exactProfilesFor, map)) return;
-        var exact = new Dictionary<string, DriverSettingsProfile>(StringComparer.Ordinal);
+        var exact = new Dictionary<string, DriverSettingsProfile>(map.Count, StringComparer.Ordinal);
+        var normalized = new Dictionary<string, DriverSettingsProfile>(map.Count, StringComparer.Ordinal);
         var twins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(map.Count, StringComparer.OrdinalIgnoreCase);
         try
         {
             foreach (var p in _session.Profiles)
             {
                 exact.TryAdd(p.Name, p);
+                normalized.TryAdd(NormalizeForMatch(p.Name), p);
                 if (!seen.Add(p.Name)) twins.Add(p.Name);
             }
         }
         catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.EnsureExactProfiles] {ex.Message}"); }
         _exactProfiles = exact;
+        _normalizedProfiles = normalized;
         _caseTwinNames = twins;
         _exactProfilesFor = map;
         if (twins.Count > 0) CrashReporter.Log($"[DlssPresetService.EnsureExactProfiles] {twins.Count} profile name(s) exist in two spellings");
@@ -415,34 +575,31 @@ public partial class DlssPresetService
         if (ProfileByName(gameName) is { } exactProfile)
             return exactProfile;
 
-        // Try fuzzy title match early (strip special characters like ™, ®, colons)
+        // Try fuzzy title match early via pre-indexed O(1) normalized map (strip special characters like ™, ®, colons)
         var normalizedGameName = NormalizeForMatch(gameName);
-        foreach (var kvp in _cachedProfiles)
-        {
-            if (NormalizeForMatch(kvp.Key) == normalizedGameName)
-            {
-                return kvp.Value;
-            }
-        }
+        if (_normalizedProfiles != null && _normalizedProfiles.TryGetValue(normalizedGameName, out var normProfile))
+            return normProfile;
 
-        // Try manifest launch exe override — direct match without folder scanning
+        // Try manifest launch exe override — O(1) driver hash lookup via NvAPI_DRS_FindApplicationByName
         if (_launchExeOverrides != null && _launchExeOverrides.TryGetValue(gameName, out var overrideExe) && !string.IsNullOrEmpty(overrideExe))
         {
             var exeName = Path.GetFileName(overrideExe);
-            foreach (var profile in _cachedProfiles.Values)
+            if (_session != null)
             {
                 try
                 {
-                    foreach (var app in profile.Applications)
+                    var found = _session.FindApplicationProfile(exeName);
+                    if (found != null)
                     {
-                        if (app.ApplicationName.Equals(exeName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            CrashReporter.Log($"[DlssPresetService.FindProfile] Matched profile '{profile.Name}' via manifest launchExeOverride '{exeName}'");
-                            return profile;
-                        }
+                        var resolved = ProfileByName(found.Name) ?? found;
+                        CrashReporter.Log($"[DlssPresetService.FindProfile] Matched profile '{resolved.Name}' via manifest launchExeOverride '{exeName}'");
+                        return resolved;
                     }
                 }
-                catch { /* Skip profiles that throw on Applications access */ }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[DlssPresetService.FindProfile] FindApplicationProfile failed for override '{exeName}' — {ex.Message}");
+                }
             }
         }
 
@@ -451,13 +608,17 @@ public partial class DlssPresetService
         {
             try
             {
-                var exeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var exeFiles = new List<(string FullPath, string FileName)>();
+                var seenExeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 try
                 {
                     foreach (var file in Directory.EnumerateFiles(installPath, "*.exe", SearchOption.AllDirectories))
                     {
                         ct.ThrowIfCancellationRequested();
-                        exeNames.Add(Path.GetFileName(file));
+                        var fn = Path.GetFileName(file);
+                        if (_excludedProfileExeNames.Contains(fn)) continue;
+                        exeFiles.Add((file, fn));
+                        seenExeNames.Add(fn);
                     }
                 }
                 catch (OperationCanceledException) { throw; } // let it propagate up
@@ -465,27 +626,41 @@ public partial class DlssPresetService
                 {
                     // Fallback to top-level only if recursive fails (WindowsApps etc.)
                     foreach (var file in Directory.GetFiles(installPath, "*.exe", SearchOption.TopDirectoryOnly))
-                        exeNames.Add(Path.GetFileName(file)!);
+                    {
+                        var fn = Path.GetFileName(file)!;
+                        if (_excludedProfileExeNames.Contains(fn)) continue;
+                        exeFiles.Add((file, fn));
+                        seenExeNames.Add(fn);
+                    }
                 }
 
-                // Remove generic exe names that cause false matches across games
-                exeNames.ExceptWith(_excludedProfileExeNames);
-
-                // Try matching profile applications against exe names
-                foreach (var profile in _cachedProfiles.Values)
+                // O(E) driver hash lookups via NvAPI_DRS_FindApplicationByName instead of O(4,000+ profiles × apps)
+                if (_session != null)
                 {
-                    foreach (var app in profile.Applications)
+                    foreach (var (fullPath, fn) in exeFiles)
                     {
-                        if (exeNames.Contains(app.ApplicationName))
+                        ct.ThrowIfCancellationRequested();
+                        try
                         {
-                            CrashReporter.Log($"[DlssPresetService.FindProfile] Matched profile '{profile.Name}' via app '{app.ApplicationName}'");
-                            return profile;
+                            var found = _session.FindApplicationProfile(fullPath)
+                                     ?? _session.FindApplicationProfile(fn);
+                            if (found != null)
+                            {
+                                var resolved = ProfileByName(found.Name) ?? found;
+                                CrashReporter.Log($"[DlssPresetService.FindProfile] Matched profile '{resolved.Name}' via app '{fn}'");
+                                return resolved;
+                            }
+                        }
+                        catch (OperationCanceledException) { throw; }
+                        catch (Exception ex) when (ex is NvAPIWrapper.Native.Exceptions.NVIDIAApiException or InvalidOperationException)
+                        {
+                            // Driver returns PROFILE_NOT_FOUND / APPLICATION_NOT_FOUND as an exception on some builds; continue
                         }
                     }
                 }
 
                 // Try matching profile NAME against exe names (custom profiles named after the exe)
-                foreach (var exeName in exeNames)
+                foreach (var exeName in seenExeNames)
                 {
                     if (_cachedProfiles.TryGetValue(exeName, out var exeProfile))
                     {
@@ -510,13 +685,18 @@ public partial class DlssPresetService
         return null;
     }
 
+    private static class HandleFieldCache<T> where T : struct
+    {
+        public static readonly System.Reflection.FieldInfo? Field = typeof(T).GetField("_MemoryAddress",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+    }
+
     /// <summary>
-    /// Extracts the raw IntPtr from an NvAPIWrapper handle struct via reflection.
+    /// Extracts the raw IntPtr from an NvAPIWrapper handle struct using a cached FieldInfo per handle type.
     /// </summary>
     private static IntPtr GetHandlePtr<T>(T handle) where T : struct
     {
-        var field = typeof(T).GetField("_MemoryAddress",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        var field = HandleFieldCache<T>.Field;
         if (field == null) return IntPtr.Zero;
         return (IntPtr)field.GetValue(handle)!;
     }
@@ -594,6 +774,8 @@ public partial class DlssPresetService
 
             // Cache the new profile under both the sanitized name and original game name
             _cachedProfiles.TryAdd(profileName, profile);
+            _exactProfiles?.TryAdd(profileName, profile);
+            _normalizedProfiles?.TryAdd(NormalizeForMatch(profileName), profile);
             _profileLookupCache[gameName] = profile; // Map original game name to the profile
 
             // Update persistent cache with the new profile name

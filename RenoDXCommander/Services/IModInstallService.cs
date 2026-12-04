@@ -26,6 +26,12 @@ public interface IModInstallService
 
     void SaveRecordPublic(InstalledModRecord record);
 
+    /// <summary>Upserts multiple install records in a single lock acquisition and atomic write.</summary>
+    void SaveRecordsBatch(IEnumerable<InstalledModRecord> records)
+    {
+        foreach (var r in records) SaveRecordPublic(r);
+    }
+
     void RemoveRecord(InstalledModRecord record);
 
     /// <summary>

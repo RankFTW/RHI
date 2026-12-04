@@ -175,6 +175,7 @@ public static class NvColorService
         // Try native NVAPI enumeration first — enumerate display handles and get their names
         if (_enumDisplayHandle != null && _getDisplayName != null && _getDisplayIdByName != null)
         {
+            Dictionary<string, string>? gdiNameMap = null;
             for (int idx = 0; idx < 12; idx++)
             {
                 int ret = _enumDisplayHandle(idx, out IntPtr handle);
@@ -191,8 +192,8 @@ public static class NvColorService
                 int idRet = _getDisplayIdByName(nvDisplayName, out uint displayId);
                 if (idRet == 0 && displayId != 0)
                 {
-                    // Get friendly name from HdrToggleService
-                    var gdiNameMap = HdrToggleService.GetGdiNameMap();
+                    // Fetch GDI friendly name map once instead of calling QueryDisplayConfig per monitor
+                    gdiNameMap ??= HdrToggleService.GetGdiNameMap();
                     string friendlyName = gdiNameMap.TryGetValue(nvDisplayName, out var friendly) ? friendly : nvDisplayName;
                     result.Add(new NvDisplay(displayId, friendlyName));
                 }

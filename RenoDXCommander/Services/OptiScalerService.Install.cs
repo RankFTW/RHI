@@ -2390,52 +2390,15 @@ public partial class OptiScalerService
             // that's a definitive "not OptiScaler" — no need to scan.
             if (versionResourceReadable) return false;
 
-            // Fallback: binary scan for unique internal strings.
+            // Fallback: streamed binary scan for unique internal strings (zero 32 MB LOH allocation).
             // OptiScaler's string data lives near the END of its ~24 MB binary,
             // so the cap must be at least 32 MB to reach it.
-            using var stream = File.OpenRead(filePath);
-            var bufferSize = (int)Math.Min(stream.Length, 32 * 1024 * 1024);
-            var buffer = new byte[bufferSize];
-            int totalRead = 0;
-            while (totalRead < bufferSize)
-            {
-                int read = stream.Read(buffer, totalRead, bufferSize - totalRead);
-                if (read == 0) break;
-                totalRead += read;
-            }
-
-            foreach (var signature in OptiScalerSignatures)
-            {
-                if (ContainsSequence(buffer, totalRead, signature))
-                    return true;
-            }
+            if (FileHelper.FileContainsAnySequence(filePath, OptiScalerSignatures, maxBytes: 32 * 1024 * 1024))
+                return true;
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[OptiScalerService.IsOptiScalerFile] Error scanning '{filePath}' — {ex.Message}");
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// Searches for a byte sequence within a buffer using a simple sliding-window scan.
-    /// </summary>
-    private static bool ContainsSequence(byte[] buffer, int bufferLength, byte[] sequence)
-    {
-        if (sequence.Length == 0 || bufferLength < sequence.Length) return false;
-        var limit = bufferLength - sequence.Length;
-        for (int i = 0; i <= limit; i++)
-        {
-            bool match = true;
-            for (int j = 0; j < sequence.Length; j++)
-            {
-                if (buffer[i + j] != sequence[j])
-                {
-                    match = false;
-                    break;
-                }
-            }
-            if (match) return true;
         }
         return false;
     }

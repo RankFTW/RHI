@@ -115,6 +115,15 @@ public interface IDlssStreamlineService
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     /// <summary>
+    /// Defers disk flushes for the DLSS scan skip cache and trusted path cache until <see cref="EndScanBatch"/>,
+    /// avoiding hundreds of atomic JSON rewrites during a parallel card build.
+    /// </summary>
+    void BeginScanBatch() { }
+
+    /// <summary>Flushes any dirty DLSS scan caches accumulated since <see cref="BeginScanBatch"/>.</summary>
+    void EndScanBatch() { }
+
+    /// <summary>
     /// Returns the file version string for a DLL, or null if the file doesn't exist.
     /// </summary>
     string? GetFileVersion(string dllPath);

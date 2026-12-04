@@ -16,8 +16,15 @@ public static class SettingsFile
 
     // Read-only snapshot for frequent readers, reused while the file is unchanged.
     private static Dictionary<string, string>? _snapshot;
+    private static SafeJsonFile.LoadStatus _snapshotStatus = SafeJsonFile.LoadStatus.Missing;
     private static DateTime _snapshotWriteTime;
     private static long _snapshotLength;
+
+    /// <summary>Clears the cached read-only snapshot (e.g. after an external backup restore).</summary>
+    public static void InvalidateSnapshot()
+    {
+        lock (Lock) { _snapshot = null; }
+    }
 
     /// <summary>Loads a fresh, mutable copy of the settings.</summary>
     public static Dictionary<string, string> Load() => Load(out _);
@@ -30,7 +37,12 @@ public static class SettingsFile
     /// Read-only view for frequent lookups (e.g. per-pack, per-game loops). Re-reads the file
     /// only when it changed on disk. Don't cast and modify it; use <see cref="Update"/>.
     /// </summary>
-    public static IReadOnlyDictionary<string, string> Snapshot()
+    public static IReadOnlyDictionary<string, string> Snapshot() => Snapshot(out _);
+
+    /// <summary>
+    /// Read-only view for frequent lookups, also reporting the <see cref="SafeJsonFile.LoadStatus"/>.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Snapshot(out SafeJsonFile.LoadStatus status)
     {
         lock (Lock)
         {
@@ -39,18 +51,30 @@ public static class SettingsFile
                 var fi = new FileInfo(FilePath);
                 if (_snapshot != null && fi.Exists
                     && fi.LastWriteTimeUtc == _snapshotWriteTime && fi.Length == _snapshotLength)
+                {
+                    status = _snapshotStatus;
                     return _snapshot;
+                }
 
-                var d = Load(out _);
+                var d = Load(out status);
                 fi.Refresh();
-                _snapshot = d;
-                _snapshotWriteTime = fi.Exists ? fi.LastWriteTimeUtc : default;
-                _snapshotLength = fi.Exists ? fi.Length : -1;
+                if (fi.Exists && status != SafeJsonFile.LoadStatus.Unreadable)
+                {
+                    _snapshot = d;
+                    _snapshotStatus = status;
+                    _snapshotWriteTime = fi.LastWriteTimeUtc;
+                    _snapshotLength = fi.Length;
+                }
+                else
+                {
+                    _snapshot = null;
+                }
                 return d;
             }
             catch (IOException ex)
             {
                 CrashReporter.Log($"[SettingsFile.Snapshot] Failed to stat settings — {ex.Message}");
+                status = _snapshot != null ? _snapshotStatus : SafeJsonFile.LoadStatus.Unreadable;
                 return _snapshot ?? NewDict();
             }
         }

@@ -217,8 +217,11 @@ public class AddonPackService : IAddonPackService
     /// <inheritdoc />
     public async Task EnsureLatestAsync()
     {
-        // One-time migration: remove stale "RenoDX DLSS5.addon64" left over from the rename to "DLSS5 Tool".
-        // Deletes from staging AND from any game folders it was already deployed to.
+        // One-time migration: remove stale "RenoDX DLSS5.addon64" and spurious "renodx-dlss5.addon64"
+        // Guarded by a marker file so subsequent launches / refreshes skip parsing game_library.json & scanning folders.
+        var migrationMarker = Path.Combine(StagingDir, ".dlss5_cleanup_v1.done");
+        if (!File.Exists(migrationMarker))
+        {
         try
         {
             const string staleName = "RenoDX DLSS5.addon64";
@@ -301,6 +304,10 @@ public class AddonPackService : IAddonPackService
             if (deploymentsChanged) SaveDeployments(deployments);
         }
         catch (Exception ex) { CrashReporter.Log($"[AddonPackService] DLSS5 spurious addon cleanup failed — {ex.Message}"); }
+
+        try { Directory.CreateDirectory(StagingDir); File.WriteAllText(migrationMarker, "1"); }
+        catch (Exception ex) { CrashReporter.Log($"[AddonPackService] Failed to write migration marker — {ex.Message}"); }
+        }
 
         await _downloadLock.WaitAsync();
         try
@@ -1502,16 +1509,39 @@ public class AddonPackService : IAddonPackService
     }
 
     /// <summary>
-    /// Reads the versions.json file from the staging directory.
+    private static readonly JsonSerializerOptions s_indentedJson = new() { WriteIndented = true };
+    private static readonly object s_versionsCacheLock = new();
+    private static Dictionary<string, AddonVersionInfo>? s_versionsCache;
+    private static DateTime s_versionsWriteUtc;
+    private static long s_versionsLength;
+
+    /// <summary>
+    /// Reads the versions.json file from the staging directory (cached by mtime+length; returns a fresh copy).
     /// Returns an empty dictionary if the file doesn't exist or is corrupted.
     /// </summary>
     internal static Dictionary<string, AddonVersionInfo> LoadVersions()
     {
         try
         {
-            if (!File.Exists(VersionsJsonPath)) return new();
-            var json = File.ReadAllText(VersionsJsonPath);
-            return JsonSerializer.Deserialize<Dictionary<string, AddonVersionInfo>>(json) ?? new();
+            lock (s_versionsCacheLock)
+            {
+                var fi = new FileInfo(VersionsJsonPath);
+                if (!fi.Exists)
+                {
+                    s_versionsCache = null;
+                    return new();
+                }
+                if (s_versionsCache != null && fi.LastWriteTimeUtc == s_versionsWriteUtc && fi.Length == s_versionsLength)
+                    return new Dictionary<string, AddonVersionInfo>(s_versionsCache);
+
+                var json = File.ReadAllText(VersionsJsonPath);
+                var parsed = JsonSerializer.Deserialize<Dictionary<string, AddonVersionInfo>>(json) ?? new();
+                fi.Refresh();
+                s_versionsCache = parsed;
+                s_versionsWriteUtc = fi.LastWriteTimeUtc;
+                s_versionsLength = fi.Length;
+                return new Dictionary<string, AddonVersionInfo>(parsed);
+            }
         }
         catch (Exception ex)
         {
@@ -1527,9 +1557,13 @@ public class AddonPackService : IAddonPackService
     {
         try
         {
-            Directory.CreateDirectory(StagingDir);
-            var json = JsonSerializer.Serialize(versions, new JsonSerializerOptions { WriteIndented = true });
-            FileHelper.WriteAllTextAtomic(VersionsJsonPath, json, "AddonPackService.SaveVersions");
+            lock (s_versionsCacheLock)
+            {
+                Directory.CreateDirectory(StagingDir);
+                var json = JsonSerializer.Serialize(versions, s_indentedJson);
+                FileHelper.WriteAllTextAtomic(VersionsJsonPath, json, "AddonPackService.SaveVersions");
+                s_versionsCache = null;
+            }
         }
         catch (Exception ex)
         {
@@ -1730,6 +1764,8 @@ public class AddonPackService : IAddonPackService
     }
 
     private static Dictionary<string, HashSet<string>>? _staticDeploymentCache;
+    private static DateTime _deploymentsWriteUtc;
+    private static long _deploymentsLength;
 
     private static Dictionary<string, HashSet<string>> LoadDeploymentsStatic()
     {
@@ -1739,7 +1775,7 @@ public class AddonPackService : IAddonPackService
             var json = File.ReadAllText(DeploymentsJsonPath);
             var raw = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(json);
             if (raw == null) return new(StringComparer.OrdinalIgnoreCase);
-            var result = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            var result = new Dictionary<string, HashSet<string>>(raw.Count, StringComparer.OrdinalIgnoreCase);
             foreach (var (path, files) in raw)
                 result[path] = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
             return result;
@@ -1749,27 +1785,43 @@ public class AddonPackService : IAddonPackService
 
     /// <summary>
     /// Loads the deployment tracker: maps install path → set of addon filenames RHI deployed there.
+    /// Reuses an mtime-validated in-memory snapshot and returns a mutable deep copy so loops avoid repeated JSON parses.
     /// </summary>
     private static Dictionary<string, HashSet<string>> LoadDeployments()
     {
         lock (_deploymentsLock)
         {
-        try
-        {
-            if (!File.Exists(DeploymentsJsonPath)) return new(StringComparer.OrdinalIgnoreCase);
-            var json = File.ReadAllText(DeploymentsJsonPath);
-            var raw = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(json);
-            if (raw == null) return new(StringComparer.OrdinalIgnoreCase);
-            var result = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var (path, files) in raw)
-                result[path] = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
-            return result;
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[AddonPackService.LoadDeployments] Failed — {ex.Message}");
-            return new(StringComparer.OrdinalIgnoreCase);
-        }
+            try
+            {
+                var fi = new FileInfo(DeploymentsJsonPath);
+                if (!fi.Exists)
+                {
+                    _staticDeploymentCache = null;
+                    return new(StringComparer.OrdinalIgnoreCase);
+                }
+                if (_staticDeploymentCache == null || fi.LastWriteTimeUtc != _deploymentsWriteUtc || fi.Length != _deploymentsLength)
+                {
+                    var json = File.ReadAllText(DeploymentsJsonPath);
+                    var raw = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(json);
+                    var parsed = new Dictionary<string, HashSet<string>>(raw?.Count ?? 0, StringComparer.OrdinalIgnoreCase);
+                    if (raw != null)
+                        foreach (var (path, files) in raw)
+                            parsed[path] = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
+                    fi.Refresh();
+                    _staticDeploymentCache = parsed;
+                    _deploymentsWriteUtc = fi.LastWriteTimeUtc;
+                    _deploymentsLength = fi.Length;
+                }
+                var copy = new Dictionary<string, HashSet<string>>(_staticDeploymentCache.Count, StringComparer.OrdinalIgnoreCase);
+                foreach (var (path, files) in _staticDeploymentCache)
+                    copy[path] = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
+                return copy;
+            }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[AddonPackService.LoadDeployments] Failed — {ex.Message}");
+                return new(StringComparer.OrdinalIgnoreCase);
+            }
         }
     }
 
@@ -1781,25 +1833,25 @@ public class AddonPackService : IAddonPackService
         lock (_deploymentsLock)
         {
             _staticDeploymentCache = null; // invalidate read cache
-        try
-        {
-            var dir = Path.GetDirectoryName(DeploymentsJsonPath);
-            if (dir != null) Directory.CreateDirectory(dir);
-            // Convert HashSet to List for JSON serialization
-            var raw = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var (path, files) in deployments)
+            try
             {
-                if (files.Count > 0)
-                    raw[path] = files.ToList();
+                var dir = Path.GetDirectoryName(DeploymentsJsonPath);
+                if (dir != null) Directory.CreateDirectory(dir);
+                // Convert HashSet to List for JSON serialization
+                var raw = new Dictionary<string, List<string>>(deployments.Count, StringComparer.OrdinalIgnoreCase);
+                foreach (var (path, files) in deployments)
+                {
+                    if (files.Count > 0)
+                        raw[path] = files.ToList();
+                }
+                var json = JsonSerializer.Serialize(raw, s_indentedJson);
+                FileHelper.WriteAllTextAtomic(DeploymentsJsonPath, json, "AddonPackService.SaveDeployments");
+                _staticDeploymentCache = null; // invalidate cache so AutoRedeployAsync reads fresh data
             }
-            var json = JsonSerializer.Serialize(raw, new JsonSerializerOptions { WriteIndented = true });
-            FileHelper.WriteAllTextAtomic(DeploymentsJsonPath, json, "AddonPackService.SaveDeployments");
-            _staticDeploymentCache = null; // invalidate cache so AutoRedeployAsync reads fresh data
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[AddonPackService.SaveDeployments] Failed — {ex.Message}");
-        }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[AddonPackService.SaveDeployments] Failed — {ex.Message}");
+            }
         }
     }
 }

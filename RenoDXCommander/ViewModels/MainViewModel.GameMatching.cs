@@ -36,6 +36,8 @@ public partial class MainViewModel
         catch (Exception ex) { CrashReporter.Log($"[MainViewModel.LoadGameApiCache] Failed to load API cache — {ex.Message}"); }
     }
 
+    private static readonly JsonSerializerOptions s_compactJson = new() { WriteIndented = false };
+
     internal static void SaveGameApiCache()
     {
         try
@@ -45,7 +47,7 @@ public partial class MainViewModel
             var dict = new Dictionary<string, GameApiCacheEntry>(_gameApiCache.Count, StringComparer.OrdinalIgnoreCase);
             foreach (var (key, val) in _gameApiCache)
                 dict[key] = new GameApiCacheEntry { Primary = val.Primary.ToString(), All = val.All.Select(a => a.ToString()).ToList() };
-            File.WriteAllText(GameApiCachePath, JsonSerializer.Serialize(dict, new JsonSerializerOptions { WriteIndented = false }));
+            File.WriteAllText(GameApiCachePath, JsonSerializer.Serialize(dict, s_compactJson));
         }
         catch (Exception ex) { CrashReporter.Log($"[MainViewModel.SaveGameApiCache] Failed — {ex.Message}"); }
     }
@@ -579,8 +581,9 @@ public partial class MainViewModel
         var result = new HashSet<GraphicsApiType>();
 
         // ── Game-level cache: skip filesystem scanning if cached ──────────
+        // Return a defensive copy so concurrent card mutations in Parallel.ForEach never race on cached.All.
         if (_gameApiCache.TryGetValue(installPath, out var cached))
-            return cached.All;
+            return new HashSet<GraphicsApiType>(cached.All);
 
         // Check for D3D12Core.dll (Agility SDK) — definitive DX12 signal
         try
@@ -622,7 +625,7 @@ public partial class MainViewModel
         string? hint = null;
         _manifest?.EngineHintOverrides?.TryGetValue(gameName, out hint);
         if (hint != null)
-            return System.Text.RegularExpressions.Regex.IsMatch(hint, @"Unreal Engine 5\.");
+            return hint.Contains("Unreal Engine 5.", StringComparison.Ordinal);
         // Also check engine type cache — if the auto-detected UE version starts with 5
         var rootKey = _allCards.FirstOrDefault(c =>
             c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase))?.InstallPath;

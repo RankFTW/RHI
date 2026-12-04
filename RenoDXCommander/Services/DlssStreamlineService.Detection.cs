@@ -356,6 +356,25 @@ public partial class DlssStreamlineService
     internal static bool IsInModOwnedFolder(string? path) =>
         path != null && path.Replace('/', '\\').Split('\\').Any(seg => ModOwnedFolderNames.Contains(seg, StringComparer.OrdinalIgnoreCase));
 
+    private static readonly HashSet<string> KnownStreamlineDllsSet =
+        new(KnownStreamlineDlls, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Non-DLL asset/redist/cache directories that never contain a game's DLSS or Streamline DLLs.
+    /// Deliberately excludes "Content" (Xbox/Game Pass root) and "Data" (some games put binaries inside).
+    /// </summary>
+    private static readonly HashSet<string> SkipAssetFolderNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Paks", "Textures", "Audio", "Sounds", "Sound", "Movies", "Videos", "Video",
+        "Cinematics", "Cutscenes", "Localization", "Localizations", "Screenshots",
+        "Logs", "Log", "ShaderCache", "Shaders", "reshade-shaders", "SaveGames",
+        "Saves", "Saved", ".git", "_CommonRedist", "DirectX", "VCRedist", "DotNet", "Redist",
+    };
+
+    private static bool AllTargetsFound(DlssDetectionResult r) =>
+        r.DlssPath != null && r.DlssdPath != null && r.DlssgPath != null
+        && r.DlssnrPath != null && r.StreamlineInterposerPath != null;
+
     /// <summary>
     /// Recursively searches directories for DLSS/Streamline DLLs,
     /// gracefully skipping directories that throw access-denied exceptions.
@@ -364,10 +383,8 @@ public partial class DlssStreamlineService
     /// </summary>
     private void SearchDirectory(string directory, DlssDetectionResult result, int depth = 0)
     {
-        // Guard against circular symlinks and excessively deep directory trees
-        if (depth > 8) return;
-        // Guard against paths that are clearly not game directories (e.g. Unreal Engine editor installs)
-        if (directory.Length > 300) return;
+        // Guard against circular symlinks, excessively deep directory trees, or already finding every DLL
+        if (depth > 8 || directory.Length > 300 || AllTargetsFound(result)) return;
 
         bool hasOptiScalerIni = File.Exists(Path.Combine(directory, "OptiScaler.ini"));
 
@@ -397,7 +414,7 @@ public partial class DlssStreamlineService
 
                 if ((string.Equals(fileName, DlssDllName, StringComparison.OrdinalIgnoreCase)
                      || string.Equals(fileName, DlssgDllName, StringComparison.OrdinalIgnoreCase)
-                     || KnownStreamlineDlls.Contains(fileName, StringComparer.OrdinalIgnoreCase))
+                     || KnownStreamlineDllsSet.Contains(fileName))
                     && IsEncoreOwned(file))
                     continue;
 
@@ -439,7 +456,7 @@ public partial class DlssStreamlineService
                     }
                 }
                 else if (result.StreamlineFolder == null
-                    && KnownStreamlineDlls.Contains(fileName, StringComparer.OrdinalIgnoreCase))
+                    && KnownStreamlineDllsSet.Contains(fileName))
                 {
                     // No interposer yet — track the folder from any known Streamline DLL
                     // so sl.common.dll can be used as a version fallback for EA builds
@@ -451,13 +468,18 @@ public partial class DlssStreamlineService
         catch (DirectoryNotFoundException) { /* folder removed mid-scan; skip */ }
         catch (IOException) { /* path too long etc.; skip */ } // catches path-too-long errors
 
-        // Recurse into subdirectories, skipping any that are inaccessible
+        if (AllTargetsFound(result)) return;
+
+        // Recurse into subdirectories, skipping mod-owned and non-DLL asset directories
         try
         {
             foreach (var subDir in Directory.EnumerateDirectories(directory))
             {
+                var dirName = Path.GetFileName(subDir);
+                if (SkipAssetFolderNames.Contains(dirName)) continue;
                 if (IsModOwnedFolder(subDir)) continue; // a mod's own bundled copies, not the game's
                 SearchDirectory(subDir, result, depth + 1);
+                if (AllTargetsFound(result)) return;
             }
         }
         catch (UnauthorizedAccessException) { /* inaccessible subfolder; skip (runs for every game on every scan, too noisy to log) */ }

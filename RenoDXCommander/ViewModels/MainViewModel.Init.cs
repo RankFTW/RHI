@@ -28,68 +28,91 @@ public partial class MainViewModel
         finally { _libraryOperationGate.Release(); }
     }
 
+    private static readonly Regex s_parensRegex     = new(@"\([^)]*\)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex s_bracketsRegex   = new(@"\[[^\]]*\]", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex s_nonAlnumRegex   = new(@"[^0-9A-Za-z ]+", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex s_whitespaceRegex = new(@"\s+", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex s_editionWordRegex = new(@"\b(enhanced edition|remastered|edition|ultimate|definitive)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
     // Normalize titles for tolerant lookup: remove punctuation, trademarks, parenthetical text, diacritics
     private static string NormalizeForLookup(string s)
     {
         if (string.IsNullOrEmpty(s)) return "";
         // Remove common trademark symbols
-        s = s.Replace("™", "").Replace("®", "").Replace("©", "");
+        if (s.Contains('™') || s.Contains('®') || s.Contains('©'))
+            s = s.Replace("™", "").Replace("®", "").Replace("©", "");
         // Remove parenthetical content
-        s = Regex.Replace(s, "\\([^)]*\\)", "");
-        s = Regex.Replace(s, "\\[[^]]*\\]", "");
-        // Normalize unicode and remove diacritics
-        var normalized = s.Normalize(NormalizationForm.FormD);
-        var sb = new StringBuilder();
-        foreach (var ch in normalized)
+        if (s.Contains('(')) s = s_parensRegex.Replace(s, "");
+        if (s.Contains('[')) s = s_bracketsRegex.Replace(s, "");
+        // Normalize unicode and remove diacritics (skip FormD allocation for pure ASCII strings)
+        string noDiacritics = s;
+        for (int i = 0; i < s.Length; i++)
         {
-            var uc = CharUnicodeInfo.GetUnicodeCategory(ch);
-            if (uc != UnicodeCategory.NonSpacingMark) sb.Append(ch);
+            if (s[i] >= 128)
+            {
+                var normalized = s.Normalize(NormalizationForm.FormD);
+                var sb = new StringBuilder(normalized.Length);
+                foreach (var ch in normalized)
+                {
+                    if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark) sb.Append(ch);
+                }
+                noDiacritics = sb.ToString().Normalize(NormalizationForm.FormC);
+                break;
+            }
         }
-        var noDiacritics = sb.ToString().Normalize(NormalizationForm.FormC);
         // Remove punctuation, keep letters/numbers and spaces
-        var cleaned = Regex.Replace(noDiacritics, "[^0-9A-Za-z ]+", " ");
+        var cleaned = s_nonAlnumRegex.Replace(noDiacritics, " ");
         // Collapse whitespace and trim
-        cleaned = Regex.Replace(cleaned, "\\s+", " ").Trim();
+        cleaned = s_whitespaceRegex.Replace(cleaned, " ").Trim();
         // Remove common edition suffixes
-        cleaned = Regex.Replace(cleaned, "\\b(enhanced edition|remastered|edition|ultimate|definitive)\\b", "", RegexOptions.IgnoreCase);
-        cleaned = Regex.Replace(cleaned, "\\s+", " ").Trim();
+        cleaned = s_editionWordRegex.Replace(cleaned, "");
+        cleaned = s_whitespaceRegex.Replace(cleaned, " ").Trim();
         return cleaned.ToLowerInvariant();
     }
 
-    private string? GetGenericNote(string gameName, Dictionary<string, string> genericNotes)
+    /// <summary>
+    /// Pre-computes a normalized-key lookup map for <paramref name="genericNotes"/> once before parallel card builds
+    /// so <see cref="GetGenericNote"/> avoids O(N) normalized scans per game.
+    /// </summary>
+    private static Dictionary<string, string>? BuildNormalizedGenericNotes(Dictionary<string, string>? genericNotes)
+    {
+        if (genericNotes == null || genericNotes.Count == 0) return null;
+        var map = new Dictionary<string, string>(genericNotes.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var kv in genericNotes)
+            map.TryAdd(NormalizeForLookup(kv.Key), kv.Value);
+        return map;
+    }
+
+    private string? GetGenericNote(string gameName, Dictionary<string, string> genericNotes, Dictionary<string, string>? normalizedGenericNotes = null)
     {
         if (string.IsNullOrEmpty(gameName) || genericNotes == null || genericNotes.Count == 0) return null;
-        // Check user name mappings from JSON settings file
-        try
+        // Check user name mappings from in-memory _nameMappings (avoid reading/parsing settings.json per card)
+        string? normalizedGameName = null;
+        var map = _nameMappings;
+        if (map.Count > 0)
         {
-            var s = SettingsViewModel.LoadSettingsFile();
-            if (s.TryGetValue("NameMappings", out var json) && !string.IsNullOrEmpty(json))
+            if (map.TryGetValue(gameName, out var mapped) && !string.IsNullOrEmpty(mapped))
             {
-                var map = JsonSerializer.Deserialize<Dictionary<string,string>>(json);
-                if (map != null)
+                if (genericNotes.TryGetValue(mapped, out var mv) && !string.IsNullOrEmpty(mv)) return mv;
+            }
+            normalizedGameName = NormalizeForLookup(gameName);
+            foreach (var kv in map)
+            {
+                if (NormalizeForLookup(kv.Key).Equals(normalizedGameName, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (map.TryGetValue(gameName, out var mapped) && !string.IsNullOrEmpty(mapped))
-                    {
-                        if (genericNotes.TryGetValue(mapped, out var mv) && !string.IsNullOrEmpty(mv)) return mv;
-                    }
-                    var n = NormalizeForLookup(gameName);
-                    foreach (var kv in map)
-                    {
-                        if (NormalizeForLookup(kv.Key).Equals(n, StringComparison.OrdinalIgnoreCase))
-                        {
-                            if (genericNotes.TryGetValue(kv.Value, out var mv2) && !string.IsNullOrEmpty(mv2)) return mv2;
-                        }
-                    }
+                    if (genericNotes.TryGetValue(kv.Value, out var mv2) && !string.IsNullOrEmpty(mv2)) return mv2;
                 }
             }
         }
-        catch (Exception ex) { _crashReporter.Log($"[MainViewModel.LookupGenericNotes] Name mapping lookup failed for '{gameName}' — {ex.Message}"); }
         // direct
         if (genericNotes.TryGetValue(gameName, out var v) && !string.IsNullOrEmpty(v)) return v;
         // detection-normalized
         try { var k = _gameDetectionService.NormalizeName(gameName); if (!string.IsNullOrEmpty(k) && genericNotes.TryGetValue(k, out var v2) && !string.IsNullOrEmpty(v2)) return v2; } catch (Exception ex) { _crashReporter.Log($"[MainViewModel.LookupGenericNotes] NormalizeName failed for '{gameName}' — {ex.Message}"); }
-        // normalized-equality scan
-        var tgt = NormalizeForLookup(gameName);
+        // normalized-equality lookup (O(1) when pre-indexed, fallback scan otherwise)
+        var tgt = normalizedGameName ?? NormalizeForLookup(gameName);
+        if (normalizedGenericNotes != null)
+            return normalizedGenericNotes.TryGetValue(tgt, out var normHit) ? normHit : null;
         foreach (var kv in genericNotes)
         {
             if (NormalizeForLookup(kv.Key).Equals(tgt, StringComparison.OrdinalIgnoreCase)) return kv.Value;
@@ -316,28 +339,6 @@ public partial class MainViewModel
             Task osTask = Task.CompletedTask; // hoisted so we can defer the await until after cards display
             Task dlssTask = Task.CompletedTask; // hoisted so we can defer the await until after cards display
 
-            // Start Nexus Mods + PCGW initialization early (network I/O, runs in parallel with other fetches)
-            var nexusInitTask = Task.Run(async () => {
-                try { await _nexusModsService.InitAsync(); }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] NexusModsService init failed — {ex.Message}"); }
-            });
-            var pcgwCacheTask = Task.Run(async () => {
-                try { await _pcgwService.LoadCacheAsync(); await _pcgwService.LoadApiCacheAsync(); }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] PcgwService cache load failed — {ex.Message}"); }
-            });
-            var pcgwCentralTask = Task.Run(async () => {
-                try { await _pcgwService.LoadCentralDataAsync(); }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] PcgwService central data load failed — {ex.Message}"); }
-            });
-            var uwFixInitTask = Task.Run(async () => {
-                try { await _uwFixService.InitAsync(forceRefresh: forceRescan); }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] UltrawideFixService init failed — {ex.Message}"); }
-            });
-            var ultraPlusInitTask = Task.Run(async () => {
-                try { await _ultraPlusService.InitAsync(forceRefresh: forceRescan); }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] UltraPlusService init failed — {ex.Message}"); }
-            });
-
             // Merge hidden/favourite from library file with any already loaded from settings.json
             if (savedLib?.HiddenGames != null)
                 foreach (var g in savedLib.HiddenGames) _hiddenGames.Add(g);
@@ -390,6 +391,32 @@ public partial class MainViewModel
                 await RunBackgroundScanAndMergeAsync(savedLib!, isStartup: true);
                 return;
             }
+
+            // Ensure startup GitHub OAuth token validation has finished before firing full-scan GitHub fetches
+            await App.GitHubTokenReadyTask;
+
+            // Start Nexus Mods + PCGW + Ultrawide + Ultra+ initialization only in the full-scan branch
+            // (the cached branch starts them once inside RunBackgroundScanAndMergeAsync).
+            var nexusInitTask = Task.Run(async () => {
+                try { await _nexusModsService.InitAsync(); }
+                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] NexusModsService init failed — {ex.Message}"); }
+            });
+            var pcgwCacheTask = Task.Run(async () => {
+                try { await _pcgwService.LoadCacheAsync(); await _pcgwService.LoadApiCacheAsync(); }
+                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] PcgwService cache load failed — {ex.Message}"); }
+            });
+            var pcgwCentralTask = Task.Run(async () => {
+                try { await _pcgwService.LoadCentralDataAsync(); }
+                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] PcgwService central data load failed — {ex.Message}"); }
+            });
+            var uwFixInitTask = Task.Run(async () => {
+                try { await _uwFixService.InitAsync(forceRefresh: forceRescan); }
+                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] UltrawideFixService init failed — {ex.Message}"); }
+            });
+            var ultraPlusInitTask = Task.Run(async () => {
+                try { await _ultraPlusService.InitAsync(forceRefresh: forceRescan); }
+                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] UltraPlusService init failed — {ex.Message}"); }
+            });
 
             // 2. Launch all background tasks (identical for both paths)
             var wikiTask        = _wikiService.FetchAllAsync();

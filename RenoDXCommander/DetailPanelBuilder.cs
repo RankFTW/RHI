@@ -81,6 +81,30 @@ public partial class DetailPanelBuilder
         cursorProp?.SetValue(_window.DetailAppDataBtn, handCursor);
     }
 
+    // Cache small static store/engine BitmapImage icons on the UI thread instead of re-decoding on every game click
+    private readonly Dictionary<string, Microsoft.UI.Xaml.Media.Imaging.BitmapImage> _iconBitmapCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private Microsoft.UI.Xaml.Media.Imaging.BitmapImage GetCachedIcon(Uri uri)
+    {
+        var key = uri.OriginalString;
+        if (!_iconBitmapCache.TryGetValue(key, out var bmp))
+        {
+            bmp = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(uri) { DecodePixelWidth = 32 };
+            _iconBitmapCache[key] = bmp;
+        }
+        return bmp;
+    }
+
+    private Microsoft.UI.Xaml.Media.Imaging.BitmapImage GetCachedIcon(string uriString)
+    {
+        if (!_iconBitmapCache.TryGetValue(uriString, out var bmp))
+        {
+            bmp = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(uriString)) { DecodePixelWidth = 32 };
+            _iconBitmapCache[uriString] = bmp;
+        }
+        return bmp;
+    }
+
     /// <summary>Gets the currently displayed detail card (if any).</summary>
     public GameCardViewModel? CurrentDetailCard => _currentDetailCard;
 
@@ -104,7 +128,7 @@ public partial class DetailPanelBuilder
         // Source badge
         if (card.HasSourceIcon)
         {
-            _window.DetailSourceIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(card.SourceIconUri);
+            _window.DetailSourceIcon.Source = GetCachedIcon(card.SourceIconUri);
             _window.DetailSourceIcon.Visibility = Visibility.Visible;
         }
         else
@@ -119,13 +143,13 @@ public partial class DetailPanelBuilder
         if (!string.IsNullOrEmpty(card.EngineHint))
         {
             _window.DetailEngineText.Text = card.EngineHint;
-            // Set engine icon
+            // Set engine icon (cached static BitmapImage — avoids re-decoding 370 KB engine.ico per click)
             if (card.EngineHint.IndexOf("Unreal", StringComparison.OrdinalIgnoreCase) >= 0)
-                _window.DetailEngineIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/icons/unrealengine.ico"));
+                _window.DetailEngineIcon.Source = GetCachedIcon("ms-appx:///Assets/icons/unrealengine.ico");
             else if (card.EngineHint.IndexOf("Unity", StringComparison.OrdinalIgnoreCase) >= 0)
-                _window.DetailEngineIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/icons/unity.ico"));
+                _window.DetailEngineIcon.Source = GetCachedIcon("ms-appx:///Assets/icons/unity.ico");
             else
-                _window.DetailEngineIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/icons/engine.ico"));
+                _window.DetailEngineIcon.Source = GetCachedIcon("ms-appx:///Assets/icons/engine.ico");
             _window.DetailEngineBadge.Visibility = Visibility.Visible;
 
             // Clickable when version is vague (no specific number detected) and it's Unreal

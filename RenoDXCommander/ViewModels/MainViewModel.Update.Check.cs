@@ -279,43 +279,59 @@ public partial class MainViewModel
             {
             try
             {
-                await _optiScalerService.CheckForUpdateAsync().ConfigureAwait(false);
-                var osUpdateAvailable = _optiScalerService.HasUpdate;
-                _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] OS stable update result: {osUpdateAvailable}, cards with OS installed: {cards.Count(c => c.OsStatus == GameStatus.Installed)}");
+                // Run all applicable OptiScaler channel/fork update checks concurrently
+                var osCheckTasks = new List<Task>
+                {
+                    Task.Run(async () =>
+                    {
+                        await _optiScalerService.CheckForUpdateAsync().ConfigureAwait(false);
+                        _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] OS stable update result: {_optiScalerService.HasUpdate}, cards with OS installed: {cards.Count(c => c.OsStatus == GameStatus.Installed)}");
+                    })
+                };
 
-                // Also check nightly if any installed game uses it
                 bool anyNightly = cards.Any(c => c.OsStatus == GameStatus.Installed && GetOsVariant(c.GameName, c.Source ?? "") == "Nightly");
                 if (anyNightly)
                 {
-                    await _optiScalerService.CheckForNightlyUpdateAsync().ConfigureAwait(false);
-                    // Also refresh the available builds list so the cog dialog has current entries
-                    _ = _optiScalerService.FetchAvailableNightlyBuildsAsync();
-                    _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] OS nightly update result: {_optiScalerService.HasUpdateNightly}");
+                    osCheckTasks.Add(Task.Run(async () =>
+                    {
+                        await _optiScalerService.CheckForNightlyUpdateAsync().ConfigureAwait(false);
+                        _ = _optiScalerService.FetchAvailableNightlyBuildsAsync();
+                        _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] OS nightly update result: {_optiScalerService.HasUpdateNightly}");
+                    }));
                 }
 
-                // Also check DLSS NR if any installed game uses it
                 bool anyDlssNr = cards.Any(c => c.OsStatus == GameStatus.Installed && GetOsVariant(c.GameName, c.Source ?? "") == "DlssNr");
                 if (anyDlssNr)
                 {
-                    await _optiScalerService.CheckForDlssNrUpdateAsync().ConfigureAwait(false);
-                    _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] OS DLSS NR update result: {_optiScalerService.HasUpdateDlssNr}");
+                    osCheckTasks.Add(Task.Run(async () =>
+                    {
+                        await _optiScalerService.CheckForDlssNrUpdateAsync().ConfigureAwait(false);
+                        _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] OS DLSS NR update result: {_optiScalerService.HasUpdateDlssNr}");
+                    }));
                 }
 
-                // Also check F5 DLSSNR if any installed game uses it
                 bool anyF5 = cards.Any(c => c.OsStatus == GameStatus.Installed && GetOsVariant(c.GameName, c.Source ?? "") == "F5");
                 if (anyF5)
                 {
-                    await _optiScalerService.CheckForF5UpdateAsync().ConfigureAwait(false);
-                    _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] OS F5 DLSSNR update result: {_optiScalerService.HasUpdateF5}");
+                    osCheckTasks.Add(Task.Run(async () =>
+                    {
+                        await _optiScalerService.CheckForF5UpdateAsync().ConfigureAwait(false);
+                        _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] OS F5 DLSSNR update result: {_optiScalerService.HasUpdateF5}");
+                    }));
                 }
 
-                // Recommended forks (manifest osForks) that an installed game uses
                 foreach (var forkVariant in cards.Where(c => c.OsStatus == GameStatus.Installed)
                              .Select(c => GetOsVariant(c.GameName, c.Source ?? "")).Where(OsVariants.IsFork).Distinct().ToList())
                 {
-                    var forkUpdate = await OsForkService.CheckForUpdateAsync(forkVariant).ConfigureAwait(false);
-                    _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] OS fork {forkVariant} update result: {forkUpdate}");
+                    var capturedFork = forkVariant;
+                    osCheckTasks.Add(Task.Run(async () =>
+                    {
+                        var forkUpdate = await OsForkService.CheckForUpdateAsync(capturedFork).ConfigureAwait(false);
+                        _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] OS fork {capturedFork} update result: {forkUpdate}");
+                    }));
                 }
+
+                await Task.WhenAll(osCheckTasks).ConfigureAwait(false);
 
                 DispatcherQueue?.TryEnqueue(() =>
                 {
@@ -572,31 +588,40 @@ public partial class MainViewModel
                     var deployPath = ModInstallService.GetAddonDeployPath(emuCard.InstallPath);
                     bool anyUpdate = false;
 
+                    // Check missing files first (cheap local disk check), then run HEAD requests concurrently
+                    var remoteChecks = new List<(string WikiName, string AddonUrl, long LocalSize)>();
                     foreach (var wikiName in emuCard.EmulatorAddonNames!)
                     {
-                        // Same resolution as install / uninstall (manifest addonUrls, then wiki)
                         var (addonUrl, fileName) = ResolveEmulatorAddon(wikiName);
                         if (addonUrl == null || fileName == null) { _crashReporter.Log($"[CheckForUpdatesAsync] Emulator addon '{wikiName}' — no manifest URL or wiki SnapshotUrl"); continue; }
 
                         var localFile = Path.Combine(deployPath, fileName);
                         if (!File.Exists(localFile)) { _crashReporter.Log($"[CheckForUpdatesAsync] Emulator addon '{wikiName}' — file missing: {fileName}"); anyUpdate = true; break; }
+                        remoteChecks.Add((wikiName, addonUrl, new FileInfo(localFile).Length));
+                    }
 
-                        // Check remote size
-                        try
+                    if (!anyUpdate && remoteChecks.Count > 0)
+                    {
+                        using var emuGate = new SemaphoreSlim(6, 6);
+                        var headResults = await Task.WhenAll(remoteChecks.Select(async item =>
                         {
-                            using var headResp = await _http.SendAsync(new HttpRequestMessage(HttpMethod.Head, addonUrl)).ConfigureAwait(false);
-                            if (headResp.IsSuccessStatusCode && headResp.Content.Headers.ContentLength.HasValue)
+                            await emuGate.WaitAsync().ConfigureAwait(false);
+                            try
                             {
-                                var localSize = new FileInfo(localFile).Length;
-                                if (headResp.Content.Headers.ContentLength.Value != localSize)
+                                using var req = new HttpRequestMessage(HttpMethod.Head, item.AddonUrl);
+                                using var headResp = await _http.SendAsync(req).ConfigureAwait(false);
+                                if (headResp.IsSuccessStatusCode && headResp.Content.Headers.ContentLength.HasValue
+                                    && headResp.Content.Headers.ContentLength.Value != item.LocalSize)
                                 {
-                                    _crashReporter.Log($"[CheckForUpdatesAsync] Emulator addon '{wikiName}' — size mismatch: local={localSize}, remote={headResp.Content.Headers.ContentLength.Value}");
-                                    anyUpdate = true;
-                                    break;
+                                    _crashReporter.Log($"[CheckForUpdatesAsync] Emulator addon '{item.WikiName}' — size mismatch: local={item.LocalSize}, remote={headResp.Content.Headers.ContentLength.Value}");
+                                    return true;
                                 }
                             }
-                        }
-                        catch { /* Skip on error — don't flag as update */ }
+                            catch { /* Skip on error — don't flag as update */ }
+                            finally { emuGate.Release(); }
+                            return false;
+                        })).ConfigureAwait(false);
+                        anyUpdate = headResults.Any(r => r);
                     }
 
                     if (anyUpdate)

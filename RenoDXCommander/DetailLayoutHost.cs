@@ -165,7 +165,8 @@ internal sealed partial class DetailLayoutHost
         CloseCogIfStale();
         if (!IsSpotlight) ClosePanel(); // the panel only exists in Spotlight
         EnsureTabStrip(tabs);
-        ApplyHeroMode(IsSpotlight);
+        // ApplyTabSelection below already calls RefreshSpotlight when tabs/spotlight is active
+        ApplyHeroMode(IsSpotlight, refresh: !tabs);
         EnsureOverview(tabs && !IsSpotlight);
         ApplyContainerChrome(tabs);
         SetClassicHeaderVisible(!tabs);

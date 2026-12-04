@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text.Json;
@@ -163,10 +164,7 @@ public partial class DlssStreamlineService : IDlssStreamlineService
             var json = await _http.GetStringAsync(DlssManifestUrl).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(json))
             {
-                var manifest = JsonSerializer.Deserialize<DlssManifestData>(json, new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
+                var manifest = JsonSerializer.Deserialize<DlssManifestData>(json, s_caseInsensitiveJson);
 
                 if (manifest != null)
                 {
@@ -204,10 +202,7 @@ public partial class DlssStreamlineService : IDlssStreamlineService
             if (File.Exists(ManifestCachePath))
             {
                 var json = File.ReadAllText(ManifestCachePath);
-                _manifest = JsonSerializer.Deserialize<DlssManifestData>(json, new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
+                _manifest = JsonSerializer.Deserialize<DlssManifestData>(json, s_caseInsensitiveJson);
                 CrashReporter.Log($"[DlssStreamlineService.LoadCachedManifest] Loaded from cache");
             }
         }
@@ -287,6 +282,30 @@ public partial class DlssStreamlineService : IDlssStreamlineService
 
     // ── DLSS scan skip cache ──────────────────────────────────────────────────
 
+    private static readonly JsonSerializerOptions s_indentedJson = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions s_caseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
+
+    private int _scanBatchDepth;
+    private volatile bool _scanSkipCacheDirty;
+    private volatile bool _trustedPathCacheDirty;
+
+    public void BeginScanBatch() => Interlocked.Increment(ref _scanBatchDepth);
+
+    public void EndScanBatch()
+    {
+        if (Interlocked.Decrement(ref _scanBatchDepth) > 0) return;
+        if (_scanSkipCacheDirty)
+        {
+            _scanSkipCacheDirty = false;
+            SaveScanCacheCore();
+        }
+        if (_trustedPathCacheDirty)
+        {
+            _trustedPathCacheDirty = false;
+            SaveTrustedCacheCore();
+        }
+    }
+
     private static readonly string ScanSkipCachePath = Path.Combine(BaseStagingDir, "dlss_scan_cache.json");
     private Dictionary<string, int>? _scanSkipCache;
     private static readonly object _scanSkipCacheLock = new();
@@ -351,12 +370,17 @@ public partial class DlssStreamlineService : IDlssStreamlineService
         CrashReporter.Log($"[DlssStreamlineService.RecheckSkipList] Starting recheck, skip cache has {cacheCount} entries");
         if (cacheCount == 0) return;
 
-        var toRemove = new List<string>();
+        var candidates = new List<DetectedGame>();
         foreach (var game in games)
         {
             if (!ShouldSkipScan(game.Name)) continue;
             if (string.IsNullOrEmpty(game.InstallPath) || !Directory.Exists(game.InstallPath)) continue;
+            candidates.Add(game);
+        }
 
+        var toRemove = new ConcurrentBag<string>();
+        Parallel.ForEach(candidates, new ParallelOptions { MaxDegreeOfParallelism = 4 }, game =>
+        {
             try
             {
                 var result = Detect(game.InstallPath);
@@ -370,9 +394,9 @@ public partial class DlssStreamlineService : IDlssStreamlineService
             {
                 CrashReporter.Log($"[DlssStreamlineService.RecheckSkipList] '{game.Name}' scan failed — {ex.Message}");
             }
-        }
+        });
 
-        if (toRemove.Count > 0)
+        if (!toRemove.IsEmpty)
         {
             lock (_scanSkipCacheLock)
             {
@@ -464,6 +488,16 @@ public partial class DlssStreamlineService : IDlssStreamlineService
 
     private void SaveScanCache()
     {
+        if (Volatile.Read(ref _scanBatchDepth) > 0)
+        {
+            _scanSkipCacheDirty = true;
+            return;
+        }
+        SaveScanCacheCore();
+    }
+
+    private void SaveScanCacheCore()
+    {
         lock (_cacheSaveLock)
         {
             try
@@ -472,7 +506,7 @@ public partial class DlssStreamlineService : IDlssStreamlineService
                 // Serialise under the cache's own lock: other threads change it during the parallel scan
                 string json;
                 lock (_scanSkipCacheLock)
-                    json = JsonSerializer.Serialize(_scanSkipCache, new JsonSerializerOptions { WriteIndented = true });
+                    json = JsonSerializer.Serialize(_scanSkipCache, s_indentedJson);
                 FileHelper.WriteAllTextAtomic(ScanSkipCachePath, json, "DlssStreamlineService.SaveScanCache");
             }
             catch (Exception ex)
@@ -762,7 +796,7 @@ public partial class DlssStreamlineService : IDlssStreamlineService
                 {
                     var json = File.ReadAllText(TrustedPathCachePath);
                     _trustedPathCache = JsonSerializer.Deserialize<Dictionary<string, TrustedPathEntry>>(json,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+                        s_caseInsensitiveJson)
                         ?? new(StringComparer.OrdinalIgnoreCase);
                 }
                 else _trustedPathCache = new(StringComparer.OrdinalIgnoreCase);
@@ -773,6 +807,16 @@ public partial class DlssStreamlineService : IDlssStreamlineService
 
     private void SaveTrustedCache()
     {
+        if (Volatile.Read(ref _scanBatchDepth) > 0)
+        {
+            _trustedPathCacheDirty = true;
+            return;
+        }
+        SaveTrustedCacheCore();
+    }
+
+    private void SaveTrustedCacheCore()
+    {
         lock (_cacheSaveLock)
         {
             try
@@ -782,7 +826,7 @@ public partial class DlssStreamlineService : IDlssStreamlineService
                 // the file write stays outside it.
                 string json;
                 lock (_trustedLock)
-                    json = JsonSerializer.Serialize(_trustedPathCache, new JsonSerializerOptions { WriteIndented = true });
+                    json = JsonSerializer.Serialize(_trustedPathCache, s_indentedJson);
                 FileHelper.WriteAllTextAtomic(TrustedPathCachePath, json, "DlssStreamlineService.SaveTrustedCache");
             }
             catch (Exception ex) { CrashReporter.Log($"[DlssStreamlineService.SaveTrustedCache] Failed — {ex.Message}"); }

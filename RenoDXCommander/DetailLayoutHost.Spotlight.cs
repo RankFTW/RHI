@@ -67,7 +67,7 @@ internal sealed partial class DetailLayoutHost
     /// Spotlight: the header goes into the hero, followed by the page body, and the tab strip is
     /// dropped. Tabs: header and tab strip as before.
     /// </summary>
-    private void ApplyHeroMode(bool spotlight)
+    private void ApplyHeroMode(bool spotlight, bool refresh = true)
     {
         if (_tabChrome == null || _header == null || _hTitle == null) return;
         if (spotlight)
@@ -97,7 +97,10 @@ internal sealed partial class DetailLayoutHost
             _hTitle.LineHeight = spotlight ? 48 : 35;
             _hTitle.FontWeight = spotlight ? Microsoft.UI.Text.FontWeights.ExtraBold : Microsoft.UI.Text.FontWeights.Bold;
         }
-        if (spotlight) RefreshSpotlight();
+        if (spotlight)
+        {
+            if (refresh) RefreshSpotlight();
+        }
         else RefreshAchievements(); // hides the strip outside Spotlight
     }
 

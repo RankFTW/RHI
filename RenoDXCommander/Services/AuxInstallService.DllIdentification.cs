@@ -177,24 +177,27 @@ public partial class AuxInstallService
         if (File.Exists(RsNightlyStagedPath32) && fileSize == new FileInfo(RsNightlyStagedPath32).Length)
             return true;
 
-        // Binary string scan for ReShade markers
+        // Binary string scan for ReShade markers (streamed in 64 KB pooled chunks — zero LOH allocation).
         // Only match on strings unique to the actual ReShade binary — "reshade.me" (the URL
         // embedded in the PE resources) and "crosire" (the author name). Do NOT match on
         // generic phrases like "ReShade DLL" which appear in config comments of tools like
         // OptiScaler that load ReShade externally.
         try
         {
-            var bytes = File.ReadAllBytes(filePath);
-            var text = System.Text.Encoding.ASCII.GetString(bytes);
-            if (text.Contains("ReShade", StringComparison.Ordinal) &&
-                (text.Contains("reshade.me", StringComparison.OrdinalIgnoreCase) ||
-                 text.Contains("crosire", StringComparison.OrdinalIgnoreCase)))
+            if (FileHelper.FileContainsAsciiMarkers(filePath, s_reshadeMarker, s_reshadeSecondaryMarkers))
                 return true;
         }
         catch (Exception ex) { CrashReporter.Log($"[AuxInstallService.IsReShadeFileStrict] Binary scan failed for '{filePath}' — {ex.Message}"); }
 
         return false;
     }
+
+    private static readonly byte[] s_reshadeMarker = System.Text.Encoding.ASCII.GetBytes("ReShade");
+    private static readonly byte[][] s_reshadeSecondaryMarkers =
+    {
+        System.Text.Encoding.ASCII.GetBytes("reshade.me"),
+        System.Text.Encoding.ASCII.GetBytes("crosire"),
+    };
 
     /// <summary>
     /// Returns true if the file at <paramref name="filePath"/> is a ReShade DLL.

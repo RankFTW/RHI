@@ -254,12 +254,7 @@ public partial class Rtx40MfgService
         IsPluginInstall(installedAs) || IsHsfModsInstall(installedAs)
         || HsfService.IsInstalledIn(installPath, is32Bit: false) || HsfService.IsInstalledIn(installPath, is32Bit: true);
 
-    private static bool FilesEqual(string a, string b)
-    {
-        var fa = new FileInfo(a); var fb = new FileInfo(b);
-        if (fa.Length != fb.Length) return false;
-        return File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b));
-    }
+    private static bool FilesEqual(string a, string b) => FileHelper.FilesAreEqual(a, b);
 
     // ── Intel XeSS frame generation runtime (for the mod's standalone XeMFG) ──
     // The mod's zip has only MFGUnlocker.dll. Standalone XeMFG also needs Intel's libxess_fg.dll and
@@ -700,8 +695,7 @@ public partial class Rtx40MfgService
         try
         {
             if (!File.Exists(src) || !File.Exists(dest)) return false;
-            if (new FileInfo(src).Length != new FileInfo(dest).Length) return true;
-            return !File.ReadAllBytes(src).AsSpan().SequenceEqual(File.ReadAllBytes(dest));
+            return !FileHelper.FilesAreEqual(src, dest);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

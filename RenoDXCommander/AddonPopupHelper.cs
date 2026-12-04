@@ -38,8 +38,8 @@ public static class AddonPopupHelper
                       || a.SectionId.Equals("renodx-dlss-sf", StringComparison.OrdinalIgnoreCase))) // managed by Renodx5AddonService
             .ToList();
 
-        // Include custom addons (local files, no download URLs)
-        var customAddons = addonPackService.GetCustomAddons();
+        // Include custom addons off the UI thread (directory scan)
+        var customAddons = await Task.Run(() => addonPackService.GetCustomAddons());
         availableAddons.AddRange(customAddons);
 
         if (availableAddons.Count == 0)

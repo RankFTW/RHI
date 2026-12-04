@@ -81,6 +81,8 @@ public sealed partial class MainWindow
             if (redecode && CoverDecodeWidth != _coverDecodeWidth)
             {
                 _coverCache.Clear();
+                _coverLru.Clear();
+                _coverLruNodes.Clear();
                 foreach (var t in _shelfTiles)
                     if (t.Card != null) { t.Image.ImageSource = null; LoadCover(t, t.Card); }
             }

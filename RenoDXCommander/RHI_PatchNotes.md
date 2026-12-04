@@ -60,6 +60,12 @@
   - ZeroHook now updates itself, so RHI no longer updates it automatically, which could get in the way of ZeroHook's own updates. Turn Automatic updates on in its Settings card to have RHI update it too.
 - HSF's keys (Settings › Components › GITC Uplift and HSF keys, and the HSF ⚙ in each game) have a new Overlay corner key, which moves HSF's on-screen overlay to the next corner of the screen. Write keys to all HSF games writes it too.
 
+**Faster startup and smoother use**
+- Release builds are now pre-compiled (ReadyToRun) and installed directly instead of extracting from a single-file bundle on launch, and unused Windows Widgets files and extra .NET satellite resources are left out of the install.
+- Faster startup: RHI checks its Admin Mode scheduled task directly through Windows instead of running `schtasks.exe`, skips repeating one-time path migrations and unchanged file-association writes, defers About page translator credits and GitHub token setup off window startup, and prefetches cache-phase file checks in the background before building cards.
+- Smoother browsing, search, and settings: game and shader search are debounced with pre-parsed queries, game page and overview updates coalesce rapid changes into one redraw, game icons and cover art are cached cleanly (with a bounded cover cache), Extras checks mod conflicts in a single pass, and Settings › Displays plus the OptiScaler and Display Commander ⚙ dialogs read hardware and INI data off the UI thread.
+- Faster scans, NVIDIA profiles, and update checks: NVIDIA profile lookup now asks the driver directly by executable instead of walking all 4,000+ profiles, driver changes save in one batch, PCGamingWiki data loads in parallel with gzip streaming, DLSS scans skip non-DLL asset folders and batch cache writes, binary file checks stream in pooled chunks without large memory spikes, GPU info shares a single WMI query, and background sync and update checks run with bounded parallelism.
+
 ### Bug Fixes
 
 **Installs and updates**
