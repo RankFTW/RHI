@@ -1038,6 +1038,9 @@
     "Eternal Strands": {
       "Set_Path": "1",
       "Upgrade_R10G10B10A2_UNORM": "1"
+    },
+    "Marvel's Midnight Suns": {
+      "Upgrade_R10G10B10A2_UNORM": "1"
     }
   },
   "engineIniFiles": {
