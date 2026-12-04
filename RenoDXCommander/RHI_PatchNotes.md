@@ -3,7 +3,7 @@
 1. Go to [github.com/settings/tokens](https://github.com/settings/tokens) and choose **Generate new token (classic)**. Any name and expiry will do; leave every box unticked.
 2. In RHI open **Settings → Accounts & Data → GitHub token**, paste it and click **Save**.
 
-## v2.9.6.4 Beta 6
+## v2.9.6.4 Beta 7
 
 ### New
 - **NVIDIA driver updates.** On NVIDIA cards, RHI now checks for new drivers (Game Ready or Studio, whichever you choose) and tells you when one is out, with a link to NVIDIA's release notes. Click OK to dismiss it, or Download and install. The same button is in each game's Driver Settings section and in the new Driver updates card in Settings › Driver Settings, which also has Check now and the options.
