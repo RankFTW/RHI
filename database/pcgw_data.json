@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56228,
-  "generated": "2026-12-04T07:31:02Z",
+  "game_count": 56229,
+  "generated": "2026-12-04T09:31:45Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -147959,6 +147959,7 @@
     },
     "SkyRoads": {},
     "SkyRoads: Xmas Special": {},
+    "Skyscraper": {},
     "Skyscraper Climb VR": {
       "steam_appid": 812470
     },
