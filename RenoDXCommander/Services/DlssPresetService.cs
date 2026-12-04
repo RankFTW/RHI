@@ -81,10 +81,10 @@ public partial class DlssPresetService
     /// Used for settings that NvAPIWrapper doesn't recognize (SETTING_NOT_FOUND).
     /// Uses unmanaged memory with the exact struct size (12320 bytes) matching the driver's expectation.
     /// </summary>
-    private bool SetSettingRawNvApi(IntPtr sessionHandle, IntPtr profileHandle, uint settingId, uint value)
+    private bool SetSettingRawNvApi(IntPtr sessionHandle, IntPtr profileHandle, uint settingId, uint value, bool save = true)
     {
         EnsureNativeFunctions();
-        if (_nativeSetSettingPtr == null || _nativeSaveSettings == null) return false;
+        if (_nativeSetSettingPtr == null || (save && _nativeSaveSettings == null)) return false;
 
         // Allocate exactly 12320 bytes (the correct NVDRS_SETTING_V1 size as reported by NvAPIWrapper)
         const int STRUCT_SIZE = 12320;
@@ -121,11 +121,14 @@ public partial class DlssPresetService
                 return false;
             }
 
-            int saveResult = _nativeSaveSettings(sessionHandle);
-            if (saveResult != 0)
+            if (save)
             {
-                CrashReporter.Log($"[DlssPresetService.SetSettingRawNvApi] NvAPI_DRS_SaveSettings returned {saveResult}");
-                return false;
+                int saveResult = _nativeSaveSettings!(sessionHandle);
+                if (saveResult != 0)
+                {
+                    CrashReporter.Log($"[DlssPresetService.SetSettingRawNvApi] NvAPI_DRS_SaveSettings returned {saveResult}");
+                    return false;
+                }
             }
 
             CrashReporter.Log($"[DlssPresetService.SetSettingRawNvApi] Set 0x{settingId:X8}={value} via raw NVAPI");
@@ -462,6 +465,12 @@ public partial class DlssPresetService
 
     public bool IsSupported => _isSupported;
 
+    /// <summary>
+    /// Raised (on a background thread) once NVAPI is ready. The game page shown at startup can be built
+    /// before then, which leaves DLSS / Driver Settings in their "no NVIDIA driver" state until rebuilt.
+    /// </summary>
+    public event Action? Initialized;
+
     /// <summary>The NVIDIA driver version string (e.g. "572.16") or empty if not available.</summary>
     public string DriverVersionString { get; private set; } = "";
 
@@ -498,17 +507,13 @@ public partial class DlssPresetService
             catch { DriverVersionString = ""; }
 
             SwapSession(DriverSettingsSession.CreateAndLoad());
-            // Build the profile cache into a local dict first, then assign atomically.
-            // This prevents a race where GetPreset/FindProfile reads the field while
-            // Initialize() is still enumerating _session.Profiles to populate it.
-            var newProfiles = new Dictionary<string, DriverSettingsProfile>(StringComparer.OrdinalIgnoreCase);
-            foreach (var profile in _session.Profiles)
-                newProfiles.TryAdd(profile.Name, profile);
-            _cachedProfiles = newProfiles;  // single atomic assignment — no partial state visible to readers
-            InvalidateProfileLookupCache();
+            // Build all profile maps (case-insensitive, exact, case-twin set, normalized fuzzy index)
+            // in a single pass over _session.Profiles and assign atomically.
+            PopulateProfileCachesFromSession();
             _isSupported = true;
 
-            CrashReporter.Log($"[DlssPresetService.Initialize] NVAPI initialized, {_cachedProfiles.Count} profiles cached");
+            CrashReporter.Log($"[DlssPresetService.Initialize] NVAPI initialized, {_cachedProfiles?.Count ?? 0} profiles cached");
+            Initialized?.Invoke();
         }
         catch (Exception ex)
         {
@@ -672,12 +677,11 @@ public partial class DlssPresetService
         return SetPreset(gameName, installPath, DLSS_FG_LATEST_DLL_ID, 1u);
     }
 
-    /// <summary>Clears all three Latest DLL driver overrides for a game (called by Restore DLSS/SL).</summary>
+    /// <summary>Clears all three Latest DLL driver overrides for a game in a single session save.</summary>
     public void ClearAllDriverOverrides(string gameName, string installPath)
     {
-        DeletePreset(gameName, installPath, DLSS_SR_LATEST_DLL_ID);
-        DeletePreset(gameName, installPath, DLSS_RR_LATEST_DLL_ID);
-        DeletePreset(gameName, installPath, DLSS_FG_LATEST_DLL_ID);
+        DeletePresetsBatch(gameName, installPath,
+            stackalloc uint[] { DLSS_SR_LATEST_DLL_ID, DLSS_RR_LATEST_DLL_ID, DLSS_FG_LATEST_DLL_ID });
     }
 
     // ── Set presets ───────────────────────────────────────────────────────────
@@ -686,21 +690,20 @@ public partial class DlssPresetService
     {
         if (preset == 0x00000000u)
         {
-            // Delete the setting so it inherits from global/base profile
-            DeletePreset(gameName, installPath, NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION_ID);
-            DeletePreset(gameName, installPath, DLSS_SR_PRESET_OVERRIDE_ID);
+            // Delete both settings in one session save so they inherit from global/base profile
+            DeletePresetsBatch(gameName, installPath,
+                stackalloc uint[] { NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION_ID, DLSS_SR_PRESET_OVERRIDE_ID });
             return true;
         }
 
-        var result = SetPreset(gameName, installPath, NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION_ID, preset);
-        if (result)
-        {
-            // Set the companion "Preset Override" setting so the driver knows to apply it
-            uint overrideMode = preset == 0x00FFFFFFu ? 0x00000001u  // NVIDIA Recommended
-                              : 0x00000002u;                         // Custom (any specific preset)
-            SetPreset(gameName, installPath, DLSS_SR_PRESET_OVERRIDE_ID, overrideMode);
-        }
-        return result;
+        uint overrideMode = preset == 0x00FFFFFFu ? 0x00000001u  // NVIDIA Recommended
+                          : 0x00000002u;                         // Custom (any specific preset)
+        return SetPresetsBatch(gameName, installPath,
+            stackalloc (uint, uint)[]
+            {
+                (NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION_ID, preset),
+                (DLSS_SR_PRESET_OVERRIDE_ID, overrideMode),
+            });
     }
 
     public bool SetRrPreset(string gameName, string installPath, uint preset)

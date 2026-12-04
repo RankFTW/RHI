@@ -415,7 +415,7 @@ public partial class GameNameService : IGameNameService
         _favouriteGames         ??= new(StringComparer.OrdinalIgnoreCase);
         _removedGames           ??= new(StringComparer.OrdinalIgnoreCase);
 
-        var s = SettingsViewModel.LoadSettingsFile(out var loadStatus);
+        var s = new Dictionary<string, string>(SettingsFile.Snapshot(out var loadStatus), StringComparer.OrdinalIgnoreCase);
         // If the file exists but couldn't be read, our in-memory state is all defaults.
         // Saving that would replace the user's settings, so block saves until a load succeeds.
         _settingsLoadFailed = loadStatus == SafeJsonFile.LoadStatus.Unreadable;

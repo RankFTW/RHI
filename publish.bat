@@ -13,10 +13,10 @@ python tools\i18n.py extract
 if errorlevel 1 echo WARNING: tools\i18n.py extract failed - en.json may be out of date
 python tools\i18n.py missing de 2>&1 | findstr /b /c:"-- "
 
-dotnet publish %SRC%\RenoDXCommander.csproj -c Release -r win-x64 -p:PublishSingleFile=true -p:Platform=x64 --self-contained false -o "%OUT%"
+dotnet publish %SRC%\RenoDXCommander.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained false -o "%OUT%"
 if not errorlevel 1 goto published
 echo dotnet publish failed, trying MSBuild...
-"C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" %SRC%\RenoDXCommander.csproj /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:PublishSingleFile=true /p:SelfContained=false /p:PublishDir="%OUT%"
+"C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" %SRC%\RenoDXCommander.csproj /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:SelfContained=false /p:PublishDir="%OUT%"
 if errorlevel 1 ( echo Publish failed & exit /b 1 )
 :published
 

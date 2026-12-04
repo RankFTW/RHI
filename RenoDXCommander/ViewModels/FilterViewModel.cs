@@ -313,9 +313,24 @@ public partial class FilterViewModel : ObservableObject
     /// ("resident eviaa" finds Resident Evil). Each typed word is matched on its own.</item>
     /// </list>
     /// </summary>
-    internal static bool NameMatchesLoosely(string gameName, string query)
+    /// <summary>Pre-parsed query reused across every card in a single ApplyFilter pass.</summary>
+    private readonly record struct PreparedQuery(string Raw, string Compact, List<string> RawTokens, List<string> LowerTokens)
     {
-        var q = LettersAndDigits(query);
+        public static PreparedQuery Create(string query)
+        {
+            var rawTokens = SplitWords(query);
+            var lowerTokens = new List<string>(rawTokens.Count);
+            foreach (var w in rawTokens) lowerTokens.Add(w.ToLowerInvariant());
+            return new PreparedQuery(query, LettersAndDigits(query), rawTokens, lowerTokens);
+        }
+    }
+
+    internal static bool NameMatchesLoosely(string gameName, string query)
+        => NameMatchesLoosely(gameName, PreparedQuery.Create(query));
+
+    private static bool NameMatchesLoosely(string gameName, in PreparedQuery pq)
+    {
+        var q = pq.Compact;
         if (q.Length < 2) return false;
         var f = s_searchForms.GetOrAdd(gameName, SearchForms);
 
@@ -325,9 +340,8 @@ public partial class FilterViewModel : ObservableObject
             return true;
 
         // Word by word, any order: every typed word has to match
-        var tokens = SplitWords(query).Select(w => w.ToLowerInvariant()).ToList();
-        if (tokens.Count == 0) return false;
-        foreach (var t in tokens)
+        if (pq.LowerTokens.Count == 0) return false;
+        foreach (var t in pq.LowerTokens)
             if (!TokenMatches(f, t)) return false;
         return true;
     }
@@ -362,10 +376,12 @@ public partial class FilterViewModel : ObservableObject
     internal static int TypoDistance(string a, string b, int max)
     {
         if (Math.Abs(a.Length - b.Length) > max) return max + 1;
-        var prev2 = new int[b.Length + 1];
-        var prev = new int[b.Length + 1];
-        var cur = new int[b.Length + 1];
-        for (int j = 0; j <= b.Length; j++) prev[j] = j;
+        int cols = b.Length + 1;
+        // Stack-allocate row buffers for typical game words to avoid 3 heap arrays per comparison
+        Span<int> prev2 = cols <= 64 ? stackalloc int[cols] : new int[cols];
+        Span<int> prev  = cols <= 64 ? stackalloc int[cols] : new int[cols];
+        Span<int> cur   = cols <= 64 ? stackalloc int[cols] : new int[cols];
+        for (int j = 0; j < cols; j++) prev[j] = j;
         for (int i = 1; i <= a.Length; i++)
         {
             cur[0] = i;
@@ -380,13 +396,16 @@ public partial class FilterViewModel : ObservableObject
                 rowMin = Math.Min(rowMin, v);
             }
             if (rowMin > max) return max + 1;
-            (prev2, prev, cur) = (prev, cur, prev2);
+            var tmp = prev2;
+            prev2 = prev;
+            prev = cur;
+            cur = tmp;
         }
         return prev[b.Length];
     }
 
     /// <summary>A name's search forms, worked out once per name.</summary>
-    internal sealed record SearchForm(string Plain, string Numbered, string Initials, string RawInitials, IReadOnlyList<string> Words);
+    internal sealed record SearchForm(string Plain, string Numbered, string Initials, string RawInitials, IReadOnlyList<string> Words, IReadOnlyList<string> RawWords);
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SearchForm> s_searchForms = new();
 
@@ -430,7 +449,7 @@ public partial class FilterViewModel : ObservableObject
             rawInitials.Append(number != null ? w.ToLowerInvariant() : char.ToLowerInvariant(w[0]).ToString());
             lowerWords.Add(number ?? w.ToLowerInvariant());
         }
-        return new SearchForm(LettersAndDigits(name), numbered.ToString(), initials.ToString(), rawInitials.ToString(), lowerWords);
+        return new SearchForm(LettersAndDigits(name), numbered.ToString(), initials.ToString(), rawInitials.ToString(), lowerWords, words);
     }
 
     /// <summary>
@@ -458,29 +477,37 @@ public partial class FilterViewModel : ObservableObject
     /// PC Building Simulator).
     /// </summary>
     internal static bool NameMatchesWholeWords(string gameName, string query)
+        => NameMatchesWholeWords(gameName, PreparedQuery.Create(query));
+
+    private static bool NameMatchesWholeWords(string gameName, in PreparedQuery pq)
     {
-        var q = LettersAndDigits(query);
+        var q = pq.Compact;
         if (q.Length == 0) return false;
         var f = s_searchForms.GetOrAdd(gameName, SearchForms);
         if (f.Plain == q || f.Numbered == q) return true;
 
-        var tokens = SplitWords(query);
-        if (tokens.Count == 0) return false;
-        var rawWords = SplitWords(gameName);
-        foreach (var t in tokens)
+        if (pq.RawTokens.Count == 0) return false;
+        foreach (var t in pq.RawTokens)
         {
-            bool found = f.Words.Any(w => w.Equals(t, StringComparison.OrdinalIgnoreCase))
-                      || rawWords.Any(w => w.Equals(t, StringComparison.OrdinalIgnoreCase));
+            bool found = false;
+            foreach (var w in f.Words)
+                if (w.Equals(t, StringComparison.OrdinalIgnoreCase)) { found = true; break; }
+            if (!found)
+                foreach (var w in f.RawWords)
+                    if (w.Equals(t, StringComparison.OrdinalIgnoreCase)) { found = true; break; }
             if (!found) return false;
         }
         return true;
     }
 
     internal static bool MatchesUniversalSearch(GameCardViewModel card, string query)
+        => MatchesUniversalSearch(card, PreparedQuery.Create(query));
+
+    private static bool MatchesUniversalSearch(GameCardViewModel card, in PreparedQuery pq)
     {
-        return card.GameName.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || NameMatchesLoosely(card.GameName, query)
-            || MatchesSearchOutsideName(card, query);
+        return card.GameName.Contains(pq.Raw, StringComparison.OrdinalIgnoreCase)
+            || NameMatchesLoosely(card.GameName, pq)
+            || MatchesSearchOutsideName(card, pq.Compact);
     }
 
     /// <summary>
@@ -489,23 +516,25 @@ public partial class FilterViewModel : ObservableObject
     /// 4 the initials, 5 a near miss (typo, words in another order), 6 not the name (store, engine, mod…).
     /// </summary>
     internal static int NameRank(string gameName, string query)
+        => NameRank(gameName, PreparedQuery.Create(query));
+
+    private static int NameRank(string gameName, in PreparedQuery pq)
     {
-        var q = LettersAndDigits(query);
+        var q = pq.Compact;
         if (q.Length == 0) return 6;
         var f = s_searchForms.GetOrAdd(gameName, SearchForms);
         if (f.Plain == q || f.Numbered == q) return 0;
         if (f.Plain.StartsWith(q, StringComparison.Ordinal) || f.Numbered.StartsWith(q, StringComparison.Ordinal)) return 1;
-        if (NameMatchesWholeWords(gameName, query)) return 2;
-        if (gameName.Contains(query, StringComparison.OrdinalIgnoreCase)
+        if (NameMatchesWholeWords(gameName, pq)) return 2;
+        if (gameName.Contains(pq.Raw, StringComparison.OrdinalIgnoreCase)
             || f.Plain.Contains(q, StringComparison.Ordinal) || f.Numbered.Contains(q, StringComparison.Ordinal)) return 3;
         if (InitialsMatch(f, q)) return 4;
-        return NameMatchesLoosely(gameName, query) ? 5 : 6;
+        return NameMatchesLoosely(gameName, pq) ? 5 : 6;
     }
 
     /// <summary>The search against everything except the game's name (maintainer, store, engine, API, mods…).</summary>
-    private static bool MatchesSearchOutsideName(GameCardViewModel card, string query)
+    private static bool MatchesSearchOutsideName(GameCardViewModel card, string q)
     {
-        var q = LettersAndDigits(query);
         if (q.Length == 0) return false;
         return TagMatches(card.Maintainer, q)
             || TagMatches(card.Source, q)
@@ -563,6 +592,8 @@ public partial class FilterViewModel : ObservableObject
         PreFilterAction?.Invoke();
 
         var query = SearchQuery.Trim();
+        bool hasQuery = !string.IsNullOrEmpty(query);
+        var preparedQuery = hasQuery ? PreparedQuery.Create(query) : default;
         var filters = _activeFilters;
 
         // If a custom filter is active, get its stored query for an additional filter pass
@@ -573,6 +604,8 @@ public partial class FilterViewModel : ObservableObject
                 f => f.Name.Equals(ActiveCustomFilterName, StringComparison.OrdinalIgnoreCase));
             customQuery = active?.Query?.Trim();
         }
+        bool hasCustomQuery = !string.IsNullOrEmpty(customQuery);
+        var preparedCustomQuery = hasCustomQuery ? PreparedQuery.Create(customQuery!) : default;
 
         // An active collection: its games only (looked up once, by "GameName|Store")
         IReadOnlySet<string>? collection = ActiveCollectionName is { } collectionName
@@ -581,15 +614,12 @@ public partial class FilterViewModel : ObservableObject
         var filtered = _allCards.Where(c =>
         {
             // Search box match
-            var matchSearch = string.IsNullOrEmpty(query)
-                || MatchesUniversalSearch(c, query);
-            if (!matchSearch) return false;
+            if (hasQuery && !MatchesUniversalSearch(c, preparedQuery))
+                return false;
 
             // Custom filter match (independent of search box)
-            if (!string.IsNullOrEmpty(customQuery))
-            {
-                if (!MatchesUniversalSearch(c, customQuery)) return false;
-            }
+            if (hasCustomQuery && !MatchesUniversalSearch(c, preparedCustomQuery))
+                return false;
 
             if (collection != null) return MatchesCollection(c, collection);
 
@@ -658,13 +688,32 @@ public partial class FilterViewModel : ObservableObject
 
         // A proper name match hides the near misses: games that only matched by a typo or part of a word.
         // Games found through something other than the name (engine, store, maintainer…) stay.
-        if (!string.IsNullOrEmpty(query) && filtered.Any(c => NameMatchesWholeWords(c.GameName, query)))
-            filtered = filtered.Where(c => NameMatchesWholeWords(c.GameName, query)
-                                        || MatchesSearchOutsideName(c, query)).ToList();
+        if (hasQuery && filtered.Count > 0)
+        {
+            var wholeWordFlags = new bool[filtered.Count];
+            bool anyWholeWord = false;
+            for (int i = 0; i < filtered.Count; i++)
+            {
+                if (NameMatchesWholeWords(filtered[i].GameName, preparedQuery))
+                {
+                    wholeWordFlags[i] = true;
+                    anyWholeWord = true;
+                }
+            }
+            if (anyWholeWord)
+            {
+                var kept = new List<GameCardViewModel>(filtered.Count);
+                for (int i = 0; i < filtered.Count; i++)
+                {
+                    if (wholeWordFlags[i] || MatchesSearchOutsideName(filtered[i], preparedQuery.Compact))
+                        kept.Add(filtered[i]);
+                }
+                filtered = kept;
+            }
 
-        // Best match first (whole name, then starts with, whole words…), A to Z within each
-        if (!string.IsNullOrEmpty(query))
-            filtered = filtered.OrderBy(c => NameRank(c.GameName, query)).ToList();
+            // Best match first (whole name, then starts with, whole words…), A to Z within each
+            filtered = filtered.OrderBy(c => NameRank(c.GameName, preparedQuery)).ToList();
+        }
 
         _displayedGames.ReplaceAll(filtered);
         UpdateCounts();

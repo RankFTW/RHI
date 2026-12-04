@@ -483,34 +483,38 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         var groupedByUrl = installed.GroupBy(c => ModInstallService.ResolveSnapshotUrlPublic(c.InstalledRecord!.SnapshotUrl!),
             StringComparer.OrdinalIgnoreCase);
 
+        using var rdxGate = new SemaphoreSlim(6, 6);
         var tasks = groupedByUrl.Select(async group =>
         {
-            var resolvedUrl = group.Key;
-            var firstCard = group.First();
-            var firstRecord = firstCard.InstalledRecord!;
-
-            bool updateAvailable;
+            await rdxGate.WaitAsync().ConfigureAwait(false);
             try
             {
-                updateAvailable = await _installer.CheckForUpdateAsync(firstRecord).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] Update check failed for URL '{resolvedUrl}' (representative: '{firstCard.GameName}') — {ex.Message}");
-                return;
-            }
+                var resolvedUrl = group.Key;
+                var firstCard = group.First();
+                var firstRecord = firstCard.InstalledRecord!;
 
-            if (updateAvailable)
-            {
-                // Apply result to ALL games sharing this URL
-                foreach (var card in group)
+                bool updateAvailable;
+                try
                 {
-                    try { _installer.SaveRecordPublic(card.InstalledRecord!); }
-                    catch (Exception ex) { _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] Failed to save record for '{card.GameName}' — {ex.Message}"); }
-                    dispatcherQueue?.TryEnqueue(() => { card.Status = GameStatus.UpdateAvailable; });
+                    updateAvailable = await _installer.CheckForUpdateAsync(firstRecord).ConfigureAwait(false);
                 }
-                _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] Update detected for '{resolvedUrl}' — {group.Count()} game(s) flagged");
+                catch (Exception ex)
+                {
+                    _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] Update check failed for URL '{resolvedUrl}' (representative: '{firstCard.GameName}') — {ex.Message}");
+                    return;
+                }
+
+                if (updateAvailable)
+                {
+                    // Apply result to ALL games sharing this URL (single batched DB write instead of N fsyncs)
+                    try { _installer.SaveRecordsBatch(group.Select(c => c.InstalledRecord!)); }
+                    catch (Exception ex) { _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] Failed to save records for '{resolvedUrl}' — {ex.Message}"); }
+                    foreach (var card in group)
+                        dispatcherQueue?.TryEnqueue(() => { card.Status = GameStatus.UpdateAvailable; });
+                    _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] Update detected for '{resolvedUrl}' — {group.Count()} game(s) flagged");
+                }
             }
+            finally { rdxGate.Release(); }
         });
 
         await Task.WhenAll(tasks).ConfigureAwait(false);
@@ -531,9 +535,14 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         foreach (var c in auxInstalled.Where(c => c.RsRecord == null || CrashReporter.VerboseLogging))
             _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] Aux check: {c.GameName} RS={c.RsStatus} RsRec={c.RsRecord != null}");
 
-        var auxTasks = auxInstalled.Select(card =>
-            card.RsRecord != null ? CheckAuxUpdate(card, card.RsRecord, isRs: true, dispatcherQueue) : Task.CompletedTask
-        );
+        using var auxGate = new SemaphoreSlim(6, 6);
+        var auxTasks = auxInstalled.Select(async card =>
+        {
+            if (card.RsRecord == null) return;
+            await auxGate.WaitAsync().ConfigureAwait(false);
+            try { await CheckAuxUpdate(card, card.RsRecord, isRs: true, dispatcherQueue).ConfigureAwait(false); }
+            finally { auxGate.Release(); }
+        });
 
         await Task.WhenAll(auxTasks).ConfigureAwait(false);
 

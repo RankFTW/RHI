@@ -1030,19 +1030,38 @@ public sealed partial class MainWindow
         DetailPanel.Width = available > maxWidth ? maxWidth : (available > 0 ? available : double.NaN);
     }
 
+    private DispatcherTimer? _searchDebounceTimer;
+
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        ViewModel.SearchQuery = SearchBox.Text;
+        var text = SearchBox.Text;
         // Always show the clear (✕) button
         VisualStateManager.GoToState(SearchBox, "ButtonVisible", true);
 
         // Show/hide the save filter button based on whether there's a non-whitespace query
-        SaveFilterButton.Visibility = string.IsNullOrWhiteSpace(SearchBox.Text)
+        SaveFilterButton.Visibility = string.IsNullOrWhiteSpace(text)
             ? Microsoft.UI.Xaml.Visibility.Collapsed
             : Microsoft.UI.Xaml.Visibility.Visible;
 
-        // Refresh custom chip styles (active filter may have been deactivated by the query change)
-        RebuildCustomFilterChips();
+        // Clear immediately when emptied; debounce typing by 130 ms to avoid filtering and container churn per keystroke
+        if (string.IsNullOrEmpty(text))
+        {
+            _searchDebounceTimer?.Stop();
+            ViewModel.SearchQuery = "";
+            return;
+        }
+
+        if (_searchDebounceTimer == null)
+        {
+            _searchDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(130) };
+            _searchDebounceTimer.Tick += (_, _) =>
+            {
+                _searchDebounceTimer.Stop();
+                ViewModel.SearchQuery = SearchBox.Text;
+            };
+        }
+        _searchDebounceTimer.Stop();
+        _searchDebounceTimer.Start();
     }
 
     private async void SaveFilterButton_Click(object sender, RoutedEventArgs e)

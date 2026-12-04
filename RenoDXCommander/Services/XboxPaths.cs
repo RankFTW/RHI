@@ -88,22 +88,31 @@ public static class XboxPaths
         return result;
     }
 
-    // Downloaded data (manifests, wikis, ETags): never holds paths RHI saved.
+    // Downloaded data and caches: never hold saved game paths that need migration.
     private static readonly HashSet<string> SkipFiles = new(StringComparer.OrdinalIgnoreCase)
     {
         "manifest.json", "dlss_manifest.json", "optiscaler_presets.json", "github_etag_cache.json",
         "nexus_games.json", "pcgw_central_cache.json", "pcgw_api_cache.json", "pcgw_url_cache.json",
-        "lyall_repos.json", "uplift_releases.json",
+        "lyall_repos.json", "uplift_releases.json", "nvidia_profiles_backup.json", "nvidia_profile_cache.json",
+        "api_cache.json", "game_api_cache.json", "steam_appid_cache.json", "update_log.json",
+        "nexus_baselines.json", "renodx_snapshot_etags.json", "shader_profiles.json",
+        "display_layouts.json", "dldsr-captures.json", "available_builds.json", "available_versions.json",
+        "seen_wiki_mods.json", "seen_ultraplus_mods.json", "seen_luma_mods.json",
     };
+
+    private const string MigratedMarkerFile = "xbox_real_paths_migrated.v1";
 
     /// <summary>
     /// Rewrites saved WindowsApps paths of Xbox games installed to an Xbox games folder to the real folder, in
-    /// RHI's data files. Runs at startup before anything loads them; does nothing once paths are real. The
-    /// files are the same either way (the WindowsApps folder is a junction), so no game file moves.
+    /// RHI's data files. Runs once per install (and again after a backup restore with <paramref name="force"/> = true).
+    /// Newly detected Xbox games already resolve real folders on detection, so subsequent starts skip reading every JSON.
     /// </summary>
-    public static void MigrateSavedPaths(string dataDir)
+    public static void MigrateSavedPaths(string dataDir, bool force = false)
     {
         if (!Directory.Exists(dataDir)) return;
+        var markerPath = Path.Combine(dataDir, MigratedMarkerFile);
+        if (!force && File.Exists(markerPath)) return;
+
         var cache = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         string? Resolve(string physical)
         {
@@ -138,6 +147,10 @@ public static class XboxPaths
         }
         foreach (var (physical, real) in cache)
             if (real != null) CrashReporter.Log($"[XboxPaths.MigrateSavedPaths] '{physical}' → '{real}'");
+
+        try { File.WriteAllText(markerPath, "1"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { CrashReporter.Log($"[XboxPaths.MigrateSavedPaths] Couldn't write marker — {ex.Message}"); }
     }
 
     // ── MicrosoftGame.config ─────────────────────────────────────────────────

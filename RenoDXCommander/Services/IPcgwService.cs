@@ -65,6 +65,11 @@ public interface IPcgwService
     PcgwApiInfo? GetCachedApiInfo(string gameName);
 
     /// <summary>
+    /// Returns the cached API info for a game using Steam AppID reverse lookup when available.
+    /// </summary>
+    PcgwApiInfo? GetCachedApiInfo(string gameName, int? steamAppId) => GetCachedApiInfo(gameName);
+
+    /// <summary>
     /// Fetches and scrapes the PCGW wiki page for a game to extract API support info.
     /// Only fetches if the wiki URL is already resolved — never triggers a new URL lookup.
     /// Caches results in memory and disk.

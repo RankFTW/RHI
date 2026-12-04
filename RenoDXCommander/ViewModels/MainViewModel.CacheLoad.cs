@@ -25,7 +25,24 @@ public partial class MainViewModel
         return "Unreal Engine";
     }
 
-    private string BuildNotes(string gameName, GameMod effectiveMod, GameMod? fallback, Dictionary<string, string> genericNotes, bool isNativeHdr = false)
+    private sealed class StringPairIgnoreCaseComparer : IEqualityComparer<(string A, string B)>
+    {
+        public static readonly StringPairIgnoreCaseComparer Instance = new();
+        public bool Equals((string A, string B) x, (string A, string B) y) =>
+            StringComparer.OrdinalIgnoreCase.Equals(x.A, y.A) && StringComparer.OrdinalIgnoreCase.Equals(x.B, y.B);
+        public int GetHashCode((string A, string B) obj) =>
+            HashCode.Combine(
+                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.A ?? ""),
+                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.B ?? ""));
+    }
+
+    private string BuildNotes(
+        string gameName,
+        GameMod effectiveMod,
+        GameMod? fallback,
+        Dictionary<string, string> genericNotes,
+        bool isNativeHdr = false,
+        Dictionary<string, string>? normalizedGenericNotes = null)
     {
         // Native HDR / UE-Extended whitelisted games always get the HDR warning,
         // whether they have a specific wiki mod or are using the generic UE fallback.
@@ -42,7 +59,7 @@ public partial class MainViewModel
             }
 
             // Include DB Comments for this game (game-specific notes from rhi-repo database)
-            var dbComment = GetGenericNote(gameName, genericNotes);
+            var dbComment = GetGenericNote(gameName, genericNotes, normalizedGenericNotes);
             if (!string.IsNullOrEmpty(dbComment))
             {
                 parts.Add("");
@@ -56,7 +73,7 @@ public partial class MainViewModel
         // Also append any DB comment (game-specific notes from rhi-repo database).
         if (fallback == null)
         {
-            var dbComment = GetGenericNote(gameName, genericNotes);
+            var dbComment = GetGenericNote(gameName, genericNotes, normalizedGenericNotes);
             if (!string.IsNullOrEmpty(dbComment))
             {
                 var wikiNote = effectiveMod.Notes ?? "";
@@ -68,7 +85,7 @@ public partial class MainViewModel
         }
 
         // Generic Unreal / Unity — game-specific DB comment only
-        var specific = GetGenericNote(gameName, genericNotes);
+        var specific = GetGenericNote(gameName, genericNotes, normalizedGenericNotes);
         return string.IsNullOrEmpty(specific)
             ? ""
             : L("📋 Game-specific settings:") + "\n" + specific;
@@ -475,16 +492,76 @@ public partial class MainViewModel
         // Luma install records, read once for the whole pass (GetRecordByPath re-reads the file per call)
         var lumaRecords = LumaService.GetAllRecords();
 
+        // Pre-index all loaded record lists for O(1) lookup inside the UI-thread card loop
+        // (TryAdd preserves FirstOrDefault precedence when duplicates exist).
+        var pairCmp = StringPairIgnoreCaseComparer.Instance;
+        var recordsByNameStore = new Dictionary<(string, string), InstalledModRecord>(records.Count, pairCmp);
+        var recordsByNamePath  = new Dictionary<(string, string), InstalledModRecord>(records.Count, pairCmp);
+        var recordsByPath      = new Dictionary<string, InstalledModRecord>(records.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var r in records)
+        {
+            recordsByNameStore.TryAdd((r.GameName, r.Store), r);
+            recordsByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+            recordsByPath.TryAdd(r.InstallPath, r);
+        }
+
+        var rsByNameStore = new Dictionary<(string, string), AuxInstalledRecord>(pairCmp);
+        var rsByNamePath  = new Dictionary<(string, string), AuxInstalledRecord>(pairCmp);
+        var dcByNameStore = new Dictionary<(string, string), AuxInstalledRecord>(pairCmp);
+        var dcByNamePath  = new Dictionary<(string, string), AuxInstalledRecord>(pairCmp);
+        var osByNameStore = new Dictionary<(string, string), AuxInstalledRecord>(pairCmp);
+        var osByNamePath  = new Dictionary<(string, string), AuxInstalledRecord>(pairCmp);
+        var osInstallPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in auxRecords)
+        {
+            if (r.AddonType == AuxInstallService.TypeReShade || r.AddonType == AuxInstallService.TypeReShadeNormal)
+            {
+                rsByNameStore.TryAdd((r.GameName, r.Store), r);
+                rsByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+            }
+            else if (r.AddonType == "DisplayCommander")
+            {
+                dcByNameStore.TryAdd((r.GameName, r.Store), r);
+                dcByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+            }
+            else if (r.AddonType == OptiScalerService.AddonType)
+            {
+                osByNameStore.TryAdd((r.GameName, r.Store), r);
+                osByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+                if (!string.IsNullOrEmpty(r.InstallPath)) osInstallPaths.Add(r.InstallPath);
+            }
+        }
+
+        var refByNameStore = new Dictionary<(string, string), REFrameworkInstalledRecord>(refRecords.Count, pairCmp);
+        var refByNamePath  = new Dictionary<(string, string), REFrameworkInstalledRecord>(refRecords.Count, pairCmp);
+        foreach (var r in refRecords)
+        {
+            refByNameStore.TryAdd((r.GameName, r.Store), r);
+            refByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+        }
+
+        var dxvkByNameStore = new Dictionary<(string, string), DxvkInstalledRecord>(dxvkRecords.Count, pairCmp);
+        var dxvkByNamePath  = new Dictionary<(string, string), DxvkInstalledRecord>(dxvkRecords.Count, pairCmp);
+        foreach (var r in dxvkRecords)
+        {
+            dxvkByNameStore.TryAdd((r.GameName, r.Store), r);
+            dxvkByNamePath.TryAdd((r.GameName, r.InstallPath), r);
+        }
+
+        var lumaByPath = new Dictionary<string, LumaInstalledRecord>(lumaRecords.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var r in lumaRecords)
+            lumaByPath.TryAdd(r.InstallPath, r);
+
         var cards = new List<GameCardViewModel>(allGames.Count);
 
         // Check Vulkan layer status once before the loop (avoid registry reads per-card)
         var vulkanLayerInstalled = VulkanLayerService.IsLayerInstalled();
 
-        // Audit D5: read the DLSS / Streamline file versions and Unreal versions the loop needs on a background
-        // thread first (they were ~0.35 s and up to 0.25 s of UI-thread time). Cards are still created here on
-        // the UI thread; the loop only looks the values up and reads anything not prefetched itself.
+        // Audit D5: read all file versions, Unreal versions, backup markers, manifests, and config roots
+        // the loop needs on a background thread first so the UI-thread card loop does minimal/zero disk I/O.
         long prefetchStart = System.Diagnostics.Stopwatch.GetTimestamp();
-        var prefetch = await PrefetchCacheFileInfoAsync(savedLib, allGames);
+        var prefetch = await PrefetchCacheFileInfoAsync(savedLib, allGames, cachedManifest, osInstallPaths);
+        var globalBackup = prefetch.GlobalBackup;
         long prefetchTicks = System.Diagnostics.Stopwatch.GetTimestamp() - prefetchStart;
 
         // Audit P9(a): where the card loop's time goes (measurement only; feeds the D5 decision)
@@ -549,13 +626,13 @@ public partial class MainViewModel
                 ? cachedMachine
                 : MachineType.x64; // default to 64-bit when no cache
 
-            // Resolve graphics API from game API cache (no filesystem scanning)
+            // Resolve graphics API from game API cache (defensive copy so mutations don't corrupt cache)
             var graphicsApi = GraphicsApiType.Unknown;
             HashSet<GraphicsApiType> detectedApis = new();
             if (_gameApiCache.TryGetValue(installPath, out var cachedApi))
             {
                 graphicsApi = cachedApi.Primary;
-                detectedApis = cachedApi.All;
+                detectedApis = new HashSet<GraphicsApiType>(cachedApi.All);
             }
 
             // For WindowsApps (Xbox/Game Pass) Unreal Engine 5+ games, infer DX12.
@@ -566,50 +643,23 @@ public partial class MainViewModel
             {
                 string? hint = null;
                 cachedManifest?.EngineHintOverrides?.TryGetValue(game.Name, out hint);
-                if (hint != null
-                    && System.Text.RegularExpressions.Regex.IsMatch(hint, @"Unreal Engine 5\."))
+                if (hint != null && hint.Contains("Unreal Engine 5.", StringComparison.Ordinal))
                     graphicsApi = GraphicsApiType.DirectX12;
             }
 
-            // Look up installed RenoDX record: prefer Name+Store match, fallback to Name+InstallPath
-            var record = records.FirstOrDefault(r =>
-                r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase))
-                ?? records.FirstOrDefault(r =>
-                    r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                    r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase));
-            // Final fallback: match by install path only for records saved with mod name
-            if (record == null)
-            {
-                record = records.FirstOrDefault(r =>
-                    r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase));
-            }
+            // Look up installed RenoDX record (O(1) pre-indexed): Name+Store → Name+InstallPath → InstallPath
+            var gameStore = game.Source ?? "";
+            if (!recordsByNameStore.TryGetValue((game.Name, gameStore), out var record)
+                && !recordsByNamePath.TryGetValue((game.Name, installPath), out record))
+                recordsByPath.TryGetValue(installPath, out record);
 
-            // Look up aux records (ReShade, DC, OptiScaler): prefer Name+Store match, fallback to Name+InstallPath
-            var rsRec = auxRecords.FirstOrDefault(r =>
-                r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase) &&
-                (r.AddonType == AuxInstallService.TypeReShade || r.AddonType == AuxInstallService.TypeReShadeNormal))
-                ?? auxRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                    r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase) &&
-                    (r.AddonType == AuxInstallService.TypeReShade || r.AddonType == AuxInstallService.TypeReShadeNormal));
-            var dcRec = auxRecords.FirstOrDefault(r =>
-                r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase) &&
-                r.AddonType == "DisplayCommander")
-                ?? auxRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                    r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase) &&
-                    r.AddonType == "DisplayCommander");
-            var osRec = auxRecords.FirstOrDefault(r =>
-                r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase) &&
-                r.AddonType == OptiScalerService.AddonType)
-                ?? auxRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                    r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase) &&
-                    r.AddonType == OptiScalerService.AddonType);
+            // Look up aux records (ReShade, DC, OptiScaler) via O(1) pre-indexed maps
+            if (!rsByNameStore.TryGetValue((game.Name, gameStore), out var rsRec))
+                rsByNamePath.TryGetValue((game.Name, installPath), out rsRec);
+            if (!dcByNameStore.TryGetValue((game.Name, gameStore), out var dcRec))
+                dcByNamePath.TryGetValue((game.Name, installPath), out dcRec);
+            if (!osByNameStore.TryGetValue((game.Name, gameStore), out var osRec))
+                osByNamePath.TryGetValue((game.Name, installPath), out osRec);
 
             // Build engine hint string
             long engineHintStart = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -679,11 +729,8 @@ public partial class MainViewModel
             // Dual-API state
             newCard.IsDualApiGame = GraphicsApiDetector.IsDualApi(newCard.DetectedApis);
 
-            // Populate cached INI/backup state — must run on background thread (does I/O).
-            // Games without DLSS never call ApplyDlssDetection so this is the only guaranteed path.
-            long backupStart = System.Diagnostics.Stopwatch.GetTimestamp();
-            newCard.RefreshBackupState();
-            backupTicks += System.Diagnostics.Stopwatch.GetTimestamp() - backupStart;
+            // Backup state is applied once below (after DLSS detection) from background-prefetched values,
+            // avoiding 3× redundant UI-thread RefreshBackupState() disk scans per card.
 
             // ── Emulator detection (cached path) ───────────────────────────────
             if (game.Name.Equals("Ryubing", StringComparison.OrdinalIgnoreCase))
@@ -716,8 +763,8 @@ public partial class MainViewModel
             {
                 newCard.OsStatus = GameStatus.Installed;
                 newCard.OsInstalledFile = osRec.InstalledAs;
-                // Prefer the version recorded in rhi_install.txt — see BuildCards for rationale.
-                var osGameManifest = RhiInstallManifest.Read(installPath);
+                // Prefer the version recorded in rhi_install.txt — prefetched off UI thread.
+                var osGameManifest = prefetch.InstallManifest(installPath);
                 newCard.OsInstalledVersion = !string.IsNullOrEmpty(osGameManifest?.Version)
                     ? osGameManifest.Version
                     : osRec.OsVariant switch {
@@ -732,15 +779,11 @@ public partial class MainViewModel
                     };
             }
 
-            // RE Framework from records: prefer Name+Store match, fallback to Name+InstallPath
+            // RE Framework from pre-indexed records: prefer Name+Store match, fallback to Name+InstallPath
             if (newCard.IsREEngineGame)
             {
-                var refRec = refRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                    r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase))
-                    ?? refRecords.FirstOrDefault(r =>
-                        r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                        r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase));
+                if (!refByNameStore.TryGetValue((game.Name, gameStore), out var refRec))
+                    refByNamePath.TryGetValue((game.Name, installPath), out refRec);
                 if (refRec != null)
                 {
                     newCard.RefRecord = refRec;
@@ -749,13 +792,9 @@ public partial class MainViewModel
                 }
             }
 
-            // DXVK state from tracking records + saved library: prefer Name+Store match, fallback to Name+InstallPath
-            var dxvkRec = dxvkRecords.FirstOrDefault(r =>
-                r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase))
-                ?? dxvkRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                    r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase));
+            // DXVK state from pre-indexed tracking records: prefer Name+Store match, fallback to Name+InstallPath
+            if (!dxvkByNameStore.TryGetValue((game.Name, gameStore), out var dxvkRec))
+                dxvkByNamePath.TryGetValue((game.Name, installPath), out dxvkRec);
             if (dxvkRec != null)
             {
                 newCard.DxvkRecord = dxvkRec;
@@ -819,20 +858,17 @@ public partial class MainViewModel
                 newCard.ExcludeFromUpdateAllDxvk = true;
 
             // Vulkan RS detection: if Lilium HDR mode set the game to Vulkan, RS status
-            // depends on reshade.ini existence (not aux record — Vulkan layer has no aux record).
-            // Use newCard.RsStatus (updated by DXVK block) not the local rsRec variable.
+            // depends on reshade.ini existence (prefetched off UI thread).
+            bool vulkanRsIniExists = !string.IsNullOrEmpty(newCard.InstallPath)
+                && prefetch.Exists(Path.Combine(newCard.InstallPath, "reshade.ini"));
             if (newCard.RequiresVulkanInstall && newCard.RsStatus == GameStatus.NotInstalled)
             {
-                bool rsIniExists = File.Exists(Path.Combine(newCard.InstallPath, "reshade.ini"));
-                if (rsIniExists)
+                if (vulkanRsIniExists)
                 {
                     newCard.RsStatus = GameStatus.Installed;
                     newCard.RsInstalledVersion = savedLib.RsInstalledVersions?.TryGetValue(savedLibKey, out var vulkanVer) == true
                         ? vulkanVer
                         : AuxInstallService.ReadInstalledVersion(VulkanLayerService.LayerDirectory, VulkanLayerService.LayerDllName);
-                    long vkBackupStart = System.Diagnostics.Stopwatch.GetTimestamp();
-                    newCard.RefreshBackupState(); // populate VulkanRsIniExists so the panel shows correctly
-                    backupTicks += System.Diagnostics.Stopwatch.GetTimestamp() - vkBackupStart;
                 }
             }
 
@@ -849,7 +885,7 @@ public partial class MainViewModel
             // Only applies when EngineHint is still empty after all other sources.
             if (string.IsNullOrEmpty(newCard.EngineHint))
             {
-                var pcgwEngineInfo = _pcgwService.GetCachedApiInfo(game.Name);
+                var pcgwEngineInfo = _pcgwService.GetCachedApiInfo(game.Name, game.SteamAppId);
                 if (pcgwEngineInfo?.Engine != null)
                     newCard.EngineHint = pcgwEngineInfo.Engine;
             }
@@ -861,19 +897,18 @@ public partial class MainViewModel
                 && !string.IsNullOrEmpty(eiOverrideCache))
                 newCard.EngineIniProjectOverride = eiOverrideCache;
 
-            // DOF Fix detection (lightweight — single File.Exists check)
+            // DOF Fix detection (prefetched off UI thread)
             newCard.IsDofFixEligible = _dofFixService.IsGameEligible(newCard.EngineHint, newCard.Is32Bit, game.Name);
-            if (newCard.IsDofFixEligible && !string.IsNullOrEmpty(installPath) && Directory.Exists(installPath))
+            if (newCard.IsDofFixEligible && !string.IsNullOrEmpty(installPath) && prefetch.DofInstalled(installPath))
             {
-                if (_dofFixService.IsInstalledIn(installPath))
-                {
-                    newCard.DofFixStatus = GameStatus.Installed;
-                    newCard.DofFixInstalledVersion = _dofFixService.StagedVersion;
-                }
+                newCard.DofFixStatus = GameStatus.Installed;
+                newCard.DofFixInstalledVersion = _dofFixService.StagedVersion;
             }
 
-            // DLSS / Streamline: restore from cached paths (fast — just reads file versions, no directory scan)
+            // DLSS / Streamline: restore from cached paths (versions & backup markers prefetched off UI thread)
             long dlssStart = System.Diagnostics.Stopwatch.GetTimestamp();
+            bool dlssHasBackup = false, dlssdHasBackup = false, dlssgHasBackup = false, dlssnrHasBackup = false;
+            bool streamlineHasBackup = false, dlssnrIsCustom = false, streamlineIsCustom = false;
             if (savedLib.DlssPathsCache != null && savedLib.DlssPathsCache.TryGetValue(savedLibKey, out var dlssCache))
             {
                 var detection = new DlssDetectionResult
@@ -892,35 +927,57 @@ public partial class MainViewModel
                     var interposerPath = Path.Combine(dlssCache.StreamlineFolder, "sl.interposer.dll");
                     detection.StreamlineInterposerPath = prefetch.Exists(commonPath) ? commonPath
                         : prefetch.Exists(interposerPath) ? interposerPath : null;
+                    streamlineHasBackup = prefetch.StreamlineHasBackup(dlssCache.StreamlineFolder);
+                    streamlineIsCustom = prefetch.StreamlineIsCustom(dlssCache.StreamlineFolder);
                 }
 
-                // Read current versions from the cached paths (fast File.Exists + FileVersionInfo)
+                // Read current versions and backup markers from prefetched data
                 if (detection.DlssPath != null)
+                {
                     detection.DlssVersion = prefetch.Version(detection.DlssPath);
+                    dlssHasBackup = prefetch.Exists(detection.DlssPath + ".original");
+                }
                 if (detection.DlssdPath != null)
+                {
                     detection.DlssdVersion = prefetch.Version(detection.DlssdPath);
+                    dlssdHasBackup = prefetch.Exists(detection.DlssdPath + ".original");
+                }
                 if (detection.DlssgPath != null)
+                {
                     detection.DlssgVersion = prefetch.Version(detection.DlssgPath);
+                    dlssgHasBackup = prefetch.Exists(detection.DlssgPath + ".original");
+                }
                 if (detection.DlssnrPath != null)
+                {
                     detection.DlssnrVersion = prefetch.NrVersion(detection.DlssnrPath); // real DLL behind an NR Cost Scaler proxy
+                    dlssnrHasBackup = prefetch.Exists(detection.DlssnrPath + ".original");
+                    dlssnrIsCustom = prefetch.Exists(detection.DlssnrPath + ".rhi_custom");
+                }
                 if (detection.StreamlineInterposerPath != null)
                     detection.StreamlineVersion = prefetch.Version(detection.StreamlineInterposerPath);
 
                 if (detection.HasAny)
-                    newCard.ApplyDlssDetection(detection);
+                    newCard.ApplyDlssDetection(detection, refreshBackupState: false, prefetchedStreamlineIsCustom: streamlineIsCustom);
             }
             dlssTicks += System.Diagnostics.Stopwatch.GetTimestamp() - dlssStart;
+
+            long backupStart = System.Diagnostics.Stopwatch.GetTimestamp();
+            newCard.ApplyPrefetchedBackupState(
+                dlssHasBackup, dlssdHasBackup, dlssgHasBackup, dlssnrHasBackup,
+                streamlineHasBackup, dlssnrIsCustom, streamlineIsCustom,
+                vulkanRsIniExists, in globalBackup);
+            backupTicks += System.Diagnostics.Stopwatch.GetTimestamp() - backupStart;
 
             // DLSS / Streamline detection is NOT done via full recursive scan here (cache path)
             // because it's too slow for the UI thread. The background scan handles fresh detection.
 
-            // ReLimiter detection (single File.Exists check + local JSON read for version)
-            if (!string.IsNullOrEmpty(installPath))
+            // ReLimiter detection (prefetched off UI thread)
+            var ulDeployPathForCard = !string.IsNullOrEmpty(installPath) ? prefetch.AddonDeployPath(installPath) : null;
+            if (!string.IsNullOrEmpty(installPath) && ulDeployPathForCard != null)
             {
                 var ulFileName = GetUlFileName(is32Bit);
-                var ulDeployPath = ModInstallService.GetAddonDeployPath(installPath);
-                if (File.Exists(Path.Combine(ulDeployPath, ulFileName))
-                    || File.Exists(Path.Combine(installPath, ulFileName)))
+                if (prefetch.Exists(Path.Combine(ulDeployPathForCard, ulFileName))
+                    || prefetch.Exists(Path.Combine(installPath, ulFileName)))
                 {
                     newCard.UlStatus = GameStatus.Installed;
                     newCard.UlInstalledFile = ulFileName;
@@ -960,7 +1017,7 @@ public partial class MainViewModel
             // Also: when PE scan returned Unknown, trust PCGW's highest-priority API.
             if (!clHasUserApiOverride && _manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true)
             {
-                var pcgwInfo = _pcgwService.GetCachedApiInfo(game.Name);
+                var pcgwInfo = _pcgwService.GetCachedApiInfo(game.Name, game.SteamAppId);
                 if (pcgwInfo != null && pcgwInfo.HasDirectX12
                     && (newCard.GraphicsApi == GraphicsApiType.DirectX11
                         || newCard.GraphicsApi == GraphicsApiType.Unknown))
@@ -1028,21 +1085,19 @@ public partial class MainViewModel
                 }
             }
 
-            // Pre-compute the game's AppData/Documents config root path so the UI thread
-            // never does filesystem I/O when painting the detail panel (AppData button visibility).
-            newCard.GameConfigRootPath = AuxInstallService.ResolveGameConfigRoot(
-                newCard.InstallPath, newCard.EngineIniProjectOverride, newCard.GameName);
+            // Pre-compute the game's AppData/Documents config root path (prefetched off UI thread)
+            newCard.GameConfigRootPath = !string.IsNullOrEmpty(newCard.InstallPath)
+                ? prefetch.ConfigRoot(newCard.InstallPath, newCard.EngineIniProjectOverride, newCard.GameName)
+                : null;
 
-            // Luma matching (in-memory only, no filesystem)
+            // Luma matching (in-memory only, O(1) pre-indexed record lookup)
             var lumaMatch = MatchLumaGame(game.Name);
             if (lumaMatch != null)
             {
                 newCard.LumaMod = lumaMatch;
                 newCard.IsLumaMode = false;
                 newCard.LumaRenodxCompatible = true;
-                // Luma install record is checked by path — uses a local JSON file read
-                var lumaRec = lumaRecords.FirstOrDefault(r => r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase));
-                if (lumaRec != null)
+                if (lumaByPath.TryGetValue(installPath, out var lumaRec))
                 {
                     newCard.LumaRecord = lumaRec;
                     newCard.LumaStatus = GameStatus.Installed;
@@ -1079,8 +1134,7 @@ public partial class MainViewModel
                     newCard.LumaHdrSupported = clEntry.HdrSupported;
                     newCard.LumaDlssFsrSupported = clEntry.DlssFsrSupported;
                 }
-                var lumaRec = lumaRecords.FirstOrDefault(r => r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase));
-                if (lumaRec != null)
+                if (lumaByPath.TryGetValue(installPath, out var lumaRec))
                 {
                     newCard.LumaRecord = lumaRec;
                     newCard.LumaStatus = GameStatus.Installed;
@@ -1091,8 +1145,7 @@ public partial class MainViewModel
             // ── Bespoke drag-dropped Luma fallback ─────────────────────────────
             if (newCard.LumaMod == null)
             {
-                var bespokeLumaRec = lumaRecords.FirstOrDefault(r => r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase));
-                if (bespokeLumaRec != null)
+                if (lumaByPath.TryGetValue(installPath, out var bespokeLumaRec))
                 {
                     newCard.LumaMod = new LumaMod
                     {
@@ -1138,18 +1191,18 @@ public partial class MainViewModel
             // Set cached Vulkan layer state (checked once before the loop)
             newCard.SetVulkanLayerInstalled(vulkanLayerInstalled);
 
-            // Set cached MFG state for Extras panel (avoid File.Exists on UI thread)
+            // Set cached MFG state for Extras panel (prefetched off UI thread)
             {
                 var installPathForMfg = newCard.InstallPath ?? "";
                 var mfgAdaPath = !string.IsNullOrEmpty(installPathForMfg)
-                    ? Path.Combine(ModInstallService.GetAddonDeployPath(installPathForMfg), "renodx-mfgunlock.addon64")
+                    ? Path.Combine(ulDeployPathForCard ?? prefetch.AddonDeployPath(installPathForMfg), "renodx-mfgunlock.addon64")
                     : null;
-                bool mfgAdaInstalled = mfgAdaPath != null && File.Exists(mfgAdaPath);
+                bool mfgAdaInstalled = mfgAdaPath != null && prefetch.Exists(mfgAdaPath);
 
                 var rtx40MfgDll = GetRtx40MfgInstalledAs(game.Name, game.Source ?? "");
                 bool rtx40MfgInstalled = !string.IsNullOrEmpty(rtx40MfgDll)
                     && !string.IsNullOrEmpty(installPathForMfg)
-                    && File.Exists(Path.Combine(installPathForMfg, rtx40MfgDll));
+                    && prefetch.Exists(Path.Combine(installPathForMfg, rtx40MfgDll));
 
                 newCard.SetMfgState(mfgAdaInstalled, rtx40MfgInstalled, rtx40MfgInstalled);
             }

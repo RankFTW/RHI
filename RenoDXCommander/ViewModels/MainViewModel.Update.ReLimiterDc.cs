@@ -11,6 +11,12 @@ public partial class MainViewModel
     /// Populates _latestUlVersion and _latestUlDownloadUrl.
     /// </summary>
 
+    private static readonly System.Text.Json.JsonSerializerOptions s_metaJsonIndented = new() { WriteIndented = true };
+    private static readonly object s_ulMetaLock = new();
+    private static (long WriteTicks, long Length, string? Ver32, string? Ver64) s_ulMetaCache;
+    private static readonly object s_dcMetaLock = new();
+    private static (long WriteTicks, long Length, string? Ver32, string? Ver64) s_dcMetaCache;
+
     /// <summary>Persists UL installed version to the meta file.</summary>
     private static void SaveUlMeta(string version, bool is32Bit)
     {
@@ -41,7 +47,8 @@ public partial class MainViewModel
 
             Directory.CreateDirectory(Path.GetDirectoryName(UlMetaPath)!);
             FileHelper.WriteAllTextAtomic(UlMetaPath, System.Text.Json.JsonSerializer.Serialize(meta,
-                new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), "MainViewModel.SaveUlMeta");
+                s_metaJsonIndented), "MainViewModel.SaveUlMeta");
+            lock (s_ulMetaLock) s_ulMetaCache = default;
         }
         catch (Exception ex)
         {
@@ -49,19 +56,30 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>Reads the installed UL version for the given bitness from the meta file, or null if not found.</summary>
+    /// <summary>Reads the installed UL version for the given bitness from the meta file, or null if not found (cached by mtime+length).</summary>
     private static string? ReadUlInstalledVersion(bool is32Bit)
     {
         try
         {
-            if (!File.Exists(UlMetaPath)) return null;
+            var fi = new FileInfo(UlMetaPath);
+            if (!fi.Exists) return null;
+            long ticks = fi.LastWriteTimeUtc.Ticks;
+            long len = fi.Length;
+            lock (s_ulMetaLock)
+            {
+                if (s_ulMetaCache.WriteTicks == ticks && s_ulMetaCache.Length == len && ticks != 0)
+                    return is32Bit ? s_ulMetaCache.Ver32 : s_ulMetaCache.Ver64;
+            }
+
             var metaJson = File.ReadAllText(UlMetaPath);
             var meta = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>(metaJson);
             if (meta == null) return null;
 
-            var key = is32Bit ? "InstalledVersion32" : "InstalledVersion64";
-            if (meta.TryGetValue(key, out var verEl))
-                return verEl.GetString()?.TrimStart('v', 'V');
+            string? v32 = meta.TryGetValue("InstalledVersion32", out var el32) ? el32.GetString()?.TrimStart('v', 'V') : null;
+            string? v64 = meta.TryGetValue("InstalledVersion64", out var el64) ? el64.GetString()?.TrimStart('v', 'V') : null;
+            lock (s_ulMetaLock)
+                s_ulMetaCache = (ticks, len, v32, v64);
+            return is32Bit ? v32 : v64;
         }
         catch (Exception ex)
         {
@@ -97,7 +115,8 @@ public partial class MainViewModel
 
             Directory.CreateDirectory(Path.GetDirectoryName(DcMetaPath)!);
             FileHelper.WriteAllTextAtomic(DcMetaPath, System.Text.Json.JsonSerializer.Serialize(meta,
-                new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), "MainViewModel.SaveDcMeta");
+                s_metaJsonIndented), "MainViewModel.SaveDcMeta");
+            lock (s_dcMetaLock) s_dcMetaCache = default;
         }
         catch (Exception ex)
         {
@@ -105,19 +124,30 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>Reads the installed DC version for the given bitness from the meta file, or null if not found.</summary>
+    /// <summary>Reads the installed DC version for the given bitness from the meta file, or null if not found (cached by mtime+length).</summary>
     internal static string? ReadDcInstalledVersion(bool is32Bit)
     {
         try
         {
-            if (!File.Exists(DcMetaPath)) return null;
+            var fi = new FileInfo(DcMetaPath);
+            if (!fi.Exists) return null;
+            long ticks = fi.LastWriteTimeUtc.Ticks;
+            long len = fi.Length;
+            lock (s_dcMetaLock)
+            {
+                if (s_dcMetaCache.WriteTicks == ticks && s_dcMetaCache.Length == len && ticks != 0)
+                    return is32Bit ? s_dcMetaCache.Ver32 : s_dcMetaCache.Ver64;
+            }
+
             var metaJson = File.ReadAllText(DcMetaPath);
             var meta = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>(metaJson);
             if (meta == null) return null;
 
-            var key = is32Bit ? "InstalledVersion32" : "InstalledVersion64";
-            if (meta.TryGetValue(key, out var verEl))
-                return verEl.GetString()?.TrimStart('v', 'V');
+            string? v32 = meta.TryGetValue("InstalledVersion32", out var el32) ? el32.GetString()?.TrimStart('v', 'V') : null;
+            string? v64 = meta.TryGetValue("InstalledVersion64", out var el64) ? el64.GetString()?.TrimStart('v', 'V') : null;
+            lock (s_dcMetaLock)
+                s_dcMetaCache = (ticks, len, v32, v64);
+            return is32Bit ? v32 : v64;
         }
         catch (Exception ex)
         {

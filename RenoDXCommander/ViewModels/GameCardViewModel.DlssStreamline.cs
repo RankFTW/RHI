@@ -56,9 +56,21 @@ public partial class GameCardViewModel
     // ── Refresh detection state ───────────────────────────────────────────────
 
     /// <summary>
-    /// Updates the card's DLSS/Streamline properties from a fresh detection result.
+    /// Snapshot of global INI existence flags and Vulkan layer version shared across all cards during cache load.
     /// </summary>
-    public void ApplyDlssDetection(DlssDetectionResult detection)
+    public readonly record struct GlobalBackupState(
+        bool RsIniExists,
+        bool DcIniExists,
+        bool UlIniExists,
+        bool OsIniExists,
+        string? VulkanLayerVersion);
+
+    /// <summary>
+    /// Updates the card's DLSS/Streamline properties from a fresh detection result.
+    /// When <paramref name="refreshBackupState"/> is false (cache prefetch path), callers must apply
+    /// prefetched backup state via <see cref="ApplyPrefetchedBackupState"/> so no disk I/O runs on the UI thread.
+    /// </summary>
+    public void ApplyDlssDetection(DlssDetectionResult detection, bool refreshBackupState = true, bool? prefetchedStreamlineIsCustom = null)
     {
         DlssDetection = detection;
 
@@ -73,8 +85,14 @@ public partial class GameCardViewModel
 
         // Streamline: when custom marker is active, prefer sl.common.dll version
         // (custom folder may only update sl.common.dll, leaving sl.interposer.dll at old version)
+        bool isCustomSl = prefetchedStreamlineIsCustom
+            ?? (detection.StreamlineVersion != null && detection.StreamlineFolder != null
+                && DlssStreamlineService.IsCustomStreamlineActive(detection.StreamlineFolder));
+        bool alreadyUsingCommon = detection.StreamlineInterposerPath != null
+            && detection.StreamlineInterposerPath.EndsWith("sl.common.dll", StringComparison.OrdinalIgnoreCase);
+
         if (detection.StreamlineVersion != null && detection.StreamlineFolder != null
-            && DlssStreamlineService.IsCustomStreamlineActive(detection.StreamlineFolder))
+            && isCustomSl && !alreadyUsingCommon)
         {
             var commonPath = Path.Combine(detection.StreamlineFolder, "sl.common.dll");
             if (File.Exists(commonPath))
@@ -95,9 +113,39 @@ public partial class GameCardViewModel
         }
 
         // Refresh backup state from disk (safe to call here since ApplyDlssDetection runs on background threads)
-        RefreshBackupState();
+        if (refreshBackupState)
+            RefreshBackupState();
 
         NotifyDlssStreamlineDependents();
+    }
+
+    /// <summary>
+    /// Applies prefetched backup, custom-marker, INI, and Vulkan layer flags without performing UI-thread disk I/O.
+    /// </summary>
+    public void ApplyPrefetchedBackupState(
+        bool dlssHasBackup,
+        bool dlssdHasBackup,
+        bool dlssgHasBackup,
+        bool dlssnrHasBackup,
+        bool streamlineHasBackup,
+        bool dlssnrIsCustom,
+        bool streamlineIsCustom,
+        bool vulkanRsIniExists,
+        in GlobalBackupState global)
+    {
+        _dlssHasBackup = dlssHasBackup;
+        _dlssdHasBackup = dlssdHasBackup;
+        _dlssgHasBackup = dlssgHasBackup;
+        _dlssnrHasBackup = dlssnrHasBackup;
+        _streamlineHasBackup = streamlineHasBackup;
+        _dlssnrIsCustom = dlssnrIsCustom;
+        _streamlineIsCustom = streamlineIsCustom;
+        _rsIniExists = global.RsIniExists;
+        _dcIniExists = global.DcIniExists;
+        _ulIniExists = global.UlIniExists;
+        _osIniExists = global.OsIniExists;
+        _vulkanRsIniExists = vulkanRsIniExists;
+        _vulkanLayerInstalledVersion = global.VulkanLayerVersion;
     }
 
     /// <summary>

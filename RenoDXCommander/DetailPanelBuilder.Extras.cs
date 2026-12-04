@@ -66,11 +66,17 @@ public partial class DetailPanelBuilder
         exHeaderRow.PointerEntered += (s, e) => exCursorProp?.SetValue(exHeaderRow, exHandCursor);
         exHeaderRow.PointerExited  += (s, e) => exCursorProp?.SetValue(exHeaderRow, exArrowCursor);
 
-        // ── Collapsed summary (dict lookups only — no FS calls) ──────────────
+        // ── Collapsed summary + memoize Extras conflict checks once for this whole section build ──
+        BeginExtrasConflictBatch(card);
+        try
+        {
         var vm = _window.ViewModel;
         var gn = card.GameName;
         var gs = card.Source ?? "";
         var installPath = card.InstallPath ?? "";
+        var installedExtras = GetInstalledExtras(card);
+        bool hsfInstalled = installedExtras.Contains(ExtraKind.Hsf);
+        bool encoreInstalled = installedExtras.Contains(ExtraKind.RtxEncore);
         var dgSvc = App.Services.GetRequiredService<DgVoodooService>();
         bool dgvInstalled = !string.IsNullOrEmpty(installPath) && dgSvc.IsDeployed(installPath);
         var exSummaryEntries = new List<(string, string?)>();
@@ -81,9 +87,9 @@ public partial class DetailPanelBuilder
         if (card.IsOsInstalled)
             exSummaryEntries.Add(("OptiScaler", ComponentOverrideNotes.Line(vm, card, "Os") is { } osNotes
                 ? $"{card.OsInstalledVersion} ({osNotes.Replace(" · ", ", ")})" : card.OsInstalledVersion));
-        if (HsfService.IsInstalledIn(installPath, card.Is32Bit))                           exSummaryEntries.Add(("HSF", L("On")));
+        if (hsfInstalled)                                                                  exSummaryEntries.Add(("HSF", L("On")));
         var encoreSvc = App.Services.GetRequiredService<RtxEncoreService>();
-        if (encoreSvc.IsInstalledIn(installPath, vm.GetRtxEncoreInstalledAs(gn, gs)))      exSummaryEntries.Add(("RTX Encore", encoreSvc.StagedVersion ?? L("On")));
+        if (encoreInstalled)                                                               exSummaryEntries.Add(("RTX Encore", encoreSvc.StagedVersion ?? L("On")));
         if (!string.IsNullOrEmpty(vm.GetDeInstalledAs(gn, gs)))                            exSummaryEntries.Add(("DLSS Enabler", L("On")));
         if (card.IsDxvkInstalled)                                                           exSummaryEntries.Add(("DXVK", card.DxvkInstalledVersion ?? L("On")));
         if (dgvInstalled)                                                                   exSummaryEntries.Add(("dgVoodoo2", vm.GetDgVoodooVersion(gn, gs) ?? _window.ViewModel.Manifest?.DgVoodooVersions?.Keys.FirstOrDefault()));
@@ -123,7 +129,7 @@ public partial class DetailPanelBuilder
 
         // HSF row (manifest flag "hsf"; always shown where HSF is already installed, so it can be removed)
         __t0 = __exSw.ElapsedMilliseconds;
-        if (FeatureFlags.Hsf || HsfService.IsInstalledIn(installPath, card.Is32Bit))
+        if (FeatureFlags.Hsf || hsfInstalled)
             BuildHsfRow(card, exBody);
         CrashReporter.Log($"[BuildExtrasSection] HsfRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
 
@@ -193,6 +199,11 @@ public partial class DetailPanelBuilder
         Layout.SummaryChanged();
         __exSw.Stop();
         CrashReporter.Log($"[BuildExtrasSection] Total: {__exSw.ElapsedMilliseconds}ms '{card.GameName}'");
+        }
+        finally
+        {
+            EndExtrasConflictBatch();
+        }
     }
 
     

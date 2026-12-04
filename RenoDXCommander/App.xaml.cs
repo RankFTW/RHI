@@ -286,10 +286,14 @@ public partial class App : Application
         }
 
         CrashReporter.Log($"[App.OnLaunched] Args: [{string.Join(", ", cmdArgs)}], startMinimized={startMinimized}");
-        CrashReporter.Log($"[App.OnLaunched] Windows App SDK build target: 2.5.1 | Runtime: {GetWindowsAppRuntimeVersion()}");
         CrashReporter.Log($"[App.OnLaunched] OS: {System.Environment.OSVersion} | Build: {GetWindowsBuildNumber()}");
         _ = System.Threading.Tasks.Task.Run(() =>
         {
+            try
+            {
+                CrashReporter.Log($"[App.OnLaunched] Windows App SDK build target: 2.5.1 | Runtime: {GetWindowsAppRuntimeVersion()}");
+            }
+            catch (Exception ex) { CrashReporter.Log($"[App.OnLaunched] Runtime version check failed — {ex.Message}"); }
             try
             {
                 var gpuDriver = System.Diagnostics.Process.GetCurrentProcess().Modules
@@ -340,7 +344,7 @@ public partial class App : Application
         DownloadsMigrationService.RunOnce();
 
         // UI language, before any window or notice text is built (Services/Localization.cs)
-        Localization.Use(Localization.Resolve(DevLanguageOverride() ?? SettingsViewModel.LoadSettingsFile().GetValueOrDefault("UiLanguage")));
+        Localization.Use(Localization.Resolve(DevLanguageOverride() ?? SettingsFile.Snapshot().GetValueOrDefault("UiLanguage")));
         var restartFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", RestartToSettingsFile);
         if (File.Exists(restartFile))
         {
@@ -454,31 +458,35 @@ public partial class App : Application
         }
 
         // A restore chosen in Settings › Backup and restore: applied before anything reads RHI's data
-        if (await BackupRestoreHelper.ApplyStagedRestoreAsync())
+        bool restoredFromBackup = await BackupRestoreHelper.ApplyStagedRestoreAsync();
+        if (restoredFromBackup)
+        {
+            SettingsFile.InvalidateSnapshot();
             CrashReporter.Log("[App.OnLaunched] Restored RHI's data from a backup (install review follows the first scan)");
+        }
 
         // Before anything loads them: saved Game Pass paths → the game's real folder (see XboxPaths).
         // After the Admin Mode relaunch, so it runs (and logs) in the instance that stays open.
         XboxPaths.MigrateSavedPaths(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI"));
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI"),
+            force: restoredFromBackup);
         StaleRecords.CleanAll();
 
         CrashReporter.Log("[App.OnLaunched] Creating MainWindow");
-        GraphicsApiDetector.LoadCache();
+        // api_cache.json is only needed by PE scanning in Phase 2 — load it off the UI thread
+        _ = Task.Run(GraphicsApiDetector.EnsureCacheLoaded);
         MainViewModel.LoadGameApiCache();
 
-        // Apply any stored GitHub OAuth token to the shared HttpClient before the window loads.
-        // Await it so startup network requests (manifest, wiki, shader packs) go out with a
-        // validated token — or no token at all if it's expired. Fire-and-forget caused a 401
-        // storm: token was applied, all startup requests fired, validation came back 401 and
-        // stripped the token, but by then all requests were already in-flight with a bad header.
-        await ApplyStoredGitHubTokenAsync();
+        // Validate and apply any stored GitHub OAuth token concurrently while MainWindow is created and shown.
+        // Background startup GitHub fetches await GitHubTokenReadyTask so they still never race into a 401 storm,
+        // without blocking window creation/activation on a live HTTPS roundtrip (up to 4s).
+        GitHubTokenReadyTask = ApplyStoredGitHubTokenAsync();
 
         // Check if first-launch setup is needed.
         // Only a missing settings file means a first launch. A corrupt or locked file is an
         // existing user (SettingsFile restores corrupt files from .bak) — showing setup there
         // would overwrite their settings.
-        var rawSettings = SettingsViewModel.LoadSettingsFile(out var settingsStatus);
+        var rawSettings = SettingsFile.Snapshot(out var settingsStatus);
         bool setupDone = rawSettings.Count > 0
             || settingsStatus != SafeJsonFile.LoadStatus.Missing
             || (rawSettings.TryGetValue("FirstLaunchSetupDone", out var fls) && fls == "true");
@@ -712,7 +720,7 @@ public partial class App : Application
             // and was already applied during HttpClient construction — nothing to do.
             if (!string.IsNullOrEmpty(DevUnlockService.GitHubApiToken)) return;
 
-            var settings = SettingsViewModel.LoadSettingsFile();
+            var settings = SettingsFile.Snapshot();
             if (!settings.TryGetValue("GitHubOAuthToken", out var token) || string.IsNullOrEmpty(token)) return;
 
             var http = Services.GetRequiredService<HttpClient>();
@@ -762,6 +770,9 @@ public partial class App : Application
     /// <summary>Set when the stored OAuth token was found to be expired/revoked at startup.</summary>
     internal static bool _gitHubTokenExpiredOnStartup;
 
+    /// <summary>Completes once startup GitHub OAuth token validation finishes (or immediately if none stored).</summary>
+    internal static Task GitHubTokenReadyTask { get; private set; } = Task.CompletedTask;
+
     internal static string GetWindowsBuildNumber()
     {
         try
@@ -802,12 +813,67 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Fast in-process Task Scheduler COM lookup for a root-folder task (~10-30 ms vs ~1000 ms for schtasks.exe).
+    /// Returns null if COM is unavailable so callers can fall back to schtasks.exe.
+    /// </summary>
+    internal static (bool Registered, string? Command)? QueryScheduledTaskViaCom(string taskName)
+    {
+        object? serviceObj = null;
+        try
+        {
+            var comType = Type.GetTypeFromProgID("Schedule.Service");
+            if (comType == null) return null;
+            serviceObj = Activator.CreateInstance(comType);
+            if (serviceObj == null) return null;
+            dynamic service = serviceObj;
+            service.Connect();
+            dynamic rootFolder = service.GetFolder("\\");
+            dynamic task = rootFolder.GetTask(taskName);
+            string xml = task.Xml;
+            var m = System.Text.RegularExpressions.Regex.Match(xml, @"<Command>\s*(.*?)\s*</Command>", System.Text.RegularExpressions.RegexOptions.Singleline);
+            var command = m.Success
+                ? Environment.ExpandEnvironmentVariables(System.Net.WebUtility.HtmlDecode(m.Groups[1].Value).Trim().Trim('"'))
+                : null;
+            return (true, command);
+        }
+        catch (FileNotFoundException)
+        {
+            // ERROR_FILE_NOT_FOUND (0x80070002): task does not exist
+            return (false, null);
+        }
+        catch (System.Runtime.InteropServices.COMException ex) when (ex.HResult == unchecked((int)0x80070002) || ex.HResult == unchecked((int)0x80070003))
+        {
+            return (false, null);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+        finally
+        {
+            if (serviceObj != null && System.Runtime.InteropServices.Marshal.IsComObject(serviceObj))
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(serviceObj);
+        }
+    }
+
+    /// <summary>Fast check whether the "RHI Admin Mode" scheduled task exists.</summary>
+    internal static async Task<bool> IsAdminTaskRegisteredFastAsync()
+    {
+        var result = await QueryAdminTaskAsync();
+        return result.Registered;
+    }
+
+    /// <summary>
     /// Whether the "RHI Admin Mode" task exists and the exe it starts (its &lt;Command&gt;, quotes removed;
     /// null when it couldn't be read). The task keeps a fixed path: a reinstall elsewhere, the portable copy,
     /// or a task made when the exe was RenoDXCommander.exe leaves it starting nothing (issue #147).
     /// </summary>
     private static async Task<(bool Registered, string? Command)> QueryAdminTaskAsync()
     {
+        var comResult = await Task.Run(() => QueryScheduledTaskViaCom("RHI Admin Mode"));
+        if (comResult.HasValue)
+            return comResult.Value;
+
         try
         {
             var psi = new System.Diagnostics.ProcessStartInfo("schtasks.exe", "/Query /TN \"RHI Admin Mode\" /XML")

@@ -60,6 +60,31 @@
   - ZeroHook now updates itself, so RHI no longer updates it automatically, which could get in the way of ZeroHook's own updates. Turn Automatic updates on in its Settings card to have RHI update it too.
 - HSF's keys (Settings › Components › GITC Uplift and HSF keys, and the HSF ⚙ in each game) have a new Overlay corner key, which moves HSF's on-screen overlay to the next corner of the screen. Write keys to all HSF games writes it too.
 
+*Thanks to Lazorr for researching and contributing these speed-ups.*
+
+**Faster start**
+- RHI no longer unpacks itself into a temporary folder before it starts, which could take several seconds the first time after an install or update. It's now installed as a normal folder of files, compiled ahead of time, so every start is quicker.
+- The window opens without waiting for GitHub to confirm a saved sign-in, the Admin Mode check takes a few milliseconds instead of about a second, and one-time clean-ups no longer run again at every start.
+- Your game list appears sooner: what it needs to know about each game (DLSS files, ReLimiter, DOF Fix, config folders and more) is read in the background first.
+- Mod, PCGamingWiki, Nexus Mods, Ultrawide Fix and Ultra+ data that was loaded twice at every start is now loaded once.
+
+**Smoother game page and search**
+- The search box waits until you pause typing instead of filtering on every key, and the selected game's page no longer rebuilds while you type.
+- Clicking a game does less work: Extras checks for conflicting mods once instead of seven times, store and engine icons are kept instead of loaded again, and a burst of changes to the page is drawn once.
+- Spotlight's covers load in the background while you scroll, and RHI keeps up to 120 of them in memory instead of every cover it has shown.
+
+**Settings and ⚙ windows**
+- Settings › Displays reads your monitors, colour settings and DLDSR state in the background, so Settings opens without a pause.
+- The OptiScaler ⚙ reads OptiScaler.ini once instead of up to 25 times, and the Display Commander ⚙ reads its ini in the background.
+- Searching in the shader picker waits until you pause typing.
+
+**Faster scans and update checks**
+- NVIDIA profile matching asks the driver for the game's exe directly instead of looking through all of its 8,000 or so profiles, which could take seconds for a game without an exact profile name. Changing several driver settings at once now saves them together.
+- DLSS scans skip folders that never hold DLLs (game archives, movies, audio, shader caches and saves) and save their results once per scan instead of once per game.
+- PCGamingWiki data loads from disk straight away, and a newer copy downloads compressed in the background.
+- Checking whether a DLL is ReShade, DXVK or OptiScaler no longer loads the whole file into memory.
+- Update checks, shader and add-on syncing, and the GITC Uplift, HSF, URTI, CRCGI and FrameWarp update checks run several at a time, with a limit so your disk isn't swamped.
+
 ### Bug Fixes
 
 **Installs and updates**
@@ -93,6 +118,7 @@
 - Fixed the OptiScaler ⚙ in the Tabs layout reopening over another game when you switched games while it was installing or switching versions.
 - Fixed Copy Report always showing the overridden Graphics API as the detected one, and added the game's DXVK version choice to it.
 - Fixed a security issue in the library RHI uses to open shader and add-on pack archives (SharpCompress, updated to 1.0).
+- Fixed DLSS / Streamline and Driver Settings for the game RHI opens on sometimes showing no settings (only the driver version and admin line) until you went to another game and back.
 
 ### Manifest Updates
 - Far Cry 3 now gets its RenoDX mod (the Dunia Engine mod it shares with Far Cry 2), installed into the game's bin folder as a 32-bit DirectX 11 game, with a note that the game must run in DirectX 11 for it to work.

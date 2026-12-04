@@ -15,13 +15,12 @@ public partial class SettingsHandler
     private bool _dldsrSliderWired;
 
     /// <summary>
-    /// Initializes the DLDSR Control card: shows it, populates the saved states combo, and refreshes current state.
+    /// Initializes the DLDSR Control card: shows it, reads captures/registry/monitors off the UI thread,
+    /// and populates the saved states combo and current state text.
     /// </summary>
-    private void InitDldsrControl()
+    private async Task InitDldsrControlAsync()
     {
         _window.DldsrControlCard.Visibility = Visibility.Visible;
-        RefreshDldsrStateCombo();
-        RefreshDldsrCurrentState();
 
         // Wire up slider value changed to update the text display (once: this runs on every Settings open)
         if (!_dldsrSliderWired)
@@ -31,6 +30,32 @@ public partial class SettingsHandler
             {
                 _window.DldsrSmoothnessValueText.Text = $"{(int)e.NewValue}%";
             };
+        }
+
+        try
+        {
+            var dldsrService = App.Services.GetRequiredService<IDldsrService>();
+            var (captures, states, friendlyNames, isAdmin) = await Task.Run(() =>
+            {
+                var caps = dldsrService.LoadCaptures();
+                var st = dldsrService.GetCurrentState();
+                var fn = st.Count > 0
+                    ? DldsrService.GetMonitorFriendlyNames(st.Select(s => s.MonitorId))
+                    : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                bool admin = st.Count == 0 && VulkanLayerService.IsRunningAsAdmin();
+                return (caps, st, fn, admin);
+            });
+
+            _window.DldsrStateCombo.ItemsSource = captures.Select(c => c.Label).ToList();
+            if (_window.DldsrStateCombo.Items.Count > 0)
+                _window.DldsrStateCombo.SelectedIndex = 0;
+
+            ApplyDldsrCurrentState(states, friendlyNames, isAdmin);
+        }
+        catch (Exception ex)
+        {
+            _window.DldsrCurrentStateText.Text = L("Error: {0}", ex.Message);
+            CrashReporter.Log($"[SettingsHandler.InitDldsrControlAsync] {ex.Message}");
         }
     }
 
@@ -55,60 +80,61 @@ public partial class SettingsHandler
         {
             var dldsrService = App.Services.GetRequiredService<IDldsrService>();
             var states = dldsrService.GetCurrentState();
-
-            if (states.Count == 0)
-            {
-                // Check if it's due to admin rights
-                if (!VulkanLayerService.IsRunningAsAdmin())
-                {
-                    _window.DldsrCurrentStateText.Text = L("Admin required to read DLDSR state");
-                }
-                else
-                {
-                    _window.DldsrCurrentStateText.Text = L("No DLDSR-capable monitors detected");
-                }
-                return;
-            }
-
-            // Update smoothness slider from the first monitor's state
-            var firstSmoothness = dldsrService.GetCurrentSmoothness();
-            if (firstSmoothness >= 0 && firstSmoothness <= 100)
-            {
-                _window.DldsrSmoothnessSlider.Value = firstSmoothness;
-                _window.DldsrSmoothnessValueText.Text = $"{firstSmoothness}%";
-            }
-
-            // Build a summary: "Monitor1: DLDSR 2.25x (matches: dldsr-on)"
-            var lines = new List<string>();
-            var friendlyNames = DldsrService.GetMonitorFriendlyNames(states.Select(s => s.MonitorId));
-            foreach (var s in states)
-            {
-                var factorPart = string.IsNullOrEmpty(s.EnabledFactors) ? L("Off") : s.EnabledFactors;
-                var matchPart = string.IsNullOrEmpty(s.MatchesCapture) ? "" : " " + L("(matches: {0})", s.MatchesCapture);
-                // Use friendly monitor name if available, otherwise fall back to shortened key
-                string displayName;
-                if (friendlyNames.TryGetValue(s.MonitorId, out var fn))
-                {
-                    displayName = fn;
-                }
-                else
-                {
-                    var shortId = s.MonitorId.Contains('_')
-                        ? s.MonitorId.Substring(s.MonitorId.LastIndexOf('_') + 1)
-                        : s.MonitorId;
-                    if (shortId.Length > 12) shortId = shortId.Substring(0, 12) + "...";
-                    displayName = shortId;
-                }
-                lines.Add(L("{0}: {1}, {2}% smooth{3}", displayName, factorPart, s.Smoothness, matchPart));
-            }
-
-            _window.DldsrCurrentStateText.Text = string.Join("\n", lines);
+            var friendlyNames = states.Count > 0
+                ? DldsrService.GetMonitorFriendlyNames(states.Select(s => s.MonitorId))
+                : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            bool isAdmin = states.Count == 0 && VulkanLayerService.IsRunningAsAdmin();
+            ApplyDldsrCurrentState(states, friendlyNames, isAdmin);
         }
         catch (Exception ex)
         {
             _window.DldsrCurrentStateText.Text = L("Error: {0}", ex.Message);
             CrashReporter.Log($"[SettingsHandler.RefreshDldsrCurrentState] {ex.Message}");
         }
+    }
+
+    private void ApplyDldsrCurrentState(List<DldsrState> states, Dictionary<string, string> friendlyNames, bool isAdmin)
+    {
+        if (states.Count == 0)
+        {
+            _window.DldsrCurrentStateText.Text = !isAdmin
+                ? L("Admin required to read DLDSR state")
+                : L("No DLDSR-capable monitors detected");
+            return;
+        }
+
+        // Reuse the first monitor's smoothness already parsed by GetCurrentState() instead of re-reading the registry
+        var firstSmoothness = states[0].Smoothness;
+        if (firstSmoothness >= 0 && firstSmoothness <= 100)
+        {
+            _window.DldsrSmoothnessSlider.Value = firstSmoothness;
+            _window.DldsrSmoothnessValueText.Text = $"{firstSmoothness}%";
+        }
+
+        // Build a summary: "Monitor1: DLDSR 2.25x (matches: dldsr-on)"
+        var lines = new List<string>(states.Count);
+        foreach (var s in states)
+        {
+            var factorPart = string.IsNullOrEmpty(s.EnabledFactors) ? L("Off") : s.EnabledFactors;
+            var matchPart = string.IsNullOrEmpty(s.MatchesCapture) ? "" : " " + L("(matches: {0})", s.MatchesCapture);
+            // Use friendly monitor name if available, otherwise fall back to shortened key
+            string displayName;
+            if (friendlyNames.TryGetValue(s.MonitorId, out var fn))
+            {
+                displayName = fn;
+            }
+            else
+            {
+                var shortId = s.MonitorId.Contains('_')
+                    ? s.MonitorId.Substring(s.MonitorId.LastIndexOf('_') + 1)
+                    : s.MonitorId;
+                if (shortId.Length > 12) shortId = shortId.Substring(0, 12) + "...";
+                displayName = shortId;
+            }
+            lines.Add(L("{0}: {1}, {2}% smooth{3}", displayName, factorPart, s.Smoothness, matchPart));
+        }
+
+        _window.DldsrCurrentStateText.Text = string.Join("\n", lines);
     }
 
     /// <summary>
@@ -505,15 +531,7 @@ public partial class SettingsHandler
         }
     }
 
-    private static async Task<bool> IsAdminTaskRegisteredAsync()
-    {
-        try
-        {
-            var result = await RunSchtasksAsync($"/Query /TN \"{AdminTaskName}\" /FO LIST");
-            return result.ExitCode == 0;
-        }
-        catch { return false; }
-    }
+    private static Task<bool> IsAdminTaskRegisteredAsync() => App.IsAdminTaskRegisteredFastAsync();
 
     /// <summary>
     /// Returns true when UAC is disabled system-wide (EnableLUA=0).

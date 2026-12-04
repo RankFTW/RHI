@@ -30,6 +30,10 @@ public partial class MainViewModel
 
         try
         {
+            // Wait for startup GitHub OAuth token validation before firing GitHub requests
+            // (cached cards are already visible on screen at this point).
+            await App.GitHubTokenReadyTask;
+
             bool wikiFetchFailed = false;
             Task rsTask = Task.CompletedTask;
             Task normalRsTask = Task.CompletedTask;
@@ -535,22 +539,15 @@ public partial class MainViewModel
                 }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Custom DLL redeploy failed — {ex.Message}"); }
 
-                // GITC Uplift: check for a new release and update the games that have it
-                await RefreshUpliftInstallsAsync("RunBackgroundScanAndMergeAsync");
-
-                // Which NVIDIA card(s) the PC has (cached; the HSF install uses it)
+                // Kick off GPU info query + run all independent add-on / tool update refreshes concurrently
                 _ = GpuInfoService.GetNvidiaGpusAsync();
-
-                // HSF: same for the frame generation add-on
-                await RefreshHsfInstallsAsync("RunBackgroundScanAndMergeAsync");
-
-                // URTI: same for the ray-traced reflections add-on
-                await RefreshUrtiInstallsAsync("RunBackgroundScanAndMergeAsync");
-            // CRCGI: same for the global illumination effect + add-on
-            await RefreshCrcgiInstallsAsync("RunBackgroundScanAndMergeAsync");
-                await RefreshFrameWarpInstallsAsync("RunBackgroundScanAndMergeAsync");
-                // ZeroHook (system-wide tool): silent update only when Settings › Tools › ZeroHook › Automatic updates is on (ZeroHook updates itself)
-                await UpdateZeroHookIfEnabledAsync("RunBackgroundScanAndMergeAsync");
+                await Task.WhenAll(
+                    RefreshUpliftInstallsAsync("RunBackgroundScanAndMergeAsync"),
+                    RefreshHsfInstallsAsync("RunBackgroundScanAndMergeAsync"),
+                    RefreshUrtiInstallsAsync("RunBackgroundScanAndMergeAsync"),
+                    RefreshCrcgiInstallsAsync("RunBackgroundScanAndMergeAsync"),
+                    RefreshFrameWarpInstallsAsync("RunBackgroundScanAndMergeAsync"),
+                    UpdateZeroHookIfEnabledAsync("RunBackgroundScanAndMergeAsync"));
 
                 // Start periodic update check timer (fires every 4h while app is running)
                 StartPeriodicUpdateCheckTimer();
@@ -700,19 +697,36 @@ public partial class MainViewModel
                     if (allNeededPacks.Count > 0)
                         await _shaderPackService.EnsurePacksAsync(allNeededPacks);
 
+                    // Read exclusions once per unique pack ID instead of inside every game sync task
+                    var allExclusions = new Dictionary<string, HashSet<string>>(allNeededPacks.Count, StringComparer.OrdinalIgnoreCase);
+                    foreach (var packId in allNeededPacks)
+                        allExclusions[packId] = _shaderPackService.GetExcludedFiles(packId);
+
+                    using var shaderSyncGate = new SemaphoreSlim(4, 4);
                     var syncTasks = rsCards
-                        .Select(card =>
+                        .Select(async card =>
                         {
                             var effectiveSelection = ResolveShaderSelection(card.GameName, card.ShaderModeOverride, card.Source ?? "");
                             if (CrashReporter.VerboseLogging || effectiveSelection == null)
                                 _crashReporter.Log($"[BackgroundScan.SyncShaders] '{card.GameName}' — ShaderMode={card.ShaderModeOverride ?? "null"}, sel={(effectiveSelection == null ? "null" : string.Join(",", effectiveSelection))}");
-                            return Task.Run(() =>
+                            await shaderSyncGate.WaitAsync().ConfigureAwait(false);
+                            try
                             {
-                                var exclusions = effectiveSelection?
-                                    .ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
-                                        StringComparer.OrdinalIgnoreCase);
-                                _shaderPackService.SyncGameFolder(card.InstallPath, effectiveSelection, exclusions);
-                            });
+                                await Task.Run(() =>
+                                {
+                                    Dictionary<string, HashSet<string>>? exclusions = null;
+                                    if (effectiveSelection != null)
+                                    {
+                                        exclusions = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+                                        foreach (var id in effectiveSelection)
+                                            exclusions[id] = allExclusions.TryGetValue(id, out var exSet)
+                                                ? exSet
+                                                : _shaderPackService.GetExcludedFiles(id);
+                                    }
+                                    _shaderPackService.SyncGameFolder(card.InstallPath, effectiveSelection, exclusions);
+                                }).ConfigureAwait(false);
+                            }
+                            finally { shaderSyncGate.Release(); }
                         });
                     await Task.WhenAll(syncTasks);
                 }
@@ -723,30 +737,36 @@ public partial class MainViewModel
                 // BFI Presenter left the add-on list for Extras: take over its copies before the sync deletes them
                 MigrateBfiPresenterAddonPack();
 
-                // Deploy managed addons to all installed game locations
+                // Deploy managed addons to all installed game locations (bounded concurrency to avoid disk thrash)
                 try
                 {
+                    using var addonSyncGate = new SemaphoreSlim(4, 4);
                     var addonTasks = _allCards
                         .Where(card => !string.IsNullOrEmpty(card.InstallPath))
                         .Where(card => card.RequiresVulkanInstall
                             ? VulkanFootprintService.Exists(card.InstallPath)
                             : card.RsStatus == GameStatus.Installed || card.RsStatus == GameStatus.UpdateAvailable)
-                        .Select(card =>
+                        .Select(async card =>
                         {
-                            if (card.UseNormalReShade)
+                            await addonSyncGate.WaitAsync().ConfigureAwait(false);
+                            try
                             {
-                                return Task.Run(() => _addonPackService.DeployAddonsForGame(
-                                    card.GameName, card.InstallPath, card.Is32Bit,
-                                    useGlobalSet: true, perGameSelection: new List<string>()));
-                            }
+                                if (card.UseNormalReShade)
+                                {
+                                    return await Task.Run(() => _addonPackService.DeployAddonsForGame(
+                                        card.GameName, card.InstallPath, card.Is32Bit,
+                                        useGlobalSet: true, perGameSelection: new List<string>())).ConfigureAwait(false);
+                                }
 
-                            string addonMode = GetPerGameAddonMode(card.GameName, card.Source ?? "");
-                            bool useGlobalSet = addonMode != "Select";
-                            List<string>? selection = useGlobalSet
-                                ? _settingsViewModel.EnabledGlobalAddons
-                                : (_gameNameService.PerGameAddonSelection.TryGetValue(GameKey.FromCard(card.GameName, card.Source).ToKey(), out var sel) ? sel : null);
-                            return Task.Run(() => _addonPackService.DeployAddonsForGame(
-                                card.GameName, card.InstallPath, card.Is32Bit, useGlobalSet, selection));
+                                string addonMode = GetPerGameAddonMode(card.GameName, card.Source ?? "");
+                                bool useGlobalSet = addonMode != "Select";
+                                List<string>? selection = useGlobalSet
+                                    ? _settingsViewModel.EnabledGlobalAddons
+                                    : (_gameNameService.PerGameAddonSelection.TryGetValue(GameKey.FromCard(card.GameName, card.Source ?? "").ToKey(), out var sel) ? sel : null);
+                                return await Task.Run(() => _addonPackService.DeployAddonsForGame(
+                                    card.GameName, card.InstallPath, card.Is32Bit, useGlobalSet, selection)).ConfigureAwait(false);
+                            }
+                            finally { addonSyncGate.Release(); }
                         });
                     var copiedPerGame = await Task.WhenAll(addonTasks);
                     _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] SyncAddons: {copiedPerGame.Length} games checked, {copiedPerGame.Sum()} file(s) copied");

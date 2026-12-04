@@ -1558,27 +1558,39 @@ public sealed partial class MainWindow
 
     private bool _colorDisplayComboInit;
 
-    private void ColorDisplayCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void ColorDisplayCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_colorDisplayComboInit) return;
-        if (sender is not ComboBox combo) return;
-        if (combo.SelectedItem is not NvColorService.NvDisplay display) return;
-
-        // Read current colour settings for the selected display
-        _colorDisplayComboInit = true;
-        var colorData = NvColorService.GetColorData(display.DisplayId);
-        if (colorData != null)
+        try
         {
-            string[] depthItems = { "8 bpc", "10 bpc", "12 bpc" };
-            string[] rangeItems = { "Full", "Limited" };
-            var depthLabel = NvColorService.BpcToLabel(colorData.Bpc);
-            var rangeLabel = NvColorService.DynamicRangeToLabel(colorData.DynamicRange);
-            int di = Array.IndexOf(depthItems, depthLabel);
-            int ri = Array.IndexOf(rangeItems, rangeLabel);
-            ColorDepthCombo.SelectedIndex = di >= 0 ? di : 1;  // default 10 bpc
-            ColorRangeCombo.SelectedIndex = ri >= 0 ? ri : 0;  // default Full
+            if (_colorDisplayComboInit) return;
+            if (sender is not ComboBox combo) return;
+            if (combo.SelectedItem is not NvColorService.NvDisplay display) return;
+
+            var displayId = display.DisplayId;
+            // Read current colour settings off the UI thread (raw NVAPI call)
+            var colorData = await Task.Run(() => NvColorService.GetColorData(displayId));
+            if (IsShuttingDown || combo.SelectedItem is not NvColorService.NvDisplay current || current.DisplayId != displayId)
+                return;
+
+            _colorDisplayComboInit = true;
+            if (colorData != null)
+            {
+                string[] depthItems = { "8 bpc", "10 bpc", "12 bpc" };
+                string[] rangeItems = { "Full", "Limited" };
+                var depthLabel = NvColorService.BpcToLabel(colorData.Bpc);
+                var rangeLabel = NvColorService.DynamicRangeToLabel(colorData.DynamicRange);
+                int di = Array.IndexOf(depthItems, depthLabel);
+                int ri = Array.IndexOf(rangeItems, rangeLabel);
+                ColorDepthCombo.SelectedIndex = di >= 0 ? di : 1;  // default 10 bpc
+                ColorRangeCombo.SelectedIndex = ri >= 0 ? ri : 0;  // default Full
+            }
+            _colorDisplayComboInit = false;
         }
-        _colorDisplayComboInit = false;
+        catch (Exception ex)
+        {
+            _colorDisplayComboInit = false;
+            CrashReporter.Log($"[MainWindow.ColorDisplayCombo_SelectionChanged] {ex.Message}");
+        }
     }
 
     /// <summary>Explains why the driver refused the colour settings, from its NVAPI status.</summary>

@@ -138,6 +138,9 @@ public class RhiInstallManifest
         && NrMethod == null
         && Dlss5Build == null;
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime WriteUtc, long Length, RhiInstallManifest Manifest)>
+        s_readCache = new(StringComparer.OrdinalIgnoreCase);
+
     private static string PathIn(string gameDir) => Path.Combine(gameDir, FileName);
 
     private static object LockFor(string gameDir) => SafeJsonFile.LockFor(PathIn(gameDir));
@@ -173,6 +176,7 @@ public class RhiInstallManifest
                 fs.Flush(flushToDisk: true);
             }
             File.Move(tmp, path, overwrite: true);
+            s_readCache.TryRemove(path, out _);
             return true;
         }
         catch (IOException ex) when (attempt < 2 && ex is not DirectoryNotFoundException)
@@ -202,12 +206,30 @@ public class RhiInstallManifest
 
     /// <summary>Reads <c>rhi_install.txt</c>; <paramref name="status"/> says why it returned null.</summary>
     public static RhiInstallManifest? Read(string gameDir, out ReadStatus status)
+        => ReadCore(gameDir, out status, bypassCache: false);
+
+    private static RhiInstallManifest? ReadCore(string gameDir, out ReadStatus status, bool bypassCache)
     {
         if (string.IsNullOrEmpty(gameDir)) { status = ReadStatus.Missing; return null; }
         var path = PathIn(gameDir);
         lock (LockFor(gameDir))
         {
-            if (!File.Exists(path)) { status = ReadStatus.Missing; return null; }
+            var fi = new FileInfo(path);
+            if (!fi.Exists)
+            {
+                s_readCache.TryRemove(path, out _);
+                status = ReadStatus.Missing;
+                return null;
+            }
+
+            var writeUtc = fi.LastWriteTimeUtc;
+            var length   = fi.Length;
+            if (!bypassCache && s_readCache.TryGetValue(path, out var cached)
+                && cached.WriteUtc == writeUtc && cached.Length == length)
+            {
+                status = ReadStatus.Ok;
+                return cached.Manifest;
+            }
 
             string json;
             for (int attempt = 0; ; attempt++)
@@ -233,12 +255,19 @@ public class RhiInstallManifest
             try
             {
                 var manifest = JsonSerializer.Deserialize<RhiInstallManifest>(json, _opts);
-                if (manifest != null) { status = ReadStatus.Ok; return manifest; }
+                if (manifest != null)
+                {
+                    if (!bypassCache)
+                        s_readCache[path] = (writeUtc, length, manifest);
+                    status = ReadStatus.Ok;
+                    return manifest;
+                }
             }
             catch (JsonException ex)
             {
                 CrashReporter.Log($"[RhiInstallManifest.Read] Corrupt in '{gameDir}' ({json.Length} chars) — {ex.Message}");
             }
+            s_readCache.TryRemove(path, out _);
             status = ReadStatus.Corrupt;
             return null;
         }
@@ -258,7 +287,7 @@ public class RhiInstallManifest
         {
             lock (LockFor(gameDir))
             {
-                var current = Read(gameDir, out var status);
+                var current = ReadCore(gameDir, out var status, bypassCache: true);
                 if (status == ReadStatus.Unreadable)
                 {
                     CrashReporter.Log($"[{caller}] {FileName} in '{gameDir}' couldn't be read — left unchanged so other components' data isn't lost");
@@ -295,6 +324,7 @@ public class RhiInstallManifest
         try
         {
             var path = PathIn(gameDir);
+            s_readCache.TryRemove(path, out _);
             if (File.Exists(path))
             {
                 File.Delete(path);

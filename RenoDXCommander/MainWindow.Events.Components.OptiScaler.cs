@@ -166,16 +166,46 @@ public sealed partial class MainWindow
     private static string OsIniToFgOutput(string v) => v switch { "fsrfg" => "FSR FG", "dlssg" => "DLSSG", "xefg" => "XeFG", _ => OsAutoOrRaw(v) };
     private static string OsIniToFgNvngx(string v) => v switch { "Nukems" => "Nukem's", "Arturs" => "Enabler", "FFX" => "FSR 3/4 FG", "Combo" => "Combo", _ => string.IsNullOrWhiteSpace(v) || v.Equals("None", StringComparison.OrdinalIgnoreCase) || v.Equals("auto", StringComparison.OrdinalIgnoreCase) ? "None (Real DLSSG)" : v };
 
-    // ── OptiScaler.ini readers ───────────────────────────────────────────────────
+    // ── OptiScaler.ini readers (cached per file mtime+length so opening the cog reads OptiScaler.ini once instead of 15-25x) ──
+    private static readonly object s_osIniCacheLock = new();
+    private static string? s_osIniCachePath;
+    private static DateTime s_osIniCacheWriteUtc;
+    private static long s_osIniCacheLength;
+    private static string[]? s_osIniCacheLines;
+
+    private static string[]? ReadOsIniLines(string? installPath)
+    {
+        if (string.IsNullOrEmpty(installPath)) return null;
+        var p = Path.Combine(installPath, OptiScalerService.IniFileName);
+        var fi = new FileInfo(p);
+        if (!fi.Exists) return null;
+        var writeUtc = fi.LastWriteTimeUtc;
+        var length = fi.Length;
+        lock (s_osIniCacheLock)
+        {
+            if (s_osIniCacheLines != null
+                && string.Equals(s_osIniCachePath, p, StringComparison.OrdinalIgnoreCase)
+                && s_osIniCacheWriteUtc == writeUtc && s_osIniCacheLength == length)
+                return s_osIniCacheLines;
+        }
+        var lines = File.ReadAllLines(p);
+        lock (s_osIniCacheLock)
+        {
+            s_osIniCachePath = p;
+            s_osIniCacheWriteUtc = writeUtc;
+            s_osIniCacheLength = length;
+            s_osIniCacheLines = lines;
+        }
+        return lines;
+    }
 
     /// <summary>Reads <paramref name="key"/> from <c>[section]</c> of the game's OptiScaler.ini, or <paramref name="fallback"/>.</summary>
     private static string ReadOsIniSectionValue(string? installPath, string section, string key, string fallback)
     {
-        if (string.IsNullOrEmpty(installPath)) return fallback;
-        var p = Path.Combine(installPath, OptiScalerService.IniFileName);
-        if (!File.Exists(p)) return fallback;
+        var lines = ReadOsIniLines(installPath);
+        if (lines == null) return fallback;
         bool inSec = false;
-        foreach (var line in File.ReadAllLines(p))
+        foreach (var line in lines)
         {
             var t = line.Trim();
             if (t.StartsWith("[")) inSec = t.Equals($"[{section}]", StringComparison.OrdinalIgnoreCase);
@@ -189,10 +219,9 @@ public sealed partial class MainWindow
     /// <summary>Reads the first uncommented line starting with <paramref name="key"/> (any section), lower-cased; "auto" if absent.</summary>
     private static string ReadOsUpscalerIni(string? installPath, string key)
     {
-        if (string.IsNullOrEmpty(installPath)) return "auto";
-        var iniPath = Path.Combine(installPath, OptiScalerService.IniFileName);
-        if (!File.Exists(iniPath)) return "auto";
-        var line = File.ReadAllLines(iniPath).FirstOrDefault(l =>
+        var lines = ReadOsIniLines(installPath);
+        if (lines == null) return "auto";
+        var line = lines.FirstOrDefault(l =>
             l.TrimStart().StartsWith(key, StringComparison.OrdinalIgnoreCase) &&
             l.Contains("=") && !l.TrimStart().StartsWith(";"));
         if (line == null) return "auto";
@@ -202,10 +231,9 @@ public sealed partial class MainWindow
     /// <summary>Current FramerateLimit as one of the VRR preset labels, or "Off".</summary>
     private static string ReadOsFramerateLabel(string? installPath)
     {
-        if (string.IsNullOrEmpty(installPath)) return "Off";
-        var iniPath = Path.Combine(installPath, OptiScalerService.IniFileName);
-        if (!File.Exists(iniPath)) return "Off";
-        var fpsLine = File.ReadAllLines(iniPath).FirstOrDefault(l => l.TrimStart().StartsWith("FramerateLimit", StringComparison.OrdinalIgnoreCase)
+        var lines = ReadOsIniLines(installPath);
+        if (lines == null) return "Off";
+        var fpsLine = lines.FirstOrDefault(l => l.TrimStart().StartsWith("FramerateLimit", StringComparison.OrdinalIgnoreCase)
             && l.Contains("=") && !l.TrimStart().StartsWith(";"));
         if (fpsLine == null) return "Off";
         var val = fpsLine.Split('=', 2)[1].Trim();

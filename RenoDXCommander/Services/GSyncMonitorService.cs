@@ -174,17 +174,8 @@ public static class GSyncMonitorService
     /// </summary>
     public static async Task<bool> RestartGpuAsync()
     {
-        string? deviceId = null;
-        try
-        {
-            using var searcher = new ManagementObjectSearcher(
-                "SELECT PNPDeviceID FROM Win32_VideoController WHERE PNPDeviceID LIKE 'PCI\\\\VEN_10DE%'");
-            foreach (ManagementObject obj in searcher.Get()) { deviceId = obj["PNPDeviceID"]?.ToString(); break; }
-        }
-        catch (Exception ex) when (ex is ManagementException or COMException)
-        {
-            CrashReporter.Log($"[GSyncMonitorService.RestartGpuAsync] WMI: {ex.Message}");
-        }
+        string? deviceId = GpuInfoService.GetNvidiaAdapters()
+            .FirstOrDefault(a => !string.IsNullOrEmpty(a.PnpDeviceId))?.PnpDeviceId;
         if (string.IsNullOrEmpty(deviceId))
         {
             CrashReporter.Log("[GSyncMonitorService.RestartGpuAsync] No NVIDIA GPU found");
@@ -202,8 +193,11 @@ public static class GSyncMonitorService
             };
             using var p = Process.Start(psi);
             if (p == null) return false;
-            var output = await p.StandardOutput.ReadToEndAsync() + await p.StandardError.ReadToEndAsync();
-            await p.WaitForExitAsync();
+            var outTask = p.StandardOutput.ReadToEndAsync();
+            var errTask = p.StandardError.ReadToEndAsync();
+            await Task.WhenAll(outTask, errTask).ConfigureAwait(false);
+            await p.WaitForExitAsync().ConfigureAwait(false);
+            var output = outTask.Result + errTask.Result;
             CrashReporter.Log($"[GSyncMonitorService.RestartGpuAsync] pnputil exit {p.ExitCode}: {output.Trim()}");
             return p.ExitCode == 0;
         }

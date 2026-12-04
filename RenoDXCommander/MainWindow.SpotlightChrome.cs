@@ -31,7 +31,11 @@ public sealed partial class MainWindow
     private Grid? _contentColumn;
     private readonly HashSet<ShelfTile> _shelfTiles = new();
     private readonly ConditionalWeakTable<Border, ShelfTile> _shelfTileOf = new();
+    private const int CoverCacheLimit = 120;
     private readonly Dictionary<string, BitmapImage> _coverCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly LinkedList<string> _coverLru = new();
+    private readonly Dictionary<string, LinkedListNode<string>> _coverLruNodes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _resolvedCoverPaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int?> _appIdCache = new(StringComparer.OrdinalIgnoreCase);
 
     // Tile size: TileWidth / CoverHeight in MainWindow.SpotlightCoverSize.cs (resizable)
@@ -555,23 +559,30 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Shows the game's cover: from memory, from disk, or downloaded in the background.</summary>
+    /// <summary>Shows the game's cover: from memory cache immediately, else resolves disk/VDF/network off the UI thread.</summary>
     private void LoadCover(ShelfTile tile, GameCardViewModel card)
     {
-        var source = ArtSourceFor(card, ShelfAppId(card));
-        if (SteamArtworkService.TryResolveNow(source, SteamArtworkService.Kind.Cover) is { } ready)
+        var artKey = ArtKey(card);
+        if (_resolvedCoverPaths.TryGetValue(artKey, out var cachedPath)
+            && _coverCache.TryGetValue(cachedPath, out var cachedImg))
         {
-            tile.Image.ImageSource = CoverImage(ready);
+            tile.Image.ImageSource = cachedImg;
+            TouchCoverLru(cachedPath);
             return;
         }
-        if (source.AppId == null && !source.AutoSteamGridDb) return;
+
+        var source = ArtSourceFor(card, ShelfAppId(card));
         var token = LifetimeToken;
         _ = Task.Run(async () =>
         {
-            var path = await SteamArtworkService.ResolveAsync(source, SteamArtworkService.Kind.Cover, token).ConfigureAwait(false);
+            // Run disk/VDF/grid lookups off the UI thread so rapid shelf scrolling never stalls
+            var path = SteamArtworkService.TryResolveNow(source, SteamArtworkService.Kind.Cover);
+            if (path == null && (source.AppId != null || source.AutoSteamGridDb))
+                path = await SteamArtworkService.ResolveAsync(source, SteamArtworkService.Kind.Cover, token).ConfigureAwait(false);
             if (path == null || token.IsCancellationRequested) return;
             DispatcherQueue.TryEnqueue(() =>
             {
+                _resolvedCoverPaths[artKey] = path;
                 if (ReferenceEquals(tile.Card, card)) tile.Image.ImageSource = CoverImage(path);
             });
         });
@@ -588,6 +599,7 @@ public sealed partial class MainWindow
     /// <summary>Shows a game's cover again after its custom art changed.</summary>
     internal void ReloadCover(GameCardViewModel card)
     {
+        _resolvedCoverPaths.Remove(ArtKey(card));
         foreach (var t in _shelfTiles)
             if (ReferenceEquals(t.Card, card)) { t.Image.ImageSource = null; LoadCover(t, card); }
     }
@@ -595,19 +607,42 @@ public sealed partial class MainWindow
     /// <summary>Shows every cover and the banner again (after the artwork settings changed).</summary>
     internal void ReloadAllArt()
     {
+        _resolvedCoverPaths.Clear();
         if (_detailPanelBuilder?.Layout.IsSpotlight != true) return;
         foreach (var t in _shelfTiles)
             if (t.Card != null) { t.Image.ImageSource = null; LoadCover(t, t.Card); }
         _detailPanelBuilder.Layout.ReloadHeroArt();
     }
 
+    private void TouchCoverLru(string path)
+    {
+        if (_coverLruNodes.TryGetValue(path, out var node))
+        {
+            _coverLru.Remove(node);
+            _coverLru.AddLast(node);
+        }
+    }
+
     private BitmapImage CoverImage(string path)
     {
-        if (_coverCache.TryGetValue(path, out var img)) return img;
+        if (_coverCache.TryGetValue(path, out var img))
+        {
+            TouchCoverLru(path);
+            return img;
+        }
         // Decoded at tile size: a full 600x900 cover per tile would waste memory
         _coverDecodeWidth = CoverDecodeWidth;
         img = new BitmapImage { DecodePixelWidth = _coverDecodeWidth, UriSource = new Uri(path) };
         _coverCache[path] = img;
+        var node = _coverLru.AddLast(path);
+        _coverLruNodes[path] = node;
+        // Evict oldest covers past the LRU cap so scrolling large libraries doesn't leak encoded image bytes
+        while (_coverCache.Count > CoverCacheLimit && _coverLru.First is { } oldest)
+        {
+            _coverLru.RemoveFirst();
+            _coverLruNodes.Remove(oldest.Value);
+            _coverCache.Remove(oldest.Value);
+        }
         return img;
     }
 

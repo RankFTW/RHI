@@ -192,8 +192,10 @@ public partial class SettingsHandler
                 _window.ResolutionControlCard.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
                 _window.ResAutoToggleCombo.SelectedIndex = ViewModel.Settings.ResolutionAutoToggle ? 1 : 0;
 
-                // Populate resolution combo with supported modes
-                var resolutions = ResolutionToggleService.GetSupportedResolutions();
+                // Fetch display resolutions + NVIDIA display handles off the UI thread (Win32 EnumDisplaySettings + NVAPI)
+                var (resolutions, nvDisplays) = await Task.Run(() =>
+                    (ResolutionToggleService.GetSupportedResolutions(), NvColorService.GetDisplays()));
+
                 _window.ResolutionTargetCombo.ItemsSource = resolutions;
                 _window.ResolutionTargetCombo.DisplayMemberPath = "Label";
 
@@ -209,12 +211,11 @@ public partial class SettingsHandler
                     _window.ResolutionTargetCombo.SelectedIndex = 0;
 
                 // Populate colour display combo — enumerate NVIDIA displays
-                var nvDisplays = NvColorService.GetDisplays();
                 if (nvDisplays.Count > 0)
                 {
                     _window.ColorDisplayCombo.ItemsSource    = nvDisplays;
                     _window.ColorDisplayCombo.DisplayMemberPath = "Name";
-                    _window.ColorDisplayCombo.SelectedIndex  = 0; // triggers SelectionChanged → reads current values
+                    _window.ColorDisplayCombo.SelectedIndex  = 0; // triggers SelectionChanged → reads current values off-thread
                 }
                 else
                 {
@@ -228,8 +229,8 @@ public partial class SettingsHandler
                     _window.ColorApplyBtn.IsEnabled       = false;
                 }
 
-                // Initialize DLDSR Control
-                InitDldsrControl();
+                // Initialize DLDSR Control (registry + display reads off-thread)
+                await InitDldsrControlAsync();
             }
 
             // Populate DLSS defaults summary

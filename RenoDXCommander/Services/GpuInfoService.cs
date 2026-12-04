@@ -28,10 +28,15 @@ public sealed record NvidiaGpu(string Name, GpuFamily Family)
     public string FamilyLabel => GpuInfoService.FamilyLabel(Family);
 }
 
+/// <summary>Raw WMI Win32_VideoController record for an NVIDIA adapter (shared across services to avoid repeated WMI queries).</summary>
+public sealed record NvidiaAdapterInfo(string Name, GpuFamily Family, string? PnpDeviceId, string? DriverVersion);
+
 public static class GpuInfoService
 {
     private static readonly SemaphoreSlim Lock = new(1, 1);
+    private static readonly object AdapterLock = new();
     private static IReadOnlyList<NvidiaGpu>? _cached;
+    private static IReadOnlyList<NvidiaAdapterInfo>? _cachedAdapters;
     private static volatile bool _queryFailed;
 
     /// <summary>
@@ -135,12 +140,41 @@ public static class GpuInfoService
         }
     }
 
+    /// <summary>
+    /// Cached raw WMI NVIDIA adapter details (Name, Family, PNPDeviceID, DriverVersion).
+    /// Queries Win32_VideoController at most once per process so GpuInfoService, NvidiaDriverUpdateService,
+    /// DldsrService, and GSyncMonitorService share a single WMI call. An empty result (WMI failed, or the card
+    /// had no driver yet) isn't kept, so the next caller asks Windows again: the G-SYNC / DLDSR GPU restarts and
+    /// the driver update check need the card's id, and used to run their own query each time.
+    /// </summary>
+    public static IReadOnlyList<NvidiaAdapterInfo> GetNvidiaAdapters()
+    {
+        var cached = _cachedAdapters;
+        if (cached != null) return cached;
+        lock (AdapterLock)
+        {
+            if (_cachedAdapters != null) return _cachedAdapters;
+            var adapters = QueryAdapters();
+            if (adapters.Count > 0) _cachedAdapters = adapters;
+            return adapters;
+        }
+    }
+
     private static IReadOnlyList<NvidiaGpu> Query()
     {
-        var list = new List<NvidiaGpu>();
+        var adapters = GetNvidiaAdapters();
+        var list = new List<NvidiaGpu>(adapters.Count);
+        foreach (var a in adapters)
+            list.Add(new NvidiaGpu(a.Name, a.Family));
+        return list;
+    }
+
+    private static IReadOnlyList<NvidiaAdapterInfo> QueryAdapters()
+    {
+        var list = new List<NvidiaAdapterInfo>();
         try
         {
-            using var searcher = new ManagementObjectSearcher("SELECT Name, AdapterCompatibility, PNPDeviceID FROM Win32_VideoController");
+            using var searcher = new ManagementObjectSearcher("SELECT Name, AdapterCompatibility, PNPDeviceID, DriverVersion FROM Win32_VideoController");
             foreach (var obj in searcher.Get())
             {
                 using (obj)
@@ -148,11 +182,12 @@ public static class GpuInfoService
                     var name = obj["Name"] as string;
                     var vendor = obj["AdapterCompatibility"] as string;
                     var pnp = obj["PNPDeviceID"] as string;
+                    var driverVer = obj["DriverVersion"] as string;
                     // NVIDIA's PCI vendor id is 10DE; the vendor string is the fallback
                     bool nvidia = (pnp?.Contains("VEN_10DE", StringComparison.OrdinalIgnoreCase) ?? false)
                                || (vendor?.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ?? false);
                     if (!nvidia || string.IsNullOrWhiteSpace(name)) continue;
-                    list.Add(new NvidiaGpu(name.Trim(), FromName(name)));
+                    list.Add(new NvidiaAdapterInfo(name.Trim(), FromName(name), pnp, driverVer));
                 }
             }
         }

@@ -33,17 +33,36 @@ public sealed partial class MainWindow
             string? CurrentIni() => string.IsNullOrEmpty(card.InstallPath)
                 ? null
                 : Path.Combine(ModInstallService.GetAddonDeployPath(card.InstallPath), "DisplayCommander.ini");
-            var dcIniFile = CurrentIni();
 
-            string? Read(string key)
+            // Read DisplayCommander.ini once off the UI thread instead of 9 separate synchronous disk reads
+            var (dcIniFile, dcIniValues) = await Task.Run(() =>
             {
-                try { return dcIniFile != null ? Dlssg20_30Service.ReadIniValue(dcIniFile, DcSection, key) : null; }
+                var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var iniFile = CurrentIni();
+                if (string.IsNullOrEmpty(iniFile) || !File.Exists(iniFile)) return (iniFile, map);
+                try
+                {
+                    bool inSec = false;
+                    var secHeader = $"[{DcSection}]";
+                    foreach (var raw in File.ReadLines(iniFile))
+                    {
+                        var line = raw.Trim();
+                        if (line.Length == 0 || line[0] == ';' || line[0] == '#') continue;
+                        if (line[0] == '[') { inSec = line.Equals(secHeader, StringComparison.OrdinalIgnoreCase); continue; }
+                        if (!inSec) continue;
+                        int eq = line.IndexOf('=');
+                        if (eq > 0)
+                            map[line[..eq].Trim()] = line[(eq + 1)..].Trim();
+                    }
+                }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    CrashReporter.Log($"[MainWindow.DcCogButton_Click] Couldn't read {key} — {ex.Message}");
-                    return null;
+                    CrashReporter.Log($"[MainWindow.DcCogButton_Click] Couldn't read DisplayCommander.ini — {ex.Message}");
                 }
-            }
+                return (iniFile, map);
+            });
+
+            string? Read(string key) => dcIniValues.TryGetValue(key, out var v) ? v : null;
             int ReadInt(string key, int fallback) => int.TryParse(Read(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : fallback;
             bool ReadBool(string key) => ReadInt(key, 0) != 0;
             double fpsLimit = double.TryParse(Read("fps_limit"), NumberStyles.Float, CultureInfo.InvariantCulture, out var f) && f > 0 ? f : 0;

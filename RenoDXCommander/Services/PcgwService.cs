@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -38,17 +39,23 @@ internal sealed class PcgwCentralFile
 /// </summary>
 internal sealed class PcgwCentralData
 {
+    public PcgwCentralData(int gamesCapacity = 0, int overridesCapacity = 0)
+    {
+        Games = new Dictionary<string, PcgwCentralEntry>(gamesCapacity, StringComparer.OrdinalIgnoreCase);
+        NameOverrides = new Dictionary<string, string>(overridesCapacity, StringComparer.OrdinalIgnoreCase);
+        AppIdIndex = new Dictionary<int, string>(gamesCapacity);
+        _looseTitles = new Lazy<Dictionary<string, string?>>(BuildLooseTitles, LazyThreadSafetyMode.ExecutionAndPublication);
+        _yearTitles = new Lazy<Dictionary<string, List<string>>>(BuildYearTitles, LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+
     /// <summary>PCGW page title → entry (all API + config data).</summary>
     public Dictionary<string, PcgwCentralEntry> Games { get; }
-        = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Detected game name → PCGW page title. Replaces manifest pcgwUrlOverrides.</summary>
     public Dictionary<string, string> NameOverrides { get; }
-        = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Steam AppID → PCGW page title. Built at load time for fast reverse lookup.</summary>
     public Dictionary<int, string> AppIdIndex { get; }
-        = new();
 
     /// <summary>
     /// Tries to find a PCGW page title for the given detected game name, using:
@@ -135,50 +142,53 @@ internal sealed class PcgwCentralData
     /// <summary>Lower-case letters and digits only, so "Title: Subtitle" and "Title Subtitle" share a key.</summary>
     internal static string LooseKey(string name)
     {
+        if (name.Length <= 256)
+        {
+            Span<char> buf = stackalloc char[name.Length];
+            int len = 0;
+            foreach (var c in name)
+                if (char.IsLetterOrDigit(c)) buf[len++] = char.ToLowerInvariant(c);
+            return new string(buf[..len]);
+        }
         var sb = new System.Text.StringBuilder(name.Length);
         foreach (var c in name)
             if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
         return sb.ToString();
     }
 
-    private Dictionary<string, string?>? _looseTitles;
+    private readonly Lazy<Dictionary<string, string?>> _looseTitles;
 
     /// <summary>Loose key → PCGamingWiki title; null when two titles share the key (too ambiguous to use).</summary>
-    private Dictionary<string, string?> LooseTitles
+    private Dictionary<string, string?> LooseTitles => _looseTitles.Value;
+
+    private Dictionary<string, string?> BuildLooseTitles()
     {
-        get
+        var map = new Dictionary<string, string?>(Games.Count, StringComparer.Ordinal);
+        foreach (var title in Games.Keys)
         {
-            var map = _looseTitles;
-            if (map != null) return map;
-            map = new Dictionary<string, string?>(StringComparer.Ordinal);
-            foreach (var title in Games.Keys)
-            {
-                var key = LooseKey(title.Replace("™", "").Replace("®", "").Replace("©", ""));
-                if (key.Length == 0) continue;
-                map[key] = map.ContainsKey(key) ? null : title;
-            }
-            return _looseTitles = map;
+            // LooseKey drops non-letter/digit chars (including ™, ®, ©) directly without string.Replace allocations
+            var key = LooseKey(title);
+            if (key.Length == 0) continue;
+            map[key] = map.ContainsKey(key) ? null : title;
         }
+        return map;
     }
 
-    private Dictionary<string, List<string>>? _yearTitles;
+    private readonly Lazy<Dictionary<string, List<string>>> _yearTitles;
 
-    /// <summary>Base name → PCGamingWiki titles "base (year)". Built on first use (the data is loaded once).</summary>
-    private Dictionary<string, List<string>> YearTitles
+    /// <summary>Base name → PCGamingWiki titles "base (year)". Thread-safe lazy build on first use.</summary>
+    private Dictionary<string, List<string>> YearTitles => _yearTitles.Value;
+
+    private Dictionary<string, List<string>> BuildYearTitles()
     {
-        get
-        {
-            var map = _yearTitles;
-            if (map != null) return map;
-            map = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var title in Games.Keys)
-                if (StoreNameSuffix.BaseOfYearTitle(title) is { } baseName)
-                {
-                    if (!map.TryGetValue(baseName, out var list)) map[baseName] = list = new List<string>();
-                    list.Add(title);
-                }
-            return _yearTitles = map;
-        }
+        var map = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var title in Games.Keys)
+            if (StoreNameSuffix.BaseOfYearTitle(title) is { } baseName)
+            {
+                if (!map.TryGetValue(baseName, out var list)) map[baseName] = list = new List<string>();
+                list.Add(title);
+            }
+        return map;
     }
 
     /// <summary>Converts a PcgwCentralEntry to the existing PcgwApiInfo model.</summary>
@@ -246,10 +256,8 @@ public class PcgwService : IPcgwService
         "https://raw.githubusercontent.com/RankFTW/RHI/main/database/pcgw_data.json";
 
     private static readonly JsonSerializerOptions s_writeOptions = new() { WriteIndented = true };
-    private static readonly JsonSerializerOptions s_readOptions  = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
+    // All JSON keys on PcgwCentralFile / PcgwCentralEntry have explicit exact-case [JsonPropertyName] attributes
+    private static readonly JsonSerializerOptions s_readOptions  = new();
 
     /// <summary>Normalized game name → Steam AppID.</summary>
     private Dictionary<string, int> _appIdCache = new(StringComparer.Ordinal);
@@ -301,14 +309,52 @@ public class PcgwService : IPcgwService
         _gameDetection = gameDetection;
     }
 
+    private readonly object _centralLoadLock = new();
+    private Task? _centralLoadTask;
+
     /// <inheritdoc />
-    public async Task LoadCentralDataAsync()
+    public Task LoadCentralDataAsync()
     {
+        lock (_centralLoadLock)
+        {
+            if (_centralLoadTask is { IsCompleted: false } existing)
+                return existing;
+            var task = LoadCentralDataCoreAsync();
+            _centralLoadTask = task;
+            return task;
+        }
+    }
+
+    private async Task LoadCentralDataCoreAsync()
+    {
+        // Overlap local disk cache parse with the conditional GET so a 304 finishes immediately
+        // and concurrent callers have data ready without waiting on GitHub RTT.
+        Task<PcgwCentralData?>? diskLoadTask = null;
+        if (_centralData == null && File.Exists(CentralCachePath))
+        {
+            diskLoadTask = Task.Run(async () =>
+            {
+                try
+                {
+                    var parsed = await ParseFromFileAsync(CentralCachePath).ConfigureAwait(false);
+                    if (parsed != null)
+                        Interlocked.CompareExchange(ref _centralData, parsed, null);
+                    return parsed;
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[PcgwService.LoadCentralDataAsync] Disk cache pre-load failed — {ex.Message}");
+                    return null;
+                }
+            });
+        }
+
         try
         {
             using var req = new System.Net.Http.HttpRequestMessage(
                 System.Net.Http.HttpMethod.Get, CentralDataUrl);
             req.Headers.UserAgent.ParseAdd("RHI/1.0");
+            req.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("gzip"));
 
             // ETag-based conditional GET — skip download when content hasn't changed
             var storedETag = File.Exists(CentralETagPath)
@@ -316,12 +362,18 @@ public class PcgwService : IPcgwService
             if (!string.IsNullOrEmpty(storedETag))
                 req.Headers.TryAddWithoutValidation("If-None-Match", storedETag);
 
-            using var resp = await _http.SendAsync(req).ConfigureAwait(false);
+            using var resp = await _http.SendAsync(req, System.Net.Http.HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
 
             if (resp.StatusCode == System.Net.HttpStatusCode.NotModified)
             {
-                // 304 — content unchanged. Load from disk cache if we don't have it in memory yet.
-                if (_centralData == null && File.Exists(CentralCachePath))
+                if (diskLoadTask != null)
+                {
+                    var parsed = await diskLoadTask.ConfigureAwait(false);
+                    if (parsed != null)
+                        Interlocked.CompareExchange(ref _centralData, parsed, null);
+                    CrashReporter.Log($"[PcgwService.LoadCentralDataAsync] 304 — loaded {_centralData?.Games.Count ?? 0:N0} games from disk cache");
+                }
+                else if (_centralData == null && File.Exists(CentralCachePath))
                 {
                     await LoadFromFileAsync(CentralCachePath).ConfigureAwait(false);
                     CrashReporter.Log($"[PcgwService.LoadCentralDataAsync] 304 — loaded {_centralData?.Games.Count ?? 0:N0} games from disk cache");
@@ -336,14 +388,33 @@ public class PcgwService : IPcgwService
             if (!resp.IsSuccessStatusCode)
             {
                 CrashReporter.Log($"[PcgwService.LoadCentralDataAsync] HTTP {(int)resp.StatusCode} — skipping");
+                if (diskLoadTask != null) await diskLoadTask.ConfigureAwait(false);
                 return;
             }
 
-            var json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-            LoadFromJson(json);
+            // Stream HTTP 200 straight to a temp file (decompressing gzip if sent) and parse from the stream
+            // so we never allocate a ~10.6 MB LOH UTF-16 string.
+            var tmpPath = CentralCachePath + ".tmp";
+            Directory.CreateDirectory(Path.GetDirectoryName(CentralCachePath)!);
+            bool isGzip = resp.Content.Headers.ContentEncoding.Any(
+                e => e.Equals("gzip", StringComparison.OrdinalIgnoreCase));
+            await using (var netStream = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
+            await using (var srcStream = isGzip ? (Stream)new GZipStream(netStream, CompressionMode.Decompress) : netStream)
+            await using (var fileStream = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            {
+                await srcStream.CopyToAsync(fileStream).ConfigureAwait(false);
+            }
 
-            // Persist JSON + ETag to disk for future 304 responses
-            try { await File.WriteAllTextAsync(CentralCachePath, json).ConfigureAwait(false); } catch (Exception ex) { CrashReporter.Log($"[PcgwService.LoadCentralDataAsync] Failed to write disk cache — {ex.Message}"); }
+            // Ensure any concurrent disk read of CentralCachePath has closed before replacing it
+            if (diskLoadTask != null) await diskLoadTask.ConfigureAwait(false);
+
+            var fresh = await ParseFromFileAsync(tmpPath).ConfigureAwait(false);
+            if (fresh != null)
+                Volatile.Write(ref _centralData, fresh);
+
+            try { File.Move(tmpPath, CentralCachePath, overwrite: true); }
+            catch (Exception ex) { CrashReporter.Log($"[PcgwService.LoadCentralDataAsync] Failed to replace disk cache — {ex.Message}"); }
+
             var newETag = resp.Headers.ETag?.Tag;
             if (!string.IsNullOrEmpty(newETag))
             {
@@ -355,8 +426,9 @@ public class PcgwService : IPcgwService
         catch (Exception ex)
         {
             CrashReporter.Log($"[PcgwService.LoadCentralDataAsync] Failed — {ex.Message}");
-            // Fall back to disk cache if download failed
-            if (_centralData == null && File.Exists(CentralCachePath))
+            if (diskLoadTask != null)
+                await diskLoadTask.ConfigureAwait(false);
+            else if (_centralData == null && File.Exists(CentralCachePath))
             {
                 try
                 {
@@ -368,21 +440,32 @@ public class PcgwService : IPcgwService
         }
     }
 
-    private void LoadFromJson(string json) =>
-        Apply(JsonSerializer.Deserialize<PcgwCentralFile>(json, s_readOptions));
+    private void LoadFromJson(string json)
+    {
+        var parsed = BuildCentralData(JsonSerializer.Deserialize<PcgwCentralFile>(json, s_readOptions));
+        if (parsed != null) Volatile.Write(ref _centralData, parsed);
+    }
 
     /// <summary>Parses the disk cache straight from the file stream (no 10 MB string for a 5 MB file).</summary>
     private async Task LoadFromFileAsync(string path)
     {
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
-        Apply(await JsonSerializer.DeserializeAsync<PcgwCentralFile>(stream, s_readOptions).ConfigureAwait(false));
+        var parsed = await ParseFromFileAsync(path).ConfigureAwait(false);
+        if (parsed != null) Volatile.Write(ref _centralData, parsed);
     }
 
-    private void Apply(PcgwCentralFile? file)
+    private static async Task<PcgwCentralData?> ParseFromFileAsync(string path)
     {
-        if (file == null) return;
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+        return BuildCentralData(await JsonSerializer.DeserializeAsync<PcgwCentralFile>(stream, s_readOptions).ConfigureAwait(false));
+    }
 
-        var data = new PcgwCentralData();
+    private static PcgwCentralData? BuildCentralData(PcgwCentralFile? file)
+    {
+        if (file == null) return null;
+
+        var data = new PcgwCentralData(
+            gamesCapacity: file.Games?.Count ?? 0,
+            overridesCapacity: file.NameOverrides?.Count ?? 0);
 
         if (file.NameOverrides != null)
             foreach (var kv in file.NameOverrides)
@@ -396,7 +479,7 @@ public class PcgwService : IPcgwService
                     data.AppIdIndex[kv.Value.SteamAppId] = kv.Key;
             }
 
-        _centralData = data;
+        return data;
     }
 
     /// <summary>
@@ -1499,8 +1582,7 @@ public class PcgwService : IPcgwService
         {
             var dir = Path.GetDirectoryName(ApiCachePath)!;
             Directory.CreateDirectory(dir);
-            var json = System.Text.Json.JsonSerializer.Serialize(_apiInfoCache,
-                new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            var json = System.Text.Json.JsonSerializer.Serialize(_apiInfoCache, s_writeOptions);
             FileHelper.WriteAllTextWithRetry(ApiCachePath, json, "PcgwService.SaveApiCache");
         }
         catch (Exception ex)

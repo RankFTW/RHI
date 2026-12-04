@@ -56,9 +56,28 @@ public partial class DetailPanelBuilder
         _                      => ExtraDisplayName(kind),
     };
 
+    // Per-build memoization so the 7 ExtraBlocker calls during BuildExtrasSection scan disk once instead of 7x
+    private GameCardViewModel? _extrasConflictCacheCard;
+    private HashSet<ExtraKind>? _extrasConflictCacheSet;
+
+    internal void BeginExtrasConflictBatch(GameCardViewModel card)
+    {
+        _extrasConflictCacheCard = card;
+        _extrasConflictCacheSet = null;
+    }
+
+    internal void EndExtrasConflictBatch()
+    {
+        _extrasConflictCacheCard = null;
+        _extrasConflictCacheSet = null;
+    }
+
     /// <summary>The extras installed in this game, using the same checks as the rows.</summary>
     internal HashSet<ExtraKind> GetInstalledExtras(GameCardViewModel card)
     {
+        if (ReferenceEquals(card, _extrasConflictCacheCard) && _extrasConflictCacheSet != null)
+            return _extrasConflictCacheSet;
+
         var vm          = _window.ViewModel;
         var gn          = card.GameName;
         var gs          = card.Source ?? "";
@@ -67,14 +86,18 @@ public partial class DetailPanelBuilder
         if (card.IsOsInstalled)      set.Add(ExtraKind.OptiScaler);
         if (card.Rtx40MfgInstalled)  set.Add(ExtraKind.UniversalMfg);
         if (card.MfgAdaInstalled)    set.Add(ExtraKind.MfgUnlockAddon);
-        if (string.IsNullOrEmpty(installPath)) return set;
-        if (HsfService.IsInstalledIn(installPath, card.Is32Bit)) set.Add(ExtraKind.Hsf);
-        if (App.Services.GetRequiredService<DlssEnablerService>().IsStandaloneInstalledIn(installPath, vm.GetDeInstalledAs(gn, gs)))
-            set.Add(ExtraKind.DlssEnabler);
-        if (App.Services.GetRequiredService<Dlssg20_30Service>().IsInstalledIn(installPath, vm.GetDlssg2030InstalledAs(gn, gs)))
-            set.Add(ExtraKind.Dlssg2030);
-        if (App.Services.GetRequiredService<RtxEncoreService>().IsInstalledIn(installPath, vm.GetRtxEncoreInstalledAs(gn, gs)))
-            set.Add(ExtraKind.RtxEncore);
+        if (!string.IsNullOrEmpty(installPath))
+        {
+            if (HsfService.IsInstalledIn(installPath, card.Is32Bit)) set.Add(ExtraKind.Hsf);
+            if (App.Services.GetRequiredService<DlssEnablerService>().IsStandaloneInstalledIn(installPath, vm.GetDeInstalledAs(gn, gs)))
+                set.Add(ExtraKind.DlssEnabler);
+            if (App.Services.GetRequiredService<Dlssg20_30Service>().IsInstalledIn(installPath, vm.GetDlssg2030InstalledAs(gn, gs)))
+                set.Add(ExtraKind.Dlssg2030);
+            if (App.Services.GetRequiredService<RtxEncoreService>().IsInstalledIn(installPath, vm.GetRtxEncoreInstalledAs(gn, gs)))
+                set.Add(ExtraKind.RtxEncore);
+        }
+        if (ReferenceEquals(card, _extrasConflictCacheCard))
+            _extrasConflictCacheSet = set;
         return set;
     }
 

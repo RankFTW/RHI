@@ -255,6 +255,7 @@ public partial class ShaderPackService
 
         // ── Extract ───────────────────────────────────────────────────────────────
         progress?.Report(L("Extracting {0}...", pack.DisplayName));
+        var extractedRelPaths = new List<string>();
         try
         {
             Directory.CreateDirectory(ShadersDir);
@@ -268,7 +269,7 @@ public partial class ShaderPackService
                 Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
                 File.Copy(cachePath, destPath, overwrite: true);
                 RemoveFilesNoLongerInPack(pack.Id, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Path.GetFullPath(destPath) });
-                await RecordExtractedFilesAsync(pack.Id, cachePath);
+                extractedRelPaths.Add(Path.Combine("Shaders", pack.Id, Path.GetFileName(cachePath)));
                 CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Copied direct shader file");
             }
             else
@@ -342,6 +343,8 @@ public partial class ShaderPackService
                 using var fileStream = File.Create(destPath);
                 await entryStream.CopyToAsync(fileStream);
                 written.Add(Path.GetFullPath(destPath));
+                var subDir = rootDir == ShadersDir ? "Shaders" : "Textures";
+                extractedRelPaths.Add(Path.Combine(subDir, pack.Id, relInRoot.Replace('/', Path.DirectorySeparatorChar)));
             }
 
             // The whole archive extracted: drop files an older version had that this one doesn't
@@ -358,8 +361,6 @@ public partial class ShaderPackService
                     catch (Exception ex) { CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] Failed to copy header '{header}' to root — {ex.Message}"); }
             }
 
-            // Record which files this pack contributed so we can verify presence later
-            await RecordExtractedFilesAsync(pack.Id, cachePath);
             CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Extracted successfully");
             } // end else (archive extraction)
         }
@@ -369,7 +370,8 @@ public partial class ShaderPackService
             return;
         }
 
-        await SaveStoredVersionAsync(pack.Id, versionToken);
+        // Persist both extracted file list and version token in a single settings.json fsync
+        await SaveExtractedFilesAndVersionAsync(pack.Id, extractedRelPaths, versionToken);
         ClearIncludeCache();
         progress?.Report(L("{0} updated.", pack.DisplayName));
         CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Done. Version = {versionToken}");
@@ -451,74 +453,26 @@ public partial class ShaderPackService
     }
 
     /// <summary>
-    /// After a successful extraction, walks the archive again and records every
-    /// extracted relative path so PackHasExtractedFiles can verify them next run.
+    /// Persists both the extracted relative file list (collected during extraction without re-opening the archive)
+    /// and the stored version token in a single settings.json atomic update.
     /// </summary>
-    private async Task RecordExtractedFilesAsync(string packId, string cachePath)
+    private async Task SaveExtractedFilesAndVersionAsync(string packId, List<string> extractedFiles, string versionToken)
     {
         try
         {
-            var files = new List<string>();
-
-            // Direct .fx/.fxh file — not an archive, just record the single file
-            var cacheExt = Path.GetExtension(cachePath);
-            if (cacheExt.Equals(".fx", StringComparison.OrdinalIgnoreCase) || cacheExt.Equals(".fxh", StringComparison.OrdinalIgnoreCase))
-            {
-                files.Add(Path.Combine("Shaders", packId, Path.GetFileName(cachePath)));
-            }
-            else
-            {
-            using var archive = ArchiveFactory.Open(cachePath);
-            foreach (var entry in archive.Entries)
-            {
-                if (entry.IsDirectory) continue;
-                var key = entry.Key?.Replace('\\', '/') ?? "";
-
-                string? rootDir = null;
-                string? relInRoot = null;
-                foreach (var (token, dir) in new[]
-                {
-                    ("Shaders/",  ShadersDir),
-                    ("Textures/", TexturesDir),
-                })
-                {
-                    int idx = key.IndexOf("/" + token, StringComparison.OrdinalIgnoreCase);
-                    if (idx >= 0) { rootDir = dir; relInRoot = key.Substring(idx + 1 + token.Length); break; }
-                    if (key.StartsWith(token, StringComparison.OrdinalIgnoreCase)) { rootDir = dir; relInRoot = key.Substring(token.Length); break; }
-                }
-                if (rootDir == null || string.IsNullOrEmpty(relInRoot))
-                {
-                    // Fallback: root-level .fx/.fxh files (no Shaders/ subdirectory)
-                    var fileExt = Path.GetExtension(key);
-                    if (fileExt.Equals(".fx", StringComparison.OrdinalIgnoreCase) || fileExt.Equals(".fxh", StringComparison.OrdinalIgnoreCase))
-                    {
-                        rootDir = ShadersDir;
-                        var slashIdx = key.IndexOf('/');
-                        relInRoot = slashIdx >= 0 ? key.Substring(slashIdx + 1) : key;
-                    }
-                    else
-                    {
-                        continue;
-                    }
-                }
-                // Skip excluded shaders so they are never recorded or deployed
-                var recFileName = Path.GetFileName(relInRoot);
-                if (rootDir == ShadersDir && ExcludedShaderFiles.Contains(recFileName)) continue;
-                // Store as relative path from RsStagingDir, with pack subdirectory
-                var subDir = rootDir == ShadersDir ? "Shaders" : "Textures";
-                files.Add(Path.Combine(subDir, packId, relInRoot.Replace('/', Path.DirectorySeparatorChar)));
-            }
-            } // end else (archive recording)
-
+            var serialized = JsonSerializer.Serialize(extractedFiles);
             await _settingsLock.WaitAsync().ConfigureAwait(false);
             try
             {
-                SettingsFile.Update(d => d[FileListKey(packId)] = JsonSerializer.Serialize(files),
-                    "ShaderPackService.RecordExtractedFiles");
+                SettingsFile.Update(d =>
+                {
+                    d[FileListKey(packId)] = serialized;
+                    d[VersionKey(packId)] = versionToken;
+                }, "ShaderPackService.SaveExtractedFilesAndVersion");
             }
             finally { _settingsLock.Release(); }
         }
-        catch (Exception ex) { CrashReporter.Log($"[ShaderPackService.RecordExtractedFilesAsync] Failed for '{packId}' — {ex.Message}"); }
+        catch (Exception ex) { CrashReporter.Log($"[ShaderPackService.SaveExtractedFilesAndVersionAsync] Failed for '{packId}' — {ex.Message}"); }
     }
 
     /// <summary>

@@ -182,11 +182,10 @@ public class DldsrService : IDldsrService
     {
         try
         {
-            using var searcher = new ManagementObjectSearcher(
-                "SELECT DriverVersion FROM Win32_VideoController WHERE PNPDeviceID LIKE 'PCI\\\\VEN_10DE%'");
-            foreach (ManagementObject obj in searcher.Get())
+            foreach (var adapter in GpuInfoService.GetNvidiaAdapters())
             {
-                return obj["DriverVersion"]?.ToString();
+                if (!string.IsNullOrEmpty(adapter.DriverVersion))
+                    return adapter.DriverVersion;
             }
         }
         catch (Exception ex)
@@ -558,15 +557,9 @@ try {
     {
         try
         {
-            // Find NVIDIA GPU device instance ID
-            string? deviceId = null;
-            using var searcher = new ManagementObjectSearcher(
-                "SELECT PNPDeviceID FROM Win32_VideoController WHERE PNPDeviceID LIKE 'PCI\\\\VEN_10DE%'");
-            foreach (ManagementObject obj in searcher.Get())
-            {
-                deviceId = obj["PNPDeviceID"]?.ToString();
-                break;
-            }
+            // Find NVIDIA GPU device instance ID from shared WMI cache
+            string? deviceId = GpuInfoService.GetNvidiaAdapters()
+                .FirstOrDefault(a => !string.IsNullOrEmpty(a.PnpDeviceId))?.PnpDeviceId;
 
             if (string.IsNullOrEmpty(deviceId))
             {
@@ -634,9 +627,13 @@ try {
             if (process == null)
                 return (-1, "Failed to start process");
 
-            var output = await process.StandardOutput.ReadToEndAsync();
-            var error = await process.StandardError.ReadToEndAsync();
-            await process.WaitForExitAsync();
+            // Read stdout and stderr concurrently to prevent pipe-buffer deadlock
+            var outputTask = process.StandardOutput.ReadToEndAsync();
+            var errorTask = process.StandardError.ReadToEndAsync();
+            await Task.WhenAll(outputTask, errorTask).ConfigureAwait(false);
+            await process.WaitForExitAsync().ConfigureAwait(false);
+            var output = outputTask.Result;
+            var error = errorTask.Result;
 
             var combined = output + (string.IsNullOrEmpty(error) ? "" : "\n" + error);
             return (process.ExitCode, combined);

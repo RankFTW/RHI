@@ -420,20 +420,20 @@ public partial class DlssPresetService
     {
         CrashReporter.Log($"[DlssPresetService.SetLowLatencyMode] gameName='{gameName}', mode={mode}");
 
-        // Pre-Rendered Frames always works without elevation
+        // Write Pre-Rendered Frames + ULL Mode + ULL Enable in a single session save when in-process works
         uint preRendered = mode >= 1 ? 1u : 0u;
-        SetPreset(gameName, installPath, LATENCY_MAX_PRE_RENDERED_FRAMES_ID, preRendered);
-
-        // ULL Enable and Mode — try in-process first (works when running as admin)
         uint ullEnable = mode == 2 ? 1u : 0u;
         uint ullMode = mode;
-        bool modeOk = SetPreset(gameName, installPath, LATENCY_ULL_MODE_ID, ullMode);
-        bool enableOk = SetPreset(gameName, installPath, LATENCY_ULL_ENABLE_ID, ullEnable);
-
-        if (modeOk && enableOk)
+        if (SetPresetsBatch(gameName, installPath,
+            stackalloc (uint, uint)[]
+            {
+                (LATENCY_MAX_PRE_RENDERED_FRAMES_ID, preRendered),
+                (LATENCY_ULL_MODE_ID, ullMode),
+                (LATENCY_ULL_ENABLE_ID, ullEnable),
+            }))
             return true;
 
-        // If in-process failed, try elevated helper
+        // If in-process failed (ULL requires admin when not elevated), try elevated helper
         CrashReporter.Log($"[DlssPresetService.SetLowLatencyMode] In-process failed, trying elevated helper");
         return SetLowLatencyElevated(gameName, installPath, ullEnable, ullMode);
     }
@@ -572,10 +572,7 @@ $destroyDel.Invoke($hSession) | Out-Null
 
             // Reload session to reflect changes
             SwapSession(DriverSettingsSession.CreateAndLoad());
-            _cachedProfiles = new Dictionary<string, DriverSettingsProfile>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in _session.Profiles)
-                _cachedProfiles.TryAdd(p.Name, p);
-            InvalidateProfileLookupCache();
+            PopulateProfileCachesFromSession();
 
             CrashReporter.Log($"[DlssPresetService.SetLowLatencyElevated] Elevated process {(succeeded ? "saved" : "FAILED")} for '{gameName}'");
             return succeeded;
@@ -1086,15 +1083,59 @@ $destroyDel.Invoke($hSession) | Out-Null
 
     // ── Global ReBAR ──────────────────────────────────────────────────────────
 
-    /// <summary>Sets global ReBAR enable on the base profile.</summary>
+    /// <summary>Sets global ReBAR enable on the base profile (in-process first; falls back to elevated helper if privilege denied).</summary>
     public bool SetGlobalReBarEnabled(bool enabled)
     {
         if (!_isSupported || _session == null) return false;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            // Try direct in-process write first (avoids spawning powershell.exe + reloading 4,000+ profiles)
+            bool directOk = false;
+            bool needsElevation = false;
+            if (_sessionLock.Wait(millisecondsTimeout: 5_000))
+            {
+                try
+                {
+                    var baseProfile = _session.BaseProfile;
+                    if (enabled)
+                    {
+                        baseProfile.SetSetting(REBAR_FEATURE_ID, 1u);
+                        baseProfile.SetSetting(REBAR_EXPR_MODES_ID, 0u);
+                    }
+                    else
+                    {
+                        try { baseProfile.DeleteSetting(REBAR_FEATURE_ID); } catch (Exception) { /* not set */ }
+                        try { baseProfile.DeleteSetting(REBAR_EXPR_MODES_ID); } catch (Exception) { /* not set */ }
+                        try { baseProfile.DeleteSetting(REBAR_SIZE_LIMIT_ID); } catch (Exception) { /* not set */ }
+                    }
+                    _session.Save();
+                    directOk = true;
+                }
+                catch (Exception ex) when (ex.Message.Contains("INVALID_USER_PRIVILEGE"))
+                {
+                    needsElevation = true;
+                }
+                finally
+                {
+                    _sessionLock.Release();
+                }
+            }
 
-            // ReBAR Feature requires elevation — use elevated helper
+            if (directOk)
+            {
+                if (enabled)
+                {
+                    var currentSize = GetGlobalReBarSizeLimit();
+                    if (currentSize == 0)
+                        SetGlobalReBarSizeLimit(0x0000000040000000); // 1GB default
+                }
+                CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnabled] Set to {enabled} (in-process)");
+                return true;
+            }
+
+            if (!needsElevation) return false;
+
+            // Elevation required — use elevated PowerShell helper
             var scriptPath = Path.Combine(Path.GetTempPath(), "rhi_global_rebar_enable.ps1");
             var nvApiPath = AppPaths.InExeDir("NvAPIWrapper.dll");
 
@@ -1113,7 +1154,6 @@ $session.Save()
             }
             else
             {
-                // When disabling, delete the settings to truly clear them
                 scriptBody = $@"
 Add-Type -Path '{nvApiPath.Replace("'", "''")}'
 [NvAPIWrapper.NVIDIA]::Initialize()
@@ -1131,8 +1171,9 @@ $session.Save()
             {
                 FileName = "powershell.exe",
                 Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\"",
-                UseShellExecute = false,
-                CreateNoWindow = true,
+                Verb = "runas",
+                UseShellExecute = true,
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
             };
             var process = System.Diagnostics.Process.Start(psi);
             if (process == null) return false;
@@ -1141,7 +1182,6 @@ $session.Save()
 
             if (enabled)
             {
-                // Also write default size limit if not already set
                 var currentSize = GetGlobalReBarSizeLimit();
                 if (currentSize == 0)
                     SetGlobalReBarSizeLimit(0x0000000040000000); // 1GB default
@@ -1151,14 +1191,11 @@ $session.Save()
             try
             {
                 SwapSession(DriverSettingsSession.CreateAndLoad());
-                _cachedProfiles = new Dictionary<string, DriverSettingsProfile>(StringComparer.OrdinalIgnoreCase);
-                foreach (var p in _session.Profiles)
-                    _cachedProfiles.TryAdd(p.Name, p);
-                InvalidateProfileLookupCache();
+                PopulateProfileCachesFromSession();
             }
             catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnabled] Driver session reload failed — {ex.Message}"); }
 
-            CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnabled] Set to {enabled}");
+            CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnabled] Set to {enabled} (elevated)");
             return true;
         }
         catch (Exception ex)

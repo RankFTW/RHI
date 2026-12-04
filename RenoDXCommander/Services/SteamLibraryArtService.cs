@@ -19,7 +19,11 @@ internal static class SteamLibraryArtService
     private static DateTime _shortcutsStampUtc;
     private static List<Shortcut> _shortcuts = new();
 
-    internal sealed record Shortcut(uint AppId, string AppName, string Exe, string StartDir);
+    internal sealed record Shortcut(uint AppId, string AppName, string Exe, string StartDir)
+    {
+        internal string NormalizedExe { get; } = Exe.Trim().Trim('"').Replace('/', '\\');
+        internal string LooseName { get; } = PcgwCentralData.LooseKey(AppName);
+    }
 
     /// <summary>
     /// The user's own Steam artwork for this game: a non-Steam shortcut's art first (that's the entry the user
@@ -113,9 +117,8 @@ internal static class SteamLibraryArtService
         var name = PcgwCentralData.LooseKey(gameName);
         foreach (var sc in shortcuts)
         {
-            var exe = sc.Exe.Trim().Trim('"').Replace('/', '\\');
-            bool byPath = folder != null && folder.Length > 3 && exe.StartsWith(folder, StringComparison.OrdinalIgnoreCase);
-            bool byName = name.Length > 0 && PcgwCentralData.LooseKey(sc.AppName) == name;
+            bool byPath = folder != null && folder.Length > 3 && sc.NormalizedExe.StartsWith(folder, StringComparison.OrdinalIgnoreCase);
+            bool byName = name.Length > 0 && sc.LooseName == name;
             if (byPath || byName) yield return sc;
         }
     }

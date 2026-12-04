@@ -385,9 +385,7 @@ public class Dlssg20_30Service
     {
         try
         {
-            if (!File.Exists(a) || !File.Exists(b)) return false;
-            if (new FileInfo(a).Length != new FileInfo(b).Length) return false;
-            return File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b));
+            return FileHelper.FilesAreEqual(a, b);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

@@ -209,17 +209,14 @@ $session.Save()
                 UseShellExecute = true,
                 WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
             };
-            System.Diagnostics.Process.Start(psi);
-            // Pause to let the elevated PS complete — base profile writes are fast
-            System.Threading.Thread.Sleep(3000);
+            var proc = System.Diagnostics.Process.Start(psi);
+            proc?.WaitForExit(10000);
             try { File.Delete(scriptPath); } catch (Exception) { /* temp file in %TEMP%; a leftover is harmless */ }
             // Reload session
             try
             {
                 SwapSession(DriverSettingsSession.CreateAndLoad());
-                _cachedProfiles = new(StringComparer.OrdinalIgnoreCase);
-                foreach (var p in _session.Profiles) _cachedProfiles.TryAdd(p.Name, p);
-                InvalidateProfileLookupCache();
+                PopulateProfileCachesFromSession();
             }
             catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnableMode] Driver session reload failed — {ex.Message}"); }
             CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnableMode] Set mode={mode}");
@@ -414,13 +411,6 @@ $profile = $null
 foreach ($p in $session.Profiles) {{
     if ($p.Name -eq '{profileName.Replace("'", "''")}') {{ $profile = $p; break }}
 }}
-if ($null -eq $profile) {{
-    foreach ($p in $session.Profiles) {{
-        foreach ($app in $p.Applications) {{
-            # Try to find by install path
-        }}
-    }}
-}}
 if ($null -ne $profile) {{
     $profile.SetSetting([uint32]0x000F00BA, [uint32]{featureVal})
     $profile.SetSetting([uint32]0x00C09D09, [uint32]{modeVal})
@@ -451,10 +441,7 @@ if ($null -ne $profile) {{
 
             // Reload session to reflect changes made by the elevated process
             SwapSession(DriverSettingsSession.CreateAndLoad());
-            _cachedProfiles = new Dictionary<string, DriverSettingsProfile>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in _session.Profiles)
-                _cachedProfiles.TryAdd(p.Name, p);
-            InvalidateProfileLookupCache();
+            PopulateProfileCachesFromSession();
 
             // After session reload, set Size Limit to 1GB default via raw binary if enabling and not already set
             if (enabled)

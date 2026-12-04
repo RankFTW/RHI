@@ -706,16 +706,39 @@ public class ModInstallService : IModInstallService
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "RHI", "renodx_snapshot_etags.json");
 
-        public static Entry? Get(string url)
+        private static readonly object _cacheLock = new();
+        private static Dictionary<string, Entry>? _cache;
+
+        private static Dictionary<string, Entry> EnsureLoaded_Unlocked()
         {
-            var all = SafeJsonFile.Read<Dictionary<string, Entry>>(FilePath, out _);
-            return all != null && all.TryGetValue(url, out var e) && !string.IsNullOrEmpty(e.ETag) ? e : null;
+            if (_cache != null) return _cache;
+            var loaded = SafeJsonFile.Read<Dictionary<string, Entry>>(FilePath, out _);
+            _cache = loaded != null
+                ? new Dictionary<string, Entry>(loaded, StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
+            return _cache;
         }
 
-        public static void Set(string url, string etag, string hash) =>
+        public static Entry? Get(string url)
+        {
+            lock (_cacheLock)
+            {
+                var all = EnsureLoaded_Unlocked();
+                return all.TryGetValue(url, out var e) && !string.IsNullOrEmpty(e.ETag) ? e : null;
+            }
+        }
+
+        public static void Set(string url, string etag, string hash)
+        {
+            var entry = new Entry { ETag = etag, Hash = hash };
             SafeJsonFile.Update<Dictionary<string, Entry>>(FilePath,
-                all => all[url] = new Entry { ETag = etag, Hash = hash },
+                all => all[url] = entry,
                 "ModInstallService.SnapshotETags", SafeJsonFile.Indented);
+            lock (_cacheLock)
+            {
+                if (_cache != null) _cache[url] = entry;
+            }
+        }
     }
 
     // ── Uninstall ─────────────────────────────────────────────────────────────────
@@ -773,6 +796,24 @@ public class ModInstallService : IModInstallService
     }
 
     public void SaveRecordPublic(InstalledModRecord record) => SaveRecord(record);
+
+    public void SaveRecordsBatch(IEnumerable<InstalledModRecord> records)
+    {
+        var list = records as IList<InstalledModRecord> ?? records.ToList();
+        if (list.Count == 0) return;
+        lock (SafeJsonFile.LockFor(DbPath))
+        {
+            var db = LoadDb();
+            foreach (var record in list)
+            {
+                var i = db.FindIndex(r =>
+                    r.GameName.Equals(record.GameName, StringComparison.OrdinalIgnoreCase) &&
+                    r.InstallPath.Equals(record.InstallPath, StringComparison.OrdinalIgnoreCase));
+                if (i >= 0) db[i] = record; else db.Add(record);
+            }
+            SaveDb(db);
+        }
+    }
 
     /// <summary>Removes the install record from the DB without touching any files on disk.</summary>
     public void RemoveRecord(InstalledModRecord record)
@@ -879,13 +920,29 @@ public class ModInstallService : IModInstallService
     /// <paramref name="gameInstallPath"/>. Absolute paths are used as-is.
     /// The directory is created if it doesn't already exist.
     /// </remarks>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime IniWriteUtc, long IniLength, string? ResolvedPath)>
+        s_addonSearchPathCache = new(StringComparer.OrdinalIgnoreCase);
+
     public static string? ResolveAddonSearchPath(string gameInstallPath)
     {
+        if (string.IsNullOrEmpty(gameInstallPath)) return null;
         try
         {
             var iniPath = Path.Combine(gameInstallPath, "reshade.ini");
-            if (!File.Exists(iniPath)) return null;
+            var fi = new FileInfo(iniPath);
+            if (!fi.Exists)
+            {
+                s_addonSearchPathCache.TryRemove(gameInstallPath, out _);
+                return null;
+            }
 
+            var writeUtc = fi.LastWriteTimeUtc;
+            var length   = fi.Length;
+            if (s_addonSearchPathCache.TryGetValue(gameInstallPath, out var cached)
+                && cached.IniWriteUtc == writeUtc && cached.IniLength == length)
+                return cached.ResolvedPath;
+
+            string? resolved = null;
             bool inAddon = false;
             foreach (var rawLine in File.ReadLines(iniPath))
             {
@@ -901,17 +958,20 @@ public class ModInstallService : IModInstallService
                     && line.Contains('='))
                 {
                     var value = line[(line.IndexOf('=') + 1)..].Trim();
-                    if (string.IsNullOrEmpty(value)) return null;
+                    if (string.IsNullOrEmpty(value)) break;
 
                     // Resolve relative paths against the game folder
-                    var resolved = Path.IsPathRooted(value)
+                    resolved = Path.IsPathRooted(value)
                         ? value
                         : Path.GetFullPath(Path.Combine(gameInstallPath, value));
 
                     Directory.CreateDirectory(resolved);
-                    return resolved;
+                    break;
                 }
             }
+
+            s_addonSearchPathCache[gameInstallPath] = (writeUtc, length, resolved);
+            return resolved;
         }
         catch (Exception ex)
         {

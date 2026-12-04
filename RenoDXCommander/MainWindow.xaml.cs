@@ -74,9 +74,9 @@ public sealed partial class MainWindow : Window
         var themePalette = ThemePresets.Resolve(viewModel.Settings.ColorTheme, viewModel.Settings.CustomThemeColors);
         if (themePalette != ThemePalette.Default) ThemeService.Apply(themePalette);
         InitializeComponent();
-        // UI language (Services/Localization.cs): MainWindow.xaml's own text, and the translators in About
+        // UI language (Services/Localization.cs): MainWindow.xaml's own text
+        // (About translator credits are built lazily when AboutPanel is first opened)
         LocalizationXaml.TranslateTree(Content);
-        LocalizationXaml.AddTranslatorCredits(AboutPanel);
         // Hide immediately if starting minimized — must be before any Activate() call
         if (App._startMinimized)
             AppWindow.Hide();
@@ -96,6 +96,16 @@ public sealed partial class MainWindow : Window
             App.Services.GetRequiredService<IOptiScalerService>());
         // Driver profile changed elsewhere (limiter install turning the driver FPS limit off): rebuild Driver Settings
         ViewModel.DriverProfileChanged += card => _detailPanelBuilder.RefreshDriverSettingsIfShown(card);
+        // The game shown at startup is often built before NVAPI is ready: rebuild its DLSS / Driver Settings once it is
+        _dlssPresetService.Initialized += () => DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            // Only when that game's page has been built (otherwise the normal selection path builds it with NVAPI ready)
+            if (ViewModel.SelectedGame is { } shown && ReferenceEquals(_lastBuiltCard, shown))
+            {
+                CrashReporter.Log($"[MainWindow] NVAPI ready — rebuilding sections for '{shown.GameName}'");
+                BuildOverridesPanel(shown);
+            }
+        });
 
         _dialogService = new DialogService(this);
         _settingsHandler = new SettingsHandler(this);
@@ -103,22 +113,29 @@ public sealed partial class MainWindow : Window
         _installEventHandler = new InstallEventHandler(this, PickFolderAsync);
         AuxInstallService.EnsureInisDir();       // create inis folder on first run
         AuxInstallService.EnsureReShadeStaging(); // create staging dir (DLLs downloaded by ReShadeUpdateService)
-        App.Services.GetRequiredService<CustomReShadeHashService>().EnsureInitialized(); // seed hash file on first run
+        _ = Task.Run(() =>
+        {
+            try { App.Services.GetRequiredService<CustomReShadeHashService>().EnsureInitialized(); }
+            catch (Exception ex) { crashReporter.Log($"[MainWindow] CustomReShadeHashService init failed — {ex.Message}"); }
+        });
         App.Services.GetRequiredService<IOptiScalerService>().SeedUserInis(); // seed OptiScaler INIs if missing
         Title = "RHI";
-        // Fire-and-forget: check/download shader packs in the background
-        // When CacheAllShaders is off, new packs are fetched on demand, but packs already
-        // downloaded are still checked for updates (otherwise an unused one stays stale forever).
-        Task shaderTask;
-        if (ViewModel.Settings.CacheAllShaders)
+        // Fire-and-forget: check/download shader packs in the background (always off the UI thread,
+        // and after GitHub OAuth token validation so conditional requests never hit a 401 storm).
+        bool cacheAllShaders = ViewModel.Settings.CacheAllShaders;
+        Task shaderTask = Task.Run(async () =>
         {
-            shaderTask = _shaderPackService.EnsureLatestAsync();
-        }
-        else
-        {
-            crashReporter.Log("[MainWindow] CacheAllShaders=false — skipping bulk shader download, checking downloaded packs only");
-            shaderTask = _shaderPackService.EnsureDownloadedPacksAsync();
-        }
+            await App.GitHubTokenReadyTask.ConfigureAwait(false);
+            if (cacheAllShaders)
+            {
+                await _shaderPackService.EnsureLatestAsync().ConfigureAwait(false);
+            }
+            else
+            {
+                crashReporter.Log("[MainWindow] CacheAllShaders=false — skipping bulk shader download, checking downloaded packs only");
+                await _shaderPackService.EnsureDownloadedPacksAsync().ConfigureAwait(false);
+            }
+        });
         shaderTask.SafeFireAndForget("MainWindow.ShaderPack");
         ViewModel.SetShaderPackReadyTask(shaderTask);
         // Fire-and-forget: fetch the addon list early so the Addons UI has it.
@@ -129,6 +146,7 @@ public sealed partial class MainWindow : Window
         {
             try
             {
+                await App.GitHubTokenReadyTask.ConfigureAwait(false);
                 await _addonPackService.EnsureLatestAsync();
             }
             catch (Exception ex) { crashReporter.Log($"[MainWindow] Addon pack init failed — {ex.Message}"); }
@@ -284,7 +302,8 @@ public sealed partial class MainWindow : Window
         // Always show the ✕ clear button on search box
         SearchBox.Loaded += (_, _) => VisualStateManager.GoToState(SearchBox, "ButtonVisible", false);
         SetUpRestoreAndBackupHooks(); // restore review / automatic backup once the scan is done (MainWindow.Restore.cs)
-        ViewModel.InitializeAsync().SafeFireAndForget("MainWindow.Init");
+        // Queue library load right after constructor returns so MainWindow.Activate() can present frame 1 immediately
+        DispatcherQueue.TryEnqueue(() => ViewModel.InitializeAsync().SafeFireAndForget("MainWindow.Init"));
         // Games launched from RHI before it was restarted: keep watching them / revert display changes
         ResumeLaunchSessions();
         // Old single-file extraction folders in %TEMP%\.net\RHI (background, after startup)
@@ -297,8 +316,8 @@ public sealed partial class MainWindow : Window
         // GitHub rejecting the token later in the session (expired / revoked): tell the user once
         GitHubTokenHandler.TokenWasRejected += () => DispatcherQueue.TryEnqueue(() =>
             _dialogService.ShowGitHubTokenNoticeIfNeededAsync().SafeFireAndForget("MainWindow.GitHubTokenNotice"));
-        // Register .addon64/.addon32 file associations (per-user, no admin)
-        FileAssociationService.Register(crashReporter);
+        // Register .addon64/.addon32 file associations off the UI thread (per-user, no admin)
+        _ = Task.Run(() => FileAssociationService.Register(crashReporter));
         // Watch Downloads folder for addon files
         _addonFileWatcher = new AddonFileWatcher(crashReporter);
         _addonFileWatcher.AddonFileDetected += path =>
@@ -457,6 +476,7 @@ public sealed partial class MainWindow : Window
         _shutdownSignalTimer?.Stop();
         _launchTimer?.Stop();
         _selectionDebounceTimer?.Stop();
+        _searchDebounceTimer?.Stop();
         StopStatusBarTimer();
         _crashReporter.Log("[Shutdown] Sequence started");
         RunShutdownStep("dialogs", DialogService.Stop);
@@ -750,24 +770,37 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            ViewModel.SelectedGame = null;
-            // The panels are cleared below, so the page is no longer built for any game. Without this,
-            // re-selecting the same game (a filter change clears and restores the selection) hit the
-            // "same card already built" skip and left the page blank.
-            _lastBuiltCard = null;
-            DetailPanel.Visibility = Visibility.Collapsed;
-            NeuralRenderingPanel.Children.Clear();
-            NeuralRenderingContainer.Visibility = Visibility.Collapsed;
-            NvidiaProfileDlssPanel.Children.Clear();
-            NvidiaProfileDlssContainer.Visibility = Visibility.Collapsed;
-            NvidiaProfileDriverPanel.Children.Clear();
-            NvidiaProfileDriverContainer.Visibility = Visibility.Collapsed;
-            ManagementPanel.Children.Clear();
-            ManagementContainer.Visibility = Visibility.Collapsed;
-            ExtrasPanel.Children.Clear();
-            ExtrasContainer.Visibility = Visibility.Collapsed;
-            ExperimentalPanel.Children.Clear();
-            ExperimentalContainer.Visibility = Visibility.Collapsed;
+            // During a filter/search ReplaceAll reset, ListView briefly clears SelectedItem even when the
+            // same game is still in DisplayedGames and TryRestoreSelection is about to re-select it on the
+            // next tick. Keep the built panels intact so typing in search doesn't tear down & rebuild the UI.
+            if (_pendingReselectCard != null && ReferenceEquals(_pendingReselectCard, _lastBuiltCard)
+                && ViewModel.DisplayedGames.Contains(_pendingReselectCard))
+            {
+                return;
+            }
+            ClearDetailPanels();
         }
+    }
+
+    private void ClearDetailPanels()
+    {
+        ViewModel.SelectedGame = null;
+        // The panels are cleared below, so the page is no longer built for any game. Without this,
+        // re-selecting the same game (a filter change clears and restores the selection) hit the
+        // "same card already built" skip and left the page blank.
+        _lastBuiltCard = null;
+        DetailPanel.Visibility = Visibility.Collapsed;
+        NeuralRenderingPanel.Children.Clear();
+        NeuralRenderingContainer.Visibility = Visibility.Collapsed;
+        NvidiaProfileDlssPanel.Children.Clear();
+        NvidiaProfileDlssContainer.Visibility = Visibility.Collapsed;
+        NvidiaProfileDriverPanel.Children.Clear();
+        NvidiaProfileDriverContainer.Visibility = Visibility.Collapsed;
+        ManagementPanel.Children.Clear();
+        ManagementContainer.Visibility = Visibility.Collapsed;
+        ExtrasPanel.Children.Clear();
+        ExtrasContainer.Visibility = Visibility.Collapsed;
+        ExperimentalPanel.Children.Clear();
+        ExperimentalContainer.Visibility = Visibility.Collapsed;
     }
 }

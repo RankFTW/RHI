@@ -363,7 +363,7 @@ public class DlssEnablerService
             var b = System.Diagnostics.FileVersionInfo.GetVersionInfo(referencePath).FileVersion?.Trim();
             if (!string.IsNullOrEmpty(a) || !string.IsNullOrEmpty(b))
                 return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
-            return File.ReadAllBytes(path).AsSpan().SequenceEqual(File.ReadAllBytes(referencePath));
+            return FileHelper.FilesAreEqual(path, referencePath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

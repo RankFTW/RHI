@@ -149,6 +149,8 @@ public sealed partial class MainWindow
 
     // ── Page visibility management ──────────────────────────────────────────────
 
+    private bool _aboutCreditsBuilt;
+
     private void UpdatePageVisibility()
     {
         // Show the correct panel based on current page and loading state.
@@ -157,6 +159,13 @@ public sealed partial class MainWindow
         SettingsPanel.Visibility = ViewModel.CurrentPage == AppPage.Settings ? Visibility.Visible : Visibility.Collapsed;
         AboutPanel.Visibility    = ViewModel.CurrentPage == AppPage.About    ? Visibility.Visible : Visibility.Collapsed;
         FaqPanel.Visibility      = ViewModel.CurrentPage == AppPage.Faq      ? Visibility.Visible : Visibility.Collapsed;
+
+        // Defer translator credits card until the About page is actually opened (avoids startup language-file reads)
+        if (ViewModel.CurrentPage == AppPage.About && !_aboutCreditsBuilt)
+        {
+            _aboutCreditsBuilt = true;
+            LocalizationXaml.AddTranslatorCredits(AboutPanel);
+        }
 
         // A layout change made on the Settings page rebuilds the game page now it's visible again
         if (_layoutRebuildPending && ViewModel.CurrentPage == AppPage.GameView)
@@ -211,6 +220,11 @@ public sealed partial class MainWindow
                 _pendingReselectCard = null;
                 return;
             }
+            // Pending game is no longer in DisplayedGames — clear stale panels if we deferred clearing
+            _pendingReselect = null;
+            _pendingReselectCard = null;
+            if (GameList.SelectedItem == null && _lastBuiltCard != null)
+                ClearDetailPanels();
         }
 
         // Restore last selected game from previous session (composite key format: "GameName|Store")

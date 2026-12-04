@@ -15,6 +15,9 @@
     <SelfContained>false</SelfContained>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- Precompile Release publish IL to native code (faster cold/warm startup) and trim unused locale satellites -->
+    <PublishReadyToRun Condition="'$(Configuration)' == 'Release'">true</PublishReadyToRun>
+    <SatelliteResourceLanguages>en;de;zh-Hans;zh-CN</SatelliteResourceLanguages>
     <!-- Program.cs wraps the generated Main to warn when the Windows App Runtime is missing -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <ApplicationIcon>icon.ico</ApplicationIcon>
@@ -192,18 +195,20 @@
 
   <!-- ClrMD for freeze diagnostics — loaded dynamically at runtime via Assembly.LoadFrom.
        Not a PackageReference (that crashes WinAppSDK XAML compiler on publish).
-       Copied to the output directory as a loose file alongside the EXE. -->
+       PackageDownload restores it into the NuGet cache without adding a compiler/XAML reference,
+       and the None item copies it to the output directory as a loose file alongside the EXE. -->
   <ItemGroup>
+    <PackageDownload Include="Microsoft.Diagnostics.Runtime" Version="[3.1.512801]" />
     <None Include="$(UserProfile)\.nuget\packages\microsoft.diagnostics.runtime\3.1.512801\lib\net6.0\Microsoft.Diagnostics.Runtime.dll" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" Link="Microsoft.Diagnostics.Runtime.dll" />
   </ItemGroup>
 
 
-  <!-- The Windows App SDK brings in Windows ML's native runtimes (onnxruntime.dll 20.7 MB, DirectML.dll 17.8 MB).
-       Nothing in RHI uses Windows ML, so they are left out of the published single-file exe (about 22% smaller).
+  <!-- The Windows App SDK brings in unused native runtimes (Windows ML: onnxruntime.dll 20.7 MB, DirectML.dll 17.8 MB;
+       Widgets: Microsoft.Windows.Widgets.dll 2.1 MB). Nothing in RHI uses them, so leave them out of Release publish.
        Publish only: debug and test output are untouched. -->
   <Target Name="RhiDropUnusedWindowsMl" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
-      <RhiUnusedMlFile Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'onnxruntime.dll' Or '%(Filename)%(Extension)' == 'DirectML.dll'" />
+      <RhiUnusedMlFile Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'onnxruntime.dll' Or '%(Filename)%(Extension)' == 'DirectML.dll' Or '%(Filename)%(Extension)' == 'Microsoft.Windows.Widgets.dll'" />
       <ResolvedFileToPublish Remove="@(RhiUnusedMlFile)" />
     </ItemGroup>
     <Message Importance="high" Text="RHI: left out of the publish: @(RhiUnusedMlFile->'%(Filename)%(Extension)', ', ')" />

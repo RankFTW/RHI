@@ -1955,7 +1955,7 @@ public partial class MainViewModel
     private static bool IsUpdateAllCandidate(GameCardViewModel c) =>
             !c.IsHidden
             && !string.IsNullOrEmpty(c.InstallPath)
-            && Directory.Exists(c.InstallPath)
+            // Check cheap in-memory UpdateAvailable flags BEFORE touching the filesystem (Directory.Exists)
             && ((c.Status   == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllRenoDx && !c.IsExternalOnly) ||
                 (c.RsStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllReShade) ||
                 (c.UlStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllUl) ||
@@ -1964,12 +1964,13 @@ public partial class MainViewModel
                 (c.DxvkStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDxvk) ||
                 (c.RefStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllRef) ||
                 (c.LumaStatus == GameStatus.UpdateAvailable) ||
-                (c.DofFixStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDofFix));
+                (c.DofFixStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDofFix))
+            && Directory.Exists(c.InstallPath);
 
-    // Button colours — purple when updates available, dim when idle
-    public string UpdateAllBtnBackground => AnyUpdateAvailable ? "#201838" : "#1E242C";
-    public string UpdateAllBtnForeground  => AnyUpdateAvailable ? "#B898E8" : "#6B7A8E";
-    public string UpdateAllBtnBorder      => AnyUpdateAvailable ? "#3A2860" : "#283240";
+    // Button colours — purple when updates available, dim when idle (reuses HasUpdatesAvailable computed by NotifyUpdateButtonChanged)
+    public string UpdateAllBtnBackground => HasUpdatesAvailable ? "#201838" : "#1E242C";
+    public string UpdateAllBtnForeground  => HasUpdatesAvailable ? "#B898E8" : "#6B7A8E";
+    public string UpdateAllBtnBorder      => HasUpdatesAvailable ? "#3A2860" : "#283240";
 
     public bool IsUpdateAllExcludedReShade(string gameName, string store = "") => 
         _updateAllExcludedReShade.Contains(GameKey.From(gameName, store).ToKey());
