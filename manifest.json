@@ -595,7 +595,8 @@
     "Kaku Ancient Seal": "Unreal Engine 4.27",
     "The Witcher 3: Wild Hunt — Remastered": "REDengine 3",
     "Lords of the Fallen": "Unreal Engine 5.1.1",
-    "Wuthering Waves": "Unreal Engine 4.26.2"
+    "Wuthering Waves": "Unreal Engine 4.26.2",
+    "Hela": "Unreal Engine 5.6.1"
   },
   "engineIniPathOverrides": {
     "Clive Barker's Hellraiser: Revival Demo": "Hellraiser_Demo",
