@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56229,
-  "generated": "2026-12-04T09:31:45Z",
+  "game_count": 56233,
+  "generated": "2026-12-04T13:31:02Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -2102,6 +2102,9 @@
       "steam_appid": 3244220,
       "config_path": "<path-to-game>\\DiggingGame\\Saved\\Config\\Windows\\",
       "engine": "Unreal Engine 5"
+    },
+    "A Game About Digging A Hole™ Together": {
+      "steam_appid": 4018610
     },
     "A Game For You, Josh": {
       "steam_appid": 1035260,
@@ -10985,6 +10988,9 @@
     },
     "Arkhelom 3D": {
       "steam_appid": 373670
+    },
+    "Arkheron": {
+      "steam_appid": 3333850
     },
     "Arknights": {
       "dx11": true,
@@ -50657,6 +50663,9 @@
     "Dummy!": {
       "steam_appid": 754480
     },
+    "Dumpster Gang": {
+      "steam_appid": 2870790
+    },
     "Dumpy & Bumpy": {
       "steam_appid": 1631500,
       "dx11": true,
@@ -64830,6 +64839,9 @@
     "FreeStyle Football": {
       "steam_appid": 568810
     },
+    "FreeStyle Football 2": {
+      "steam_appid": 4004820
+    },
     "Freestyle2: Street Basketball": {
       "steam_appid": 339610,
       "config_path": "<path-to-game>\\options.ini"
@@ -73323,7 +73335,8 @@
       "steam_appid": 956880
     },
     "Gökbörü": {
-      "steam_appid": 4886790
+      "steam_appid": 4886790,
+      "engine": "Unity"
     },
     "H Chan: Girl": {
       "steam_appid": 1081090
