@@ -60,11 +60,30 @@
   - ZeroHook now updates itself, so RHI no longer updates it automatically, which could get in the way of ZeroHook's own updates. Turn Automatic updates on in its Settings card to have RHI update it too.
 - HSF's keys (Settings › Components › GITC Uplift and HSF keys, and the HSF ⚙ in each game) have a new Overlay corner key, which moves HSF's on-screen overlay to the next corner of the screen. Write keys to all HSF games writes it too.
 
-**Faster startup and smoother use**
-- Release builds are now pre-compiled (ReadyToRun) and installed directly instead of extracting from a single-file bundle on launch, and unused Windows Widgets files and extra .NET satellite resources are left out of the install.
-- Faster startup: RHI checks its Admin Mode scheduled task directly through Windows instead of running `schtasks.exe`, skips repeating one-time path migrations and unchanged file-association writes, defers About page translator credits and GitHub token setup off window startup, and prefetches cache-phase file checks in the background before building cards.
-- Smoother browsing, search, and settings: game and shader search are debounced with pre-parsed queries, game page and overview updates coalesce rapid changes into one redraw, game icons and cover art are cached cleanly (with a bounded cover cache), Extras checks mod conflicts in a single pass, and Settings › Displays plus the OptiScaler and Display Commander ⚙ dialogs read hardware and INI data off the UI thread.
-- Faster scans, NVIDIA profiles, and update checks: NVIDIA profile lookup now asks the driver directly by executable instead of walking all 4,000+ profiles, driver changes save in one batch, PCGamingWiki data loads in parallel with gzip streaming, DLSS scans skip non-DLL asset folders and batch cache writes, binary file checks stream in pooled chunks without large memory spikes, GPU info shares a single WMI query, and background sync and update checks run with bounded parallelism.
+*Thanks to Lazorr for researching and contributing these speed-ups.*
+
+**Faster start**
+- RHI no longer unpacks itself into a temporary folder before it starts, which could take several seconds the first time after an install or update. It's now installed as a normal folder of files, compiled ahead of time, so every start is quicker.
+- The window opens without waiting for GitHub to confirm a saved sign-in, the Admin Mode check takes a few milliseconds instead of about a second, and one-time clean-ups no longer run again at every start.
+- Your game list appears sooner: what it needs to know about each game (DLSS files, ReLimiter, DOF Fix, config folders and more) is read in the background first.
+- Mod, PCGamingWiki, Nexus Mods, Ultrawide Fix and Ultra+ data that was loaded twice at every start is now loaded once.
+
+**Smoother game page and search**
+- The search box waits until you pause typing instead of filtering on every key, and the selected game's page no longer rebuilds while you type.
+- Clicking a game does less work: Extras checks for conflicting mods once instead of seven times, store and engine icons are kept instead of loaded again, and a burst of changes to the page is drawn once.
+- Spotlight's covers load in the background while you scroll, and RHI keeps up to 120 of them in memory instead of every cover it has shown.
+
+**Settings and ⚙ windows**
+- Settings › Displays reads your monitors, colour settings and DLDSR state in the background, so Settings opens without a pause.
+- The OptiScaler ⚙ reads OptiScaler.ini once instead of up to 25 times, and the Display Commander ⚙ reads its ini in the background.
+- Searching in the shader picker waits until you pause typing.
+
+**Faster scans and update checks**
+- NVIDIA profile matching asks the driver for the game's exe directly instead of looking through all of its 8,000 or so profiles, which could take seconds for a game without an exact profile name. Changing several driver settings at once now saves them together.
+- DLSS scans skip folders that never hold DLLs (game archives, movies, audio, shader caches and saves) and save their results once per scan instead of once per game.
+- PCGamingWiki data loads from disk straight away, and a newer copy downloads compressed in the background.
+- Checking whether a DLL is ReShade, DXVK or OptiScaler no longer loads the whole file into memory.
+- Update checks, shader and add-on syncing, and the GITC Uplift, HSF, URTI, CRCGI and FrameWarp update checks run several at a time, with a limit so your disk isn't swamped.
 
 ### Bug Fixes
 

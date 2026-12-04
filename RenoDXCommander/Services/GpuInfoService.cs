@@ -143,7 +143,9 @@ public static class GpuInfoService
     /// <summary>
     /// Cached raw WMI NVIDIA adapter details (Name, Family, PNPDeviceID, DriverVersion).
     /// Queries Win32_VideoController at most once per process so GpuInfoService, NvidiaDriverUpdateService,
-    /// DldsrService, and GSyncMonitorService share a single WMI call.
+    /// DldsrService, and GSyncMonitorService share a single WMI call. An empty result (WMI failed, or the card
+    /// had no driver yet) isn't kept, so the next caller asks Windows again: the G-SYNC / DLDSR GPU restarts and
+    /// the driver update check need the card's id, and used to run their own query each time.
     /// </summary>
     public static IReadOnlyList<NvidiaAdapterInfo> GetNvidiaAdapters()
     {
@@ -152,7 +154,9 @@ public static class GpuInfoService
         lock (AdapterLock)
         {
             if (_cachedAdapters != null) return _cachedAdapters;
-            return _cachedAdapters = QueryAdapters();
+            var adapters = QueryAdapters();
+            if (adapters.Count > 0) _cachedAdapters = adapters;
+            return adapters;
         }
     }
 
