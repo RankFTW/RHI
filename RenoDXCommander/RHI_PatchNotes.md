@@ -118,6 +118,7 @@
 - Fixed the OptiScaler ⚙ in the Tabs layout reopening over another game when you switched games while it was installing or switching versions.
 - Fixed Copy Report always showing the overridden Graphics API as the detected one, and added the game's DXVK version choice to it.
 - Fixed a security issue in the library RHI uses to open shader and add-on pack archives (SharpCompress, updated to 1.0).
+- Fixed DLSS / Streamline and Driver Settings for the game RHI opens on sometimes showing no settings (only the driver version and admin line) until you went to another game and back.
 
 ### Manifest Updates
 - Far Cry 3 now gets its RenoDX mod (the Dunia Engine mod it shares with Far Cry 2), installed into the game's bin folder as a 32-bit DirectX 11 game, with a note that the game must run in DirectX 11 for it to work.

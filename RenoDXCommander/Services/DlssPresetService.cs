@@ -465,6 +465,12 @@ public partial class DlssPresetService
 
     public bool IsSupported => _isSupported;
 
+    /// <summary>
+    /// Raised (on a background thread) once NVAPI is ready. The game page shown at startup can be built
+    /// before then, which leaves DLSS / Driver Settings in their "no NVIDIA driver" state until rebuilt.
+    /// </summary>
+    public event Action? Initialized;
+
     /// <summary>The NVIDIA driver version string (e.g. "572.16") or empty if not available.</summary>
     public string DriverVersionString { get; private set; } = "";
 
@@ -507,6 +513,7 @@ public partial class DlssPresetService
             _isSupported = true;
 
             CrashReporter.Log($"[DlssPresetService.Initialize] NVAPI initialized, {_cachedProfiles?.Count ?? 0} profiles cached");
+            Initialized?.Invoke();
         }
         catch (Exception ex)
         {

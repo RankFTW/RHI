@@ -96,6 +96,16 @@ public sealed partial class MainWindow : Window
             App.Services.GetRequiredService<IOptiScalerService>());
         // Driver profile changed elsewhere (limiter install turning the driver FPS limit off): rebuild Driver Settings
         ViewModel.DriverProfileChanged += card => _detailPanelBuilder.RefreshDriverSettingsIfShown(card);
+        // The game shown at startup is often built before NVAPI is ready: rebuild its DLSS / Driver Settings once it is
+        _dlssPresetService.Initialized += () => DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            // Only when that game's page has been built (otherwise the normal selection path builds it with NVAPI ready)
+            if (ViewModel.SelectedGame is { } shown && ReferenceEquals(_lastBuiltCard, shown))
+            {
+                CrashReporter.Log($"[MainWindow] NVAPI ready — rebuilding sections for '{shown.GameName}'");
+                BuildOverridesPanel(shown);
+            }
+        });
 
         _dialogService = new DialogService(this);
         _settingsHandler = new SettingsHandler(this);
