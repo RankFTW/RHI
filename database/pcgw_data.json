@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56233,
-  "generated": "2026-12-04T13:31:02Z",
+  "generated": "2026-12-04T17:31:02Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -81763,7 +81763,8 @@
       "steam_appid": 560080
     },
     "I Misteri di Maggia": {
-      "steam_appid": 796400
+      "steam_appid": 796400,
+      "engine": "Adventure Maker"
     },
     "I must kill...: Fresh Meat": {
       "steam_appid": 420880
