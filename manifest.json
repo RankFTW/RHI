@@ -1433,6 +1433,9 @@
   },
   "pcgwUseAppId": true,
   "pcgwUrlCacheVersion": 4,
+  "steamAppIdOverrides": {
+    "Hela": 3161310
+  },
   "pcgwUrlOverrides": {
     "AFOP": "https://www.pcgamingwiki.com/wiki/Avatar:_Frontiers_of_Pandora",
     "Alan Wake 2": "https://www.pcgamingwiki.com/wiki/Alan_Wake_2",
