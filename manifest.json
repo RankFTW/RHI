@@ -666,7 +666,8 @@
     "The Witcher 3: Wild Hunt - Complete Edition": "DX12",
     "Lords of the Fallen": "DX12",
     "Batman: Arkham City GOTY": "DX11",
-    "Far Cry® 3": "DX11"
+    "Far Cry® 3": "DX11",
+    "Ryubing": "VLK"
   },
   "dlssPathOverrides": {
     "The Sinking City 2": "Engine\\Plugins\\FrogwaresPlugins\\ThirdPartyPlugins\\Nvidia\\DLSS\\Binaries\\ThirdParty\\Win64",
