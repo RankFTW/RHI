@@ -219,4 +219,73 @@ public class DlssRestoreSafetyTests : IDisposable
 
         Assert.Equal(Rhi, File.ReadAllBytes(sl));
     }
+
+    [Fact]
+    public void StreamlineZipBackup_OptionalDllAclBlocked_SkipsAndBacksUpRest()
+    {
+        Put("sl.common.dll", Game);
+        Put("sl.interposer.dll", Game);
+        var deepDvc = Put("sl.deepdvc.dll", Game);
+        var zip = Path.Combine(_dir, "backups", "acl.zip");
+
+        var everyone = new System.Security.Principal.SecurityIdentifier(
+            System.Security.Principal.WellKnownSidType.WorldSid, null);
+        var denyRule = new System.Security.AccessControl.FileSystemAccessRule(
+            everyone,
+            System.Security.AccessControl.FileSystemRights.ReadAndExecute,
+            System.Security.AccessControl.AccessControlType.Deny);
+
+        var fi = new FileInfo(deepDvc);
+        var sec = fi.GetAccessControl();
+        sec.AddAccessRule(denyRule);
+        fi.SetAccessControl(sec);
+        try
+        {
+            Assert.True(DlssStreamlineService.BackupStreamlineToZip(_dir, zip, out var skipped));
+            Assert.Contains("sl.deepdvc.dll", skipped);
+            Assert.True(File.Exists(zip));
+            using var z = System.IO.Compression.ZipFile.OpenRead(zip);
+            Assert.NotNull(z.GetEntry("sl.common.dll"));
+            Assert.NotNull(z.GetEntry("sl.interposer.dll"));
+            Assert.Null(z.GetEntry("sl.deepdvc.dll"));
+        }
+        finally
+        {
+            var resetSec = fi.GetAccessControl();
+            resetSec.RemoveAccessRule(denyRule);
+            fi.SetAccessControl(resetSec);
+        }
+    }
+
+    [Fact]
+    public void StreamlineZipBackup_CoreDllAclBlocked_Fails()
+    {
+        var common = Put("sl.common.dll", Game);
+        Put("sl.interposer.dll", Game);
+        var zip = Path.Combine(_dir, "backups", "core-acl.zip");
+
+        var everyone = new System.Security.Principal.SecurityIdentifier(
+            System.Security.Principal.WellKnownSidType.WorldSid, null);
+        var denyRule = new System.Security.AccessControl.FileSystemAccessRule(
+            everyone,
+            System.Security.AccessControl.FileSystemRights.ReadAndExecute,
+            System.Security.AccessControl.AccessControlType.Deny);
+
+        var fi = new FileInfo(common);
+        var sec = fi.GetAccessControl();
+        sec.AddAccessRule(denyRule);
+        fi.SetAccessControl(sec);
+        try
+        {
+            Assert.False(DlssStreamlineService.BackupStreamlineToZip(_dir, zip, out _));
+            Assert.False(File.Exists(zip));
+            Assert.False(File.Exists(zip + ".tmp"));
+        }
+        finally
+        {
+            var resetSec = fi.GetAccessControl();
+            resetSec.RemoveAccessRule(denyRule);
+            fi.SetAccessControl(resetSec);
+        }
+    }
 }

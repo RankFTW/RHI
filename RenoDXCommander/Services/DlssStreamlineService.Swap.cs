@@ -196,12 +196,13 @@ public partial class DlssStreamlineService
         // Before replacing, ensure game-original files are backed up to appdata
         // This gives us a fallback if the in-game .original backups are lost.
         // No backup = no overwrite (plain overwrite below has no other backup).
-        if (!BackupStreamlineToAppData(gameFolder))
+        if (!BackupStreamlineToAppData(gameFolder, out var skippedAccessDenied))
             throw DlssSwapException.From(gameFolder, new InvalidOperationException(
                 N("RHI couldn't back up this game's Streamline files, so they were left unchanged.")));
 
         // Only replace files that already exist in the game folder
         int replaced = 0;
+        int skippedBlocked = 0;
         foreach (var slDll in KnownStreamlineDlls)
         {
             var gameDllPath = Path.Combine(gameFolder, slDll);
@@ -209,11 +210,27 @@ public partial class DlssStreamlineService
 
             if (File.Exists(gameDllPath) && File.Exists(cachedDllPath))
             {
+                // Preserve ACL-blocked optional Streamline plugins (e.g. sl.deepdvc.dll blocked by ZeroHook):
+                // never overwrite a file that wasn't backed up or is intentionally blocked from being read.
+                if (!IsCoreStreamlineDll(slDll)
+                    && (skippedAccessDenied.Contains(slDll) || IsAclBlockedForRead(gameDllPath)))
+                {
+                    skippedBlocked++;
+                    CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineAsync] Skipped ACL-blocked optional DLL '{slDll}' in '{gameFolder}'");
+                    continue;
+                }
+
                 // Plain overwrite — no .original backups. Streamline in OptiScaler\Streamline\ is
                 // always RHI-managed, never a game original. AppData zip backup covers restore.
                 try
                 {
                     File.Copy(cachedDllPath, gameDllPath, overwrite: true);
+                }
+                catch (UnauthorizedAccessException ex) when (!IsCoreStreamlineDll(slDll))
+                {
+                    skippedBlocked++;
+                    CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineAsync] Skipped inaccessible optional DLL '{slDll}' in '{gameFolder}' — {ex.Message}");
+                    continue;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
@@ -224,7 +241,8 @@ public partial class DlssStreamlineService
             }
         }
 
-        CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineAsync] Replaced {replaced} Streamline DLLs in '{gameFolder}' with {version}");
+        CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineAsync] Replaced {replaced} Streamline DLLs in '{gameFolder}' with {version}"
+            + (skippedBlocked > 0 ? $" (skipped {skippedBlocked} ACL-blocked optional DLL(s))" : ""));
 
         // Remove custom marker since a versioned Streamline is now active
         RemoveCustomStreamlineMarker(gameFolder);
@@ -275,11 +293,12 @@ public partial class DlssStreamlineService
             throw DlssSwapException.From(gameFolder, new DirectoryNotFoundException($"Folder not found: '{gameFolder}'"));
 
         // Back up original files to AppData before replacing (no backup = no overwrite)
-        if (!BackupStreamlineToAppData(gameFolder))
+        if (!BackupStreamlineToAppData(gameFolder, out var skippedAccessDenied))
             throw DlssSwapException.From(gameFolder, new InvalidOperationException(
                 N("RHI couldn't back up this game's Streamline files, so they were left unchanged.")));
 
         int replaced = 0;
+        int skippedBlocked = 0;
         foreach (var slDll in KnownStreamlineDlls)
         {
             var gameDllPath = Path.Combine(gameFolder, slDll);
@@ -287,10 +306,24 @@ public partial class DlssStreamlineService
 
             if (File.Exists(gameDllPath) && File.Exists(customDllPath))
             {
+                if (!IsCoreStreamlineDll(slDll)
+                    && (skippedAccessDenied.Contains(slDll) || IsAclBlockedForRead(gameDllPath)))
+                {
+                    skippedBlocked++;
+                    CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineCustomAsync] Skipped ACL-blocked optional DLL '{slDll}' in '{gameFolder}'");
+                    continue;
+                }
+
                 // Plain overwrite — no .original backups. AppData zip backup covers restore.
                 try
                 {
                     File.Copy(customDllPath, gameDllPath, overwrite: true);
+                }
+                catch (UnauthorizedAccessException ex) when (!IsCoreStreamlineDll(slDll))
+                {
+                    skippedBlocked++;
+                    CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineCustomAsync] Skipped inaccessible optional DLL '{slDll}' in '{gameFolder}' — {ex.Message}");
+                    continue;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
@@ -304,7 +337,8 @@ public partial class DlssStreamlineService
         // Write marker file so the UI knows Custom is active
         WriteCustomStreamlineMarker(gameFolder);
 
-        CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineCustomAsync] Replaced {replaced} Streamline DLLs with custom files");
+        CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineCustomAsync] Replaced {replaced} Streamline DLLs with custom files"
+            + (skippedBlocked > 0 ? $" (skipped {skippedBlocked} ACL-blocked optional DLL(s))" : ""));
     }
 
     // ── Restore operations ────────────────────────────────────────────────────
@@ -492,8 +526,15 @@ public partial class DlssStreamlineService
                         var gameDllPath = Path.Combine(gameFolder, entry.Name);
                         if (File.Exists(gameDllPath))
                         {
-                            entry.ExtractToFile(gameDllPath, overwrite: true);
-                            restored++;
+                            try
+                            {
+                                entry.ExtractToFile(gameDllPath, overwrite: true);
+                                restored++;
+                            }
+                            catch (UnauthorizedAccessException ex) when (!IsCoreStreamlineDll(entry.Name))
+                            {
+                                CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Skipped ACL-blocked optional DLL '{entry.Name}' during restore — {ex.Message}");
+                            }
                         }
                     }
                     if (restored > 0)
@@ -522,17 +563,50 @@ public partial class DlssStreamlineService
         return keptNames.Count;
     }
 
+    private static bool IsCoreStreamlineDll(string fileName) =>
+        fileName.Equals(StreamlineIndicator, StringComparison.OrdinalIgnoreCase)
+        || fileName.Equals("sl.interposer.dll", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// True when <paramref name="filePath"/> cannot be opened for reading due to an explicit permission/ACL block
+    /// (e.g. ZeroHook denying Everyone ReadAndExecute on sl.deepdvc.dll). Returns false on sharing violations (IOException)
+    /// so locked-by-running-game files still surface the normal close-game error.
+    /// </summary>
+    private static bool IsAclBlockedForRead(string filePath)
+    {
+        try
+        {
+            using var _ = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Backs up the game's current Streamline DLLs to %LocalAppData%\RHI\StreamlineBackups\{hash}.zip
     /// only if no backup already exists there (preserves the original, not a later swap).
     /// Written to a temp file and moved into place, so a failed write never leaves a partial zip that
     /// counts as the backup. Returns false when the backup couldn't be made (the caller must not overwrite).
+    /// Individual optional Streamline plugins with an explicit read-access block (e.g. sl.deepdvc.dll blocked
+    /// via NTFS Deny ACL by ZeroHook) are skipped and reported in <paramref name="skippedAccessDenied"/> so the
+    /// caller leaves them untouched while updating the rest of Streamline.
     /// </summary>
-    private static bool BackupStreamlineToAppData(string gameFolder)
-        => BackupStreamlineToZip(gameFolder, GetStreamlineAppDataBackupPath(gameFolder));
+    private static bool BackupStreamlineToAppData(string gameFolder, out HashSet<string> skippedAccessDenied)
+        => BackupStreamlineToZip(gameFolder, GetStreamlineAppDataBackupPath(gameFolder), out skippedAccessDenied);
 
     internal static bool BackupStreamlineToZip(string gameFolder, string? backupZip)
+        => BackupStreamlineToZip(gameFolder, backupZip, out _);
+
+    internal static bool BackupStreamlineToZip(string gameFolder, string? backupZip, out HashSet<string> skippedAccessDenied)
     {
+        skippedAccessDenied = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (backupZip == null) return false;
         var tmp = backupZip + ".tmp";
         try
@@ -555,9 +629,26 @@ public partial class DlssStreamlineService
                 foreach (var slDll in KnownStreamlineDlls)
                 {
                     var src = Path.Combine(gameFolder, slDll);
-                    if (File.Exists(src))
+                    if (!File.Exists(src)) continue;
+
+                    FileStream srcStream;
+                    try
                     {
-                        zip.CreateEntryFromFile(src, slDll, System.IO.Compression.CompressionLevel.Fastest);
+                        srcStream = new FileStream(src, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    }
+                    catch (UnauthorizedAccessException ex) when (!IsCoreStreamlineDll(slDll))
+                    {
+                        skippedAccessDenied.Add(slDll);
+                        CrashReporter.Log($"[DlssStreamlineService] Skipped '{slDll}' during AppData backup (access denied, e.g. ACL-blocked) — {ex.Message}");
+                        continue;
+                    }
+
+                    using (srcStream)
+                    {
+                        var entry = zip.CreateEntry(slDll, System.IO.Compression.CompressionLevel.Fastest);
+                        entry.LastWriteTime = File.GetLastWriteTime(src);
+                        using var entryStream = entry.Open();
+                        srcStream.CopyTo(entryStream);
                         backed++;
                     }
                 }
@@ -565,11 +656,17 @@ public partial class DlssStreamlineService
 
             if (backed == 0)
             {
-                File.Delete(tmp); // nothing to back up — remove empty zip
+                File.Delete(tmp); // nothing backed up — remove empty zip
+                if (skippedAccessDenied.Count > 0)
+                {
+                    CrashReporter.Log($"[DlssStreamlineService] AppData backup failed for '{gameFolder}' — all present Streamline DLLs were inaccessible");
+                    return false;
+                }
                 return true;
             }
             File.Move(tmp, backupZip);
-            CrashReporter.Log($"[DlssStreamlineService] AppData backup created for '{gameFolder}' ({backed} files → {backupZip})");
+            CrashReporter.Log($"[DlssStreamlineService] AppData backup created for '{gameFolder}' ({backed} files → {backupZip}"
+                + (skippedAccessDenied.Count > 0 ? $", skipped {skippedAccessDenied.Count} ACL-blocked optional DLL(s))" : ")"));
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)

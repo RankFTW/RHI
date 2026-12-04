@@ -94,6 +94,7 @@
 - Fixed DXVK games without their own DXVK choice using Lilium HDR on a normal start when Settings had Development or Stable picked. Update All and automatic updates could then install Lilium HDR's DLLs in them. Only starting with Refresh read the setting.
 - Fixed Nexus Mods downloads trusting the file name the server sends (each download now goes into its own new folder under just its file name), and a download cut short being installed. Nexus download keys are no longer written to RHI's log.
 - Fixed OptiScaler nightly builds older than the newest 30 not downloading when a game is pinned to one (Control Ultimate Edition's frame generation option uses the 4 October 2026 build), and the OptiScaler ⚙ showing such a pin as Latest.
+- Fixed changing a game's Streamline version failing with "RHI couldn't back up this game's Streamline files" when ZeroHook had turned off DeepDVC (sl.deepdvc.dll) in that game. RHI now leaves that file as it is and updates the rest of Streamline.
 
 **Games and detection**
 - Fixed Control from the Epic Games Store not getting the Control Ultimate Edition RenoDX mod and its setup unless you renamed the game. It now gets the same as the Steam copy: the mod, the install dialog with the OptiScaler frame generation option, and the DLSS and renderer.ini steps.
