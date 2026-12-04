@@ -137,6 +137,7 @@ public sealed partial class MainWindow
                 if (_coverGrip != null) _coverGrip.Visibility = Visibility.Visible;
                 // Above or below the page (rows, borders, paddings)
                 ApplySpotlightShelfPosition();
+                if (list != null) HookSpotlightStripFit(list);
                 SyncShelfFromList();
             }
             else
@@ -257,6 +258,8 @@ public sealed partial class MainWindow
 
         if (_shelfPositionBtn != null) _shelfPositionBtn.Visibility = Visibility.Visible;
         ApplySidebarColours();
+        // Narrow windows: shorter search box, wrapped chips, or Filters and counts under the search
+        FitSpotlightStrip();
     }
 
     /// <summary>The Spotlight strip's cog: covers above / below the page, and no background (page colour).</summary>

@@ -119,6 +119,7 @@
 - Fixed Copy Report always showing the overridden Graphics API as the detected one, and added the game's DXVK version choice to it.
 - Fixed a security issue in the library RHI uses to open shader and add-on pack archives (SharpCompress, updated to 1.0).
 - Fixed DLSS / Streamline and Driver Settings for the game RHI opens on sometimes showing no settings (only the driver version and admin line) until you went to another game and back.
+- Fixed the top bar and Spotlight's search row overlapping in a narrow window (the right-hand buttons were drawn over Shaders & Addons, and the collection chips over All / Installed / Favourites). As the window gets narrower, the top bar now hides the last-checked time and the RHI subtitle, then moves its links into a More menu; Spotlight's search row shortens the search box, wraps the collection chips, and then moves Filters, the chips and the game counts onto their own line.
 
 ### Manifest Updates
 - Far Cry 3 now gets its RenoDX mod (the Dunia Engine mod it shares with Far Cry 2), installed into the game's bin folder as a 32-bit DirectX 11 game, with a note that the game must run in DirectX 11 for it to work.

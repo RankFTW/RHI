@@ -206,8 +206,10 @@ public sealed partial class MainWindow
             },
         });
         var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        names.Children.Add(new TextBlock { Text = "RHI", FontSize = 16, FontWeight = Microsoft.UI.Text.FontWeights.Bold, CharacterSpacing = 20, Foreground = TabsTheme.B(TabsTheme.TextPrimary) });
-        names.Children.Add(new TextBlock { Text = L("Simplified PC Gaming"), FontSize = 11, Foreground = TabsTheme.B(TabsTheme.TextMuted) });
+        _topBarRhiText = new TextBlock { Text = "RHI", FontSize = 16, FontWeight = Microsoft.UI.Text.FontWeights.Bold, CharacterSpacing = 20, Foreground = TabsTheme.B(TabsTheme.TextPrimary) };
+        _topBarSubtitle = new TextBlock { Text = L("Simplified PC Gaming"), FontSize = 11, Foreground = TabsTheme.B(TabsTheme.TextMuted) };
+        names.Children.Add(_topBarRhiText);
+        names.Children.Add(_topBarSubtitle);
         brand.Children.Add(names);
         // The brand takes you back to your games (from Settings)
         brand.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
@@ -224,24 +226,17 @@ public sealed partial class MainWindow
             Child = new TextBlock { Text = L("New"), FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = TabsTheme.B("#7FE0A0") },
             Visibility = Visibility.Collapsed,
         };
-        var mods = MakeNavItem(L("Available Mods"), _navModsNew, e =>
-        {
-            if (NewModsBtn.Visibility == Visibility.Visible) NewModsButton_Click(NewModsBtn, e);
-            else HdrModsListBtn_Click(HdrModsListBtn, e);
-        });
+        var mods = MakeNavItem(L("Available Mods"), _navModsNew, OpenAvailableMods);
         TabsTheme.SetHandTip(mods, ToolTipService.GetToolTip(HdrModsListBtn) as string ?? L("Browse every RenoDX and Luma mod"));
         Button shaders = null!;
         shaders = MakeNavItem(L("Shaders & Addons"), null, e =>
         {
             var menu = new MenuFlyout();
-            var a = new MenuFlyoutItem { Text = L("Global Shaders") };
-            a.Click += (s2, e2) => ChooseShadersButton_Click(ChooseShadersItem, e2);
-            var b = new MenuFlyoutItem { Text = L("Global Addons") };
-            b.Click += (s2, e2) => ReShadeAddonsButton_Click(ReShadeAddonsItem, e2);
-            menu.Items.Add(a);
-            menu.Items.Add(b);
+            AddShadersMenuItems(menu.Items);
             menu.ShowAt(shaders, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft });
         });
+        _navMods = mods;
+        _navShaders = shaders;
         nav.Children.Add(mods);
         nav.Children.Add(shaders);
         // ZeroHook: system-wide third-party tool (MainWindow.ZeroHook.cs); shown per Settings › Tools › ZeroHook
@@ -249,8 +244,15 @@ public sealed partial class MainWindow
         zeroHook = MakeNavItem("ZeroHook", null, e => _ = OpenZeroHookFromTopBarAsync(zeroHook));
         TabsTheme.SetHandTip(zeroHook, L("Open ZeroHook by GS, which stops overlays and background bloat hooking into your games."));
         _navZeroHook = zeroHook;
-        RefreshZeroHookNavItem();
         nav.Children.Add(zeroHook);
+        // Shown when the window is too narrow for every item (MainWindow.TopBarFit.cs)
+        Button more = null!;
+        more = MakeNavItem(L("More"), TabsTheme.Icon("", 11), e => ShowNavOverflowMenu(more));
+        more.Visibility = Visibility.Collapsed;
+        _navMore = more;
+        nav.Children.Add(more);
+        _topBarNav = nav;
+        _topBarBrand = brand;
 
         // Right: checked time, refresh, Update All, Help, Settings
         _checkedText = new TextBlock { FontSize = 12, Foreground = TabsTheme.B(TabsTheme.TextMuted), VerticalAlignment = VerticalAlignment.Center };
@@ -296,6 +298,10 @@ public sealed partial class MainWindow
         bar.Children.Add(brand);
         Grid.SetColumn(nav, 1); bar.Children.Add(nav);
         Grid.SetColumn(right, 2); bar.Children.Add(right);
+        _topBarGrid = bar;
+        _topBarRight = right;
+        HookTopBarFit();
+        RefreshZeroHookNavItem();
         return bar;
     }
 

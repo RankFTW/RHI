@@ -23,11 +23,13 @@ public sealed partial class MainWindow
     internal void RefreshZeroHookNavItem()
     {
         if (_navZeroHook == null) return;
-        bool show = ViewModel.Settings.ShowZeroHookInTopBar
-                    && !FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalZeroHook);
-        var vis = show ? Visibility.Visible : Visibility.Collapsed;
-        if (_navZeroHook.Visibility != vis) _navZeroHook.Visibility = vis;
+        // The top bar fit decides the final visibility (a narrow window moves it into More)
+        FitTopBar();
     }
+
+    private bool ZeroHookNavWanted() =>
+        ViewModel.Settings.ShowZeroHookInTopBar
+        && !FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalZeroHook);
 
     /// <summary>Top bar click: notice the first time, then download if needed and open ZeroHook.</summary>
     private async Task OpenZeroHookFromTopBarAsync(Button sender)
