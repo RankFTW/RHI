@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56224,
-  "generated": "2026-12-03T23:29:02Z",
+  "generated": "2026-12-04T01:29:02Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -52637,6 +52637,8 @@
     },
     "Edge of Memories": {
       "steam_appid": 2738170,
+      "dx12": true,
+      "config_path": "<Steam-folder>\\userdata\\<user-id>\\2738170\\remote\\, %LOCALAPPDATA%\\Game\\Saved\\Config\\Windows\\",
       "engine": "Unreal Engine 5"
     },
     "Edge of Nowhere": {
