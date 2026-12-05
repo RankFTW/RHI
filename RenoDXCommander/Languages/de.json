@@ -5326,5 +5326,13 @@
   "A-Z": "A-Z",
   "Game order: {0}. Click for {1}.": "Reihenfolge: {0}. Klicken für {1}.",
   "Last played": "Zuletzt gespielt",
-  "Platform": "Plattform"
+  "Platform": "Plattform",
+  "(pinned)": "(festgelegt)",
+  "cancelled": "abgebrochen",
+  "didn't install (the Extras section shows why)": "nicht installiert (der Bereich Extras zeigt den Grund)",
+  "newest": "neueste",
+  "nothing set": "nichts festgelegt",
+  "wasn't removed (the Extras section shows why)": "nicht entfernt (der Bereich Extras zeigt den Grund)",
+  "{0} step": "{0} Schritt",
+  "{0} steps": "{0} Schritte"
 }

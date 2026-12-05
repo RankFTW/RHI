@@ -4,13 +4,14 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
 internal static class SingleKeyBox
 {
     /// <summary>A virtual-key code as RHI shows it ("None" for 0).</summary>
-    public static string Text(int vk) => vk <= 0 ? "None" : HotkeyManager.FormatHotkeyDisplay($"{vk},0,0,0");
+    public static string Text(int vk) => vk <= 0 ? L("None") : HotkeyManager.FormatHotkeyDisplay($"{vk},0,0,0");
 
     /// <summary>
     /// The box and its ↺ button in a Grid [box | ↺]. <paramref name="onKey"/> gets the new key (0 = None) and returns

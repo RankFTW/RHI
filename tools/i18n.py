@@ -115,7 +115,9 @@ class Lexer:
         self.skip_other_string(k)
         return None, False
 
-    def skip_other_string(self, k):
+    def skip_other_string(self, k, holes=None):
+        """Skips an interpolated / raw literal. holes, if given, gets the (start, end) of each top-level {...}
+        of a $"..." string, so the calls inside them can be scanned too."""
         if k in ('"""', "$raw"):
             start = self.t.find('"""', self.i)
             end = self.t.find('"""', start + 3)
@@ -130,7 +132,9 @@ class Lexer:
                 if c == "{" and self.peek(1) == "{":
                     self.i += 2; continue
                 if c == "{":
-                    depth = 1; self.i += 1; continue
+                    depth = 1; self.i += 1
+                    hole_start = self.i
+                    continue
                 if verbatim and c == '"' and self.peek(1) == '"':
                     self.i += 2; continue
                 if not verbatim and c == "\\":
@@ -151,6 +155,8 @@ class Lexer:
                     depth += 1
                 elif c == "}":
                     depth -= 1
+                    if depth == 0 and holes is not None:
+                        holes.append((hole_start, self.i))
                 self.i += 1
 
     def skip_char_literal(self):
@@ -216,11 +222,20 @@ class Lexer:
         return False
 
 
+IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
 def scan_cs(path, found, errors, lc):
     text = open(path, encoding="utf-8-sig").read()
     lx = Lexer(text, os.path.relpath(path, ROOT))
-    ident = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-    while lx.i < len(text):
+    scan_code(lx, len(text), found, errors, lc)
+
+
+def scan_code(lx, stop, found, errors, lc):
+    """Finds the calls in lx.t[lx.i:stop], including those inside the {...} holes of $"..." strings
+    ($"{name} ({L("nothing set")})" has a translatable string too)."""
+    text, ident = lx.t, IDENT
+    while lx.i < stop:
         c = text[lx.i]
         if text.startswith("//", lx.i) or text.startswith("/*", lx.i):
             lx.skip_ws(); continue
@@ -228,6 +243,14 @@ def scan_cs(path, found, errors, lc):
         if k:
             if k in ('"', '@"'):
                 lx.read_string()
+            elif k in ('$"', '$@"', '@$"'):
+                holes = []
+                lx.skip_other_string(k, holes)
+                end = lx.i
+                for start, hole_end in holes:
+                    lx.i = start
+                    scan_code(lx, hole_end, found, errors, lc)
+                lx.i = end
             else:
                 lx.skip_other_string(k)
             continue

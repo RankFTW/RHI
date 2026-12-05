@@ -629,19 +629,20 @@ internal sealed partial class DetailLayoutHost
         return TabsTheme.TitledCard(L("Driver Settings"), content, version);
     }
 
-    /// <summary>Classic's column title to the short group name used for field labels.</summary>
+    /// <summary>Classic's column title to the short group name used for field labels (translated: it's shown as
+    /// the label of a group's first field).</summary>
     private static string DriverGroupKey(string title) => title switch
     {
-        _ when TextIs(title, "VSync and latency", StringComparison.OrdinalIgnoreCase) => "VSync",
-        _ when TextIs(title, "Power, G-Sync and FPS", StringComparison.OrdinalIgnoreCase) => "Other",
+        _ when TextIs(title, "VSync and latency", StringComparison.OrdinalIgnoreCase) => L("VSync"),
+        _ when TextIs(title, "Power, G-Sync and FPS", StringComparison.OrdinalIgnoreCase) => L("Other"),
         _ => title,
     };
 
     /// <summary>Section headings for the driver groups (the same titles Classic uses).</summary>
     private static string DriverGroupTitle(string group) => group switch
     {
-        _ when group.Equals("VSync", StringComparison.OrdinalIgnoreCase) => L("VSync and latency"),
-        _ when group.Equals("Other", StringComparison.OrdinalIgnoreCase) => L("Power, G-Sync and FPS"),
+        _ when TextIs(group, "VSync", StringComparison.OrdinalIgnoreCase) => L("VSync and latency"),
+        _ when TextIs(group, "Other", StringComparison.OrdinalIgnoreCase) => L("Power, G-Sync and FPS"),
         _ => group,
     };
 

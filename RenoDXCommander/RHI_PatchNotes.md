@@ -5,6 +5,14 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.6.6 Beta
+
+### New
+- **French (Français).** RHI can now be shown in French (Settings › General › Language), thanks to Ilithy and Guillaume0398.
+
+### Bug Fixes
+- Fixed some text staying in English when RHI is set to another language: "None" in the HSF key boxes, the VSync label in Driver Settings, the step count beside Tune presets, "(pinned)" beside GITC Uplift and a few Tune messages.
+
 ## v2.9.6.5
 
 ### New
