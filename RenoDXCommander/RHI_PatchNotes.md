@@ -9,6 +9,9 @@
 - **Colour profiles in Settings › Displays › Monitors.** Each monitor now has a Colour profile choice next to Resolution, Refresh rate and HDR, like Windows Settings › System › Display › Colour profile. It lists the HDR profiles when HDR is on (including the ones Windows HDR Calibration makes) and the SDR profiles when it's off, and switching applies straight away.
 - The Monitors card also has **Windows HDR Calibration** (opens Microsoft's app, or its Microsoft Store page if it isn't installed) and **Display colour calibration** (Windows' SDR calibration) buttons.
 
+### Bug Fixes
+- Fixed RHI's update installing into the folder RHI was first installed to (usually C:\Program Files\RHI) instead of the folder you run RHI from. The setup wizard also now always lets you choose the install folder, instead of skipping that page once RHI has been installed before.
+
 ### Manifest Updates
 - Hela (Xbox) now shows its Steam cover and banner art.
 

@@ -347,10 +347,19 @@ public class UpdateService : IUpdateService
             // Silent update (issue #76): no wizard pages, just Inno Setup's progress window. The previous install
             // folder and shortcut choices are reused (UsePreviousAppDir / UsePreviousTasks), and the installer's
             // silent-only [Run] entry reopens RHI. A downloaded RHI-Setup.exe run by hand still shows the wizard.
+            // /DIR points the update at the folder this RHI runs from: the folder Inno has on record can be a
+            // different (older) install, which would then be updated and opened instead of this copy.
+            var arguments = "/SILENT /SUPPRESSMSGBOXES /NORESTART";
+            var appDir = Path.GetDirectoryName(Environment.ProcessPath)?.TrimEnd('\\');
+            if (!string.IsNullOrEmpty(appDir) && appDir.Length > 2 && !appDir.Contains('"'))
+            {
+                arguments += $" /DIR=\"{appDir}\"";
+                CrashReporter.Log($"[UpdateService.LaunchInstaller] Installing into {appDir}");
+            }
             Process.Start(new ProcessStartInfo
             {
                 FileName        = installerPath,
-                Arguments       = "/SILENT /SUPPRESSMSGBOXES /NORESTART",
+                Arguments       = arguments,
                 UseShellExecute = true,
             });
 

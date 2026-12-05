@@ -30,6 +30,9 @@ UninstallDisplayIcon={app}\{#MyAppExeName}
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
+; Always show the folder page (pre-filled with the previous install folder), so an update run by hand can be
+; pointed at the folder the user actually runs RHI from. Inno's default (auto) skips it once any install is recorded.
+DisableDirPage=no
 OutputDir={#InstallerOutputDir}
 OutputBaseFilename=RHI-Setup
 SetupIconFile={#PublishDir}\icon.ico
