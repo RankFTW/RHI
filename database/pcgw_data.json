@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56236,
-  "generated": "2026-12-05T09:32:06Z",
+  "generated": "2026-12-05T13:33:02Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -105860,8 +105860,8 @@
     "Mixtape": {
       "steam_appid": 2582320,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\NewMoon\\Saved\\Config\\Windows\\",
-      "config_path_xbox": "%LOCALAPPDATA%\\NewMoon\\Saved\\Config\\WinGDK\\",
+      "config_path": "%LOCALAPPDATA%\\NewMoon\\Saved\\Config\\Windows\\GameUserSettings.ini, %LOCALAPPDATA%\\NewMoon\\Saved\\SaveGames\\Steam\\<user-id>\\SharedGameSettings.sav",
+      "config_path_xbox": "%LOCALAPPDATA%\\NewMoon\\Saved\\Config\\WinGDK",
       "engine": "Unreal Engine 5"
     },
     "Mizari Loves Company": {
@@ -119308,7 +119308,7 @@
     "Over the Hedge": {
       "dx9": true,
       "config_path": "%USERPROFILE%\\Documents\\Activision\\Over the Hedge\\Save\\savegame\\settings##",
-      "engine": "Torque Game Engine"
+      "engine": "EOR Engine"
     },
     "Over the Hill": {
       "steam_appid": 2929250,
@@ -130223,6 +130223,7 @@
     },
     "Queen's Domain": {
       "steam_appid": 1799840,
+      "dx11": true,
       "config_path": "%LOCALAPPDATA%\\QueensDomain\\Saved\\Config\\WindowsNoEditor\\",
       "engine": "Unreal Engine 4"
     },
