@@ -245,6 +245,12 @@ public sealed partial class MainWindow
         TabsTheme.SetHandTip(zeroHook, L("Open ZeroHook by GS, which stops overlays and background bloat hooking into your games."));
         _navZeroHook = zeroHook;
         nav.Children.Add(zeroHook);
+        // UPM: Ultra+ Manager, the Ultra+ team's mod manager (MainWindow.Upm.cs): opens it, or downloads and installs it
+        Button upm = null!;
+        upm = MakeNavItem("Ultra+ Mod Manager", null, e => _ = OpenUpmFromTopBarAsync(upm));
+        TabsTheme.SetHandTip(upm, L("Open Ultra+ Manager, the Ultra+ team's mod manager. If it isn't installed, RHI downloads and installs it."));
+        _navUpm = upm;
+        nav.Children.Add(upm);
         // Shown when the window is too narrow for every item (MainWindow.TopBarFit.cs)
         Button more = null!;
         more = MakeNavItem(L("More"), TabsTheme.Icon("", 11), e => ShowNavOverflowMenu(more));

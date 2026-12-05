@@ -4,7 +4,7 @@
 // collection chips over the All / Installed / Favourites switch).
 //
 // Top bar, in order as space runs out: the "Checked Xm ago" text hides, the brand drops its subtitle, then
-// the nav items move into a "More" menu from the end (ZeroHook, Shaders & Addons, Available Mods).
+// the nav items move into a "More" menu from the end (UPM, ZeroHook, Shaders & Addons, Available Mods).
 // Spotlight strip: the search box narrows (320 → 180), the collection chips wrap, and when even that
 // doesn't fit the Filters / chips / counts group moves to its own row under the search.
 // Widths are measured while an item is shown and remembered, so the result doesn't depend on what the
@@ -50,11 +50,12 @@ public sealed partial class MainWindow
     {
         if (_topBarGrid == null || _topBarBrand == null || _topBarRight == null || _checkedText == null
             || _topBarSubtitle == null || _topBarRhiText == null || _navMods == null || _navShaders == null
-            || _navZeroHook == null || _navMore == null) return;
+            || _navZeroHook == null || _navUpm == null || _navMore == null) return;
         try
         {
             var wanted = new List<Button> { _navMods, _navShaders };
             if (ZeroHookNavWanted()) wanted.Add(_navZeroHook);
+            if (UpmNavWanted()) wanted.Add(_navUpm);
 
             double avail = _topBarGrid.ActualWidth;
             bool showChecked = true, fullBrand = true;
@@ -96,6 +97,7 @@ public sealed partial class MainWindow
                 if (i >= shown) _navOverflow.Add(wanted[i]);
             }
             if (!wanted.Contains(_navZeroHook)) SetVis(_navZeroHook, false);
+            if (!wanted.Contains(_navUpm)) SetVis(_navUpm, false);
             SetVis(_navMore, _navOverflow.Count > 0);
         }
         catch (Exception ex)
@@ -152,6 +154,12 @@ public sealed partial class MainWindow
                     var z = new MenuFlyoutItem { Text = "ZeroHook" };
                     z.Click += (s, e) => _ = OpenZeroHookFromTopBarAsync(anchor);
                     menu.Items.Add(z);
+                }
+                else if (ReferenceEquals(item, _navUpm))
+                {
+                    var u = new MenuFlyoutItem { Text = "Ultra+ Mod Manager" };
+                    u.Click += (s, e) => _ = OpenUpmFromTopBarAsync(anchor);
+                    menu.Items.Add(u);
                 }
             }
             if (menu.Items.Count == 0) return;

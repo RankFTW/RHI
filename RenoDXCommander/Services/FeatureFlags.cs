@@ -67,6 +67,8 @@ public static class FeatureFlags
     public const string ExperimentalCrcgi = "crcgi";
     public const string ExperimentalFrameWarp = "framewarp";
     public const string ExperimentalZeroHook = "zerohook";
+    /// <summary>Top bar UPM (Ultra+ Manager) item (MainWindow.Upm.cs).</summary>
+    public const string ExperimentalUpm = "upm";
 
     /// <summary>
     /// An Experimental item the manifest took out ("experimentalHidden": ["urti"]): not offered for new installs, but
