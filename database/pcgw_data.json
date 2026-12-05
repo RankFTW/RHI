@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56237,
-  "generated": "2026-12-05T19:33:02Z",
+  "generated": "2026-12-05T23:33:04Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -52801,7 +52801,7 @@
       "engine": "GameMaker"
     },
     "EFootball": {
-      "dx11": true,
+      "dx12": true,
       "config_path": "%USERPROFILE%\\Documents\\KONAMI\\eFootball\\ST",
       "config_path_xbox": "%USERPROFILE%\\Documents\\KONAMI\\eFootball\\MS",
       "engine": "Unreal Engine 5"
