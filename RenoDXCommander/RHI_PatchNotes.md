@@ -5,7 +5,7 @@
 
 ## v2.9.6.5 Beta 1
 
-> **Note:** From v2.9.6.5 onwards, RHI reserves the right to remove any mod that is not actively supported, and gives priority to mods that are actively in development or have finished development. That said, the developer is fickle and will ultimately do whatever they want.
+> **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
 ### New
 - **Ultra+ Mod Manager in the top bar.** A new Ultra+ Mod Manager button next to ZeroHook opens Ultra+ Manager, the Ultra+ team's own mod manager. If it isn't installed yet, RHI offers to download the latest version and starts its installer.
