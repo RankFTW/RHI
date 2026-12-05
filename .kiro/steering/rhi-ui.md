@@ -210,6 +210,8 @@ Set `comboInit = false` right after `Children.Add(combo)` — NOT at end of bloc
 - Signal file: `%LocalAppData%\RHI\rhi_shutdown_requested`
 - 2-second `DispatcherTimer` checks existence. When found: delete, set `_forceClose`, close.
 
+- **No `>` quote blocks in `RHI_PatchNotes.md`**: What's New renders it with the Labs `MarkdownTextBlock`, whose quotes don't wrap (Dec 2026, the supported-mods note ran off the window). Use a bold-led paragraph instead.
+
 ## TextBox Persistence Pitfall
 - Settings page text boxes save on Enter **and** on LostFocus (ScreenshotPathBox, AddonWatchFolderBox, PeakNitsBox; handlers in `MainWindow.Events.SettingsInputs.cs`). Hotkey boxes (HotkeyBox, ScreenshotHotkeyBox, UlHotkeyBox) persist the captured key immediately. The "Write ... to all games" buttons still read the box and persist before writing to games; keep that, since a click can run before LostFocus has saved.
 - New Settings text boxes must do the same (save on Enter + LostFocus, compare with the saved value first so repeated focus changes don't re-save). Don't rely on an Apply button to persist a typed value.
