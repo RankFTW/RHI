@@ -240,6 +240,13 @@ public sealed partial class MainWindow
         _navShaders = shaders;
         nav.Children.Add(mods);
         nav.Children.Add(shaders);
+        // Divider: RHI's own items left of it, third-party tools (ZeroHook, UPM) right of it (FitTopBar shows it with them)
+        _navToolsDivider = new Border
+        {
+            Width = 1, Height = 20, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 0),
+            Background = TabsTheme.B("#2A3446"),
+        };
+        nav.Children.Add(_navToolsDivider);
         // ZeroHook: system-wide third-party tool (MainWindow.ZeroHook.cs); shown per Settings › Tools › ZeroHook
         Button zeroHook = null!;
         zeroHook = MakeNavItem("ZeroHook", null, e => _ = OpenZeroHookFromTopBarAsync(zeroHook));

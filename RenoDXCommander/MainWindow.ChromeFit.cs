@@ -38,6 +38,9 @@ public sealed partial class MainWindow
         _topBarRight.SizeChanged += (s, e) => FitTopBar();
     }
 
+    /// <summary>Thin line between RHI's own nav items and the third-party tools (ZeroHook, UPM).</summary>
+    private Border? _navToolsDivider;
+
     /// <summary>Width of an element when shown: measured now if it's shown, else the last measured width.</summary>
     private double FitWidth(FrameworkElement el, double guess)
     {
@@ -72,9 +75,11 @@ public sealed partial class MainWindow
                 var widths = wanted.Select(b => FitWidth(b, 130)).ToList();
                 double moreW = FitWidth(_navMore, 90);
 
+                // The divider takes room once a third-party tool (index 2 on) is shown
+                double dividerW = 1 + 8 + navSpacing;
                 double NavWidth(int n)
                 {
-                    double w = 0;
+                    double w = n > 2 ? dividerW : 0;
                     for (int i = 0; i < n; i++) w += widths[i] + (i > 0 ? navSpacing : 0);
                     if (n < widths.Count) w += (n > 0 ? navSpacing : 0) + moreW;
                     return w;
@@ -98,6 +103,8 @@ public sealed partial class MainWindow
             }
             if (!wanted.Contains(_navZeroHook)) SetVis(_navZeroHook, false);
             if (!wanted.Contains(_navUpm)) SetVis(_navUpm, false);
+            if (_navToolsDivider != null)
+                SetVis(_navToolsDivider, _navZeroHook.Visibility == Visibility.Visible || _navUpm.Visibility == Visibility.Visible);
             SetVis(_navMore, _navOverflow.Count > 0);
         }
         catch (Exception ex)

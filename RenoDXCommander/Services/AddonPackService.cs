@@ -894,10 +894,16 @@ public class AddonPackService : IAddonPackService
 
         // 3. Resolve where ReShade loads addons from (reshade.ini AddonPath, else the game folder)
         //    and create it if missing. Game-root files (e.g. nvngx_dlssnr.dll) are still checked in installPath.
+        //    Never create the game folder itself: a game the user deleted (often a manually added one, whose
+        //    card and install record stay) had its folder re-made with add-ons in it on every sync.
+        if (!Directory.Exists(installPath))
+        {
+            CrashReporter.Log($"[AddonPackService.DeployAddonsForGame] Skipping '{gameName}' — game folder no longer exists: {installPath}");
+            return 0;
+        }
         string deployDir;
         try
         {
-            Directory.CreateDirectory(installPath);
             deployDir = ModInstallService.GetAddonDeployPath(installPath);
             Directory.CreateDirectory(deployDir);
         }

@@ -5,7 +5,7 @@
 
 ## v2.9.6.5 Beta 1
 
-> **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
+**A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
 ### New
 - **Ultra+ Mod Manager in the top bar.** A new Ultra+ Mod Manager button next to ZeroHook opens Ultra+ Manager, the Ultra+ team's own mod manager. If it isn't installed yet, RHI offers to download the latest version and starts its installer.
@@ -17,9 +17,11 @@
 - **20/30 FG Unlock settings for version 0.4.3.** The ⚙ has the mod's new Super Resolution modes (Auto Performance, Auto Precision, M-PERF, L-PERF) and a new Ray Reconstruction setting (Off, Performance, Mixed). These choices are now also kept when the mod updates, instead of going back to Off.
 - **RHI overlay: Links card.** The overlay's game links now have their own card, with PCGamingWiki, Nexus Mods and Steam Community first, then the game's mod pages (Ultrawide fix, Ultra+, mod notes, Discord). Mod notes have their own card above it.
 - **Simplified Chinese (简体中文) now covers nearly all of RHI's text**, thanks to HuaHua-Technophile and Juij.
+- The top bar has a divider between RHI's own items (Available Mods, Shaders & Addons) and the separate tools (ZeroHook, Ultra+ Mod Manager).
 
 ### Bug Fixes
 - Fixed RHI's update installing into the folder RHI was first installed to (usually C:\Program Files\RHI) instead of the folder you run RHI from. The setup wizard also now always lets you choose the install folder, instead of skipping that page once RHI has been installed before.
+- Fixed RHI re-creating a game's folder and putting ReShade add-ons and shaders back in it after the game was deleted (most often a manually added game).
 
 ### Manifest Updates
 - Hela (Xbox) now shows its Steam cover and banner art.

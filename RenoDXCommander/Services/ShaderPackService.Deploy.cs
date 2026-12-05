@@ -139,6 +139,17 @@ public partial class ShaderPackService
     }
 
     /// <summary>
+    /// False (and logged) when the game folder is gone. Deploying would re-create it (CreateDirectory makes the whole
+    /// chain): a deleted game, often a manually added one whose card stays, got its folder back with shaders on every sync.
+    /// </summary>
+    private static bool GameFolderExists(string gameDir, string caller)
+    {
+        if (!string.IsNullOrWhiteSpace(gameDir) && Directory.Exists(gameDir)) return true;
+        CrashReporter.Log($"[ShaderPackService.{caller}] Skipping — game folder no longer exists: {gameDir}");
+        return false;
+    }
+
+    /// <summary>
     /// Writes the RHI ownership marker into the reshade-shaders folder.
     /// Call after creating the folder so future runs recognise it as ours.
     /// </summary>
@@ -186,6 +197,7 @@ public partial class ShaderPackService
     public void DeployToGameFolder(string gameDir, IEnumerable<string>? packIds = null,
         Dictionary<string, HashSet<string>>? fileExclusions = null)
     {
+        if (!GameFolderExists(gameDir, "DeployToGameFolder")) return;
         var rsDir = Path.Combine(gameDir, GameReShadeShaders);
 
         // If an existing reshade-shaders folder is NOT ours, preserve it; if it can't be moved
@@ -279,6 +291,7 @@ public partial class ShaderPackService
     public void SyncGameFolder(string gameDir, IEnumerable<string>? selectedPackIds = null,
         Dictionary<string, HashSet<string>>? fileExclusions = null)
     {
+        if (!GameFolderExists(gameDir, "SyncGameFolder")) return;
         // Shaders a component needs in this game whatever the shader selection (GITC Uplift)
         IReadOnlyList<(string Rel, string Source)> extras = Array.Empty<(string, string)>();
         try { extras = ExtraGameFiles?.Invoke(gameDir) ?? extras; }
