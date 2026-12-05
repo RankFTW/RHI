@@ -9,6 +9,7 @@
 
 ### New
 - **French (Français).** RHI can now be shown in French (Settings › General › Language), thanks to Ilithy and Guillaume0398.
+- **Gyro4All.** The game settings ⚙ has a new Controller section that installs [Gyro4All](https://github.com/gfgerard/Gyro4All) by gfgerard, which lets a controller's gyro turn the game's own camera while you still use the sticks. Install, update and uninstall follow the mod's own instructions. Updates keep your Gyro4All settings, and Update All includes it. You can install it as winmm.dll or version.dll, and a small controller icon next to 32-bit / 64-bit shows which games have it. It's for offline single-player games, so games on RHI's anti-cheat list can't install it.
 
 ### Bug Fixes
 - Fixed some text staying in English when RHI is set to another language: "None" in the HSF key boxes, the VSync label in Driver Settings, the step count beside Tune presets, "(pinned)" beside GITC Uplift and a few Tune messages.

@@ -71,6 +71,9 @@ internal sealed partial class DetailLayoutHost
         AddOverlayRow(overlay, card);
         AddDisplayModeRow(overlay, card, openDisplayModes);
 
+        var controller = Group();
+        AddGyro4AllRow(controller, card);
+
         var reset = Group();
         AddResetRow(reset, card);
 
@@ -79,6 +82,7 @@ internal sealed partial class DetailLayoutHost
             (L("Game"), game),
             (L("Launching"), launching),
             (L("Overlay and display"), overlay),
+            (L("Controller"), controller),
             (L("Reset"), reset),
         };
     }

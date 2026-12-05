@@ -180,6 +180,7 @@ public partial class DetailPanelBuilder
         _window.Detail64BitBadge.Visibility = !card.Is32Bit ? Visibility.Visible : Visibility.Collapsed;
         ToolTipService.SetToolTip(_window.Detail32BitBadge, L("32-bit game. Some components aren't available for 32-bit games."));
         ToolTipService.SetToolTip(_window.Detail64BitBadge, L("64-bit game."));
+        UpdateGyro4AllBadge(_window, card);
 
         // Wiki status badge — hidden from main UI, shown inside Info button dialog instead
         _window.DetailWikiBadge.Visibility = Visibility.Collapsed;
@@ -476,6 +477,36 @@ public partial class DetailPanelBuilder
         window.DetailGraphicsApiBadgePanel.Visibility =
             window.DetailGraphicsApiBadgePanel.Children.Count > 0
             ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private const string Gyro4AllBadgeTag = "Gyro4AllBadge";
+
+    /// <summary>
+    /// Classic header: a controller glyph after the 32-bit / 64-bit badge when Gyro4All is installed (built in C#,
+    /// added to the badges' StackPanel; Tabs / Spotlight add their own chip in DetailLayoutHost.RefreshHeader).
+    /// </summary>
+    internal static void UpdateGyro4AllBadge(MainWindow window, GameCardViewModel card)
+    {
+        if (window.Detail64BitBadge.Parent is not Panel host) return;
+        var existing = host.Children.OfType<Border>().FirstOrDefault(b => Gyro4AllBadgeTag.Equals(b.Tag));
+        if (card.Gyro4AllRecord is not { } rec)
+        {
+            if (existing != null) host.Children.Remove(existing);
+            return;
+        }
+        var badge = existing ?? new Border
+        {
+            Tag = Gyro4AllBadgeTag,
+            CornerRadius = new CornerRadius(5),
+            Padding = new Thickness(6, 2, 6, 2),
+            Background = UIFactory.Brush(ResourceKeys.ChipDefaultBrush),
+            BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
+            BorderThickness = new Thickness(1),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new FontIcon { Glyph = "", FontSize = 12, Foreground = UIFactory.Brush(ResourceKeys.ChipTextBrush) },
+        };
+        ToolTipService.SetToolTip(badge, L("Gyro4All installed (v{0})", rec.InstalledVersion));
+        if (existing == null) host.Children.Add(badge);
     }
 
     /// <summary>A small header tag in the API badge panel (same look as the API tags).</summary>

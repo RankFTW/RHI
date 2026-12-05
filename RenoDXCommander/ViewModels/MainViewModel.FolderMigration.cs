@@ -98,6 +98,7 @@ public partial class MainViewModel
         foreach (var r in _installer.LoadAll()) Add(r.GameName, r.Store, r.InstallPath);
         foreach (var r in LumaService.GetAllRecords()) Add(r.GameName, r.Store, r.InstallPath);
         foreach (var r in _refService.GetRecords()) Add(r.GameName, r.Store, r.InstallPath);
+        foreach (var r in Gyro4AllSvc.GetRecords()) Add(r.GameName, r.Store, r.InstallPath);
         foreach (var r in _dxvkService.LoadAllRecords()) Add(r.GameName, r.Store, r.InstallPath);
 
         foreach (var game in candidates)
@@ -262,6 +263,7 @@ public partial class MainViewModel
         if (card.LumaRecord != null && Old(card.LumaRecord.InstallPath)) card.LumaRecord.InstallPath = newDir;
         if (card.RefRecord != null && Old(card.RefRecord.InstallPath)) card.RefRecord.InstallPath = newDir;
         if (card.DxvkRecord != null && Old(card.DxvkRecord.InstallPath)) card.DxvkRecord.InstallPath = newDir;
+        if (card.Gyro4AllRecord != null && Old(card.Gyro4AllRecord.InstallPath)) card.Gyro4AllRecord.InstallPath = newDir;
         card.NotifyAll();
         SaveLibrary();
     }

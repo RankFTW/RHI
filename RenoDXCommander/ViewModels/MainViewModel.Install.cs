@@ -868,6 +868,8 @@ public partial class MainViewModel
             }
         }
 
+        ApplyGyro4AllRecord(card, Gyro4AllSvc.GetRecords());
+
         _allCards.Add(card);
         card.DispatcherQueue = DispatcherQueue;  // Set dispatcher for newly added card
         _allCards = _allCards.OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase).ToList();

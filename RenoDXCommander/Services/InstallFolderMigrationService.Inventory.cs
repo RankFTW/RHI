@@ -322,6 +322,20 @@ public partial class InstallFolderMigrationService
             b.File(g, "dinput8.dll.rhi_standard_backup", suffix: null);
         }
 
+        // ── Gyro4All (proxy DLL + its folder) ────────────────────────────────
+        if (_gyro != null)
+        {
+            var gyros = _gyro.GetRecords().Where(r => Mine(r.GameName)).ToList();
+            foreach (var r in gyros.Where(r => IsOld(r.InstallPath))) ctx.RecordPaths.Add(r.InstallPath);
+            var gyroOld = gyros.FirstOrDefault(r => IsOld(r.InstallPath));
+            if (gyroOld != null)
+            {
+                var g = b.Group("Gyro4All", gyros.Any(r => IsNew(r.InstallPath)));
+                b.File(g, gyroOld.DllName, requireBackup: false);
+                b.Dir(g, Gyro4AllService.FolderName);
+            }
+        }
+
         // ── DXVK ─────────────────────────────────────────────────────────────
         var dxvks = _dxvk.LoadAllRecords().Where(r => Mine(r.GameName)).ToList();
         foreach (var r in dxvks.Where(r => IsOld(r.InstallPath))) ctx.RecordPaths.Add(r.InstallPath);

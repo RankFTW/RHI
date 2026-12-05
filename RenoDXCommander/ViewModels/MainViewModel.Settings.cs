@@ -1964,6 +1964,7 @@ public partial class MainViewModel
                 (c.DxvkStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDxvk) ||
                 (c.RefStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllRef) ||
                 (c.LumaStatus == GameStatus.UpdateAvailable) ||
+                c.Gyro4AllUpdateAvailable ||
                 (c.DofFixStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDofFix))
             && Directory.Exists(c.InstallPath);
 
@@ -2134,7 +2135,9 @@ public partial class MainViewModel
             string? recordPath = otherCopy ? renamed?.InstallPath : null;
             _dxvkService.RenameRecords(oldName, newName, recordPath);
             _refService.RenameRecords(oldName, newName, recordPath);
+            Gyro4AllSvc.RenameRecords(oldName, newName, recordPath);
             CustomDlls.RenameRecords(oldName, newName, recordPath);
+            if (renamed?.Gyro4AllRecord != null) renamed.Gyro4AllRecord.GameName = newName;
             if (renamed?.DxvkRecord != null) renamed.DxvkRecord.GameName = newName;
             if (renamed?.RefRecord != null) renamed.RefRecord.GameName = newName;
         }

@@ -296,6 +296,18 @@ public partial class MainViewModel
             });
     }
 
+    /// <summary>Updates Gyro4All where an update is available (no auto-update, no exclusions for now).</summary>
+    public Task UpdateAllGyro4AllAsync() => _updateOrchestrationService.UpdateAllGyro4AllAsync(
+        _allCards, DispatcherQueue,
+        () =>
+        {
+            HasUpdatesAvailable = AnyUpdateAvailable;
+            OnPropertyChanged(nameof(AnyUpdateAvailable));
+            OnPropertyChanged(nameof(UpdateAllBtnBackground));
+            OnPropertyChanged(nameof(UpdateAllBtnForeground));
+            OnPropertyChanged(nameof(UpdateAllBtnBorder));
+        });
+
     public Task UpdateAllLumaAsync() => UpdateAllLumaAsync(_allCards);
 
     /// <summary>Updates only the given cards (the silent auto-updater passes the outdated, non-running ones).</summary>
