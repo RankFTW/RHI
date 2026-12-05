@@ -422,8 +422,8 @@ public partial class DialogService
             // What changed since the version the user had before, above this version's full notes
             if (changedSince is { } cs && sections[index].Version == cs.Heading)
                 body = PatchNotesChanges.InsertBlock(body, cs.Block);
-            // The GitHub token tip stays above the newest version only
-            markdown.Text = index == 0 && preamble.Length > 0 ? preamble + "\n\n---\n\n" + body : body;
+            // The text above the first version (GitHub token tip, supported mods note) shows above every version
+            markdown.Text = preamble.Length > 0 ? preamble + "\n\n---\n\n" + body : body;
             scrollViewer.ChangeView(null, 0, null, true);
         }
 
