@@ -9,7 +9,7 @@
     "anrFg": true,
     "experimentalHidden": ["crcgi"]
   },
-  "languages": ["de", "zh-CN"],
+  "languages": ["de", "zh-CN", "fr"],
   "blacklistPrefixes": [
     "Battle.net.",
     "World of Tanks",
