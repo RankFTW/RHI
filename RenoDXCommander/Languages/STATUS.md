@@ -7,4 +7,5 @@ English strings: 5297
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
 | de | Deutsch | 100% (5297 of 5297) | 0 | 27 |
+| fr | Français | 100% (5297 of 5297) | 0 | 0 |
 | zh-CN | 简体中文 | 99% (5263 of 5297) | 34 | 3 |
