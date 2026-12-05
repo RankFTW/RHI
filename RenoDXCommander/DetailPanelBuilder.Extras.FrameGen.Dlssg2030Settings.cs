@@ -101,9 +101,19 @@ public partial class DetailPanelBuilder
             new[] { (L("Exact"), "0"), (L("Exact, optimised (default)"), "1"), (L("Fast"), "2"), (L("Fastest"), "3") });
 
         AddSetting(L("Super Resolution"),
-            L("RTX 20/30 only. Pins DLSS preset M or L. INT8 uses the mod's faster kernels: quicker in Performance and Ultra Performance, slower than the game's default in Quality, Balanced and DLAA. No effect while Ray Reconstruction is on."),
+            L("RTX 20/30 only. Speeds up DLSS Super Resolution with the mod's own kernels. Auto Performance is the fastest, Auto Precision stays closest to NVIDIA's image; both speed up only the Performance and Ultra Performance modes. " +
+              "The M / L options pin that preset on every quality mode (slower than the game's default in Quality, Balanced and DLAA); FP16 runs NVIDIA's own kernels for comparison. No effect while Ray Reconstruction is on."),
             "SuperResolution", "Mode", "Off",
-            new[] { (L("Off (default)"), "Off"), ("M-INT8", "M-INT8"), ("L-INT8", "L-INT8"), ("M-FP16", "M-FP16"), ("L-FP16", "L-FP16") });
+            new[]
+            {
+                (L("Off (default)"), "Off"), (L("Auto Performance"), "Auto-PERF"), (L("Auto Precision"), "Auto-INT8"),
+                ("M-PERF", "M-PERF"), ("L-PERF", "L-PERF"), ("M-INT8", "M-INT8"), ("L-INT8", "L-INT8"), ("M-FP16", "M-FP16"), ("L-FP16", "L-FP16"),
+            });
+
+        AddSetting(L("Ray Reconstruction"),
+            L("RTX 20/30 only, needs NVIDIA driver 580 or newer. Speeds up DLSS Ray Reconstruction with the mod's own kernels. Performance is the fastest, Mixed stays closest to NVIDIA's image. Off leaves the game's own Ray Reconstruction untouched."),
+            "RayReconstruction", "Mode", "Off",
+            new[] { (L("Off (default)"), "Off"), (L("Performance"), "Performance"), (L("Mixed"), "Mixed") });
 
         AddSetting(L("Log detail"),
             L("Details records whether the mod loaded and why frame generation is off. Use it to check the install or report a problem."),

@@ -8,6 +8,8 @@
 ### Changes
 - **Colour profiles in Settings › Displays › Monitors.** Each monitor now has a Colour profile choice next to Resolution, Refresh rate and HDR, like Windows Settings › System › Display › Colour profile. It lists the HDR profiles when HDR is on (including the ones Windows HDR Calibration makes) and the SDR profiles when it's off, and switching applies straight away.
 - The Monitors card also has **Windows HDR Calibration** (opens Microsoft's app, or its Microsoft Store page if it isn't installed) and **Display colour calibration** (Windows' SDR calibration) buttons.
+- **20/30 FG Unlock settings for version 0.4.3.** The ⚙ has the mod's new Super Resolution modes (Auto Performance, Auto Precision, M-PERF, L-PERF) and a new Ray Reconstruction setting (Off, Performance, Mixed). These choices are now also kept when the mod updates, instead of going back to Off.
+- **RHI overlay: Links card.** The overlay's game links now have their own card, with PCGamingWiki, Nexus Mods and Steam Community first, then the game's mod pages (Ultrawide fix, Ultra+, mod notes, Discord). Mod notes have their own card above it.
 
 ### Bug Fixes
 - Fixed RHI's update installing into the folder RHI was first installed to (usually C:\Program Files\RHI) instead of the folder you run RHI from. The setup wizard also now always lets you choose the install folder, instead of skipping that page once RHI has been installed before.

@@ -3,7 +3,7 @@
 //   Home: session time, total playtime (Steam's, else RHI's own count), battery.
 //   Achievements (OverlayWindow.Achievements.cs), Screenshots (OverlayWindow.Screenshots.cs).
 //   This game: what RHI has installed (with versions and update marks) and the DLSS / Streamline files.
-//   Info and links: your own notes for the game, RenoDX / Luma notes and the game's links.
+//   Info and links: your own notes for the game, RenoDX / Luma notes, and a Links card (PCGamingWiki, Nexus Mods, Steam Community, mod pages).
 // Sections are rebuilt each time the overlay opens (cheap, and always current).
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -331,7 +331,7 @@ internal sealed partial class OverlayWindow
         _notesBox.LostFocus += (_, _) => SaveNotes();
         _infoBox.Children.Add(MakeCard(L("Your notes"), _notesBox, stretch: true));
 
-        // Mod notes and links share one card (kept short so the column fits without scrolling)
+        // RenoDX / Luma notes
         var info = new StackPanel { Spacing = 10 };
         bool both = !string.IsNullOrWhiteSpace(card.Notes) && card.IsLumaMode && !string.IsNullOrWhiteSpace(card.LumaNotes);
         if (!string.IsNullOrWhiteSpace(card.Notes))
@@ -352,13 +352,21 @@ internal sealed partial class OverlayWindow
                 && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp))
                 links.Add((label, url!));
         }
-        Link("Nexus Mods", card.NexusModsUrl);
         Link("PCGamingWiki", card.PcgwUrl);
+        Link("Nexus Mods", card.NexusModsUrl);
+        int? appId = null;
+        try { appId = DetailPanelBuilder.ResolveCommunityAppId(card, _manifest()); }
+        catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.Info] App id lookup failed — {ex.Message}"); }
+        if (appId is int id) Link("Steam Community", $"https://steamcommunity.com/app/{id}");
         Link(L("Ultrawide fix"), card.UwFixUrl);
         Link("Ultra+", card.UltraPlusUrl);
         Link(card.IsLumaMode ? L("RenoDX notes") : L("Mod notes"), card.NotesUrl);
         if (card.IsLumaMode) Link(L("Luma notes"), card.LumaNotesUrl);
         Link("Discord", card.DiscordUrl);
+        if (info.Children.Count > 0)
+            _infoBox.Children.Add(MakeCard(L("Mod notes"), info, stretch: true));
+
+        // Links: the game's pages (PCGamingWiki, Nexus Mods, Steam Community) and its mod pages
         if (links.Count > 0)
         {
             var wrap = new Controls.WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
@@ -375,10 +383,8 @@ internal sealed partial class OverlayWindow
                 };
                 wrap.Children.Add(btn);
             }
-            info.Children.Add(wrap);
+            _infoBox.Children.Add(MakeCard(L("Links"), wrap, stretch: true));
         }
-        if (info.Children.Count > 0)
-            _infoBox.Children.Add(MakeCard(links.Count > 0 && info.Children.Count > 1 ? L("Mod notes and links") : links.Count > 0 ? L("Links") : L("Mod notes"), info, stretch: true));
     }
 
     private TextBox? _notesBox;

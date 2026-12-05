@@ -5305,5 +5305,10 @@
   "The colour profile Windows uses for this monitor in SDR (Settings › System › Display › Colour profile).": "Das Farbprofil, das Windows für diesen Monitor in SDR nutzt (Einstellungen › System › Anzeige › Farbprofil).",
   "Windows didn't switch {0} to the colour profile {1}.": "Windows hat {0} nicht auf das Farbprofil {1} umgestellt.",
   "Windows HDR Calibration": "Windows HDR-Kalibrierung",
-  "{0} colour profile": "{0}: Farbprofil"
+  "{0} colour profile": "{0}: Farbprofil",
+  "Auto Performance": "Auto (Leistung)",
+  "Auto Precision": "Auto (Präzision)",
+  "Mixed": "Gemischt",
+  "RTX 20/30 only, needs NVIDIA driver 580 or newer. Speeds up DLSS Ray Reconstruction with the mod's own kernels. Performance is the fastest, Mixed stays closest to NVIDIA's image. Off leaves the game's own Ray Reconstruction untouched.": "Nur RTX 20/30, braucht NVIDIA-Treiber 580 oder neuer. Beschleunigt DLSS Ray Reconstruction mit den eigenen Kernels der Mod. Leistung ist am schnellsten, Gemischt bleibt am nächsten an NVIDIAs Bild. Aus lässt die Ray Reconstruction des Spiels unverändert.",
+  "RTX 20/30 only. Speeds up DLSS Super Resolution with the mod's own kernels. Auto Performance is the fastest, Auto Precision stays closest to NVIDIA's image; both speed up only the Performance and Ultra Performance modes. The M / L options pin that preset on every quality mode (slower than the game's default in Quality, Balanced and DLAA); FP16 runs NVIDIA's own kernels for comparison. No effect while Ray Reconstruction is on.": "Nur RTX 20/30. Beschleunigt DLSS Super Resolution mit den eigenen Kernels der Mod. Auto (Leistung) ist am schnellsten, Auto (Präzision) bleibt am nächsten an NVIDIAs Bild; beide beschleunigen nur die Modi Performance und Ultra Performance. Die M-/L-Optionen legen dieses Preset für jeden Qualitätsmodus fest (in Quality, Balanced und DLAA langsamer als der Standard des Spiels); FP16 nutzt zum Vergleich NVIDIAs eigene Kernels. Keine Wirkung, solange Ray Reconstruction an ist."
 }
