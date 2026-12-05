@@ -1,5 +1,6 @@
 // GameJournalStore.cs -- per-game data the RHI overlay keeps: your own notes for a game, and RHI's own
-// playtime count (minutes the game was the window in front, for games whose store doesn't give one).
+// playtime count (minutes the game was the window in front, for games whose store doesn't give one), and when RHI
+// last saw each game played (launched from RHI or counted as playtime; used by the game list's Last played sort).
 // Saved in %LocalAppData%\RHI\game_journal.json, keyed "GameName|Store" (GameKey). Thread-safe.
 // Game renames call MigrateGameRename (GameNameService.RenameGame).
 
@@ -11,6 +12,8 @@ internal static class GameJournalStore
     {
         public Dictionary<string, string> Notes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, long> PlaytimeSeconds { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>When each game was last played (UTC, ISO 8601).</summary>
+        public Dictionary<string, string> LastPlayed { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>When RHI started counting playtime (UTC, ISO 8601).</summary>
         public string? CountingSince { get; set; }
     }
@@ -44,6 +47,7 @@ internal static class GameJournalStore
             fresh.Notes = new(loaded.Notes ?? new(), StringComparer.OrdinalIgnoreCase);
             fresh.PlaytimeSeconds = new(loaded.PlaytimeSeconds ?? new(), StringComparer.OrdinalIgnoreCase);
             fresh.CountingSince = loaded.CountingSince;
+            fresh.LastPlayed = new(loaded.LastPlayed ?? new(), StringComparer.OrdinalIgnoreCase);
         }
         if (_data != null) // retry succeeded: keep what was added while the file was unreadable
         {
@@ -51,6 +55,7 @@ internal static class GameJournalStore
             foreach (var (k, v) in _data.PlaytimeSeconds)
                 fresh.PlaytimeSeconds[k] = (fresh.PlaytimeSeconds.TryGetValue(k, out var s) ? s : 0) + v;
             fresh.CountingSince ??= _data.CountingSince;
+            foreach (var (k, v) in _data.LastPlayed) fresh.LastPlayed[k] = v;
             CrashReporter.Log("[GameJournalStore.Load] game_journal.json readable again — merged this session's changes");
         }
         _retryLoad = false;
@@ -104,7 +109,33 @@ internal static class GameJournalStore
             var d = Load();
             d.CountingSince ??= DateTime.UtcNow.ToString("o");
             d.PlaytimeSeconds[key] = (d.PlaytimeSeconds.TryGetValue(key, out var s) ? s : 0) + (long)time.TotalSeconds;
+            d.LastPlayed[key] = DateTime.UtcNow.ToString("o");
             _dirty = true;
+        }
+    }
+
+    // ── Last played ───────────────────────────────────────────────────────────
+
+    /// <summary>Records that a game is being played now (launch from RHI). Saved later by <see cref="Save"/>.</summary>
+    internal static void MarkPlayed(string key)
+    {
+        lock (Gate)
+        {
+            Load().LastPlayed[key] = DateTime.UtcNow.ToString("o");
+            _dirty = true;
+        }
+    }
+
+    /// <summary>Every game's last played time (UTC) RHI has seen, keyed "GameName|Store".</summary>
+    internal static Dictionary<string, DateTime> GetAllLastPlayed()
+    {
+        lock (Gate)
+        {
+            var result = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (k, v) in Load().LastPlayed)
+                if (DateTime.TryParse(v, null, System.Globalization.DateTimeStyles.RoundtripKind, out var d))
+                    result[k] = d.ToUniversalTime();
+            return result;
         }
     }
 
@@ -122,7 +153,7 @@ internal static class GameJournalStore
 
     // ── Renames ───────────────────────────────────────────────────────────────
 
-    /// <summary>Moves notes and playtime from "oldName|Store" keys to "newName|Store".</summary>
+    /// <summary>Moves notes, playtime and last played from "oldName|Store" keys to "newName|Store".</summary>
     internal static void MigrateGameRename(string oldName, string newName)
     {
         bool changed = false;
@@ -131,6 +162,7 @@ internal static class GameJournalStore
             var d = Load();
             changed |= Migrate(d.Notes, oldName, newName);
             changed |= Migrate(d.PlaytimeSeconds, oldName, newName);
+            changed |= Migrate(d.LastPlayed, oldName, newName);
             if (changed) _dirty = true;
         }
         if (changed) Save();

@@ -9,6 +9,7 @@
 
 ### New
 - **Ultra+ Mod Manager in the top bar.** A new Ultra+ Mod Manager button next to ZeroHook opens Ultra+ Manager, the Ultra+ team's own mod manager. If it isn't installed yet, RHI offers to download the latest version and starts its installer.
+- **Sort the game list.** A new button beside the search box switches the game list between A-Z, Last played and Platform, in every layout. Last played uses when you last played each game from Steam, launched it from RHI, or RHI counted its playtime; Platform groups games by store. A search still shows the best match first.
 
 ### Changes
 - **Colour profiles in Settings › Displays › Monitors.** Each monitor now has a Colour profile choice next to Resolution, Refresh rate and HDR, like Windows Settings › System › Display › Colour profile. It lists the HDR profiles when HDR is on (including the ones Windows HDR Calibration makes) and the SDR profiles when it's off, and switching applies straight away.

@@ -5322,5 +5322,9 @@
   "The Ultra+ Manager installer didn't start": "Das Installationsprogramm von Ultra+ Manager ist nicht gestartet",
   "Ultra+ Manager (UPM) is the Ultra+ team's own app for installing and setting up Ultra+ mods. It isn't installed yet.": "Ultra+ Manager (UPM) ist die eigene App des Ultra+-Teams zum Installieren und Einrichten von Ultra+-Mods. Sie ist noch nicht installiert.",
   "Ultra+ Manager didn't open": "Ultra+ Manager hat sich nicht geöffnet",
-  "Ultra+ Manager wasn't downloaded": "Ultra+ Manager wurde nicht heruntergeladen"
+  "Ultra+ Manager wasn't downloaded": "Ultra+ Manager wurde nicht heruntergeladen",
+  "A-Z": "A-Z",
+  "Game order: {0}. Click for {1}.": "Reihenfolge: {0}. Klicken für {1}.",
+  "Last played": "Zuletzt gespielt",
+  "Platform": "Plattform"
 }

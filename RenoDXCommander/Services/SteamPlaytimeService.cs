@@ -2,6 +2,7 @@
 // (userdata\<account>\config\localconfig.vdf: ... "apps" { "<appid>" { "Playtime" "<minutes>" } }).
 // Steam updates it when a game closes, so it doesn't include the session that's running now.
 // Used by the RHI overlay's Home panel. File reads: call off the UI thread.
+// ReadAllLastPlayed: every app's "LastPlayed" (unix seconds) for the game list's Last played sort (GameLastPlayed).
 namespace RenoDXCommander.Services;
 
 internal static class SteamPlaytimeService
@@ -22,6 +23,84 @@ internal static class SteamPlaytimeService
         catch (IOException ex) { CrashReporter.Log($"[SteamPlaytimeService.GetMinutes] {ex.Message}"); }
         catch (UnauthorizedAccessException ex) { CrashReporter.Log($"[SteamPlaytimeService.GetMinutes] {ex.Message}"); }
         return null;
+    }
+
+    /// <summary>Every app's LastPlayed time (UTC) from this account's localconfig.vdf. Empty when Steam or the file isn't there.</summary>
+    internal static Dictionary<int, DateTime> ReadAllLastPlayed()
+    {
+        try
+        {
+            var path = LocalConfigPath();
+            if (path == null || !File.Exists(path)) return new();
+            return ParseAllLastPlayed(File.ReadAllText(path));
+        }
+        catch (IOException ex) { CrashReporter.Log($"[SteamPlaytimeService.ReadAllLastPlayed] {ex.Message}"); }
+        catch (UnauthorizedAccessException ex) { CrashReporter.Log($"[SteamPlaytimeService.ReadAllLastPlayed] {ex.Message}"); }
+        return new();
+    }
+
+    /// <summary>This account's localconfig.vdf path, or null when Steam or the account isn't found.</summary>
+    internal static string? LocalConfigPath()
+    {
+        var steam = SteamAchievementService.SteamPath();
+        if (steam == null) return null;
+        var account = SteamAchievementService.AccountId(steam);
+        if (account == null) return null;
+        return Path.Combine(steam, "userdata", account.Value.ToString(), "config", "localconfig.vdf");
+    }
+
+    /// <summary>
+    /// "LastPlayed" (unix seconds, > 0) of every direct child block of "apps" in localconfig.vdf text. One pass over
+    /// the block: quoted strings and braces only, as in Steam's text KeyValues.
+    /// </summary>
+    internal static Dictionary<int, DateTime> ParseAllLastPlayed(string vdf)
+    {
+        var result = new Dictionary<int, DateTime>();
+        int apps = IndexOfKey(vdf, "apps", 0);
+        if (apps < 0) return result;
+        int open = vdf.IndexOf('{', apps);
+        if (open < 0) return result;
+
+        int depth = 0, currentApp = -1;
+        string? pendingKey = null; // depth 1: app id; depth 2: a key waiting for its value
+        for (int i = open; i < vdf.Length; i++)
+        {
+            char c = vdf[i];
+            if (c == '{')
+            {
+                depth++;
+                if (depth == 2) currentApp = pendingKey != null && int.TryParse(pendingKey, out var id) ? id : -1;
+                pendingKey = null;
+            }
+            else if (c == '}')
+            {
+                depth--;
+                pendingKey = null;
+                if (depth == 1) currentApp = -1;
+                if (depth == 0) break; // end of "apps"
+            }
+            else if (c == '"')
+            {
+                int end = i + 1;
+                while (end < vdf.Length && !(vdf[end] == '"' && vdf[end - 1] != '\\')) end++;
+                if (end >= vdf.Length) break;
+                var token = vdf.Substring(i + 1, end - i - 1);
+                i = end;
+                if (depth == 1) pendingKey = token;
+                else if (depth == 2)
+                {
+                    if (pendingKey == null) pendingKey = token;
+                    else
+                    {
+                        if (currentApp > 0 && pendingKey.Equals("LastPlayed", StringComparison.OrdinalIgnoreCase)
+                            && long.TryParse(token, out var secs) && secs > 0)
+                            result[currentApp] = DateTimeOffset.FromUnixTimeSeconds(secs).UtcDateTime;
+                        pendingKey = null;
+                    }
+                }
+            }
+        }
+        return result;
     }
 
     /// <summary>

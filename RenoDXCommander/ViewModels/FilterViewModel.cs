@@ -18,6 +18,18 @@ public partial class FilterViewModel : ObservableObject
     private static readonly HashSet<string> CombinableFilters = new(StringComparer.OrdinalIgnoreCase)
         { "Unreal", "Unity", "Other", "RenoDX", "Luma" };
 
+    /// <summary>Game list order values (Settings.GameSortOrder), in the order the sort button cycles through.</summary>
+    public static readonly string[] SortOrders = { "Name", "LastPlayed", "Platform" };
+
+    /// <summary>
+    /// Game list order: "Name" (A to Z), "LastPlayed" (newest first, never played after, A to Z) or "Platform" (store A to Z,
+    /// games without a store last, A to Z within each). A search keeps best match first regardless.
+    /// </summary>
+    public string SortOrder { get; set; } = "Name";
+
+    /// <summary>Last played time for the LastPlayed order (cached data only; it runs during filtering).</summary>
+    public Func<GameCardViewModel, DateTime?> LastPlayedLookup { get; set; } = Services.GameLastPlayed.Get;
+
     private readonly HashSet<string> _activeFilters = new(StringComparer.OrdinalIgnoreCase) { "Detected" };
 
     public IReadOnlySet<string> ActiveFilters => _activeFilters;
@@ -714,9 +726,21 @@ public partial class FilterViewModel : ObservableObject
             // Best match first (whole name, then starts with, whole words…), A to Z within each
             filtered = filtered.OrderBy(c => NameRank(c.GameName, preparedQuery)).ToList();
         }
+        else filtered = SortGames(filtered, SortOrder, LastPlayedLookup);
 
         _displayedGames.ReplaceAll(filtered);
         UpdateCounts();
+    }
+
+    /// <summary>Orders an A-to-Z list by <paramref name="order"/> (stable, so A to Z stays within equal keys).</summary>
+    public static List<GameCardViewModel> SortGames(List<GameCardViewModel> byName, string order, Func<GameCardViewModel, DateTime?> lastPlayed)
+    {
+        if (string.Equals(order, "LastPlayed", StringComparison.OrdinalIgnoreCase))
+            return byName.OrderByDescending(c => lastPlayed(c) ?? DateTime.MinValue).ToList();
+        if (string.Equals(order, "Platform", StringComparison.OrdinalIgnoreCase))
+            return byName.OrderBy(c => string.IsNullOrWhiteSpace(c.Source) ? 1 : 0)
+                         .ThenBy(c => c.Source ?? "", StringComparer.OrdinalIgnoreCase).ToList();
+        return byName;
     }
 
     public void UpdateCounts()
