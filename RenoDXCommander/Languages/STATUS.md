@@ -7,4 +7,4 @@ English strings: 5278
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
 | de | Deutsch | 100% (5278 of 5278) | 0 | 25 |
-| zh-CN | 简体中文 | 63% (3319 of 5278) | 1959 | 11 |
+| zh-CN | 简体中文 | 100% (5265 of 5278) | 13 | 1 |
