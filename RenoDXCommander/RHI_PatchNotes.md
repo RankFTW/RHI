@@ -1,11 +1,11 @@
-**Recommended: add a GitHub token.** Without one, RHI can only ask GitHub for 60 things an hour, which isn't always enough for installs and update checks. A free token raises that to 5,000.
+**Essential: add a GitHub token.** Without one, RHI can only ask GitHub for 60 things an hour, which isn't always enough for installs and update checks. A free token raises that to 5,000.
 
 1. Go to [github.com/settings/tokens](https://github.com/settings/tokens) and choose **Generate new token (classic)**. Any name and expiry will do; leave every box unticked.
 2. In RHI open **Settings → Accounts & Data → GitHub token**, paste it and click **Save**.
 
-## v2.9.6.5 Beta 1
-
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
+
+## v2.9.6.5
 
 ### New
 - **Ultra+ Mod Manager in the top bar.** A new Ultra+ Mod Manager button next to ZeroHook opens Ultra+ Manager, the Ultra+ team's own mod manager. If it isn't installed yet, RHI offers to download the latest version and starts its installer.
