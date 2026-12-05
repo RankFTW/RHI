@@ -916,6 +916,7 @@ public partial class MainViewModel
                     e.OsInstalledVersion      = f.OsInstalledVersion;
                     e.RefRecord               = f.RefRecord;
                     e.RefInstalledVersion     = f.RefInstalledVersion;
+                    e.Gyro4AllRecord          = f.Gyro4AllRecord;
 
                     // ── Manifest per-game flags ──────────────────────────────
                     // The cache phase has no manifest yet (ApplyManifestCardOverrides is a no-op there), so

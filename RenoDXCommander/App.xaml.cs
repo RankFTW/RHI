@@ -90,6 +90,7 @@ public partial class App : Application
         services.AddSingleton<IAuxFileService>(sp => sp.GetRequiredService<IAuxInstallService>() as AuxInstallService
             ?? throw new InvalidOperationException("IAuxInstallService must be AuxInstallService"));
         services.AddSingleton<IREFrameworkService, REFrameworkService>();
+        services.AddSingleton<IGyro4AllService, Gyro4AllService>();
         services.AddSingleton<INexusModsService, NexusModsService>();
         services.AddSingleton<INexusUpdateService, NexusUpdateService>();
         services.AddSingleton<ISteamAppIdResolver, SteamAppIdResolver>();

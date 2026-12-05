@@ -47,6 +47,12 @@ public interface IUpdateOrchestrationService
         Microsoft.UI.Dispatching.DispatcherQueue? dispatcherQueue,
         Action notifyUpdateState);
 
+    /// <summary>Batch-updates Gyro4All on cards where the update check found a newer release.</summary>
+    Task UpdateAllGyro4AllAsync(
+        IReadOnlyList<GameCardViewModel> allCards,
+        Microsoft.UI.Dispatching.DispatcherQueue? dispatcherQueue,
+        Action notifyUpdateState);
+
     /// <summary>
     /// Batch-updates all eligible DOF Fix installations.
     /// </summary>

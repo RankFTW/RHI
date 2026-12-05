@@ -83,6 +83,8 @@ public sealed partial class MainWindow
                     statusText.Text = L("Updating RE Framework...");
                     await ViewModel.UpdateAllRefAsync();
                 }
+                statusText.Text = L("Updating Gyro4All...");
+                await ViewModel.UpdateAllGyro4AllAsync();
                 statusText.Text = L("Updating DXVK...");
                 await ViewModel.UpdateAllDxvkAsync();
                 statusText.Text = L("Updating Luma...");

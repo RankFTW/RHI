@@ -16,10 +16,13 @@ public partial class InstallFolderMigrationService : IInstallFolderMigrationServ
     private readonly IREFrameworkService _ref;
     private readonly IDxvkService _dxvk;
     private readonly ICustomDllService? _customDlls;
+    private readonly IGyro4AllService? _gyro;
 
     public InstallFolderMigrationService(IAuxInstallService aux, IModInstallService mods, ILumaService luma,
-        IREFrameworkService refService, IDxvkService dxvk, ICustomDllService? customDlls = null)
+        IREFrameworkService refService, IDxvkService dxvk, ICustomDllService? customDlls = null,
+        IGyro4AllService? gyro4All = null)
     {
+        _gyro = gyro4All;
         _aux = aux;
         _mods = mods;
         _luma = luma;
@@ -131,6 +134,7 @@ public partial class InstallFolderMigrationService : IInstallFolderMigrationServ
             if (!req.IsEmulator) Try("RenoDX record", () => _mods.RepointRecords(req.GameName, path, newDir));
             Try("Luma record", () => _luma.RepointRecords(req.GameName, path, newDir));
             Try("RE Framework record", () => _ref.RepointRecords(req.GameName, path, newDir));
+            if (_gyro != null) Try("Gyro4All record", () => _gyro.RepointRecords(req.GameName, path, newDir));
             Try("DXVK record", () => _dxvk.RepointRecords(req.GameName, path, newDir));
             if (_customDlls != null) Try("custom DLL records", () => _customDlls.RepointRecords(req.GameName, path, newDir));
         }

@@ -350,6 +350,12 @@ internal sealed partial class DetailLayoutHost
                     _hChips.Children.Add(chip);
                 }
         if (card != null) _hChips.Children.Add(MakeChip(card.Is32Bit ? L("32-bit") : L("64-bit"), accent: false));
+        if (card?.Gyro4AllRecord is { } gyroRec)
+        {
+            var gyroChip = MakeGlyphChip("");
+            ToolTipService.SetToolTip(gyroChip, L("Gyro4All installed (v{0})", gyroRec.InstalledVersion));
+            _hChips.Children.Add(gyroChip);
+        }
         if (w.HeaderAuthorBadges.Visibility == Visibility.Visible)
             foreach (var badge in w.HeaderAuthorBadges.Children)
                 if (FirstText(badge) is { } author)
@@ -497,6 +503,22 @@ internal sealed partial class DetailLayoutHost
             Text = text,
             FontSize = 12,
             Foreground = TabsTheme.B(accent ? "#A9C6FF" : TabsTheme.TextControl),
+        },
+    };
+
+    /// <summary>A non-accent chip holding one Segoe Fluent Icons glyph.</summary>
+    private static Border MakeGlyphChip(string glyph) => new()
+    {
+        Padding = new Thickness(10, 3, 10, 3),
+        CornerRadius = new CornerRadius(6),
+        Background = TabsTheme.B("#151C29"),
+        BorderBrush = TabsTheme.B("#263042"),
+        BorderThickness = new Thickness(1),
+        Child = new FontIcon
+        {
+            Glyph = glyph,
+            FontSize = 13,
+            Foreground = TabsTheme.B(TabsTheme.TextControl),
         },
     };
 

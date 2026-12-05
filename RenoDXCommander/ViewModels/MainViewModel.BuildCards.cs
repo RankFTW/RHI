@@ -70,6 +70,7 @@ public partial class MainViewModel
 
         // Load RE Framework install records for matching to cards
         var refRecords = _refService.GetRecords();
+        var gyroRecords = Gyro4AllSvc.GetRecords();
 
         // Thread-safe caches populated during parallel detection, saved to library afterwards.
         var newEngineTypeCache   = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -1335,6 +1336,7 @@ public partial class MainViewModel
                     newCard.RefInstalledVersion = refRec.InstalledVersion;
                 }
             }
+            ApplyGyro4AllRecord(newCard, gyroRecords);
             LogPhase("OptiScaler");
 
             // ── DXVK detection ─────────────────────────────────────────────────

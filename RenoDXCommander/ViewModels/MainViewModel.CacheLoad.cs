@@ -486,6 +486,7 @@ public partial class MainViewModel
 
         // Load RE Framework + Luma records for matching
         var refRecords = _refService.GetRecords();
+        var gyroRecords = Gyro4AllSvc.GetRecords();
 
         // Load DXVK installed records for matching
         var dxvkRecords = _dxvkService.LoadAllRecords();
@@ -791,6 +792,8 @@ public partial class MainViewModel
                     newCard.RefInstalledVersion = refRec.InstalledVersion;
                 }
             }
+
+            ApplyGyro4AllRecord(newCard, gyroRecords);
 
             // DXVK state from pre-indexed tracking records: prefer Name+Store match, fallback to Name+InstallPath
             if (!dxvkByNameStore.TryGetValue((game.Name, gameStore), out var dxvkRec))

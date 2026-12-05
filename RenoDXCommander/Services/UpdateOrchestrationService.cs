@@ -18,6 +18,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
     private readonly IREFrameworkService _refService;
     private readonly ILumaService _lumaService;
     private readonly HttpClient _http;
+    private readonly IGyro4AllService? _gyro4All;
 
     public UpdateOrchestrationService(
         IModInstallService installer,
@@ -26,8 +27,10 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         IAuxFileService auxFileService,
         IREFrameworkService refService,
         ILumaService lumaService,
-        HttpClient http)
+        HttpClient http,
+        IGyro4AllService? gyro4All = null)
     {
+        _gyro4All = gyro4All;
         _installer = installer;
         _auxInstaller = auxInstaller;
         _crashReporter = crashReporter;
@@ -403,6 +406,43 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         dispatcherQueue?.TryEnqueue(() => notifyUpdateState());
     }
 
+    /// <summary>Updates Gyro4All on cards whose check found a newer release (same DLL name, overwrite extract).</summary>
+    public async Task UpdateAllGyro4AllAsync(
+        IReadOnlyList<GameCardViewModel> allCards,
+        Microsoft.UI.Dispatching.DispatcherQueue? dispatcherQueue,
+        Action notifyUpdateState)
+    {
+        if (_gyro4All == null) return;
+        var targets = UpdateAllEligible(allCards)
+            .Where(c => c.Gyro4AllRecord != null && c.Gyro4AllUpdateAvailable && !c.Gyro4AllIsInstalling)
+            .ToList();
+
+        foreach (var card in targets)
+        {
+            var old = card.Gyro4AllRecord!;
+            dispatcherQueue?.TryEnqueue(() => { card.Gyro4AllIsInstalling = true; card.Gyro4AllActionMessage = L("Updating..."); });
+            try
+            {
+                var record = await _gyro4All.InstallAsync(card.GameName, card.InstallPath, old.DllName, old.Is32Bit, null, card.Source).ConfigureAwait(false);
+                dispatcherQueue?.TryEnqueue(() =>
+                {
+                    card.Gyro4AllRecord = record;
+                    card.Gyro4AllUpdateAvailable = false;
+                    card.Gyro4AllActionMessage = "";
+                    card.NotifyAll();
+                });
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+            {
+                _crashReporter.Log($"[UpdateOrchestrationService.UpdateAllGyro4AllAsync] '{card.GameName}' failed — {ex.Message}");
+                dispatcherQueue?.TryEnqueue(() => card.Gyro4AllActionMessage = L("Update failed: {0}", ex.Message));
+            }
+            finally { dispatcherQueue?.TryEnqueue(() => card.Gyro4AllIsInstalling = false); }
+        }
+
+        dispatcherQueue?.TryEnqueue(() => notifyUpdateState());
+    }
+
     public async Task UpdateAllDofFixAsync(
         IReadOnlyList<GameCardViewModel> allCards,
         DofFixService dofFixService,
@@ -651,6 +691,34 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         {
             _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] REF update check failed — {ex.Message}");
         }
+        }
+
+        // ── Gyro4All update check (one releases/latest call, only when a game has it) ──
+        try
+        {
+            var gyroInstalled = _gyro4All == null ? new List<GameCardViewModel>()
+                : cards.Where(c => c.Gyro4AllRecord != null).ToList();
+            if (gyroInstalled.Count > 0)
+            {
+                var latest = await _gyro4All!.GetLatestVersionAsync().ConfigureAwait(false);
+                if (latest != null)
+                {
+                    dispatcherQueue?.TryEnqueue(() =>
+                    {
+                        foreach (var card in gyroInstalled)
+                        {
+                            if (card.Gyro4AllRecord == null) continue;
+                            card.Gyro4AllLatestVersion = latest;
+                            card.Gyro4AllUpdateAvailable = _gyro4All.IsUpdateAvailable(card.Gyro4AllRecord.InstalledVersion, latest);
+                        }
+                    });
+                    _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] Gyro4All: {gyroInstalled.Count} card(s) checked against {latest}");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException)
+        {
+            _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] Gyro4All update check failed — {ex.Message}");
         }
 
         // ── Luma update check ─────────────────────────────────────────────────
