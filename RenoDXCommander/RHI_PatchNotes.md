@@ -5,6 +5,10 @@
 
 ## v2.9.6.5 Beta
 
+### Changes
+- **Colour profiles in Settings › Displays › Monitors.** Each monitor now has a Colour profile choice next to Resolution, Refresh rate and HDR, like Windows Settings › System › Display › Colour profile. It lists the HDR profiles when HDR is on (including the ones Windows HDR Calibration makes) and the SDR profiles when it's off, and switching applies straight away.
+- The Monitors card also has **Windows HDR Calibration** (opens Microsoft's app, or its Microsoft Store page if it isn't installed) and **Display colour calibration** (Windows' SDR calibration) buttons.
+
 ### Manifest Updates
 - Hela (Xbox) now shows its Steam cover and banner art.
 

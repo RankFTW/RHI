@@ -1,8 +1,10 @@
 // SettingsHandler.Monitors.cs -- Settings › Displays › "Monitors" card (built in C#, XAML constraint): desktop
-// resolution, refresh rate and Windows HDR for each connected monitor. Inserted as the section's first card (above
+// resolution, refresh rate, Windows HDR and colour profile for each connected monitor, plus buttons for Windows'
+// calibration tools. Inserted as the section's first card (above
 // Colour) the first time Settings opens; re-read each time Settings opens. A resolution or refresh rate change
 // shows "Keep these display settings?" and goes back after 15 seconds unless kept, like Windows does.
-// Windows calls: Services/HdrToggleService.Monitors.cs and Services/ResolutionToggleService.Monitors.cs.
+// Windows calls: Services/HdrToggleService.Monitors.cs, Services/ResolutionToggleService.Monitors.cs and
+// Services/ColorProfileService.cs.
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -23,7 +25,10 @@ public partial class SettingsHandler
     private TextBlock? _monCountdownText;
     private MonPendingChange? _monPending;
 
-    private sealed record MonitorView(HdrToggleService.MonitorTarget Target, bool Primary, DisplayResolution? Current, List<DisplayResolution> Modes);
+    private sealed record MonitorView(HdrToggleService.MonitorTarget Target, bool Primary, DisplayResolution? Current, List<DisplayResolution> Modes,
+        ColorProfileService.MonitorProfiles Profiles);
+
+    private const string HdrCalibrationFamily = "MicrosoftCorporationII.WindowsHDRCalibration_8wekyb3d8bbwe";
 
     private sealed class MonPendingChange
     {
@@ -53,11 +58,12 @@ public partial class SettingsHandler
             var outer = new StackPanel { Spacing = 10 };
             card.Child = outer;
             outer.Children.Add(MakeCardHead(L("Monitors"),
-                L("Desktop resolution, refresh rate and Windows HDR for each connected monitor. Changes apply straight away."),
+                L("Desktop resolution, refresh rate, Windows HDR and colour profile for each connected monitor. Changes apply straight away."),
                 L("After a resolution or refresh rate change, choose Keep within {0} seconds or it goes back, "
                 + "so a monitor that goes blank comes back on its own.", MonRevertSeconds)));
             _monBody = new StackPanel { Spacing = 14 };
             outer.Children.Add(_monBody);
+            outer.Children.Add(MakeCalibrationRow());
 
             // First card of the section: the monitors as they are now, then Colour, DLDSR and RTX Video
             int idx = section.Children.IndexOf(_window.ResolutionControlCard);
@@ -84,7 +90,8 @@ public partial class SettingsHandler
             views = await Task.Run(() => HdrToggleService.GetMonitors().Select(t =>
             {
                 var (current, primary) = ResolutionToggleService.GetCurrentMode(t.GdiName);
-                return new MonitorView(t, primary, current, ResolutionToggleService.GetSupportedResolutions(t.GdiName));
+                return new MonitorView(t, primary, current, ResolutionToggleService.GetSupportedResolutions(t.GdiName),
+                    ColorProfileService.GetProfiles(t));
             }).ToList());
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
@@ -124,7 +131,7 @@ public partial class SettingsHandler
         });
 
         var grid = new Grid { ColumnSpacing = 12 };
-        for (int i = 0; i < 3; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        for (int i = 0; i < 4; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         block.Children.Add(grid);
 
         // ── Resolution + refresh rate ──
@@ -187,6 +194,7 @@ public partial class SettingsHandler
         grid.Children.Add(MonitorCell(L("Resolution"), resCombo, 0));
         grid.Children.Add(MonitorCell(L("Refresh rate"), rateCombo, 1));
         grid.Children.Add(MonitorCell(v.Target.HdrSupported ? "HDR" : L("HDR (not supported)"), hdrCombo, 2));
+        grid.Children.Add(MonitorCell(L("Colour profile"), MakeProfileCombo(v, enabled), 3));
 
         string now = v.Current is { } c
             ? (v.Target.HdrOn
@@ -195,6 +203,92 @@ public partial class SettingsHandler
             : L("Windows didn't report this monitor's current mode.");
         block.Children.Add(new TextBlock { Text = now, Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap });
         return block;
+    }
+
+    // ── Colour profile ──
+    // The list Windows uses in the monitor's current mode: the HDR / Auto Colour Management list, or the SDR list.
+    private ComboBox MakeProfileCombo(MonitorView v, bool enabled)
+    {
+        var p = v.Profiles;
+        var combo = new ComboBox { Style = FindStyle("SettingsComboStyle"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L("{0} colour profile", v.Target.Name));
+        if (p.Profiles.Count == 0)
+        {
+            combo.Items.Add(new ComboBoxItem { Content = L("None") });
+            combo.SelectedIndex = 0;
+            combo.IsEnabled = false;
+            ToolTipService.SetToolTip(combo, p.AdvancedColor
+                ? L("No HDR colour profiles are added for this monitor. Windows HDR Calibration makes one, or add one in "
+                  + "Windows Settings › System › Display › Colour profile.")
+                : L("No colour profiles are added for this monitor. Add one in Windows Settings › System › Display › Colour profile."));
+            return combo;
+        }
+        foreach (var name in p.Profiles)
+            combo.Items.Add(new ComboBoxItem { Content = Path.GetFileNameWithoutExtension(name) });
+        int cur = p.Current == null ? -1 : p.Profiles.FindIndex(n => n.Equals(p.Current, StringComparison.OrdinalIgnoreCase));
+        if (cur >= 0) combo.SelectedIndex = cur;
+        combo.IsEnabled = enabled;
+        ToolTipService.SetToolTip(combo, p.AdvancedColor
+            ? L("The colour profile Windows uses for this monitor in HDR (Settings › System › Display › Colour profile). "
+              + "Windows HDR Calibration profiles are listed here.")
+            : L("The colour profile Windows uses for this monitor in SDR (Settings › System › Display › Colour profile)."));
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (combo.SelectedIndex >= 0 && combo.SelectedIndex != cur) _ = SetMonitorProfileAsync(v, p.Profiles[combo.SelectedIndex]);
+        };
+        return combo;
+    }
+
+    private async Task SetMonitorProfileAsync(MonitorView v, string profile)
+    {
+        bool ok;
+        try { ok = await Task.Run(() => ColorProfileService.SetProfile(v.Target, profile)); }
+        catch (InvalidOperationException ex) { CrashReporter.Log($"[SettingsHandler.SetMonitorProfileAsync] {ex.Message}"); ok = false; }
+        if (!ok)
+            _window.ShowStatusBarMessage(L("Windows didn't switch {0} to the colour profile {1}.", v.Target.Name, Path.GetFileNameWithoutExtension(profile)), TimeSpan.FromSeconds(8));
+        await LoadMonitorsCardAsync();
+    }
+
+    // ── Calibration tools ──
+    private UIElement MakeCalibrationRow()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+
+        var hdr = new Button { Content = L("Windows HDR Calibration"), Style = FindStyle("SettingsButtonStyle") };
+        ToolTipService.SetToolTip(hdr, L("Opens Microsoft's Windows HDR Calibration app, which makes an HDR colour profile for "
+            + "the monitor it runs on. Opens its Microsoft Store page when it isn't installed."));
+        hdr.Click += (_, _) => OpenHdrCalibration();
+        row.Children.Add(hdr);
+
+        var sdr = new Button { Content = L("Display colour calibration"), Style = FindStyle("SettingsButtonStyle") };
+        ToolTipService.SetToolTip(sdr, L("Opens Windows' display colour calibration (gamma, brightness, contrast and colour balance) for SDR."));
+        sdr.Click += (_, _) => StartShell("dccw.exe");
+        row.Children.Add(sdr);
+        return row;
+    }
+
+    private void OpenHdrCalibration()
+    {
+        string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", HdrCalibrationFamily);
+        bool installed = Directory.Exists(data);
+        CrashReporter.Log($"[SettingsHandler.OpenHdrCalibration] installed={installed}");
+        if (installed) StartShell("explorer.exe", $@"shell:AppsFolder\{HdrCalibrationFamily}!App");
+        else StartShell($"ms-windows-store://pdp/?PFN={HdrCalibrationFamily}");
+    }
+
+    private void StartShell(string target, string? args = null)
+    {
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true };
+            if (args != null) psi.Arguments = args;
+            System.Diagnostics.Process.Start(psi);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or FileNotFoundException)
+        {
+            CrashReporter.Log($"[SettingsHandler.StartShell] '{target}' failed — {ex.Message}");
+            _window.ShowStatusBarMessage(L("Couldn't open {0}.", target), TimeSpan.FromSeconds(6));
+        }
     }
 
     private StackPanel MonitorCell(string label, ComboBox combo, int column)

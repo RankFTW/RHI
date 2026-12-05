@@ -133,7 +133,7 @@ public static partial class HdrToggleService
             if (targetId == 0 && adapterId.LowPart == 0) return false;
 
             // HDR itself, not advanced colour (on with Auto Colour Management in SDR on Windows 11 24H2+)
-            var (_, enabled) = ReadHdrState(adapterId, targetId);
+            var (_, enabled, _) = ReadHdrState(adapterId, targetId);
             CrashReporter.Log($"[HdrToggleService.IsHdrEnabled] {enabled}, adapterId=({adapterId.LowPart},{adapterId.HighPart}), targetId={targetId}");
             return enabled;
         }
@@ -335,7 +335,7 @@ public static partial class HdrToggleService
             }
 
             // Check HDR support
-            var (hdrSupported, _) = ReadHdrState(adapterId, targetId);
+            var (hdrSupported, _, _) = ReadHdrState(adapterId, targetId);
 
             result.Add(new DisplayTarget(targetId, name, hdrSupported));
         }

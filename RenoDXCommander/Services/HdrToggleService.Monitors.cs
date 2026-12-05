@@ -7,9 +7,13 @@ namespace RenoDXCommander.Services;
 
 public static partial class HdrToggleService
 {
-    /// <summary>An active monitor. <see cref="GdiName"/> is its source (\\.\DISPLAYn), used for resolution changes.</summary>
+    /// <summary>
+    /// An active monitor. <see cref="GdiName"/> is its source (\\.\DISPLAYn), used for resolution changes.
+    /// <see cref="SourceId"/> and <see cref="DevicePath"/> are used for colour profiles; <see cref="AdvancedColor"/> is
+    /// true when Windows HDR or Auto Colour Management is on (Windows then uses the advanced colour profile list).
+    /// </summary>
     public record MonitorTarget(string GdiName, string Name, uint AdapterLow, int AdapterHigh, uint TargetId,
-        bool HdrSupported, bool HdrOn, double RefreshHz);
+        bool HdrSupported, bool HdrOn, double RefreshHz, uint SourceId = 0, string DevicePath = "", bool AdvancedColor = false);
 
     /// <summary>Every active monitor, once each. Empty on failure.</summary>
     public static List<MonitorTarget> GetMonitors()
@@ -45,16 +49,19 @@ public static partial class HdrToggleService
                 nameInfo.header.adapterId = t.adapterId;
                 nameInfo.header.id = t.id;
                 string name = $"Display {result.Count + 1}";
+                string devicePath = "";
                 if (DisplayConfigGetTargetDeviceName(ref nameInfo) == 0)
                 {
                     var n = nameInfo.monitorFriendlyDeviceName?.TrimEnd('\0').Trim() ?? "";
                     if (n.Length > 0) name = n;
+                    devicePath = nameInfo.monitorDevicePath?.TrimEnd('\0').Trim() ?? "";
                 }
 
-                var (supported, on) = ReadHdrState(t.adapterId, t.id);
+                var (supported, on, advanced) = ReadHdrState(t.adapterId, t.id);
 
                 double hz = t.refreshRate.Denominator == 0 ? 0 : (double)t.refreshRate.Numerator / t.refreshRate.Denominator;
-                result.Add(new MonitorTarget(gdi, name, t.adapterId.LowPart, t.adapterId.HighPart, t.id, supported, on, hz));
+                result.Add(new MonitorTarget(gdi, name, t.adapterId.LowPart, t.adapterId.HighPart, t.id, supported, on, hz,
+                    paths[i].sourceInfo.id, devicePath, advanced));
             }
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or MarshalDirectiveException)
@@ -93,8 +100,11 @@ public static partial class HdrToggleService
     [DllImport("user32.dll")]
     private static extern int DisplayConfigSetDeviceInfo(ref DISPLAYCONFIG_SET_HDR_STATE setPacket);
 
-    /// <summary>Whether the monitor can do HDR and whether Windows HDR is on (not just advanced colour / ACM).</summary>
-    private static (bool Supported, bool On) ReadHdrState(LUID adapterId, uint targetId)
+    /// <summary>
+    /// Whether the monitor can do HDR, whether Windows HDR is on (not just advanced colour / ACM), and whether advanced
+    /// colour (HDR or ACM) is active.
+    /// </summary>
+    private static (bool Supported, bool On, bool Advanced) ReadHdrState(LUID adapterId, uint targetId)
     {
         var info2 = new DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO_2();
         info2.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO_2;
@@ -102,15 +112,15 @@ public static partial class HdrToggleService
         info2.header.adapterId = adapterId;
         info2.header.id = targetId;
         if (DisplayConfigGetDeviceInfo(ref info2) == 0)
-            return ((info2.value & 0x10) != 0, info2.activeColorMode == ADVANCED_COLOR_MODE_HDR);
+            return ((info2.value & 0x10) != 0, info2.activeColorMode == ADVANCED_COLOR_MODE_HDR, info2.activeColorMode != 0);
 
         var color = new DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO();
         color.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO;
         color.header.size = (uint)Marshal.SizeOf<DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO>();
         color.header.adapterId = adapterId;
         color.header.id = targetId;
-        if (DisplayConfigGetDeviceInfo(ref color) != 0) return (false, false);
-        return ((color.value & 0x1) != 0, (color.value & 0x2) != 0);
+        if (DisplayConfigGetDeviceInfo(ref color) != 0) return (false, false, false);
+        return ((color.value & 0x1) != 0, (color.value & 0x2) != 0, (color.value & 0x2) != 0);
     }
 
     /// <summary>
