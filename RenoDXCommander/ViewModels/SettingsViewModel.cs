@@ -102,6 +102,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _settingsLastSection = "General";
     /// <summary>Game page layout: "Classic" or "Tabs" (DetailLayoutHost / MainLayout).</summary>
     [ObservableProperty] private string _mainLayout = "Classic";
+    /// <summary>Game list order: "Name", "LastPlayed" or "Platform" (FilterViewModel.SortOrders; sort button by the search box).</summary>
+    [ObservableProperty] private string _gameSortOrder = "Name";
     /// <summary>Key of the tab last shown in the Tabs layout: "Overview" or a section key.</summary>
     [ObservableProperty] private string _detailSelectedTab = "Overview";
     [ObservableProperty] private string _dxvkVariant = "LiliumHdr";
@@ -490,6 +492,8 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("LastUpdateCheckUtc", out var luc)) LastUpdateCheckUtc = luc;
         if (s.TryGetValue("SettingsLastSection", out var slsVal) && !string.IsNullOrWhiteSpace(slsVal)) SettingsLastSection = slsVal;
         if (s.TryGetValue("MainLayout", out var mlVal) && !string.IsNullOrWhiteSpace(mlVal)) MainLayout = mlVal;
+        if (s.TryGetValue("GameSortOrder", out var gameSortVal) && FilterViewModel.SortOrders.Contains(gameSortVal, StringComparer.OrdinalIgnoreCase))
+            GameSortOrder = FilterViewModel.SortOrders.First(o => o.Equals(gameSortVal, StringComparison.OrdinalIgnoreCase));
         if (s.TryGetValue("DetailSelectedTab", out var dstVal) && !string.IsNullOrWhiteSpace(dstVal)) DetailSelectedTab = dstVal;
         if (s.TryGetValue("DxvkVariant", out var dvVal)) DxvkVariant = dvVal ?? "LiliumHdr";
         if (s.TryGetValue("ReShadeChannel", out var rscVal)) ReShadeChannel = rscVal ?? "Stable";
@@ -746,6 +750,7 @@ public partial class SettingsViewModel : ObservableObject
         s["LastUpdateCheckUtc"] = LastUpdateCheckUtc;
         s["SettingsLastSection"] = SettingsLastSection;
         s["MainLayout"] = MainLayout;
+        s["GameSortOrder"] = GameSortOrder;
         s["DetailSelectedTab"] = DetailSelectedTab;
         s["DxvkVariant"] = DxvkVariant;
         s["ReShadeChannel"] = ReShadeChannel;

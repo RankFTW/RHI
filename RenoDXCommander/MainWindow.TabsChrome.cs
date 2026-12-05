@@ -185,6 +185,7 @@ public sealed partial class MainWindow
             }
         };
         EnsureCollectionsRow();
+        EnsureGameSortButton();
         SetUpChromeSizing();
         _tabsChromeBuilt = true;
     }

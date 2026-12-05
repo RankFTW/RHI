@@ -671,6 +671,9 @@ public sealed partial class MainWindow
 
             // Track recent launches
             TrackRecentLaunch(gameName);
+            GameJournalStore.MarkPlayed(GameKey.FromCard(gameName, card.Source).ToKey());
+            _ = Task.Run(GameJournalStore.Save);
+            if (ViewModel.Settings.GameSortOrder == "LastPlayed") RefreshGameSortSoon();
             var launchArgs = _gameNameService.LaunchArgsOverrides
                 .TryGetValue(gameName, out var args) ? args : null;
             // Display mode: its launch arguments replace the game's own ("" = none in this mode)
