@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56236,
-  "generated": "2026-12-05T13:33:02Z",
+  "game_count": 56237,
+  "generated": "2026-12-05T17:33:02Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -1868,6 +1868,12 @@
       "opengl": true,
       "config_path": "%APPDATA%\\A Bird Story\\",
       "engine": "RPG Maker"
+    },
+    "A Bird Story (16:9 remaster)": {
+      "steam_appid": 327410,
+      "dx11": true,
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Serenity Forge\\A Bird Story\\UserSettings.dat",
+      "engine": "Unity"
     },
     "A Blind Legend": {
       "steam_appid": 437530,
@@ -169620,7 +169626,7 @@
       "steam_appid": 10510,
       "dx9": true,
       "config_path": "HKEY_CURRENT_USER\\Software\\The Incredible Hulk\\Video",
-      "engine": "Torque Game Engine"
+      "engine": "EOR Engine"
     },
     "The Incredible Machine": {},
     "The Incredible Machine 2": {},
