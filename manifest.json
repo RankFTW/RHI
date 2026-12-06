@@ -1043,6 +1043,13 @@
       "Upgrade_R10G10B10A2_UNORM": "1"
     }
   },
+  "reshadeIniOverrides": {
+    "Arknights: Endfield": {
+      "INSTALL": {
+        "PreventUnloading": "1"
+      }
+    }
+  },
   "engineIniFiles": {
     "Black Myth: Wukong": "black-myth-wukong.ini"
   },
