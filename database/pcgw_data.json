@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56240,
-  "generated": "2026-12-06T09:34:04Z",
+  "game_count": 56242,
+  "generated": "2026-12-06T11:34:04Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -33875,7 +33875,8 @@
     "Commandos: Origins": {
       "steam_appid": 1479730,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Commandos\\Saved\\Config\\Windows\\",
+      "dx12": true,
+      "config_path": "%LOCALAPPDATA%\\Commandos\\Saved\\Config\\Windows\\GameUserSettings.ini",
       "engine": "Unreal Engine 5"
     },
     "Commandos: Strike Force": {
@@ -36546,6 +36547,8 @@
       "steam_appid": 1142010,
       "config_path": "%APPDATA%\\RenPy\\COTBE-1496841820\\persistent, <path-to-game>\\Crime_Opera_1_-_The_Butterfly_Effect-1.0-all\\game\\saves\\persistent"
     },
+    "Crime Patrol": {},
+    "Crime Patrol 2: Drug Wars": {},
     "Crime Scene Cleaner": {
       "steam_appid": 1040200,
       "dx11": true,
