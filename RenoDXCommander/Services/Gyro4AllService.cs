@@ -13,10 +13,14 @@ namespace RenoDXCommander.Services;
 /// The zip is staged in %LOCALAPPDATA%\RHI\Gyro4All\{x64|x86}\ (verified against SHA256SUMS.txt) and only
 /// downloaded on demand, never at startup.
 /// </summary>
-public class Gyro4AllService : IGyro4AllService
+public partial class Gyro4AllService : IGyro4AllService
 {
     public const string DefaultDllName = "winmm.dll";
     public const string AlternateDllName = "version.dll";
+    /// <summary>Loaded by an ASI loader in the exe folder (upstream README: rename to gyro4all.asi).</summary>
+    public const string AsiName = "gyro4all.asi";
+    /// <summary>Every name Gyro4All can be installed under, in the order the ⚙ lists them.</summary>
+    public static readonly string[] InstallNames = { DefaultDllName, AlternateDllName, AsiName };
     public const string FolderName = "Gyro4All";
     public const string GamesUrl = "https://gfgerard.github.io/Gyro4All/GAMES.html";
     public const string ComponentName = "Gyro4All";
@@ -194,9 +198,8 @@ public class Gyro4AllService : IGyro4AllService
     {
         try
         {
-            if (!dllName.Equals(DefaultDllName, StringComparison.OrdinalIgnoreCase)
-                && !dllName.Equals(AlternateDllName, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException(L("Gyro4All can only be installed as {0} or {1}.", DefaultDllName, AlternateDllName));
+            if (!InstallNames.Contains(dllName, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException(L("Gyro4All can only be installed as {0}.", string.Join(", ", InstallNames)));
             if (string.IsNullOrEmpty(installPath) || !Directory.Exists(installPath))
                 throw new InvalidOperationException(L("The game folder doesn't exist."));
             if (XboxPaths.IsWindowsApps(installPath))
@@ -211,7 +214,10 @@ public class Gyro4AllService : IGyro4AllService
             // A different name than the previous install: that file is RHI's, take it out first
             if (previous != null && !previous.DllName.Equals(dllName, StringComparison.OrdinalIgnoreCase))
                 RemoveDll(installPath, previous.DllName);
-            ExtractInto(zipPath, installPath, dllName, previous != null && previous.DllName.Equals(dllName, StringComparison.OrdinalIgnoreCase));
+            // A Gyro4All copy installed by hand at that name is replaced like RHI's own (no .original: it isn't the game's)
+            bool existingIsGyro = (previous != null && previous.DllName.Equals(dllName, StringComparison.OrdinalIgnoreCase))
+                                  || (FileHelper.SafeCombine(installPath, dllName) is { } target && IsGyro4AllFile(target));
+            ExtractInto(zipPath, installPath, dllName, existingIsGyro);
 
             var record = new Gyro4AllInstalledRecord
             {
@@ -299,6 +305,7 @@ public class Gyro4AllService : IGyro4AllService
             RemoveDll(installPath, dllName);
             var folder = FileHelper.SafeCombine(installPath, FolderName);
             if (folder != null && Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+            RestoreRuntimes(installPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -323,6 +330,102 @@ public class Gyro4AllService : IGyro4AllService
         else if (File.Exists(dll))
         {
             File.Delete(dll);
+        }
+    }
+
+    // ── Game's own old Visual C++ runtime ──────────────────────────────────────────
+    // GyroLib is built with VS 14.51; an app-local MSVCP140.dll / MSVCP140_2.dll older than 14.40 in the exe
+    // folder crashes it, so Gyro4All turns gyro off and tells the user to rename both so the system's newer
+    // copies load (Alan Wake 2 ships 14.34). RHI offers that rename (the user clicks), keeping the files as
+    // <name>.gyro4all-original, and puts them back when Gyro4All is uninstalled.
+
+    /// <summary>The DLLs Gyro4All says to rename (its log: VCRUNTIME140 is "not known to break it").</summary>
+    public static readonly string[] RuntimeDllNames = { "msvcp140.dll", "msvcp140_2.dll" };
+    public const string RuntimeBackupSuffix = ".gyro4all-original";
+    private static readonly Version MinRuntime = new(14, 40);
+
+    public Gyro4AllRuntimeStatus CheckGameRuntimes(string installPath, bool is32Bit)
+    {
+        var old = new List<(string Name, string Version)>();
+        if (!string.IsNullOrEmpty(installPath) && Directory.Exists(installPath))
+            foreach (var name in RuntimeDllNames)
+            {
+                var path = FileHelper.SafeCombine(installPath, name);
+                if (path != null && ReadRuntimeVersion(path) is { } v && v < MinRuntime)
+                    old.Add((name, v.ToString()));
+            }
+
+        // RHI is a 64-bit process: System32 = 64-bit DLLs, SysWOW64 = 32-bit
+        var sysDir = Environment.GetFolderPath(is32Bit ? Environment.SpecialFolder.SystemX86 : Environment.SpecialFolder.System);
+        Version? sysVersion = null;
+        foreach (var name in RuntimeDllNames)
+        {
+            var v = ReadRuntimeVersion(Path.Combine(sysDir, name));
+            if (v == null) { sysVersion = null; break; }
+            if (sysVersion == null || v < sysVersion) sysVersion = v;
+        }
+        return new Gyro4AllRuntimeStatus(old, sysVersion != null && sysVersion >= MinRuntime, sysVersion?.ToString());
+    }
+
+    /// <summary>Major.minor of a DLL's file version, or null when it's missing or has none.</summary>
+    private static Version? ReadRuntimeVersion(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var info = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);
+            return info.FileMajorPart == 0 && info.FileMinorPart == 0 ? null : new Version(info.FileMajorPart, info.FileMinorPart);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FileNotFoundException)
+        {
+            CrashReporter.Log($"[Gyro4AllService.ReadRuntimeVersion] '{path}' — {ex.Message}");
+            return null;
+        }
+    }
+
+    public int RenameOldRuntimes(string installPath, bool is32Bit)
+    {
+        var status = CheckGameRuntimes(installPath, is32Bit);
+        if (!status.SystemOk)
+            throw new InvalidOperationException(L("Windows' own Visual C++ runtime is missing or too old. Install the latest Microsoft Visual C++ Redistributable first."));
+        int renamed = 0;
+        try
+        {
+            foreach (var (name, version) in status.Old)
+            {
+                var path = FileHelper.SafeCombine(installPath, name);
+                if (path == null) continue;
+                // A backup from an earlier rename is the same game file (a game update / verify put it back)
+                File.Move(path, path + RuntimeBackupSuffix, overwrite: true);
+                renamed++;
+                CrashReporter.Log($"[Gyro4AllService.RenameOldRuntimes] Renamed {name} {version} → {name}{RuntimeBackupSuffix} in '{installPath}'");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[Gyro4AllService.RenameOldRuntimes] Failed in '{installPath}' — {ex.Message}");
+            throw new InvalidOperationException(L("Couldn't rename the game's Visual C++ files (is the game running?): {0}", ex.Message), ex);
+        }
+        return renamed;
+    }
+
+    /// <summary>Puts back the runtime DLLs RHI renamed. A game file that came back meanwhile wins; the backup is dropped.</summary>
+    private static void RestoreRuntimes(string installPath)
+    {
+        foreach (var name in RuntimeDllNames)
+        {
+            var path = FileHelper.SafeCombine(installPath, name);
+            if (path == null || !File.Exists(path + RuntimeBackupSuffix)) continue;
+            if (File.Exists(path))
+            {
+                File.Delete(path + RuntimeBackupSuffix);
+                CrashReporter.Log($"[Gyro4AllService.RestoreRuntimes] {name} is back in '{installPath}' — dropped the backup");
+            }
+            else
+            {
+                File.Move(path + RuntimeBackupSuffix, path);
+                CrashReporter.Log($"[Gyro4AllService.RestoreRuntimes] Restored {name} in '{installPath}'");
+            }
         }
     }
 
