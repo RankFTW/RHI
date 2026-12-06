@@ -251,6 +251,39 @@ public partial class App : Application
             return;
         }
 
+        bool startupComplete = false;
+        try
+        {
+            await LaunchInteractiveAsync(cmdArgs, addonArg, nxmArg, launchGameArg, startMinimized, () => startupComplete = true);
+        }
+        catch (Exception ex) when (!startupComplete)
+        {
+            // UnhandledException sets e.Handled = true; without exiting here, the mutex stays held with no UI or pipe listener.
+            try { SingleInstanceService.Stop(); }
+            catch (Exception stopEx) { System.Diagnostics.Debug.WriteLine($"[App.OnLaunched] SingleInstanceService.Stop failed — {stopEx.Message}"); }
+            try { TrayIconService.Dispose(); }
+            catch (Exception trayEx) { System.Diagnostics.Debug.WriteLine($"[App.OnLaunched] TrayIconService.Dispose failed — {trayEx.Message}"); }
+            try
+            {
+                CrashReporter.LogSync($"[App.OnLaunched] Fatal startup error — {ex.GetType().Name}: {ex.Message}");
+                CrashReporter.WriteCrashReport("App.OnLaunched", ex, isTerminating: true,
+                    note: "Fatal exception before startup completed; releasing single-instance mutex and exiting.");
+                CrashReporter.Shutdown();
+            }
+            catch (Exception logEx) { System.Diagnostics.Debug.WriteLine($"[App.OnLaunched] Crash reporting failed — {logEx.Message}"); }
+            Program.ShowStartupError(ex);
+            Environment.Exit(1);
+        }
+    }
+
+    private async Task LaunchInteractiveAsync(
+        string[] cmdArgs,
+        string? addonArg,
+        string? nxmArg,
+        string? launchGameArg,
+        bool startMinimized,
+        Action markStartupComplete)
+    {
         // Also check for signal file (used when Admin Mode relaunches via scheduled task)
         var minimizedSignalPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -557,6 +590,7 @@ public partial class App : Application
                 }
             }
             setupWindow.Activate();
+            markStartupComplete();
             return;
         }
 
@@ -579,6 +613,7 @@ public partial class App : Application
         SingleInstanceService.FileReceived += OnFileReceived;
         SingleInstanceService.RequestReceived = OnRequestReceived;
         SingleInstanceService.StartListening();
+        markStartupComplete();
 
         // Handle addon file passed on first launch
         if (addonArg != null)

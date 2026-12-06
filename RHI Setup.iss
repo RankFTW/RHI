@@ -38,6 +38,11 @@ OutputBaseFilename=RHI-Setup
 SetupIconFile={#PublishDir}\icon.ico
 SolidCompression=yes
 WizardStyle=modern dynamic
+#if VER >= 0x06070000
+; Inno Setup 6.7+ enables RedirectionGuard by default and passes it to [Run] children on elevated runs,
+; which blocks RHI from traversing user-created NTFS junctions (error 448).
+RedirectionGuard=no
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

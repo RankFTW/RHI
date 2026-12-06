@@ -107,11 +107,25 @@ public static class XboxPaths
     /// RHI's data files. Runs once per install (and again after a backup restore with <paramref name="force"/> = true).
     /// Newly detected Xbox games already resolve real folders on detection, so subsequent starts skip reading every JSON.
     /// </summary>
-    public static void MigrateSavedPaths(string dataDir, bool force = false)
+    public static void MigrateSavedPaths(string dataDir, bool force = false) =>
+        MigrateSavedPaths(dataDir, force, dir => Directory.GetFiles(dir, "*.json"));
+
+    internal static void MigrateSavedPaths(string dataDir, bool force, Func<string, string[]> enumerateJsonFiles)
     {
         if (!Directory.Exists(dataDir)) return;
         var markerPath = Path.Combine(dataDir, MigratedMarkerFile);
         if (!force && File.Exists(markerPath)) return;
+
+        string[] jsonFiles;
+        try
+        {
+            jsonFiles = enumerateJsonFiles(dataDir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[XboxPaths.MigrateSavedPaths] Couldn't enumerate '{dataDir}' — {ex.Message}");
+            return;
+        }
 
         var cache = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         string? Resolve(string physical)
@@ -120,7 +134,7 @@ public static class XboxPaths
             return real;
         }
 
-        foreach (var file in Directory.EnumerateFiles(dataDir, "*.json"))
+        foreach (var file in jsonFiles)
         {
             if (SkipFiles.Contains(Path.GetFileName(file))) continue;
             try

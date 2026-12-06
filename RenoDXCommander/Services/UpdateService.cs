@@ -336,6 +336,16 @@ public class UpdateService : IUpdateService
         }
     }
 
+    internal static string BuildInstallerArguments(string? processPath)
+    {
+        // /NOREDIRECTIONGUARD keeps elevated Inno Setup 6.7+ updates from blocking NTFS junctions in relaunched RHI.exe.
+        var arguments = "/SILENT /SUPPRESSMSGBOXES /NORESTART /NOREDIRECTIONGUARD";
+        var appDir = Path.GetDirectoryName(processPath)?.TrimEnd('\\');
+        if (!string.IsNullOrEmpty(appDir) && appDir.Length > 2 && !appDir.Contains('"'))
+            arguments += $" /DIR=\"{appDir}\"";
+        return arguments;
+    }
+
     /// <summary>
     /// Launches the downloaded installer and requests the app to close.
     /// </summary>
@@ -349,13 +359,10 @@ public class UpdateService : IUpdateService
             // silent-only [Run] entry reopens RHI. A downloaded RHI-Setup.exe run by hand still shows the wizard.
             // /DIR points the update at the folder this RHI runs from: the folder Inno has on record can be a
             // different (older) install, which would then be updated and opened instead of this copy.
-            var arguments = "/SILENT /SUPPRESSMSGBOXES /NORESTART";
+            var arguments = BuildInstallerArguments(Environment.ProcessPath);
             var appDir = Path.GetDirectoryName(Environment.ProcessPath)?.TrimEnd('\\');
             if (!string.IsNullOrEmpty(appDir) && appDir.Length > 2 && !appDir.Contains('"'))
-            {
-                arguments += $" /DIR=\"{appDir}\"";
                 CrashReporter.Log($"[UpdateService.LaunchInstaller] Installing into {appDir}");
-            }
             Process.Start(new ProcessStartInfo
             {
                 FileName        = installerPath,
