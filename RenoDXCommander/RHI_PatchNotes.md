@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.6 Beta 1
+## v2.9.6.6 Beta 2
 
 ### New
 - **Back and forward.** The mouse's back / forward buttons (and Alt+Left / Alt+Right) now move between the pages and games you've looked at, like a browser: back from Settings returns to the game you were on, and back after looking at a few games goes to the previous one. With a ⚙ or the Spotlight side panel open, back closes that first.
