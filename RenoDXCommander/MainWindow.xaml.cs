@@ -77,6 +77,7 @@ public sealed partial class MainWindow : Window
         // UI language (Services/Localization.cs): MainWindow.xaml's own text
         // (About translator credits are built lazily when AboutPanel is first opened)
         LocalizationXaml.TranslateTree(Content);
+        SetUpEscapeKey();
         // Hide immediately if starting minimized — must be before any Activate() call
         if (App._startMinimized)
             AppWindow.Hide();
