@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56242,
-  "generated": "2026-12-06T11:34:04Z",
+  "game_count": 56244,
+  "generated": "2026-12-06T13:34:04Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -151966,6 +151966,7 @@
       "dx11": true,
       "engine": "Unity"
     },
+    "Space Pirates": {},
     "Space Pirates and Zombies": {
       "steam_appid": 107200,
       "opengl": true,
@@ -170260,6 +170261,7 @@
     "The Last Blade 2": {
       "steam_appid": 702110
     },
+    "The Last Bounty Hunter": {},
     "The Last Bullet": {
       "steam_appid": 811500
     },
