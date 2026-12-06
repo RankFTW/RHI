@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56245,
-  "generated": "2026-12-06T19:34:05Z",
+  "generated": "2026-12-06T21:34:05Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -15213,6 +15213,7 @@
     "Baldi's Basics Plus": {
       "steam_appid": 1275890,
       "dx11": true,
+      "config_path": "HKEY_CURRENT_USER\\Software\\Basically Games\\Baldi's Basics Plus\\",
       "engine": "Unity"
     },
     "Baldies": {},
@@ -61963,6 +61964,8 @@
     },
     "Fistful of Frags": {
       "steam_appid": 265630,
+      "dx9": true,
+      "vulkan": true,
       "config_path": "<path-to-game>/fof/cfg/",
       "engine": "Source"
     },
