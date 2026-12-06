@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56237,
-  "generated": "2026-12-05T19:33:02Z",
+  "game_count": 56244,
+  "generated": "2026-12-06T13:34:04Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -4685,6 +4685,11 @@
     },
     "Aesthetic Melody": {
       "steam_appid": 618360
+    },
+    "Aeterna Lucis": {
+      "steam_appid": 2710920,
+      "dx11": true,
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Aeternum Game Studios\\Aeterna Lucis\\global\\"
     },
     "Aeterna Noctis": {
       "steam_appid": 1517970,
@@ -13359,7 +13364,9 @@
       "engine": "Katana Engine"
     },
     "Attack on Titan 3": {
-      "steam_appid": 2916700
+      "steam_appid": 2916700,
+      "dx12": true,
+      "config_path": "%LOCALAPPDATA%/KoeiTecmo/AOT3/<user-id>/"
     },
     "Attack on Toys": {
       "steam_appid": 1269690,
@@ -33868,7 +33875,8 @@
     "Commandos: Origins": {
       "steam_appid": 1479730,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Commandos\\Saved\\Config\\Windows\\",
+      "dx12": true,
+      "config_path": "%LOCALAPPDATA%\\Commandos\\Saved\\Config\\Windows\\GameUserSettings.ini",
       "engine": "Unreal Engine 5"
     },
     "Commandos: Strike Force": {
@@ -36539,6 +36547,8 @@
       "steam_appid": 1142010,
       "config_path": "%APPDATA%\\RenPy\\COTBE-1496841820\\persistent, <path-to-game>\\Crime_Opera_1_-_The_Butterfly_Effect-1.0-all\\game\\saves\\persistent"
     },
+    "Crime Patrol": {},
+    "Crime Patrol 2: Drug Wars": {},
     "Crime Scene Cleaner": {
       "steam_appid": 1040200,
       "dx11": true,
@@ -52801,7 +52811,7 @@
       "engine": "GameMaker"
     },
     "EFootball": {
-      "dx11": true,
+      "dx12": true,
       "config_path": "%USERPROFILE%\\Documents\\KONAMI\\eFootball\\ST",
       "config_path_xbox": "%USERPROFILE%\\Documents\\KONAMI\\eFootball\\MS",
       "engine": "Unreal Engine 5"
@@ -55029,7 +55039,7 @@
     "Epic Mickey: Rebrushed": {
       "steam_appid": 1522160,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\recolored\\Saved\\Config\\WindowsNoEditor\\",
+      "config_path": "%LOCALAPPDATA%\\recolored\\Saved\\Config\\WindowsNoEditor\\GameUserSettings.ini",
       "engine": "Unreal Engine 4"
     },
     "Epic of Serinor: Dawnshadow": {
@@ -128892,6 +128902,7 @@
     "Pump-Action Captain": {
       "steam_appid": 378280
     },
+    "Pumpdemonium": {},
     "Pumped BMX +": {
       "steam_appid": 392070,
       "dx9": true,
@@ -151955,6 +151966,7 @@
       "dx11": true,
       "engine": "Unity"
     },
+    "Space Pirates": {},
     "Space Pirates and Zombies": {
       "steam_appid": 107200,
       "opengl": true,
@@ -170249,6 +170261,7 @@
     "The Last Blade 2": {
       "steam_appid": 702110
     },
+    "The Last Bounty Hunter": {},
     "The Last Bullet": {
       "steam_appid": 811500
     },
@@ -170880,6 +170893,9 @@
       "config_path": "%LOCALAPPDATA%\\Zelda64Recompiled\\mod_config\\*.json, %LOCALAPPDATA%\\Zelda64Recompiled\\*.json"
     },
     "The Legend of Zelda: Ocarina of Time (Hookshot)": {
+      "vulkan": true
+    },
+    "The Legend of Zelda: Ocarina of Time (Longshot)": {
       "vulkan": true
     },
     "The Legend of Zelda: Ocarina of Time (Ship of Harkinian)": {

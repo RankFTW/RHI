@@ -16,6 +16,10 @@ internal sealed partial class DetailLayoutHost
     internal string? PanelKey => _panelKey;
     internal FrameworkElement? PanelSheet => _panelSheet;
     internal bool IsCogInPanel => _panelCogView?.Visibility == Visibility.Visible;
+    /// <summary>A ⚙ is shown in the layout (Tabs in place or the Spotlight panel), not as a dialog.</summary>
+    internal bool IsCogOpen => _cog != null;
+    /// <summary>The ⚙ a Tabs in-place cog was opened from (focus goes back to it on close).</summary>
+    internal Button? InlineCogAnchor => _inlineAnchor;
     internal Button? LaunchButton => _hLaunchBtn;
 
     /// <summary>The first control in the panel: the cog's settings when one is open, else the section.</summary>

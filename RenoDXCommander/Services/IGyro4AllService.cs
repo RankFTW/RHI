@@ -21,7 +21,31 @@ public interface IGyro4AllService
 
     bool IsUpdateAvailable(string installedVersion, string latestVersion);
 
+    /// <summary>The game's app-local MSVCP140 DLLs older than 14.40 (GyroLib crashes with them) and whether Windows' own copies are new enough.</summary>
+    Gyro4AllRuntimeStatus CheckGameRuntimes(string installPath, bool is32Bit);
+
+    /// <summary>Renames the old runtime DLLs to *.gyro4all-original (restored on uninstall). Returns how many; throws InvalidOperationException with a user-readable message.</summary>
+    int RenameOldRuntimes(string installPath, bool is32Bit);
+
+    /// <summary>Gyro4All's games list (GAMES.md, cached a day). Never throws; empty when unavailable.</summary>
+    Task<IReadOnlyList<Gyro4AllGameEntry>> GetGamesListAsync();
+
+    /// <summary>A Gyro4All copy in the folder found by its version info (any of the install names), or null.</summary>
+    Gyro4AllManualInstall? FindManualInstall(string installPath);
+
+    /// <summary>Records a hand-installed copy as RHI's (no files change), so RHI updates and uninstalls it.</summary>
+    Gyro4AllInstalledRecord AdoptManualInstall(string gameName, string installPath, bool is32Bit, string? store);
+
+    /// <summary>Where Gyro4All.log is and when the mod last wrote it.</summary>
+    Gyro4AllLogStatus ReadLogStatus(string installPath);
+
+    /// <summary>Moves RHI's copy to another install name (winmm.dll / version.dll / gyro4all.asi).</summary>
+    Gyro4AllInstalledRecord SwitchDllName(string gameName, string installPath, string newName);
+
     List<Gyro4AllInstalledRecord> GetRecords();
     int RepointRecords(string gameName, string oldPath, string newPath);
     int RenameRecords(string oldName, string newName, string? installPath = null);
 }
+
+/// <summary>Result of <see cref="IGyro4AllService.CheckGameRuntimes"/>.</summary>
+public sealed record Gyro4AllRuntimeStatus(IReadOnlyList<(string Name, string Version)> Old, bool SystemOk, string? SystemVersion);
