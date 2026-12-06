@@ -49,6 +49,23 @@ public static class Program
         }
     }
 
+    internal static void ShowStartupError(Exception ex)
+    {
+        const uint MB_OK = 0x0, MB_ICONERROR = 0x10, MB_SETFOREGROUND = 0x10000;
+        var text =
+            "RHI couldn't start because an error occurred during startup.\n\n" +
+            "Close this message and launch RHI again. If the problem persists, check permissions on %LocalAppData%\\RHI.\n\n" +
+            $"Details: {ex.GetType().Name}: {ex.Message}";
+        try
+        {
+            MessageBoxW(IntPtr.Zero, text, "RHI", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+        }
+        catch (Exception boxEx)
+        {
+            Debug.WriteLine($"[Program.ShowStartupError] MessageBox failed — {boxEx.Message}");
+        }
+    }
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
 }

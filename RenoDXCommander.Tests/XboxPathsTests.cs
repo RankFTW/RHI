@@ -102,4 +102,43 @@ public class XboxPathsTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+    [Fact]
+    public void MigrateSavedPaths_EnumerationIOException_DoesNotThrowOrWriteMarker()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rhi-xbox-migrate-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            XboxPaths.MigrateSavedPaths(dir, force: false, _ => throw new IOException("Untrusted mount point"));
+            Assert.False(File.Exists(Path.Combine(dir, "xbox_real_paths_migrated.v1")));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void MigrateSavedPaths_EnumerationUnauthorizedAccess_DoesNotThrowOrWriteMarker()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rhi-xbox-migrate-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            XboxPaths.MigrateSavedPaths(dir, force: false, _ => throw new UnauthorizedAccessException("Access denied"));
+            Assert.False(File.Exists(Path.Combine(dir, "xbox_real_paths_migrated.v1")));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void MigrateSavedPaths_EmptyFolder_WritesMarker()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rhi-xbox-migrate-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            XboxPaths.MigrateSavedPaths(dir, force: false);
+            Assert.True(File.Exists(Path.Combine(dir, "xbox_real_paths_migrated.v1")));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
 }

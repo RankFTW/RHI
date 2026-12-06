@@ -30,10 +30,21 @@ public static class SingleInstanceService
     /// Tries to acquire the single-instance mutex.
     /// Returns true if this is the first instance, false if another is already running.
     /// </summary>
-    public static bool TryAcquire()
+    public static bool TryAcquire() => TryAcquireCore(() => new Mutex(false, MutexName));
+
+    internal static bool TryAcquireCore(Func<Mutex> createMutex)
     {
         if (_mutex != null) return true;
-        var mutex = new Mutex(false, MutexName);
+        Mutex mutex;
+        try
+        {
+            mutex = createMutex();
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            CrashReporter.Log($"[SingleInstance.TryAcquire] Mutex access denied (likely owned by elevated instance) — {ex.Message}");
+            return false;
+        }
         bool acquired;
         try { acquired = mutex.WaitOne(0); }
         catch (AbandonedMutexException) { acquired = true; }
@@ -199,6 +210,10 @@ public static class SingleInstanceService
         if (mutex != null)
         {
             try { mutex.ReleaseMutex(); }
+            catch (Exception ex) when (ex is ApplicationException or ObjectDisposedException)
+            {
+                CrashReporter.Log($"[SingleInstance.Stop] Couldn't release mutex — {ex.Message}");
+            }
             finally { mutex.Dispose(); }
         }
     }
