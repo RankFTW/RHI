@@ -42,6 +42,8 @@ public class Gyro4AllGamesTests
     [InlineData("Alan Wake Remastered", "Alan Wake Remastered")]
     [InlineData("Control", "Control (2019, Ultimate Edition)")]
     [InlineData("Control Ultimate Edition", "Control (2019, Ultimate Edition)")]
+    [InlineData("Cyberpunk 2077 Game of the Year Edition", "Cyberpunk 2077")]
+    [InlineData("Control - Ultimate Edition", "Control (2019, Ultimate Edition)")]
     [InlineData("Cronos: The New Dawn", "Cronos: The New Dawn")]
     [InlineData("Cyberpunk 2077", "Cyberpunk 2077")]
     public void FindGame_Matches(string detected, string expected)
@@ -54,6 +56,9 @@ public class Gyro4AllGamesTests
     [InlineData("Alan Wake")]     // not Alan Wake 2 / Remastered
     [InlineData("Alan Wake 3")]
     [InlineData("Far Cry 6")]
+    [InlineData("Control Resonant")]   // another game, reported by gfgerard (#205)
+    [InlineData("Cronos: The New Dawn Prologue")]
+    [InlineData("Cyberpunk 2077 Phantom Liberty")]
     public void FindGame_NoFalseMatches(string detected)
     {
         var list = Gyro4AllService.ParseGamesList(Sample);

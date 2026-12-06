@@ -48,7 +48,8 @@ public partial class Gyro4AllService
     }
 
     /// <summary>The list's entry for a game: exact (normalised) name, else the longest entry that starts the game's
-    /// name followed by a non-number (an edition after it; never Alan Wake for Alan Wake 2).</summary>
+    /// name when everything after it is edition words ("Control Ultimate Edition" = Control). Anything else after
+    /// it is another game: never Control for "Control Resonant", Alan Wake for Alan Wake 2 or Alan Wake Remastered.</summary>
     public static Gyro4AllGameEntry? FindGame(IReadOnlyList<Gyro4AllGameEntry> list, string gameName)
     {
         var key = BfiPresenterService.NormalizeName(gameName);
@@ -57,10 +58,25 @@ public partial class Gyro4AllService
         if (exact != null) return exact;
         return list
             .Select(e => (e, n: BfiPresenterService.NormalizeName(e.Name)))
-            .Where(x => x.n.Length >= 4 && key.StartsWith(x.n + " ", StringComparison.Ordinal) && !char.IsDigit(key[x.n.Length + 1]))
+            .Where(x => x.n.Length >= 4 && key.StartsWith(x.n + " ", StringComparison.Ordinal)
+                        && OnlyEditionWords(key[(x.n.Length + 1)..]))
             .OrderByDescending(x => x.n.Length)
             .Select(x => x.e)
             .FirstOrDefault();
+    }
+
+    // Words store names add for the same game. Not "remastered" / "remake" / numbers: those are other games in the list.
+    private static readonly HashSet<string> EditionWords = new(StringComparer.Ordinal)
+    {
+        "edition", "ultimate", "definitive", "complete", "deluxe", "gold", "premium", "standard", "digital",
+        "enhanced", "special", "collectors", "anniversary", "goty", "game", "of", "the", "year", "directors", "cut",
+        "pc", "steam", "epic", "gog", "windows", "launcher",
+    };
+
+    private static bool OnlyEditionWords(string rest)
+    {
+        var words = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length > 0 && words.All(EditionWords.Contains);
     }
 
     internal static List<Gyro4AllGameEntry> ParseGamesList(string markdown)
