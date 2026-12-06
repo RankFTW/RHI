@@ -901,6 +901,9 @@
     },
     "The Ascent": {
       "renodx": "The Ascent had native HDR added in a recent patch. This HDR was worked on and implemented by Pumbo of The HDR Den. You should not use RenoDX in this game."
+    },
+    "Doom: The Dark Ages": {
+      "renodx": "The RenoDX mod available via RHI may not work with this game right now. Please check the Doom: The Dark Ages thread on the RenoDX Discord for more info."
     }
   },
   "forceExternalOnly": {
