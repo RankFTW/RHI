@@ -667,7 +667,8 @@
     "Lords of the Fallen": "DX12",
     "Batman: Arkham City GOTY": "DX11",
     "Far Cry® 3": "DX11",
-    "Ryubing": "VLK"
+    "Ryubing": "VLK",
+    "Arknights: Endfield": "VLK"
   },
   "dlssPathOverrides": {
     "The Sinking City 2": "Engine\\Plugins\\FrogwaresPlugins\\ThirdPartyPlugins\\Nvidia\\DLSS\\Binaries\\ThirdParty\\Win64",
@@ -858,9 +859,6 @@
     },
     "REANIMAL": {
       "renodx": "REANIMAL has native HDR that is literally \u0022HDR Den made\u0022.\rThere is no need to add RenoDX to this game."
-    },
-    "Arknights: Endfield": {
-      "renodx": "\u26A0 The latest RenoDX mod for Arknights: Endfield is only available through Discord and is not yet on GitHub.\n\nThe main build has also switched from DX11 to Vulkan — make sure you are using the correct version for your setup."
     },
     "Gears of War: E-Day": {
       "renodx": "\u26A0 ReShade with addon support requires Easy Anti-Cheat to be disabled. EAC can be disabled with Ultra+."
@@ -1505,6 +1503,7 @@
   "rtxHdrInfoUrl": "https://www.reddit.com/r/nvidia/comments/1b03yfg/rtx_hdr_paper_white_gamma_reference_settings/",
   "_comment_nvidia": "=== NVIDIA PROFILE \u0026 DLSS ===\nprofileNameOverrides redirects a game to the correct NVIDIA driver profile when auto-matching picks the wrong one.\nprofileExeExclusions adds exe names to the exclusion list for profile matching (prevents false matches).\ndlssPresets injects new DLSS preset options (SR/RR/FG) into the dropdowns without a client update.",
   "profileNameOverrides": {
+    "Arknights: Endfield": "Arknights: Endfield",
     "Dead Space": "Dead Space (Remake)",
     "Lords of the Fallen": "Lords of the Fallen (2023)",
     "Metro 2033 Redux": "Metro Redux"
