@@ -8,6 +8,7 @@
 ## v2.9.6.6 Beta 1
 
 ### New
+- **Back and forward.** The mouse's back / forward buttons (and Alt+Left / Alt+Right) now move between the pages and games you've looked at, like a browser: back from Settings returns to the game you were on, and back after looking at a few games goes to the previous one. With a ⚙ or the Spotlight side panel open, back closes that first.
 - **French (Français).** RHI can now be shown in French (Settings › General › Language), thanks to Ilithy and Guillaume0398.
 - **Gyro4All.** The game settings ⚙ has a new Controller section that installs [Gyro4All](https://github.com/gfgerard/Gyro4All) by gfgerard, which lets a controller's gyro turn the game's own camera while you still use the sticks. Install, update and uninstall follow the mod's own instructions. Updates keep your Gyro4All settings, and Update All includes it. You can install it as winmm.dll, version.dll or gyro4all.asi (with an ASI loader), and change the name later; the ⚙ says when Gyro4All last ran, so you can tell if it loaded. The ⚙ also shows the game's line from Gyro4All's own games list (status, engine and what to know), and a Gyro4All copy you installed by hand can be handed over to RHI with Manage with RHI. A small controller icon next to 32-bit / 64-bit shows which games have it. It's for offline single-player games, so games on RHI's anti-cheat list can't install it. Some games (Alan Wake 2, for example) ship an old Visual C++ runtime that makes Gyro4All turn gyro off. The ⚙ then offers to rename those files so Windows' newer copies are used, and uninstalling Gyro4All puts them back.
 
@@ -19,6 +20,7 @@
 
 ### Manifest Updates
 - **Arknights: Endfield:** the RenoDX mod is back on GitHub, so RHI installs it directly again (the Discord-only warning is gone). ReShade now goes in as the Vulkan layer, which the game loads in DirectX 11 too, and RHI sets `PreventUnloading=1` in the game's reshade.ini, which the game needs.
+- **Donate:** added Rat (RenoDX mods, Enhancer mods) with a Ko-fi link.
 
 ## v2.9.6.5
 

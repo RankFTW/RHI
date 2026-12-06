@@ -21,12 +21,22 @@ public sealed partial class MainWindow
 
     private void Root_EscapeKeyDown(object sender, KeyRoutedEventArgs e)
     {
+        if (e.Key != Windows.System.VirtualKey.Escape) return;
+        if (CloseInPageLayer()) e.Handled = true;
+    }
+
+    /// <summary>
+    /// Closes one thing open on the game page that isn't a dialog: the embedded ⚙, else the Spotlight panel.
+    /// Returns false when nothing was open (or a drop-down / menu / dialog is, which closes itself).
+    /// Shared by Esc and the mouse back button (MainWindow.NavHistory.cs).
+    /// </summary>
+    private bool CloseInPageLayer()
+    {
         try
         {
-            if (e.Key != Windows.System.VirtualKey.Escape) return;
-            if (ViewModel.CurrentPage != AppPage.GameView) return;
+            if (ViewModel.CurrentPage != AppPage.GameView) return false;
             // Open drop-downs, menus and flyouts close on Esc by themselves
-            if (Content?.XamlRoot is not { } xamlRoot || TopPopup(xamlRoot, null) != null) return;
+            if (Content?.XamlRoot is not { } xamlRoot || TopPopup(xamlRoot, null) != null) return false;
 
             var layout = _detailPanelBuilder.Layout;
             if (layout.IsCogOpen)
@@ -34,25 +44,25 @@ public sealed partial class MainWindow
                 bool inPanel = layout.IsCogInPanel;
                 var anchor = layout.InlineCogAnchor;
                 layout.CloseCog(ContentDialogResult.None);
-                e.Handled = true;
                 AfterLayout(() =>
                 {
                     if (inPanel) { if (layout.FirstInPanel() is Control first) first.Focus(FocusState.Keyboard); }
                     else if (anchor is { IsLoaded: true }) anchor.Focus(FocusState.Keyboard);
                 });
-                return;
+                return true;
             }
             if (layout.IsPanelOpen)
             {
                 var key = layout.PanelKey;
                 layout.ClosePanel();
-                e.Handled = true;
                 AfterLayout(() => layout.SpotTileFor(key)?.Focus(FocusState.Keyboard));
+                return true;
             }
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
-            CrashReporter.Log($"[MainWindow.Root_EscapeKeyDown] {ex.Message}");
+            CrashReporter.Log($"[MainWindow.CloseInPageLayer] {ex.Message}");
         }
+        return false;
     }
 }
