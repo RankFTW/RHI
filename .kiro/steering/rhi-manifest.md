@@ -61,6 +61,7 @@ fileMatchPattern: "*manifest*,*Manifest*,*RemoteManifest*"
 | `profileExeExclusions` | Array — generic exe names to skip in profile matching |
 | `profileNameOverrides` | Game → exact NVIDIA profile name |
 | `renodxIniOverrides` | Game → { key: value } for `[renodx]` section |
+| `reshadeIniOverrides` | Game → { section: { key: value } } for any reshade.ini section (e.g. Endfield `[INSTALL] PreventUnloading=1`); written after every template write, value replaced, locked inis skipped; exact game names (not in `Normalize`) |
 | `renodxExtraSettings` | Array of dynamic cog dialog toggles |
 
 ## Info Button Content Fields

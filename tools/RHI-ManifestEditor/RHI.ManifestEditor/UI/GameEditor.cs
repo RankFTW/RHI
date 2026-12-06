@@ -217,6 +217,7 @@ public sealed class GameEditor
         FieldKind.Link => LinkControl(f),
         FieldKind.DllNames => DllControl(f),
         FieldKind.KeyValues => KeyValuesControl(f),
+        FieldKind.IniSections => IniSectionsControl(f),
         FieldKind.Warnings => compact ? CompactWarningsControl(f) : WarningsControl(f),
         FieldKind.Split => SplitControl(f),
         FieldKind.Bitness => BitnessControl(),
@@ -419,6 +420,78 @@ public sealed class GameEditor
         var add = Ui.Btn("Add setting", () => AddRow("", ""));
         add.HorizontalAlignment = HorizontalAlignment.Left;
         return Ui.V(8, rows, add);
+    }
+
+    /// <summary>Rows of section | key | value, saved as { section: { key: value } } (sections in first-row order).</summary>
+    private UIElement IniSectionsControl(GameField f)
+    {
+        var rows = new StackPanel { Spacing = 6 };
+        var triples = new List<(TextBox S, TextBox K, TextBox V)>();
+        var err = Ui.T("", 12, fg: Ui.Critical);
+        err.Visibility = Visibility.Collapsed;
+
+        static string Section(TextBox b) => b.Text.Trim().TrimStart('[').TrimEnd(']').Trim();
+
+        void Commit()
+        {
+            var obj = new JsonObject();
+            string? problem = null;
+            foreach (var (s, k, v) in triples)
+            {
+                var section = Section(s);
+                var key = k.Text.Trim();
+                if (section.Length == 0 && key.Length == 0) continue;
+                if (section.Length == 0 || key.Length == 0) { problem = "Each row needs a section and a key."; continue; }
+                if (key.Contains('=') || key.StartsWith(';') || key.StartsWith('#') || section.Contains('[') || section.Contains(']'))
+                {
+                    problem = $"\"{section}\" / \"{key}\" isn't a valid ini name, so RHI skips it.";
+                    continue;
+                }
+                if (obj[section] is not JsonObject sec) { sec = new JsonObject(); obj[section] = sec; }
+                if (sec.ContainsKey(key)) { problem = $"{key} is in [{section}] twice; the first row is used."; continue; }
+                sec[key] = JsonOut.Str(v.Text.Trim());
+            }
+            err.Text = problem ?? "";
+            err.Visibility = problem == null ? Visibility.Collapsed : Visibility.Visible;
+            _host.Defer($"{f.Key}|{_game}", () =>
+            {
+                if (obj.Count == 0) Doc.Remove(P(f.Key), _game);
+                else Doc.Set(P(f.Key), _game, obj.DeepClone());
+            });
+        }
+        void AddRow(string s, string k, string v)
+        {
+            var sb = Ui.Box(s, "Section, e.g. INSTALL");
+            var kb = Ui.Box(k, "Key, e.g. PreventUnloading");
+            var vb = Ui.Box(v, "Value");
+            var g = new Grid { ColumnSpacing = 8 };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.Children.Add(sb);
+            Grid.SetColumn(kb, 1); g.Children.Add(kb);
+            Grid.SetColumn(vb, 2); g.Children.Add(vb);
+            var triple = (sb, kb, vb);
+            var rm = Ui.RemoveBtn(() => { triples.Remove(triple); rows.Children.Remove(g); Commit(); });
+            Grid.SetColumn(rm, 3); g.Children.Add(rm);
+            triples.Add(triple);
+            rows.Children.Add(g);
+            sb.TextChanged += (_, _) => Commit();
+            kb.TextChanged += (_, _) => Commit();
+            vb.TextChanged += (_, _) => Commit();
+        }
+        if (Doc.Get(f.Key, _game) is { IsObject: true } existing)
+            foreach (var sec in existing.Members!)
+            {
+                if (sec.Value is { IsObject: true })
+                    foreach (var m in sec.Value.Members!) AddRow(sec.Key, m.Key, m.Value.IsString ? m.Value.Str! : Doc.Raw(m.Value));
+                else
+                    AddRow(sec.Key, "", Doc.Raw(sec.Value)); // not a section object: shown so it can be fixed
+            }
+        var add = Ui.Btn("Add setting", () => AddRow("", "", ""));
+        add.HorizontalAlignment = HorizontalAlignment.Left;
+        return Ui.V(8, rows, err, add);
     }
 
     private UIElement WarningsControl(GameField f)

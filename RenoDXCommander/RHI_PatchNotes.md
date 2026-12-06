@@ -17,6 +17,9 @@
 ### Bug Fixes
 - Fixed some text staying in English when RHI is set to another language: "None" in the HSF key boxes, the VSync label in Driver Settings, the step count beside Tune presets, "(pinned)" beside GITC Uplift and a few Tune messages.
 
+### Manifest Updates
+- **Arknights: Endfield:** the RenoDX mod is back on GitHub, so RHI installs it directly again (the Discord-only warning is gone). ReShade now goes in as the Vulkan layer, which the game loads in DirectX 11 too, and RHI sets `PreventUnloading=1` in the game's reshade.ini, which the game needs.
+
 ## v2.9.6.5
 
 ### New

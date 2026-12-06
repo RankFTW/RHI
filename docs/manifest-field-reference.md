@@ -178,6 +178,12 @@ Relative exe path from InstallPath. Used for two purposes:
 Per-game `[renodx]` INI keys written to `reshade.ini` on install/update. Only adds/updates — never removes user values (unless `forceOverwrite: true`).
 - Read via `AuxInstallService.GlobalManifest?.RenodxIniOverrides` in: `InstallModAsync`, `UpdateAllRenoDxAsync`, `MergeRsIni` button, `RdxCogButton_Click` redeploy
 
+### `reshadeIniOverrides` — `Dict<string,Dict<string,Dict<string,string>>>`
+Per-game reshade.ini keys in **any** section: game → section → key → value, e.g. `"Arknights: Endfield": { "INSTALL": { "PreventUnloading": "1" } }`. RHI 2.9.6.6+.
+- `AuxInstallService.ApplyReShadeIniOverridesToGame` (`AuxInstallService.IniOverrides.cs`) runs at the end of `MergeRsIni`, `MergeRsVulkanIni` and `CopyRsIni`, so install, update, Update All and the Deploy reshade.ini buttons all write it, ReShade-only games included. Those writers aren't called for games with a locked reshade.ini, so locked games are left alone.
+- Written into reshade.ini and ReShadeN.ini by line edits (`SetIniValuesInText`, tests `ReShadeIniOverridesTests`): an existing key's value is replaced (manifest wins, like template keys), a missing key goes at the end of its section, a missing section at the end of the file. Never removes keys.
+- Game lookup: install folder → card (`MainViewModel.ReShadeIniOverridesFor`) → exact game name (not in `Normalize`, so no case-insensitive matching).
+
 ### `renodxExtraSettings` — `List<RenodxExtraSetting>`
 Adds extra ComboBox rows to the RenoDX ⚙ cog Compatibility Settings grid without a client update.
 - `MainWindow.Events.Components.RdxCogButton_Click` → appends rows; `SelectionChanged` writes chosen value to `[renodx]` INI section

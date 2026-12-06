@@ -312,6 +312,8 @@ public partial class MainViewModel
         AuxInstallService.ShippedAddonsEnabledResolver = () => _settingsViewModel.RsShippedAddonsEnabled;
         // Settings > ReShade: which side ReShade's menu is docked on in every game (Default = left alone)
         AuxInstallService.OverlaySideResolver = () => _settingsViewModel.RsOverlaySide;
+        // Manifest reshadeIniOverrides: per-game reshade.ini keys written after every template write
+        AuxInstallService.ReShadeIniOverridesResolver = ReShadeIniOverridesFor;
         UpdateOrchestrationService.AfterSourceAddonUpdate = ApplySourceSetupAsync;
 
         // Universal MFG Unlocker moves in and out of OptiScaler\plugins with OptiScaler 10 builds

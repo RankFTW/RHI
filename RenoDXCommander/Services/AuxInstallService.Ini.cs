@@ -17,6 +17,7 @@ public partial class AuxInstallService
         finally { keepModes?.Invoke(); }
         ApplyShippedAddonsSettingToGame(gameDir);
         ApplyOverlaySideToGame(gameDir);
+        ApplyReShadeIniOverridesToGame(gameDir);
     }
 
     private static void MergeRsIniCore(string gameDir, string? screenshotSavePath, string? overlayHotkey, string? screenshotHotkey, string? gameName, int peakNits)
@@ -118,6 +119,7 @@ public partial class AuxInstallService
         finally { keepModes?.Invoke(); }
         ApplyShippedAddonsSettingToGame(gameDir);
         ApplyOverlaySideToGame(gameDir);
+        ApplyReShadeIniOverridesToGame(gameDir);
     }
 
     private static void MergeRsVulkanIniCore(string gameDir, string? gameName, string? screenshotSavePath, string? overlayHotkey, string? screenshotHotkey, int peakNits)
@@ -273,6 +275,7 @@ public partial class AuxInstallService
         File.Copy(RsIniPath, Path.Combine(gameDir, "ReShade.ini"), overwrite: true);
         ApplyShippedAddonsSettingToGame(gameDir);
         ApplyOverlaySideToGame(gameDir);
+        ApplyReShadeIniOverridesToGame(gameDir);
     }
 
     /// <summary>

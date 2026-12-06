@@ -20,6 +20,8 @@ public enum FieldKind
     DllNames,
     /// <summary>Dictionary game → { key: value }.</summary>
     KeyValues,
+    /// <summary>Dictionary game → { section: { key: value } } (reshade.ini).</summary>
+    IniSections,
     /// <summary>Dictionary game → { component: warning }.</summary>
     Warnings,
     /// <summary>Dictionary game → [ { name, subPath } ].</summary>
@@ -158,6 +160,8 @@ public static class Catalog
                 Help = "The game gets ReShade without add-on support (the No Addons channel), e.g. for anti-cheat that blocks add-on ReShade. "
                      + "Applied once per game (RHI 2.9.6.2+): an add-on ReShade already installed is swapped, and RenoDX, ReLimiter and "
                      + "Display Commander are removed there, since they need add-ons. A user who switches back keeps their choice." },
+            new() { Key = "reshadeIniOverrides", Kind = FieldKind.IniSections, Label = "reshade.ini settings",
+                Help = "Keys written into reshade.ini (any section) every time RHI writes the game's reshade.ini: install, update, Update All and Deploy reshade.ini. Replaces the value already there. Games whose reshade.ini the user locked are left alone. Needs RHI 2.9.6.6 or newer." },
             new() { Key = "launchExeOverrides", Kind = FieldKind.Text, Label = "Game exe",
                 Help = "Exe path inside the install folder. Used to launch the game and to find its NVIDIA profile.", Placeholder = @"e.g. bin\game.exe" },
             new() { Key = "profileNameOverrides", Kind = FieldKind.Text, Label = "NVIDIA profile name",

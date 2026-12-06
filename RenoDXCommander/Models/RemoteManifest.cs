@@ -404,6 +404,15 @@ public class RemoteManifest
     public Dictionary<string, Dictionary<string, string>>? RenodxIniOverrides { get; set; }
 
     /// <summary>
+    /// Per-game reshade.ini keys in any section: game name → section → key → value
+    /// (e.g. "Arknights: Endfield": { "INSTALL": { "PreventUnloading": "1" } }).
+    /// Written after every reshade.ini template write (install, update, Update All, Deploy reshade.ini),
+    /// replacing the key's value. Games whose reshade.ini is locked are left alone. Game names match exactly.
+    /// </summary>
+    [JsonPropertyName("reshadeIniOverrides")]
+    public Dictionary<string, Dictionary<string, Dictionary<string, string>>>? ReshadeIniOverrides { get; set; }
+
+    /// <summary>
     /// Maps game name → filename of a custom Engine.ini file hosted in the rhi-repo engine-files/ folder.
     /// When present, the file is fetched and merged into the game's Engine.ini instead of the standard HDR keys.
     /// Multiple games can point to the same filename. Any valid Engine.ini key/section content is supported.
