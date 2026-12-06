@@ -5,11 +5,14 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.6 Beta
+## v2.9.6.6 Beta 1
 
 ### New
 - **French (Français).** RHI can now be shown in French (Settings › General › Language), thanks to Ilithy and Guillaume0398.
-- **Gyro4All.** The game settings ⚙ has a new Controller section that installs [Gyro4All](https://github.com/gfgerard/Gyro4All) by gfgerard, which lets a controller's gyro turn the game's own camera while you still use the sticks. Install, update and uninstall follow the mod's own instructions. Updates keep your Gyro4All settings, and Update All includes it. You can install it as winmm.dll or version.dll, and a small controller icon next to 32-bit / 64-bit shows which games have it. It's for offline single-player games, so games on RHI's anti-cheat list can't install it.
+- **Gyro4All.** The game settings ⚙ has a new Controller section that installs [Gyro4All](https://github.com/gfgerard/Gyro4All) by gfgerard, which lets a controller's gyro turn the game's own camera while you still use the sticks. Install, update and uninstall follow the mod's own instructions. Updates keep your Gyro4All settings, and Update All includes it. You can install it as winmm.dll, version.dll or gyro4all.asi (with an ASI loader), and change the name later; the ⚙ says when Gyro4All last ran, so you can tell if it loaded. The ⚙ also shows the game's line from Gyro4All's own games list (status, engine and what to know), and a Gyro4All copy you installed by hand can be handed over to RHI with Manage with RHI. A small controller icon next to 32-bit / 64-bit shows which games have it. It's for offline single-player games, so games on RHI's anti-cheat list can't install it. Some games (Alan Wake 2, for example) ship an old Visual C++ runtime that makes Gyro4All turn gyro off. The ⚙ then offers to rename those files so Windows' newer copies are used, and uninstalling Gyro4All puts them back.
+
+### Changes
+- **Esc closes settings.** In the Tabs and Spotlight layouts, Esc now closes a ⚙ settings box (component or game settings) and the Spotlight side panel, one step per press. Dialogs already closed on Esc.
 
 ### Bug Fixes
 - Fixed some text staying in English when RHI is set to another language: "None" in the HSF key boxes, the VSync label in Driver Settings, the step count beside Tune presets, "(pinned)" beside GITC Uplift and a few Tune messages.
