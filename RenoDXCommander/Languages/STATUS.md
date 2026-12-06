@@ -7,5 +7,5 @@ English strings: 5338
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
 | de | Deutsch | 100% (5338 of 5338) | 0 | 27 |
-| fr | Français | 99% (5297 of 5338) | 41 | 0 |
+| fr | Français | 100% (5338 of 5338) | 0 | 0 |
 | zh-CN | 简体中文 | 99% (5263 of 5338) | 75 | 3 |
