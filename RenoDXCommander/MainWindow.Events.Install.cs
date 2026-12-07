@@ -309,6 +309,9 @@ public sealed partial class MainWindow
             if (card.DofFixIsInstalling || string.IsNullOrEmpty(card.InstallPath)) return;
             if (!await ConfirmVacAsync(card)) return;
 
+            // Auto-install ReShade (and RE Framework on RE Engine games) if missing
+            if (!await ViewModel.EnsureReShadePrerequisiteAsync(card, m => card.DofFixActionMessage = m)) return;
+
             card.DofFixIsInstalling = true;
             card.DofFixActionMessage = L("Installing DOF Fix...");
             card.DofFixProgress = 0;

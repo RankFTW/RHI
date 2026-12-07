@@ -26,6 +26,7 @@
 - **Browser-style Back and Forward navigation.** Your mouse's Back / Forward buttons (and `Alt+Left` / `Alt+Right`) now move through pages, games, Tabs sections, Spotlight panels and Settings sections. Clicking games quickly records every pick (only holding arrow keys groups rapid steps).
 - **Easier closing & keyboard navigation.** Press `Esc` to step back out of ⚙ settings panels and Spotlight side panels, use `Left` / `Right` arrow keys to step between Spotlight sections, and click outside any closeable dialog (or press mouse Back) to dismiss it.
 - **Luma wiki Discord links.** Luma mods listed with a Discord download link on the Luma wiki (e.g. *Resident Evil 4 (2005)*) now show **Get on Discord** and open the Discord thread directly instead of failing to download as a zip (thanks to DristoforColumb).
+- **Automatic prerequisite installs.** Clicking Install on **RenoDX HDR**, **ReLimiter**, **Display Commander**, **DOF Fix**, or **MFG Unlock** no longer blocks with *"ReShade required"* — RHI now installs **ReShade** automatically first (and **RE Framework** before ReShade on RE Engine games).
 
 ### Bug Fixes
 - **RHI.Cli & MCP server improvements:**

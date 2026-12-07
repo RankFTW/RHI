@@ -100,8 +100,8 @@ public partial class GameCardViewModel
     public bool CanCardInstall => !IsInstalling && !RsIsInstalling && !IsLumaInstalling && !UlIsInstalling && !DcIsInstalling;
 
     // ── Per-component install enabled (card install flyout) ───────────────────────
-    public bool CardRdxInstallEnabled  => !IsInstalling && Mod?.SnapshotUrl != null && !IsExternalOnly && (IsRsInstalled || ExcludeFromUpdateAllReShade);
-    public bool CardRsInstallEnabled   => !RsIsInstalling && !(IsREEngineGame && !IsRefInstalled && !ExcludeFromUpdateAllRef);
+    public bool CardRdxInstallEnabled  => !IsInstalling && Mod?.SnapshotUrl != null && !IsExternalOnly;
+    public bool CardRsInstallEnabled   => !RsIsInstalling;
     public bool CardLumaInstallEnabled => !IsLumaInstalling && (LumaMod?.DownloadUrl != null || LumaMod?.NexusUrl != null || LumaMod?.DiscordUrl != null); // no ReShade needed first: Luma's install adds it
 
     private void NotifySidebarProps()

@@ -923,7 +923,15 @@ public partial class MainViewModel
         }
 
         // Source engine mod: install dialog, no RHI DXVK, ReShade as d3d9.dll first
-        if (card.Mod.IsGenericSource && !await PrepareSourceInstallAsync(card))
+        if (card.Mod.IsGenericSource)
+        {
+            if (!await PrepareSourceInstallAsync(card))
+            {
+                if (swappedTo32 && originalSnapshotUrl != null) card.Mod.SnapshotUrl = originalSnapshotUrl;
+                return;
+            }
+        }
+        else if (!await EnsureReShadePrerequisiteAsync(card, m => card.ActionMessage = m))
         {
             if (swappedTo32 && originalSnapshotUrl != null) card.Mod.SnapshotUrl = originalSnapshotUrl;
             return;

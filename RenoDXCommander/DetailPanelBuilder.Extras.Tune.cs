@@ -110,7 +110,6 @@ public partial class DetailPanelBuilder
             case TuneExtraIds.UniversalMfg:
                 return Conflict(ExtraKind.UniversalMfg);
             case TuneExtraIds.MfgUnlock:
-                if (!card.IsRsInstalled) return L("Install ReShade first — MFG Unlock requires it");
                 if (card.Is32Bit) return L("MFG Unlock works in 64-bit games only.");
                 return Conflict(ExtraKind.MfgUnlockAddon);
             case TuneExtraIds.Dlssg2030:

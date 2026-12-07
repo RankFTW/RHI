@@ -196,8 +196,7 @@ public partial class MainViewModel
             GameName = card.GameName,
             Blocker = blocker,
             RsInstalled = card.IsRsInstalled,
-            RsBlocked = card.IsREEngineGame && !card.IsRefInstalled && !card.ExcludeFromUpdateAllRef
-                ? L("Install RE Framework first (RE Engine game)") : null,
+            RsBlocked = null,
             NoAddons = card.UseNormalReShade,
             IsVulkan = card.RequiresVulkanInstall,
             HasRenoDxMod = card.Mod != null && !card.IsExternalOnly,

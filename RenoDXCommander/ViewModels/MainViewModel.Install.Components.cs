@@ -350,6 +350,10 @@ public partial class MainViewModel
         // Check for manifest-driven install warning
         if (!binaryOnly && !await CheckInstallWarningAsync(card.GameName, "relimiter")) return (L("Cancelled."), false);
 
+        // Auto-install ReShade (and RE Framework on RE Engine games) if missing
+        if (!binaryOnly && !await EnsureReShadePrerequisiteAsync(card, m => card.UlActionMessage = m))
+            return (L("ReShade install failed or was cancelled."), false);
+
         card.UlIsInstalling = true;
         card.UlActionMessage = L("Downloading ReLimiter...");
         card.UlProgress = 0;
@@ -930,6 +934,9 @@ public partial class MainViewModel
 
         // Check for manifest-driven install warning
         if (!await CheckInstallWarningAsync(card.GameName, "dc")) return;
+
+        // Auto-install ReShade (and RE Framework on RE Engine games) if missing
+        if (!await EnsureReShadePrerequisiteAsync(card, m => card.DcActionMessage = m)) return;
 
         card.DcIsInstalling = true;
         card.DcActionMessage = L("Downloading Display Commander...");

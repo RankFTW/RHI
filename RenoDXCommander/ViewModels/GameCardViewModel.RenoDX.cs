@@ -17,8 +17,6 @@ public partial class GameCardViewModel
             if (IsInstalling) return L("Installing...");
             if (IsRtxHdrEnabled) return L("Configure RTX HDR");
             if (IsAutoHdrEnabled) return L("Configure Auto HDR");
-            if (!IsRsInstalled && !ExcludeFromUpdateAllReShade && Mod?.SnapshotUrl != null && !IsExternalOnly)
-                return L("⚠  ReShade required");
             // No mod available and nothing manually installed
             if (Mod?.SnapshotUrl == null && !IsExternalOnly && string.IsNullOrEmpty(InstalledAddonFileName))
                 return L("No RenoDX mod available");
@@ -29,7 +27,7 @@ public partial class GameCardViewModel
         }
     }
 
-    public bool CanInstall => IsRtxHdrEnabled || IsAutoHdrEnabled || (Mod?.SnapshotUrl != null && !IsInstalling && !IsExternalOnly && (IsRsInstalled || ExcludeFromUpdateAllReShade));
+    public bool CanInstall => IsRtxHdrEnabled || IsAutoHdrEnabled || (Mod?.SnapshotUrl != null && !IsInstalling && !IsExternalOnly);
 
     public string GenericModLabel => IsGenericMod
         ? (EngineHint.Contains("Unity")

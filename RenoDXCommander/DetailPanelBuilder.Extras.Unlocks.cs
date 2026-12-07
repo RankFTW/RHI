@@ -28,7 +28,6 @@ public partial class DetailPanelBuilder
 
         // Use cached state from card instead of File.Exists on UI thread
         bool isInstalled   = card.MfgAdaInstalled;
-        bool rsInstalled   = card.IsRsInstalled;
         var  blocker       = ExtraBlocker(card, ExtraKind.MfgUnlockAddon);
         // Use AddonPackService.IsDownloaded instead of File.Exists
         bool staged        = _window.ViewModel.AddonPackServiceInstance.IsDownloaded("MFG Ada Unlock");
@@ -107,12 +106,7 @@ public partial class DetailPanelBuilder
         // Only renodx-mfgunlock.addon64 is released: no 32-bit build
         bool is32Bit = card.Is32Bit;
         string Only64BitText = L("MFG Unlock works in 64-bit games only.");
-        if (!rsInstalled)
-        {
-            btnLabel   = "⚠  " + L("ReShade required");
-            btnEnabled = false;
-        }
-        else if (is32Bit)
+        if (is32Bit)
         {
             btnLabel   = L("64-bit games only");
             btnEnabled = false;
@@ -142,9 +136,7 @@ public partial class DetailPanelBuilder
             Opacity = btnEnabled ? 1.0 : 0.35,
         };
 
-        if (!rsInstalled)
-            ToolTipService.SetToolTip(installBtn, L("Install ReShade first — MFG Unlock requires it"));
-        else if (is32Bit)
+        if (is32Bit)
         {
             ToolTipService.SetToolTip(installBtn, Only64BitText);
             // Disabled buttons show no tooltip: put the reason on the label too
@@ -234,6 +226,13 @@ public partial class DetailPanelBuilder
         }
         try
         {
+            // Auto-install ReShade (and RE Framework on RE Engine games) if missing
+            if (!await _window.ViewModel.EnsureReShadePrerequisiteAsync(card, m =>
+                { if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = m); }))
+            {
+                if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => { installBtn.Content = btnLabel; installBtn.IsEnabled = true; });
+                return L("ReShade install failed or was cancelled.");
+            }
             // Download on demand if not yet staged
             if (!File.Exists(stagedPath))
             {

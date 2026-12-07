@@ -5450,5 +5450,8 @@
   "Neural Sliders": "Neural Sliders",
   "ReShade optical-flow motion vectors for GITC Uplift (by Marty McFly). On by default in games without DLSS.": "ReShade-Optical-Flow-Bewegungsvektoren für GITC Uplift (von Marty McFly). In Spielen ohne DLSS standardmäßig aktiviert.",
   "Runs the neural model at reduced resolution (default 75%) for lower GPU cost while keeping native detail.": "Führt das neuronale Modell in reduzierter Auflösung (Standard 75 %) aus, um GPU-Leistung zu sparen und native Details zu erhalten.",
-  "Get on Discord": "Auf Discord holen"
+  "Get on Discord": "Auf Discord holen",
+  "Installing RE Framework...": "RE Framework wird installiert...",
+  "ReShade install failed or was cancelled.": "ReShade-Installation fehlgeschlagen oder abgebrochen.",
+  "⚠ RE Framework install failed.": "⚠ RE Framework-Installation fehlgeschlagen."
 }

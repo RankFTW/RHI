@@ -32,6 +32,20 @@ public partial class MainViewModel
         return null; // fall through to default dxgi.dll
     }
 
+    /// <summary>
+    /// Ensures ReShade (and RE Framework on RE Engine games) is installed before installing a
+    /// component that relies on it, unless the user explicitly excluded ReShade for this game.
+    /// Returns true when the prerequisite is met (already installed, excluded, or just installed).
+    /// </summary>
+    internal async Task<bool> EnsureReShadePrerequisiteAsync(GameCardViewModel card, Action<string>? setStatus = null)
+    {
+        if (card.IsRsInstalled || card.ExcludeFromUpdateAllReShade)
+            return true;
+        setStatus?.Invoke(L("Installing ReShade..."));
+        await InstallReShadeInternalAsync(card, null);
+        return card.IsRsInstalled;
+    }
+
     [RelayCommand]
     public async Task InstallReShadeAsync(GameCardViewModel? card)
     {
@@ -49,14 +63,19 @@ public partial class MainViewModel
             return;
         }
 
-        // RE Engine games require REFramework before ReShade (unless in Luma mode
-        // or user has excluded REF via Update Inclusion toggle)
+        // RE Engine games require REFramework before ReShade — install it automatically first
+        // (unless in Luma mode or user has excluded REF via Update Inclusion toggle)
         if (card.IsREEngineGame && !card.IsRefInstalled
             && !(card.LumaFeatureEnabled && card.IsLumaMode)
             && !card.ExcludeFromUpdateAllRef)
         {
-            card.RsActionMessage = L("⚠ Install RE Framework first.");
-            return;
+            card.RsActionMessage = L("Installing RE Framework...");
+            await InstallREFrameworkAsync(card);
+            if (!card.IsRefInstalled)
+            {
+                card.RsActionMessage = L("⚠ RE Framework install failed.");
+                return;
+            }
         }
 
         // Check for manifest-driven install warning

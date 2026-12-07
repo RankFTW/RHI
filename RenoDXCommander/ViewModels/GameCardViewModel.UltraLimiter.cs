@@ -14,7 +14,6 @@ public partial class GameCardViewModel
         : UlStatus == GameStatus.Installed ? "🟢" : "⚪";
 
     public string UlActionLabel => UlIsInstalling ? L("Installing...")
-        : (!IsRsInstalled && !ExcludeFromUpdateAllReShade) ? L("⚠  ReShade required")
         : UlStatus == GameStatus.UpdateAvailable ? L("⬆  Update ReLimiter")
         : UlStatus == GameStatus.Installed ? L("↺  Reinstall ReLimiter")
         : L("⬇  Install ReLimiter");
@@ -53,10 +52,10 @@ public partial class GameCardViewModel
     public string CardUlStatusDot => UlIsInstalling ? "#2196F3"
         : UlStatus == GameStatus.UpdateAvailable ? "#4CAF50"
         : UlStatus == GameStatus.Installed ? "#4CAF50" : "#5A6880";
-    public bool CardUlInstallEnabled => !UlIsInstalling && (IsRsInstalled || ExcludeFromUpdateAllReShade);
+    public bool CardUlInstallEnabled => !UlIsInstalling;
 
-    /// <summary>UL install button disabled when installing, when DC is installed (mutual exclusion), when normal ReShade is active, or when ReShade is not installed.</summary>
-    public bool UlInstallEnabled => !UlIsInstalling && !IsDcInstalled && !UseNormalReShade && (IsRsInstalled || ExcludeFromUpdateAllReShade);
+    /// <summary>UL install button disabled when installing, when DC is installed (mutual exclusion), or when normal ReShade is active.</summary>
+    public bool UlInstallEnabled => !UlIsInstalling && !IsDcInstalled && !UseNormalReShade;
 
     /// <summary>
     /// ReLimiter row is always visible (available in both standard and Luma modes).

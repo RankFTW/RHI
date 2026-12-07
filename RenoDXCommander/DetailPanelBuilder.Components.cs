@@ -250,25 +250,14 @@ public partial class DetailPanelBuilder
             }
             ApplyInfoButtonStyle(_window.DetailRsInfoBtn, card, AddonType.ReShade);
 
-            // Grey out ReShade row when RE Engine game needs REFramework first
-            // (unless user has excluded REF via Update Inclusion toggle)
-            bool rsNeedsRef = card.IsREEngineGame && !card.IsRefInstalled && !card.ExcludeFromUpdateAllRef;
-            if (rsNeedsRef)
-            {
-                _window.DetailRsInstallBtn.IsEnabled = false;
-                _window.DetailRsInstallBtn.Opacity = 0.35;
-                _window.DetailRsInstallBtn.IsHitTestVisible = false;
-            }
-            else
-            {
-                _window.DetailRsInstallBtn.Opacity = 1.0;
-                _window.DetailRsInstallBtn.IsHitTestVisible = true;
-            }
+            // ReShade auto-installs RE Framework on RE Engine games when needed, so the button stays active
+            _window.DetailRsInstallBtn.Opacity = 1.0;
+            _window.DetailRsInstallBtn.IsHitTestVisible = true;
         }
 
         // ReLimiter row — hidden when in Luma mode
         _window.DetailUlRow.Visibility = card.UlRowVisibility;
-        bool ulGreyed = card.UseNormalReShade || card.IsDcInstalled || (!card.IsRsInstalled && !card.ExcludeFromUpdateAllReShade);
+        bool ulGreyed = card.UseNormalReShade || card.IsDcInstalled;
         _window.DetailUlRow.Opacity = 1.0;
         _window.DetailUlRow.IsHitTestVisible = true;
         if (card.UlRowVisibility == Visibility.Visible)
@@ -323,7 +312,7 @@ public partial class DetailPanelBuilder
 
         // Display Commander row — always visible (available in Luma mode)
         _window.DetailDcRow.Visibility = card.DcRowVisibility;
-        bool dcGreyed = card.UseNormalReShade || card.IsUlInstalled || (!card.IsRsInstalled && !card.ExcludeFromUpdateAllReShade);
+        bool dcGreyed = card.UseNormalReShade || card.IsUlInstalled;
         _window.DetailDcRow.Opacity = 1.0;
         _window.DetailDcRow.IsHitTestVisible = true;
         if (card.DcRowVisibility == Visibility.Visible)
@@ -382,7 +371,6 @@ public partial class DetailPanelBuilder
         _window.DetailDofFixRow.Visibility = card.DofFixRowVisibility;
         if (card.DofFixRowVisibility == Visibility.Visible)
         {
-            bool dofGreyed = !card.IsRsInstalled && !card.ExcludeFromUpdateAllReShade;
             _window.DetailDofFixStatus.Text = L(card.DofFixStatusText);
             _window.DetailDofFixStatus.Foreground = UIFactory.GetBrush(card.DofFixStatusColor);
             _window.DetailDofFixStatus.TextDecorations = card.IsDofFixInstalled
@@ -394,12 +382,12 @@ public partial class DetailPanelBuilder
                     ? L("the installed version's release page") : null);
             _window.DetailDofFixInstallBtn.Tag = card;
             _window.DetailDofFixInstallBtn.Content = WithInfoArrow(card.DofFixActionLabel, true, card.DofFixStatus == GameStatus.UpdateAvailable, _window.DetailDofFixInstallBtn);
-            _window.DetailDofFixInstallBtn.IsEnabled = card.DofFixInstallEnabled && !dofGreyed;
+            _window.DetailDofFixInstallBtn.IsEnabled = card.DofFixInstallEnabled;
             _window.DetailDofFixInstallBtn.Background = UIFactory.GetBrush(card.DofFixBtnBackground);
             _window.DetailDofFixInstallBtn.Foreground = UIFactory.GetBrush(card.DofFixBtnForeground);
             _window.DetailDofFixInstallBtn.BorderBrush = UIFactory.GetBrush(card.DofFixBtnBorderBrush);
             _window.DetailDofFixInstallBtn.BorderThickness = new Thickness(1);
-            _window.DetailDofFixInstallBtn.Opacity = dofGreyed ? 0.35 : 1.0;
+            _window.DetailDofFixInstallBtn.Opacity = 1.0;
             _window.DetailDofFixCogBtn.Tag = card;
             _window.DetailDofFixInfoBtn.Tag = card;
             // DOF Fix always has release notes — show blue highlighted style
@@ -419,7 +407,7 @@ public partial class DetailPanelBuilder
         bool showRdx = !isLumaMode || card.LumaRenodxCompatible;
         _window.DetailRdxRow.Visibility = showRdx ? Visibility.Visible : Visibility.Collapsed;
 
-        bool rdxGreyed = !card.IsRtxHdrEnabled && !card.IsAutoHdrEnabled && (card.UseNormalReShade || (!card.IsRsInstalled && !card.ExcludeFromUpdateAllReShade)
+        bool rdxGreyed = !card.IsRtxHdrEnabled && !card.IsAutoHdrEnabled && (card.UseNormalReShade
             || (card.Mod?.SnapshotUrl == null && !card.IsExternalOnly && string.IsNullOrEmpty(card.InstalledAddonFileName)));
         _window.DetailRdxRow.Opacity = 1.0;
         _window.DetailRdxRow.IsHitTestVisible = true;
@@ -497,7 +485,7 @@ public partial class DetailPanelBuilder
                 _window.DetailRdxInstallBtn.BorderThickness = new Thickness(1);
                 _window.DetailRdxInstallBtn.Opacity = rdxGreyed ? 0.35 : 1.0;
                 bool noModAvailable = card.Mod?.SnapshotUrl == null && !card.IsExternalOnly && string.IsNullOrEmpty(card.InstalledAddonFileName);
-                _window.DetailRdxInstallBtn.IsHitTestVisible = card.IsRtxHdrEnabled || card.IsAutoHdrEnabled || (!noModAvailable && !card.UseNormalReShade && (card.IsRsInstalled || card.ExcludeFromUpdateAllReShade));
+                _window.DetailRdxInstallBtn.IsHitTestVisible = card.IsRtxHdrEnabled || card.IsAutoHdrEnabled || (!noModAvailable && !card.UseNormalReShade);
                 _window.DetailRdxDeleteBtn.Tag = card;
                 var rdxShow = card.ReinstallRowVisibility == Visibility.Visible;
                 _window.DetailRdxDeleteBtn.Opacity = rdxShow ? 1 : 0;

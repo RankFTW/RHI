@@ -14,7 +14,6 @@ public partial class GameCardViewModel
         : DcStatus == GameStatus.Installed ? "🟢" : "⚪";
 
     public string DcActionLabel => DcIsInstalling ? L("Installing...")
-        : (!IsRsInstalled && !ExcludeFromUpdateAllReShade) ? L("⚠  ReShade required")
         : DcStatus == GameStatus.UpdateAvailable ? L("⬆  Update DC")
         : DcStatus == GameStatus.Installed ? L("↺  Reinstall DC")
         : L("⬇  Install DC");
@@ -50,14 +49,14 @@ public partial class GameCardViewModel
     /// <summary>True when DisplayCommander.ini is present in the inis folder — enables the 📋 button.</summary>
     public bool DcIniExists => _dcIniExists;
 
-    /// <summary>DC install button disabled when installing, when ReLimiter is installed (mutual exclusion), when normal ReShade is active, or when ReShade is not installed.</summary>
-    public bool DcInstallEnabled => !DcIsInstalling && !IsUlInstalled && !UseNormalReShade && (IsRsInstalled || ExcludeFromUpdateAllReShade);
+    /// <summary>DC install button disabled when installing, when ReLimiter is installed (mutual exclusion), or when normal ReShade is active.</summary>
+    public bool DcInstallEnabled => !DcIsInstalling && !IsUlInstalled && !UseNormalReShade;
 
     // ── Card grid properties ──────────────────────────────────────────────────────
     public string CardDcStatusDot => DcIsInstalling ? "#2196F3"
         : DcStatus == GameStatus.UpdateAvailable ? "#4CAF50"
         : DcStatus == GameStatus.Installed ? "#4CAF50" : "#5A6880";
-    public bool CardDcInstallEnabled => !DcIsInstalling && (IsRsInstalled || ExcludeFromUpdateAllReShade);
+    public bool CardDcInstallEnabled => !DcIsInstalling;
 
     /// <summary>
     /// DC row is always visible (available in both standard and Luma modes).
