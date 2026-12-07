@@ -582,6 +582,8 @@ public partial class DetailPanelBuilder
                 var svc = _dlssStreamlineService;
                 var pSvc = _dlssPresetService;
 
+                if (!await ConfirmVacAsync(targetCard, _window.Content?.XamlRoot)) return;
+
                 // Check driver override state — skip DLL swaps for overridden components
                 bool srOverride = pSvc.IsSupported && pSvc.IsSrDriverOverrideActive(targetCard.GameName, targetCard.InstallPath ?? "");
                 bool rrOverride = pSvc.IsSupported && pSvc.IsRrDriverOverrideActive(targetCard.GameName, targetCard.InstallPath ?? "");

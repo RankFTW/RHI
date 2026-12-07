@@ -158,6 +158,9 @@ public partial class GameCardViewModel : ObservableObject
     public string? LumaNotesUrlLabel { get; set; }
     public bool IsManuallyAdded { get; set; }
     public DetectedGame? DetectedGame         { get; set; }
+
+    /// <summary>True when Steam's appinfo.vdf flags this game with Valve Anti-Cheat (category_8).</summary>
+    public bool IsVacProtected => DetectedGame?.IsVacProtected == true;
     public InstalledModRecord? InstalledRecord { get; set; }
 
     /// <summary>Set by MainViewModel for games that default to UE-Extended + Native HDR label.</summary>

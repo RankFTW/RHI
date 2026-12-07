@@ -42,7 +42,7 @@ public partial class GameDetectionService
                 catch (Exception ex) { CrashReporter.Log($"[GameDetectionService.FindSteamGames] Failed to parse ACF '{acf}' — {ex.Message}"); }
             }
         }
-        FixPlaceholderNames(games, steamPath);
+        EnrichFromAppInfo(games, steamPath);
         return games;
     }
 
@@ -52,23 +52,40 @@ public partial class GameDetectionService
     /// appcacheppinfo.vdf. Use that name. Games whose name can't be found keep the placeholder (or the
     /// install folder's name when there is none at all).
     /// </summary>
-    private static void FixPlaceholderNames(List<DetectedGame> games, string steamPath)
+    private static void EnrichFromAppInfo(List<DetectedGame> games, string steamPath)
     {
-        var placeholders = games.Where(g => SteamAppInfoReader.IsPlaceholderName(g.Name, g.SteamAppId)).ToList();
-        if (placeholders.Count == 0) return;
-        var ids = placeholders.Where(g => g.SteamAppId.HasValue).Select(g => g.SteamAppId!.Value).Distinct().ToList();
-        var names = SteamAppInfoReader.ReadNames(Path.Combine(steamPath, "appcache", "appinfo.vdf"), ids);
-        foreach (var g in placeholders)
+        var ids = games.Where(g => g.SteamAppId.HasValue).Select(g => g.SteamAppId!.Value).Distinct().ToList();
+        if (ids.Count == 0) return;
+        var info = SteamAppInfoReader.ReadAppInfo(Path.Combine(steamPath, "appcache", "appinfo.vdf"), ids);
+        int vacCount = 0;
+        foreach (var g in games)
         {
-            var old = g.Name;
-            if (g.SteamAppId is int id && names.TryGetValue(id, out var real))
-                g.Name = real;
-            else if (string.IsNullOrWhiteSpace(g.Name))
+            if (g.SteamAppId is int id && info.TryGetValue(id, out var meta))
+            {
+                if (meta.IsVac)
+                {
+                    g.IsVacProtected = true;
+                    vacCount++;
+                }
+                if (SteamAppInfoReader.IsPlaceholderName(g.Name, g.SteamAppId))
+                {
+                    var old = g.Name;
+                    if (!string.IsNullOrWhiteSpace(meta.Name))
+                        g.Name = meta.Name;
+                    else if (string.IsNullOrWhiteSpace(g.Name))
+                        g.Name = Path.GetFileName(g.InstallPath.TrimEnd(Path.DirectorySeparatorChar));
+                    CrashReporter.Log(g.Name == old
+                        ? $"[GameDetectionService.EnrichFromAppInfo] '{old}': no name in Steam's appinfo.vdf, kept"
+                        : $"[GameDetectionService.EnrichFromAppInfo] '{old}' -> '{g.Name}' (Steam's manifest has no real name)");
+                }
+            }
+            else if (SteamAppInfoReader.IsPlaceholderName(g.Name, g.SteamAppId) && string.IsNullOrWhiteSpace(g.Name))
+            {
                 g.Name = Path.GetFileName(g.InstallPath.TrimEnd(Path.DirectorySeparatorChar));
-            CrashReporter.Log(g.Name == old
-                ? $"[GameDetectionService.FixPlaceholderNames] '{old}': no name in Steam's appinfo.vdf, kept"
-                : $"[GameDetectionService.FixPlaceholderNames] '{old}' -> '{g.Name}' (Steam's manifest has no real name)");
+            }
         }
+        if (vacCount > 0)
+            CrashReporter.Log($"[GameDetectionService.EnrichFromAppInfo] Detected {vacCount} VAC-protected Steam game(s)");
     }
 
     /// <summary>

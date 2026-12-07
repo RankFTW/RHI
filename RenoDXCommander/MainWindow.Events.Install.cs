@@ -136,12 +136,16 @@ public sealed partial class MainWindow
 
     // ── DXVK event handlers ──────────────────────────────────────────────────
 
+    internal Task<bool> ConfirmVacAsync(GameCardViewModel card, XamlRoot? xamlRoot = null)
+        => _detailPanelBuilder.ConfirmVacAsync(card, xamlRoot ?? Content?.XamlRoot);
+
     internal async void InstallDxvkButton_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             if (sender is not FrameworkElement { Tag: GameCardViewModel card }) return;
             if (card.DxvkIsInstalling) return;
+            if (!await ConfirmVacAsync(card, (sender as FrameworkElement)?.XamlRoot)) return;
             if (card.DxvkStatus == GameStatus.UpdateAvailable)
                 await ViewModel.UpdateDxvkAsync(card);
             else if (card.DxvkStatus == GameStatus.Installed)
@@ -303,6 +307,7 @@ public sealed partial class MainWindow
         try
         {
             if (card.DofFixIsInstalling || string.IsNullOrEmpty(card.InstallPath)) return;
+            if (!await ConfirmVacAsync(card)) return;
 
             card.DofFixIsInstalling = true;
             card.DofFixActionMessage = L("Installing DOF Fix...");

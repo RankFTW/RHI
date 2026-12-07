@@ -30,6 +30,18 @@ internal static class SteamAppInfoReader
     internal static Dictionary<int, string> ReadNames(string appInfoPath, IReadOnlyCollection<int> appIds)
     {
         var result = new Dictionary<int, string>();
+        foreach (var (id, info) in ReadAppInfo(appInfoPath, appIds))
+            if (!string.IsNullOrWhiteSpace(info.Name)) result[id] = info.Name!;
+        return result;
+    }
+
+    /// <summary>
+    /// AppID → (real name, Valve Anti-Cheat enabled) for the wanted apps found in <paramref name="appInfoPath"/>.
+    /// Reads <c>appinfo/common/name</c> and <c>appinfo/common/category/category_8</c> (Steam Category 8 = VAC).
+    /// </summary>
+    internal static Dictionary<int, (string? Name, bool IsVac)> ReadAppInfo(string appInfoPath, IReadOnlyCollection<int> appIds)
+    {
+        var result = new Dictionary<int, (string? Name, bool IsVac)>();
         if (appIds.Count == 0 || !File.Exists(appInfoPath)) return result;
         try
         {
@@ -39,7 +51,7 @@ internal static class SteamAppInfoReader
             br.ReadUInt32(); // universe
             if (magic is not (V39 or V40 or V41))
             {
-                CrashReporter.Log($"[SteamAppInfoReader.ReadNames] Unknown appinfo.vdf version 0x{magic:X8}");
+                CrashReporter.Log($"[SteamAppInfoReader.ReadAppInfo] Unknown appinfo.vdf version 0x{magic:X8}");
                 return result;
             }
 
@@ -74,18 +86,19 @@ internal static class SteamAppInfoReader
                 wanted.Remove((int)appId);
                 try
                 {
-                    var name = FindName(kv, keyTable);
-                    if (!string.IsNullOrWhiteSpace(name)) result[(int)appId] = name.Trim();
+                    var (name, isVac) = FindMetadata(kv, keyTable);
+                    var trimmed = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+                    if (trimmed != null || isVac) result[(int)appId] = (trimmed, isVac);
                 }
                 catch (Exception ex) when (ex is FormatException or IndexOutOfRangeException or ArgumentOutOfRangeException)
                 {
-                    CrashReporter.Log($"[SteamAppInfoReader.ReadNames] Couldn't read app {appId}: {ex.Message}");
+                    CrashReporter.Log($"[SteamAppInfoReader.ReadAppInfo] Couldn't read app {appId}: {ex.Message}");
                 }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EndOfStreamException)
         {
-            CrashReporter.Log($"[SteamAppInfoReader.ReadNames] {ex.GetType().Name}: {ex.Message}");
+            CrashReporter.Log($"[SteamAppInfoReader.ReadAppInfo] {ex.GetType().Name}: {ex.Message}");
         }
         return result;
     }
@@ -108,14 +121,19 @@ internal static class SteamAppInfoReader
 
     /// <summary>appinfo › common › name in one app's binary KeyValues, or null.</summary>
     internal static string? FindName(byte[] kv, IReadOnlyList<string>? keyTable)
+        => FindMetadata(kv, keyTable).Name;
+
+    /// <summary>Reads appinfo › common › name and appinfo › common › category › category_8 (VAC) in one walk.</summary>
+    internal static (string? Name, bool IsVac) FindMetadata(byte[] kv, IReadOnlyList<string>? keyTable)
     {
         int pos = 0;
-        string? found = null;
-        Walk(kv, ref pos, keyTable, 0, path: "", ref found);
-        return found;
+        string? name = null;
+        bool isVac = false;
+        Walk(kv, ref pos, keyTable, 0, path: "", ref name, ref isVac);
+        return (name, isVac);
     }
 
-    private static void Walk(byte[] b, ref int pos, IReadOnlyList<string>? keys, int depth, string path, ref string? found)
+    private static void Walk(byte[] b, ref int pos, IReadOnlyList<string>? keys, int depth, string path, ref string? foundName, ref bool isVac)
     {
         if (depth > MaxDepth) throw new FormatException("KeyValues nested too deeply");
         while (pos < b.Length)
@@ -127,13 +145,23 @@ internal static class SteamAppInfoReader
             switch (type)
             {
                 case 0:
-                    Walk(b, ref pos, keys, depth + 1, here, ref found);
+                    Walk(b, ref pos, keys, depth + 1, here, ref foundName, ref isVac);
                     break;
                 case 1:
                     var s = ReadString(b, ref pos);
-                    if (found == null && here.Equals("appinfo/common/name", StringComparison.OrdinalIgnoreCase)) found = s;
+                    if (foundName == null && here.Equals("appinfo/common/name", StringComparison.OrdinalIgnoreCase))
+                        foundName = s;
+                    else if (!isVac && here.Equals("appinfo/common/category/category_8", StringComparison.OrdinalIgnoreCase) && s == "1")
+                        isVac = true;
                     break;
-                case 2 or 3 or 4 or 6:
+                case 2:
+                    if (pos + 4 > b.Length) throw new FormatException("Truncated KeyValues int32");
+                    int intVal = BitConverter.ToInt32(b, pos);
+                    pos += 4;
+                    if (!isVac && here.Equals("appinfo/common/category/category_8", StringComparison.OrdinalIgnoreCase) && intVal != 0)
+                        isVac = true;
+                    break;
+                case 3 or 4 or 6:
                     pos += 4;
                     break;
                 case 7 or 10:
@@ -143,7 +171,7 @@ internal static class SteamAppInfoReader
                     throw new FormatException($"Unknown KeyValues type {type} at {pos - 1}");
             }
             if (pos > b.Length) throw new FormatException("Truncated KeyValues");
-            if (found != null) return;
+            if (foundName != null && isVac) return;
         }
     }
 

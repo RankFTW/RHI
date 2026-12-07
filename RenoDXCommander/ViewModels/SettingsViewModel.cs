@@ -68,6 +68,8 @@ public partial class SettingsViewModel : ObservableObject
     /// keys (UniversalMfg, MfgUnlock, Dlssg2030). See DetailPanelBuilder.Extras.AntiCheat.cs.
     /// </summary>
     [ObservableProperty] private string _antiCheatNoticesDismissed = "";
+    /// <summary>Games whose one-time Valve Anti-Cheat (VAC) install warning has been dismissed (newline-separated).</summary>
+    [ObservableProperty] private string _vacWarningsDismissed = "";
     /// <summary>"Don't show this again" on the closed-source notices before installing RTX Encore / 20/30 FG Unlock.</summary>
     [ObservableProperty] private bool _rtxEncoreClosedSourceDismissed;
     /// <summary>"Don't show this again" on the RTX Encore DLSS-FG + ReShade dxgi.dll warning (RTX Encore issue #133).</summary>
@@ -440,6 +442,8 @@ public partial class SettingsViewModel : ObservableObject
             UlMfgModsNoticeDismissed = ulmfgVal == "true";
         if (s.TryGetValue("AntiCheatNoticesDismissed", out var acndVal))
             AntiCheatNoticesDismissed = acndVal ?? "";
+        if (s.TryGetValue("VacWarningsDismissed", out var vacVal))
+            VacWarningsDismissed = vacVal ?? "";
         if (s.TryGetValue("RtxEncoreClosedSourceDismissed", out var recsVal))
             RtxEncoreClosedSourceDismissed = recsVal == "true";
         if (s.TryGetValue("EncoreDlssFgReShadeWarningDismissed", out var edrwVal))
@@ -727,6 +731,7 @@ public partial class SettingsViewModel : ObservableObject
         s["HsfNoticeDismissed"] = HsfNoticeDismissed ? "true" : "false";
         s["UlMfgModsNoticeDismissed"] = UlMfgModsNoticeDismissed ? "true" : "false";
         s["AntiCheatNoticesDismissed"] = AntiCheatNoticesDismissed;
+        s["VacWarningsDismissed"] = VacWarningsDismissed;
         s["RtxEncoreClosedSourceDismissed"] = RtxEncoreClosedSourceDismissed ? "true" : "false";
         s["EncoreDlssFgReShadeWarningDismissed"] = EncoreDlssFgReShadeWarningDismissed ? "true" : "false";
         s["Dlssg2030ClosedSourceDismissed"] = Dlssg2030ClosedSourceDismissed ? "true" : "false";

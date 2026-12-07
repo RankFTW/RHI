@@ -8,6 +8,9 @@ public class DetectedGame
     public bool IsManuallyAdded { get; set; }
     public int? SteamAppId { get; set; }
 
+    /// <summary>True when Steam's appinfo.vdf marks this game with Valve Anti-Cheat (category_8).</summary>
+    public bool IsVacProtected { get; set; }
+
     /// <summary>Epic Games Store catalog namespace (for protocol launch).</summary>
     public string? EpicCatalogNamespace { get; set; }
 

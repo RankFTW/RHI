@@ -924,6 +924,8 @@ public partial class MainViewModel
                     // The cache phase has no manifest yet (ApplyManifestCardOverrides is a no-op there), so
                     // without these the anti-cheat list / DXVK API overrides stayed off until Refresh.
                     e.IsDxvkBlacklisted       = f.IsDxvkBlacklisted;
+                    if (e.DetectedGame != null && f.DetectedGame != null)
+                        e.DetectedGame.IsVacProtected = f.DetectedGame.IsVacProtected;
                     e.HasDxvkApiOverride      = f.HasDxvkApiOverride;
                     // A game update can change the engine (RE Framework row), and the emulator's add-on
                     // list comes from the manifest, which the cache phase may not have had.

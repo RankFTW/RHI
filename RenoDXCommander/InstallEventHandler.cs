@@ -104,7 +104,7 @@ public class InstallEventHandler
     private async Task<bool> EnsureGameFolderAsync(GameCardViewModel card, object? sender)
     {
         if (!string.IsNullOrEmpty(card.InstallPath) && System.IO.Directory.Exists(card.InstallPath))
-            return true;
+            return await _window.ConfirmVacAsync(card, (sender as FrameworkElement)?.XamlRoot);
 
         var xamlRoot = (sender as FrameworkElement)?.XamlRoot ?? _window.Content?.XamlRoot;
         if (!card.IsManuallyAdded && !string.IsNullOrEmpty(card.InstallPath) && xamlRoot != null)
@@ -590,6 +590,7 @@ public class InstallEventHandler
         {
             var card = (sender as FrameworkElement)?.Tag as GameCardViewModel;
             if (card == null) return;
+            if (!await _window.ConfirmVacAsync(card, (sender as FrameworkElement)?.XamlRoot)) return;
 
             // Warn when installing Luma alongside an already-installed RenoDX mod
             if (card.IsRdxInstalled && !ViewModel.Settings.LumaRenodxCombinedWarningDismissed)
