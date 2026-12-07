@@ -5,6 +5,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -35,20 +36,20 @@ public partial class SettingsHandler
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
             row.Children.Add(new TextBlock
             {
-                Text = "RHI.Cli (scripts and agents)",
+                Text = L("RHI.Cli (scripts and agents)"),
                 Style = FindStyle("SettingsLabelStyle"),
                 VerticalAlignment = VerticalAlignment.Center,
             });
 
             var combo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            combo.Items.Add(new ComboBoxItem { Content = "Off" });
-            combo.Items.Add(new ComboBoxItem { Content = "On" });
+            combo.Items.Add(new ComboBoxItem { Content = L("Off") });
+            combo.Items.Add(new ComboBoxItem { Content = L("On") });
             combo.SelectedIndex = ViewModel.Settings.ControlPipeEnabled ? 1 : 0;
-            ToolTipService.SetToolTip(combo,
+            ToolTipService.SetToolTip(combo, L(
                 "Lets scripts and AI coding agents use RHI through RHI.Cli.exe, next to RHI.exe: list your games, check one,\n"
               + "and install or remove ReShade and RenoDX the way their buttons do. Only your Windows account can use it,\n"
               + "and while RHI runs as administrator only an elevated terminal can.\n"
-              + "Off: RHI.Cli can't reach RHI. Run RHI.Cli --help for the commands.");
+              + "Off: RHI.Cli can't reach RHI. Run RHI.Cli --help for the commands."));
             combo.SelectionChanged += (s, e) =>
             {
                 if (combo.SelectedIndex < 0) return;

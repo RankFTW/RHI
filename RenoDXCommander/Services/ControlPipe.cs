@@ -30,9 +30,17 @@ public static class ControlPipe
 
 /// <summary>
 /// One request: a command, and for per-game commands the game (as RHI shows its name), an optional
-/// store to tell two copies apart, and the component (<c>reshade</c>, <c>renodx</c>).
+/// store to tell two copies apart, the component (<c>reshade</c>, <c>renodx</c>), an optional
+/// primary value (e.g. display mode name, launch args), and optional key-value flags.
 /// </summary>
-public record ControlRequest(int V, string Command, string? Game = null, string? Store = null, string? Component = null);
+public record ControlRequest(
+    int V,
+    string Command,
+    string? Game = null,
+    string? Store = null,
+    string? Component = null,
+    string? Value = null,
+    Dictionary<string, string>? Options = null);
 
 public record ControlError(string Code, string Message, string? Hint = null);
 

@@ -1,0 +1,404 @@
+// McpServer.cs -- native stdio JSON-RPC 2.0 Model Context Protocol (MCP) server inside RHI.Cli.
+// Lets MCP-native clients (Claude Desktop, Cursor, Antigravity, VS Code) drive RHI directly with zero
+// extra dependencies: configure `"command": "RHI.Cli.exe", "args": ["mcp", "--start"]`.
+
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using RenoDXCommander.Services;
+
+namespace RHI.Cli;
+
+public static class McpServer
+{
+    public const string ProtocolVersion = "2024-11-05";
+
+    public static async Task<int> RunAsync(bool autoStart)
+    {
+        using var reader = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
+        using var writer = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
+
+        string? line;
+        while ((line = await reader.ReadLineAsync()) != null)
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            JsonObject? request;
+            try
+            {
+                request = JsonNode.Parse(line) as JsonObject;
+            }
+            catch (JsonException ex)
+            {
+                await writer.WriteLineAsync(ErrorResponse(null, -32700, $"Parse error: {ex.Message}").ToJsonString(ControlPipe.Json));
+                continue;
+            }
+            if (request == null) continue;
+
+            var response = await HandleMessageAsync(request, async (pipeReq, timeout) =>
+            {
+                using var cts = new CancellationTokenSource(timeout);
+                return await Program.SendPipeRequestAsync(pipeReq, timeout, autoStart, cts.Token);
+            });
+            if (response != null)
+                await writer.WriteLineAsync(response.ToJsonString(ControlPipe.Json));
+        }
+        return 0;
+    }
+
+    /// <summary>Handles one JSON-RPC 2.0 MCP message. Pure & unit-testable via injected pipe sender.</summary>
+    public static async Task<JsonObject?> HandleMessageAsync(
+        JsonObject msg,
+        Func<ControlRequest, TimeSpan, Task<ControlReply?>> send)
+    {
+        var id = msg["id"]?.DeepClone();
+        var method = msg["method"]?.GetValue<string>() ?? "";
+
+        // Notifications have no id and expect no reply
+        if (method.StartsWith("notifications/", StringComparison.Ordinal))
+            return null;
+
+        switch (method)
+        {
+            case "initialize":
+                return ResultResponse(id, new JsonObject
+                {
+                    ["protocolVersion"] = ProtocolVersion,
+                    ["capabilities"] = new JsonObject { ["tools"] = new JsonObject() },
+                    ["serverInfo"] = new JsonObject
+                    {
+                        ["name"] = "rhi",
+                        ["version"] = Skill.Version,
+                    },
+                });
+
+            case "ping":
+                return ResultResponse(id, new JsonObject());
+
+            case "tools/list":
+                return ResultResponse(id, new JsonObject { ["tools"] = BuildToolList() });
+
+            case "tools/call":
+                return await HandleToolCallAsync(id, msg["params"] as JsonObject, send);
+
+            default:
+                return ErrorResponse(id, -32601, $"Method not found: {method}");
+        }
+    }
+
+    private static async Task<JsonObject> HandleToolCallAsync(
+        JsonNode? id,
+        JsonObject? @params,
+        Func<ControlRequest, TimeSpan, Task<ControlReply?>> send)
+    {
+        var toolName = @params?["name"]?.GetValue<string>() ?? "";
+        var args = @params?["arguments"] as JsonObject ?? new JsonObject();
+
+        var built = BuildPipeRequest(toolName, args);
+        if (built.Error != null)
+            return ToolResult(id, isError: true, new JsonObject { ["error"] = built.Error });
+
+        try
+        {
+            var reply = await send(built.Request!, built.Timeout);
+            if (reply == null)
+                return ToolResult(id, isError: true, new JsonObject { ["error"] = "RHI closed the connection without a reply." });
+            if (!reply.Ok)
+                return ToolResult(id, isError: true, JsonSerializer.SerializeToNode(reply.Error, ControlPipe.Json) ?? new JsonObject());
+
+            var result = built.Request!.Command == "ping" ? Program.WithVersionCheck(reply.Result) : reply.Result;
+            return ToolResult(id, isError: false, result ?? new JsonObject());
+        }
+        catch (TimeoutException)
+        {
+            return ToolResult(id, isError: true, new JsonObject
+            {
+                ["code"] = "not_running",
+                ["message"] = "RHI isn't running or its RHI.Cli setting is off.",
+            });
+        }
+        catch (Exception ex)
+        {
+            return ToolResult(id, isError: true, new JsonObject
+            {
+                ["code"] = "internal",
+                ["message"] = ex.Message,
+            });
+        }
+    }
+
+    private static (ControlRequest? Request, TimeSpan Timeout, string? Error) BuildPipeRequest(string tool, JsonObject args)
+    {
+        int v = ControlPipe.ProtocolVersion;
+        string? Str(string key) => args[key]?.GetValue<string>();
+        bool Bool(string key) => args[key]?.GetValue<bool>() == true;
+        var shortT = TimeSpan.FromSeconds(30);
+        var longT = TimeSpan.FromSeconds(600);
+
+        switch (tool)
+        {
+            case "rhi_ping": return (new(v, "ping"), shortT, null);
+            case "rhi_describe": return (new(v, "describe"), shortT, null);
+            case "rhi_list_games": return (new(v, "list"), shortT, null);
+            case "rhi_game_status":
+                return Str("game") is { Length: > 0 } g1
+                    ? (new(v, "status", g1, Str("store")), shortT, null)
+                    : (null, shortT, "Missing required argument 'game'.");
+            case "rhi_install":
+                return (Str("component"), Str("game")) is ({ Length: > 0 } c1, { Length: > 0 } g2)
+                    ? (new(v, "install", g2, Str("store"), c1), longT, null)
+                    : (null, longT, "Missing required arguments 'component' and 'game'.");
+            case "rhi_uninstall":
+                return (Str("component"), Str("game")) is ({ Length: > 0 } c2, { Length: > 0 } g3)
+                    ? (new(v, "uninstall", g3, Str("store"), c2), longT, null)
+                    : (null, longT, "Missing required arguments 'component' and 'game'.");
+            case "rhi_launch_game":
+                return Str("game") is { Length: > 0 } g4
+                    ? (new(v, "launch", g4, Str("store")), shortT, null)
+                    : (null, shortT, "Missing required argument 'game'.");
+            case "rhi_check_updates":
+                return (new(v, "check-updates"), longT, null);
+            case "rhi_update":
+                if (Bool("all"))
+                    return (new(v, "update", Options: new Dictionary<string, string> { ["all"] = "true" }), longT, null);
+                return Str("game") is { Length: > 0 } g5
+                    ? (new(v, "update", g5, Str("store")), longT, null)
+                    : (null, longT, "Provide either 'game' or 'all: true'.");
+            case "rhi_dlss_status":
+                return Str("game") is { Length: > 0 } g6
+                    ? (new(v, "dlss-status", g6, Str("store")), shortT, null)
+                    : (null, shortT, "Missing required argument 'game'.");
+            case "rhi_dlss_quick_apply":
+                return Str("game") is { Length: > 0 } g7
+                    ? (new(v, "dlss-quick-apply", g7, Str("store")), longT, null)
+                    : (null, longT, "Missing required argument 'game'.");
+            case "rhi_dlss_restore":
+                return Str("game") is { Length: > 0 } g8
+                    ? (new(v, "dlss-restore", g8, Str("store")), shortT, null)
+                    : (null, shortT, "Missing required argument 'game'.");
+            case "rhi_dlss_preset":
+                if (Str("game") is not { Length: > 0 } g9)
+                    return (null, shortT, "Missing required argument 'game'.");
+                var opts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var key in new[] { "sr", "rr", "fg", "nr", "sr-scale", "rr-scale" })
+                    if (args[key] != null) opts[key] = args[key]!.ToString();
+                if (opts.Count == 0)
+                    return (null, shortT, "Provide at least one preset field (sr, rr, fg, nr, sr-scale, rr-scale).");
+                return (new(v, "dlss-preset", g9, Str("store"), Options: opts), shortT, null);
+            case "rhi_dlss_versions":
+                return (new(v, "dlss-versions"), shortT, null);
+            case "rhi_dlss_swap":
+                if (Str("game") is not { Length: > 0 } gSwap)
+                    return (null, longT, "Missing required argument 'game'.");
+                var swapOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var key in new[] { "sr", "rr", "fg", "nr" })
+                    if (args[key] != null) swapOpts[key] = args[key]!.ToString();
+                if (swapOpts.Count == 0)
+                    return (null, longT, "Provide at least one DLL version to swap (sr, rr, fg, nr; e.g. 'latest' or '310.9.16').");
+                return (new(v, "dlss-swap", gSwap, Str("store"), Options: swapOpts), longT, null);
+            case "rhi_shaders_list":
+                return (new(v, "shaders-list"), shortT, null);
+            case "rhi_shaders_select":
+                var selOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (Str("add") is { Length: > 0 } addVal) selOpts["add"] = addVal;
+                if (Str("remove") is { Length: > 0 } remVal) selOpts["remove"] = remVal;
+                if (selOpts.Count == 0)
+                    return (null, shortT, "Provide 'add' and/or 'remove' (comma-separated pack IDs).");
+                return (new(v, "shaders-select", Options: selOpts), shortT, null);
+            case "rhi_driver_settings":
+                if (Str("game") is not { Length: > 0 } gDrv)
+                    return (null, shortT, "Missing required argument 'game'.");
+                var drvOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var key in new[] { "fps", "vsync", "low-latency", "power", "smooth-motion" })
+                    if (args[key] != null) drvOpts[key] = args[key]!.ToString();
+                return (new(v, "driver-settings", gDrv, Str("store"), Options: drvOpts.Count > 0 ? drvOpts : null), shortT, null);
+            case "rhi_settings_get":
+                return (new(v, "settings-get"), shortT, null);
+            case "rhi_settings_set":
+                var setOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var key in new[]
+                {
+                    "language", "beta", "driver-branch",
+                    "default-dlss-sr", "default-dlss-rr", "default-dlss-fg",
+                    "default-sr-preset", "default-rr-preset", "default-fg-preset",
+                    "default-sr-scale", "default-rr-scale",
+                })
+                    if (args[key] != null) setOpts[key] = args[key]!.ToString();
+                if (Bool("restart")) setOpts["restart"] = "true";
+                if (setOpts.Count == 0)
+                    return (null, shortT, "Provide at least one setting to change (language, beta, driver-branch, default-*, restart).");
+                return (new(v, "settings-set", Options: setOpts), shortT, null);
+            case "rhi_shaders_deploy":
+                return Str("game") is { Length: > 0 } g10
+                    ? (new(v, "shaders-deploy", g10, Str("store")), longT, null)
+                    : (null, longT, "Missing required argument 'game'.");
+            case "rhi_display_mode_list":
+                return (new(v, "display-mode-list"), shortT, null);
+            case "rhi_display_mode_set":
+                return Str("mode") is { Length: > 0 } mode
+                    ? (new(v, "display-mode-set", Game: Str("game"), Store: Str("store"), Value: mode), shortT, null)
+                    : (null, shortT, "Missing required argument 'mode'.");
+            case "rhi_game_report":
+                return Str("game") is { Length: > 0 } g11
+                    ? (new(v, "report", g11, Str("store")), shortT, null)
+                    : (null, shortT, "Missing required argument 'game'.");
+            case "rhi_driver_status":
+                return (new(v, Bool("refresh") ? "driver-check" : "driver-status"), Bool("refresh") ? longT : shortT, null);
+            case "rhi_game_config":
+                if (Str("game") is not { Length: > 0 } g12)
+                    return (null, shortT, "Missing required argument 'game'.");
+                return (Str("action")?.ToLowerInvariant()) switch
+                {
+                    "hide" => (new(v, "game-hide", g12, Str("store")), shortT, null),
+                    "unhide" => (new(v, "game-unhide", g12, Str("store")), shortT, null),
+                    "pin" => (new(v, "game-pin", g12, Str("store")), shortT, null),
+                    "unpin" => (new(v, "game-unpin", g12, Str("store")), shortT, null),
+                    "launch-args" => (new(v, "game-launch-args", g12, Str("store"), Value: Str("value"),
+                        Options: Bool("clear") ? new Dictionary<string, string> { ["clear"] = "true" } : null), shortT, null),
+                    _ => (null, shortT, "Invalid 'action'. Use: hide, unhide, pin, unpin, launch-args."),
+                };
+            default:
+                return (null, shortT, $"Unknown tool '{tool}'.");
+        }
+    }
+
+    private static JsonArray BuildToolList() => new(
+        Tool("rhi_ping", "Check whether RHI is running, its version, and library count.", Schema()),
+        Tool("rhi_describe", "List every component and Extra name/alias the running RHI can install.", Schema()),
+        Tool("rhi_list_games", "List every detected game in RHI with its store, folder, and installed components.", Schema()),
+        Tool("rhi_game_status", "Inspect one game's folder, API, engine, components, and Extras.", Schema(
+            ("game", "string", "Game name as shown in RHI", true),
+            ("store", "string", "Optional store (Steam, GOG, Epic, Xbox)", false))),
+        Tool("rhi_install", "Install or update a component or Extra on a game (ReShade, RenoDX, Luma, ReLimiter, Display Commander, OptiScaler, Extras).", Schema(
+            ("component", "string", "Component or Extra name (call rhi_describe for exact list)", true),
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false))),
+        Tool("rhi_uninstall", "Uninstall a component or Extra from a game.", Schema(
+            ("component", "string", "Component or Extra name", true),
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false))),
+        Tool("rhi_launch_game", "Launch a game through RHI (applies display mode, launch args, and session tracking).", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false))),
+        Tool("rhi_check_updates", "Check for component and mod updates across the library.", Schema()),
+        Tool("rhi_update", "Update all outdated components on one game or across the entire library.", Schema(
+            ("game", "string", "Game name (omit when all=true)", false),
+            ("store", "string", "Optional store", false),
+            ("all", "boolean", "Update every eligible game in the library", false))),
+        Tool("rhi_dlss_status", "Show detected DLSS/DLSS-D/DLSS-G/DLSS-NR DLL versions and NVAPI presets for a game.", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false))),
+        Tool("rhi_dlss_quick_apply", "Apply RHI's configured default DLSS versions, presets, and render scales to a game.", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false))),
+        Tool("rhi_dlss_restore", "Restore backed-up DLSS DLLs and reset NVAPI presets to Default for a game.", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false))),
+        Tool("rhi_dlss_preset", "Set per-game NVIDIA DLSS presets (sr, rr, fg, nr) or render scales (sr-scale, rr-scale).", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false),
+            ("sr", "string", "Super Resolution preset (e.g. 'K', 'Preset K', 'Default', 'Latest')", false),
+            ("rr", "string", "Ray Reconstruction preset (e.g. 'E', 'Preset E', 'Default')", false),
+            ("fg", "string", "Frame Generation preset", false),
+            ("nr", "string", "Neural Rendering preset", false),
+            ("sr-scale", "integer", "SR custom render scale percentage (0 for default, or 33-100)", false),
+            ("rr-scale", "integer", "RR custom render scale percentage (0 for default, or 33-100)", false))),
+        Tool("rhi_dlss_versions", "List all available DLSS SR/RR/FG/NR and Streamline DLL versions in RHI's manifest.", Schema()),
+        Tool("rhi_dlss_swap", "Swap individual DLSS DLLs (sr, rr, fg, nr) in a game to a specific version or 'latest'.", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false),
+            ("sr", "string", "DLSS SR version (e.g. 'latest' or '310.9.16')", false),
+            ("rr", "string", "DLSS RR version", false),
+            ("fg", "string", "DLSS FG version", false),
+            ("nr", "string", "DLSS NR version", false))),
+        Tool("rhi_shaders_list", "List all available ReShade shader packs, cached/selected status, and repository URLs.", Schema()),
+        Tool("rhi_shaders_select", "Enable or disable global ReShade shader packs by pack ID (comma-separated).", Schema(
+            ("add", "string", "Comma-separated shader pack IDs to select", false),
+            ("remove", "string", "Comma-separated shader pack IDs to deselect", false))),
+        Tool("rhi_driver_settings", "Read or set per-game NVIDIA Driver Settings (FPS limit, VSync, Low Latency Mode, Power Management, Smooth Motion).", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false),
+            ("fps", "string", "Per-game FPS limit ('off'/'0', or 20-1000)", false),
+            ("vsync", "string", "VSync mode ('App Controlled', 'Force Off', 'Force On', 'Fast Sync')", false),
+            ("low-latency", "string", "Low Latency Mode ('Off', 'On', 'Ultra')", false),
+            ("power", "string", "Power Management ('Optimal Performance', 'Adaptive', 'Maximum Performance')", false),
+            ("smooth-motion", "string", "Smooth Motion ('Off', 'On')", false))),
+        Tool("rhi_settings_get", "Return RHI's current global settings snapshot (data dir, default DLSS versions/presets, beta channel, language, etc.).", Schema()),
+        Tool("rhi_settings_set", "Change global RHI settings (language, beta updates, NVIDIA driver branch, default DLSS versions/presets/scales) and optionally restart RHI.", Schema(
+            ("language", "string", "UI language ('en', 'fr', 'de', 'zh-CN'; requires restart)", false),
+            ("beta", "string", "Beta updates ('on' or 'off')", false),
+            ("driver-branch", "string", "NVIDIA driver branch ('GameReady' or 'Studio')", false),
+            ("default-dlss-sr", "string", "Default DLSS SR version or 'off'", false),
+            ("default-dlss-rr", "string", "Default DLSS RR version or 'off'", false),
+            ("default-dlss-fg", "string", "Default DLSS FG version or 'off'", false),
+            ("default-sr-preset", "string", "Default SR preset (e.g. 'K', 'Default')", false),
+            ("default-rr-preset", "string", "Default RR preset (e.g. 'E', 'Default')", false),
+            ("default-fg-preset", "string", "Default FG preset", false),
+            ("default-sr-scale", "integer", "Default SR render scale (0 or 33-100)", false),
+            ("default-rr-scale", "integer", "Default RR render scale (0 or 33-100)", false),
+            ("restart", "boolean", "Restart RHI immediately after saving (useful after changing language)", false))),
+        Tool("rhi_shaders_deploy", "Download (if needed) and deploy selected ReShade shader packs to a game.", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false))),
+        Tool("rhi_display_mode_list", "List all configured RHI Display Modes.", Schema()),
+        Tool("rhi_display_mode_set", "Switch all games or one game to a Display Mode (or 'Off').", Schema(
+            ("mode", "string", "Display Mode name or 'Off'", true),
+            ("game", "string", "Optional single game name; omit to switch all games", false),
+            ("store", "string", "Optional store", false))),
+        Tool("rhi_game_report", "Generate RHI's full diagnostic support report JSON for a game.", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false))),
+        Tool("rhi_driver_status", "Show installed vs. latest NVIDIA driver version and release notes URL.", Schema(
+            ("refresh", "boolean", "If true, force a fresh lookup from NVIDIA", false))),
+        Tool("rhi_game_config", "Hide/unhide, pin/unpin, or read/set/clear launch arguments for a game.", Schema(
+            ("action", "string", "One of: hide, unhide, pin, unpin, launch-args", true),
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false),
+            ("value", "string", "Launch arguments to set (for action='launch-args')", false),
+            ("clear", "boolean", "Clear launch arguments (for action='launch-args')", false)))
+    );
+
+    private static JsonObject Tool(string name, string description, JsonObject inputSchema) => new()
+    {
+        ["name"] = name,
+        ["description"] = description,
+        ["inputSchema"] = inputSchema,
+    };
+
+    private static JsonObject Schema(params (string Name, string Type, string Desc, bool Required)[] props)
+    {
+        var properties = new JsonObject();
+        var required = new JsonArray();
+        foreach (var (name, type, desc, req) in props)
+        {
+            properties[name] = new JsonObject { ["type"] = type, ["description"] = desc };
+            if (req) required.Add(name);
+        }
+        var schema = new JsonObject { ["type"] = "object", ["properties"] = properties };
+        if (required.Count > 0) schema["required"] = required;
+        return schema;
+    }
+
+    private static JsonObject ToolResult(JsonNode? id, bool isError, JsonNode payload) => ResultResponse(id, new JsonObject
+    {
+        ["isError"] = isError,
+        ["content"] = new JsonArray(new JsonObject
+        {
+            ["type"] = "text",
+            ["text"] = payload.ToJsonString(ControlPipe.Json),
+        }),
+    });
+
+    private static JsonObject ResultResponse(JsonNode? id, JsonNode result) => new()
+    {
+        ["jsonrpc"] = "2.0",
+        ["id"] = id,
+        ["result"] = result,
+    };
+
+    private static JsonObject ErrorResponse(JsonNode? id, int code, string message) => new()
+    {
+        ["jsonrpc"] = "2.0",
+        ["id"] = id,
+        ["error"] = new JsonObject { ["code"] = code, ["message"] = message },
+    };
+}

@@ -30,9 +30,9 @@ copy /y "RHI.DropHelper\bin\x64\Release\net10.0-windows\RHI.DropHelper.runtimeco
 :: Build and copy the command-line client (scripts and agents drive a running RHI over its control pipe)
 dotnet build RHI.Cli\RHI.Cli.csproj -c Release -v quiet
 if errorlevel 1 ( echo RHI.Cli build failed & exit /b 1 )
-copy /y "RHI.Cli\bin\x64\Release\net8.0-windows\RHI.Cli.exe" "%OUT%\" >nul
-copy /y "RHI.Cli\bin\x64\Release\net8.0-windows\RHI.Cli.dll" "%OUT%\" >nul
-copy /y "RHI.Cli\bin\x64\Release\net8.0-windows\RHI.Cli.runtimeconfig.json" "%OUT%\" >nul
+copy /y "RHI.Cli\bin\x64\Release\net10.0-windows\RHI.Cli.exe" "%OUT%\" >nul
+copy /y "RHI.Cli\bin\x64\Release\net10.0-windows\RHI.Cli.dll" "%OUT%\" >nul
+copy /y "RHI.Cli\bin\x64\Release\net10.0-windows\RHI.Cli.runtimeconfig.json" "%OUT%\" >nul
 
 :: Copy content files that the app needs alongside the EXE
 copy /y "%SRC%\icon.ico" "%OUT%\" >nul

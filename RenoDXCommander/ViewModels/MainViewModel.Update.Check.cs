@@ -21,6 +21,12 @@ public partial class MainViewModel
     /// <summary>True while an update check is running (the Check for updates button doesn't start a second one).</summary>
     public bool IsUpdateCheckRunning => _updateCheckRunning;
 
+    /// <summary>Runs a user/CLI-initiated update check across all loaded cards.</summary>
+    internal Task CheckForUpdatesNowAsync()
+        => CheckForUpdatesAsync(_allCards.ToList(), _installer.LoadAll(), _auxInstaller.LoadAll(), userInitiated: true);
+
+    internal void SaveNameMappingsPublic() => SaveNameMappings();
+
     private async Task CheckForUpdatesAsync(List<GameCardViewModel> cards, List<InstalledModRecord> records, List<AuxInstalledRecord> auxRecords, bool userInitiated = false)
     {
         if (!_updateCheckGate.Wait(0))

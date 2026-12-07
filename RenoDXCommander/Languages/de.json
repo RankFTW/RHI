@@ -5432,5 +5432,7 @@
   "Verified as {0}. Will be saved when you finish.": "Als {0} bestätigt. Wird beim Abschließen gespeichert.",
   "Verified. Will be saved when you finish.": "Bestätigt. Wird beim Abschließen gespeichert.",
   "Where should RHI store its data?": "Wo soll RHI seine Daten speichern?",
-  "Move RHI's data between AppData and RHI's installation folder.": "Verschiebt die Daten von RHI zwischen AppData und dem Installationsordner von RHI."
+  "Move RHI's data between AppData and RHI's installation folder.": "Verschiebt die Daten von RHI zwischen AppData und dem Installationsordner von RHI.",
+  "RHI.Cli (scripts and agents)": "RHI.Cli (Skripte und Agenten)",
+  "Lets scripts and AI coding agents use RHI through RHI.Cli.exe, next to RHI.exe: list your games, check one,\nand install or remove ReShade and RenoDX the way their buttons do. Only your Windows account can use it,\nand while RHI runs as administrator only an elevated terminal can.\nOff: RHI.Cli can't reach RHI. Run RHI.Cli --help for the commands.": "Ermöglicht Skripten und KI-Agenten, RHI über RHI.Cli.exe neben RHI.exe zu steuern: Spiele auflisten, Status prüfen\nund ReShade oder RenoDX wie über die Schaltflächen installieren oder entfernen. Nur dein Windows-Konto hat Zugriff,\nund im Admin-Modus nur ein Terminal mit Administratorrechten.\nAus: RHI.Cli kann RHI nicht erreichen. Führe RHI.Cli --help für alle Befehle aus."
 }

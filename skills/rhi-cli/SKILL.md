@@ -78,6 +78,49 @@ write `RHI.Cli`; use the full path.
 
 ```sh
 RHI.Cli ping                                 # running? versions, games
+RHI.Cli list                                 # every game and what's installed
+RHI.Cli status "<game>"                      # one game: folder, API, engine, components, extras
+RHI.Cli install <component> "<game>"         # install or update a component / extra
+RHI.Cli uninstall <component> "<game>"       # remove a component / extra
+RHI.Cli launch "<game>"                      # launch through RHI (display mode + args + tracking)
+RHI.Cli check-updates                        # check for updates across the library
+RHI.Cli update "<game>"                      # update all outdated components on one game
+RHI.Cli update --all                         # update all outdated components across the library
+RHI.Cli dlss versions                        # list available DLSS/Streamline versions in manifest
+RHI.Cli dlss status "<game>"                 # detected DLSS DLLs and NVAPI presets
+RHI.Cli dlss swap "<game>" --sr latest       # swap individual DLSS DLLs (--sr/--rr/--fg/--nr)
+RHI.Cli dlss quick-apply "<game>"            # apply RHI's default DLSS DLLs, presets, and scales
+RHI.Cli dlss restore "<game>"                # restore backed-up DLSS DLLs and reset NVAPI presets
+RHI.Cli dlss preset "<game>" --sr K --rr E   # set NVAPI presets (--sr/--rr/--fg/--nr/--sr-scale/--rr-scale)
+RHI.Cli shaders list                         # list available ReShade shader packs
+RHI.Cli shaders select --add id1 --remove id2 # enable/disable global ReShade shader packs
+RHI.Cli shaders deploy "<game>"              # download (if needed) and deploy selected shader packs
+RHI.Cli display-mode list                    # list defined RHI Display Modes
+RHI.Cli display-mode set "<mode>" ["<game>"] # switch all games or one game to <mode> (or "Off")
+RHI.Cli report "<game>"                      # full diagnostic support report JSON
+RHI.Cli driver status | driver check         # installed vs. latest NVIDIA driver
+RHI.Cli driver-settings "<game>" [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off]
+RHI.Cli settings                             # show RHI's global settings snapshot
+RHI.Cli settings set --language fr --restart # change global settings (--language/--beta/--driver-branch/--default-*/--restart)
+RHI.Cli game hide|unhide|pin|unpin "<game>"  # hide/unhide or pin/unpin a game
+RHI.Cli game launch-args "<game>" [--set "<args>" | --clear]
+RHI.Cli mcp [--start]                        # run as a native stdio MCP server for AI clients
+```
+
+Pass `--start` on any command to start `RHI.exe --minimized` automatically and wait until its game list is ready if RHI isn't running yet.
+
+### Using RHI as an MCP server
+MCP-native clients (Claude Desktop, Cursor, VS Code, Antigravity) can register `RHI.Cli.exe` directly:
+```json
+{
+  "mcpServers": {
+    "rhi": {
+      "command": "C:\\Program Files\\RHI\\RHI.Cli.exe",
+      "args": ["mcp", "--start"]
+    }
+  }
+}
+```
 RHI.Cli list                                 # every game, installed ids
 RHI.Cli status "Cyberpunk 2077"              # one game, every component
 RHI.Cli install reshade "Cyberpunk 2077"     # as the ReShade button

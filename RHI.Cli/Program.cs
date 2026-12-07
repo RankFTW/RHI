@@ -1,6 +1,7 @@
-// RHI.Cli -- drives a running RHI over its control pipe and prints JSON. One request per run: connect, send one
-// line, read one line, exit. RHI does the work through its own install code.
+// RHI.Cli -- drives a running RHI over its control pipe and prints JSON, or runs as a native stdio MCP server.
+// One request per CLI run: connect, send one line, read one line, exit. RHI does the work through its own code.
 
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
@@ -16,24 +17,53 @@ public static class Program
     private static readonly JsonSerializerOptions Pretty = new(ControlPipe.Json) { WriteIndented = true };
 
     private const string Usage = """
-        Usage: RHI.Cli <command> [arguments] [--store <store>] [--timeout <seconds>]
+        Usage: RHI.Cli <command> [arguments] [--store <store>] [--timeout <seconds>] [--start]
 
-          ping                            Is RHI running? Its version and game count
-          list                            Every game: name, store, folder, installed components
-          status <game>                   One game: folder, API, engine, every component
-          install <component> <game>      Install the way the component's button does
-          uninstall <component> <game>    Remove it the way the button does
+          ping                                  Is RHI running? Its version and game count
+          list                                  Every game: name, store, folder, installed components
+          status <game>                         One game: folder, API, engine, every component
+          install <component> <game>            Install the way the component's button does
+          uninstall <component> <game>          Remove it the way the button does
+          launch <game>                         Launch a game through RHI (display mode + args + tracking)
+          check-updates                         Check for component/mod updates across the library
+          update <game> | update --all          Update outdated components on one game or all games
+          dlss versions                         List available DLSS/Streamline versions from manifest
+          dlss status <game>                    Detected DLSS DLL versions and NVAPI presets
+          dlss swap <game> [--sr 310.9.16|latest] [--rr ...] [--fg ...] [--nr ...]
+                                                Swap individual DLSS DLL versions in a game
+          dlss quick-apply <game>               Apply RHI's default DLSS DLLs, presets, and render scales
+          dlss restore <game>                   Restore backed-up DLSS DLLs and reset NVAPI presets
+          dlss preset <game> [--sr K] [--rr E] [--fg ...] [--nr ...] [--sr-scale 67] [--rr-scale 67]
+                                                Set per-game NVIDIA DLSS presets / render scales
+          shaders list                          List all ReShade shader packs (cached, selected, repo URL)
+          shaders select [--add id1,id2] [--remove id3]
+                                                Enable or disable global ReShade shader packs
+          shaders deploy <game>                 Download (if needed) and deploy selected shader packs
+          display-mode list                     List defined RHI Display Modes
+          display-mode set <mode> [<game>]      Switch all games or one game to <mode> (or "Off")
+          report <game>                         Return RHI's full diagnostic report JSON
+          driver status | driver check          Show (or refresh) installed vs. latest NVIDIA driver
+          driver-settings <game> [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off]
+                                                Read or set per-game NVIDIA Driver Settings
+          settings                              Show RHI's current global settings snapshot
+          settings set [--language fr|de|zh-CN|en] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--restart]
+                                                Change global RHI settings (pass --restart to apply language)
+          game hide|unhide|pin|unpin <game>     Hide/unhide or pin/unpin a game
+          game launch-args <game> [--set "<args>" | --clear]
+                                                Read, set, or clear per-game launch arguments
+          mcp [--start]                         Run as a native stdio MCP server for AI clients
           skill [--install|--uninstall] [--dir <dir>]
-                                          Print the agent skill, or install / remove it for coding
-                                          agents (--dir: this skills folder instead; may repeat)
-          describe                        Commands, exit codes, and what the running RHI can install
-          --version                       RHI.Cli's version (always the same as its RHI's)
+                                                Print or install/remove the agent skill
+          describe                              Commands, exit codes, and what the running RHI can install
+          --version                             RHI.Cli's version (always the same as its RHI's)
+
+        Options:
+          --store <store>                       Disambiguate games owned on multiple stores (Steam, GOG, Epic, Xbox)
+          --timeout <seconds>                   Override request timeout
+          --start                               Start RHI.exe --minimized and wait until ready if not running
 
         Components and extras come from RHI: run describe for their names. Any spelling works
-        (case, spaces, dashes and underscores are ignored). Installing an extra that's already
-        in the game reinstalls RHI's newest build of it.
-        Game names are as RHI shows them; add --store when a game is in two stores.
-        RHI must be running; dialogs it shows appear in its window.
+        (case, spaces, dashes and underscores are ignored). Game names are as RHI shows them.
         """;
 
     public static async Task<int> Main(string[] args)
@@ -54,12 +84,15 @@ public static class Program
                 return await DescribeAsync();
             case "skill":
                 return RunSkill(args[1..]);
+            case "mcp":
+                bool mcpAutoStart = args.Skip(1).Contains("--start", StringComparer.OrdinalIgnoreCase);
+                return await McpServer.RunAsync(mcpAutoStart);
         }
 
         var parsed = PipeCommand.Parse(args);
         if (parsed.Error is { } usageError)
             return Fail(ExitUsage, "usage", usageError, "Run RHI.Cli --help.");
-        return await SendAsync(parsed.Request!, parsed.Timeout);
+        return await SendAsync(parsed.Request!, parsed.Timeout, parsed.AutoStart);
     }
 
     /// <summary>
@@ -111,7 +144,7 @@ public static class Program
 
     // ── Pipe commands ────────────────────────────────────────────────────────
 
-    private static async Task<int> SendAsync(ControlRequest request, TimeSpan timeout)
+    private static async Task<int> SendAsync(ControlRequest request, TimeSpan timeout, bool autoStart)
     {
         using var cts = new CancellationTokenSource(timeout);
         try
@@ -119,7 +152,7 @@ public static class Program
             ControlReply? reply;
             try
             {
-                reply = await RequestAsync(request, timeout, cts.Token);
+                reply = await SendPipeRequestAsync(request, timeout, autoStart, cts.Token);
             }
             catch (TimeoutException)
             {
@@ -127,7 +160,7 @@ public static class Program
                     return Fail(ExitBusy, ControlErrorCodes.Busy, "RHI is running, but all its connections are busy.",
                                 "Nothing was sent; retry in a few seconds.");
                 return Fail(ExitNotRunning, "not_running", "RHI isn't running, or its RHI.Cli setting is off.",
-                            "Start RHI (it can stay minimized), or turn on Settings › General › RHI.Cli (scripts and agents), then retry.");
+                            "Start RHI (or pass --start), or turn on Settings › General › RHI.Cli (scripts and agents), then retry.");
             }
 
             if (reply == null)
@@ -160,6 +193,57 @@ public static class Program
         {
             return Fail(ExitError, "internal", $"RHI's reply wasn't valid JSON: {ex.Message}", "Use the RHI.Cli.exe that came with this RHI.");
         }
+    }
+
+    /// <summary>Sends a request to RHI, optionally launching RHI.exe --minimized and waiting until ready.</summary>
+    internal static async Task<ControlReply?> SendPipeRequestAsync(
+        ControlRequest request, TimeSpan timeout, bool autoStart, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await RequestAsync(request, timeout, cancellationToken);
+        }
+        catch (TimeoutException) when (autoStart && !PipeExists(ControlPipe.PipeName))
+        {
+            if (!TryLaunchRhiMinimized()) throw;
+            await WaitForRhiReadyAsync(timeout, cancellationToken);
+            return await RequestAsync(request, timeout, cancellationToken);
+        }
+    }
+
+    private static bool TryLaunchRhiMinimized()
+    {
+        var rhiExe = Path.Combine(AppContext.BaseDirectory, "RHI.exe");
+        if (!File.Exists(rhiExe)) return false;
+        try
+        {
+            Process.Start(new ProcessStartInfo(rhiExe, "--minimized")
+            {
+                UseShellExecute = true,
+                WorkingDirectory = AppContext.BaseDirectory,
+            });
+            return true;
+        }
+        catch { return false; }
+    }
+
+    private static async Task WaitForRhiReadyAsync(TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        var ping = new ControlRequest(ControlPipe.ProtocolVersion, "ping");
+        while (DateTime.UtcNow < deadline && !cancellationToken.IsCancellationRequested)
+        {
+            await Task.Delay(500, cancellationToken);
+            try
+            {
+                var reply = await RequestAsync(ping, TimeSpan.FromSeconds(2), cancellationToken);
+                if (reply is { Ok: true, Result: JsonObject obj } && obj["loading"]?.GetValue<bool>() == false)
+                    return;
+            }
+            catch (TimeoutException) { /* still starting */ }
+            catch (IOException) { /* pipe opening */ }
+        }
+        throw new TimeoutException("RHI did not finish starting within the timeout.");
     }
 
     /// <summary>
@@ -220,7 +304,7 @@ public static class Program
     }
 
     /// <summary>RHI.Cli and RHI ship together; a different version means an old copy of one of them.</summary>
-    private static JsonNode? WithVersionCheck(JsonNode? ping)
+    internal static JsonNode? WithVersionCheck(JsonNode? ping)
     {
         if (ping is not JsonObject result) return ping;
         var rhiVersion = result["version"]?.GetValue<string>();
@@ -250,9 +334,17 @@ public static class Program
     {
         ["version"] = Skill.Version,
         ["protocol"] = ControlPipe.ProtocolVersion,
-        ["commands"] = new JsonArray("ping", "list", "status <game>", "install <component> <game>", "uninstall <component> <game>",
-                                     "skill [--install|--uninstall] [--dir <skills dir>]", "describe", "--version"),
-        ["options"] = new JsonArray("--store <store>", "--timeout <seconds>"),
+        ["commands"] = new JsonArray(
+            "ping", "list", "status <game>", "install <component> <game>", "uninstall <component> <game>",
+            "launch <game>", "check-updates", "update <game> | update --all",
+            "dlss status|quick-apply|restore|preset <game>",
+            "shaders list | shaders deploy <game>",
+            "display-mode list | display-mode set <mode> [<game>]",
+            "report <game>", "driver status | driver check",
+            "game hide|unhide|pin|unpin|launch-args <game>",
+            "mcp [--start]",
+            "skill [--install|--uninstall] [--dir <skills dir>]", "describe", "--version"),
+        ["options"] = new JsonArray("--store <store>", "--timeout <seconds>", "--start"),
         ["exitCodes"] = new JsonObject
         {
             ["0"] = "ok: the result is on stdout",

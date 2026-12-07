@@ -255,7 +255,7 @@ public static class GameReportEncoder
         return sb.ToString().Trim();
     }
 
-    private static Dictionary<string, object?> BuildReport(GameCardViewModel card, MainViewModel vm, string userNote)
+    internal static Dictionary<string, object?> BuildReport(GameCardViewModel card, MainViewModel vm, string userNote)
     {
         var gameName = card.GameName;
         var gns = App.Services.GetRequiredService<IGameNameService>();

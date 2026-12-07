@@ -107,14 +107,36 @@ public static class ControlCommands
         {
             var extras = extrasInstalled != null && extrasInstalled.TryGetValue(card, out var e) ? e : Array.Empty<string>();
             var installed = StatusComponents.Where(id => isInstalled(card, id)).Concat(extras).Select(ControlTargets.NameOf);
-            games.Add(new JsonObject
+            bool anyUpdate = card.Status == GameStatus.UpdateAvailable
+                || card.RsStatus == GameStatus.UpdateAvailable
+                || card.LumaStatus == GameStatus.UpdateAvailable
+                || card.UlStatus == GameStatus.UpdateAvailable
+                || card.DcStatus == GameStatus.UpdateAvailable
+                || card.OsStatus == GameStatus.UpdateAvailable
+                || card.DxvkStatus == GameStatus.UpdateAvailable;
+            var obj = new JsonObject
             {
                 ["name"] = card.GameName,
                 ["store"] = card.Source,
                 ["installPath"] = card.InstallPath,
+                ["graphicsApi"] = card.GraphicsApi.ToString(),
+                ["engine"] = NullIfBlank(card.EngineHint),
                 ["hidden"] = card.IsHidden,
+                ["pinned"] = card.IsFavourite,
+                ["updateAvailable"] = anyUpdate,
                 ["installed"] = new JsonArray(installed.Select(x => (JsonNode)x).ToArray()),
-            });
+            };
+            if (card.HasDlss || card.HasDlssd || card.HasDlssg || card.HasDlssnr)
+            {
+                obj["dlss"] = new JsonObject
+                {
+                    ["sr"] = card.HasDlss ? (card.DlssInstalledVersion ?? "present") : null,
+                    ["rr"] = card.HasDlssd ? (card.DlssdInstalledVersion ?? "present") : null,
+                    ["fg"] = card.HasDlssg ? (card.DlssgInstalledVersion ?? "present") : null,
+                    ["nr"] = card.HasDlssnr ? (card.DlssnrInstalledVersion ?? "present") : null,
+                };
+            }
+            games.Add(obj);
         }
         return new JsonObject { ["games"] = games };
     }
@@ -214,6 +236,48 @@ public static class ControlCommands
         };
     }
 
+    /// <summary>
+    /// Resolves a user/CLI preset string (e.g. "K", "Preset K", "Default", "Latest", "0x0B", "11")
+    /// against an NVAPI preset table. Returns null if not recognized.
+    /// </summary>
+    public static (string Name, uint Value)? ResolvePreset((string Name, uint Value)[] table, string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var trimmed = raw.Trim();
+        // Exact match on preset name (e.g. "Default", "Preset K", "NVIDIA Recommended")
+        foreach (var entry in table)
+            if (entry.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase))
+                return entry;
+        // Short letter match: "K" → "Preset K", "E" → "Preset E", "Latest" → "NVIDIA Recommended" / "Latest"
+        var withPrefix = "Preset " + trimmed;
+        foreach (var entry in table)
+            if (entry.Name.Equals(withPrefix, StringComparison.OrdinalIgnoreCase)
+                || entry.Name.StartsWith(withPrefix + " ", StringComparison.OrdinalIgnoreCase))
+                return entry;
+        if (trimmed.Equals("latest", StringComparison.OrdinalIgnoreCase)
+            || trimmed.Equals("recommended", StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var entry in table)
+                if (entry.Name.Contains("Recommended", StringComparison.OrdinalIgnoreCase)
+                    || entry.Name.Contains("Latest", StringComparison.OrdinalIgnoreCase))
+                    return entry;
+        }
+        // Numeric hex (0x...) or decimal value
+        if (trimmed.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+            && uint.TryParse(trimmed[2..], System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out var hexVal))
+            return (FormatPresetName(table, hexVal), hexVal);
+        if (uint.TryParse(trimmed, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var decVal))
+            return (FormatPresetName(table, decVal), decVal);
+        return null;
+    }
+
+    public static string FormatPresetName((string Name, uint Value)[] table, uint value)
+    {
+        foreach (var entry in table)
+            if (entry.Value == value) return entry.Name;
+        return value == 0 ? "Default" : $"0x{value:X}";
+    }
+
     private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
 }
 
@@ -227,7 +291,8 @@ public static class ControlErrors
     public static ControlReply Unexpected(Exception ex) => Fail(ControlErrorCodes.Internal, ex.Message, "RHI's log has the details.");
 
     public static ControlReply UnknownCommand(string command)
-        => Fail(ControlErrorCodes.Usage, $"Unknown command '{command}'.", "Commands: ping, describe, list, status, install, uninstall.");
+        => Fail(ControlErrorCodes.Usage, $"Unknown command '{command}'.",
+                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-launch-args.");
 
     public static ControlReply Loading()
         => Fail(ControlErrorCodes.Loading, "RHI is still building its game list.", "Retry in a few seconds.");

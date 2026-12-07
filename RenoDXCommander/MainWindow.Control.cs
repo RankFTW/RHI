@@ -58,10 +58,15 @@ public sealed partial class MainWindow
             return ControlReply.Success(ControlCommands.PingResult(ControlLoading, ViewModel.AllCards.Count, _controlBusyWith));
         if (command == "describe")
             return ControlReply.Success(ControlCommands.DescribeResult());
-        if (command is not ("list" or "status" or "install" or "uninstall"))
+        if (command is "driver-status" or "driver-check" or "shaders-list" or "shaders-select"
+            or "display-mode-list" or "dlss-versions" or "settings-get" or "settings-set")
+            return await RunExpandedNoLoadControlRequestAsync(command, request);
+        if (command is not ("list" or "status" or "install" or "uninstall") && !IsExpandedGameCommand(command))
             return ControlErrors.UnknownCommand(request.Command);
         if (ControlLoading)
             return ControlErrors.Loading();
+        if (IsExpandedGameCommand(command))
+            return await RunExpandedGameControlRequestAsync(command, request);
         if (command == "list")
         {
             var cards = ViewModel.AllCards.ToList();

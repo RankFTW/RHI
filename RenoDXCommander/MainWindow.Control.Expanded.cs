@@ -1,0 +1,939 @@
+// MainWindow.Control.Expanded.cs -- Tier 1 & Tier 2 RHI.Cli / MCP commands on the control pipe:
+// launch, check-updates, update, dlss-*, shaders-*, display-mode-*, report, driver-*, game-*.
+
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using RenoDXCommander.Models;
+using RenoDXCommander.Services;
+using RenoDXCommander.ViewModels;
+
+namespace RenoDXCommander;
+
+public sealed partial class MainWindow
+{
+    private static bool IsExpandedGameCommand(string command) => command is
+        "launch" or "check-updates" or "update" or
+        "dlss-status" or "dlss-quick-apply" or "dlss-restore" or "dlss-preset" or "dlss-swap" or
+        "shaders-deploy" or "display-mode-set" or "report" or "driver-settings" or
+        "game-hide" or "game-unhide" or "game-pin" or "game-unpin" or "game-launch-args";
+
+    /// <summary>Commands that do not require the full game library to be loaded.</summary>
+    private async Task<ControlReply> RunExpandedNoLoadControlRequestAsync(string command, ControlRequest request)
+    {
+        return command switch
+        {
+            "driver-status" => BuildDriverStatusReply(),
+            "driver-check" => await RunDriverCheckForControlAsync(),
+            "shaders-list" => BuildShadersListReply(),
+            "shaders-select" => RunShadersSelectForControl(request),
+            "display-mode-list" => BuildDisplayModeListReply(),
+            "dlss-versions" => BuildDlssVersionsReply(),
+            "settings-get" => BuildSettingsGetReply(),
+            "settings-set" => RunSettingsSetForControl(request),
+            _ => ControlErrors.UnknownCommand(request.Command),
+        };
+    }
+
+    private async Task<ControlReply> RunExpandedGameControlRequestAsync(string command, ControlRequest request)
+    {
+        return command switch
+        {
+            "check-updates" => await RunCheckUpdatesForControlAsync(),
+            "update" => await RunUpdateForControlAsync(request),
+            "display-mode-set" => await RunDisplayModeSetForControlAsync(request),
+            "launch" => await RunLaunchForControlAsync(request),
+            "dlss-status" => await RunDlssStatusForControlAsync(request),
+            "dlss-quick-apply" => await RunDlssQuickApplyForControlAsync(request),
+            "dlss-restore" => await RunDlssRestoreForControlAsync(request),
+            "dlss-preset" => await RunDlssPresetForControlAsync(request),
+            "dlss-swap" => await RunDlssSwapForControlAsync(request),
+            "shaders-deploy" => await RunShadersDeployForControlAsync(request),
+            "report" => await RunReportForControlAsync(request),
+            "driver-settings" => await RunDriverSettingsForControlAsync(request),
+            "game-hide" => RunGameFlagForControl(request, hide: true),
+            "game-unhide" => RunGameFlagForControl(request, hide: false),
+            "game-pin" => RunGamePinForControl(request, pin: true),
+            "game-unpin" => RunGamePinForControl(request, pin: false),
+            "game-launch-args" => RunGameLaunchArgsForControl(request),
+            _ => ControlErrors.UnknownCommand(request.Command),
+        };
+    }
+
+    // ── Launch ────────────────────────────────────────────────────────────────
+
+    private async Task<ControlReply> RunLaunchForControlAsync(ControlRequest request)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        bool folderFound = await Task.Run(() => ControlCommands.FolderExists(card.InstallPath));
+        if (!folderFound) return ControlErrors.FolderMissing(card.GameName, card.InstallPath);
+        if (card.IsRunning)
+            return ControlReply.Success(new JsonObject { ["game"] = card.GameName, ["launched"] = false, ["alreadyRunning"] = true });
+
+        CrashReporter.Log($"[MainWindow.Control] launch '{card.GameName}' ({card.Source})");
+        await LaunchGameAsync(card);
+        return ControlReply.Success(new JsonObject
+        {
+            ["game"] = card.GameName,
+            ["store"] = card.Source,
+            ["launched"] = true,
+        });
+    }
+
+    // ── Check updates / Update ────────────────────────────────────────────────
+
+    private async Task<ControlReply> RunCheckUpdatesForControlAsync()
+    {
+        if (!_controlGate.Wait(0)) return ControlErrors.Busy(_controlBusyWith);
+        _controlBusyWith = "check-updates";
+        try
+        {
+            CrashReporter.Log("[MainWindow.Control] check-updates");
+            await ViewModel.CheckForUpdatesNowAsync();
+            await FlushDispatcherAsync();
+            var outdated = ViewModel.AllCards
+                .Where(c => !c.IsHidden && (
+                    c.Status == GameStatus.UpdateAvailable
+                    || c.RsStatus == GameStatus.UpdateAvailable
+                    || c.LumaStatus == GameStatus.UpdateAvailable
+                    || c.UlStatus == GameStatus.UpdateAvailable
+                    || c.DcStatus == GameStatus.UpdateAvailable
+                    || c.OsStatus == GameStatus.UpdateAvailable
+                    || c.DxvkStatus == GameStatus.UpdateAvailable))
+                .Select(c => (JsonNode)new JsonObject
+                {
+                    ["name"] = c.GameName,
+                    ["store"] = c.Source,
+                    ["renodx"] = c.Status == GameStatus.UpdateAvailable,
+                    ["reshade"] = c.RsStatus == GameStatus.UpdateAvailable,
+                    ["luma"] = c.LumaStatus == GameStatus.UpdateAvailable,
+                    ["relimiter"] = c.UlStatus == GameStatus.UpdateAvailable,
+                    ["displayCommander"] = c.DcStatus == GameStatus.UpdateAvailable,
+                    ["optiscaler"] = c.OsStatus == GameStatus.UpdateAvailable,
+                    ["dxvk"] = c.DxvkStatus == GameStatus.UpdateAvailable,
+                })
+                .ToArray();
+            return ControlReply.Success(new JsonObject
+            {
+                ["checked"] = true,
+                ["updatesAvailable"] = outdated.Length,
+                ["games"] = new JsonArray(outdated),
+            });
+        }
+        finally { _controlBusyWith = null; _controlGate.Release(); }
+    }
+
+    private async Task<ControlReply> RunUpdateForControlAsync(ControlRequest request)
+    {
+        bool all = request.Options?.TryGetValue("all", out var allVal) == true
+                   && allVal.Equals("true", StringComparison.OrdinalIgnoreCase);
+        IReadOnlyList<GameCardViewModel> targets;
+        string label;
+        if (all)
+        {
+            targets = ViewModel.AllCards.Where(c => !c.IsHidden && !c.IsRunning).ToList();
+            label = "update --all";
+        }
+        else
+        {
+            if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+            if (card.IsRunning) return ControlReply.Fail(ControlErrorCodes.Refused, $"{card.GameName} is currently running.", "Close the game before updating.");
+            targets = new[] { card };
+            label = $"update {card.GameName}";
+        }
+
+        if (!_controlGate.Wait(0)) return ControlErrors.Busy(_controlBusyWith);
+        _controlBusyWith = label;
+        try
+        {
+            CrashReporter.Log($"[MainWindow.Control] {label} ({targets.Count} game(s))");
+            await ViewModel.UpdateAllReShadeAsync(targets);
+            await ViewModel.UpdateAllRenoDxAsync(targets);
+            await ViewModel.UpdateAllLumaAsync(targets);
+            await ViewModel.UpdateAllUlAsync(targets);
+            await ViewModel.UpdateAllDcAsync(targets);
+            await ViewModel.UpdateAllOsAsync(targets);
+            await ViewModel.UpdateAllDxvkAsync(targets);
+            await ViewModel.UpdateAllRefAsync(targets);
+            await ViewModel.UpdateAllDofFixAsync(targets);
+            if (all) await ViewModel.UpdateAllGyro4AllAsync();
+            await FlushDispatcherAsync();
+
+            return ControlReply.Success(new JsonObject
+            {
+                ["scope"] = all ? "all" : targets[0].GameName,
+                ["gamesChecked"] = targets.Count,
+                ["remainingUpdates"] = ViewModel.AllCards.Count(c => !c.IsHidden && (
+                    c.Status == GameStatus.UpdateAvailable
+                    || c.RsStatus == GameStatus.UpdateAvailable
+                    || c.LumaStatus == GameStatus.UpdateAvailable
+                    || c.UlStatus == GameStatus.UpdateAvailable
+                    || c.DcStatus == GameStatus.UpdateAvailable
+                    || c.OsStatus == GameStatus.UpdateAvailable)),
+            });
+        }
+        finally { _controlBusyWith = null; _controlGate.Release(); }
+    }
+
+    // ── DLSS (status, quick-apply, restore, preset) ───────────────────────────
+
+    private async Task<ControlReply> RunDlssStatusForControlAsync(ControlRequest request)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        var installPath = card.InstallPath ?? "";
+        var pSvc = _dlssPresetService;
+        var (sr, rr, fg, nr, srScale, rrScale) = await Task.Run(() =>
+            pSvc.IsSupported
+                ? (pSvc.GetSrPreset(card.GameName, installPath),
+                   pSvc.GetRrPreset(card.GameName, installPath),
+                   pSvc.GetFgPreset(card.GameName, installPath),
+                   pSvc.GetNrPreset(card.GameName, installPath),
+                   pSvc.GetSrRenderScale(card.GameName, installPath),
+                   pSvc.GetRrRenderScale(card.GameName, installPath))
+                : (0u, 0u, 0u, 0u, 0u, 0u));
+
+        return ControlReply.Success(new JsonObject
+        {
+            ["game"] = card.GameName,
+            ["store"] = card.Source,
+            ["nvapiSupported"] = pSvc.IsSupported,
+            ["detected"] = new JsonObject
+            {
+                ["dlss"] = card.HasDlss ? (card.DlssInstalledVersion ?? "present") : null,
+                ["dlssd"] = card.HasDlssd ? (card.DlssdInstalledVersion ?? "present") : null,
+                ["dlssg"] = card.HasDlssg ? (card.DlssgInstalledVersion ?? "present") : null,
+                ["dlssnr"] = card.HasDlssnr ? (card.DlssnrInstalledVersion ?? "present") : null,
+            },
+            ["presets"] = new JsonObject
+            {
+                ["sr"] = ControlCommands.FormatPresetName(DlssPresetService.SrPresets, sr),
+                ["rr"] = ControlCommands.FormatPresetName(DlssPresetService.RrPresets, rr),
+                ["fg"] = ControlCommands.FormatPresetName(DlssPresetService.FgPresets, fg),
+                ["nr"] = ControlCommands.FormatPresetName(DlssPresetService.NrPresets, nr),
+                ["srRenderScale"] = srScale,
+                ["rrRenderScale"] = rrScale,
+            },
+        });
+    }
+
+    private async Task<ControlReply> RunDlssQuickApplyForControlAsync(ControlRequest request)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        bool folderFound = await Task.Run(() => ControlCommands.FolderExists(card.InstallPath));
+        if (!folderFound) return ControlErrors.FolderMissing(card.GameName, card.InstallPath);
+        if (card.IsRunning) return ControlReply.Fail(ControlErrorCodes.Refused, $"{card.GameName} is currently running.");
+
+        if (!_controlGate.Wait(0)) return ControlErrors.Busy(_controlBusyWith);
+        _controlBusyWith = $"dlss-quick-apply {card.GameName}";
+        try
+        {
+            var svc = App.Services.GetRequiredService<IDlssStreamlineService>();
+            var pSvc = _dlssPresetService;
+            var settings = ViewModel.Settings;
+            var installPath = card.InstallPath ?? "";
+            var applied = new JsonArray();
+
+            if (!string.IsNullOrEmpty(settings.DefaultDlssVersion) && card.HasDlss && card.DlssDetection?.DlssPath != null)
+            {
+                await svc.SwapDlssAsync(card.DlssDetection.DlssPath, settings.DefaultDlssVersion);
+                applied.Add($"dlss={settings.DefaultDlssVersion}");
+            }
+            if (!string.IsNullOrEmpty(settings.DefaultDlssdVersion) && card.HasDlssd && card.DlssDetection?.DlssdPath != null)
+            {
+                await svc.SwapDlssdAsync(card.DlssDetection.DlssdPath, settings.DefaultDlssdVersion);
+                applied.Add($"dlssd={settings.DefaultDlssdVersion}");
+            }
+            if (!string.IsNullOrEmpty(settings.DefaultDlssgVersion) && card.HasDlssg && card.DlssDetection?.DlssgPath != null)
+            {
+                await svc.SwapDlssgAsync(card.DlssDetection.DlssgPath, settings.DefaultDlssgVersion);
+                applied.Add($"dlssg={settings.DefaultDlssgVersion}");
+            }
+            if (pSvc.IsSupported)
+            {
+                await Task.Run(() =>
+                {
+                    if (settings.DefaultSrPreset != 0 && card.HasDlss && !(card.DlssInstalledVersion?.StartsWith("1.") == true))
+                    { pSvc.SetSrPreset(card.GameName, installPath, settings.DefaultSrPreset); applied.Add($"srPreset={settings.DefaultSrPreset}"); }
+                    if (settings.DefaultRrPreset != 0 && card.HasDlssd && !(card.DlssdInstalledVersion?.StartsWith("1.") == true))
+                    { pSvc.SetRrPreset(card.GameName, installPath, settings.DefaultRrPreset); applied.Add($"rrPreset={settings.DefaultRrPreset}"); }
+                    if (settings.DefaultFgPreset != 0 && card.HasDlssg)
+                    { pSvc.SetFgPreset(card.GameName, installPath, settings.DefaultFgPreset); applied.Add($"fgPreset={settings.DefaultFgPreset}"); }
+                    if (settings.DefaultSrRenderScale != 0 && card.HasDlss && !(card.DlssInstalledVersion?.StartsWith("1.") == true))
+                    { pSvc.SetSrRenderScale(card.GameName, installPath, settings.DefaultSrRenderScale); applied.Add($"srScale={settings.DefaultSrRenderScale}"); }
+                    if (settings.DefaultRrRenderScale != 0 && card.HasDlssd && !(card.DlssdInstalledVersion?.StartsWith("1.") == true))
+                    { pSvc.SetRrRenderScale(card.GameName, installPath, settings.DefaultRrRenderScale); applied.Add($"rrScale={settings.DefaultRrRenderScale}"); }
+                });
+            }
+
+            card.RefreshDlssVersions(svc);
+            if (ReferenceEquals(ViewModel.SelectedGame, card)) BuildOverridesPanel(card);
+            return ControlReply.Success(new JsonObject { ["game"] = card.GameName, ["applied"] = applied });
+        }
+        catch (DlssSwapException ex)
+        {
+            return ControlReply.Fail(ControlErrorCodes.Failed, ex.Message);
+        }
+        finally { _controlBusyWith = null; _controlGate.Release(); }
+    }
+
+    private async Task<ControlReply> RunDlssRestoreForControlAsync(ControlRequest request)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        bool folderFound = await Task.Run(() => ControlCommands.FolderExists(card.InstallPath));
+        if (!folderFound) return ControlErrors.FolderMissing(card.GameName, card.InstallPath);
+        if (card.IsRunning) return ControlReply.Fail(ControlErrorCodes.Refused, $"{card.GameName} is currently running.");
+
+        if (!_controlGate.Wait(0)) return ControlErrors.Busy(_controlBusyWith);
+        _controlBusyWith = $"dlss-restore {card.GameName}";
+        try
+        {
+            var svc = App.Services.GetRequiredService<IDlssStreamlineService>();
+            var pSvc = _dlssPresetService;
+            var installPath = card.InstallPath ?? "";
+            int restored = 0;
+            await Task.Run(() =>
+            {
+                if (card.DlssDetection != null)
+                    restored = svc.RestoreAll(card.DlssDetection, installPath);
+                if (pSvc.IsSupported)
+                {
+                    pSvc.SetSrPreset(card.GameName, installPath, 0);
+                    pSvc.SetRrPreset(card.GameName, installPath, 0);
+                    pSvc.SetFgPreset(card.GameName, installPath, 0);
+                    pSvc.SetNrPreset(card.GameName, installPath, 0);
+                    pSvc.SetSrRenderScale(card.GameName, installPath, 0);
+                    pSvc.SetRrRenderScale(card.GameName, installPath, 0);
+                }
+            });
+            card.RefreshDlssVersions(svc);
+            if (ReferenceEquals(ViewModel.SelectedGame, card)) BuildOverridesPanel(card);
+            return ControlReply.Success(new JsonObject
+            {
+                ["game"] = card.GameName,
+                ["restoredFiles"] = restored,
+                ["presetsReset"] = pSvc.IsSupported,
+            });
+        }
+        finally { _controlBusyWith = null; _controlGate.Release(); }
+    }
+
+    private async Task<ControlReply> RunDlssPresetForControlAsync(ControlRequest request)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        var pSvc = _dlssPresetService;
+        if (!pSvc.IsSupported)
+            return ControlReply.Fail(ControlErrorCodes.Refused, "NVIDIA NVAPI is not available on this system.");
+        var opts = request.Options;
+        if (opts == null || opts.Count == 0)
+            return ControlReply.Fail(ControlErrorCodes.Usage, "Specify at least one preset option: --sr, --rr, --fg, --nr, --sr-scale, --rr-scale.");
+
+        var installPath = card.InstallPath ?? "";
+        var changes = new JsonObject();
+
+        (string Name, uint Value)? sr = null, rr = null, fg = null, nr = null;
+        uint? srScale = null, rrScale = null;
+
+        if (opts.TryGetValue("sr", out var srRaw))
+        {
+            sr = ControlCommands.ResolvePreset(DlssPresetService.SrPresets, srRaw);
+            if (sr == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown SR preset '{srRaw}'.",
+                "Valid: " + string.Join(", ", DlssPresetService.SrPresets.Select(p => p.Name)));
+        }
+        if (opts.TryGetValue("rr", out var rrRaw))
+        {
+            rr = ControlCommands.ResolvePreset(DlssPresetService.RrPresets, rrRaw);
+            if (rr == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown RR preset '{rrRaw}'.",
+                "Valid: " + string.Join(", ", DlssPresetService.RrPresets.Select(p => p.Name)));
+        }
+        if (opts.TryGetValue("fg", out var fgRaw))
+        {
+            fg = ControlCommands.ResolvePreset(DlssPresetService.FgPresets, fgRaw);
+            if (fg == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown FG preset '{fgRaw}'.",
+                "Valid: " + string.Join(", ", DlssPresetService.FgPresets.Select(p => p.Name)));
+        }
+        if (opts.TryGetValue("nr", out var nrRaw))
+        {
+            nr = ControlCommands.ResolvePreset(DlssPresetService.NrPresets, nrRaw);
+            if (nr == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown NR preset '{nrRaw}'.",
+                "Valid: " + string.Join(", ", DlssPresetService.NrPresets.Select(p => p.Name)));
+        }
+        if (opts.TryGetValue("sr-scale", out var srScaleRaw))
+        {
+            if (!uint.TryParse(srScaleRaw, out var v) || (v != 0 && v is < 33 or > 100))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --sr-scale '{srScaleRaw}'. Use 0 (default) or 33-100.");
+            srScale = v;
+        }
+        if (opts.TryGetValue("rr-scale", out var rrScaleRaw))
+        {
+            if (!uint.TryParse(rrScaleRaw, out var v) || (v != 0 && v is < 33 or > 100))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --rr-scale '{rrScaleRaw}'. Use 0 (default) or 33-100.");
+            rrScale = v;
+        }
+
+        await Task.Run(() =>
+        {
+            if (sr is { } s) { pSvc.SetSrPreset(card.GameName, installPath, s.Value); changes["sr"] = s.Name; }
+            if (rr is { } r) { pSvc.SetRrPreset(card.GameName, installPath, r.Value); changes["rr"] = r.Name; }
+            if (fg is { } f) { pSvc.SetFgPreset(card.GameName, installPath, f.Value); changes["fg"] = f.Name; }
+            if (nr is { } n) { pSvc.SetNrPreset(card.GameName, installPath, n.Value); changes["nr"] = n.Name; }
+            if (srScale is { } ss) { pSvc.SetSrRenderScale(card.GameName, installPath, ss); changes["srRenderScale"] = ss; }
+            if (rrScale is { } rs) { pSvc.SetRrRenderScale(card.GameName, installPath, rs); changes["rrRenderScale"] = rs; }
+        });
+
+        if (ReferenceEquals(ViewModel.SelectedGame, card)) BuildOverridesPanel(card);
+        return ControlReply.Success(new JsonObject { ["game"] = card.GameName, ["updated"] = changes });
+    }
+
+    // ── Shaders ───────────────────────────────────────────────────────────────
+
+    private ControlReply BuildShadersListReply()
+    {
+        var svc = _shaderPackService;
+        var selected = new HashSet<string>(ViewModel.Settings.SelectedShaderPacks ?? new(), StringComparer.OrdinalIgnoreCase);
+        var packs = new JsonArray();
+        foreach (var (id, name, cat) in svc.AvailablePacks)
+        {
+            if (id == "DLSS5Feeder") continue;
+            packs.Add(new JsonObject
+            {
+                ["id"] = id,
+                ["name"] = name,
+                ["category"] = cat.ToString(),
+                ["description"] = svc.GetPackDescription(id),
+                ["repoUrl"] = svc.GetPackRepoUrl(id),
+                ["cached"] = svc.IsPackCached(id),
+                ["selected"] = selected.Contains(id),
+            });
+        }
+        return ControlReply.Success(new JsonObject { ["packs"] = packs });
+    }
+
+    private async Task<ControlReply> RunShadersDeployForControlAsync(ControlRequest request)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        bool folderFound = await Task.Run(() => ControlCommands.FolderExists(card.InstallPath));
+        if (!folderFound) return ControlErrors.FolderMissing(card.GameName, card.InstallPath);
+
+        if (!_controlGate.Wait(0)) return ControlErrors.Busy(_controlBusyWith);
+        _controlBusyWith = $"shaders-deploy {card.GameName}";
+        try
+        {
+            var sel = ViewModel.ResolveShaderSelection(card.GameName, card.ShaderModeOverride, card.Source ?? "");
+            if (sel != null)
+                await _shaderPackService.EnsurePacksAsync(sel);
+            var excl = sel == null ? null : await Task.Run(() =>
+                sel.ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id), StringComparer.OrdinalIgnoreCase));
+            await Task.Run(() => _shaderPackService.SyncGameFolder(card.InstallPath!, sel, excl));
+            return ControlReply.Success(new JsonObject
+            {
+                ["game"] = card.GameName,
+                ["deployed"] = true,
+                ["packCount"] = sel?.Count() ?? 0,
+            });
+        }
+        finally { _controlBusyWith = null; _controlGate.Release(); }
+    }
+
+    // ── Display modes ─────────────────────────────────────────────────────────
+
+    private ControlReply BuildDisplayModeListReply()
+    {
+        var store = ViewModel.DisplayModeStore;
+        var modes = new JsonArray();
+        foreach (var m in store.Modes)
+        {
+            modes.Add(new JsonObject
+            {
+                ["id"] = m.Id,
+                ["name"] = m.Name,
+            });
+        }
+        return ControlReply.Success(new JsonObject
+        {
+            ["enabled"] = ViewModel.DisplayModesOn,
+            ["modes"] = modes,
+        });
+    }
+
+    private async Task<ControlReply> RunDisplayModeSetForControlAsync(ControlRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Value))
+            return ControlReply.Fail(ControlErrorCodes.Usage, "'display-mode set' needs a mode name (or 'Off').");
+        var reply = await RunDisplayModeCommandAsync(request.Value, request.Game);
+        var parts = reply.Split('\t', 2);
+        int code = parts.Length > 0 && int.TryParse(parts[0], out var c) ? c : DisplayModeCommand.Failed;
+        var msg = parts.Length > 1 ? parts[1] : reply;
+        if (code is DisplayModeCommand.Ok or DisplayModeCommand.SomeRunning)
+        {
+            return ControlReply.Success(new JsonObject
+            {
+                ["mode"] = request.Value,
+                ["game"] = request.Game,
+                ["message"] = msg,
+                ["someRunning"] = code == DisplayModeCommand.SomeRunning,
+            });
+        }
+        var errCode = code switch
+        {
+            DisplayModeCommand.NoSuchMode or DisplayModeCommand.NoSuchGame => ControlErrorCodes.NotFound,
+            DisplayModeCommand.ModesOff => ControlErrorCodes.Refused,
+            _ => ControlErrorCodes.Failed,
+        };
+        return ControlReply.Fail(errCode, msg);
+    }
+
+    // ── Diagnostic Report ─────────────────────────────────────────────────────
+
+    private async Task<ControlReply> RunReportForControlAsync(ControlRequest request)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        var report = await Task.Run(() => GameReportEncoder.BuildReport(card, ViewModel, ""));
+        var jsonNode = JsonSerializer.SerializeToNode(report, ControlPipe.Json);
+        return ControlReply.Success(jsonNode);
+    }
+
+    // ── NVIDIA Driver ─────────────────────────────────────────────────────────
+
+    private ControlReply BuildDriverStatusReply()
+    {
+        var svc = DriverSvc;
+        return ControlReply.Success(new JsonObject
+        {
+            ["applicable"] = svc.IsApplicable,
+            ["installedVersion"] = string.IsNullOrEmpty(svc.InstalledVersion) ? null : svc.InstalledVersion,
+            ["latestVersion"] = svc.Latest?.Version,
+            ["branch"] = ViewModel.Settings.DriverUpdateBranch,
+            ["updateAvailable"] = svc.UpdateAvailable,
+            ["released"] = svc.Latest?.Released?.ToString("O"),
+            ["detailsUrl"] = svc.Latest?.DetailsUrl,
+        });
+    }
+
+    private async Task<ControlReply> RunDriverCheckForControlAsync()
+    {
+        await ViewModel.RunDriverUpdateCheckAsync("cli", force: true);
+        return BuildDriverStatusReply();
+    }
+
+    // ── Game Config (hide / unhide / pin / unpin / launch-args) ───────────────
+
+    private ControlReply RunGameFlagForControl(ControlRequest request, bool hide)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        bool changed = card.IsHidden != hide;
+        if (changed) ViewModel.ToggleHideGameCommand.Execute(card);
+        return ControlReply.Success(new JsonObject
+        {
+            ["game"] = card.GameName,
+            ["hidden"] = card.IsHidden,
+            ["changed"] = changed,
+        });
+    }
+
+    private ControlReply RunGamePinForControl(ControlRequest request, bool pin)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        bool changed = card.IsFavourite != pin;
+        if (changed) ViewModel.ToggleFavouriteCommand.Execute(card);
+        return ControlReply.Success(new JsonObject
+        {
+            ["game"] = card.GameName,
+            ["pinned"] = card.IsFavourite,
+            ["changed"] = changed,
+        });
+    }
+
+    private ControlReply RunGameLaunchArgsForControl(ControlRequest request)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        bool clear = request.Options?.TryGetValue("clear", out var cl) == true
+                     && cl.Equals("true", StringComparison.OrdinalIgnoreCase);
+        bool hasSet = request.Value != null;
+        bool changed = false;
+
+        if (clear)
+        {
+            changed = _gameNameService.LaunchArgsOverrides.Remove(card.GameName);
+            if (changed) ViewModel.SaveNameMappingsPublic();
+        }
+        else if (hasSet)
+        {
+            var newArgs = request.Value!.Trim();
+            if (string.IsNullOrEmpty(newArgs))
+            {
+                changed = _gameNameService.LaunchArgsOverrides.Remove(card.GameName);
+            }
+            else
+            {
+                _gameNameService.LaunchArgsOverrides.TryGetValue(card.GameName, out var prev);
+                changed = !string.Equals(prev, newArgs, StringComparison.Ordinal);
+                _gameNameService.LaunchArgsOverrides[card.GameName] = newArgs;
+            }
+            if (changed) ViewModel.SaveNameMappingsPublic();
+        }
+
+        _gameNameService.LaunchArgsOverrides.TryGetValue(card.GameName, out var current);
+        return ControlReply.Success(new JsonObject
+        {
+            ["game"] = card.GameName,
+            ["launchArgs"] = string.IsNullOrWhiteSpace(current) ? null : current,
+            ["changed"] = changed,
+        });
+    }
+
+    // ── DLSS versions & individual DLL swap ───────────────────────────────────
+
+    private ControlReply BuildDlssVersionsReply()
+    {
+        var svc = App.Services.GetRequiredService<IDlssStreamlineService>();
+        return ControlReply.Success(new JsonObject
+        {
+            ["sr"] = new JsonArray(svc.DlssVersions.Select(v => (JsonNode)v).ToArray()),
+            ["rr"] = new JsonArray(svc.DlssdVersions.Select(v => (JsonNode)v).ToArray()),
+            ["fg"] = new JsonArray(svc.DlssgVersions.Select(v => (JsonNode)v).ToArray()),
+            ["nr"] = new JsonArray(svc.DlssnrVersions.Select(v => (JsonNode)v).ToArray()),
+            ["streamline"] = new JsonArray(svc.StreamlineVersions.Select(v => (JsonNode)v).ToArray()),
+        });
+    }
+
+    private async Task<ControlReply> RunDlssSwapForControlAsync(ControlRequest request)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        bool folderFound = await Task.Run(() => ControlCommands.FolderExists(card.InstallPath));
+        if (!folderFound) return ControlErrors.FolderMissing(card.GameName, card.InstallPath);
+        if (card.IsRunning) return ControlReply.Fail(ControlErrorCodes.Refused, $"{card.GameName} is currently running.");
+
+        var opts = request.Options;
+        if (opts == null || opts.Count == 0)
+            return ControlReply.Fail(ControlErrorCodes.Usage, "Specify at least one DLL to swap: --sr, --rr, --fg, --nr (use a version or 'latest').");
+
+        if (!_controlGate.Wait(0)) return ControlErrors.Busy(_controlBusyWith);
+        _controlBusyWith = $"dlss-swap {card.GameName}";
+        try
+        {
+            var svc = App.Services.GetRequiredService<IDlssStreamlineService>();
+            var swapped = new JsonObject();
+            string? Resolve(string raw, IReadOnlyList<string> avail)
+                => raw.Equals("latest", StringComparison.OrdinalIgnoreCase)
+                    ? avail.FirstOrDefault()
+                    : avail.FirstOrDefault(v => v.Equals(raw, StringComparison.OrdinalIgnoreCase));
+
+            if (opts.TryGetValue("sr", out var srRaw))
+            {
+                if (!card.HasDlss || card.DlssDetection?.DlssPath == null)
+                    return ControlReply.Fail(ControlErrorCodes.Refused, $"{card.GameName} has no DLSS SR DLL detected.");
+                var ver = Resolve(srRaw, svc.DlssVersions);
+                if (ver == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown DLSS SR version '{srRaw}'.", "Run 'dlss versions' to list available versions.");
+                await svc.SwapDlssAsync(card.DlssDetection.DlssPath, ver);
+                swapped["sr"] = ver;
+            }
+            if (opts.TryGetValue("rr", out var rrRaw))
+            {
+                if (!card.HasDlssd || card.DlssDetection?.DlssdPath == null)
+                    return ControlReply.Fail(ControlErrorCodes.Refused, $"{card.GameName} has no DLSS RR DLL detected.");
+                var ver = Resolve(rrRaw, svc.DlssdVersions);
+                if (ver == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown DLSS RR version '{rrRaw}'.");
+                await svc.SwapDlssdAsync(card.DlssDetection.DlssdPath, ver);
+                swapped["rr"] = ver;
+            }
+            if (opts.TryGetValue("fg", out var fgRaw))
+            {
+                if (!card.HasDlssg || card.DlssDetection?.DlssgPath == null)
+                    return ControlReply.Fail(ControlErrorCodes.Refused, $"{card.GameName} has no DLSS FG DLL detected.");
+                var ver = Resolve(fgRaw, svc.DlssgVersions);
+                if (ver == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown DLSS FG version '{fgRaw}'.");
+                await svc.SwapDlssgAsync(card.DlssDetection.DlssgPath, ver);
+                swapped["fg"] = ver;
+            }
+            if (opts.TryGetValue("nr", out var nrRaw))
+            {
+                if (!card.HasDlssnr || card.DlssDetection?.DlssnrPath == null)
+                    return ControlReply.Fail(ControlErrorCodes.Refused, $"{card.GameName} has no DLSS NR DLL detected.");
+                var ver = Resolve(nrRaw, svc.DlssnrVersions);
+                if (ver == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown DLSS NR version '{nrRaw}'.");
+                await svc.SwapDlssnrAsync(card.DlssDetection.DlssnrPath, ver);
+                swapped["nr"] = ver;
+            }
+
+            card.RefreshDlssVersions(svc);
+            if (ReferenceEquals(ViewModel.SelectedGame, card)) BuildOverridesPanel(card);
+            return ControlReply.Success(new JsonObject { ["game"] = card.GameName, ["swapped"] = swapped });
+        }
+        catch (DlssSwapException ex)
+        {
+            return ControlReply.Fail(ControlErrorCodes.Failed, ex.Message);
+        }
+        finally { _controlBusyWith = null; _controlGate.Release(); }
+    }
+
+    // ── Shaders select (global) ───────────────────────────────────────────────
+
+    private ControlReply RunShadersSelectForControl(ControlRequest request)
+    {
+        var opts = request.Options;
+        if (opts == null || opts.Count == 0)
+            return ControlReply.Fail(ControlErrorCodes.Usage, "Specify --add <packId> and/or --remove <packId> (comma-separated allowed).");
+
+        var validIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, _, _) in _shaderPackService.AvailablePacks)
+            validIds[id] = id;
+
+        var selected = new HashSet<string>(ViewModel.Settings.SelectedShaderPacks ?? new(), StringComparer.OrdinalIgnoreCase);
+        var added = new JsonArray();
+        var removed = new JsonArray();
+
+        if (opts.TryGetValue("add", out var addRaw))
+        {
+            foreach (var token in addRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!validIds.TryGetValue(token, out var canonical))
+                    return ControlReply.Fail(ControlErrorCodes.NotFound, $"Unknown shader pack '{token}'.", "Run 'shaders list' for pack IDs.");
+                if (selected.Add(canonical)) added.Add(canonical);
+            }
+        }
+        if (opts.TryGetValue("remove", out var remRaw))
+        {
+            foreach (var token in remRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (selected.Remove(token)) removed.Add(token);
+            }
+        }
+
+        ViewModel.Settings.SelectedShaderPacks = selected.ToList();
+        ViewModel.SaveSettingsPublic();
+        return ControlReply.Success(new JsonObject
+        {
+            ["added"] = added,
+            ["removed"] = removed,
+            ["selectedCount"] = selected.Count,
+        });
+    }
+
+    // ── Per-game NVIDIA Driver Settings ───────────────────────────────────────
+
+    private async Task<ControlReply> RunDriverSettingsForControlAsync(ControlRequest request)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        var pSvc = _dlssPresetService;
+        if (!pSvc.IsSupported)
+            return ControlReply.Fail(ControlErrorCodes.Refused, "NVIDIA NVAPI is not available on this system.");
+
+        var installPath = card.InstallPath ?? "";
+        var opts = request.Options;
+        var updated = new JsonObject();
+
+        if (opts is { Count: > 0 })
+        {
+            uint? fps = null, vsync = null, lowLatency = null, power = null, smoothMotion = null;
+            string? vsyncName = null, llName = null, powerName = null, smName = null;
+
+            if (opts.TryGetValue("fps", out var fpsRaw))
+            {
+                if (fpsRaw.Equals("off", StringComparison.OrdinalIgnoreCase) || fpsRaw == "0") fps = 0;
+                else if (uint.TryParse(fpsRaw, out var f) && f is >= 20 and <= 1000) fps = f;
+                else return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --fps '{fpsRaw}'. Use 0 / 'off', or 20-1000.");
+            }
+            if (opts.TryGetValue("vsync", out var vsRaw))
+            {
+                var r = ControlCommands.ResolvePreset(DlssPresetService.VSyncModeOptions, vsRaw);
+                if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --vsync '{vsRaw}'.",
+                    "Valid: " + string.Join(", ", DlssPresetService.VSyncModeOptions.Select(o => o.Name)));
+                vsync = r.Value.Value; vsyncName = r.Value.Name;
+            }
+            if (opts.TryGetValue("low-latency", out var llRaw))
+            {
+                var r = ControlCommands.ResolvePreset(DlssPresetService.LowLatencyModeOptions, llRaw);
+                if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --low-latency '{llRaw}'.",
+                    "Valid: " + string.Join(", ", DlssPresetService.LowLatencyModeOptions.Select(o => o.Name)));
+                lowLatency = r.Value.Value; llName = r.Value.Name;
+            }
+            if (opts.TryGetValue("power", out var pwRaw))
+            {
+                var r = ControlCommands.ResolvePreset(DlssPresetService.PowerManagementOptions, pwRaw);
+                if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --power '{pwRaw}'.",
+                    "Valid: " + string.Join(", ", DlssPresetService.PowerManagementOptions.Select(o => o.Name)));
+                power = r.Value.Value; powerName = r.Value.Name;
+            }
+            if (opts.TryGetValue("smooth-motion", out var smRaw))
+            {
+                var r = ControlCommands.ResolvePreset(DlssPresetService.SmoothMotionEnableOptions, smRaw);
+                if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --smooth-motion '{smRaw}'.",
+                    "Valid: " + string.Join(", ", DlssPresetService.SmoothMotionEnableOptions.Select(o => o.Name)));
+                smoothMotion = r.Value.Value; smName = r.Value.Name;
+            }
+
+            await Task.Run(() =>
+            {
+                if (fps is { } f) { pSvc.SetPerGameFpsLimit(card.GameName, installPath, f); updated["fpsLimit"] = f; }
+                if (vsync is { } v) { pSvc.SetVSyncMode(card.GameName, installPath, v); updated["vsync"] = vsyncName; }
+                if (lowLatency is { } l) { pSvc.SetLowLatencyMode(card.GameName, installPath, l); updated["lowLatency"] = llName; }
+                if (power is { } p) { pSvc.SetPowerManagementMode(card.GameName, installPath, p); updated["powerManagement"] = powerName; }
+                if (smoothMotion is { } s) { pSvc.SetSmoothMotionEnable(card.GameName, installPath, s); updated["smoothMotion"] = smName; }
+            });
+            if (ReferenceEquals(ViewModel.SelectedGame, card)) BuildOverridesPanel(card);
+        }
+
+        var (curFps, curVsync, curLl, curPower, curSm) = await Task.Run(() => (
+            pSvc.GetPerGameFpsLimit(card.GameName, installPath),
+            pSvc.GetVSyncMode(card.GameName, installPath),
+            pSvc.GetLowLatencyMode(card.GameName, installPath),
+            pSvc.GetPowerManagementMode(card.GameName, installPath),
+            pSvc.GetSmoothMotionEnable(card.GameName, installPath)));
+
+        var result = new JsonObject
+        {
+            ["game"] = card.GameName,
+            ["fpsLimit"] = curFps ?? 0,
+            ["vsync"] = ControlCommands.FormatPresetName(DlssPresetService.VSyncModeOptions, curVsync),
+            ["lowLatency"] = ControlCommands.FormatPresetName(DlssPresetService.LowLatencyModeOptions, curLl),
+            ["powerManagement"] = ControlCommands.FormatPresetName(DlssPresetService.PowerManagementOptions, curPower),
+            ["smoothMotion"] = ControlCommands.FormatPresetName(DlssPresetService.SmoothMotionEnableOptions, curSm),
+        };
+        if (updated.Count > 0) result["updated"] = updated;
+        return ControlReply.Success(result);
+    }
+
+    // ── Global RHI Settings snapshot ──────────────────────────────────────────
+
+    private ControlReply BuildSettingsGetReply()
+    {
+        var s = ViewModel.Settings;
+        return ControlReply.Success(new JsonObject
+        {
+            ["dataDir"] = RhiPaths.DataDir,
+            ["selfContainedData"] = RhiPaths.IsLocalMode,
+            ["language"] = string.IsNullOrEmpty(s.UiLanguage) ? "en" : s.UiLanguage,
+            ["getBetaUpdates"] = s.BetaOptIn,
+            ["controlPipeEnabled"] = s.ControlPipeEnabled,
+            ["displayModesEnabled"] = ViewModel.DisplayModesOn,
+            ["driverBranch"] = s.DriverUpdateBranch,
+            ["defaultDlss"] = new JsonObject
+            {
+                ["srVersion"] = s.DefaultDlssVersion,
+                ["rrVersion"] = s.DefaultDlssdVersion,
+                ["fgVersion"] = s.DefaultDlssgVersion,
+                ["srPreset"] = ControlCommands.FormatPresetName(DlssPresetService.SrPresets, s.DefaultSrPreset),
+                ["rrPreset"] = ControlCommands.FormatPresetName(DlssPresetService.RrPresets, s.DefaultRrPreset),
+                ["fgPreset"] = ControlCommands.FormatPresetName(DlssPresetService.FgPresets, s.DefaultFgPreset),
+                ["srRenderScale"] = s.DefaultSrRenderScale,
+                ["rrRenderScale"] = s.DefaultRrRenderScale,
+            },
+            ["selectedShaderPackCount"] = s.SelectedShaderPacks?.Count ?? 0,
+        });
+    }
+
+    private ControlReply RunSettingsSetForControl(ControlRequest request)
+    {
+        var opts = request.Options;
+        if (opts == null || opts.Count == 0)
+            return ControlReply.Fail(ControlErrorCodes.Usage,
+                "Specify at least one setting: --language, --beta, --driver-branch, --default-dlss-sr, --default-dlss-rr, --default-dlss-fg, --default-sr-preset, --default-rr-preset, --default-fg-preset, --default-sr-scale, --default-rr-scale, --restart.");
+
+        var s = ViewModel.Settings;
+        var updated = new JsonObject();
+        bool restartRequired = false;
+
+        if (opts.TryGetValue("language", out var langRaw))
+        {
+            var normalized = langRaw.Trim().ToLowerInvariant() switch
+            {
+                "en" or "english" or "default" or "" => "",
+                "fr" or "french" or "français" or "francais" => "fr",
+                "de" or "german" or "deutsch" => "de",
+                "zh" or "zh-cn" or "chinese" or "中文" => "zh-CN",
+                _ => langRaw.Trim(),
+            };
+            if (!string.IsNullOrEmpty(normalized))
+            {
+                var match = Localization.Available().FirstOrDefault(l =>
+                    l.Code.Equals(normalized, StringComparison.OrdinalIgnoreCase)
+                    || l.Name.Equals(normalized, StringComparison.OrdinalIgnoreCase));
+                if (match == null)
+                {
+                    var valid = string.Join(", ", Localization.Available().Select(l => l.Code));
+                    return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown language '{langRaw}'.", $"Available: en, {valid}");
+                }
+                normalized = match.Code;
+            }
+            s.UiLanguage = normalized;
+            updated["language"] = string.IsNullOrEmpty(normalized) ? "en" : normalized;
+            restartRequired = true;
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] Language set to '{(string.IsNullOrEmpty(normalized) ? "en" : normalized)}'");
+        }
+
+        if (opts.TryGetValue("beta", out var betaRaw))
+        {
+            if (betaRaw.Equals("on", StringComparison.OrdinalIgnoreCase) || betaRaw.Equals("true", StringComparison.OrdinalIgnoreCase))
+                s.BetaOptIn = true;
+            else if (betaRaw.Equals("off", StringComparison.OrdinalIgnoreCase) || betaRaw.Equals("false", StringComparison.OrdinalIgnoreCase))
+                s.BetaOptIn = false;
+            else
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --beta '{betaRaw}'. Use on/off or true/false.");
+            updated["getBetaUpdates"] = s.BetaOptIn;
+        }
+
+        if (opts.TryGetValue("driver-branch", out var branchRaw))
+        {
+            if (branchRaw.Equals("GameReady", StringComparison.OrdinalIgnoreCase) || branchRaw.Equals("Game Ready", StringComparison.OrdinalIgnoreCase))
+                ViewModel.SetDriverUpdateOption("Branch", "GameReady");
+            else if (branchRaw.Equals("Studio", StringComparison.OrdinalIgnoreCase))
+                ViewModel.SetDriverUpdateOption("Branch", "Studio");
+            else
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --driver-branch '{branchRaw}'. Use GameReady or Studio.");
+            updated["driverBranch"] = s.DriverUpdateBranch;
+        }
+
+        if (opts.TryGetValue("default-dlss-sr", out var dSr))
+        { s.DefaultDlssVersion = dSr.Equals("off", StringComparison.OrdinalIgnoreCase) || dSr.Equals("none", StringComparison.OrdinalIgnoreCase) ? "" : dSr; updated["defaultDlssSr"] = s.DefaultDlssVersion; }
+        if (opts.TryGetValue("default-dlss-rr", out var dRr))
+        { s.DefaultDlssdVersion = dRr.Equals("off", StringComparison.OrdinalIgnoreCase) || dRr.Equals("none", StringComparison.OrdinalIgnoreCase) ? "" : dRr; updated["defaultDlssRr"] = s.DefaultDlssdVersion; }
+        if (opts.TryGetValue("default-dlss-fg", out var dFg))
+        { s.DefaultDlssgVersion = dFg.Equals("off", StringComparison.OrdinalIgnoreCase) || dFg.Equals("none", StringComparison.OrdinalIgnoreCase) ? "" : dFg; updated["defaultDlssFg"] = s.DefaultDlssgVersion; }
+
+        if (opts.TryGetValue("default-sr-preset", out var pSr))
+        {
+            var r = ControlCommands.ResolvePreset(DlssPresetService.SrPresets, pSr);
+            if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --default-sr-preset '{pSr}'.");
+            s.DefaultSrPreset = r.Value.Value; updated["defaultSrPreset"] = r.Value.Name;
+        }
+        if (opts.TryGetValue("default-rr-preset", out var pRr))
+        {
+            var r = ControlCommands.ResolvePreset(DlssPresetService.RrPresets, pRr);
+            if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --default-rr-preset '{pRr}'.");
+            s.DefaultRrPreset = r.Value.Value; updated["defaultRrPreset"] = r.Value.Name;
+        }
+        if (opts.TryGetValue("default-fg-preset", out var pFg))
+        {
+            var r = ControlCommands.ResolvePreset(DlssPresetService.FgPresets, pFg);
+            if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --default-fg-preset '{pFg}'.");
+            s.DefaultFgPreset = r.Value.Value; updated["defaultFgPreset"] = r.Value.Name;
+        }
+        if (opts.TryGetValue("default-sr-scale", out var sSr))
+        {
+            if (!uint.TryParse(sSr, out var v) || (v != 0 && v is < 33 or > 100))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --default-sr-scale '{sSr}'. Use 0 or 33-100.");
+            s.DefaultSrRenderScale = v; updated["defaultSrScale"] = v;
+        }
+        if (opts.TryGetValue("default-rr-scale", out var sRr))
+        {
+            if (!uint.TryParse(sRr, out var v) || (v != 0 && v is < 33 or > 100))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --default-rr-scale '{sRr}'. Use 0 or 33-100.");
+            s.DefaultRrRenderScale = v; updated["defaultRrScale"] = v;
+        }
+
+        ViewModel.SaveSettingsPublic();
+
+        bool doRestart = opts.TryGetValue("restart", out var rst) && rst.Equals("true", StringComparison.OrdinalIgnoreCase);
+        if (doRestart)
+        {
+            DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => RestartRhi(openSettings: false));
+        }
+
+        return ControlReply.Success(new JsonObject
+        {
+            ["updated"] = updated,
+            ["restartRequired"] = restartRequired,
+            ["restarting"] = doRestart,
+        });
+    }
+}
