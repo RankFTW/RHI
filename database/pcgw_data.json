@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56248,
-  "generated": "2026-12-07T09:34:06Z",
+  "game_count": 56251,
+  "generated": "2026-12-07T11:34:06Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -5783,6 +5783,7 @@
       "steam_appid": 342230,
       "engine": "Unity"
     },
+    "Air Havoc Controller": {},
     "Air Hockey": {
       "steam_appid": 750330
     },
@@ -46375,6 +46376,10 @@
     "Disney's Chicken Little: Ace in Action": {
       "steam_appid": 338300,
       "config_path": "%APPDATA%\\Disney Interactive Studios\\Chicken Little 2"
+    },
+    "Disney's Dinosaur": {
+      "config_path": "%WINDIR%\\UbiSoft\\ubi.ini",
+      "engine": "OpenSpace"
     },
     "Disney's Dinosaur Activity Center": {
       "config_path": "<path-to-game>\\engine.ini, <path-to-game>\\tango.ini"
@@ -91320,6 +91325,12 @@
     "Kritika Online": {
       "steam_appid": 439350
     },
+    "Kritsana": {
+      "steam_appid": 5089240,
+      "opengl": true,
+      "config_path": "%APPDATA%\\Godot\\app_userdata\\Kritsana\\",
+      "engine": "Godot Engine"
+    },
     "Krog Wars": {
       "steam_appid": 457940,
       "engine": "Unity"
@@ -121744,7 +121755,9 @@
     },
     "Pearl Diversion": {},
     "Pearl Harbor Attack! Attack!": {},
-    "Pearl Harbor: Defend the Fleet": {},
+    "Pearl Harbor: Defend the Fleet": {
+      "config_path": "<path-to-game>\\config.dat"
+    },
     "Pearl Harbor: The Day of Infamy": {},
     "Pearl Harbor: Zero Hour": {},
     "Pearls of Atlantis: The Cove": {
