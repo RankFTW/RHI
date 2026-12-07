@@ -524,6 +524,191 @@ public partial class ShaderPackService : IShaderPackService
             Description : "SDR to HDR conversion, tone mapping, and color grading for games without a RenoDX mod",
             Category    : PackCategory.Recommended
         ),
+        new(
+            Id          : "PotatoFXHdr",
+            DisplayName : "potatoFX (PotatoFury)",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/GimleLarpes/potatoFX/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "HDR-compatible ReShade shader collection"
+        ),
+        new(
+            Id          : "JakobShades",
+            DisplayName : "Shades by JakobPCoder",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/JakobPCoder/Reshade-Shades/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Temporal anti-aliasing (TFAA) addon for non-temporal AA methods",
+            Requires    : new[] { "iMMERSE" }
+        ),
+        new(
+            Id          : "VerFX",
+            DisplayName : "verfx Shaders by vertver",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/vertver/verfx/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Faithful NTSC and composite video retro filters"
+        ),
+        new(
+            Id          : "UniqFX",
+            DisplayName : "UniqFX by dwojtasik",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/dwojtasik/UniqFX/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Conditional UI mask, demake, depth blur (DoF), and fake bump mapping"
+        ),
+        new(
+            Id          : "NiceGuyShaders",
+            DisplayName : "NiceGuy-Shaders by mj-ehsan",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/mj-ehsan/NiceGuy-Shaders/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "NiceGuy Lighting (GI/AO), lamps, screen-space reflections, and color tools"
+        ),
+        new(
+            Id          : "MLUT",
+            DisplayName : "MLUT by TheGordinho",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/TheGordinho/MLUT/archive/refs/heads/master.zip",
+            IsMinimum   : false,
+            Description : "Large collection of Multi-LUT / Super Look Up Tables for color grading"
+        ),
+        new(
+            Id          : "ZNFX",
+            DisplayName : "ZN_FX by Zenteon",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/Zenteon/ZN_FX/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Zentient ReShade shaders — GI, damped ray tracing, and local contrast"
+        ),
+        new(
+            Id          : "QuarkFX",
+            DisplayName : "QuarkFX by Zenteon",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/Zenteon/QuarkFX/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Fast global illumination, continuity, and lighting shaders"
+        ),
+        new(
+            Id          : "LordbeanShaders",
+            DisplayName : "reshade-shaders by lordbean",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/lordbean-git/reshade-shaders/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Quality-focused shaders including ASSMAA, motion blur, and retro effects"
+        ),
+        new(
+            Id          : "GaramondShaders",
+            DisplayName : "ReShade-shaders by garamond13",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/garamond13/ReShade-shaders/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "AMD FidelityFX CAS/RCAS/LFGA and general-purpose post-processing"
+        ),
+        new(
+            Id          : "HybredShaders",
+            DisplayName : "Hybred-Shaders by xHybred",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/xHybred/Hybred-Shaders/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Asymmetric sampling AA, edge sharpening, and micro-grain shaders"
+        ),
+        new(
+            Id          : "OccultBox",
+            DisplayName : "Occult-Box by dastardlyrat",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/dastardlyrat/Occult-Box/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Catalog of color correction, stylized lighting, depth diagnostics, and screen-space effects"
+        ),
+        new(
+            Id          : "LXAA",
+            DisplayName : "LXAA Anti-Aliasing by grebord",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/grebord/LXAA-Antialiasing-Shader/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Lightweight anti-aliasing based on Timothy Lottes' Console FXAA v3"
+        ),
+        new(
+            Id          : "RCAS",
+            DisplayName : "RCAS by RdenBlaauwen",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/RdenBlaauwen/RCAS-for-ReShade/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Standalone AMD FidelityFX Robust Contrast Adaptive Sharpening"
+        ),
+        new(
+            Id          : "PSMAA",
+            DisplayName : "PSMAA by RdenBlaauwen",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/RdenBlaauwen/PSMAA/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Progressive Subpixel Morphological Anti-Aliasing (enhanced SMAA 1x)"
+        ),
+        new(
+            Id          : "CRTStandalone",
+            DisplayName : "CRT-Standalone by artzox",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/artzox/CRT-Standalone/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "All-in-one CRT simulation combining CRT-Royale, Guest Advanced, Sony Megatron, HDR, and BFI"
+        ),
+        new(
+            Id          : "SonyMegatron",
+            DisplayName : "Sony Megatron CRT by MajorPainTheCactus",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/MajorPainTheCactus/SonyMegatron-ReShade/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "HDR Sony Megatron CRT monitor shader ported from RetroArch"
+        ),
+        new(
+            Id          : "Bandither",
+            DisplayName : "Bandither by Immorpher",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/Immorpher/Bandither/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "90s-style non-linear color banding and dithering (PS1, Saturn, N64, Voodoo)"
+        ),
+        new(
+            Id          : "CRTDusha",
+            DisplayName : "CRT-Dusha by Riskdiver",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/Riskdiver/CRT-Dusha/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Motion-clarity CRT simulation with Fibonacci phosphor decay, extended BFI, and scanlines"
+        ),
+        new(
+            Id          : "AuthenticGBC",
+            DisplayName : "Authentic GBC by PointSampler",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/PointSampler/ReShade-AuthenticGBC/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Authentic Game Boy Color LCD shader port for ReShade"
+        ),
+        new(
+            Id          : "ReshadeXhair",
+            DisplayName : "reshade-xhair by notpeelz",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/notpeelz/reshade-xhair/archive/refs/heads/master.zip",
+            IsMinimum   : false,
+            Description : "Customizable fullscreen-compatible crosshair overlay shader"
+        ),
+        new(
+            Id          : "BurnInDim",
+            DisplayName : "BurnInDim by XgarhontX",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/XgarhontX/BurnInDim/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "OLED burn-in mitigation shader that dims static pixels"
+        ),
+        new(
+            Id          : "AccessibilityShaders",
+            DisplayName : "Accessibility Shaders by mertyn",
+            Kind        : SourceKind.DirectUrl,
+            Url         : "https://github.com/mertyn/reshade-accessibility-shaders/archive/refs/heads/main.zip",
+            IsMinimum   : false,
+            Description : "Visual accessibility post-processing shaders for 3D games"
+        ),
     };
 
     // Active packs — starts as DefaultPacks, may be overridden by manifest
@@ -544,6 +729,42 @@ public partial class ShaderPackService : IShaderPackService
     /// </summary>
     public string? GetPackDescription(string packId) =>
         _packs.FirstOrDefault(p => p.Id == packId)?.Description;
+
+    /// <summary>
+    /// Returns the repository webpage URL (GitHub / GitLab) for a pack, or null if none can be derived.
+    /// </summary>
+    public string? GetPackRepoUrl(string packId) =>
+        DeriveRepoUrl(_packs.FirstOrDefault(p => p.Id == packId)?.Url);
+
+    /// <summary>
+    /// Derives a browsable repository URL from a pack's download or GitHub Releases API URL.
+    /// </summary>
+    internal static string? DeriveRepoUrl(string? downloadUrl)
+    {
+        if (string.IsNullOrWhiteSpace(downloadUrl)
+            || !Uri.TryCreate(downloadUrl, UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps)
+            return null;
+
+        var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        if (uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) && segments.Length >= 2)
+            return $"https://github.com/{segments[0]}/{segments[1]}";
+
+        if (uri.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase)
+            && segments.Length >= 3
+            && segments[0].Equals("repos", StringComparison.OrdinalIgnoreCase))
+            return $"https://github.com/{segments[1]}/{segments[2]}";
+
+        if (uri.Host.Equals("gitlab.com", StringComparison.OrdinalIgnoreCase) && segments.Length >= 2)
+        {
+            var dashIdx = Array.IndexOf(segments, "-");
+            var repoSegments = dashIdx >= 2 ? segments[..dashIdx] : segments[..2];
+            return $"https://gitlab.com/{string.Join("/", repoSegments)}";
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// Returns the IDs of packs that the given pack requires (dependencies).

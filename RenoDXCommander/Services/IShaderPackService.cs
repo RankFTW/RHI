@@ -16,6 +16,11 @@ public interface IShaderPackService
     string? GetPackDescription(string packId);
 
     /// <summary>
+    /// Returns the repository webpage URL (e.g. GitHub / GitLab) for a pack, or null if none can be derived.
+    /// </summary>
+    string? GetPackRepoUrl(string packId);
+
+    /// <summary>
     /// Returns the IDs of packs that the given pack requires (dependencies).
     /// Returns empty if the pack has no dependencies.
     /// </summary>

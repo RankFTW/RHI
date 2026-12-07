@@ -290,6 +290,7 @@ public static partial class ShaderPopupHelper
                 };
 
                 var folderExpandBtn = MakeExpandButton(folderFileCbList.Count);
+                folderExpandBtn.Margin = new Thickness(0, 2, 0, 0);
                 ToolTipService.SetToolTip(folderExpandBtn, L("Show or hide the shader files in this folder."));
                 var capturedFolderSubPanel = folderSubPanel;
                 var capturedExpandBtn = folderExpandBtn;
@@ -461,21 +462,38 @@ public static partial class ShaderPopupHelper
                         Opacity      = 0.8,
                     });
 
-                if (isCached && fileCbList.Count > 0)
+                var repoUrl = shaderPackService.GetPackRepoUrl(id);
+                var hasExpand = isCached && fileCbList.Count > 0;
+                if (hasExpand || repoUrl != null)
                 {
-                    var expandBtn = MakeExpandButton(fileCbList.Count);
-                    ToolTipService.SetToolTip(expandBtn, L("Show or hide the shader files in this pack."));
-                    expandButtons[id] = expandBtn;
-                    innerPanel.Children.Add(expandBtn);
-
-                    expandBtn.Click += (s, ev) =>
+                    var linksRow = new StackPanel
                     {
-                        var isExpanded = fileSubPanels[capturedId].Visibility == Visibility.Visible;
-                        fileSubPanels[capturedId].Visibility = isExpanded
-                            ? Visibility.Collapsed
-                            : Visibility.Visible;
-                        SetExpanded(expandBtn, !isExpanded);
+                        Orientation = Orientation.Horizontal,
+                        Spacing     = 14,
+                        Margin      = new Thickness(0, 2, 0, 0),
                     };
+
+                    if (hasExpand)
+                    {
+                        var expandBtn = MakeExpandButton(fileCbList.Count);
+                        ToolTipService.SetToolTip(expandBtn, L("Show or hide the shader files in this pack."));
+                        expandButtons[id] = expandBtn;
+                        linksRow.Children.Add(expandBtn);
+
+                        expandBtn.Click += (s, ev) =>
+                        {
+                            var isExpanded = fileSubPanels[capturedId].Visibility == Visibility.Visible;
+                            fileSubPanels[capturedId].Visibility = isExpanded
+                                ? Visibility.Collapsed
+                                : Visibility.Visible;
+                            SetExpanded(expandBtn, !isExpanded);
+                        };
+                    }
+
+                    if (repoUrl != null)
+                        linksRow.Children.Add(MakeDetailsButton(repoUrl));
+
+                    innerPanel.Children.Add(linksRow);
                 }
 
                 packCb.Content = innerPanel;

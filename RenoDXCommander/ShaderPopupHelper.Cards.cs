@@ -108,13 +108,45 @@ public static partial class ShaderPopupHelper
     /// <summary>"Show N shaders" / "Hide shaders" link; the count lives in Tag.</summary>
     private static Button MakeExpandButton(int count)
     {
+        var b = MakeCardLinkButton();
+        b.Tag = count;
+        SetExpanded(b, false);
+        return b;
+    }
+
+    /// <summary>"Details" link that opens a shader pack's repository page in the default browser.</summary>
+    private static Button MakeDetailsButton(string url)
+    {
+        var b = MakeCardLinkButton();
+        b.Content = L("Details");
+        ToolTipService.SetToolTip(b, url);
+        b.Click += (_, _) =>
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+                return;
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri)
+                {
+                    UseShellExecute = true,
+                });
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                Services.CrashReporter.Log($"[ShaderPopupHelper.Details] Failed to open '{uri.AbsoluteUri}' — {ex.Message}");
+            }
+        };
+        return b;
+    }
+
+    private static Button MakeCardLinkButton()
+    {
         var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         var b = new Button
         {
-            Tag = count,
             FontSize = 12,
             Padding = new Thickness(0),
-            Margin = new Thickness(0, 2, 0, 0),
+            Margin = new Thickness(0),
             MinHeight = 0,
             Background = transparent,
             BorderThickness = new Thickness(0),
@@ -125,7 +157,6 @@ public static partial class ShaderPopupHelper
         b.Resources["ButtonBackgroundPressed"] = transparent;
         b.Resources["ButtonForegroundPointerOver"] = Brush(ResourceKeys.TextPrimaryBrush);
         b.Resources["ButtonForegroundPressed"] = Brush(ResourceKeys.TextPrimaryBrush);
-        SetExpanded(b, false);
         return b;
     }
 
