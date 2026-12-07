@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.6 Beta 4
+## v2.9.6.6 Beta 5
 
 ### New
 - **Store RHI's data in its installation folder (self-contained mode).** You can now choose whether RHI keeps its settings, logs, caches and downloaded mods in the default Windows AppData folder (`%LocalAppData%\RHI`) or in a `Data` folder next to `RHI.exe` without writing anything to AppData. New installs can pick on the first-run setup screen (which is now resizable); existing installs can switch in either direction under **Settings › Tools & Maintenance › Data location**, with an option to delete the old folder after moving.
