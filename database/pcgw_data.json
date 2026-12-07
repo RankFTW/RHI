@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56245,
-  "generated": "2026-12-07T05:34:05Z",
+  "game_count": 56247,
+  "generated": "2026-12-07T07:34:06Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -83776,6 +83776,7 @@
       "dx11": true,
       "engine": "Unity"
     },
+    "Infinite Air": {},
     "Infinite Air with Mark McMorris": {
       "steam_appid": 488300,
       "engine": "Unity"
@@ -179273,6 +179274,7 @@
     "Total 15": {
       "steam_appid": 895550
     },
+    "Total Adrenaline 3D Drag Racing": {},
     "Total Alarm": {
       "steam_appid": 792290
     },
