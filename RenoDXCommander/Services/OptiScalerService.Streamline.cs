@@ -10,9 +10,7 @@ public partial class OptiScalerService
     /// The Streamline staging folder — %LocalAppData%\RHI\Streamline\.
     /// Mirrors the private StreamlineCacheDir in DlssStreamlineService.
     /// </summary>
-    public static string StreamlineStagingFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "Streamline");
+    public static string StreamlineStagingFolder => RhiPaths.Combine("Streamline");
 
     /// <summary>
     /// Copies all files from the specified Streamline version subfolder to

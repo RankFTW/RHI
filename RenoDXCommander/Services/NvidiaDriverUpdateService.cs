@@ -29,7 +29,7 @@ public sealed partial class NvidiaDriverUpdateService : INvidiaDriverUpdateServi
         _settings = settings;
     }
 
-    public static string RhiDir { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+    public static string RhiDir { get; } = RhiPaths.DataDir;
     private static string CachePath => Path.Combine(RhiDir, "driver_update.json");
     private static string PendingPath => Path.Combine(RhiDir, "driver_install_pending.json");
     private static string DevVersionPath => Path.Combine(RhiDir, "dev_driver_version.txt");

@@ -213,9 +213,7 @@ public partial class DetailPanelBuilder
 
     private const string MfgAdaDeployFileName = "renodx-mfgunlock.addon64";
 
-    private static string MfgAdaStagedPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "addons", "MFG Ada Unlock.addon64");
+    private static string MfgAdaStagedPath => RhiPaths.Combine("addons", "MFG Ada Unlock.addon64");
 
     /// <summary>
     /// The MFG Unlock install button's work (shared with Tune presets): anti-cheat confirm, on-demand download,

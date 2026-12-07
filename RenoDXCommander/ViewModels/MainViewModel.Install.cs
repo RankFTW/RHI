@@ -357,8 +357,7 @@ public partial class MainViewModel
             _manifest?.EngineIniFiles?.TryGetValue(card.GameName, out engineIniFilenameToggle);
             if (!string.IsNullOrEmpty(engineIniFilenameToggle))
             {
-                var cacheDir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "engine-files");
+                var cacheDir = RhiPaths.Combine("engine-files");
                 var cachePath = Path.Combine(cacheDir, engineIniFilenameToggle);
                 if (File.Exists(cachePath))
                 {
@@ -1239,8 +1238,7 @@ public partial class MainViewModel
             _manifest?.EngineIniFiles?.TryGetValue(card.GameName, out engineIniFilename);
             if (!string.IsNullOrEmpty(engineIniFilename))
             {
-                var cacheDir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "engine-files");
+                var cacheDir = RhiPaths.Combine("engine-files");
                 var cachePath = Path.Combine(cacheDir, engineIniFilename);
                 if (File.Exists(cachePath))
                 {

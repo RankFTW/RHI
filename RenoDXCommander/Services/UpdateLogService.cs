@@ -12,9 +12,7 @@ public class UpdateLogService : IUpdateLogService
 {
     private const int MaxEntries = 200;
 
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "update_log.json");
+    private static readonly string FilePath = RhiPaths.Combine("update_log.json");
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

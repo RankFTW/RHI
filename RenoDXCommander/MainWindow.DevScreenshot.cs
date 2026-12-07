@@ -95,8 +95,7 @@ public sealed partial class MainWindow
     private void CheckDevScreenshotRequestCore()
     {
         if (_devScreenshotBusy || !DevUnlockService.IsUnlocked) return;
-        var request = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "rhi_screenshot_requested");
+        var request = RhiPaths.Combine("rhi_screenshot_requested");
         if (!File.Exists(request)) return;
 
         string[] lines;

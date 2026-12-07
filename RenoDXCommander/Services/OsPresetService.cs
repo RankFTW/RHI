@@ -9,9 +9,7 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public static class OsPresetService
 {
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "os_presets.json");
+    private static readonly string FilePath = RhiPaths.Combine("os_presets.json");
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -71,9 +69,7 @@ public static class OsPresetService
     private const string ManifestUrl = "https://raw.githubusercontent.com/RankFTW/RHI/main/optiscaler_presets.json";
     private const int MaxManifestPresets = 12;
 
-    private static readonly string ManifestCachePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "optiscaler_presets.json");
+    private static readonly string ManifestCachePath = RhiPaths.Combine("optiscaler_presets.json");
 
     private static readonly JsonSerializerOptions ManifestJsonOptions = new() { PropertyNameCaseInsensitive = true };
 

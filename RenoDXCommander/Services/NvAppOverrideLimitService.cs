@@ -19,8 +19,7 @@ public static class NvAppOverrideLimitService
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "NVIDIA Corporation", "NVIDIA app", "NvBackend");
 
-    private static readonly string BackupRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "NvAppBackup");
+    private static readonly string BackupRoot = RhiPaths.Combine("NvAppBackup");
 
     private static readonly string[] ServiceNames = { "NVDisplay.ContainerLocalSystem", "NvContainerLocalSystem" };
 

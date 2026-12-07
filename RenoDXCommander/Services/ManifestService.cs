@@ -28,9 +28,7 @@ public class ManifestService : IManifestService
     private const string RawFallbackUrl =
         "https://raw.githubusercontent.com/RankFTW/RHI/main/manifest.json";
 
-    private static readonly string CachePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "manifest.json");
+    private static readonly string CachePath = RhiPaths.Combine("manifest.json");
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

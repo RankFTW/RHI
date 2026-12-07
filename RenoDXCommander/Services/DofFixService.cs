@@ -35,9 +35,7 @@ public class DofFixService : IDofFixService
         _http = http;
         _etagCache = etagCache;
         _crashReporter = crashReporter;
-        _stagingDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "ue-dof-fix");
+        _stagingDir = RhiPaths.Combine("ue-dof-fix");
         _versionFile = Path.Combine(_stagingDir, "version.txt");
     }
 

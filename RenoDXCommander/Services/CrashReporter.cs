@@ -21,12 +21,12 @@ public static class CrashReporter
 
     // RHI_LOG_DIR is set only by the test project, so test runs don't add session logs to the real folder
     // (each one pushed a real log out of the 10 kept). The app never sets it.
-    private static readonly string LogDir =
+    private static string LogDir =>
         Environment.GetEnvironmentVariable("RHI_LOG_DIR") is { Length: > 0 } overrideDir
             ? overrideDir
-            : Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "RHI", "logs");
+            : RhiPaths.Combine("logs");
+
+    private static bool _diskLoggingActive;
 
     /// <summary>Maximum number of crash/error log files kept on disk.</summary>
     private const int MaxLogFiles = 10;
@@ -72,14 +72,34 @@ public static class CrashReporter
 
     static CrashReporter()
     {
+        // On a brand-new install, wait until SetupWindow commits the user's data-location choice
+        // so choosing "Installation folder" leaves zero files in %LocalAppData%\RHI.
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RHI_LOG_DIR")) && RhiPaths.IsFreshInstall)
+            return;
+        ActivateDiskLogging();
+    }
+
+    /// <summary>
+    /// Creates the session log file in the active <see cref="LogDir"/> and starts the async drain task.
+    /// Idempotent; called automatically at startup except on fresh installs where SetupWindow calls it
+    /// via <see cref="RhiPaths.CommitFirstRunChoice"/>.
+    /// </summary>
+    public static void ActivateDiskLogging()
+    {
+        lock (_verboseLogLock)
+        {
+            if (_diskLoggingActive) return;
+            _diskLoggingActive = true;
+        }
         try
         {
-            Directory.CreateDirectory(LogDir);
+            var dir = LogDir;
+            Directory.CreateDirectory(dir);
             PruneSessionLogs();
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
             // Never reuse an existing file: with Admin Mode the non-elevated copy and the elevated one it
             // starts usually share the same second, and the first deletes "its" log when it exits.
-            var basePath = Path.Combine(LogDir, $"session_{timestamp}");
+            var basePath = Path.Combine(dir, $"session_{timestamp}");
             var path = basePath + ".txt";
             for (int n = 2; n < 50; n++)
             {
@@ -259,6 +279,7 @@ public static class CrashReporter
     /// </summary>
     public static void LogSync(string message)
     {
+        if (!_diskLoggingActive) ActivateDiskLogging();
         var entry = $"[{DateTime.Now:HH:mm:ss.fff}] {SanitisePath(message)}";
         _breadcrumbs.Enqueue(entry);
         while (_breadcrumbs.Count > MaxBreadcrumbs)

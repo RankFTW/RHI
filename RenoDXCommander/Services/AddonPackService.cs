@@ -16,23 +16,19 @@ public class AddonPackService : IAddonPackService
         "https://raw.githubusercontent.com/crosire/reshade-shaders/list/Addons.ini";
 
     private static readonly string StagingDir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "addons");
+        RhiPaths.Combine("addons");
 
     private static readonly string CachePath =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "addons_cache.ini");
+        RhiPaths.Combine("addons_cache.ini");
 
     private static readonly string VersionsJsonPath =
         Path.Combine(StagingDir, "versions.json");
 
     private static readonly string DeploymentsJsonPath =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "addon_deployments.json");
+        RhiPaths.Combine("addon_deployments.json");
 
     private static readonly string CustomAddonsDir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "Custom", "Addons");
+        RhiPaths.Combine("Custom", "Addons");
 
     private readonly HttpClient _http;
     private List<AddonEntry> _packs = new();
@@ -250,9 +246,7 @@ public class AddonPackService : IAddonPackService
             // Also scan the library for any game folders that have the stale file but weren't tracked
             try
             {
-                var libPath = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "RHI", "game_library.json");
+                var libPath = RhiPaths.Combine("game_library.json");
                 if (File.Exists(libPath))
                 {
                     var libJson = File.ReadAllText(libPath);

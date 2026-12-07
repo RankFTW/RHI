@@ -51,9 +51,7 @@ public static class AddonManagerDialog
         var panel = new StackPanel { Spacing = 8 };
 
         // Folder link at top
-        var customFolderPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "Custom", "Addons");
+        var customFolderPath = RhiPaths.Combine("Custom", "Addons");
         var folderLink = new HyperlinkButton
         {
             Content = L("Place custom .addon64/.addon32 files here"),

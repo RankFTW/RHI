@@ -78,8 +78,7 @@ public partial class HsfService
     private readonly GitHubETagCache _etagCache;
     private readonly SemaphoreSlim _stagingLock = new(1, 1);
 
-    public static readonly string StagingDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "hsf");
+    public static readonly string StagingDir = RhiPaths.Combine("hsf");
 
     internal sealed record Release(string Version, string AssetApiUrl, string? DownloadUrl, string AssetName);
 

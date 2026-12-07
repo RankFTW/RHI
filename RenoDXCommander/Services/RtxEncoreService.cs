@@ -73,9 +73,7 @@ public partial class RtxEncoreService
         "rtx-encore.asi",   // ASI plugin variant
     };
 
-    private static readonly string BaseStagingDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI");
+    private static readonly string BaseStagingDir = RhiPaths.DataDir;
 
     private readonly string _stagingDir  = Path.Combine(BaseStagingDir, "rtx-encore");
     private readonly string _versionFile;

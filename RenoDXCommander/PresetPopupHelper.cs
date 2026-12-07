@@ -12,9 +12,7 @@ namespace RenoDXCommander;
 /// </summary>
 public static class PresetPopupHelper
 {
-    public static readonly string PresetsDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "inis", "reshade-presets");
+    public static readonly string PresetsDir = RhiPaths.Combine("inis", "reshade-presets");
 
     /// <summary>
     /// Shows the preset selection popup.

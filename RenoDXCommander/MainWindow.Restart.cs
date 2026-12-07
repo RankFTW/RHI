@@ -13,7 +13,7 @@ public sealed partial class MainWindow
     internal const string RestartArg = "--restarting";
 
     /// <summary>Starts a new RHI and closes this one. False (logged) when the new one couldn't be started.</summary>
-    internal bool RestartRhi(bool openSettings)
+    internal bool RestartRhi(bool openSettings, bool saveSettings = true)
     {
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
@@ -21,7 +21,7 @@ public sealed partial class MainWindow
             _crashReporter.Log("[MainWindow.RestartRhi] RHI's exe path is unknown — not restarting");
             return false;
         }
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+        var dir = RhiPaths.DataDir;
         try
         {
             if (openSettings)
@@ -30,7 +30,7 @@ public sealed partial class MainWindow
                 File.WriteAllText(Path.Combine(dir, App.RestartToSettingsFile), DateTime.UtcNow.ToString("O"));
             }
             // Flush settings first: the new RHI reads them as soon as this one lets go
-            ViewModel.SaveSettingsPublic();
+            if (saveSettings) ViewModel.SaveSettingsPublic();
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, RestartArg)
             {
                 UseShellExecute = false,
@@ -45,6 +45,7 @@ public sealed partial class MainWindow
             return false;
         }
         _crashReporter.Log("[MainWindow.RestartRhi] New RHI started — closing this one");
+        if (!saveSettings) _skipShutdownSaves = true;
         RequestExit();
         return true;
     }

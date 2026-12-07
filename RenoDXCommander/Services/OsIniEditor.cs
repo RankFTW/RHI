@@ -322,8 +322,7 @@ public static class OsIniEditor
 
     // ── Files in RHI's own folder ────────────────────────────────────────────────
 
-    private static readonly string RhiDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+    private static readonly string RhiDir = RhiPaths.DataDir;
 
     /// <summary>Short stable name for a game folder: "<folder>-<hash>".</summary>
     private static string FolderTag(string gameDir)

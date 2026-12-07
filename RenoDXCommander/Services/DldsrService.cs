@@ -100,9 +100,7 @@ public class DldsrService : IDldsrService
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    public string CapturesFilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "dldsr-captures.json");
+    public string CapturesFilePath => RhiPaths.Combine("dldsr-captures.json");
 
     // ── State Reading ─────────────────────────────────────────────────────────
 

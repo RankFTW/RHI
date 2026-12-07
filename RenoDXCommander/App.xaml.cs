@@ -185,7 +185,7 @@ public partial class App : Application
     private static string? DevLanguageOverride()
     {
         if (!DevUnlockService.IsUnlocked) return null;
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "dev_language.txt");
+        var path = RhiPaths.Combine("dev_language.txt");
         try
         {
             if (!File.Exists(path)) return null;
@@ -285,9 +285,7 @@ public partial class App : Application
         Action markStartupComplete)
     {
         // Also check for signal file (used when Admin Mode relaunches via scheduled task)
-        var minimizedSignalPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "rhi_start_minimized");
+        var minimizedSignalPath = RhiPaths.Combine("rhi_start_minimized");
         if (File.Exists(minimizedSignalPath))
         {
             startMinimized = true;
@@ -296,9 +294,7 @@ public partial class App : Application
 
         // A game to launch handed over by the non-elevated instance (Admin Mode relaunch below):
         // schtasks /Run can't pass arguments, so a desktop shortcut's --launch arrives this way
-        var pendingLaunchPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "rhi_pending_launch");
+        var pendingLaunchPath = RhiPaths.Combine("rhi_pending_launch");
         if (File.Exists(pendingLaunchPath))
         {
             try
@@ -374,12 +370,13 @@ public partial class App : Application
         }
 
         // Only the owning instance may migrate shared application data.
+        DataLocationMigrationService.RunDeferredCleanup(RhiPaths.DataDir);
         MigrateLegacyAppData();
         DownloadsMigrationService.RunOnce();
 
         // UI language, before any window or notice text is built (Services/Localization.cs)
         Localization.Use(Localization.Resolve(DevLanguageOverride() ?? SettingsFile.Snapshot().GetValueOrDefault("UiLanguage")));
-        var restartFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", RestartToSettingsFile);
+        var restartFile = RhiPaths.Combine(RestartToSettingsFile);
         if (File.Exists(restartFile))
         {
             try
@@ -428,21 +425,21 @@ public partial class App : Application
                 // Pass minimized flag via signal file (schtasks /Run doesn't support extra args)
                 if (startMinimized)
                 {
-                    var signalDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+                    var signalDir = RhiPaths.DataDir;
                     Directory.CreateDirectory(signalDir);
                     File.WriteAllText(Path.Combine(signalDir, "rhi_start_minimized"), "");
                 }
                 // A restart after a language change: the elevated copy opens Settings
                 if (_openSettingsAfterRestart)
                 {
-                    var signalDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+                    var signalDir = RhiPaths.DataDir;
                     Directory.CreateDirectory(signalDir);
                     File.WriteAllText(Path.Combine(signalDir, RestartToSettingsFile), DateTime.UtcNow.ToString("O"));
                 }
                 // Same for a desktop shortcut / jump list launch: hand the game over to the elevated instance
                 if (launchGameArg != null)
                 {
-                    var signalDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+                    var signalDir = RhiPaths.DataDir;
                     Directory.CreateDirectory(signalDir);
                     File.WriteAllLines(Path.Combine(signalDir, "rhi_pending_launch"),
                         new[] { DateTime.UtcNow.ToString("O"), launchGameArg });
@@ -469,7 +466,7 @@ public partial class App : Application
                 // Clear the hand-off files the elevated copy would have read
                 foreach (var f in new[] { "rhi_start_minimized", "rhi_pending_launch", RestartToSettingsFile })
                 {
-                    try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", f)); }
+                    try { File.Delete(RhiPaths.Combine(f)); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { CrashReporter.Log($"[App.OnLaunched] Couldn't delete '{f}' — {ex.Message}"); }
                 }
                 if (!SingleInstanceService.TryAcquire())
@@ -501,8 +498,7 @@ public partial class App : Application
 
         // Before anything loads them: saved Game Pass paths → the game's real folder (see XboxPaths).
         // After the Admin Mode relaunch, so it runs (and logs) in the instance that stays open.
-        XboxPaths.MigrateSavedPaths(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI"),
+        XboxPaths.MigrateSavedPaths(RhiPaths.DataDir,
             force: restoredFromBackup);
         StaleRecords.CleanAll();
 
@@ -534,8 +530,10 @@ public partial class App : Application
             // Restore from a backup: RHI's data (settings included, so the ReShade choice too) comes from the backup
             setupWindow.OnRestore = (backupPath) =>
             {
-                BackupArchive.ApplyData(backupPath, Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI"));
+                RhiPaths.CommitFirstRunChoice(setupWindow.UseLocalData);
+                if (!string.IsNullOrEmpty(setupWindow.ValidatedToken))
+                    GitHubTokenSetup.SaveToken(Services.GetRequiredService<HttpClient>(), setupWindow.ValidatedToken, setupWindow.ValidatedTokenUser);
+                BackupArchive.ApplyData(backupPath, RhiPaths.DataDir);
                 SettingsViewModel.UpdateSettingsFile(s =>
                 {
                     s["FirstLaunchSetupDone"] = "true";
@@ -545,11 +543,14 @@ public partial class App : Application
                 // The main window is built next: in the backup's language unless one was picked here
                 if (setupWindow.ChosenLanguage == null)
                     Localization.Use(Localization.Resolve(SettingsViewModel.LoadSettingsFile().GetValueOrDefault("UiLanguage")));
-                CrashReporter.Log($"[App.OnLaunched] Setup: restored from '{backupPath}'");
+                CrashReporter.Log($"[App.OnLaunched] Setup: restored from '{backupPath}' (localData={setupWindow.UseLocalData})");
                 StartMainAfterSetup();
             };
             setupWindow.OnComplete = (manageReShade) =>
             {
+                RhiPaths.CommitFirstRunChoice(setupWindow.UseLocalData);
+                if (!string.IsNullOrEmpty(setupWindow.ValidatedToken))
+                    GitHubTokenSetup.SaveToken(Services.GetRequiredService<HttpClient>(), setupWindow.ValidatedToken, setupWindow.ValidatedTokenUser);
                 SettingsViewModel.UpdateSettingsFile(s =>
                 {
                     s["FirstLaunchSetupDone"] = "true";
@@ -561,7 +562,7 @@ public partial class App : Application
                         s["GlobalShadersOff"] = "true";
                     }
                 }, "App.OnLaunched.SetupComplete");
-                CrashReporter.Log($"[App.OnLaunched] Setup complete — manageReShade={manageReShade}");
+                CrashReporter.Log($"[App.OnLaunched] Setup complete — manageReShade={manageReShade}, localData={setupWindow.UseLocalData}");
                 StartMainAfterSetup();
             };
 
@@ -693,6 +694,7 @@ public partial class App : Application
     /// </summary>
     private static void MigrateLegacyAppData()
     {
+        if (RhiPaths.IsLocalMode) return;
         try
         {
             var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

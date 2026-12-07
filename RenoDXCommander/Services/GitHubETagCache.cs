@@ -18,9 +18,7 @@ public class GitHubETagCache
 {
     private readonly ConcurrentDictionary<string, (string etag, string body)> _cache = new();
 
-    private static readonly string DefaultCachePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "github_etag_cache.json");
+    private static readonly string DefaultCachePath = RhiPaths.Combine("github_etag_cache.json");
 
     /// <summary>The file this instance loads from and saves to (the app always uses the default).</summary>
     private readonly string _cachePath;

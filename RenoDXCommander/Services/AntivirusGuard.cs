@@ -21,8 +21,7 @@ internal static class AntivirusGuard
 
     private static readonly object Lock = new();
 
-    private static readonly string StateFile = System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "av_blocked.json");
+    private static readonly string StateFile = RhiPaths.Combine("av_blocked.json");
 
     /// <summary>How long to wait after staging before checking the files are still there.</summary>
     private const int VerifyDelayMs = 3000;

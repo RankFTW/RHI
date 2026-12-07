@@ -17,8 +17,7 @@ public partial class DialogService
     private const string NewTokenUrl = "https://github.com/settings/tokens/new?description=RHI";
     private bool _tokenNoticeShowing;
 
-    private static string DemoTokenNoticeFile => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "demo_github_token_expired");
+    private static string DemoTokenNoticeFile => RhiPaths.Combine("demo_github_token_expired");
 
     /// <summary>
     /// Shows the expired-token pop-up when GitHub rejected the token this session (or at startup) and the user hasn't

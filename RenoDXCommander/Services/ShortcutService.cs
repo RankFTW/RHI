@@ -92,9 +92,7 @@ public static class ShortcutService
             var safeName   = string.Concat(gameName.Split(Path.GetInvalidFileNameChars()));
             var lnkPath    = Path.Combine(desktop, $"{safeName}.lnk");
 
-            var iconDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "RHI", "ShortcutIcons");
+            var iconDir = RhiPaths.Combine("ShortcutIcons");
             Directory.CreateDirectory(iconDir);
 
             string? iconPath = null;

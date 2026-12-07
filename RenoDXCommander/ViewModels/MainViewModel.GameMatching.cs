@@ -13,8 +13,7 @@ public partial class MainViewModel
     // ── Game-level graphics API cache ──────────────────────────────────────────
     private static readonly ConcurrentDictionary<string, (GraphicsApiType Primary, HashSet<GraphicsApiType> All)> _gameApiCache = new(StringComparer.OrdinalIgnoreCase);
 
-    private static string GameApiCachePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "game_api_cache.json");
+    private static string GameApiCachePath => RhiPaths.Combine("game_api_cache.json");
 
     internal static void LoadGameApiCache()
     {

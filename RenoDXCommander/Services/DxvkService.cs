@@ -17,17 +17,11 @@ public partial class DxvkService : IDxvkService
     // ── Constants ──────────────────────────────────────────────────────
 
     // Separate staging directories for each variant (coexist simultaneously)
-    private static readonly string StagingDirDevelopment = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "dxvk-development");
+    private static readonly string StagingDirDevelopment = RhiPaths.Combine("dxvk-development");
 
-    private static readonly string StagingDirStable = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "dxvk-stable");
+    private static readonly string StagingDirStable = RhiPaths.Combine("dxvk-stable");
 
-    private static readonly string StagingDirLilium = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "dxvk-lilium");
+    private static readonly string StagingDirLilium = RhiPaths.Combine("dxvk-lilium");
 
     /// <summary>
     /// The active staging directory — resolves based on the currently selected variant.
@@ -35,9 +29,7 @@ public partial class DxvkService : IDxvkService
     /// </summary>
     private string StagingDir => GetStagingDirForVariant(_selectedVariant);
 
-    private static readonly string DbPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "dxvk_installed.json");
+    private static readonly string DbPath = RhiPaths.Combine("dxvk_installed.json");
 
     private static readonly string ConfTemplatePath = Path.Combine(
         AuxInstallService.InisDir, "dxvk.conf");

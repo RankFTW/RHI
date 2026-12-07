@@ -201,8 +201,7 @@ public partial class MainViewModel
     /// latest version, installs copy it instead of the GitHub download), so the v4 rules can be tried before v4 is on
     /// GitHub. The last v3 still comes from GitHub. Remove the file to go back to normal.
     /// </summary>
-    internal static readonly string UlDevTestPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "relimiter-v4-test", UltraLimiterFileName64);
+    internal static readonly string UlDevTestPath = RhiPaths.Combine("relimiter-v4-test", UltraLimiterFileName64);
 
     /// <summary>The dev test build's version when the override is on, else null.</summary>
     internal static Version? UlDevTestVersion() =>

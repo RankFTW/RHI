@@ -9,9 +9,7 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public static class DevUnlockService
 {
-    private static readonly string UnlockFilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "unlock.txt");
+    private static string UnlockFilePath => RhiPaths.Combine("unlock.txt");
 
     /// <summary>
     /// Dedicated GitHub API token file — any user can place their token here to raise
@@ -20,9 +18,7 @@ public static class DevUnlockService
     /// in unlock.txt.
     /// Path: %LocalAppData%\RHI\github_api.txt
     /// </summary>
-    private static readonly string GitHubApiTokenFilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "github_api.txt");
+    private static string GitHubApiTokenFilePath => RhiPaths.Combine("github_api.txt");
 
     private static bool? _isUnlocked;
 
@@ -32,9 +28,7 @@ public static class DevUnlockService
     /// </summary>
     public static bool IsUnlocked => _isUnlocked ??= File.Exists(UnlockFilePath);
 
-    private static readonly string ExtraUnlockFilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "unlock_extra.txt");
+    private static string ExtraUnlockFilePath => RhiPaths.Combine("unlock_extra.txt");
 
     private static bool? _isExtraUnlocked;
 

@@ -42,7 +42,9 @@ public sealed partial class SetupWindow : Window
     private static readonly TabsTheme.Look PrimaryLook = new("#22304A", TabsTheme.Accent, TabsTheme.TextPrimary, "#2A3A58", true);
 
     private bool _manageReShade = true;
+    private bool _useLocalData;
     private Grid? _choiceGrid;
+    private Grid? _dataChoiceGrid;
     private Border? _reShadeCard;
     private TextBlock? _reShadeFromBackup;
 
@@ -50,6 +52,15 @@ public sealed partial class SetupWindow : Window
     private Button? _tokenCheckBtn;
     private TextBlock? _tokenStatus;
     private bool _tokenSaved;
+    private string? _validatedToken;
+    private string? _validatedTokenUser;
+
+    /// <summary>True when the user chose to store all RHI data in &lt;installDir&gt;\Data instead of AppData.</summary>
+    public bool UseLocalData => _useLocalData;
+
+    /// <summary>Validated GitHub token to save into the chosen data folder on finish (not written to AppData beforehand).</summary>
+    public string? ValidatedToken => _validatedToken;
+    public string? ValidatedTokenUser => _validatedTokenUser;
 
     private string? _restorePath;
     private TextBlock? _restoreStatus;
@@ -109,12 +120,12 @@ public sealed partial class SetupWindow : Window
             titleBar.ButtonInactiveForegroundColor = (Windows.UI.Color)res["TitleBarButtonInactiveForeground"];
         }
 
-        // Prevent resizing
+        // Allow resizing and maximizing (page content scrolls and caps width on wide screens)
         AppWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.Overlapped);
         if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter overlapped)
         {
-            overlapped.IsResizable  = false;
-            overlapped.IsMaximizable = false;
+            overlapped.IsResizable  = true;
+            overlapped.IsMaximizable = true;
         }
 
         BuildContent();
@@ -199,7 +210,7 @@ public sealed partial class SetupWindow : Window
 
     private void BuildContent()
     {
-        var page = new StackPanel { Spacing = 18, Padding = new Thickness(40, 34, 40, 28) };
+        var page = new StackPanel { Spacing = 18, Padding = new Thickness(40, 34, 40, 28), MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Center };
 
         // ── Header ──
         var header = new StackPanel { Spacing = 8 };
@@ -215,11 +226,12 @@ public sealed partial class SetupWindow : Window
         header.Children.Add(titleRow);
         header.Children.Add(Text(
             L("RHI installs and keeps up to date ReShade, RenoDX, frame limiters and more for every game on your PC. "
-          + "Three quick choices and you're in."),
+          + "A few quick choices and you're in."),
             14, TabsTheme.TextSecondary));
         page.Children.Add(header);
 
         page.Children.Add(BuildReShadeCard());
+        page.Children.Add(BuildDataLocationCard());
         page.Children.Add(BuildTokenCard());
         page.Children.Add(BuildRestoreCard());
 
@@ -311,13 +323,17 @@ public sealed partial class SetupWindow : Window
         {
             var token = _tokenBox?.Password ?? "";
             bool tokenSaved = _tokenSaved;
+            var validatedToken = _validatedToken;
+            var validatedUser = _validatedTokenUser;
             var restorePath = _restorePath;
             var restoreDescription = _restoreDescription;
             Title = L("RHI Setup");
             BuildContent();
             if (_tokenBox != null && token.Length > 0) _tokenBox.Password = token; // resets _tokenSaved
             _tokenSaved = tokenSaved;
-            if (tokenSaved) ShowStatus(_tokenStatus, L("Saved."), error: false, success: true);
+            _validatedToken = validatedToken;
+            _validatedTokenUser = validatedUser;
+            if (tokenSaved) ShowStatus(_tokenStatus, L("Verified. Will be saved when you finish."), error: false, success: true);
             if (restorePath != null) SetRestore(restorePath, restoreDescription);
         }
         catch (Exception ex) { CrashReporter.Log($"[SetupWindow.Rebuild] {ex.GetType().Name}: {ex.Message}"); }
@@ -338,6 +354,47 @@ public sealed partial class SetupWindow : Window
         body.Children.Add(_reShadeFromBackup);
         _reShadeCard = card;
         return card;
+    }
+
+    // ── 1b. Data location ────────────────────────────────────────────────────────
+
+    private Border BuildDataLocationCard()
+    {
+        var (card, body) = Card(L("Where should RHI store its data?"),
+            L("Settings, logs, caches and downloaded mods are all kept in this folder."));
+        _dataChoiceGrid = new Grid { ColumnSpacing = 12 };
+        _dataChoiceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        _dataChoiceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        body.Children.Add(_dataChoiceGrid);
+
+        bool canWriteLocal = RhiPaths.CanWriteLocalFolder(out var localBlockedReason);
+        if (!canWriteLocal) _useLocalData = false;
+        RefreshDataLocationChoices(canWriteLocal);
+
+        if (!canWriteLocal && !string.IsNullOrEmpty(localBlockedReason))
+            body.Children.Add(Text(localBlockedReason, 12, "#F0C35A"));
+
+        return card;
+    }
+
+    private void RefreshDataLocationChoices(bool canWriteLocal)
+    {
+        if (_dataChoiceGrid == null) return;
+        _dataChoiceGrid.Children.Clear();
+        var appData = ChoiceTile(L("AppData folder"), recommended: true,
+            L("Stores RHI's data in your Windows AppData folder ({0}). Works from any install location, including Program Files.", RhiPaths.AppDataDir),
+            !_useLocalData, () => { _useLocalData = false; RefreshDataLocationChoices(canWriteLocal); });
+        var local = ChoiceTile(L("Installation folder"), recommended: false,
+            L("Self-contained: keeps everything in a Data folder beside RHI.exe ({0}) and writes nothing to AppData.", RhiPaths.LocalDataDir),
+            _useLocalData, () => { if (!canWriteLocal) return; _useLocalData = true; RefreshDataLocationChoices(canWriteLocal); });
+        if (!canWriteLocal)
+        {
+            local.IsEnabled = false;
+            local.Opacity = 0.5;
+        }
+        Grid.SetColumn(local, 1);
+        _dataChoiceGrid.Children.Add(appData);
+        _dataChoiceGrid.Children.Add(local);
     }
 
     /// <summary>The two choice tiles. Rebuilt on a change (a button's hover colours are fixed when it loads).</summary>
@@ -437,6 +494,8 @@ public sealed partial class SetupWindow : Window
         _tokenBox.PasswordChanged += (_, _) =>
         {
             _tokenSaved = false;
+            _validatedToken = null;
+            _validatedTokenUser = null;
             ShowStatus(_tokenStatus, "", error: false);
         };
         row.Children.Add(_tokenBox);
@@ -468,14 +527,16 @@ public sealed partial class SetupWindow : Window
             if (!GitHubTokenSetup.LooksLikeToken(pat))
                 ShowStatus(_tokenStatus, L("That doesn't look like a GitHub token (they start with ghp_ or github_pat_). Checking it anyway..."), error: false);
             var http = App.Services.GetRequiredService<HttpClient>();
-            var (ok, username, error) = await GitHubTokenSetup.ValidateAndSaveAsync(http, pat);
+            var (ok, username, error) = await GitHubTokenSetup.ValidateOnlyAsync(http, pat);
             if (!ok)
             {
                 ShowStatus(_tokenStatus, L("{0} Clear the box to carry on without one.", error ?? L("The token couldn't be saved.")), error: true);
                 return false;
             }
             _tokenSaved = true;
-            ShowStatus(_tokenStatus, username != null ? L("Saved. Signed in to GitHub as {0}.", username) : L("Saved."), error: false, success: true);
+            _validatedToken = pat;
+            _validatedTokenUser = username;
+            ShowStatus(_tokenStatus, username != null ? L("Verified as {0}. Will be saved when you finish.", username) : L("Verified. Will be saved when you finish."), error: false, success: true);
             return true;
         }
         finally

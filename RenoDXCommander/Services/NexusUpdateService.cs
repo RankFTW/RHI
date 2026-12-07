@@ -40,9 +40,7 @@ public class NexusUpdateService : INexusUpdateService
     /// <summary>Cached mod summaries from the last Nexus check. Key = game name, Value = summary text.</summary>
     public Dictionary<string, string> ModSummaries { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    private static readonly string BaselinesPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "nexus_baselines.json");
+    private static readonly string BaselinesPath = RhiPaths.Combine("nexus_baselines.json");
 
     private static readonly Regex NexusUrlPattern = new(
         @"nexusmods\.com/([^/]+)/mods/(\d+)",

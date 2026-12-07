@@ -52,9 +52,7 @@ public partial class OptiScalerService : IOptiScalerService
         // FFX SDK DLLs (exact names resolved from staging folder at runtime)
     ];
 
-    private static readonly string StagingDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "optiscaler");
+    private static readonly string StagingDir = RhiPaths.Combine("optiscaler");
 
     private static readonly string VersionFilePath = Path.Combine(StagingDir, "version.txt");
 
@@ -112,9 +110,7 @@ public partial class OptiScalerService : IOptiScalerService
     private static readonly string GitHubReleasesApi =
         "https://api.github.com/repos/optiscaler/OptiScaler/releases/latest";
 
-    private static readonly string NightlyStagingRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "optiscaler-nightly");
+    private static readonly string NightlyStagingRoot = RhiPaths.Combine("optiscaler-nightly");
     // Legacy flat staging dir (pre-versioned) — used only for migration detection
     private static readonly string NightlyStagingDir = NightlyStagingRoot;
     private static readonly string NightlyVersionFilePath = Path.Combine(NightlyStagingRoot, "version.txt");
@@ -129,9 +125,7 @@ public partial class OptiScalerService : IOptiScalerService
     // ── OptiPatcher constants ─────────────────────────────────────────────────
     private static readonly string OptiPatcherReleasesApi =
         "https://api.github.com/repos/optiscaler/OptiPatcher/releases/tags/rolling";
-    private static readonly string OptiPatcherStagingDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "optipatcher");
+    private static readonly string OptiPatcherStagingDir = RhiPaths.Combine("optipatcher");
     private static readonly string OptiPatcherVersionPath = Path.Combine(OptiPatcherStagingDir, "version.txt");
     private static readonly string OptiPatcherFileName = "OptiPatcher.asi";
 
@@ -142,9 +136,7 @@ public partial class OptiScalerService : IOptiScalerService
     /// </summary>
     private const string DlssManifestUrl =
         "https://raw.githubusercontent.com/beeradmoore/dlss-swapper-manifest-builder/main/manifest.json";
-    private static readonly string DlssStagingDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "dlss");
+    private static readonly string DlssStagingDir = RhiPaths.Combine("dlss");
     private static readonly string DlssVersionPath = Path.Combine(DlssStagingDir, "version.txt");
     private const string DlssDllFileName = "nvngx_dlss.dll";
     private const string DlssdDllFileName = "nvngx_dlssd.dll";
@@ -337,9 +329,7 @@ public partial class OptiScalerService : IOptiScalerService
 
     // ── DLSS NR variant ───────────────────────────────────────────────────────
 
-    private static readonly string DlssNrStagingDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "optiscaler-dlssnr");
+    private static readonly string DlssNrStagingDir = RhiPaths.Combine("optiscaler-dlssnr");
     private static readonly string DlssNrVersionFilePath = Path.Combine(DlssNrStagingDir, "version.txt");
 
     /// <summary>GitHub releases list URL for the DLSS NR OptiScaler fork.</summary>
@@ -376,9 +366,7 @@ public partial class OptiScalerService : IOptiScalerService
 
     // ── F5 DLSSNR variant ─────────────────────────────────────────────────────
 
-    private static readonly string F5StagingDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "optiscaler-f5");
+    private static readonly string F5StagingDir = RhiPaths.Combine("optiscaler-f5");
     private static readonly string F5VersionFilePath = Path.Combine(F5StagingDir, "version.txt");
 
     /// <summary>GitHub releases API URL for the F5 DLSSNR OptiScaler fork.</summary>

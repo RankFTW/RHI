@@ -43,9 +43,7 @@ public class DlssNrCostScalerService
         _http          = http;
         _crashReporter = crashReporter;
         _etagCache     = etagCache;
-        _stagingDir    = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "dlssnr-cost-scaler");
+        _stagingDir    = RhiPaths.Combine("dlssnr-cost-scaler");
         _versionFile   = Path.Combine(_stagingDir, "version.txt");
     }
 

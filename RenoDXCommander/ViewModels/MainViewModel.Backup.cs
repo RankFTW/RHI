@@ -11,7 +11,7 @@ namespace RenoDXCommander.ViewModels;
 public partial class MainViewModel
 {
     internal static string RhiDataDir =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+        RhiPaths.DataDir;
 
     /// <summary>How many backups automatic backups keep in the backup folder.</summary>
     private const int AutoBackupsKept = 5;

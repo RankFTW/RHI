@@ -11,8 +11,7 @@ public static class OsIniLibrary
 {
     public const int MaxNameLength = 60;
 
-    public static string Dir { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "optiscaler", "saved-inis");
+    public static string Dir { get; } = RhiPaths.Combine("optiscaler", "saved-inis");
 
     /// <summary>Saved names, A to Z.</summary>
     public static List<string> List()

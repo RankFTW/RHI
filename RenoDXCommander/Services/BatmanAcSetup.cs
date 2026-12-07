@@ -33,8 +33,7 @@ internal static partial class BatmanAcSetup
             "32357259b965d6a8001e9e508ba60eda6034027c5923a7d226ffbaff813c2bfb"),
     };
 
-    private static readonly string StageDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "amd-fidelityfx", "2.4.0");
+    private static readonly string StageDir = RhiPaths.Combine("amd-fidelityfx", "2.4.0");
 
     internal static bool IsBatmanAcAddon(string? addonFileName) =>
         !string.IsNullOrEmpty(addonFileName)

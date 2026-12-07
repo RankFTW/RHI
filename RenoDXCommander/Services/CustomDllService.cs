@@ -23,11 +23,9 @@ public partial class CustomDllService : ICustomDllService
     public const string StoreFileName = "custom_dll_installs.json";
 
     /// <summary>The real custom DLL folder: next to Custom\ReShade.</summary>
-    public static string DefaultFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "Custom", "DLLs");
+    public static string DefaultFolder => RhiPaths.Combine("Custom", "DLLs");
 
-    private static string DefaultDataDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+    private static string DefaultDataDir => RhiPaths.DataDir;
 
     private readonly string _folder;
     private readonly string _storePath;

@@ -21,9 +21,7 @@ public class DgVoodooService
     internal const string D3D9Dll     = "d3d9.dll";
     internal const string ConfFile    = "dgVoodoo.conf";
 
-    private static readonly string CacheDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "dgvoodoo");
+    private static readonly string CacheDir = RhiPaths.Combine("dgvoodoo");
 
     private readonly HttpClient _http;
 

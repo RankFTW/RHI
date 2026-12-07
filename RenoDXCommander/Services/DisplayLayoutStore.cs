@@ -7,8 +7,7 @@ namespace RenoDXCommander.Services;
 
 public sealed class DisplayLayoutStore
 {
-    public static DisplayLayoutStore Default { get; } = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "display_layouts.json"));
+    public static DisplayLayoutStore Default { get; } = new(RhiPaths.Combine("display_layouts.json"));
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 

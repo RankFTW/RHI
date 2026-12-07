@@ -10,9 +10,7 @@ public static class RtxEncorePresetService
 {
     public const int SlotCount = 6;
 
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "rtx_encore_presets.json");
+    private static readonly string FilePath = RhiPaths.Combine("rtx_encore_presets.json");
 
     /// <summary>Always exactly <see cref="SlotCount"/> entries (null = empty slot).</summary>
     public static RtxEncorePreset?[] Load()

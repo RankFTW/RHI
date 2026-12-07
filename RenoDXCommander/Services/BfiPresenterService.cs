@@ -57,8 +57,7 @@ public partial class BfiPresenterService
         _http          = http;
         _etagCache     = etagCache;
         _crashReporter = crashReporter;
-        _stagingRoot   = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "bfi-presenter");
+        _stagingRoot   = RhiPaths.Combine("bfi-presenter");
     }
 
     // ── Staging ───────────────────────────────────────────────────────────────

@@ -31,9 +31,7 @@ public partial class DetailPanelBuilder
     /// </summary>
     private static string? ResolveCachedNrDllPath(string versionString)
     {
-        var nrBase = System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "DLSS-NR");
+        var nrBase = RhiPaths.Combine("DLSS-NR");
         if (!Directory.Exists(nrBase)) return null;
 
         var sanitized = versionString.Replace('/', '-').Replace('\\', '-');

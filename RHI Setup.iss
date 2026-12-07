@@ -64,6 +64,8 @@ Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""RHI Admin Mode"" /F";
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\RHI"
+Type: filesandordirs; Name: "{app}\Data"
+Type: files; Name: "{app}\portable.mode"
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent; BeforeInstall: BeginForegroundHandoff; AfterInstall: CompleteForegroundHandoff
@@ -208,16 +210,51 @@ begin
   end;
 end;
 
+function GetRunningRhiDir(): String;
+var
+  WMI, Procs, Proc: Variant;
+  ExePath: String;
+  I: Integer;
+begin
+  Result := '';
+  try
+    WMI := CreateOleObject('WbemScripting.SWbemLocator');
+    WMI := WMI.ConnectServer('.', 'root\cimv2');
+    Procs := WMI.ExecQuery('SELECT ExecutablePath FROM Win32_Process WHERE Name="RHI.exe"');
+    if Procs.Count > 0 then
+    begin
+      for I := 0 to Procs.Count - 1 do
+      begin
+        Proc := Procs.ItemIndex(I);
+        if not VarIsNull(Proc.ExecutablePath) then
+        begin
+          ExePath := Proc.ExecutablePath;
+          if ExePath <> '' then
+          begin
+            Result := ExtractFileDir(ExePath);
+            Exit;
+          end;
+        end;
+      end;
+    end;
+  except
+  end;
+end;
+
 function InitializeSetup(): Boolean;
 var
-  SignalDir, SignalPath: String;
+  RunningDir, SignalDir, SignalPath: String;
   WaitCount: Integer;
 begin
   Result := True;
 
   if not IsRhiRunning() then Exit;
 
-  SignalDir := ExpandConstant('{localappdata}\RHI');
+  RunningDir := GetRunningRhiDir();
+  if (RunningDir <> '') and FileExists(RunningDir + '\portable.mode') then
+    SignalDir := RunningDir + '\Data'
+  else
+    SignalDir := ExpandConstant('{localappdata}\RHI');
   if not DirExists(SignalDir) then
     ForceDirectories(SignalDir);
   SignalPath := SignalDir + '\rhi_shutdown_requested';

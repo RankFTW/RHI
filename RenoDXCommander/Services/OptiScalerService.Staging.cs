@@ -777,9 +777,7 @@ public partial class OptiScalerService
     /// </summary>
     public static string? GetStagedDlssPath()
     {
-        var newCacheDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "DLSS");
+        var newCacheDir = RhiPaths.Combine("DLSS");
         return FindNewestDllInCache(newCacheDir, DlssDllFileName);
     }
 
@@ -789,9 +787,7 @@ public partial class OptiScalerService
     /// </summary>
     public static string? GetStagedDlssdPath()
     {
-        var newCacheDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "DLSS-D");
+        var newCacheDir = RhiPaths.Combine("DLSS-D");
         return FindNewestDllInCache(newCacheDir, DlssdDllFileName);
     }
 
@@ -801,9 +797,7 @@ public partial class OptiScalerService
     /// </summary>
     public static string? GetStagedDlssgPath()
     {
-        var newCacheDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "DLSS-G");
+        var newCacheDir = RhiPaths.Combine("DLSS-G");
         return FindNewestDllInCache(newCacheDir, DlssgDllFileName);
     }
 

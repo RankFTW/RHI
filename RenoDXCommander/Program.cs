@@ -18,6 +18,16 @@ public static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // Resolve RHI's data directory (%LocalAppData%\RHI or <installDir>\Data) before WinUI,
+        // CrashReporter, or any service initializes.
+        Services.RhiPaths.Initialize();
+        if (Services.RhiPaths.IsLocalMode && !Services.RhiPaths.CanWriteLocalFolder(out var writeErr))
+        {
+            ShowStartupError(new UnauthorizedAccessException(
+                writeErr ?? $"Cannot write to '{Services.RhiPaths.LocalDataDir}'."));
+            Environment.Exit(1);
+            return;
+        }
         try
         {
             XamlGeneratedProgram.XamlGeneratedMain();
@@ -54,7 +64,7 @@ public static class Program
         const uint MB_OK = 0x0, MB_ICONERROR = 0x10, MB_SETFOREGROUND = 0x10000;
         var text =
             "RHI couldn't start because an error occurred during startup.\n\n" +
-            "Close this message and launch RHI again. If the problem persists, check permissions on %LocalAppData%\\RHI.\n\n" +
+            $"Close this message and launch RHI again. If the problem persists, check permissions on {Services.RhiPaths.DataDir}.\n\n" +
             $"Details: {ex.GetType().Name}: {ex.Message}";
         try
         {

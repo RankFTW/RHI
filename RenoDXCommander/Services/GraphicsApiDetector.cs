@@ -20,8 +20,7 @@ public static class GraphicsApiDetector
     private static int _cacheLoaded;
     private static readonly object _cacheLoadLock = new();
 
-    private static string CacheFilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "api_cache.json");
+    private static string CacheFilePath => RhiPaths.Combine("api_cache.json");
 
     /// <summary>
     /// Builds a cache key that includes the file's last write time so stale entries

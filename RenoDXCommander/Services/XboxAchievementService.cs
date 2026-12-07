@@ -27,8 +27,7 @@ internal static class XboxAchievementService
 {
     private const string DbName = "AsyncCache.db";
 
-    private static readonly string IconRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "artwork", "xbox");
+    private static readonly string IconRoot = RhiPaths.Combine("artwork", "xbox");
 
     private static readonly Regex Digits = new(@"^\d{1,12}$", RegexOptions.Compiled);      // title ids
     private static readonly Regex XuidDigits = new(@"^\d{1,20}$", RegexOptions.Compiled);  // player ids (16 digits)

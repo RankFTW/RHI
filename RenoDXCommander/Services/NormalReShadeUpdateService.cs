@@ -11,9 +11,7 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public class NormalReShadeUpdateService : INormalReShadeUpdateService
 {
-    private static readonly string CacheDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "reshade-normal");
+    private static readonly string CacheDir = RhiPaths.Combine("reshade-normal");
 
     private static readonly string VersionFile = Path.Combine(CacheDir, "reshade_version.txt");
 

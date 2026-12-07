@@ -271,9 +271,7 @@ public partial class MainViewModel
 
         // Check for unclean-restart marker — written by auto-restart before Environment.Exit(2).
         // Presence means the previous session ended with a UI freeze, not a clean user close.
-        var uncleanMarkerPath = System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "rhi_unclean_restart");
+        var uncleanMarkerPath = RhiPaths.Combine("rhi_unclean_restart");
         if (System.IO.File.Exists(uncleanMarkerPath))
         {
             string markerContent = "";

@@ -48,7 +48,7 @@ internal static class DisplayModeCommand
                 // arguments, so --minimized goes through the same hand-off file the Admin Mode relaunch uses.
                 if (minimized)
                 {
-                    var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+                    var dir = RhiPaths.DataDir;
                     Directory.CreateDirectory(dir);
                     File.WriteAllText(Path.Combine(dir, "rhi_start_minimized"), "");
                 }

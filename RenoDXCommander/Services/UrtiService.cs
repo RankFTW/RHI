@@ -51,8 +51,7 @@ public class UrtiService
     private string? _latestTag;
     private string? _assetUrl;
 
-    public static string StagingDir { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "urti");
+    public static string StagingDir { get; } = RhiPaths.Combine("urti");
 
     public UrtiService(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
     {

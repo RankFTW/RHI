@@ -51,7 +51,7 @@ public partial class Rtx40MfgService
 
     public Rtx40MfgService(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
         : this(http, crashReporter, etagCache,
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "rtx40mfg"))
+            RhiPaths.Combine("rtx40mfg"))
     { }
 
     /// <summary>Tests: use a throwaway staging folder. (DI only uses the public constructor.)</summary>

@@ -51,9 +51,7 @@ public class Renodx5AddonService
         _gameLibraryService    = gameLibraryService;
         _dlssStreamlineService = dlssStreamlineService;
 
-        _stagingDir    = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "rdx5");
+        _stagingDir    = RhiPaths.Combine("rdx5");
         _versionFile   = Path.Combine(_stagingDir, "version.txt");
         _sfVersionFile = Path.Combine(_stagingDir, "version-sf.txt");
 

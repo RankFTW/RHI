@@ -73,8 +73,7 @@ public class ZeroHookService : IZeroHookService
     public  const string TaskName       = "ZeroHook_AutoBlock";
 
     /// <summary>The folder (%LocalAppData%\RHI\zerohook). The old exe's Auto-Run task may still point into it.</summary>
-    public static string DefaultFolder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "zerohook");
+    public static string DefaultFolder { get; } = RhiPaths.Combine("zerohook");
 
     private readonly HttpClient?      _http;
     private readonly GitHubETagCache? _etagCache;

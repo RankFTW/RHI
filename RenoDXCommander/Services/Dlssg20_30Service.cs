@@ -70,9 +70,7 @@ public class Dlssg20_30Service
         _http          = http;
         _etagCache     = etagCache;
         _crashReporter = crashReporter;
-        _stagingDir    = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "dlssg2030");
+        _stagingDir    = RhiPaths.Combine("dlssg2030");
         _pkgDir        = Path.Combine(_stagingDir, "pkg");
         _versionFile   = Path.Combine(_stagingDir, "version.txt");
     }

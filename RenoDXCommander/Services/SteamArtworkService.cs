@@ -16,8 +16,7 @@ internal static class SteamArtworkService
 {
     internal enum Kind { Hero, Cover }
 
-    private static readonly string Root = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "artwork");
+    private static readonly string Root = RhiPaths.Combine("artwork");
 
     private static readonly TimeSpan MissRetry = TimeSpan.FromDays(7);
     private static readonly SemaphoreSlim Gate = new(4); // parallel downloads

@@ -24,9 +24,7 @@ public partial class DialogService
     private readonly IOptiScalerWikiService _optiScalerWikiService;
     private readonly IHdrDatabaseService _hdrDatabaseService;
 
-    private static readonly string PatchNotesDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI");
+    private static readonly string PatchNotesDir = RhiPaths.DataDir;
 
     public DialogService(MainWindow window)
     {

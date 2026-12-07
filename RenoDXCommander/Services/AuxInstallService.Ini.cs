@@ -1774,8 +1774,7 @@ public partial class AuxInstallService
     // ── Engine.ini file override (fetched from GitHub) ────────────────────────
 
     private const string EngineIniFilesBaseUrl = "https://raw.githubusercontent.com/RankFTW/rhi-repo/main/engine-files/";
-    private static readonly string EngineIniFilesCacheDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "engine-files");
+    private static readonly string EngineIniFilesCacheDir = RhiPaths.Combine("engine-files");
 
     /// <summary>
     /// Fetches a custom Engine.ini file from the rhi-repo engine-files/ folder.

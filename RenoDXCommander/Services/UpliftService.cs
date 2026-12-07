@@ -43,8 +43,7 @@ public class UpliftService
     private readonly GitHubETagCache _etagCache;
     private readonly SemaphoreSlim _stagingLock = new(1, 1);
 
-    private static readonly string RhiDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+    private static readonly string RhiDir = RhiPaths.DataDir;
     public static readonly string StagingDir = Path.Combine(RhiDir, "uplift");
     private static readonly string VersionsDir = Path.Combine(RhiDir, "uplift-versions");
     private static readonly string ReleasesCacheFile = Path.Combine(RhiDir, "uplift_releases.json");

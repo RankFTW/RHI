@@ -25,8 +25,7 @@ internal static class GameJournalStore
     // overwritten, and each access tries again; what was added meanwhile is merged onto the loaded data.
     private static bool _retryLoad;
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "game_journal.json");
+    internal static string FilePath => RhiPaths.Combine("game_journal.json");
 
     // Call under Gate. Reads through SafeJsonFile: a corrupt file is kept aside and the .bak used, and an
     // unreadable one blocks saves. (Before Nov 2026 any read error started empty, and the next save, every

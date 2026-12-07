@@ -37,9 +37,7 @@ public class REFrameworkService : IREFrameworkService
 
     private static readonly string CacheDir = Path.Combine(DownloadPaths.Root, "reframework");
 
-    private static readonly string DbPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "reframework_installed.json");
+    private static readonly string DbPath = RhiPaths.Combine("reframework_installed.json");
 
     // ── State ─────────────────────────────────────────────────────────────────────
 

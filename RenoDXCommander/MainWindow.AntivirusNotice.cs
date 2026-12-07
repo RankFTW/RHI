@@ -45,7 +45,7 @@ public sealed partial class MainWindow
             if (await DialogService.ShowSafeAsync(dialog) == ContentDialogResult.Primary)
             {
                 var open = Directory.Exists(folder) ? folder
-                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+                    : RhiPaths.DataDir;
                 System.Diagnostics.Process.Start("explorer.exe", $"\"{open}\"");
             }
         }

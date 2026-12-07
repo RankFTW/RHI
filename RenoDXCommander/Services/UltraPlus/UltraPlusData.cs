@@ -15,8 +15,7 @@ public static class UltraPlusData
     private const string CategoriesFile  = "UltraPlusSettings_UI.json";
     private const string CostsFile       = "UltraPlusSettings_performance.json";
 
-    public static readonly string CacheDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "ultraplus");
+    public static readonly string CacheDir = RhiPaths.Combine("ultraplus");
 
     private static readonly JsonSerializerOptions Json = new() { AllowTrailingCommas = true, ReadCommentHandling = JsonCommentHandling.Skip };
     private static readonly object Gate = new();

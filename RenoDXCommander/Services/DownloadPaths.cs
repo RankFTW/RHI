@@ -6,13 +6,10 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public static class DownloadPaths
 {
-    public static readonly string Root = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "downloads");
-
-    public static readonly string Shaders      = Path.Combine(Root, "shaders");
-    public static readonly string RenoDX       = Path.Combine(Root, "renodx");
-    public static readonly string FrameLimiter = Path.Combine(Root, "framelimiter");
-    public static readonly string Misc         = Path.Combine(Root, "misc");
-    public static readonly string Luma         = Path.Combine(Root, "luma");
+    public static string Root         => RhiPaths.Combine("downloads");
+    public static string Shaders      => Path.Combine(Root, "shaders");
+    public static string RenoDX       => Path.Combine(Root, "renodx");
+    public static string FrameLimiter => Path.Combine(Root, "framelimiter");
+    public static string Misc         => Path.Combine(Root, "misc");
+    public static string Luma         => Path.Combine(Root, "luma");
 }

@@ -449,8 +449,7 @@ public partial class MainViewModel
                         }
 
                         // Loop guard
-                        var restartLogPath = System.IO.Path.Combine(
-                            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "restart_log.txt");
+                        var restartLogPath = RhiPaths.Combine("restart_log.txt");
                         var now = DateTime.UtcNow;
                         var recentRestarts = 0;
                         try
@@ -472,8 +471,7 @@ public partial class MainViewModel
                         }
 
                         try { System.IO.File.AppendAllText(restartLogPath, now.ToString("O") + Environment.NewLine); } catch { }
-                        var uncleanMarkerPath = System.IO.Path.Combine(
-                            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "rhi_unclean_restart");
+                        var uncleanMarkerPath = RhiPaths.Combine("rhi_unclean_restart");
                         try { System.IO.File.WriteAllText(uncleanMarkerPath, now.ToString("O")); } catch { }
 
                         CrashReporter.LogSync($"[Heartbeat.Restart] Restarting RHI — {(isKnownSignature ? "known-signature fast" : "slow")} path, restart #{recentRestarts + 1} in 5-min window");

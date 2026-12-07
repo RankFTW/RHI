@@ -26,8 +26,7 @@ internal sealed record OsReleaseSource(string Repo, string? AssetPattern, bool I
 
 internal static class OsReleaseService
 {
-    internal static readonly string PinnedRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "optiscaler-pinned");
+    internal static readonly string PinnedRoot = RhiPaths.Combine("optiscaler-pinned");
 
     /// <summary>The release source for a version, or null (Nightly, custom builds).</summary>
     internal static OsReleaseSource? SourceFor(string? variant) => variant switch

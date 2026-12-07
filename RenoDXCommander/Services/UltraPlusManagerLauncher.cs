@@ -99,7 +99,7 @@ public static class UltraPlusManagerLauncher
     /// (a file that fails the check is deleted).</summary>
     public static async Task<string?> DownloadInstallerAsync(HttpClient http, InstallerInfo info, IProgress<double>? progress, CancellationToken ct)
     {
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "upm");
+        var dir = RhiPaths.Combine("upm");
         var name = Path.GetFileName(new Uri(info.Url).AbsolutePath);
         if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) name = "UltraPlusManager-Setup.exe";
         var path = Path.Combine(dir, name);

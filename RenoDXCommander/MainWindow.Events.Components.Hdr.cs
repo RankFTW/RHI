@@ -254,9 +254,7 @@ public sealed partial class MainWindow
                 cog.Body.Children.Add(HdrCogControlText(L("Requires admin mode to change."), ResourceKeys.AccentAmberBrush));
 
             // ── Default preset buttons ────────────────────────────────────────────
-            var defaultsPath = System.IO.Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "RHI", "rtx_hdr_defaults.json");
+            var defaultsPath = RhiPaths.Combine("rtx_hdr_defaults.json");
 
             // Load current defaults (if any) to show whether "Set Default" is available
             bool hasDefaults = File.Exists(defaultsPath);

@@ -21,8 +21,7 @@ internal static class SteamAchievementService
 {
     private const ulong SteamId64Base = 76561197960265728UL;
 
-    private static readonly string ArtRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "artwork");
+    private static readonly string ArtRoot = RhiPaths.Combine("artwork");
 
     private static readonly TimeSpan RarityMaxAge = TimeSpan.FromDays(1);
     // Newer games use 40-character hash names; older Valve games (Half-Life 2, Portal) use readable ones

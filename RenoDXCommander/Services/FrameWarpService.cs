@@ -85,10 +85,8 @@ public class FrameWarpService
     private string? _latestTag;
     private string? _assetUrl;
 
-    public static string StagingDir { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "framewarp");
-    private static string LatewarpStaged => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "framewarp-latewarp", LatewarpDll);
+    public static string StagingDir { get; } = RhiPaths.Combine("framewarp");
+    private static string LatewarpStaged => RhiPaths.Combine("framewarp-latewarp", LatewarpDll);
 
     public FrameWarpService(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
     {

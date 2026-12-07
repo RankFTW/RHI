@@ -23,8 +23,7 @@ internal static class ReLimiterPresetKeys
 
     internal const string Section = "Presets";
 
-    internal static string PresetsPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "ReLimiter_Presets", "presets.ini");
+    internal static string PresetsPath => RhiPaths.Combine("ReLimiter_Presets", "presets.ini");
 
     /// <summary>Every key's value in presets.ini ("" when missing or unset).</summary>
     internal static Dictionary<string, string> ReadAll()

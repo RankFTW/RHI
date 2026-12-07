@@ -217,9 +217,7 @@ public partial class DetailPanelBuilder
             if (!File.Exists(feedFxStaged))
             {
                 // Try to extract from the staged feeder addon zip (versioned or latest)
-                var feederZipDir = System.IO.Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "RHI", "rdx5", "feeder");
+                var feederZipDir = RhiPaths.Combine("rdx5", "feeder");
                 var feederZip = Directory.Exists(feederZipDir)
                     ? Directory.GetFiles(feederZipDir, "*.zip", SearchOption.AllDirectories)
                           .OrderByDescending(f => File.GetLastWriteTimeUtc(f))

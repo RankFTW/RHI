@@ -42,8 +42,7 @@ internal static class OsCustomBuildService
     private const string BuildFolder = "build";
     private const int MaxSearchDepth = 3;
 
-    internal static readonly string Root = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "optiscaler-custom");
+    internal static readonly string Root = RhiPaths.Combine("optiscaler-custom");
 
     private static readonly object Gate = new();
     private static List<OsCustomBuild>? _builds;

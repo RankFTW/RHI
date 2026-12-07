@@ -34,8 +34,7 @@ internal static class SteamGridDbService
 
     internal sealed record ArtPage(Status Status, IReadOnlyList<Art> Items, bool MayHaveMore);
 
-    private static readonly string LocalRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+    private static readonly string LocalRoot = RhiPaths.DataDir;
     private static readonly string KeyPath = Path.Combine(LocalRoot, "steamgriddb_api.txt");
     private static readonly string Root = Path.Combine(LocalRoot, "artwork", "sgdb");
     private static readonly string ChosenPath = Path.Combine(Root, "chosen.json");

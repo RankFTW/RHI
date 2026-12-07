@@ -43,9 +43,7 @@ public class DlssEnablerService
         _gameNameService = gameNameService;
         _optiScalerService = optiScalerService;
 
-        _stagingDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "optiDE");
+        _stagingDir = RhiPaths.Combine("optiDE");
         _versionFile = Path.Combine(_stagingDir, "version.txt");
     }
 

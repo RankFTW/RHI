@@ -49,6 +49,7 @@ public sealed partial class MainWindow : Window
     // The card itself, so a game on two stores re-selects the same copy (name alone picks the first)
     private GameCardViewModel? _pendingReselectCard;
     private bool _forceClose;
+    private bool _skipShutdownSaves;
 
     /// <summary>Set during Settings panel init to suppress SelectionChanged side-effects on tray combos.</summary>
     internal bool TrayComboInitializing;
@@ -356,9 +357,7 @@ public sealed partial class MainWindow : Window
         _shutdownSignalTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _shutdownSignalTimer.Tick += (_, _) =>
         {
-            var signalPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "RHI", "rhi_shutdown_requested");
+            var signalPath = RhiPaths.Combine("rhi_shutdown_requested");
             if (File.Exists(signalPath))
             {
                 try { File.Delete(signalPath); } catch (Exception) { /* Safe to ignore: timer tick; failing to delete the signal file is harmless because the app exits immediately after. */ }
@@ -493,12 +492,15 @@ public sealed partial class MainWindow : Window
         RunShutdownStep("file watcher", _addonFileWatcher.Dispose);
         RunShutdownStep("drag and drop", _windowStateManager.CleanupOleDragDrop);
         RunShutdownStep("tray", TrayIconService.Dispose);
-        // Save first, then flush: SaveSettingsPublic schedules a debounced write.
-        RunShutdownStep("settings", () => { ViewModel.SaveSettingsPublic(); ViewModel.FlushPendingSaves(); });
-        // During initialization the card list can be empty/partial. Preserve the last good library.
-        if (!ViewModel.IsLoading)
-            RunShutdownStep("library", ViewModel.SaveLibraryPublic);
-        RunShutdownStep("window bounds", _windowStateManager.SaveWindowBounds);
+        if (!_skipShutdownSaves)
+        {
+            // Save first, then flush: SaveSettingsPublic schedules a debounced write.
+            RunShutdownStep("settings", () => { ViewModel.SaveSettingsPublic(); ViewModel.FlushPendingSaves(); });
+            // During initialization the card list can be empty/partial. Preserve the last good library.
+            if (!ViewModel.IsLoading)
+                RunShutdownStep("library", ViewModel.SaveLibraryPublic);
+            RunShutdownStep("window bounds", _windowStateManager.SaveWindowBounds);
+        }
         RunShutdownStep("single instance", SingleInstanceService.Stop);
         _crashReporter.Log("[Shutdown] All steps complete — exiting");
         CrashReporter.Shutdown(); // flush async log channel (waits up to 2s for drain)

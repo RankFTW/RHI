@@ -31,9 +31,7 @@ public class WindowStateManager
     /// <summary>Counter for unexpected WM_APP (0x8000) messages that don't match the tray icon signature.</summary>
     private int _unexpectedWmAppCount;
 
-    private static readonly string _windowSettingsPath = System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "window_main.json");
+    private static readonly string _windowSettingsPath = RhiPaths.Combine("window_main.json");
 
     // In-memory cache of window bounds (populated from file on first restore)
     private (int X, int Y, int W, int H)? _windowBounds;

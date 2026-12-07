@@ -28,8 +28,7 @@ internal static class PulledReleases
     private static Dictionary<string, Decision>? _decisions;
 
     /// <summary>Where decisions are saved; null keeps them in memory only (tests).</summary>
-    internal static string? StorePath { get; set; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "pulled_releases.json");
+    internal static string? StorePath { get; set; } = RhiPaths.Combine("pulled_releases.json");
 
     /// <summary>The list changed (a pull found, rolled back, kept or gone). Raised outside the lock, any thread.</summary>
     public static event Action? Changed;

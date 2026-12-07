@@ -23,8 +23,7 @@ public abstract class SeenModsStore
     /// <param name="directory">Folder to keep it in; null = RHI's data folder (tests pass a temp folder).</param>
     protected SeenModsStore(string fileName, string? directory)
     {
-        _filePath = Path.Combine(directory ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI"), fileName);
+        _filePath = Path.Combine(directory ?? RhiPaths.DataDir, fileName);
     }
 
     private string LogName => GetType().Name;

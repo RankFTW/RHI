@@ -16,8 +16,7 @@ public sealed partial class MainWindow
     private int _driverBusy; // 1 while a pop-up, question or the install flow is on screen
 
     /// <summary>Same file as Settings › Profiles Backup / Restore.</summary>
-    private static string NvidiaProfilesBackupPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "nvidia_profiles_backup.json");
+    private static string NvidiaProfilesBackupPath => RhiPaths.Combine("nvidia_profiles_backup.json");
 
     private INvidiaDriverUpdateService DriverSvc => App.Services.GetRequiredService<INvidiaDriverUpdateService>();
 

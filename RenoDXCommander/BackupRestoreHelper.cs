@@ -11,7 +11,7 @@ namespace RenoDXCommander;
 internal static class BackupRestoreHelper
 {
     private static string RhiDir =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI");
+        RhiPaths.DataDir;
 
     private static string PendingZip => Path.Combine(RhiDir, "restore-pending" + BackupArchive.Extension);
     private static string PendingPid => Path.Combine(RhiDir, "restore-pending.pid");

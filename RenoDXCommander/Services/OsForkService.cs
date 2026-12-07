@@ -35,8 +35,7 @@ internal static class OsForkService
     public const string Prefix = "Fork:";
     private const string MetaFile = "fork.json";
 
-    internal static readonly string Root = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "optiscaler-forks");
+    internal static readonly string Root = RhiPaths.Combine("optiscaler-forks");
 
     private static readonly Regex IdPattern = new("^[a-z0-9][a-z0-9-]{0,39}$", RegexOptions.Compiled);
     private static readonly Regex RepoPattern = new(@"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", RegexOptions.Compiled);

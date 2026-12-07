@@ -10,9 +10,7 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public static class ShaderProfileService
 {
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "shader_profiles.json");
+    private static readonly string FilePath = RhiPaths.Combine("shader_profiles.json");
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 

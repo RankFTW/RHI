@@ -41,8 +41,7 @@ public static class Localization
     public static bool IsTranslated => Current != English;
 
     /// <summary>Folder for drop-in language files (win over the embedded ones).</summary>
-    public static string DropInFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "Languages");
+    public static string DropInFolder => RhiPaths.Combine("Languages");
 
     /// <summary>Language files downloaded from GitHub main (<see cref="LanguageUpdateService"/>).</summary>
     public static string DownloadedFolder => Path.Combine(DropInFolder, "downloaded");

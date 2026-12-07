@@ -43,8 +43,7 @@ public readonly record struct LaunchRevert(
 /// </summary>
 public sealed class LaunchSessionStore
 {
-    public static LaunchSessionStore Default { get; } = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "launch_sessions.json"));
+    public static LaunchSessionStore Default { get; } = new(RhiPaths.Combine("launch_sessions.json"));
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 

@@ -124,7 +124,7 @@ public static class GpuInfoService
     private static IReadOnlyList<NvidiaGpu>? DevOverride()
     {
         if (!DevUnlockService.IsUnlocked) return null;
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "gpu_override.txt");
+        var path = RhiPaths.Combine("gpu_override.txt");
         try
         {
             if (!File.Exists(path)) return null;

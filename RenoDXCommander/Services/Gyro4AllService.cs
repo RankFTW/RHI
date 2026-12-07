@@ -29,12 +29,9 @@ public partial class Gyro4AllService : IGyro4AllService
     private const string ZipDllEntry = "winmm.dll";
     private const string SumsAssetName = "SHA256SUMS.txt";
 
-    private static readonly string DbPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "gyro4all_installed.json");
+    private static readonly string DbPath = RhiPaths.Combine("gyro4all_installed.json");
 
-    private static readonly string StagingRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "Gyro4All");
+    private static readonly string StagingRoot = RhiPaths.Combine("Gyro4All");
 
     private readonly HttpClient _http;
     private readonly GitHubETagCache _etagCache;

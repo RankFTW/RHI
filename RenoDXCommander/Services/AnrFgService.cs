@@ -32,7 +32,7 @@ public class AnrFgService
 
     public AnrFgService(HttpClient http, GitHubETagCache etagCache)
         : this(http, etagCache,
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "anr-fg"))
+            RhiPaths.Combine("anr-fg"))
     { }
 
     /// <summary>Tests: use a throwaway staging folder. (DI only uses the public constructor.)</summary>

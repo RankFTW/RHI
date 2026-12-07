@@ -20,9 +20,7 @@ public class ModInstallService : IModInstallService
 {
     public event Action<InstalledModRecord>? InstallCompleted;
 
-    private static readonly string DbPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RHI", "installed.json");
+    private static readonly string DbPath = RhiPaths.Combine("installed.json");
 
     private readonly HttpClient _http;
 
@@ -702,9 +700,7 @@ public class ModInstallService : IModInstallService
             public string Hash { get; set; } = "";
         }
 
-        private static readonly string FilePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RHI", "renodx_snapshot_etags.json");
+        private static readonly string FilePath = RhiPaths.Combine("renodx_snapshot_etags.json");
 
         private static readonly object _cacheLock = new();
         private static Dictionary<string, Entry>? _cache;

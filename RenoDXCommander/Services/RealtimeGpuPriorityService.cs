@@ -127,8 +127,7 @@ internal static class RealtimeGpuPriorityService
         """;
 
     // ── What RHI last did (the policy can't be read without admin) ────────────
-    private static string MarkerPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "realtime_gpu_priority.txt");
+    private static string MarkerPath => RhiPaths.Combine("realtime_gpu_priority.txt");
 
     /// <summary>True / false = RHI last granted / removed the right for this account; null = never changed it here.</summary>
     private static bool? ReadMarker()

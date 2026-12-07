@@ -391,6 +391,7 @@ public partial class SettingsHandler
         EnsureRemovedGamesButton();
         EnsureCustomDllFolderButton(); // Tools › Folders and logs, after Custom
         EnsureBackupCard();           // after the Game library card, in Tools & Maintenance
+        EnsureDataLocationCard();     // after Backup and restore, in Tools & Maintenance
         EnsureZeroHookCard();         // after Backup and restore, in Tools & Maintenance
         EnsureOsCustomBuildsCard();
         EnsureControllerSetting();

@@ -197,8 +197,7 @@ public static class LumaSource
 {
     public const string DefaultRepo = "Filoppi/Luma-Framework";
 
-    private static readonly string OverrideFile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RHI", "luma_repo.txt");
+    private static readonly string OverrideFile = RhiPaths.Combine("luma_repo.txt");
 
     private static string? _repo;
 
