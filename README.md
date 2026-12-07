@@ -85,7 +85,7 @@ Game not detected? Add its folder in Settings, click **+** next to the search bo
 
 ## Requirements
 
-- Windows 10 or 11 (64-bit) and the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0). If the Windows App Runtime 2.5 is missing, RHI says so and offers the download.
+- Windows 10 or 11 (64-bit) and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). If the Windows App Runtime 2.5 is missing, RHI says so and offers the download.
 - An NVIDIA card for DLSS presets, driver settings and Neural Rendering. ReShade, RenoDX, Luma and OptiScaler work on any card.
 - **Recommended: a free GitHub token** (no permissions needed). Without one GitHub allows 60 requests an hour, which can make downloads and update checks fail. Add it in Settings → Accounts & Data.
 

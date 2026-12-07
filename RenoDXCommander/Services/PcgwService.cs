@@ -472,6 +472,40 @@ public class PcgwService : IPcgwService
         return data;
     }
 
+    /// <inheritdoc />
+    public void ReleaseCentralDatabase()
+    {
+        if (Interlocked.Exchange(ref _centralData, null) == null) return;
+        lock (_titleIndexLock)
+        {
+            _normalizedTitleIndex = null;
+            _titleIndexFor = null;
+        }
+        CrashReporter.Log("[PcgwService.ReleaseCentralDatabase] Released in-memory central PCGW database");
+    }
+
+    private PcgwCentralData? GetOrReloadCentralData()
+    {
+        var data = Volatile.Read(ref _centralData);
+        if (data != null) return data;
+        if (!File.Exists(CentralCachePath)) return null;
+        try
+        {
+            using var stream = new FileStream(CentralCachePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920);
+            var parsed = BuildCentralData(JsonSerializer.Deserialize<PcgwCentralFile>(stream, s_readOptions));
+            if (parsed != null)
+            {
+                Interlocked.CompareExchange(ref _centralData, parsed, null);
+                return Volatile.Read(ref _centralData);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            CrashReporter.Log($"[PcgwService.GetOrReloadCentralData] {ex.Message}");
+        }
+        return null;
+    }
+
     /// <summary>
     /// Returns true when the game is present in the centralized pcgw_data.json,
     /// regardless of whether it has any populated API fields.
@@ -479,8 +513,9 @@ public class PcgwService : IPcgwService
     /// </summary>
     public bool IsInCentralData(string gameName, int? steamAppId = null)
     {
-        if (_centralData == null) return false;
-        var (title, _) = _centralData.TryLookup(gameName, steamAppId);
+        var data = GetOrReloadCentralData();
+        if (data == null) return false;
+        var (title, _) = data.TryLookup(gameName, steamAppId);
         return title != null;
     }
 
@@ -491,7 +526,7 @@ public class PcgwService : IPcgwService
     /// <inheritdoc />
     public string? FindCentralTitle(string gameName)
     {
-        var data = _centralData;
+        var data = GetOrReloadCentralData();
         if (data == null || string.IsNullOrWhiteSpace(gameName)) return null;
         var (title, _) = data.TryLookup(gameName, steamAppId: null);
         if (title != null) return title;
@@ -522,8 +557,9 @@ public class PcgwService : IPcgwService
 
     public int? GetSteamAppIdFromCentralData(string gameName)
     {
-        if (_centralData == null) return null;
-        var (_, entry) = _centralData.TryLookup(gameName, steamAppId: null);
+        var data = GetOrReloadCentralData();
+        if (data == null) return null;
+        var (_, entry) = data.TryLookup(gameName, steamAppId: null);
         if (entry == null || entry.SteamAppId <= 0) return null;
         return entry.SteamAppId;
     }

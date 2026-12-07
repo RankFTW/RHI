@@ -31,7 +31,7 @@ public sealed partial class MainWindow
     private Grid? _contentColumn;
     private readonly HashSet<ShelfTile> _shelfTiles = new();
     private readonly ConditionalWeakTable<Border, ShelfTile> _shelfTileOf = new();
-    private const int CoverCacheLimit = 120;
+    private const int CoverCacheLimit = 48;
     private readonly Dictionary<string, BitmapImage> _coverCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly LinkedList<string> _coverLru = new();
     private readonly Dictionary<string, LinkedListNode<string>> _coverLruNodes = new(StringComparer.OrdinalIgnoreCase);
@@ -172,6 +172,7 @@ public sealed partial class MainWindow
                 GameList.Visibility = Visibility.Visible;
                 if (_shelf != null) _shelf.Visibility = Visibility.Collapsed;
                 if (_coverGrip != null) _coverGrip.Visibility = Visibility.Collapsed;
+                ClearSpotlightCoverCache();
                 PlaceCollectionsHost();
                 if (GameList.SelectedItem != null) GameList.ScrollIntoView(GameList.SelectedItem);
             }
@@ -647,6 +648,14 @@ public sealed partial class MainWindow
             _coverCache.Remove(oldest.Value);
         }
         return img;
+    }
+
+    /// <summary>Releases cached Spotlight cover BitmapImages (e.g. when leaving Spotlight or hiding to tray).</summary>
+    internal void ClearSpotlightCoverCache()
+    {
+        _coverCache.Clear();
+        _coverLru.Clear();
+        _coverLruNodes.Clear();
     }
 
     // ── Custom artwork (game menu › Artwork) ──────────────────────────────────

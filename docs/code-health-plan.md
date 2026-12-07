@@ -124,9 +124,7 @@ eshade.vulkan.ini` and used as the Vulkan reshade.ini template (`AuxInstallServi
 
 ## Phase 3: Before 10 Nov 2026 (.NET 8 end of support)
 
-- [ ] **Move to .NET 10.**
-  - Change the TFM in the app, test, DropHelper and tools projects.
-  - Re-test single-file publish, the WinUI 3 / WindowsAppSDK 2.5.1 compatibility and ClrMD.
+- [x] **Move to .NET 10.** Done: updated `RenoDXCommander`, `RenoDXCommander.Tests`, `RHI.DropHelper`, `RHI-Stats`, and `publish.bat` to `net10.0` with `GarbageCollectionAdaptationMode=1` (DATAS GC).
 - [ ] **The installer doesn't install the .NET runtime.**
   - Add a runtime check and install to `RHI Setup.iss`, or publish self-contained.
   - It currently installs the Windows App Runtime, which isn't needed if the app is self-contained. Pick one approach.

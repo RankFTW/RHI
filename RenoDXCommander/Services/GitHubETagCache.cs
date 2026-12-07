@@ -16,9 +16,9 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public class GitHubETagCache
 {
-    private readonly ConcurrentDictionary<string, (string etag, string body)> _cache = new();
+    private readonly ConcurrentDictionary<string, (string etag, byte[] gzBody)> _cache = new();
 
-    private static readonly string DefaultCachePath = RhiPaths.Combine("github_etag_cache.json");
+    private static string DefaultCachePath => RhiPaths.Combine("github_etag_cache.json.gz");
 
     /// <summary>The file this instance loads from and saves to (the app always uses the default).</summary>
     private readonly string _cachePath;
@@ -52,18 +52,61 @@ public class GitHubETagCache
 
     private readonly Task _loadTask;
 
+    private bool IsGzipPath => _cachePath.EndsWith(".gz", StringComparison.OrdinalIgnoreCase);
+
+    private static byte[] CompressBody(string text)
+    {
+        using var ms = new MemoryStream();
+        using (var gz = new GZipStream(ms, CompressionLevel.Fastest, leaveOpen: true))
+        using (var sw = new StreamWriter(gz, Encoding.UTF8))
+            sw.Write(text);
+        return ms.ToArray();
+    }
+
+    private static string DecompressBody(byte[] gzBytes)
+    {
+        using var ms = new MemoryStream(gzBytes);
+        using var gz = new GZipStream(ms, CompressionMode.Decompress);
+        using var sr = new StreamReader(gz, Encoding.UTF8);
+        return sr.ReadToEnd();
+    }
+
     private void Load()
     {
+        bool migratedLegacy = false;
         try
         {
-            var saved = SafeJsonFile.Read<Dictionary<string, SavedEntry>>(_cachePath, out _);
+            Dictionary<string, SavedEntry>? saved = null;
+            if (IsGzipPath)
+            {
+                if (File.Exists(_cachePath))
+                {
+                    using var fs = File.OpenRead(_cachePath);
+                    using var gz = new GZipStream(fs, CompressionMode.Decompress);
+                    saved = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, SavedEntry>>(gz);
+                }
+                else
+                {
+                    var legacyPath = _cachePath[..^3]; // strip ".gz"
+                    if (File.Exists(legacyPath))
+                    {
+                        saved = SafeJsonFile.Read<Dictionary<string, SavedEntry>>(legacyPath, out _);
+                        migratedLegacy = saved != null;
+                    }
+                }
+            }
+            else
+            {
+                saved = SafeJsonFile.Read<Dictionary<string, SavedEntry>>(_cachePath, out _);
+            }
+
             if (saved != null)
             {
                 var cutoff = DateTime.UtcNow - MaxAge;
                 foreach (var (url, e) in saved)
                 {
                     if (e.SavedUtc < cutoff || string.IsNullOrEmpty(e.ETag) || e.Body == null) continue;
-                    _cache[url] = (e.ETag, e.Body);
+                    _cache[url] = (e.ETag, CompressBody(e.Body));
                     _savedUtc[url] = e.SavedUtc;
                 }
                 CrashReporter.Log($"[GitHubETagCache] Loaded {_cache.Count} saved ETag(s)");
@@ -73,8 +116,9 @@ public class GitHubETagCache
         {
             CrashReporter.Log($"[GitHubETagCache] Load failed — {ex.GetType().Name}: {ex.Message}");
         }
-        // What is on disk now, so a save with nothing new is skipped
-        _writtenSignature = Signature();
+        // What is on disk now, so a save with nothing new is skipped (unless migrating legacy .json → .json.gz)
+        _writtenSignature = migratedLegacy ? 0 : Signature();
+        if (migratedLegacy) Persist();
     }
 
     /// <summary>
@@ -90,7 +134,7 @@ public class GitHubETagCache
         unchecked
         {
             foreach (var kv in _cache)
-                sig += (long)HashCode.Combine(kv.Key, kv.Value.etag, kv.Value.body?.Length ?? -1) * 1099511628211L + 1;
+                sig += (long)HashCode.Combine(kv.Key, kv.Value.etag, kv.Value.gzBody?.Length ?? -1) * 1099511628211L + 1;
         }
         return sig;
     }
@@ -122,11 +166,47 @@ public class GitHubETagCache
             kv => new SavedEntry
             {
                 ETag = kv.Value.etag,
-                Body = kv.Value.body,
+                Body = DecompressBody(kv.Value.gzBody),
                 SavedUtc = _savedUtc.TryGetValue(kv.Key, out var t) ? t : DateTime.UtcNow,
             });
-        if (SafeJsonFile.Write(_cachePath, snapshot, "GitHubETagCache.Persist"))
+        bool wrote;
+        if (IsGzipPath)
+        {
+            wrote = WriteGzipAtomic(_cachePath, snapshot);
+            if (wrote)
+            {
+                // Clean up legacy uncompressed 7+ MB files once migrated
+                var legacyPath = _cachePath[..^3];
+                try { if (File.Exists(legacyPath)) File.Delete(legacyPath); } catch (IOException) { }
+                try { if (File.Exists(legacyPath + ".bak")) File.Delete(legacyPath + ".bak"); } catch (IOException) { }
+            }
+        }
+        else
+        {
+            wrote = SafeJsonFile.Write(_cachePath, snapshot, "GitHubETagCache.Persist");
+        }
+        if (wrote)
             Interlocked.Exchange(ref _writtenSignature, signature);
+    }
+
+    private static bool WriteGzipAtomic(string path, Dictionary<string, SavedEntry> snapshot)
+    {
+        var tmp = path + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using (var fs = File.Create(tmp))
+            using (var gz = new GZipStream(fs, CompressionLevel.Optimal))
+                System.Text.Json.JsonSerializer.Serialize(gz, snapshot);
+            File.Move(tmp, path, overwrite: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[GitHubETagCache.WriteGzipAtomic] {ex.Message}");
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch (IOException) { }
+            return false;
+        }
     }
 
     /// <summary>Set when GitHub returns 403 with X-RateLimit-Remaining=0; cleared at the reset time.</summary>
@@ -195,8 +275,8 @@ public class GitHubETagCache
     {
         if (!_loadTask.IsCompleted) await _loadTask.ConfigureAwait(false);
         if (_checkedUtc.TryGetValue(url, out var checkedAt) && DateTime.UtcNow - checkedAt < FreshFor
-            && _cache.TryGetValue(url, out var fresh) && fresh.body != null)
-            return fresh.body;
+            && _cache.TryGetValue(url, out var fresh) && fresh.gzBody != null)
+            return DecompressBody(fresh.gzBody);
 
         var lazy = _inFlight.GetOrAdd(url, u => new Lazy<Task<string?>>(() => FetchAsync(http, u, userAgent)));
         try { return await lazy.Value.ConfigureAwait(false); }
@@ -208,8 +288,8 @@ public class GitHubETagCache
         // ── Rate-limit guard (api.github.com only): return cached body or null ──
         if (IsApiUrl(url) && IsRateLimited)
         {
-            if (_cache.TryGetValue(url, out var stale) && stale.body != null)
-                return stale.body;
+            if (_cache.TryGetValue(url, out var stale) && stale.gzBody != null)
+                return DecompressBody(stale.gzBody);
             CrashReporter.Log($"[GitHubETagCache] Rate limited — skipping {TruncateUrl(url)}");
             return null;
         }
@@ -245,15 +325,15 @@ public class GitHubETagCache
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
             CrashReporter.Log($"[GitHubETagCache] Timed out after {ApiTimeout.TotalSeconds:F0}s for {TruncateUrl(url)}");
-            return cached.body; // stale body if we have one, else null
+            return cached.gzBody != null ? DecompressBody(cached.gzBody) : null; // stale body if we have one, else null
         }
         using var _ = response;
 
-        if (response.StatusCode == HttpStatusCode.NotModified && cached.body != null)
+        if (response.StatusCode == HttpStatusCode.NotModified && cached.gzBody != null)
         {
             CrashReporter.Log($"[GitHubETagCache] 304 Not Modified for {TruncateUrl(url)}");
             _checkedUtc[url] = DateTime.UtcNow;
-            return cached.body;
+            return DecompressBody(cached.gzBody);
         }
 
         if (!response.IsSuccessStatusCode)
@@ -301,10 +381,10 @@ public class GitHubETagCache
             // server returned an error (403 rate-limited, 5xx, etc.), return the stale
             // cached body rather than null. This avoids unnecessary fallback requests and
             // keeps the app working with slightly stale data.
-            if (cached.body != null)
+            if (cached.gzBody != null)
             {
                 CrashReporter.Log($"[GitHubETagCache] {response.StatusCode} for {TruncateUrl(url)} — returning cached body");
-                return cached.body;
+                return DecompressBody(cached.gzBody);
             }
             return null; // Let caller handle the error
         }
@@ -316,7 +396,7 @@ public class GitHubETagCache
         var etag = response.Headers.ETag?.ToString();
         if (etag != null)
         {
-            _cache[url] = (etag, body);
+            _cache[url] = (etag, CompressBody(body));
             _savedUtc[url] = DateTime.UtcNow;
             _checkedUtc[url] = DateTime.UtcNow;
             Persist();

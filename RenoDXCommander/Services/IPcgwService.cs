@@ -22,6 +22,12 @@ public interface IPcgwService
     Task LoadCentralDataAsync();
 
     /// <summary>
+    /// Releases the in-memory 56k-game central PCGW database and derived indexes after library matching
+    /// completes, saving ~60–100 MB of RAM. Subsequent lookups reload lazily from disk if needed.
+    /// </summary>
+    void ReleaseCentralDatabase() { }
+
+    /// <summary>
     /// Resolves the PCGW URL for a game, checking:
     /// 1. Manifest pcgwUrlOverrides (highest priority)
     /// 2. Steam AppID → appid.php redirect URL

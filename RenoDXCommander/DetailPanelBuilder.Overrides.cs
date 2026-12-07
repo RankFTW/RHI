@@ -56,4 +56,13 @@ public partial class DetailPanelBuilder
         BuildExtrasSection(card);
         CrashReporter.Log($"[BuildOverridesPanel] Extras done: '{card.GameName}'");
     }
+
+    /// <summary>Rebuilds only the two NVAPI-backed sections (DLSS presets + Driver Settings) once NVAPI finishes initializing.</summary>
+    public void RebuildNvidiaSections(GameCardViewModel card)
+    {
+        if (_window.IsShuttingDown) return;
+        var gameName = card.GameName;
+        BuildNvidiaProfileSection(card, gameName);
+        BuildDriverProfileSection(card, gameName);
+    }
 }

@@ -1,6 +1,6 @@
 # RHI — ReShade HDR Installer
 
-WinUI 3 desktop app (.NET 8, C#, CommunityToolkit.Mvvm, Microsoft.Extensions.DependencyInjection) that detects a user's game library across 8 storefronts and installs/manages ReShade, RenoDX/Luma HDR mods, DLSS/Streamline DLLs, OptiScaler, ReLimiter/Display Commander, RE Framework, DXVK and NVIDIA driver profiles. Single developer (RankFTW), frequent releases, large Discord/Nexus user base. The project folder is still named `RenoDXCommander` (old name); the shipped exe is `RHI.exe`.
+WinUI 3 desktop app (.NET 10, C#, CommunityToolkit.Mvvm, Microsoft.Extensions.DependencyInjection) that detects a user's game library across 8 storefronts and installs/manages ReShade, RenoDX/Luma HDR mods, DLSS/Streamline DLLs, OptiScaler, ReLimiter/Display Commander, RE Framework, DXVK and NVIDIA driver profiles. Single developer (RankFTW), frequent releases, large Discord/Nexus user base. The project folder is still named `RenoDXCommander` (old name); the shipped exe is `RHI.exe`.
 
 ## Where knowledge lives
 

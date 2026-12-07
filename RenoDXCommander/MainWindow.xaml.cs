@@ -53,7 +53,7 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Set during Settings panel init to suppress SelectionChanged side-effects on tray combos.</summary>
     internal bool TrayComboInitializing;
-    private DispatcherTimer? _shutdownSignalTimer;
+    private FileSystemWatcher? _dataDirWatcher;
     private DispatcherTimer? _launchTimer;
     private readonly CancellationTokenSource _lifetime = new();
     private ForegroundActivationTarget? _foregroundTarget;
@@ -99,14 +99,14 @@ public sealed partial class MainWindow : Window
             App.Services.GetRequiredService<IOptiScalerService>());
         // Driver profile changed elsewhere (limiter install turning the driver FPS limit off): rebuild Driver Settings
         ViewModel.DriverProfileChanged += card => _detailPanelBuilder.RefreshDriverSettingsIfShown(card);
-        // The game shown at startup is often built before NVAPI is ready: rebuild its DLSS / Driver Settings once it is
+        // The game shown at startup is often built before NVAPI is ready: rebuild only its DLSS / Driver Settings once it is
         _dlssPresetService.Initialized += () => DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
             // Only when that game's page has been built (otherwise the normal selection path builds it with NVAPI ready)
             if (ViewModel.SelectedGame is { } shown && ReferenceEquals(_lastBuiltCard, shown))
             {
-                CrashReporter.Log($"[MainWindow] NVAPI ready — rebuilding sections for '{shown.GameName}'");
-                BuildOverridesPanel(shown);
+                CrashReporter.Log($"[MainWindow] NVAPI ready — rebuilding NVIDIA sections for '{shown.GameName}'");
+                _detailPanelBuilder.RebuildNvidiaSections(shown);
             }
         });
 
@@ -352,23 +352,9 @@ public sealed partial class MainWindow : Window
             launchTimer.Start();
         }
 
-        // Installer shutdown signal — allows the Inno Setup installer to request
-        // graceful shutdown even when RHI is running elevated (cross-privilege safe).
-        _shutdownSignalTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        _shutdownSignalTimer.Tick += (_, _) =>
-        {
-            var signalPath = RhiPaths.Combine("rhi_shutdown_requested");
-            if (File.Exists(signalPath))
-            {
-                try { File.Delete(signalPath); } catch (Exception) { /* Safe to ignore: timer tick; failing to delete the signal file is harmless because the app exits immediately after. */ }
-                _shutdownSignalTimer?.Stop();
-                _crashReporter.Log("[MainWindow] Shutdown signal received from installer — exiting");
-                RequestExit();
-                return;
-            }
-            CheckDevScreenshotRequest();
-        };
-        _shutdownSignalTimer.Start();
+        // Installer shutdown signal & dev screenshot hook: FileSystemWatcher on RhiPaths.DataDir
+        // (zero idle polling; reacts immediately instead of polling every 2 seconds on the UI thread).
+        StartDataDirSignalWatcher();
 
         // RHI overlay hotkey (works in the tray too)
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, InitRhiOverlay);
@@ -467,6 +453,7 @@ public sealed partial class MainWindow : Window
         if (ViewModel.Settings.CloseToTray && !_forceClose)
         {
             e.Handled = true;
+            ClearSpotlightCoverCache();
             this.AppWindow.Hide();
             return;
         }
@@ -474,7 +461,7 @@ public sealed partial class MainWindow : Window
         _foregroundTarget?.Dispose();
         DisposeRhiOverlay();
         _lifetime.Cancel();
-        _shutdownSignalTimer?.Stop();
+        StopDataDirSignalWatcher();
         _launchTimer?.Stop();
         _selectionDebounceTimer?.Stop();
         _searchDebounceTimer?.Stop();
@@ -509,6 +496,66 @@ public sealed partial class MainWindow : Window
         // keeping thread pool alive), force process exit after a short grace period.
         // 5s > CrashReporter.Shutdown's 2s drain wait, so the log is flushed before this fires.
         _ = Task.Delay(5000).ContinueWith(_ => Environment.Exit(0));
+    }
+
+    private void StartDataDirSignalWatcher()
+    {
+        void CheckSignalsOnUi()
+        {
+            if (IsShuttingDown) return;
+            var signalPath = RhiPaths.Combine("rhi_shutdown_requested");
+            if (File.Exists(signalPath))
+            {
+                try { File.Delete(signalPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                StopDataDirSignalWatcher();
+                _crashReporter.Log("[MainWindow] Shutdown signal received from installer — exiting");
+                RequestExit();
+                return;
+            }
+            CheckDevScreenshotRequest();
+        }
+
+        try
+        {
+            var dir = RhiPaths.DataDir;
+            Directory.CreateDirectory(dir);
+            var watcher = new FileSystemWatcher(dir)
+            {
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.CreationTime,
+                IncludeSubdirectories = false,
+            };
+            void OnSignalEvent(object _, FileSystemEventArgs e)
+            {
+                var name = e.Name;
+                if (string.Equals(name, "rhi_shutdown_requested", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "rhi_screenshot_requested", StringComparison.OrdinalIgnoreCase))
+                {
+                    DispatcherQueue?.TryEnqueue(CheckSignalsOnUi);
+                }
+            }
+            watcher.Created += OnSignalEvent;
+            watcher.Changed += OnSignalEvent;
+            watcher.Renamed += (s, e) => OnSignalEvent(s, e);
+            watcher.EnableRaisingEvents = true;
+            _dataDirWatcher = watcher;
+            // Check once immediately in case a signal arrived before the watcher started
+            CheckSignalsOnUi();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            _crashReporter.Log($"[MainWindow.StartDataDirSignalWatcher] Watcher failed — {ex.Message}");
+        }
+    }
+
+    private void StopDataDirSignalWatcher()
+    {
+        var w = _dataDirWatcher;
+        _dataDirWatcher = null;
+        if (w != null)
+        {
+            try { w.EnableRaisingEvents = false; w.Dispose(); }
+            catch (ObjectDisposedException) { }
+        }
     }
 
     internal void RequestExit()

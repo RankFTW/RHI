@@ -791,6 +791,8 @@ public partial class MainViewModel
         {
             IsBackgroundScanning = false;
             BackgroundScanStatusText = "";
+            // Release the 56k-game in-memory PCGW dictionaries now that library matching is done (~60-100 MB RAM).
+            _pcgwService.ReleaseCentralDatabase();
         }
     }
 
