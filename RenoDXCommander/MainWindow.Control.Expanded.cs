@@ -841,6 +841,7 @@ public sealed partial class MainWindow
                 "fr" or "french" or "français" or "francais" => "fr",
                 "de" or "german" or "deutsch" => "de",
                 "zh" or "zh-cn" or "chinese" or "中文" => "zh-CN",
+                "sco" or "scots" or "scottish" => "sco",
                 _ => langRaw.Trim(),
             };
             if (!string.IsNullOrEmpty(normalized))
