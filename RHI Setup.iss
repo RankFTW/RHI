@@ -36,7 +36,8 @@ DisableDirPage=no
 OutputDir={#InstallerOutputDir}
 OutputBaseFilename=RHI-Setup
 SetupIconFile={#PublishDir}\icon.ico
-SolidCompression=yes
+; SolidCompression=no avoids ML false positives (e.g. DeepInstinct) on unsigned high-entropy solid LZMA2 blobs (~3.5 MB larger).
+SolidCompression=no
 WizardStyle=modern dynamic
 #if VER >= 0x06070000
 ; Inno Setup 6.7+ enables RedirectionGuard by default and passes it to [Run] children on elevated runs,
