@@ -42,6 +42,12 @@ internal sealed partial class DetailLayoutHost
     private Controls.WrapPanel? _tabRow;
     private bool _tabsApplied; // Tabs hid sections; Classic must show them again once
 
+    /// <summary>Called before showing a section in Tabs or Spotlight so lazy sections build on demand.</summary>
+    internal Action<string>? EnsureSectionBuilt { get; set; }
+
+    /// <summary>Lightweight summary text for a section that has not built its WinUI tree yet.</summary>
+    internal Func<string, string?>? GetLazySummary { get; set; }
+
     /// <summary>Key of the Overview tab (Tabs only; not a section).</summary>
     internal const string OverviewKey = "Overview";
 
@@ -105,6 +111,17 @@ internal sealed partial class DetailLayoutHost
     {
         _headers[key] = header;
         header.Visibility = IsTabs ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>Clears cached override section headers when switching games in lazy Tabs/Spotlight mode.</summary>
+    internal void ClearOverrideHeaders()
+    {
+        _headers.Remove("NeuralRendering");
+        _headers.Remove("NvidiaProfileDlss");
+        _headers.Remove("NvidiaProfileDriver");
+        _headers.Remove("Management");
+        _headers.Remove("Experimental");
+        _headers.Remove("Extras");
     }
 
     // ── Collapse state ────────────────────────────────────────────────────────
@@ -347,6 +364,7 @@ internal sealed partial class DetailLayoutHost
         CloseCog(ContentDialogResult.None); // settings opened in place belong to the old tab
         Settings.DetailSelectedTab = key;
         _window.ViewModel.SaveSettingsPublic();
+        EnsureSectionBuilt?.Invoke(key);
         ApplyTabSelection();
         _window.OnNavStateChanged();
     }

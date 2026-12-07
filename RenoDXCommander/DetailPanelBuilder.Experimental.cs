@@ -145,6 +145,11 @@ public partial class DetailPanelBuilder
     /// <summary>Rebuilds the Experimental section for <paramref name="card"/> if it's still the one shown (once per burst).</summary>
     public void RequestExperimentalRebuild(GameCardViewModel card)
     {
+        if (Layout.IsTabs && !_builtOverrideSections.Contains(ExperimentalSectionKey))
+        {
+            Layout.SummaryChanged();
+            return;
+        }
         if (_experimentalRebuildPending) return;
         _experimentalRebuildPending = true;
         var gen = _experimentalRebuildGen;

@@ -435,6 +435,9 @@ internal sealed partial class DetailLayoutHost
             : Math.Min(pageWidth, Math.Clamp(pageWidth * 0.62, 560, 980));
     }
 
+    /// <summary>The section key currently shown in the Spotlight slide-in panel, or null when closed.</summary>
+    internal string? ActivePanelKey => _panelOverlay?.Visibility == Visibility.Visible ? _panelKey : null;
+
     /// <summary>Opens a section (or Overview's component cards) in the slide-in panel.</summary>
     internal void OpenPanel(string key)
     {
@@ -461,6 +464,7 @@ internal sealed partial class DetailLayoutHost
         }
         else
         {
+            EnsureSectionBuilt?.Invoke(key);
             content = GetContainer(key);
             if (content != null) SectionsPanel.Children.Remove(content);
         }

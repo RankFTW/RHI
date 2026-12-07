@@ -59,6 +59,8 @@ public partial class DetailPanelBuilder
         _window = window;
         _dispatcherQueue = window.DispatcherQueue;
         Layout = new DetailLayoutHost(window);
+        Layout.EnsureSectionBuilt = EnsureOverrideSectionBuilt;
+        Layout.GetLazySummary = GetLazySectionSummary;
         _gameNameService = gameNameService;
         _peHeaderService = peHeaderService;
         _dlssPresetService = dlssPresetService;

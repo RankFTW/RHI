@@ -171,7 +171,8 @@ internal sealed partial class DetailLayoutHost
             TextTrimming = TextTrimming.CharacterEllipsis,
             Foreground = TabsTheme.B(TabsTheme.TextSecondary),
         };
-        if (!CopySummary(key, summary)) summary.Text = GlanceFallback(key);
+        if (!CopySummary(key, summary))
+            summary.Text = GetLazySummary?.Invoke(key) ?? GlanceFallback(key);
 
         var body = new StackPanel { Spacing = 6 };
         body.Children.Add(new TextBlock

@@ -17,9 +17,18 @@ public partial class DetailPanelBuilder
     internal const string WikiIncludedItem = "Use wiki";
     internal const string WikiExcludedItem = "Ignore wiki";
 
+    private readonly HashSet<string> _builtOverrideSections = new(StringComparer.Ordinal);
+    private GameCardViewModel? _overrideSectionsCard;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _lazyFillTimer;
+    private int _lazyFillGen;
+
+    private static readonly string[] LazyFillOrder =
+        { "NvidiaProfileDlss", "NvidiaProfileDriver", "Extras", "NeuralRendering", "Experimental", "Management" };
+
     /// <summary>
-    /// Builds every section below Components for <paramref name="card"/>. The name is historical: it also
-    /// built Game Overrides until 2.9.6.3.
+    /// Builds every section below Components for <paramref name="card"/> in Classic, or defers hidden
+    /// sections in Tabs / Spotlight until the user opens that tab/panel or pauses briefly on the game
+    /// (so rapid game browsing stays instant while At-a-Glance tiles still get their full colored summaries).
     /// </summary>
     public void BuildOverridesPanel(GameCardViewModel card)
     {
@@ -34,27 +43,166 @@ public partial class DetailPanelBuilder
         _panelScanCts.Cancel();
         _panelScanCts = new CancellationTokenSource();
 
-        var gameName = card.GameName;
-
         // Undo the 2.9.x bug that renamed a component's DLL to the "--------" placeholder
         if (_dllOverrideService.RepairPlaceholderNames(card)) card.NotifyAll();
 
-        BuildNeuralRenderingSection(card);
-        CrashReporter.Log($"[BuildOverridesPanel] NeuralRendering done: '{card.GameName}'");
-        BuildNvidiaProfileSection(card, gameName);
-        CrashReporter.Log($"[BuildOverridesPanel] NvidiaProfileDlss done: '{card.GameName}'");
-        BuildDriverProfileSection(card, gameName);
-        CrashReporter.Log($"[BuildOverridesPanel] NvidiaProfileDriver done: '{card.GameName}'");
+        _overrideSectionsCard = card;
+        _builtOverrideSections.Clear();
+        _lazyFillGen++;
+        _lazyFillTimer?.Stop();
 
-        BuildManagementSection(card, gameName);
-        CrashReporter.Log($"[BuildOverridesPanel] Dxvk+Management done: '{card.GameName}'");
+        if (!Layout.IsTabs)
+        {
+            // Classic: all 6 sections are visible simultaneously
+            EnsureOverrideSectionBuilt("NeuralRendering");
+            EnsureOverrideSectionBuilt("NvidiaProfileDlss");
+            EnsureOverrideSectionBuilt("NvidiaProfileDriver");
+            EnsureOverrideSectionBuilt("Management");
+            EnsureOverrideSectionBuilt("Experimental");
+            EnsureOverrideSectionBuilt("Extras");
+            return;
+        }
 
-        BuildExperimentalSection(card);
-        CrashReporter.Log($"[BuildOverridesPanel] Experimental done: '{card.GameName}'");
+        // Tabs / Spotlight: clear stale headers from the previous game, build ONLY the currently
+        // visible section (if any), show fast in-memory summaries immediately, then fill remaining
+        // sections one by one at Low priority once the user pauses on this game for 120ms.
+        Layout.ClearOverrideHeaders();
+        var visibleKey = Layout.IsSpotlight ? Layout.ActivePanelKey : Layout.SelectedTabKey;
+        if (!string.IsNullOrEmpty(visibleKey) && IsOverrideSectionKey(visibleKey))
+            EnsureOverrideSectionBuilt(visibleKey);
 
-        // Extras last: its SummaryChanged refreshes every section's tile / glance summary
-        BuildExtrasSection(card);
-        CrashReporter.Log($"[BuildOverridesPanel] Extras done: '{card.GameName}'");
+        Layout.SummaryChanged();
+        ScheduleLazySectionFill(card, _lazyFillGen);
+        CrashReporter.Log($"[BuildOverridesPanel] Lazy init for '{card.GameName}' (eagerly built: {(visibleKey != null && IsOverrideSectionKey(visibleKey) ? visibleKey : "none")})");
+    }
+
+    private void ScheduleLazySectionFill(GameCardViewModel card, int gen)
+    {
+        if (_lazyFillTimer == null)
+        {
+            _lazyFillTimer = _dispatcherQueue.CreateTimer();
+            _lazyFillTimer.Interval = TimeSpan.FromMilliseconds(120);
+            _lazyFillTimer.IsRepeating = false;
+        }
+        else
+        {
+            _lazyFillTimer.Stop();
+        }
+
+        // Rebind Tick to the current card/generation via a clean helper
+        _lazyFillPendingCard = card;
+        _lazyFillPendingGen = gen;
+        if (!_lazyFillTimerHooked)
+        {
+            _lazyFillTimerHooked = true;
+            _lazyFillTimer.Tick += (_, _) =>
+            {
+                if (_window.IsShuttingDown || !Layout.IsTabs) return;
+                if (_lazyFillPendingGen != _lazyFillGen || !ReferenceEquals(_lazyFillPendingCard, _overrideSectionsCard)) return;
+                EnqueueNextLazySection(_lazyFillPendingCard!, _lazyFillPendingGen, 0);
+            };
+        }
+        _lazyFillTimer.Start();
+    }
+
+    private GameCardViewModel? _lazyFillPendingCard;
+    private int _lazyFillPendingGen;
+    private bool _lazyFillTimerHooked;
+
+    private void EnqueueNextLazySection(GameCardViewModel card, int gen, int index)
+    {
+        if (_window.IsShuttingDown || !Layout.IsTabs) return;
+        if (gen != _lazyFillGen || !ReferenceEquals(card, _overrideSectionsCard)) return;
+
+        while (index < LazyFillOrder.Length && _builtOverrideSections.Contains(LazyFillOrder[index]))
+            index++;
+        if (index >= LazyFillOrder.Length) return;
+
+        var key = LazyFillOrder[index];
+        _dispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (_window.IsShuttingDown || !Layout.IsTabs) return;
+            if (gen != _lazyFillGen || !ReferenceEquals(card, _overrideSectionsCard)) return;
+            EnsureOverrideSectionBuilt(key);
+            EnqueueNextLazySection(card, gen, index + 1);
+        });
+    }
+
+    private static bool IsOverrideSectionKey(string key) => key is
+        "NeuralRendering" or "NvidiaProfileDlss" or "NvidiaProfileDriver" or
+        "Management" or "Experimental" or "Extras";
+
+    /// <summary>Builds a single override section on demand if not yet built for the current card.</summary>
+    internal void EnsureOverrideSectionBuilt(string key)
+    {
+        if (_window.IsShuttingDown || _overrideSectionsCard is not { } card) return;
+        if (!IsOverrideSectionKey(key) || !_builtOverrideSections.Add(key)) return;
+
+        var gameName = card.GameName;
+        switch (key)
+        {
+            case "NeuralRendering":
+                BuildNeuralRenderingSection(card);
+                CrashReporter.Log($"[BuildOverridesPanel] NeuralRendering done: '{gameName}'");
+                break;
+            case "NvidiaProfileDlss":
+                BuildNvidiaProfileSection(card, gameName);
+                CrashReporter.Log($"[BuildOverridesPanel] NvidiaProfileDlss done: '{gameName}'");
+                break;
+            case "NvidiaProfileDriver":
+                BuildDriverProfileSection(card, gameName);
+                CrashReporter.Log($"[BuildOverridesPanel] NvidiaProfileDriver done: '{gameName}'");
+                break;
+            case "Management":
+                BuildManagementSection(card, gameName);
+                CrashReporter.Log($"[BuildOverridesPanel] Dxvk+Management done: '{gameName}'");
+                break;
+            case "Experimental":
+                BuildExperimentalSection(card);
+                CrashReporter.Log($"[BuildOverridesPanel] Experimental done: '{gameName}'");
+                break;
+            case "Extras":
+                BuildExtrasSection(card);
+                CrashReporter.Log($"[BuildOverridesPanel] Extras done: '{gameName}'");
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Fast in-memory summary for a lazy section whose WinUI tree hasn't been built yet.
+    /// Zero disk I/O, zero NVAPI calls, zero WinUI control allocation.
+    /// </summary>
+    internal string? GetLazySectionSummary(string key)
+    {
+        var card = _overrideSectionsCard;
+        if (card == null) return null;
+
+        switch (key)
+        {
+            case "NvidiaProfileDlss":
+            {
+                var parts = new List<string>(3);
+                if (card.HasDlss) parts.Add($"SR {card.DlssInstalledVersion ?? "?"}");
+                if (card.HasDlssd) parts.Add($"RR {card.DlssdInstalledVersion ?? "?"}");
+                if (card.HasDlssg) parts.Add($"FG {card.DlssgInstalledVersion ?? "?"}");
+                return parts.Count > 0 ? string.Join("  ·  ", parts) : null;
+            }
+            case "NeuralRendering":
+                return card.HasDlssnr
+                    ? $"DLSS NR {card.DlssnrInstalledVersion ?? ""}".Trim()
+                    : null;
+            case "Extras":
+            {
+                var parts = new List<string>(4);
+                if (card.IsOsInstalled) parts.Add("OptiScaler");
+                if (card.DxvkStatus is GameStatus.Installed or GameStatus.UpdateAvailable) parts.Add("DXVK");
+                if (card.MfgAdaInstalled) parts.Add("MFG Unlock");
+                if (card.Rtx40MfgInstalled) parts.Add("RTX 40 MFG");
+                return parts.Count > 0 ? string.Join("  ·  ", parts) : null;
+            }
+            default:
+                return null;
+        }
     }
 
     /// <summary>Rebuilds only the two NVAPI-backed sections (DLSS presets + Driver Settings) once NVAPI finishes initializing.</summary>
@@ -62,7 +210,9 @@ public partial class DetailPanelBuilder
     {
         if (_window.IsShuttingDown) return;
         var gameName = card.GameName;
-        BuildNvidiaProfileSection(card, gameName);
-        BuildDriverProfileSection(card, gameName);
+        if (!Layout.IsTabs || _builtOverrideSections.Contains("NvidiaProfileDlss"))
+            BuildNvidiaProfileSection(card, gameName);
+        if (!Layout.IsTabs || _builtOverrideSections.Contains("NvidiaProfileDriver"))
+            BuildDriverProfileSection(card, gameName);
     }
 }

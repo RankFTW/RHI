@@ -267,6 +267,11 @@ public partial class DetailPanelBuilder
 
     public void RequestExtrasRebuild(GameCardViewModel card)
     {
+        if (Layout.IsTabs && !_builtOverrideSections.Contains("Extras"))
+        {
+            Layout.SummaryChanged();
+            return;
+        }
         if (_extrasRebuildPending) return;
         _extrasRebuildPending = true;
         var gen = _extrasRebuildGen;
