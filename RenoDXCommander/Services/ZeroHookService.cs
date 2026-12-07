@@ -1,17 +1,19 @@
-// ZeroHookService.cs — ZeroHook (GS-ZeroHook/ZeroHook, MIT): a third-party Windows tool that blocks overlay hook DLLs
-// and background bloat machine-wide and shows which DLLs are loaded in a running game. System-wide, not per game.
+// ZeroHookService.cs — ZeroHook (GS-ZeroHook/ZeroHook, GPL-3.0): a third-party Windows tool that blocks overlay hook
+// DLLs and background bloat machine-wide and shows which DLLs are loaded in a running game. System-wide, not per game.
 //
-// RHI downloads the author's release script (ZeroHook.ps1, the source the release exe is built from with PS2EXE) to
-//   %LocalAppData%\RHI\zerohook\ZeroHook.ps1  + version.txt
-// and runs it with Windows PowerShell, elevated (runas), console hidden. Run as a script, ZeroHook's Auto-Run copies
-// itself to C:\ProgramData\ZeroHook\ZeroHook.ps1 and its scheduled task (ZeroHook_AutoBlock) points there, so RHI's
-// copy can be updated or removed at any time without breaking Auto-Run. Updates: download to .tmp, verify size +
-// SHA-256 digest from the API, then File.Move overwrite.
+// RHI downloads the author's release executable (ZeroHook.exe, a minimal C# launcher embedding ZeroHook.ps1) to
+//   %LocalAppData%\RHI\zerohook\ZeroHook.exe  + version.txt
+// and launches it elevated (runas). Updates: download to .tmp, verify size + SHA-256 digest from the GitHub release
+// API, then File.Move overwrite (skipped if ZeroHook.exe is currently running, since Windows locks the running binary).
 //
-// Legacy (2.9.6.3 Beta 3-4): RHI used to download ZeroHook.exe to the same folder, and the exe's Auto-Run task points
-// straight at that exe. CleanUpLegacyExe deletes the old exe once the script is there, but never while that task
-// still starts it (the row tells the user to turn Auto-Run off and on in ZeroHook), while it runs, or when the task
-// can't be read. Purge Staging Files never touches this folder for the same reason.
+// Auto-Run (ZeroHook_AutoBlock): modern ZeroHook.exe copies itself to a protected admin-only copy under
+// C:\ProgramData\ZeroHook\ZeroHook.exe, so RHI's copy can be updated or removed without breaking Auto-Run. Older
+// ZeroHook.exe tasks may still point straight at our folder, so Remove() still refuses while ZeroHook.exe is running,
+// while ZeroHook_AutoBlock points at our ExePath, or when the task can't be read. Purge Staging Files never touches
+// this folder for the same reason.
+//
+// Migration: users upgrading from the previous ZeroHook.ps1 setup automatically download ZeroHook.exe and have the
+// leftover ZeroHook.ps1 cleaned up once ZeroHook.exe is verified and in place.
 // Tags are inconsistent ("v1.1.0", "v.1.0.6"): NormaliseTag strips the leading "v" and ".".
 
 using System.Diagnostics;
@@ -35,28 +37,22 @@ public readonly record struct ZeroHookTaskQuery(int ExitCode, string Output, str
 public interface IZeroHookService
 {
     string Folder { get; }
-    string ScriptPath { get; }
-    /// <summary>True when ZeroHook.ps1 (or the old ZeroHook.exe) is downloaded.</summary>
+    string ExePath { get; }
+    /// <summary>True when ZeroHook.exe (or a legacy ZeroHook.ps1) is downloaded.</summary>
     bool IsDownloaded { get; }
-    /// <summary>True when ZeroHook.ps1 is downloaded (what Open runs).</summary>
-    bool HasScript { get; }
-    /// <summary>"1.1.1" from version.txt (falls back to the script's $AppVersion / the old exe's FileVersion), or null.</summary>
+    /// <summary>True when ZeroHook.exe is downloaded (what Open runs).</summary>
+    bool HasExe { get; }
+    /// <summary>"1.3.3" from the exe's version info / version.txt (falls back to legacy script's $AppVersion), or null.</summary>
     string? InstalledVersion { get; }
     /// <summary>Latest release version from the last check, or null.</summary>
     string? LatestVersion { get; }
-    /// <summary>True while a silent update is downloading / swapping the script.</summary>
+    /// <summary>True while a silent update is downloading / swapping the executable.</summary>
     bool IsUpdating { get; }
     /// <summary>Why the last download failed, for the UI (null after a success).</summary>
     string? LastError { get; }
-    /// <summary>The old ZeroHook.exe is still in RHI's folder.</summary>
-    bool HasLegacyExe { get; }
-    /// <summary>The old exe's Auto-Run task still starts it: true / false, or null when not checked yet.</summary>
-    bool? LegacyAutoRunInUse { get; }
     bool IsRunning();
     Task<bool> EnsureDownloadedAsync(IProgress<double>? progress = null);
     Task UpdateIfNewerAsync(string caller);
-    /// <summary>Deletes the old exe when nothing uses it any more; updates <see cref="LegacyAutoRunInUse"/>.</summary>
-    Task CheckLegacyExeAsync(string caller);
     (ZeroHookLaunchResult Result, string? Error) Launch();
     /// <summary>Deletes the downloaded files. Returns why it was refused / failed, or null when removed.</summary>
     string? Remove();
@@ -65,14 +61,13 @@ public interface IZeroHookService
 public class ZeroHookService : IZeroHookService
 {
     private const string LatestApiUrl = "https://api.github.com/repos/GS-ZeroHook/ZeroHook/releases/latest";
-    public  const string RepoUrl        = "https://github.com/GS-ZeroHook/ZeroHook";
-    public  const string AssetName      = "ZeroHook.ps1";
-    public  const string LegacyExeName  = "ZeroHook.exe";
-    public  const string ProcessName    = "ZeroHook";
-    public  const string WindowTitle    = "ZeroHook";
-    public  const string TaskName       = "ZeroHook_AutoBlock";
+    public  const string RepoUrl          = "https://github.com/GS-ZeroHook/ZeroHook";
+    public  const string AssetName        = "ZeroHook.exe";
+    public  const string LegacyScriptName = "ZeroHook.ps1";
+    public  const string ProcessName      = "ZeroHook";
+    public  const string TaskName         = "ZeroHook_AutoBlock";
 
-    /// <summary>The folder (%LocalAppData%\RHI\zerohook). The old exe's Auto-Run task may still point into it.</summary>
+    /// <summary>The folder (%LocalAppData%\RHI\zerohook).</summary>
     public static string DefaultFolder { get; } = RhiPaths.Combine("zerohook");
 
     private readonly HttpClient?      _http;
@@ -86,14 +81,14 @@ public class ZeroHookService : IZeroHookService
     private long _assetSize = -1;
     private string? _assetSha256;
     private volatile bool _isUpdating;
-    private bool? _legacyAutoRunInUse;
 
     public string Folder { get; }
-    public string ScriptPath => Path.Combine(Folder, AssetName);
-    public string LegacyExePath => Path.Combine(Folder, LegacyExeName);
+    public string ExePath => Path.Combine(Folder, AssetName);
+    public string LegacyScriptPath => Path.Combine(Folder, LegacyScriptName);
     private string VersionFile => Path.Combine(Folder, "version.txt");
-    private string TmpPath => ScriptPath + ".tmp";
-    private string LegacyTmpPath => LegacyExePath + ".tmp";
+    private string TmpPath => ExePath + ".tmp";
+    private string OldExePath => ExePath + ".old";
+    private string LegacyScriptTmpPath => LegacyScriptPath + ".tmp";
 
     public ZeroHookService(HttpClient http, GitHubETagCache etagCache)
     {
@@ -113,13 +108,12 @@ public class ZeroHookService : IZeroHookService
 
     // ── State ─────────────────────────────────────────────────────────────────
 
-    public bool HasScript => File.Exists(ScriptPath);
-    public bool HasLegacyExe => File.Exists(LegacyExePath);
-    public bool IsDownloaded => HasScript || HasLegacyExe;
+    public bool HasExe => File.Exists(ExePath);
+    public bool HasLegacyScript => File.Exists(LegacyScriptPath);
+    public bool IsDownloaded => HasExe || HasLegacyScript;
     public bool IsUpdating => _isUpdating;
     public string? LatestVersion => _latestVersion;
     public string? LastError { get; private set; }
-    public bool? LegacyAutoRunInUse => HasLegacyExe ? _legacyAutoRunInUse : false;
 
     public string? InstalledVersion
     {
@@ -127,15 +121,20 @@ public class ZeroHookService : IZeroHookService
         {
             try
             {
-                if (HasScript)
+                if (HasExe)
+                {
+                    string? fileVer = File.Exists(VersionFile) && File.ReadAllText(VersionFile).Trim() is { Length: > 0 } v
+                        ? v : null;
+                    string? exeVer = ReadExeVersion(ExePath);
+                    // Prefer the binary's embedded version if ZeroHook updated itself in place ahead of version.txt
+                    if (exeVer != null && (fileVer == null || IsNewer(exeVer, fileVer)))
+                        return exeVer;
+                    return fileVer ?? exeVer;
+                }
+                if (HasLegacyScript)
                 {
                     if (File.Exists(VersionFile) && File.ReadAllText(VersionFile).Trim() is { Length: > 0 } v) return v;
-                    return ParseAppVersion(File.ReadAllText(ScriptPath));
-                }
-                if (HasLegacyExe)
-                {
-                    var fv = FileVersionInfo.GetVersionInfo(LegacyExePath).FileVersion;
-                    return string.IsNullOrWhiteSpace(fv) ? null : NormaliseTag(fv);
+                    return ParseAppVersion(File.ReadAllText(LegacyScriptPath));
                 }
                 return null;
             }
@@ -144,6 +143,24 @@ public class ZeroHookService : IZeroHookService
                 CrashReporter.Log($"[ZeroHookService.InstalledVersion] {ex.Message}");
                 return null;
             }
+        }
+    }
+
+    private static string? ReadExeVersion(string exePath)
+    {
+        try
+        {
+            var vi = FileVersionInfo.GetVersionInfo(exePath);
+            var rawProd = vi.ProductVersion?.Split('+')[0].Trim();
+            if (!string.IsNullOrWhiteSpace(rawProd))
+                return NormaliseTag(rawProd);
+            if (!string.IsNullOrWhiteSpace(vi.FileVersion))
+                return NormaliseTag(vi.FileVersion);
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FileNotFoundException)
+        {
+            return null;
         }
     }
 
@@ -158,7 +175,7 @@ public class ZeroHookService : IZeroHookService
         return t.Trim();
     }
 
-    /// <summary>The script's <c>$AppVersion = "1.1.1"</c> line, or null.</summary>
+    /// <summary>The legacy script's <c>$AppVersion = "1.1.1"</c> line, or null.</summary>
     public static string? ParseAppVersion(string? script)
     {
         if (string.IsNullOrEmpty(script)) return null;
@@ -240,8 +257,8 @@ public class ZeroHookService : IZeroHookService
     }
 
     /// <summary>
-    /// Keeps <paramref name="tmpPath"/> as the script when its size (and SHA-256, when known) match; otherwise deletes it
-    /// and leaves the current script alone. Writes version.txt on success. Never deletes the current script first.
+    /// Keeps <paramref name="tmpPath"/> as ZeroHook.exe when its size (and SHA-256, when known) match; otherwise deletes it
+    /// and leaves the current copy alone. Writes version.txt on success. Never deletes the current copy first.
     /// </summary>
     public bool TryInstallVerified(string tmpPath, long expectedSize, string? expectedSha256, string version)
     {
@@ -268,7 +285,7 @@ public class ZeroHookService : IZeroHookService
             }
             else CrashReporter.Log("[ZeroHookService.TryInstallVerified] No digest in the release: checked the size only");
 
-            File.Move(tmpPath, ScriptPath, overwrite: true);
+            File.Move(tmpPath, ExePath, overwrite: true);
             File.WriteAllText(VersionFile, version);
             return true;
         }
@@ -290,74 +307,25 @@ public class ZeroHookService : IZeroHookService
     // ── Running ───────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// ZeroHook's window is open (a PowerShell process with a top-level window titled "ZeroHook"; titles are readable
-    /// from an elevated process, command lines aren't), or the old exe runs from our folder. Used for the row's status
-    /// and to keep the old exe while it runs. A ZeroHook.exe process whose path can't be read counts as ours, to be safe.
+    /// True when ZeroHook.exe is running from our folder. A ZeroHook process whose image path can't be read counts as
+    /// ours, to be safe (prevents overwriting or deleting a running elevated instance).
     /// </summary>
     public bool IsRunning()
     {
         if (_isRunningOverride != null) return _isRunningOverride();
-        return ScriptWindowOpen() || LegacyExeRunning();
-    }
-
-    private bool LegacyExeRunning()
-    {
-        if (_isRunningOverride != null) return _isRunningOverride();
         Process[] procs;
         try { procs = Process.GetProcessesByName(ProcessName); }
-        catch (InvalidOperationException ex) { CrashReporter.Log($"[ZeroHookService.LegacyExeRunning] {ex.Message}"); return false; }
+        catch (InvalidOperationException ex) { CrashReporter.Log($"[ZeroHookService.IsRunning] {ex.Message}"); return false; }
         try
         {
             foreach (var p in procs)
             {
                 var path = GetProcessImagePath(p.Id);
-                if (path == null || PathsEqual(path, LegacyExePath)) return true;
+                if (path == null || PathsEqual(path, ExePath)) return true;
             }
             return false;
         }
         finally { foreach (var p in procs) p.Dispose(); }
-    }
-
-    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetWindowTextW(IntPtr hWnd, StringBuilder text, int maxCount);
-
-    [DllImport("user32.dll")]
-    private static extern bool IsWindowVisible(IntPtr hWnd);
-
-    private static bool ScriptWindowOpen()
-    {
-        var hostPids = new HashSet<uint>();
-        foreach (var name in new[] { "powershell", "pwsh" })
-        {
-            try
-            {
-                foreach (var p in Process.GetProcessesByName(name)) { hostPids.Add((uint)p.Id); p.Dispose(); }
-            }
-            catch (InvalidOperationException ex) { CrashReporter.Log($"[ZeroHookService.ScriptWindowOpen] {ex.Message}"); }
-        }
-        if (hostPids.Count == 0) return false;
-
-        bool found = false;
-        var sb = new StringBuilder(64);
-        EnumWindows((h, _) =>
-        {
-            if (!IsWindowVisible(h)) return true;
-            GetWindowThreadProcessId(h, out var pid);
-            if (!hostPids.Contains(pid)) return true;
-            sb.Clear();
-            GetWindowTextW(h, sb, sb.Capacity);
-            if (sb.ToString().Equals(WindowTitle, StringComparison.Ordinal)) { found = true; return false; }
-            return true;
-        }, IntPtr.Zero);
-        return found;
     }
 
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
@@ -381,7 +349,7 @@ public class ZeroHookService : IZeroHookService
         finally { NativeInterop.CloseHandle(h); }
     }
 
-    // ── Legacy exe Auto-Run ───────────────────────────────────────────────────
+    // ── Auto-Run / legacy cleanup ─────────────────────────────────────────────
 
     /// <summary>schtasks /Query /TN ZeroHook_AutoBlock /XML, hidden, 5 s timeout.</summary>
     private static ZeroHookTaskQuery RunSchtasksQuery()
@@ -416,8 +384,8 @@ public class ZeroHookService : IZeroHookService
         }
     }
 
-    /// <summary>What the Auto-Run task points at, compared against the old exe in RHI's folder.</summary>
-    public ZeroHookAutoRunState QueryLegacyAutoRun()
+    /// <summary>What the Auto-Run task points at, compared against our ZeroHook.exe.</summary>
+    public ZeroHookAutoRunState QueryAutoRun()
     {
         var q = _queryTask();
         bool? taskFile = null;
@@ -425,57 +393,38 @@ public class ZeroHookService : IZeroHookService
         {
             try { taskFile = File.Exists(Path.Combine(Environment.SystemDirectory, "Tasks", TaskName)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { CrashReporter.Log($"[ZeroHookService.QueryLegacyAutoRun] Couldn't check the task file — {ex.Message}"); }
+            { CrashReporter.Log($"[ZeroHookService.QueryAutoRun] Couldn't check the task file — {ex.Message}"); }
         }
-        var state = AutoRunStateFrom(q, LegacyExePath, taskFile);
+        var state = AutoRunStateFrom(q, ExePath, taskFile);
         if (state == ZeroHookAutoRunState.Unknown)
-            CrashReporter.Log($"[ZeroHookService.QueryLegacyAutoRun] Couldn't read the {TaskName} task (exit {q.ExitCode}{(q.TimedOut ? ", timed out" : "")}): {q.Error.Trim()}");
+            CrashReporter.Log($"[ZeroHookService.QueryAutoRun] Couldn't read the {TaskName} task (exit {q.ExitCode}{(q.TimedOut ? ", timed out" : "")}): {q.Error.Trim()}");
         return state;
     }
 
     /// <summary>
-    /// Deletes the old ZeroHook.exe once the script is downloaded, unless it runs, Auto-Run still starts it, or the task
-    /// can't be read. Sets <see cref="_legacyAutoRunInUse"/>. Caller holds _lock (or is a test).
+    /// Deletes the legacy ZeroHook.ps1 once ZeroHook.exe is in place (the script's Auto-Run copied itself to
+    /// C:\ProgramData\ZeroHook\ZeroHook.ps1, so removing RHI's copy is always safe), plus any leftover .old from
+    /// ZeroHook's own self-updater. Caller holds _lock (or is a test).
     /// </summary>
-    public void CleanUpLegacyExeCore(string caller)
+    public void CleanUpLegacyScriptCore(string caller)
     {
-        if (!HasLegacyExe) { _legacyAutoRunInUse = false; return; }
-        var state = QueryLegacyAutoRun();
-        _legacyAutoRunInUse = state == ZeroHookAutoRunState.OurExe;
-        if (state is ZeroHookAutoRunState.OurExe or ZeroHookAutoRunState.Unknown)
-        {
-            CrashReporter.Log($"[{caller}] Old ZeroHook.exe kept: Auto-Run {(state == ZeroHookAutoRunState.OurExe ? "still starts it" : "couldn't be read")}");
-            return;
-        }
-        if (!HasScript) return; // the script isn't downloaded yet: keep the exe so ZeroHook still works
-        if (LegacyExeRunning())
-        {
-            CrashReporter.Log($"[{caller}] Old ZeroHook.exe kept: it's running");
-            return;
-        }
+        DeleteQuietly(OldExePath);
+        if (!HasExe || !HasLegacyScript) return;
         try
         {
-            File.Delete(LegacyExePath);
-            DeleteQuietly(LegacyTmpPath);
-            CrashReporter.Log($"[{caller}] Old ZeroHook.exe removed (replaced by ZeroHook.ps1)");
+            File.Delete(LegacyScriptPath);
+            DeleteQuietly(LegacyScriptTmpPath);
+            CrashReporter.Log($"[{caller}] Legacy ZeroHook.ps1 removed (replaced by ZeroHook.exe)");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            CrashReporter.Log($"[{caller}] Couldn't remove the old ZeroHook.exe — {ex.Message}");
+            CrashReporter.Log($"[{caller}] Couldn't remove legacy ZeroHook.ps1 — {ex.Message}");
         }
     }
 
-    public Task CheckLegacyExeAsync(string caller) => Task.Run(async () =>
-    {
-        if (!HasLegacyExe) return;
-        await _lock.WaitAsync().ConfigureAwait(false);
-        try { CleanUpLegacyExeCore(caller); }
-        finally { _lock.Release(); }
-    });
-
     // ── Release / download ────────────────────────────────────────────────────
 
-    /// <summary>Reads the latest release (ETag-cached). True when it has a ZeroHook.ps1 asset.</summary>
+    /// <summary>Reads the latest release (ETag-cached). True when it has a ZeroHook.exe asset.</summary>
     private async Task<bool> CheckLatestAsync()
     {
         if (_http == null || _etagCache == null) return false;
@@ -519,7 +468,7 @@ public class ZeroHookService : IZeroHookService
         }
     }
 
-    /// <summary>Downloads the latest release script to .tmp and swaps it in after verification. Caller holds _lock.</summary>
+    /// <summary>Downloads the latest release exe to .tmp and swaps it in after verification. Caller holds _lock.</summary>
     private async Task<bool> DownloadAndSwapAsync(IProgress<double>? progress)
     {
         if (_http == null || _assetUrl == null || _latestVersion == null) return false;
@@ -565,14 +514,18 @@ public class ZeroHookService : IZeroHookService
         }
     }
 
-    /// <summary>Makes sure ZeroHook.ps1 is downloaded (also for users who only have the old exe).</summary>
+    /// <summary>Makes sure ZeroHook.exe is downloaded (also upgrades users who only have the legacy ZeroHook.ps1).</summary>
     public async Task<bool> EnsureDownloadedAsync(IProgress<double>? progress = null)
     {
         await _lock.WaitAsync().ConfigureAwait(false);
         try
         {
             LastError = null;
-            if (HasScript) return true;
+            if (HasExe)
+            {
+                CleanUpLegacyScriptCore("ZeroHookService.EnsureDownloaded");
+                return true;
+            }
             if (!await CheckLatestAsync().ConfigureAwait(false))
             {
                 LastError = L("Couldn't find ZeroHook's latest release on GitHub. Try again later.");
@@ -580,7 +533,7 @@ public class ZeroHookService : IZeroHookService
             }
             bool ok = await DownloadAndSwapAsync(progress).ConfigureAwait(false);
             CrashReporter.Log($"[ZeroHookService.EnsureDownloaded] {(ok ? $"Downloaded {_latestVersion}" : "Failed — " + LastError)}");
-            if (ok) CleanUpLegacyExeCore("ZeroHookService.EnsureDownloaded");
+            if (ok) CleanUpLegacyScriptCore("ZeroHookService.EnsureDownloaded");
             return ok;
         }
         finally { _lock.Release(); }
@@ -593,23 +546,27 @@ public class ZeroHookService : IZeroHookService
         if (!await _lock.WaitAsync(0).ConfigureAwait(false)) return; // a download is already under way
         try
         {
-            // The script can be replaced while ZeroHook runs (PowerShell has already read it), so no running check
+            if (HasExe && IsRunning())
+            {
+                CrashReporter.Log($"[{caller}] ZeroHook is running — skipping update");
+                return;
+            }
             if (await CheckLatestAsync().ConfigureAwait(false))
             {
-                // Only the old exe: download the script (its version is the script's, not the exe's)
-                var installed = HasScript ? InstalledVersion : null;
+                // Legacy script only: download the exe (upgrade from ZeroHook.ps1 to ZeroHook.exe)
+                var installed = HasExe ? InstalledVersion : null;
                 if (!IsNewer(_latestVersion, installed))
                     CrashReporter.Log($"[{caller}] ZeroHook {installed} is current");
                 else
                 {
                     _isUpdating = true;
                     bool ok = await DownloadAndSwapAsync(null).ConfigureAwait(false);
-                    CrashReporter.Log($"[{caller}] ZeroHook {installed ?? "(old exe)"} → {_latestVersion}: {(ok ? "updated" : "update failed, kept the current copy — " + LastError)}");
+                    CrashReporter.Log($"[{caller}] ZeroHook {installed ?? "(legacy script)"} → {_latestVersion}: {(ok ? "updated" : "update failed, kept the current copy — " + LastError)}");
                     if (ok) UpdateHistory.Record("Experimental", "ZeroHook", installed, _latestVersion); // Component Updates window
                     if (!ok) LastError = null; // the current copy still works: don't show an error for a silent update
                 }
             }
-            CleanUpLegacyExeCore(caller);
+            CleanUpLegacyScriptCore(caller);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -624,25 +581,16 @@ public class ZeroHookService : IZeroHookService
 
     // ── Launch / remove ───────────────────────────────────────────────────────
 
-    /// <summary>Windows PowerShell 5.1 (ZeroHook's WPF window needs it; always present on Windows 10 / 11).</summary>
-    private static string PowerShellExe => Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-
-    /// <summary>The PowerShell arguments that run <paramref name="scriptPath"/>.</summary>
-    public static string LaunchArguments(string scriptPath)
-        => $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"";
-
     public (ZeroHookLaunchResult Result, string? Error) Launch()
     {
-        if (!HasScript) return (ZeroHookLaunchResult.NotDownloaded, L("ZeroHook isn't downloaded."));
+        if (!HasExe) return (ZeroHookLaunchResult.NotDownloaded, L("ZeroHook isn't downloaded."));
         try
         {
-            // runas: the UAC prompt (none in Admin Mode); WindowStyle Hidden keeps the console out of sight, ZeroHook's
-            // own window still shows. Started elevated straight away, so ZeroHook doesn't relaunch itself with a console.
-            using var p = Process.Start(new ProcessStartInfo(PowerShellExe, LaunchArguments(ScriptPath))
+            // runas: triggers the UAC prompt (none in Admin Mode) so ZeroHook starts elevated directly
+            using var p = Process.Start(new ProcessStartInfo(ExePath)
             {
                 UseShellExecute = true,
                 Verb = "runas",
-                WindowStyle = ProcessWindowStyle.Hidden,
                 WorkingDirectory = Folder,
             });
             CrashReporter.Log("[ZeroHookService.Launch] Started");
@@ -660,37 +608,36 @@ public class ZeroHookService : IZeroHookService
         }
     }
 
-    public static string RefuseRunningText => L("The old ZeroHook.exe is running. Close ZeroHook first, then remove it.");
+    public static string RefuseRunningText => L("ZeroHook is running. Close ZeroHook first, then remove it.");
     public static string RefuseAutoRunText => L(
-        "ZeroHook's Auto-Run still starts the old ZeroHook.exe every time you sign in. Open ZeroHook, turn Auto-Run off "
+        "ZeroHook's Auto-Run still starts RHI's copy of ZeroHook.exe every time you sign in. Open ZeroHook, turn Auto-Run off "
         + "there (and on again if you want to keep it), then remove it here. (Removing it first would leave a scheduled "
         + "task pointing at a missing file.)");
     public static string RefuseUnknownText => L(
-        "RHI couldn't check whether ZeroHook's Auto-Run still starts the old ZeroHook.exe, so it left ZeroHook in place. "
+        "RHI couldn't check whether ZeroHook's Auto-Run still starts RHI's copy of ZeroHook.exe, so it left ZeroHook in place. "
         + "Open ZeroHook, turn Auto-Run off (and on again if you want to keep it), then try again.");
 
     public string? Remove()
     {
         if (!IsDownloaded) return null;
-        // Only the old exe needs guarding: Auto-Run made by the script runs ZeroHook's own copy in ProgramData
-        if (HasLegacyExe)
+        if (HasExe)
         {
-            if (LegacyExeRunning()) return RefuseRunningText;
-            switch (QueryLegacyAutoRun())
+            if (IsRunning()) return RefuseRunningText;
+            switch (QueryAutoRun())
             {
-                case ZeroHookAutoRunState.OurExe:  CrashReporter.Log("[ZeroHookService.Remove] Refused: Auto-Run points at the old exe"); _legacyAutoRunInUse = true; return RefuseAutoRunText;
+                case ZeroHookAutoRunState.OurExe:  CrashReporter.Log("[ZeroHookService.Remove] Refused: Auto-Run points at our exe"); return RefuseAutoRunText;
                 case ZeroHookAutoRunState.Unknown: CrashReporter.Log("[ZeroHookService.Remove] Refused: Auto-Run task couldn't be read"); return RefuseUnknownText;
             }
         }
         try
         {
             // Only RHI's files: anything else in the folder stays
-            if (HasLegacyExe) File.Delete(LegacyExePath);
-            if (HasScript) File.Delete(ScriptPath);
+            if (HasExe) File.Delete(ExePath);
+            if (HasLegacyScript) File.Delete(LegacyScriptPath);
             DeleteQuietly(VersionFile);
             DeleteQuietly(TmpPath);
-            DeleteQuietly(LegacyTmpPath);
-            _legacyAutoRunInUse = false;
+            DeleteQuietly(OldExePath);
+            DeleteQuietly(LegacyScriptTmpPath);
             if (Directory.Exists(Folder) && !Directory.EnumerateFileSystemEntries(Folder).Any()) Directory.Delete(Folder);
             CrashReporter.Log("[ZeroHookService.Remove] Removed");
             return null;

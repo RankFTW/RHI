@@ -27,6 +27,7 @@
 - **Browser-style Back and Forward navigation.** Your mouse's Back / Forward buttons (and `Alt+Left` / `Alt+Right`) now move through pages, games, Tabs sections, Spotlight panels and Settings sections.
 - **Easier closing & keyboard navigation.** Press `Esc` to step back out of ⚙ settings panels and Spotlight side panels, use `Left` / `Right` arrow keys to step between Spotlight sections, and click outside any closeable dialog (or press mouse Back) to dismiss it.
 - **Luma wiki Discord links.** Luma mods hosted on Discord (such as *Resident Evil 4 (2005)*) now show **Get on Discord** and open directly in the Discord desktop app when installed, or in your browser otherwise (thanks to DristoforColumb).
+- **ZeroHook now uses ZeroHook.exe.** RHI now downloads and launches the official `ZeroHook.exe` from GitHub releases (verified by size and SHA-256 checksum) instead of running the PowerShell script, automatically migrating existing users and cleaning up the old script.
 
 ### Bug Fixes
 - Fixed RHI getting stuck in the background after an update when `%LocalAppData%\RHI` uses a Windows folder junction, and added a clean error dialog if startup ever fails (thanks to Starodubysko).

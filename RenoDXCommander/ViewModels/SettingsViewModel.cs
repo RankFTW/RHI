@@ -171,7 +171,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _controlPipeEnabled = true;
     /// <summary>Spotlight: show the selected Steam game's achievements (opt-in, Settings › Achievements).</summary>
     [ObservableProperty] private bool _steamAchievements;
-    /// <summary>Settings › Tools › ZeroHook: RHI updates its downloaded ZeroHook script (off by default: ZeroHook updates itself).</summary>
+    /// <summary>Settings › Tools › ZeroHook: RHI updates its downloaded ZeroHook executable (off by default: ZeroHook updates itself).</summary>
     [ObservableProperty] private bool _zeroHookAutoUpdate;
     /// <summary>Settings › Tools › ZeroHook: the ZeroHook item in the top bar (default on).</summary>
     [ObservableProperty] private bool _showZeroHookInTopBar = true;

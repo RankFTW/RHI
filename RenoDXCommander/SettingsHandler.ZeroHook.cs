@@ -1,7 +1,7 @@
 // SettingsHandler.ZeroHook.cs -- "ZeroHook" card in Settings › Tools & Maintenance (after Backup and restore).
 // ZeroHook is a system-wide third-party tool opened from the top bar (MainWindow.ZeroHook.cs). The card has:
 // left = Show in top bar (default on) and Automatic updates (off by default: ZeroHook updates itself);
-// right = installed version + Open / Update now / GitHub page / Remove, and the old ZeroHook.exe Auto-Run note.
+// right = installed version + Open / Update now / GitHub page / Remove.
 // Built in C# (XAML constraint), inserted the first time Settings opens and refreshed on each open.
 
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +18,6 @@ public partial class SettingsHandler
     private Border? _zeroHookCard;
     private TextBlock? _zeroHookVersionText;
     private TextBlock? _zeroHookStatus;
-    private TextBlock? _zeroHookLegacyNote;
     private Button? _zeroHookOpenBtn;
     private Button? _zeroHookUpdateBtn;
     private Button? _zeroHookRemoveBtn;
@@ -102,17 +101,6 @@ public partial class SettingsHandler
             _zeroHookRemoveBtn.Click += async (s, e) => await RunZeroHookActionAsync("Remove", RemoveZeroHookAsync);
             buttons.Children.Add(_zeroHookRemoveBtn);
             right.Children.Add(buttons);
-
-            _zeroHookLegacyNote = new TextBlock
-            {
-                Text = L("Auto-Run is still using the old ZeroHook.exe, which RHI no longer updates. Open ZeroHook and turn "
-                     + "Auto-Run off and on again to switch it to the new version."),
-                Style = FindStyle("SettingsNoteStyle"),
-                Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush),
-                TextWrapping = TextWrapping.Wrap,
-                Visibility = Visibility.Collapsed,
-            };
-            right.Children.Add(_zeroHookLegacyNote);
 
             _zeroHookStatus = new TextBlock
             {
@@ -198,45 +186,21 @@ public partial class SettingsHandler
                 _zeroHookVersionText.Text = svc.IsUpdating ? L("Updating...")
                     : !downloaded ? L("Not downloaded")
                     : version != null ? "v" + version : L("Downloaded");
-                ToolTipService.SetToolTip(_zeroHookVersionText, downloaded ? L("Downloaded to {0}.", svc.ScriptPath) : null);
+                ToolTipService.SetToolTip(_zeroHookVersionText, downloaded ? L("Downloaded to {0}.", svc.ExePath) : null);
             }
             if (_zeroHookOpenBtn != null)
             {
                 _zeroHookOpenBtn.Visibility = pulled ? Visibility.Collapsed : Visibility.Visible;
                 _zeroHookOpenBtn.Content = downloaded ? L("Open") : L("Download and open");
             }
-            if (_zeroHookUpdateBtn != null) _zeroHookUpdateBtn.Visibility = svc.HasScript && !pulled ? Visibility.Visible : Visibility.Collapsed;
+            if (_zeroHookUpdateBtn != null) _zeroHookUpdateBtn.Visibility = svc.HasExe && !pulled ? Visibility.Visible : Visibility.Collapsed;
             if (_zeroHookRemoveBtn != null) _zeroHookRemoveBtn.Visibility = downloaded ? Visibility.Visible : Visibility.Collapsed;
-            if (_zeroHookLegacyNote != null)
-            {
-                _zeroHookLegacyNote.Visibility = svc.HasLegacyExe && svc.LegacyAutoRunInUse == true ? Visibility.Visible : Visibility.Collapsed;
-                if (svc.HasLegacyExe && svc.LegacyAutoRunInUse == null) _ = RecheckZeroHookLegacyAsync(svc);
-            }
             if (pulled && _zeroHookStatus != null)
                 SetZeroHookStatus(L("ZeroHook has been taken out of RHI for now. You can still remove the downloaded copy."), error: false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             CrashReporter.Log($"[SettingsHandler.RefreshZeroHookCard] Failed — {ex.Message}");
-        }
-    }
-
-    /// <summary>Checks the old exe's Auto-Run off the UI thread, then refreshes the card.</summary>
-    private async Task RecheckZeroHookLegacyAsync(IZeroHookService svc)
-    {
-        try
-        {
-            await svc.CheckLegacyExeAsync("SettingsHandler.ZeroHook");
-            if (_window.LifetimeToken.IsCancellationRequested) return;
-            _window.DispatcherQueue?.TryEnqueue(() =>
-            {
-                if (_zeroHookLegacyNote != null)
-                    _zeroHookLegacyNote.Visibility = svc.HasLegacyExe && svc.LegacyAutoRunInUse == true ? Visibility.Visible : Visibility.Collapsed;
-            });
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            CrashReporter.Log($"[SettingsHandler.ZeroHook] Old exe check failed — {ex.Message}");
         }
     }
 
@@ -262,6 +226,11 @@ public partial class SettingsHandler
     private async Task UpdateZeroHookNowAsync()
     {
         var svc = ZeroHookSvc;
+        if (svc.HasExe && svc.IsRunning())
+        {
+            SetZeroHookStatus(L("ZeroHook is running. Close ZeroHook first, then update."), error: true);
+            return;
+        }
         SetZeroHookStatus(L("Checking for a new ZeroHook release..."), error: false);
         var before = svc.InstalledVersion;
         await svc.UpdateIfNewerAsync("SettingsHandler.ZeroHook");

@@ -2,7 +2,7 @@
 // third-party tool that blocks overlay hooks and background bloat machine-wide and shows which DLLs a running game has
 // loaded; it isn't per game, so it lives in the top bar (it was an Experimental row until v2.9.6.4 Beta 6).
 // Clicking it shows a one-time friendly introduction (Settings.ZeroHookNoticeSeen; RHI endorses ZeroHook, so no scary warning), then downloads the author's release
-// script if needed and runs it in Windows PowerShell as administrator (ZeroHookService). Shown while
+// executable (ZeroHook.exe) if needed and launches it as administrator (ZeroHookService). Shown while
 // Settings.ShowZeroHookInTopBar is on and the manifest hasn't pulled it (featureFlags.experimentalHidden "zerohook").
 // Settings › Tools › ZeroHook (SettingsHandler.ZeroHook.cs) has the switch, automatic updates, version and Remove.
 
@@ -66,7 +66,7 @@ public sealed partial class MainWindow
     internal async Task DownloadAndOpenZeroHookAsync(XamlRoot? xamlRoot)
     {
         var svc = App.Services.GetRequiredService<IZeroHookService>();
-        if (!svc.HasScript) // not downloaded, or only the old ZeroHook.exe
+        if (!svc.HasExe) // not downloaded, or only the legacy ZeroHook.ps1
         {
             ShowStatusBarMessage(L("Downloading ZeroHook..."), TimeSpan.FromSeconds(30));
             // Created on the UI thread, so the reports come back on it

@@ -5420,5 +5420,9 @@
   "Get on Discord": "Get on Discord",
   "Installing RE Framework...": "Installin' RE Framework...",
   "ReShade install failed or was cancelled.": "ReShade install failed or wis cancelled.",
-  "⚠ RE Framework install failed.": "⚠ RE Framework install failed."
+  "⚠ RE Framework install failed.": "⚠ RE Framework install failed.",
+  "RHI couldn't check whether ZeroHook's Auto-Run still starts RHI's copy of ZeroHook.exe, so it left ZeroHook in place. Open ZeroHook, turn Auto-Run off (and on again if you want to keep it), then try again.": "RHI couldnae check whether ZeroHook's Auto-Run still starts RHI's copy o' ZeroHook.exe, sae it left ZeroHook in place. Open ZeroHook, turn Auto-Run aff (an' on again if ye want tae keep it), then try again.",
+  "ZeroHook is running. Close ZeroHook first, then remove it.": "ZeroHook is runnin'. Close ZeroHook first, then remove it.",
+  "ZeroHook is running. Close ZeroHook first, then update.": "ZeroHook is runnin'. Close ZeroHook first, then update.",
+  "ZeroHook's Auto-Run still starts RHI's copy of ZeroHook.exe every time you sign in. Open ZeroHook, turn Auto-Run off there (and on again if you want to keep it), then remove it here. (Removing it first would leave a scheduled task pointing at a missing file.)": "ZeroHook's Auto-Run still starts RHI's copy o' ZeroHook.exe ilka time ye sign in. Open ZeroHook, turn Auto-Run aff there (an' on again if ye want tae keep it), then remove it here. (Removin' it first wad leave a scheduled task pointin' at a missin' file.)"
 }

@@ -5453,5 +5453,9 @@
   "Get on Discord": "Auf Discord holen",
   "Installing RE Framework...": "RE Framework wird installiert...",
   "ReShade install failed or was cancelled.": "ReShade-Installation fehlgeschlagen oder abgebrochen.",
-  "⚠ RE Framework install failed.": "⚠ RE Framework-Installation fehlgeschlagen."
+  "⚠ RE Framework install failed.": "⚠ RE Framework-Installation fehlgeschlagen.",
+  "RHI couldn't check whether ZeroHook's Auto-Run still starts RHI's copy of ZeroHook.exe, so it left ZeroHook in place. Open ZeroHook, turn Auto-Run off (and on again if you want to keep it), then try again.": "RHI konnte nicht prüfen, ob der Auto-Run von ZeroHook noch RHIs Kopie von ZeroHook.exe startet, und hat ZeroHook daher belassen. Öffne ZeroHook, schalte Auto-Run aus (und wieder ein, wenn du es behalten möchtest) und versuche es erneut.",
+  "ZeroHook is running. Close ZeroHook first, then remove it.": "ZeroHook läuft gerade. Schließe ZeroHook zuerst und entferne es dann.",
+  "ZeroHook is running. Close ZeroHook first, then update.": "ZeroHook läuft gerade. Schließe ZeroHook zuerst und aktualisiere es dann.",
+  "ZeroHook's Auto-Run still starts RHI's copy of ZeroHook.exe every time you sign in. Open ZeroHook, turn Auto-Run off there (and on again if you want to keep it), then remove it here. (Removing it first would leave a scheduled task pointing at a missing file.)": "Der Auto-Run von ZeroHook startet bei jeder Anmeldung noch RHIs Kopie von ZeroHook.exe. Öffne ZeroHook, schalte Auto-Run dort aus (und wieder ein, wenn du es behalten möchtest) und entferne es dann hier. (Ein vorheriges Entfernen würde eine geplante Aufgabe hinterlassen, die auf eine fehlende Datei zeigt.)"
 }

@@ -564,15 +564,13 @@ public partial class MainViewModel
 
     /// <summary>
     /// ZeroHook: silent update only when the user turned on Automatic updates (Settings › Tools › ZeroHook) (off by default, because ZeroHook
-    /// has its own updater and RHI replacing the script could get in its way). Off still clears up the old ZeroHook.exe.
+    /// has its own updater and RHI replacing the executable could get in its way).
     /// </summary>
     private async Task UpdateZeroHookIfEnabledAsync(string caller)
     {
+        if (!_settingsViewModel.ZeroHookAutoUpdate) return;
         var zeroHook = App.Services.GetRequiredService<IZeroHookService>();
-        if (_settingsViewModel.ZeroHookAutoUpdate)
-            await zeroHook.UpdateIfNewerAsync(caller);
-        else if (zeroHook.HasLegacyExe)
-            await zeroHook.CheckLegacyExeAsync(caller);
+        await zeroHook.UpdateIfNewerAsync(caller);
     }
 }
 
