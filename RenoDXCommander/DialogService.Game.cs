@@ -942,7 +942,7 @@ public partial class DialogService
         var taskName = "RHI Admin Mode";
 
         // Create the task (triggers UAC)
-        var createArgs = $"/Create /TN \"{taskName}\" /TR \"\\\"{exePath}\\\"\" /SC ONCE /ST 00:00 /SD 01/01/2000 /RL HIGHEST /F";
+        var createArgs = Services.AdminTaskXml.WriteAndGetCreateArgs(taskName, exePath);
         var psi = new System.Diagnostics.ProcessStartInfo("schtasks.exe", createArgs)
         {
             UseShellExecute = true,

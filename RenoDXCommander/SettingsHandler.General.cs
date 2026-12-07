@@ -550,10 +550,10 @@ public partial class SettingsHandler
     private static void CreateAdminTask()
     {
         var exePath = Environment.ProcessPath ?? System.Reflection.Assembly.GetExecutingAssembly().Location;
-        // Create a scheduled task that runs RHI with highest privileges — no auto-start trigger.
-        // Uses /SC ONCE with a past date so the task exists but never auto-triggers.
+        // Create a scheduled task that runs RHI with highest privileges — no auto-start trigger,
+        // and battery conditions disabled so Admin Mode works on handhelds and laptops.
         // RHI launches itself through the task via "schtasks /Run" for UAC-free elevation.
-        var args = $"/Create /TN \"{AdminTaskName}\" /TR \"\\\"{exePath}\\\"\" /SC ONCE /ST 00:00 /SD 01/01/2000 /RL HIGHEST /F";
+        var args = Services.AdminTaskXml.WriteAndGetCreateArgs(AdminTaskName, exePath);
         var result = RunSchtasksElevatedSync(args);
         if (result != 0)
             throw new InvalidOperationException($"schtasks /Create failed (exit {result})");

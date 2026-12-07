@@ -30,6 +30,7 @@
 - **ZeroHook now uses ZeroHook.exe.** RHI now downloads and launches the official `ZeroHook.exe` from GitHub releases (verified by size and SHA-256 checksum) instead of running the PowerShell script, automatically migrating existing users and cleaning up the old script.
 
 ### Bug Fixes
+- Fixed Admin Mode not working on battery power (Legion Go, ROG Ally and laptops): RHI waited 8 seconds on every start and then opened without admin rights. Turn Admin Mode off and on again in **Settings › General** to fix an existing setup.
 - Fixed RHI getting stuck in the background after an update when `%LocalAppData%\RHI` uses a Windows folder junction, and added a clean error dialog if startup ever fails (thanks to Starodubysko).
 - Fixed RE Framework not appearing on RE Engine games that also had a Luma match, and prevented year-qualified Luma wiki entries like *Resident Evil 4 (2005)* from matching remakes with a different release year (such as *Resident Evil 4 (2023)*).
 - Fixed OptiScaler uninstall leaving stale entries behind in per-game Frame Generation settings.
