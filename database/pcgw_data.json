@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56251,
-  "generated": "2026-12-07T13:34:06Z",
+  "game_count": 56252,
+  "generated": "2026-12-07T17:34:06Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -101086,6 +101086,7 @@
       "engine": "Telltale Tool"
     },
     "Marvel's Iron Man": {
+      "steam_appid": 2494670,
       "engine": "Unreal Engine 5"
     },
     "Marvel's Midnight Suns": {
@@ -144485,6 +144486,9 @@
       "dx11": true,
       "config_path": "%USERPROFILE%\\Saved Games\\Shadows Of The Damned\\",
       "engine": "Unreal Engine 3"
+    },
+    "Shadows of the Dungeon": {
+      "steam_appid": 5213750
     },
     "Shadows of the Lost": {
       "steam_appid": 3107020,
