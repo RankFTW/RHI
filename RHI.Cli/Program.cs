@@ -33,8 +33,8 @@ public static class Program
           update <game> | update --all          Update outdated components on one game or all games
           dlss versions                         List available DLSS/Streamline versions from manifest
           dlss status <game>                    Detected DLSS DLL versions and NVAPI presets
-          dlss swap <game> [--sr 310.9.16|latest] [--rr ...] [--fg ...] [--nr ...]
-                                                Swap individual DLSS DLL versions in a game
+          dlss swap <game> [--sr 310.9.16|latest] [--rr ...] [--fg ...] [--nr ...] [--streamline latest]
+                                                Swap individual DLSS and Streamline DLL versions in a game
           dlss quick-apply <game>               Apply RHI's default DLSS DLLs, presets, and render scales
           dlss restore <game>                   Restore backed-up DLSS DLLs and reset NVAPI presets
           dlss preset <game> [--sr K] [--rr E] [--fg ...] [--nr ...] [--sr-scale 67] [--rr-scale 67]
@@ -53,6 +53,7 @@ public static class Program
           settings set [--language fr|de|zh-CN|en] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--restart]
                                                 Change global RHI settings (pass --restart to apply language)
           game hide|unhide|pin|unpin <game>     Hide/unhide or pin/unpin a game
+          game add <name> <path>                Manually add a game by folder or .exe path
           game launch-args <game> [--set "<args>" | --clear]
                                                 Read, set, or clear per-game launch arguments
           mcp [--start]                         Run as a native stdio MCP server for AI clients
@@ -346,6 +347,7 @@ public static class Program
             "display-mode list | display-mode set <mode> [<game>]",
             "report <game>", "driver status | driver check",
             "game hide|unhide|pin|unpin|launch-args <game>",
+            "game add <name> <path>",
             "mcp [--start]",
             "skill [--install|--uninstall] [--dir <skills dir>]", "describe", "--version"),
         ["options"] = new JsonArray("--store <store>", "--timeout <seconds>", "--start"),

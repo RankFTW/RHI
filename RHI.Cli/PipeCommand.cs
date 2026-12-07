@@ -53,7 +53,7 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                 case "--set" when i + 1 < args.Length:
                     setValue = args[++i];
                     break;
-                case "--sr" or "--rr" or "--fg" or "--nr" or "--sr-scale" or "--rr-scale"
+                case "--sr" or "--rr" or "--fg" or "--nr" or "--streamline" or "--sr-scale" or "--rr-scale"
                     or "--add" or "--remove" or "--fps" or "--vsync" or "--low-latency" or "--power" or "--smooth-motion" or "--fg-mode"
                     or "--games"
                     or "--language" or "--beta" or "--driver-branch"
@@ -188,6 +188,8 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                 return null;
 
             case "game":
+                if (rest.Count == 3 && rest[0].Equals("add", StringComparison.OrdinalIgnoreCase))
+                    return new(v, "game-add", rest[1], store, Value: rest[2]);
                 if (rest.Count != 2) return null;
                 var gameSub = rest[0].ToLowerInvariant();
                 return gameSub switch

@@ -212,10 +212,10 @@ public static class McpServer
                 if (Str("game") is not { Length: > 0 } gSwap)
                     return (null, longT, "Missing required argument 'game'.");
                 var swapOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var key in new[] { "sr", "rr", "fg", "nr" })
+                foreach (var key in new[] { "sr", "rr", "fg", "nr", "streamline" })
                     if (args[key] != null) swapOpts[key] = args[key]!.ToString();
                 if (swapOpts.Count == 0)
-                    return (null, longT, "Provide at least one DLL version to swap (sr, rr, fg, nr; e.g. 'latest' or '310.9.16').");
+                    return (null, longT, "Provide at least one DLL version to swap (sr, rr, fg, nr, streamline; e.g. 'latest' or '310.9.16').");
                 return (new(v, "dlss-swap", gSwap, Str("store"), Options: swapOpts), longT, null);
             case "rhi_shaders_list":
                 return (new(v, "shaders-list"), shortT, null);
@@ -278,6 +278,14 @@ public static class McpServer
                         Options: Bool("clear") ? new Dictionary<string, string> { ["clear"] = "true" } : null), shortT, null),
                     _ => (null, shortT, "Invalid 'action'. Use: hide, unhide, pin, unpin, launch-args."),
                 };
+            case "rhi_add_game":
+            {
+                var name = Str("name");
+                var path = Str("path");
+                if (string.IsNullOrEmpty(name)) return (null, shortT, "Missing required argument 'name'.");
+                if (string.IsNullOrEmpty(path)) return (null, shortT, "Missing required argument 'path'.");
+                return (new(v, "game-add", name, Str("store"), Value: path), shortT, null);
+            }
             default:
                 return (null, shortT, $"Unknown tool '{tool}'.");
         }
@@ -328,13 +336,14 @@ public static class McpServer
             ("sr-scale", "integer", "SR custom render scale percentage (0 for default, or 33-100)", false),
             ("rr-scale", "integer", "RR custom render scale percentage (0 for default, or 33-100)", false))),
         Tool("rhi_dlss_versions", "List all available DLSS SR/RR/FG/NR and Streamline DLL versions in RHI's manifest.", Schema()),
-        Tool("rhi_dlss_swap", "Swap individual DLSS DLLs (sr, rr, fg, nr) in a game to a specific version or 'latest'.", Schema(
+        Tool("rhi_dlss_swap", "Swap individual DLSS and Streamline DLLs (sr, rr, fg, nr, streamline) in a game to a specific version or 'latest'.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("sr", "string", "DLSS SR version (e.g. 'latest' or '310.9.16')", false),
             ("rr", "string", "DLSS RR version", false),
             ("fg", "string", "DLSS FG version", false),
-            ("nr", "string", "DLSS NR version", false))),
+            ("nr", "string", "DLSS NR version", false),
+            ("streamline", "string", "Streamline version (e.g. 'latest' or '2.14.16.0')", false))),
         Tool("rhi_shaders_list", "List all available ReShade shader packs, cached/selected status, and repository URLs.", Schema()),
         Tool("rhi_shaders_select", "Enable or disable global ReShade shader packs by pack ID (comma-separated).", Schema(
             ("add", "string", "Comma-separated shader pack IDs to select", false),
@@ -380,7 +389,11 @@ public static class McpServer
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("value", "string", "Launch arguments to set (for action='launch-args')", false),
-            ("clear", "boolean", "Clear launch arguments (for action='launch-args')", false)))
+            ("clear", "boolean", "Clear launch arguments (for action='launch-args')", false))),
+        Tool("rhi_add_game", "Manually add a game to RHI's library by name and folder (or executable) path.", Schema(
+            ("name", "string", "Display name for the game in RHI", true),
+            ("path", "string", "Full path to the game folder or its .exe file", true),
+            ("store", "string", "Optional store label (defaults to 'Manual')", false)))
     );
 
     private static JsonObject Tool(string name, string description, JsonObject inputSchema) => new()

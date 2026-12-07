@@ -16,7 +16,7 @@ public sealed partial class MainWindow
         "launch" or "check-updates" or "update" or
         "dlss-status" or "dlss-quick-apply" or "dlss-restore" or "dlss-preset" or "dlss-swap" or
         "shaders-deploy" or "display-mode-set" or "report" or "driver-settings" or
-        "game-hide" or "game-unhide" or "game-pin" or "game-unpin" or "game-launch-args";
+        "game-hide" or "game-unhide" or "game-pin" or "game-unpin" or "game-launch-args" or "game-add";
 
     /// <summary>Commands that do not require the full game library to be loaded.</summary>
     private async Task<ControlReply> RunExpandedNoLoadControlRequestAsync(string command, ControlRequest request)
@@ -56,6 +56,7 @@ public sealed partial class MainWindow
             "game-pin" => RunGamePinForControl(request, pin: true),
             "game-unpin" => RunGamePinForControl(request, pin: false),
             "game-launch-args" => RunGameLaunchArgsForControl(request),
+            "game-add" => RunGameAddForControl(request),
             _ => ControlErrors.UnknownCommand(request.Command),
         };
     }
@@ -206,6 +207,7 @@ public sealed partial class MainWindow
                 ["dlssd"] = card.HasDlssd ? (card.DlssdInstalledVersion ?? "present") : null,
                 ["dlssg"] = card.HasDlssg ? (card.DlssgInstalledVersion ?? "present") : null,
                 ["dlssnr"] = card.HasDlssnr ? (card.DlssnrInstalledVersion ?? "present") : null,
+                ["streamline"] = card.HasStreamline ? (card.StreamlineInstalledVersion ?? "present") : null,
             },
             ["presets"] = new JsonObject
             {
@@ -608,7 +610,7 @@ public sealed partial class MainWindow
 
         var opts = request.Options;
         if (opts == null || opts.Count == 0)
-            return ControlReply.Fail(ControlErrorCodes.Usage, "Specify at least one DLL to swap: --sr, --rr, --fg, --nr (use a version or 'latest').");
+            return ControlReply.Fail(ControlErrorCodes.Usage, "Specify at least one DLL to swap: --sr, --rr, --fg, --nr, --streamline (use a version or 'latest').");
 
         if (!_controlGate.Wait(0)) return ControlErrors.Busy(_controlBusyWith);
         _controlBusyWith = $"dlss-swap {card.GameName}";
@@ -656,6 +658,16 @@ public sealed partial class MainWindow
                 if (ver == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown DLSS NR version '{nrRaw}'.");
                 await svc.SwapDlssnrAsync(card.DlssDetection.DlssnrPath, ver);
                 swapped["nr"] = ver;
+            }
+            if (opts.TryGetValue("streamline", out var slRaw) || opts.TryGetValue("sl", out slRaw))
+            {
+                var slFolder = card.DlssDetection?.StreamlineFolder;
+                if (!card.HasStreamline || string.IsNullOrEmpty(slFolder))
+                    return ControlReply.Fail(ControlErrorCodes.Refused, $"{card.GameName} has no Streamline DLLs detected.");
+                var ver = Resolve(slRaw, svc.StreamlineVersions);
+                if (ver == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown Streamline version '{slRaw}'.", "Run 'dlss versions' to list available versions.");
+                await svc.SwapStreamlineAsync(slFolder, ver);
+                swapped["streamline"] = ver;
             }
 
             card.RefreshDlssVersions(svc);
@@ -950,6 +962,71 @@ public sealed partial class MainWindow
             ["updated"] = updated,
             ["restartRequired"] = restartRequired,
             ["restarting"] = doRestart,
+        });
+    }
+
+    // ── Add manual game ───────────────────────────────────────────────────────
+
+    private ControlReply RunGameAddForControl(ControlRequest request)
+    {
+        var name = request.Game?.Trim();
+        var rawPath = request.Value?.Trim();
+        if (string.IsNullOrEmpty(name))
+            return ControlReply.Fail(ControlErrorCodes.Usage, "Missing game name.");
+        if (string.IsNullOrEmpty(rawPath))
+            return ControlReply.Fail(ControlErrorCodes.Usage, "Missing game folder or executable path.");
+
+        string folder;
+        try
+        {
+            var full = Path.GetFullPath(rawPath);
+            folder = File.Exists(full) ? (Path.GetDirectoryName(full) ?? full) : full;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid path '{rawPath}': {ex.Message}");
+        }
+
+        if (!Directory.Exists(folder))
+            return ControlErrors.FolderMissing(name, folder);
+
+        var existing = ViewModel.AllCards.FirstOrDefault(c =>
+            c.GameName.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (existing != null)
+        {
+            return ControlReply.Success(new JsonObject
+            {
+                ["added"] = false,
+                ["alreadyExists"] = true,
+                ["game"] = existing.GameName,
+                ["store"] = existing.Source,
+                ["installPath"] = existing.InstallPath,
+            });
+        }
+
+        var store = string.IsNullOrWhiteSpace(request.Store) ? "Manual" : request.Store.Trim();
+        CrashReporter.Log($"[MainWindow.Control] game-add '{name}' at '{folder}' (store={store})");
+        ViewModel.AddManualGame(new DetectedGame
+        {
+            Name = name,
+            InstallPath = folder,
+            Source = store,
+            IsManuallyAdded = true,
+        });
+
+        var added = ViewModel.AllCards.FirstOrDefault(c =>
+            c.GameName.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return ControlReply.Success(new JsonObject
+        {
+            ["added"] = added != null,
+            ["game"] = added?.GameName ?? name,
+            ["store"] = added?.Source ?? store,
+            ["installPath"] = added?.InstallPath ?? folder,
+            ["engine"] = added?.EngineHint,
+            ["graphicsApi"] = added?.GraphicsApi.ToString(),
+            ["is32Bit"] = added?.Is32Bit ?? false,
+            ["hasRenoDxMod"] = added?.Mod != null,
+            ["hasLumaMod"] = added?.LumaMod != null,
         });
     }
 }
