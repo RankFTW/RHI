@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.6 Beta 3
+## v2.9.6.6 Beta 4
 
 ### New
 - **23 additional ReShade shader packs & Details links.** Added the remaining official ReShade installer packs (`potatoFX (PotatoFury)`, `Shades by JakobPCoder`, `verfx Shaders`, `UniqFX`) plus 19 popular community packs (`NiceGuy-Shaders`, `MLUT`, `ZN_FX`, `QuarkFX`, `reshade-shaders by lordbean`, `ReShade-shaders by garamond13`, `Hybred-Shaders`, `Occult-Box`, `LXAA Anti-Aliasing`, `RCAS`, `PSMAA`, `CRT-Standalone`, `Sony Megatron CRT`, `Bandither`, `CRT-Dusha`, `Authentic GBC`, `reshade-xhair`, `BurnInDim`, and `Accessibility Shaders`). Every shader pack card in the Shader Picker now also includes a **Details** link to open its repository page in your browser.
