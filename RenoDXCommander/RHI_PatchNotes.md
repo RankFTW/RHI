@@ -18,6 +18,7 @@
 - **Dismiss dialogs by clicking outside or pressing Back.** Closeable dialogs (including Classic+ ⚙ settings dialogs) can now be closed by clicking the dimmed area outside the dialog or pressing the mouse's Back button.
 
 ### Bug Fixes
+- Fixed RHI getting stuck invisibly in the background after an update when `%LocalAppData%\RHI` uses a Windows folder junction (Inno Setup 6.7+'s RedirectionGuard blocked junction access during startup, leaving the single-instance lock held). RHI now disables RedirectionGuard in the installer/updater, handles startup folder errors cleanly, and shows an error dialog and exits if startup fails instead of hanging in the background (thanks to Starodubysko).
 - Fixed some text staying in English when RHI is set to another language: "None" in the HSF key boxes, the VSync label in Driver Settings, the step count beside Tune presets, "(pinned)" beside GITC Uplift and a few Tune messages.
 
 ### Manifest Updates
