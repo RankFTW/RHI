@@ -653,6 +653,12 @@ public partial class SettingsHandler
         return visible[next].Panel;
     }
 
+    /// <summary>The currently active Settings section key (for Back / Forward history).</summary>
+    internal string? CurrentSectionKey => _highlightedSectionKey ?? _restoreKey ?? ViewModel.Settings.SettingsLastSection;
+
+    /// <summary>Navigates directly to a Settings section (used by Back / Forward history).</summary>
+    internal void NavigateToSection(string key) => JumpToSection(key, animate: false, saveAsLast: true);
+
     /// <summary>Dev screenshot hook: shows a Settings section (e.g. "Display").</summary>
     internal void DevJumpToSection(string key) =>
         _window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => JumpToSection(key, animate: false, saveAsLast: false));
@@ -690,7 +696,11 @@ public partial class SettingsHandler
         _navAnimating = animate && Math.Abs(sv.VerticalOffset - target) >= 1;
         if (!sv.ChangeView(null, target, null, !animate)) _navAnimating = false;
         SetHighlightedSection(section.Key);
-        if (saveAsLast) PersistLastSection(section.Key);
+        if (saveAsLast)
+        {
+            PersistLastSection(section.Key);
+            _window.OnNavStateChanged();
+        }
     }
 
     private void SettingsScroll_ViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)

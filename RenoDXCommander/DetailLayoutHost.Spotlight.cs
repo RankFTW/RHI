@@ -481,7 +481,12 @@ internal sealed partial class DetailLayoutHost
             _panelOverlay.Visibility = Visibility.Visible;
         }
         _panelScroll?.ChangeView(null, 0, null, disableAnimation: true);
+        if (IsRecordablePanel(key)) _window.OnNavStateChanged();
+        else _window.OnTransientNavLayerOpened();
     }
+
+    internal static bool IsRecordablePanel(string? key) =>
+        key != null && !string.Equals(key, ArtworkPickerKey, StringComparison.Ordinal);
 
     private static string PanelTitleFor(string key) =>
         key == OverviewKey ? L("Components") : key == AchievementsKey ? L("Achievements")
@@ -509,8 +514,11 @@ internal sealed partial class DetailLayoutHost
     /// <summary>Closes the panel and puts its section back on the (hidden) page.</summary>
     internal void ClosePanel()
     {
+        bool wasOpen = IsPanelOpen;
+        bool wasRecordable = IsRecordablePanel(_panelKey);
         ReturnPanelContent();
         if (_panelOverlay != null) _panelOverlay.Visibility = Visibility.Collapsed;
+        if (wasOpen && wasRecordable) _window.OnNavStateChanged();
     }
 
     private void ReturnPanelContent()

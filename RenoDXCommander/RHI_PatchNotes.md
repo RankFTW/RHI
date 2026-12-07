@@ -8,12 +8,14 @@
 ## v2.9.6.6 Beta 2
 
 ### New
-- **Back and forward.** The mouse's back / forward buttons (and Alt+Left / Alt+Right) now move between the pages and games you've looked at, like a browser: back from Settings returns to the game you were on, and back after looking at a few games goes to the previous one. With a ⚙ or the Spotlight side panel open, back closes that first.
+- **Back and forward.** The mouse's back / forward buttons (and Alt+Left / Alt+Right) now move between the pages, games, Tabs sections, Spotlight panels and Settings sections you've visited, like a browser. Clicking games quickly records every pick (only arrowing through the list groups rapid steps). With an embedded ⚙ open, back closes it and clears forward history so forward never jumps to an older game.
 - **French (Français).** RHI can now be shown in French (Settings › General › Language), thanks to Ilithy and Guillaume0398.
 - **Gyro4All.** The game settings ⚙ has a new Controller section that installs [Gyro4All](https://github.com/gfgerard/Gyro4All) by gfgerard, which lets a controller's gyro turn the game's own camera while you still use the sticks. Install, update and uninstall follow the mod's own instructions. Updates keep your Gyro4All settings, and Update All includes it. You can install it as winmm.dll, version.dll or gyro4all.asi (with an ASI loader), and change the name later; the ⚙ says when Gyro4All last ran, so you can tell if it loaded. The ⚙ also shows the game's line from Gyro4All's own games list (status, engine and what to know), and a Gyro4All copy you installed by hand can be handed over to RHI with Manage with RHI. A small controller icon next to 32-bit / 64-bit shows which games have it. It's for offline single-player games, so games on RHI's anti-cheat list can't install it. Some games (Alan Wake 2, for example) ship an old Visual C++ runtime that makes Gyro4All turn gyro off. The ⚙ then offers to rename those files so Windows' newer copies are used, and uninstalling Gyro4All puts them back.
 
 ### Changes
 - **Esc closes settings.** In the Tabs and Spotlight layouts, Esc now closes a ⚙ settings box (component or game settings) and the Spotlight side panel, one step per press. Dialogs already closed on Esc.
+- **Left / Right keys in Spotlight.** With a Spotlight section panel open, Left and Right arrow keys step to the previous / next section (same order as the panel's header arrows).
+- **Dismiss dialogs by clicking outside or pressing Back.** Closeable dialogs (including Classic+ ⚙ settings dialogs) can now be closed by clicking the dimmed area outside the dialog or pressing the mouse's Back button.
 
 ### Bug Fixes
 - Fixed some text staying in English when RHI is set to another language: "None" in the HSF key boxes, the VSync label in Driver Settings, the step count beside Tune presets, "(pinned)" beside GITC Uplift and a few Tune messages.

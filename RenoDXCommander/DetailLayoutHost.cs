@@ -138,6 +138,8 @@ internal sealed partial class DetailLayoutHost
     private bool IsSelectedTab(string key) => string.Equals(SelectedTab, key, StringComparison.Ordinal);
 
     /// <summary>The tab shown in Tabs. Overview replaces Components, and is the fallback.</summary>
+    internal string SelectedTabKey => SelectedTab;
+
     private string SelectedTab =>
         Settings.DetailSelectedTab is { Length: > 0 } t && t != "Components" && GetContainer(t) != null
             ? t
@@ -346,5 +348,6 @@ internal sealed partial class DetailLayoutHost
         Settings.DetailSelectedTab = key;
         _window.ViewModel.SaveSettingsPublic();
         ApplyTabSelection();
+        _window.OnNavStateChanged();
     }
 }

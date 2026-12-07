@@ -14,6 +14,8 @@ internal sealed partial class DetailLayoutHost
 
     internal bool IsPanelOpen => _panelOverlay?.Visibility == Visibility.Visible;
     internal string? PanelKey => _panelKey;
+    internal bool CanStepPanel => IsPanelOpen && !IsCogInPanel && _panelKey != null
+        && PanelStepKeys() is { Count: >= 2 } keys && keys.Contains(_panelKey);
     internal FrameworkElement? PanelSheet => _panelSheet;
     internal bool IsCogInPanel => _panelCogView?.Visibility == Visibility.Visible;
     /// <summary>A ⚙ is shown in the layout (Tabs in place or the Spotlight panel), not as a dialog.</summary>

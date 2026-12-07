@@ -747,6 +747,7 @@ public sealed partial class MainWindow : Window
                                 // layout hangs in the NeuralRendering / DriverProfile sections.
                                 if (target == _lastBuiltCard)
                                 {
+                                    ApplyPendingNavPanel(target);
                                     _crashReporter?.Log($"[SelectionDebounce] Skipping rebuild — same card already built: '{target.GameName}'");
                                     return;
                                 }
@@ -763,6 +764,7 @@ public sealed partial class MainWindow : Window
                                 if (NvidiaProfileDriverContainer.Visibility != Visibility.Visible) NvidiaProfileDriverContainer.Visibility = Visibility.Visible;
                                 if (ManagementContainer.Visibility != Visibility.Visible)       ManagementContainer.Visibility = Visibility.Visible;
                                 _detailPanelBuilder.ApplySectionOrder();
+                                ApplyPendingNavPanel(target);
                                 _crashReporter?.Log($"[SelectionDebounce] ApplySectionOrder done: '{target.GameName}'");
                             }
                         };

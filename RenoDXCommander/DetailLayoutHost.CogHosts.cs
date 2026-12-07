@@ -120,6 +120,7 @@ internal sealed partial class DetailLayoutHost
         _cogGame = CurrentGameName;
         _cogLayout = Layout;
         _cogResult = new TaskCompletionSource<ContentDialogResult>();
+        _window.OnTransientNavLayerOpened();
         cog.AttachEmbedded(() =>
         {
             // cog.Hide(): usually followed by the same cog opening again

@@ -656,6 +656,8 @@ public sealed partial class MainWindow
     {
         try
         {
+            // Spamming Mouse4/Mouse5 over GameList or the Spotlight cover shelf can trigger WinUI's DoubleTapped
+            if (LastPointerWasXButton) return;
             if (ViewModel.SelectedGame is { } card)
                 await LaunchGameAsync(card);
         }
