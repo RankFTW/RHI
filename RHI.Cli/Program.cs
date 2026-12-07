@@ -35,6 +35,8 @@ public static class Program
           dlss status <game>                    Detected DLSS DLL versions and NVAPI presets
           dlss swap <game> [--sr 310.9.16|latest] [--rr ...] [--fg ...] [--nr ...] [--streamline latest]
                                                 Swap individual DLSS and Streamline DLL versions in a game
+          dlss batch-deploy (--all | --games "A;B") [--sr latest] [--rr ...] [--fg ...] [--nr ...] [--streamline latest] [--sr-preset K] [--defaults]
+                                                Batch deploy DLSS/Streamline DLLs and presets across multiple or all games
           dlss quick-apply <game>               Apply RHI's default DLSS DLLs, presets, and render scales
           dlss restore <game>                   Restore backed-up DLSS DLLs and reset NVAPI presets
           dlss preset <game> [--sr K] [--rr E] [--fg ...] [--nr ...] [--sr-scale 67] [--rr-scale 67]

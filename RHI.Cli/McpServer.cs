@@ -217,6 +217,24 @@ public static class McpServer
                 if (swapOpts.Count == 0)
                     return (null, longT, "Provide at least one DLL version to swap (sr, rr, fg, nr, streamline; e.g. 'latest' or '310.9.16').");
                 return (new(v, "dlss-swap", gSwap, Str("store"), Options: swapOpts), longT, null);
+            case "rhi_dlss_batch_deploy":
+            {
+                var bdOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                bool isAll = Bool("all");
+                if (isAll) bdOpts["all"] = "true";
+                if (args["games"] is JsonArray gArr && gArr.Count > 0)
+                    bdOpts["games"] = gArr.ToJsonString(ControlPipe.Json);
+                else if (Str("games") is { Length: > 0 } gStr)
+                    bdOpts["games"] = gStr;
+                if (!isAll && !bdOpts.ContainsKey("games"))
+                    return (null, bulkT, "Provide either 'games' (array of game names) or 'all: true'.");
+                foreach (var key in new[] { "sr", "rr", "fg", "nr", "streamline", "sr-preset", "rr-preset", "fg-preset" })
+                    if (args[key] != null) bdOpts[key] = args[key]!.ToString();
+                if (Bool("use-defaults")) bdOpts["use-defaults"] = "true";
+                if (args["auto-create-profiles"] != null && !Bool("auto-create-profiles"))
+                    bdOpts["auto-create-profiles"] = "false";
+                return (new(v, "dlss-batch-deploy", Store: Str("store"), Options: bdOpts), bulkT, null);
+            }
             case "rhi_shaders_list":
                 return (new(v, "shaders-list"), shortT, null);
             case "rhi_shaders_select":
@@ -344,6 +362,7 @@ public static class McpServer
             ("fg", "string", "DLSS FG version", false),
             ("nr", "string", "DLSS NR version", false),
             ("streamline", "string", "Streamline version (e.g. 'latest' or '2.14.16.0')", false))),
+        Tool("rhi_dlss_batch_deploy", "Batch deploy DLSS (sr, rr, fg, nr) and Streamline DLL versions and/or NVIDIA DLSS presets across multiple or all games in one call.", DlssBatchSchema()),
         Tool("rhi_shaders_list", "List all available ReShade shader packs, cached/selected status, and repository URLs.", Schema()),
         Tool("rhi_shaders_select", "Enable or disable global ReShade shader packs by pack ID (comma-separated).", Schema(
             ("add", "string", "Comma-separated shader pack IDs to select", false),
@@ -442,6 +461,32 @@ public static class McpServer
             ["properties"] = properties,
             ["required"] = new JsonArray("component"),
         };
+    }
+
+    private static JsonObject DlssBatchSchema()
+    {
+        var properties = new JsonObject
+        {
+            ["all"] = new JsonObject { ["type"] = "boolean", ["description"] = "Apply to all non-hidden games with DLSS/Streamline detected." },
+            ["games"] = new JsonObject
+            {
+                ["type"] = "array",
+                ["items"] = new JsonObject { ["type"] = "string" },
+                ["description"] = "Game names to deploy to (use 'Game|Store' to disambiguate). Omit when all=true.",
+            },
+            ["store"] = new JsonObject { ["type"] = "string", ["description"] = "Optional store filter (Steam, GOG, Epic, Xbox)" },
+            ["sr"] = new JsonObject { ["type"] = "string", ["description"] = "DLSS SR version ('latest', specific version, 'restore', or 'custom')" },
+            ["rr"] = new JsonObject { ["type"] = "string", ["description"] = "DLSS RR version ('latest', specific version, 'restore', or 'custom')" },
+            ["fg"] = new JsonObject { ["type"] = "string", ["description"] = "DLSS FG version ('latest', specific version, 'restore', or 'custom')" },
+            ["nr"] = new JsonObject { ["type"] = "string", ["description"] = "DLSS NR version ('latest', specific version, or 'restore')" },
+            ["streamline"] = new JsonObject { ["type"] = "string", ["description"] = "Streamline version ('latest', specific version, 'restore', or 'custom')" },
+            ["sr-preset"] = new JsonObject { ["type"] = "string", ["description"] = "SR preset (e.g. 'K', 'Default', 'Latest')" },
+            ["rr-preset"] = new JsonObject { ["type"] = "string", ["description"] = "RR preset (e.g. 'E', 'Default', 'Latest')" },
+            ["fg-preset"] = new JsonObject { ["type"] = "string", ["description"] = "FG preset" },
+            ["use-defaults"] = new JsonObject { ["type"] = "boolean", ["description"] = "Use RHI's saved default DLSS/Streamline versions and presets for any omitted fields" },
+            ["auto-create-profiles"] = new JsonObject { ["type"] = "boolean", ["description"] = "Auto-create missing NVIDIA driver profiles when applying presets (default true)" },
+        };
+        return new JsonObject { ["type"] = "object", ["properties"] = properties, ["required"] = new JsonArray() };
     }
 
     private static JsonObject ToolResult(JsonNode? id, bool isError, JsonNode payload) => ResultResponse(id, new JsonObject

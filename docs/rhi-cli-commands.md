@@ -50,6 +50,7 @@ Component and Extra names come from the running RHI (`.\RHI.Cli describe`). Matc
 | `.\RHI.Cli dlss versions` | List available DLSS / Streamline DLL versions from RHI's manifest |
 | `.\RHI.Cli dlss status <game>` | Show detected DLSS SR/RR/FG/NR DLL versions and NVAPI presets |
 | `.\RHI.Cli dlss swap <game> [--sr 310.9.16\|latest] [--rr ...] [--fg ...] [--nr ...] [--streamline latest]` | Swap individual DLSS and Streamline DLL versions in a game |
+| `.\RHI.Cli dlss batch-deploy (--all \| --games "A;B") [--sr latest] [--rr ...] [--fg ...] [--nr ...] [--streamline latest] [--sr-preset K] [--defaults]` | Batch deploy DLSS/Streamline DLLs and presets across multiple or all games |
 | `.\RHI.Cli dlss quick-apply <game>` | Apply RHI's default DLSS DLLs, presets, and render scales |
 | `.\RHI.Cli dlss restore <game>` | Restore backed-up DLSS DLLs and reset NVAPI presets to Default |
 | `.\RHI.Cli dlss preset <game> [--sr K] [--rr E] [--fg ...] [--nr ...] [--sr-scale 67] [--rr-scale 67]` | Set per-game NVIDIA DLSS presets and custom render scales (`0` for default, or `33–100`) |
@@ -114,6 +115,7 @@ Configure your MCP client with `"command": "<path-to>\\RHI.Cli.exe"` and `"args"
 | `rhi_dlss_versions` | List available DLSS SR/RR/FG/NR and Streamline versions in RHI's manifest |
 | `rhi_dlss_status` | Show detected DLSS DLL versions, NVAPI presets, and FG Mode for a game |
 | `rhi_dlss_swap` | Swap individual DLSS and Streamline DLLs (`sr`, `rr`, `fg`, `nr`, `streamline`) in a game |
+| `rhi_dlss_batch_deploy` | Batch deploy DLSS/Streamline DLLs and/or presets across multiple or all games in one call |
 | `rhi_dlss_quick_apply` | Apply RHI's default DLSS versions, presets, and render scales |
 | `rhi_dlss_restore` | Restore backed-up DLSS DLLs and reset NVAPI presets |
 | `rhi_dlss_preset` | Set per-game DLSS presets and custom render scales |

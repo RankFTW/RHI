@@ -54,6 +54,7 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                     setValue = args[++i];
                     break;
                 case "--sr" or "--rr" or "--fg" or "--nr" or "--streamline" or "--sr-scale" or "--rr-scale"
+                    or "--sr-preset" or "--rr-preset" or "--fg-preset"
                     or "--add" or "--remove" or "--fps" or "--vsync" or "--low-latency" or "--power" or "--smooth-motion" or "--fg-mode"
                     or "--games"
                     or "--language" or "--beta" or "--driver-branch"
@@ -72,6 +73,9 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                 case "--restart":
                     extraOpts["restart"] = "true";
                     break;
+                case "--defaults":
+                    extraOpts["use-defaults"] = "true";
+                    break;
                 case var flag when flag.StartsWith("--", StringComparison.Ordinal):
                     return Invalid($"Unknown or incomplete option '{flag}'.");
                 default:
@@ -88,7 +92,7 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
         ControlRequest? request = ParseRequest(command, rest, store, flagAll, flagClear, setValue, extraOpts);
         if (request == null) return Invalid($"Wrong arguments for '{command}'. Quote a game name that has spaces.");
 
-        bool bulk = request.Command is "bulk-install" or "bulk-uninstall";
+        bool bulk = request.Command is "bulk-install" or "bulk-uninstall" or "dlss-batch-deploy";
         bool longRunning = request.Command is "install" or "uninstall" or "update" or "check-updates"
                            or "dlss-quick-apply" or "dlss-swap" or "shaders-deploy" or "driver-check";
         var timeout = TimeSpan.FromSeconds(seconds ?? (bulk ? 1800 : longRunning ? 600 : (autoStart ? 90 : 30)));
@@ -144,6 +148,10 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                     ("restore", 2) => new(v, "dlss-restore", rest[1], store),
                     ("preset", 2) when extraOpts.Count > 0 => new(v, "dlss-preset", rest[1], store, Options: extraOpts),
                     ("swap", 2) when extraOpts.Count > 0 => new(v, "dlss-swap", rest[1], store, Options: extraOpts),
+                    ("batch-deploy", 1) when flagAll || extraOpts.ContainsKey("games") =>
+                        new(v, "dlss-batch-deploy", Store: store, Options: flagAll
+                            ? new Dictionary<string, string>(extraOpts, StringComparer.OrdinalIgnoreCase) { ["all"] = "true" }
+                            : extraOpts),
                     _ => null,
                 };
 

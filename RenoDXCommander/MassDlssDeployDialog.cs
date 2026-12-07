@@ -115,17 +115,31 @@ public class MassDlssDeployDialog
         var dlssgCombo = BuildVersionCombo(_dlssService.DlssgVersions,      settings.DefaultDlssgVersion, includeDriverOverride: true, currentDriverOverride: settings.DefaultFgDriverOverride);
         var slCombo    = BuildVersionCombo(_dlssService.StreamlineVersions,  settings.DefaultStreamlineVersion);
 
-        // Force visual refresh when switching away from "NVIDIA Override" — WinUI doesn't clear the old text otherwise
-        static void ForceComboRefresh(ComboBox cb) =>
-            cb.SelectionChanged += (s, e) => VisualStateManager.GoToState(cb, "Normal", false);
-        ForceComboRefresh(dlssCombo);
-        ForceComboRefresh(dlssdCombo);
-        ForceComboRefresh(dlssgCombo);
+        // WinUI 3 ContentDialog ComboBoxes can leave stale text rendered in ContentPresenter when
+        // switching selections; force ContentPresenter to rebind to the new SelectedItem cleanly.
+        static void RefreshComboPresenter(ComboBox cb)
+        {
+            cb.SelectionChanged += (_, _) =>
+            {
+                if (FindDescendant<ContentPresenter>(cb, "ContentPresenter") is { } cp)
+                {
+                    cp.Content = null;
+                    cp.Content = cb.SelectedItem;
+                }
+            };
+        }
+        RefreshComboPresenter(dlssCombo);
+        RefreshComboPresenter(dlssdCombo);
+        RefreshComboPresenter(dlssgCombo);
+        RefreshComboPresenter(slCombo);
 
         // ── Preset dropdowns (pre-populated with saved defaults) ──
         var srPresetCombo = BuildPresetCombo(DlssPresetService.SrPresets, settings.DefaultSrPreset);
         var rrPresetCombo = BuildPresetCombo(DlssPresetService.RrPresets, settings.DefaultRrPreset);
         var fgPresetCombo = BuildPresetCombo(DlssPresetService.FgPresets, settings.DefaultFgPreset);
+        RefreshComboPresenter(srPresetCombo);
+        RefreshComboPresenter(rrPresetCombo);
+        RefreshComboPresenter(fgPresetCombo);
 
         var rightPanel = new StackPanel { Spacing = 8, Width = 320 };
         rightPanel.Children.Add(BuildDropdownSection(L("DLSS Super Resolution"), dlssCombo));
@@ -144,14 +158,7 @@ public class MassDlssDeployDialog
         rightPanel.Children.Add(BuildDropdownSection(L("RR Preset"), rrPresetCombo));
         rightPanel.Children.Add(BuildDropdownSection(L("FG Preset"), fgPresetCombo));
 
-        var rightScroll = new ScrollViewer
-        {
-            Content = rightPanel,
-            MaxHeight = 420,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-        };
-
-        // Auto-create profiles checkbox — lives outside the scroll so it's always visible
+        // Auto-create profiles checkbox
         var autoCreateCheck = new CheckBox
         {
             Content = L("Auto-create NVIDIA profiles"),
@@ -645,14 +652,30 @@ public class MassDlssDeployDialog
             if (idx >= 0) selectedIdx = idx;
         }
 
-        return new ComboBox
+        var combo = new ComboBox
         {
-            ItemsSource = items,
-            SelectedIndex = selectedIdx,
             FontSize = 12,
             CornerRadius = new CornerRadius(6),
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
+        foreach (var item in items)
+            combo.Items.Add(item);
+        combo.SelectedIndex = selectedIdx;
+        return combo;
+    }
+
+    private static T? FindDescendant<T>(DependencyObject root, string? name = null) where T : FrameworkElement
+    {
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match && (name == null || match.Name == name))
+                return match;
+            var nested = FindDescendant<T>(child, name);
+            if (nested != null) return nested;
+        }
+        return null;
     }
 
     private static StackPanel BuildDropdownSection(string label, ComboBox combo)
@@ -684,12 +707,13 @@ public class MassDlssDeployDialog
 
         var presetCombo = new ComboBox
         {
-            ItemsSource = items,
-            SelectedIndex = selectedIdx,
             FontSize = 12,
             CornerRadius = new CornerRadius(6),
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
+        foreach (var item in items)
+            presetCombo.Items.Add(item);
+        presetCombo.SelectedIndex = selectedIdx;
         ToolTipService.SetToolTip(presetCombo,
             L("Preset applied through each game's NVIDIA driver profile. None leaves each game's current preset unchanged."));
         return presetCombo;

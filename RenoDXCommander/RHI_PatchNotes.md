@@ -32,6 +32,7 @@
 - Fixed RHI getting stuck in the background after an update when `%LocalAppData%\RHI` uses a Windows folder junction, and added a clean error dialog if startup ever fails (thanks to Starodubysko).
 - Fixed RE Framework not appearing on RE Engine games that also had a Luma match, and prevented year-qualified Luma wiki entries like *Resident Evil 4 (2005)* from matching remakes with a different release year (such as *Resident Evil 4 (2023)*).
 - Fixed OptiScaler uninstall leaving stale entries behind in per-game Frame Generation settings.
+- Fixed overlapping text in the Batch DLSS & Streamline Deploy dialog when switching DLSS or Streamline versions.
 - Fixed several labels staying in English when using another language.
 
 ### Manifest Updates

@@ -14,7 +14,7 @@ public sealed partial class MainWindow
 {
     private static bool IsExpandedGameCommand(string command) => command is
         "launch" or "check-updates" or "update" or
-        "dlss-status" or "dlss-quick-apply" or "dlss-restore" or "dlss-preset" or "dlss-swap" or
+        "dlss-status" or "dlss-quick-apply" or "dlss-restore" or "dlss-preset" or "dlss-swap" or "dlss-batch-deploy" or
         "shaders-deploy" or "display-mode-set" or "report" or "driver-settings" or
         "game-hide" or "game-unhide" or "game-pin" or "game-unpin" or "game-launch-args" or "game-add";
 
@@ -48,6 +48,7 @@ public sealed partial class MainWindow
             "dlss-restore" => await RunDlssRestoreForControlAsync(request),
             "dlss-preset" => await RunDlssPresetForControlAsync(request),
             "dlss-swap" => await RunDlssSwapForControlAsync(request),
+            "dlss-batch-deploy" => await RunDlssBatchDeployForControlAsync(request),
             "shaders-deploy" => await RunShadersDeployForControlAsync(request),
             "report" => await RunReportForControlAsync(request),
             "driver-settings" => await RunDriverSettingsForControlAsync(request),
@@ -679,6 +680,265 @@ public sealed partial class MainWindow
             return ControlReply.Fail(ControlErrorCodes.Failed, ex.Message);
         }
         finally { _controlBusyWith = null; _controlGate.Release(); }
+    }
+
+    private async Task<ControlReply> RunDlssBatchDeployForControlAsync(ControlRequest request)
+    {
+        var opts = request.Options ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        bool all = opts.TryGetValue("all", out var allVal) && allVal.Equals("true", StringComparison.OrdinalIgnoreCase);
+        var rawGames = opts.TryGetValue("games", out var gVal) ? gVal : null;
+        var requestedNames = ParseBulkGameNames(rawGames);
+        if (!all && requestedNames.Count == 0)
+            return ControlReply.Fail(ControlErrorCodes.Usage, "'dlss-batch-deploy' needs either 'games' (list of game names) or 'all: true'.");
+
+        var svc = App.Services.GetRequiredService<IDlssStreamlineService>();
+        var pSvc = _dlssPresetService;
+        var settings = ViewModel.Settings;
+
+        bool useDefaults = (opts.TryGetValue("use-defaults", out var udVal) && udVal.Equals("true", StringComparison.OrdinalIgnoreCase))
+                        || (opts.TryGetValue("defaults", out var dVal) && dVal.Equals("true", StringComparison.OrdinalIgnoreCase));
+        bool autoCreateProfiles = !(opts.TryGetValue("auto-create-profiles", out var acVal) && acVal.Equals("false", StringComparison.OrdinalIgnoreCase));
+
+        static bool IsRestoreToken(string s) =>
+            s.Equals("restore", StringComparison.OrdinalIgnoreCase) || s.Equals("default", StringComparison.OrdinalIgnoreCase);
+        static bool IsCustomToken(string s) => s.Equals("custom", StringComparison.OrdinalIgnoreCase);
+        static string? ResolveVer(string? raw, IReadOnlyList<string> avail)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            if (IsRestoreToken(raw)) return "__restore__";
+            if (IsCustomToken(raw)) return "__custom__";
+            return raw.Equals("latest", StringComparison.OrdinalIgnoreCase)
+                ? avail.FirstOrDefault()
+                : avail.FirstOrDefault(v => v.Equals(raw, StringComparison.OrdinalIgnoreCase));
+        }
+
+        string? srRaw = opts.TryGetValue("sr", out var s1) ? s1 : (useDefaults && !string.IsNullOrEmpty(settings.DefaultDlssVersion) ? settings.DefaultDlssVersion : null);
+        string? rrRaw = opts.TryGetValue("rr", out var s2) ? s2 : (useDefaults && !string.IsNullOrEmpty(settings.DefaultDlssdVersion) ? settings.DefaultDlssdVersion : null);
+        string? fgRaw = opts.TryGetValue("fg", out var s3) ? s3 : (useDefaults && !string.IsNullOrEmpty(settings.DefaultDlssgVersion) ? settings.DefaultDlssgVersion : null);
+        string? nrRaw = opts.TryGetValue("nr", out var s4) ? s4 : null;
+        string? slRaw = opts.TryGetValue("streamline", out var s5) ? s5
+                      : opts.TryGetValue("sl", out var s6) ? s6
+                      : (useDefaults && !string.IsNullOrEmpty(settings.DefaultStreamlineVersion) ? settings.DefaultStreamlineVersion : null);
+
+        string? srVer = ResolveVer(srRaw, svc.DlssVersions);
+        if (srRaw != null && srVer == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown DLSS SR version '{srRaw}'.", "Run 'dlss versions' to list available versions.");
+        string? rrVer = ResolveVer(rrRaw, svc.DlssdVersions);
+        if (rrRaw != null && rrVer == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown DLSS RR version '{rrRaw}'.");
+        string? fgVer = ResolveVer(fgRaw, svc.DlssgVersions);
+        if (fgRaw != null && fgVer == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown DLSS FG version '{fgRaw}'.");
+        string? nrVer = ResolveVer(nrRaw, svc.DlssnrVersions);
+        if (nrRaw != null && nrVer == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown DLSS NR version '{nrRaw}'.");
+        string? slVer = ResolveVer(slRaw, svc.StreamlineVersions);
+        if (slRaw != null && slVer == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown Streamline version '{slRaw}'.", "Run 'dlss versions' to list available versions.");
+
+        uint? srPreset = null, rrPreset = null, fgPreset = null;
+        if (opts.TryGetValue("sr-preset", out var spRaw))
+        {
+            var r = ControlCommands.ResolvePreset(DlssPresetService.SrPresets, spRaw);
+            if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown sr-preset '{spRaw}'.");
+            srPreset = r.Value.Value;
+        }
+        else if (useDefaults && settings.DefaultSrPreset != 0) srPreset = settings.DefaultSrPreset;
+
+        if (opts.TryGetValue("rr-preset", out var rpRaw))
+        {
+            var r = ControlCommands.ResolvePreset(DlssPresetService.RrPresets, rpRaw);
+            if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown rr-preset '{rpRaw}'.");
+            rrPreset = r.Value.Value;
+        }
+        else if (useDefaults && settings.DefaultRrPreset != 0) rrPreset = settings.DefaultRrPreset;
+
+        if (opts.TryGetValue("fg-preset", out var fpRaw))
+        {
+            var r = ControlCommands.ResolvePreset(DlssPresetService.FgPresets, fpRaw);
+            if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown fg-preset '{fpRaw}'.");
+            fgPreset = r.Value.Value;
+        }
+        else if (useDefaults && settings.DefaultFgPreset != 0) fgPreset = settings.DefaultFgPreset;
+
+        if (srVer == null && rrVer == null && fgVer == null && nrVer == null && slVer == null
+            && srPreset == null && rrPreset == null && fgPreset == null)
+            return ControlReply.Fail(ControlErrorCodes.Usage, "Specify at least one DLL version (sr, rr, fg, nr, streamline), preset (sr-preset, rr-preset, fg-preset), or use-defaults: true.");
+
+        var targets = new List<GameCardViewModel>();
+        var results = new JsonArray();
+        int updated = 0, unchanged = 0, skipped = 0, failed = 0;
+
+        if (all)
+        {
+            var storeFilter = request.Store?.Trim();
+            targets.AddRange(ViewModel.AllCards.Where(c =>
+                !c.IsHidden && c.HasAnyDlssStreamline
+                && (string.IsNullOrEmpty(storeFilter) || c.Source.Equals(storeFilter, StringComparison.OrdinalIgnoreCase))));
+        }
+        else
+        {
+            foreach (var rawName in requestedNames)
+            {
+                string gName = rawName;
+                string? gStore = request.Store;
+                int pipeIdx = rawName.IndexOf('|');
+                if (pipeIdx > 0) { gName = rawName[..pipeIdx].Trim(); gStore = rawName[(pipeIdx + 1)..].Trim(); }
+                var subReq = new ControlRequest(request.V, "dlss-batch-deploy", gName, gStore);
+                if (ControlCommands.FindGame(ViewModel.AllCards, subReq, out var card) is { } findErr)
+                {
+                    failed++;
+                    results.Add(new JsonObject { ["game"] = rawName, ["status"] = "failed", ["error"] = findErr.Error?.Message });
+                    continue;
+                }
+                targets.Add(card);
+            }
+        }
+
+        if (!_controlGate.Wait(0)) return ControlErrors.Busy(_controlBusyWith);
+        _controlBusyWith = $"dlss-batch-deploy ({targets.Count} games)";
+        var prevAutoCreate = pSvc.AutoCreateProfiles;
+        try
+        {
+            pSvc.AutoCreateProfiles = autoCreateProfiles;
+            CrashReporter.Log($"[MainWindow.Control] dlss-batch-deploy across {targets.Count} game(s)");
+            bool selectedTouched = false;
+
+            foreach (var card in targets)
+            {
+                if (card.IsRunning)
+                {
+                    skipped++;
+                    results.Add(new JsonObject { ["game"] = card.GameName, ["store"] = card.Source, ["status"] = "skipped", ["reason"] = "game_running" });
+                    continue;
+                }
+                if (string.IsNullOrEmpty(card.InstallPath) || !Directory.Exists(card.InstallPath))
+                {
+                    skipped++;
+                    results.Add(new JsonObject { ["game"] = card.GameName, ["store"] = card.Source, ["status"] = "skipped", ["reason"] = "folder_missing" });
+                    continue;
+                }
+
+                var det = card.DlssDetection;
+                if (det == null)
+                {
+                    skipped++;
+                    results.Add(new JsonObject { ["game"] = card.GameName, ["store"] = card.Source, ["status"] = "skipped", ["reason"] = "no_dlss_detected" });
+                    continue;
+                }
+
+                var applied = new JsonArray();
+                try
+                {
+                    // DLSS SR (skip v1.x)
+                    if (srVer != null && det.DlssPath != null && !(card.DlssInstalledVersion?.StartsWith("1.") == true))
+                    {
+                        if (srVer == "__restore__") { if (svc.HasBackup(det.DlssPath) && svc.Restore(det.DlssPath, card.InstallPath)) applied.Add("sr=restored"); }
+                        else if (srVer == "__custom__") { await svc.SwapDlssCustomAsync(det.DlssPath); applied.Add("sr=custom"); }
+                        else
+                        {
+                            var cur = DlssStreamlineService.FormatVersion(svc.GetFileVersion(det.DlssPath));
+                            if (!string.Equals(cur, srVer, StringComparison.OrdinalIgnoreCase))
+                            { await svc.SwapDlssAsync(det.DlssPath, srVer); applied.Add($"sr={srVer}"); }
+                        }
+                    }
+                    // DLSS RR
+                    if (rrVer != null && det.DlssdPath != null)
+                    {
+                        if (rrVer == "__restore__") { if (svc.HasBackup(det.DlssdPath) && svc.Restore(det.DlssdPath, card.InstallPath)) applied.Add("rr=restored"); }
+                        else if (rrVer == "__custom__") { await svc.SwapDlssCustomAsync(det.DlssdPath); applied.Add("rr=custom"); }
+                        else
+                        {
+                            var cur = DlssStreamlineService.FormatVersion(svc.GetFileVersion(det.DlssdPath));
+                            if (!string.Equals(cur, rrVer, StringComparison.OrdinalIgnoreCase))
+                            { await svc.SwapDlssdAsync(det.DlssdPath, rrVer); applied.Add($"rr={rrVer}"); }
+                        }
+                    }
+                    // DLSS FG
+                    if (fgVer != null && det.DlssgPath != null)
+                    {
+                        if (fgVer == "__restore__") { if (svc.HasBackup(det.DlssgPath) && svc.Restore(det.DlssgPath, card.InstallPath)) applied.Add("fg=restored"); }
+                        else if (fgVer == "__custom__") { await svc.SwapDlssCustomAsync(det.DlssgPath); applied.Add("fg=custom"); }
+                        else
+                        {
+                            var cur = DlssStreamlineService.FormatVersion(svc.GetFileVersion(det.DlssgPath));
+                            if (!string.Equals(cur, fgVer, StringComparison.OrdinalIgnoreCase))
+                            { await svc.SwapDlssgAsync(det.DlssgPath, fgVer); applied.Add($"fg={fgVer}"); }
+                        }
+                    }
+                    // DLSS NR
+                    if (nrVer != null && det.DlssnrPath != null)
+                    {
+                        if (nrVer == "__restore__") { if (svc.HasBackup(det.DlssnrPath) && svc.Restore(det.DlssnrPath, card.InstallPath)) applied.Add("nr=restored"); }
+                        else
+                        {
+                            var cur = DlssStreamlineService.FormatVersion(svc.GetFileVersion(DlssNrCostScalerService.ResolveRealNrDllPath(det.DlssnrPath)));
+                            if (!string.Equals(cur, nrVer, StringComparison.OrdinalIgnoreCase))
+                            { await svc.SwapDlssnrAsync(det.DlssnrPath, nrVer); applied.Add($"nr={nrVer}"); }
+                        }
+                    }
+                    // Streamline
+                    if (slVer != null && !string.IsNullOrEmpty(det.StreamlineFolder))
+                    {
+                        if (slVer == "__restore__") { if (svc.RestoreStreamline(det.StreamlineFolder, card.InstallPath) > 0) applied.Add("streamline=restored"); }
+                        else if (slVer == "__custom__") { await svc.SwapStreamlineCustomAsync(det.StreamlineFolder); applied.Add("streamline=custom"); }
+                        else
+                        {
+                            var cur = det.StreamlineInterposerPath != null ? DlssStreamlineService.FormatVersion(svc.GetFileVersion(det.StreamlineInterposerPath)) : null;
+                            if (!string.Equals(cur, slVer, StringComparison.OrdinalIgnoreCase))
+                            { await svc.SwapStreamlineAsync(det.StreamlineFolder, slVer); applied.Add($"streamline={slVer}"); }
+                        }
+                    }
+                    // Presets
+                    if (pSvc.IsSupported && (srPreset != null || rrPreset != null || fgPreset != null))
+                    {
+                        var gName = card.GameName;
+                        var gPath = card.InstallPath;
+                        var hasSr = card.HasDlss && !(card.DlssInstalledVersion?.StartsWith("1.") == true);
+                        var hasRr = card.HasDlssd && !(card.DlssdInstalledVersion?.StartsWith("1.") == true);
+                        var hasFg = card.HasDlssg;
+                        await Task.Run(() =>
+                        {
+                            if (srPreset is uint sp && hasSr && pSvc.SetSrPreset(gName, gPath, sp)) applied.Add($"srPreset={sp}");
+                            if (rrPreset is uint rp && hasRr && pSvc.SetRrPreset(gName, gPath, rp)) applied.Add($"rrPreset={rp}");
+                            if (fgPreset is uint fp && hasFg && pSvc.SetFgPreset(gName, gPath, fp)) applied.Add($"fgPreset={fp}");
+                        });
+                    }
+
+                    if (applied.Count > 0)
+                    {
+                        card.RefreshDlssVersions(svc);
+                        if (ReferenceEquals(ViewModel.SelectedGame, card)) selectedTouched = true;
+                        updated++;
+                        results.Add(new JsonObject { ["game"] = card.GameName, ["store"] = card.Source, ["status"] = "updated", ["applied"] = applied });
+                    }
+                    else
+                    {
+                        unchanged++;
+                        results.Add(new JsonObject { ["game"] = card.GameName, ["store"] = card.Source, ["status"] = "unchanged" });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    failed++;
+                    results.Add(new JsonObject { ["game"] = card.GameName, ["store"] = card.Source, ["status"] = "failed", ["error"] = ex.Message });
+                }
+            }
+
+            if (selectedTouched && ViewModel.SelectedGame != null)
+                BuildOverridesPanel(ViewModel.SelectedGame);
+
+            return ControlReply.Success(new JsonObject
+            {
+                ["total"] = results.Count,
+                ["updated"] = updated,
+                ["unchanged"] = unchanged,
+                ["skipped"] = skipped,
+                ["failed"] = failed,
+                ["results"] = results,
+            });
+        }
+        finally
+        {
+            pSvc.AutoCreateProfiles = prevAutoCreate;
+            _controlBusyWith = null;
+            _controlGate.Release();
+        }
     }
 
     // ── Shaders select (global) ───────────────────────────────────────────────
