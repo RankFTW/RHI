@@ -93,8 +93,11 @@ public partial class GameDetectionService
                     string? aumid = null;
                     try
                     {
-                        var appEntries = package.GetAppListEntries();
-                        aumid = appEntries?.FirstOrDefault()?.AppUserModelId;
+                        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
+                        {
+                            var appEntries = package.GetAppListEntries();
+                            aumid = appEntries?.FirstOrDefault()?.AppUserModelId;
+                        }
                     }
                     catch (Exception ex)
                     {

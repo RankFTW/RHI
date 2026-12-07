@@ -1389,7 +1389,7 @@ public partial class MainViewModel
             {
                 // Redeploy a clean reshade.ini — Luma's [Luma] section is gone,
                 // restore fresh RHI defaults (hotkeys, screenshot path, peak nits, etc.)
-                if (GetKeepRsIniUpdated(card.GameName, card.Source ?? ""))
+                if (!string.IsNullOrEmpty(card.InstallPath) && GetKeepRsIniUpdated(card.GameName, card.Source ?? ""))
                 {
                     try
                     {
@@ -1421,7 +1421,8 @@ public partial class MainViewModel
                         var excl = sel == null ? null : await Task.Run(() =>
                             sel.ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
                                 StringComparer.OrdinalIgnoreCase));
-                        _shaderPackService.SyncGameFolder(card.InstallPath, sel, excl);
+                        if (!string.IsNullOrEmpty(card.InstallPath))
+                            _shaderPackService.SyncGameFolder(card.InstallPath, sel, excl);
                         _crashReporter.Log($"[UninstallLuma] Redeployed shaders for '{card.GameName}'");
                     }
                     catch (Exception ex)
@@ -1458,6 +1459,7 @@ public partial class MainViewModel
 
             // Remove wiki-scraped Engine.ini keys if they were written on install
             if (card.LumaMod?.IsGenericLuma == true
+                && !string.IsNullOrEmpty(card.InstallPath)
                 && _lumaGenericEntries.TryGetValue(card.GameName, out var iniEntry)
                 && iniEntry.EngineIniKeys.Count > 0)
             {

@@ -177,8 +177,10 @@ public class GitHubETagCache
             {
                 // Clean up legacy uncompressed 7+ MB files once migrated
                 var legacyPath = _cachePath[..^3];
-                try { if (File.Exists(legacyPath)) File.Delete(legacyPath); } catch (IOException) { }
-                try { if (File.Exists(legacyPath + ".bak")) File.Delete(legacyPath + ".bak"); } catch (IOException) { }
+                try { if (File.Exists(legacyPath)) File.Delete(legacyPath); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { CrashReporter.Log($"[GitHubETagCache.Persist] Legacy cache delete failed — {ex.Message}"); }
+                try { if (File.Exists(legacyPath + ".bak")) File.Delete(legacyPath + ".bak"); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { CrashReporter.Log($"[GitHubETagCache.Persist] Legacy .bak delete failed — {ex.Message}"); }
             }
         }
         else
@@ -204,7 +206,8 @@ public class GitHubETagCache
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[GitHubETagCache.WriteGzipAtomic] {ex.Message}");
-            try { if (File.Exists(tmp)) File.Delete(tmp); } catch (IOException) { }
+            try { if (File.Exists(tmp)) File.Delete(tmp); }
+            catch (Exception cleanEx) when (cleanEx is IOException or UnauthorizedAccessException) { CrashReporter.Log($"[GitHubETagCache.WriteGzipAtomic] Temp cleanup failed — {cleanEx.Message}"); }
             return false;
         }
     }

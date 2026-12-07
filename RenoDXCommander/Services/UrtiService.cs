@@ -206,8 +206,10 @@ public class UrtiService
             }
             finally
             {
-                try { if (File.Exists(zipPath)) File.Delete(zipPath); } catch (IOException) { }
-                try { if (Directory.Exists(newDir)) Directory.Delete(newDir, recursive: true); } catch (IOException) { }
+                try { if (File.Exists(zipPath)) File.Delete(zipPath); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _crashReporter.Log($"[UrtiService.EnsureStaging] Temp zip cleanup failed — {ex.Message}"); }
+                try { if (Directory.Exists(newDir)) Directory.Delete(newDir, recursive: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _crashReporter.Log($"[UrtiService.EnsureStaging] Temp dir cleanup failed — {ex.Message}"); }
             }
         }
         finally { _stageLock.Release(); }

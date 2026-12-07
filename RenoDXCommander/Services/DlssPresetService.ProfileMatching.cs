@@ -513,8 +513,8 @@ public partial class DlssPresetService
         {
             if (!string.Equals(_persistentProfileNameCache!.GetValueOrDefault(gameName), overrideProfile.Name, StringComparison.Ordinal))
             {
-                CrashReporter.Log($"[DlssPresetService.FindProfile] Override matched: '{gameName}' → profile '{overrideName}' (was '{_persistentProfileNameCache.GetValueOrDefault(gameName) ?? "(none)"}')");
-                _persistentProfileNameCache[gameName] = overrideProfile.Name;
+                CrashReporter.Log($"[DlssPresetService.FindProfile] Override matched: '{gameName}' → profile '{overrideName}' (was '{_persistentProfileNameCache!.GetValueOrDefault(gameName) ?? "(none)"}')");
+                _persistentProfileNameCache![gameName] = overrideProfile.Name;
                 SavePersistentProfileCache();
             }
             _profileLookupCache[gameName] = overrideProfile;

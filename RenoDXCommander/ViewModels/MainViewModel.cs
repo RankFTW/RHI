@@ -436,11 +436,11 @@ public partial class MainViewModel : ObservableObject
     /// Builds the effective screenshot save path for a game based on current settings.
     /// Returns null if no screenshot path is configured.
     /// </summary>
-    internal string? BuildScreenshotSavePath(string gameName)
+    internal string? BuildScreenshotSavePath(string? gameName)
     {
         var basePath = _settingsViewModel.ScreenshotPath;
         if (string.IsNullOrEmpty(basePath)) return null;
-        if (!_settingsViewModel.PerGameScreenshotFolders) return basePath;
+        if (!_settingsViewModel.PerGameScreenshotFolders || string.IsNullOrEmpty(gameName)) return basePath;
         var sanitized = AuxInstallService.SanitizeDirectoryName(gameName);
         if (string.IsNullOrEmpty(sanitized)) return basePath;
         return basePath + @"\" + sanitized;

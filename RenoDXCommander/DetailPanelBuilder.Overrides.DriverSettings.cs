@@ -237,6 +237,7 @@ public partial class DetailPanelBuilder
 
                 _window.ViewModel.SetLastUiAction($"BuildDriverProfileSectionWithData({gameName})");
                 var sw = System.Diagnostics.Stopwatch.StartNew();
+                if (data == null) return;
                 var availW = driverContainer.ActualWidth > 0 ? driverContainer.ActualWidth : _window.NvidiaProfileDriverPanel.ActualWidth;
                 var tempDriver = new StackPanel();
                 BuildDriverProfileSectionWithData(targetCard, capturedName, svc, tempDriver, data, availW);

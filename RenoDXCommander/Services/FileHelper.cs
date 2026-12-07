@@ -97,7 +97,11 @@ public static class FileHelper
         {
             CrashReporter.Log($"[{callerTag}] Atomic write failed — {ex.GetType().Name}: {ex.Message}");
             // Clean up the orphaned .tmp so it doesn't confuse future reads
-            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+            try { if (File.Exists(tmp)) File.Delete(tmp); }
+            catch (Exception cleanEx) when (cleanEx is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[{callerTag}] Temp cleanup failed — {cleanEx.Message}");
+            }
         }
     }
 

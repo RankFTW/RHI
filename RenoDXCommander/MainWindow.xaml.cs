@@ -302,7 +302,7 @@ public sealed partial class MainWindow : Window
         ViewModel.DisplayedGames.CollectionChanged += (_, _) =>
         {
             if (_pendingReselect != null)
-                DispatcherQueue.TryEnqueue(TryRestoreSelection);
+                DispatcherQueue?.TryEnqueue(TryRestoreSelection);
         };
         // Preserve selection across filter changes — if selected game is still in the new list, reselect it
         ViewModel.Filter.PreFilterAction = () =>
@@ -324,27 +324,27 @@ public sealed partial class MainWindow : Window
         SearchBox.Loaded += (_, _) => VisualStateManager.GoToState(SearchBox, "ButtonVisible", false);
         SetUpRestoreAndBackupHooks(); // restore review / automatic backup once the scan is done (MainWindow.Restore.cs)
         // Queue library load right after constructor returns so MainWindow.Activate() can present frame 1 immediately
-        DispatcherQueue.TryEnqueue(() => ViewModel.InitializeAsync().SafeFireAndForget("MainWindow.Init"));
+        DispatcherQueue?.TryEnqueue(() => ViewModel.InitializeAsync().SafeFireAndForget("MainWindow.Init"));
         // Games launched from RHI before it was restarted: keep watching them / revert display changes
         ResumeLaunchSessions();
         // Old single-file extraction folders in %TEMP%\.net\RHI (background, after startup)
         ExtractionCacheCleaner.RunAsync(LifetimeToken).SafeFireAndForget("MainWindow.ExtractionCacheCleaner");
         // Rebuild custom filter chips when the collection changes
         ViewModel.Filter.CustomFilters.CollectionChanged += (_, _) =>
-            DispatcherQueue.TryEnqueue(RebuildCustomFilterChips);
+            DispatcherQueue?.TryEnqueue(RebuildCustomFilterChips);
         // Startup prompts must not race for the same modal slot after an update.
         _dialogService.ShowStartupDialogsAsync().SafeFireAndForget("MainWindow.StartupDialogs");
         // GitHub rejecting the token later in the session (expired / revoked): tell the user once
-        GitHubTokenHandler.TokenWasRejected += () => DispatcherQueue.TryEnqueue(() =>
+        GitHubTokenHandler.TokenWasRejected += () => DispatcherQueue?.TryEnqueue(() =>
             _dialogService.ShowGitHubTokenNoticeIfNeededAsync().SafeFireAndForget("MainWindow.GitHubTokenNotice"));
         // Register .addon64/.addon32 file associations off the UI thread (per-user, no admin)
         _ = Task.Run(() => FileAssociationService.Register(crashReporter));
         // Watch Downloads folder for addon files
         _addonFileWatcher = new AddonFileWatcher(crashReporter);
         _addonFileWatcher.AddonFileDetected += path =>
-            DispatcherQueue.TryEnqueue(() => HandleAddonFileAsync(path).SafeFireAndForget("MainWindow.HandleAddonFile"));
+            DispatcherQueue?.TryEnqueue(() => HandleAddonFileAsync(path).SafeFireAndForget("MainWindow.HandleAddonFile"));
         _addonFileWatcher.ArchiveFileDetected += path =>
-            DispatcherQueue.TryEnqueue(() => HandleArchiveFileAsync(path).SafeFireAndForget("MainWindow.HandleArchiveFile"));
+            DispatcherQueue?.TryEnqueue(() => HandleArchiveFileAsync(path).SafeFireAndForget("MainWindow.HandleArchiveFile"));
         // Apply saved watch folder if configured
         var savedFolder = ViewModel.Settings.AddonWatchFolder;
         if (!string.IsNullOrWhiteSpace(savedFolder))
@@ -375,17 +375,17 @@ public sealed partial class MainWindow : Window
         StartDataDirSignalWatcher();
 
         // RHI overlay hotkey (works in the tray too)
-        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, InitRhiOverlay);
+        DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, InitRhiOverlay);
 
         // Tabs layout: mockup top bar, sidebar and footer (no-op in Classic)
-        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ApplyTabsChrome);
+        DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ApplyTabsChrome);
 
         // If started with --minimized, initialize tray and stay hidden
         if (App._startMinimized)
         {
             StartMinimizedToTray();
             // WinUI may re-present the window after construction — hide again on next tick
-            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
                 AppWindow.Hide();
             });
@@ -394,11 +394,11 @@ public sealed partial class MainWindow : Window
         {
             // Publish after construction/initial presentation. The installer discovers
             // the final window's PID, including when Admin Mode relaunches via a task.
-            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
                 if (!IsShuttingDown)
                     _foregroundTarget = new ForegroundActivationTarget(_windowStateManager.Hwnd,
-                        action => DispatcherQueue.TryEnqueue(() => action()), BringToFront);
+                        action => DispatcherQueue?.TryEnqueue(() => action()) == true, BringToFront);
             });
         }
     }

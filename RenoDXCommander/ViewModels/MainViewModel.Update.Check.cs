@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using static RenoDXCommander.Services.Localization;
@@ -422,7 +422,7 @@ public partial class MainViewModel
                             Category      = "Component",
                             ComponentName = "RTX Encore",
                             OldVersion    = rtxOldVersion,
-                            NewVersion    = rtxEncoreSvc.StagedVersion,
+                            NewVersion    = rtxEncoreSvc.StagedVersion ?? "",
                         });
                         foreach (var c in cards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath))) // hidden games are left alone
                         {

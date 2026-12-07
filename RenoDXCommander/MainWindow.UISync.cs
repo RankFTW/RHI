@@ -370,11 +370,11 @@ public sealed partial class MainWindow
     /// Builds the effective screenshot save path for a game based on current settings.
     /// Returns null if no screenshot path is configured.
     /// </summary>
-    internal string? BuildScreenshotSavePath(string gameName)
+    internal string? BuildScreenshotSavePath(string? gameName)
     {
         var basePath = ViewModel.Settings.ScreenshotPath;
         if (string.IsNullOrEmpty(basePath)) return null;
-        if (!ViewModel.Settings.PerGameScreenshotFolders) return basePath;
+        if (!ViewModel.Settings.PerGameScreenshotFolders || string.IsNullOrEmpty(gameName)) return basePath;
         var sanitized = AuxInstallService.SanitizeDirectoryName(gameName);
         if (string.IsNullOrEmpty(sanitized)) return basePath;
         return basePath + @"\" + sanitized;

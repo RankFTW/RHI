@@ -1,4 +1,4 @@
-﻿// MainViewModel.Settings.cs -- Settings persistence, name mappings, overrides, and per-game configuration.
+// MainViewModel.Settings.cs -- Settings persistence, name mappings, overrides, and per-game configuration.
 
 using Microsoft.Extensions.DependencyInjection;
 using System.Text.Json;
@@ -743,10 +743,10 @@ public partial class MainViewModel
         return "auto";
     }
 
-    public void SetOsFgInput(string gameName, string value, string store = "")
+    public void SetOsFgInput(string gameName, string? value, string store = "")
     {
         var key = GameKey.From(gameName, store).ToKey();
-        if (value == "auto") { _gameNameService.OsFgInput.Remove(key); _gameNameService.OsFgInput.Remove(gameName); }
+        if (string.IsNullOrEmpty(value) || value == "auto") { _gameNameService.OsFgInput.Remove(key); _gameNameService.OsFgInput.Remove(gameName); }
         else _gameNameService.OsFgInput[key] = value;
         SaveNameMappings();
     }
@@ -761,10 +761,10 @@ public partial class MainViewModel
         return "auto";
     }
 
-    public void SetOsFgOutput(string gameName, string value, string store = "")
+    public void SetOsFgOutput(string gameName, string? value, string store = "")
     {
         var key = GameKey.From(gameName, store).ToKey();
-        if (value == "auto") { _gameNameService.OsFgOutput.Remove(key); _gameNameService.OsFgOutput.Remove(gameName); }
+        if (string.IsNullOrEmpty(value) || value == "auto") { _gameNameService.OsFgOutput.Remove(key); _gameNameService.OsFgOutput.Remove(gameName); }
         else _gameNameService.OsFgOutput[key] = value;
         SaveNameMappings();
     }
@@ -779,10 +779,10 @@ public partial class MainViewModel
         return "None";
     }
 
-    public void SetOsFgNvngxReplacement(string gameName, string value, string store = "")
+    public void SetOsFgNvngxReplacement(string gameName, string? value, string store = "")
     {
         var key = GameKey.From(gameName, store).ToKey();
-        if (value == "None") { _gameNameService.OsFgNvngxReplacement.Remove(key); _gameNameService.OsFgNvngxReplacement.Remove(gameName); }
+        if (string.IsNullOrEmpty(value) || value == "None") { _gameNameService.OsFgNvngxReplacement.Remove(key); _gameNameService.OsFgNvngxReplacement.Remove(gameName); }
         else _gameNameService.OsFgNvngxReplacement[key] = value;
         SaveNameMappings();
     }
@@ -1266,8 +1266,8 @@ public partial class MainViewModel
                 {
                     if (System.IO.File.Exists(asiPath)) System.IO.File.Delete(asiPath);
                     System.IO.File.Move(currentPath, asiPath);
-                    rsRecord.InstalledAs      = asiName;
-                    card.RsRecord.InstalledAs = asiName;
+                    rsRecord.InstalledAs = asiName;
+                    if (card.RsRecord != null) card.RsRecord.InstalledAs = asiName;
                     _auxInstaller.SaveAuxRecord(rsRecord);
                     _crashReporter.Log($"[SfAutoConfig] Renamed ReShade to '{asiName}' for '{gameName}'");
                 }
@@ -1365,8 +1365,8 @@ public partial class MainViewModel
                 {
                     if (System.IO.File.Exists(defaultPath)) System.IO.File.Delete(defaultPath);
                     System.IO.File.Move(asiPath, defaultPath);
-                    rsRecord.InstalledAs      = defaultName;
-                    card.RsRecord.InstalledAs = defaultName;
+                    rsRecord.InstalledAs = defaultName;
+                    if (card.RsRecord != null) card.RsRecord.InstalledAs = defaultName;
                     _auxInstaller.SaveAuxRecord(rsRecord);
                     _crashReporter.Log($"[SfAutoConfig.Revert] Renamed '{asiName}' → '{defaultName}' for '{gameName}'");
                 }

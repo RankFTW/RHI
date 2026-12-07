@@ -43,8 +43,10 @@ public static class DataLocationMigrationService
                     count++;
                     bytes += fi.Length;
                 }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    CrashReporter.Log($"[DataLocationMigration.Scan] Skipped '{Path.GetFileName(file)}' — {ex.Message}");
+                }
             }
         }
 
@@ -164,16 +166,20 @@ public static class DataLocationMigrationService
                 if (!Directory.EnumerateFileSystemEntries(sub).Any())
                     Directory.Delete(sub, recursive: false);
             }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[DataLocationMigration.Delete] Couldn't remove subfolder '{sub}' — {ex.Message}");
+            }
         }
         try
         {
             if (!Directory.EnumerateFileSystemEntries(dir).Any())
                 Directory.Delete(dir, recursive: false);
         }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[DataLocationMigration.Delete] Couldn't remove folder '{dir}' — {ex.Message}");
+        }
         return remaining;
     }
 

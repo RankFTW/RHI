@@ -1,0 +1,46 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "RenoDXCommander/**"
+      - "RenoDXCommander.Tests/**"
+      - "tools/i18n.py"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "RenoDXCommander/**"
+      - "RenoDXCommander.Tests/**"
+      - "tools/i18n.py"
+      - ".github/workflows/ci.yml"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check translations
+        run: python tools/i18n.py check
+
+      - name: Build RHI (x64)
+        run: dotnet build RenoDXCommander/RenoDXCommander.csproj -p:Platform=x64 -v minimal
+
+      - name: Run unit tests (x64)
+        run: dotnet test RenoDXCommander.Tests/RenoDXCommander.Tests.csproj -p:Platform=x64 --verbosity minimal

@@ -651,12 +651,13 @@ public partial class DetailPanelBuilder
                     await ShowDlssSwapErrorAsync(ex.Message);
                 }
 
+                var quickApplyInstallPath = targetCard.InstallPath ?? "";
                 if (settings.DefaultSrPreset != 0 && targetCard.HasDlss && !(targetCard.DlssInstalledVersion?.StartsWith("1.") == true))
-                    pSvc.SetSrPreset(targetCard.GameName, targetCard.InstallPath, settings.DefaultSrPreset);
+                    pSvc.SetSrPreset(targetCard.GameName, quickApplyInstallPath, settings.DefaultSrPreset);
                 if (settings.DefaultRrPreset != 0 && targetCard.HasDlssd && !(targetCard.DlssdInstalledVersion?.StartsWith("1.") == true))
-                    pSvc.SetRrPreset(targetCard.GameName, targetCard.InstallPath, settings.DefaultRrPreset);
+                    pSvc.SetRrPreset(targetCard.GameName, quickApplyInstallPath, settings.DefaultRrPreset);
                 if (settings.DefaultFgPreset != 0 && targetCard.HasDlssg)
-                    pSvc.SetFgPreset(targetCard.GameName, targetCard.InstallPath, settings.DefaultFgPreset);
+                    pSvc.SetFgPreset(targetCard.GameName, quickApplyInstallPath, settings.DefaultFgPreset);
 
                 if (FeatureFlags.DlssNr)
                 {
@@ -673,13 +674,13 @@ public partial class DetailPanelBuilder
                         }
                     }
                     if (settings.DefaultNrPreset != 0 && targetCard.HasDlssnr)
-                        pSvc.SetNrPreset(targetCard.GameName, targetCard.InstallPath, settings.DefaultNrPreset);
+                        pSvc.SetNrPreset(targetCard.GameName, quickApplyInstallPath, settings.DefaultNrPreset);
                 }
 
                 if (settings.DefaultSrRenderScale != 0 && targetCard.HasDlss && !(targetCard.DlssInstalledVersion?.StartsWith("1.") == true))
-                    pSvc.SetSrRenderScale(targetCard.GameName, targetCard.InstallPath, settings.DefaultSrRenderScale);
+                    pSvc.SetSrRenderScale(targetCard.GameName, quickApplyInstallPath, settings.DefaultSrRenderScale);
                 if (settings.DefaultRrRenderScale != 0 && targetCard.HasDlssd && !(targetCard.DlssdInstalledVersion?.StartsWith("1.") == true))
-                    pSvc.SetRrRenderScale(targetCard.GameName, targetCard.InstallPath, settings.DefaultRrRenderScale);
+                    pSvc.SetRrRenderScale(targetCard.GameName, quickApplyInstallPath, settings.DefaultRrRenderScale);
 
                 targetCard.RefreshDlssVersions(svc);
                 _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(targetCard));

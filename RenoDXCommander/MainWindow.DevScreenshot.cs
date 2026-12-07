@@ -245,7 +245,8 @@ public sealed partial class MainWindow
         {
             try
             {
-                UIElement target = detail ? DetailPanel : (UIElement)Content;
+                UIElement? target = detail ? DetailPanel : Content;
+                if (target == null) return;
                 if (popup && Content?.XamlRoot is { } pr)
                 {
                     // The dialog itself, not its dim layer (a separate popup)

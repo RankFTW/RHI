@@ -441,7 +441,7 @@ public partial class OptiScalerService
                 if (IsRhiStagingDataDir(dirName)) // RHI data in the stable staging folder (saved-inis, ini-reference)
                     continue;
                 // Skip dated nightly build subfolders (8-digit names) — staging-only, not game content
-                if (dirName != null && dirName.Length == 8 && dirName.All(char.IsDigit))
+                if (string.IsNullOrEmpty(dirName) || (dirName.Length == 8 && dirName.All(char.IsDigit)))
                     continue;
 
                 var destSubDir = Path.Combine(card.InstallPath, dirName);
@@ -1594,7 +1594,7 @@ public partial class OptiScalerService
                 if (IsRhiStagingDataDir(dirName)) // RHI data in the stable staging folder (saved-inis, ini-reference)
                     continue;
                 // Skip dated nightly build subfolders (8-digit names) — staging-only, not game content
-                if (dirName != null && dirName.Length == 8 && dirName.All(char.IsDigit))
+                if (string.IsNullOrEmpty(dirName) || (dirName.Length == 8 && dirName.All(char.IsDigit)))
                     continue;
 
                 var destSubDir = Path.Combine(gameDir, dirName);
