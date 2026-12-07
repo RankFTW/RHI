@@ -45,6 +45,7 @@ public partial class MainViewModel : ObservableObject
     private readonly DlssPresetService _dlssPresetService;
     private readonly DofFixService _dofFixService;
     private readonly DlssNrCostScalerService _nrCostScalerService;
+    private readonly NeuralSlidersService _neuralSlidersService;
     private readonly Rtx40MfgService _rtx40MfgService;
     private readonly Dlssg20_30Service _dlssg2030Service;
     private readonly UltimateAsiLoaderService _ualService;
@@ -856,6 +857,7 @@ public partial class MainViewModel : ObservableObject
         _dlssPresetService = dlssPresetService;
         _dofFixService = App.Services.GetRequiredService<DofFixService>();
         _nrCostScalerService = App.Services.GetRequiredService<DlssNrCostScalerService>();
+        _neuralSlidersService = App.Services.GetRequiredService<NeuralSlidersService>();
         _rtx40MfgService = App.Services.GetRequiredService<Rtx40MfgService>();
         _dlssg2030Service = App.Services.GetRequiredService<Dlssg20_30Service>();
         _ualService    = App.Services.GetRequiredService<UltimateAsiLoaderService>();

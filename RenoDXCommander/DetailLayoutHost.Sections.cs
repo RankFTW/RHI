@@ -1,4 +1,4 @@
-﻿// DetailLayoutHost.Sections.cs -- Tabs layout (mockup A): how each section tab is laid out.
+// DetailLayoutHost.Sections.cs -- Tabs layout (mockup A): how each section tab is laid out.
 // The section builders still create every control, with its handlers and state, exactly as in
 // Classic. In Tabs they hand their finished (not yet shown) content to an Arrange* method here,
 // which moves those same controls into the mockup's arrangement and restyles them. Nothing is
@@ -752,32 +752,59 @@ internal sealed partial class DetailLayoutHost
     };
 
     /// <summary>
-    /// Tabs Neural Rendering (mockup A): a card per method (name, what it's for, Select), then a
-    /// "Setup" card with everything else the section has: the method and version dropdowns as
-    /// fields, status, description, install buttons, Cost Scaler and links. Selecting a method card
-    /// changes the Method dropdown, so the section's own handler does the work.
+    /// <summary>
+    /// Tabs / Spotlight Neural Rendering: a 2x2 card grid per method (with an Installed pill on the active
+    /// method), a clean "Setup" card (version pickers without the redundant Method dropdown, status pills,
+    /// primary action row, and an accented guide callout), an "Add-ons &amp; Options" card with structured
+    /// rows for DLSS 5 Neural Sliders and method-specific toggles, and a subtle footer links bar.
     /// </summary>
     internal void ArrangeNeuralRendering(StackPanel body)
     {
+        var installedMethodKey = body.Tag as string;
         var items = body.Children.ToList();
         body.Children.Clear();
 
-        // Row 1 (Method / versions) is the first Grid of label+dropdown columns
-        var row1 = items.OfType<Grid>().FirstOrDefault(g => g.Children.OfType<StackPanel>().Any(sp => sp.Children.OfType<ComboBox>().Any()));
+        FrameworkElement? FindTagged(string tag) =>
+            items.OfType<FrameworkElement>().FirstOrDefault(e => string.Equals(e.Tag as string, tag, StringComparison.Ordinal));
+
+        var row1         = FindTagged("nr:row1") as Grid
+                        ?? items.OfType<Grid>().FirstOrDefault(g => g.Children.OfType<StackPanel>().Any(sp => sp.Children.OfType<ComboBox>().Any()));
+        var statusEl     = FindTagged("nr:status");
+        var descEl       = FindTagged("nr:desc") as Border;
+        var actionsEl    = FindTagged("nr:actions");
+        var slidersEl    = FindTagged("nr:opt:sliders") as StackPanel;
+        var launchpadEl  = FindTagged("nr:opt:launchpad") as StackPanel;
+        var costScalerEl = FindTagged("nr:opt:costscaler") as StackPanel;
+        var optNoteEl    = FindTagged("nr:opt:note");
+        var linksEl      = FindTagged("nr:links");
+
+        var consumed = new HashSet<UIElement>();
+        void Mark(UIElement? el) { if (el != null) consumed.Add(el); }
+        Mark(row1); Mark(statusEl); Mark(descEl); Mark(actionsEl);
+        Mark(slidersEl); Mark(launchpadEl); Mark(costScalerEl); Mark(optNoteEl); Mark(linksEl);
+
         ComboBox? method = null;
         var setup = new StackPanel { Spacing = 14 };
+
+        // 1. Version pickers (keep Method combo hidden in tree so method cards drive its SelectionChanged)
         if (row1 != null)
         {
             method = Descendants<ComboBox>(row1).FirstOrDefault(c => c.Items.OfType<ComboBoxItem>()
                 .Any(i => TextIs(i.Content as string, "DLSS5 Feeder")));
-            // Each column panel (label + dropdown) is kept whole and only restyled: the builder
-            // shows/hides it and renames its label when the method changes (Bridge / Feeder Version)
-            var grid = new AutoFitGrid { MinColumnWidth = 200, ColumnSpacing = 10, RowSpacing = 10 };
+            var grid = new AutoFitGrid { MinColumnWidth = 200, ColumnSpacing = 12, RowSpacing = 10 };
             var cols = row1.Children.OfType<FrameworkElement>().OrderBy(Grid.GetColumn).ToList();
             row1.Children.Clear();
             foreach (var col in cols)
             {
-                if (col is not StackPanel sp) continue; // dividers
+                if (col is not StackPanel sp) continue;
+                bool isMethodCol = method != null && Descendants<ComboBox>(sp).Any(c => ReferenceEquals(c, method));
+                if (isMethodCol)
+                {
+                    // Method cards above replace the dropdown — keep it collapsed so SelectionChanged still fires
+                    sp.Visibility = Visibility.Collapsed;
+                    setup.Children.Add(sp);
+                    continue;
+                }
                 sp.Spacing = 6;
                 sp.Margin = new Thickness(0);
                 foreach (var child in sp.Children)
@@ -798,19 +825,260 @@ internal sealed partial class DetailLayoutHost
                 StretchControl(sp);
                 grid.Children.Add(sp);
             }
-            setup.Children.Add(grid);
+            if (grid.Children.Count > 0)
+                setup.Children.Add(grid);
         }
+
+        // 2. Status pill strip (already styled as rounded pills — keep its colours intact)
+        if (statusEl != null)
+        {
+            statusEl.Margin = new Thickness(0);
+            setup.Children.Add(statusEl);
+        }
+
+        // 3. Primary action row (Install / Reinstall + cog + remove)
+        if (actionsEl != null)
+        {
+            actionsEl.Margin = new Thickness(0);
+            TabsTheme.Restyle(actionsEl);
+            setup.Children.Add(actionsEl);
+        }
+
+        // 4. Styled guide / info callout with subtle left accent bar
+        if (descEl != null)
+        {
+            var inner = descEl.Child;
+            descEl.Child = null;
+            if (inner != null)
+            {
+                TabsTheme.Restyle(inner);
+                foreach (var tb in Descendants<TextBlock>(inner))
+                {
+                    tb.FontSize = 12;
+                    tb.LineHeight = 18;
+                    tb.Foreground = TabsTheme.B(TabsTheme.TextSecondary);
+                }
+                foreach (var hl in Descendants<HyperlinkButton>(inner))
+                {
+                    hl.FontSize = 12;
+                    hl.Margin = new Thickness(0, 2, 0, 0);
+                }
+                var calloutGrid = new Grid { ColumnSpacing = 12 };
+                calloutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3) });
+                calloutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var accentBar = new Border
+                {
+                    Background = TabsTheme.B(TabsTheme.Accent),
+                    CornerRadius = new CornerRadius(2),
+                    Opacity = 0.75,
+                };
+                calloutGrid.Children.Add(accentBar);
+                if (inner is FrameworkElement fe) { Grid.SetColumn(fe, 1); calloutGrid.Children.Add(fe); }
+                descEl.Child = calloutGrid;
+            }
+            descEl.Background = TabsTheme.B(TabsTheme.PanelBg);
+            descEl.BorderBrush = TabsTheme.B(TabsTheme.CardBorder);
+            descEl.BorderThickness = new Thickness(1);
+            descEl.CornerRadius = new CornerRadius(8);
+            descEl.Padding = new Thickness(12, 10, 14, 10);
+            descEl.Margin = new Thickness(0);
+            setup.Children.Add(descEl);
+        }
+
+        // Fallback: any unexpected untagged items stay in Setup so nothing is ever dropped
         foreach (var item in items)
         {
-            if (ReferenceEquals(item, row1)) continue;
+            if (consumed.Contains(item)) continue;
             TabsTheme.Restyle(item);
             setup.Children.Add(item);
         }
 
-        var outer = new StackPanel { Spacing = 12 };
+        // 5. Add-ons & Options card (structured 2-column rows with subtitles + hairline dividers)
+        var optionsStack = new StackPanel { Spacing = 0 };
+        var hiddenOptions = new StackPanel { Visibility = Visibility.Collapsed };
+
+        void AddOptionDivider()
+        {
+            if (optionsStack.Children.Count > 0)
+                optionsStack.Children.Add(new Border
+                {
+                    Height = 1,
+                    Background = TabsTheme.B(TabsTheme.CardBorder),
+                    Opacity = 0.75,
+                    Margin = new Thickness(0, 10, 0, 10),
+                });
+        }
+
+        void AddStructuredOption(
+            TextBlock label,
+            string subtitle,
+            ToggleSwitch toggle,
+            TextBlock? statusText = null,
+            string? linkText = null,
+            string? linkUrl = null)
+        {
+            AddOptionDivider();
+            label.FontSize = 13;
+            label.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+            label.Foreground = TabsTheme.B(TabsTheme.TextPrimary);
+
+            var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            titleRow.Children.Add(label);
+            if (!string.IsNullOrEmpty(linkText) && !string.IsNullOrEmpty(linkUrl))
+            {
+                titleRow.Children.Add(new HyperlinkButton
+                {
+                    Content = linkText,
+                    NavigateUri = new Uri(linkUrl),
+                    FontSize = 11.5,
+                    Foreground = TabsTheme.B(TabsTheme.Link),
+                    Padding = new Thickness(0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+            }
+
+            var left = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
+            left.Children.Add(titleRow);
+            left.Children.Add(new TextBlock
+            {
+                Text = subtitle,
+                FontSize = 11.5,
+                LineHeight = 16.5,
+                Foreground = TabsTheme.B(TabsTheme.TextSecondary),
+                TextWrapping = TextWrapping.Wrap,
+            });
+
+            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
+            if (statusText != null)
+            {
+                statusText.FontSize = 11.5;
+                statusText.VerticalAlignment = VerticalAlignment.Center;
+                right.Children.Add(statusText);
+            }
+            TabsTheme.Restyle(toggle);
+            toggle.VerticalAlignment = VerticalAlignment.Center;
+            right.Children.Add(toggle);
+
+            var rowGrid = new Grid { ColumnSpacing = 14 };
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            rowGrid.Children.Add(left);
+            Grid.SetColumn(right, 1);
+            rowGrid.Children.Add(right);
+            optionsStack.Children.Add(rowGrid);
+        }
+
+        void ExtractSimpleOption(StackPanel? row, string subtitle, string? linkText = null, string? linkUrl = null)
+        {
+            if (row == null) return;
+            if (row.Visibility == Visibility.Collapsed)
+            {
+                hiddenOptions.Children.Add(row);
+                return;
+            }
+            var kids = row.Children.ToList();
+            row.Children.Clear();
+            var label = kids.OfType<TextBlock>().FirstOrDefault();
+            var toggle = kids.OfType<ToggleSwitch>().FirstOrDefault();
+            var statusText = kids.OfType<TextBlock>().Skip(1).FirstOrDefault();
+            if (label != null && toggle != null)
+                AddStructuredOption(label, subtitle, toggle, statusText, linkText, linkUrl);
+        }
+
+        // DLSS 5 Neural Sliders (always first — available for every 64-bit NR method)
+        ExtractSimpleOption(
+            slidersEl,
+            L("6 live in-game sliders & quick presets for DLSS 5 (Lighting, Shadows, Tone, Detail, Coolness, Warmness). 0 ms GPU overhead."),
+            "GitHub →",
+            Services.NeuralSlidersService.ReleasesPage);
+
+        // GITC Uplift: iMMERSE Launchpad
+        ExtractSimpleOption(
+            launchpadEl,
+            L("ReShade optical-flow motion vectors for GITC Uplift (by Marty McFly). On by default in games without DLSS."));
+
+        // Cost Scaler + Foveated + ZZZ Load Order (packed into costScalerEl in Classic+)
+        if (costScalerEl != null)
+        {
+            if (costScalerEl.Visibility == Visibility.Collapsed)
+            {
+                hiddenOptions.Children.Add(costScalerEl);
+            }
+            else
+            {
+                var kids = costScalerEl.Children.ToList();
+                costScalerEl.Children.Clear();
+
+                // Split out nested foveatedGroup if present
+                var fovGroup = kids.OfType<StackPanel>().FirstOrDefault();
+                if (fovGroup != null) kids.Remove(fovGroup);
+
+                // First label + toggle + optional status = NR Cost Scaler
+                var directToggles = kids.OfType<ToggleSwitch>().ToList();
+                var directTexts = kids.OfType<TextBlock>().ToList();
+
+                if (directTexts.Count >= 1 && directToggles.Count >= 1)
+                {
+                    var csLabel = directTexts[0];
+                    var csToggle = directToggles[0];
+                    var csStatus = directTexts.Count >= 2 && directToggles.Count == 1 ? directTexts[1]
+                                 : directTexts.Count >= 3 ? directTexts[1] : null;
+                    AddStructuredOption(
+                        csLabel,
+                        L("Runs the neural model at reduced resolution (default 75%) for lower GPU cost while keeping native detail."),
+                        csToggle,
+                        csStatus);
+                }
+
+                // Foveated toggle (DLSS5 Tool / Bridge)
+                if (fovGroup != null)
+                {
+                    if (fovGroup.Visibility == Visibility.Visible)
+                    {
+                        var fk = fovGroup.Children.ToList();
+                        fovGroup.Children.Clear();
+                        var fl = fk.OfType<TextBlock>().FirstOrDefault();
+                        var ft = fk.OfType<ToggleSwitch>().FirstOrDefault();
+                        if (fl != null && ft != null)
+                            AddStructuredOption(
+                                fl,
+                                L("FoveatedDLSS5 (by maximedgoulet): full-res centre, lower-res edges for large GPU savings, especially on ultrawide."),
+                                ft);
+                    }
+                    else
+                    {
+                        hiddenOptions.Children.Add(fovGroup);
+                    }
+                }
+
+                // ZZZ Load Order (ShortFuse)
+                if (directToggles.Count >= 2 && directTexts.Count >= 2)
+                {
+                    var zzzLabel = directTexts[^1];
+                    var zzzToggle = directToggles[1];
+                    AddStructuredOption(
+                        zzzLabel,
+                        L("Deploys as zzz_renodx-dlss.addon64 so ShortFuse loads last after other ReShade add-ons."),
+                        zzzToggle);
+                }
+            }
+        }
+
+        if (optNoteEl is TextBlock noteTb)
+        {
+            noteTb.FontSize = 11;
+            noteTb.Foreground = TabsTheme.B(TabsTheme.TextMuted);
+            noteTb.Margin = new Thickness(0, 8, 0, 0);
+            optionsStack.Children.Add(noteTb);
+        }
+        if (hiddenOptions.Children.Count > 0)
+            optionsStack.Children.Add(hiddenOptions);
+
+        // Assemble outer layout: Method Cards → Setup → Add-ons & Options → Footer Links
+        var outer = new StackPanel { Spacing = 14 };
         if (method != null)
         {
-            var methods = new AutoFitGrid { MinColumnWidth = 240 };
+            var methods = new AutoFitGrid { MinColumnWidth = 260, ColumnSpacing = 10, RowSpacing = 10 };
             var options = method.Items.OfType<ComboBoxItem>().ToList();
             var greyedTip = TooltipText(method);
             for (int i = 0; i < options.Count; i++)
@@ -818,38 +1086,77 @@ internal sealed partial class DetailLayoutHost
                 int idx = i;
                 var opt = options[i];
                 var name = opt.Content as string ?? "";
+                var optKey = opt.Tag as string;
                 bool selected = method.SelectedIndex == i;
+                bool isInstalledMethod = !string.IsNullOrEmpty(installedMethodKey)
+                    && string.Equals(optKey, installedMethodKey, StringComparison.Ordinal);
+
+                var headerGrid = new Grid { ColumnSpacing = 8 };
+                headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var title = new TextBlock
                 {
                     Text = name,
-                    FontSize = 16,
+                    FontSize = 15,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                     Foreground = TabsTheme.B(TabsTheme.TextPrimary),
                     TextWrapping = TextWrapping.Wrap,
+                    VerticalAlignment = VerticalAlignment.Center,
                 };
+                headerGrid.Children.Add(title);
+                if (isInstalledMethod)
+                {
+                    var badge = new Border
+                    {
+                        CornerRadius = new CornerRadius(10),
+                        Padding = new Thickness(8, 2, 8, 2),
+                        BorderThickness = new Thickness(1),
+                        Background = TabsTheme.B(TabsTheme.GreenPill.Bg),
+                        BorderBrush = TabsTheme.B(TabsTheme.GreenPill.Border),
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Child = new TextBlock
+                        {
+                            Text = L("Installed"),
+                            FontSize = 10.5,
+                            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                            Foreground = TabsTheme.B(TabsTheme.GreenPill.Fg),
+                        },
+                    };
+                    Grid.SetColumn(badge, 1);
+                    headerGrid.Children.Add(badge);
+                }
+
                 var desc = new TextBlock
                 {
                     Text = NrMethodDescription(name),
-                    FontSize = 13,
-                    LineHeight = 19.5,
+                    FontSize = 12.5,
+                    LineHeight = 18.5,
                     TextWrapping = TextWrapping.Wrap,
                     Foreground = TabsTheme.B(TabsTheme.TextSecondary),
                 };
-                var pick = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, Content = selected ? L("Selected") : L("Select") };
-                TabsTheme.Apply(pick, selected ? TabsTheme.GreenButton : TabsTheme.BlueButton, height: 36);
+                var pick = new Button
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Content = selected ? L("Selected") : L("Select"),
+                };
+                TabsTheme.Apply(pick, selected ? TabsTheme.GreenButton : TabsTheme.BlueButton, height: 34);
                 pick.IsEnabled = opt.IsEnabled && !selected;
                 pick.Click += (s, e) => method.SelectedIndex = idx;
 
-                var cardBody = new Grid { RowSpacing = 10 };
+                var cardBody = new Grid { RowSpacing = 8 };
                 cardBody.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 cardBody.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 cardBody.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
                 cardBody.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                cardBody.Children.Add(title);
+                cardBody.Children.Add(headerGrid);
                 Grid.SetRow(desc, 1); cardBody.Children.Add(desc);
                 Grid.SetRow(pick, 3); cardBody.Children.Add(pick);
                 var card = TabsTheme.MakeCard(cardBody);
-                if (selected) card.BorderBrush = TabsTheme.B(TabsTheme.Accent);
+                if (selected)
+                {
+                    card.BorderBrush = TabsTheme.B(TabsTheme.Accent);
+                    card.BorderThickness = new Thickness(1.5);
+                }
                 if (!opt.IsEnabled)
                 {
                     card.Opacity = 0.5;
@@ -859,7 +1166,22 @@ internal sealed partial class DetailLayoutHost
             }
             outer.Children.Add(methods);
         }
+
         outer.Children.Add(TabsTheme.TitledCard(L("Setup"), setup));
+        if (optionsStack.Children.Count > 0)
+            outer.Children.Add(TabsTheme.TitledCard(L("Add-ons & Options"), optionsStack));
+
+        if (linksEl != null)
+        {
+            linksEl.Margin = new Thickness(4, 0, 4, 0);
+            foreach (var hl in Descendants<HyperlinkButton>(linksEl))
+            {
+                hl.FontSize = 11;
+                hl.Foreground = TabsTheme.B(TabsTheme.TextMuted);
+            }
+            outer.Children.Add(linksEl);
+        }
+
         body.Children.Add(outer);
     }
 

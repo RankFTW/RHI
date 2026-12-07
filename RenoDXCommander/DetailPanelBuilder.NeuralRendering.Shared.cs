@@ -144,6 +144,7 @@ public partial class DetailPanelBuilder
         var csSvcRemove = App.Services.GetRequiredService<DlssNrCostScalerService>();
         csSvcRemove.Uninstall(installPath);
         _window.ViewModel.SetNrCostScalerEnabled(gameName, false, store);
+        App.Services.GetRequiredService<NeuralSlidersService>().Uninstall(installPath);
 
         switch (selKey)
         {

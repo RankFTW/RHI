@@ -403,6 +403,15 @@ public partial class MainViewModel
                                 && DlssNrCostScalerService.IsInstalled(c.InstallPath)))
                                 _nrCostScalerService.Install(c.InstallPath);
                     }
+                    if (_neuralSlidersService.IsStagingReady)
+                    {
+                        await _neuralSlidersService.CheckForUpdateAsync();
+                        if (_neuralSlidersService.HasUpdate)
+                            await _neuralSlidersService.EnsureStagingAsync();
+                        foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
+                            && NeuralSlidersService.IsInstalled(c.InstallPath)))
+                            _neuralSlidersService.UpdateIfInstalled(c.InstallPath);
+                    }
                 }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel] Periodic NR Cost Scaler check failed — {ex.Message}"); }
 

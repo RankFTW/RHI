@@ -14,7 +14,7 @@ public partial class DetailPanelBuilder
         GameCardViewModel card,
         bool dlss5Installed, bool sfInstalled,
         bool nrDllPresent, bool nrDllOwnedByRhi, string? nrDllVersion,
-        bool bridgePresent, bool feederPresent, bool upliftPresent,
+        bool bridgePresent, bool feederPresent, bool upliftPresent, bool neuralSlidersPresent,
         double containerWidth = 0)
     {
         // Guard: if the user navigated away before the background scan finished, bail out
@@ -36,13 +36,15 @@ public partial class DetailPanelBuilder
 
         // Mutable install state — updated after install/uninstall so UpdateInstallBtnAppearance
         // never needs to re-check the filesystem (which blocks the UI thread).
-        bool _dlss5Installed  = dlss5Installed;
-        bool _sfInstalled     = sfInstalled;
-        bool _bridgePresent   = bridgePresent;
-        bool _feederPresent   = feederPresent;
-        bool _upliftPresent   = upliftPresent;
-        bool _nrDllOwnedByRhi = nrDllOwnedByRhi;
-        var upliftSvc = App.Services.GetRequiredService<UpliftService>();
+        bool _dlss5Installed        = dlss5Installed;
+        bool _sfInstalled           = sfInstalled;
+        bool _bridgePresent         = bridgePresent;
+        bool _feederPresent         = feederPresent;
+        bool _upliftPresent         = upliftPresent;
+        bool _nrDllOwnedByRhi       = nrDllOwnedByRhi;
+        bool _neuralSlidersPresent  = neuralSlidersPresent;
+        var upliftSvc        = App.Services.GetRequiredService<UpliftService>();
+        var neuralSlidersSvc = App.Services.GetRequiredService<NeuralSlidersService>();
         bool isDx11   = card.GraphicsApi == GraphicsApiType.DirectX11;
         bool isVulkan = card.GraphicsApi == GraphicsApiType.Vulkan;
         bool isDx9    = card.GraphicsApi == GraphicsApiType.DirectX9;
@@ -119,6 +121,14 @@ public partial class DetailPanelBuilder
 
         // Body wrapper — all section content goes into this
         var nrBody = new StackPanel { Spacing = 6, Visibility = nrCollapsed ? Visibility.Collapsed : Visibility.Visible };
+        // Tell Tabs/Spotlight which method is actually installed on disk so its card gets an "Installed" pill
+        string? installedMethodKey = sfInstalled ? NrMethodShortFuse
+            : (dlss5Installed && bridgePresent)  ? NrMethodDlss5ToolBridge
+            : dlss5Installed                     ? NrMethodDlss5Tool
+            : feederPresent                      ? NrMethodFeeder
+            : upliftPresent                      ? NrMethodUplift
+            : null;
+        nrBody.Tag = installedMethodKey;
         _window.NeuralRenderingPanel.Children.Add(nrBody);
 
         nrHeaderRow.PointerEntered += (s, e) => nrTitle.Foreground = UIFactory.Brush(ResourceKeys.AccentTealBrush);
@@ -251,8 +261,10 @@ public partial class DetailPanelBuilder
         bool packComboInitializing = true;
         SelectionChangedEventHandler? packVersionHandler = null;
         // Forward declarations — assigned later in the method before any swap handler can execute
-        Button installBtn       = null!;
-        StackPanel statusPanel  = null!;
+        Button installBtn = null!;
+        Controls.WrapPanel statusPanel = null!;
+        ToggleSwitch? neuralSlidersToggle = null;
+        TextBlock? neuralSlidersStatus = null;
 
         void PopulatePackVersionCombo(string methodKey)
         {
@@ -791,11 +803,12 @@ public partial class DetailPanelBuilder
             }
         }
 
+        row1.Tag = "nr:row1";
         nrBody.Children.Add(row1);
         _window.ViewModel.SetLastUiAction($"NeuralRenderingSectionWithData:Row1({card.GameName})");
 
-        // ── Status line ───────────────────────────────────────────────────────
-        statusPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
+        // ── Status pills ──────────────────────────────────────────────────────
+        statusPanel = new Controls.WrapPanel { HorizontalSpacing = 6, VerticalSpacing = 6, Margin = new Thickness(0, 4, 0, 0), Tag = "nr:status" };
         nrBody.Children.Add(statusPanel);
         _window.ViewModel.SetLastUiAction($"NeuralRenderingSectionWithData:StatusPanel({card.GameName})");
 
@@ -823,6 +836,7 @@ public partial class DetailPanelBuilder
                 bool upi = false, upHelper = false, upDll = false, upFx = false;
                 bool? upLaunchpad = null; // null = Launchpad switched off for this install
                 string? upDllV = null, upVer = null, upPin = null;
+                bool nsInstalled = false;
                 bool scanSucceeded = false;
                 string d5Suffix = "";
                 try
@@ -895,6 +909,7 @@ public partial class DetailPanelBuilder
                 (upVer, upPin) = upi ? UpliftService.ReadMarker(installPath) : (null, null);
                 if (upi && UpliftService.LaunchpadOn(installPath))
                     upLaunchpad = File.Exists(Path.Combine(shadersDir, "iMMERSE", "MartysMods_LAUNCHPAD.fx"));
+                nsInstalled = NeuralSlidersService.IsInstalled(installPath);
                 scanSucceeded = true;
                 }
                 finally
@@ -917,7 +932,7 @@ public partial class DetailPanelBuilder
                     RefreshStatusWithData(d5i, sfi, nri, bri, fei, rsi, dlssi, dlssdi, dlssgi, nrv, dlssv, dlssdv, dlssgv, hostExeOk,
                         srOk, rrOk, fgOk, nrOk, srv, rrv, fgv, nrv2,
                         ualName, ualOk, feedFxPresent, lumeniteFxPresent, feederMv, isDx9Feeder, dgVoodooOk,
-                        (upi, upHelper, upDll, upDllV, upFx, upVer, upPin != null, upLaunchpad));
+                        (upi, upHelper, upDll, upDllV, upFx, upVer, upPin != null, upLaunchpad), nsInstalled);
                 });
             });  // end Task.Run
         }  // end RefreshStatus
@@ -932,24 +947,35 @@ public partial class DetailPanelBuilder
             string? ualName, bool ualOk,
             bool feedFxPresent, bool lumeniteFxPresent, int? feederMv,
             bool isDx9Feeder, bool dgVoodooOk,
-            (bool Addon, bool Helper, bool Dll, string? DllVersion, bool Shaders, string? Version, bool Pinned, bool? Launchpad) uplift)
+            (bool Addon, bool Helper, bool Dll, string? DllVersion, bool Shaders, string? Version, bool Pinned, bool? Launchpad) uplift,
+            bool nsInstalled)
         {
             statusPanel.Children.Clear();
             _window.ViewModel.SetLastUiAction($"NeuralRendering.RefreshStatusWithData:Building({card.GameName})");
 
             void Tag(string text, bool ok)
             {
-                var tagText = new TextBlock
+                var look = ok ? TabsTheme.GreenPill : TabsTheme.GreyPill;
+                var pill = new Border
                 {
-                    Text = text,
-                    FontSize = 10,
-                    Foreground = UIFactory.Brush(ok ? ResourceKeys.AccentGreenBrush : ResourceKeys.TextTertiaryBrush),
+                    CornerRadius = new CornerRadius(10),
+                    Padding = new Thickness(8, 2, 8, 2),
+                    BorderThickness = new Thickness(1),
+                    Background = TabsTheme.B(look.Bg),
+                    BorderBrush = TabsTheme.B(look.Border),
+                    Child = new TextBlock
+                    {
+                        Text = text,
+                        FontSize = 11,
+                        FontWeight = ok ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
+                        Foreground = TabsTheme.B(ok ? look.Fg : TabsTheme.TextMuted),
+                    },
                 };
                 if (text.StartsWith("✓", StringComparison.Ordinal) || text.StartsWith("✗", StringComparison.Ordinal))
-                    ToolTipService.SetToolTip(tagText, ok
+                    ToolTipService.SetToolTip(pill, ok
                         ? L("Found in the game folder.")
                         : L("Not found in the game folder."));
-                statusPanel.Children.Add(tagText);
+                statusPanel.Children.Add(pill);
             }
 
             var selectedKey = (methodCombo.SelectedItem as ComboBoxItem)?.Tag as string
@@ -1026,6 +1052,8 @@ public partial class DetailPanelBuilder
                     Tag(L("Not installed"), false);
                     break;
             }
+            if (nsInstalled)
+                Tag("✓ " + L("Neural Sliders"), true);
         }
 
         RefreshStatus();
@@ -1037,6 +1065,7 @@ public partial class DetailPanelBuilder
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(8, 6, 8, 6),
             Margin = new Thickness(0, 4, 0, 0),
+            Tag = "nr:desc",
         };
         var descStack = new StackPanel { Spacing = 4 };
         var descText = new TextBlock
@@ -1110,7 +1139,7 @@ public partial class DetailPanelBuilder
         // ── Row 2: Install / Remove buttons ──────────────────────────────────
         // Layout: [Install button (stretch)] [⚙ cog] [✕ red X remove]
         // Cog and X are each 36px + 8px gap. X only visible when installed.
-        var btnRow = new Grid { ColumnSpacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+        var btnRow = new Grid { ColumnSpacing = 8, Margin = new Thickness(0, 8, 0, 0), Tag = "nr:actions" };
         double btnInstallW = containerWidth > NrSectionPadding
             ? Math.Max(120, containerWidth - NrSectionPadding - 2 - 36 - 36 - 8 - 8) // border(2) + cog(36) + X(36) + 2 gaps(8)
             : 400.0;
@@ -1270,6 +1299,16 @@ public partial class DetailPanelBuilder
 
             // ShortFuse cog — only visible when ShortFuse is selected
             sfCogBtn.Visibility = selKey == NrMethodShortFuse ? Visibility.Visible : Visibility.Collapsed;
+
+            // DLSS 5 Neural Sliders toggle — enabled whenever an NR method is installed on a 64-bit game
+            if (neuralSlidersToggle != null)
+            {
+                bool nsCanToggle = !is32Bit && anyInstalled;
+                neuralSlidersToggle.IsEnabled = nsCanToggle;
+                neuralSlidersToggle.Opacity = nsCanToggle ? 1.0 : 0.45;
+                if (neuralSlidersStatus != null)
+                    neuralSlidersStatus.Text = _neuralSlidersPresent ? L("Installed") : "";
+            }
         }
 
         UpdateInstallBtnAppearance();
@@ -1333,6 +1372,7 @@ public partial class DetailPanelBuilder
                     var csSvcSwitch = App.Services.GetRequiredService<DlssNrCostScalerService>();
                     csSvcSwitch.Uninstall(installPath);
                     _window.ViewModel.SetNrCostScalerEnabled(gameName, false, store);
+                    neuralSlidersSvc.Uninstall(installPath);
 
                     switch (previousKey)
                     {
@@ -1444,6 +1484,7 @@ public partial class DetailPanelBuilder
                     _feederPresent  = File.Exists(Path.Combine(installPath, card.Is32Bit ? FeederDeployFile32 : FeederDeployFile64));
                     _upliftPresent  = UpliftService.IsInstalledIn(installPath, card.Is32Bit);
                     _nrDllOwnedByRhi = File.Exists(Path.Combine(installPath, "nvngx_dlssnr.dll.original"));
+                    _neuralSlidersPresent = NeuralSlidersService.IsInstalled(installPath);
                     UpdateInstallBtnAppearance();
                     RefreshStatus();
                     // Persist NR DLL version selection
@@ -1491,6 +1532,7 @@ public partial class DetailPanelBuilder
                     _feederPresent  = File.Exists(Path.Combine(installPath, card.Is32Bit ? FeederDeployFile32 : FeederDeployFile64));
                     _upliftPresent  = UpliftService.IsInstalledIn(installPath, card.Is32Bit);
                     _nrDllOwnedByRhi = File.Exists(Path.Combine(installPath, "nvngx_dlssnr.dll.original"));
+                    _neuralSlidersPresent = NeuralSlidersService.IsInstalled(installPath);
                     UpdateInstallBtnAppearance();
                     RefreshStatus();
                     // Rebuild full overrides panel so DLSS versions + shader mode reflect new state
@@ -1518,15 +1560,112 @@ public partial class DetailPanelBuilder
         nrBody.Children.Add(btnRow);
         _window.ViewModel.SetLastUiAction($"NeuralRenderingSectionWithData:BtnRow({card.GameName})");
 
+        // ── DLSS 5 Neural Sliders toggle (every 64-bit NR method, after NR install) ──
+        bool nrMethodInstalled = dlss5Installed || sfInstalled || feederPresent || bridgePresent || upliftPresent;
+        {
+            bool nsCanToggle = !is32Bit && nrMethodInstalled;
+            string nsVersionSuffix = !string.IsNullOrEmpty(neuralSlidersSvc.StagedVersion)
+                ? $" ({neuralSlidersSvc.StagedVersion})" : "";
+            string nsTip = L(
+                "Adds 6 live in-game sliders (Lighting Boost, Local Shadows, Tone Compression, Detail, Coolness, Warmness), " +
+                "a Compare toggle, and quick presets for NVIDIA DLSS 5 (nvngx_dlssnr.dll 310.9.16, Preset A & B) at 0.00 ms steady-state GPU overhead.\n\n" +
+                "Works alongside every 64-bit Neural Rendering method and RenoDX HDR mods. Open the DLSS 5 Neural Sliders tab in the ReShade overlay.");
+            if (is32Bit)
+                nsTip += "\n\n" + L("Needs a 64-bit game.");
+            else if (!nrMethodInstalled)
+                nsTip += "\n\n" + L("Install a Neural Rendering method first to enable DLSS 5 Neural Sliders.");
+
+            var nsRow = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 10,
+                Margin = new Thickness(0, 4, 0, 0),
+                Tag = "nr:opt:sliders",
+            };
+            var nsLabel = new TextBlock
+            {
+                Text = L("DLSS 5 Neural Sliders") + nsVersionSuffix,
+                FontSize = 12,
+                Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            ToolTipService.SetToolTip(nsLabel, nsTip);
+            neuralSlidersToggle = new ToggleSwitch
+            {
+                IsOn = _neuralSlidersPresent,
+                OnContent = L("On"),
+                OffContent = L("Off"),
+                VerticalAlignment = VerticalAlignment.Center,
+                MinWidth = 0,
+                IsEnabled = nsCanToggle,
+                Opacity = nsCanToggle ? 1.0 : 0.45,
+            };
+            ToolTipService.SetToolTip(neuralSlidersToggle, nsTip);
+            neuralSlidersStatus = new TextBlock
+            {
+                Text = _neuralSlidersPresent ? L("Installed") : "",
+                FontSize = 11,
+                Foreground = UIFactory.GetBrush("#5ECB7D"),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            bool nsToggling = false;
+            neuralSlidersToggle.Toggled += async (s, ev) =>
+            {
+                if (nsToggling) return;
+                bool wantOn = neuralSlidersToggle.IsOn;
+                if (wantOn == _neuralSlidersPresent) return;
+                nsToggling = true;
+                neuralSlidersToggle.IsEnabled = false;
+                neuralSlidersStatus.Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush);
+                neuralSlidersStatus.Text = wantOn ? L("Installing...") : L("Removing...");
+                try
+                {
+                    bool ok = wantOn
+                        ? await Task.Run(() => neuralSlidersSvc.InstallAsync(installPath))
+                        : await Task.Run(() => neuralSlidersSvc.Uninstall(installPath));
+                    if (ok)
+                    {
+                        _neuralSlidersPresent = wantOn;
+                        neuralSlidersStatus.Foreground = UIFactory.GetBrush("#5ECB7D");
+                        neuralSlidersStatus.Text = wantOn ? L("Installed") : "";
+                        if (!string.IsNullOrEmpty(neuralSlidersSvc.StagedVersion))
+                            nsLabel.Text = L("DLSS 5 Neural Sliders") + $" ({neuralSlidersSvc.StagedVersion})";
+                    }
+                    else
+                    {
+                        neuralSlidersToggle.IsOn = _neuralSlidersPresent;
+                        neuralSlidersStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
+                        neuralSlidersStatus.Text = L("Failed");
+                    }
+                    RefreshStatus();
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[NeuralRendering.NeuralSlidersToggle] Unhandled error — {ex.Message}");
+                    neuralSlidersToggle.IsOn = _neuralSlidersPresent;
+                    neuralSlidersStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
+                    neuralSlidersStatus.Text = L("Failed");
+                }
+                finally
+                {
+                    nsToggling = false;
+                    neuralSlidersToggle.IsEnabled = !is32Bit && (_dlss5Installed || _sfInstalled || _feederPresent || _bridgePresent || _upliftPresent);
+                }
+            };
+            nsRow.Children.Add(nsLabel);
+            nsRow.Children.Add(neuralSlidersToggle);
+            nsRow.Children.Add(neuralSlidersStatus);
+            nrBody.Children.Add(nsRow);
+        }
+
         // ── NR Cost Scaler preference toggle ─────────────────────────────────
         var costScalerSvc = App.Services.GetRequiredService<DlssNrCostScalerService>();
         bool costScalerPref = _window.ViewModel.GetNrCostScalerEnabled(gameName, store);
-        bool nrMethodInstalled = dlss5Installed || sfInstalled || feederPresent || bridgePresent || upliftPresent;
         // Toggle is disabled when NR is already installed (must be set before install) or staging not ready
         bool costScalerToggleEnabled = costScalerSvc.IsStagingReady && !nrMethodInstalled;
 
         var costScalerRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10,
-            Margin = new Thickness(0, 4, 0, 0) };
+            Margin = new Thickness(0, 4, 0, 0), Tag = "nr:opt:costscaler" };
         var costScalerLabel = new TextBlock
         {
             Text = L("NR Cost Scaler"),
@@ -1674,7 +1813,7 @@ public partial class DetailPanelBuilder
                 "On by default in games without DLSS, which have no motion vectors of their own. " +
                 "Games with DLSS use the game's motion vectors; turn this on if those look wrong in a game. " +
                 "Launchpad costs some performance.");
-            launchpadRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 4, 0, 0) };
+            launchpadRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 4, 0, 0), Tag = "nr:opt:launchpad" };
             var launchpadLabel = new TextBlock
             {
                 Text = "iMMERSE Launchpad",
@@ -1794,11 +1933,12 @@ public partial class DetailPanelBuilder
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 2, 0, 0),
                 Opacity = 0.8,
+                Tag = "nr:opt:note",
             });
         }
 
         // ── How to use links ──────────────────────────────────────────────────
-        var linksRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 4, 0, 0) };
+        var linksRow = new Controls.WrapPanel { HorizontalSpacing = 14, VerticalSpacing = 4, Margin = new Thickness(0, 4, 0, 0), Tag = "nr:links" };
         HyperlinkButton MakeLink(string text, string url) => new HyperlinkButton
         {
             Content = text,
@@ -1807,11 +1947,13 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
             Padding = new Thickness(0),
         };
-        linksRow.Children.Add(MakeLink("DLSS5 Tool →",  "https://discord.com/channels/1408098019194310818/1543802634991968366"));
-        linksRow.Children.Add(MakeLink("DX11 Bridge →", "https://github.com/NIGos/dlss5-bridge"));
-        linksRow.Children.Add(MakeLink("ShortFuse →",   "https://discord.com/channels/1408098019194310818/1543975158937821315"));
-        linksRow.Children.Add(MakeLink("Feeder →",      "https://github.com/jlrouzies-fr/DLSS5-Feeder"));
-        linksRow.Children.Add(MakeLink("GITC Uplift →", Services.UpliftService.ReleasesPage));
+        linksRow.Children.Add(MakeLink("DLSS5 Tool →",     "https://discord.com/channels/1408098019194310818/1543802634991968366"));
+        if (showBridge)
+            linksRow.Children.Add(MakeLink("DX11 Bridge →", "https://github.com/NIGos/dlss5-bridge"));
+        linksRow.Children.Add(MakeLink("ShortFuse →",      "https://discord.com/channels/1408098019194310818/1543975158937821315"));
+        linksRow.Children.Add(MakeLink("Feeder →",         "https://github.com/jlrouzies-fr/DLSS5-Feeder"));
+        linksRow.Children.Add(MakeLink("GITC Uplift →",    Services.UpliftService.ReleasesPage));
+        linksRow.Children.Add(MakeLink("Neural Sliders →", Services.NeuralSlidersService.ReleasesPage));
         nrBody.Children.Add(linksRow);
         // Tabs (mockup A): method cards + a Setup card, from the same controls
         if (Layout.IsTabs) Layout.ArrangeNeuralRendering(nrBody);

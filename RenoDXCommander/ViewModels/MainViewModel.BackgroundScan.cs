@@ -190,6 +190,13 @@ public partial class MainViewModel
                         await _nrCostScalerService.EnsureStagingAsync();
                         nrCostScalerUpdated = hadUpdate && _nrCostScalerService.IsStagingReady;
                     }
+                    // Keep DLSS 5 Neural Sliders staged copy up to date if already staged
+                    if (_neuralSlidersService.IsStagingReady)
+                    {
+                        await _neuralSlidersService.CheckForUpdateAsync();
+                        if (_neuralSlidersService.HasUpdate)
+                            await _neuralSlidersService.EnsureStagingAsync();
+                    }
                 }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] NR Cost Scaler staging failed — {ex.Message}"); }
             });
@@ -519,6 +526,10 @@ public partial class MainViewModel
                             && DlssNrCostScalerService.IsInstalled(c.InstallPath)
                             && nrCostScalerUpdated))
                             _nrCostScalerService.Install(c.InstallPath);
+                    if (_neuralSlidersService.IsStagingReady)
+                        foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
+                            && NeuralSlidersService.IsInstalled(c.InstallPath)))
+                            _neuralSlidersService.UpdateIfInstalled(c.InstallPath);
                     // Compare file contents rather than HasUpdate: EnsureStagingAsync clears HasUpdate
                     // after downloading, so a flag check here never fired. This also catches up games
                     // that missed an earlier update (e.g. game was running).

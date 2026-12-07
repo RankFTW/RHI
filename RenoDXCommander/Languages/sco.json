@@ -2337,7 +2337,7 @@
   "Let RHI manage the Gyro4All copy already in the game folder. No files change; RHI then updates and uninstalls it.": "Let RHI manage the Gyro4All copy awready in the game folder. Nae files change; RHI then updates and uninstalls it.",
   "Lets a controller move around the ReShade overlay (GamepadNavigation in reshade.ini). Handy on the TV.": "Lets a controller move around the ReShade overlay (GamepadNavigation in reshade.ini). Handy on the TV.",
   "Lets Dynamic mode go up to 5x and 6x (needs plenty of VRAM). Off: Dynamic stays at 4x or less.": "Lets Dynamic mode gang up tae 5x and 6x (needs plenty of VRAM). Aff: Dynamic stays at 4x or less.",
-  "Lets scripts and AI coding agents use RHI through RHI.Cli.exe, next to RHI.exe: list your games, check one,\nand install or remove ReShade and RenoDX the way their buttons do. Only your Windows account can use it,\nand while RHI runs as administrator only an elevated terminal can.\nOff: RHI.Cli can't reach RHI. Run RHI.Cli --help for the commands.": "Lets scripts and AI coding agents use RHI through RHI.Cli.exe, next to RHI.exe: list yer games, check one,\nand install or remove ReShade and RenoDX the way their buttons dae. Only yer Windows account can use it,\nand while RHI runs as administrator only an elevated terminal can.\nAff: RHI.Cli cannae reach RHI. Run RHI.Cli --help for the commands.",
+  "Lets scripts and AI coding agents use RHI through RHI.Cli.exe, next to RHI.exe: list your games, check one,\nand install or remove ReShade and RenoDX the way their buttons do. Only your Windows account can use it,\nand while RHI runs as administrator only an elevated terminal can.\nOff: RHI.Cli can't reach RHI. Run .\\RHI.Cli --help for the commands.": "Lets scripts and AI coding agents use RHI through RHI.Cli.exe, next to RHI.exe: list yer games, check one,\nand install or remove ReShade and RenoDX the way their buttons dae. Only yer Windows account can use it,\nand while RHI runs as administrator only an elevated terminal can.\nAff: RHI.Cli cannae reach RHI. Run .\\RHI.Cli --help for the commands.",
   "Level": "Level",
   "Library loaded ({0} games, scanned {1})": "Library loaded ({0} games, scanned {1})",
   "Lifts the bounced light in dark scenes.": "Lifts the bounced light in dark scenes.",
@@ -5404,5 +5404,17 @@
   "📋 Game-specific settings:": "📋 Game-specific settings:",
   "🔄 Update Available": "🔄 Update Available",
   "🚧 In Progress": "🚧 In Progress",
-  "🚫 Hide": "🚫 Hide"
+  "🚫 Hide": "🚫 Hide",
+  "_storage_ folder deleted.": "_storage_ folder deletit.",
+  "6 live in-game sliders & quick presets for DLSS 5 (Lighting, Shadows, Tone, Detail, Coolness, Warmness). 0 ms GPU overhead.": "6 live in-game sliders & quick presets for DLSS 5 (Lichtin', Shadaes, Tone, Detail, Cuelness, Warmness). 0 ms GPU overhead.",
+  "Add-ons & Options": "Add-ons & Options",
+  "Adds 6 live in-game sliders (Lighting Boost, Local Shadows, Tone Compression, Detail, Coolness, Warmness), a Compare toggle, and quick presets for NVIDIA DLSS 5 (nvngx_dlssnr.dll 310.9.16, Preset A & B) at 0.00 ms steady-state GPU overhead.\n\nWorks alongside every 64-bit Neural Rendering method and RenoDX HDR mods. Open the DLSS 5 Neural Sliders tab in the ReShade overlay.": "Adds 6 live in-game sliders (Lighting Boost, Local Shadows, Tone Compression, Detail, Coolness, Warmness), a Compare toggle, an' quick presets for NVIDIA DLSS 5 (nvngx_dlssnr.dll 310.9.16, Preset A & B) at 0.00 ms steady-state GPU overhead.\n\nWarks alangside ilka 64-bit Neural Rendering method an' RenoDX HDR mods. Open the DLSS 5 Neural Sliders tab in the ReShade overlay.",
+  "Deploys as zzz_renodx-dlss.addon64 so ShortFuse loads last after other ReShade add-ons.": "Deploys as zzz_renodx-dlss.addon64 sae ShortFuse loads last efter ither ReShade add-ons.",
+  "DLSS 5 Neural Sliders": "DLSS 5 Neural Sliders",
+  "FoveatedDLSS5 (by maximedgoulet): full-res centre, lower-res edges for large GPU savings, especially on ultrawide.": "FoveatedDLSS5 (by maximedgoulet): fu'-res centre, laigher-res edges for muckle GPU savin's, especially on ultrawide.",
+  "Install a Neural Rendering method first to enable DLSS 5 Neural Sliders.": "Install a Neural Rendering method first tae enable DLSS 5 Neural Sliders.",
+  "Needs a 64-bit game.": "Needs a 64-bit game.",
+  "Neural Sliders": "Neural Sliders",
+  "ReShade optical-flow motion vectors for GITC Uplift (by Marty McFly). On by default in games without DLSS.": "ReShade optical-flow motion vectors for GITC Uplift (by Marty McFly). On by default in games wi'oot DLSS.",
+  "Runs the neural model at reduced resolution (default 75%) for lower GPU cost while keeping native detail.": "Runs the neural model at reduced resolution (default 75%) for laigher GPU cost while keepin' native detail."
 }

@@ -300,6 +300,9 @@ public partial class InstallFolderMigrationService
             b.File(g, DlssNrCostScalerService.CompanionAddonName);
         }
 
+        // ── DLSS 5 Neural Sliders ────────────────────────────────────────────
+        b.File(b.Group("DLSS 5 Neural Sliders"), NeuralSlidersService.AddonFileName, suffix: null);
+
         // ── dgVoodoo2 standalone ─────────────────────────────────────────────
         if (req.DgVoodooStandalone && File.Exists(Path.Combine(oldDir, "dgVoodoo.conf")))
         {

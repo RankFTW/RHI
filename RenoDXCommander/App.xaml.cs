@@ -122,6 +122,7 @@ public partial class App : Application
         services.AddSingleton<DofFixService>();
         services.AddSingleton<UltimateAsiLoaderService>();
         services.AddSingleton<DlssNrCostScalerService>();
+        services.AddSingleton<NeuralSlidersService>();
         services.AddSingleton<Rtx40MfgService>();
         services.AddSingleton<AnrFgService>();
         services.AddSingleton<Dlssg20_30Service>();
