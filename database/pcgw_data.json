@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56247,
-  "generated": "2026-12-07T07:34:06Z",
+  "game_count": 56248,
+  "generated": "2026-12-07T09:34:06Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -27869,6 +27869,9 @@
     },
     "CasinoRPG": {
       "steam_appid": 658970
+    },
+    "Casper: The Interactive Adventure": {
+      "engine": "Director"
     },
     "Cassandra's Fabulous Foray": {
       "steam_appid": 688200,
