@@ -52,7 +52,7 @@ public partial class GameCardViewModel
             if (RsIsInstalling) return L("Installing...");
             // RE Engine games require REFramework before ReShade can be installed
             // (unless user has excluded REF via Update Inclusion toggle)
-            if (IsREEngineGame && !IsRefInstalled && !EffectiveLumaMode && !ExcludeFromUpdateAllRef)
+            if (IsREEngineGame && !IsRefInstalled && !ExcludeFromUpdateAllRef)
                 return L("⚠  RE Framework required");
             if (RequiresVulkanInstall)
             {

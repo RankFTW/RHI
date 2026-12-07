@@ -16,8 +16,14 @@ public partial class GameCardViewModel
     /// <summary>Nexus Mods URL for this Luma mod, if available.</summary>
     public string? LumaNexusUrl => LumaMod?.NexusUrl;
 
-    /// <summary>True when this Luma mod is only available via Nexus (no direct download URL).</summary>
-    public bool LumaIsExternalOnly => LumaMod?.NexusUrl != null && LumaMod?.DownloadUrl == null;
+    /// <summary>Discord URL for this Luma mod, if available.</summary>
+    public string? LumaDiscordUrl => LumaMod?.DiscordUrl;
+
+    /// <summary>True when this Luma mod is only available via Discord (no direct GitHub or Nexus download URL).</summary>
+    public bool LumaIsDiscordOnly => LumaMod?.DiscordUrl != null && LumaMod?.DownloadUrl == null && LumaMod?.NexusUrl == null;
+
+    /// <summary>True when this Luma mod is only available via an external page (Nexus or Discord, no direct GitHub download URL).</summary>
+    public bool LumaIsExternalOnly => LumaMod?.DownloadUrl == null && (LumaMod?.NexusUrl != null || LumaMod?.DiscordUrl != null);
 
     /// <summary>True when the scraped Luma UE wiki entry shows HDR support for this game.</summary>
     public bool LumaHdrSupported { get; set; }
@@ -33,7 +39,7 @@ public partial class GameCardViewModel
 
     // EffectiveLumaMode: true when Luma feature is enabled and a Luma mod is available
     private bool EffectiveLumaMode => LumaFeatureEnabled && LumaMod != null;
-    public Visibility LumaInstallVisibility => (EffectiveLumaMode && (LumaMod?.DownloadUrl != null || LumaMod?.NexusUrl != null)
+    public Visibility LumaInstallVisibility => (EffectiveLumaMode && (LumaMod?.DownloadUrl != null || LumaMod?.NexusUrl != null || LumaMod?.DiscordUrl != null)
         && LumaStatus == GameStatus.NotInstalled) ? Visibility.Visible : Visibility.Collapsed;
     public Visibility LumaReinstallVisibility => (EffectiveLumaMode
         && (LumaStatus == GameStatus.Installed || LumaStatus == GameStatus.UpdateAvailable))
@@ -44,6 +50,7 @@ public partial class GameCardViewModel
     public string LumaActionLabel => IsLumaInstalling ? L("Installing...")
         : LumaStatus == GameStatus.UpdateAvailable ? L("⬆  Update Luma")
         : LumaStatus == GameStatus.Installed ? L("↺  Reinstall Luma")
+        : LumaIsDiscordOnly ? L("Get on Discord")
         : LumaIsExternalOnly ? L("Get on Nexus Mods")
         : L("⬇  Install Luma");
 

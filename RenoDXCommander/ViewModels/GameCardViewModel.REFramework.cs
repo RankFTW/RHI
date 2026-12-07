@@ -50,9 +50,9 @@ public partial class GameCardViewModel
     public bool CardRefInstallEnabled => !RefIsInstalling;
 
     /// <summary>
-    /// RE Framework row is visible when the game is an RE Engine game and NOT in Luma mode.
+    /// RE Framework row is visible for every RE Engine game (both RenoDX and Luma rows coexist).
     /// </summary>
-    public Visibility RefRowVisibility => (IsREEngineGame && !EffectiveLumaMode) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility RefRowVisibility => IsREEngineGame ? Visibility.Visible : Visibility.Collapsed;
 
     // ── Targeted notification: RefStatus changed ──────────────────────────────────
     private void NotifyRefStatusDependents()

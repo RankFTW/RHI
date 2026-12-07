@@ -638,18 +638,19 @@ public partial class MainViewModel
 
     /// <summary>Fuzzy-matches a game name against the Luma completed mods list.
     /// Also honours lumaNameOverrides (manifest) and _nameMappings (user) for Luma games.</summary>
-    private LumaMod? MatchLumaGame(string gameName)
+    private LumaMod? MatchLumaGame(string gameName, RemoteManifest? manifestOverride = null)
     {
+        var manifest = manifestOverride ?? _manifest;
         // 0. Manifest lumaNameOverrides take highest priority for Luma matching.
-        if (_manifest?.LumaNameOverrides != null)
+        if (manifest?.LumaNameOverrides != null)
         {
             string? lumaOverride = null;
-            if (_manifest.LumaNameOverrides.TryGetValue(gameName, out var lo))
+            if (manifest.LumaNameOverrides.TryGetValue(gameName, out var lo))
                 lumaOverride = lo;
             else
             {
                 var gameNorm = _gameDetectionService.NormalizeName(gameName);
-                foreach (var kv in _manifest.LumaNameOverrides)
+                foreach (var kv in manifest.LumaNameOverrides)
                 {
                     if (_gameDetectionService.NormalizeName(kv.Key) == gameNorm && !string.IsNullOrEmpty(kv.Value))
                     { lumaOverride = kv.Value; break; }
@@ -667,9 +668,9 @@ public partial class MainViewModel
         }
 
         // 1. User-defined name mappings (wikiNameOverrides / name box) as fallback.
+        string? mapped = null;
         if (_nameMappings.Count > 0)
         {
-            string? mapped = null;
             if (_nameMappings.TryGetValue(gameName, out var m))
                 mapped = m;
             else
@@ -688,7 +689,7 @@ public partial class MainViewModel
                     if (_gameDetectionService.NormalizeName(lm.Name) == mappedNorm) return lm;
                 var mappedLookup = NormalizeForLookup(mapped);
                 foreach (var lm in _lumaMods)
-                    if (NormalizeForLookup(lm.Name) == mappedLookup) return lm;
+                    if (NormalizeForLookup(lm.Name) == mappedLookup && !YearsConflict(mapped, lm.Name)) return lm;
             }
         }
 
@@ -702,13 +703,42 @@ public partial class MainViewModel
         // Also try the tolerant NormalizeForLookup which strips edition suffixes,
         // parenthetical text, etc. — but still requires a full match, not a
         // substring check, to avoid false positives like "Nioh 3" matching "Nioh".
+        // Guard against year mismatches: if the Luma wiki entry specifies a release year
+        // (e.g. "Resident Evil 4 (2005)") and the game, its _nameMappings entry, or its manifest
+        // wikiNameOverrides entry specifies a different year (e.g. "Resident Evil 4 (2023)"),
+        // do not cross-match them.
+        string? gameYear = ExtractParenYear(gameName) ?? ExtractParenYear(mapped);
+        if (gameYear == null && manifest?.WikiNameOverrides != null
+            && manifest.WikiNameOverrides.TryGetValue(gameName, out var wikiMapped))
+            gameYear = ExtractParenYear(wikiMapped);
+        if (gameYear == null && manifest?.OptiScalerWikiNames != null
+            && manifest.OptiScalerWikiNames.TryGetValue(gameName, out var osMapped))
+            gameYear = ExtractParenYear(osMapped);
+
         var normLookup = NormalizeForLookup(gameName);
         foreach (var lm in _lumaMods)
         {
-            if (NormalizeForLookup(lm.Name) == normLookup)
-                return lm;
+            if (NormalizeForLookup(lm.Name) != normLookup) continue;
+            var modYear = ExtractParenYear(lm.Name);
+            if (modYear != null && gameYear != null && !string.Equals(modYear, gameYear, StringComparison.Ordinal))
+                continue;
+            return lm;
         }
         return null;
+    }
+
+    private static bool YearsConflict(string? a, string? b)
+    {
+        var ya = ExtractParenYear(a);
+        var yb = ExtractParenYear(b);
+        return ya != null && yb != null && !string.Equals(ya, yb, StringComparison.Ordinal);
+    }
+
+    private static string? ExtractParenYear(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        var m = System.Text.RegularExpressions.Regex.Match(name, @"\((19\d{2}|20\d{2})\)");
+        return m.Success ? m.Groups[1].Value : null;
     }
 
     /// <summary>
@@ -976,9 +1006,21 @@ public partial class MainViewModel
 
     public async Task InstallLumaAsync(GameCardViewModel? card, bool skipWarning = false)
     {
-        if (card?.LumaMod == null || string.IsNullOrEmpty(card.InstallPath)) return;
+        if (card?.LumaMod == null) return;
 
         var mod = card.LumaMod;
+
+        // Discord-only mod (no direct GitHub or Nexus download URL) — open in Discord app if installed, else browser
+        if (mod.DownloadUrl == null && mod.NexusUrl == null && mod.DiscordUrl != null)
+        {
+            _crashReporter.Log($"[InstallLumaAsync] Discord-only mod '{mod.Name}' — opening Discord link");
+            DispatcherQueue?.TryEnqueue(() =>
+                _ = DiscordLinkHelper.OpenAsync(mod.DiscordUrl));
+            return;
+        }
+
+        if (string.IsNullOrEmpty(card.InstallPath)) return;
+
         // Captured before install so a newer build can be logged to Update History
         var previousRecord = card.LumaRecord;
 

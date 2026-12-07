@@ -593,6 +593,12 @@ public class InstallEventHandler
         {
             var card = (sender as FrameworkElement)?.Tag as GameCardViewModel;
             if (card == null) return;
+            // Discord-only Luma mods just open Discord — no files are written yet
+            if (card.LumaIsDiscordOnly)
+            {
+                await ViewModel.InstallLumaAsync(card);
+                return;
+            }
             if (!await _window.ConfirmVacAsync(card, (sender as FrameworkElement)?.XamlRoot)) return;
 
             // Warn when installing Luma alongside an already-installed RenoDX mod

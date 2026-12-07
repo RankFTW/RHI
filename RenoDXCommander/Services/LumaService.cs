@@ -102,10 +102,11 @@ public class LumaService : ILumaService
 
             var author = cells.Count > 1 ? Clean(cells[1].InnerText) : "";
 
-            // Download Link cell — extract GitHub URL and/or Nexus URL
-            // Patterns: GitHub only, GitHub + Nexus (separated by · ), Nexus only
+            // Download Link cell — extract GitHub URL, Nexus URL, and/or Discord URL
+            // Patterns: GitHub only, GitHub + Nexus, Nexus only, Discord only
             string? downloadUrl = null;
             string? nexusUrl = null;
+            string? discordUrl = null;
             if (cells.Count > 2)
             {
                 foreach (var a in cells[2].SelectNodes(".//a") ?? Enumerable.Empty<HtmlNode>())
@@ -114,6 +115,9 @@ public class LumaService : ILumaService
                     if (string.IsNullOrEmpty(href) || !href.StartsWith("http")) continue;
                     if (href.Contains("nexusmods.com", StringComparison.OrdinalIgnoreCase))
                         nexusUrl = href;
+                    else if (href.Contains("discord.com", StringComparison.OrdinalIgnoreCase)
+                          || href.Contains("discord.gg", StringComparison.OrdinalIgnoreCase))
+                        discordUrl = href;
                     else if (downloadUrl == null)
                         downloadUrl = href;
                 }
@@ -172,6 +176,7 @@ public class LumaService : ILumaService
                 Author = author,
                 DownloadUrl = downloadUrl,
                 NexusUrl = nexusUrl,
+                DiscordUrl = discordUrl,
                 Status = status,
                 SpecialNotes = specialNotes,
                 FeatureNotes = null, // filled in below

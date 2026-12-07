@@ -25,6 +25,7 @@
 ### Navigation & Usability
 - **Browser-style Back and Forward navigation.** Your mouse's Back / Forward buttons (and `Alt+Left` / `Alt+Right`) now move through pages, games, Tabs sections, Spotlight panels and Settings sections. Clicking games quickly records every pick (only holding arrow keys groups rapid steps).
 - **Easier closing & keyboard navigation.** Press `Esc` to step back out of ⚙ settings panels and Spotlight side panels, use `Left` / `Right` arrow keys to step between Spotlight sections, and click outside any closeable dialog (or press mouse Back) to dismiss it.
+- **Luma wiki Discord links.** Luma mods listed with a Discord download link on the Luma wiki (e.g. *Resident Evil 4 (2005)*) now show **Get on Discord** and open the Discord thread directly instead of failing to download as a zip (thanks to DristoforColumb).
 
 ### Bug Fixes
 - **RHI.Cli & MCP server improvements:**
@@ -34,6 +35,7 @@
   - Fixed MCP install/uninstall errors dropping per-component status messages for ReLimiter, Display Commander, OptiScaler, Luma, RE Framework, DXVK and DoF Fix, included `frameWarpInstalled` / `isVacProtected` and ReLimiter/DC versions in `rhi_game_report`, and added an optional `note` field explaining ReLimiter v3 version fallbacks.
 - Fixed RHI getting stuck invisibly in the background after an update when `%LocalAppData%\RHI` uses a Windows folder junction. The installer now disables Inno Setup's RedirectionGuard, and RHI shows an error dialog and exits cleanly if startup ever fails instead of hanging in the background (thanks to Starodubysko).
 - Fixed OptiScaler uninstall leaving stale entries behind in per-game Frame Generation settings instead of clearing them.
+- Fixed RE Framework disappearing on RE Engine games that also had a Luma match (locking ReShade out), and stopped year-qualified Luma wiki entries like *Resident Evil 4 (2005)* from matching remakes with a different release year (e.g. *Resident Evil 4 (2023)*).
 - Fixed several labels staying in English when using another language ("None" in HSF key boxes, VSync in Driver Settings, Tune preset step counts, "(pinned)" beside GITC Uplift, and a few Tune messages).
 
 ### Manifest Updates
