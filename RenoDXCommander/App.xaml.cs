@@ -285,19 +285,23 @@ public partial class App : Application
         bool startMinimized,
         Action markStartupComplete)
     {
-        // Also check for signal file (used when Admin Mode relaunches via scheduled task)
-        var minimizedSignalPath = RhiPaths.Combine("rhi_start_minimized");
-        if (File.Exists(minimizedSignalPath))
+        // Also check for signal file (used when Admin Mode relaunches via scheduled task).
+        // When launched unelevated from a protected self-contained folder (e.g. Program Files\RHI\Data),
+        // Program.TryRelaunchViaAdminTaskEarly writes hand-off files to AppDataDir instead.
+        foreach (var minimizedSignalPath in GetHandOffPaths("rhi_start_minimized"))
         {
-            startMinimized = true;
-            try { File.Delete(minimizedSignalPath); } catch (Exception ex) { CrashReporter.Log($"[App.OnLaunched] Failed to delete start-minimized signal file — {ex.Message}"); }
+            if (File.Exists(minimizedSignalPath))
+            {
+                startMinimized = true;
+                try { File.Delete(minimizedSignalPath); } catch (Exception ex) { CrashReporter.Log($"[App.OnLaunched] Failed to delete start-minimized signal file — {ex.Message}"); }
+            }
         }
 
         // A game to launch handed over by the non-elevated instance (Admin Mode relaunch below):
         // schtasks /Run can't pass arguments, so a desktop shortcut's --launch arrives this way
-        var pendingLaunchPath = RhiPaths.Combine("rhi_pending_launch");
-        if (File.Exists(pendingLaunchPath))
+        foreach (var pendingLaunchPath in GetHandOffPaths("rhi_pending_launch"))
         {
+            if (!File.Exists(pendingLaunchPath)) continue;
             try
             {
                 var lines = File.ReadAllLines(pendingLaunchPath);
@@ -739,7 +743,7 @@ public partial class App : Application
         }
     }
 
-    private static bool IsRunningAsAdmin()
+    internal static bool IsRunningAsAdmin()
     {
         using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
         var principal = new System.Security.Principal.WindowsPrincipal(identity);
@@ -907,7 +911,7 @@ public partial class App : Application
     /// null when it couldn't be read). The task keeps a fixed path: a reinstall elsewhere, the portable copy,
     /// or a task made when the exe was RenoDXCommander.exe leaves it starting nothing (issue #147).
     /// </summary>
-    private static async Task<(bool Registered, string? Command)> QueryAdminTaskAsync()
+    internal static async Task<(bool Registered, string? Command)> QueryAdminTaskAsync()
     {
         var comResult = await Task.Run(() => QueryScheduledTaskViaCom("RHI Admin Mode"));
         if (comResult.HasValue)
@@ -950,7 +954,7 @@ public partial class App : Application
     /// After schtasks /Run: true once the elevated copy holds the single-instance mutex (it takes it first thing).
     /// A mutex the elevated copy created can deny this unelevated process access: that still means it's there.
     /// </summary>
-    private static async Task<bool> WaitForElevatedInstanceAsync(TimeSpan limit)
+    internal static async Task<bool> WaitForElevatedInstanceAsync(TimeSpan limit)
     {
         var until = DateTime.UtcNow + limit;
         while (DateTime.UtcNow < until)
@@ -963,6 +967,19 @@ public partial class App : Application
             await Task.Delay(200);
         }
         return false;
+    }
+
+    /// <summary>Returns candidate paths for an Admin Mode hand-off file (active DataDir, plus AppDataDir in local mode).</summary>
+    private static IEnumerable<string> GetHandOffPaths(string fileName)
+    {
+        var primary = RhiPaths.Combine(fileName);
+        yield return primary;
+        if (RhiPaths.IsLocalMode)
+        {
+            var fallback = Path.Combine(RhiPaths.AppDataDir, fileName);
+            if (!string.Equals(primary, fallback, StringComparison.OrdinalIgnoreCase))
+                yield return fallback;
+        }
     }
 
     /// <summary>Shown in the status bar once the window is up (set when Admin Mode couldn't start RHI elevated).</summary>

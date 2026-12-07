@@ -23,6 +23,15 @@ public static class Program
         Services.RhiPaths.Initialize();
         if (Services.RhiPaths.IsLocalMode && !Services.RhiPaths.CanWriteLocalFolder(out var writeErr))
         {
+            // When RHI is installed in a protected folder (e.g. C:\Program Files\RHI) with self-contained
+            // Data mode AND Admin Mode enabled, the unelevated launcher can't write to Data\ yet.
+            // Elevate via the "RHI Admin Mode" scheduled task (or hand off to an already-running elevated
+            // instance) BEFORE failing on the write check.
+            if (!App.IsRunningAsAdmin() && TryRelaunchViaAdminTaskEarly(args))
+            {
+                Environment.Exit(0);
+                return;
+            }
             ShowStartupError(new UnauthorizedAccessException(
                 writeErr ?? $"Cannot write to '{Services.RhiPaths.LocalDataDir}'."));
             Environment.Exit(1);
@@ -37,6 +46,96 @@ public static class Program
             try { Services.CrashReporter.Log($"[Program.Main] WinUI failed to start — {ex.GetType().Name}: {ex.Message}"); }
             catch (Exception logEx) { Debug.WriteLine($"[Program.Main] Log failed — {logEx.Message}"); }
             ShowRuntimeMissing(ex);
+        }
+    }
+
+    /// <summary>
+    /// Handles launching from a protected self-contained folder (e.g. C:\Program Files\RHI\Data) while
+    /// unelevated: forwards to an already-running elevated instance, or triggers the "RHI Admin Mode"
+    /// scheduled task so the elevated instance starts cleanly with write access.
+    /// </summary>
+    private static bool TryRelaunchViaAdminTaskEarly(string[] args)
+    {
+        try
+        {
+            // If another (elevated) instance is already running, forward the command and exit.
+            bool isRestart = args.Contains(MainWindow.RestartArg);
+            bool acquired = Services.SingleInstanceService.TryAcquire();
+            if (!acquired && isRestart)
+            {
+                var waitUntil = DateTime.UtcNow.AddSeconds(15);
+                while (!acquired && DateTime.UtcNow < waitUntil)
+                {
+                    Thread.Sleep(250);
+                    acquired = Services.SingleInstanceService.TryAcquire();
+                }
+            }
+            if (!acquired)
+            {
+                var launchIdx = Array.IndexOf(args, "--launch");
+                var launchArg = launchIdx >= 0 && launchIdx < args.Length - 1 ? args[launchIdx + 1] : null;
+                Services.SingleInstanceService.SendToRunningInstance(
+                    launchArg != null ? $"--launch:{launchArg}" : "--activate");
+                return true;
+            }
+
+            // Release the mutex before checking/running the scheduled task so the elevated copy can acquire it.
+            Services.SingleInstanceService.Stop();
+
+            var adminTask = App.QueryAdminTaskAsync().GetAwaiter().GetResult();
+            bool taskMatchesExe = false;
+            try
+            {
+                taskMatchesExe = adminTask.Command != null && Environment.ProcessPath != null
+                    && string.Equals(Path.GetFullPath(adminTask.Command), Path.GetFullPath(Environment.ProcessPath), StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                Debug.WriteLine($"[Program.TryRelaunchViaAdminTaskEarly] Task path unreadable — {ex.Message}");
+            }
+            if (!adminTask.Registered || !taskMatchesExe)
+                return false;
+
+            // Write hand-off files to %LocalAppData%\RHI (always writable while unelevated);
+            // App.LaunchInteractiveAsync checks both DataDir and AppDataDir.
+            var handoffDir = Services.RhiPaths.AppDataDir;
+            var writtenFiles = new List<string>();
+            if (args.Contains("--minimized"))
+            {
+                Directory.CreateDirectory(handoffDir);
+                var p = Path.Combine(handoffDir, "rhi_start_minimized");
+                File.WriteAllText(p, "");
+                writtenFiles.Add(p);
+            }
+            var lIdx = Array.IndexOf(args, "--launch");
+            if (lIdx >= 0 && lIdx < args.Length - 1)
+            {
+                Directory.CreateDirectory(handoffDir);
+                var p = Path.Combine(handoffDir, "rhi_pending_launch");
+                File.WriteAllLines(p, new[] { DateTime.UtcNow.ToString("O"), args[lIdx + 1] });
+                writtenFiles.Add(p);
+            }
+
+            var psi = new ProcessStartInfo("schtasks.exe", "/Run /TN \"RHI Admin Mode\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            Process.Start(psi);
+
+            if (App.WaitForElevatedInstanceAsync(TimeSpan.FromSeconds(8)).GetAwaiter().GetResult())
+                return true;
+
+            foreach (var f in writtenFiles)
+            {
+                try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[Program.TryRelaunchViaAdminTaskEarly] Failed — {ex.Message}");
+            return false;
         }
     }
 
