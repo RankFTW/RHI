@@ -241,12 +241,48 @@ begin
   end;
 end;
 
+function HasDotNet10DesktopRuntime(): Boolean;
+var
+  FindRec: TFindRec;
+  SharedDir: String;
+begin
+  Result := False;
+  SharedDir := ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\10.*');
+  if FindFirst(SharedDir, FindRec) then
+  begin
+    try
+      repeat
+        if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+        begin
+          Result := True;
+          Exit;
+        end;
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
 function InitializeSetup(): Boolean;
 var
   RunningDir, SignalDir, SignalPath: String;
-  WaitCount: Integer;
+  WaitCount, ErrorCode: Integer;
 begin
   Result := True;
+
+  if not HasDotNet10DesktopRuntime() then
+  begin
+    if MsgBox(
+      'RHI requires the .NET 10 Desktop Runtime (x64), which was not found on this PC.' + #13#10 + #13#10 +
+      'Open the official Microsoft download page now? (Install it, then run RHI Setup again.)',
+      mbConfirmation, MB_YESNO) = IDYES then
+    begin
+      ShellExec('open', 'https://dotnet.microsoft.com/download/dotnet/10.0', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
+      Result := False;
+      Exit;
+    end;
+  end;
 
   if not IsRhiRunning() then Exit;
 

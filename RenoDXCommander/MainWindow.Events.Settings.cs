@@ -398,7 +398,7 @@ public sealed partial class MainWindow
         // "Custom..." is always the last item (language-independent check)
         if (combo.SelectedIndex == combo.Items.Count - 1)
         {
-            FpsLimitCombo_Custom(combo);
+            FpsLimitCombo_CustomAsync(combo).SafeFireAndForget("MainWindow.FpsLimitCombo_Custom");
             return;
         }
 
@@ -440,7 +440,7 @@ public sealed partial class MainWindow
         });
     }
 
-    private async void FpsLimitCombo_Custom(ComboBox combo)
+    private async Task FpsLimitCombo_CustomAsync(ComboBox combo)
     {
         try
         {
@@ -523,7 +523,7 @@ public sealed partial class MainWindow
         // "Custom..." is always the last item (language-independent check)
         if (combo.SelectedIndex == combo.Items.Count - 1)
         {
-            DmfgTargetFpsCombo_Custom(combo);
+            DmfgTargetFpsCombo_CustomAsync(combo).SafeFireAndForget("MainWindow.DmfgTargetFpsCombo_Custom");
             return;
         }
 
@@ -538,7 +538,7 @@ public sealed partial class MainWindow
         }
     }
 
-    private async void DmfgTargetFpsCombo_Custom(ComboBox combo)
+    private async Task DmfgTargetFpsCombo_CustomAsync(ComboBox combo)
     {
         try
         {

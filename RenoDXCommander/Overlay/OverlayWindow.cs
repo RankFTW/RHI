@@ -197,7 +197,7 @@ internal sealed partial class OverlayWindow : Window
         if (_settings().RhiOverlayPauseGame && card != null) GamePauser.Pause(game.ProcessId);
         // Closed while changing Ultra+ settings: come back to them for the same game
         if (_upReopenFor != null && card != null && _upReopenFor == card.GameName && DevUnlockService.IsExtraUnlocked)
-            EnterUltraPlus();
+            EnterUltraPlusSafeAsync().SafeFireAndForget("OverlayWindow.EnterUltraPlus");
         CrashReporter.Log($"[OverlayWindow.Open] Over '{_title.Text}' (PID {game.ProcessId}, known: {card != null}, notification state {OverlayNative.QueryNotificationState()})");
     }
 

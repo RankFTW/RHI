@@ -274,7 +274,7 @@ public sealed partial class MainWindow
                 await encoder.FlushAsync();
                 stream.Seek(0);
                 var bytes = new byte[stream.Size];
-                await stream.AsStreamForRead().ReadAsync(bytes, 0, bytes.Length);
+                await stream.AsStreamForRead().ReadExactlyAsync(bytes);
                 await File.WriteAllBytesAsync(outPath, bytes);
                 _crashReporter.Log($"[MainWindow.DevScreenshot] Saved {rtb.PixelWidth}x{rtb.PixelHeight} to {outPath}");
             }

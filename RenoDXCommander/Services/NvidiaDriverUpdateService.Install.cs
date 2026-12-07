@@ -138,7 +138,12 @@ public sealed partial class NvidiaDriverUpdateService
         {
             int rc = WinVerifyTrustFile(path);
             if (rc != 0) { detail = $"WinVerifyTrust 0x{rc:X8}"; return false; }
-            using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
+            // X509CertificateLoader does not support Authenticode PE files; CreateFromSignedFile
+            // remains the supported API for reading embedded file signatures on Windows.
+#pragma warning disable SYSLIB0057
+            using var signedCert = X509Certificate.CreateFromSignedFile(path);
+#pragma warning restore SYSLIB0057
+            using var cert = X509CertificateLoader.LoadCertificate(signedCert.GetRawCertData());
             detail = cert.Subject;
             var signer = cert.GetNameInfo(X509NameType.SimpleName, false);
             return string.Equals(signer, "NVIDIA Corporation", StringComparison.OrdinalIgnoreCase);

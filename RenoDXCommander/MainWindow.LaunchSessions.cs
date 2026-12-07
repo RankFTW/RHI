@@ -108,7 +108,7 @@ public sealed partial class MainWindow
 
             if (procs.Count > 0) await WaitForGameExitAsync(roots, procs);
             RevertLaunchChanges(session);
-            DispatcherQueue?.TryEnqueue(() => RefocusAfterGameExit(gameName));
+            DispatcherQueue?.TryEnqueue(() => RefocusAfterGameExitAsync(gameName).SafeFireAndForget("MainWindow.RefocusAfterGameExit"));
         }
         catch (Exception ex)
         {

@@ -21,6 +21,8 @@ public partial class DetailPanelBuilder
 {
     public void BuildExtrasSection(GameCardViewModel card)
     {
+        _extrasRebuildGen++;
+        _extrasRebuildPending = false;
         _window.ViewModel.SetLastUiAction($"BuildExtrasSection({card.GameName})");
         var __exSw = System.Diagnostics.Stopwatch.StartNew();
         _window.ExtrasPanel.Children.Clear();
@@ -233,6 +235,7 @@ public partial class DetailPanelBuilder
 
     
     private bool _extrasRebuildPending;
+    private int _extrasRebuildGen;
 
     /// <summary>
     /// After an Extras ⚙ adds or removes nvngx_dlssnr.dll (Universal MFG Unlocker, MFG Unlock DLSS 5, RTX Encore):
@@ -266,10 +269,11 @@ public partial class DetailPanelBuilder
     {
         if (_extrasRebuildPending) return;
         _extrasRebuildPending = true;
+        var gen = _extrasRebuildGen;
         _window.DispatcherQueue.TryEnqueue(() =>
         {
             _extrasRebuildPending = false;
-            if (_currentDetailCard != card) return;
+            if (gen != _extrasRebuildGen || _currentDetailCard != card) return;
             BuildExtrasSection(card);
         });
     }

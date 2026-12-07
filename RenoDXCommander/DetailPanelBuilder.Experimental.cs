@@ -21,6 +21,8 @@ public partial class DetailPanelBuilder
 
     public void BuildExperimentalSection(GameCardViewModel card)
     {
+        _experimentalRebuildGen++;
+        _experimentalRebuildPending = false;
         _window.ViewModel.SetLastUiAction($"BuildExperimentalSection({card.GameName})");
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var panel = _window.ExperimentalPanel;
@@ -138,16 +140,18 @@ public partial class DetailPanelBuilder
     }
 
     private bool _experimentalRebuildPending;
+    private int _experimentalRebuildGen;
 
     /// <summary>Rebuilds the Experimental section for <paramref name="card"/> if it's still the one shown (once per burst).</summary>
     public void RequestExperimentalRebuild(GameCardViewModel card)
     {
         if (_experimentalRebuildPending) return;
         _experimentalRebuildPending = true;
+        var gen = _experimentalRebuildGen;
         _window.DispatcherQueue.TryEnqueue(() =>
         {
             _experimentalRebuildPending = false;
-            if (_currentDetailCard != card) return;
+            if (gen != _experimentalRebuildGen || _currentDetailCard != card) return;
             BuildExperimentalSection(card);
         });
     }

@@ -578,7 +578,7 @@ public partial class App : Application
                     SingleInstanceService.RequestReceived = OnRequestReceived;
                     SingleInstanceService.StartListening();
                     if (addonArg != null && _window is MainWindow mwAddon)
-                        mwAddon.HandleAddonFile(addonArg);
+                        mwAddon.HandleAddonFileAsync(addonArg).SafeFireAndForget("App.HandleAddonFile");
                     if (nxmArg != null && _window is MainWindow mwNxm)
                         mwNxm.DispatcherQueue.TryEnqueue(() => mwNxm.HandleNxmUrl(nxmArg));
                     setupWindow.Close();
@@ -621,7 +621,7 @@ public partial class App : Application
         {
             CrashReporter.Log($"[App.OnLaunched] Addon file passed via command line: {addonArg}");
             if (_window is MainWindow mw)
-                mw.HandleAddonFile(addonArg);
+                mw.HandleAddonFileAsync(addonArg).SafeFireAndForget("App.HandleAddonFile");
         }
 
         // Handle NXM protocol URL passed on first launch (dev-unlocked only)
@@ -684,7 +684,7 @@ public partial class App : Application
             return;
         }
         if (_window is MainWindow mw2)
-            mw2.DispatcherQueue.TryEnqueue(() => mw2.HandleAddonFile(path));
+            mw2.DispatcherQueue.TryEnqueue(() => mw2.HandleAddonFileAsync(path).SafeFireAndForget("App.HandleAddonFile"));
     }
 
     /// <summary>

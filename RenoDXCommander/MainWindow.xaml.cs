@@ -55,6 +55,8 @@ public sealed partial class MainWindow : Window
     internal bool TrayComboInitializing;
     private FileSystemWatcher? _dataDirWatcher;
     private DispatcherTimer? _launchTimer;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _cardRebuildTimer;
+    private GameCardViewModel? _pendingCardRebuild;
     private readonly CancellationTokenSource _lifetime = new();
     private ForegroundActivationTarget? _foregroundTarget;
     internal CancellationToken LifetimeToken => _lifetime.Token;
@@ -247,14 +249,30 @@ public sealed partial class MainWindow : Window
             CrashReporter.RecordEnqueueAction($"[{DateTime.Now:HH:mm:ss.fff}] [Enqueue] N T{System.Threading.Thread.CurrentThread.ManagedThreadId}(bg) RequestCardRebuild({card.GameName})");
             DispatcherQueue.TryEnqueue(() =>
             {
-                CrashReporter.RecordEnqueueAction($"[{DateTime.Now:HH:mm:ss.fff}] [Callback:Start] N UI RequestCardRebuild({card.GameName})");
-                try
+                if (IsShuttingDown) return;
+                _pendingCardRebuild = card;
+                if (_cardRebuildTimer == null)
                 {
-                    // Re-evaluate Luma injection for this card after an API override change.
-                    ViewModel.ReevaluateLumaForCard(card);
-                    PopulateDetailPanel(card);
+                    _cardRebuildTimer = DispatcherQueue.CreateTimer();
+                    _cardRebuildTimer.Interval = TimeSpan.FromMilliseconds(60);
+                    _cardRebuildTimer.IsRepeating = false;
+                    _cardRebuildTimer.Tick += (_, _) =>
+                    {
+                        if (IsShuttingDown) return;
+                        var target = _pendingCardRebuild;
+                        _pendingCardRebuild = null;
+                        if (target == null) return;
+                        CrashReporter.RecordEnqueueAction($"[{DateTime.Now:HH:mm:ss.fff}] [Callback:Start] N UI RequestCardRebuild({target.GameName})");
+                        try
+                        {
+                            // Re-evaluate Luma injection for this card after an API override change.
+                            ViewModel.ReevaluateLumaForCard(target);
+                            PopulateDetailPanel(target);
+                        }
+                        finally { CrashReporter.RecordEnqueueAction($"[{DateTime.Now:HH:mm:ss.fff}] [Callback:End] N UI RequestCardRebuild({target.GameName})"); }
+                    };
                 }
-                finally { CrashReporter.RecordEnqueueAction($"[{DateTime.Now:HH:mm:ss.fff}] [Callback:End] N UI RequestCardRebuild({card.GameName})"); }
+                _cardRebuildTimer.Start();
             });
         };
         ViewModel.ShowShaderSelectionPicker = async (current) =>
@@ -324,9 +342,9 @@ public sealed partial class MainWindow : Window
         // Watch Downloads folder for addon files
         _addonFileWatcher = new AddonFileWatcher(crashReporter);
         _addonFileWatcher.AddonFileDetected += path =>
-            DispatcherQueue.TryEnqueue(() => HandleAddonFile(path));
+            DispatcherQueue.TryEnqueue(() => HandleAddonFileAsync(path).SafeFireAndForget("MainWindow.HandleAddonFile"));
         _addonFileWatcher.ArchiveFileDetected += path =>
-            DispatcherQueue.TryEnqueue(() => HandleArchiveFile(path));
+            DispatcherQueue.TryEnqueue(() => HandleArchiveFileAsync(path).SafeFireAndForget("MainWindow.HandleArchiveFile"));
         // Apply saved watch folder if configured
         var savedFolder = ViewModel.Settings.AddonWatchFolder;
         if (!string.IsNullOrWhiteSpace(savedFolder))
@@ -589,7 +607,7 @@ public sealed partial class MainWindow : Window
     /// <summary>
     /// Waits for initialization to complete, then delegates to the drag-drop handler.
     /// </summary>
-    internal async void HandleAddonFile(string filePath)
+    internal async Task HandleAddonFileAsync(string filePath)
     {
         try
         {
@@ -659,7 +677,7 @@ public sealed partial class MainWindow : Window
         });
     }
 
-    internal async void HandleArchiveFile(string filePath)
+    internal async Task HandleArchiveFileAsync(string filePath)
     {
         try
         {

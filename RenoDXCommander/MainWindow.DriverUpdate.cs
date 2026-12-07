@@ -189,11 +189,8 @@ public sealed partial class MainWindow
     // ── Install flow ─────────────────────────────────────────────────────────────
 
     /// <summary>Entry point for every Download and install button (UI event handlers).</summary>
-    internal async void StartDriverUpdateFlow(XamlRoot? xamlRoot)
-    {
-        try { await RunDriverUpdateFlowAsync(xamlRoot ?? Content.XamlRoot); }
-        catch (Exception ex) { CrashReporter.Log($"[MainWindow.StartDriverUpdateFlow] {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}"); }
-    }
+    internal Task StartDriverUpdateFlowAsync(XamlRoot? xamlRoot)
+        => RunDriverUpdateFlowAsync(xamlRoot ?? Content.XamlRoot);
 
     private ContentDialog NewDriverDialog(string title, FrameworkElement content, XamlRoot root) => new()
     {

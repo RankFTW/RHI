@@ -113,21 +113,14 @@ public partial class DetailPanelBuilder
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
         };
-        async void CopyReport()
+        async Task CopyReportAsync()
         {
-            try
-            {
-                var targetCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
-                    c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
-                if (targetCard != null)
-                    await GameReportEncoder.ShowAndCopyAsync(_window.Content.XamlRoot, targetCard, _window.ViewModel);
-            }
-            catch (Exception ex)
-            {
-                Services.CrashReporter.Log($"[BuildManagementSection] Copy Report failed — {ex.Message}");
-            }
+            var targetCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
+                c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+            if (targetCard != null)
+                await GameReportEncoder.ShowAndCopyAsync(_window.Content.XamlRoot, targetCard, _window.ViewModel);
         }
-        reportBtn.Click += (s, ev) => CopyReport();
+        reportBtn.Click += (s, ev) => Services.AsyncExtensions.SafeFireAndForget(CopyReportAsync(), "BuildManagementSection.CopyReport");
         Grid.SetColumn(reportBtn, 2);
         ToolTipService.SetToolTip(reportBtn, L("Copy a diagnostic report for this game to the clipboard. Useful for Discord or GitHub support."));
         mgmtRow.Children.Add(reportBtn);
@@ -137,7 +130,7 @@ public partial class DetailPanelBuilder
             // Tabs (mockup A): the same actions as tiles
             var tiles = new Controls.AutoFitGrid { MinColumnWidth = 220 };
             tiles.Children.Add(TabsTheme.MakeTile(L("Copy Report"), L("Copy this game’s setup to share for support"), false,
-                (s, ev) => CopyReport(), TabsTooltip(reportBtn)));
+                (s, ev) => Services.AsyncExtensions.SafeFireAndForget(CopyReportAsync(), "BuildManagementSection.CopyReport"), TabsTooltip(reportBtn)));
             tiles.Children.Add(TabsTheme.MakeTile(L("Remove from RHI"), card.IsManuallyAdded
                     ? L("Remove this game you added yourself")
                     : L("Take this game out of RHI for good; undo in Settings"), true,

@@ -106,12 +106,12 @@ internal sealed partial class OverlayWindow
         var btn = new Button { Content = L("Ultra+ settings"), HorizontalAlignment = HorizontalAlignment.Left };
         TabsTheme.Apply(btn, TabsTheme.PurpleButton, height: 40, fontSize: 14);
         ToolTipService.SetToolTip(btn, L("Change this game's Ultra+ settings and watch them change in the game"));
-        btn.Click += (_, _) => EnterUltraPlus();
+        btn.Click += (_, _) => EnterUltraPlusSafeAsync().SafeFireAndForget("OverlayWindow.EnterUltraPlus");
         return btn;
     }
 
     /// <summary>Opens Ultra+ mode; any failure is logged and shown on the dashboard instead of crashing the overlay.</summary>
-    private async void EnterUltraPlus()
+    private async Task EnterUltraPlusSafeAsync()
     {
         try { await EnterUltraPlusAsync(); }
         catch (Exception ex)
@@ -298,11 +298,11 @@ internal sealed partial class OverlayWindow
         _upSaveRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _upSaveRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _upSaveName = new TextBox { PlaceholderText = L("Preset name"), FontSize = 14, MaxLength = 60 };
-        _upSaveName.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; SaveUpPreset(); } };
+        _upSaveName.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; SaveUpPresetAsync().SafeFireAndForget("OverlayWindow.SaveUpPreset"); } };
         _upSaveRow.Children.Add(_upSaveName);
         var saveOk = new Button { Content = L("Save") };
         TabsTheme.Apply(saveOk, TabsTheme.GreenButton, height: 34, fontSize: 13);
-        saveOk.Click += (_, _) => SaveUpPreset();
+        saveOk.Click += (_, _) => SaveUpPresetAsync().SafeFireAndForget("OverlayWindow.SaveUpPreset");
         Grid.SetColumn(saveOk, 1);
         _upSaveRow.Children.Add(saveOk);
         var saveCancel = new Button { Content = L("Cancel") };
@@ -319,7 +319,7 @@ internal sealed partial class OverlayWindow
         _upUndo.Click += (_, _) => UndoUp();
         _upDeletePreset = new Button { Content = L("Delete preset"), Visibility = Visibility.Collapsed };
         TabsTheme.Apply(_upDeletePreset, TabsTheme.DangerButton, height: 30, fontSize: 12);
-        _upDeletePreset.Click += (_, _) => DeleteUpPreset();
+        _upDeletePreset.Click += (_, _) => DeleteUpPresetAsync().SafeFireAndForget("OverlayWindow.DeleteUpPreset");
         statusRow.Children.Add(_upStatus);
         statusRow.Children.Add(_upUndo);
         statusRow.Children.Add(_upDeletePreset);
@@ -850,7 +850,7 @@ internal sealed partial class OverlayWindow
         _upSilent = false;
     }
 
-    private async void SaveUpPreset()
+    private async Task SaveUpPresetAsync()
     {
         try
         {
@@ -871,7 +871,7 @@ internal sealed partial class OverlayWindow
         }
     }
 
-    private async void DeleteUpPreset()
+    private async Task DeleteUpPresetAsync()
     {
         try
         {

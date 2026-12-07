@@ -256,18 +256,14 @@ internal sealed partial class DetailLayoutHost
             Text = L("Executable: {0}", string.IsNullOrWhiteSpace(exe) ? L("auto-detect") : System.IO.Path.GetFileName(exe)),
         };
         // Both are in the game's settings (⚙ beside its name): a side panel in Spotlight, a dialog otherwise
-        async void OpenLaunchSettings()
+        async Task OpenLaunchSettingsAsync()
         {
-            try
-            {
-                if (IsSpotlight) OpenPanel(GameSettingsKey);
-                else await ShowGameSettingsCogAsync(anchor.XamlRoot);
-            }
-            catch (Exception ex) { Services.CrashReporter.Log($"[DetailLayoutHost.LaunchMenu] Game settings — {ex.Message}"); }
+            if (IsSpotlight) OpenPanel(GameSettingsKey);
+            else await ShowGameSettingsCogAsync(anchor.XamlRoot);
         }
-        exeItem.Click += (s, e) => OpenLaunchSettings();
+        exeItem.Click += (s, e) => Services.AsyncExtensions.SafeFireAndForget(OpenLaunchSettingsAsync(), "DetailLayoutHost.LaunchMenu");
         var argsItem = new MenuFlyoutItem { Text = L("Launch arguments...") };
-        argsItem.Click += (s, e) => OpenLaunchSettings();
+        argsItem.Click += (s, e) => Services.AsyncExtensions.SafeFireAndForget(OpenLaunchSettingsAsync(), "DetailLayoutHost.LaunchMenu");
         var shortcutItem = new MenuFlyoutItem { Text = L("Create desktop shortcut") };
         shortcutItem.Click += async (s, e) =>
         {

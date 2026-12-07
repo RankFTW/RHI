@@ -68,7 +68,8 @@ public partial class SettingsHandler
             };
             buttons.Children.Add(check);
             _driverInstallBtn = DriverButton(L("Download and install"), true, L("Back up your driver profiles, download the driver and run NVIDIA's installer. RHI closes while it installs."));
-            _driverInstallBtn.Click += (s, e) => _window.StartDriverUpdateFlow((s as FrameworkElement)?.XamlRoot);
+            _driverInstallBtn.Click += (s, e) => _window.StartDriverUpdateFlowAsync((s as FrameworkElement)?.XamlRoot)
+                .SafeFireAndForget("MainWindow.StartDriverUpdateFlow");
             buttons.Children.Add(_driverInstallBtn);
             _driverNotesBtn = DriverButton(L("Release notes"), false, L("Open NVIDIA's page for this driver in the browser."));
             _driverNotesBtn.Click += (s, e) => _window.OpenDriverReleaseNotes();

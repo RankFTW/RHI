@@ -47,7 +47,9 @@ public partial class DetailPanelBuilder
             row.Children.Add(notes);
         }
         var install = MakeDriverUpdateButton(L("Download and install"), true);
-        install.Click += (s, e) => _window.StartDriverUpdateFlow((s as FrameworkElement)?.XamlRoot ?? _window.Content.XamlRoot);
+        install.Click += (s, e) => Services.AsyncExtensions.SafeFireAndForget(
+            _window.StartDriverUpdateFlowAsync((s as FrameworkElement)?.XamlRoot ?? _window.Content.XamlRoot),
+            "MainWindow.StartDriverUpdateFlow");
         row.Children.Add(install);
         return row;
     }

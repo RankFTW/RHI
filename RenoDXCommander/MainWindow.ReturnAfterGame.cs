@@ -6,7 +6,7 @@ namespace RenoDXCommander;
 public sealed partial class MainWindow
 {
     /// <summary>Called on the UI thread after a game started from RHI has exited.</summary>
-    private async void RefocusAfterGameExit(string gameName)
+    private async Task RefocusAfterGameExitAsync(string gameName)
     {
         try
         {

@@ -151,9 +151,10 @@ public class ReShadeUpdateService : IReShadeUpdateService
 
                 // Validate it's actually a PE file (starts with MZ)
                 var header = new byte[2];
+                int headerRead;
                 using (var fs = File.OpenRead(tempPath))
-                    fs.Read(header, 0, 2);
-                if (header[0] != 0x4D || header[1] != 0x5A) // "MZ"
+                    headerRead = fs.ReadAtLeast(header, 2, throwOnEndOfStream: false);
+                if (headerRead < 2 || header[0] != 0x4D || header[1] != 0x5A) // "MZ"
                 {
                     var snippet = File.ReadAllText(tempPath)[..Math.Min(200, (int)new FileInfo(tempPath).Length)];
                     CrashReporter.Log($"[ReShadeUpdateService.EnsureLatestAsync] Downloaded file is NOT a valid PE exe. First bytes: {header[0]:X2} {header[1]:X2}. Snippet: {snippet}");
@@ -181,9 +182,10 @@ public class ReShadeUpdateService : IReShadeUpdateService
             try
             {
                 var header = new byte[2];
+                int headerRead;
                 using (var fs = File.OpenRead(exePath))
-                    fs.Read(header, 0, 2);
-                if (header[0] != 0x4D || header[1] != 0x5A) // "MZ"
+                    headerRead = fs.ReadAtLeast(header, 2, throwOnEndOfStream: false);
+                if (headerRead < 2 || header[0] != 0x4D || header[1] != 0x5A) // "MZ"
                 {
                     CrashReporter.Log($"[ReShadeUpdateService.EnsureLatestAsync] Cached exe is NOT a valid PE (bytes: {header[0]:X2} {header[1]:X2}), deleting and re-downloading");
                     File.Delete(exePath);
