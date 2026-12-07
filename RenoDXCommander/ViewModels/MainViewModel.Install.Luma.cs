@@ -32,6 +32,16 @@ public partial class MainViewModel
         return null; // fall through to default dxgi.dll
     }
 
+    private Task FlushUiQueueAsync()
+    {
+        var dq = DispatcherQueue;
+        if (dq == null) return Task.CompletedTask;
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!dq.TryEnqueue(() => tcs.TrySetResult()))
+            tcs.TrySetResult();
+        return tcs.Task;
+    }
+
     /// <summary>
     /// Ensures ReShade (and RE Framework on RE Engine games) is installed before installing a
     /// component that relies on it, unless the user explicitly excluded ReShade for this game.
@@ -43,6 +53,9 @@ public partial class MainViewModel
             return true;
         setStatus?.Invoke(L("Installing ReShade..."));
         await InstallReShadeInternalAsync(card, null);
+        // InstallReShadeInternalAsync sets card.RsStatus inside DispatcherQueue.TryEnqueue —
+        // flush the FIFO queue so card.IsRsInstalled reflects the completed install.
+        await FlushUiQueueAsync();
         return card.IsRsInstalled;
     }
 
@@ -71,6 +84,7 @@ public partial class MainViewModel
         {
             card.RsActionMessage = L("Installing RE Framework...");
             await InstallREFrameworkAsync(card);
+            await FlushUiQueueAsync();
             if (!card.IsRefInstalled)
             {
                 card.RsActionMessage = L("⚠ RE Framework install failed.");
