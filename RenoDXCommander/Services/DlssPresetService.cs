@@ -376,6 +376,14 @@ public partial class DlssPresetService
         (N("NVIDIA Recommended"), 0x00FFFFFF),
     ];
 
+    /// <summary>Multi Frame Generation (MFG) mode options for NVIDIA driver profiles (0x10308298).</summary>
+    public static readonly (string Name, uint Value)[] MfgModeOptions =
+    [
+        (N("Default"), 0u),
+        (N("Fixed"), 2u),
+        (N("Dynamic"), 4u),
+    ];
+
     /// <summary>Named render scale options for SR and RR. "Custom" is handled separately via a TextBox.</summary>
     public static readonly (string Name, uint Value)[] RenderScaleOptions =
     [

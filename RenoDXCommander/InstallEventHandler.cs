@@ -324,36 +324,39 @@ public class InstallEventHandler
         await InstallOptiScalerAsync(card, sender);
     }
 
-    /// <summary>The OptiScaler install behind the button; awaitable for the backup restore (MainWindow.Restore.cs).</summary>
-    public async Task InstallOptiScalerAsync(GameCardViewModel card, object? sender)
+    /// <summary>The OptiScaler install behind the button; awaitable for the backup restore (MainWindow.Restore.cs) and control pipe.</summary>
+    public async Task InstallOptiScalerAsync(GameCardViewModel card, object? sender, bool skipDialogs = false)
     {
         try
         {
-            if (!await EnsureGameFolderAsync(card, sender)) return;
-
-            // ── First-time OptiScaler warning ──────────────────────────────
-            if (!await ViewModel.CheckInstallWarningAsync(card.GameName, "optiscaler")) return;
-
-            if (!ViewModel.Settings.OsFirstTimeWarningDismissed)
+            if (!skipDialogs)
             {
-                var xamlRoot = (sender as FrameworkElement)?.XamlRoot ?? _window.Content?.XamlRoot;
-                if (xamlRoot != null)
+                if (!await EnsureGameFolderAsync(card, sender)) return;
+
+                // ── First-time OptiScaler warning ──────────────────────────────
+                if (!await ViewModel.CheckInstallWarningAsync(card.GameName, "optiscaler")) return;
+
+                if (!ViewModel.Settings.OsFirstTimeWarningDismissed)
                 {
-                    var warningDialog = new ContentDialog
+                    var xamlRoot = (sender as FrameworkElement)?.XamlRoot ?? _window.Content?.XamlRoot;
+                    if (xamlRoot != null)
                     {
-                        Title = L("⚠ OptiScaler Setup"),
-                        Content = L("Before installing OptiScaler, please configure your GPU type and DLSS input (AMD/Intel only) settings in Settings → Components → OptiScaler.\n\nThis ensures OptiScaler is configured correctly for your hardware."),
-                        PrimaryButtonText = L("Continue"),
-                        CloseButtonText = L("Cancel"),
-                        XamlRoot = xamlRoot,
-                        RequestedTheme = ElementTheme.Dark,
-                    };
+                        var warningDialog = new ContentDialog
+                        {
+                            Title = L("⚠ OptiScaler Setup"),
+                            Content = L("Before installing OptiScaler, please configure your GPU type and DLSS input (AMD/Intel only) settings in Settings → Components → OptiScaler.\n\nThis ensures OptiScaler is configured correctly for your hardware."),
+                            PrimaryButtonText = L("Continue"),
+                            CloseButtonText = L("Cancel"),
+                            XamlRoot = xamlRoot,
+                            RequestedTheme = ElementTheme.Dark,
+                        };
 
-                    var result = await DialogService.ShowSafeAsync(warningDialog);
-                    if (result != ContentDialogResult.Primary) return;
+                        var result = await DialogService.ShowSafeAsync(warningDialog);
+                        if (result != ContentDialogResult.Primary) return;
 
-                    ViewModel.Settings.OsFirstTimeWarningDismissed = true;
-                    ViewModel.SaveSettingsPublic();
+                        ViewModel.Settings.OsFirstTimeWarningDismissed = true;
+                        ViewModel.SaveSettingsPublic();
+                    }
                 }
             }
 

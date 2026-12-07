@@ -333,9 +333,9 @@ public static class GameReportEncoder
         var components = new List<Dictionary<string, string?>>
         {
             new() { ["name"] = "ReShade", ["status"] = card.RsStatusText, ["version"] = card.RsInstalledVersion ?? "", ["filename"] = card.RsInstalledFile ?? "" },
-            new() { ["name"] = "RenoDX", ["status"] = card.RdxStatusText, ["version"] = "", ["filename"] = card.InstalledAddonFileName },
-            new() { ["name"] = "ReLimiter", ["status"] = card.UlStatusText, ["version"] = "", ["filename"] = "" },
-            new() { ["name"] = "Display Commander", ["status"] = card.DcStatusText, ["version"] = "", ["filename"] = "" },
+            new() { ["name"] = "RenoDX", ["status"] = card.RdxStatusText, ["version"] = card.RdxInstalledVersion ?? "", ["filename"] = card.InstalledAddonFileName },
+            new() { ["name"] = "ReLimiter", ["status"] = card.UlStatusText, ["version"] = card.UlInstalledVersion ?? "", ["filename"] = card.UlInstalledFile ?? "" },
+            new() { ["name"] = "Display Commander", ["status"] = card.DcStatusText, ["version"] = card.DcInstalledVersion ?? "", ["filename"] = card.DcInstalledFile ?? "" },
             new() { ["name"] = "OptiScaler", ["status"] = card.OsStatusText, ["version"] = card.OsInstalledVersion ?? "", ["filename"] = card.OsInstalledFile ?? "" },
         };
 
@@ -364,12 +364,15 @@ public static class GameReportEncoder
                 ["streamlineFolder"] = card.DlssDetection?.StreamlineFolder,
             };
 
-            // Add preset info if available
+            // Add preset & FG Mode info if available
             if (presetService.IsSupported)
             {
                 dlssInfo["srPreset"] = presetService.GetSrPreset(gameName, card.InstallPath);
                 dlssInfo["rrPreset"] = presetService.GetRrPreset(gameName, card.InstallPath);
                 dlssInfo["fgPreset"] = presetService.GetFgPreset(gameName, card.InstallPath);
+                var fgModeVal = presetService.GetMfgMode(gameName, card.InstallPath);
+                dlssInfo["fgMode"] = ControlCommands.FormatPresetName(DlssPresetService.MfgModeOptions, fgModeVal);
+                dlssInfo["dmfgOn"] = fgModeVal == 4u;
             }
         }
 
@@ -441,6 +444,8 @@ public static class GameReportEncoder
             ["ueExtended"] = card.UseUeExtended,
             ["nativeHdr"] = card.IsNativeHdrGame,
             ["isREEngine"] = card.IsREEngineGame,
+            ["isVacProtected"] = card.IsVacProtected,
+            ["frameWarpInstalled"] = !string.IsNullOrEmpty(card.InstallPath) && FrameWarpService.IsInstalledIn(card.InstallPath),
             ["isBlacklisted"] = false,
             ["isHidden"] = card.IsHidden,
             ["isFavourite"] = card.IsFavourite,

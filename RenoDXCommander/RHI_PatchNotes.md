@@ -26,6 +26,11 @@
 - **Easier closing & keyboard navigation.** Press `Esc` to step back out of ⚙ settings panels and Spotlight side panels, use `Left` / `Right` arrow keys to step between Spotlight sections, and click outside any closeable dialog (or press mouse Back) to dismiss it.
 
 ### Bug Fixes
+- **RHI.Cli & MCP server improvements:**
+  - Added **bulk install & uninstall** (`rhi_bulk_install` / `rhi_bulk_uninstall` in MCP, `RHI.Cli bulk-install` / `bulk-uninstall` on the CLI) to install, reinstall (`reinstall: true` / `--reinstall`), or remove any component or Extra across multiple games or the entire library in one fast batch, saving the library and refreshing the UI once at the end and reporting per-game outcomes without ever blocking on a dialog.
+  - `rhi_install` / `RHI.Cli install` no longer blocks indefinitely on modal confirmation dialogs (Dynamic MFG on, FrameWarp conflict, VAC warning, ReLimiter MFG mods notice, or OptiScaler first-time setup); it now returns a structured `needs_confirmation` error with a `reason` code immediately, and accepts `force: true` / `--force` to proceed without prompting.
+  - Added per-game NVIDIA Multi Frame Generation **FG Mode** (`Default` / `Fixed` / `Dynamic`) and `dmfgOn` flag to `rhi_driver_settings` (read and write via `fg-mode` / `--fg-mode`), `rhi_dlss_status`, and `rhi_game_report`.
+  - Fixed MCP install/uninstall errors dropping per-component status messages for ReLimiter, Display Commander, OptiScaler, Luma, RE Framework, DXVK and DoF Fix, included `frameWarpInstalled` / `isVacProtected` and ReLimiter/DC versions in `rhi_game_report`, and added an optional `note` field explaining ReLimiter v3 version fallbacks.
 - Fixed RHI getting stuck invisibly in the background after an update when `%LocalAppData%\RHI` uses a Windows folder junction. The installer now disables Inno Setup's RedirectionGuard, and RHI shows an error dialog and exits cleanly if startup ever fails instead of hanging in the background (thanks to Starodubysko).
 - Fixed OptiScaler uninstall leaving stale entries behind in per-game Frame Generation settings instead of clearing them.
 - Fixed several labels staying in English when using another language ("None" in HSF key boxes, VSync in Driver Settings, Tune preset step counts, "(pinned)" beside GITC Uplift, and a few Tune messages).

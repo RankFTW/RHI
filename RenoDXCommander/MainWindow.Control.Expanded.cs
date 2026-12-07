@@ -182,21 +182,24 @@ public sealed partial class MainWindow
         if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
         var installPath = card.InstallPath ?? "";
         var pSvc = _dlssPresetService;
-        var (sr, rr, fg, nr, srScale, rrScale) = await Task.Run(() =>
+        var (sr, rr, fg, nr, srScale, rrScale, fgMode) = await Task.Run(() =>
             pSvc.IsSupported
                 ? (pSvc.GetSrPreset(card.GameName, installPath),
                    pSvc.GetRrPreset(card.GameName, installPath),
                    pSvc.GetFgPreset(card.GameName, installPath),
                    pSvc.GetNrPreset(card.GameName, installPath),
                    pSvc.GetSrRenderScale(card.GameName, installPath),
-                   pSvc.GetRrRenderScale(card.GameName, installPath))
-                : (0u, 0u, 0u, 0u, 0u, 0u));
+                   pSvc.GetRrRenderScale(card.GameName, installPath),
+                   pSvc.GetMfgMode(card.GameName, installPath))
+                : (0u, 0u, 0u, 0u, 0u, 0u, 0u));
 
         return ControlReply.Success(new JsonObject
         {
             ["game"] = card.GameName,
             ["store"] = card.Source,
             ["nvapiSupported"] = pSvc.IsSupported,
+            ["fgMode"] = ControlCommands.FormatPresetName(DlssPresetService.MfgModeOptions, fgMode),
+            ["dmfgOn"] = fgMode == 4u,
             ["detected"] = new JsonObject
             {
                 ["dlss"] = card.HasDlss ? (card.DlssInstalledVersion ?? "present") : null,
@@ -724,8 +727,8 @@ public sealed partial class MainWindow
 
         if (opts is { Count: > 0 })
         {
-            uint? fps = null, vsync = null, lowLatency = null, power = null, smoothMotion = null;
-            string? vsyncName = null, llName = null, powerName = null, smName = null;
+            uint? fps = null, vsync = null, lowLatency = null, power = null, smoothMotion = null, fgMode = null;
+            string? vsyncName = null, llName = null, powerName = null, smName = null, fgModeName = null;
 
             if (opts.TryGetValue("fps", out var fpsRaw))
             {
@@ -761,6 +764,14 @@ public sealed partial class MainWindow
                     "Valid: " + string.Join(", ", DlssPresetService.SmoothMotionEnableOptions.Select(o => o.Name)));
                 smoothMotion = r.Value.Value; smName = r.Value.Name;
             }
+            if (opts.TryGetValue("fg-mode", out var fgmRaw))
+            {
+                var normalizedFgm = fgmRaw.Trim().Equals("off", StringComparison.OrdinalIgnoreCase) ? "Default" : fgmRaw;
+                var r = ControlCommands.ResolvePreset(DlssPresetService.MfgModeOptions, normalizedFgm);
+                if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --fg-mode '{fgmRaw}'.",
+                    "Valid: " + string.Join(", ", DlssPresetService.MfgModeOptions.Select(o => o.Name)));
+                fgMode = r.Value.Value; fgModeName = r.Value.Name;
+            }
 
             await Task.Run(() =>
             {
@@ -769,16 +780,18 @@ public sealed partial class MainWindow
                 if (lowLatency is { } l) { pSvc.SetLowLatencyMode(card.GameName, installPath, l); updated["lowLatency"] = llName; }
                 if (power is { } p) { pSvc.SetPowerManagementMode(card.GameName, installPath, p); updated["powerManagement"] = powerName; }
                 if (smoothMotion is { } s) { pSvc.SetSmoothMotionEnable(card.GameName, installPath, s); updated["smoothMotion"] = smName; }
+                if (fgMode is { } fm) { pSvc.SetMfgMode(card.GameName, installPath, fm); updated["fgMode"] = fgModeName; }
             });
             if (ReferenceEquals(ViewModel.SelectedGame, card)) BuildOverridesPanel(card);
         }
 
-        var (curFps, curVsync, curLl, curPower, curSm) = await Task.Run(() => (
+        var (curFps, curVsync, curLl, curPower, curSm, curFgMode) = await Task.Run(() => (
             pSvc.GetPerGameFpsLimit(card.GameName, installPath),
             pSvc.GetVSyncMode(card.GameName, installPath),
             pSvc.GetLowLatencyMode(card.GameName, installPath),
             pSvc.GetPowerManagementMode(card.GameName, installPath),
-            pSvc.GetSmoothMotionEnable(card.GameName, installPath)));
+            pSvc.GetSmoothMotionEnable(card.GameName, installPath),
+            pSvc.GetMfgMode(card.GameName, installPath)));
 
         var result = new JsonObject
         {
@@ -788,6 +801,8 @@ public sealed partial class MainWindow
             ["lowLatency"] = ControlCommands.FormatPresetName(DlssPresetService.LowLatencyModeOptions, curLl),
             ["powerManagement"] = ControlCommands.FormatPresetName(DlssPresetService.PowerManagementOptions, curPower),
             ["smoothMotion"] = ControlCommands.FormatPresetName(DlssPresetService.SmoothMotionEnableOptions, curSm),
+            ["fgMode"] = ControlCommands.FormatPresetName(DlssPresetService.MfgModeOptions, curFgMode),
+            ["dmfgOn"] = curFgMode == 4u,
         };
         if (updated.Count > 0) result["updated"] = updated;
         return ControlReply.Success(result);

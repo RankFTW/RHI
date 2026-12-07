@@ -77,7 +77,19 @@ public static class ControlCommands
     /// <summary>The message the component's row shows after an action (why it failed, when it did).</summary>
     public static string? ActionMessage(GameCardViewModel card, string id)
     {
-        var message = id == BackupComponents.ReShade ? card.RsActionMessage : card.ActionMessage;
+        var message = id switch
+        {
+            BackupComponents.ReShade => card.RsActionMessage,
+            BackupComponents.RenoDx => card.ActionMessage,
+            BackupComponents.Luma => card.LumaActionMessage,
+            BackupComponents.ReLimiter => card.UlActionMessage,
+            BackupComponents.DisplayCommander => card.DcActionMessage,
+            BackupComponents.OptiScaler => card.OsActionMessage,
+            BackupComponents.ReFramework => card.RefActionMessage,
+            BackupComponents.Dxvk => card.DxvkActionMessage,
+            BackupComponents.DofFix => card.DofFixActionMessage,
+            _ => card.ActionMessage,
+        };
         return string.IsNullOrWhiteSpace(message) ? null : message.Trim();
     }
 
@@ -177,8 +189,9 @@ public static class ControlCommands
     }
 
     /// <param name="changed">For install / uninstall replies: whether the request changed anything. Null in status.</param>
+    /// <param name="note">Optional human-readable note (e.g. why ReLimiter fell back to v3 instead of v4).</param>
     public static JsonObject ComponentResult(GameCardViewModel card, string id, Func<GameCardViewModel, string, bool> isInstalled,
-                                             bool? changed = null)
+                                             bool? changed = null, string? note = null)
     {
         var (status, version, file) = ComponentState(card, id);
         var result = new JsonObject { ["id"] = ControlTargets.NameOf(id) };
@@ -188,6 +201,7 @@ public static class ControlCommands
         result["updateAvailable"] = status == GameStatus.UpdateAvailable;
         result["version"] = NullIfBlank(version);
         result["file"] = NullIfBlank(file);
+        if (!string.IsNullOrWhiteSpace(note)) result["note"] = note;
         return result;
     }
 
@@ -284,7 +298,12 @@ public static class ControlCommands
 /// <summary>Every error a control request can get, so the code that refuses reads as one line.</summary>
 public static class ControlErrors
 {
-    private static ControlReply Fail(string code, string message, string? hint = null) => ControlReply.Fail(code, message, hint);
+    private static ControlReply Fail(string code, string message, string? hint = null, string? reason = null)
+        => ControlReply.Fail(code, message, hint, reason);
+
+    public static ControlReply NeedsConfirmation(string reason, string message, string? hint = null)
+        => Fail(ControlErrorCodes.NeedsConfirmation, message,
+                hint ?? "Pass force: true (or --force) to proceed without prompting.", reason);
 
     public static ControlReply Closing() => Fail(ControlErrorCodes.Internal, "RHI is closing.");
 

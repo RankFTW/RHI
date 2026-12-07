@@ -22,8 +22,12 @@ public static class Program
           ping                                  Is RHI running? Its version and game count
           list                                  Every game: name, store, folder, installed components
           status <game>                         One game: folder, API, engine, every component
-          install <component> <game>            Install the way the component's button does
+          install <component> <game> [--force]  Install the way the component's button does (--force skips prompts)
           uninstall <component> <game>          Remove it the way the button does
+          bulk-install <component> (--all | --games "A;B") [--store <store>] [--force] [--reinstall]
+                                                Install, update, or reinstall a component across multiple/all games in one batch
+          bulk-uninstall <component> (--all | --games "A;B") [--store <store>]
+                                                Uninstall a component across multiple/all games in one batch
           launch <game>                         Launch a game through RHI (display mode + args + tracking)
           check-updates                         Check for component/mod updates across the library
           update <game> | update --all          Update outdated components on one game or all games
@@ -43,8 +47,8 @@ public static class Program
           display-mode set <mode> [<game>]      Switch all games or one game to <mode> (or "Off")
           report <game>                         Return RHI's full diagnostic report JSON
           driver status | driver check          Show (or refresh) installed vs. latest NVIDIA driver
-          driver-settings <game> [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off]
-                                                Read or set per-game NVIDIA Driver Settings
+          driver-settings <game> [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic]
+                                                Read or set per-game NVIDIA Driver Settings & Multi Frame Gen FG Mode
           settings                              Show RHI's current global settings snapshot
           settings set [--language fr|de|zh-CN|en] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--restart]
                                                 Change global RHI settings (pass --restart to apply language)

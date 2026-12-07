@@ -213,4 +213,156 @@ public class CliExpandedTests
             new JsonObject { ["jsonrpc"] = "2.0", ["id"] = 5, ["method"] = "nope/unknown" }, FakeSend);
         Assert.Equal(-32601, unknown!["error"]!["code"]!.GetValue<int>());
     }
+
+    [Fact]
+    public async Task ParseAndMcp_InstallForce_AndDriverSettingsFgMode()
+    {
+        var cliForce = PipeCommand.Parse(["install", "relimiter", "Halo: Campaign Evolved", "--store", "Xbox", "--force"]);
+        Assert.Null(cliForce.Error);
+        Assert.Equal("install", cliForce.Request!.Command);
+        Assert.Equal("relimiter", cliForce.Request.Component);
+        Assert.Equal("Halo: Campaign Evolved", cliForce.Request.Game);
+        Assert.Equal("Xbox", cliForce.Request.Store);
+        Assert.Equal("true", cliForce.Request.Options?["force"]);
+
+        var cliFg = PipeCommand.Parse(["driver-settings", "Halo: Campaign Evolved", "--fg-mode", "Fixed"]);
+        Assert.Null(cliFg.Error);
+        Assert.Equal("driver-settings", cliFg.Request!.Command);
+        Assert.Equal("Fixed", cliFg.Request.Options?["fg-mode"]);
+
+        cli::RenoDXCommander.Services.ControlRequest? captured = null;
+        Task<cli::RenoDXCommander.Services.ControlReply?> CaptureSend(cli::RenoDXCommander.Services.ControlRequest req, TimeSpan _)
+        {
+            captured = req;
+            return Task.FromResult<cli::RenoDXCommander.Services.ControlReply?>(
+                cli::RenoDXCommander.Services.ControlReply.Success(new JsonObject { ["ok"] = true }));
+        }
+
+        var mcpInstall = await McpServer.HandleMessageAsync(new JsonObject
+        {
+            ["jsonrpc"] = "2.0",
+            ["id"] = 10,
+            ["method"] = "tools/call",
+            ["params"] = new JsonObject
+            {
+                ["name"] = "rhi_install",
+                ["arguments"] = new JsonObject { ["component"] = "relimiter", ["game"] = "Halo", ["force"] = true },
+            },
+        }, CaptureSend);
+        Assert.False(mcpInstall!["result"]!["isError"]!.GetValue<bool>());
+        Assert.Equal("install", captured!.Command);
+        Assert.Equal("true", captured.Options?["force"]);
+
+        var mcpFg = await McpServer.HandleMessageAsync(new JsonObject
+        {
+            ["jsonrpc"] = "2.0",
+            ["id"] = 11,
+            ["method"] = "tools/call",
+            ["params"] = new JsonObject
+            {
+                ["name"] = "rhi_driver_settings",
+                ["arguments"] = new JsonObject { ["game"] = "Halo", ["fg-mode"] = "Default" },
+            },
+        }, CaptureSend);
+        Assert.False(mcpFg!["result"]!["isError"]!.GetValue<bool>());
+        Assert.Equal("driver-settings", captured!.Command);
+        Assert.Equal("Default", captured.Options?["fg-mode"]);
+    }
+
+    [Fact]
+    public void ControlCommands_ActionMessage_NeedsConfirmation_AndComponentNote()
+    {
+        var card = new RenoDXCommander.ViewModels.GameCardViewModel
+        {
+            GameName = "Nobody Wants to Die",
+            UlActionMessage = "ReLimiter failed: file locked",
+            DcActionMessage = "DC failed",
+            OsActionMessage = "OS failed",
+            LumaActionMessage = "Luma failed",
+            RsActionMessage = "RS failed",
+            ActionMessage = "RDX failed",
+        };
+        Assert.Equal("ReLimiter failed: file locked", ControlCommands.ActionMessage(card, BackupComponents.ReLimiter));
+        Assert.Equal("DC failed", ControlCommands.ActionMessage(card, BackupComponents.DisplayCommander));
+        Assert.Equal("OS failed", ControlCommands.ActionMessage(card, BackupComponents.OptiScaler));
+        Assert.Equal("Luma failed", ControlCommands.ActionMessage(card, BackupComponents.Luma));
+        Assert.Equal("RS failed", ControlCommands.ActionMessage(card, BackupComponents.ReShade));
+        Assert.Equal("RDX failed", ControlCommands.ActionMessage(card, BackupComponents.RenoDx));
+
+        var reply = ControlErrors.NeedsConfirmation("dmfg_enabled", "DMFG is on");
+        Assert.False(reply.Ok);
+        Assert.Equal(ControlErrorCodes.NeedsConfirmation, reply.Error!.Code);
+        Assert.Equal("dmfg_enabled", reply.Error.Reason);
+
+        var compWithNote = ControlCommands.ComponentResult(card, BackupComponents.ReLimiter, (_, _) => true, changed: true, note: "ReLimiter v3 installed");
+        Assert.Equal("ReLimiter v3 installed", compWithNote["note"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task ParseAndMcp_BulkInstallAndBulkUninstall()
+    {
+        var cliAll = PipeCommand.Parse(["bulk-install", "relimiter", "--all", "--force", "--reinstall"]);
+        Assert.Null(cliAll.Error);
+        Assert.Equal("bulk-install", cliAll.Request!.Command);
+        Assert.Equal("relimiter", cliAll.Request.Component);
+        Assert.Equal("true", cliAll.Request.Options?["all"]);
+        Assert.Equal("true", cliAll.Request.Options?["force"]);
+        Assert.Equal("true", cliAll.Request.Options?["reinstall"]);
+        Assert.Equal(TimeSpan.FromSeconds(1800), cliAll.Timeout);
+
+        var cliGames = PipeCommand.Parse(["bulk-uninstall", "reshade", "--games", "Control;Cyberpunk 2077", "--store", "Steam"]);
+        Assert.Null(cliGames.Error);
+        Assert.Equal("bulk-uninstall", cliGames.Request!.Command);
+        Assert.Equal("reshade", cliGames.Request.Component);
+        Assert.Equal("Steam", cliGames.Request.Store);
+        Assert.Equal("Control;Cyberpunk 2077", cliGames.Request.Options?["games"]);
+
+        var cliMissing = PipeCommand.Parse(["bulk-install", "relimiter"]);
+        Assert.NotNull(cliMissing.Error);
+
+        cli::RenoDXCommander.Services.ControlRequest? captured = null;
+        Task<cli::RenoDXCommander.Services.ControlReply?> CaptureSend(cli::RenoDXCommander.Services.ControlRequest req, TimeSpan _)
+        {
+            captured = req;
+            return Task.FromResult<cli::RenoDXCommander.Services.ControlReply?>(
+                cli::RenoDXCommander.Services.ControlReply.Success(new JsonObject { ["total"] = 2, ["changed"] = 2 }));
+        }
+
+        var mcpBulkInstall = await McpServer.HandleMessageAsync(new JsonObject
+        {
+            ["jsonrpc"] = "2.0",
+            ["id"] = 20,
+            ["method"] = "tools/call",
+            ["params"] = new JsonObject
+            {
+                ["name"] = "rhi_bulk_install",
+                ["arguments"] = new JsonObject
+                {
+                    ["component"] = "relimiter",
+                    ["games"] = new JsonArray("Control", "Warhammer 40,000: Darktide"),
+                    ["reinstall"] = true,
+                },
+            },
+        }, CaptureSend);
+        Assert.False(mcpBulkInstall!["result"]!["isError"]!.GetValue<bool>());
+        Assert.Equal("bulk-install", captured!.Command);
+        Assert.Equal("relimiter", captured.Component);
+        Assert.Equal("true", captured.Options?["reinstall"]);
+        Assert.Contains("Warhammer 40,000: Darktide", captured.Options?["games"]);
+
+        var mcpBulkUninstall = await McpServer.HandleMessageAsync(new JsonObject
+        {
+            ["jsonrpc"] = "2.0",
+            ["id"] = 21,
+            ["method"] = "tools/call",
+            ["params"] = new JsonObject
+            {
+                ["name"] = "rhi_bulk_uninstall",
+                ["arguments"] = new JsonObject { ["component"] = "relimiter", ["all"] = true },
+            },
+        }, CaptureSend);
+        Assert.False(mcpBulkUninstall!["result"]!["isError"]!.GetValue<bool>());
+        Assert.Equal("bulk-uninstall", captured!.Command);
+        Assert.Equal("true", captured.Options?["all"]);
+    }
 }

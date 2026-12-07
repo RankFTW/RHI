@@ -42,15 +42,15 @@ public record ControlRequest(
     string? Value = null,
     Dictionary<string, string>? Options = null);
 
-public record ControlError(string Code, string Message, string? Hint = null);
+public record ControlError(string Code, string Message, string? Hint = null, string? Reason = null);
 
 /// <summary>One reply: <see cref="Result"/> when <see cref="Ok"/>, else <see cref="Error"/>.</summary>
 public record ControlReply(int V, bool Ok, JsonNode? Result = null, ControlError? Error = null)
 {
     public static ControlReply Success(JsonNode? result) => new(ControlPipe.ProtocolVersion, true, result);
 
-    public static ControlReply Fail(string code, string message, string? hint = null)
-        => new(ControlPipe.ProtocolVersion, false, Error: new ControlError(code, message, hint));
+    public static ControlReply Fail(string code, string message, string? hint = null, string? reason = null)
+        => new(ControlPipe.ProtocolVersion, false, Error: new ControlError(code, message, hint, reason));
 }
 
 /// <summary>Error codes in <see cref="ControlError.Code"/>.</summary>
@@ -68,6 +68,8 @@ public static class ControlErrorCodes
     public const string Busy = "busy";
     /// <summary>RHI won't do it for this game (no mod, external download, RTX HDR on...).</summary>
     public const string Refused = "refused";
+    /// <summary>RHI would show a confirmation dialog (DMFG on, FrameWarp conflict, VAC, etc.); pass --force / force: true to proceed.</summary>
+    public const string NeedsConfirmation = "needs_confirmation";
     /// <summary>The action ran and didn't end installed / removed; the message is RHI's.</summary>
     public const string Failed = "failed";
     public const string VersionMismatch = "version_mismatch";

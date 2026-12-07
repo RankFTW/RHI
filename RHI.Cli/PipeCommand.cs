@@ -10,7 +10,7 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
 {
     private static readonly string[] Commands =
     {
-        "ping", "list", "status", "install", "uninstall",
+        "ping", "list", "status", "install", "uninstall", "bulk-install", "bulk-uninstall",
         "launch", "check-updates", "update",
         "dlss", "shaders", "display-mode",
         "report", "driver", "driver-settings", "game", "settings",
@@ -54,13 +54,20 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                     setValue = args[++i];
                     break;
                 case "--sr" or "--rr" or "--fg" or "--nr" or "--sr-scale" or "--rr-scale"
-                    or "--add" or "--remove" or "--fps" or "--vsync" or "--low-latency" or "--power" or "--smooth-motion"
+                    or "--add" or "--remove" or "--fps" or "--vsync" or "--low-latency" or "--power" or "--smooth-motion" or "--fg-mode"
+                    or "--games"
                     or "--language" or "--beta" or "--driver-branch"
                     or "--default-dlss-sr" or "--default-dlss-rr" or "--default-dlss-fg"
                     or "--default-sr-preset" or "--default-rr-preset" or "--default-fg-preset"
                     or "--default-sr-scale" or "--default-rr-scale"
                     when i + 1 < args.Length:
                     extraOpts[args[i][2..]] = args[++i];
+                    break;
+                case "--force":
+                    extraOpts["force"] = "true";
+                    break;
+                case "--reinstall":
+                    extraOpts["reinstall"] = "true";
                     break;
                 case "--restart":
                     extraOpts["restart"] = "true";
@@ -81,9 +88,10 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
         ControlRequest? request = ParseRequest(command, rest, store, flagAll, flagClear, setValue, extraOpts);
         if (request == null) return Invalid($"Wrong arguments for '{command}'. Quote a game name that has spaces.");
 
+        bool bulk = request.Command is "bulk-install" or "bulk-uninstall";
         bool longRunning = request.Command is "install" or "uninstall" or "update" or "check-updates"
                            or "dlss-quick-apply" or "dlss-swap" or "shaders-deploy" or "driver-check";
-        var timeout = TimeSpan.FromSeconds(seconds ?? (longRunning ? 600 : (autoStart ? 90 : 30)));
+        var timeout = TimeSpan.FromSeconds(seconds ?? (bulk ? 1800 : longRunning ? 600 : (autoStart ? 90 : 30)));
         return new PipeCommand(request, timeout, null, autoStart);
     }
 
@@ -105,8 +113,18 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
             case "status" or "launch" or "report":
                 return rest.Count == 1 ? new(v, command, rest[0], store) : null;
 
-            case "install" or "uninstall":
+            case "install":
+                return rest.Count == 2 ? new(v, command, rest[1], store, rest[0], Options: extraOpts.Count > 0 ? extraOpts : null) : null;
+
+            case "uninstall":
                 return rest.Count == 2 ? new(v, command, rest[1], store, rest[0]) : null;
+
+            case "bulk-install" or "bulk-uninstall":
+                if (rest.Count != 1) return null;
+                if (!flagAll && !extraOpts.ContainsKey("games")) return null;
+                var bulkOpts = new Dictionary<string, string>(extraOpts, StringComparer.OrdinalIgnoreCase);
+                if (flagAll) bulkOpts["all"] = "true";
+                return new(v, command, Store: store, Component: rest[0], Options: bulkOpts);
 
             case "update":
                 if (flagAll && rest.Count == 0)

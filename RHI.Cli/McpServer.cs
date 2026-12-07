@@ -133,6 +133,7 @@ public static class McpServer
         bool Bool(string key) => args[key]?.GetValue<bool>() == true;
         var shortT = TimeSpan.FromSeconds(30);
         var longT = TimeSpan.FromSeconds(600);
+        var bulkT = TimeSpan.FromSeconds(1800);
 
         switch (tool)
         {
@@ -144,13 +145,34 @@ public static class McpServer
                     ? (new(v, "status", g1, Str("store")), shortT, null)
                     : (null, shortT, "Missing required argument 'game'.");
             case "rhi_install":
-                return (Str("component"), Str("game")) is ({ Length: > 0 } c1, { Length: > 0 } g2)
-                    ? (new(v, "install", g2, Str("store"), c1), longT, null)
-                    : (null, longT, "Missing required arguments 'component' and 'game'.");
+                if ((Str("component"), Str("game")) is not ({ Length: > 0 } c1, { Length: > 0 } g2))
+                    return (null, longT, "Missing required arguments 'component' and 'game'.");
+                var instOpts = Bool("force") ? new Dictionary<string, string> { ["force"] = "true" } : null;
+                return (new(v, "install", g2, Str("store"), c1, Options: instOpts), longT, null);
             case "rhi_uninstall":
                 return (Str("component"), Str("game")) is ({ Length: > 0 } c2, { Length: > 0 } g3)
                     ? (new(v, "uninstall", g3, Str("store"), c2), longT, null)
                     : (null, longT, "Missing required arguments 'component' and 'game'.");
+            case "rhi_bulk_install":
+            case "rhi_bulk_uninstall":
+            {
+                bool isInstall = tool == "rhi_bulk_install";
+                var comp = Str("component");
+                if (string.IsNullOrWhiteSpace(comp))
+                    return (null, bulkT, "Missing required argument 'component'.");
+                var bulkOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                bool isAll = Bool("all");
+                if (isAll) bulkOpts["all"] = "true";
+                if (args["games"] is JsonArray gamesArr && gamesArr.Count > 0)
+                    bulkOpts["games"] = gamesArr.ToJsonString(ControlPipe.Json);
+                else if (Str("games") is { Length: > 0 } gamesStr)
+                    bulkOpts["games"] = gamesStr;
+                if (!isAll && !bulkOpts.ContainsKey("games"))
+                    return (null, bulkT, "Provide either 'games' (array of game names) or 'all: true'.");
+                if (isInstall && Bool("force")) bulkOpts["force"] = "true";
+                if (isInstall && Bool("reinstall")) bulkOpts["reinstall"] = "true";
+                return (new(v, isInstall ? "bulk-install" : "bulk-uninstall", Store: Str("store"), Component: comp, Options: bulkOpts), bulkT, null);
+            }
             case "rhi_launch_game":
                 return Str("game") is { Length: > 0 } g4
                     ? (new(v, "launch", g4, Str("store")), shortT, null)
@@ -208,7 +230,7 @@ public static class McpServer
                 if (Str("game") is not { Length: > 0 } gDrv)
                     return (null, shortT, "Missing required argument 'game'.");
                 var drvOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var key in new[] { "fps", "vsync", "low-latency", "power", "smooth-motion" })
+                foreach (var key in new[] { "fps", "vsync", "low-latency", "power", "smooth-motion", "fg-mode" })
                     if (args[key] != null) drvOpts[key] = args[key]!.ToString();
                 return (new(v, "driver-settings", gDrv, Str("store"), Options: drvOpts.Count > 0 ? drvOpts : null), shortT, null);
             case "rhi_settings_get":
@@ -268,14 +290,17 @@ public static class McpServer
         Tool("rhi_game_status", "Inspect one game's folder, API, engine, components, and Extras.", Schema(
             ("game", "string", "Game name as shown in RHI", true),
             ("store", "string", "Optional store (Steam, GOG, Epic, Xbox)", false))),
-        Tool("rhi_install", "Install or update a component or Extra on a game (ReShade, RenoDX, Luma, ReLimiter, Display Commander, OptiScaler, Extras).", Schema(
+        Tool("rhi_install", "Install or update a component or Extra on a game (ReShade, RenoDX, Luma, ReLimiter, Display Commander, OptiScaler, Extras). Returns error code 'needs_confirmation' instead of blocking on a GUI dialog unless force=true.", Schema(
             ("component", "string", "Component or Extra name (call rhi_describe for exact list)", true),
             ("game", "string", "Game name", true),
-            ("store", "string", "Optional store", false))),
+            ("store", "string", "Optional store", false),
+            ("force", "boolean", "If true, bypass confirmation prompts (e.g. DMFG on, FrameWarp conflict, VAC, OptiScaler first-time notice)", false))),
         Tool("rhi_uninstall", "Uninstall a component or Extra from a game.", Schema(
             ("component", "string", "Component or Extra name", true),
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false))),
+        Tool("rhi_bulk_install", "Install, update, or reinstall a component or Extra across multiple games (or all games) in one batch without blocking on GUI dialogs. Games needing confirmation are skipped with status='needs_confirmation' and reason unless force=true.", BulkSchema(includeForceAndReinstall: true)),
+        Tool("rhi_bulk_uninstall", "Uninstall a component or Extra across multiple games (or all games where it is currently installed) in one batch.", BulkSchema(includeForceAndReinstall: false)),
         Tool("rhi_launch_game", "Launch a game through RHI (applies display mode, launch args, and session tracking).", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false))),
@@ -314,14 +339,15 @@ public static class McpServer
         Tool("rhi_shaders_select", "Enable or disable global ReShade shader packs by pack ID (comma-separated).", Schema(
             ("add", "string", "Comma-separated shader pack IDs to select", false),
             ("remove", "string", "Comma-separated shader pack IDs to deselect", false))),
-        Tool("rhi_driver_settings", "Read or set per-game NVIDIA Driver Settings (FPS limit, VSync, Low Latency Mode, Power Management, Smooth Motion).", Schema(
+        Tool("rhi_driver_settings", "Read or set per-game NVIDIA Driver Settings (FPS limit, VSync, Low Latency Mode, Power Management, Smooth Motion, Multi Frame Gen FG Mode).", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("fps", "string", "Per-game FPS limit ('off'/'0', or 20-1000)", false),
             ("vsync", "string", "VSync mode ('App Controlled', 'Force Off', 'Force On', 'Fast Sync')", false),
             ("low-latency", "string", "Low Latency Mode ('Off', 'On', 'Ultra')", false),
             ("power", "string", "Power Management ('Optimal Performance', 'Adaptive', 'Maximum Performance')", false),
-            ("smooth-motion", "string", "Smooth Motion ('Off', 'On')", false))),
+            ("smooth-motion", "string", "Smooth Motion ('Off', 'On')", false),
+            ("fg-mode", "string", "Multi Frame Generation FG Mode ('Default'/'Off', 'Fixed', 'Dynamic')", false))),
         Tool("rhi_settings_get", "Return RHI's current global settings snapshot (data dir, default DLSS versions/presets, beta channel, language, etc.).", Schema()),
         Tool("rhi_settings_set", "Change global RHI settings (language, beta updates, NVIDIA driver branch, default DLSS versions/presets/scales) and optionally restart RHI.", Schema(
             ("language", "string", "UI language ('en', 'fr', 'de', 'zh-CN'; requires restart)", false),
@@ -376,6 +402,33 @@ public static class McpServer
         var schema = new JsonObject { ["type"] = "object", ["properties"] = properties };
         if (required.Count > 0) schema["required"] = required;
         return schema;
+    }
+
+    private static JsonObject BulkSchema(bool includeForceAndReinstall)
+    {
+        var properties = new JsonObject
+        {
+            ["component"] = new JsonObject { ["type"] = "string", ["description"] = "Component or Extra name (call rhi_describe for exact list)" },
+            ["games"] = new JsonObject
+            {
+                ["type"] = "array",
+                ["items"] = new JsonObject { ["type"] = "string" },
+                ["description"] = "Game names to act on (use 'Game|Store' to disambiguate). Omit when all=true.",
+            },
+            ["all"] = new JsonObject { ["type"] = "boolean", ["description"] = "Apply to all eligible non-hidden games in the library (for uninstall: all games where it is installed)." },
+            ["store"] = new JsonObject { ["type"] = "string", ["description"] = "Optional store filter (Steam, GOG, Epic, Xbox)" },
+        };
+        if (includeForceAndReinstall)
+        {
+            properties["force"] = new JsonObject { ["type"] = "boolean", ["description"] = "If true, bypass confirmation prompts (DMFG on, FrameWarp conflict, VAC, etc.). Default false skips those games with status='needs_confirmation'." };
+            properties["reinstall"] = new JsonObject { ["type"] = "boolean", ["description"] = "If true, uninstall and reinstall cleanly even on games that already have the latest version." };
+        }
+        return new JsonObject
+        {
+            ["type"] = "object",
+            ["properties"] = properties,
+            ["required"] = new JsonArray("component"),
+        };
     }
 
     private static JsonObject ToolResult(JsonNode? id, bool isError, JsonNode payload) => ResultResponse(id, new JsonObject
