@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RHI — ReShade HDR Installer for PC Games</title>
+<meta name="description" content="One free, open-source Windows app to detect your game library across 8 storefronts and manage ReShade, RenoDX & Luma HDR, DLSS 5 Neural Rendering, DLSS/Streamline DLLs, ReLimiter, OptiScaler, Gyro4All, and NVIDIA Driver Settings.">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="RHI — ReShade HDR Installer">
+<meta property="og:description" content="Manage ReShade, RenoDX & Luma HDR, DLSS 5 Neural Rendering & Neural Sliders, DLSS/Streamline DLLs, ReLimiter, OptiScaler, and NVIDIA Driver Settings across 8 storefronts.">
+<meta property="og:image" content="https://rankftw.github.io/RHI/assets/og-image.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
+<link rel="icon" href="assets/favicon.ico">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="#top" aria-label="RHI, back to top">
+      <img src="assets/icon.png" alt="" width="32" height="32">
+      <span>RHI</span>
+      <span class="brand-sub">Simplified PC Gaming</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#neural">Neural Rendering</a>
+      <a href="#safety">Safety</a>
+      <a href="#install">Install</a>
+      <a href="#cli">CLI &amp; MCP</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-small" href="https://github.com/RankFTW/RHI/releases/latest">Download</a>
+  </div>
+</header>
+
+<main id="main">
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="latest-badge">Free &amp; Open Source · Windows 10 &amp; 11 · .NET 10</span>
+        </div>
+        <h1>Every HDR mod, upscaler, and frame limiter — in one place.</h1>
+        <p class="lede">
+          RHI scans your PC across 8 storefronts and installs, updates, and cleanly removes
+          <strong>ReShade</strong>, <strong>RenoDX &amp; Luma HDR</strong>, <strong>DLSS 5 Neural Rendering</strong>,
+          <strong>DLSS / Streamline DLLs</strong>, <strong>ReLimiter</strong>, <strong>OptiScaler</strong>,
+          <strong>Gyro4All</strong>, and <strong>NVIDIA Driver Settings</strong> — with automatic backups and zero manual DLL hunting.
+        </p>
+        <div class="cta">
+          <a class="btn" href="https://github.com/RankFTW/RHI/releases/latest">Download for Windows</a>
+          <a class="btn btn-ghost" href="https://github.com/RankFTW/rhi-beta/releases/latest">Beta channel</a>
+          <a class="btn btn-ghost" href="https://github.com/RankFTW/RHI">GitHub</a>
+          <a class="btn btn-ghost" href="https://discord.gg/ultraplace">Discord</a>
+        </div>
+        <p class="fine">
+          Requires Windows 10/11 (x64) and the .NET 10 Desktop Runtime (checked automatically by the installer).
+          Need help? Read the <a href="https://github.com/RankFTW/RHI/blob/main/docs/DETAILED_GUIDE.md">Detailed Guide</a>.
+        </p>
+      </div>
+
+      <!-- Interactive RHI Preview -->
+      <div class="app-preview" aria-label="Interactive RHI preview">
+        <div class="app-chrome">
+          <div class="app-title">
+            <img src="assets/icon.png" alt="" width="18" height="18">
+            <span>RHI · Spotlight</span>
+          </div>
+          <div class="app-tabs" role="tablist" aria-label="Preview sections">
+            <button class="app-tab" role="tab" aria-selected="true" data-tab="components">Components</button>
+            <button class="app-tab" role="tab" aria-selected="false" data-tab="neural">Neural Rendering</button>
+            <button class="app-tab" role="tab" aria-selected="false" data-tab="dlss">DLSS</button>
+            <button class="app-tab" role="tab" aria-selected="false" data-tab="cli">CLI / MCP</button>
+          </div>
+        </div>
+        <div class="app-body" id="preview-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Storefronts -->
+  <div class="stores" aria-label="Supported storefronts">
+    <div class="wrap stores-row">
+      <span class="stores-label">Auto-detects</span>
+      <span>Steam</span>
+      <span>GOG</span>
+      <span>Epic Games</span>
+      <span>Xbox / Game Pass</span>
+      <span>EA App</span>
+      <span>Ubisoft Connect</span>
+      <span>Battle.net</span>
+      <span>Rockstar</span>
+      <span>Manual &amp; Emulators</span>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <section class="band" id="features">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Everything Managed</p>
+        <h2>One click to install. One click to update. One click to restore.</h2>
+        <p>RHI handles prerequisites automatically — click Install on RenoDX or ReLimiter and RHI installs ReShade (and RE Framework on RE Engine games) first.</p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card">
+          <h3>ReShade, RenoDX &amp; Luma HDR</h3>
+          <p>Matches your games against the RenoDX and Luma wikis, installs the right DirectX, OpenGL, or Vulkan build, manages 30+ shader packs and add-ons, and keeps everything updated in one click.</p>
+          <div class="pill-row">
+            <span class="chip blue">Auto prerequisites</span>
+            <span class="chip">Vulkan layer</span>
+            <span class="chip">Shader picker</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>DLSS / Streamline &amp; NVIDIA Profiles</h3>
+          <p>Swap DLSS SR, RR, FG, NR, and Streamline DLLs per game or across your whole library. Configure NVAPI presets (J/K/E), custom render scales, FPS caps, VSync, Low Latency, and Multi Frame Gen FG Mode.</p>
+          <div class="pill-row">
+            <span class="chip blue">Batch deploy</span>
+            <span class="chip">NVAPI presets</span>
+            <span class="chip">.original backups</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>ReLimiter &amp; Display Commander</h3>
+          <p>Install and pin versions of ReLimiter or Display Commander with VRR-aware frame pacing, automatic Dynamic MFG / FrameWarp conflict awareness, and clean INI management.</p>
+          <div class="pill-row">
+            <span class="chip blue">VRR-aware</span>
+            <span class="chip">Version pinning</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>OptiScaler, Wrappers &amp; Gyro4All</h3>
+          <p>Manage OptiScaler (including presets and forks), DXVK, dgVoodoo2, Ultimate ASI Loader, MFG Unlocks, and Gyro4All controller gyro aiming — all with automatic backups and clean removal.</p>
+          <div class="pill-row">
+            <span class="chip">OptiScaler</span>
+            <span class="chip">DXVK / dgVoodoo2</span>
+            <span class="chip">Gyro4All</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>Spotlight, Overlay &amp; Gamepad</h3>
+          <p>Switch between Classic+, Tabs, and Spotlight layouts with Steam &amp; SteamGridDB artwork, Steam &amp; Xbox achievements, full controller navigation (Xbox, DualSense, Steam Controller), and an in-game RHI overlay.</p>
+          <div class="pill-row">
+            <span class="chip green">3 layouts</span>
+            <span class="chip">RHI Overlay</span>
+            <span class="chip">Gamepad UI</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>Portable Mode &amp; Languages</h3>
+          <p>Keep RHI's settings, caches, and staged mods in AppData or in a self-contained <code>Data</code> folder next to <code>RHI.exe</code>. Available in English, German, French, Scots, and Simplified Chinese.</p>
+          <div class="pill-row">
+            <span class="chip">Self-contained</span>
+            <span class="chip">5 languages</span>
+            <span class="chip">.NET 10</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Neural Rendering -->
+  <section class="band alt" id="neural">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">DLSS 5 Neural Rendering</p>
+        <h2>Every Neural Rendering method, plus live Neural Sliders.</h2>
+        <p>Pick the right method for any DirectX, Vulkan, or OpenGL game — RHI deploys the add-on, NR DLL, shaders, and companion tools automatically.</p>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <h3>4 Managed NR Methods</h3>
+          <p>Choose <strong>GITC Uplift</strong> (any game, with or without DLSS), <strong>ShortFuse DLSS Tool</strong> (full DLSS + Streamline stack), <strong>DLSS5 Tool</strong> (lightweight DX12, with optional Foveated build), or <strong>DLSS5 Feeder</strong> (synthetic DLSS contract for non-DLSS &amp; 32-bit games). Switch methods cleanly at any time.</p>
+          <div class="pill-row">
+            <span class="chip green">GITC Uplift</span>
+            <span class="chip">ShortFuse</span>
+            <span class="chip">DLSS5 Tool</span>
+            <span class="chip">Feeder</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>DLSS 5 Neural Sliders &amp; Companion Add-ons</h3>
+          <p>Toggle <strong>DLSS 5 Neural Sliders</strong> (by speedlemur) on or off after installing any 64-bit NR method for 6 live in-game sliders (Lighting, Shadows, Tone, Detail, Coolness, Warmness) and quick presets at 0 ms steady-state GPU overhead — alongside <strong>iMMERSE Launchpad</strong> and <strong>NR Cost Scaler</strong>.</p>
+          <div class="pill-row">
+            <span class="chip blue">0 ms GPU overhead</span>
+            <span class="chip">Auto-updated</span>
+            <span class="chip">Works with RenoDX</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Safety -->
+  <section class="band" id="safety">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Built to Protect Your Games</p>
+        <h2>Safe backups, anti-cheat awareness, and clean uninstalls.</h2>
+        <p>Modding game folders shouldn't leave leftovers behind or risk online bans.</p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card">
+          <h3>Sentinel Backups</h3>
+          <p>Every DLL RHI replaces is backed up as <code>.original</code>. Files placed by RHI get a 0-byte sentinel so uninstalling restores the game's original file or removes only what RHI added.</p>
+        </article>
+        <article class="card">
+          <h3>Offline VAC Detection</h3>
+          <p>RHI detects Valve Anti-Cheat protected Steam games locally from Steam's cache and shows a clear one-time confirmation warning before installing anything into a VAC game.</p>
+        </article>
+        <article class="card">
+          <h3>Foreign DLL &amp; Conflict Guards</h3>
+          <p>Detects existing Special K, ENB, DXVK, or other injectors before overwriting, skips locked Game Pass <code>WindowsApps</code> folders safely, and flags conflicts like FrameWarp or DMFG.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Install -->
+  <section class="band alt" id="install">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Getting Started</p>
+        <h2>Up and running in under a minute.</h2>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <h3>Download &amp; Install</h3>
+          <p>Grab <a href="https://github.com/RankFTW/RHI/releases/latest">RHI-Setup.exe</a> from GitHub Releases (or opt into the <a href="https://github.com/RankFTW/rhi-beta/releases/latest">Beta channel</a> for early features). Pick AppData or self-contained portable mode on first launch.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <h3>Add a Free GitHub Token</h3>
+          <p>In <strong>Settings › Accounts &amp; Data › GitHub token</strong>, paste a free classic GitHub token (no scopes needed) to raise GitHub's rate limit from 60 to 5,000 requests/hour.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <h3>Pick a Game &amp; Click Install</h3>
+          <p>RHI auto-detects your installed games. Click Install on RenoDX, Luma, ReLimiter, or Neural Rendering — RHI handles prerequisites and keeps everything updated.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLI & MCP -->
+  <section class="band" id="cli">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Automation &amp; AI Agents</p>
+        <h2>Scriptable CLI &amp; built-in MCP server (<code>RHI.Cli</code>).</h2>
+        <p>Control RHI from PowerShell, batch scripts, or directly from Claude Desktop, Cursor, VS Code, and Antigravity — 30+ commands and MCP tools with zero extra dependencies.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="code-panel">
+          <div class="code-panel-head">
+            <span>PowerShell / Terminal</span>
+            <button class="copy-btn" data-copy="cli-snippet">Copy</button>
+          </div>
+          <pre id="cli-snippet"><span class="comment"># List detected games and installed components</span>
+.\RHI.Cli list
+
+<span class="comment"># Install ReLimiter across every eligible game</span>
+.\RHI.Cli bulk-install relimiter --all
+
+<span class="comment"># Update DLSS SR &amp; Streamline to latest everywhere</span>
+.\RHI.Cli dlss batch-deploy --all --sr latest --streamline latest
+
+<span class="comment"># Manually add a game by folder or .exe</span>
+.\RHI.Cli game add "My Game" "D:\Games\MyGame\game.exe"</pre>
+        </div>
+
+        <div class="code-panel">
+          <div class="code-panel-head">
+            <span>MCP Client Config (Claude / Cursor / Antigravity)</span>
+            <button class="copy-btn" data-copy="mcp-snippet">Copy</button>
+          </div>
+          <pre id="mcp-snippet">{
+  "mcpServers": {
+    "rhi": {
+      "command": "C:\\Program Files\\RHI\\RHI.Cli.exe",
+      "args": ["mcp", "--start"]
+    }
+  }
+}</pre>
+        </div>
+      </div>
+
+      <p class="fine" style="margin-top: 16px;">
+        Enable under <strong>Settings › General › RHI.Cli (scripts and agents)</strong>.
+        See the full <a href="https://github.com/RankFTW/RHI/blob/main/docs/rhi-cli-commands.md">CLI &amp; MCP Command Reference →</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="band alt" id="faq">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Questions</p>
+        <h2>Frequently asked questions.</h2>
+      </div>
+
+      <div class="faq">
+        <details open>
+          <summary>Why does RHI recommend a free GitHub token?</summary>
+          <p>GitHub limits unauthenticated requests to 60 per hour per IP address, which can run out quickly when checking updates or downloading mods. A free personal access token (with zero checkboxes ticked) raises the limit to 5,000 requests/hour.</p>
+        </details>
+        <details>
+          <summary>Is RHI safe to use with multiplayer or anti-cheat games?</summary>
+          <p>Never inject ReShade, mods, or custom DLLs into online multiplayer games with anti-cheat (VAC, EAC, BattlEye, Vanguard, etc.). RHI automatically detects VAC-protected Steam games offline and warns you before installing, and is designed for single-player games.</p>
+        </details>
+        <details>
+          <summary>Does RHI work on AMD and Intel GPUs?</summary>
+          <p>Yes — ReShade, RenoDX, Luma HDR, ReLimiter, Display Commander, OptiScaler (with FSR/XeSS), DXVK, dgVoodoo2, and Gyro4All all work on AMD and Intel GPUs. NVIDIA-specific features (NVAPI presets, NVIDIA Driver Settings, DLSS 5) apply to NVIDIA GPUs.</p>
+        </details>
+        <details>
+          <summary>How cleanly does RHI uninstall mods?</summary>
+          <p>Every file RHI deploys or replaces is tracked via <code>.original</code> backups and RHI's install manifest. Clicking remove restores your game's original DLLs and deletes only the files RHI placed.</p>
+        </details>
+        <details>
+          <summary>Can I run RHI in portable / self-contained mode?</summary>
+          <p>Yes. Choose self-contained mode during first-run setup, or switch at any time under <strong>Settings › Tools &amp; Maintenance › Data location</strong> to store all settings, caches, and staged mods in a <code>Data</code> folder next to <code>RHI.exe</code>.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <div>
+      <strong>RHI (ReShade HDR Installer)</strong> · Created by <a href="https://github.com/RankFTW">RankFTW</a> · Free &amp; Open Source
+    </div>
+    <div class="foot-links">
+      <a href="https://github.com/RankFTW/RHI/releases/latest">Latest Release</a>
+      <a href="https://github.com/RankFTW/rhi-beta/releases/latest">Beta Channel</a>
+      <a href="https://github.com/RankFTW/RHI">GitHub</a>
+      <a href="https://github.com/RankFTW/RHI/blob/main/docs/DETAILED_GUIDE.md">Detailed Guide</a>
+      <a href="https://github.com/RankFTW/RHI/blob/main/docs/rhi-cli-commands.md">CLI &amp; MCP Docs</a>
+      <a href="https://discord.gg/ultraplace">Discord</a>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
