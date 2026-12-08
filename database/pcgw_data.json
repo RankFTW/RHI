@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56252,
-  "generated": "2026-12-07T23:34:08Z",
+  "game_count": 56253,
+  "generated": "2026-12-08T01:34:08Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -159907,6 +159907,10 @@
       "dx9": true,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\UnrealEngine3\\MNCGame\\Config\\",
       "engine": "Unreal Engine 3"
+    },
+    "Super Money Ring": {
+      "steam_appid": 3899880,
+      "engine": "Unity"
     },
     "Super Monkey": {
       "steam_appid": 1142460
