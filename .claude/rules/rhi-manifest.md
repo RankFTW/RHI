@@ -39,7 +39,7 @@ paths:
 | `shaderPacks` | Dict keyed by pack ID — add/override/disable packs |
 | `addonPacks` | Dict keyed by SectionId — add/override/disable addons |
 | `osForks` | Dict keyed by fork id — recommended OptiScaler forks shown as versions, updated from GitHub releases (`OsForkService`); never rename an id games use |
-| `languages` | List of language codes RHI downloads from main (`RenoDXCommander/Languages/<code>.json`, `LanguageUpdateService`), laid over the built-in copy; only list files that are on main. Manifest Editor: Global › Languages |
+| `languages` | List of language codes RHI downloads from main (`RenoDXCommander/Languages/<code>.json`, `LanguageUpdateService`), laid over the built-in copy; only list files that are on main. **A new language merged to main stays invisible to existing installs until its code is added here** (pt-BR, 8 Dec 2026: merged, not listed, never downloaded). The file must be named `<code>.json`. Manifest Editor: Global › Languages |
 
 ## Per-Game Fields
 
