@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56253,
-  "generated": "2026-12-08T01:34:08Z",
+  "generated": "2026-12-08T03:34:08Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -62563,8 +62563,8 @@
     },
     "Flintlock: The Siege of Dawn": {
       "steam_appid": 1832040,
-      "config_path": "%LOCALAPPDATA%\\Saltpeter\\Saved\\Config\\",
-      "config_path_xbox": "%LOCALAPPDATA%\\Saltpeter\\Saved\\Config\\WinGDK\\",
+      "config_path": "%LOCALAPPDATA%\\Saltpeter\\Saved\\Config",
+      "config_path_xbox": "%LOCALAPPDATA%\\Saltpeter\\Saved\\Config\\WinGDK",
       "engine": "Unreal Engine 4"
     },
     "Flip": {
@@ -174282,6 +174282,7 @@
     },
     "The Stanley Parable: Ultra Deluxe": {
       "steam_appid": 1703340,
+      "dx11": true,
       "config_path": "HKEY_CURRENT_USER\\Software\\Crows Crows Crows\\The Stanley Parable: Ultra Deluxe",
       "engine": "Unity"
     },
