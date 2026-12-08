@@ -927,7 +927,8 @@ public class AddonPackService : IAddonPackService
             {
                 // RenoDX DLSS5 is staged by Renodx5AddonService in its own directory
                 if (packageName.Equals("RenoDX DLSS5", StringComparison.OrdinalIgnoreCase)
-                    || packageName.Equals("DLSS5 Tool", StringComparison.OrdinalIgnoreCase))
+                    || packageName.Equals("DLSS5 Tool", StringComparison.OrdinalIgnoreCase)
+                    || packageName.Equals("renodx-dlss5", StringComparison.OrdinalIgnoreCase))
                 {
                     var rdx5Service = App.Services.GetRequiredService<Renodx5AddonService>();
                     stagingFile = rdx5Service.StagedFilePath;
@@ -938,7 +939,8 @@ public class AddonPackService : IAddonPackService
                     }
                     ext = ".addon64"; // always deploy as .addon64 regardless of game bitness
                 }
-                else if (packageName.Equals("DLSS Tool (ShortFuse)", StringComparison.OrdinalIgnoreCase))
+                else if (packageName.Equals("DLSS Tool (ShortFuse)", StringComparison.OrdinalIgnoreCase)
+                    || packageName.Equals("renodx-dlss-sf", StringComparison.OrdinalIgnoreCase))
                 {
                     var rdx5Service = App.Services.GetRequiredService<Renodx5AddonService>();
                     stagingFile = rdx5Service.SfStagedFilePath;

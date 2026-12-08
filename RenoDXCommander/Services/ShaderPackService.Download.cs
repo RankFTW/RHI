@@ -153,6 +153,12 @@ public partial class ShaderPackService
 
     // ── Per-pack download + extract ───────────────────────────────────────────────
 
+    // Short in-memory cooldown so burst DeployShadersForCardAsync calls during startup don't re-query
+    // GitHub for the exact same packs seconds after EnsureLatestAsync already verified them.
+    private static readonly TimeSpan PackRecheckCooldown = TimeSpan.FromMinutes(2);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> _lastVerifiedUtc =
+        new(StringComparer.OrdinalIgnoreCase);
+
     private async Task EnsurePackAsync(
         ShaderPack pack,
         IProgress<string>? progress)
@@ -166,6 +172,12 @@ public partial class ShaderPackService
         }
         try
         {
+        if (_lastVerifiedUtc.TryGetValue(pack.Id, out var verifiedAt)
+            && DateTime.UtcNow - verifiedAt < PackRecheckCooldown
+            && await IsPackCachedAsync(pack.Id).ConfigureAwait(false))
+        {
+            return;
+        }
         // ── Note: GhRelease packs always call the API to check for newer versions ──
         // The ETag cache ensures this is a cheap 304 Not Modified when nothing has changed.
         // DO NOT add an early-exit here based on stored version — it breaks update detection.
@@ -199,6 +211,7 @@ public partial class ShaderPackService
 
         if (versionMatch && cacheExists && hasExtracted)
         {
+            _lastVerifiedUtc[pack.Id] = DateTime.UtcNow;
             CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Up to date ({versionToken})");
             return;
         }
@@ -372,6 +385,7 @@ public partial class ShaderPackService
 
         // Persist both extracted file list and version token in a single settings.json fsync
         await SaveExtractedFilesAndVersionAsync(pack.Id, extractedRelPaths, versionToken);
+        _lastVerifiedUtc[pack.Id] = DateTime.UtcNow;
         ClearIncludeCache();
         progress?.Report(L("{0} updated.", pack.DisplayName));
         CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Done. Version = {versionToken}");
