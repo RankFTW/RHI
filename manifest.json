@@ -1612,7 +1612,10 @@
       "kind": "DirectUrl",
       "url": "https://github.com/Starodubysko/sd-reshade-shaders/archive/refs/heads/main.zip",
       "description": "Color grading and post-processing effects for SDR and HDR",
-      "category": "Extra"
+      "category": "Recommended"
+    },
+    "QdOledAplFixer": {
+      "category": "Recommended"
     },
     "ZenteonPlus": {
       "displayName": "Zenteon+ Shaders by Zenteon",

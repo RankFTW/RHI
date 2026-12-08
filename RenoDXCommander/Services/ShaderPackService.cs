@@ -488,7 +488,8 @@ public partial class ShaderPackService : IShaderPackService
             Kind        : SourceKind.DirectUrl,
             Url         : "https://github.com/mspeedo/QD-OLED-APL-FIXER/archive/refs/heads/main.zip",
             IsMinimum   : false,
-            Description : "HDR brightness boost to compensate for QD-OLED ABL dimming"
+            Description : "HDR brightness boost to compensate for QD-OLED ABL dimming",
+            Category    : PackCategory.Recommended
         ),
         new(
             Id          : "GlamaryeFX",

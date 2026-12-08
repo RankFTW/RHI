@@ -39,6 +39,7 @@
 - Fixed several labels staying in English when using another language.
 
 ### Manifest Updates
+- **Shader Picker:** moved *QD-OLED APL Fixer by mspeedo* and *SD Shaders by Starodubysko* from Extra to Recommended.
 - **Arknights: Endfield:** the RenoDX mod is back on GitHub, so RHI installs it directly again (the Discord-only warning is gone). ReShade now installs as the Vulkan layer (which the game also loads in DirectX 11) with `PreventUnloading=1` set automatically.
 - **Donate:** added Rat (RenoDX mods, Enhancer mods) with a Ko-fi link.
 
