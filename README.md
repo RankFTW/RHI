@@ -6,7 +6,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 **[Download the latest release](https://github.com/RankFTW/RHI/releases/latest)** · **[Detailed Guide](docs/DETAILED_GUIDE.md)** · **[Discord](https://discord.gg/ultraplace)** · **[Translate RHI](#translations)**
 
-![RHI showing a game's page with Components, Neural Rendering and Extras](docs/images/game_view.png)
+![RHI's Spotlight layout: a tuned game's page with what's installed, its sections and the cover shelf](docs/images/game_view.png)
 
 > **Single-player only.** ReShade with addon support, OptiScaler, frame generation mods and DLSS/Streamline changes can trigger anti-cheat in online games. Uninstall them before playing multiplayer.
 
