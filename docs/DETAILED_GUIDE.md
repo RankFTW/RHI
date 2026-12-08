@@ -338,7 +338,7 @@ Double-click an edge to reset its size.
 
 ## Language
 
-RHI can be shown in **English**, **Deutsch** (German), **Français** (French), **Scots** and **简体中文** (Simplified Chinese). Pick one in Settings → General → **Language and appearance**, or on the first-run screen; RHI restarts once. If you've never picked one, RHI follows your Windows language.
+RHI can be shown in **English**, **Deutsch** (German), **Français** (French), **Português (Brasil)** (Brazilian Portuguese), **Scots** and **简体中文** (Simplified Chinese). Pick one in Settings → General → **Language and appearance**, or on the first-run screen; RHI restarts once. If you've never picked one, RHI follows your Windows language.
 
 - Switching language never changes how your games are set up.
 - Game and mod names, the FAQ, logs, Copy Report and text from RHI's online data stay in English, and anything not translated yet shows in English.

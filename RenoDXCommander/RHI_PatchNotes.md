@@ -5,6 +5,11 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.6.7 Beta
+
+### New
+- **New language: Brazilian Portuguese.** RHI can now be displayed in **Português (Brasil)** under **Settings › General › Language** (thanks to Lagarto). It downloads by itself, so it's in the list without an RHI update.
+
 ## v2.9.6.6
 
 ### New

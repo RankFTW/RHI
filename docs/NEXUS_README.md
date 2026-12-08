@@ -114,7 +114,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [*][b]Collections[/b], Steam-style search (type OptiScaler or ReLimiter to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements, saved colour themes, and interface scaling from 50% to 200%
 [*][b]Update All[/b], optional automatic updates, and [b]backup and restore[/b] that carries your whole setup to a new PC
 [*][b]Keep everything in one folder[/b]: store RHI's settings, logs and downloads in AppData or in a Data folder next to RHI.exe
-[*][b]Languages[/b]: English, German, French, Scots and Simplified Chinese, with more translated by the community
+[*][b]Languages[/b]: English, German, French, Brazilian Portuguese, Scots and Simplified Chinese, with more translated by the community
 [/list]
 
 [line]

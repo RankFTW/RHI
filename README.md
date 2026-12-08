@@ -116,6 +116,7 @@ RHI can be shown in other languages, and **every translation comes from voluntee
 | English | Built in |
 | Deutsch (German) | Complete, machine-translated: corrections from German speakers are very welcome |
 | Français (French) | Nearly complete, by Ilithy |
+| Português (Brasil) (Brazilian Portuguese) | Nearly complete, by Lagarto |
 | Scots | Complete |
 | 简体中文 (Simplified Chinese) | Nearly complete, by HuaHua-Technophile and Juij |
 
