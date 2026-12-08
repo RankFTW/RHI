@@ -15,7 +15,8 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [size=5][b]Why RHI[/b][/size]
 
 [list]
-[*][b]HDR in a minute.[/b] Pick a game, click Install twice. RHI finds the right RenoDX or Luma mod, installs ReShade under the right name and keeps both updated
+[*][b]HDR in a minute.[/b] Pick a game and click Install on its HDR mod. RHI finds the right RenoDX or Luma mod, installs ReShade first under the right name and keeps both updated
+[*][b]One-click Tune.[/b] The Tune button sets a game up from a preset (ReShade, HDR mod, frame limiter, newest DLSS and its presets, driver settings), and Untune takes back only what it added
 [*][b]No more tool juggling.[/b] It replaces the ReShade installer, DLSS Swapper, NVIDIA Profile Inspector and a folder of downloaded mods
 [*][b]Safe to try.[/b] RHI backs up what it replaces, warns before touching another tool's files, and removes cleanly
 [*][b]Per-game control.[/b] Every setting can be set once for all games and changed for any one of them
@@ -28,7 +29,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 
 [list]
 [*][b]RenoDX[/b]: hundreds of game-specific HDR mods, matched automatically. Unreal Engine, Unity and Source engine games without their own mod get a generic one, set up for you
-[*][b]Luma Framework[/b]: named Luma mods, plus generic Luma for DX11 Unreal Engine games
+[*][b]Luma Framework[/b]: named Luma mods (including ones shared on Discord), plus generic Luma for DX11 Unreal Engine games. Luma installs ReShade itself
 [*][b]RTX HDR and Windows Auto HDR[/b]: switch either on per game and tune it without opening the NVIDIA App
 [*][b]DXVK + Lilium HDR[/b]: scRGB HDR for DX8 to DX11 games
 [*][b]Available Mods[/b]: one searchable list of every game with a RenoDX, Luma or Ultra+ mod
@@ -41,7 +42,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [list]
 [*]The right DLL name for every game's graphics API, or your own
 [*]Stable, Nightly, Legacy, No Addons or your own build, per game. Vulkan games handled too
-[*][b]57 shader packs[/b], an addon manager and ReShade presets, for all games or just one. Save shader selections as profiles and share them
+[*][b]80 shader packs[/b], each with a Details link to its source, an addon manager and ReShade presets, for all games or just one. Save shader selections as profiles and share them
 [*]Your hotkeys, screenshot folder and peak brightness written to every game
 [/list]
 
@@ -53,7 +54,8 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [*]Swap [b]Super Resolution, Ray Reconstruction, Frame Generation and Streamline[/b] versions per game. Originals are always restorable
 [*]Set [b]presets[/b] (including the DLSS 4.5 presets L and M) and [b]render scale[/b] straight in the driver profile
 [*][b]Quick Apply[/b] your favourite setup to a game in one click, or [b]Batch deploy[/b] it to many
-[*][b]Neural Rendering (DLSS 5)[/b] on almost any game, with five methods and the right one picked for you: GITC Uplift, ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering), DX11 Bridge and DLSS5 Feeder
+[*][b]Neural Rendering (DLSS 5)[/b] on almost any game, with four methods: GITC Uplift (the default for every game), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder
+[*][b]DLSS 5 Neural Sliders[/b]: six live in-game DLSS 5 sliders and quick presets, on top of any 64-bit Neural Rendering method
 [/list]
 
 [line]
@@ -64,7 +66,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [*][b]Multi Frame Generation[/b] (2x to 6x, fixed or dynamic) on RTX 50
 [*][b]HSF[/b] and [b]RTX Encore[/b]: frame generation in games that don't have it
 [*][b]Universal MFG Unlocker, MFG Unlock, 20/30 FG Unlock and DLSS Enabler[/b]: multi frame generation on RTX 20, 30 and 40, and on AMD and Intel cards
-[*][b]OptiScaler[/b]: Stable, Nightly, Neural Rendering forks and your own builds, with ready-made presets and every ini setting in a searchable menu
+[*][b]OptiScaler[/b]: Stable, Nightly, Neural Rendering forks and your own builds, with ready-made presets, every ini setting in a searchable menu, and an option to load it as an ASI plugin
 [/list]
 
 [line]
@@ -74,7 +76,8 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [list]
 [*][b]Per game[/b]: VSync, Low Latency, Smooth Motion, G-Sync, FPS limit, ReBAR, LOD bias and texture filtering
 [*][b]Global[/b]: shader cache and Compile shaders now, G-SYNC on each monitor, DLDSR setups, digital vibrance, output colour depth, and RTX Video Super Resolution and HDR
-[*][b]Monitors[/b]: resolution, refresh rate and HDR for every connected display
+[*][b]Monitors[/b]: resolution, refresh rate, HDR and colour profile for every connected display, plus Windows HDR Calibration in one click
+[*][b]Driver updates[/b]: RHI tells you when a new Game Ready or Studio driver is out and installs it for you: just the driver (no NVIDIA App or telemetry), the parts you pick, or NVIDIA's full installer. Your profile settings are backed up and put back
 [*]Back up and restore your profiles after a driver reinstall
 [/list]
 
@@ -85,7 +88,18 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [list]
 [*][b]ReLimiter[/b] or [b]Display Commander[/b]: one per game, with VRR-aware caps
 [*][b]BFI Presenter[/b]: black frame insertion for sharper motion
-[*][b]Experimental[/b]: FrameWarp reprojection, URTI ray-traced reflections and CRCGI global illumination
+[*][b]Experimental[/b]: FrameWarp reprojection and URTI ray-traced reflections
+[/list]
+
+[line]
+
+[size=5][b]More for Your Games[/b][/size]
+
+[list]
+[*][b]Gyro4All[/b]: aim with your controller's gyro in single-player games, installed and kept updated from the game's settings
+[*][b]Custom DLLs[/b]: put your own DLLs (Special K and others) into games under any name. RHI backs up the game's file and updates your DLL everywhere when you drop in a newer one
+[*][b]ZeroHook[/b] and [b]Ultra+ Mod Manager[/b], one click away in the top bar
+[*][b]VAC warning[/b]: RHI spots Steam games protected by Valve Anti-Cheat and asks before installing anything into them
 [/list]
 
 [line]
@@ -93,12 +107,23 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [size=5][b]A Launcher You'll Want to Use[/b][/size]
 
 [list]
-[*][b]Three layouts[/b]: Classic+, Tabs, and Spotlight with cover art, banners and full controller support (Xbox, PlayStation and Steam controllers)
+[*][b]Three layouts[/b]: Tabs (the default), Classic+, and Spotlight with cover art, banners and full controller support (Xbox, PlayStation and Steam controllers)
 [*][b]RHI overlay[/b]: press Alt + ` in a game for your achievements, screenshots, playtime, notes and mod setup. Nothing is installed into the game
 [*][b]Display modes[/b]: save a Monitor setup and a TV setup, and switch a game (or every game) between them in one click
-[*][b]HDR and resolution switching[/b] when a game starts, and back when it closes
-[*][b]Collections[/b], Steam-style search, Steam and Xbox achievements, colour themes, and interface scaling from 50% to 200%
+[*][b]HDR, resolution and display layout switching[/b] when a game starts (for example from Duplicate to just your HDR display), and back when it closes
+[*][b]Collections[/b], Steam-style search (type OptiScaler or ReLimiter to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements, saved colour themes, and interface scaling from 50% to 200%
 [*][b]Update All[/b], optional automatic updates, and [b]backup and restore[/b] that carries your whole setup to a new PC
+[*][b]Keep everything in one folder[/b]: store RHI's settings, logs and downloads in AppData or in a Data folder next to RHI.exe
+[*][b]Languages[/b]: English, German, French, Scots and Simplified Chinese, with more translated by the community
+[/list]
+
+[line]
+
+[size=5][b]Scripts and AI Assistants[/b][/size]
+
+[list]
+[*][b]RHI.Cli[/b] (next to RHI.exe): list games, install or remove components across your library, swap DLSS, change driver settings, switch display modes and more, from a terminal or a script
+[*][b]Built-in MCP server[/b]: [font=Courier New].\RHI.Cli mcp --start[/font] connects RHI to Claude Desktop, Cursor, VS Code or Antigravity. Off by default (Settings › General › RHI.Cli), and only your Windows account can use it. Full reference: [url=https://github.com/RankFTW/RHI/blob/main/docs/rhi-cli-commands.md]RHI.Cli commands[/url]
 [/list]
 
 Everything is covered step by step in the [url=https://github.com/RankFTW/RHI/blob/main/docs/DETAILED_GUIDE.md]Detailed Guide[/url].
@@ -108,11 +133,11 @@ Everything is covered step by step in the [url=https://github.com/RankFTW/RHI/bl
 [size=5][b]Requirements[/b][/size]
 
 [list]
-[*]Windows 10 or 11 (64-bit) and the [url=https://dotnet.microsoft.com/download/dotnet/8.0].NET 8 Desktop Runtime[/url]. If the Windows App Runtime 2.5 is missing, RHI says so and offers the download
+[*]Windows 10 or 11 (64-bit) and the [url=https://dotnet.microsoft.com/download/dotnet/10.0].NET 10 Desktop Runtime[/url] (the installer checks and opens the download page if it's missing). If the Windows App Runtime 2.5 is missing, RHI says so and offers the download
 [*]An NVIDIA card for DLSS presets, driver settings and Neural Rendering. ReShade, RenoDX, Luma and OptiScaler work on any card
 [*][b]Recommended:[/b] a free GitHub token with no permissions (Settings → Accounts & Data → GitHub token). Without one, GitHub allows only 60 requests an hour, which can make downloads and update checks fail
 [/list]
 
 [line]
 
-[i]RHI is free. ReShade, RenoDX, Luma, OptiScaler, DXVK, HSF, RTX Encore, the shader packs and every other third-party component are the work of their respective authors. Full credits are in the Detailed Guide.[/i]
+[i]RHI is free. ReShade, RenoDX, Luma, OptiScaler, DXVK, HSF, RTX Encore, Gyro4All, ZeroHook, the shader packs and every other third-party component are the work of their respective authors. Full credits are in the Detailed Guide.[/i]

@@ -12,7 +12,8 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 ## Why RHI
 
-- **HDR in a minute.** Pick a game, click Install twice. RHI finds the right RenoDX or Luma mod, installs ReShade under the right name and keeps both updated.
+- **HDR in a minute.** Pick a game and click Install on its HDR mod. RHI finds the right RenoDX or Luma mod, installs ReShade first under the right name and keeps both updated.
+- **One-click Tune.** The **Tune** button sets a game up from a preset (ReShade, HDR mod, frame limiter, newest DLSS and its presets, driver settings) and **Untune** takes back only what it added.
 - **No more tool juggling.** It replaces the ReShade installer, DLSS Swapper, NVIDIA Profile Inspector and a folder of downloaded mods.
 - **Safe to try.** RHI backs up what it replaces, warns before touching another tool's files, and removes cleanly.
 - **Per-game control.** Every setting can be set once for all games and changed for any one of them.
@@ -25,7 +26,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 ### HDR for every game
 
 - **[RenoDX](https://github.com/clshortfuse/renodx)**: hundreds of game-specific HDR mods, matched automatically. Unreal Engine, Unity and Source engine games without their own mod get a generic one, set up for you.
-- **[Luma Framework](https://github.com/Filoppi/Luma-Framework)**: named Luma mods, plus generic Luma for DX11 Unreal Engine games.
+- **[Luma Framework](https://github.com/Filoppi/Luma-Framework)**: named Luma mods (including ones shared on Discord), plus generic Luma for DX11 Unreal Engine games. Luma installs ReShade itself.
 - **RTX HDR and Windows Auto HDR**: switch either on per game and tune it without opening the NVIDIA App.
 - **[DXVK + Lilium HDR](https://github.com/EndlesslyFlowering/dxvk)**: scRGB HDR for DX8 to DX11 games.
 - **Available Mods**: one searchable list of every game with a RenoDX, Luma or Ultra+ mod.
@@ -34,7 +35,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 - The right DLL name for every game's graphics API, or your own.
 - Stable, Nightly, Legacy, No Addons or your own build, per game. Vulkan games handled too.
-- **57 shader packs**, an addon manager and ReShade presets, for all games or just one. Save shader selections as profiles and share them.
+- **80 shader packs**, each with a **Details** link to its source, an addon manager and ReShade presets, for all games or just one. Save shader selections as profiles and share them.
 - Your hotkeys, screenshot folder and peak brightness written to every game.
 
 ### DLSS, Streamline and Neural Rendering
@@ -42,36 +43,51 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 - Swap **Super Resolution, Ray Reconstruction, Frame Generation and Streamline** versions per game. Originals are always restorable.
 - Set **presets** (including the DLSS 4.5 presets L and M) and **render scale** straight in the driver profile.
 - **Quick Apply** your favourite setup to a game in one click, or **Batch deploy** it to many.
-- **Neural Rendering (DLSS 5)** on almost any game, with five methods and the right one picked for you: GITC Uplift, ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering), DX11 Bridge and DLSS5 Feeder.
+- **Neural Rendering (DLSS 5)** on almost any game, with four methods: GITC Uplift (the default for every game), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder.
+- **[DLSS 5 Neural Sliders](https://github.com/speedlemur/dlss5-neural-sliders)**: six live in-game DLSS 5 sliders and quick presets, on top of any 64-bit Neural Rendering method.
 
 ### Frame generation for any card
 
 - **Multi Frame Generation** (2x to 6x, fixed or dynamic) on RTX 50.
 - **HSF** and **RTX Encore**: frame generation in games that don't have it.
 - **Universal MFG Unlocker, MFG Unlock, 20/30 FG Unlock and DLSS Enabler**: multi frame generation on RTX 20, 30 and 40, and on AMD and Intel cards.
-- **[OptiScaler](https://github.com/optiscaler/OptiScaler)**: Stable, Nightly, Neural Rendering forks and your own builds, with ready-made presets and every ini setting in a searchable menu.
+- **[OptiScaler](https://github.com/optiscaler/OptiScaler)**: Stable, Nightly, Neural Rendering forks and your own builds, with ready-made presets, every ini setting in a searchable menu, and an option to load it as an ASI plugin.
 
 ### NVIDIA driver settings, without the NVIDIA App
 
 - **Per game**: VSync, Low Latency, Smooth Motion, G-Sync, FPS limit, ReBAR, LOD bias and texture filtering.
 - **Global**: shader cache and **Compile shaders now**, G-SYNC on each monitor, DLDSR setups, digital vibrance, output colour depth, and RTX Video Super Resolution and HDR.
-- **Monitors**: resolution, refresh rate and HDR for every connected display.
+- **Monitors**: resolution, refresh rate, HDR and colour profile for every connected display, plus Windows HDR Calibration in one click.
+- **Driver updates**: RHI tells you when a new Game Ready or Studio driver is out and installs it for you: just the driver (no NVIDIA App or telemetry), the parts you pick, or NVIDIA's full installer. Your profile settings are backed up and put back.
 - Back up and restore your profiles after a driver reinstall.
 
 ### Frame limiters and smoother motion
 
 - **[ReLimiter](https://github.com/RankFTW/ReLimiter)** or **[Display Commander](https://github.com/pmnoxx/display-commander)**: one per game, with VRR-aware caps.
 - **BFI Presenter**: black frame insertion for sharper motion.
-- **Experimental**: FrameWarp reprojection, URTI ray-traced reflections and CRCGI global illumination.
+- **Experimental**: FrameWarp reprojection and URTI ray-traced reflections.
+
+### More for your games
+
+- **[Gyro4All](https://github.com/gfgerard/Gyro4All)**: aim with your controller's gyro in single-player games, installed and kept updated from the game's settings.
+- **Custom DLLs**: put your own DLLs (Special K and others) into games under any name. RHI backs up the game's file and updates your DLL everywhere when you drop in a newer one.
+- **[ZeroHook](https://github.com/GS-ZeroHook/ZeroHook)** and **Ultra+ Mod Manager**, one click away in the top bar.
+- **VAC warning**: RHI spots Steam games protected by Valve Anti-Cheat and asks before installing anything into them.
 
 ### A launcher you'll want to use
 
-- **Three layouts**: Classic+, Tabs, and **Spotlight** with cover art, banners and full controller support (Xbox, PlayStation and Steam controllers).
+- **Three layouts**: **Tabs** (the default), Classic+, and **Spotlight** with cover art, banners and full controller support (Xbox, PlayStation and Steam controllers).
 - **RHI overlay**: press Alt + ` in a game for your achievements, screenshots, playtime, notes and mod setup. Nothing is installed into the game.
 - **Display modes**: save a Monitor setup and a TV setup, and switch a game (or every game) between them in one click.
-- **HDR and resolution switching** when a game starts, and back when it closes.
-- **Collections**, Steam-style search, Steam and Xbox achievements, colour themes, and interface scaling from 50% to 200%.
+- **HDR, resolution and display layout switching** when a game starts (for example from Duplicate to just your HDR display), and back when it closes.
+- **Collections**, Steam-style search (type `OptiScaler` or `ReLimiter` to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements, saved colour themes, and interface scaling from 50% to 200%.
 - **Update All**, optional automatic updates, and **backup and restore** that carries your whole setup to a new PC.
+- **Keep everything in one folder**: store RHI's settings, logs and downloads in AppData or in a `Data` folder next to `RHI.exe`.
+
+### Scripts and AI assistants
+
+- **RHI.Cli** (next to `RHI.exe`): list games, install or remove components across your library, swap DLSS, change driver settings, switch display modes and more, from a terminal or a script.
+- **Built-in MCP server**: `.\RHI.Cli mcp --start` connects RHI to Claude Desktop, Cursor, VS Code or Antigravity. Off by default (Settings › General › RHI.Cli), and only your Windows account can use it. Full reference: [docs/rhi-cli-commands.md](docs/rhi-cli-commands.md).
 
 Everything is covered step by step in the **[Detailed Guide](docs/DETAILED_GUIDE.md)**.
 
@@ -85,7 +101,7 @@ Game not detected? Add its folder in Settings, click **+** next to the search bo
 
 ## Requirements
 
-- Windows 10 or 11 (64-bit) and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). If the Windows App Runtime 2.5 is missing, RHI says so and offers the download.
+- Windows 10 or 11 (64-bit) and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (the installer checks and opens the download page if it's missing). If the Windows App Runtime 2.5 is missing, RHI says so and offers the download.
 - An NVIDIA card for DLSS presets, driver settings and Neural Rendering. ReShade, RenoDX, Luma and OptiScaler work on any card.
 - **Recommended: a free GitHub token** (no permissions needed). Without one GitHub allows 60 requests an hour, which can make downloads and update checks fail. Add it in Settings → Accounts & Data.
 
@@ -99,6 +115,9 @@ RHI can be shown in other languages, and **every translation comes from voluntee
 |---|---|
 | English | Built in |
 | Deutsch (German) | Complete, machine-translated: corrections from German speakers are very welcome |
+| Français (French) | Nearly complete, by Ilithy |
+| Scots | Complete |
+| 简体中文 (Simplified Chinese) | Nearly complete, by HuaHua-Technophile and Juij |
 
 Live progress for every language: [Languages/STATUS.md](RenoDXCommander/Languages/STATUS.md). Pick a language in **Settings › General › Language** or on the first-run screen; if you've never picked one, RHI follows your Windows language.
 
@@ -150,6 +169,7 @@ RHI installs other people's work. All credit goes to their authors.
 | [GITC Uplift](https://github.com/ghostinthecamera/GITC-Uplift) | ghostinthecamera |
 | [DLSS5 Feeder](https://github.com/jlrouzies-fr/DLSS5-Feeder) | jlrouzies-fr |
 | [DLSS5 DX11 Bridge](https://github.com/NIGos/dlss5-bridge) | NIGos |
+| [DLSS 5 Neural Sliders](https://github.com/speedlemur/dlss5-neural-sliders) | speedlemur |
 | [FoveatedDLSS5](https://github.com/maximedgoulet/FoveatedDLSS5) | maximedgoulet |
 | [DLSSNR Cost Scaler](https://github.com/xenmods/DLSSNR-Cost-Scaler) | xenmods |
 | [HSF](https://github.com/Capt-Hunter/HSF) | Capt-Hunter |
@@ -161,6 +181,9 @@ RHI installs other people's work. All credit goes to their authors.
 | [URTI](https://github.com/Skynizz/URTI) | Skynizz |
 | [CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) | FlibbertigibbetLollygagger |
 | [FrameWarp (XPAR)](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection) | xPoiler |
+| [Gyro4All](https://github.com/gfgerard/Gyro4All) | gfgerard |
+| [ZeroHook](https://github.com/GS-ZeroHook/ZeroHook) | GS |
+| Ultra+ Mod Manager | The Ultra+ team |
 | [iMMERSE](https://github.com/martymcmodding/iMMERSE) | Marty McFly |
 | [7-Zip](https://www.7-zip.org/) | Igor Pavlov |
 
