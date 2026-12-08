@@ -8,7 +8,7 @@ WinUI 3 desktop app (.NET 10, C#, CommunityToolkit.Mvvm, Microsoft.Extensions.De
 - **`.claude/rules/*.md`**: topic knowledge (DLSS/NVIDIA, DXVK, install/update, manifest, ReShade, UI, control pipe / RHI.Cli). Loaded automatically when working on matching files. Copied from `.kiro/steering/`; keep both in sync while Kiro is still used.
 - **`.kiro/steering/rhi-knowledge.md`**: large (~230 KB) history of architecture decisions, past bugs and fixes, and pitfalls. Too big to load every session. **Before changing a feature, grep it for the feature/class name** (`grep -n "^##" .kiro/steering/rhi-knowledge.md` lists sections). Many bugs there have already been fixed once; don't reintroduce them.
 - **`.kiro/specs/<feature>/`**: requirements/design/tasks for past features.
-- **`docs/code-health-plan.md`**: the audit's to-do list (safety fixes, background speed-ups, dead code, refactors, tooling). Tick items off there as they're done.
+- **`docs/PLAN.md`**: the single master plan and maintenance backlog (planned features, bugs, manifest cleanup, refactors, CI/tooling). Tick items off there as they're done.
 - When you learn something durable (a pitfall, a pattern, a root cause), add it to the relevant rules file or the knowledge doc, not here, unless it's a core rule.
 
 ## Build & publish rule
