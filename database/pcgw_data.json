@@ -9,6 +9,7 @@
     "Assassin’s Creed® III": "Assassin's Creed III",
     "Batman: Arkham City GOTY": "Batman: Arkham City",
     "Batman™: Arkham Knight": "Batman: Arkham Knight",
+    "CODE VEIN": "Code Vein",
     "CONTROL Resonant": "Control Resonant",
     "Control Ultimate Edition": "Control",
     "Crimson Desert Enhanced": "Crimson Desert",
@@ -37279,11 +37280,11 @@
     "Crusader: Adventure Out of Time": {},
     "Crusader: No Regret": {
       "steam_appid": 3066900,
-      "engine": "Enhanced Ultima VIII: Pagan engine"
+      "engine": "Pagan engine"
     },
     "Crusader: No Remorse": {
       "steam_appid": 3066890,
-      "engine": "Enhanced Ultima VIII: Pagan engine"
+      "engine": "Pagan engine"
     },
     "Crusaders of Light": {
       "steam_appid": 775220
