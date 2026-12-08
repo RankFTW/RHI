@@ -20,7 +20,7 @@ public sealed class TunePresetStore
 
     public TunePresetStore() => Load(null);
 
-    /// <summary>The built-in preset as shipped: ReShade, RenoDX, ReLimiter, newest DLSS / Streamline, SR M, RR F, FG B.</summary>
+    /// <summary>The built-in preset as shipped: ReShade, RenoDX, ReLimiter, DOF Fix (eligible UE games), newest DLSS / Streamline, SR M, RR F, FG B.</summary>
     public static TunePreset CreateBuiltIn() => new()
     {
         Id = BuiltInId,
@@ -28,6 +28,7 @@ public sealed class TunePresetStore
         ReShade = true,
         HdrMod = TuneHdrMod.RenoDx,
         FrameLimiter = TuneLimiter.ReLimiter,
+        DofFix = true,
         DlssSr = TuneDll.Newest,
         DlssRr = TuneDll.Newest,
         DlssFg = TuneDll.Newest,
