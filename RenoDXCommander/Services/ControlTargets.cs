@@ -2,12 +2,15 @@ namespace RenoDXCommander.Services;
 
 /// <summary>
 /// What control pipe requests can install and remove, built from RHI's own lists: the components that backup restore
-/// and Tune can both install and remove (InstallForTuneAsync / UninstallForTune), and every Extra Tune presets can
-/// install (TuneExtraIds.All). Names come from RHI's labels, so a renamed or added Extra follows on its own.
+/// and Tune can both install and remove (InstallForTuneAsync / UninstallForTune), every Extra Tune presets can
+/// install (TuneExtraIds.All), and Neural Rendering (the method Tune's NR step installs). Names come from RHI's labels, so a renamed or added Extra follows on its own.
 /// </summary>
 public static class ControlTargets
 {
-    public enum Kind { Component, Extra }
+    public enum Kind { Component, Extra, NeuralRendering }
+
+    /// <summary>The Neural Rendering section (one method at a time; install / remove through the section's own code).</summary>
+    public const string NeuralRenderingId = "NeuralRendering";
 
     /// <summary>One thing a request can name.</summary>
     /// <param name="AppId">RHI's id: a BackupComponents constant or a TuneExtraIds value.</param>
@@ -31,6 +34,7 @@ public static class ControlTargets
     public static readonly IReadOnlyList<Target> All =
         RemovableComponents.Select(id => new Target(id, BackupComponents.Label(id), Kind.Component))
             .Concat(TuneExtraIds.All.Select(id => new Target(id, DetailPanelBuilder.TuneExtraLabel(id), Kind.Extra)))
+            .Append(new Target(NeuralRenderingId, "Neural Rendering", Kind.NeuralRendering))
             .ToArray();
 
     /// <summary>BackupComponents that status reports but requests can't change (no remove path, or reached as an Extra).</summary>

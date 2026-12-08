@@ -5,6 +5,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Services;
 using RenoDXCommander.ViewModels;
 
@@ -74,7 +75,7 @@ public sealed partial class MainWindow
         if (command == "list")
         {
             var cards = ViewModel.AllCards.ToList();
-            var extras = await Task.Run(() => cards.ToDictionary(c => c, c => (IReadOnlyList<string>)InstalledExtras(c)));
+            var extras = await Task.Run(() => cards.ToDictionary(c => c, c => (IReadOnlyList<string>)InstalledExtrasAndNr(c)));
             return ControlReply.Success(ControlCommands.ListResult(cards, IsComponentInstalled, extras));
         }
 
@@ -83,7 +84,8 @@ public sealed partial class MainWindow
         var path = card.InstallPath;
         bool folderFound = await Task.Run(() => ControlCommands.FolderExists(path)); // a sleeping drive must not freeze the window
         if (command == "status")
-            return ControlReply.Success(ControlCommands.StatusResult(card, folderFound, IsComponentInstalled, await ExtraStatesAsync(card)));
+            return ControlReply.Success(ControlCommands.StatusResult(card, folderFound, IsComponentInstalled, await ExtraStatesAsync(card),
+                                                                     await NrStateAsync(card)));
 
         if (ControlTargets.Find(request.Component) is not { } target)
             return ControlErrors.BadComponent(command, request.Component);
@@ -103,6 +105,8 @@ public sealed partial class MainWindow
         {
             if (target.Kind == ControlTargets.Kind.Extra)
                 return installing ? await InstallExtraForControlAsync(card, id, force) : await UninstallExtraForControlAsync(card, id);
+            if (target.Kind == ControlTargets.Kind.NeuralRendering)
+                return installing ? await InstallNrForControlAsync(card, request.Options, force) : await UninstallNrForControlAsync(card);
             return installing ? await InstallForControlAsync(card, id, force) : await UninstallForControlAsync(card, id);
         }
         finally
@@ -324,6 +328,125 @@ public sealed partial class MainWindow
         return ControlReply.Success(ControlCommands.ExtraResult(after, changed: true));
     }
 
+    // ── Neural Rendering, through the section's own install / remove code (as Tune does) ──
+
+    /// <summary>The extras in the game plus Neural Rendering when a method is installed. File checks: call off the UI thread.</summary>
+    private List<string> InstalledExtrasAndNr(GameCardViewModel card)
+    {
+        var list = InstalledExtras(card);
+        if (DetailPanelBuilder.DetectInstalledNrMethod(card.InstallPath ?? "", card.Is32Bit) != null)
+            list.Add(ControlTargets.NeuralRenderingId);
+        return list;
+    }
+
+    /// <summary>The game's Neural Rendering state: installed method (read off the UI thread), versions, and each
+    /// offered method with the section's reason when it's greyed out.</summary>
+    private async Task<ControlCommands.NrState> NrStateAsync(GameCardViewModel card)
+    {
+        var path = card.InstallPath ?? "";
+        bool is32 = card.Is32Bit;
+        var (installed, upliftVersion, upliftNrDll) = await Task.Run(() =>
+        {
+            var m = DetailPanelBuilder.DetectInstalledNrMethod(path, is32);
+            if (m != DetailPanelBuilder.NrMethodUplift) return (m, (string?)null, (string?)null);
+            // Uplift keeps its NR DLL in its own folder, where the card's DLSS detection doesn't look
+            var dll = UpliftService.NrDllPath(path);
+            string? dllVersion = null;
+            if (File.Exists(dll))
+            {
+                var raw = App.Services.GetRequiredService<IDlssStreamlineService>().GetFileVersion(dll);
+                dllVersion = raw == null ? null : DlssStreamlineService.FormatVersion(raw);
+            }
+            return (m, UpliftService.ReadMarker(path).Installed, dllVersion);
+        });
+        var auto = DetailPanelBuilder.AutoNrMethod(card);
+        var saved = ViewModel.GetNrMethodOverride(card.GameName, card.Source ?? "");
+        var offered = DetailPanelBuilder.TuneNrMethods;
+        var selected = installed ?? (saved != null && offered.Contains(saved) ? saved : auto);
+        // A retired method (DX11 Bridge) still shows while it's in the game, so it can be removed
+        var keys = installed != null && !offered.Contains(installed) ? offered.Append(installed) : offered;
+        var methods = keys.Select(k => new ControlCommands.NrMethodState(k, DetailPanelBuilder.NrMethodBlocked(card, k))).ToList();
+        return new ControlCommands.NrState(installed, upliftVersion, upliftNrDll ?? (card.HasDlssnr ? card.DlssnrInstalledVersion : null),
+                                           selected, auto, methods);
+    }
+
+    private static string Opt(IReadOnlyDictionary<string, string>? options, string key)
+        => options != null && options.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v)
+           && !v.Trim().Equals("latest", StringComparison.OrdinalIgnoreCase) ? v.Trim() : "";
+
+    /// <summary>
+    /// Installs a Neural Rendering method like the section's Install button (ReShade first if needed). The method is
+    /// the request's, else the one the section shows. Another installed method is removed first, as switching the
+    /// section's method does. The installed method with no versions asked for runs nothing.
+    /// </summary>
+    private async Task<ControlReply> InstallNrForControlAsync(GameCardViewModel card, IReadOnlyDictionary<string, string>? options, bool force)
+    {
+        var nrId = ControlTargets.NeuralRenderingId;
+        var before = await NrStateAsync(card);
+        var methodOpt = options != null && options.TryGetValue("method", out var mv) ? mv : null;
+        string method;
+        if (string.IsNullOrWhiteSpace(methodOpt) || methodOpt.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase))
+            method = string.IsNullOrWhiteSpace(methodOpt) ? before.Selected : before.Auto;
+        else if (ControlCommands.FindNrMethod(methodOpt, DetailPanelBuilder.TuneNrMethods) is { } found)
+            method = found;
+        else
+            return ControlErrors.NrBadMethod(methodOpt);
+        if (!DetailPanelBuilder.TuneNrMethods.Contains(method)) method = before.Auto; // the section shows a retired one only for removal
+
+        if (DetailPanelBuilder.NrMethodBlocked(card, method) is { } blocked)
+            return ControlErrors.ExtraBlocked(nrId, $"{DetailPanelBuilder.NrMethodLabel(method)}: {blocked}");
+
+        var addonVersion = Opt(options, "addon-version");
+        var nrDllVersion = Opt(options, "nr-dll-version");
+        if (before.Installed == method && addonVersion.Length == 0 && nrDllVersion.Length == 0)
+            return ControlReply.Success(ControlCommands.NrResult(before, changed: false));
+
+        if (!force && NeedsVacConfirmation(card))
+        {
+            return ControlErrors.NeedsConfirmation(
+                "vac_protected",
+                $"{card.GameName} uses Valve Anti-Cheat (VAC). Installing mods, ReShade, or DLLs into a VAC-protected game can result in a permanent VAC ban.",
+                "Pass force: true (or --force) only if you play offline or know it is safe.");
+        }
+
+        string? replaced = null;
+        if (before.Installed is { } previous && previous != method)
+        {
+            CrashReporter.Log($"[MainWindow.InstallNrForControlAsync] '{card.GameName}' ({card.Source}) removing {previous} before {method}");
+            await _detailPanelBuilder.RemoveNrForTuneAsync(card, previous);
+            replaced = previous;
+        }
+
+        CrashReporter.Log($"[MainWindow.InstallNrForControlAsync] '{card.GameName}' ({card.Source}) → {method} (addon {(addonVersion.Length == 0 ? "Latest" : addonVersion)}, NR DLL {(nrDllVersion.Length == 0 ? "Latest" : nrDllVersion)}){(force ? " [force]" : "")}");
+        bool ok = await _detailPanelBuilder.InstallNrForTuneAsync(card, method, addonVersion, nrDllVersion);
+        await FlushDispatcherAsync();
+        RefreshAfterTune(card);
+        card = CurrentControlCard(card);
+
+        var after = await NrStateAsync(card);
+        if (!ok || after.Installed != method)
+            return ControlErrors.ExtraFailed(nrId, $"{DetailPanelBuilder.NrMethodLabel(method)} wasn't installed. The Neural Rendering section and RHI's log show why.");
+        return ControlReply.Success(ControlCommands.NrResult(after, changed: true, removedMethod: replaced));
+    }
+
+    private async Task<ControlReply> UninstallNrForControlAsync(GameCardViewModel card)
+    {
+        var before = await NrStateAsync(card);
+        if (before.Installed is not { } method)
+            return ControlReply.Success(ControlCommands.NrResult(before, changed: false));
+
+        CrashReporter.Log($"[MainWindow.UninstallNrForControlAsync] '{card.GameName}' ({card.Source}) → {method}");
+        await _detailPanelBuilder.RemoveNrForTuneAsync(card, method);
+        await FlushDispatcherAsync();
+        RefreshAfterTune(card);
+        card = CurrentControlCard(card);
+
+        var after = await NrStateAsync(card);
+        if (after.Installed != null)
+            return ControlErrors.ExtraFailed(ControlTargets.NeuralRenderingId, $"{DetailPanelBuilder.NrMethodLabel(after.Installed)} is still installed.");
+        return ControlReply.Success(ControlCommands.NrResult(after, changed: true));
+    }
+
     /// <summary>The card shown now for this game: a Refresh during the request replaces every card.</summary>
     private GameCardViewModel CurrentControlCard(GameCardViewModel card)
     {
@@ -340,6 +463,8 @@ public sealed partial class MainWindow
         var commandName = installing ? "bulk-install" : "bulk-uninstall";
         if (ControlTargets.Find(request.Component) is not { } target)
             return ControlErrors.BadComponent(commandName, request.Component);
+        if (target.Kind == ControlTargets.Kind.NeuralRendering)
+            return ControlErrors.NrNotForBulk(commandName);
 
         var opts = request.Options;
         bool all = opts?.TryGetValue("all", out var allVal) == true

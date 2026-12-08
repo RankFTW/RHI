@@ -212,6 +212,70 @@ public class ControlCommandsTests
         Assert.Contains("universalmfg", umfg["aliases"]!.AsArray().Select(a => (string?)a));
     }
 
+    [Theory]
+    [InlineData("neural-rendering")]
+    [InlineData("NeuralRendering")]
+    [InlineData("neural_rendering")]
+    public void NeuralRendering_IsATargetInAnySpelling(string name)
+    {
+        var target = ControlTargets.Find(name);
+        Assert.NotNull(target);
+        Assert.Equal(ControlTargets.Kind.NeuralRendering, target!.Kind);
+        Assert.Equal("neural-rendering", target.Name);
+    }
+
+    [Fact]
+    public void DescribeResult_ListsNeuralRenderingAndItsMethods()
+    {
+        var result = ControlCommands.DescribeResult();
+        var nr = result["targets"]!.AsArray().Single(t => (string?)t!["name"] == "neural-rendering")!;
+        Assert.Equal("neural-rendering", (string?)nr["kind"]);
+        var methods = result["neuralRenderingMethods"]!.AsArray().Select(m => (string?)m!["name"]).ToList();
+        Assert.Contains("gitc-uplift", methods);
+        Assert.Equal(DetailPanelBuilder.TuneNrMethods.Count, methods.Count);
+    }
+
+    [Theory]
+    [InlineData("gitc-uplift", "Uplift")]
+    [InlineData("Uplift", "Uplift")]
+    [InlineData("GITC Uplift", "Uplift")]
+    [InlineData("shortfuse-dlss-tool", "ShortFuse")]
+    [InlineData("dlss5-feeder", "Feeder")]
+    [InlineData("nonsense", null)]
+    [InlineData("", null)]
+    public void FindNrMethod_MatchesLabelOrKey(string name, string? expected)
+        => Assert.Equal(expected, ControlCommands.FindNrMethod(name, DetailPanelBuilder.TuneNrMethods));
+
+    [Fact]
+    public void NrResult_ReportsTheInstalledMethodAndBlockedOnes()
+    {
+        var state = new ControlCommands.NrState("Uplift", "2.1.0", "310.9.16", "Uplift", "Uplift", new[]
+        {
+            new ControlCommands.NrMethodState("Uplift", null),
+            new ControlCommands.NrMethodState("ShortFuse", "Needs a 64-bit game"),
+        });
+        var json = ControlCommands.NrResult(state, changed: true, removedMethod: "Feeder");
+        Assert.Equal("neural-rendering", (string?)json["id"]);
+        Assert.True((bool)json["installed"]!);
+        Assert.Equal("gitc-uplift", (string?)json["method"]);
+        Assert.Equal("2.1.0", (string?)json["version"]);
+        Assert.Equal("310.9.16", (string?)json["nrDllVersion"]);
+        Assert.Equal("dlss5-feeder", (string?)json["replaced"]);
+        var sf = json["methods"]!.AsArray().Single(m => (string?)m!["name"] == "shortfuse-dlss-tool")!;
+        Assert.False((bool)sf["available"]!);
+        Assert.Equal("Needs a 64-bit game", (string?)sf["blocked"]);
+    }
+
+    [Fact]
+    public void NrResult_NothingInstalled_HasNoMethod()
+    {
+        var state = new ControlCommands.NrState(null, null, null, "Uplift", "Uplift", Array.Empty<ControlCommands.NrMethodState>());
+        var json = ControlCommands.NrResult(state);
+        Assert.False((bool)json["installed"]!);
+        Assert.Null(json["method"]);
+        Assert.Equal("gitc-uplift", (string?)json["selectedMethod"]);
+    }
+
     [Fact]
     public void Refusal_OtherComponents_DontGetRenoDxsModRules()
     {

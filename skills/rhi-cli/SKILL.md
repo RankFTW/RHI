@@ -79,9 +79,11 @@ write `RHI.Cli`; use the full path.
 ```sh
 RHI.Cli ping                                 # running? versions, games
 RHI.Cli list                                 # every game and what's installed
-RHI.Cli status "<game>"                      # one game: folder, API, engine, components, extras
+RHI.Cli status "<game>"                      # one game: folder, API, engine, components, extras, neural rendering
 RHI.Cli install <component> "<game>"         # install or update a component / extra
 RHI.Cli uninstall <component> "<game>"       # remove a component / extra
+RHI.Cli install neural-rendering "<game>" [--method gitc-uplift] [--addon-version <v>] [--nr-dll-version <v>]
+RHI.Cli uninstall neural-rendering "<game>"  # remove whichever method is installed
 RHI.Cli launch "<game>"                      # launch through RHI (display mode + args + tracking)
 RHI.Cli check-updates                        # check for updates across the library
 RHI.Cli update "<game>"                      # update all outdated components on one game
@@ -144,6 +146,16 @@ its window. When their words fit several extras ("MFG" or "frame generation"
 fits every unlock), show the ones `status` doesn't block, with their labels, and
 ask which; never pick one for them.
 
+Neural Rendering (the game page's Neural Rendering section) is the target
+`neural-rendering`. A game has one method at a time; `describe` lists them in
+`rhi.neuralRenderingMethods` (GITC Uplift is RHI's default for every game).
+Without `--method` RHI installs the method its section shows for the game
+(`status` › `neuralRendering.selectedMethod`); a different installed method is
+removed first (`replaced` in the reply). Versions default to the latest.
+Installing the method that's already there with no version asked for does
+nothing (`changed: false`). It also installs ReShade first when the game has
+none, as the section does. Not available in `bulk-install` / `bulk-uninstall`.
+
 ## Reading replies
 
 - `ping`: `version` (RHI), `cliVersion`, `loading`, `games`, and `busyWith` when
@@ -156,9 +168,13 @@ ask which; never pick one for them.
   `none`), `components[]` with `id`, `installed`, `updateAvailable`, `version`
   and `file` (`changeable: false` on the ones RHI.Cli can only report), and
   `extras[]` with `id`, `installed` and, when one can't go in, `blocked` (RHI's
-  reason).
+  reason), and `neuralRendering` with `installed`, `method` / `methodLabel`
+  (null when none), `version` (the add-on, when RHI can read it),
+  `nrDllVersion`, `selectedMethod`, `autoMethod` and `methods[]` (`name`,
+  `label`, `available`, `blocked`). `list` names `neural-rendering` in
+  `installed` when a method is in the game.
 - `install` and `uninstall`: that component's entry after the request, with
-  `changed`. Installing a component that's installed and current does nothing
+  `changed` (for `neural-rendering`, the `neuralRendering` block). Installing a component that's installed and current does nothing
   (`changed: false`); with `updateAvailable` it updates. Removing one that isn't
   installed also replies `changed: false`.
 

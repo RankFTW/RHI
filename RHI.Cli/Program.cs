@@ -24,6 +24,9 @@ public static class Program
           status <game>                         One game: folder, API, engine, every component
           install <component> <game> [--force]  Install the way the component's button does (--force skips prompts)
           uninstall <component> <game>          Remove it the way the button does
+          install neural-rendering <game> [--method gitc-uplift] [--addon-version 2.1.0] [--nr-dll-version 310.9.16] [--force]
+                                                Install a Neural Rendering method like the section's Install button
+                                                (default: the method the section shows; another method is replaced)
           bulk-install <component> (--all | --games "A;B") [--store <store>] [--force] [--reinstall]
                                                 Install, update, or reinstall a component across multiple/all games in one batch
           bulk-uninstall <component> (--all | --games "A;B") [--store <store>]

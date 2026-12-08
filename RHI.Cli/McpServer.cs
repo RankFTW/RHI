@@ -147,7 +147,12 @@ public static class McpServer
             case "rhi_install":
                 if ((Str("component"), Str("game")) is not ({ Length: > 0 } c1, { Length: > 0 } g2))
                     return (null, longT, "Missing required arguments 'component' and 'game'.");
-                var instOpts = Bool("force") ? new Dictionary<string, string> { ["force"] = "true" } : null;
+                var instOpts = new Dictionary<string, string>();
+                if (Bool("force")) instOpts["force"] = "true";
+                if (Str("method") is { Length: > 0 } nrMethod) instOpts["method"] = nrMethod;
+                if (Str("addon_version") is { Length: > 0 } nrAddon) instOpts["addon-version"] = nrAddon;
+                if (Str("nr_dll_version") is { Length: > 0 } nrDll) instOpts["nr-dll-version"] = nrDll;
+                if (instOpts.Count == 0) instOpts = null;
                 return (new(v, "install", g2, Str("store"), c1, Options: instOpts), longT, null);
             case "rhi_uninstall":
                 return (Str("component"), Str("game")) is ({ Length: > 0 } c2, { Length: > 0 } g3)
@@ -313,16 +318,19 @@ public static class McpServer
         Tool("rhi_ping", "Check whether RHI is running, its version, and library count.", Schema()),
         Tool("rhi_describe", "List every component and Extra name/alias the running RHI can install.", Schema()),
         Tool("rhi_list_games", "List every detected game in RHI with its store, folder, and installed components.", Schema()),
-        Tool("rhi_game_status", "Inspect one game's folder, API, engine, components, and Extras.", Schema(
+        Tool("rhi_game_status", "Inspect one game's folder, API, engine, components, Extras, and Neural Rendering.", Schema(
             ("game", "string", "Game name as shown in RHI", true),
             ("store", "string", "Optional store (Steam, GOG, Epic, Xbox)", false))),
-        Tool("rhi_install", "Install or update a component or Extra on a game (ReShade, RenoDX, Luma, ReLimiter, Display Commander, OptiScaler, Extras). Returns error code 'needs_confirmation' instead of blocking on a GUI dialog unless force=true.", Schema(
-            ("component", "string", "Component or Extra name (call rhi_describe for exact list)", true),
+        Tool("rhi_install", "Install or update a component, Extra or Neural Rendering on a game (ReShade, RenoDX, Luma, ReLimiter, Display Commander, OptiScaler, Extras, neural-rendering). Returns error code 'needs_confirmation' instead of blocking on a GUI dialog unless force=true.", Schema(
+            ("component", "string", "Component or Extra name, or neural-rendering (call rhi_describe for exact list)", true),
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
-            ("force", "boolean", "If true, bypass confirmation prompts (e.g. DMFG on, FrameWarp conflict, VAC, OptiScaler first-time notice)", false))),
-        Tool("rhi_uninstall", "Uninstall a component or Extra from a game.", Schema(
-            ("component", "string", "Component or Extra name", true),
+            ("force", "boolean", "If true, bypass confirmation prompts (e.g. DMFG on, FrameWarp conflict, VAC, OptiScaler first-time notice)", false),
+            ("method", "string", "neural-rendering only: method name from rhi_describe neuralRenderingMethods (default: the game's selected method; another installed method is replaced)", false),
+            ("addon_version", "string", "neural-rendering only: add-on version (default: latest)", false),
+            ("nr_dll_version", "string", "neural-rendering only: nvngx_dlssnr.dll version (default: latest)", false))),
+        Tool("rhi_uninstall", "Uninstall a component, Extra or Neural Rendering from a game.", Schema(
+            ("component", "string", "Component or Extra name, or neural-rendering", true),
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false))),
         Tool("rhi_bulk_install", "Install, update, or reinstall a component or Extra across multiple games (or all games) in one batch without blocking on GUI dialogs. Games needing confirmation are skipped with status='needs_confirmation' and reason unless force=true.", BulkSchema(includeForceAndReinstall: true)),

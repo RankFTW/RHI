@@ -167,7 +167,7 @@ public static class ControlCommands
     }
 
     public static JsonObject StatusResult(GameCardViewModel card, bool folderFound, Func<GameCardViewModel, string, bool> isInstalled,
-                                          IReadOnlyList<ExtraState>? extras = null)
+                                          IReadOnlyList<ExtraState>? extras = null, NrState? neuralRendering = null)
     {
         var components = StatusComponents.Select(id => (JsonNode)ComponentResult(card, id, isInstalled));
         var extraNodes = (extras ?? Array.Empty<ExtraState>()).Select(x => (JsonNode)ExtraResult(x));
@@ -185,7 +185,55 @@ public static class ControlCommands
             ["renodxMod"] = RenoDxModState(card),
             ["components"] = new JsonArray(components.ToArray()),
             ["extras"] = new JsonArray(extraNodes.ToArray()),
+            ["neuralRendering"] = neuralRendering == null ? null : NrResult(neuralRendering),
         };
+    }
+
+    // ── Neural Rendering ──────────────────────────────────────────────────────
+
+    /// <summary>A Neural Rendering method in a game: RHI's key and why it can't be used there, if it can't.</summary>
+    public record NrMethodState(string Key, string? Blocked);
+
+    /// <param name="Installed">The method in the game folder (RHI's key), or null.</param>
+    /// <param name="Version">The installed method's add-on version when RHI can read it (GITC Uplift), else null.</param>
+    /// <param name="NrDllVersion">nvngx_dlssnr.dll's version from the card's DLSS detection, or null.</param>
+    /// <param name="Selected">The method the section shows for the game (saved choice, else installed, else auto).</param>
+    public record NrState(string? Installed, string? Version, string? NrDllVersion, string Selected, string Auto,
+                          IReadOnlyList<NrMethodState> Methods);
+
+    /// <summary>The reply name of a method: its label in kebab case ("GITC Uplift" → "gitc-uplift").</summary>
+    public static string NrMethodName(string key) => ControlTargets.Kebab(DetailPanelBuilder.NrMethodLabel(key));
+
+    /// <summary>The method a request names, by label or RHI's key in any spelling ("gitc-uplift", "Uplift"), among
+    /// <paramref name="offered"/>; null when none matches.</summary>
+    public static string? FindNrMethod(string? name, IEnumerable<string> offered)
+    {
+        var wanted = ControlTargets.Normalize(name ?? "");
+        if (wanted.Length == 0) return null;
+        return offered.FirstOrDefault(k => ControlTargets.Normalize(k) == wanted
+                                           || ControlTargets.Normalize(DetailPanelBuilder.NrMethodLabel(k)) == wanted);
+    }
+
+    public static JsonObject NrResult(NrState nr, bool? changed = null, string? removedMethod = null)
+    {
+        var result = new JsonObject { ["id"] = ControlTargets.NameOf(ControlTargets.NeuralRenderingId) };
+        if (changed != null) result["changed"] = changed;
+        result["installed"] = nr.Installed != null;
+        result["method"] = nr.Installed == null ? null : NrMethodName(nr.Installed);
+        result["methodLabel"] = nr.Installed == null ? null : DetailPanelBuilder.NrMethodLabel(nr.Installed);
+        result["version"] = NullIfBlank(nr.Version);
+        result["nrDllVersion"] = NullIfBlank(nr.NrDllVersion);
+        if (removedMethod != null) result["replaced"] = NrMethodName(removedMethod);
+        result["selectedMethod"] = NrMethodName(nr.Selected);
+        result["autoMethod"] = NrMethodName(nr.Auto);
+        result["methods"] = new JsonArray(nr.Methods.Select(m => (JsonNode)new JsonObject
+        {
+            ["name"] = NrMethodName(m.Key),
+            ["label"] = DetailPanelBuilder.NrMethodLabel(m.Key),
+            ["available"] = m.Blocked == null,
+            ["blocked"] = m.Blocked,
+        }).ToArray());
+        return result;
     }
 
     /// <param name="changed">For install / uninstall replies: whether the request changed anything. Null in status.</param>
@@ -239,13 +287,27 @@ public static class ControlCommands
         {
             ["name"] = t.Name,
             ["label"] = t.Label,
-            ["kind"] = t.Kind == ControlTargets.Kind.Component ? "component" : "extra",
+            ["kind"] = t.Kind switch
+            {
+                ControlTargets.Kind.Component => "component",
+                ControlTargets.Kind.NeuralRendering => "neural-rendering",
+                _ => "extra",
+            },
             ["aliases"] = new JsonArray(t.Aliases.Select(a => (JsonNode)a).ToArray()),
+        });
+        var nrMethods = DetailPanelBuilder.TuneNrMethods.Select(k => (JsonNode)new JsonObject
+        {
+            ["name"] = NrMethodName(k),
+            ["label"] = DetailPanelBuilder.NrMethodLabel(k),
+            ["aliases"] = new JsonArray(new[] { ControlTargets.Normalize(DetailPanelBuilder.NrMethodLabel(k)), ControlTargets.Normalize(k) }
+                                            .Distinct().Select(a => (JsonNode)a).ToArray()),
         });
         return new JsonObject
         {
             ["targets"] = new JsonArray(targets.ToArray()),
             ["statusOnly"] = new JsonArray(ControlTargets.ReadOnlyComponents.Select(id => (JsonNode)ControlTargets.NameOf(id)).ToArray()),
+            ["neuralRenderingMethods"] = new JsonArray(nrMethods.ToArray()),
+            ["neuralRenderingOptions"] = "install neural-rendering takes options method (default: the game's selected method), addon-version and nr-dll-version (default: latest)",
             ["matching"] = "case, spaces, dashes, underscores and slashes are ignored",
         };
     }
@@ -335,12 +397,21 @@ public static class ControlErrors
                     "Names: " + string.Join(", ", ControlTargets.All.Select(t => t.Name)) + ". RHI.Cli describe lists them with their spellings.");
     }
 
+    public static ControlReply NrBadMethod(string? method)
+        => Fail(ControlErrorCodes.Usage, $"Unknown Neural Rendering method '{method}'.",
+                "Methods: " + string.Join(", ", DetailPanelBuilder.TuneNrMethods.Select(ControlCommands.NrMethodName)) + ".");
+
+    public static ControlReply NrNotForBulk(string command)
+        => Fail(ControlErrorCodes.Usage, $"'{command}' can't change Neural Rendering.",
+                "Install or uninstall neural-rendering one game at a time.");
+
     public static ControlReply ExtraBlocked(string id, string reason)
         => Fail(ControlErrorCodes.Refused, $"{ControlTargets.NameOf(id)} can't be installed here: {reason}");
 
     public static ControlReply ExtraFailed(string id, string message)
         => Fail(ControlErrorCodes.Failed, message, message == DetailPanelBuilder.TuneCancelled
                 ? $"A dialog for {ControlTargets.NameOf(id)} was cancelled in RHI's window."
+                : id == ControlTargets.NeuralRenderingId ? "The game's Neural Rendering section in RHI shows why."
                 : "The game's Extras section in RHI shows why.");
 
     public static ControlReply LumaOnRenoDx(string game)

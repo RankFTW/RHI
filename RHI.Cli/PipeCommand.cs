@@ -57,6 +57,7 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                     or "--sr-preset" or "--rr-preset" or "--fg-preset"
                     or "--add" or "--remove" or "--fps" or "--vsync" or "--low-latency" or "--power" or "--smooth-motion" or "--fg-mode"
                     or "--games"
+                    or "--method" or "--addon-version" or "--nr-dll-version"
                     or "--language" or "--beta" or "--driver-branch"
                     or "--default-dlss-sr" or "--default-dlss-rr" or "--default-dlss-fg"
                     or "--default-sr-preset" or "--default-rr-preset" or "--default-fg-preset"

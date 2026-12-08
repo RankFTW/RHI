@@ -50,7 +50,7 @@ public partial class DetailPanelBuilder
     private const string NrMethodDlss5ToolBridge  = "DLSS5ToolBridge";
     private const string NrMethodShortFuse         = "ShortFuse";
     private const string NrMethodFeeder            = "Feeder";
-    private const string NrMethodUplift            = "Uplift"; // GITC Uplift (UpliftService)
+    internal const string NrMethodUplift            = "Uplift"; // GITC Uplift (UpliftService)
 
     public void BuildNeuralRenderingSection(GameCardViewModel card)
     {

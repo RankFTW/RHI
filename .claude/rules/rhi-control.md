@@ -47,6 +47,18 @@ Scripts and AI agents drive a running RHI with `RHI.Cli.exe` (Nov 2026, issue
   an Extra (its row can remove it); RE Framework and DOF Fix are status-only
   (`changeable: false`). A new Extra in `TuneExtraIds.All` is reachable with no
   change here; a new component needs a remove path in `UninstallForTune` first.
+- **Neural Rendering** (issue #215, Dec 2026) is target `neural-rendering`
+  (`ControlTargets.Kind.NeuralRendering`): `status` has a `neuralRendering`
+  block (`ControlCommands.NrState` / `NrResult`, built by
+  `MainWindow.NrStateAsync`: `DetectInstalledNrMethod`, Uplift's marker
+  version and its own `GITC-Uplift
+vngx_dlssnr.dll` version, `NrMethodBlocked`
+  per method), `list` adds the name to `installed`. Install / uninstall go
+  through Tune's `InstallNrForTuneAsync` / `RemoveNrForTuneAsync`; options
+  `method` (default = the section's shown method), `addon-version`,
+  `nr-dll-version`; a different installed method is removed first (`replaced`).
+  Method names = `NrMethodLabel` in kebab case (`describe` ›
+  `neuralRenderingMethods`). Refused in bulk commands.
 - **Extras** go through Tune's Extras API: `TuneExtraBlocked` (UI thread),
   `TuneExtraInstalled` (file checks, in `Task.Run`), `TuneExtraResolveOption`
   (the row's default DLL name), `InstallExtraForTuneAsync` /

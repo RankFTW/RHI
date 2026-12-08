@@ -43,6 +43,19 @@ public class CliTests : IDisposable
     }
 
     [Fact]
+    public void Parse_InstallNeuralRendering_PassesMethodAndVersions()
+    {
+        var parsed = PipeCommand.Parse(new[] { "install", "neural-rendering", "Forza Horizon 4", "--method", "gitc-uplift",
+                                               "--addon-version", "2.1.0", "--nr-dll-version", "310.9.16" });
+
+        Assert.Equal("neural-rendering", parsed.Request!.Component);
+        Assert.Equal("Forza Horizon 4", parsed.Request.Game);
+        Assert.Equal("gitc-uplift", parsed.Request.Options!["method"]);
+        Assert.Equal("2.1.0", parsed.Request.Options["addon-version"]);
+        Assert.Equal("310.9.16", parsed.Request.Options["nr-dll-version"]);
+    }
+
+    [Fact]
     public void Parse_TimeoutOption_OverridesTheDefault()
         => Assert.Equal(TimeSpan.FromSeconds(5), PipeCommand.Parse(new[] { "--timeout", "5", "ping" }).Timeout);
 
