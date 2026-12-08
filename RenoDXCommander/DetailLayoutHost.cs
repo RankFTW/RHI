@@ -60,7 +60,7 @@ internal sealed partial class DetailLayoutHost
     private SettingsViewModel Settings => _window.ViewModel.Settings;
 
     internal MainLayout Layout =>
-        Enum.TryParse<MainLayout>(Settings.MainLayout, ignoreCase: true, out var l) ? l : MainLayout.Classic;
+        Enum.TryParse<MainLayout>(Settings.MainLayout, ignoreCase: true, out var l) ? l : MainLayout.Tabs;
 
     /// <summary>The panel that holds the section containers.</summary>
     internal StackPanel SectionsPanel => _window.DetailPanel;

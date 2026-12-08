@@ -102,8 +102,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _lastUpdateCheckUtc = "";
     /// <summary>Key of the Settings page section last used (jump list / scroll position), e.g. "General", "Dlss".</summary>
     [ObservableProperty] private string _settingsLastSection = "General";
-    /// <summary>Game page layout: "Classic" or "Tabs" (DetailLayoutHost / MainLayout).</summary>
-    [ObservableProperty] private string _mainLayout = "Classic";
+    /// <summary>Game page layout: "Classic", "Tabs" (default for new users), or "Spotlight" (DetailLayoutHost / MainLayout).</summary>
+    [ObservableProperty] private string _mainLayout = "Tabs";
     /// <summary>Game list order: "Name", "LastPlayed" or "Platform" (FilterViewModel.SortOrders; sort button by the search box).</summary>
     [ObservableProperty] private string _gameSortOrder = "Name";
     /// <summary>Key of the tab last shown in the Tabs layout: "Overview" or a section key.</summary>

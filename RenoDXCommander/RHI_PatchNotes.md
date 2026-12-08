@@ -23,6 +23,7 @@
   - **Lower RAM & disk footprint:** compressed RHI's GitHub cache on disk (~14.7 MB down to ~700 KB), freed the large PCGamingWiki database from memory after startup matching, trimmed cover artwork memory when idle or minimised to the tray, and removed unnecessary background polling and duplicate panel rebuilds.
 
 ### Navigation & Usability
+- **Tabs is now the default view for new users.** Fresh installs start in the **Tabs** layout (existing installs keep whichever layout they already picked — switch any time from the top bar).
 - **Automatic prerequisite installs.** Clicking Install on **RenoDX HDR**, **ReLimiter**, **Display Commander**, **DOF Fix**, or **MFG Unlock** no longer blocks with *"ReShade required"* — RHI installs **ReShade** automatically first (and **RE Framework** before ReShade on RE Engine games).
 - **Browser-style Back and Forward navigation.** Your mouse's Back / Forward buttons (and `Alt+Left` / `Alt+Right`) now move through pages, games, Tabs sections, Spotlight panels and Settings sections.
 - **Easier closing & keyboard navigation.** Press `Esc` to step back out of ⚙ settings panels and Spotlight side panels, use `Left` / `Right` arrow keys to step between Spotlight sections, and click outside any closeable dialog (or press mouse Back) to dismiss it.

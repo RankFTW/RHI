@@ -380,7 +380,7 @@ public sealed partial class MainWindow
     };
 
     private MainLayout CurrentMainLayout =>
-        Enum.TryParse<MainLayout>(ViewModel.Settings.MainLayout, true, out var l) ? l : MainLayout.Classic;
+        Enum.TryParse<MainLayout>(ViewModel.Settings.MainLayout, true, out var l) ? l : MainLayout.Tabs;
 
     private void RefreshLayoutSwitch()
     {
