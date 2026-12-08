@@ -23,6 +23,8 @@
   - **Lower RAM & disk footprint:** compressed RHI's GitHub cache on disk (~14.7 MB down to ~700 KB), freed the large PCGamingWiki database from memory after startup matching, trimmed cover artwork memory when idle or minimised to the tray, and removed unnecessary background polling and duplicate panel rebuilds.
 
 ### Navigation & Usability
+- **Search by installed component or extra.** Type any installed component or extra directly into the search box (such as `OptiScaler`, `ReLimiter`, `RenoDX`, `Luma`, `DOF Fix`, `ReShade`, `Display Commander`, `RE Framework`, `DXVK`, `Gyro4All`, `Neural Rendering` / `DLSS 5`, `MFG Unlock`, `Universal MFG`, `BFI`, `RTX Encore`, `DLSS Enabler`, `dgVoodoo2`, `20/30 FG`, `ASI Loader`, or `Tuned`) to filter to games that have it installed — and save it as a custom filter if you use it often (thanks to Recoincidence).
+- **Tune presets: DOF Fix & RTX 50 Multi Frame Generation.** Tune presets can now automatically install **DOF Fix** on eligible Unreal Engine games (and remove it on Untune), and configure NVIDIA **Multi Frame Generation (RTX 50)** settings (**FG Mode**, **Frame Count (Fixed)**, **Dynamic Max Frame Count**, and **Dynamic Target Frame Rate**) with full rollback on Untune (thanks to Recoincidence).
 - **Tabs is now the default view for new users.** Fresh installs start in the **Tabs** layout (existing installs keep whichever layout they already picked — switch any time from the top bar).
 - **Automatic prerequisite installs.** Clicking Install on **RenoDX HDR**, **ReLimiter**, **Display Commander**, **DOF Fix**, or **MFG Unlock** no longer blocks with *"ReShade required"* — RHI installs **ReShade** automatically first (and **RE Framework** before ReShade on RE Engine games).
 - **Browser-style Back and Forward navigation.** Your mouse's Back / Forward buttons (and `Alt+Left` / `Alt+Right`) now move through pages, games, Tabs sections, Spotlight panels and Settings sections.
@@ -31,6 +33,7 @@
 - **ZeroHook now uses ZeroHook.exe.** RHI now downloads and launches the official `ZeroHook.exe` from GitHub releases (verified by size and SHA-256 checksum) instead of running the PowerShell script, automatically migrating existing users and cleaning up the old script.
 
 ### Bug Fixes
+- Fixed manual Refresh in Spotlight view jumping the selected game to the right edge of the top cover bar instead of keeping its scroll position (thanks to Recoincidence).
 - Fixed Admin Mode failing to start when RHI is installed in a protected folder like Program Files with self-contained data mode enabled (thanks to sparecrow).
 - Fixed Admin Mode not working on battery power (Legion Go, ROG Ally and laptops): RHI waited 8 seconds on every start and then opened without admin rights. Turn Admin Mode off and on again in **Settings › General** to fix an existing setup.
 - Fixed RHI getting stuck in the background after an update when `%LocalAppData%\RHI` uses a Windows folder junction, and added a clean error dialog if startup ever fails (thanks to Starodubysko).
@@ -40,6 +43,8 @@
 - Fixed several labels staying in English when using another language.
 
 ### Manifest Updates
+- **Blacklist:** hid *fpsVR*, *Steam Frame Wireless Adapter Driver*, and *Skyrim Special Edition Creation Kit* from the game list (thanks to Recoincidence).
+- **Dying Light 2:** unlinked the broken RenoDX builds across all store name variants and updated the game note to warn against DLSS FG Preset B (upgraded Streamline DLL works fine, Preset B causes issues; thanks to Recoincidence).
 - **Shader Picker:** moved *QD-OLED APL Fixer by mspeedo* and *SD Shaders by Starodubysko* from Extra to Recommended.
 - **Arknights: Endfield:** the RenoDX mod is back on GitHub, so RHI installs it directly again (the Discord-only warning is gone). ReShade now installs as the Vulkan layer (which the game also loads in DirectX 11) with `PreventUnloading=1` set automatically.
 - **Donate:** added Rat (RenoDX mods, Enhancer mods) with a Ko-fi link.

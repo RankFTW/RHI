@@ -72,6 +72,8 @@ public sealed class TuneGameFacts
     public bool LumaInstalled { get; init; }
     public bool UlInstalled { get; init; }
     public bool DcInstalled { get; init; }
+    public bool IsDofFixEligible { get; init; }
+    public bool DofFixInstalled { get; init; }
 
     public bool OsInstalled { get; init; }
     /// <summary>File names ReShade / Display Commander use in the game (OptiScaler can't take them).</summary>
@@ -186,6 +188,15 @@ public static class TunePlanner
             Add(plan, TuneStepKind.Install, BackupComponents.DisplayCommander, "Display Commander", skip);
         }
 
+        // ── DOF Fix ──
+        if (preset.DofFix)
+        {
+            string? skip = g.DofFixInstalled ? L("Already installed")
+                : !g.IsDofFixEligible ? L("Not an Unreal Engine game eligible for DOF Fix")
+                : AddonNeeds();
+            Add(plan, TuneStepKind.Install, BackupComponents.DofFix, "DOF Fix", skip);
+        }
+
         // ── Extras: API wrappers (before OptiScaler, which moves DXVK aside) ──
         foreach (var id in TuneComponentIds.ExtrasBeforeOptiScaler) AddExtra(plan, preset, g, id);
 
@@ -270,14 +281,17 @@ public static class TunePlanner
         return plan;
     }
 
-    public static string NvidiaLabel(DisplayModeItem item) => item.Group == TuneItems.GroupDriver ? L(item.Label) : "DLSS " + L(item.Label);
+    public static string NvidiaLabel(DisplayModeItem item) => item.Group == TuneItems.GroupDriver ? L(item.Label)
+        : item.Group == TuneItems.GroupMfg ? "MFG " + L(item.Label)
+        : "DLSS " + L(item.Label);
 
     /// <summary>The DLL a DLSS item depends on, or null for driver settings.</summary>
     public static string? DlssSlotOf(string key) => key switch
     {
         TuneItemKeys.SrPreset or TuneItemKeys.SrScale => TuneDllSlots.Sr,
         TuneItemKeys.RrPreset or TuneItemKeys.RrScale => TuneDllSlots.Rr,
-        TuneItemKeys.FgPreset => TuneDllSlots.Fg,
+        TuneItemKeys.FgPreset or TuneItemKeys.MfgMode or TuneItemKeys.MfgFrameCount
+            or TuneItemKeys.MfgDynamicMaxCount or TuneItemKeys.MfgDynamicTargetFps => TuneDllSlots.Fg,
         _ => null,
     };
 

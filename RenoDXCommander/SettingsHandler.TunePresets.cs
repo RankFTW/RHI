@@ -192,6 +192,7 @@ public partial class SettingsHandler
         if (p.ReShade) lines.Add(L("Install ReShade"));
         if (!string.IsNullOrEmpty(p.HdrMod)) lines.Add(L("Install {0}", HdrLabel(p.HdrMod)));
         if (!string.IsNullOrEmpty(p.FrameLimiter)) lines.Add(L("Install {0}", LimiterLabel(p.FrameLimiter)));
+        if (p.DofFix) lines.Add(L("Install DOF Fix"));
         if (p.OptiScaler) lines.Add(string.IsNullOrEmpty(p.OsDllName) ? L("Install OptiScaler") : L("Install OptiScaler as {0}", p.OsDllName));
         foreach (var id in TuneComponentIds.ExtraOrder)
             if (p.Extras.TryGetValue(id, out var opt))
@@ -297,7 +298,8 @@ public partial class SettingsHandler
             cog.CompactCombo(L("Frame limiter"), L("ReLimiter or Display Commander (one per game). Skipped when the other one is installed."),
                 new[] { L("None"), "ReLimiter", "Display Commander" }, Math.Max(0, Array.IndexOf(limValues, preset.FrameLimiter ?? "")),
                 i => { preset.FrameLimiter = limValues[i]; Save(); return true; }),
-            null);
+            cog.CompactCombo("DOF Fix", L("Install DOF Fix in eligible Unreal Engine games (needs ReShade). Skipped for other games."),
+                new[] { L("Leave"), L("Install") }, preset.DofFix ? 1 : 0, i => { preset.DofFix = i == 1; Save(); return true; }));
 
         // ── OptiScaler ──
         cog.AddSection("OptiScaler");
@@ -440,7 +442,7 @@ public partial class SettingsHandler
         cog.AddNote(L("Files are skipped in games where the NVIDIA Override is on for them, and DLSS 1 games. Custom is skipped when RHI's Custom folder has no file for it."));
 
         // ── NVIDIA settings ──
-        foreach (var group in new[] { TuneItems.GroupDlssPresets, TuneItems.GroupDlssScale, TuneItems.GroupDriver })
+        foreach (var group in new[] { TuneItems.GroupDlssPresets, TuneItems.GroupDlssScale, TuneItems.GroupMfg, TuneItems.GroupDriver })
         {
             cog.AddSection(L(group));
             var cells = new List<CogDialog.CompactCell?>();

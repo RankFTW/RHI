@@ -1153,6 +1153,7 @@ public sealed partial class MainWindow
     {
         var selected = GameList.SelectedItem as GameCardViewModel;
         var selectedName = selected?.GameName;
+        SaveSpotlightShelfScroll();
 
         // The selected game also gets a full rescan (its DLSS state etc.), like Full Refresh but for one game
         await ViewModel.RefreshAsync(selected);
@@ -1167,6 +1168,7 @@ public sealed partial class MainWindow
     private async Task FullRefreshWithScrollRestore()
     {
         var selectedName = (GameList.SelectedItem as GameCardViewModel)?.GameName;
+        SaveSpotlightShelfScroll();
 
         // Show progress dialog
         var progressPanel = new StackPanel { Spacing = 8 };

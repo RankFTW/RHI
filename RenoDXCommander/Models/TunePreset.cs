@@ -64,6 +64,8 @@ public sealed class TunePreset
     public bool ReShade { get; set; }
     public string HdrMod { get; set; } = TuneHdrMod.None;
     public string FrameLimiter { get; set; } = TuneLimiter.None;
+    /// <summary>Install DOF Fix in eligible Unreal Engine games (needs ReShade).</summary>
+    public bool DofFix { get; set; }
 
     public string DlssSr { get; set; } = TuneDll.Leave;
     public string DlssRr { get; set; } = TuneDll.Leave;
@@ -98,6 +100,7 @@ public sealed class TunePreset
         ReShade = ReShade,
         HdrMod = HdrMod ?? "",
         FrameLimiter = FrameLimiter ?? "",
+        DofFix = DofFix,
         DlssSr = DlssSr ?? "",
         DlssRr = DlssRr ?? "",
         DlssFg = DlssFg ?? "",
@@ -116,6 +119,7 @@ public sealed class TunePreset
         (ReShade ? 1 : 0)
         + (string.IsNullOrEmpty(HdrMod) ? 0 : 1)
         + (string.IsNullOrEmpty(FrameLimiter) ? 0 : 1)
+        + (DofFix ? 1 : 0)
         + (string.IsNullOrEmpty(DlssSr) ? 0 : 1)
         + (string.IsNullOrEmpty(DlssRr) ? 0 : 1)
         + (string.IsNullOrEmpty(DlssFg) ? 0 : 1)

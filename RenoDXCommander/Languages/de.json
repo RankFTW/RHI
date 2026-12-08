@@ -5457,5 +5457,19 @@
   "RHI couldn't check whether ZeroHook's Auto-Run still starts RHI's copy of ZeroHook.exe, so it left ZeroHook in place. Open ZeroHook, turn Auto-Run off (and on again if you want to keep it), then try again.": "RHI konnte nicht prüfen, ob der Auto-Run von ZeroHook noch RHIs Kopie von ZeroHook.exe startet, und hat ZeroHook daher belassen. Öffne ZeroHook, schalte Auto-Run aus (und wieder ein, wenn du es behalten möchtest) und versuche es erneut.",
   "ZeroHook is running. Close ZeroHook first, then remove it.": "ZeroHook läuft gerade. Schließe ZeroHook zuerst und entferne es dann.",
   "ZeroHook is running. Close ZeroHook first, then update.": "ZeroHook läuft gerade. Schließe ZeroHook zuerst und aktualisiere es dann.",
-  "ZeroHook's Auto-Run still starts RHI's copy of ZeroHook.exe every time you sign in. Open ZeroHook, turn Auto-Run off there (and on again if you want to keep it), then remove it here. (Removing it first would leave a scheduled task pointing at a missing file.)": "Der Auto-Run von ZeroHook startet bei jeder Anmeldung noch RHIs Kopie von ZeroHook.exe. Öffne ZeroHook, schalte Auto-Run dort aus (und wieder ein, wenn du es behalten möchtest) und entferne es dann hier. (Ein vorheriges Entfernen würde eine geplante Aufgabe hinterlassen, die auf eine fehlende Datei zeigt.)"
+  "ZeroHook's Auto-Run still starts RHI's copy of ZeroHook.exe every time you sign in. Open ZeroHook, turn Auto-Run off there (and on again if you want to keep it), then remove it here. (Removing it first would leave a scheduled task pointing at a missing file.)": "Der Auto-Run von ZeroHook startet bei jeder Anmeldung noch RHIs Kopie von ZeroHook.exe. Öffne ZeroHook, schalte Auto-Run dort aus (und wieder ein, wenn du es behalten möchtest) und entferne es dann hier. (Ein vorheriges Entfernen würde eine geplante Aufgabe hinterlassen, die auf eine fehlende Datei zeigt.)",
+  "Dynamic multi frame generation (RTX 50)": "Dynamic Multi Frame Generation (RTX 50)",
+  "App-controlled": "App-gesteuert",
+  "Dynamic Max Frame Count": "Dynamische max. Frame-Anzahl",
+  "Dynamic Target Frame Rate": "Dynamische Ziel-Framerate",
+  "Fixed Multi Frame Generation multiplier (App-controlled, 2x to 6x). Used when FG Mode is Fixed.": "Fester Multi-Frame-Generation-Multiplikator (App-gesteuert, 2x bis 6x). Wird verwendet, wenn der FG-Modus auf Fest steht.",
+  "Follow Global": "Global folgen",
+  "Frame Count (Fixed)": "Frame-Anzahl (Fest)",
+  "Install DOF Fix": "DOF Fix installieren",
+  "Install DOF Fix in eligible Unreal Engine games (needs ReShade). Skipped for other games.": "Installiert DOF Fix in geeigneten Unreal-Engine-Spielen (benötigt ReShade). Wird bei anderen Spielen übersprungen.",
+  "Maximum frame count multiplier when FG Mode is Dynamic (Follow Global, or 3x to 6x).": "Maximaler Frame-Anzahl-Multiplikator, wenn der FG-Modus auf Dynamisch steht (Global folgen oder 3x bis 6x).",
+  "Multi Frame Generation (RTX 50)": "Multi Frame Generation (RTX 50)",
+  "Not an Unreal Engine game eligible for DOF Fix": "Kein für DOF Fix geeignetes Unreal-Engine-Spiel",
+  "NVIDIA Multi Frame Generation mode for this game (Default, Fixed, or Dynamic). Requires RTX 50 series.": "NVIDIA Multi-Frame-Generation-Modus für dieses Spiel (Standard, Fest oder Dynamisch). Benötigt RTX-50-Serie.",
+  "Target FPS when FG Mode is Dynamic (Follow Global, Max Refresh Rate, or a fixed FPS target).": "Ziel-FPS, wenn der FG-Modus auf Dynamisch steht (Global folgen, Max. Bildwiederholrate oder festes FPS-Ziel)."
 }

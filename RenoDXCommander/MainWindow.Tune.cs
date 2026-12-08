@@ -612,6 +612,14 @@ public sealed partial class MainWindow
             case BackupComponents.OptiScaler: _installEventHandler.UninstallOptiScaler(card); break;
             case BackupComponents.ReLimiter: ViewModel.UninstallUl(card); break;
             case BackupComponents.DisplayCommander: ViewModel.UninstallDc(card); break;
+            case BackupComponents.DofFix:
+                if (!string.IsNullOrEmpty(card.InstallPath) && _dofFixService.Uninstall(card.InstallPath))
+                {
+                    card.DofFixStatus = GameStatus.NotInstalled;
+                    card.DofFixInstalledVersion = null;
+                    card.NotifyAll();
+                }
+                break;
             case BackupComponents.RenoDx: ViewModel.UninstallModCommand.Execute(card); break;
             case BackupComponents.Luma: ViewModel.UninstallLumaCommand.Execute(card); break;
             case BackupComponents.ReShade: ViewModel.UninstallReShadeCommand.Execute(card); break;

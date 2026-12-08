@@ -424,14 +424,41 @@ public sealed partial class MainWindow
         return null;
     }
 
+    private double? _savedShelfOffset;
+    private bool _suppressShelfScrollIntoView;
+
+    /// <summary>Captures the Spotlight cover bar's horizontal scroll position before a Refresh so it doesn't jump.</summary>
+    internal void SaveSpotlightShelfScroll()
+    {
+        if (!_spotlightOn || _shelf == null) return;
+        var sv = FindChild<ScrollViewer>(_shelf);
+        if (sv != null) _savedShelfOffset = sv.HorizontalOffset;
+    }
+
+    /// <summary>Restores the Spotlight cover bar's horizontal scroll position saved before Refresh.</summary>
+    internal void RestoreSpotlightShelfScroll()
+    {
+        if (!_spotlightOn || _shelf == null || _savedShelfOffset is not double offset)
+        {
+            _savedShelfOffset = null;
+            return;
+        }
+        _savedShelfOffset = null;
+        DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (!_spotlightOn || _shelf == null) return;
+            FindChild<ScrollViewer>(_shelf)?.ChangeView(offset, null, null, disableAnimation: true);
+        });
+    }
+
     private void SyncShelfFromList()
     {
         if (_shelf == null) return;
         _shelfSyncing = true;
         try { _shelf.SelectedItem = GameList.SelectedItem; }
         finally { _shelfSyncing = false; }
-        // The controller centres the cover itself (CenterShelf)
-        if (GameList.SelectedItem != null && !_padStepping) _shelf.ScrollIntoView(GameList.SelectedItem);
+        // The controller centres the cover itself (CenterShelf); Refresh restores its saved offset instead of jumping
+        if (GameList.SelectedItem != null && !_padStepping && !_suppressShelfScrollIntoView) _shelf.ScrollIntoView(GameList.SelectedItem);
         UpdateShelfHighlight();
     }
 

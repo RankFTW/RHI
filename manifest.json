@@ -77,9 +77,11 @@
     "SkinBatmanInc",
     "SkinBatmanNoel",
     "Skyrim Creation Kit",
+    "Skyrim Special Edition Creation Kit",
     "Soundpad",
     "Special Job Pack",
     "Special Outfit: Hello Work Employee (Kasuga)",
+    "Steam Frame Wireless Adapter Driver",
     "Steamworks Common Redistributables",
     "SteamVR",
     "SteamVR Performance Test",
@@ -90,7 +92,8 @@
     "Windows",
     "Winter 2023 Seasonal Pack",
     "Yakuza CD Collection Pack",
-    "Assorted Outfit Pack"
+    "Assorted Outfit Pack",
+    "fpsVR"
   ],
   "encoreKeepGameIntelFiles": [
     "Wuthering Waves"
@@ -106,6 +109,8 @@
     "DOOM",
     "Doom Eternal",
     "Dying Light 2",
+    "Dying Light 2: Reloaded Edition",
+    "Dying Light 2 Stay Human",
     "Elin",
     "FINAL FANTASY XIII",
     "FINAL FANTASY XIII-2",
@@ -1141,7 +1146,10 @@
       "notesUrlLabel": "RenoDX for L.A. Noire (Nexus Mods)"
     },
     "Dying Light 2": {
-      "notes": "\u26A0\uFE0F The RenoDX mod for Dying Light 2 has been abandoned and is no longer maintained. It may not work with current game or ReShade versions."
+      "notes": "\u26A0\uFE0F Both RenoDX builds for Dying Light 2 (ShortFuse's abandoned snapshot and Musa's Nexus mod) cause severe visual artifacts on current game versions and have been unlinked. Also avoid DLSS FG Preset B on this game — an upgraded Streamline DLL works fine, but FG Preset B causes issues."
+    },
+    "Dying Light 2 Stay Human": {
+      "notes": "\u26A0\uFE0F Both RenoDX builds for Dying Light 2 (ShortFuse's abandoned snapshot and Musa's Nexus mod) cause severe visual artifacts on current game versions and have been unlinked. Also avoid DLSS FG Preset B on this game — an upgraded Streamline DLL works fine, but FG Preset B causes issues."
     },
     "Grand Theft Auto: The Trilogy \u2013 The Definitive Edition (III, Vice City, San Andreas)": {
       "notes": "\u2139\uFE0F Works with UE-Extended \u2014 upgrades SDR to HDR. Works out of the box, no additional configuration needed."

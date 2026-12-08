@@ -89,7 +89,11 @@ public sealed partial class MainWindow
                                         && (string.IsNullOrEmpty(selected.Source) || c.Source == selected.Source));
                                     if (refreshed != null)
                                     {
-                                        GameList.SelectedItem = refreshed;
+                                        bool preserveShelf = _savedShelfOffset.HasValue;
+                                        _suppressShelfScrollIntoView = preserveShelf;
+                                        try { GameList.SelectedItem = refreshed; }
+                                        finally { _suppressShelfScrollIntoView = false; }
+                                        if (preserveShelf) RestoreSpotlightShelfScroll();
                                         ViewModel.SelectedGame = refreshed;
                                         PopulateDetailPanel(refreshed);
                                         DetailPanel.Visibility = Visibility.Visible;
@@ -214,8 +218,12 @@ public sealed partial class MainWindow
                     c.GameName.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (match != null)
             {
-                GameList.SelectedItem = match;
-                GameList.ScrollIntoView(match);
+                bool preserveShelf = _savedShelfOffset.HasValue;
+                _suppressShelfScrollIntoView = preserveShelf;
+                try { GameList.SelectedItem = match; }
+                finally { _suppressShelfScrollIntoView = false; }
+                if (preserveShelf) RestoreSpotlightShelfScroll();
+                else GameList.ScrollIntoView(match);
                 _pendingReselect = null;
                 _pendingReselectCard = null;
                 return;

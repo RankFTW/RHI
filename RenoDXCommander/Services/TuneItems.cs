@@ -16,6 +16,10 @@ public static class TuneItemKeys
     public const string FgPreset = "DlssFgPreset";
     public const string SrScale = DisplayModeItemKeys.DlssSrScale;
     public const string RrScale = DisplayModeItemKeys.DlssRrScale;
+    public const string MfgMode = "DlssMfgMode";
+    public const string MfgFrameCount = "DlssMfgFrameCount";
+    public const string MfgDynamicMaxCount = "DlssMfgDynamicMaxCount";
+    public const string MfgDynamicTargetFps = "DlssMfgDynamicTargetFps";
 
     public const string VSync = "DrvVSync";
     public const string TearControl = "DrvTearControl";
@@ -34,7 +38,8 @@ public static class TuneItemKeys
     public const string TextureQuality = "DrvTextureQuality";
 
     /// <summary>DLSS items: only applied when the game has that DLSS component.</summary>
-    public static readonly IReadOnlyList<string> DlssItems = new[] { SrPreset, RrPreset, FgPreset, SrScale, RrScale };
+    public static readonly IReadOnlyList<string> DlssItems = new[]
+        { SrPreset, RrPreset, FgPreset, SrScale, RrScale, MfgMode, MfgFrameCount, MfgDynamicMaxCount, MfgDynamicTargetFps };
 
     public static bool IsDriverSetting(string key) => !DlssItems.Contains(key, StringComparer.OrdinalIgnoreCase);
 }
@@ -43,6 +48,7 @@ public static class TuneItems
 {
     public static readonly string GroupDlssPresets = N("DLSS presets");
     public static readonly string GroupDlssScale = N("DLSS render scale");
+    public static readonly string GroupMfg = N("Multi Frame Generation (RTX 50)");
     public static readonly string GroupDriver = N("Driver settings");
 
     private static readonly string WriteFailed = N("Couldn't write the NVIDIA profile");
@@ -90,6 +96,7 @@ public static class TuneItems
     {
         TuneItemKeys.SrPreset or TuneItemKeys.RrPreset or TuneItemKeys.FgPreset => GroupDlssPresets,
         TuneItemKeys.SrScale or TuneItemKeys.RrScale => GroupDlssScale,
+        TuneItemKeys.MfgMode or TuneItemKeys.MfgFrameCount or TuneItemKeys.MfgDynamicMaxCount or TuneItemKeys.MfgDynamicTargetFps => GroupMfg,
         _ => GroupDriver,
     };
 
@@ -140,6 +147,73 @@ public static class TuneItems
             // ── DLSS render scale ──
             Copy(TuneItemKeys.SrScale, N("Super Resolution render scale"), GroupDlssScale),
             Copy(TuneItemKeys.RrScale, N("Ray Reconstruction render scale"), GroupDlssScale),
+
+            // ── Multi Frame Generation (RTX 50) ──
+            new()
+            {
+                Key = TuneItemKeys.MfgMode, Label = N("FG Mode"), Group = GroupMfg, Kind = DisplayModeValueKind.Choice,
+                Help = N("NVIDIA Multi Frame Generation mode for this game (Default, Fixed, or Dynamic). Requires RTX 50 series."),
+                Choices = () => Opts(DlssPresetService.MfgModeOptions),
+                Unavailable = NeedNvidia,
+                Read = c => S(c.Nvidia!.GetMfgMode(c.GameName, c.InstallPath)),
+                Write = (c, v) => uint.TryParse(v, out var n) && c.Nvidia!.SetMfgMode(c.GameName, c.InstallPath, n) ? null : WriteFailed,
+            },
+            new()
+            {
+                Key = TuneItemKeys.MfgFrameCount, Label = N("Frame Count (Fixed)"), Group = GroupMfg, Kind = DisplayModeValueKind.Choice,
+                Help = N("Fixed Multi Frame Generation multiplier (App-controlled, 2x to 6x). Used when FG Mode is Fixed."),
+                Choices = () => new List<(string, string)>
+                {
+                    (L("App-controlled"), "0"),
+                    ("2x", "1"), ("3x", "2"), ("4x", "3"), ("5x", "4"), ("6x", "5"),
+                },
+                Unavailable = NeedNvidia,
+                Read = c => S(c.Nvidia!.GetMfgGenerationFactor(c.GameName, c.InstallPath)),
+                Write = (c, v) => uint.TryParse(v, out var n) && c.Nvidia!.SetMfgGenerationFactor(c.GameName, c.InstallPath, n) ? null : WriteFailed,
+            },
+            new()
+            {
+                Key = TuneItemKeys.MfgDynamicMaxCount, Label = N("Dynamic Max Frame Count"), Group = GroupMfg, Kind = DisplayModeValueKind.Choice,
+                Help = N("Maximum frame count multiplier when FG Mode is Dynamic (Follow Global, or 3x to 6x)."),
+                Choices = () => new List<(string, string)>
+                {
+                    (L("Follow Global"), "0"),
+                    ("3x", "2"), ("4x", "3"), ("5x", "4"), ("6x", "5"),
+                },
+                Unavailable = NeedNvidia,
+                Read = c => S(c.Nvidia!.GetMfgDynamicMaxCount(c.GameName, c.InstallPath)),
+                Write = (c, v) =>
+                {
+                    if (!uint.TryParse(v, out var n)) return WriteFailed;
+                    bool ok = n == 0
+                        ? c.Nvidia!.DeleteMfgDynamicMaxCount(c.GameName, c.InstallPath)
+                        : c.Nvidia!.SetMfgDynamicMaxCount(c.GameName, c.InstallPath, n);
+                    return ok ? null : WriteFailed;
+                },
+            },
+            new()
+            {
+                Key = TuneItemKeys.MfgDynamicTargetFps, Label = N("Dynamic Target Frame Rate"), Group = GroupMfg, Kind = DisplayModeValueKind.Choice,
+                Help = N("Target FPS when FG Mode is Dynamic (Follow Global, Max Refresh Rate, or a fixed FPS target)."),
+                Choices = () => new List<(string, string)>
+                {
+                    (L("Follow Global"), "0"),
+                    (L("Max Refresh Rate"), S(0x01000000u)),
+                    ("60 FPS", "60"), ("90 FPS", "90"), ("120 FPS", "120"),
+                    ("144 FPS", "144"), ("165 FPS", "165"), ("180 FPS", "180"),
+                    ("240 FPS", "240"), ("360 FPS", "360"),
+                },
+                Unavailable = NeedNvidia,
+                Read = c => S(c.Nvidia!.GetMfgDynamicTargetFps(c.GameName, c.InstallPath)),
+                Write = (c, v) =>
+                {
+                    if (!uint.TryParse(v, out var n)) return WriteFailed;
+                    bool ok = n == 0
+                        ? c.Nvidia!.DeleteMfgDynamicTargetFps(c.GameName, c.InstallPath)
+                        : c.Nvidia!.SetMfgDynamicTargetFps(c.GameName, c.InstallPath, n);
+                    return ok ? null : WriteFailed;
+                },
+            },
 
             // ── Driver settings (Driver Settings section, same order) ──
             Uint(TuneItemKeys.VSync, N("VSync"), N("The driver's vertical sync mode for this game."),

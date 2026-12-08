@@ -416,4 +416,47 @@ public class TunePresetTests
         g.ExtrasBlocked["DXVK"] = "Not available for this game";
         Assert.Equal("Not available for this game", Step(TunePlanner.Build(p, g), "Extra:DXVK").Skip);
     }
+
+    [Fact]
+    public void DofFix_InstallsWhenEligibleAndReShadePresent_SkipsOtherwise()
+    {
+        var p = new TunePreset { Id = "x", Name = "X", ReShade = true, DofFix = true };
+        var eligible = new TuneGameFacts { IsDofFixEligible = true };
+        Assert.True(Step(TunePlanner.Build(p, eligible), BackupComponents.DofFix).Runs);
+
+        var ineligible = new TuneGameFacts { IsDofFixEligible = false };
+        Assert.Equal("Not an Unreal Engine game eligible for DOF Fix", Step(TunePlanner.Build(p, ineligible), BackupComponents.DofFix).Skip);
+
+        var installed = new TuneGameFacts { IsDofFixEligible = true, DofFixInstalled = true };
+        Assert.Equal("Already installed", Step(TunePlanner.Build(p, installed), BackupComponents.DofFix).Skip);
+
+        var noRs = new TunePreset { Id = "x", Name = "X", ReShade = false, DofFix = true };
+        Assert.Equal("Needs ReShade", Step(TunePlanner.Build(noRs, eligible), BackupComponents.DofFix).Skip);
+    }
+
+    [Fact]
+    public void MfgItems_RequireFgDll_AndPlanChanges()
+    {
+        var p = new TunePreset { Id = "x", Name = "X" };
+        p.Nvidia[TuneItemKeys.MfgMode] = "2"; // Fixed
+        p.Nvidia[TuneItemKeys.MfgFrameCount] = "5"; // 6x
+
+        // Without FG DLL: skipped
+        var noFg = new TuneGameFacts { NvidiaReady = true };
+        Assert.Contains("DLSS Frame Generation", Step(TunePlanner.Build(p, noFg), TuneItemKeys.MfgMode).Skip);
+        Assert.Contains("DLSS Frame Generation", Step(TunePlanner.Build(p, noFg), TuneItemKeys.MfgFrameCount).Skip);
+
+        // With FG DLL: runs and formats nicely
+        var withFg = new TuneGameFacts
+        {
+            NvidiaReady = true,
+            Dlls = { [TuneDllSlots.Fg] = new TuneDllFacts(true, "310.5.3", false, new[] { "310.5.3" }) },
+            NvidiaNow = { [TuneItemKeys.MfgMode] = "0", [TuneItemKeys.MfgFrameCount] = "0" },
+        };
+        var plan = TunePlanner.Build(p, withFg);
+        Assert.True(Step(plan, TuneItemKeys.MfgMode).Runs);
+        Assert.Equal("Default → Fixed", Step(plan, TuneItemKeys.MfgMode).Detail);
+        Assert.True(Step(plan, TuneItemKeys.MfgFrameCount).Runs);
+        Assert.Equal("App-controlled → 6x", Step(plan, TuneItemKeys.MfgFrameCount).Detail);
+    }
 }

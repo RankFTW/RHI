@@ -2169,7 +2169,7 @@
                                                     <ComboBoxItem Content="On"/>
                                                 </ComboBox>
                                             </Grid>
-                                            <TextBlock Text="Multi frame generation (RTX 50)" Style="{StaticResource SettingsHeadStyle}"
+                                            <TextBlock Text="Dynamic multi frame generation (RTX 50)" Style="{StaticResource SettingsHeadStyle}"
                                                        ToolTipService.ToolTip="Global Dynamic Multi Frame Generation (DMFG) defaults. Set these once, then just enable Dynamic mode in each game's MFG dialog."/>
                                             <Grid ColumnSpacing="10">
                                                 <Grid.ColumnDefinitions>

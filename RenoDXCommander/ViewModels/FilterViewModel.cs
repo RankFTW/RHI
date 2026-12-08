@@ -70,6 +70,9 @@ public partial class FilterViewModel : ObservableObject
     /// <summary>A collection's member keys ("GameName|Store") by name, null when it doesn't exist. Set by MainViewModel.</summary>
     public Func<string, IReadOnlySet<string>?>? CollectionMembers { get; set; }
 
+    /// <summary>Optional extra searchable tags for installed Extras / unlocks / Tuned state (pure in-memory, set by MainViewModel).</summary>
+    public Func<GameCardViewModel, IEnumerable<string>>? InstalledTagsLookup { get; set; }
+
     partial void OnSearchQueryChanged(string value)
     {
         ApplyFilter();
@@ -513,13 +516,20 @@ public partial class FilterViewModel : ObservableObject
     }
 
     internal static bool MatchesUniversalSearch(GameCardViewModel card, string query)
-        => MatchesUniversalSearch(card, PreparedQuery.Create(query));
+        => MatchesUniversalSearchStatic(card, PreparedQuery.Create(query));
 
-    private static bool MatchesUniversalSearch(GameCardViewModel card, in PreparedQuery pq)
+    private static bool MatchesUniversalSearchStatic(GameCardViewModel card, in PreparedQuery pq)
     {
         return card.GameName.Contains(pq.Raw, StringComparison.OrdinalIgnoreCase)
             || NameMatchesLoosely(card.GameName, pq)
-            || MatchesSearchOutsideName(card, pq.Compact);
+            || MatchesSearchOutsideName(card, pq.Compact, null);
+    }
+
+    private bool MatchesUniversalSearch(GameCardViewModel card, in PreparedQuery pq)
+    {
+        return card.GameName.Contains(pq.Raw, StringComparison.OrdinalIgnoreCase)
+            || NameMatchesLoosely(card.GameName, pq)
+            || MatchesSearchOutsideName(card, pq.Compact, InstalledTagsLookup);
     }
 
     /// <summary>
@@ -545,10 +555,10 @@ public partial class FilterViewModel : ObservableObject
     }
 
     /// <summary>The search against everything except the game's name (maintainer, store, engine, API, mods…).</summary>
-    private static bool MatchesSearchOutsideName(GameCardViewModel card, string q)
+    private static bool MatchesSearchOutsideName(GameCardViewModel card, string q, Func<GameCardViewModel, IEnumerable<string>>? extraTags)
     {
         if (q.Length == 0) return false;
-        return TagMatches(card.Maintainer, q)
+        if (TagMatches(card.Maintainer, q)
             || TagMatches(card.Source, q)
             || TagMatches(card.EngineHint, q)
             || TagMatches(card.GraphicsApi.ToString(), q)
@@ -566,7 +576,28 @@ public partial class FilterViewModel : ObservableObject
             || ((card.HasDlss || card.HasAnyDlssStreamline) && TagMatches("DLSS", q))
             || (card.HasDlssd && TagMatches("Ray Reconstruction", q))
             || (card.HasDlssg && TagMatches("Frame Generation", q))
-            || (card.HasStreamline && TagMatches("Streamline", q));
+            || (card.HasStreamline && TagMatches("Streamline", q))
+            || (card.HasDlssnr && (TagMatches("Neural Rendering", q) || TagMatches("DLSS 5", q) || TagMatches("DLSS5", q)))
+            || (card.IsOsInstalled && TagMatches("OptiScaler", q))
+            || (card.IsRsInstalled && TagMatches("ReShade", q))
+            || (card.IsRdxInstalled && TagMatches("RenoDX", q))
+            || (card.IsLumaInstalled && TagMatches("Luma", q))
+            || (card.IsUlInstalled && TagMatches("ReLimiter", q))
+            || (card.IsDcInstalled && (TagMatches("Display Commander", q) || TagMatches("DC", q)))
+            || (card.IsDofFixInstalled && (TagMatches("DOF Fix", q) || TagMatches("DOFFix", q)))
+            || (card.IsRefInstalled && (TagMatches("RE Framework", q) || TagMatches("REFramework", q)))
+            || (card.IsDxvkInstalled && TagMatches("DXVK", q))
+            || (card.IsGyro4AllInstalled && TagMatches("Gyro4All", q))
+            || (card.MfgAdaInstalled && (TagMatches("MFG Unlock", q) || TagMatches("MFG", q)))
+            || (card.Rtx40MfgInstalled && (TagMatches("Universal MFG", q) || TagMatches("Universal MFG Unlocker", q) || TagMatches("RTX 40 MFG", q) || TagMatches("MFG", q))))
+            return true;
+
+        if (extraTags != null)
+        {
+            foreach (var tag in extraTags(card))
+                if (TagMatches(tag, q)) return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -717,7 +748,7 @@ public partial class FilterViewModel : ObservableObject
                 var kept = new List<GameCardViewModel>(filtered.Count);
                 for (int i = 0; i < filtered.Count; i++)
                 {
-                    if (wholeWordFlags[i] || MatchesSearchOutsideName(filtered[i], preparedQuery.Compact))
+                    if (wholeWordFlags[i] || MatchesSearchOutsideName(filtered[i], preparedQuery.Compact, InstalledTagsLookup))
                         kept.Add(filtered[i]);
                 }
                 filtered = kept;

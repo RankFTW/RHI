@@ -2,11 +2,11 @@
 
 Written by `python tools/i18n.py extract` (CI runs it on every push to main). See [docs/translating.md](../../docs/translating.md) to help.
 
-English strings: 5412
+English strings: 5425
 
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
-| de | Deutsch | 100% (5412 of 5412) | 0 | 43 |
-| fr | Français | 100% (5412 of 5412) | 0 | 0 |
-| sco | Scots | 100% (5412 of 5412) | 0 | 10 |
-| zh-CN | 简体中文 | 97% (5251 of 5412) | 161 | 15 |
+| de | Deutsch | 100% (5425 of 5425) | 0 | 44 |
+| fr | Français | 100% (5411 of 5425) | 14 | 1 |
+| sco | Scots | 100% (5425 of 5425) | 0 | 11 |
+| zh-CN | 简体中文 | 97% (5250 of 5425) | 175 | 16 |

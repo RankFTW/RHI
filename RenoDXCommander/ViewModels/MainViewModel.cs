@@ -773,6 +773,21 @@ public partial class MainViewModel : ObservableObject
         set => _filterViewModel.FavouriteCount = value;
     }
 
+    /// <summary>Pure in-memory installed Extras / unlock / Tuned tags for universal search.</summary>
+    private IEnumerable<string> GetInstalledSearchTags(GameCardViewModel card)
+    {
+        var name = card.GameName;
+        var store = card.Source ?? "";
+        if (GetBfiPresenterInstalledAs(name, store) != null) { yield return "BFI"; yield return "BFI Presenter"; }
+        if (GetRtxEncoreInstalledAs(name, store) != null) { yield return "RTX Encore"; yield return "Encore"; }
+        if (GetDeInstalledAs(name, store) != null) yield return "DLSS Enabler";
+        if (GetDgVoodooStandalone(name, store)) { yield return "dgVoodoo2"; yield return "dgVoodoo"; }
+        if (GetDlssg2030Installed(name, store) || GetDlssg2030InstalledAs(name, store) != null)
+        { yield return "20/30 FG"; yield return "20/30 FG Unlock"; yield return "DLSSG 20/30"; }
+        if (GetUalInstalledAs(name, store) != null) { yield return "ASI Loader"; yield return "Ultimate ASI Loader"; yield return "UAL"; }
+        if (TunedStateFor(card) != null) yield return "Tuned";
+    }
+
     public BatchObservableCollection<GameCardViewModel> DisplayedGames { get; } = new();
 
     public MainViewModel(
@@ -878,6 +893,7 @@ public partial class MainViewModel : ObservableObject
         // Wire up FilterViewModel to persist custom filters on change
         _filterViewModel.CustomFiltersChanged = () => SaveNameMappings();
         // Initialize FilterViewModel with the DisplayedGames collection
+        _filterViewModel.InstalledTagsLookup = GetInstalledSearchTags;
         _filterViewModel.Initialize(DisplayedGames);
         InitCollections();
         // Forward FilterViewModel property changes so UI bindings on MainViewModel still work

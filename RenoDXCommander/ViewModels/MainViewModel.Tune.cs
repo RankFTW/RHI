@@ -205,6 +205,8 @@ public partial class MainViewModel
             LumaInstalled = card.IsLumaInstalled,
             UlInstalled = card.IsUlInstalled,
             DcInstalled = card.IsDcInstalled,
+            IsDofFixEligible = card.IsDofFixEligible,
+            DofFixInstalled = card.IsDofFixInstalled,
             OsInstalled = card.IsOsInstalled,
             RsFileName = card.IsRsInstalled ? card.RsInstalledFile : null,
             DcFileName = card.IsDcInstalled ? card.DcInstalledFile : null,
