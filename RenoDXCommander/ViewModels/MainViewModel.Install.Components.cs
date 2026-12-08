@@ -1073,6 +1073,9 @@ public partial class MainViewModel
             var dcRecord = _auxInstaller.FindRecord(card.GameName, card.InstallPath, "DisplayCommander");
             if (dcRecord != null)
                 _auxInstaller.RemoveRecord(dcRecord);
+            // Records of this game + store at an old folder (game moved) would let BuildCards'
+            // path reconciliation copy DC back from there on the next launch
+            _auxInstaller.RemoveOtherPathRecords(card.GameName, card.Source ?? "", "DisplayCommander", card.InstallPath);
 
             // Restore driver FPS limiter inheritance (delete per-game override set on install), unless Settings says leave it alone
             if (Settings.LimiterTurnsOffDriverFps)

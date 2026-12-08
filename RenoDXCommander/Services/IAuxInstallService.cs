@@ -40,6 +40,18 @@ public interface IAuxInstallService
     void RemoveRecord(AuxInstalledRecord record);
 
     /// <summary>
+    /// Path reconciliation: moves <paramref name="record"/> from its current InstallPath to
+    /// <paramref name="newPath"/> in one write (the old-path entry is removed, not left behind).
+    /// </summary>
+    void MoveRecordPath(AuxInstalledRecord record, string newPath);
+
+    /// <summary>
+    /// Removes every record of this game + store + add-on type whose InstallPath isn't
+    /// <paramref name="keepPath"/> (stale entries left by older path reconciliation). Returns the count.
+    /// </summary>
+    int RemoveOtherPathRecords(string gameName, string store, string addonType, string keepPath);
+
+    /// <summary>
     /// Install folder migration: points every record of <paramref name="gameName"/> at
     /// <paramref name="oldPath"/> to <paramref name="newPath"/>. A record already at the new path
     /// wins (the old one is dropped). Returns how many records changed.

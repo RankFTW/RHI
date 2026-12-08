@@ -612,14 +612,7 @@ public partial class MainViewModel
             }
 
             // Look up aux records for this game
-            var rsRec = auxRecords.FirstOrDefault(r =>
-                r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase) &&
-                (r.AddonType == AuxInstallService.TypeReShade || r.AddonType == AuxInstallService.TypeReShadeNormal))
-                ?? auxRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                    r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase) &&
-                    (r.AddonType == AuxInstallService.TypeReShade || r.AddonType == AuxInstallService.TypeReShadeNormal));
+            var rsRec = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsReShadeRecord);
 
             // ── Path reconciliation for ReShade aux records ───────────────────────
             // Same Xbox/Microsoft Store path-change issue as RenoDX mod records above.
@@ -654,8 +647,7 @@ public partial class MainViewModel
                     _crashReporter.Log($"[BuildCards] RS path reconciliation: '{game.Name}' path changed '{oldRsPath}' → '{installPath}', ReShade not found at either path");
                 }
 
-                rsRec.InstallPath = installPath;
-                _auxInstaller.SaveAuxRecord(rsRec);
+                _auxInstaller.MoveRecordPath(rsRec, installPath);
             }
 
             // Verify DB records against disk — if the file no longer exists the record is stale.
@@ -675,14 +667,7 @@ public partial class MainViewModel
             // IMPORTANT: Skip filenames that are already claimed by DC via its
             // AuxInstalledRecord or DLL override config, to avoid misidentifying
             // a renamed DC file as ReShade.
-            var dcRecForExclusion = auxRecords.FirstOrDefault(r =>
-                r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase) &&
-                r.AddonType == "DisplayCommander")
-                ?? auxRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                    r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase) &&
-                    r.AddonType == "DisplayCommander");
+            var dcRecForExclusion = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsDcRecord, removeStale: false);
             var dcClaimedFileName = dcRecForExclusion?.InstalledAs;
 
             if (rsRec == null)
@@ -1103,14 +1088,7 @@ public partial class MainViewModel
                     else
                     {
                         // Check for DC with custom DLL override name via AuxInstalledRecord
-                        var dcRec = auxRecords.FirstOrDefault(r =>
-                            r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                            r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase) &&
-                            r.AddonType == "DisplayCommander")
-                            ?? auxRecords.FirstOrDefault(r =>
-                                r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                                r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase) &&
-                                r.AddonType == "DisplayCommander");
+                        var dcRec = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsDcRecord);
 
                         // ── Path reconciliation for DC aux records ────────────────────
                         if (dcRec != null
@@ -1144,8 +1122,7 @@ public partial class MainViewModel
                                 _crashReporter.Log($"[BuildCards] DC path reconciliation: '{game.Name}' path changed, DC not found at either path");
                             }
 
-                            dcRec.InstallPath = installPath;
-                            _auxInstaller.SaveAuxRecord(dcRec);
+                            _auxInstaller.MoveRecordPath(dcRec, installPath);
                         }
 
                         if (dcRec != null && File.Exists(Path.Combine(dcRec.InstallPath, dcRec.InstalledAs)))
@@ -1171,14 +1148,7 @@ public partial class MainViewModel
             if (!string.IsNullOrEmpty(installPath) && Directory.Exists(installPath) && !newCard.Is32Bit)
             {
                 // First check for an existing tracking record
-                var osRec = auxRecords.FirstOrDefault(r =>
-                    r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                    r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase) &&
-                    r.AddonType == OptiScalerService.AddonType)
-                    ?? auxRecords.FirstOrDefault(r =>
-                        r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                        r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase) &&
-                        r.AddonType == OptiScalerService.AddonType);
+                var osRec = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsOsRecord);
 
                 // ── Path reconciliation for OptiScaler aux records ────────────────
                 if (osRec != null
@@ -1212,8 +1182,7 @@ public partial class MainViewModel
                         _crashReporter.Log($"[BuildCards] OS path reconciliation: '{game.Name}' path changed, OptiScaler not found at either path");
                     }
 
-                    osRec.InstallPath = installPath;
-                    _auxInstaller.SaveAuxRecord(osRec);
+                    _auxInstaller.MoveRecordPath(osRec, installPath);
                 }
 
                 // A record the old OptiScaler.ini fallback made for another mod's DLL (DLSS Enabler's ini +
@@ -1268,14 +1237,7 @@ public partial class MainViewModel
                                 CrashReporter.Log($"[BuildCards] Restored ReShade '{OptiScalerService.ReShadeCoexistName}' → '{resolvedName}' for {game.Name}");
 
                                 // Update ReShade tracking record
-                                var rsRecord = auxRecords.FirstOrDefault(r =>
-                                    r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                                    r.Store.Equals(game.Source ?? "", StringComparison.OrdinalIgnoreCase) &&
-                                    (r.AddonType == AuxInstallService.TypeReShade || r.AddonType == AuxInstallService.TypeReShadeNormal))
-                                    ?? auxRecords.FirstOrDefault(r =>
-                                        r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&
-                                        r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase) &&
-                                        (r.AddonType == AuxInstallService.TypeReShade || r.AddonType == AuxInstallService.TypeReShadeNormal));
+                                var rsRecord = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsReShadeRecord, removeStale: false);
                                 if (rsRecord != null)
                                 {
                                     rsRecord.InstalledAs = resolvedName;

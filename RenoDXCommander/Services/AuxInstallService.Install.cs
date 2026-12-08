@@ -554,6 +554,45 @@ public partial class AuxInstallService
     }
 
     /// <inheritdoc/>
+    public void MoveRecordPath(AuxInstalledRecord record, string newPath)
+    {
+        lock (SafeJsonFile.LockFor(DbPath))
+        {
+            var db = LoadDb();
+            var oldPath = record.InstallPath;
+            // Drop the old-path entry and any entry already at the new path (same game + type)
+            db.RemoveAll(r =>
+                r.GameName.Equals(record.GameName, StringComparison.OrdinalIgnoreCase) &&
+                r.AddonType.Equals(record.AddonType, StringComparison.OrdinalIgnoreCase) &&
+                (r.InstallPath.Equals(oldPath, StringComparison.OrdinalIgnoreCase) ||
+                 r.InstallPath.Equals(newPath, StringComparison.OrdinalIgnoreCase)));
+            record.InstallPath = newPath;
+            db.Add(record);
+            SaveDb(db);
+        }
+    }
+
+    /// <inheritdoc/>
+    public int RemoveOtherPathRecords(string gameName, string store, string addonType, string keepPath)
+    {
+        lock (SafeJsonFile.LockFor(DbPath))
+        {
+            var db = LoadDb();
+            int n = db.RemoveAll(r =>
+                r.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase) &&
+                r.Store.Equals(store ?? "", StringComparison.OrdinalIgnoreCase) &&
+                r.AddonType.Equals(addonType, StringComparison.OrdinalIgnoreCase) &&
+                !r.InstallPath.Equals(keepPath, StringComparison.OrdinalIgnoreCase));
+            if (n > 0)
+            {
+                SaveDb(db);
+                CrashReporter.Log($"[AuxInstallService.RemoveOtherPathRecords] '{gameName}' ({addonType}): removed {n} stale record(s) for other paths");
+            }
+            return n;
+        }
+    }
+
+    /// <inheritdoc/>
     public int RenameRecords(string oldName, string newName, string? installPath = null)
     {
         lock (SafeJsonFile.LockFor(DbPath))
