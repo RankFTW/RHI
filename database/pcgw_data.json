@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56253,
-  "generated": "2026-12-08T03:34:08Z",
+  "game_count": 56254,
+  "generated": "2026-12-08T05:34:08Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -148951,6 +148951,10 @@
     },
     "Smashing the Battle VR": {
       "steam_appid": 625770
+    },
+    "Smashing Toys": {
+      "steam_appid": 26710,
+      "engine": "Virtools"
     },
     "Smashmuck Champions": {
       "steam_appid": 218330
