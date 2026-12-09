@@ -178,7 +178,7 @@ public class AddonPackService : IAddonPackService
         if (pack != null)
         {
             var v = LoadAddonVersion(pack.PackageName);
-            return string.IsNullOrEmpty(v) ? null : $"v{v}";
+            return string.IsNullOrEmpty(v) ? null : (v.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? v : $"v{v}");
         }
         return null;
     }

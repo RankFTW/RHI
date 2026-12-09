@@ -161,21 +161,16 @@ internal static class AddonPickerUi
         filterRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         filterRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var pillWrap = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        var pillScroller = new ScrollViewer
-        {
-            Content = pillWrap,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-        };
-        Grid.SetColumn(pillScroller, 0);
-        filterRow.Children.Add(pillScroller);
+        var pillWrap = new WrapPanel { HorizontalSpacing = 6, VerticalSpacing = 6 };
+        Grid.SetColumn(pillWrap, 0);
+        filterRow.Children.Add(pillWrap);
 
         var summaryText = new TextBlock
         {
             FontSize = 11.5,
             Foreground = Brush(ResourceKeys.TextSecondaryBrush),
-            VerticalAlignment = VerticalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 5, 0, 0),
         };
         Grid.SetColumn(summaryText, 1);
         filterRow.Children.Add(summaryText);
