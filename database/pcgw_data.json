@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56256,
-  "generated": "2026-12-08T22:09:48Z",
+  "generated": "2026-12-09T00:09:48Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -92344,6 +92344,7 @@
       "engine": "Torque 2D"
     },
     "Laser Arena": {
+      "opengl": true,
       "config_path": "<path-to-game>\\main\\config.cfg",
       "engine": "Quake engine"
     },
