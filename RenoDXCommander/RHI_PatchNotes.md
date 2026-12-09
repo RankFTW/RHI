@@ -12,6 +12,8 @@
 - **New language: Brazilian Portuguese.** RHI can now be displayed in **Português (Brasil)** under **Settings › General › Language** (thanks to Lagarto). It downloads by itself, so it's in the list without an RHI update.
 
 ### Changes
+- **Redesigned ReShade Addon Picker & Addon Manager.** Both the global Addon Manager and per-game addon picker now use a wider two-column card grid matching the Shader Picker, with a pinned search bar, category filter pills (**All**, **Enabled**, **HDR & Display**, **Shader Toggling (REST)**, **Capture & Screenshots**, **3D, VR & Depth**, **Utilities & Input**, **Custom Addons**), live enabled counts, highlighted active cards, version badges, and a quick **Open Custom Folder** button.
+- **Added ReshadeEffectShaderToggler (REST Enhanced) by Pav-Osmolski** to the managed ReShade addon list (available immediately via the manifest).
 - **RHI.Cli shows and manages Neural Rendering.** `status` now reports the game's Neural Rendering method (such as GITC Uplift), its versions and which methods the game can use, `list` includes it, and `install` / `uninstall neural-rendering` work like the section's buttons, with `--method`, `--addon-version` and `--nr-dll-version` (issue #215, thanks to Mertuen).
 
 ### Bug Fixes

@@ -5441,5 +5441,15 @@
   "Target FPS when FG Mode is Dynamic (Follow Global, Max Refresh Rate, or a fixed FPS target).": "Target FPS when FG Mode is Dynamic (Follae Global, Max Refresh Rate, or a fixed FPS target).",
   "Defer while gaming": "Haud aff while gamin'",
   "Pause background update checks while a game launched through RHI is running, and run them once it closes.": "Pause background update checks while a game launched through RHI is runnin', an' run them aince it closes.",
-  "When On, RHI pauses all background update checks while a game launched through RHI is running and runs them once it closes.": "When On, RHI pauses aw background update checks while a game launched through RHI is runnin' an' runs them aince it closes."
+  "When On, RHI pauses all background update checks while a game launched through RHI is running and runs them once it closes.": "When On, RHI pauses aw background update checks while a game launched through RHI is runnin' an' runs them aince it closes.",
+  "3D, VR & Depth": "3D, VR & Depth",
+  "Capture & Screenshots": "Capture & Screenshots",
+  "Enabled ({0})": "On ({0})",
+  "HDR & Display": "HDR & Display",
+  "Local": "Local",
+  "No addons match your filter.": "Nae addons match yer filter.",
+  "Search addons...": "Rake addons...",
+  "Shader Toggling (REST)": "Shader Togglin' (REST)",
+  "Utilities & Input": "Utilities & Input",
+  "{0} of {1} enabled": "{0} o' {1} on"
 }

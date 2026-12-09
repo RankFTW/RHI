@@ -1693,9 +1693,15 @@
     },
     "rest-badassbaboon": {
       "packageName": "ReshadeEffectShaderToggler (REST) by BadassBaboon",
-      "description": "Updated fork of REST: applies ReShade effects at a chosen point in the frame (for example under the HUD) using groups of game shaders. Adds auto scene colour for DLSS and dynamic resolution games, Vulkan shader hunting, technique routing, HUD suppression and controller shortcuts. Requires ReShade 6.8 or newer. Choose this or the original REST by 4lex4nder, not both.",
+      "description": "Updated fork of REST: applies ReShade effects at a chosen point in the frame (for example under the HUD) using groups of game shaders. Adds auto scene colour for DLSS and dynamic resolution games, Vulkan shader hunting, technique routing, HUD suppression and controller shortcuts. Requires ReShade 6.8 or newer. Choose this or another REST variant, not multiple.",
       "releaseApiUrl": "https://api.github.com/repos/BadassBaboon/ReshadeEffectShaderToggler/releases/latest",
       "repositoryUrl": "https://github.com/BadassBaboon/ReshadeEffectShaderToggler"
+    },
+    "rest-pav-osmolski": {
+      "packageName": "ReshadeEffectShaderToggler (REST Enhanced) by Pav-Osmolski",
+      "description": "Enhanced fork of REST for ReShade 6.8+: applies selected ReShade effects at specific points in a game's rendering pipeline. Supports shader groups, render-target injection and automatic scene-colour injection for upscaled paths such as DLSS, keeping effects below later fog, post-processing and UI. Choose this or another REST variant, not multiple.",
+      "downloadUrl": "https://github.com/Pav-Osmolski/ReshadeEffectShaderToggler/releases/download/v1.7.8.680/REST-Enhanced-Modern-v1.7.8.680.zip",
+      "repositoryUrl": "https://github.com/Pav-Osmolski/ReshadeEffectShaderToggler"
     },
     "bfi-presenter": {
       "packageName": "BFI Presenter",

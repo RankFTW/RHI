@@ -10,8 +10,7 @@ namespace RenoDXCommander;
 
 /// <summary>
 /// Builds and shows the per-game addon selection ContentDialog.
-/// Same toggle-only pattern as AddonManagerDialog: toggle on downloads if needed + enables,
-/// toggle off disables (files stay in staging for global use).
+/// Uses the shared categorized two-column card grid (<see cref="AddonPickerUi"/>).
 /// </summary>
 public static class AddonPopupHelper
 {
@@ -59,112 +58,26 @@ public static class AddonPopupHelper
                 MinWidth = 750,
                 RequestedTheme = ElementTheme.Dark,
             };
+            emptyDlg.Resources["ContentDialogMaxWidth"] = 960.0;
             await DialogService.ShowSafeAsync(emptyDlg);
             return null;
         }
 
         var selected = new HashSet<string>(currentSelection ?? [], StringComparer.OrdinalIgnoreCase);
-        var toggles = new List<(string PackageName, ToggleSwitch Toggle)>();
 
-        var panel = new StackPanel { Spacing = 8 };
+        var layout = AddonPickerUi.Build(
+            availableAddons,
+            addonPackService,
+            entry => selected.Contains(entry.PackageName),
+            "");
 
-        // Folder link at top
-        var customFolderPath = RhiPaths.Combine("Custom", "Addons");
-        var folderLink = new HyperlinkButton
+        foreach (var handle in layout.Cards)
         {
-            Content = L("Place custom .addon64/.addon32 files here"),
-            FontSize = 11,
-            Foreground = Brush(ResourceKeys.AccentBlueBrush),
-            Padding = new Thickness(0),
-            Margin = new Thickness(0, 0, 0, 4),
-        };
-        folderLink.Click += (_, _) =>
-        {
-            try
-            {
-                Directory.CreateDirectory(customFolderPath);
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = customFolderPath,
-                    UseShellExecute = true,
-                });
-            }
-            catch (Exception ex) { CrashReporter.Log($"[AddonPopupHelper.ShowAsync] Failed to open custom addon folder '{customFolderPath}' — {ex.Message}"); }
-        };
-        panel.Children.Add(folderLink);
+            var h = handle;
+            var entry = h.Entry;
+            var isCustom = entry.SectionId.StartsWith("custom-", StringComparison.OrdinalIgnoreCase);
 
-        // Separate managed and custom addons
-        var managedAddons = availableAddons.Where(a => !a.SectionId.StartsWith("custom-", StringComparison.OrdinalIgnoreCase)).ToList();
-        var customAddonsList = availableAddons.Where(a => a.SectionId.StartsWith("custom-", StringComparison.OrdinalIgnoreCase)).ToList();
-
-        foreach (var entry in managedAddons)
-        {
-            var isDownloaded = addonPackService.IsDownloaded(entry.PackageName);
-            var isSelected = selected.Contains(entry.PackageName);
-
-            // Left side: name (with green ✓ if downloaded) + description
-            var textPanel = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-
-            var nameRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            nameRow.Children.Add(new TextBlock
-            {
-                Text = entry.PackageName,
-                FontSize = 13,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = Brush(ResourceKeys.TextPrimaryBrush),
-            });
-            var versionLabel = addonPackService.GetVersionLabel(entry.SectionId);
-            if (!string.IsNullOrEmpty(versionLabel))
-                nameRow.Children.Add(new TextBlock
-                {
-                    Text = versionLabel,
-                    FontSize = 11,
-                    Foreground = Brush(ResourceKeys.TextSecondaryBrush),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Opacity = 0.7,
-                });
-            var tickMark = new TextBlock
-            {
-                Text = "✓",
-                FontSize = 13,
-                Foreground = Brush(ResourceKeys.AccentGreenBrush),
-                VerticalAlignment = VerticalAlignment.Center,
-                Visibility = isDownloaded ? Visibility.Visible : Visibility.Collapsed,
-            };
-            ToolTipService.SetToolTip(tickMark, L("Downloaded."));
-            nameRow.Children.Add(tickMark);
-            textPanel.Children.Add(nameRow);
-
-            if (!string.IsNullOrEmpty(entry.PackageDescription))
-            {
-                textPanel.Children.Add(new TextBlock
-                {
-                    Text = L(entry.PackageDescription),
-                    FontSize = 11,
-                    Opacity = 0.6,
-                    Foreground = Brush(ResourceKeys.TextPrimaryBrush),
-                    TextWrapping = TextWrapping.Wrap,
-                    MaxWidth = 450,
-                });
-            }
-
-            if (!string.IsNullOrEmpty(entry.RepositoryUrl)
-                && !entry.SectionId.StartsWith("custom-", StringComparison.OrdinalIgnoreCase))
-            {
-                textPanel.Children.Add(new HyperlinkButton
-                {
-                    Content = L("How to use"),
-                    NavigateUri = new Uri(entry.RepositoryUrl),
-                    FontSize = 11,
-                    Foreground = Brush(ResourceKeys.AccentBlueBrush),
-                    Padding = new Thickness(0),
-                });
-            }
-
-            // Right side: toggle — same behavior as global manager
-            bool suppressToggle = false;
-
-            // Determine if this entry is blocked by mutual exclusivity (dlss5 ↔ dlss-sf, mfgunlock ↔ RTX40MFG.asi)
+            // Mutual exclusivity checks (dlss5 ↔ dlss-sf, mfgunlock ↔ RTX40MFG.asi / Extras)
             bool isMutuallyExclusive = entry.SectionId.Equals("renodx-dlss5", StringComparison.OrdinalIgnoreCase)
                                     || entry.SectionId.Equals("renodx-dlss-sf", StringComparison.OrdinalIgnoreCase)
                                     || entry.SectionId.Equals("mfgunlock", StringComparison.OrdinalIgnoreCase);
@@ -174,247 +87,144 @@ public static class AddonPopupHelper
                 ? "DLSS5 Tool" : null;
             bool peerIsSelected = mutualExclusivePeer != null && selected.Contains(mutualExclusivePeer);
 
-            // Note: "mfgunlock" is hidden from this picker since v2.7.6 (AddonPackService pickerHiddenIds); MFG Unlock
-            // is installed from Extras, where ExtraBlocker / 64-bit / anti-cheat checks apply. These checks only
-            // matter if it is ever shown here again.
-            // Universal MFG Unlocker conflict — MFG Ada Unlock blocked when new standalone DLL version is installed
             bool rtx40MfgConflict = entry.SectionId.Equals("mfgunlock", StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrEmpty(installPath)
                 && Rtx40MfgService.KnownProxyNames.Any(n =>
                 {
                     var candidate = Path.Combine(installPath, n);
-                    if (!File.Exists(candidate)) return false;
-                    // Confirm it's actually RTXMFG by checking the sentinel
-                    return File.Exists(candidate + ".original");
+                    return File.Exists(candidate) && File.Exists(candidate + ".original");
                 });
             if (rtx40MfgConflict) peerIsSelected = true;
 
-            // Extras button conflict — MFG Ada Unlock blocked when already installed directly via Extras
             bool extrasInstalledConflict = entry.SectionId.Equals("mfgunlock", StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrEmpty(installPath)
                 && File.Exists(Path.Combine(ModInstallService.GetAddonDeployPath(installPath), "renodx-mfgunlock.addon64"));
             if (extrasInstalledConflict) peerIsSelected = true;
 
-            var toggle = new ToggleSwitch
-            {
-                IsOn = isSelected,
-                OnContent = L("On"),
-                OffContent = L("Off"),
-                VerticalAlignment = VerticalAlignment.Center,
-                IsEnabled = !peerIsSelected,
-                Opacity = peerIsSelected ? 0.35 : 1.0,
-            };
             if (peerIsSelected)
-                ToolTipService.SetToolTip(toggle, rtx40MfgConflict
+            {
+                h.Toggle.IsEnabled = false;
+                h.Toggle.Opacity = 0.35;
+                ToolTipService.SetToolTip(h.Toggle, rtx40MfgConflict
                     ? L("Universal MFG Unlocker is already installed and conflicts with this addon. Remove it from the Extras section first.")
                     : extrasInstalledConflict
                     ? L("MFG Unlock is installed from the Extras section. Remove it there to change it here.")
                     : L("Disable {0} first to enable this addon.", mutualExclusivePeer));
+            }
 
-            // Capture for the lambda
-            var capturedEntry = entry;
-            var capturedTickMark = tickMark;
-            var isCustomAddon = entry.SectionId.StartsWith("custom-", StringComparison.OrdinalIgnoreCase);
-
-            toggle.Toggled += async (s, ev) =>
+            h.Toggle.Toggled += async (_, _) =>
             {
-                if (suppressToggle) return;
+                if (h.SuppressToggle) return;
 
-                if (toggle.IsOn)
+                if (h.Toggle.IsOn)
                 {
-                    // Download if not already staged (skip for custom addons — they're local files)
-                    if (!isCustomAddon && !addonPackService.IsDownloaded(capturedEntry.PackageName))
+                    h.ErrorText.Visibility = Visibility.Collapsed;
+                    if (!isCustom && !addonPackService.IsDownloaded(entry.PackageName))
                     {
-                        toggle.IsEnabled = false;
+                        h.Toggle.IsEnabled = false;
+                        h.StatusText.Visibility = Visibility.Visible;
+                        string? failure = null;
                         try
                         {
-                            await addonPackService.DownloadAddonAsync(capturedEntry);
-                            capturedTickMark.Visibility = Visibility.Visible;
+                            await addonPackService.DownloadAddonAsync(entry);
+                            if (!addonPackService.IsDownloaded(entry.PackageName))
+                                failure = L("Download failed. Check your connection and try again.");
                         }
-                        catch
+                        catch (Exception ex)
                         {
-                            suppressToggle = true;
-                            toggle.IsOn = false;
-                            suppressToggle = false;
-                            toggle.IsEnabled = true;
+                            CrashReporter.Log($"[AddonPopupHelper] Download failed for '{entry.PackageName}' — {ex.Message}");
+                            failure = L("Download failed: {0}", ex.Message);
+                        }
+                        finally
+                        {
+                            h.StatusText.Visibility = Visibility.Collapsed;
+                        }
+
+                        if (failure != null)
+                        {
+                            h.ErrorText.Text = failure;
+                            h.ErrorText.Visibility = Visibility.Visible;
+                            h.SuppressToggle = true;
+                            h.Toggle.IsOn = false;
+                            h.SuppressToggle = false;
+                            h.Toggle.IsEnabled = true;
                             return;
                         }
-                        toggle.IsEnabled = true;
+                        h.TickMark.Visibility = Visibility.Visible;
+                        h.Toggle.IsEnabled = true;
                     }
                 }
             };
 
-            // Wire mutual exclusivity — when this toggle turns on, grey out the peer
             if (isMutuallyExclusive && mutualExclusivePeer != null)
             {
                 var capturedPeerName = mutualExclusivePeer;
-                toggle.Toggled += (s, ev) =>
+                h.Toggle.Toggled += (_, _) =>
                 {
-                    if (suppressToggle) return;
-                    var peer = toggles.FirstOrDefault(t => t.PackageName.Equals(capturedPeerName, StringComparison.OrdinalIgnoreCase));
-                    if (peer.Toggle != null)
+                    if (h.SuppressToggle) return;
+                    var peer = layout.Cards.FirstOrDefault(c => c.Entry.PackageName.Equals(capturedPeerName, StringComparison.OrdinalIgnoreCase));
+                    if (peer != null)
                     {
-                        peer.Toggle.IsEnabled = !toggle.IsOn;
-                        peer.Toggle.Opacity = toggle.IsOn ? 0.35 : 1.0;
-                        if (toggle.IsOn)
-                            ToolTipService.SetToolTip(peer.Toggle, L("Disable {0} first to enable this addon.", entry.PackageName));
-                        else
-                            ToolTipService.SetToolTip(peer.Toggle, null);
+                        peer.Toggle.IsEnabled = !h.Toggle.IsOn;
+                        peer.Toggle.Opacity = h.Toggle.IsOn ? 0.35 : 1.0;
+                        ToolTipService.SetToolTip(peer.Toggle, h.Toggle.IsOn
+                            ? L("Disable {0} first to enable this addon.", entry.PackageName)
+                            : null);
                     }
                 };
             }
 
-            toggles.Add((entry.PackageName, toggle));
-
-            // If already selected but not yet downloaded (e.g. added to selection on a previous session
-            // before staging completed), trigger the download now so it's ready when the dialog closes.
-            if (isSelected && !isCustomAddon && !addonPackService.IsDownloaded(capturedEntry.PackageName))
+            // If already selected but not yet downloaded, trigger staging download in the background
+            if (h.Toggle.IsOn && !isCustom && !addonPackService.IsDownloaded(entry.PackageName))
             {
-                toggle.IsEnabled = false;
+                h.Toggle.IsEnabled = false;
+                h.StatusText.Visibility = Visibility.Visible;
+                var capturedPeerBlocked = peerIsSelected;
                 _ = Task.Run(async () =>
                 {
                     try
                     {
-                        await addonPackService.DownloadAddonAsync(capturedEntry);
-                        toggle.DispatcherQueue?.TryEnqueue(() => capturedTickMark.Visibility = Visibility.Visible);
+                        await addonPackService.DownloadAddonAsync(entry);
+                        h.Toggle.DispatcherQueue?.TryEnqueue(() => h.TickMark.Visibility = Visibility.Visible);
                     }
-                    catch (Exception ex) { CrashReporter.Log($"[AddonPopupHelper.ShowAsync] Addon download failed for '{capturedEntry.PackageName}' — {ex.Message}"); }
+                    catch (Exception ex)
+                    {
+                        CrashReporter.Log($"[AddonPopupHelper.ShowAsync] Addon download failed for '{entry.PackageName}' — {ex.Message}");
+                    }
                     finally
                     {
-                        toggle.DispatcherQueue?.TryEnqueue(() => toggle.IsEnabled = !peerIsSelected);
+                        h.Toggle.DispatcherQueue?.TryEnqueue(() =>
+                        {
+                            h.StatusText.Visibility = Visibility.Collapsed;
+                            h.Toggle.IsEnabled = !capturedPeerBlocked;
+                        });
                     }
                 });
             }
-
-            // Compose the row
-            var rowGrid = new Grid { ColumnSpacing = 12 };
-            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(textPanel, 0);
-            Grid.SetColumn(toggle, 1);
-            rowGrid.Children.Add(textPanel);
-            rowGrid.Children.Add(toggle);
-
-            panel.Children.Add(new Border
-            {
-                Child = rowGrid,
-                Padding = new Thickness(10, 8, 10, 8),
-                CornerRadius = new CornerRadius(6),
-                Background = Brush(ResourceKeys.SurfaceRaisedBrush),
-                BorderBrush = Brush(ResourceKeys.BorderSubtleBrush),
-                BorderThickness = new Thickness(1),
-            });
         }
-
-        // Custom addons section
-        if (customAddonsList.Count > 0)
-        {
-            panel.Children.Add(new TextBlock
-            {
-                Text = L("Custom Addons"),
-                FontSize = 12,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = Brush(ResourceKeys.TextPrimaryBrush),
-                Opacity = 0.6,
-                Margin = new Thickness(0, 12, 0, 4),
-            });
-
-            foreach (var entry in customAddonsList)
-            {
-                var isSelected = selected.Contains(entry.PackageName);
-
-                var textPanel = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-                var nameRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-                nameRow.Children.Add(new TextBlock
-                {
-                    Text = entry.PackageName,
-                    FontSize = 13,
-                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                    Foreground = Brush(ResourceKeys.TextPrimaryBrush),
-                });
-                var localTick = new TextBlock
-                {
-                    Text = "✓",
-                    FontSize = 13,
-                    Foreground = Brush(ResourceKeys.AccentGreenBrush),
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
-                ToolTipService.SetToolTip(localTick, L("Local file."));
-                nameRow.Children.Add(localTick);
-                textPanel.Children.Add(nameRow);
-
-                if (!string.IsNullOrEmpty(entry.PackageDescription))
-                {
-                    textPanel.Children.Add(new TextBlock
-                    {
-                        Text = L(entry.PackageDescription),
-                        FontSize = 11,
-                        Opacity = 0.6,
-                        Foreground = Brush(ResourceKeys.TextPrimaryBrush),
-                        TextWrapping = TextWrapping.Wrap,
-                        MaxWidth = 450,
-                    });
-                }
-
-                bool suppressToggle = false;
-                var toggle = new ToggleSwitch
-                {
-                    IsOn = isSelected,
-                    OnContent = L("On"),
-                    OffContent = L("Off"),
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
-                toggle.Toggled += (s, ev) => { if (suppressToggle) return; };
-                toggles.Add((entry.PackageName, toggle));
-
-                var rowGrid = new Grid { ColumnSpacing = 12 };
-                rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                Grid.SetColumn(textPanel, 0);
-                Grid.SetColumn(toggle, 1);
-                rowGrid.Children.Add(textPanel);
-                rowGrid.Children.Add(toggle);
-
-                panel.Children.Add(new Border
-                {
-                    Child = rowGrid,
-                    Padding = new Thickness(10, 8, 10, 8),
-                    CornerRadius = new CornerRadius(6),
-                    Background = Brush(ResourceKeys.SurfaceRaisedBrush),
-                    BorderBrush = Brush(ResourceKeys.BorderSubtleBrush),
-                    BorderThickness = new Thickness(1),
-                });
-            }
-        }
-
-        var scrollViewer = new ScrollViewer
-        {
-            Content = panel,
-            MaxHeight = 600,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-        };
 
         var dlg = new ContentDialog
         {
             Title = L("Select Addons"),
-            Content = scrollViewer,
+            Content = layout.Root,
             PrimaryButtonText = L("Deploy"),
             CloseButtonText = L("Cancel"),
             XamlRoot = xamlRoot,
             Background = Brush(ResourceKeys.SurfaceOverlayBrush),
-            MinWidth = 750,
+            MinWidth = 860,
             RequestedTheme = ElementTheme.Dark,
         };
+        dlg.Resources["ContentDialogMaxWidth"] = 960.0;
 
         var dialogResult = await DialogService.ShowSafeAsync(dlg);
         if (dialogResult != ContentDialogResult.Primary)
             return null;
 
         var confirmed = new List<string>();
-        foreach (var (packageName, toggle) in toggles)
+        foreach (var h in layout.Cards)
         {
-            if (toggle.IsOn)
-                confirmed.Add(packageName);
+            if (h.Toggle.IsOn)
+                confirmed.Add(h.Entry.PackageName);
         }
         return confirmed;
     }

@@ -1419,6 +1419,8 @@ public class AddonPackService : IAddonPackService
             if (!releaseEl.TryGetProperty("assets", out var assetsEl)) return (null, null, tag);
 
             string? addon64 = null, addon32 = null, zip = null;
+            long bestZipSize = -1;
+            bool bestZipIsConfig = true;
             foreach (var asset in assetsEl.EnumerateArray())
             {
                 var name = asset.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
@@ -1427,7 +1429,18 @@ public class AddonPackService : IAddonPackService
 
                 if (name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)) addon64 ??= url;
                 else if (name.EndsWith(".addon32", StringComparison.OrdinalIgnoreCase)) addon32 ??= url;
-                else if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) zip ??= url;
+                else if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    long size = asset.TryGetProperty("size", out var sz) && sz.ValueKind == JsonValueKind.Number ? sz.GetInt64() : 0;
+                    bool isConfig = name.Contains("config", StringComparison.OrdinalIgnoreCase);
+                    // Prefer non-config zips over config-only zips, and larger zips (the actual addon archive) over tiny ones
+                    if (zip == null || (bestZipIsConfig && !isConfig) || (bestZipIsConfig == isConfig && size > bestZipSize))
+                    {
+                        zip = url;
+                        bestZipSize = size;
+                        bestZipIsConfig = isConfig;
+                    }
+                }
             }
 
             // Primary URL: addon64 (or zip fallback when no explicit addon64)
