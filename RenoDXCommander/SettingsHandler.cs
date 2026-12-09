@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
@@ -307,6 +307,7 @@ public partial class SettingsHandler
 
         // G-Sync Enable (+ the per-monitor ⚙)
         EnsureGSyncMonitorsCog();
+        EnsureBackgroundFpsCog();
         _window.GSyncEnableCombo.ItemsSource = DlssPresetService.GSyncEnableOptions.Select(o => L(o.Name)).ToArray();
         var gsyncEnableIdx = Array.FindIndex(DlssPresetService.GSyncEnableOptions, o => o.Value == snapshot.GSyncEnabled);
         _window.GSyncEnableCombo.SelectedIndex = gsyncEnableIdx >= 0 ? gsyncEnableIdx : 0;
@@ -328,6 +329,13 @@ public partial class SettingsHandler
         }
         _window.FpsLimitCombo.ItemsSource = fpsItems.ToArray();
         _window.FpsLimitCombo.SelectedIndex = fpsIdx >= 0 ? fpsIdx : 0;
+        if (_backgroundFpsCog != null)
+        {
+            var bgFps = snapshot.BackgroundFpsLimit ?? 0;
+            ToolTipService.SetToolTip(_backgroundFpsCog, bgFps == 0
+                ? L("Background Application Max Frame Rate: Off")
+                : L("Background Application Max Frame Rate: {0} FPS", bgFps));
+        }
 
         // Preferred Refresh Rate
         _window.PreferredRefreshRateCombo.ItemsSource = DlssPresetService.PreferredRefreshRateOptions.Select(o => L(o.Name)).ToArray();

@@ -17,6 +17,7 @@ public record NvApiSettingsSnapshot
 
     // FPS & Refresh
     public uint? FpsLimit { get; init; }
+    public uint? BackgroundFpsLimit { get; init; }
     public uint? PreferredRefreshRate { get; init; }
 
     // DMFG

@@ -34,7 +34,8 @@ public partial class DetailPanelBuilder
         uint? PerGameFpsLimit, uint GlobalFpsLimit,
         bool IsAdmin,
         int? LodBias = null, uint AnisoLevel = 0, uint? TextureQuality = null,
-        int? GlobalLodBias = null, uint GlobalAnisoLevel = 0, uint? GlobalTextureQuality = null);
+        int? GlobalLodBias = null, uint GlobalAnisoLevel = 0, uint? GlobalTextureQuality = null,
+        uint? PerGameBackgroundFpsLimit = null, uint GlobalBackgroundFpsLimit = 0);
 
     private const string DriverSummaryTag = "DriverSummary";   // collapsed-only header summary
 
@@ -205,7 +206,9 @@ public partial class DetailPanelBuilder
                         TextureQuality:           svc.GetTextureQuality(gameName, installPath),
                         GlobalLodBias:            svc.GetGlobalLodBias(),
                         GlobalAnisoLevel:         svc.GetGlobalAnisoLevel(),
-                        GlobalTextureQuality:     svc.GetGlobalTextureQuality());
+                        GlobalTextureQuality:     svc.GetGlobalTextureQuality(),
+                        PerGameBackgroundFpsLimit: svc.GetPerGameBackgroundFpsLimit(gameName, installPath),
+                        GlobalBackgroundFpsLimit:  svc.GetGlobalBackgroundFpsLimit());
                 }, scanCt);
                 using var delayCts = new CancellationTokenSource();
                 var delayTask = Task.Delay(5000, delayCts.Token);
@@ -311,6 +314,8 @@ public partial class DetailPanelBuilder
                 summaryEntries.Add((L("G-Sync"), L("Off")));
             if (data.PerGameFpsLimit is uint capFps)
                 summaryEntries.Add((L("FPS Limit"), capFps == 0 ? L("Off") : $"{capFps}"));
+            if (data.PerGameBackgroundFpsLimit is uint bgCapFps)
+                summaryEntries.Add((L("BG FPS"), bgCapFps == 0 ? L("Off") : $"{bgCapFps}"));
             if (data.LodBias is int lod)
                 summaryEntries.Add((L("LOD Bias"), DlssPresetService.FormatLodBias(lod)));
             if (data.AnisoLevel != 0)
@@ -849,7 +854,65 @@ public partial class DetailPanelBuilder
                         CrashReporter.Log($"[DetailPanelBuilder.FpsLimitCombo] Error for '{capturedName}' — {ex.Message}");
                     }
                 };
-                powerCol.Children.Add(fpsCombo);
+                // Put the FPS Limit combo and the Background FPS cog side by side
+                uint? currentBgFps = d.PerGameBackgroundFpsLimit;
+                uint globalBgFps = d.GlobalBackgroundFpsLimit;
+
+                string BgFpsTooltip(uint? perGame, uint globalVal) => perGame switch
+                {
+                    null => L("Background FPS Limit: Global ({0})", globalVal == 0 ? L("Off") : L("{0} FPS", globalVal)),
+                    0    => L("Background FPS Limit: Off (game override)"),
+                    var v => L("Background FPS Limit: {0} FPS (game override)", v),
+                };
+
+                var bgFpsCog = CogDialog.MakeCogButton(BgFpsTooltip(currentBgFps, globalBgFps));
+                bgFpsCog.Height = 32;
+                bgFpsCog.MinWidth = 32;
+                bgFpsCog.Padding = new Thickness(6, 0, 6, 0);
+                bgFpsCog.VerticalAlignment = VerticalAlignment.Stretch;
+                if (currentBgFps.HasValue)
+                    bgFpsCog.Foreground = UIFactory.Brush(ResourceKeys.AccentBlueBrush);
+
+                bgFpsCog.Click += async (_, _) =>
+                {
+                    try
+                    {
+                        var xr = bgFpsCog.XamlRoot ?? _window.Content.XamlRoot;
+                        if (xr == null) return;
+                        await SettingsHandler.ShowBackgroundFpsDialogAsync(
+                            xr,
+                            nvidiaPresetService,
+                            capturedName,
+                            installPathSafe,
+                            onChanged: newVal =>
+                            {
+                                currentBgFps = newVal;
+                                globalBgFps = nvidiaPresetService.GetGlobalBackgroundFpsLimit();
+                                ToolTipService.SetToolTip(bgFpsCog, BgFpsTooltip(currentBgFps, globalBgFps));
+                                bgFpsCog.Foreground = UIFactory.Brush(currentBgFps.HasValue
+                                    ? ResourceKeys.AccentBlueBrush
+                                    : ResourceKeys.TextSecondaryBrush);
+                                PatchDriverSummary(snap => snap with
+                                {
+                                    PerGameBackgroundFpsLimit = currentBgFps,
+                                    GlobalBackgroundFpsLimit = globalBgFps,
+                                });
+                            });
+                    }
+                    catch (Exception ex)
+                    {
+                        CrashReporter.Log($"[DetailPanelBuilder.BackgroundFpsCog] Error for '{capturedName}' — {ex.Message}");
+                    }
+                };
+
+                var fpsRow = new Grid { ColumnSpacing = 4 };
+                fpsRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                fpsRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                Grid.SetColumn(fpsCombo, 0);
+                Grid.SetColumn(bgFpsCog, 1);
+                fpsRow.Children.Add(fpsCombo);
+                fpsRow.Children.Add(bgFpsCog);
+                powerCol.Children.Add(fpsRow);
                 fpsInit = false;
             }
 

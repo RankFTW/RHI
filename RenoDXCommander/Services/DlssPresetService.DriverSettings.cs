@@ -47,6 +47,7 @@ public partial class DlssPresetService
 
     // FPS Limiter V3 (global)
     private const uint FPS_LIMITER_V3_ID = 0x10835002;        // Off=0x00, value=FPS cap as uint
+    private const uint BACKGROUND_FPS_LIMITER_ID = 0x10835005; // Background Application Max Frame Rate (Off=0x00, value=FPS cap as uint)
 
     // ── VSync option arrays ───────────────────────────────────────────────────
 
@@ -173,6 +174,19 @@ public partial class DlssPresetService
         (N("275 FPS (300Hz VRR Cap)"), 275),
         (N("324 FPS (360Hz VRR Cap)"), 324),
         (N("416 FPS (480Hz VRR Cap)"), 416),
+        (N("Custom..."), uint.MaxValue),
+    ];
+
+    public static readonly (string Name, uint Value)[] BackgroundFpsLimiterPresets =
+    [
+        (N("Off"), 0),
+        (N("5 FPS"), 5),
+        (N("10 FPS"), 10),
+        (N("15 FPS"), 15),
+        (N("20 FPS"), 20),
+        (N("30 FPS"), 30),
+        (N("40 FPS"), 40),
+        (N("60 FPS"), 60),
         (N("Custom..."), uint.MaxValue),
     ];
 
@@ -848,6 +862,50 @@ $destroyDel.Invoke($hSession) | Out-Null
         }
     }
 
+    /// <summary>Gets the global Background Application Max Frame Rate (0x10835005). Returns 0 (Off) by default.</summary>
+    public uint GetGlobalBackgroundFpsLimit()
+    {
+        if (!_isSupported || _session == null) return 0;
+        try
+        {
+            var baseProfile = _session.BaseProfile;
+            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == BACKGROUND_FPS_LIMITER_ID);
+            if (setting?.CurrentValue is uint val) return val;
+            var sessionHandle = GetHandlePtr(_session.Handle);
+            var profileHandle = GetHandlePtr(baseProfile.Handle);
+            if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
+            {
+                var rawVal = GetSettingRawNvApi(sessionHandle, profileHandle, BACKGROUND_FPS_LIMITER_ID);
+                if (rawVal.HasValue) return rawVal.Value;
+            }
+        }
+        catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.GetGlobalBackgroundFpsLimit] Read failed, using default — {ex.Message}"); }
+        return 0;
+    }
+
+    /// <summary>Sets the global Background Application Max Frame Rate (0x10835005) on the base profile. 0 = Off.</summary>
+    public bool SetGlobalBackgroundFpsLimit(uint fps)
+    {
+        if (!_isSupported || _session == null) return false;
+        try
+        {
+            var baseProfile = _session.BaseProfile;
+            baseProfile.SetSetting(BACKGROUND_FPS_LIMITER_ID, fps);
+            _session.Save();
+            CrashReporter.Log($"[DlssPresetService.SetGlobalBackgroundFpsLimit] Set to {fps}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            var sH = GetHandlePtr(_session.Handle);
+            var pH = GetHandlePtr(_session.BaseProfile.Handle);
+            if (sH != IntPtr.Zero && pH != IntPtr.Zero && SetSettingRawNvApi(sH, pH, BACKGROUND_FPS_LIMITER_ID, fps))
+                return true;
+            CrashReporter.Log($"[DlssPresetService.SetGlobalBackgroundFpsLimit] Error — {ex.Message}");
+            return false;
+        }
+    }
+
     // ── Global DMFG Defaults (base profile) ───────────────────────────────────
 
     /// <summary>Gets the global DMFG Dynamic Max Frame Count. Returns 0 (Off) by default.</summary>
@@ -1396,6 +1454,7 @@ $session.Save()
                         GSyncEnabled = GetGlobalGSyncEnabled(),
                         GSyncIndicator = GetGSyncIndicator(),
                         FpsLimit = GetGlobalFpsLimit(),
+                        BackgroundFpsLimit = GetGlobalBackgroundFpsLimit(),
                         PreferredRefreshRate = GetPreferredRefreshRate(),
                         DmfgFrameCount = GetGlobalDmfgFrameCount(),
                         DmfgTargetFps = GetGlobalDmfgTargetFps(),

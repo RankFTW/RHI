@@ -5,6 +5,15 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.6.8 Beta
+
+### New
+- **NVIDIA Background FPS Limit (global & per-game).** Click the new **⚙** cog beside **FPS Limit** in **Settings › Driver Settings** to set NVIDIA's **Background Application Max Frame Rate** globally (Off, presets from 5–60 FPS, or a custom 5–1000 FPS cap), or click the **⚙** cog beside **FPS Limit** in a game's **Driver Settings** section to follow the live global value or set a per-game override.
+
+### Changes
+- **Redesigned ReShade Addon Picker & Addon Manager.** Both the global Addon Manager and per-game addon picker now use a wider two-column card grid matching the Shader Picker, with a pinned search bar, category filter pills (**All**, **Enabled**, **HDR & Display**, **Shader Toggling (REST)**, **Capture & Screenshots**, **3D, VR & Depth**, **Utilities & Input**, **Custom Addons**), live enabled counts, highlighted active cards, version badges, and a quick **Open Custom Folder** button.
+- **Added ReshadeEffectShaderToggler (REST Enhanced) by Pav-Osmolski** to the managed ReShade addon list (available immediately via the manifest).
+
 ## v2.9.6.7
 
 ### New
@@ -12,8 +21,6 @@
 - **New language: Brazilian Portuguese.** RHI can now be displayed in **Português (Brasil)** under **Settings › General › Language** (thanks to Lagarto). It downloads by itself, so it's in the list without an RHI update.
 
 ### Changes
-- **Redesigned ReShade Addon Picker & Addon Manager.** Both the global Addon Manager and per-game addon picker now use a wider two-column card grid matching the Shader Picker, with a pinned search bar, category filter pills (**All**, **Enabled**, **HDR & Display**, **Shader Toggling (REST)**, **Capture & Screenshots**, **3D, VR & Depth**, **Utilities & Input**, **Custom Addons**), live enabled counts, highlighted active cards, version badges, and a quick **Open Custom Folder** button.
-- **Added ReshadeEffectShaderToggler (REST Enhanced) by Pav-Osmolski** to the managed ReShade addon list (available immediately via the manifest).
 - **RHI.Cli shows and manages Neural Rendering.** `status` now reports the game's Neural Rendering method (such as GITC Uplift), its versions and which methods the game can use, `list` includes it, and `install` / `uninstall neural-rendering` work like the section's buttons, with `--method`, `--addon-version` and `--nr-dll-version` (issue #215, thanks to Mertuen).
 
 ### Bug Fixes

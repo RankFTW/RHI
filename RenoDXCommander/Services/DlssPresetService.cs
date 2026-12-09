@@ -878,6 +878,49 @@ public partial class DlssPresetService
         }
     }
 
+    /// <summary>Sets the per-game Background Application Max Frame Rate (0x10835005). 0 = Off.</summary>
+    public bool SetPerGameBackgroundFpsLimit(string gameName, string installPath, uint fps)
+        => SetPreset(gameName, installPath, BACKGROUND_FPS_LIMITER_ID, fps);
+
+    /// <summary>
+    /// Gets the Background Application Max Frame Rate (0x10835005) set on this game's own profile.
+    /// Returns null when the game has no value of its own (it follows the global limit).
+    /// </summary>
+    public uint? GetPerGameBackgroundFpsLimit(string gameName, string installPath)
+        => GetOwnPreset(gameName, installPath, BACKGROUND_FPS_LIMITER_ID);
+
+    /// <summary>Removes the game's own Background Application Max Frame Rate value so it follows the global limit again.</summary>
+    public bool ClearPerGameBackgroundFpsLimit(string gameName, string installPath)
+    {
+        if (!_isSupported || _session == null || _cachedProfiles == null) return false;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.ClearPerGameBackgroundFpsLimit] Lock timeout for '{gameName}' — NVAPI may be hung. Skipping.");
+            return false;
+        }
+        try
+        {
+            var profile = FindProfile(gameName, installPath);
+            if (profile == null) return true;
+            var sH = GetHandlePtr(_session.Handle);
+            var pH = GetHandlePtr(profile.Handle);
+            if (sH == IntPtr.Zero || pH == IntPtr.Zero) return false;
+            if (GetOwnSettingRawNvApi(sH, pH, BACKGROUND_FPS_LIMITER_ID) == null) return true;
+            bool ok = DeleteSettingRawNvApi(sH, pH, BACKGROUND_FPS_LIMITER_ID);
+            CrashReporter.Log($"[DlssPresetService.ClearPerGameBackgroundFpsLimit] '{gameName}' → global ({(ok ? "ok" : "failed")})");
+            return ok;
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.ClearPerGameBackgroundFpsLimit] Error for '{gameName}' — {ex.Message}");
+            return false;
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
+    }
+
     // ── Lilium HDR DXVK Present Method ────────────────────────────────────────
 
     private const uint VULKAN_OGL_PRESENT_METHOD_ID = 0x20D690F8; // Present Method (Vulkan/OpenGL)
