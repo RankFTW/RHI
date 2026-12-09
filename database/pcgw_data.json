@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56264,
-  "generated": "2026-12-09T06:11:48Z",
+  "game_count": 56265,
+  "generated": "2026-12-09T12:11:48Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -50306,6 +50306,10 @@
     },
     "Drunken Fist": {
       "steam_appid": 1059460
+    },
+    "Drunken Goddess Reflux": {
+      "steam_appid": 4150720,
+      "engine": "Unreal Engine 5"
     },
     "Drunken Robot Pornography": {
       "steam_appid": 209060,
