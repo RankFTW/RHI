@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56260,
-  "generated": "2026-12-09T04:10:48Z",
+  "game_count": 56264,
+  "generated": "2026-12-09T06:11:48Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -54088,6 +54088,7 @@
     "Empire Patron": {
       "steam_appid": 1010910
     },
+    "Empire Soccer 94": {},
     "Empire TV Tycoon": {
       "steam_appid": 377900,
       "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Dreamsite Games\\Empire TV Tycoon",
@@ -130955,6 +130956,11 @@
     "Radar Warfare": {
       "steam_appid": 724130
     },
+    "RadCity: A Post-Apocalyptic Adventure": {
+      "steam_appid": 4181440,
+      "dx12": true,
+      "engine": "Unreal Engine 5"
+    },
     "Radial Impact": {
       "steam_appid": 387890
     },
@@ -189004,6 +189010,7 @@
     "VRog": {
       "steam_appid": 589380
     },
+    "Vroom": {},
     "Vroom Kaboom": {
       "steam_appid": 620070,
       "engine": "Unity"
@@ -193911,6 +193918,7 @@
     "Wizhood: The Epic of Freedom": {
       "steam_appid": 1125620
     },
+    "Wizkid: The Story of Wizball II": {},
     "WiZmans World Re;Try": {
       "steam_appid": 2214620
     },
