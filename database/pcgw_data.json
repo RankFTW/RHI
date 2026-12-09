@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56256,
-  "generated": "2026-12-09T00:09:48Z",
+  "game_count": 56260,
+  "generated": "2026-12-09T02:09:48Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -10548,6 +10548,7 @@
       "dx9": true,
       "config_path": "HKEY_CURRENT_USER\\Software\\Classes\\VirtualStore\\MACHINE\\SOFTWARE\\WOW6432Node\\Awesome\\PoolParadise\\1.0"
     },
+    "Archer Maclean's Pool": {},
     "Archer's Story": {
       "steam_appid": 819950
     },
@@ -83462,6 +83463,7 @@
     },
     "Indiana Jones and the Temple of Doom": {},
     "Indiana Jones in Revenge of the Ancients": {},
+    "Indianapolis 500: The Simulation": {},
     "Indie Assault": {
       "steam_appid": 354910,
       "engine": "Unity"
@@ -132599,6 +132601,7 @@
     "RealmCraft": {
       "steam_appid": 764580
     },
+    "Realms": {},
     "Realms Beyond: Ashes of the Fallen": {
       "steam_appid": 762550
     },
@@ -194473,6 +194476,7 @@
     "World Circuit Boxing": {
       "steam_appid": 724480
     },
+    "World Class Leader Board": {},
     "World Defense: A Fragmented Reality Game": {
       "steam_appid": 372430
     },
