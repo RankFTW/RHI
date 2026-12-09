@@ -52,9 +52,20 @@ public partial class DetailPanelBuilder
     private const string NrMethodFeeder            = "Feeder";
     internal const string NrMethodUplift            = "Uplift"; // GITC Uplift (UpliftService)
 
+    /// <summary>The card the Neural Rendering panel was last built for.</summary>
+    private GameCardViewModel? _nrPanelCard;
+    private volatile bool _nrRebuildPending;
+
     public void BuildNeuralRenderingSection(GameCardViewModel card)
     {
-        _window.NeuralRenderingPanel.Children.Clear();
+        // Clear only when the panel shows another game. A refresh of the same game (a ⚙ setting changed,
+        // QueueOverridesRebuild) keeps the current content: the rebuild below is skipped while a dialog is
+        // open, and clearing first left the section empty until RHI restarted (Uplift + RenoDX ⚙ Update All, Dec 2026).
+        if (!ReferenceEquals(_nrPanelCard, card) || _window.NeuralRenderingPanel.Children.Count == 0)
+        {
+            _window.NeuralRenderingPanel.Children.Clear();
+            _nrPanelCard = null;
+        }
 
         if (string.IsNullOrEmpty(card.InstallPath)) return;
 
@@ -112,8 +123,12 @@ public partial class DetailPanelBuilder
                 // Guard: stale scan (game navigated away while scan was in flight)
                 if (scanToken.IsCancellationRequested) return;
                 // Guard: Settings panel open or dialog showing — don't touch the live tree while it's hidden
-                if (_window.SettingsPanel.Visibility == Microsoft.UI.Xaml.Visibility.Visible
-                    || DialogService.IsDialogOpen) return;
+                if (_window.SettingsPanel.Visibility == Microsoft.UI.Xaml.Visibility.Visible) return;
+                if (DialogService.IsDialogOpen)
+                {
+                    RebuildNeuralRenderingAfterDialog(card, scanToken);
+                    return;
+                }
                 // Guard: user navigated to a different game before this callback fired.
                 // Without this, rapid A→B→A navigation queues two callbacks for A; both pass
                 // a name check but the first one clears + rebuilds the NR panel just as the
@@ -131,6 +146,36 @@ public partial class DetailPanelBuilder
                     CrashReporter.Log($"[BuildNeuralRenderingSectionWithData] SLOW: '{card.GameName}' took {__sw.ElapsedMilliseconds}ms on UI thread");
                 else
                     CrashReporter.Log($"[BuildNeuralRenderingSectionWithData] done: '{card.GameName}' in {__sw.ElapsedMilliseconds}ms");
+            });
+        });
+    }
+
+    /// <summary>
+    /// The rebuild was skipped because a dialog (e.g. a component ⚙) is open: try again once it has closed,
+    /// if the same game is still shown and no newer build was started.
+    /// </summary>
+    private void RebuildNeuralRenderingAfterDialog(GameCardViewModel card, CancellationToken scanToken)
+    {
+        if (_nrRebuildPending) return; // one waiter per open dialog
+        _nrRebuildPending = true;
+        var lifetime = _window.LifetimeToken;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (DialogService.IsDialogOpen && !lifetime.IsCancellationRequested)
+                    await Task.Delay(300, scanToken).ConfigureAwait(false);
+                await Task.Delay(150, scanToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { _nrRebuildPending = false; return; }
+            if (lifetime.IsCancellationRequested || scanToken.IsCancellationRequested) { _nrRebuildPending = false; return; }
+            _window.DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                _nrRebuildPending = false;
+                if (scanToken.IsCancellationRequested || DialogService.IsDialogOpen) return;
+                if (!ReferenceEquals(_window.ViewModel.SelectedGame, card)) return;
+                CrashReporter.Log($"[DetailPanelBuilder.RebuildNeuralRenderingAfterDialog] Rebuilding for '{card.GameName}'");
+                BuildNeuralRenderingSection(card);
             });
         });
     }

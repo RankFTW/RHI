@@ -15,6 +15,7 @@
 - **RHI.Cli shows and manages Neural Rendering.** `status` now reports the game's Neural Rendering method (such as GITC Uplift), its versions and which methods the game can use, `list` includes it, and `install` / `uninstall neural-rendering` work like the section's buttons, with `--method`, `--addon-version` and `--nr-dll-version` (issue #215, thanks to Mertuen).
 
 ### Bug Fixes
+- **The Neural Rendering section no longer disappears after changing a setting in a component's ⚙.** With GITC Uplift installed, changing a setting such as **Update All** in the RenoDX ⚙ emptied the Neural Rendering section, and it stayed empty until RHI was restarted. It now keeps its content and refreshes once the ⚙ closes (thanks to Dennis).
 - **Display Commander no longer comes back after you remove it from a game you moved to another drive.** When a game changed folders, RHI kept a record for the old folder as well. Every launch, it then copied Display Commander (or ReShade / OptiScaler) back from the files left in the old folder. RHI now moves the record to the new folder, and clears old-folder records that earlier versions left behind.
 
 ## v2.9.6.6

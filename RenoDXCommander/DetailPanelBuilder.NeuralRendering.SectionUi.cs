@@ -22,6 +22,7 @@ public partial class DetailPanelBuilder
 
         // Re-clear the panel in case another card was selected while we were scanning
         _window.NeuralRenderingPanel.Children.Clear();
+        _nrPanelCard = card;
         _window.ViewModel.SetLastUiAction($"NeuralRenderingSectionWithData:Init({card.GameName})");
 
         var installPath = card.InstallPath!;
