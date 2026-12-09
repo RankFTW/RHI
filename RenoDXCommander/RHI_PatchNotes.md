@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.7 Beta
+## v2.9.6.7
 
 ### New
 - **Defer update checks while gaming.** Under **Settings › General › Updates** (**Automatic updates**), turn on **Defer while gaming** to pause all background update checks (manifests, mods, components, drivers and RHI updates) while a game launched through RHI is running, and run them automatically once the game closes (thanks to Nereus).
