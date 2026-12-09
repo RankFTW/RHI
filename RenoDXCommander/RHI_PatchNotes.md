@@ -8,6 +8,7 @@
 ## v2.9.6.8 Beta
 
 ### New
+- **New language: Russian.** RHI can now be displayed in **Русский** under **Settings › General › Language** (thanks to evstouq). It downloads by itself, so it's in the list without an RHI update.
 - **NVIDIA Background FPS Limit (global & per-game).** Click the new **⚙** cog beside **FPS Limit** in **Settings › Driver Settings** to set NVIDIA's **Background Application Max Frame Rate** globally (Off, presets from 5–60 FPS, or a custom 5–1000 FPS cap), or click the **⚙** cog beside **FPS Limit** in a game's **Driver Settings** section to follow the live global value or set a per-game override.
 
 ### Changes
