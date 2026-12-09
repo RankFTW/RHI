@@ -403,6 +403,7 @@ public partial class SettingsHandler
         EnsureOverlaySideSetting();   // under Built-in add-ons
         EnsureReLimiterPclSetting();
         EnsureBetaUpdatesSetting();
+        EnsureDeferUpdatesSetting();
         EnsureUpliftKeySetting();
         EnsureLumaSettingsCard();
         EnsureRtxVideoCard();

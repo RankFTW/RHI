@@ -43,26 +43,33 @@ Tick items off as they land (`[x]` with commit hash).
 
 ---
 
-## 3. Manifest Cleanup & Automation
-- [ ] **Delete dead / redundant manifest entries** (confirm against current data & older app versions before removing):
-  - `_engineOverrides` and `_engineOverrides_disabled` (~120 unread entries) + unused `ResolveEngineOverride` / `_manifestEngineOverrides`.
-  - Redundant `blacklist` entries covered by `Battle.net.` prefix or hardcoded `permanentExclusions`, plus blacklisted `"Skyrim Creation Kit"` in `launchExeOverrides`.
-  - Redundant `nativeHdrGames`, `wikiNameOverrides`, `lumaNameOverrides`, `wikiStatusOverrides`, `snapshotOverrides`, `nexusUrlOverrides`, `pcgwUrlOverrides`, `authorDisplayNames`, `authorOverrides`, `dofFixForceGames`, `dllNameOverrides`, `sixtyFourBitGames`.
-  - Fix wrong entries: `wikiNameOverrides."Assassin's Creed"`, check `snapshotOverrides."Days Gone"` and `"CODE VEIN II"`, check `optiScalerWikiNames."CODE VEIN II"`.
-- [ ] **Fix `pcgw_data.json` encoding corruption** in `tools/pcgw-fetch` (388 titles / 7 `name_overrides` keys with mojibake like `BatmanÔäó`).
-- [ ] **Code changes that retire classes of manifest entries (one at a time):**
-  - One normalised lookup helper (™®© stripped, apostrophe/colon/case-folded) for every per-game manifest field.
-  - Derive boilerplate text (WIP Luma `installWarnings`, UE-Extended `gameNotes`, `lumaRequiresDgVoodoo`, `forceExternalOnly`).
-  - Pick game exe by `CustomGameExeScorer` instead of largest file size; skip `BonusApp`-style folders in `FindUEBinariesFolder`.
-  - PCGW lookup by Steam AppID first (handling shared AppIDs) + single-API auto-detection.
-  - Stricter mod matcher (fix `dx10`/`dx11`/`dx12` sequel regex, stop substring false matches like `"Journey"` / `"KIN"`, ship with table-driven tests).
-  - Read Steam `appinfo.vdf` (`common/type` to skip Tools/Applications, `config/launch` for install folders).
-  - Bound DLSS scan with deeper `Plugins` recursion; add `aliases` to `RenoDXdb.json` (rhi-repo).
-- [ ] **Manifest safety net & automation:**
-  - Add a unit test that parses the real repo-root `manifest.json` and `dlss_manifest.json` through `ManifestService.Normalize`.
-  - Add `tools/audit-manifest.py` and extend `.github/workflows/manifest-check.yml` to trigger on `optiscaler_presets.json`.
-  - Log one line per non-exact match in `MatchGame` for diagnostics.
-  - Optional GitHub Actions: scheduled PRs for `dgVoodooVersions` / `legacyReShadeAvailable` and daily PCGW fetch; update `tools/upload-dlss-releases.ps1` to write `dlss_manifest.json` lines.
+## 3. Manifest Cleanup & Reducing Manifest Dependence
+
+*Audit baseline (8 Dec 2026): **1,047 entries across 85 fields** — ~500+ entries can be retired via dead-weight removal and targeted detection/code improvements.*
+
+### Recommended order (safest → biggest payoff)
+1. **Immediate dead weight (~145 entries, zero risk):**
+   - [ ] Delete unread `_engineOverrides` (120 entries) + `_engineOverrides_disabled` (1) and unused `ResolveEngineOverride` / `_manifestEngineOverrides`.
+   - [ ] Delete already-covered duplicates (~25 entries): `blacklist` entries caught by `Battle.net.` prefix or `permanentExclusions`, blacklisted `"Skyrim Creation Kit"` in `launchExeOverrides`, `nativeHdrGames` hardcoded in `GameMatching.cs`, `wikiStatusOverrides` (4 no-ops under `DbOnly`), `authorDisplayNames`, `dofFixForceGames` (`Avowed`), etc.
+   - [ ] Fix wrong entries: `wikiNameOverrides."Assassin's Creed"`, check `snapshotOverrides."Days Gone"` and `"CODE VEIN II"`, check `optiScalerWikiNames."CODE VEIN II"`.
+2. **Low-risk code wins (~60–70 entries):**
+   - [ ] **Derive boilerplate notes & warnings (`installWarnings` 35, `gameNotes` 48, `lumaRequiresDgVoodoo` 5, `forceExternalOnly` 2):** derive the 21 identical *"unreleased WIP Luma mod"* warnings from releases-feed vs Completed table, 13 *"Uses UE-Extended"* and 4 *"RE Framework required"* notes from card flags, `lumaRequiresDgVoodoo` from Luma wiki Special Notes, and `forceExternalOnly` from `nexusUrl` with no `snapshotUrl` (~40+ entries retired).
+   - [ ] **One normalised lookup helper for every per-game manifest field:** strip `™®©`, fold apostrophes/colons/case across all fields; ends the *"add both spellings"* rule (~20–30 duplicate entries retired).
+3. **Detection improvements (~100–130 entries):**
+   - [ ] **Score-based exe & UE folder picker (`sixtyFourBitGames` 31, `thirtyTwoBitGames` 10, `installPathOverrides` 68):** switch `PeHeaderService.FindGameExe` from largest-exe to `CustomGameExeScorer` and skip `BonusApp`-style folders in `FindUEBinariesFolder`.
+   - [ ] **Bounded DLSS scan + deeper `Plugins` recursion:** retires `dlssSkipGames` (10), `dlssPathOverrides` (2), and `streamlinePathOverrides` (2).
+   - [ ] **PCGW by Steam AppID first + single-API auto-detect (`graphicsApiOverrides` 53, `engineHintOverrides` 31, `pcgwUrlOverrides` 18, `engineIniPathOverrides` 15):** handle shared AppIDs, trust PCGW when it lists a single API, fill UE major version from PCGW (~50–65 entries retired).
+   - [ ] **Fix `pcgw_data.json` UTF-8 mojibake** in `tools/pcgw-fetch` (repairs ~388 broken titles / 7 `name_overrides` keys like `BatmanÔäó`).
+4. **Biggest long-term maintenance killers (~120–160 entries):**
+   - [ ] **Read Steam `appinfo.vdf` (`blacklist` 73, `installPathOverrides` 68, `launchExeOverrides` 14):** `common/type` auto-hides Steam Tools/Apps/DLC (`fpsVR`, `Creation Kit`, `SteamVR`, etc.); `config/launch/*/executable` gives exact launch exe & subfolder (~40–55 entries). Also check Xbox `Package.IsOptional` to auto-skip ~28 Xbox DLC/skin packs.
+   - [ ] **Stricter shared mod matcher (`wikiNameOverrides` 58, `wikiUnlinks` 41, `optiScalerWikiNames` 30, `nexusUrlOverrides` 27, `lumaNameOverrides` 21 — 177 entries total):** fix `dx10`/`dx11`/`dx12` being treated as Roman numerals, stop substring false matches (*"Journey"* → 131 games, *"KIN"* → *KCD2*), strip edition suffixes from detected name only, ship with table-driven tests (~60–80+ entries retired). Add `aliases` to `RenoDXdb.json` (rhi-repo).
+5. **Manifest safety net & automation:**
+   - [ ] Add a unit test that parses the real repo-root `manifest.json` and `dlss_manifest.json` through `ManifestService.Normalize`.
+   - [ ] Add `tools/audit-manifest.py` and extend `.github/workflows/manifest-check.yml` to trigger on `optiscaler_presets.json`.
+   - [ ] Log one line per non-exact match in `MatchGame` for diagnostics.
+   - [ ] Optional GitHub Actions: scheduled PRs for `dgVoodooVersions` / `legacyReShadeAvailable` and daily PCGW fetch; update `tools/upload-dlss-releases.ps1` to write `dlss_manifest.json` lines.
+
+*Keep in `manifest.json`: `featureFlags`, `componentUrls`, `osForks`, `languages`, `shaderPacks` / `addonPacks` hotfixes, `donationUrls` / `patreonUrls` / `authorRoles`, `dgVoodooVersions`, `renodxIniOverrides` / `reshadeIniOverrides`, `splitGames`, `emulatorGames`, and genuinely game-specific warnings.*
 
 ---
 

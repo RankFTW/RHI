@@ -507,6 +507,12 @@ public partial class MainViewModel
             _ = Task.Run(async () =>
             {
                 if (_backgroundStopped) return;
+                if (_settingsViewModel.DeferUpdatesWhileGaming && IsAnyGameRunningFromRhi)
+                {
+                    Interlocked.Exchange(ref _periodicUpdateDeferred, 1);
+                    _crashReporter.Log("[RunBackgroundScanAndMergeAsync] Background update check deferred — a game launched through RHI is running");
+                    return;
+                }
                 try { await CheckForUpdatesAsync(_allCards, records, auxRecords); }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Background update check failed — {ex}"); }
 

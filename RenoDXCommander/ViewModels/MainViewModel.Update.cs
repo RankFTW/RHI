@@ -248,9 +248,33 @@ public partial class MainViewModel
     /// <summary>1 while a periodic check runs; a tick that finds the last one still going is skipped.</summary>
     private int _periodicCheckRunning;
 
+    /// <summary>1 when a periodic/background update check was deferred because a game launched through RHI is running.</summary>
+    private int _periodicUpdateDeferred;
+
+    private TimeSpan _periodicCheckInterval;
+
+    /// <summary>Runs a deferred periodic update check if one was held back while a game was running.</summary>
+    internal void TriggerDeferredPeriodicCheckIfPending(string reason)
+    {
+        if (_backgroundStopped) return;
+        if (Interlocked.Exchange(ref _periodicUpdateDeferred, 0) != 1) return;
+        _crashReporter.Log($"[MainViewModel] Running deferred update check ({reason})");
+        _ = Task.Run(async () =>
+        {
+            if (_backgroundStopped) return;
+            if (Interlocked.Exchange(ref _periodicCheckRunning, 1) == 1)
+            {
+                _crashReporter.Log("[MainViewModel] Deferred update check skipped — a check is already running");
+                return;
+            }
+            try { await RunPeriodicCheckCoreAsync(resetTimer: true); }
+            finally { Interlocked.Exchange(ref _periodicCheckRunning, 0); }
+        });
+    }
+
     private System.Threading.Timer CreatePeriodicUpdateCheckTimer(TimeSpan firstDelay)
     {
-        var interval = PeriodicUpdateCheckInterval;
+        _periodicCheckInterval = PeriodicUpdateCheckInterval;
         return new System.Threading.Timer(async _ =>
         {
             if (_backgroundStopped) return;
@@ -260,27 +284,35 @@ public partial class MainViewModel
                 _crashReporter.Log("[MainViewModel] Periodic update check skipped — the previous one is still running");
                 return;
             }
-            try { await RunPeriodicCheckAsync(); }
+            try { await RunPeriodicCheckCoreAsync(resetTimer: false); }
             finally { Interlocked.Exchange(ref _periodicCheckRunning, 0); }
-        }, null, firstDelay, interval);
+        }, null, firstDelay, _periodicCheckInterval);
+    }
 
-        async Task RunPeriodicCheckAsync()
+    private async Task RunPeriodicCheckCoreAsync(bool resetTimer)
+    {
+        if (_settingsViewModel.DeferUpdatesWhileGaming && IsAnyGameRunningFromRhi)
         {
-            // Follow a token added or removed since the timer started (1h with a token, 4h without)
-            var current = PeriodicUpdateCheckInterval;
-            if (current != interval)
+            Interlocked.Exchange(ref _periodicUpdateDeferred, 1);
+            _crashReporter.Log("[MainViewModel] Periodic update check deferred — a game launched through RHI is running");
+            return;
+        }
+
+        // Follow a token added or removed since the timer started (1h with a token, 4h without)
+        var current = PeriodicUpdateCheckInterval;
+        if (current != _periodicCheckInterval || resetTimer)
+        {
+            _periodicCheckInterval = current;
+            lock (_backgroundTimerLock)
             {
-                interval = current;
-                lock (_backgroundTimerLock)
-                {
-                    try { if (!_backgroundStopped) _updateCheckTimer?.Change(interval, interval); }
-                    catch (ObjectDisposedException) { return; }
-                }
+                try { if (!_backgroundStopped) _updateCheckTimer?.Change(_periodicCheckInterval, _periodicCheckInterval); }
+                catch (ObjectDisposedException) { return; }
             }
-            SetNextUpdateCheck(DateTime.UtcNow + interval);
-            try
-            {
-                _crashReporter.Log($"[MainViewModel] Periodic update check triggered ({interval.TotalHours:0}h timer)");
+        }
+        SetNextUpdateCheck(DateTime.UtcNow + _periodicCheckInterval);
+        try
+        {
+            _crashReporter.Log($"[MainViewModel] Periodic update check triggered ({_periodicCheckInterval.TotalHours:0}h timer)");
                 using var activity = BeginActivity(L("Refreshing mod lists..."));
 
                 // Re-fetch manifest (picks up new game entries, overrides, etc.)
@@ -502,7 +534,6 @@ public partial class MainViewModel
                 CrashReporter.Log("[RefreshTrigger] Periodic timer — PeriodicAppUpdateCheck dispatched to UI thread");
                 PeriodicAppUpdateCheck?.Invoke();
             });
-        }
     }
 
     /// <summary>Callback set by MainWindow to trigger app update check from the periodic timer.</summary>

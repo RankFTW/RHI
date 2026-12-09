@@ -5438,5 +5438,8 @@
   "Multi Frame Generation (RTX 50)": "Multi Frame Generation (RTX 50)",
   "Not an Unreal Engine game eligible for DOF Fix": "Nae an Unreal Engine game eligible for DOF Fix",
   "NVIDIA Multi Frame Generation mode for this game (Default, Fixed, or Dynamic). Requires RTX 50 series.": "NVIDIA Multi Frame Generation mode for this game (Default, Fixed, or Dynamic). Needs RTX 50 series.",
-  "Target FPS when FG Mode is Dynamic (Follow Global, Max Refresh Rate, or a fixed FPS target).": "Target FPS when FG Mode is Dynamic (Follae Global, Max Refresh Rate, or a fixed FPS target)."
+  "Target FPS when FG Mode is Dynamic (Follow Global, Max Refresh Rate, or a fixed FPS target).": "Target FPS when FG Mode is Dynamic (Follae Global, Max Refresh Rate, or a fixed FPS target).",
+  "Defer while gaming": "Haud aff while gamin'",
+  "Pause background update checks while a game launched through RHI is running, and run them once it closes.": "Pause background update checks while a game launched through RHI is runnin', an' run them aince it closes.",
+  "When On, RHI pauses all background update checks while a game launched through RHI is running and runs them once it closes.": "When On, RHI pauses aw background update checks while a game launched through RHI is runnin' an' runs them aince it closes."
 }

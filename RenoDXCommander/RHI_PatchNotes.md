@@ -8,6 +8,7 @@
 ## v2.9.6.7 Beta
 
 ### New
+- **Defer update checks while gaming.** Under **Settings › General › Updates** (**Automatic updates**), turn on **Defer while gaming** to pause all background update checks (manifests, mods, components, drivers and RHI updates) while a game launched through RHI is running, and run them automatically once the game closes (thanks to Nereus).
 - **New language: Brazilian Portuguese.** RHI can now be displayed in **Português (Brasil)** under **Settings › General › Language** (thanks to Lagarto). It downloads by itself, so it's in the list without an RHI update.
 
 ### Changes

@@ -5471,5 +5471,8 @@
   "Multi Frame Generation (RTX 50)": "Multi Frame Generation (RTX 50)",
   "Not an Unreal Engine game eligible for DOF Fix": "Kein für DOF Fix geeignetes Unreal-Engine-Spiel",
   "NVIDIA Multi Frame Generation mode for this game (Default, Fixed, or Dynamic). Requires RTX 50 series.": "NVIDIA Multi-Frame-Generation-Modus für dieses Spiel (Standard, Fest oder Dynamisch). Benötigt RTX-50-Serie.",
-  "Target FPS when FG Mode is Dynamic (Follow Global, Max Refresh Rate, or a fixed FPS target).": "Ziel-FPS, wenn der FG-Modus auf Dynamisch steht (Global folgen, Max. Bildwiederholrate oder festes FPS-Ziel)."
+  "Target FPS when FG Mode is Dynamic (Follow Global, Max Refresh Rate, or a fixed FPS target).": "Ziel-FPS, wenn der FG-Modus auf Dynamisch steht (Global folgen, Max. Bildwiederholrate oder festes FPS-Ziel).",
+  "Defer while gaming": "Beim Spielen aufschieben",
+  "Pause background update checks while a game launched through RHI is running, and run them once it closes.": "Pausiert Update-Prüfungen im Hintergrund, solange ein über RHI gestartetes Spiel läuft, und führt sie nach dem Beenden aus.",
+  "When On, RHI pauses all background update checks while a game launched through RHI is running and runs them once it closes.": "Wenn Ein, pausiert RHI alle Update-Prüfungen im Hintergrund, solange ein über RHI gestartetes Spiel läuft, und führt sie nach dem Beenden aus."
 }

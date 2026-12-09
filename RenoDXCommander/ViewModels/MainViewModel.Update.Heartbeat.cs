@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 
@@ -17,12 +17,24 @@ public partial class MainViewModel
     // System memory load (%) at or above which a stall is treated as RHI being paged out.
     private const uint PagedOutMemoryLoadPct = 90;
 
+    internal bool IsAnyGameRunningFromRhi => System.Threading.Volatile.Read(ref _gamesRunningFromRhi) > 0;
+
     /// <summary>Called when a game launched from RHI starts / exits.</summary>
     internal void NoteGameRunning(bool running)
     {
-        if (running) System.Threading.Interlocked.Increment(ref _gamesRunningFromRhi);
-        else if (System.Threading.Interlocked.Decrement(ref _gamesRunningFromRhi) < 0)
+        if (running)
+        {
+            System.Threading.Interlocked.Increment(ref _gamesRunningFromRhi);
+            return;
+        }
+        int remaining = System.Threading.Interlocked.Decrement(ref _gamesRunningFromRhi);
+        if (remaining < 0)
+        {
             System.Threading.Interlocked.Exchange(ref _gamesRunningFromRhi, 0);
+            remaining = 0;
+        }
+        if (remaining == 0)
+            TriggerDeferredPeriodicCheckIfPending("game exited");
     }
 
     /// <summary>
