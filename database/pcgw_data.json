@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56268,
-  "generated": "2026-12-10T06:12:49Z",
+  "game_count": 56270,
+  "generated": "2026-12-10T08:12:50Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -191004,6 +191004,10 @@
     "Water Planet": {
       "steam_appid": 580520
     },
+    "Waterful: A Tiny Oasis Builder": {
+      "steam_appid": 4414110,
+      "engine": "Unity"
+    },
     "Watergate Xtreme": {
       "steam_appid": 666320
     },
@@ -197648,6 +197652,9 @@
     "Zero Gunner 2-": {
       "steam_appid": 4123660,
       "engine": "Unity"
+    },
+    "Zero Hope": {
+      "steam_appid": 5309720
     },
     "Zero Hour": {
       "steam_appid": 1359090,
