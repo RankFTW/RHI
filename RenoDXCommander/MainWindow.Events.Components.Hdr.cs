@@ -246,12 +246,12 @@ public sealed partial class MainWindow
             int selectedDbIndex = 0;
             for (int i = 0; i < debandingOptions.Length; i++)
                 if (currentDebanding == (int)debandingOptions[i].value) selectedDbIndex = i;
-            var debandingCombo = CogDialog.MakeCombo(debandingOptions.Select(o => o.name).ToList(), selectedDbIndex, isAdmin);
-            debandingCombo.Opacity = isAdmin ? 1.0 : CogDialog.DisabledOpacity;
+            var debandingCombo = CogDialog.MakeCombo(debandingOptions.Select(o => o.name).ToList(), selectedDbIndex, true);
             cog.AddRow(L("Debanding"), debandingCombo,
-                L("Smooths colour banding in gradients. The Indicator options add an on-screen indicator, useful for testing."));
+                L("Smooths colour banding in gradients. The Indicator options add an on-screen indicator, useful for testing. "
+                + "This setting also turns RTX HDR on in the driver itself, so it works without the NVIDIA App."));
             if (!isAdmin)
-                cog.Body.Children.Add(HdrCogControlText(L("Requires admin mode to change."), ResourceKeys.AccentAmberBrush));
+                cog.Body.Children.Add(HdrCogControlText(L("Without Admin Mode, Windows asks for admin rights when this is written."), ResourceKeys.AccentAmberBrush));
 
             // ── Default preset buttons ────────────────────────────────────────────
             var defaultsPath = RhiPaths.Combine("rtx_hdr_defaults.json");
@@ -341,6 +341,7 @@ public sealed partial class MainWindow
             var satStored = (uint)(100 + (int)satSlider.Value);
             var middleGrey = (uint)mgSlider.Value;
             var debanding = debandingOptions[Math.Max(0, debandingCombo.SelectedIndex)].value;
+            bool debandingChanged = (int)debanding != currentDebanding; // written (maybe with UAC) only when it changes
 
             _ = Task.Run(() =>
             {
@@ -348,7 +349,10 @@ public sealed partial class MainWindow
                 dlssPresetService.SetRtxHdrContrast(card.GameName, card.InstallPath, contrastStored);
                 dlssPresetService.SetRtxHdrSaturation(card.GameName, card.InstallPath, satStored);
                 dlssPresetService.SetRtxHdrMiddleGrey(card.GameName, card.InstallPath, middleGrey);
-                dlssPresetService.SetRtxHdrDebanding(card.GameName, card.InstallPath, debanding);
+                if (debandingChanged && !dlssPresetService.SetRtxHdrDriverFlags(card.GameName, card.InstallPath, debanding))
+                    DispatcherQueue?.TryEnqueue(() => ShowStatusBarMessage(
+                        L("RTX HDR: debanding wasn't saved (admin rights were refused or the write failed). See the log for details."),
+                        TimeSpan.FromSeconds(12)));
                 CrashReporter.Log($"[RtxHdrConfigButton_Click] Applied RTX HDR settings for '{card.GameName}': PeakNits={peakNits}, Contrast={contrastStored}, Sat={satStored}, MidGrey={middleGrey}, Deband=0x{debanding:X2}");
             });
             card.ActionMessage = "✅ " + L("RTX HDR settings applied.");

@@ -627,15 +627,15 @@ Both are alternatives to a RenoDX mod, so turning either on **uninstalls RenoDX*
 
 ### RTX HDR
 
-NVIDIA's driver-level SDR-to-HDR conversion. It needs an NVIDIA RTX card and the NVIDIA App with its overlay and Game Filters enabled.
+NVIDIA's driver-level SDR-to-HDR conversion. It needs an NVIDIA RTX card. The NVIDIA App isn't needed: RHI turns RTX HDR on in the driver itself (the profile's Driver Flags). Writing that needs admin rights, so Windows asks for them unless Admin Mode is on.
 
-1. Open RenoDX ⚙ and set **Enable RTX HDR** to **On**. RHI writes starting values to the game's NVIDIA profile, using your global peak brightness.
+1. Open RenoDX ⚙ and set **Enable RTX HDR** to **On**. RHI writes starting values to the game's NVIDIA profile, using your global peak brightness, and turns it on in the driver (no debanding).
 2. The install button becomes **Configure RTX HDR**. Click it for the settings:
    - **Peak Brightness**: 400 to 2000 nits.
    - **Contrast**: −100 to +100, with Gamma 2.0 / 2.2 / 2.4 shortcuts.
    - **Middle Grey**: 10 to 100, or **Auto**.
    - **Saturation**: −100 to +100.
-   - **Debanding**: none, low or high, plus indicator modes. Needs Admin Mode.
+   - **Debanding**: none, low or high, plus indicator modes. Without Admin Mode, Windows asks for admin rights when it changes.
    - **Save as Default** / **Set Default** keep and reuse your preferred values.
 
 Turning RTX HDR off removes its settings from the profile.
@@ -1487,7 +1487,7 @@ RHI's own updates are never installed without asking.
 | Setting | What it does |
 |---|---|
 | **Close to tray**, **Recent games in tray menu**, **Start with Windows** | See [System tray and jump list](#system-tray-and-jump-list). |
-| **Admin Mode** | RHI starts as administrator without a prompt each time (through a scheduled task called "RHI Admin Mode"). Needed for per-game Driver Settings, ReBAR, the DLSS indicator, RTX HDR debanding, DLDSR and restarting the driver. Turning it on or off asks for permission once and takes effect after RHI restarts. If Admin Mode didn't work on battery power (handhelds and laptops) before 2.9.6.6, turn it off and on again to fix it. |
+| **Admin Mode** | RHI starts as administrator without a prompt each time (through a scheduled task called "RHI Admin Mode"). Needed for per-game Driver Settings, ReBAR, the DLSS indicator, DLDSR and restarting the driver (RTX HDR and the RTX Video indicators ask for admin rights each time without it). Turning it on or off asks for permission once and takes effect after RHI restarts. If Admin Mode didn't work on battery power (handhelds and laptops) before 2.9.6.6, turn it off and on again to fix it. |
 | **RHI.Cli (scripts and agents)** | Off by default. Lets [RHI.Cli](#rhicli-scripts-and-ai-assistants) and AI assistants control RHI. |
 | **Drop Helper** | On by default; only used in Admin Mode. Lets you drag files from Discord and browsers onto RHI while it runs as administrator. Needs a restart to take effect. |
 | **Controller support** | On by default. See [Controller support](#controller-support). |

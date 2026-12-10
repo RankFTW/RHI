@@ -46,7 +46,7 @@ public sealed partial class MainWindow
 
         rtxHdrCombo = cog.AddCombo(L("Enable RTX HDR"),
             L("NVIDIA RTX HDR for this game, set in its driver profile. Turning it on uninstalls RenoDX and turns off Auto HDR. " +
-            "Needs the NVIDIA App with Overlay and Game Filters enabled."),
+            "Works without the NVIDIA App: RHI turns it on in the driver itself, which needs admin rights (Windows asks unless Admin Mode is on)."),
             RdxOffOn(), isRtxHdrEnabled ? 1 : 0, idx =>
         {
             bool enable = idx == 1;
@@ -115,6 +115,15 @@ public sealed partial class MainWindow
                     dlssPresetService.SetRtxHdrSaturation(capturedGameName, capturedInstallPath, 75);
                     dlssPresetService.SetRtxHdrMiddleGrey(capturedGameName, capturedInstallPath, enableMidGrey);
                     CrashReporter.Log($"[RdxCogButton_Click] RTX HDR enabled for '{capturedGameName}': PeakNits={capturedEnablePeakNits}, Contrast=125 (Gamma 2.2), Sat=75 (-25), MidGrey={enableMidGrey}");
+                    // Driver Flags ("Enabled via driver"): RTX HDR without the NVIDIA App. Needs admin (UAC when not elevated).
+                    // A value already set (the user's debanding choice) is kept.
+                    if (dlssPresetService.GetRtxHdrDebanding(capturedGameName, capturedInstallPath) == 0
+                        && !dlssPresetService.SetRtxHdrDriverFlags(capturedGameName, capturedInstallPath, DlssPresetService.RtxHdrDriverFlagsDefault))
+                    {
+                        DispatcherQueue?.TryEnqueue(() => ShowStatusBarMessage(
+                            L("RTX HDR is on, but without admin rights it only works with the NVIDIA App installed. Turn it off and on again to retry."),
+                            TimeSpan.FromSeconds(12)));
+                    }
                 });
             }
             else
@@ -131,7 +140,7 @@ public sealed partial class MainWindow
                     dlssPresetService.SetRtxHdrSaturation(capturedGameNameD, capturedInstallPathD, 100);
                     dlssPresetService.SetRtxHdrPeakBrightness(capturedGameNameD, capturedInstallPathD, 0);
                     dlssPresetService.SetRtxHdrMiddleGrey(capturedGameNameD, capturedInstallPathD, 50);
-                    dlssPresetService.DeleteSettingRaw(capturedGameNameD, capturedInstallPathD, 0x00432F84);
+                    dlssPresetService.ClearRtxHdrDriverFlags(capturedGameNameD, capturedInstallPathD);
                     CrashReporter.Log($"[RdxCogButton_Click] RTX HDR disabled for '{capturedGameNameD}' — all settings deleted from profile");
                 });
             }
@@ -178,7 +187,7 @@ public sealed partial class MainWindow
                         capturedDlssSvc.SetRtxHdrSaturation(capturedName2, capturedPath2, 100);
                         capturedDlssSvc.SetRtxHdrPeakBrightness(capturedName2, capturedPath2, 0);
                         capturedDlssSvc.SetRtxHdrMiddleGrey(capturedName2, capturedPath2, 50);
-                        capturedDlssSvc.DeleteSettingRaw(capturedName2, capturedPath2, 0x00432F84);
+                        capturedDlssSvc.ClearRtxHdrDriverFlags(capturedName2, capturedPath2);
                     });
                 }
 
