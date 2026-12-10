@@ -6,9 +6,9 @@ English strings: 5467
 
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
-| de | Deutsch | 100% (5467 of 5467) | 0 | 84 |
-| fr | Français | 99% (5424 of 5467) | 43 | 37 |
-| pt-BR | Português (Brasil) | 94% (5154 of 5467) | 313 | 78 |
-| ru | Русский | 99% (5424 of 5467) | 43 | 37 |
-| sco | Scots | 100% (5467 of 5467) | 0 | 51 |
-| zh-CN | 简体中文 | 99% (5386 of 5467) | 81 | 39 |
+| de | Deutsch | 100% (5467 of 5467) | 0 | 88 |
+| fr | Français | 99% (5420 of 5467) | 47 | 41 |
+| pt-BR | Português (Brasil) | 94% (5150 of 5467) | 317 | 82 |
+| ru | Русский | 99% (5420 of 5467) | 47 | 41 |
+| sco | Scots | 100% (5467 of 5467) | 0 | 55 |
+| zh-CN | 简体中文 | 98% (5382 of 5467) | 85 | 43 |

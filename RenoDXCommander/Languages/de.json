@@ -5553,5 +5553,9 @@
   "RTX HDR is on, but without admin rights it only works with the NVIDIA App installed. Turn it off and on again to retry.": "RTX HDR ist an, funktioniert ohne Adminrechte aber nur mit installierter NVIDIA App. Schalte es aus und wieder ein, um es erneut zu versuchen.",
   "RTX HDR: debanding wasn't saved (admin rights were refused or the write failed). See the log for details.": "RTX HDR: Debanding wurde nicht gespeichert (Adminrechte abgelehnt oder Schreiben fehlgeschlagen). Details stehen im Log.",
   "Smooths colour banding in gradients. The Indicator options add an on-screen indicator, useful for testing. This setting also turns RTX HDR on in the driver itself, so it works without the NVIDIA App.": "Glättet Farbabstufungen (Banding) in Verläufen. Die Indicator-Optionen blenden eine Anzeige auf dem Bildschirm ein, nützlich zum Testen. Diese Einstellung schaltet RTX HDR auch direkt im Treiber ein, damit es ohne die NVIDIA App funktioniert.",
-  "Without Admin Mode, Windows asks for admin rights when this is written.": "Ohne Admin-Modus fragt Windows beim Speichern nach Adminrechten."
+  "Without Admin Mode, Windows asks for admin rights when this is written.": "Ohne Admin-Modus fragt Windows beim Speichern nach Adminrechten.",
+  "A setting wasn't written. See the log for details.": "Eine Einstellung wurde nicht geschrieben. Details stehen im Log.",
+  "Changes are written to the game's NVIDIA driver profile as you make them (sliders when you let go).": "Änderungen werden sofort ins NVIDIA-Treiberprofil des Spiels geschrieben (Schieberegler beim Loslassen).",
+  "Default preset loaded and written.": "Standard-Preset geladen und geschrieben.",
+  "Save as Default stores these values as your RTX HDR preset. Set Default loads that preset and writes it.": "„Als Standard speichern“ speichert diese Werte als dein RTX-HDR-Preset. „Standard setzen“ lädt dieses Preset und schreibt es."
 }
