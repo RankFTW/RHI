@@ -16,10 +16,18 @@
 // registry and the Control Panel. 0x30C / 0x30D read 1 on an RTX card: taken as the SR / HDR "supported" flags
 // (which is which not verified). Live status (what the Control Panel shows as Active / Inactive): 0x30A = SR quality
 // level in use (0 inactive, 1-4), 0x30B = Video HDR in use (0 / 1); found by diffing with a video playing and stopped.
-// Reading 0x27A crashed while a video played: never read other ids. GPU priority, the HDR sliders and the indicators
-// are App-only.
+// Reading 0x27A crashed while a video played: never read other ids. GPU priority and the HDR sliders are App-only.
+//
+// Status indicators without the NVIDIA App (Dec 2026): the driver's nvcpl.dll has no id for them, but nvlddmkm.sys
+// reads _User_Global_VAL_RTXVideoFlags (0x100 VSR label, 0x001 HDR label) + _User_Global_XEN_RTXVideoFlags
+// (0x80000001, like the SR / HDR values) from the adapter's Class key when the driver starts. Writing it needs admin;
+// an "apply" through nvcpl.dll didn't pick it up, a GPU restart (pnputil /restart-device) did. After a GPU restart
+// browsers lose hardware video decoding until they're reopened, so neither status nor label shows until then.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32;
 
 namespace RenoDXCommander.Services;
 
@@ -235,8 +243,9 @@ public static class RtxVideoService
         bool hdrSup = rcHdr == 0 && GetInt(DRV_HDR_SUPPORTED, out int b) == 0 && b != 0;
         int srStatus = GetInt(DRV_SR_STATUS, out int ss) == 0 ? ss : 0;
         int hdrStatus = GetInt(DRV_HDR_STATUS, out int hs) == 0 ? (hs != 0 ? 1 : 0) : -1;
-        return new RtxVideoState(srSup, mode, 0, srStatus, hdrSup, hdr != 0, 0, 0, 0, 0, 0, 0, false, false,
-            Basic: true, HdrStatus: hdrStatus);
+        int flags = ReadDriverIndicatorFlags();
+        return new RtxVideoState(srSup, mode, 0, srStatus, hdrSup, hdr != 0, 0, 0, 0, 0, 0, 0,
+            (flags & FlagSrIndicator) != 0, (flags & FlagHdrIndicator) != 0, Basic: true, HdrStatus: hdrStatus);
     }
 
     /// <summary>Settings that only the NVIDIA App's DLL has: refused (logged) with the driver's DLL.</summary>
@@ -246,6 +255,110 @@ public static class RtxVideoService
         CrashReporter.Log($"[RtxVideoService.{caller}] Needs the NVIDIA App — skipped");
         return true;
     }
+
+    private const string DisplayClassKey = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+    private const string FlagsValue = "_User_Global_VAL_RTXVideoFlags";
+    private const string FlagsXenValue = "_User_Global_XEN_RTXVideoFlags";
+
+    /// <summary>The NVIDIA adapters' driver keys (relative to HKLM), e.g. SYSTEM\...\Class\{4d36e968-...}\0000.</summary>
+    private static List<string> NvidiaAdapterKeys()
+    {
+        var keys = new List<string>();
+        try
+        {
+            using var cls = Registry.LocalMachine.OpenSubKey(DisplayClassKey);
+            if (cls == null) return keys;
+            foreach (var sub in cls.GetSubKeyNames())
+            {
+                if (sub.Length != 4 || !sub.All(char.IsDigit)) continue;
+                try
+                {
+                    using var k = cls.OpenSubKey(sub);
+                    if (k?.GetValue("ProviderName") is string prov && prov.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
+                        keys.Add($@"{DisplayClassKey}\{sub}");
+                }
+                catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+                {
+                    CrashReporter.Log($"[RtxVideoService.NvidiaAdapterKeys] {sub}: {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            CrashReporter.Log($"[RtxVideoService.NvidiaAdapterKeys] {ex.Message}");
+        }
+        return keys;
+    }
+
+    /// <summary>The indicator flags saved for the driver (what it uses after its next start). 0 when not set.</summary>
+    public static int ReadDriverIndicatorFlags()
+    {
+        foreach (var key in NvidiaAdapterKeys())
+        {
+            try
+            {
+                using var k = Registry.LocalMachine.OpenSubKey(key);
+                if (k?.GetValue(FlagsValue) is int v) return v;
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+            {
+                CrashReporter.Log($"[RtxVideoService.ReadDriverIndicatorFlags] {ex.Message}");
+            }
+        }
+        return 0;
+    }
+
+    /// <summary>
+    /// Without the NVIDIA App: saves the indicator flags for the driver (every NVIDIA adapter key) in one elevated
+    /// PowerShell (UAC prompt), and optionally restarts the GPU in the same step so it applies now. False when the
+    /// user declined UAC or the script failed.
+    /// </summary>
+    public static async Task<bool> SaveDriverIndicatorsAsync(int flags, bool restartGpu)
+    {
+        var keys = NvidiaAdapterKeys();
+        if (keys.Count == 0)
+        {
+            CrashReporter.Log("[RtxVideoService.SaveDriverIndicatorsAsync] No NVIDIA adapter key found");
+            return false;
+        }
+        var sb = new StringBuilder("$ErrorActionPreference = 'Stop'\n");
+        foreach (var key in keys)
+        {
+            string path = "HKLM:\\" + key.Replace("'", "''");
+            sb.Append($"New-ItemProperty -Path '{path}' -Name '{FlagsValue}' -PropertyType DWord -Value {flags} -Force | Out-Null\n");
+            sb.Append($"New-ItemProperty -Path '{path}' -Name '{FlagsXenValue}' -PropertyType DWord -Value ([int]-2147483647) -Force | Out-Null\n");
+        }
+        string? deviceId = restartGpu
+            ? GpuInfoService.GetNvidiaAdapters().FirstOrDefault(a => !string.IsNullOrEmpty(a.PnpDeviceId))?.PnpDeviceId
+            : null;
+        if (deviceId != null)
+            sb.Append($"& pnputil.exe /restart-device '{deviceId.Replace("'", "''")}' | Out-Null\nexit $LASTEXITCODE\n");
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
+                Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand "
+                    + Convert.ToBase64String(Encoding.Unicode.GetBytes(sb.ToString())),
+                Verb = "runas",
+                UseShellExecute = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+            };
+            using var p = Process.Start(psi);
+            if (p == null) return false;
+            await p.WaitForExitAsync().ConfigureAwait(false);
+            CrashReporter.Log($"[RtxVideoService.SaveDriverIndicatorsAsync] flags=0x{flags:X}, restart={deviceId != null}, exit={p.ExitCode}");
+            return ReadDriverIndicatorFlags() == flags; // saved; a pnputil code (e.g. reboot needed) is only logged
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            CrashReporter.Log($"[RtxVideoService.SaveDriverIndicatorsAsync] Not elevated / failed — {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>True when indicators go through the driver's registry (the NVIDIA App's DLL isn't used).</summary>
+    public static bool IndicatorsNeedDriverRestart => _driverDll;
 
     /// <summary>Live status only, for the card's poll: [SR quality level in use (0 inactive), HDR in use (0/1, -1 unknown)].
     /// Null when unavailable.</summary>

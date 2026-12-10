@@ -1,7 +1,9 @@
 // SettingsHandler.RtxVideo.cs -- Settings › Displays › "RTX Video" card (built in C#, XAML constraint): RTX Video
 // Super Resolution and RTX Video HDR, the NVIDIA App's System › Video settings for video in browsers and players.
 // Without the NVIDIA App the driver's own nvcpl.dll is used (state.Basic): only SR mode and HDR on/off, like the
-// classic NVIDIA Control Panel, with its Active / Inactive status; GPU priority, the HDR sliders and indicators are hidden.
+// classic NVIDIA Control Panel, with its Active / Inactive status; GPU priority and the HDR sliders are hidden. The
+// indicators then go through the driver's registry (admin) and apply when the graphics driver restarts
+// (RvDriverIndicatorChangedAsync).
 // Inserted after the DLDSR card the first time Settings opens; re-read from the driver each time Settings opens.
 // Driver calls: Services/RtxVideoService.cs (background thread). Changes apply at once (sliders 400 ms after the
 // last move). While the card is on screen the two status lines are re-read every 2 s (ReadStatus, status only, so
@@ -24,6 +26,7 @@ public partial class SettingsHandler
     private TextBlock? _rvSrStatus, _rvHdrStatus;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _rvStatusTimer;
     private bool _rvStatusBusy;
+    private bool _rvRestarting; // GPU restart in progress: no driver calls from this process
 
     private static readonly string[] RvSrModes = { N("Off"), N("Auto"), N("Very low"), N("Low"), N("Medium"), N("High") };
     private static readonly string[] RvPriorities = { N("Low"), N("Medium"), N("High") };
@@ -70,6 +73,7 @@ public partial class SettingsHandler
     private async Task LoadRtxVideoCardAsync()
     {
         if (_rvBody == null) return;
+        if (_rvRestarting) return; // GPU restart running: no driver calls (re-read when it's done)
         int id = ++_rvLoadId;
         if (_rvBody.Children.Count == 0) SetRtxVideoMessage(L("Reading the driver's settings..."));
         RtxVideoState? state = null;
@@ -111,7 +115,7 @@ public partial class SettingsHandler
                 try
                 {
                     if (_window.IsShuttingDown || _window.SettingsPanel.Visibility != Visibility.Visible) { t.Stop(); return; }
-                    if (_rvStatusBusy || !RvStatusOnScreen()) return;
+                    if (_rvStatusBusy || _rvRestarting || !RvStatusOnScreen()) return;
                     _rvStatusBusy = true;
                     int[]? st = null;
                     try { st = await Task.Run(RtxVideoService.ReadStatus); }
@@ -172,7 +176,7 @@ public partial class SettingsHandler
         if (s.Basic)
             _rvBody.Children.Add(new TextBlock
             {
-                Text = L("GPU priority, the HDR sliders and the status indicators need the NVIDIA App."),
+                Text = L("GPU priority and the HDR sliders need the NVIDIA App."),
                 Style = FindStyle("SettingsHelpStyle"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -205,12 +209,9 @@ public partial class SettingsHandler
                 if (i >= 0) _ = RtxVideoWriteAsync(() => RtxVideoService.SetGpuPriority(i), reload: false);
             };
             left.Children.Add(SettingRow(L("Super Resolution"), srCombo));
-            if (!s.Basic)
-            {
-                left.Children.Add(SettingRow(L("GPU priority"), prioCombo));
-                left.Children.Add(SettingRow(L("Status indicator"), RvIndicatorCombo(s.SrIndicator, RtxVideoService.FlagSrIndicator,
-                    L("Shows a small RTX VSR label on the video while Super Resolution is working."))));
-            }
+            if (!s.Basic) left.Children.Add(SettingRow(L("GPU priority"), prioCombo));
+            left.Children.Add(SettingRow(L("Status indicator"), RvIndicatorCombo(s.SrIndicator, RtxVideoService.FlagSrIndicator,
+                L("Shows a small RTX VSR label on the video while Super Resolution is working."), s.Basic)));
             _rvSrStatus = new TextBlock
             {
                 Text = RvSrStatusText(s.SrStatus),
@@ -247,6 +248,8 @@ public partial class SettingsHandler
         }
         if (s.Basic)
         {
+            right.Children.Add(SettingRow(L("Status indicator"), RvIndicatorCombo(s.HdrIndicator, RtxVideoService.FlagHdrIndicator,
+                L("Shows a small RTX HDR label on the video while Video HDR is working."), true)));
             right.Children.Add(new TextBlock
             {
                 Text = L("Needs Windows HDR on (Win + Alt + B)."),
@@ -296,15 +299,78 @@ public partial class SettingsHandler
         return combo;
     }
 
-    private ComboBox RvIndicatorCombo(bool on, int flag, string tooltip)
+    private ComboBox RvIndicatorCombo(bool on, int flag, string tooltip, bool viaDriver = false)
     {
         var combo = RvCombo(new[] { N("Off"), N("On") }, on ? 1 : 0, L("Status indicator"), tooltip);
         combo.SelectionChanged += (_, _) =>
         {
             int i = combo.SelectedIndex;
-            if (i >= 0) _ = RtxVideoWriteAsync(() => RtxVideoService.SetIndicator(flag, i == 1), reload: false);
+            if (i < 0) return;
+            if (viaDriver) _ = RvDriverIndicatorChangedAsync(flag, i == 1);
+            else _ = RtxVideoWriteAsync(() => RtxVideoService.SetIndicator(flag, i == 1), reload: false);
         };
         return combo;
+    }
+
+    /// <summary>
+    /// Without the NVIDIA App: the indicator is a driver registry value (admin) that the driver reads when it starts.
+    /// Asks whether to restart the graphics driver now (same elevated step) or at the next Windows restart. GPU
+    /// restart flow as in the G-SYNC ⚙: no driver calls from RHI for 15 s afterwards.
+    /// </summary>
+    private async Task RvDriverIndicatorChangedAsync(int flag, bool on)
+    {
+        try
+        {
+            int current = await Task.Run(RtxVideoService.ReadDriverIndicatorFlags);
+            int flags = on ? current | flag : current & ~flag;
+            var dialog = new ContentDialog
+            {
+                Title = L("Status indicator"),
+                Content = new TextBlock
+                {
+                    Text = L("Without the NVIDIA App, the graphics driver reads this setting only when it starts. RHI saves it "
+                        + "with admin rights (Windows asks), then the driver needs a restart: restart it now, or restart Windows later.")
+                        + "\n\n" + L("Restarting the driver turns your screens black for a few seconds and running games may close, "
+                        + "so close them first. Afterwards, close and reopen your browser or video player: until then video "
+                        + "plays without RTX Video.")
+                        + "\n\n" + GSyncMonitorService.OverclockResetNote,
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                PrimaryButtonText = L("Save and restart driver"),
+                SecondaryButtonText = L("Save only"),
+                CloseButtonText = L("Cancel"),
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = _window.Content?.XamlRoot,
+            };
+            var result = await DialogService.ShowSafeAsync(dialog);
+            if (result == ContentDialogResult.None)
+            {
+                await LoadRtxVideoCardAsync(); // put the combo back
+                return;
+            }
+            bool restart = result == ContentDialogResult.Primary;
+            if (restart) { _rvRestarting = true; await Task.Delay(300); }
+            bool ok;
+            try
+            {
+                ok = await RtxVideoService.SaveDriverIndicatorsAsync(flags, restart);
+                if (ok && restart) await Task.Delay(15000);
+            }
+            finally { _rvRestarting = false; }
+            var message = !ok
+                ? N("RTX Video: the status indicator wasn't saved (admin rights were refused or the save failed). See the log for details.")
+                : restart
+                    ? N("RTX Video: the graphics driver restarted with the new status indicator. Reopen your browser or video player.")
+                    : N("RTX Video: the status indicator is saved and applies after the next Windows restart.");
+            CrashReporter.Log($"[SettingsHandler.RvDriverIndicatorChangedAsync] {message}");
+            _window.ShowStatusBarMessage(L(message), TimeSpan.FromSeconds(12));
+            await LoadRtxVideoCardAsync();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            _rvRestarting = false;
+            CrashReporter.Log($"[SettingsHandler.RvDriverIndicatorChangedAsync] Failed — {ex.Message}");
+        }
     }
 
     private (Grid Row, Slider Slider) RvSlider(int min, int max, int value, string suffix, string tooltip)

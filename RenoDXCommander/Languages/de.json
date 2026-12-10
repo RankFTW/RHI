@@ -5540,5 +5540,13 @@
   "GPU priority, the HDR sliders and the status indicators need the NVIDIA App.": "GPU-Priorität, die HDR-Regler und die Statusanzeigen brauchen die NVIDIA App.",
   "Needs Windows HDR on (Win + Alt + B).": "Braucht Windows HDR an (Win + Alt + B).",
   "RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, not games. The same settings as in the NVIDIA App (System › Video) and the NVIDIA Control Panel (Video); changes apply straight away.": "RTX Video Super Resolution und RTX Video HDR für Videos in Browsern und Videoplayern, nicht für Spiele. Dieselben Einstellungen wie in der NVIDIA App (System › Video) und der NVIDIA-Systemsteuerung (Video); Änderungen gelten sofort.",
-  "Status: active": "Status: aktiv"
+  "Status: active": "Status: aktiv",
+  "GPU priority and the HDR sliders need the NVIDIA App.": "GPU-Priorität und die HDR-Regler brauchen die NVIDIA App.",
+  "Restarting the driver turns your screens black for a few seconds and running games may close, so close them first. Afterwards, close and reopen your browser or video player: until then video plays without RTX Video.": "Beim Neustart des Treibers werden deine Bildschirme ein paar Sekunden schwarz und laufende Spiele können sich schließen, also schließ sie vorher. Schließ danach deinen Browser oder Videoplayer und öffne ihn neu: bis dahin laufen Videos ohne RTX Video.",
+  "RTX Video: the graphics driver restarted with the new status indicator. Reopen your browser or video player.": "RTX Video: Der Grafiktreiber wurde mit der neuen Statusanzeige neu gestartet. Öffne deinen Browser oder Videoplayer neu.",
+  "RTX Video: the status indicator is saved and applies after the next Windows restart.": "RTX Video: Die Statusanzeige ist gespeichert und gilt nach dem nächsten Windows-Neustart.",
+  "RTX Video: the status indicator wasn't saved (admin rights were refused or the save failed). See the log for details.": "RTX Video: Die Statusanzeige wurde nicht gespeichert (Adminrechte abgelehnt oder Speichern fehlgeschlagen). Details stehen im Log.",
+  "Save and restart driver": "Speichern und Treiber neu starten",
+  "Save only": "Nur speichern",
+  "Without the NVIDIA App, the graphics driver reads this setting only when it starts. RHI saves it with admin rights (Windows asks), then the driver needs a restart: restart it now, or restart Windows later.": "Ohne die NVIDIA App liest der Grafiktreiber diese Einstellung nur beim Start. RHI speichert sie mit Adminrechten (Windows fragt nach), danach braucht der Treiber einen Neustart: starte ihn jetzt neu oder starte Windows später neu."
 }
