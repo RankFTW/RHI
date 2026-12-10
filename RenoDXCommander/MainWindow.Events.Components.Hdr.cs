@@ -1,6 +1,6 @@
 // MainWindow.Events.Components.Hdr.cs — RTX HDR and Auto HDR config dialog handlers.
-// RTX HDR writes each change to the NVIDIA profile as it's made (sliders when let go);
-// Auto HDR is an Apply / Cancel dialog: values are written to the registry on Apply.
+// Both write each change as it's made (sliders when let go): RTX HDR to the NVIDIA
+// profile, Auto HDR to the Windows registry.
 
 using System;
 using System.IO;
@@ -58,6 +58,20 @@ public sealed partial class MainWindow
         return panel;
     }
 
+    /// <summary>
+    /// Calls <paramref name="commit"/> when a slider is let go (not every step while dragging);
+    /// keyboard, controller and preset-button changes come in single steps and commit at once.
+    /// The caller skips values it has already written.
+    /// </summary>
+    private static void HdrCogCommitOnRelease(Slider slider, Action commit)
+    {
+        bool dragging = false;
+        slider.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((s, ev) => dragging = true), true);
+        slider.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((s, ev) => { dragging = false; commit(); }), true);
+        slider.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler((s, ev) => { dragging = false; commit(); }), true);
+        slider.ValueChanged += (s, ev) => { if (!dragging) commit(); };
+    }
+
     private static string HdrCogSigned(int val) => $"{(val > 0 ? "+" : "")}{val}";
 
     internal async void RtxHdrConfigButton_Click(object sender, RoutedEventArgs e)
@@ -108,23 +122,16 @@ public sealed partial class MainWindow
                 }, TaskScheduler.Default);
             }
 
-            // A slider writes when it's let go (not every step while dragging); keyboard,
-            // controller and the preset buttons change it in single steps, written straight away.
             void LiveSlider(Slider slider, Func<uint> stored, Func<uint, bool> write, string logName)
             {
                 uint last = stored();
-                bool dragging = false;
-                void Commit()
+                HdrCogCommitOnRelease(slider, () =>
                 {
                     var v = stored();
                     if (v == last) return;
                     last = v;
                     QueueWrite(logName, () => write(v), L("A setting wasn't written. See the log for details."));
-                }
-                slider.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((s, ev) => dragging = true), true);
-                slider.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((s, ev) => { dragging = false; Commit(); }), true);
-                slider.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler((s, ev) => { dragging = false; Commit(); }), true);
-                slider.ValueChanged += (s, ev) => { if (!dragging) Commit(); };
+                });
             }
 
             cog.AddSection(L("Picture"));
@@ -425,8 +432,7 @@ public sealed partial class MainWindow
             }
 
             var cog = new CogDialog("Auto HDR", Content.XamlRoot);
-            cog.UseApplyButton();
-            cog.AddIntro(L("Windows Auto HDR settings for this game. Changes take effect on the next game launch."));
+            cog.AddIntro(L("Windows Auto HDR settings for this game. Changes are saved as you make them (the slider when you let go) and take effect on the next game launch."));
 
             // ── Brightness / Intensity ────────────────────────────────────────────
             var strengthSlider = new Slider { Minimum = 0, Maximum = 100, StepFrequency = 1, Value = currentStrength };
@@ -458,25 +464,34 @@ public sealed partial class MainWindow
             else
                 cog.AddNote(L("Exe: {0}", exePath));
 
-            var result = await cog.ShowAsync();
-            if (result != ContentDialogResult.Primary) return;
-
-            int newStrength = (int)strengthSlider.Value;
-            card.AutoHdrStrength = newStrength;
-            gameNameService.AutoHdrStrengths[card.GameName] = newStrength;
-            ViewModel.SaveSettingsPublic();
-
-            if (!string.IsNullOrEmpty(exePath))
+            // Saved and written as it changes; registry writes run one at a time off the UI thread.
+            int lastStrength = currentStrength;
+            Task writeChain = Task.CompletedTask;
+            HdrCogCommitOnRelease(strengthSlider, () =>
             {
-                _ = Task.Run(() =>
+                int newStrength = (int)strengthSlider.Value;
+                if (newStrength == lastStrength) return;
+                lastStrength = newStrength;
+                card.AutoHdrStrength = newStrength;
+                gameNameService.AutoHdrStrengths[card.GameName] = newStrength;
+                ViewModel.SaveSettingsPublic();
+                if (string.IsNullOrEmpty(exePath)) return;
+                writeChain = writeChain.ContinueWith(_ =>
                 {
-                    autoHdrService.Enable(exePath, newStrength);
-                    CrashReporter.Log($"[AutoHdrConfigButton_Click] Applied Auto HDR strength={newStrength} for '{card.GameName}' exe='{exePath}'");
-                });
-            }
+                    try
+                    {
+                        autoHdrService.Enable(exePath, newStrength);
+                        CrashReporter.Log($"[AutoHdrConfigButton_Click] Applied Auto HDR strength={newStrength} for '{card.GameName}' exe='{exePath}'");
+                    }
+                    catch (Exception ex)
+                    {
+                        CrashReporter.Log($"[AutoHdrConfigButton_Click] Write failed — {ex.Message}");
+                        DispatcherQueue?.TryEnqueue(() => cog.SetError(L("A setting wasn't written. See the log for details.")));
+                    }
+                }, TaskScheduler.Default);
+            });
 
-            card.ActionMessage = "✅ " + L("Auto HDR settings applied.");
-            card.FadeMessage(m => card.ActionMessage = m, card.ActionMessage);
+            await cog.ShowAsync();
         }
         catch (Exception ex)
         {
