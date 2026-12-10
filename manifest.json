@@ -7,7 +7,7 @@
     "resolutionControl": false,
     "hsf": true,
     "anrFg": true,
-    "experimentalHidden": ["crcgi"]
+    "experimentalHidden": []
   },
   "languages": ["de", "zh-CN", "fr", "pt-BR", "sco", "ru"],
   "blacklistPrefixes": [

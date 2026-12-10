@@ -5,6 +5,11 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.6.9 Beta
+
+### Manifest Updates
+- **CRCGI is back in the Experimental section.** It can be installed on any game again, now as v3.
+
 ## v2.9.6.8
 
 ### New
