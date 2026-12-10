@@ -5502,5 +5502,9 @@
   "The other settings are in ReShade's overlay under CRCGI (set CRCGI_ADVANCED_SETTINGS=1 or CRCGI_EXPERT_MODE=1 in ReShade's preprocessor definitions to see them all); the compute add-on's own options are under ReShade › Add-ons. Reset puts every value RHI can change back to CRCGI's defaults; values you set in the overlay that RHI doesn't show are kept.": "The ither settings are in ReShade's overlay under CRCGI (set CRCGI_ADVANCED_SETTINGS=1 or CRCGI_EXPERT_MODE=1 in ReShade's preprocessor definitions tae see them aw); the compute add-on's ain options are under ReShade › Add-ons. Reset puts every value RHI can change back tae CRCGI's defaults; values ye set in the overlay that RHI disnae show are kept.",
   "RHI keeps it up to date": "RHI keeps it up tae date",
   "When ZeroHook's \"Check for updates on start\" and \"Install updates automatically\" are both on, ZeroHook updates itself. Otherwise RHI downloads each new release when it starts and at every update check.": "When ZeroHook's \"Check for updates on start\" and \"Install updates automatically\" are baith on, ZeroHook updates itsel'. Itherwise RHI downloads each new release when it starts and at every update check.",
-  "ZeroHook updates itself": "ZeroHook updates itsel'"
+  "ZeroHook updates itself": "ZeroHook updates itsel'",
+  "Extra RTX Video settings need it": "Extra RTX Video settings need it",
+  "GPU priority, the HDR sliders and the status indicators need the NVIDIA App.": "GPU priority, the HDR sliders and the status indicators need the NVIDIA App.",
+  "Needs Windows HDR on (Win + Alt + B).": "Needs Windows HDR on (Win + Alt + B).",
+  "RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, not games. The same settings as in the NVIDIA App (System › Video) and the NVIDIA Control Panel (Video); changes apply straight away.": "RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, no games. The same settings as in the NVIDIA App (System › Video) and the NVIDIA Control Panel (Video); changes apply straight awa."
 }

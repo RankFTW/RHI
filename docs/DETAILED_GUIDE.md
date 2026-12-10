@@ -1525,7 +1525,7 @@ Defaults for every game using ReShade. Each game can still change these in its o
 
 Applying restarts the graphics driver: the screen goes black for about 15 seconds, and GPU overclocks and undervolts (MSI Afterburner, the NVIDIA App's tuning) are reset, so reapply them afterwards. The **i** button has step-by-step help.
 
-**RTX Video**: the NVIDIA App's video settings, for videos in browsers and video players (not games). Needs the NVIDIA App and an RTX card.
+**RTX Video**: RTX Video Super Resolution and RTX Video HDR, for videos in browsers and video players (not games). Needs an RTX card. Without the NVIDIA App you get Super Resolution and HDR on/off (as in the NVIDIA Control Panel); with it, also GPU priority, the HDR sliders and the status indicators.
 
 - **Super Resolution**: Off, Auto or a fixed quality.
 - **HDR**: on or off, with peak brightness, middle grey, contrast and saturation. Needs Windows HDR on.

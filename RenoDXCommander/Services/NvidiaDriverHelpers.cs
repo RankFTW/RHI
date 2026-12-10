@@ -161,7 +161,7 @@ public static class NvidiaDriverHelpers
         new("Display.Driver", N("Display driver"), N("Required"), true, true, false, new[] { "Display.Driver" }),
         new("HDAudio", N("HD Audio driver"), N("HDMI / DisplayPort sound (TVs)"), false, false, false, new[] { "HDAudio" }),
         new("PhysX", N("PhysX"), N("Older games"), false, false, false, new[] { "PhysX" }),
-        new("NvApp", N("NVIDIA App"), N("RTX Video in Settings needs it"), false, false, false,
+        new("NvApp", N("NVIDIA App"), N("Extra RTX Video settings need it"), false, false, false,
             new[] { "NvApp", "NvApp.MessageBus", "NvBackend", "NvContainer", "GFExperience", "GFExperience.NvStreamSrv" }),
         new("NVPCF", N("Power management (NVPCF, PPC, Optimus)"), N("Laptops"), true, true, true, new[] { "NVPCF", "PPC", "Display.Optimus" }),
     };

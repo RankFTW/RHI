@@ -1,5 +1,7 @@
 // SettingsHandler.RtxVideo.cs -- Settings › Displays › "RTX Video" card (built in C#, XAML constraint): RTX Video
 // Super Resolution and RTX Video HDR, the NVIDIA App's System › Video settings for video in browsers and players.
+// Without the NVIDIA App the driver's own nvcpl.dll is used (state.Basic): only SR mode and HDR on/off, like the
+// classic NVIDIA Control Panel; GPU priority, the HDR sliders, indicators and live status are hidden.
 // Inserted after the DLDSR card the first time Settings opens; re-read from the driver each time Settings opens.
 // Driver calls: Services/RtxVideoService.cs (background thread). Changes apply at once (sliders 400 ms after the
 // last move).
@@ -44,7 +46,7 @@ public partial class SettingsHandler
             outer.Children.Add(MakeCardHead("RTX Video",
                 L("Super Resolution and HDR for videos in browsers and video players, not games."),
                 L("RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, not games. "
-                + "These are the NVIDIA App's System › Video settings; changes apply straight away.")));
+                + "The same settings as in the NVIDIA App (System › Video) and the NVIDIA Control Panel (Video); changes apply straight away.")));
             _rvBody = new StackPanel { Spacing = 10 };
             outer.Children.Add(_rvBody);
 
@@ -67,10 +69,9 @@ public partial class SettingsHandler
         int id = ++_rvLoadId;
         if (_rvBody.Children.Count == 0) SetRtxVideoMessage(L("Reading the driver's settings..."));
         RtxVideoState? state = null;
-        bool hasApp = false;
         try
         {
-            (state, hasApp) = await Task.Run(() => (RtxVideoService.Read(), RtxVideoService.FindNvCplDll() != null));
+            state = await Task.Run(RtxVideoService.Read);
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.SEHException)
         {
@@ -79,9 +80,7 @@ public partial class SettingsHandler
         if (id != _rvLoadId || _rvBody == null) return;
         if (state == null || (!state.SrSupported && !state.HdrSupported))
         {
-            SetRtxVideoMessage(hasApp
-                ? L("Not available: needs an NVIDIA RTX graphics card with a recent driver.")
-                : L("Needs the NVIDIA App (and an NVIDIA RTX graphics card). RHI changes these settings through the NVIDIA App's files."));
+            SetRtxVideoMessage(L("Not available: needs an NVIDIA RTX graphics card with a recent driver."));
             return;
         }
         BuildRtxVideoBody(state);
@@ -112,6 +111,13 @@ public partial class SettingsHandler
         grid.Children.Add(divider);
         grid.Children.Add(right);
         _rvBody.Children.Add(grid);
+        if (s.Basic)
+            _rvBody.Children.Add(new TextBlock
+            {
+                Text = L("GPU priority, the HDR sliders and the status indicators need the NVIDIA App."),
+                Style = FindStyle("SettingsHelpStyle"),
+                TextWrapping = TextWrapping.Wrap,
+            });
 
         // ── Super Resolution ──
         left.Children.Add(new TextBlock { Text = L("Super Resolution"), Style = FindStyle("SettingsHeadStyle") });
@@ -141,15 +147,18 @@ public partial class SettingsHandler
                 if (i >= 0) _ = RtxVideoWriteAsync(() => RtxVideoService.SetGpuPriority(i), reload: false);
             };
             left.Children.Add(SettingRow(L("Super Resolution"), srCombo));
-            left.Children.Add(SettingRow(L("GPU priority"), prioCombo));
-            left.Children.Add(SettingRow(L("Status indicator"), RvIndicatorCombo(s.SrIndicator, RtxVideoService.FlagSrIndicator,
-                L("Shows a small RTX VSR label on the video while Super Resolution is working."))));
-            left.Children.Add(new TextBlock
+            if (!s.Basic)
             {
-                Text = s.SrStatus is >= 1 and <= 4 ? L("Status: active (quality level {0})", s.SrStatus) : L("Status: inactive (no video using it right now)"),
-                Style = FindStyle("SettingsHelpStyle"),
-                TextWrapping = TextWrapping.Wrap,
-            });
+                left.Children.Add(SettingRow(L("GPU priority"), prioCombo));
+                left.Children.Add(SettingRow(L("Status indicator"), RvIndicatorCombo(s.SrIndicator, RtxVideoService.FlagSrIndicator,
+                    L("Shows a small RTX VSR label on the video while Super Resolution is working."))));
+                left.Children.Add(new TextBlock
+                {
+                    Text = s.SrStatus is >= 1 and <= 4 ? L("Status: active (quality level {0})", s.SrStatus) : L("Status: inactive (no video using it right now)"),
+                    Style = FindStyle("SettingsHelpStyle"),
+                    TextWrapping = TextWrapping.Wrap,
+                });
+            }
         }
 
         // ── HDR ──
@@ -162,6 +171,21 @@ public partial class SettingsHandler
         var hdrCombo = RvCombo(new[] { N("Off"), N("On") }, s.HdrOn ? 1 : 0, L("Video HDR"),
             L("Uses AI to turn SDR video into HDR in supported browsers and players. Needs Windows HDR turned on."));
         right.Children.Add(SettingRow("HDR", hdrCombo));
+        hdrCombo.SelectionChanged += (_, _) =>
+        {
+            int i = hdrCombo.SelectedIndex;
+            if (i >= 0) _ = RtxVideoWriteAsync(() => RtxVideoService.SetHdrEnabled(i == 1), reload: false);
+        };
+        if (s.Basic)
+        {
+            right.Children.Add(new TextBlock
+            {
+                Text = L("Needs Windows HDR on (Win + Alt + B)."),
+                Style = FindStyle("SettingsHelpStyle"),
+                TextWrapping = TextWrapping.Wrap,
+            });
+            return;
+        }
 
         int peakMin = s.HdrPeakMin > 0 ? s.HdrPeakMin : 400;
         int peakMax = s.HdrPeakMax >= peakMin ? s.HdrPeakMax : Math.Max(peakMin, 2000);
@@ -191,11 +215,6 @@ public partial class SettingsHandler
         }
         foreach (var sl in new[] { peak.Slider, mid.Slider, contrast.Slider, saturation.Slider })
             sl.ValueChanged += (_, _) => SlidersChanged();
-        hdrCombo.SelectionChanged += (_, _) =>
-        {
-            int i = hdrCombo.SelectedIndex;
-            if (i >= 0) _ = RtxVideoWriteAsync(() => RtxVideoService.SetHdrEnabled(i == 1), reload: false);
-        };
     }
 
     private ComboBox RvCombo(string[] items, int selected, string name, string tooltip)

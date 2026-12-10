@@ -6,8 +6,15 @@
 // then NvCplApiExecute(0x10000, 0, -1) to apply. The driver applies the change at once (no restart) and
 // saves it itself under HKLM\...\Class\{4d36e968-...}\NNNN (_User_Global_VAL_SuperResolution, _TrueHDR*,
 // _RTXVideoFlags). Writing those registry values directly does nothing: the driver only reads them at load.
-// No admin needed. The driver's own System32\nvcpl.dll refuses these ids (error 7), so the NVIDIA App is
-// required. Only the ids and sizes the NVIDIA App uses are touched: an unknown id crashed the test process.
+// No admin needed. Only the ids and sizes the NVIDIA App uses are touched: an unknown id crashed the test process.
+//
+// Without the NVIDIA App (Dec 2026): the driver's own System32\nvcpl.dll refuses the ids above (error 7; its id table
+// ends at 0x313), but it has the two settings the classic NVIDIA Control Panel shows (Video › Adjust video image
+// settings) as global 4-byte ids: 0x308 Super Resolution (same values: 0 off, 1-4 quality, 5 auto) and 0x309 Video
+// HDR (0 off, 5 on, as the Control Panel writes it). Same calls (flags 1, target 0, Execute 0x10000). Found by
+// diffing every readable id before / after unticking both in the Control Panel; writes checked against the
+// registry and the Control Panel. 0x30C / 0x30D read 1 on an RTX card: taken as the SR / HDR "supported" flags
+// (which is which not verified). GPU priority, the HDR sliders, the indicators and the live status are App-only.
 
 using System.Runtime.InteropServices;
 
@@ -27,7 +34,8 @@ public sealed record RtxVideoState(
     int HdrPeakMin,      // the display's slider range for peak
     int HdrPeakMax,
     bool SrIndicator,
-    bool HdrIndicator);
+    bool HdrIndicator,
+    bool Basic = false); // true = the driver's nvcpl.dll: only SrMode and HdrOn are real
 
 public static class RtxVideoService
 {
@@ -42,6 +50,13 @@ public static class RtxVideoService
     private const int SR_INFO_SIZE = 0x14;
     private const int HDR_INFO_SIZE = 0x30;
     private const uint EXECUTE_APPLY = 0x10000;
+
+    // Driver nvcpl.dll ids (no NVIDIA App), 4 bytes each
+    private const uint DRV_SR_MODE = 0x308;
+    private const uint DRV_HDR = 0x309;
+    private const uint DRV_SR_SUPPORTED = 0x30C;
+    private const uint DRV_HDR_SUPPORTED = 0x30D;
+    private const int DRV_HDR_ON_VALUE = 5;
 
     public const int FlagSrIndicator = 0x100;
     public const int FlagHdrIndicator = 0x001;
@@ -65,6 +80,7 @@ public static class RtxVideoService
     private static SettingFn? _get;
     private static SettingFn? _set;
     private static ExecuteFn? _execute;
+    private static bool _driverDll; // loaded the driver's System32\nvcpl.dll (no NVIDIA App)
 
     /// <summary>The NVIDIA App's NvCpl.dll, or null when the NVIDIA App isn't installed.</summary>
     public static string? FindNvCplDll()
@@ -78,6 +94,13 @@ public static class RtxVideoService
         return null;
     }
 
+    /// <summary>The driver's own nvcpl.dll (System32), or null.</summary>
+    private static string? FindDriverNvCplDll()
+    {
+        var path = Path.Combine(Environment.SystemDirectory, "nvcpl.dll");
+        return File.Exists(path) ? path : null;
+    }
+
     private static bool EnsureLoaded()
     {
         if (_loadTried) return _get != null;
@@ -85,8 +108,14 @@ public static class RtxVideoService
         var path = FindNvCplDll();
         if (path == null)
         {
-            CrashReporter.Log("[RtxVideoService.EnsureLoaded] NVIDIA App's NvCpl.dll not found");
-            return false;
+            path = FindDriverNvCplDll();
+            if (path == null)
+            {
+                CrashReporter.Log("[RtxVideoService.EnsureLoaded] Neither the NVIDIA App's NvCpl.dll nor the driver's nvcpl.dll found");
+                return false;
+            }
+            _driverDll = true;
+            CrashReporter.Log("[RtxVideoService.EnsureLoaded] NVIDIA App not installed — using the driver's nvcpl.dll (Super Resolution + HDR on/off only)");
         }
         try
         {
@@ -153,9 +182,10 @@ public static class RtxVideoService
 
     private static int Apply() => _execute!(EXECUTE_APPLY, IntPtr.Zero, -1);
 
-    /// <summary>Reads every setting. Null when the NVIDIA App isn't installed or the driver refuses.</summary>
+    /// <summary>Reads every setting (only SR mode + HDR on/off without the NVIDIA App). Null when the driver refuses.</summary>
     public static RtxVideoState? Read() => Session("Read", () =>
     {
+        if (_driverDll) return ReadDriver();
         var sr = new byte[BufferSize];
         int rcSr = Get(SR_INFO, sr, SR_INFO_SIZE);
         var hdr = new byte[BufferSize];
@@ -186,6 +216,28 @@ public static class RtxVideoService
             HdrIndicator: (flags & FlagHdrIndicator) != 0);
     });
 
+    private static RtxVideoState? ReadDriver()
+    {
+        int rcSr = GetInt(DRV_SR_MODE, out int mode);
+        int rcHdr = GetInt(DRV_HDR, out int hdr);
+        if (rcSr != 0 && rcHdr != 0)
+        {
+            CrashReporter.Log($"[RtxVideoService.ReadDriver] Not available (sr={rcSr}, hdr={rcHdr})");
+            return null;
+        }
+        bool srSup = rcSr == 0 && GetInt(DRV_SR_SUPPORTED, out int a) == 0 && a != 0;
+        bool hdrSup = rcHdr == 0 && GetInt(DRV_HDR_SUPPORTED, out int b) == 0 && b != 0;
+        return new RtxVideoState(srSup, mode, 0, 0, hdrSup, hdr != 0, 0, 0, 0, 0, 0, 0, false, false, Basic: true);
+    }
+
+    /// <summary>Settings that only the NVIDIA App's DLL has: refused (logged) with the driver's DLL.</summary>
+    private static bool AppOnly(string caller)
+    {
+        if (!_driverDll) return false;
+        CrashReporter.Log($"[RtxVideoService.{caller}] Needs the NVIDIA App — skipped");
+        return true;
+    }
+
     private static bool Write(string caller, string what, Func<int> body)
     {
         var ok = Session(caller, () =>
@@ -200,17 +252,19 @@ public static class RtxVideoService
 
     /// <summary>Super Resolution: 0 off, 1-4 manual quality, 5 auto.</summary>
     public static bool SetSuperResolution(int mode) =>
-        Write("SetSuperResolution", $"mode={mode}", () => SetInt(SR_VALUE, Math.Clamp(mode, 0, 5)));
+        Write("SetSuperResolution", $"mode={mode}", () => SetInt(_driverDll ? DRV_SR_MODE : SR_VALUE, Math.Clamp(mode, 0, 5)));
 
     /// <summary>Super Resolution GPU priority (auto mode): 0 low, 1 medium, 2 high.</summary>
-    public static bool SetGpuPriority(int priority) =>
+    public static bool SetGpuPriority(int priority) => !AppOnly("SetGpuPriority") &&
         Write("SetGpuPriority", $"priority={priority}", () => SetInt(SR_GPU_PRIORITY, Math.Clamp(priority, 0, 2)));
 
     public static bool SetHdrEnabled(bool on) =>
-        Write("SetHdrEnabled", $"on={on}", () => SetInt(HDR_ENABLE, on ? 1 : 0));
+        Write("SetHdrEnabled", $"on={on}", () => _driverDll
+            ? SetInt(DRV_HDR, on ? DRV_HDR_ON_VALUE : 0)
+            : SetInt(HDR_ENABLE, on ? 1 : 0));
 
     /// <summary>Video HDR sliders. Reads the current block first and changes only the four values.</summary>
-    public static bool SetHdrValues(int peak, int middleGrey, int contrast, int saturation) =>
+    public static bool SetHdrValues(int peak, int middleGrey, int contrast, int saturation) => !AppOnly("SetHdrValues") &&
         Write("SetHdrValues", $"peak={peak}, mid={middleGrey}, contrast={contrast}, saturation={saturation}", () =>
         {
             var b = new byte[BufferSize];
@@ -226,7 +280,7 @@ public static class RtxVideoService
         });
 
     /// <summary>Turns one status indicator bit (<see cref="FlagSrIndicator"/> / <see cref="FlagHdrIndicator"/>) on or off.</summary>
-    public static bool SetIndicator(int flag, bool on) =>
+    public static bool SetIndicator(int flag, bool on) => !AppOnly("SetIndicator") &&
         Write("SetIndicator", $"flag=0x{flag:X}, on={on}", () =>
         {
             int rc = GetInt(VIDEO_FLAGS, out int flags);
