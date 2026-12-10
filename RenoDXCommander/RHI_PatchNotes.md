@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.8 Beta
+## v2.9.6.8
 
 ### New
 - **Background FPS limit.** NVIDIA's **Background Application Max Frame Rate** caps a game's frame rate while you're in another window, which saves power and keeps the PC cooler. Set it for every game with the **⚙** beside **FPS Limit** in **Settings › Driver Settings** (Off, 5–60 FPS presets or your own value up to 1000), or per game with the **⚙** beside **FPS Limit** in the game's **Driver Settings** section.
