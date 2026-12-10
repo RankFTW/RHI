@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56266,
-  "generated": "2026-12-09T20:12:48Z",
+  "game_count": 56267,
+  "generated": "2026-12-10T00:13:38Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -11029,6 +11029,9 @@
     },
     "Arktrum": {
       "steam_appid": 1180960
+    },
+    "Arktwend: The Forgotten Realm": {
+      "engine": "Gamebryo (TES Engine)"
     },
     "Arlo The Rabbit": {
       "steam_appid": 854450
