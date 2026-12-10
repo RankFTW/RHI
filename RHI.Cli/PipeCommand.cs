@@ -55,13 +55,13 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                     break;
                 case "--sr" or "--rr" or "--fg" or "--nr" or "--streamline" or "--sr-scale" or "--rr-scale"
                     or "--sr-preset" or "--rr-preset" or "--fg-preset"
-                    or "--add" or "--remove" or "--fps" or "--vsync" or "--low-latency" or "--power" or "--smooth-motion" or "--fg-mode"
+                    or "--add" or "--remove" or "--fps" or "--vsync" or "--low-latency" or "--power" or "--smooth-motion" or "--fg-mode" or "--bg-fps"
                     or "--games"
                     or "--method" or "--addon-version" or "--nr-dll-version"
                     or "--language" or "--beta" or "--driver-branch"
                     or "--default-dlss-sr" or "--default-dlss-rr" or "--default-dlss-fg"
                     or "--default-sr-preset" or "--default-rr-preset" or "--default-fg-preset"
-                    or "--default-sr-scale" or "--default-rr-scale"
+                    or "--default-sr-scale" or "--default-rr-scale" or "--global-bg-fps"
                     when i + 1 < args.Length:
                     extraOpts[args[i][2..]] = args[++i];
                     break;

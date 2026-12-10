@@ -101,9 +101,9 @@ RHI.Cli display-mode list                    # list defined RHI Display Modes
 RHI.Cli display-mode set "<mode>" ["<game>"] # switch all games or one game to <mode> (or "Off")
 RHI.Cli report "<game>"                      # full diagnostic support report JSON
 RHI.Cli driver status | driver check         # installed vs. latest NVIDIA driver
-RHI.Cli driver-settings "<game>" [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off]
+RHI.Cli driver-settings "<game>" [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--bg-fps global|off|30]
 RHI.Cli settings                             # show RHI's global settings snapshot
-RHI.Cli settings set --language fr --restart # change global settings (--language/--beta/--driver-branch/--default-*/--restart)
+RHI.Cli settings set --language fr --restart # change global settings (--language/--beta/--driver-branch/--default-*/--global-bg-fps/--restart)
 RHI.Cli game hide|unhide|pin|unpin "<game>"  # hide/unhide or pin/unpin a game
 RHI.Cli game launch-args "<game>" [--set "<args>" | --clear]
 RHI.Cli mcp [--start]                        # run as a native stdio MCP server for AI clients

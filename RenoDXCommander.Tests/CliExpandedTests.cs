@@ -270,6 +270,66 @@ public class CliExpandedTests
     }
 
     [Fact]
+    public void BackgroundFps_ParsesOnCliAndMcp_AndValidates()
+    {
+        var drv = PipeCommand.Parse(["driver-settings", "Control", "--bg-fps", "global"]);
+        Assert.Null(drv.Error);
+        Assert.Equal("global", drv.Request!.Options?["bg-fps"]);
+
+        var set = PipeCommand.Parse(["settings", "set", "--global-bg-fps", "30"]);
+        Assert.Null(set.Error);
+        Assert.Equal("settings-set", set.Request!.Command);
+        Assert.Equal("30", set.Request.Options?["global-bg-fps"]);
+
+        Assert.True(ControlCommands.TryParseBackgroundFps("global", allowGlobal: true, out var g));
+        Assert.Null(g);
+        Assert.False(ControlCommands.TryParseBackgroundFps("global", allowGlobal: false, out _));
+        Assert.True(ControlCommands.TryParseBackgroundFps("Off", allowGlobal: false, out var off));
+        Assert.Equal(0u, off);
+        Assert.True(ControlCommands.TryParseBackgroundFps("0", allowGlobal: false, out var zero));
+        Assert.Equal(0u, zero);
+        Assert.True(ControlCommands.TryParseBackgroundFps(" 30 ", allowGlobal: true, out var thirty));
+        Assert.Equal(30u, thirty);
+        Assert.False(ControlCommands.TryParseBackgroundFps("4", allowGlobal: true, out _));
+        Assert.False(ControlCommands.TryParseBackgroundFps("1001", allowGlobal: true, out _));
+        Assert.False(ControlCommands.TryParseBackgroundFps("fast", allowGlobal: true, out _));
+    }
+
+    [Fact]
+    public async Task BackgroundFps_Mcp_PassesOptionsThrough()
+    {
+        cli::RenoDXCommander.Services.ControlRequest? captured = null;
+        Task<cli::RenoDXCommander.Services.ControlReply?> Send(cli::RenoDXCommander.Services.ControlRequest r, TimeSpan _)
+        {
+            captured = r;
+            return Task.FromResult<cli::RenoDXCommander.Services.ControlReply?>(cli::RenoDXCommander.Services.ControlReply.Success(new JsonObject()));
+        }
+
+        await McpServer.HandleMessageAsync(new JsonObject
+        {
+            ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = "tools/call",
+            ["params"] = new JsonObject
+            {
+                ["name"] = "rhi_driver_settings",
+                ["arguments"] = new JsonObject { ["game"] = "Halo", ["bg-fps"] = "off" },
+            },
+        }, Send);
+        Assert.Equal("off", captured!.Options?["bg-fps"]);
+
+        await McpServer.HandleMessageAsync(new JsonObject
+        {
+            ["jsonrpc"] = "2.0", ["id"] = 2, ["method"] = "tools/call",
+            ["params"] = new JsonObject
+            {
+                ["name"] = "rhi_settings_set",
+                ["arguments"] = new JsonObject { ["global-bg-fps"] = "20" },
+            },
+        }, Send);
+        Assert.Equal("settings-set", captured!.Command);
+        Assert.Equal("20", captured.Options?["global-bg-fps"]);
+    }
+
+    [Fact]
     public void ControlCommands_ActionMessage_NeedsConfirmation_AndComponentNote()
     {
         var card = new RenoDXCommander.ViewModels.GameCardViewModel

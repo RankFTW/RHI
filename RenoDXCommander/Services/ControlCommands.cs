@@ -354,6 +354,20 @@ public static class ControlCommands
         return value == 0 ? "Default" : $"0x{value:X}";
     }
 
+    /// <summary>
+    /// Parses a Background FPS limit value: "off" / "0" = Off, 5-1000 = a cap (the cog's custom range),
+    /// and, when <paramref name="allowGlobal"/>, "global" = follow the global limit (<paramref name="value"/> = null).
+    /// </summary>
+    public static bool TryParseBackgroundFps(string? raw, bool allowGlobal, out uint? value)
+    {
+        value = null;
+        var t = raw?.Trim() ?? "";
+        if (allowGlobal && t.Equals("global", StringComparison.OrdinalIgnoreCase)) return true;
+        if (t.Equals("off", StringComparison.OrdinalIgnoreCase) || t == "0") { value = 0; return true; }
+        if (uint.TryParse(t, out var f) && f is >= 5 and <= 1000) { value = f; return true; }
+        return false;
+    }
+
     private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
 }
 

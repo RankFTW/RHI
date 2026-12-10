@@ -105,6 +105,17 @@ vngx_dlssnr.dll` version, `NrMethodBlocked`
 
 ## Changing it
 
+- **Every new feature or setting gets CLI / MCP support in the same change**
+  (user rule, 10 Dec 2026; Background FPS shipped in 2.9.6.8 without it).
+  Usually that's options on an existing command: a per-game driver setting goes
+  on `driver-settings`, a global setting on `settings-set` (and shows in
+  `settings-get`). Touch all of these: parsing in `ControlCommands` (`TryParse*`,
+  unit-tested), the handler in `MainWindow.Control*.cs` (NVAPI / file work in
+  `Task.Run`, never on the UI thread; validate everything before changing
+  anything), the flag in `PipeCommand.cs`'s option list, the key list and tool
+  schema in `McpServer.cs`, `Program.cs` help, `SKILL.md`, tests in
+  `CliExpandedTests`, and the patch note. New options on an existing command
+  don't bump `ProtocolVersion`.
 - **Another component**: give it a remove path in `UninstallForTune`, add its id
   to `ControlTargets`' `RemovableComponents`, and add any button-only checks to
   `ControlCommands.Refusal` with tests.

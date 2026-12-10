@@ -7,6 +7,9 @@
 
 ## v2.9.6.9 Beta
 
+### Changes
+- **Background FPS limit in RHI.Cli and the MCP server.** Scripts and AI agents can now read and set it: per game with `driver-settings "<game>" --bg-fps 30` (`global` to follow the global limit, `off` to turn it off), and for every game with `settings set --global-bg-fps 30`. The MCP tools `rhi_driver_settings` and `rhi_settings_set` take the same options, and `rhi_settings_get` shows the global limit.
+
 ### Manifest Updates
 - **CRCGI is back in the Experimental section.** It can be installed on any game again, now as v3.
 

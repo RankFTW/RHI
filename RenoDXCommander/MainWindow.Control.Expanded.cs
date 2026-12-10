@@ -29,8 +29,8 @@ public sealed partial class MainWindow
             "shaders-select" => RunShadersSelectForControl(request),
             "display-mode-list" => BuildDisplayModeListReply(),
             "dlss-versions" => BuildDlssVersionsReply(),
-            "settings-get" => BuildSettingsGetReply(),
-            "settings-set" => RunSettingsSetForControl(request),
+            "settings-get" => await BuildSettingsGetReplyAsync(),
+            "settings-set" => await RunSettingsSetForControlAsync(request),
             _ => ControlErrors.UnknownCommand(request.Command),
         };
     }
@@ -1001,12 +1001,19 @@ public sealed partial class MainWindow
         {
             uint? fps = null, vsync = null, lowLatency = null, power = null, smoothMotion = null, fgMode = null;
             string? vsyncName = null, llName = null, powerName = null, smName = null, fgModeName = null;
+            bool setBgFps = false; uint? bgFps = null;
 
             if (opts.TryGetValue("fps", out var fpsRaw))
             {
                 if (fpsRaw.Equals("off", StringComparison.OrdinalIgnoreCase) || fpsRaw == "0") fps = 0;
                 else if (uint.TryParse(fpsRaw, out var f) && f is >= 20 and <= 1000) fps = f;
                 else return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --fps '{fpsRaw}'. Use 0 / 'off', or 20-1000.");
+            }
+            if (opts.TryGetValue("bg-fps", out var bgRaw))
+            {
+                if (!ControlCommands.TryParseBackgroundFps(bgRaw, allowGlobal: true, out bgFps))
+                    return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --bg-fps '{bgRaw}'. Use 'global', 0 / 'off', or 5-1000.");
+                setBgFps = true;
             }
             if (opts.TryGetValue("vsync", out var vsRaw))
             {
@@ -1053,17 +1060,27 @@ public sealed partial class MainWindow
                 if (power is { } p) { pSvc.SetPowerManagementMode(card.GameName, installPath, p); updated["powerManagement"] = powerName; }
                 if (smoothMotion is { } s) { pSvc.SetSmoothMotionEnable(card.GameName, installPath, s); updated["smoothMotion"] = smName; }
                 if (fgMode is { } fm) { pSvc.SetMfgMode(card.GameName, installPath, fm); updated["fgMode"] = fgModeName; }
+                if (setBgFps)
+                {
+                    bool ok = bgFps is { } b
+                        ? pSvc.SetPerGameBackgroundFpsLimit(card.GameName, installPath, b)
+                        : pSvc.ClearPerGameBackgroundFpsLimit(card.GameName, installPath);
+                    CrashReporter.Log($"[MainWindow.Control.DriverSettings] '{card.GameName}' background FPS → {(bgFps?.ToString() ?? "global")} ({(ok ? "ok" : "failed")})");
+                    updated["backgroundFpsLimit"] = ok ? (bgFps is { } u ? JsonValue.Create(u) : JsonValue.Create("global")) : JsonValue.Create("failed");
+                }
             });
             if (ReferenceEquals(ViewModel.SelectedGame, card)) BuildOverridesPanel(card);
         }
 
-        var (curFps, curVsync, curLl, curPower, curSm, curFgMode) = await Task.Run(() => (
+        var (curFps, curVsync, curLl, curPower, curSm, curFgMode, curBgFps, globalBgFps) = await Task.Run(() => (
             pSvc.GetPerGameFpsLimit(card.GameName, installPath),
             pSvc.GetVSyncMode(card.GameName, installPath),
             pSvc.GetLowLatencyMode(card.GameName, installPath),
             pSvc.GetPowerManagementMode(card.GameName, installPath),
             pSvc.GetSmoothMotionEnable(card.GameName, installPath),
-            pSvc.GetMfgMode(card.GameName, installPath)));
+            pSvc.GetMfgMode(card.GameName, installPath),
+            pSvc.GetPerGameBackgroundFpsLimit(card.GameName, installPath),
+            pSvc.GetGlobalBackgroundFpsLimit()));
 
         var result = new JsonObject
         {
@@ -1075,6 +1092,10 @@ public sealed partial class MainWindow
             ["smoothMotion"] = ControlCommands.FormatPresetName(DlssPresetService.SmoothMotionEnableOptions, curSm),
             ["fgMode"] = ControlCommands.FormatPresetName(DlssPresetService.MfgModeOptions, curFgMode),
             ["dmfgOn"] = curFgMode == 4u,
+            // Effective cap (0 = Off); followsGlobal = the game has no value of its own.
+            ["backgroundFpsLimit"] = curBgFps ?? globalBgFps,
+            ["backgroundFpsFollowsGlobal"] = curBgFps == null,
+            ["globalBackgroundFpsLimit"] = globalBgFps,
         };
         if (updated.Count > 0) result["updated"] = updated;
         return ControlReply.Success(result);
@@ -1082,9 +1103,11 @@ public sealed partial class MainWindow
 
     // ── Global RHI Settings snapshot ──────────────────────────────────────────
 
-    private ControlReply BuildSettingsGetReply()
+    private async Task<ControlReply> BuildSettingsGetReplyAsync()
     {
         var s = ViewModel.Settings;
+        var pSvc = _dlssPresetService;
+        uint? globalBgFps = pSvc.IsSupported ? await Task.Run(() => pSvc.GetGlobalBackgroundFpsLimit()) : null;
         return ControlReply.Success(new JsonObject
         {
             ["dataDir"] = RhiPaths.DataDir,
@@ -1106,19 +1129,36 @@ public sealed partial class MainWindow
                 ["rrRenderScale"] = s.DefaultRrRenderScale,
             },
             ["selectedShaderPackCount"] = s.SelectedShaderPacks?.Count ?? 0,
+            // NVIDIA global Background Application Max Frame Rate (0 = Off); null when NVAPI isn't available.
+            ["globalBackgroundFpsLimit"] = globalBgFps,
         });
     }
 
-    private ControlReply RunSettingsSetForControl(ControlRequest request)
+    private async Task<ControlReply> RunSettingsSetForControlAsync(ControlRequest request)
     {
         var opts = request.Options;
         if (opts == null || opts.Count == 0)
             return ControlReply.Fail(ControlErrorCodes.Usage,
-                "Specify at least one setting: --language, --beta, --driver-branch, --default-dlss-sr, --default-dlss-rr, --default-dlss-fg, --default-sr-preset, --default-rr-preset, --default-fg-preset, --default-sr-scale, --default-rr-scale, --restart.");
+                "Specify at least one setting: --language, --beta, --driver-branch, --default-dlss-sr, --default-dlss-rr, --default-dlss-fg, --default-sr-preset, --default-rr-preset, --default-fg-preset, --default-sr-scale, --default-rr-scale, --global-bg-fps, --restart.");
 
         var s = ViewModel.Settings;
         var updated = new JsonObject();
         bool restartRequired = false;
+
+        if (opts.TryGetValue("global-bg-fps", out var gBgRaw))
+        {
+            if (!ControlCommands.TryParseBackgroundFps(gBgRaw, allowGlobal: false, out var gBg))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --global-bg-fps '{gBgRaw}'. Use 0 / 'off', or 5-1000.");
+            var pSvc = _dlssPresetService;
+            if (!pSvc.IsSupported)
+                return ControlReply.Fail(ControlErrorCodes.Refused, "NVIDIA NVAPI is not available on this system.");
+            uint target = gBg ?? 0;
+            bool ok = await Task.Run(() => pSvc.SetGlobalBackgroundFpsLimit(target));
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] Global background FPS → {target} ({(ok ? "ok" : "failed")})");
+            if (!ok)
+                return ControlReply.Fail(ControlErrorCodes.Failed, "Could not save the global Background FPS limit to the NVIDIA driver profile.");
+            updated["globalBackgroundFpsLimit"] = target;
+        }
 
         if (opts.TryGetValue("language", out var langRaw))
         {

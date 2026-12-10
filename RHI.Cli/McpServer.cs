@@ -253,7 +253,7 @@ public static class McpServer
                 if (Str("game") is not { Length: > 0 } gDrv)
                     return (null, shortT, "Missing required argument 'game'.");
                 var drvOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var key in new[] { "fps", "vsync", "low-latency", "power", "smooth-motion", "fg-mode" })
+                foreach (var key in new[] { "fps", "vsync", "low-latency", "power", "smooth-motion", "fg-mode", "bg-fps" })
                     if (args[key] != null) drvOpts[key] = args[key]!.ToString();
                 return (new(v, "driver-settings", gDrv, Str("store"), Options: drvOpts.Count > 0 ? drvOpts : null), shortT, null);
             case "rhi_settings_get":
@@ -265,12 +265,12 @@ public static class McpServer
                     "language", "beta", "driver-branch",
                     "default-dlss-sr", "default-dlss-rr", "default-dlss-fg",
                     "default-sr-preset", "default-rr-preset", "default-fg-preset",
-                    "default-sr-scale", "default-rr-scale",
+                    "default-sr-scale", "default-rr-scale", "global-bg-fps",
                 })
                     if (args[key] != null) setOpts[key] = args[key]!.ToString();
                 if (Bool("restart")) setOpts["restart"] = "true";
                 if (setOpts.Count == 0)
-                    return (null, shortT, "Provide at least one setting to change (language, beta, driver-branch, default-*, restart).");
+                    return (null, shortT, "Provide at least one setting to change (language, beta, driver-branch, default-*, global-bg-fps, restart).");
                 return (new(v, "settings-set", Options: setOpts), shortT, null);
             case "rhi_shaders_deploy":
                 return Str("game") is { Length: > 0 } g10
@@ -375,7 +375,7 @@ public static class McpServer
         Tool("rhi_shaders_select", "Enable or disable global ReShade shader packs by pack ID (comma-separated).", Schema(
             ("add", "string", "Comma-separated shader pack IDs to select", false),
             ("remove", "string", "Comma-separated shader pack IDs to deselect", false))),
-        Tool("rhi_driver_settings", "Read or set per-game NVIDIA Driver Settings (FPS limit, VSync, Low Latency Mode, Power Management, Smooth Motion, Multi Frame Gen FG Mode).", Schema(
+        Tool("rhi_driver_settings", "Read or set per-game NVIDIA Driver Settings (FPS limit, Background FPS limit, VSync, Low Latency Mode, Power Management, Smooth Motion, Multi Frame Gen FG Mode). The global Background FPS limit is in rhi_settings_set.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("fps", "string", "Per-game FPS limit ('off'/'0', or 20-1000)", false),
@@ -383,9 +383,10 @@ public static class McpServer
             ("low-latency", "string", "Low Latency Mode ('Off', 'On', 'Ultra')", false),
             ("power", "string", "Power Management ('Optimal Performance', 'Adaptive', 'Maximum Performance')", false),
             ("smooth-motion", "string", "Smooth Motion ('Off', 'On')", false),
-            ("fg-mode", "string", "Multi Frame Generation FG Mode ('Default'/'Off', 'Fixed', 'Dynamic')", false))),
+            ("fg-mode", "string", "Multi Frame Generation FG Mode ('Default'/'Off', 'Fixed', 'Dynamic')", false),
+            ("bg-fps", "string", "Per-game Background FPS limit when the game isn't the active window ('global' to follow the global limit, 'off'/'0', or 5-1000)", false))),
         Tool("rhi_settings_get", "Return RHI's current global settings snapshot (data dir, default DLSS versions/presets, beta channel, language, etc.).", Schema()),
-        Tool("rhi_settings_set", "Change global RHI settings (language, beta updates, NVIDIA driver branch, default DLSS versions/presets/scales) and optionally restart RHI.", Schema(
+        Tool("rhi_settings_set", "Change global RHI settings (language, beta updates, NVIDIA driver branch, default DLSS versions/presets/scales, global NVIDIA Background FPS limit) and optionally restart RHI.", Schema(
             ("language", "string", "UI language ('en', 'fr', 'de', 'zh-CN'; requires restart)", false),
             ("beta", "string", "Beta updates ('on' or 'off')", false),
             ("driver-branch", "string", "NVIDIA driver branch ('GameReady' or 'Studio')", false),
@@ -397,6 +398,7 @@ public static class McpServer
             ("default-fg-preset", "string", "Default FG preset", false),
             ("default-sr-scale", "integer", "Default SR render scale (0 or 33-100)", false),
             ("default-rr-scale", "integer", "Default RR render scale (0 or 33-100)", false),
+            ("global-bg-fps", "string", "Global NVIDIA Background FPS limit for games not in the foreground ('off'/'0', or 5-1000)", false),
             ("restart", "boolean", "Restart RHI immediately after saving (useful after changing language)", false))),
         Tool("rhi_shaders_deploy", "Download (if needed) and deploy selected ReShade shader packs to a game.", Schema(
             ("game", "string", "Game name", true),

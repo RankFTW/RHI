@@ -52,10 +52,10 @@ public static class Program
           display-mode set <mode> [<game>]      Switch all games or one game to <mode> (or "Off")
           report <game>                         Return RHI's full diagnostic report JSON
           driver status | driver check          Show (or refresh) installed vs. latest NVIDIA driver
-          driver-settings <game> [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic]
+          driver-settings <game> [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--bg-fps global|off|30]
                                                 Read or set per-game NVIDIA Driver Settings & Multi Frame Gen FG Mode
           settings                              Show RHI's current global settings snapshot
-          settings set [--language fr|de|zh-CN|en] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--restart]
+          settings set [--language fr|de|zh-CN|en] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--global-bg-fps off|30] [--restart]
                                                 Change global RHI settings (pass --restart to apply language)
           game hide|unhide|pin|unpin <game>     Hide/unhide or pin/unpin a game
           game add <name> <path>                Manually add a game by folder or .exe path

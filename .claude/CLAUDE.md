@@ -102,6 +102,8 @@ Other: `RenoDXCommander.Tests/` (xUnit + FsCheck; main file `CoreLogicTests.cs`)
 
 **Naming**: internal string values are PascalCase without spaces (`"LiliumHdr"`); display labels are human-readable (`"Lilium HDR"`); fields `_camelCase`.
 
+**New features reach RHI.Cli and MCP in the same turn, without being asked** (user rule, 10 Dec 2026): when a feature, setting or option is added or changed (per game or global), also add it to the control pipe, RHI.Cli and the MCP tools, plus the help text, `skills/rhi-cli/SKILL.md`, tests and the patch note. Skip only UI-only things (layout, looks) and say so. How: "Changing it" in `.claude/rules/rhi-control.md`. Example: Background FPS shipped in 2.9.6.8 without it and had to be added afterwards.
+
 **Per-game override (all 10 steps)**: (1) field in `GameNameService.cs`; (2) public accessor; (3) `LoadNameMappings()`/`SaveNameMappings()`; (4) `RenameGame()` migration (`MigrateDict`/`MigrateHashSet` or composite variants); (5) `IGameNameService.cs`; (6) expose in `MainViewModel.cs`; (7) Get/Set/Resolve in `MainViewModel.Settings.cs`; (8) UI in the matching ⚙ (game settings ⚙ or the component's ⚙; logic in a `DetailPanelBuilder.Overrides.*Shared.cs` partial; the Game Overrides section was removed in 2.9.6.3); (9) `DetailPanelBuilder.ResetGameSettings`; (10) `GameReportEncoder.cs`.
 
 **Composite keys**: per-store settings use `"GameName|Store"` via `GameKey.FromCard(name, source).ToKey()` / `GameKey.From(name, store).ToKey()`, with an optional `string store = ""` parameter on Get/Set methods. Legacy keys migrate by appending `|`. Name-only exceptions: wiki exclusions, UE-Extended opt-in/out, RTX HDR.
