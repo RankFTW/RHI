@@ -727,7 +727,7 @@
   "Config folder": "Dossier de configuration",
   "Configure Auto HDR": "Configurer Auto HDR",
   "Configure defaults": "Configurer les valeurs par défaut",
-  "Configure NVIDIA Multi Frame Generation: mode, frame count multiplier, and dynamic target frame rate. Requires 50 Series GPU.": "Configurez la Génération Multi-Images d'Nvidia: mode, multiplicateur du nombre d'images et fréquence d'images cible dynamique. Nécessite un GPU de série 50.",
+  "Configure NVIDIA Multi Frame Generation: mode, frame count multiplier, and dynamic target frame rate. Requires 50 Series GPU.": "Configurez la Génération Multi-Images d'NVIDIA: mode, multiplicateur du nombre d'images et fréquence d'images cible dynamique. Nécessite un GPU de série 50.",
   "Configure Reflex automatically when the game starts.": "Configure Reflex automatiquement au démarrage du jeu.",
   "Configure RTX HDR": "Configurer RTX HDR",
   "Configure which presets receive the global peak nits value.": "Configure quels préréglages reçoivent la valeur globale de pic de nits.",
