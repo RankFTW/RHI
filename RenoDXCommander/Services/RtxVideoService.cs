@@ -14,7 +14,10 @@
 // HDR (0 off, 5 on, as the Control Panel writes it). Same calls (flags 1, target 0, Execute 0x10000). Found by
 // diffing every readable id before / after unticking both in the Control Panel; writes checked against the
 // registry and the Control Panel. 0x30C / 0x30D read 1 on an RTX card: taken as the SR / HDR "supported" flags
-// (which is which not verified). GPU priority, the HDR sliders, the indicators and the live status are App-only.
+// (which is which not verified). Live status (what the Control Panel shows as Active / Inactive): 0x30A = SR quality
+// level in use (0 inactive, 1-4), 0x30B = Video HDR in use (0 / 1); found by diffing with a video playing and stopped.
+// Reading 0x27A crashed while a video played: never read other ids. GPU priority, the HDR sliders and the indicators
+// are App-only.
 
 using System.Runtime.InteropServices;
 
@@ -35,7 +38,8 @@ public sealed record RtxVideoState(
     int HdrPeakMax,
     bool SrIndicator,
     bool HdrIndicator,
-    bool Basic = false); // true = the driver's nvcpl.dll: only SrMode and HdrOn are real
+    bool Basic = false,  // true = the driver's nvcpl.dll: only SrMode, HdrOn, SrStatus and HdrStatus are real
+    int HdrStatus = -1); // 0 inactive, 1 in use right now, -1 unknown (the NVIDIA App's DLL has no HDR status)
 
 public static class RtxVideoService
 {
@@ -56,6 +60,8 @@ public static class RtxVideoService
     private const uint DRV_HDR = 0x309;
     private const uint DRV_SR_SUPPORTED = 0x30C;
     private const uint DRV_HDR_SUPPORTED = 0x30D;
+    private const uint DRV_SR_STATUS = 0x30A;
+    private const uint DRV_HDR_STATUS = 0x30B;
     private const int DRV_HDR_ON_VALUE = 5;
 
     public const int FlagSrIndicator = 0x100;
@@ -227,7 +233,10 @@ public static class RtxVideoService
         }
         bool srSup = rcSr == 0 && GetInt(DRV_SR_SUPPORTED, out int a) == 0 && a != 0;
         bool hdrSup = rcHdr == 0 && GetInt(DRV_HDR_SUPPORTED, out int b) == 0 && b != 0;
-        return new RtxVideoState(srSup, mode, 0, 0, hdrSup, hdr != 0, 0, 0, 0, 0, 0, 0, false, false, Basic: true);
+        int srStatus = GetInt(DRV_SR_STATUS, out int ss) == 0 ? ss : 0;
+        int hdrStatus = GetInt(DRV_HDR_STATUS, out int hs) == 0 ? (hs != 0 ? 1 : 0) : -1;
+        return new RtxVideoState(srSup, mode, 0, srStatus, hdrSup, hdr != 0, 0, 0, 0, 0, 0, 0, false, false,
+            Basic: true, HdrStatus: hdrStatus);
     }
 
     /// <summary>Settings that only the NVIDIA App's DLL has: refused (logged) with the driver's DLL.</summary>
@@ -237,6 +246,20 @@ public static class RtxVideoService
         CrashReporter.Log($"[RtxVideoService.{caller}] Needs the NVIDIA App — skipped");
         return true;
     }
+
+    /// <summary>Live status only, for the card's poll: [SR quality level in use (0 inactive), HDR in use (0/1, -1 unknown)].
+    /// Null when unavailable.</summary>
+    public static int[]? ReadStatus() => Session("ReadStatus", () =>
+    {
+        if (_driverDll)
+        {
+            int rcSr = GetInt(DRV_SR_STATUS, out int sr);
+            int rcHdr = GetInt(DRV_HDR_STATUS, out int hdr);
+            if (rcSr != 0 && rcHdr != 0) return null;
+            return new[] { rcSr == 0 ? sr : 0, rcHdr == 0 ? (hdr != 0 ? 1 : 0) : -1 };
+        }
+        return GetInt(SR_STATUS, out int status) == 0 ? new[] { status, -1 } : null;
+    });
 
     private static bool Write(string caller, string what, Func<int> body)
     {

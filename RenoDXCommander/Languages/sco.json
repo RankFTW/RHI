@@ -5506,5 +5506,6 @@
   "Extra RTX Video settings need it": "Extra RTX Video settings need it",
   "GPU priority, the HDR sliders and the status indicators need the NVIDIA App.": "GPU priority, the HDR sliders and the status indicators need the NVIDIA App.",
   "Needs Windows HDR on (Win + Alt + B).": "Needs Windows HDR on (Win + Alt + B).",
-  "RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, not games. The same settings as in the NVIDIA App (System › Video) and the NVIDIA Control Panel (Video); changes apply straight away.": "RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, no games. The same settings as in the NVIDIA App (System › Video) and the NVIDIA Control Panel (Video); changes apply straight awa."
+  "RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, not games. The same settings as in the NVIDIA App (System › Video) and the NVIDIA Control Panel (Video); changes apply straight away.": "RTX Video Super Resolution and RTX Video HDR for videos in browsers and video players, no games. The same settings as in the NVIDIA App (System › Video) and the NVIDIA Control Panel (Video); changes apply straight awa.",
+  "Status: active": "Status: active"
 }

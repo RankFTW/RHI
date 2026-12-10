@@ -1,10 +1,11 @@
 // SettingsHandler.RtxVideo.cs -- Settings › Displays › "RTX Video" card (built in C#, XAML constraint): RTX Video
 // Super Resolution and RTX Video HDR, the NVIDIA App's System › Video settings for video in browsers and players.
 // Without the NVIDIA App the driver's own nvcpl.dll is used (state.Basic): only SR mode and HDR on/off, like the
-// classic NVIDIA Control Panel; GPU priority, the HDR sliders, indicators and live status are hidden.
+// classic NVIDIA Control Panel, with its Active / Inactive status; GPU priority, the HDR sliders and indicators are hidden.
 // Inserted after the DLDSR card the first time Settings opens; re-read from the driver each time Settings opens.
 // Driver calls: Services/RtxVideoService.cs (background thread). Changes apply at once (sliders 400 ms after the
-// last move).
+// last move). While the card is on screen the two status lines are re-read every 2 s (ReadStatus, status only, so
+// the combos aren't rebuilt), like the NVIDIA Control Panel; the poll stops when Settings is left.
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -20,6 +21,9 @@ public partial class SettingsHandler
     private int _rvLoadId;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _rvSliderTimer;
     private Func<Task>? _rvPendingSlider;
+    private TextBlock? _rvSrStatus, _rvHdrStatus;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _rvStatusTimer;
+    private bool _rvStatusBusy;
 
     private static readonly string[] RvSrModes = { N("Off"), N("Auto"), N("Very low"), N("Low"), N("Medium"), N("High") };
     private static readonly string[] RvPriorities = { N("Low"), N("Medium"), N("High") };
@@ -84,6 +88,59 @@ public partial class SettingsHandler
             return;
         }
         BuildRtxVideoBody(state);
+        StartRtxVideoStatusPoll();
+    }
+
+    private static string RvSrStatusText(int status) => status is >= 1 and <= 4
+        ? L("Status: active (quality level {0})", status) : L("Status: inactive (no video using it right now)");
+
+    private static string RvHdrStatusText(int status) => status == 1
+        ? L("Status: active") : L("Status: inactive (no video using it right now)");
+
+    /// <summary>Re-reads the live status every 2 s while Settings is open; stops itself when Settings is left.</summary>
+    private void StartRtxVideoStatusPoll()
+    {
+        if (_rvSrStatus == null && _rvHdrStatus == null) return;
+        if (_rvStatusTimer == null)
+        {
+            _rvStatusTimer = _window.DispatcherQueue.CreateTimer();
+            _rvStatusTimer.Interval = TimeSpan.FromSeconds(2);
+            _rvStatusTimer.IsRepeating = true;
+            _rvStatusTimer.Tick += async (t, _) =>
+            {
+                try
+                {
+                    if (_window.IsShuttingDown || _window.SettingsPanel.Visibility != Visibility.Visible) { t.Stop(); return; }
+                    if (_rvStatusBusy || !RvStatusOnScreen()) return;
+                    _rvStatusBusy = true;
+                    int[]? st = null;
+                    try { st = await Task.Run(RtxVideoService.ReadStatus); }
+                    finally { _rvStatusBusy = false; }
+                    if (st == null) return;
+                    if (_rvSrStatus != null) _rvSrStatus.Text = RvSrStatusText(st[0]);
+                    if (_rvHdrStatus != null && st[1] >= 0) _rvHdrStatus.Text = RvHdrStatusText(st[1]);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.SEHException or System.Runtime.InteropServices.COMException)
+                {
+                    t.Stop();
+                    CrashReporter.Log($"[SettingsHandler.RtxVideoStatusPoll] Stopped — {ex.Message}");
+                }
+            };
+        }
+        if (!_rvStatusTimer.IsRunning) _rvStatusTimer.Start();
+    }
+
+    /// <summary>The status lines are visible (not in a hidden Settings tab / filtered out by a search).</summary>
+    private bool RvStatusOnScreen()
+    {
+        DependencyObject? el = (DependencyObject?)_rvSrStatus ?? _rvHdrStatus;
+        while (el != null)
+        {
+            if (el is UIElement u && u.Visibility != Visibility.Visible) return false;
+            if (ReferenceEquals(el, _window.SettingsPanel)) return true;
+            el = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(el);
+        }
+        return false;
     }
 
     private void SetRtxVideoMessage(string text)
@@ -97,6 +154,7 @@ public partial class SettingsHandler
     {
         if (_rvBody == null) return;
         _rvBody.Children.Clear();
+        _rvSrStatus = _rvHdrStatus = null;
 
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -152,13 +210,14 @@ public partial class SettingsHandler
                 left.Children.Add(SettingRow(L("GPU priority"), prioCombo));
                 left.Children.Add(SettingRow(L("Status indicator"), RvIndicatorCombo(s.SrIndicator, RtxVideoService.FlagSrIndicator,
                     L("Shows a small RTX VSR label on the video while Super Resolution is working."))));
-                left.Children.Add(new TextBlock
-                {
-                    Text = s.SrStatus is >= 1 and <= 4 ? L("Status: active (quality level {0})", s.SrStatus) : L("Status: inactive (no video using it right now)"),
-                    Style = FindStyle("SettingsHelpStyle"),
-                    TextWrapping = TextWrapping.Wrap,
-                });
             }
+            _rvSrStatus = new TextBlock
+            {
+                Text = RvSrStatusText(s.SrStatus),
+                Style = FindStyle("SettingsHelpStyle"),
+                TextWrapping = TextWrapping.Wrap,
+            };
+            left.Children.Add(_rvSrStatus);
         }
 
         // ── HDR ──
@@ -176,6 +235,16 @@ public partial class SettingsHandler
             int i = hdrCombo.SelectedIndex;
             if (i >= 0) _ = RtxVideoWriteAsync(() => RtxVideoService.SetHdrEnabled(i == 1), reload: false);
         };
+        if (s.HdrStatus >= 0)
+        {
+            _rvHdrStatus = new TextBlock
+            {
+                Text = RvHdrStatusText(s.HdrStatus),
+                Style = FindStyle("SettingsHelpStyle"),
+                TextWrapping = TextWrapping.Wrap,
+            };
+            right.Children.Add(_rvHdrStatus);
+        }
         if (s.Basic)
         {
             right.Children.Add(new TextBlock

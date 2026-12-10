@@ -4192,6 +4192,7 @@
   "Status bar": "Status bar",
   "Status colours": "Status colours",
   "Status indicator": "Status indicator",
+  "Status: active": "Status: active",
   "Status: active (quality level {0})": "Status: active (quality level {0})",
   "Status: inactive (no video using it right now)": "Status: inactive (no video using it right now)",
   "Stay on {0}. RHI updates {1} again when its author releases something newer.": "Stay on {0}. RHI updates {1} again when its author releases something newer.",
