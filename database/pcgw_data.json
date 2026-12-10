@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56270,
-  "generated": "2026-12-10T12:13:14Z",
+  "game_count": 56272,
+  "generated": "2026-12-10T14:13:14Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -128448,6 +128448,7 @@
     "Prospice: Anomalous Logistics": {
       "steam_appid": 4067370
     },
+    "Prost Grand Prix 1998": {},
     "ProStroke Golf: World Tour 2007": {
       "dx9": true,
       "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Oxygen Interactive\\ProStroke Golf"
@@ -163100,6 +163101,9 @@
     "Tamashika": {
       "steam_appid": 2996080
     },
+    "Tamer: King of Dinosaurs": {
+      "steam_appid": 3026730
+    },
     "Tametsi": {
       "steam_appid": 709920
     },
@@ -172790,6 +172794,7 @@
     "The Powerpuff Girls: Mojo Jojo's Pet Project": {},
     "The Precinct": {
       "steam_appid": 490110,
+      "dx11": true,
       "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Fallen Tree Games Ltd\\The Precinct\\SaveGame_Steam\\Profile\\PlayerProfile.dat.bson",
       "engine": "Unity"
     },
