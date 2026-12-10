@@ -76,21 +76,28 @@ public class CrcgiTests
     }
 
     [Theory]
-    [InlineData("Batman Arkham Knight - CRCGI v2 (Not tested).ini", true)]
-    [InlineData("The Witcher 3 Remastered - BVCLM - CRCGI v2.ini", true)]
-    [InlineData("The Witcher 3 Remastered - BVCLM - CRCGI v1.2.ini", false)]
-    [InlineData("Batman Arkham Knight - CRCGI v1.5 (Not tested) .ini", false)]
-    [InlineData("Something - CRCGI v20.ini", false)]
-    public void PresetFilesAreMatchedToTheMajorVersion(string file, bool expected)
-        => Assert.Equal(expected, CrcgiService.IsPresetForMajor(file, "2"));
+    [InlineData("Compute Shader/CRCGI_v3_Compute.addon64", "Compute", "CRCGI_v3_Compute.addon64")]
+    [InlineData("Compute Shader/reshade-shaders/Shaders/CRCGI_v3.fx", "Compute", "CRCGI_v3.fx")]
+    [InlineData("Compute Shader/ComputeOffload/CRCGI_v3.hlsl", "Compute", "CRCGI_v3.hlsl")]
+    [InlineData("Compute Shader/ComputeOffload/CRCGI_v3.compute.ini", "Compute", "CRCGI_v3.compute.ini")]
+    [InlineData("Pixel Shaders (Use one at a time)/CRCGI_v3_PixelShader.fx", "Pixel", "CRCGI_v3_PixelShader.fx")]
+    [InlineData("Pixel Shaders (Use one at a time)/CRCGI_Tonemapper.fx", null, null)]
+    [InlineData("Pixel Shaders (Use one at a time)/CTAO.fx", null, null)]
+    [InlineData("DONATIONS.txt", null, null)]
+    [InlineData("Compute Shader/", null, null)]
+    public void StagingTarget_SortsTheReleaseZip(string entry, string? build, string? name)
+    {
+        var t = CrcgiService.StagingTarget(entry);
+        Assert.Equal(build, t?.Build);
+        Assert.Equal(name, t?.Name);
+    }
 
     [Theory]
-    [InlineData("Batman™: Arkham Knight", "Batman Arkham Knight - With Add-on", true)]
-    [InlineData("The Witcher 3: Wild Hunt", "The Witcher 3 Remastered - Better Vanilla Changes Lighting Mod", true)]
-    [InlineData("Batman: Arkham City", "Batman Arkham Knight - With Add-on", false)]
-    [InlineData("Cyberpunk 2077", "The Witcher 3 Remastered - Promotional Atmosphere Lighting Mod", false)]
-    public void GameMatchesPresetFolder(string game, string folder, bool expected)
-        => Assert.Equal(expected, CrcgiPreset.GameMatchesPresetFolder(game, folder));
+    [InlineData("CRCGI_v3_PixelShader.fx", "CRCGI_v3.fx", "CRCGI_v3.fx")]
+    [InlineData("CRCGI_v3_PixelShader.fx", null, "CRCGI_v3.fx")]
+    [InlineData("CRCGI_v4.fx", null, "CRCGI_v4.fx")]
+    public void SharedEffectName_IsTheReadmesName(string pixel, string? compute, string expected)
+        => Assert.Equal(expected, CrcgiService.SharedEffectName(pixel, compute));
 
     [Fact]
     public void ShaderFiles_OnlyWhereRhiInstalledIt()
@@ -102,15 +109,22 @@ public class CrcgiTests
             Assert.Empty(CrcgiService.ShaderFilesFor(dir));
             Assert.False(CrcgiService.IsInstalledIn(dir));
 
-            // An RHI install: the record, the add-on and the marker naming the effect
-            RhiInstallManifest.SetComponent(dir, CrcgiService.Component, new[] { CrcgiService.Addon64, CrcgiService.MarkerName });
-            File.WriteAllText(Path.Combine(dir, CrcgiService.Addon64), "x");
+            // A manual install is recognised by its add-on (v2's Injector here)
+            File.WriteAllText(Path.Combine(dir, CrcgiService.LegacyAddon64), "x");
+            Assert.True(CrcgiService.IsInstalledIn(dir));
+            Assert.Empty(CrcgiService.ShaderFilesFor(dir));
+
+            // An RHI install from before v3: the record, the add-on and the marker naming the effect (no build)
+            RhiInstallManifest.SetComponent(dir, CrcgiService.Component, new[] { CrcgiService.LegacyAddon64, CrcgiService.MarkerName });
             File.WriteAllText(Path.Combine(dir, CrcgiService.MarkerName), "version=2\r\neffect=CRCGI_v2.fx\r\ntechnique=CRCGI_v2@CRCGI_v2.fx\r\n");
             Assert.True(CrcgiService.IsInstalledIn(dir));
             Assert.Equal("2", CrcgiService.InstalledVersion(dir));
+            Assert.Null(CrcgiService.InstalledBuild(dir));
+            Assert.Equal(CrcgiService.ChoiceAuto, CrcgiService.InstalledChoice(dir));
+            // Its effect is kept (the source isn't staged, so the sync keeps the game's copy) until it's updated
             var file = Assert.Single(CrcgiService.ShaderFilesFor(dir));
-            Assert.StartsWith(@"Shaders\CRCGI", file.Rel);
-            Assert.EndsWith(".fx", file.Rel);
+            Assert.Equal(@"Shaders\CRCGI_v2.fx", file.Rel);
+            Assert.False(File.Exists(file.Source));
         }
         finally { Directory.Delete(dir, true); }
     }

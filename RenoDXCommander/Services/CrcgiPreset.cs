@@ -1,5 +1,5 @@
 // CrcgiPreset.cs -- pure text edits for CRCGI's settings in a game's ReShade preset. ReShade saves an effect's uniforms in
-// a section named after the effect file ([CRCGI_v2.fx] Intensity=1.000000) and its compile-time switches in that
+// a section named after the effect file ([CRCGI_v3.fx] Intensity=1.000000) and its compile-time switches in that
 // section's PreprocessorDefinitions (comma-separated NAME=value). Line edits only: every other line and section is kept.
 // Tests: CrcgiTests.
 
@@ -117,23 +117,5 @@ internal static class CrcgiPreset
         foreach (var l in result)
             if (!(l.Trim().Length == 0 && tidy.Count > 0 && tidy[^1].Trim().Length == 0)) tidy.Add(l);
         return string.Join("\r\n", tidy).TrimEnd('\r', '\n') + "\r\n";
-    }
-
-    /// <summary>"Batman: Arkham Knight" matches the preset folder "Batman Arkham Knight - With Add-on" (edition words ignored). Pure.</summary>
-    public static bool GameMatchesPresetFolder(string gameName, string folder)
-    {
-        var prefix = folder.Split(" - ")[0];
-        var g = Normalize(gameName);
-        var f = Normalize(prefix);
-        return f.Length >= 4 && g.Length >= 4 && (g.Contains(f) || f.Contains(g));
-    }
-
-    private static readonly string[] EditionWords = { "remastered", "remake", "definitive", "edition", "goty", "complete", "enhanced", "gameoftheyear" };
-
-    internal static string Normalize(string s)
-    {
-        var letters = new string(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
-        foreach (var w in EditionWords) letters = letters.Replace(w, "");
-        return letters;
     }
 }

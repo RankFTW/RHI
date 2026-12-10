@@ -72,8 +72,8 @@ public static class FeatureFlags
 
     /// <summary>
     /// An Experimental item the manifest took out ("experimentalHidden": ["urti"]): not offered for new installs, but
-    /// still shown where it's installed so it can be removed. Not affected by unlock.txt (the switch is for pulling an item).
+    /// still shown where it's installed so it can be removed. unlock.txt shows hidden items (for testing before release).
     /// </summary>
     public static bool IsExperimentalHidden(string id)
-        => _manifestFlags?.ExperimentalHidden?.Any(x => string.Equals(x?.Trim(), id, StringComparison.OrdinalIgnoreCase)) == true;
+        => !DevUnlockService.IsUnlocked && _manifestFlags?.ExperimentalHidden?.Any(x => string.Equals(x?.Trim(), id, StringComparison.OrdinalIgnoreCase)) == true;
 }

@@ -1,8 +1,8 @@
 // DetailPanelBuilder.Experimental.Crcgi.cs -- Experimental › Global Illumination row for CRCGI (screen-space global
-// illumination for ReShade, with its CRCGI Injector add-on). Per game. Install / remove go through MainViewModel.Crcgi.cs
-// (the effect through the shader sync, its technique ticked in the game's preset), files and staging through CrcgiService.
-// Its settings live in ReShade's overlay (the effect's settings, and Add-ons › CRCGI Injector), so the ⚙ only explains
-// and links.
+// illumination for ReShade; compute build with its Compute Offload add-on, or the pixel shader build). Per game. Install /
+// remove go through MainViewModel.Crcgi.cs (the shaders through the shader sync, its technique ticked in the game's
+// preset), files and staging through CrcgiService. The ⚙ (DetailPanelBuilder.Experimental.CrcgiSettings.cs) has the
+// build and the main settings.
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -46,12 +46,12 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        var tip = L("CRCGI by FlibbertigibbetLollygagger adds global illumination (bounced light and soft contact shadows) to the game "
-            + "as a ReShade effect, built on radiance cascades. Its CRCGI Injector add-on hands it the game's own normals, colours, "
-            + "motion and depth, and keeps the UI and fog out of it.") + "\n"
+        var tip = L("CRCGI by FlibbertigibbetLollygagger adds global illumination (bounced light, sky light and soft contact shadows) to the game "
+            + "as a ReShade effect, built on radiance cascades. Two builds: compute (faster, through its Compute Offload add-on) "
+            + "and pixel shader (a plain effect that works everywhere). RHI picks one per game; change it in the ⚙.") + "\n"
             + L("Game") + ": " + L("single player only; never use it online.") + "\n"
-            + L("API") + ": " + L("DirectX 10, 11 or 12, Vulkan or OpenGL (DirectX 9 through DXVK), 32 or 64-bit, with ReShade with add-on support.");
-        if (isInstalled && !isOurs) tip += "\n\n" + L("CRCGI's add-on is in this game's add-on folder, but RHI didn't install it. Install replaces it with the latest release (the file there is kept as a backup).");
+            + L("API") + ": " + L("compute build: DirectX 11, 12 or Vulkan, 64-bit (older DirectX through DXVK). Pixel shader build: DirectX 10 or newer, Vulkan or OpenGL, 32 or 64-bit.");
+        if (isInstalled && !isOurs) tip += "\n\n" + L("A CRCGI add-on is in this game's add-on folder, but RHI didn't install it. Install replaces it with the latest release (the file there is kept as a backup).");
         ToolTipService.SetToolTip(label, tip);
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
@@ -107,7 +107,7 @@ public partial class DetailPanelBuilder
             ToolTipService.SetToolTip(label, $"{tip}\n\n{block.Value.Item2}");
         }
         else
-            ToolTipService.SetToolTip(installBtn, L("Install CRCGI in this game: the CRCGI Injector add-on next to ReShade, the effect in reshade-shaders, "
+            ToolTipService.SetToolTip(installBtn, L("Install CRCGI in this game: the effect in reshade-shaders (with the compute build, also its Compute Offload add-on next to ReShade), "
                 + "ReShade's Generic Depth add-on on, and the effect turned on in the game's ReShade preset."));
 
         installBtn.Click += async (_, _) =>
@@ -176,7 +176,7 @@ public partial class DetailPanelBuilder
             Opacity = isOurs ? 1.0 : 0,
             IsHitTestVisible = isOurs,
         };
-        ToolTipService.SetToolTip(removeBtn, L("Remove CRCGI from this game (the add-on and the effect)"));
+        ToolTipService.SetToolTip(removeBtn, L("Remove CRCGI from this game (the effect, and the add-on if there is one)"));
         removeBtn.Click += async (_, _) =>
         {
             if (string.IsNullOrEmpty(installPath)) return;
