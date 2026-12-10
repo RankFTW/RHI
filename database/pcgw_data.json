@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56273,
-  "generated": "2026-12-10T20:13:14Z",
+  "game_count": 56274,
+  "generated": "2026-12-10T22:13:14Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -96890,6 +96890,9 @@
     "Lost Base Escape": {
       "steam_appid": 578180,
       "engine": "GameGuro"
+    },
+    "Lost Bitcoin": {
+      "steam_appid": 5427110
     },
     "Lost Borderline": {
       "steam_appid": 837280
