@@ -1,6 +1,7 @@
 // SettingsHandler.ZeroHook.cs -- "ZeroHook" card in Settings › Tools & Maintenance (after Backup and restore).
 // ZeroHook is a system-wide third-party tool opened from the top bar (MainWindow.ZeroHook.cs). The card has:
-// left = Show in top bar (default on) and Automatic updates (off by default: ZeroHook updates itself);
+// left = Show in top bar (default on) and Automatic updates (status only: RHI updates ZeroHook unless ZeroHook's own
+// settings.json has it install its updates itself, see ZeroHookService.UpdatesItself);
 // right = installed version + Open / Update now / GitHub page / Remove.
 // Built in C# (XAML constraint), inserted the first time Settings opens and refreshed on each open.
 
@@ -18,6 +19,7 @@ public partial class SettingsHandler
     private Border? _zeroHookCard;
     private TextBlock? _zeroHookVersionText;
     private TextBlock? _zeroHookStatus;
+    private TextBlock? _zeroHookAutoUpdateText;
     private Button? _zeroHookOpenBtn;
     private Button? _zeroHookUpdateBtn;
     private Button? _zeroHookRemoveBtn;
@@ -62,9 +64,19 @@ public partial class SettingsHandler
                     ViewModel.Settings.ShowZeroHookInTopBar = on;
                     _window.RefreshZeroHookNavItem();
                 }, "ShowInTopBar"));
-            left.Children.Add(MakeZeroHookOnOffRow(L("Automatic updates"), ViewModel.Settings.ZeroHookAutoUpdate,
-                L("ZeroHook updates itself. Turn this on to have RHI also download each new release when it starts and every 4 hours."),
-                on => ViewModel.Settings.ZeroHookAutoUpdate = on, "AutomaticUpdates"));
+            // Automatic updates: follows ZeroHook's own setting (no switch). ZeroHook installs updates itself only with
+            // "Check for updates on start" and "Install updates automatically" both on; otherwise RHI updates it.
+            var autoRow = new Grid { ColumnSpacing = 10 };
+            autoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            autoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
+            autoRow.Children.Add(new TextBlock { Text = L("Automatic updates"), Style = FindStyle("SettingsLabelStyle"), VerticalAlignment = VerticalAlignment.Center });
+            _zeroHookAutoUpdateText = new TextBlock { Style = FindStyle("SettingsLabelStyle"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+            ToolTipService.SetToolTip(_zeroHookAutoUpdateText,
+                L("When ZeroHook's \"Check for updates on start\" and \"Install updates automatically\" are both on, ZeroHook updates itself. "
+                  + "Otherwise RHI downloads each new release when it starts and at every update check."));
+            Grid.SetColumn(_zeroHookAutoUpdateText, 1);
+            autoRow.Children.Add(_zeroHookAutoUpdateText);
+            left.Children.Add(autoRow);
 
             // Installed version
             var verRow = new Grid { ColumnSpacing = 10 };
@@ -188,6 +200,8 @@ public partial class SettingsHandler
                     : version != null ? "v" + version : L("Downloaded");
                 ToolTipService.SetToolTip(_zeroHookVersionText, downloaded ? L("Downloaded to {0}.", svc.ExePath) : null);
             }
+            if (_zeroHookAutoUpdateText != null)
+                _zeroHookAutoUpdateText.Text = svc.UpdatesItself() ? L("ZeroHook updates itself") : L("RHI keeps it up to date");
             if (_zeroHookOpenBtn != null)
             {
                 _zeroHookOpenBtn.Visibility = pulled ? Visibility.Collapsed : Visibility.Visible;

@@ -174,8 +174,6 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _controlPipeEnabled = true;
     /// <summary>Spotlight: show the selected Steam game's achievements (opt-in, Settings › Achievements).</summary>
     [ObservableProperty] private bool _steamAchievements;
-    /// <summary>Settings › Tools › ZeroHook: RHI updates its downloaded ZeroHook executable (off by default: ZeroHook updates itself).</summary>
-    [ObservableProperty] private bool _zeroHookAutoUpdate;
     /// <summary>Settings › Tools › ZeroHook: the ZeroHook item in the top bar (default on).</summary>
     [ObservableProperty] private bool _showZeroHookInTopBar = true;
     /// <summary>The third-party notice shown the first time the top bar's ZeroHook is clicked has been accepted.</summary>
@@ -564,7 +562,6 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("LimiterTurnsOffDriverFps", out var ltoVal)) LimiterTurnsOffDriverFps = ltoVal != "false"; // default true
         if (s.TryGetValue("ControlPipeEnabled", out var cpVal)) ControlPipeEnabled = cpVal != "false"; // default true
         if (s.TryGetValue("SteamAchievements", out var saVal)) SteamAchievements = saVal == "true"; // default false (opt-in)
-        if (s.TryGetValue("ZeroHookAutoUpdate", out var zhuVal)) ZeroHookAutoUpdate = zhuVal == "true"; // default false (ZeroHook updates itself)
         if (s.TryGetValue("ShowZeroHookInTopBar", out var zhtVal)) ShowZeroHookInTopBar = zhtVal != "false"; // default true
         if (s.TryGetValue("ZeroHookNoticeSeen", out var zhnVal)) ZeroHookNoticeSeen = zhnVal == "true"; // default false
         if (s.TryGetValue("UseSteamLibraryArt", out var slaVal)) UseSteamLibraryArt = slaVal != "false"; // default true
@@ -806,7 +803,6 @@ public partial class SettingsViewModel : ObservableObject
         s["LimiterTurnsOffDriverFps"] = LimiterTurnsOffDriverFps ? "true" : "false";
         s["ControlPipeEnabled"] = ControlPipeEnabled ? "true" : "false";
         s["SteamAchievements"] = SteamAchievements ? "true" : "false";
-        s["ZeroHookAutoUpdate"] = ZeroHookAutoUpdate ? "true" : "false";
         s["ShowZeroHookInTopBar"] = ShowZeroHookInTopBar ? "true" : "false";
         s["ZeroHookNoticeSeen"] = ZeroHookNoticeSeen ? "true" : "false";
         s["UseSteamLibraryArt"] = UseSteamLibraryArt ? "true" : "false";

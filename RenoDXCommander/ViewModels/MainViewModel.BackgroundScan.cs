@@ -234,6 +234,16 @@ public partial class MainViewModel
                     // Each call is a no-op unless that bitness is staged and outdated.
                     if (_ualService.HasUpdate64) await _ualService.EnsureStagingAsync(is32Bit: false);
                     if (_ualService.HasUpdate32) await _ualService.EnsureStagingAsync(is32Bit: true);
+                    // ASI Loaders that came bundled with a mod: RHI takes them over (mod's copy kept as .original)
+                    var adoptedUal = await _ualService.AdoptBundledLoadersAsync(_allCards);
+                    if (adoptedUal.Count > 0)
+                        DispatcherQueue?.TryEnqueue(() =>
+                        {
+                            foreach (var a in adoptedUal)
+                                SetUalInstalledAs(a.Card.GameName, a.DllName, a.Card.Source ?? "");
+                            if (SelectedGame is { } sel && adoptedUal.Any(a => ReferenceEquals(a.Card, sel)))
+                                RequestCardRebuild?.Invoke(sel);
+                        });
                     // Always runs: copies the staged file into any game whose copy differs,
                     // including games that were running during an earlier update.
                     await _ualService.AutoUpdateInstalledGamesAsync(_allCards);

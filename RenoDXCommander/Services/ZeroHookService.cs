@@ -53,6 +53,8 @@ public interface IZeroHookService
     bool IsRunning();
     Task<bool> EnsureDownloadedAsync(IProgress<double>? progress = null);
     Task UpdateIfNewerAsync(string caller);
+    /// <summary>True when ZeroHook's own settings have it install its updates itself (then RHI doesn't update it).</summary>
+    bool UpdatesItself();
     (ZeroHookLaunchResult Result, string? Error) Launch();
     /// <summary>Deletes the downloaded files. Returns why it was refused / failed, or null when removed.</summary>
     string? Remove();
@@ -162,6 +164,66 @@ public class ZeroHookService : IZeroHookService
         {
             return null;
         }
+    }
+
+    // ── ZeroHook's own updater ────────────────────────────────────────────────
+
+    /// <summary>ZeroHook's settings file (%LocalAppData%\ZeroHook\settings.json), written by ZeroHook itself.</summary>
+    public static string ZeroHookSettingsPath { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZeroHook", "settings.json");
+
+    private bool? _lastUpdatesItself;
+
+    /// <summary>
+    /// ZeroHook installs updates by itself only when "Check for updates on start" (CheckForUpdates, default on) and
+    /// "Install updates automatically" (AutoInstallUpdates, default off) are both on. Otherwise RHI keeps it updated.
+    /// Read on every call, so changing it in ZeroHook takes effect at RHI's next check.
+    /// </summary>
+    public bool UpdatesItself()
+    {
+        bool result;
+        try
+        {
+            result = File.Exists(ZeroHookSettingsPath) && ParseUpdatesItself(File.ReadAllText(ZeroHookSettingsPath));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[ZeroHookService.UpdatesItself] Couldn't read ZeroHook's settings — {ex.Message}");
+            result = false;
+        }
+        if (_lastUpdatesItself != result)
+        {
+            _lastUpdatesItself = result;
+            CrashReporter.Log($"[ZeroHookService.UpdatesItself] ZeroHook {(result ? "installs its own updates — RHI won't update it" : "doesn't install its own updates — RHI keeps it updated")}");
+        }
+        return result;
+    }
+
+    /// <summary>True when ZeroHook's settings.json has both CheckForUpdates (default true) and AutoInstallUpdates (default false) on.</summary>
+    public static bool ParseUpdatesItself(string? settingsJson)
+    {
+        if (string.IsNullOrWhiteSpace(settingsJson)) return false;
+        try
+        {
+            using var doc = JsonDocument.Parse(settingsJson);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return false;
+            bool check = ReadBool(doc.RootElement, "CheckForUpdates", true);
+            bool install = ReadBool(doc.RootElement, "AutoInstallUpdates", false);
+            return check && install;
+        }
+        catch (JsonException ex)
+        {
+            CrashReporter.Log($"[ZeroHookService.ParseUpdatesItself] Invalid settings.json — {ex.Message}");
+            return false;
+        }
+
+        static bool ReadBool(JsonElement root, string name, bool fallback) =>
+            root.TryGetProperty(name, out var v) ? v.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                _ => fallback,
+            } : fallback;
     }
 
     // ── Pure helpers (tests) ──────────────────────────────────────────────────

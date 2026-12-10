@@ -16,7 +16,7 @@ namespace RenoDXCommander.Services;
 /// Supports both 32-bit (Ultimate-ASI-Loader.zip) and 64-bit (Ultimate-ASI-Loader_x64.zip).
 /// GitHub: https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases
 /// </summary>
-public class UltimateAsiLoaderService
+public partial class UltimateAsiLoaderService
 {
     public const string AddonType       = "UltimateAsiLoader";
     public const string DefaultDllName  = "dinput8.dll";
@@ -260,6 +260,9 @@ public class UltimateAsiLoaderService
                 if (File.Exists(oldHooked))
                     File.Move(oldHooked, oldPath, overwrite: false);
                 _crashReporter.Log($"[UltimateAsiLoaderService.InstallAsync] Removed old install '{existingRecord.InstalledAs}' for '{card.GameName}'");
+                // A mod's loader RHI took over stays as its .original (putting it back would load two ASI Loaders)
+                if (existingRecord.AdoptedFromMod && File.Exists(oldPath + ".original"))
+                    _crashReporter.Log($"[UltimateAsiLoaderService.InstallAsync] Kept the mod's ASI Loader as '{existingRecord.InstalledAs}.original' (moving to '{dllName}')");
             }
             catch (Exception ex)
             {
@@ -267,10 +270,28 @@ public class UltimateAsiLoaderService
             }
         }
 
+        // A mod's own ASI Loader already at this name: take it over (backup as .original, put back on uninstall)
+        // instead of chaining one ASI Loader behind another
+        bool adoptBundled = !reinstallSameName && File.Exists(destPath) && IsUltimateAsiLoaderFile(destPath)
+            && !File.Exists(destPath + ".original");
+        if (adoptBundled)
+        {
+            try
+            {
+                File.Copy(destPath, destPath + ".original", overwrite: false);
+                _crashReporter.Log($"[UltimateAsiLoaderService.InstallAsync] '{dllName}' is a mod's ASI Loader — kept as '{dllName}.original'");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _crashReporter.Log($"[UltimateAsiLoaderService.InstallAsync] Couldn't back up the mod's ASI Loader — {ex.Message}");
+                return (false, null);
+            }
+        }
+
         // Hooked chaining — if the target DLL exists and is NOT ours, rename it first
         // (a reinstall under the same name replaces ASI Loader's own file, it isn't chained)
         string? hookedOriginal = null;
-        if (File.Exists(destPath) && !reinstallSameName)
+        if (File.Exists(destPath) && !reinstallSameName && !adoptBundled)
         {
             var hookedName = HookedDllNames.ToHooked(dllName);     // "versionHooked.dll"
             var hookedPath = Path.Combine(card.InstallPath, hookedName);
@@ -310,6 +331,11 @@ public class UltimateAsiLoaderService
                 try { File.Move(Path.Combine(card.InstallPath, hookedOriginal), destPath, overwrite: true); } catch (Exception ex2) { CrashReporter.Log($"[UltimateAsiLoaderService.InstallAsync] Failed to undo hooked rename — {ex2.Message}"); }
                 hookedOriginal = null;
             }
+            if (adoptBundled)
+            {
+                try { File.Delete(destPath + ".original"); }
+                catch (Exception ex2) when (ex2 is IOException or UnauthorizedAccessException) { CrashReporter.Log($"[UltimateAsiLoaderService.InstallAsync] Failed to remove the backup — {ex2.Message}"); }
+            }
             return (false, null);
         }
 
@@ -323,8 +349,11 @@ public class UltimateAsiLoaderService
             InstalledAs = dllName,
             InstalledAt = DateTime.UtcNow,
             SourceUrl   = GitHubApiUrl,
+            // Still the mod's loader behind it: a reinstall under the same name keeps the mark
+            AdoptedFromMod = adoptBundled || (reinstallSameName && existingRecord!.AdoptedFromMod),
         };
         _auxInstaller.SaveAuxRecord(record);
+        ForgetDeclined(card.InstallPath);
 
         progress?.Report((L("ASI Loader installed!"), 100));
         return (true, hookedOriginal);
@@ -345,6 +374,13 @@ public class UltimateAsiLoaderService
         var dllPath = Path.Combine(record.InstallPath, record.InstalledAs);
         try
         {
+            // Taken over from a mod: put the mod's own copy back, keep its ini
+            if (record.AdoptedFromMod && TryRestoreAdopted(record, dllPath))
+            {
+                _auxInstaller.RemoveRecord(record);
+                return true;
+            }
+
             if (File.Exists(dllPath))
                 File.Delete(dllPath);
 

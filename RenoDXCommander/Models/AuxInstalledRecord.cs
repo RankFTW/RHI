@@ -19,4 +19,6 @@ public class AuxInstalledRecord
     public string? OsVariant      { get; set; }
     /// <summary>OptiScaler nightly build date installed (e.g. "20261004"). Null = latest at time of install.</summary>
     public string? OsNightlyBuild { get; set; }
+    /// <summary>ASI Loader: RHI took over a copy a mod shipped; the mod's copy is kept as &lt;InstalledAs&gt;.original and put back on uninstall.</summary>
+    public bool AdoptedFromMod   { get; set; }
 }

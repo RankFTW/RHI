@@ -15,6 +15,32 @@ public class ZeroHookTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
     }
 
+    // ZeroHook installs its own updates only with CheckForUpdates (default true) AND AutoInstallUpdates (default false)
+    [Theory]
+    [InlineData("{\"CheckForUpdates\":true,\"AutoInstallUpdates\":true}", true)]
+    [InlineData("{\"AutoInstallUpdates\":true}", true)]
+    [InlineData("{\"CheckForUpdates\":true,\"AutoInstallUpdates\":false}", false)]
+    [InlineData("{\"CheckForUpdates\":true}", false)]
+    [InlineData("{\"CheckForUpdates\":false,\"AutoInstallUpdates\":true}", false)]
+    [InlineData("{\"CheckForUpdates\":false}", false)]
+    [InlineData("{}", false)]
+    [InlineData("", false)]
+    [InlineData("not json", false)]
+    [InlineData("[1,2]", false)]
+    [InlineData("{\"CheckForUpdates\":\"yes\",\"AutoInstallUpdates\":true}", true)]
+    public void ParseUpdatesItself(string json, bool expected)
+        => Assert.Equal(expected, ZeroHookService.ParseUpdatesItself(json));
+
+    [Theory]
+    [InlineData("Ultimate-ASI-Loader", "Ultimate ASI Loader", true)]
+    [InlineData("Ultimate-ASI-Loader", null, true)]
+    [InlineData(null, "Ultimate ASI Loader", true)]
+    [InlineData("REFramework", null, false)]
+    [InlineData(null, null, false)]
+    [InlineData("Gyro4All", "ASI plugin", false)]
+    public void IsUltimateAsiLoaderInfo(string? product, string? desc, bool expected)
+        => Assert.Equal(expected, UltimateAsiLoaderService.IsUltimateAsiLoaderInfo(product, desc));
+
     [Theory]
     [InlineData("v1.1.0", "1.1.0")]
     [InlineData("v.1.0.6", "1.0.6")]

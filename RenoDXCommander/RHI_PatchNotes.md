@@ -14,6 +14,8 @@
 ### Changes
 - **Redesigned ReShade Addon Picker & Addon Manager.** Both the global Addon Manager and per-game addon picker now use a wider two-column card grid matching the Shader Picker, with a pinned search bar, category filter pills (**All**, **Enabled**, **HDR & Display**, **Shader Toggling (REST)**, **Capture & Screenshots**, **3D, VR & Depth**, **Utilities & Input**, **Custom Addons**), live enabled counts, highlighted active cards, version badges, and a quick **Open Custom Folder** button.
 - **Added ReshadeEffectShaderToggler (REST Enhanced) by Pav-Osmolski** to the managed ReShade addon list (available immediately via the manifest).
+- **RHI takes over ASI Loaders that come bundled with mods.** When a mod ships its own Ultimate ASI Loader (as `winmm.dll`, `version.dll`, `dinput8.dll` and so on), RHI now spots it and manages it like its own install: it shows as installed in **Extras › ASI Loader** and is kept up to date. The mod's copy is kept as a backup, and removing ASI Loader in RHI puts it back (RHI then leaves it alone). Installing ASI Loader over a mod's copy now takes it over the same way, instead of loading a second ASI Loader behind it.
+- **ZeroHook is always kept up to date.** RHI now reads ZeroHook's own update settings: when ZeroHook's **Check for updates on start** and **Install updates automatically** are both on, ZeroHook updates itself; otherwise RHI downloads each new release for you. **Settings › Tools & Maintenance › ZeroHook** shows which one is doing it, so there's no longer a switch to set.
 
 ## v2.9.6.7
 

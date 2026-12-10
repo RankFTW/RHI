@@ -5509,5 +5509,8 @@
   "Following global setting ({0}).": "Folgt der globalen Einstellung ({0}).",
   "Global is currently {0}. Choose Off to disable the background limit for this game even when a global cap is set.": "Global ist derzeit {0}. Wähle Aus, um das Hintergrundlimit für dieses Spiel auch bei gesetztem globalem Limit zu deaktivieren.",
   "Limits the frame rate of games and 3D applications when they are not the active window (minimised or in the background).": "Begrenzt die Bildrate von Spielen und 3D-Anwendungen, wenn sie nicht das aktive Fenster sind (minimiert oder im Hintergrund).",
-  "Limits this game's frame rate when it is not the active window (minimised or in the background). Global follows the setting in Settings › Driver Settings.": "Begrenzt die Bildrate dieses Spiels, wenn es nicht das aktive Fenster ist (minimiert oder im Hintergrund). Global folgt der Einstellung unter Einstellungen › Treibereinstellungen."
+  "Limits this game's frame rate when it is not the active window (minimised or in the background). Global follows the setting in Settings › Driver Settings.": "Begrenzt die Bildrate dieses Spiels, wenn es nicht das aktive Fenster ist (minimiert oder im Hintergrund). Global folgt der Einstellung unter Einstellungen › Treibereinstellungen.",
+  "RHI keeps it up to date": "RHI hält es aktuell",
+  "When ZeroHook's \"Check for updates on start\" and \"Install updates automatically\" are both on, ZeroHook updates itself. Otherwise RHI downloads each new release when it starts and at every update check.": "Wenn in ZeroHook \"Check for updates on start\" und \"Install updates automatically\" beide an sind, aktualisiert sich ZeroHook selbst. Sonst lädt RHI jede neue Version beim Start und bei jeder Update-Prüfung herunter.",
+  "ZeroHook updates itself": "ZeroHook aktualisiert sich selbst"
 }
