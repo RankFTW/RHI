@@ -295,7 +295,8 @@
     "Far Cry® 3": "bin"
   },
   "installPathMigrations": {
-    "Phantom Blade Zero": "platform\\steam"
+    "Phantom Blade Zero": "platform\\steam",
+    "Far Cry® 3 Blood Dragon": "bin"
   },
   "splitGames": {
     "Diablo": [
@@ -673,7 +674,8 @@
     "Batman: Arkham City GOTY": "DX11",
     "Far Cry® 3": "DX11",
     "Ryubing": "VLK",
-    "Arknights: Endfield": "VLK"
+    "Arknights: Endfield": "VLK",
+    "Far Cry® 3 Blood Dragon": "DX11"
   },
   "dlssPathOverrides": {
     "The Sinking City 2": "Engine\\Plugins\\FrogwaresPlugins\\ThirdPartyPlugins\\Nvidia\\DLSS\\Binaries\\ThirdParty\\Win64",
@@ -689,6 +691,7 @@
     "Batman: Arkham Asylum GOTY Edition",
     "Far Cry 3",
     "Far Cry® 3",
+    "Far Cry® 3 Blood Dragon",
     "Max Payne 3",
     "Ori and the Blind Forest: Definitive Edition",
     "Saints Row 2",
