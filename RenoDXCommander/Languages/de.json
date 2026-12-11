@@ -5558,5 +5558,12 @@
   "Changes are written to the game's NVIDIA driver profile as you make them (sliders when you let go).": "Änderungen werden sofort ins NVIDIA-Treiberprofil des Spiels geschrieben (Schieberegler beim Loslassen).",
   "Default preset loaded and written.": "Standard-Preset geladen und geschrieben.",
   "Save as Default stores these values as your RTX HDR preset. Set Default loads that preset and writes it.": "„Als Standard speichern“ speichert diese Werte als dein RTX-HDR-Preset. „Standard setzen“ lädt dieses Preset und schreibt es.",
-  "Windows Auto HDR settings for this game. Changes are saved as you make them (the slider when you let go) and take effect on the next game launch.": "Windows-Auto-HDR-Einstellungen für dieses Spiel. Änderungen werden sofort gespeichert (der Schieberegler beim Loslassen) und gelten ab dem nächsten Spielstart."
+  "Windows Auto HDR settings for this game. Changes are saved as you make them (the slider when you let go) and take effect on the next game launch.": "Windows-Auto-HDR-Einstellungen für dieses Spiel. Änderungen werden sofort gespeichert (der Schieberegler beim Loslassen) und gelten ab dem nächsten Spielstart.",
+  "Click to download.": "Klicken zum Herunterladen.",
+  "Open the Luma Framework wiki.": "Luma-Framework-Wiki öffnen.",
+  "Open the RenoDX Mods wiki.": "RenoDX-Mods-Wiki öffnen.",
+  "Open the Ultra+ games page.": "Ultra+-Spieleseite öffnen.",
+  "{0} Luma Mods": "{0} Luma-Mods",
+  "{0} RenoDX Mods": "{0} RenoDX-Mods",
+  "{0} Ultra+ Mods": "{0} Ultra+-Mods"
 }

@@ -609,7 +609,7 @@ public partial class MainViewModel : ObservableObject
         foreach (var mod in _allMods)
         {
             if (string.IsNullOrWhiteSpace(mod.Name)) continue;
-            var rdxUrl    = mod.SnapshotUrl ?? mod.NexusUrl ?? mod.DiscordUrl;
+            var rdxUrl    = mod.SnapshotUrl ?? mod.SnapshotUrl32 ?? mod.NexusUrl ?? mod.DiscordUrl;
             var rdxStatus = mod.Status == "🚧" ? "WIP" : "Done";
             var names = wikiExpansions.TryGetValue(mod.Name, out var expanded) ? expanded : new List<string> { mod.Name };
             foreach (var name in names)
@@ -634,7 +634,7 @@ public partial class MainViewModel : ObservableObject
                 dict[kv.Key] = new HdrModEntry(
                     Name:        kv.Value.Name,
                     RenoDXStatus: ueStatus,
-                    RenoDXUrl:   null,
+                    RenoDXUrl:   UeExtendedUrl,
                     LumaStatus:  null,
                     LumaUrl:     null);
             }
@@ -651,7 +651,7 @@ public partial class MainViewModel : ObservableObject
             dict[kv.Key] = new HdrModEntry(
                 Name:        kv.Value.Name,
                 RenoDXStatus: unityStatus,
-                RenoDXUrl:   null,
+                RenoDXUrl:   WikiService.GenericUnityUrl64,
                 LumaStatus:  null,
                 LumaUrl:     null);
         }
@@ -666,7 +666,7 @@ public partial class MainViewModel : ObservableObject
             dict[kv.Key] = new HdrModEntry(
                 Name:        kv.Value.Name,
                 RenoDXStatus: sourceStatus,
-                RenoDXUrl:   null,
+                RenoDXUrl:   SourceEngineSetup.AddonUrl64,
                 LumaStatus:  null,
                 LumaUrl:     null);
         }

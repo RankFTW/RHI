@@ -871,6 +871,29 @@ public class AddonPackService : IAddonPackService
     }
 
     /// <inheritdoc />
+    private bool IsPickerHiddenAddon(string packageName)
+    {
+        if (packageName.Equals("RenoDX DLSS5", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("DLSS5 Tool", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("renodx-dlss5", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("DLSS Tool (ShortFuse)", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("renodx-dlss-sf", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("MFG Ada Unlock", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("mfgunlock", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("DLSS5 Feeder", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("dlss5-feed", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("DLSS5 DX11 Bridge", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("dlss5-dx11-bridge", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("BFI Presenter", StringComparison.OrdinalIgnoreCase)
+            || packageName.Equals("bfi-presenter", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var entry = _packs.FirstOrDefault(p =>
+            p.PackageName.Equals(packageName, StringComparison.OrdinalIgnoreCase)
+            || p.SectionId.Equals(packageName, StringComparison.OrdinalIgnoreCase));
+        return entry?.HideFromPicker == true;
+    }
+
     public int DeployAddonsForGame(string gameName, string installPath, bool is32Bit,
         bool useGlobalSet, List<string>? perGameSelection)
     {
@@ -916,6 +939,15 @@ public class AddonPackService : IAddonPackService
 
         foreach (var packageName in activeSelection)
         {
+            // Never deploy addons that moved out of the addon picker into Neural Rendering / Extras
+            // (stale per-game selections from older versions would otherwise keep re-deploying an
+            // invisible addon the user can't turn off in the picker).
+            if (IsPickerHiddenAddon(packageName))
+            {
+                CrashReporter.Log($"[AddonPackService.DeployAddonsForGame] Skipping '{packageName}' — managed outside the addon picker (Neural Rendering / Extras).");
+                continue;
+            }
+
             var safeName = SanitizeFileName(packageName);
             // Per addon: the DLSS5 / ShortFuse tools switch to .addon64 for themselves only
             // (changing the shared value made later addons in a 32-bit game deploy as .addon64)

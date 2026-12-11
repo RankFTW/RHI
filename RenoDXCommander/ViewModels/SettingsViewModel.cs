@@ -480,7 +480,8 @@ public partial class SettingsViewModel : ObservableObject
                                    || a.Equals("DLSS Tool (ShortFuse)", StringComparison.OrdinalIgnoreCase)
                                    || a.Equals("MFG Ada Unlock",        StringComparison.OrdinalIgnoreCase)
                                    || a.Equals("DLSS5 Feeder",          StringComparison.OrdinalIgnoreCase)
-                                   || a.Equals("DLSS5 DX11 Bridge",     StringComparison.OrdinalIgnoreCase));
+                                   || a.Equals("DLSS5 DX11 Bridge",     StringComparison.OrdinalIgnoreCase)
+                                   || a.Equals("BFI Presenter",         StringComparison.OrdinalIgnoreCase));
                 EnabledGlobalAddons = addons;
             }
             catch { EnabledGlobalAddons = new(); }

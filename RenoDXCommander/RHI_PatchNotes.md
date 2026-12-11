@@ -8,9 +8,11 @@
 ## v2.9.6.10 Beta
 
 ### Changes
+- **Direct download links & wiki links in Available Mods.** Clicking a tick in **Available Mods** now downloads the mod file directly (including generic UE-Extended, Unity and Source addons, instead of opening the RenoDX wiki page), while the counts at the top (**RenoDX Mods**, **Luma Mods**, **Ultra+ Mods**) are now clickable links to each wiki/games page.
 - **Merged combined multi-game entries in Available Mods.** Combined wiki listings (such as *Borderlands 2 & The Pre-Sequel* / *Borderlands 2 and The Pre-Sequel*, *Metro Redux*, and *Dishonored 2 + Death of the Outsider*) are now expanded and merged into their individual game rows so each game shows both RenoDX and Luma availability cleanly without duplicate combined rows (thanks to S1l3ntSN00P).
 
 ### Bug Fixes
+- **Stopped old hidden DLSS5 / Neural Rendering addon selections from re-deploying.** Games that had `DLSS5 Tool` (`renodx-dlss5.addon64`) or other Neural Rendering / Extras addons saved in their per-game addon list from an older RHI version kept getting re-deployed on every sync even though those addons are no longer shown in the Addon Picker. RHI now skips all picker-hidden addons during addon sync and cleans up stale copies where Neural Rendering isn't installed (thanks to temporo).
 - **RTX Video now falls back cleanly after uninstalling the NVIDIA App.** Uninstalling the NVIDIA App (while RHI was running, or when the uninstaller left a broken `NvCpl.dll` behind) could leave **Settings › Displays › RTX Video** reporting the GPU as unsupported instead of falling back to the driver's own `nvcpl.dll`. RHI now detects when the NVIDIA App is removed or its DLL stops working and automatically switches to the driver fallback (including `DriverStore` lookup on DCH drivers).
 
 ## v2.9.6.9

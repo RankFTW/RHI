@@ -5525,5 +5525,12 @@
   "Changes are written to the game's NVIDIA driver profile as you make them (sliders when you let go).": "Chynges are written tae the game's NVIDIA driver profile as ye mak them (sliders when ye let go).",
   "Default preset loaded and written.": "Default preset loadit an written.",
   "Save as Default stores these values as your RTX HDR preset. Set Default loads that preset and writes it.": "Save as Default keeps thir values as yer RTX HDR preset. Set Default loads that preset an writes it.",
-  "Windows Auto HDR settings for this game. Changes are saved as you make them (the slider when you let go) and take effect on the next game launch.": "Windows Auto HDR settins fur this game. Chynges are saved as ye mak them (the slider when ye let go) an tak effect the neist time the game starts."
+  "Windows Auto HDR settings for this game. Changes are saved as you make them (the slider when you let go) and take effect on the next game launch.": "Windows Auto HDR settins fur this game. Chynges are saved as ye mak them (the slider when ye let go) an tak effect the neist time the game starts.",
+  "Click to download.": "Click tae download.",
+  "Open the Luma Framework wiki.": "Open the Luma Framework wiki.",
+  "Open the RenoDX Mods wiki.": "Open the RenoDX Mods wiki.",
+  "Open the Ultra+ games page.": "Open the Ultra+ games page.",
+  "{0} Luma Mods": "{0} Luma Mods",
+  "{0} RenoDX Mods": "{0} RenoDX Mods",
+  "{0} Ultra+ Mods": "{0} Ultra+ Mods"
 }

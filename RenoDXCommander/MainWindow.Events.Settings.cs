@@ -2508,6 +2508,8 @@ public sealed partial class MainWindow
     // ── Available Mods dialog ─────────────────────────────────────────────────
 
     private const string RenoDxWikiModsUrl = "https://github.com/clshortfuse/renodx/wiki/Mods";
+    private const string LumaWikiUrl       = "https://github.com/Filoppi/Luma-Framework/wiki";
+    private const string UltraPlusGamesUrl = "https://theultraplace.com/games/";
 
     private async void HdrModsListBtn_Click(object sender, RoutedEventArgs e)
     {
@@ -2597,7 +2599,14 @@ public sealed partial class MainWindow
                         HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment   = VerticalAlignment.Center,
                     };
-                    ToolTipService.SetToolTip(link, statusTip + " " + L("Click to open its page."));
+                    var path = uri.AbsolutePath;
+                    bool isDirectDownload = path.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)
+                                         || path.EndsWith(".addon32", StringComparison.OrdinalIgnoreCase)
+                                         || path.EndsWith(".addon", StringComparison.OrdinalIgnoreCase)
+                                         || path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                                         || path.EndsWith(".7z", StringComparison.OrdinalIgnoreCase)
+                                         || path.Contains("/releases/download/", StringComparison.OrdinalIgnoreCase);
+                    ToolTipService.SetToolTip(link, statusTip + " " + (isDirectDownload ? L("Click to download.") : L("Click to open its page.")));
                     cell = link;
                 }
                 else
@@ -2628,10 +2637,8 @@ public sealed partial class MainWindow
                 Grid.SetColumn(nameBlock, 0);
                 row.Children.Add(nameBlock);
 
-                // Each tick links to that mod's page. Games covered only by the generic
-                // UE-Extended / Unity addon have no page of their own, so they open the RenoDX wiki.
-                var rdxUrl = entry.HasRenoDX ? (entry.RenoDXUrl ?? RenoDxWikiModsUrl) : null;
-                AddTick(row, 1, entry.RenoDXStatus, rdxUrl, "#5ECB7D", "RenoDX");
+                // Each tick links directly to that mod's download (or its page for external-only mods).
+                AddTick(row, 1, entry.RenoDXStatus, entry.HasRenoDX ? entry.RenoDXUrl : null, "#5ECB7D", "RenoDX");
                 AddTick(row, 2, entry.LumaStatus, entry.LumaUrl, "#B898E8", "Luma");
                 AddTick(row, 3, entry.HasUltraPlus ? "Done" : null, entry.UltraPlusUrl, "#6FB7E8", "Ultra+");
 
@@ -2686,16 +2693,52 @@ public sealed partial class MainWindow
             searchBox.TextChanged += (s, _) => ApplyFilter(searchBox.Text);
 
             // ── Assemble dialog content ───────────────────────────────────────────
-            var countLabel = new TextBlock
+            HyperlinkButton MakeWikiCountLink(string label, string url, string tooltip)
             {
-                Text       = L("{0} RenoDX Mods, {1} Luma Mods, {2} Ultra+ Mods", allEntries.Count(m => m.HasRenoDX), allEntries.Count(m => m.HasLuma), allEntries.Count(m => m.HasUltraPlus)),
-                FontSize   = 11,
-                Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
-                Margin     = new Thickness(0, 0, 0, 10),
+                var btn = new HyperlinkButton
+                {
+                    Content         = label,
+                    NavigateUri     = new Uri(url),
+                    FontSize        = 11,
+                    Padding         = new Thickness(0),
+                    MinHeight       = 0,
+                    Foreground      = UIFactory.Brush(ResourceKeys.AccentBlueBrush),
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                ToolTipService.SetToolTip(btn, tooltip);
+                return btn;
+            }
+            TextBlock MakeDot() => new()
+            {
+                Text              = "·",
+                FontSize          = 11,
+                Foreground        = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
+                VerticalAlignment = VerticalAlignment.Center,
             };
 
+            var countRow = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing     = 6,
+                Margin      = new Thickness(0, 0, 0, 10),
+            };
+            countRow.Children.Add(MakeWikiCountLink(
+                L("{0} RenoDX Mods", allEntries.Count(m => m.HasRenoDX)),
+                RenoDxWikiModsUrl,
+                L("Open the RenoDX Mods wiki.")));
+            countRow.Children.Add(MakeDot());
+            countRow.Children.Add(MakeWikiCountLink(
+                L("{0} Luma Mods", allEntries.Count(m => m.HasLuma)),
+                LumaWikiUrl,
+                L("Open the Luma Framework wiki.")));
+            countRow.Children.Add(MakeDot());
+            countRow.Children.Add(MakeWikiCountLink(
+                L("{0} Ultra+ Mods", allEntries.Count(m => m.HasUltraPlus)),
+                UltraPlusGamesUrl,
+                L("Open the Ultra+ games page.")));
+
             var content = new StackPanel { Spacing = 0, MinWidth = 480, MaxWidth = 520 };
-            content.Children.Add(countLabel);
+            content.Children.Add(countRow);
             content.Children.Add(searchBox);
             content.Children.Add(headerGrid);
             content.Children.Add(new Border
