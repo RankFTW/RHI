@@ -10,6 +10,9 @@
 ### Changes
 - **Background FPS limit in RHI.Cli and the MCP server.** Scripts and AI agents can now read and set it: per game with `driver-settings "<game>" --bg-fps 30` (`global` to follow the global limit, `off` to turn it off), and for every game with `settings set --global-bg-fps 30`. The MCP tools `rhi_driver_settings` and `rhi_settings_set` take the same options, and `rhi_settings_get` shows the global limit.
 
+### Bug Fixes
+- Fixed RHI taking over Cyber Engine Tweaks' version.dll in Cyberpunk 2077 as a bundled ASI Loader, which could break CET. RHI leaves version.dll (CET) and winmm.dll (RED4ext) alone there now, and games it already took over get CET's own version.dll back at the next start.
+
 ### Manifest Updates
 - **CRCGI is back in the Experimental section.** It can be installed on any game again, now as v3.
 

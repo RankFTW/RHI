@@ -59,6 +59,8 @@ public partial class UltimateAsiLoaderService
         {
             var path = FileHelper.SafeCombine(dir, name);
             if (path == null || !File.Exists(path)) continue;
+            // Kept free for another mod (Cyberpunk 2077: CET's version.dll is its own ASI Loader build)
+            if (ReservedDllNames.IsReserved(card.GameName, name)) continue;
             if (!IsUltimateAsiLoaderFile(path)) continue;
             owners ??= FixedRhiDllOwners(card);
             if (owners.ContainsKey(name)) continue;
@@ -107,6 +109,41 @@ public partial class UltimateAsiLoaderService
         foreach (var f in found)
             if (TryAdopt(f.Card, f.DllName)) adopted.Add(f);
         return adopted;
+    }
+
+    /// <summary>
+    /// Undoes takeovers of a name that's kept free for another mod (<see cref="ReservedDllNames"/>; 2.9.6.8 took over
+    /// Cyber Engine Tweaks' version.dll in Cyberpunk 2077): the mod's own copy goes back, the record is removed and the
+    /// file is remembered so it isn't taken over again. Returns the cards given back, so the caller can update the UI.
+    /// </summary>
+    public List<GameCardViewModel> ReleaseReservedAdoptions(IReadOnlyList<GameCardViewModel> cards)
+    {
+        var released = new List<GameCardViewModel>();
+        foreach (var card in cards.ToList())
+        {
+            if (string.IsNullOrEmpty(card.InstallPath) || ReservedDllNames.For(card.GameName).Count == 0) continue;
+            var record = _auxInstaller.FindRecord(card.GameName, card.InstallPath, AddonType);
+            if (record is not { AdoptedFromMod: true } || !ReservedDllNames.IsReserved(card.GameName, record.InstalledAs)) continue;
+            var dllPath = FileHelper.SafeCombine(record.InstallPath, record.InstalledAs);
+            if (dllPath == null) continue;
+            try
+            {
+                if (!TryRestoreAdopted(record, dllPath))
+                {
+                    _crashReporter.Log($"[UltimateAsiLoaderService.ReleaseReservedAdoptions] '{card.GameName}': no '{record.InstalledAs}.original' to put back — leaving the file, dropping the record");
+                    RememberDeclined(dllPath);
+                }
+                _auxInstaller.RemoveRecord(record);
+                released.Add(card);
+                _crashReporter.Log($"[UltimateAsiLoaderService.ReleaseReservedAdoptions] '{card.GameName}': gave '{record.InstalledAs}' back — {ReservedDllNames.Explain(card.GameName, record.InstalledAs)}");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Usually the game is running: try again next launch
+                _crashReporter.Log($"[UltimateAsiLoaderService.ReleaseReservedAdoptions] '{card.GameName}': couldn't put '{record.InstalledAs}' back (game running?) — {ex.Message}");
+            }
+        }
+        return released;
     }
 
     private bool TryAdopt(GameCardViewModel card, string dllName)

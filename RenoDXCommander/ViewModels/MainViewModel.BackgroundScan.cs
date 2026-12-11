@@ -234,6 +234,16 @@ public partial class MainViewModel
                     // Each call is a no-op unless that bitness is staged and outdated.
                     if (_ualService.HasUpdate64) await _ualService.EnsureStagingAsync(is32Bit: false);
                     if (_ualService.HasUpdate32) await _ualService.EnsureStagingAsync(is32Bit: true);
+                    // Takeovers of a name kept free for another mod (CET's version.dll in Cyberpunk 2077) are given back
+                    var releasedUal = _ualService.ReleaseReservedAdoptions(_allCards);
+                    if (releasedUal.Count > 0)
+                        DispatcherQueue?.TryEnqueue(() =>
+                        {
+                            foreach (var c in releasedUal)
+                                SetUalInstalledAs(c.GameName, null, c.Source ?? "");
+                            if (SelectedGame is { } sel && releasedUal.Any(c => ReferenceEquals(c, sel)))
+                                RequestCardRebuild?.Invoke(sel);
+                        });
                     // ASI Loaders that came bundled with a mod: RHI takes them over (mod's copy kept as .original)
                     var adoptedUal = await _ualService.AdoptBundledLoadersAsync(_allCards);
                     if (adoptedUal.Count > 0)
