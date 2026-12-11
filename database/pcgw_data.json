@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56274,
-  "generated": "2026-12-10T22:13:14Z",
+  "game_count": 56278,
+  "generated": "2026-12-11T02:13:14Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -19366,6 +19366,9 @@
       "config_path": "%APPDATA%\\Bioshock\\*.ini",
       "engine": "Unreal Engine 2.5"
     },
+    "BioShock (2028)": {
+      "steam_appid": 4029400
+    },
     "BioShock 2": {
       "steam_appid": 8850,
       "dx9": true,
@@ -25930,6 +25933,9 @@
     "C15": {
       "steam_appid": 1111660,
       "engine": "Unity"
+    },
+    "C2135": {
+      "steam_appid": 3204570
     },
     "C2H6O": {
       "steam_appid": 714350
@@ -50315,6 +50321,7 @@
     "Drunken Goddess Reflux": {
       "steam_appid": 4150720,
       "dx11": true,
+      "config_path": "%LOCALAPPDATA%\\PUKEY_GODDESS_SHOT_TRICK\\Saved\\Config\\Windows\\",
       "engine": "Unreal Engine 5"
     },
     "Drunken Robot Pornography": {
@@ -119345,6 +119352,9 @@
       "steam_appid": 849670
     },
     "Oval Office: Commander in Chief": {},
+    "Ovates of the Wheel": {
+      "steam_appid": 5027260
+    },
     "Ovens of Hell": {
       "steam_appid": 921550
     },
@@ -175694,6 +175704,7 @@
       "engine": "Unity"
     },
     "The Witcher IV": {
+      "steam_appid": 5660540,
       "engine": "Unreal Engine 5"
     },
     "The Witcher Remake": {
@@ -186619,6 +186630,9 @@
     },
     "VeeR Pong": {
       "steam_appid": 494850
+    },
+    "Veera": {
+      "steam_appid": 5474400
     },
     "VEGA Conflict": {
       "steam_appid": 339600,
