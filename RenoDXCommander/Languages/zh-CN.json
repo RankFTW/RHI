@@ -2,7 +2,8 @@
   "_language": "简体中文",
   "_translators": [
     "HuaHua-Technophile",
-    "Juij"
+    "Juij",
+    "DC1024"
   ],
   "  ·  BSD 3-Clause Licence": "  ·  BSD 3-Clause 许可证",
   "  ·  LGPL + BSD 3-Clause": "  ·  LGPL + BSD 3-Clause",
@@ -4905,6 +4906,9 @@
   "When On, installing a Neural Rendering method will also deploy the DLSS NR Cost Scaler proxy. Runs the neural model at reduced resolution (default 75%) for significant GPU savings while keeping native detail.": "开启后，安装神经网络渲染方案时也会一并部署 DLSS NR Cost Scaler 代理，以降低后的分辨率（默认 75%）运行神经模型，在保留原生细节的同时显著节省 GPU 开销。",
   "When On, installing ShortFuse DLSS Tool also sets ReShade up so FrameGen works correctly after ReShade. Not needed on ShortFuse DLSS Tool v0.54 and above.": "开启后，安装 ShortFuse DLSS Tool 时会同步配置 ReShade，使帧生成在 ReShade 之后正常运行，ShortFuse DLSS Tool v0.54 及以上版本无需启用此项。",
   "When On, installing ShortFuse DLSS Tool will:": "开启后，安装 ShortFuse DLSS Tool 时将：",
+  "Defer while gaming": "游戏运行时暂停",
+  "Pause background update checks while a game launched through RHI is running, and run them once it closes.": "通过 RHI 启动的游戏运行期间暂停后台更新检查，游戏退出后再执行。",
+  "When On, RHI pauses all background update checks while a game launched through RHI is running and runs them once it closes.": "开启后，通过 RHI 启动的游戏运行期间将暂停所有后台更新检查，游戏退出后再执行。",
   "When On, RHI silently installs component updates in the background after each update check. Games that are running when an update is detected are updated once they close. Does not apply to app updates.": "开启后，RHI 会在每次检查更新后于后台静默安装组件更新。正在运行的游戏会在退出后更新组件。此设置不适用于 RHI 本身的更新。",
   "When On, switches to the target resolution on game launch and restores it on exit.": "开启后，启动游戏时切换至目标分辨率，退出游戏时还原。",
   "When On, the DLSS5 Tool uses FoveatedDLSS5 (by maximedgoulet) instead of the stock add-on. Neural Rendering runs at full resolution in the centre of the screen, at lower resolution around it, and is off at the edges, for a large performance gain (biggest on ultrawide screens).\n\nPre-release. Based on an older DLSS5 Tool (7.5.0-rc5), so newer stock fixes may be missing. Works only when NR runs after upscaling. Turn on foveation and set the zones in the add-on's settings in the ReShade overlay (Add-ons > DLSS 5 Neural Rendering).\n\nSwitching while installed swaps the add-on in place. The version list switches to Foveated releases.": "开启后，DLSS5 Tool 将使用 FoveatedDLSS5（由 maximedgoulet 制作）替代原版插件。神经网络渲染会在屏幕中心保持全分辨率、周围区域降低分辨率、边缘区域关闭，从而带来大幅性能提升（在超宽屏上效果最为显著）。\n\n此为预发布版本，基于较旧的 DLSS5 Tool（7.5.0-rc5），可能缺少新版原版修复，且仅在 NR 运行于超分之后时生效，请在 ReShade 叠加层的插件设置（Add-ons > DLSS 5 Neural Rendering）中开启注视点渲染并划定区域。\n\n已安装状态下切换此开关会就地替换插件，版本列表也会切换为注视点发行版。",
