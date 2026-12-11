@@ -555,9 +555,55 @@ public partial class MainViewModel : ObservableObject
     /// which of RenoDX, Luma and Ultra+ a game has, plus their page URLs.
     /// Used by the "Available Mods" dialog.
     /// </summary>
+    /// <summary>
+    /// Builds a reverse lookup from combined multi-game wiki names (e.g. "Borderlands 2 &amp; The Pre-Sequel")
+    /// to the individual game names mapped to them in <paramref name="overrides"/>, so "Available Mods"
+    /// shows one clean merged row per game instead of duplicate combined rows.
+    /// Single-game spelling/trademark/edition aliases (e.g. "Sekiro" / "GOTY Edition") are left unexpanded.
+    /// </summary>
+    private Dictionary<string, List<string>> BuildCombinedWikiExpansions(Dictionary<string, string>? overrides)
+    {
+        var result = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        if (overrides == null || overrides.Count == 0) return result;
+
+        var byTarget = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (gameName, wikiName) in overrides)
+        {
+            if (string.IsNullOrWhiteSpace(gameName) || string.IsNullOrWhiteSpace(wikiName)) continue;
+            if (!byTarget.TryGetValue(wikiName, out var list))
+                byTarget[wikiName] = list = new List<string>();
+            list.Add(gameName);
+        }
+
+        foreach (var (wikiName, rawNames) in byTarget)
+        {
+            if (rawNames.Count < 2) continue;
+
+            // Deduplicate trademark / punctuation variants (e.g. "Far Cry 3" vs "Far Cry® 3"), preferring cleaner names
+            var byNorm = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var name in rawNames.OrderBy(n => n.Contains('®') || n.Contains('™') ? 1 : 0).ThenBy(n => n.Length))
+            {
+                var norm = _gameDetectionService.NormalizeName(name);
+                if (!string.IsNullOrEmpty(norm)) byNorm.TryAdd(norm, name);
+            }
+            if (byNorm.Count < 2) continue;
+
+            // Skip edition-alias pairs where one normalized name is just a prefix of all the others
+            // (e.g. "Sekiro: Shadows Die Twice" + "Sekiro: Shadows Die Twice - GOTY Edition")
+            var norms = byNorm.Keys.OrderBy(k => k.Length).ToList();
+            if (norms.Skip(1).All(n => n.StartsWith(norms[0], StringComparison.Ordinal))) continue;
+
+            result[wikiName] = byNorm.Values.ToList();
+        }
+
+        return result;
+    }
+
     public List<HdrModEntry> GetAllHdrMods()
     {
         var dict = new Dictionary<string, HdrModEntry>(StringComparer.OrdinalIgnoreCase);
+        var wikiExpansions = BuildCombinedWikiExpansions(_manifest?.WikiNameOverrides);
+        var lumaExpansions = BuildCombinedWikiExpansions(_manifest?.LumaNameOverrides);
 
         // RenoDX named mods (from DB / wiki)
         foreach (var mod in _allMods)
@@ -565,12 +611,16 @@ public partial class MainViewModel : ObservableObject
             if (string.IsNullOrWhiteSpace(mod.Name)) continue;
             var rdxUrl    = mod.SnapshotUrl ?? mod.NexusUrl ?? mod.DiscordUrl;
             var rdxStatus = mod.Status == "🚧" ? "WIP" : "Done";
-            dict[mod.Name] = new HdrModEntry(
-                Name:        mod.Name,
-                RenoDXStatus: rdxStatus,
-                RenoDXUrl:   rdxUrl,
-                LumaStatus:  null,
-                LumaUrl:     null);
+            var names = wikiExpansions.TryGetValue(mod.Name, out var expanded) ? expanded : new List<string> { mod.Name };
+            foreach (var name in names)
+            {
+                dict[name] = new HdrModEntry(
+                    Name:         name,
+                    RenoDXStatus: rdxStatus,
+                    RenoDXUrl:    rdxUrl,
+                    LumaStatus:   null,
+                    LumaUrl:      null);
+            }
         }
 
         // UE-Extended entries — add to dict if not already covered by a named mod
@@ -627,18 +677,22 @@ public partial class MainViewModel : ObservableObject
             if (string.IsNullOrWhiteSpace(luma.Name) || luma.IsGenericLuma) continue;
             var lumaUrl    = luma.DownloadUrl ?? luma.NexusUrl;
             var lumaStatus = luma.Status == "🚧" ? "WIP" : "Done";
-            if (dict.TryGetValue(luma.Name, out var existing))
+            var names = lumaExpansions.TryGetValue(luma.Name, out var expanded) ? expanded : new List<string> { luma.Name };
+            foreach (var name in names)
             {
-                dict[luma.Name] = existing with { LumaStatus = lumaStatus, LumaUrl = lumaUrl };
-            }
-            else
-            {
-                dict[luma.Name] = new HdrModEntry(
-                    Name:        luma.Name,
-                    RenoDXStatus: null,
-                    RenoDXUrl:   null,
-                    LumaStatus:  lumaStatus,
-                    LumaUrl:     lumaUrl);
+                if (dict.TryGetValue(name, out var existing))
+                {
+                    dict[name] = existing with { LumaStatus = lumaStatus, LumaUrl = lumaUrl };
+                }
+                else
+                {
+                    dict[name] = new HdrModEntry(
+                        Name:         name,
+                        RenoDXStatus: null,
+                        RenoDXUrl:    null,
+                        LumaStatus:   lumaStatus,
+                        LumaUrl:      lumaUrl);
+                }
             }
         }
 

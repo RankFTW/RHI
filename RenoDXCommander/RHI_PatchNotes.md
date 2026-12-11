@@ -7,6 +7,9 @@
 
 ## v2.9.6.10 Beta
 
+### Changes
+- **Merged combined multi-game entries in Available Mods.** Combined wiki listings (such as *Borderlands 2 & The Pre-Sequel* / *Borderlands 2 and The Pre-Sequel*, *Metro Redux*, and *Dishonored 2 + Death of the Outsider*) are now expanded and merged into their individual game rows so each game shows both RenoDX and Luma availability cleanly without duplicate combined rows (thanks to S1l3ntSN00P).
+
 ### Bug Fixes
 - **RTX Video now falls back cleanly after uninstalling the NVIDIA App.** Uninstalling the NVIDIA App (while RHI was running, or when the uninstaller left a broken `NvCpl.dll` behind) could leave **Settings › Displays › RTX Video** reporting the GPU as unsupported instead of falling back to the driver's own `nvcpl.dll`. RHI now detects when the NVIDIA App is removed or its DLL stops working and automatically switches to the driver fallback (including `DriverStore` lookup on DCH drivers).
 
