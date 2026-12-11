@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.9 Beta
+## v2.9.6.9
 
 ### Changes
 - **Background FPS limit in RHI.Cli and the MCP server.** Scripts and AI agents can now read and set it: per game with `driver-settings "<game>" --bg-fps 30` (`global` to follow the global limit, `off` to turn it off), and for every game with `settings set --global-bg-fps 30`. The MCP tools `rhi_driver_settings` and `rhi_settings_set` take the same options, and `rhi_settings_get` shows the global limit.
