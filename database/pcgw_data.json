@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56287,
-  "generated": "2026-12-11T06:13:15Z",
+  "game_count": 56291,
+  "generated": "2026-12-11T08:13:15Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -41603,6 +41603,10 @@
       "steam_appid": 2527390,
       "dx12": true,
       "config_path": "<path-to-game>\\config.ini",
+      "engine": "RE Engine"
+    },
+    "Dead Rising Wreckoning": {
+      "steam_appid": 4270810,
       "engine": "RE Engine"
     },
     "Dead Rivals": {},
@@ -117118,6 +117122,9 @@
     "Onde": {
       "steam_appid": 1676910
     },
+    "Ondeh Ondeh Kaya’s Tasty Tale": {
+      "steam_appid": 4013150
+    },
     "ONE": {
       "steam_appid": 700210
     },
@@ -155333,6 +155340,9 @@
       "config_path": "<path-to-game>\\swkotor2.ini",
       "engine": "Odyssey"
     },
+    "Star Wars: Knights of the Old Republic Remake": {
+      "steam_appid": 2715540
+    },
     "Star Wars: Knights of the Old Republic – Remake": {},
     "Star Wars: Millennium Falcon": {},
     "Star Wars: Monopoly": {},
@@ -190681,6 +190691,9 @@
     },
     "WarpZone vs THE DIMENSION": {
       "steam_appid": 1088060
+    },
+    "Warrants: A Ready or Not Story": {
+      "steam_appid": 5669760
     },
     "Warrecs": {
       "steam_appid": 895080
