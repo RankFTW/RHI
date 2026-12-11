@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56293,
-  "generated": "2026-12-11T14:13:15Z",
+  "game_count": 56294,
+  "generated": "2026-12-11T16:13:15Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -14628,6 +14628,9 @@
       "config_path": "%LOCALAPPDATA%\\Back4Blood\\Steam\\Saved\\Config\\WindowsNoEditor\\",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\WarnerBros.Interactive.e172091a-6630-4ff3-959f-830_ktmk1xygcecda\\LocalCache\\Local\\Back4Blood\\WinGDK\\Saved\\Config\\WinGDK\\",
       "engine": "Unreal Engine 4"
+    },
+    "Back 4 Blood 2": {
+      "steam_appid": 2411680
     },
     "Back From The Other World, I Missed Love.": {
       "steam_appid": 2998600
