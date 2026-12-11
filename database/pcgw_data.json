@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56278,
-  "generated": "2026-12-11T02:13:14Z",
+  "game_count": 56282,
+  "generated": "2026-12-11T04:13:14Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -37018,6 +37018,10 @@
     },
     "CrossFire": {
       "engine": "Lithtech Jupiter EX"
+    },
+    "Crossfire (2027)": {
+      "steam_appid": 4687500,
+      "engine": "Unreal Engine 5"
     },
     "Crossfire (That's No Moon)": {
       "steam_appid": 4687500,
@@ -85882,6 +85886,9 @@
       "steam_appid": 1349060,
       "engine": "Unity"
     },
+    "It Takes Another Two": {
+      "steam_appid": 4377440
+    },
     "It Takes Two": {
       "steam_appid": 1426210,
       "dx11": true,
@@ -87449,6 +87456,10 @@
     },
     "Judas": {
       "steam_appid": 581820
+    },
+    "Judas (2027)": {
+      "steam_appid": 388860,
+      "engine": "Unreal Engine"
     },
     "Judas (upcoming)": {
       "steam_appid": 388860,
@@ -98023,6 +98034,9 @@
     },
     "Lufia I & II: The Sinistrals Saga": {
       "steam_appid": 4027620
+    },
+    "Lufona: Lior's Nocturne": {
+      "steam_appid": 4924600
     },
     "Luftrausers": {
       "steam_appid": 233150,
