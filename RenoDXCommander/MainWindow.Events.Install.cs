@@ -302,12 +302,13 @@ public sealed partial class MainWindow
     }
 
     /// <summary>The DOF Fix install behind the button; awaitable for the backup restore (MainWindow.Restore.cs).</summary>
-    internal async Task InstallDofFixAsync(GameCardViewModel card)
+    /// <param name="confirmVac">False when the caller already settled the VAC warning (control pipe).</param>
+    internal async Task InstallDofFixAsync(GameCardViewModel card, bool confirmVac = true)
     {
         try
         {
             if (card.DofFixIsInstalling || string.IsNullOrEmpty(card.InstallPath)) return;
-            if (!await ConfirmVacAsync(card)) return;
+            if (confirmVac && !await ConfirmVacAsync(card)) return;
 
             // Auto-install ReShade (and RE Framework on RE Engine games) if missing
             if (!await ViewModel.EnsureReShadePrerequisiteAsync(card, m => card.DofFixActionMessage = m)) return;
@@ -1117,34 +1118,46 @@ public sealed partial class MainWindow
                 // Uninstall components if requested
                 if (uninstallComponents)
                 {
-                    try
-                    {
-                        if (card.LumaRecord != null) ViewModel.UninstallLuma(card);
-                        if (card.IsOsInstalled) _installEventHandler.UninstallOptiScaler(card);
-                        if (card.DxvkStatus == Models.GameStatus.Installed) ViewModel.UninstallDxvk(card);
-                        if (card.IsUlInstalled) ViewModel.UninstallUl(card);
-                        if (card.IsDcInstalled) ViewModel.UninstallDc(card);
-                        if (card.IsRefInstalled) ViewModel.UninstallREFramework(card);
-                        if (card.InstalledRecord != null) ViewModel.UninstallMod(card);
-                        if (card.RsRecord != null) ViewModel.UninstallReShade(card);
-                        _crashReporter.Log($"[RemoveManualGame] Uninstalled all components for '{card.GameName}'");
-                    }
-                    catch (Exception ex)
-                    {
-                        _crashReporter.Log($"[RemoveManualGame] Component uninstall failed for '{card.GameName}' — {ex.Message}");
-                    }
+                    UninstallAllForRemoval(card);
                 }
 
-                if (card.IsManuallyAdded)
-                    ViewModel.RemoveManualGameCommand.Execute(card);
-                else
-                    ViewModel.RemoveGameFromRhi(card);
+                RemoveCardFromRhi(card);
             }
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[MainWindow.RemoveManualGame_Click] Unhandled error — {ex.Message}\n{ex.StackTrace}");
         }
+    }
+
+    /// <summary>Uninstalls every component before a game is removed from RHI (the dialog's tick, and RHI.Cli).</summary>
+    private void UninstallAllForRemoval(GameCardViewModel card)
+    {
+        try
+        {
+            if (card.LumaRecord != null) ViewModel.UninstallLuma(card);
+            if (card.IsOsInstalled) _installEventHandler.UninstallOptiScaler(card);
+            if (card.DxvkStatus == Models.GameStatus.Installed) ViewModel.UninstallDxvk(card);
+            if (card.IsUlInstalled) ViewModel.UninstallUl(card);
+            if (card.IsDcInstalled) ViewModel.UninstallDc(card);
+            if (card.IsRefInstalled) ViewModel.UninstallREFramework(card);
+            if (card.InstalledRecord != null) ViewModel.UninstallMod(card);
+            if (card.RsRecord != null) ViewModel.UninstallReShade(card);
+            _crashReporter.Log($"[RemoveManualGame] Uninstalled all components for '{card.GameName}'");
+        }
+        catch (Exception ex)
+        {
+            _crashReporter.Log($"[RemoveManualGame] Component uninstall failed for '{card.GameName}' — {ex.Message}");
+        }
+    }
+
+    /// <summary>A game you added yourself is deleted from RHI; a detected one goes on the Removed games list.</summary>
+    private void RemoveCardFromRhi(GameCardViewModel card)
+    {
+        if (card.IsManuallyAdded)
+            ViewModel.RemoveManualGameCommand.Execute(card);
+        else
+            ViewModel.RemoveGameFromRhi(card);
     }
 
     // ── Scroll restore helpers ────────────────────────────────────────────────────

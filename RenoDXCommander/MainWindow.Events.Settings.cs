@@ -1211,36 +1211,7 @@ public sealed partial class MainWindow
             var result = await DialogService.ShowSafeAsync(confirmDialog);
             if (result != ContentDialogResult.Primary) return;
 
-            int filesDeleted = 0;
-            int filesFailed = 0;
-            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            var cachePaths = new[]
-            {
-                Path.Combine(localAppData, "NVIDIA", "DXCache"),
-                Path.Combine(localAppData, "NVIDIA", "GLCache"),
-            };
-
-            foreach (var path in cachePaths)
-            {
-                if (!Directory.Exists(path)) continue;
-                try
-                {
-                    foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
-                    {
-                        try { File.Delete(file); filesDeleted++; }
-                        catch { filesFailed++; }
-                    }
-                    // Try to remove empty subdirectories
-                    foreach (var dir in Directory.EnumerateDirectories(path, "*", SearchOption.AllDirectories).OrderByDescending(d => d.Length))
-                    {
-                        try { Directory.Delete(dir); } catch (Exception) { /* Safe to ignore: per-directory cleanup loop; non-empty or locked directories are expected and left in place. */ }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    CrashReporter.Log($"[ClearNvidiaShaderCache] Error enumerating '{path}': {ex.Message}");
-                }
-            }
+            var (filesDeleted, _, filesFailed) = await Task.Run(StagingCleanup.ClearNvidiaShaderCache);
 
             var message = filesFailed > 0
                 ? L("Shader cache folders cleared. {0} files deleted, {1} files skipped (in use by running games). Shaders will recompile on next game launch.", filesDeleted, filesFailed)

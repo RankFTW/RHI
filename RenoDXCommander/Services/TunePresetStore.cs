@@ -272,6 +272,7 @@ public sealed class TunePresetStore
             HadBackup = kv.Value.HadBackup,
             PreviousVersion = kv.Value.PreviousVersion,
             NewVersion = kv.Value.NewVersion,
+            DriverOverride = kv.Value.DriverOverride,
         }, StringComparer.OrdinalIgnoreCase),
         NvidiaBefore = new Dictionary<string, string>(s.NvidiaBefore ?? new(), StringComparer.OrdinalIgnoreCase),
         SettingsBefore = new Dictionary<string, string>(s.SettingsBefore ?? new(), StringComparer.OrdinalIgnoreCase),

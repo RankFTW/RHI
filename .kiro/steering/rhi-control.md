@@ -27,18 +27,19 @@ Scripts and AI agents drive a running RHI with `RHI.Cli.exe` (Nov 2026, issue
 - **Rules and replies** in `Services/ControlCommands.cs` (`FindGame`,
   `ParseComponent`, `Refusal`, `*Result`) and `ControlErrors` (one method per
   error). No UI there, so it's unit-tested (`ControlCommandsTests`,
-  `ControlPipeTests`, `CliTests`).
+  `ControlPipeTests`, `CliTests`, `ControlSettingsTests`).
 - **What requests can name** comes from RHI's own lists
-  (`Services/ControlTargets.cs`): the six components `UninstallForTune` can
-  remove (ReShade, RenoDX, Luma, ReLimiter, Display Commander, OptiScaler) and
+  (`Services/ControlTargets.cs`): the components `UninstallForTune` can
+  remove (ReShade, RenoDX, Luma, ReLimiter, Display Commander, OptiScaler, RE
+  Framework, DOF Fix) and
   every `TuneExtraIds.All` Extra. Reply names are the labels in kebab case
   (`BackupComponents.Label`, `DetailPanelBuilder.TuneExtraLabel`); a name
   matches the label or RHI's id after dropping case and anything that isn't a
   letter or digit, so `universal-mfg-unlocker`, `UniversalMfg` and
   `universal_mfg` are the same. A test fails if two targets share an alias.
   `describe` returns the list, so RHI.Cli and the skill hold no names. DXVK is
-  an Extra (its row can remove it); RE Framework and DOF Fix are status-only
-  (`changeable: false`). A new Extra in `TuneExtraIds.All` is reachable with no
+  an Extra (its row can remove it); RE Framework / DOF Fix installs are refused
+  for games they aren't for (`Refusal`). A new Extra in `TuneExtraIds.All` is reachable with no
   change here; a new component needs a remove path in `UninstallForTune` first.
 - **Neural Rendering** (issue #215, Dec 2026) is target `neural-rendering`
   (`ControlTargets.Kind.NeuralRendering`): `status` has a `neuralRendering`
@@ -51,7 +52,40 @@ vngx_dlssnr.dll` version, `NrMethodBlocked`
   `method` (default = the section's shown method), `addon-version`,
   `nr-dll-version`; a different installed method is removed first (`replaced`).
   Method names = `NrMethodLabel` in kebab case (`describe` ›
-  `neuralRenderingMethods`). Refused in bulk commands.
+  `neuralRenderingMethods`). Refused in bulk commands. Neural Sliders is its own
+  target (`Kind.NeuralSliders`, also not in bulk): needs an installed method,
+  `NeuralSlidersService` install / uninstall.
+- **Game setup commands** (Dec 2026), all per game unless noted, routed by
+  `RunSettingsGameControlRequestAsync` (`MainWindow.Control.Library.cs`, which
+  also has the shared `FindControlGameAsync` / `RunGatedControlChangeAsync`):
+  `refresh`, `game-remove`, `game-set-folder`, `game-reset-folder`,
+  `game-overrides` (Library); `custom-dll-*`, `component-config`
+  (`.Control.Files.cs`); `optiscaler-settings` (`.Control.OptiScaler.cs`);
+  `reshade-settings`, `reshade-write-all` (all games), `addons`
+  (`.Control.ReShade.cs`). No options = read only. Parsing in
+  `ControlCommands.Settings.cs`; MCP tools in `McpServer.GameSetup.cs`. They
+  validate every option first, and a question the ⚙ would ask comes back as
+  `needs_confirmation`: pass answers into the shared methods
+  (`RsChannelPick`, `InstallDofFixAsync(confirmVac: false)`), never let them
+  open a dialog.
+- **Tune, displays and tools** (Dec 2026), same routing: `tune-list`,
+  `tune-options`, `tune-preset`, `tune`, `untune` (`.Control.Tune.cs`, over
+  `PlanTuneAsync` / `RunTunePlanAsync(ask: false)` / `RunUntuneAsync` in
+  `MainWindow.Tune.cs`, which hold no dialogs; an Extra's own install prompt can
+  still show); `display-mode-edit` / `-custom` / `-options`, `display-layout`,
+  `monitors` (`.Control.Display.cs`); `gyro4all`, `shaders-remove`,
+  `app-update`, `cache-clear`, `zerohook`, `ultraplus-manager`
+  (`.Control.Tools.cs`); MFG count / max / target and the profile reset of
+  `driver-settings` (`.Control.Driver.cs`). Rules in
+  `ControlCommands.Presets.cs`; RHI.Cli in `PipeCommand.Tools.cs` /
+  `McpServer.Tools.cs`. Purging files = `Services/StagingCleanup.cs`, shared
+  with the Settings buttons.
+- **OptiScaler's rename deletes a file that already has the new name**
+  (`ApplyOsDllName`), and ReShade's / Display Commander's prompt or overwrite:
+  the control code refuses a name that's already in the folder.
+- **Per-game changes act on the request's card**: `FindCard(card, name)` in the
+  `*Shared.cs` partials, never a lookup by name alone (with the same game in two
+  stores it changed the other copy; fixed Dec 2026).
 - **Extras** go through Tune's Extras API: `TuneExtraBlocked` (UI thread),
   `TuneExtraInstalled` (file checks, in `Task.Run`), `TuneExtraResolveOption`
   (the row's default DLL name), `InstallExtraForTuneAsync` /

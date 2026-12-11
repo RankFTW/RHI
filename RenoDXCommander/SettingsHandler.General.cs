@@ -235,60 +235,7 @@ public partial class SettingsHandler
 
             ViewModel.SaveSettingsPublic();
 
-            // Iterate all game cards and apply screenshot path + hotkeys to eligible games
-            int updatedCount = 0;
-            var allCards = ViewModel.AllCards.ToList(); // Snapshot the list for background processing
-            var currentOverlayHotkey = _currentHotkeyString;
-            var currentScreenshotHotkey = _currentScreenshotHotkeyString;
-            var rsVariableListUseTabs = ViewModel.Settings.RsVariableListUseTabs;
-            var shippedAddonsEnabled = ViewModel.Settings.RsShippedAddonsEnabled;
-            var overlaySide = ViewModel.Settings.RsOverlaySide;
-
-            await Task.Run(() =>
-            {
-                foreach (var card in allCards)
-                {
-                    if (string.IsNullOrEmpty(card.InstallPath)) continue;
-                    if (card.IsHidden) continue; // hidden games are left alone
-                    if (!System.IO.Directory.Exists(card.InstallPath)) continue;
-
-                    // Find all reshade*.ini files (reshade.ini, reshade2.ini, reshade3.ini, etc.)
-                    var iniFiles = AuxInstallService.ReShadeConfigFiles(card.InstallPath).ToList(); // never ReShadePreset.ini
-
-                    if (iniFiles.Count == 0) continue;
-
-                    // Skip games where the user has locked reshade.ini updates
-                    if (!ViewModel.GetKeepRsIniUpdated(card.GameName, card.Source ?? "")) continue;
-
-                    try
-                    {
-                        var savePath = string.IsNullOrEmpty(screenshotPath)
-                            ? null
-                            : perGame ? BuildSavePath(screenshotPath, card.GameName) : screenshotPath;
-                        var overlayHotkey = AuxInstallService.IsRdr2(card.GameName)
-                            ? null
-                            : currentOverlayHotkey;
-
-                        // Display modes: keys this game swaps keep its current mode's values
-                        var keepModes = AuxInstallService.KeepDisplayModeValues(card.InstallPath,
-                            new[] { DisplayModeItemKeys.RsOverlayKey, DisplayModeItemKeys.RsScreenshotKey });
-                        foreach (var iniFile in iniFiles)
-                            ApplyScreenshotSettingsToIni(iniFile, savePath, overlayHotkey,
-                                currentScreenshotHotkey, rsVariableListUseTabs);
-                        keepModes?.Invoke();
-                        // Built-in add-ons setting, both ways (reshade.ini + ReShadeN.ini only, not presets)
-                        AuxInstallService.WriteShippedAddonsSetting(card.InstallPath, shippedAddonsEnabled);
-                        if (!shippedAddonsEnabled) AuxInstallService.ApplyShippedAddonsSettingToGame(card.InstallPath); // URTI keeps Generic Depth
-                        // ReShade menu position (nothing is written for "ReShade default")
-                        AuxInstallService.WriteOverlaySide(card.InstallPath, overlaySide);
-                        updatedCount++;
-                    }
-                    catch (Exception ex)
-                    {
-                        CrashReporter.Log($"[SettingsHandler.ApplyScreenshotPath_Click] Failed for '{card.GameName}' — {ex.Message}");
-                    }
-                }
-            });
+            int updatedCount = await WriteReShadeSettingsToAllGamesAsync();
 
             // Show confirmation dialog
             var appliedSettings = string.IsNullOrEmpty(screenshotPath)
@@ -308,6 +255,71 @@ public partial class SettingsHandler
         {
             CrashReporter.Log($"[SettingsHandler.ApplyScreenshotPath_Click] Unhandled error — {unhandledEx.Message}\n{unhandledEx.StackTrace}");
         }
+    }
+
+    /// <summary>
+    /// Writes the saved screenshot path, ReShade keys, effect list style, built-in add-ons setting and menu position to
+    /// every game's reshade.ini ("Write these to all games" and RHI.Cli). Hidden games, games without a reshade.ini and
+    /// games whose reshade.ini is locked are skipped. Returns how many games were written.
+    /// </summary>
+    internal async Task<int> WriteReShadeSettingsToAllGamesAsync()
+    {
+        int updatedCount = 0;
+        var allCards = ViewModel.AllCards.ToList(); // Snapshot the list for background processing
+        var screenshotPath = ViewModel.Settings.ScreenshotPath?.Trim() ?? "";
+        var perGame = ViewModel.Settings.PerGameScreenshotFolders;
+        var currentOverlayHotkey = ViewModel.Settings.OverlayHotkey;
+        var currentScreenshotHotkey = ViewModel.Settings.ScreenshotHotkey;
+        var rsVariableListUseTabs = ViewModel.Settings.RsVariableListUseTabs;
+        var shippedAddonsEnabled = ViewModel.Settings.RsShippedAddonsEnabled;
+        var overlaySide = ViewModel.Settings.RsOverlaySide;
+
+        await Task.Run(() =>
+        {
+            foreach (var card in allCards)
+            {
+                if (string.IsNullOrEmpty(card.InstallPath)) continue;
+                if (card.IsHidden) continue; // hidden games are left alone
+                if (!System.IO.Directory.Exists(card.InstallPath)) continue;
+
+                // Find all reshade*.ini files (reshade.ini, reshade2.ini, reshade3.ini, etc.)
+                var iniFiles = AuxInstallService.ReShadeConfigFiles(card.InstallPath).ToList(); // never ReShadePreset.ini
+
+                if (iniFiles.Count == 0) continue;
+
+                // Skip games where the user has locked reshade.ini updates
+                if (!ViewModel.GetKeepRsIniUpdated(card.GameName, card.Source ?? "")) continue;
+
+                try
+                {
+                    var savePath = string.IsNullOrEmpty(screenshotPath)
+                        ? null
+                        : perGame ? BuildSavePath(screenshotPath, card.GameName) : screenshotPath;
+                    var overlayHotkey = AuxInstallService.IsRdr2(card.GameName)
+                        ? null
+                        : currentOverlayHotkey;
+
+                    // Display modes: keys this game swaps keep its current mode's values
+                    var keepModes = AuxInstallService.KeepDisplayModeValues(card.InstallPath,
+                        new[] { DisplayModeItemKeys.RsOverlayKey, DisplayModeItemKeys.RsScreenshotKey });
+                    foreach (var iniFile in iniFiles)
+                        ApplyScreenshotSettingsToIni(iniFile, savePath, overlayHotkey,
+                            currentScreenshotHotkey, rsVariableListUseTabs);
+                    keepModes?.Invoke();
+                    // Built-in add-ons setting, both ways (reshade.ini + ReShadeN.ini only, not presets)
+                    AuxInstallService.WriteShippedAddonsSetting(card.InstallPath, shippedAddonsEnabled);
+                    if (!shippedAddonsEnabled) AuxInstallService.ApplyShippedAddonsSettingToGame(card.InstallPath); // URTI keeps Generic Depth
+                    // ReShade menu position (nothing is written for "ReShade default")
+                    AuxInstallService.WriteOverlaySide(card.InstallPath, overlaySide);
+                    updatedCount++;
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[SettingsHandler.WriteReShadeSettingsToAllGamesAsync] Failed for '{card.GameName}' — {ex.Message}");
+                }
+            }
+        });
+        return updatedCount;
     }
 
     internal static void ApplyScreenshotSettingsToIni(

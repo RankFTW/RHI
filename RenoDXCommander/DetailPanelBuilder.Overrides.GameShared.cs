@@ -32,8 +32,7 @@ public partial class DetailPanelBuilder
         string? overrideValue = selected switch { "32-bit" => "32", "64-bit" => "64", _ => null };
         _window.ViewModel.SetBitnessOverride(capturedName, overrideValue, card.Source);
 
-        var targetCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
-            c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+        var targetCard = FindCard(card, capturedName);
         if (targetCard == null) return false;
 
         var previousIs32Bit = targetCard.Is32Bit;

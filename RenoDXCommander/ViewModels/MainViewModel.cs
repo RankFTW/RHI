@@ -366,7 +366,14 @@ public partial class MainViewModel : ObservableObject
     {
         var card = _allCards.FirstOrDefault(c =>
             c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
-        if (card == null || string.IsNullOrEmpty(card.InstallPath)) return Task.CompletedTask;
+        return card == null ? Task.CompletedTask : DeployShadersForCardAsync(card);
+    }
+
+    /// <summary>Deploys shaders for this copy of the game (a name alone can match another store's copy).</summary>
+    public Task DeployShadersForCardAsync(GameCardViewModel card)
+    {
+        if (string.IsNullOrEmpty(card.InstallPath)) return Task.CompletedTask;
+        var gameName = card.GameName;
 
         return Task.Run(async () =>
         {

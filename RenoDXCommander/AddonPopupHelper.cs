@@ -16,6 +16,30 @@ public static class AddonPopupHelper
 {
     public enum PopupContext { Global, PerGame }
 
+    /// <summary>Whether the pickers (and RHI.Cli) offer this add-on.</summary>
+    internal static bool IsOffered(AddonEntry a) => !a.HideFromPicker
+        && (!string.IsNullOrEmpty(a.DownloadUrl)
+            || !string.IsNullOrEmpty(a.DownloadUrl32)
+            || !string.IsNullOrEmpty(a.DownloadUrl64)
+            || !string.IsNullOrEmpty(a.ReleaseApiUrl)
+            || a.SectionId.Equals("renodx-dlss5", StringComparison.OrdinalIgnoreCase)
+            || a.SectionId.Equals("renodx-dlss-sf", StringComparison.OrdinalIgnoreCase)); // managed by Renodx5AddonService
+
+    internal enum MfgConflict { UniversalMfg, Extras }
+
+    /// <summary>What keeps the MFG Unlock add-on out of a game folder: Universal MFG Unlocker, the Extras copy, or null.</summary>
+    internal static MfgConflict? MfgUnlockConflict(string? installPath)
+    {
+        if (string.IsNullOrEmpty(installPath)) return null;
+        if (Rtx40MfgService.KnownProxyNames.Any(n =>
+            {
+                var candidate = Path.Combine(installPath, n);
+                return File.Exists(candidate) && File.Exists(candidate + ".original");
+            })) return MfgConflict.UniversalMfg;
+        return File.Exists(Path.Combine(ModInstallService.GetAddonDeployPath(installPath), "renodx-mfgunlock.addon64"))
+            ? MfgConflict.Extras : null;
+    }
+
     /// <summary>
     /// Shows the per-game addon selection popup.
     /// Returns the list of enabled addon package names, or null if cancelled.
@@ -28,13 +52,7 @@ public static class AddonPopupHelper
         string? installPath = null)
     {
         var availableAddons = addonPackService.AvailablePacks
-            .Where(a => !a.HideFromPicker
-                     && (!string.IsNullOrEmpty(a.DownloadUrl)
-                      || !string.IsNullOrEmpty(a.DownloadUrl32)
-                      || !string.IsNullOrEmpty(a.DownloadUrl64)
-                      || !string.IsNullOrEmpty(a.ReleaseApiUrl)
-                      || a.SectionId.Equals("renodx-dlss5", StringComparison.OrdinalIgnoreCase)
-                      || a.SectionId.Equals("renodx-dlss-sf", StringComparison.OrdinalIgnoreCase))) // managed by Renodx5AddonService
+            .Where(IsOffered)
             .ToList();
 
         // Include custom addons off the UI thread (directory scan)
@@ -87,18 +105,11 @@ public static class AddonPopupHelper
                 ? "DLSS5 Tool" : null;
             bool peerIsSelected = mutualExclusivePeer != null && selected.Contains(mutualExclusivePeer);
 
-            bool rtx40MfgConflict = entry.SectionId.Equals("mfgunlock", StringComparison.OrdinalIgnoreCase)
-                && !string.IsNullOrEmpty(installPath)
-                && Rtx40MfgService.KnownProxyNames.Any(n =>
-                {
-                    var candidate = Path.Combine(installPath, n);
-                    return File.Exists(candidate) && File.Exists(candidate + ".original");
-                });
+            var mfgConflict = entry.SectionId.Equals("mfgunlock", StringComparison.OrdinalIgnoreCase) ? MfgUnlockConflict(installPath) : null;
+            bool rtx40MfgConflict = mfgConflict == MfgConflict.UniversalMfg;
             if (rtx40MfgConflict) peerIsSelected = true;
 
-            bool extrasInstalledConflict = entry.SectionId.Equals("mfgunlock", StringComparison.OrdinalIgnoreCase)
-                && !string.IsNullOrEmpty(installPath)
-                && File.Exists(Path.Combine(ModInstallService.GetAddonDeployPath(installPath), "renodx-mfgunlock.addon64"));
+            bool extrasInstalledConflict = mfgConflict == MfgConflict.Extras;
             if (extrasInstalledConflict) peerIsSelected = true;
 
             if (peerIsSelected)

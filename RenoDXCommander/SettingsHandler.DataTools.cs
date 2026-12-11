@@ -245,107 +245,10 @@ public partial class SettingsHandler
             var result = await DialogService.ShowSafeAsync(warningDialog);
             if (result != ContentDialogResult.Primary) return;
 
-            int filesDeleted = 0;
-            long bytesFreed = 0;
-            var rhiRoot = RhiPaths.DataDir;
-
-            // Folders to purge completely (delete all contents, keep folder)
-            var foldersToClean = new[]
-            {
-                Path.Combine(rhiRoot, "DLSS"),
-                Path.Combine(rhiRoot, "DLSS-D"),
-                Path.Combine(rhiRoot, "DLSS-G"),
-                Path.Combine(rhiRoot, "Streamline"),
-            }
-            // Never purge %LocalAppData%\RHI\zerohook: the Auto-Run task (ZeroHook_AutoBlock) of the old ZeroHook.exe starts
-            // it straight from that path at every logon, so it must stay where it is. Excluded explicitly in case the list grows.
-            .Where(f => !f.TrimEnd('\\').Equals(ZeroHookService.DefaultFolder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
-            .ToArray();
-
-            // Downloads subfolders to clean (all except shaders)
-            var downloadsRoot = DownloadPaths.Root;
-
             try
             {
-                // Clean DLSS/Streamline folders
-                foreach (var folder in foldersToClean)
-                {
-                    if (!Directory.Exists(folder)) continue;
-                    foreach (var dir in Directory.GetDirectories(folder))
-                    {
-                        try
-                        {
-                            var dirInfo = new DirectoryInfo(dir);
-                            var dirSize = dirInfo.EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
-                            var dirCount = dirInfo.EnumerateFiles("*", SearchOption.AllDirectories).Count();
-                            Directory.Delete(dir, recursive: true);
-                            filesDeleted += dirCount;
-                            bytesFreed += dirSize;
-                        }
-                        catch { /* skip locked files */ }
-                    }
-                    // Also delete any files directly in the folder
-                    foreach (var file in Directory.GetFiles(folder))
-                    {
-                        try
-                        {
-                            var fi = new FileInfo(file);
-                            bytesFreed += fi.Length;
-                            fi.Delete();
-                            filesDeleted++;
-                        }
-                        catch (Exception) { /* per-file loop; locked files are skipped and not counted */ }
-                    }
-                }
-
-                // Collect installed addon filenames to preserve in renodx staging
-                var installedAddons = new HashSet<string>(
-                    ViewModel.AllCards
-                        .Where(c => c.InstalledRecord != null && !string.IsNullOrEmpty(c.InstalledAddonFileName))
-                        .Select(c => c.InstalledAddonFileName!),
-                    StringComparer.OrdinalIgnoreCase);
-
-                // Clean downloads subfolders (except shaders), preserving JSON metadata and in-use RenoDX addons
-                if (Directory.Exists(downloadsRoot))
-                {
-                    foreach (var dir in Directory.GetDirectories(downloadsRoot))
-                    {
-                        var dirName = Path.GetFileName(dir);
-                        if (dirName.Equals("shaders", StringComparison.OrdinalIgnoreCase)) continue;
-                        bool isRenodxDir = dirName.Equals("renodx", StringComparison.OrdinalIgnoreCase);
-
-                        try
-                        {
-                            foreach (var file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
-                            {
-                                if (Path.GetExtension(file).Equals(".json", StringComparison.OrdinalIgnoreCase)) continue;
-                                // Keep renodx addons that are currently installed on at least one game
-                                if (isRenodxDir && installedAddons.Contains(Path.GetFileName(file))) continue;
-                                try
-                                {
-                                    var fi = new FileInfo(file);
-                                    bytesFreed += fi.Length;
-                                    fi.Delete();
-                                    filesDeleted++;
-                                }
-                                catch (Exception) { /* per-file loop; locked files are skipped and not counted */ }
-                            }
-                        }
-                        catch (Exception) { /* per-folder loop; unreadable folders are skipped */ }
-                    }
-                    // Delete loose files in downloads root (e.g. .reorganised marker)
-                    foreach (var file in Directory.GetFiles(downloadsRoot))
-                    {
-                        try
-                        {
-                            var fi = new FileInfo(file);
-                            bytesFreed += fi.Length;
-                            fi.Delete();
-                            filesDeleted++;
-                        }
-                        catch (Exception) { /* per-file loop; locked files are skipped and not counted */ }
-                    }
-                }
+                var keep = StagingCleanup.InstalledAddons(ViewModel.AllCards);
+                var (filesDeleted, bytesFreed, _) = await Task.Run(() => StagingCleanup.PurgeStaging(keep));
 
                 // Format size
                 string sizeStr = bytesFreed switch

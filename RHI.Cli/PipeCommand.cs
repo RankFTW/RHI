@@ -6,7 +6,7 @@ namespace RHI.Cli;
 /// Turns the command line into one pipe request:
 /// <c>status "Game"</c>, <c>install reshade "Game" --store GOG</c>, <c>dlss preset "Game" --sr K</c>, etc.
 /// </summary>
-public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Error, bool AutoStart = false)
+public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Error, bool AutoStart = false)
 {
     private static readonly string[] Commands =
     {
@@ -14,6 +14,7 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
         "launch", "check-updates", "update",
         "dlss", "shaders", "display-mode",
         "report", "driver", "driver-settings", "game", "settings",
+        "refresh", "custom-dll", "reshade-settings", "reshade-write-all", "optiscaler-settings", "addons", "component-config",
     };
 
     /// <summary>A day: long enough for any install, and inside what a CancellationTokenSource accepts.</summary>
@@ -26,7 +27,7 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
         bool autoStart = false;
         bool flagAll = false;
         bool flagClear = false;
-        string? setValue = null;
+        var setValues = new List<string>(); // component-config takes several --set
         var extraOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var words = new List<string>();
 
@@ -51,7 +52,7 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                     flagClear = true;
                     break;
                 case "--set" when i + 1 < args.Length:
-                    setValue = args[++i];
+                    setValues.Add(args[++i]);
                     break;
                 case "--sr" or "--rr" or "--fg" or "--nr" or "--streamline" or "--sr-scale" or "--rr-scale"
                     or "--sr-preset" or "--rr-preset" or "--fg-preset"
@@ -62,17 +63,19 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                     or "--default-dlss-sr" or "--default-dlss-rr" or "--default-dlss-fg"
                     or "--default-sr-preset" or "--default-rr-preset" or "--default-fg-preset"
                     or "--default-sr-scale" or "--default-rr-scale" or "--global-bg-fps"
+                    or "--as" or "--exe" or "--api" or "--bitness"
+                    or "--channel" or "--legacy-version" or "--custom-file" or "--dll-name" or "--shaders" or "--presets"
+                    or "--release" or "--mode" or "--select" or "--filter"
+                    or "--fg-count" or "--fg-max" or "--fg-target" or "--preset" or "--copy-from" or "--unset"
                     when i + 1 < args.Length:
                     extraOpts[args[i][2..]] = args[++i];
                     break;
                 case "--force":
                     extraOpts["force"] = "true";
                     break;
-                case "--reinstall":
-                    extraOpts["reinstall"] = "true";
-                    break;
-                case "--restart":
-                    extraOpts["restart"] = "true";
+                case "--reinstall" or "--restart" or "--full" or "--move-mods" or "--uninstall-components" or "--preset-shaders"
+                    or "--dry-run" or "--reset" or "--delete":
+                    extraOpts[args[i][2..]] = "true";
                     break;
                 case "--defaults":
                     extraOpts["use-defaults"] = "true";
@@ -87,15 +90,18 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
 
         if (words.Count == 0) return Invalid("No command.");
         var command = words[0].ToLowerInvariant();
-        if (!Commands.Contains(command)) return Invalid($"Unknown command '{words[0]}'.");
+        if (!Commands.Contains(command) && !ToolCommands.Contains(command)) return Invalid($"Unknown command '{words[0]}'.");
 
         var rest = words.Skip(1).ToList();
-        ControlRequest? request = ParseRequest(command, rest, store, flagAll, flagClear, setValue, extraOpts);
+        ControlRequest? request = ParseRequest(command, rest, store, flagAll, flagClear, setValues, extraOpts);
         if (request == null) return Invalid($"Wrong arguments for '{command}'. Quote a game name that has spaces.");
 
-        bool bulk = request.Command is "bulk-install" or "bulk-uninstall" or "dlss-batch-deploy";
+        bool bulk = request.Command is "bulk-install" or "bulk-uninstall" or "dlss-batch-deploy" or "refresh" or "reshade-write-all" or "tune" or "untune";
         bool longRunning = request.Command is "install" or "uninstall" or "update" or "check-updates"
-                           or "dlss-quick-apply" or "dlss-swap" or "shaders-deploy" or "driver-check";
+                           or "dlss-quick-apply" or "dlss-swap" or "shaders-deploy" or "driver-check"
+                           or "custom-dll-install" or "custom-dll-uninstall" or "reshade-settings" or "optiscaler-settings" or "addons"
+                           or "game-remove" or "game-set-folder" or "game-reset-folder" or "game-overrides"
+                           || IsLongToolRequest(request.Command);
         var timeout = TimeSpan.FromSeconds(seconds ?? (bulk ? 1800 : longRunning ? 600 : (autoStart ? 90 : 30)));
         return new PipeCommand(request, timeout, null, autoStart);
     }
@@ -106,10 +112,11 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
         string? store,
         bool flagAll,
         bool flagClear,
-        string? setValue,
+        List<string> setValues,
         Dictionary<string, string> extraOpts)
     {
         int v = ControlPipe.ProtocolVersion;
+        var options = extraOpts.Count > 0 ? extraOpts : null;
         switch (command)
         {
             case "ping" or "list" or "check-updates":
@@ -163,6 +170,7 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                     ("list", 1) => new(v, "shaders-list"),
                     ("select", 1) when extraOpts.Count > 0 => new(v, "shaders-select", Options: extraOpts),
                     ("deploy", 2) => new(v, "shaders-deploy", rest[1], store),
+                    ("remove", 2) => new(v, "shaders-remove", rest[1], store),
                     _ => null,
                 };
 
@@ -173,7 +181,7 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                     ("list", 1) => new(v, "display-mode-list"),
                     ("set", 2) => new(v, "display-mode-set", Value: rest[1]),
                     ("set", 3) => new(v, "display-mode-set", Game: rest[2], Store: store, Value: rest[1]),
-                    _ => null,
+                    _ => ParseToolRequest(command, rest, store, setValues, extraOpts),
                 };
 
             case "driver":
@@ -190,6 +198,31 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                     ? new(v, "driver-settings", rest[0], store, Options: extraOpts.Count > 0 ? extraOpts : null)
                     : null;
 
+            case "refresh":
+                return rest.Count <= 1 ? new(v, "refresh", rest.FirstOrDefault(), store, Options: options) : null;
+
+            case "reshade-write-all":
+                return rest.Count == 0 ? new(v, command) : null;
+
+            case "reshade-settings" or "optiscaler-settings" or "addons":
+                return rest.Count == 1 ? new(v, command, rest[0], store, Options: options) : null;
+
+            case "component-config":
+                if (rest.Count != 2) return null;
+                if (setValues.Count > 0) extraOpts["set"] = string.Join("\n", setValues);
+                return new(v, command, rest[1], store, rest[0], Options: extraOpts.Count > 0 ? extraOpts : null);
+
+            case "custom-dll":
+                if (rest.Count < 1) return null;
+                return (rest[0].ToLowerInvariant(), rest.Count) switch
+                {
+                    ("list", 1) => new(v, "custom-dll-list"),
+                    ("list", 2) => new(v, "custom-dll-list", rest[1], store),
+                    ("install", 3) => new(v, "custom-dll-install", rest[2], store, rest[1], Options: options),
+                    ("uninstall", 3) => new(v, "custom-dll-uninstall", rest[2], store, rest[1]),
+                    _ => null,
+                };
+
             case "settings":
                 if (rest.Count == 0) return new(v, "settings-get");
                 if (rest.Count == 1 && rest[0].Equals("set", StringComparison.OrdinalIgnoreCase) && extraOpts.Count > 0)
@@ -199,6 +232,8 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
             case "game":
                 if (rest.Count == 3 && rest[0].Equals("add", StringComparison.OrdinalIgnoreCase))
                     return new(v, "game-add", rest[1], store, Value: rest[2]);
+                if (rest.Count == 3 && rest[0].Equals("set-folder", StringComparison.OrdinalIgnoreCase))
+                    return new(v, "game-set-folder", rest[1], store, Value: rest[2], Options: options);
                 if (rest.Count != 2) return null;
                 var gameSub = rest[0].ToLowerInvariant();
                 return gameSub switch
@@ -207,13 +242,16 @@ public record PipeCommand(ControlRequest? Request, TimeSpan Timeout, string? Err
                     "unhide" => new(v, "game-unhide", rest[1], store),
                     "pin" => new(v, "game-pin", rest[1], store),
                     "unpin" => new(v, "game-unpin", rest[1], store),
-                    "launch-args" => new(v, "game-launch-args", rest[1], store, Value: setValue,
+                    "launch-args" => new(v, "game-launch-args", rest[1], store, Value: setValues.LastOrDefault(),
                         Options: flagClear ? new Dictionary<string, string> { ["clear"] = "true" } : null),
+                    "remove" => new(v, "game-remove", rest[1], store, Options: options),
+                    "reset-folder" => new(v, "game-reset-folder", rest[1], store, Options: options),
+                    "overrides" => new(v, "game-overrides", rest[1], store, Options: options),
                     _ => null,
                 };
 
             default:
-                return null;
+                return ParseToolRequest(command, rest, store, setValues, extraOpts);
         }
     }
 

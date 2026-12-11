@@ -9,7 +9,7 @@ namespace RenoDXCommander.Services;
 /// What a control pipe request may do to a game, and the JSON it gets back. No UI here, so it is unit-tested;
 /// MainWindow.Control.cs runs the installs themselves.
 /// </summary>
-public static class ControlCommands
+public static partial class ControlCommands
 {
     /// <summary>The game a request names, or the error to send back instead.</summary>
     public static ControlReply? FindGame(IEnumerable<GameCardViewModel> cards, ControlRequest request, out GameCardViewModel card)
@@ -50,6 +50,11 @@ public static class ControlCommands
             BackupComponents.RenoDx when installing => RenoDxRefusal(card, context),
             BackupComponents.Luma when installing && card.IsRdxInstalled && !context.LumaWarningDismissed
                 => ControlErrors.LumaOnRenoDx(card.GameName),
+            // Their rows only show in games they're for
+            BackupComponents.ReFramework when installing && !card.IsREEngineGame
+                => ControlErrors.NotForGame(id, $"{card.GameName} isn't an RE Engine game."),
+            BackupComponents.DofFix when installing && !card.IsDofFixEligible
+                => ControlErrors.NotForGame(id, $"RHI doesn't offer it for {card.GameName}."),
             _ => null,
         };
     }
@@ -198,8 +203,24 @@ public static class ControlCommands
     /// <param name="Version">The installed method's add-on version when RHI can read it (GITC Uplift), else null.</param>
     /// <param name="NrDllVersion">nvngx_dlssnr.dll's version from the card's DLSS detection, or null.</param>
     /// <param name="Selected">The method the section shows for the game (saved choice, else installed, else auto).</param>
+    /// <param name="SlidersInstalled">Whether the Neural Sliders add-on is in the game.</param>
+    /// <param name="SlidersBlocked">Why Neural Sliders can't be installed there, or null.</param>
     public record NrState(string? Installed, string? Version, string? NrDllVersion, string Selected, string Auto,
-                          IReadOnlyList<NrMethodState> Methods);
+                          IReadOnlyList<NrMethodState> Methods, bool SlidersInstalled = false, string? SlidersBlocked = null);
+
+    /// <summary>Why the Neural Sliders add-on can't go into a game: it's 64-bit only and needs a Neural Rendering method.</summary>
+    public static string? SlidersBlocked(bool is32Bit, bool methodInstalled)
+        => is32Bit ? "Neural Sliders is 64-bit only and this is a 32-bit game."
+         : methodInstalled ? null : "Neural Sliders needs a Neural Rendering method in the game; install neural-rendering first.";
+
+    public static JsonObject SlidersResult(NrState nr, bool? changed = null)
+    {
+        var result = new JsonObject { ["id"] = ControlTargets.NameOf(ControlTargets.NeuralSlidersId) };
+        if (changed != null) result["changed"] = changed;
+        result["installed"] = nr.SlidersInstalled;
+        if (!nr.SlidersInstalled && nr.SlidersBlocked != null) result["blocked"] = nr.SlidersBlocked;
+        return result;
+    }
 
     /// <summary>The reply name of a method: its label in kebab case ("GITC Uplift" → "gitc-uplift").</summary>
     public static string NrMethodName(string key) => ControlTargets.Kebab(DetailPanelBuilder.NrMethodLabel(key));
@@ -233,6 +254,7 @@ public static class ControlCommands
             ["available"] = m.Blocked == null,
             ["blocked"] = m.Blocked,
         }).ToArray());
+        result["sliders"] = SlidersResult(nr);
         return result;
     }
 
@@ -291,6 +313,7 @@ public static class ControlCommands
             {
                 ControlTargets.Kind.Component => "component",
                 ControlTargets.Kind.NeuralRendering => "neural-rendering",
+                ControlTargets.Kind.NeuralSliders => "neural-sliders",
                 _ => "extra",
             },
             ["aliases"] = new JsonArray(t.Aliases.Select(a => (JsonNode)a).ToArray()),
@@ -387,7 +410,7 @@ public static class ControlErrors
 
     public static ControlReply UnknownCommand(string command)
         => Fail(ControlErrorCodes.Usage, $"Unknown command '{command}'.",
-                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-launch-args.");
+                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-launch-args, game-remove, game-set-folder, game-reset-folder, game-overrides, refresh, custom-dll-list, custom-dll-install, custom-dll-uninstall, reshade-settings, reshade-write-all, optiscaler-settings, addons, component-config, tune-list, tune-options, tune-preset, tune, untune, display-mode-edit, display-mode-custom, display-mode-options, display-layout, monitors, gyro4all, shaders-remove, app-update, cache-clear, zerohook, ultraplus-manager.");
 
     public static ControlReply Loading()
         => Fail(ControlErrorCodes.Loading, "RHI is still building its game list.", "Retry in a few seconds.");
@@ -416,8 +439,19 @@ public static class ControlErrors
                 "Methods: " + string.Join(", ", DetailPanelBuilder.TuneNrMethods.Select(ControlCommands.NrMethodName)) + ".");
 
     public static ControlReply NrNotForBulk(string command)
-        => Fail(ControlErrorCodes.Usage, $"'{command}' can't change Neural Rendering.",
-                "Install or uninstall neural-rendering one game at a time.");
+        => Fail(ControlErrorCodes.Usage, $"'{command}' can't change Neural Rendering or Neural Sliders.",
+                "Install or uninstall neural-rendering and neural-sliders one game at a time.");
+
+    public static ControlReply NotForGame(string id, string reason)
+        => Fail(ControlErrorCodes.Refused, $"{ControlTargets.NameOf(id)} can't be installed here: {reason}");
+
+    public static ControlReply Usage(string message, string? hint = null) => Fail(ControlErrorCodes.Usage, message, hint);
+
+    public static ControlReply Refused(string message, string? hint = null) => Fail(ControlErrorCodes.Refused, message, hint);
+
+    public static ControlReply Failed(string message, string? hint = null) => Fail(ControlErrorCodes.Failed, message, hint);
+
+    public static ControlReply GameRunning(string game) => Fail(ControlErrorCodes.Refused, $"{game} is running.", "Close it and try again.");
 
     public static ControlReply ExtraBlocked(string id, string reason)
         => Fail(ControlErrorCodes.Refused, $"{ControlTargets.NameOf(id)} can't be installed here: {reason}");
@@ -425,7 +459,7 @@ public static class ControlErrors
     public static ControlReply ExtraFailed(string id, string message)
         => Fail(ControlErrorCodes.Failed, message, message == DetailPanelBuilder.TuneCancelled
                 ? $"A dialog for {ControlTargets.NameOf(id)} was cancelled in RHI's window."
-                : id == ControlTargets.NeuralRenderingId ? "The game's Neural Rendering section in RHI shows why."
+                : id is ControlTargets.NeuralRenderingId or ControlTargets.NeuralSlidersId ? "The game's Neural Rendering section in RHI shows why."
                 : "The game's Extras section in RHI shows why.");
 
     public static ControlReply LumaOnRenoDx(string game)

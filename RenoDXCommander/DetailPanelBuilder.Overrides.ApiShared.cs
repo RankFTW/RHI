@@ -38,8 +38,7 @@ public partial class DetailPanelBuilder
 
         _window.ViewModel.SetApiOverride(capturedName, apiEnumNames, card.Source);
 
-        var targetCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
-            c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+        var targetCard = FindCard(card, capturedName);
         if (targetCard == null) return false;
 
         bool wasVulkan = targetCard.RequiresVulkanInstall;

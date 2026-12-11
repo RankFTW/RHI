@@ -49,11 +49,38 @@ public static class Program
                                                 Enable or disable global ReShade shader packs
           shaders deploy <game>                 Download (if needed) and deploy selected shader packs
           display-mode list                     List defined RHI Display Modes
+          shaders remove <game>                 Remove RHI's shader packs from a game and set its Shaders to Off
           display-mode set <mode> [<game>]      Switch all games or one game to <mode> (or "Off")
+          display-mode enable|disable|options   Turn Display Modes on or off, or list what a mode can change
+          display-mode add|edit <mode> [--set Name=Value]... [--unset "A;B"]
+          display-mode rename <mode> <new name> | move <mode> up|down | delete <mode> [--force]
+                                                Create and edit Display Modes
+          display-mode custom <game> [--set Name=Value]... [--unset "A;B"] [--delete [--force]]
+                                                Read, set or delete one game's Custom mode
+          display-layout list                   Which displays are on while a game runs, and the saved layouts
+          display-layout default <layout> | game <game> [<layout>|settings]
+                                                Set it for every game or one game: off, extend, duplicate,
+                                                "only <monitor>" or a saved layout's name
+          display-layout save <name> | rename <name> <new name> | delete <name> [--force]
+                                                Save the current Windows layout, rename or delete a saved one
+          monitor list                          Monitors with HDR state and colour profiles
+          monitor color-profile <monitor> [<profile>]
+                                                Read or switch a monitor's colour profile
+          tune list | tune options              Tune presets and tuned games | every setting a preset can have
+          tune game <game> [--preset "RHI Tuned"] [--dry-run] [--force]
+                                                Set a game up with a Tune preset (--dry-run: only show the plan)
+          untune <game> [--dry-run]             Undo what Tune changed in a game
+          tune preset add|edit <name> [--copy-from <preset>|empty] [--set Name=Value]... [--unset "A;B"]
+          tune preset rename <name> <new name> | move <name> up|down | hide|show|reset|delete <name> [--force]
+                                                Create and edit Tune presets
+          gyro4all status|install|adopt|uninstall|fix-runtimes <game> [--dll-name winmm.dll|version.dll|gyro4all.asi] [--force]
+                                                Gyro aiming: install, or take over a copy installed by hand
           report <game>                         Return RHI's full diagnostic report JSON
           driver status | driver check          Show (or refresh) installed vs. latest NVIDIA driver
-          driver-settings <game> [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--bg-fps global|off|30]
-                                                Read or set per-game NVIDIA Driver Settings & Multi Frame Gen FG Mode
+          driver-settings <game> [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--fg-count 2x..6x|app] [--fg-max 3x..6x|global] [--fg-target max|120|global] [--bg-fps global|off|30]
+                                                Read or set per-game NVIDIA Driver Settings & Multi Frame Gen
+          driver-settings <game> --reset [--force]
+                                                Reset a game's NVIDIA profile to defaults (needs Admin Mode)
           settings                              Show RHI's current global settings snapshot
           settings set [--language fr|de|zh-CN|en] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--global-bg-fps off|30] [--restart]
                                                 Change global RHI settings (pass --restart to apply language)
@@ -61,6 +88,35 @@ public static class Program
           game add <name> <path>                Manually add a game by folder or .exe path
           game launch-args <game> [--set "<args>" | --clear]
                                                 Read, set, or clear per-game launch arguments
+          game remove <game> [--uninstall-components] [--force]
+                                                Remove a game from RHI
+          game set-folder <game> <path> [--move-mods] [--force] | game reset-folder <game> [--move-mods]
+                                                Change a game's install folder, or go back to the detected one
+          game overrides <game> [--exe <path>|auto] [--api dx8..dx12|vulkan|opengl|auto] [--bitness 32|64|auto] [--force]
+                                                Read or set the launch executable, graphics API and bitness
+          refresh [<game>] [--full]             Rescan for games and components (--full drops every cache)
+          custom-dll list [<game>]              DLLs in RHI's custom DLL folder, and the ones in a game
+          custom-dll install <dll> <game> [--as dxgi.dll] [--force]
+          custom-dll uninstall <dll>|all <game>
+          reshade-settings <game> [--channel stable|nightly|no-addons|legacy|legacy-no-addons|custom|6.3.3] [--legacy-version 6.3.3]
+                   [--custom-file <dll>] [--dll-name d3d11.dll|default] [--shaders global|custom|off|id1,id2]
+                   [--presets "A.ini;B.ini" [--preset-shaders]] [--force]
+                                                Read or set a game's ReShade channel, DLL name, shaders and presets
+          reshade-write-all                     Write RHI's saved ReShade settings to every game's reshade.ini
+          optiscaler-settings <game> [--channel Nightly] [--release latest|<tag>|yyyymmdd] [--dll-name <dll>|default] [--reinstall] [--force]
+                                                Read or set a game's OptiScaler version and DLL name
+          addons <game> [--mode global|select|off] [--select "A;B"] [--force]
+                                                Read or set which ReShade add-ons a game gets
+          component-config <component> <game> [--filter <text>] [--set Section.Key=Value]... [--dll-name <dll>] [--force]
+                                                Read or change the settings file of relimiter, display-commander, optiscaler,
+                                                bfi-presenter, 20-30-fg-unlock or hsf (--dll-name: display-commander only)
+          app-update [check|install|stable] [--force]
+                                                Update RHI itself, or go from a beta back to the stable version
+          cache clear staging|nvidia-shaders [--force]
+                                                Delete RHI's downloaded files or NVIDIA's shader caches
+          zerohook [status|open|update|remove] [--force]
+          ultraplus-manager [status|open|install] [--force]
+                                                The top bar's ZeroHook and Ultra+ Mod Manager
           mcp [--start]                         Run as a native stdio MCP server for AI clients
           skill [--install|--uninstall] [--dir <dir>]
                                                 Print or install/remove the agent skill
@@ -353,6 +409,11 @@ public static class Program
             "report <game>", "driver status | driver check",
             "game hide|unhide|pin|unpin|launch-args <game>",
             "game add <name> <path>",
+            "game remove|reset-folder|overrides <game>", "game set-folder <game> <path>",
+            "refresh [<game>] [--full]",
+            "custom-dll list [<game>]", "custom-dll install|uninstall <dll> <game>",
+            "reshade-settings <game>", "reshade-write-all", "optiscaler-settings <game>", "addons <game>",
+            "component-config <component> <game> [--set Section.Key=Value]",
             "mcp [--start]",
             "skill [--install|--uninstall] [--dir <skills dir>]", "describe", "--version"),
         ["options"] = new JsonArray("--store <store>", "--timeout <seconds>", "--start"),

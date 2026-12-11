@@ -77,6 +77,9 @@ public partial class SettingsHandler
         }
     }
 
+    /// <summary>Redraws the card after a layout changed outside it (control pipe). Does nothing before Settings was opened.</summary>
+    internal void ReloadDisplayLayoutsCard() => _ = LoadDisplayLayoutsCardAsync();
+
     private async Task LoadDisplayLayoutsCardAsync()
     {
         if (_dlBody == null) return;

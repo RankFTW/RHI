@@ -452,6 +452,7 @@ public sealed partial class MainWindow
             {
                 ["id"] = m.Id,
                 ["name"] = m.Name,
+                ["values"] = ModeValuesJson(m.Values),
             });
         }
         return ControlReply.Success(new JsonObject
@@ -997,6 +998,11 @@ public sealed partial class MainWindow
         var opts = request.Options;
         var updated = new JsonObject();
 
+        if (ControlCommands.OptFlag(opts, "reset"))
+            return opts!.Keys.Any(k => k is not ("reset" or "force"))
+                ? ControlErrors.Usage("Reset the profile or change settings, not both.")
+                : await ResetDriverProfileForControlAsync(card, ControlCommands.OptFlag(opts, "force"));
+
         if (opts is { Count: > 0 })
         {
             uint? fps = null, vsync = null, lowLatency = null, power = null, smoothMotion = null, fgMode = null;
@@ -1052,6 +1058,11 @@ public sealed partial class MainWindow
                 fgMode = r.Value.Value; fgModeName = r.Value.Name;
             }
 
+            var currentMode = await Task.Run(() => pSvc.GetMfgMode(card.GameName, installPath));
+            var (mfg, mfgError) = ControlCommands.ParseMfg(opts, fgMode, currentMode);
+            if (mfg == null) return ControlErrors.Usage(mfgError!);
+            var mfgFailed = new List<string>();
+
             await Task.Run(() =>
             {
                 if (fps is { } f) { pSvc.SetPerGameFpsLimit(card.GameName, installPath, f); updated["fpsLimit"] = f; }
@@ -1059,7 +1070,15 @@ public sealed partial class MainWindow
                 if (lowLatency is { } l) { pSvc.SetLowLatencyMode(card.GameName, installPath, l); updated["lowLatency"] = llName; }
                 if (power is { } p) { pSvc.SetPowerManagementMode(card.GameName, installPath, p); updated["powerManagement"] = powerName; }
                 if (smoothMotion is { } s) { pSvc.SetSmoothMotionEnable(card.GameName, installPath, s); updated["smoothMotion"] = smName; }
-                if (fgMode is { } fm) { pSvc.SetMfgMode(card.GameName, installPath, fm); updated["fgMode"] = fgModeName; }
+                if (mfg.Any)
+                {
+                    mfgFailed = ApplyMfgChange(pSvc, card.GameName, installPath, mfg, currentMode);
+                    string Done(string name, string value) => mfgFailed.Contains(name) ? "failed" : value;
+                    if (mfg.Mode != null) updated["fgMode"] = Done("fgMode", fgModeName!);
+                    if (mfg.Count is { } mc) updated["fgCount"] = Done("fgCount", ControlCommands.MfgMultiplierName(mc, "App-controlled"));
+                    if (mfg.Max is { } mm) updated["fgMax"] = Done("fgMax", ControlCommands.MfgMultiplierName(mm, "Follow global"));
+                    if (mfg.Target is { } mt) updated["fgTarget"] = Done("fgTarget", ControlCommands.MfgTargetName(mt));
+                }
                 if (setBgFps)
                 {
                     bool ok = bgFps is { } b
@@ -1070,6 +1089,8 @@ public sealed partial class MainWindow
                 }
             });
             if (ReferenceEquals(ViewModel.SelectedGame, card)) BuildOverridesPanel(card);
+            if (mfgFailed.Count > 0)
+                return ControlErrors.Failed($"The driver didn't take {string.Join(", ", mfgFailed)}. Anything else asked for was set.", "RHI's log shows why.");
         }
 
         var (curFps, curVsync, curLl, curPower, curSm, curFgMode, curBgFps, globalBgFps) = await Task.Run(() => (
@@ -1097,6 +1118,7 @@ public sealed partial class MainWindow
             ["backgroundFpsFollowsGlobal"] = curBgFps == null,
             ["globalBackgroundFpsLimit"] = globalBgFps,
         };
+        await Task.Run(() => AddMfgResult(result, pSvc, card.GameName, installPath));
         if (updated.Count > 0) result["updated"] = updated;
         return ControlReply.Success(result);
     }

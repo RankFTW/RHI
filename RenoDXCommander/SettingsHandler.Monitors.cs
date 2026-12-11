@@ -79,6 +79,9 @@ public partial class SettingsHandler
         }
     }
 
+    /// <summary>Redraws the card after a monitor changed outside it (control pipe). Not while "Keep this mode?" is waiting.</summary>
+    internal void ReloadMonitorsCard() { if (_monBody != null && _monPending == null) _ = LoadMonitorsCardAsync(); }
+
     private async Task LoadMonitorsCardAsync()
     {
         if (_monBody == null) return;

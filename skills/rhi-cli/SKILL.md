@@ -99,13 +99,44 @@ RHI.Cli shaders select --add id1 --remove id2 # enable/disable global ReShade sh
 RHI.Cli shaders deploy "<game>"              # download (if needed) and deploy selected shader packs
 RHI.Cli display-mode list                    # list defined RHI Display Modes
 RHI.Cli display-mode set "<mode>" ["<game>"] # switch all games or one game to <mode> (or "Off")
+RHI.Cli display-mode options                 # what a mode can change, with the values
+RHI.Cli display-mode add|edit "<mode>" [--set Name=Value]... [--unset "A;B"]   # also rename|move|delete|enable|disable
+RHI.Cli display-mode custom "<game>" [--set Name=Value]... [--delete]          # one game's own mode
+RHI.Cli display-layout [list]                # which displays are on while a game runs
+RHI.Cli display-layout default extend        # or game "<game>" "only LG TV"; save|rename|delete "<name>"
+RHI.Cli monitor list                         # monitors, HDR state, colour profiles
+RHI.Cli monitor color-profile "<monitor>" "<profile>"
+RHI.Cli tune list | tune options             # Tune presets and tuned games | every setting a preset can have
+RHI.Cli tune game "<game>" [--preset "RHI Tuned"] [--dry-run]   # one-step setup; always show the dry run first
+RHI.Cli untune "<game>" [--dry-run]          # undo what Tune changed
+RHI.Cli tune preset add|edit "<name>" [--copy-from "<preset>"|empty] [--set Name=Value]... [--unset "A;B"]
+RHI.Cli gyro4all status|install|adopt|uninstall|fix-runtimes "<game>" [--dll-name version.dll]
+RHI.Cli shaders remove "<game>"              # take RHI's shader packs out, Shaders = Off
 RHI.Cli report "<game>"                      # full diagnostic support report JSON
 RHI.Cli driver status | driver check         # installed vs. latest NVIDIA driver
-RHI.Cli driver-settings "<game>" [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--bg-fps global|off|30]
+RHI.Cli driver-settings "<game>" [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--fg-count 3x] [--fg-max 4x] [--fg-target max|120] [--bg-fps global|off|30]
+RHI.Cli driver-settings "<game>" --reset     # the game's NVIDIA profile back to defaults (needs Admin Mode)
 RHI.Cli settings                             # show RHI's global settings snapshot
 RHI.Cli settings set --language fr --restart # change global settings (--language/--beta/--driver-branch/--default-*/--global-bg-fps/--restart)
 RHI.Cli game hide|unhide|pin|unpin "<game>"  # hide/unhide or pin/unpin a game
 RHI.Cli game launch-args "<game>" [--set "<args>" | --clear]
+RHI.Cli game remove "<game>" [--uninstall-components]      # take a game out of RHI
+RHI.Cli game set-folder "<game>" "<path>" [--move-mods]    # change its install folder
+RHI.Cli game reset-folder "<game>" [--move-mods]           # back to the detected folder
+RHI.Cli game overrides "<game>" [--exe <path>|auto] [--api dx12|vulkan|auto] [--bitness 32|64|auto]
+RHI.Cli refresh ["<game>"] [--full]          # rescan for games and components without a restart
+RHI.Cli custom-dll list ["<game>"]           # DLLs in RHI's custom DLL folder, and the ones in a game
+RHI.Cli custom-dll install SpecialK64.dll "<game>" --as dxgi.dll
+RHI.Cli custom-dll uninstall <dll>|all "<game>"
+RHI.Cli reshade-settings "<game>" [--channel ...] [--dll-name ...] [--shaders ...] [--presets "A.ini;B.ini"]
+RHI.Cli reshade-write-all                    # write RHI's saved ReShade settings to every game's reshade.ini
+RHI.Cli optiscaler-settings "<game>" [--channel ...] [--release ...] [--dll-name ...] [--reinstall]
+RHI.Cli addons "<game>" [--mode global|select|off] [--select "A;B"]   # ReShade add-ons
+RHI.Cli component-config <component> "<game>" [--filter <text>] [--set Section.Key=Value]...
+RHI.Cli app-update [check|install|stable]    # RHI itself; installing closes and reopens it
+RHI.Cli cache clear staging|nvidia-shaders   # RHI's downloads, or NVIDIA's shader caches
+RHI.Cli zerohook [status|open|update|remove]
+RHI.Cli ultraplus-manager [status|open|install]
 RHI.Cli mcp [--start]                        # run as a native stdio MCP server for AI clients
 ```
 
@@ -155,6 +186,58 @@ removed first (`replaced` in the reply). Versions default to the latest.
 Installing the method that's already there with no version asked for does
 nothing (`changed: false`). It also installs ReShade first when the game has
 none, as the section does. Not available in `bulk-install` / `bulk-uninstall`.
+`neural-sliders` (DLSS 5 Neural Sliders) is a target of its own: it needs a
+64-bit game with a method installed, and goes when the method is uninstalled.
+
+`re-framework` only goes into RE Engine games and `dof-fix` only into games it
+was made for; RHI refuses the rest.
+
+### A game's settings
+
+`reshade-settings`, `optiscaler-settings`, `addons`, `component-config` and
+`game overrides` only read when given no options. Read first: the reply has the
+current values and what's `available` (channels, versions, DLL names, presets,
+add-ons). Several options in one command are all checked before any is applied.
+
+- **ReShade channel**: `stable`, `nightly`, `no-addons`, `legacy`,
+  `legacy-no-addons` (both with `--legacy-version`; a bare version such as
+  `6.3.3` means legacy), or `custom` (`--custom-file`). The No Addons builds
+  remove RenoDX, ReLimiter and Display Commander. Vulkan games share one
+  ReShade, so a change there affects all of them.
+- **Shaders**: `global`, `custom`, `off`, or pack ids from `shaders list`.
+  `--preset-shaders` also installs the packs the presets need.
+- **OptiScaler version**: changing the channel or release uninstalls the old
+  version; add `--reinstall` to put the new one in.
+- **Settings files**: `component-config` covers `relimiter`,
+  `display-commander` (also `--dll-name`), `optiscaler`, `bfi-presenter`,
+  `20-30-fg-unlock` and `hsf`. `--filter` narrows the list, and for `optiscaler`
+  adds each setting's options, default and help: look a setting up there before
+  changing it. A name the file doesn't have is `needs_confirmation`, usually a
+  typo.
+
+### Tune, display modes and tools
+
+- **Tune** sets a game up with a preset (components, DLSS files, NVIDIA
+  settings, Extras) and records exactly what it changed; `untune` puts that
+  back. Run `--dry-run` first and show the user the `plan` and what's
+  `skipped`. After a real run, report `done` and `failed`. Some Extras still
+  show their own warning in RHI's window: that answer is the user's.
+- **Presets and display modes** take `--set Name=Value`, once per setting. Get
+  the names and values from `tune options` / `display-mode options`; one wrong
+  value changes nothing. `--unset` makes the preset or mode leave a setting
+  alone.
+- **MFG**: `--fg-count` needs FG Mode Fixed; `--fg-max` and `--fg-target` need
+  Dynamic. Changing the mode clears the other mode's values.
+- **Gyro4All** is for offline single-player games. `status` shows the author's
+  compatibility notes. A copy installed by hand has to be adopted before RHI
+  can update or uninstall it.
+- **`app-update install` / `stable`, `cache clear`, `--reset` and deleting**
+  always reply `needs_confirmation` first. `app-update` closes RHI: wait, then
+  `ping` until it's back.
+
+`needs_confirmation` (exit 1) means RHI would have asked first: anti-cheat,
+components that would be removed or left behind, something that can't be undone. Tell the user its message and
+repeat with the option the `hint` names only after they agree.
 
 ## Reading replies
 
@@ -170,8 +253,8 @@ none, as the section does. Not available in `bulk-install` / `bulk-uninstall`.
   `extras[]` with `id`, `installed` and, when one can't go in, `blocked` (RHI's
   reason), and `neuralRendering` with `installed`, `method` / `methodLabel`
   (null when none), `version` (the add-on, when RHI can read it),
-  `nrDllVersion`, `selectedMethod`, `autoMethod` and `methods[]` (`name`,
-  `label`, `available`, `blocked`). `list` names `neural-rendering` in
+  `nrDllVersion`, `selectedMethod`, `autoMethod`, `methods[]` (`name`,
+  `label`, `available`, `blocked`) and `sliders` (Neural Sliders). `list` names `neural-rendering` in
   `installed` when a method is in the game.
 - `install` and `uninstall`: that component's entry after the request, with
   `changed` (for `neural-rendering`, the `neuralRendering` block). Installing a component that's installed and current does nothing
@@ -204,6 +287,7 @@ Errors go to stderr as `{"error":{"code","message","hint"}}`.
    message.
 5. Exit 1, `access_denied`: RHI runs as administrator (Admin Mode), so the
    terminal must be elevated too.
+   `needs_confirmation`: nothing was done; ask the user (see above).
 6. Exit 1, `version_mismatch`: use the RHI.Cli.exe next to this RHI.exe.
 7. Exit 2, `usage`: fix the command.
 8. Exit 3, `not_running`: ask the user to start RHI, or, if it's open, to turn

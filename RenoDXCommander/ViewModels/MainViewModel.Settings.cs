@@ -1602,9 +1602,16 @@ public partial class MainViewModel
     {
         var card = _allCards.FirstOrDefault(c =>
             c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
-        if (card == null || string.IsNullOrEmpty(card.InstallPath)) return;
+        if (card != null) _ = DeployAddonsForCardAsync(card);
+    }
 
-        _ = Task.Run(() =>
+    /// <summary>Deploys add-ons for this copy of the game (a name alone can match another store's copy).</summary>
+    public Task DeployAddonsForCardAsync(GameCardViewModel card)
+    {
+        if (string.IsNullOrEmpty(card.InstallPath)) return Task.CompletedTask;
+        var gameName = card.GameName;
+
+        return Task.Run(() =>
         {
             try
             {

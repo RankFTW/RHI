@@ -165,7 +165,9 @@ public class ControlCommandsTests
     [InlineData("ultimate-asi-loader", TuneExtraIds.AsiLoader)]
     [InlineData("HSF", TuneExtraIds.Hsf)]
     [InlineData("dxvk", TuneExtraIds.Dxvk)]
-    [InlineData("re-framework", null)]
+    [InlineData("re-framework", BackupComponents.ReFramework)]
+    [InlineData("dof-fix", BackupComponents.DofFix)]
+    [InlineData("Neural Sliders", ControlTargets.NeuralSlidersId)]
     [InlineData("frobnicate", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
@@ -173,11 +175,12 @@ public class ControlCommandsTests
         => Assert.Equal(expectedAppId, ControlTargets.Find(name)?.AppId);
 
     [Fact]
-    public void All_CoversTheSixRemovableComponentsAndEveryTuneExtra()
+    public void All_CoversTheRemovableComponentsAndEveryTuneExtra()
     {
         var components = ControlTargets.All.Where(t => t.Kind == ControlTargets.Kind.Component).Select(t => t.AppId);
         Assert.Equal(new[] { BackupComponents.ReShade, BackupComponents.RenoDx, BackupComponents.Luma, BackupComponents.ReLimiter,
-                             BackupComponents.DisplayCommander, BackupComponents.OptiScaler }, components);
+                             BackupComponents.DisplayCommander, BackupComponents.OptiScaler,
+                             BackupComponents.ReFramework, BackupComponents.DofFix }, components);
         Assert.Equal(TuneExtraIds.All, ControlTargets.All.Where(t => t.Kind == ControlTargets.Kind.Extra).Select(t => t.AppId));
     }
 
@@ -199,8 +202,7 @@ public class ControlCommandsTests
     public void Kebab_TurnsLabelsIntoNames(string label, string expected) => Assert.Equal(expected, ControlTargets.Kebab(label));
 
     [Fact]
-    public void ReadOnlyComponents_AreTheOnesWithNoRemovePathAndNotDxvk()
-        => Assert.Equal(new[] { BackupComponents.ReFramework, BackupComponents.DofFix }, ControlTargets.ReadOnlyComponents);
+    public void ReadOnlyComponents_IsEmptyNowEveryComponentCanBeRemoved() => Assert.Empty(ControlTargets.ReadOnlyComponents);
 
     [Fact]
     public void DescribeResult_ListsEveryTargetWithItsSpellings()
@@ -331,7 +333,7 @@ public class ControlCommandsTests
         var components = status["components"]!.AsArray();
         Assert.Equal(ControlCommands.StatusComponents.Count(), components.Count);
         Assert.DoesNotContain(components, c => (string?)c!["id"] == "dxvk"); // reported under extras
-        Assert.False((bool?)components.Single(c => (string?)c!["id"] == "re-framework")!["changeable"]);
+        Assert.DoesNotContain(components, c => c!.AsObject().ContainsKey("changeable")); // every one can be installed and removed
         var reshade = components.Single(c => (string?)c!["id"] == "reshade")!.AsObject();
         Assert.Equal("6.8.0", (string?)reshade["version"]);
         Assert.Equal("dxgi.dll", (string?)reshade["file"]);

@@ -64,12 +64,15 @@ public sealed partial class MainWindow
         if (command is "driver-status" or "driver-check" or "shaders-list" or "shaders-select"
             or "display-mode-list" or "dlss-versions" or "settings-get" or "settings-set")
             return await RunExpandedNoLoadControlRequestAsync(command, request);
-        if (command is not ("list" or "status" or "install" or "uninstall" or "bulk-install" or "bulk-uninstall") && !IsExpandedGameCommand(command))
+        if (command is not ("list" or "status" or "install" or "uninstall" or "bulk-install" or "bulk-uninstall")
+            && !IsExpandedGameCommand(command) && !IsSettingsGameCommand(command))
             return ControlErrors.UnknownCommand(request.Command);
         if (ControlLoading)
             return ControlErrors.Loading();
         if (IsExpandedGameCommand(command))
             return await RunExpandedGameControlRequestAsync(command, request);
+        if (IsSettingsGameCommand(command))
+            return await RunSettingsGameControlRequestAsync(command, request);
         if (command is "bulk-install" or "bulk-uninstall")
             return await RunBulkControlRequestAsync(command == "bulk-install", request);
         if (command == "list")
@@ -107,6 +110,8 @@ public sealed partial class MainWindow
                 return installing ? await InstallExtraForControlAsync(card, id, force) : await UninstallExtraForControlAsync(card, id);
             if (target.Kind == ControlTargets.Kind.NeuralRendering)
                 return installing ? await InstallNrForControlAsync(card, request.Options, force) : await UninstallNrForControlAsync(card);
+            if (target.Kind == ControlTargets.Kind.NeuralSliders)
+                return await ChangeNeuralSlidersForControlAsync(card, installing, force);
             return installing ? await InstallForControlAsync(card, id, force) : await UninstallForControlAsync(card, id);
         }
         finally
@@ -129,10 +134,7 @@ public sealed partial class MainWindow
         bool updating = IsComponentInstalled(card, id);
         var before = ControlCommands.Snapshot(card, id);
         CrashReporter.Log($"[MainWindow.InstallForControlAsync] '{card.GameName}' ({card.Source}) → {id}{(updating ? " (update)" : "")}{(force ? " [force]" : "")}");
-        if (id == BackupComponents.OptiScaler)
-            await _installEventHandler.InstallOptiScalerAsync(card, null, skipDialogs: true);
-        else
-            await InstallForRestoreAsync(card, id);
+        await InstallComponentForControlAsync(card, id);
         await FlushDispatcherAsync();
         RefreshAfterTune(card);
         card = CurrentControlCard(card);
@@ -143,6 +145,14 @@ public sealed partial class MainWindow
             return ControlErrors.NotUpdated(id, ControlCommands.ActionMessage(card, id));
         return ControlReply.Success(ControlCommands.ComponentResult(card, id, IsComponentInstalled, changed: true, note: BuildControlInstallNote(card, id)));
     }
+
+    /// <summary>The install itself; its questions were settled by CheckControlInstallConfirmationAsync.</summary>
+    private Task InstallComponentForControlAsync(GameCardViewModel card, string id) => id switch
+    {
+        BackupComponents.OptiScaler => _installEventHandler.InstallOptiScalerAsync(card, null, skipDialogs: true),
+        BackupComponents.DofFix => InstallDofFixAsync(card, confirmVac: false),
+        _ => InstallForRestoreAsync(card, id),
+    };
 
     private bool NeedsVacConfirmation(GameCardViewModel card)
     {
@@ -336,6 +346,8 @@ public sealed partial class MainWindow
         var list = InstalledExtras(card);
         if (DetailPanelBuilder.DetectInstalledNrMethod(card.InstallPath ?? "", card.Is32Bit) != null)
             list.Add(ControlTargets.NeuralRenderingId);
+        if (NeuralSlidersService.IsInstalled(card.InstallPath ?? ""))
+            list.Add(ControlTargets.NeuralSlidersId);
         return list;
     }
 
@@ -345,10 +357,11 @@ public sealed partial class MainWindow
     {
         var path = card.InstallPath ?? "";
         bool is32 = card.Is32Bit;
-        var (installed, upliftVersion, upliftNrDll) = await Task.Run(() =>
+        var (installed, upliftVersion, upliftNrDll, sliders) = await Task.Run(() =>
         {
+            bool hasSliders = NeuralSlidersService.IsInstalled(path);
             var m = DetailPanelBuilder.DetectInstalledNrMethod(path, is32);
-            if (m != DetailPanelBuilder.NrMethodUplift) return (m, (string?)null, (string?)null);
+            if (m != DetailPanelBuilder.NrMethodUplift) return (m, (string?)null, (string?)null, hasSliders);
             // Uplift keeps its NR DLL in its own folder, where the card's DLSS detection doesn't look
             var dll = UpliftService.NrDllPath(path);
             string? dllVersion = null;
@@ -357,7 +370,7 @@ public sealed partial class MainWindow
                 var raw = App.Services.GetRequiredService<IDlssStreamlineService>().GetFileVersion(dll);
                 dllVersion = raw == null ? null : DlssStreamlineService.FormatVersion(raw);
             }
-            return (m, UpliftService.ReadMarker(path).Installed, dllVersion);
+            return (m, UpliftService.ReadMarker(path).Installed, dllVersion, hasSliders);
         });
         var auto = DetailPanelBuilder.AutoNrMethod(card);
         var saved = ViewModel.GetNrMethodOverride(card.GameName, card.Source ?? "");
@@ -367,7 +380,7 @@ public sealed partial class MainWindow
         var keys = installed != null && !offered.Contains(installed) ? offered.Append(installed) : offered;
         var methods = keys.Select(k => new ControlCommands.NrMethodState(k, DetailPanelBuilder.NrMethodBlocked(card, k))).ToList();
         return new ControlCommands.NrState(installed, upliftVersion, upliftNrDll ?? (card.HasDlssnr ? card.DlssnrInstalledVersion : null),
-                                           selected, auto, methods);
+                                           selected, auto, methods, sliders, ControlCommands.SlidersBlocked(is32, installed != null));
     }
 
     private static string Opt(IReadOnlyDictionary<string, string>? options, string key)
@@ -463,7 +476,7 @@ public sealed partial class MainWindow
         var commandName = installing ? "bulk-install" : "bulk-uninstall";
         if (ControlTargets.Find(request.Component) is not { } target)
             return ControlErrors.BadComponent(commandName, request.Component);
-        if (target.Kind == ControlTargets.Kind.NeuralRendering)
+        if (target.Kind is ControlTargets.Kind.NeuralRendering or ControlTargets.Kind.NeuralSliders)
             return ControlErrors.NrNotForBulk(commandName);
 
         var opts = request.Options;
@@ -657,10 +670,7 @@ public sealed partial class MainWindow
 
             bool updating = IsComponentInstalled(card, id);
             var before = ControlCommands.Snapshot(card, id);
-            if (id == BackupComponents.OptiScaler)
-                await _installEventHandler.InstallOptiScalerAsync(card, null, skipDialogs: true);
-            else
-                await InstallForRestoreAsync(card, id);
+            await InstallComponentForControlAsync(card, id);
             await FlushDispatcherAsync();
             card = CurrentControlCard(card);
 

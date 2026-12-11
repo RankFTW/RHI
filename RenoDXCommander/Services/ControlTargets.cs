@@ -7,10 +7,13 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public static class ControlTargets
 {
-    public enum Kind { Component, Extra, NeuralRendering }
+    public enum Kind { Component, Extra, NeuralRendering, NeuralSliders }
 
     /// <summary>The Neural Rendering section (one method at a time; install / remove through the section's own code).</summary>
     public const string NeuralRenderingId = "NeuralRendering";
+
+    /// <summary>The Neural Sliders add-on, which works beside an installed Neural Rendering method.</summary>
+    public const string NeuralSlidersId = "NeuralSliders";
 
     /// <summary>One thing a request can name.</summary>
     /// <param name="AppId">RHI's id: a BackupComponents constant or a TuneExtraIds value.</param>
@@ -24,17 +27,19 @@ public static class ControlTargets
     }
 
     // The components UninstallForTune (MainWindow.Tune.cs) can remove; InstallForTuneAsync installs all of them.
-    // DXVK is reached as an Extra (its row can remove it too); RE Framework and DOF Fix have no remove path there.
+    // DXVK is reached as an Extra (its row can remove it too).
     private static readonly string[] RemovableComponents =
     {
         BackupComponents.ReShade, BackupComponents.RenoDx, BackupComponents.Luma,
         BackupComponents.ReLimiter, BackupComponents.DisplayCommander, BackupComponents.OptiScaler,
+        BackupComponents.ReFramework, BackupComponents.DofFix,
     };
 
     public static readonly IReadOnlyList<Target> All =
         RemovableComponents.Select(id => new Target(id, BackupComponents.Label(id), Kind.Component))
             .Concat(TuneExtraIds.All.Select(id => new Target(id, DetailPanelBuilder.TuneExtraLabel(id), Kind.Extra)))
             .Append(new Target(NeuralRenderingId, "Neural Rendering", Kind.NeuralRendering))
+            .Append(new Target(NeuralSlidersId, "Neural Sliders", Kind.NeuralSliders))
             .ToArray();
 
     /// <summary>BackupComponents that status reports but requests can't change (no remove path, or reached as an Extra).</summary>

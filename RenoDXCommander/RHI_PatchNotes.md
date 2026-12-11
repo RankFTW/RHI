@@ -8,11 +8,28 @@
 ## v2.9.6.10 Beta
 
 ### Changes
+- **RHI.Cli and the MCP server can set up a whole game.** Scripts and AI agents can now do these too, and each one reads the current setting first when you give it no options:
+  - **Custom DLLs:** list them, and install or remove one per game under the name you choose (`SpecialK64.dll` as `dxgi.dll`).
+  - **RE Framework**, **DOF Fix** and **DLSS 5 Neural Sliders:** install and uninstall.
+  - **ReShade:** channel, DLL name, shaders and presets per game, plus **Write these to all games**.
+  - **ReShade add-ons:** choose which ones a game gets.
+  - **OptiScaler:** channel, release and DLL name per game.
+  - **Settings files:** read and change the settings of ReLimiter, Display Commander, OptiScaler, BFI Presenter, 20/30 FG Unlock and HSF.
+  - **Games:** refresh the library without a restart, remove a game, change its folder (and move its mods along), and set its executable, graphics API or bitness.
+  - **Tune:** tune or untune a game, look at the plan first, and create or edit Tune presets.
+  - **Display modes and layouts:** create and edit display modes and a game's Custom mode, choose which displays are on while a game runs, and switch a monitor's colour profile.
+  - **NVIDIA driver:** Multi Frame Gen frame count, dynamic maximum and target frame rate, and resetting a game's NVIDIA profile to defaults.
+  - **Gyro4All:** install, update, uninstall, change its DLL name, or take over a copy you installed yourself.
+  - **Tools:** remove a game's shaders, clear RHI's staging files or NVIDIA's shader cache, update RHI or go back to stable, and open ZeroHook or Ultra+ Mod Manager.
+
+  Nothing is changed without asking where RHI's own window would ask. The commands are in `RHI.Cli --help`; run `RHI.Cli skill --install` again to update the agent skill.
 - **UE-Extended DB supports Proxy_Revert_State and multi-entry INI overrides.** `RenoDXdb-unreal.json` entries (and the RHIDB Editor) can now configure `Proxy_Revert_State` (`0` Off / `1` On) and multiple `[renodx]` upgrade/flag keys per Unreal Engine game, applied automatically during UE-Extended installs.
 - **Direct download links & wiki links in Available Mods.** Clicking a tick in **Available Mods** now downloads the mod file directly (including generic UE-Extended, Unity and Source addons, instead of opening the RenoDX wiki page), while the counts at the top (**RenoDX Mods**, **Luma Mods**, **Ultra+ Mods**) are now clickable links to each wiki/games page.
 - **Merged combined multi-game entries in Available Mods.** Combined wiki listings (such as *Borderlands 2 & The Pre-Sequel* / *Borderlands 2 and The Pre-Sequel*, *Metro Redux*, and *Dishonored 2 + Death of the Outsider*) are now expanded and merged into their individual game rows so each game shows both RenoDX and Luma availability cleanly without duplicate combined rows (thanks to S1l3ntSN00P).
 
 ### Bug Fixes
+- Fixed some per-game settings (ReShade channel, shaders, add-ons, presets, graphics API, bitness) being applied to the wrong copy when you own the same game in two stores.
+- Fixed **Untune** leaving the NVIDIA Override on when the Tune preset had turned it on for DLSS files.
 - **Stopped old hidden DLSS5 / Neural Rendering addon selections from re-deploying.** Games that had `DLSS5 Tool` (`renodx-dlss5.addon64`) or other Neural Rendering / Extras addons saved in their per-game addon list from an older RHI version kept getting re-deployed on every sync even though those addons are no longer shown in the Addon Picker. RHI now skips all picker-hidden addons during addon sync and cleans up stale copies where Neural Rendering isn't installed (thanks to temporo).
 - **RTX Video now falls back cleanly after uninstalling the NVIDIA App.** Uninstalling the NVIDIA App (while RHI was running, or when the uninstaller left a broken `NvCpl.dll` behind) could leave **Settings › Displays › RTX Video** reporting the GPU as unsupported instead of falling back to the driver's own `nvcpl.dll`. RHI now detects when the NVIDIA App is removed or its DLL stops working and automatically switches to the driver fallback (including `DriverStore` lookup on DCH drivers).
 

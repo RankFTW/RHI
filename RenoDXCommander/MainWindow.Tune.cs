@@ -162,7 +162,11 @@ public sealed partial class MainWindow
 
     // ── Tune ────────────────────────────────────────────────────────────────────
 
-    private async Task TuneAsync(GameCardViewModel card, TunePreset preset, XamlRoot? xamlRoot)
+    /// <summary>What a tune or untune did, and what it couldn't do.</summary>
+    private sealed record TuneOutcome(List<string> Done, List<string> Failed);
+
+    /// <summary>What a preset would do in the game (nothing changes).</summary>
+    private async Task<TunePlan> PlanTuneAsync(GameCardViewModel card, TunePreset preset)
     {
         CrashReporter.Log($"[MainWindow.TuneAsync] '{card.GameName}' with '{preset.Name}'");
         SetTuneBusy(card, true);
@@ -177,7 +181,12 @@ public sealed partial class MainWindow
 
         foreach (var s in plan.Steps)
             CrashReporter.Log($"[MainWindow.TuneAsync]   {s.Kind} {s.Id}: {(s.Runs ? "run " + s.Detail : "skip — " + s.Skip)}");
+        return plan;
+    }
 
+    private async Task TuneAsync(GameCardViewModel card, TunePreset preset, XamlRoot? xamlRoot)
+    {
+        var plan = await PlanTuneAsync(card, preset);
         if (plan.Blocker != null)
         {
             await ShowTuneMessageAsync(L("Can't tune {0}", card.GameName), plan.Blocker, xamlRoot);
@@ -191,6 +200,18 @@ public sealed partial class MainWindow
         }
         if (!await ConfirmTunePlanAsync(card, preset, plan, xamlRoot)) return;
 
+        if (await RunTunePlanAsync(card, preset, plan, xamlRoot, ask: true) is not { } outcome) return;
+        // Summary first: the DLSS / Driver Settings sections don't draw while a dialog is open (freeze guard)
+        await ShowTuneSummaryAsync(card, outcome.Done, outcome.Failed, plan.Skipped.Select(s => $"{s.Label}: {s.Skip}").ToList(), tuning: true, xamlRoot);
+        RefreshAfterTune(card);
+    }
+
+    /// <summary>
+    /// Runs a plan and records what it changed, so untuning puts back only that. <paramref name="ask"/> = components
+    /// show their install warnings (the button); false = they were settled beforehand (control pipe). Null = RHI is closing.
+    /// </summary>
+    private async Task<TuneOutcome?> RunTunePlanAsync(GameCardViewModel card, TunePreset preset, TunePlan plan, XamlRoot? xamlRoot, bool ask)
+    {
         var state = new TunedGameState { PresetId = preset.Id, PresetName = preset.Name, TunedUtc = DateTime.UtcNow };
         var done = new List<string>();
         var failed = new List<string>();
@@ -202,7 +223,7 @@ public sealed partial class MainWindow
                 // Components, in the plan's order (ReShade first)
                 foreach (var step in plan.Running.Where(s => s.Kind == TuneStepKind.Install))
                 {
-                    if (IsShuttingDown) return;
+                    if (IsShuttingDown) return null;
                     ShowStatusBarMessage(L("Tuning {0}: installing {1}...", card.GameName, step.Label), TimeSpan.FromMinutes(5));
                     if (step.Id == TuneComponentIds.NeuralRendering)
                     {
@@ -218,7 +239,7 @@ public sealed partial class MainWindow
                     try
                     {
                         if (step.Id == BackupComponents.OptiScaler && !TuneOsDllName(card, step.Target, state, failed)) continue;
-                        if (!await InstallForTuneAsync(card, step.Id, xamlRoot))
+                        if (!await InstallForTuneAsync(card, step.Id, ask))
                         {
                             failed.Add(L("{0}: cancelled", step.Label));
                             continue;
@@ -242,7 +263,7 @@ public sealed partial class MainWindow
                 // DLSS / Streamline files
                 foreach (var step in plan.Running.Where(s => s.Kind == TuneStepKind.Dll))
                 {
-                    if (IsShuttingDown) return;
+                    if (IsShuttingDown) return null;
                     ShowStatusBarMessage(L("Tuning {0}: {1} {2}...", card.GameName, step.Label, L(TuneDll.Label(step.Target))), TimeSpan.FromMinutes(5));
                     var (rec, err) = await ViewModel.ApplyTuneDllAsync(card, step.Id, step.Target);
                     if (rec == null && err == null) continue; // an earlier step (Neural Rendering) already put that version in
@@ -278,9 +299,7 @@ public sealed partial class MainWindow
 
         ShowStatusBarMessage(failed.Count == 0 ? L("Tuned {0}.", card.GameName)
             : failed.Count == 1 ? L("Tuned {0} with {1} problem.", card.GameName, failed.Count) : L("Tuned {0} with {1} problems.", card.GameName, failed.Count), TimeSpan.FromSeconds(8));
-        // Summary first: the DLSS / Driver Settings sections don't draw while a dialog is open (freeze guard)
-        await ShowTuneSummaryAsync(card, done, failed, plan.Skipped.Select(s => $"{s.Label}: {s.Skip}").ToList(), tuning: true, xamlRoot);
-        RefreshAfterTune(card);
+        return new TuneOutcome(done, failed);
     }
 
     /// <summary>Lets updates the installs queued on the UI thread run before the card is checked.</summary>
@@ -292,9 +311,14 @@ public sealed partial class MainWindow
         return tcs.Task;
     }
 
-    /// <summary>Installs one component the way its button does (incl. its warnings). False = the user cancelled.</summary>
-    private async Task<bool> InstallForTuneAsync(GameCardViewModel card, string id, XamlRoot? xamlRoot)
+    /// <summary>Installs one component the way its button does (incl. its warnings unless <paramref name="ask"/> is off). False = the user cancelled.</summary>
+    private async Task<bool> InstallForTuneAsync(GameCardViewModel card, string id, bool ask)
     {
+        if (!ask)
+        {
+            await InstallComponentForControlAsync(card, id);
+            return true;
+        }
         var anchor = (FrameworkElement?)_classicTuneBtn ?? (FrameworkElement)Content;
         switch (id)
         {
@@ -464,6 +488,15 @@ public sealed partial class MainWindow
         };
         if (await DialogService.ShowSafeAsync(dialog) != ContentDialogResult.Primary) return;
 
+        var outcome = await RunUntuneAsync(card, st);
+        if (outcome.Failed.Count > 0)
+            await ShowTuneSummaryAsync(card, outcome.Done, outcome.Failed, new List<string>(), tuning: false, xamlRoot);
+        RefreshAfterTune(card); // after the dialog (freeze guard skips sections while one is open)
+    }
+
+    /// <summary>Puts back what tuning changed and forgets the record. Failed = what was left as it is, and why.</summary>
+    private async Task<TuneOutcome> RunUntuneAsync(GameCardViewModel card, TunedGameState st)
+    {
         CrashReporter.Log($"[MainWindow.UntuneAsync] '{card.GameName}' ({st.PresetName})");
         var done = new List<string>();
         var problems = new List<string>();
@@ -547,9 +580,7 @@ public sealed partial class MainWindow
         }
 
         ShowStatusBarMessage(problems.Count == 0 ? L("Removed tuning from {0}.", card.GameName) : L("Removed tuning from {0}; some things were left.", card.GameName), TimeSpan.FromSeconds(8));
-        if (problems.Count > 0)
-            await ShowTuneSummaryAsync(card, done, problems, new List<string>(), tuning: false, xamlRoot);
-        RefreshAfterTune(card); // after the dialog (freeze guard skips sections while one is open)
+        return new TuneOutcome(done, problems);
     }
 
     private async Task UntuneNeuralRenderingAsync(GameCardViewModel card, TunedGameState st, List<string> done, List<string> problems)
@@ -612,6 +643,7 @@ public sealed partial class MainWindow
             case BackupComponents.OptiScaler: _installEventHandler.UninstallOptiScaler(card); break;
             case BackupComponents.ReLimiter: ViewModel.UninstallUl(card); break;
             case BackupComponents.DisplayCommander: ViewModel.UninstallDc(card); break;
+            case BackupComponents.ReFramework: ViewModel.UninstallREFramework(card); break;
             case BackupComponents.DofFix:
                 if (!string.IsNullOrEmpty(card.InstallPath) && _dofFixService.Uninstall(card.InstallPath))
                 {

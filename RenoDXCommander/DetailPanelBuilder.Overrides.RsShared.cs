@@ -70,7 +70,18 @@ public partial class DetailPanelBuilder
     private GameCardViewModel? FindCard(string gameName) =>
         _window.ViewModel.AllCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The card to change: <paramref name="card"/> while it's still in the list (a name alone can match another
+    /// store's copy), else the one that replaced it after a refresh.</summary>
+    private GameCardViewModel? FindCard(GameCardViewModel card, string gameName) =>
+        _window.ViewModel.AllCards.Contains(card) ? card
+        : _window.ViewModel.AllCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)
+              && string.Equals(c.Source, card.Source, StringComparison.OrdinalIgnoreCase)) ?? FindCard(gameName);
+
     // ── ReShade Channel ─────────────────────────────────────────────────────────
+
+    /// <summary>A channel change whose questions are already answered (RHI.Cli), so nothing is asked in the window:
+    /// the legacy version or the custom DLL file to use. The "all Vulkan games" question counts as answered too.</summary>
+    internal sealed record RsChannelPick(string? LegacyVersion = null, string? CustomFile = null);
 
     /// <summary>The channel dropdown's items (an active legacy version is listed before "Legacy...") and the current one.</summary>
     internal (List<string> Items, string Selected) GetRsChannelChoices(GameCardViewModel card)
@@ -132,46 +143,20 @@ public partial class DetailPanelBuilder
     /// shows any picker / confirmation, saves it, reinstalls ReShade where needed and queues a rebuild of the sections.
     /// Returns false when the user cancelled or nothing could be applied, so the caller puts its dropdown back.
     /// </summary>
-    internal async Task<bool> ApplyRsChannelAsync(GameCardViewModel card, string capturedName, string selected)
+    internal async Task<bool> ApplyRsChannelAsync(GameCardViewModel card, string capturedName, string selected, RsChannelPick? pick = null)
     {
         CrashReporter.Log($"[DetailPanelBuilder.RSChannel] '{capturedName}' selection changed to: '{selected}'");
 
         // ── "Legacy..." opens the version picker dialog ──
         if (selected == RsChannelLegacyItem)
         {
-            var legacyVersions = _window.ViewModel.Manifest?.LegacyReShadeAvailable;
-            if (legacyVersions == null || legacyVersions.Count == 0) return false;
-
-            var radioButtons = new RadioButtons { MaxColumns = 1 };
-            foreach (var ver in legacyVersions)
-                radioButtons.Items.Add(ver);
-
-            var pickerContent = new StackPanel { Spacing = 12 };
-            pickerContent.Children.Add(new TextBlock
-            {
-                Text = L("⚠ Older ReShade versions may not support newer addons.\nThe game will be excluded from automatic ReShade updates."),
-                TextWrapping = TextWrapping.Wrap,
-                Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
-                FontSize = 12,
-            });
-            pickerContent.Children.Add(radioButtons);
-
-            var pickerDialog = new ContentDialog
-            {
-                Title = L("Select Legacy ReShade Version"),
-                Content = new ScrollViewer { Content = pickerContent, MaxHeight = 400 },
-                PrimaryButtonText = L("Confirm"),
-                CloseButtonText = L("Cancel"),
-                XamlRoot = _window.Content.XamlRoot,
-                RequestedTheme = ElementTheme.Dark,
-            };
-
-            var pickerResult = await DialogService.ShowSafeAsync(pickerDialog);
-            if (pickerResult != ContentDialogResult.Primary || radioButtons.SelectedItem is not string pickedVersion)
-                return false;
+            var pickedVersion = pick != null ? pick.LegacyVersion : await PickLegacyVersionAsync(
+                L("Select Legacy ReShade Version"),
+                L("⚠ Older ReShade versions may not support newer addons.\nThe game will be excluded from automatic ReShade updates."));
+            if (pickedVersion == null) return false;
 
             bool legacyIsVulkan = card.RequiresVulkanInstall;
-            if (legacyIsVulkan
+            if (legacyIsVulkan && pick == null
                 && !await ConfirmVulkanChannelAsync(L("Switching to ReShade {0} will change it for ALL Vulkan games.", pickedVersion)))
                 return false;
 
@@ -193,7 +178,7 @@ public partial class DetailPanelBuilder
             }
 
             // Clear No Addons mode if active (legacy is an addon build)
-            var targetCardLegacy = FindCard(capturedName);
+            var targetCardLegacy = FindCard(card, capturedName);
             if (targetCardLegacy != null && targetCardLegacy.UseNormalReShade)
                 _window.ViewModel.SetUseNormalReShade(targetCardLegacy, false);
 
@@ -212,7 +197,7 @@ public partial class DetailPanelBuilder
 
         // ── "Legacy No Addons..." opens the version picker for builds without add-on support ──
         if (selected == RsChannelLegacyNoAddonItem)
-            return await ApplyLegacyNoAddonChannelAsync(card, capturedName);
+            return await ApplyLegacyNoAddonChannelAsync(card, capturedName, pick);
 
         // ── An active legacy version picked again: nothing to do ──
         if (selected != "Stable" && selected != "Nightly" && selected != "No Addons" && selected != "Custom"
@@ -221,13 +206,13 @@ public partial class DetailPanelBuilder
 
         // ── "Custom" — use user-supplied ReShade DLLs ──
         if (selected == "Custom")
-            return await ApplyCustomRsChannelAsync(card, capturedName);
+            return await ApplyCustomRsChannelAsync(card, capturedName, pick);
 
         // ── "No Addons" — switch to normal (non-addon) ReShade ──
         if (selected == "No Addons")
         {
             CrashReporter.Log($"[DetailPanelBuilder.RSChannel] '{capturedName}' → No Addons mode");
-            var targetCardNoAddon = FindCard(capturedName);
+            var targetCardNoAddon = FindCard(card, capturedName);
             // Also from a legacy version without add-ons: the flag is already on, only the build changes
             bool fromLegacyNoAddon = targetCardNoAddon != null && targetCardNoAddon.UseNormalReShade
                 && AuxInstallService.IsLegacyNoAddonChannel(_window.ViewModel.GetReShadeChannelOverride(capturedName, card.Source ?? ""));
@@ -245,7 +230,7 @@ public partial class DetailPanelBuilder
         }
 
         // ── Switching away from "No Addons" — re-enable addon ReShade ──
-        var targetCard = FindCard(capturedName);
+        var targetCard = FindCard(card, capturedName);
         if (targetCard != null && targetCard.UseNormalReShade)
         {
             CrashReporter.Log($"[DetailPanelBuilder.RSChannel] '{capturedName}' → leaving No Addons mode, re-enabling addon support");
@@ -258,7 +243,7 @@ public partial class DetailPanelBuilder
         if (targetCard?.RequiresVulkanInstall == true)
         {
             // ── Vulkan game: affects ALL Vulkan games ──
-            if (channelValue != null
+            if (channelValue != null && pick == null
                 && !await ConfirmVulkanChannelAsync(L("Changing the channel for this game will change it for ALL Vulkan games.")))
                 return false;
 
@@ -299,41 +284,15 @@ public partial class DetailPanelBuilder
     /// to No Addons (which removes RenoDX, ReLimiter and Display Commander, as the No Addons channel does) and
     /// pinned to that version, like a legacy version with add-ons.
     /// </summary>
-    private async Task<bool> ApplyLegacyNoAddonChannelAsync(GameCardViewModel card, string capturedName)
+    private async Task<bool> ApplyLegacyNoAddonChannelAsync(GameCardViewModel card, string capturedName, RsChannelPick? pick)
     {
         if (card.RequiresVulkanInstall) return false; // not offered for Vulkan games
-        var legacyVersions = _window.ViewModel.Manifest?.LegacyReShadeAvailable;
-        if (legacyVersions == null || legacyVersions.Count == 0) return false;
-
-        var radioButtons = new RadioButtons { MaxColumns = 1 };
-        foreach (var ver in legacyVersions)
-            radioButtons.Items.Add(ver);
-
-        var pickerContent = new StackPanel { Spacing = 12 };
-        pickerContent.Children.Add(new TextBlock
-        {
-            Text = L("An older ReShade version without add-on support, for games whose anti-cheat blocks add-ons.\n"
-                 + "RenoDX, ReLimiter and Display Commander need add-ons and are removed from this game.\n"
-                 + "The game will be excluded from automatic ReShade updates."),
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
-            FontSize = 12,
-        });
-        pickerContent.Children.Add(radioButtons);
-
-        var pickerDialog = new ContentDialog
-        {
-            Title = L("Select Legacy ReShade Version (No Addons)"),
-            Content = new ScrollViewer { Content = pickerContent, MaxHeight = 400 },
-            PrimaryButtonText = L("Confirm"),
-            CloseButtonText = L("Cancel"),
-            XamlRoot = _window.Content.XamlRoot,
-            RequestedTheme = ElementTheme.Dark,
-        };
-
-        if (await DialogService.ShowSafeAsync(pickerDialog) != ContentDialogResult.Primary
-            || radioButtons.SelectedItem is not string pickedVersion)
-            return false;
+        var pickedVersion = pick != null ? pick.LegacyVersion : await PickLegacyVersionAsync(
+            L("Select Legacy ReShade Version (No Addons)"),
+            L("An older ReShade version without add-on support, for games whose anti-cheat blocks add-ons.\n"
+            + "RenoDX, ReLimiter and Display Commander need add-ons and are removed from this game.\n"
+            + "The game will be excluded from automatic ReShade updates."));
+        if (pickedVersion == null) return false;
 
         var channel = AuxInstallService.MakeLegacyNoAddonChannel(pickedVersion);
         if (!AuxInstallService.IsLegacyVersionCached(channel)
@@ -343,7 +302,7 @@ public partial class DetailPanelBuilder
             return false;
         }
 
-        var target = FindCard(capturedName);
+        var target = FindCard(card, capturedName);
         if (target == null) return false;
 
         CrashReporter.Log($"[DetailPanelBuilder.RSChannel] '{capturedName}' → legacy {channel}");
@@ -359,10 +318,42 @@ public partial class DetailPanelBuilder
         return true;
     }
 
-    private async Task<bool> ApplyCustomRsChannelAsync(GameCardViewModel card, string capturedName)
+    /// <summary>The "Legacy..." version picker. Null = cancelled, or the manifest lists no versions.</summary>
+    private async Task<string?> PickLegacyVersionAsync(string title, string note)
     {
-        CrashReporter.Log($"[DetailPanelBuilder.RSChannel] '{capturedName}' → Custom ReShade");
+        var legacyVersions = _window.ViewModel.Manifest?.LegacyReShadeAvailable;
+        if (legacyVersions == null || legacyVersions.Count == 0) return null;
 
+        var radioButtons = new RadioButtons { MaxColumns = 1 };
+        foreach (var ver in legacyVersions)
+            radioButtons.Items.Add(ver);
+
+        var pickerContent = new StackPanel { Spacing = 12 };
+        pickerContent.Children.Add(new TextBlock
+        {
+            Text = note,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+            FontSize = 12,
+        });
+        pickerContent.Children.Add(radioButtons);
+
+        var pickerDialog = new ContentDialog
+        {
+            Title = title,
+            Content = new ScrollViewer { Content = pickerContent, MaxHeight = 400 },
+            PrimaryButtonText = L("Confirm"),
+            CloseButtonText = L("Cancel"),
+            XamlRoot = _window.Content.XamlRoot,
+            RequestedTheme = ElementTheme.Dark,
+        };
+        return await DialogService.ShowSafeAsync(pickerDialog) == ContentDialogResult.Primary
+            ? radioButtons.SelectedItem as string : null;
+    }
+
+    /// <summary>The "Custom" file picker (RHI's custom ReShade folder). Null = cancelled, or the folder has no DLLs.</summary>
+    private async Task<string?> PickCustomReShadeAsync(string customKey)
+    {
         var customDir = DlssStreamlineService.RsCustomDir;
         string[] dllFiles;
         try
@@ -416,12 +407,11 @@ public partial class DetailPanelBuilder
                 XamlRoot = _window.Content.XamlRoot,
                 RequestedTheme = ElementTheme.Dark,
             });
-            return false;
+            return null;
         }
 
         // ── Picker dialog with all DLL files; pre-select the previous pick if it's still there ──
         string? previousSelection = null;
-        var customKey = GameKey.FromCard(capturedName, card.Source ?? "").ToKey();
         if (_gameNameService.CustomReShadeSelection.TryGetValue(customKey, out var prevSel)
             && dllFiles.Any(f => Path.GetFileName(f).Equals(prevSel, StringComparison.OrdinalIgnoreCase)))
             previousSelection = prevSel;
@@ -448,16 +438,23 @@ public partial class DetailPanelBuilder
             RequestedTheme = ElementTheme.Dark,
             Content = new ScrollViewer { Content = pickerPanel, MaxHeight = 400 },
         });
-        if (pickerResult != ContentDialogResult.Primary
-            || radioButtons.SelectedItem is not string selectedFilename || string.IsNullOrEmpty(selectedFilename))
-            return false;
+        return pickerResult == ContentDialogResult.Primary && radioButtons.SelectedItem is string { Length: > 0 } picked
+            ? picked : null;
+    }
 
-        var targetCardCustom = FindCard(capturedName);
+    private async Task<bool> ApplyCustomRsChannelAsync(GameCardViewModel card, string capturedName, RsChannelPick? pick)
+    {
+        CrashReporter.Log($"[DetailPanelBuilder.RSChannel] '{capturedName}' → Custom ReShade");
+        var customKey = GameKey.FromCard(capturedName, card.Source ?? "").ToKey();
+        var selectedFilename = pick != null ? pick.CustomFile : await PickCustomReShadeAsync(customKey);
+        if (string.IsNullOrEmpty(selectedFilename)) return false;
+
+        var targetCardCustom = FindCard(card, capturedName);
 
         if (targetCardCustom?.RequiresVulkanInstall == true)
         {
             // Vulkan game: affects ALL Vulkan games
-            if (!await ConfirmVulkanChannelAsync(L("Changing the channel for this game will change it for ALL Vulkan games.")))
+            if (pick == null && !await ConfirmVulkanChannelAsync(L("Changing the channel for this game will change it for ALL Vulkan games.")))
                 return false;
 
             _gameNameService.CustomReShadeSelection[customKey] = selectedFilename;
@@ -547,7 +544,7 @@ public partial class DetailPanelBuilder
             selected = "Global";
 
         _window.ViewModel.SetPerGameShaderMode(capturedName, selected, card.Source ?? "");
-        _window.ViewModel.DeployShadersForCard(capturedName);
+        _ = _window.ViewModel.DeployShadersForCardAsync(FindCard(card, capturedName) ?? card);
         return true;
     }
 
@@ -580,7 +577,7 @@ public partial class DetailPanelBuilder
             selected = "Global";
 
         _window.ViewModel.SetPerGameAddonMode(capturedName, selected, card.Source ?? "");
-        _window.ViewModel.DeployAddonsForCard(capturedName);
+        _ = _window.ViewModel.DeployAddonsForCardAsync(FindCard(card, capturedName) ?? card);
         return true;
     }
 
@@ -595,7 +592,7 @@ public partial class DetailPanelBuilder
         var selected = await PresetPopupHelper.ShowAsync(_window.Content.XamlRoot);
         if (selected == null || selected.Count == 0) return false;
 
-        var targetCard = FindCard(capturedName);
+        var targetCard = FindCard(card, capturedName);
         if (targetCard == null || string.IsNullOrEmpty(targetCard.InstallPath)) return false;
 
         int count = PresetPopupHelper.DeployPresets(selected, targetCard.InstallPath);
