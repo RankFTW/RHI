@@ -1011,7 +1011,17 @@ public partial class MainViewModel
                         usesSdrPath: dbEntry.UsesSdrPath,
                         upgradeOverride: upgradeOverride);
 
-                    _crashReporter.Log($"[MainViewModel.InstallModAsync] DB UEE config for '{card.GameName}': Method={dbEntry.Method}, SdrPath={dbEntry.UsesSdrPath}, UpgradeKey={dbEntry.UpgradeIniKey ?? "none"}");
+                    // Apply all parsed DB upgrade / INI entries (including Proxy_Revert_State, Upgrade_UseSCRGB, etc.)
+                    var parsedUpgrades = dbEntry.ParsedUpgrades;
+                    if (parsedUpgrades.Count > 0)
+                    {
+                        var extraOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var (k, v) in parsedUpgrades)
+                            extraOverrides[k] = v;
+                        AuxInstallService.ApplyRenodxIniOverrides(card.InstallPath, extraOverrides, forceOverwrite: true);
+                    }
+
+                    _crashReporter.Log($"[MainViewModel.InstallModAsync] DB UEE config for '{card.GameName}': Method={dbEntry.Method}, SdrPath={dbEntry.UsesSdrPath}, Upgrades={parsedUpgrades.Count}");
                 }
                 else
                 {

@@ -8,6 +8,7 @@
 ## v2.9.6.10 Beta
 
 ### Changes
+- **UE-Extended DB supports Proxy_Revert_State and multi-entry INI overrides.** `RenoDXdb-unreal.json` entries (and the RHIDB Editor) can now configure `Proxy_Revert_State` (`0` Off / `1` On) and multiple `[renodx]` upgrade/flag keys per Unreal Engine game, applied automatically during UE-Extended installs.
 - **Direct download links & wiki links in Available Mods.** Clicking a tick in **Available Mods** now downloads the mod file directly (including generic UE-Extended, Unity and Source addons, instead of opening the RenoDX wiki page), while the counts at the top (**RenoDX Mods**, **Luma Mods**, **Ultra+ Mods**) are now clickable links to each wiki/games page.
 - **Merged combined multi-game entries in Available Mods.** Combined wiki listings (such as *Borderlands 2 & The Pre-Sequel* / *Borderlands 2 and The Pre-Sequel*, *Metro Redux*, and *Dishonored 2 + Death of the Outsider*) are now expanded and merged into their individual game rows so each game shows both RenoDX and Luma availability cleanly without duplicate combined rows (thanks to S1l3ntSN00P).
 

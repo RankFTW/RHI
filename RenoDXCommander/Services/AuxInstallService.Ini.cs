@@ -480,7 +480,7 @@ public partial class AuxInstallService
         {
             keys = new[]
             {
-                "DumpLUTShaders", "ForceBorderless", "PreventFullscreen", "SettingsMode",
+                "DumpLUTShaders", "ForceBorderless", "PreventFullscreen", "Proxy_Revert_State", "SettingsMode",
                 "Upgrade_B10G10R10A2_UNORM", "Upgrade_B8G8R8A8_TYPELESS", "Upgrade_B8G8R8A8_UNORM",
                 "Upgrade_B8G8R8A8_UNORM_SRGB", "Upgrade_CopyDestinations",
                 "Upgrade_R10G10B10A2_TYPELESS", "Upgrade_R10G10B10A2_UNORM",

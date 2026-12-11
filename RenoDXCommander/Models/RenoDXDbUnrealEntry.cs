@@ -94,6 +94,60 @@ public class RenoDXDbUnrealEntry
         }
     }
 
+    /// <summary>
+    /// Parses all (INI key, INI value) pairs from the Upgrades field.
+    /// Handles both bare pixel format names (e.g. "`B8G8R8A8_TYPELESS` `Output Size`" → ("Upgrade_B8G8R8A8_TYPELESS", "1"))
+    /// and direct [renodx] keys (e.g. "`Proxy_Revert_State` `0`", "`Upgrade_UseSCRGB` `1`").
+    /// Works across all Method values so per-game INI flags like Proxy_Revert_State apply even on "native" or "ini" games.
+    /// </summary>
+    [JsonIgnore]
+    public List<(string Key, string Value)> ParsedUpgrades
+    {
+        get
+        {
+            var result = new List<(string, string)>();
+            if (string.IsNullOrWhiteSpace(Upgrades)) return result;
+
+            var tokens = ParseBacktickTokens(Upgrades);
+            for (int i = 0; i + 1 < tokens.Count; i++)
+            {
+                var rawKey = tokens[i];
+                var rawVal = tokens[i + 1];
+                var mappedVal = MapUpgradeValue(rawVal);
+                if (mappedVal == null) continue;
+                i++; // consume value token
+
+                var iniKey = IsDirectIniKey(rawKey)
+                    ? rawKey.Replace(" ", "_")
+                    : "Upgrade_" + rawKey.Replace(" ", "_");
+                result.Add((iniKey, mappedVal));
+            }
+            return result;
+        }
+    }
+
+    private static bool IsDirectIniKey(string token) =>
+        token.StartsWith("Upgrade_", StringComparison.OrdinalIgnoreCase)
+        || token.Equals("Proxy_Revert_State", StringComparison.OrdinalIgnoreCase)
+        || token.Equals("ForceBorderless", StringComparison.OrdinalIgnoreCase)
+        || token.Equals("PreventFullscreen", StringComparison.OrdinalIgnoreCase)
+        || token.Equals("SettingsMode", StringComparison.OrdinalIgnoreCase)
+        || token.Equals("Set_Path", StringComparison.OrdinalIgnoreCase)
+        || token.Equals("FxUpgradeRender", StringComparison.OrdinalIgnoreCase);
+
+    private static string? MapUpgradeValue(string token)
+    {
+        var lower = token.Trim().ToLowerInvariant();
+        return lower switch
+        {
+            "output size"  => "1",
+            "output ratio" => "2",
+            "any size"     => "3",
+            _ when lower.Length > 0 && lower.All(char.IsDigit) => lower,
+            _ => null,
+        };
+    }
+
     private static List<string> ParseBacktickTokens(string input)
     {
         var tokens = new List<string>();

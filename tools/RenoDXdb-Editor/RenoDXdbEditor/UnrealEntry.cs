@@ -99,6 +99,7 @@ public class UnrealEntry : INotifyPropertyChanged
         "Upgrade_CopyDestinations",
         "Upgrade_SwapChainCompatibility",
         "Upgrade_UseSCRGB",
+        "Proxy_Revert_State",
     ];
 
     /// <summary>
