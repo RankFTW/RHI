@@ -89,6 +89,8 @@ public static class RtxVideoService
 
     private static readonly object Gate = new();
     private static bool _loadTried;
+    private static bool _appDllFailed; // true when NVIDIA App's NvCpl.dll failed to load/init/read (e.g. leftover after uninstall)
+    private static IntPtr _loadedHandle;
     private static InitFn? _init;
     private static CloseFn? _close;
     private static SettingFn? _get;
@@ -108,46 +110,119 @@ public static class RtxVideoService
         return null;
     }
 
-    /// <summary>The driver's own nvcpl.dll (System32), or null.</summary>
+    /// <summary>The driver's own nvcpl.dll (System32, or DriverStore fallback on DCH installs), or null.</summary>
     private static string? FindDriverNvCplDll()
     {
         var path = Path.Combine(Environment.SystemDirectory, "nvcpl.dll");
-        return File.Exists(path) ? path : null;
-    }
-
-    private static bool EnsureLoaded()
-    {
-        if (_loadTried) return _get != null;
-        _loadTried = true;
-        var path = FindNvCplDll();
-        if (path == null)
-        {
-            path = FindDriverNvCplDll();
-            if (path == null)
-            {
-                CrashReporter.Log("[RtxVideoService.EnsureLoaded] Neither the NVIDIA App's NvCpl.dll nor the driver's nvcpl.dll found");
-                return false;
-            }
-            _driverDll = true;
-            CrashReporter.Log("[RtxVideoService.EnsureLoaded] NVIDIA App not installed — using the driver's nvcpl.dll (Super Resolution + HDR on/off only)");
-        }
+        if (File.Exists(path)) return path;
         try
         {
-            var lib = NativeLibrary.Load(path);
+            var repo = Path.Combine(Environment.SystemDirectory, "DriverStore", "FileRepository");
+            if (Directory.Exists(repo))
+            {
+                string? best = null;
+                DateTime bestTime = DateTime.MinValue;
+                foreach (var dir in Directory.EnumerateDirectories(repo, "nv*"))
+                {
+                    var candidate = Path.Combine(dir, "nvcpl.dll");
+                    if (!File.Exists(candidate)) continue;
+                    var wt = File.GetLastWriteTimeUtc(candidate);
+                    if (wt > bestTime) { bestTime = wt; best = candidate; }
+                }
+                if (best != null) return best;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[RtxVideoService.FindDriverNvCplDll] DriverStore scan failed — {ex.Message}");
+        }
+        return null;
+    }
+
+    private static void UnloadCurrent()
+    {
+        _init = null;
+        _close = null;
+        _get = null;
+        _set = null;
+        _execute = null;
+        _driverDll = false;
+        if (_loadedHandle != IntPtr.Zero)
+        {
+            try { NativeLibrary.Free(_loadedHandle); }
+            catch (Exception ex) { CrashReporter.Log($"[RtxVideoService.UnloadCurrent] Free failed — {ex.Message}"); }
+            _loadedHandle = IntPtr.Zero;
+        }
+    }
+
+    private static bool TryLoadDll(string path, bool isDriverDll)
+    {
+        IntPtr lib = IntPtr.Zero;
+        try
+        {
+            lib = NativeLibrary.Load(path);
             _init = Marshal.GetDelegateForFunctionPointer<InitFn>(NativeLibrary.GetExport(lib, "NvCplApiInit"));
             _close = Marshal.GetDelegateForFunctionPointer<CloseFn>(NativeLibrary.GetExport(lib, "NvCplApiClose"));
             _get = Marshal.GetDelegateForFunctionPointer<SettingFn>(NativeLibrary.GetExport(lib, "NvCplApiGetSetting"));
             _set = Marshal.GetDelegateForFunctionPointer<SettingFn>(NativeLibrary.GetExport(lib, "NvCplApiSetSetting"));
             _execute = Marshal.GetDelegateForFunctionPointer<ExecuteFn>(NativeLibrary.GetExport(lib, "NvCplApiExecute"));
-            CrashReporter.Log($"[RtxVideoService.EnsureLoaded] Loaded {path}");
+            _loadedHandle = lib;
+            _driverDll = isDriverDll;
+            CrashReporter.Log($"[RtxVideoService.EnsureLoaded] Loaded {path} (driverDll={isDriverDll})");
             return true;
         }
         catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException or ArgumentException)
         {
-            _get = null;
-            CrashReporter.Log($"[RtxVideoService.EnsureLoaded] Failed — {ex.Message}");
+            if (lib != IntPtr.Zero)
+            {
+                try { NativeLibrary.Free(lib); } catch { }
+            }
+            UnloadCurrent();
+            CrashReporter.Log($"[RtxVideoService.EnsureLoaded] Failed to load {path} — {ex.Message}");
             return false;
         }
+    }
+
+    private static bool EnsureLoaded()
+    {
+        var appPath = FindNvCplDll();
+
+        // If the NVIDIA App was uninstalled while RHI was running, unload its DLL and fall back to the driver's nvcpl.dll
+        if (_get != null && !_driverDll && appPath == null)
+        {
+            CrashReporter.Log("[RtxVideoService.EnsureLoaded] NVIDIA App removed — falling back to driver's nvcpl.dll");
+            UnloadCurrent();
+            _loadTried = false;
+            _appDllFailed = false;
+        }
+        // If the NVIDIA App was installed while RHI was running, upgrade from the driver's nvcpl.dll
+        else if (_get != null && _driverDll && appPath != null && !_appDllFailed)
+        {
+            CrashReporter.Log("[RtxVideoService.EnsureLoaded] NVIDIA App detected — switching to NVIDIA App NvCpl.dll");
+            UnloadCurrent();
+            _loadTried = false;
+        }
+        // If the NVIDIA App was completely removed after a previous App DLL failure, clear the failure flag
+        if (appPath == null) _appDllFailed = false;
+
+        if (_loadTried && _get != null) return true;
+        _loadTried = true;
+
+        if (appPath != null && !_appDllFailed)
+        {
+            if (TryLoadDll(appPath, isDriverDll: false)) return true;
+            _appDllFailed = true;
+            CrashReporter.Log("[RtxVideoService.EnsureLoaded] NVIDIA App NvCpl.dll unusable — falling back to driver's nvcpl.dll");
+        }
+
+        var drvPath = FindDriverNvCplDll();
+        if (drvPath == null)
+        {
+            CrashReporter.Log("[RtxVideoService.EnsureLoaded] Neither the NVIDIA App's NvCpl.dll nor the driver's nvcpl.dll found");
+            return false;
+        }
+        CrashReporter.Log("[RtxVideoService.EnsureLoaded] Using the driver's nvcpl.dll (Super Resolution + HDR on/off only)");
+        return TryLoadDll(drvPath, isDriverDll: true);
     }
 
     /// <summary>Runs <paramref name="body"/> inside NvCplApiInit / NvCplApiClose. Call from a background thread.</summary>
@@ -159,8 +234,25 @@ public static class RtxVideoService
             int rc = _init!(IntPtr.Zero, IntPtr.Zero);
             if (rc != 0)
             {
-                CrashReporter.Log($"[RtxVideoService.{caller}] NvCplApiInit failed ({rc})");
-                return null;
+                CrashReporter.Log($"[RtxVideoService.{caller}] NvCplApiInit failed ({rc}, driverDll={_driverDll})");
+                // If the NVIDIA App's DLL failed to initialize (e.g. leftover after uninstall), fall back to the driver's nvcpl.dll
+                if (!_driverDll)
+                {
+                    _appDllFailed = true;
+                    UnloadCurrent();
+                    _loadTried = false;
+                    if (!EnsureLoaded()) return null;
+                    rc = _init!(IntPtr.Zero, IntPtr.Zero);
+                    if (rc != 0)
+                    {
+                        CrashReporter.Log($"[RtxVideoService.{caller}] Fallback driver NvCplApiInit failed ({rc})");
+                        return null;
+                    }
+                }
+                else
+                {
+                    return null;
+                }
             }
             try { return body(); }
             finally { _close!(); }
@@ -197,16 +289,39 @@ public static class RtxVideoService
     private static int Apply() => _execute!(EXECUTE_APPLY, IntPtr.Zero, -1);
 
     /// <summary>Reads every setting (only SR mode + HDR on/off without the NVIDIA App). Null when the driver refuses.</summary>
-    public static RtxVideoState? Read() => Session("Read", () =>
+    public static RtxVideoState? Read()
     {
-        if (_driverDll) return ReadDriver();
+        var state = Session("Read", () => _driverDll ? ReadDriver() : ReadApp());
+        // If the NVIDIA App's DLL returned unavailable or unsupported (e.g. leftover DLL after uninstalling
+        // the NVIDIA App), fall back to the driver's own nvcpl.dll and re-read.
+        if ((state == null || (!state.SrSupported && !state.HdrSupported)) && !_driverDll)
+        {
+            lock (Gate)
+            {
+                if (!_driverDll)
+                {
+                    CrashReporter.Log("[RtxVideoService.Read] NVIDIA App NvCpl.dll returned unavailable/unsupported — falling back to driver's nvcpl.dll");
+                    _appDllFailed = true;
+                    UnloadCurrent();
+                    _loadTried = false;
+                }
+            }
+            var fallback = Session("ReadFallback", ReadDriver);
+            if (fallback != null && (fallback.SrSupported || fallback.HdrSupported))
+                return fallback;
+        }
+        return state;
+    }
+
+    private static RtxVideoState? ReadApp()
+    {
         var sr = new byte[BufferSize];
         int rcSr = Get(SR_INFO, sr, SR_INFO_SIZE);
         var hdr = new byte[BufferSize];
         int rcHdr = Get(HDR_INFO, hdr, HDR_INFO_SIZE);
         if (rcSr != 0 && rcHdr != 0)
         {
-            CrashReporter.Log($"[RtxVideoService.Read] Not available (sr={rcSr}, hdr={rcHdr})");
+            CrashReporter.Log($"[RtxVideoService.ReadApp] Not available (sr={rcSr}, hdr={rcHdr})");
             return null;
         }
         GetInt(SR_STATUS, out int status);
@@ -228,7 +343,7 @@ public static class RtxVideoService
             HdrPeakMax: I(hdr, HDR_PEAK_MAX),
             SrIndicator: (flags & FlagSrIndicator) != 0,
             HdrIndicator: (flags & FlagHdrIndicator) != 0);
-    });
+    }
 
     private static RtxVideoState? ReadDriver()
     {
@@ -239,8 +354,12 @@ public static class RtxVideoService
             CrashReporter.Log($"[RtxVideoService.ReadDriver] Not available (sr={rcSr}, hdr={rcHdr})");
             return null;
         }
-        bool srSup = rcSr == 0 && GetInt(DRV_SR_SUPPORTED, out int a) == 0 && a != 0;
-        bool hdrSup = rcHdr == 0 && GetInt(DRV_HDR_SUPPORTED, out int b) == 0 && b != 0;
+        int rcSrSup = GetInt(DRV_SR_SUPPORTED, out int a);
+        int rcHdrSup = GetInt(DRV_HDR_SUPPORTED, out int b);
+        bool srSup = rcSr == 0 && ((rcSrSup == 0 && a != 0) || mode != 0);
+        bool hdrSup = rcHdr == 0 && ((rcHdrSup == 0 && b != 0) || hdr != 0);
+        if (!srSup || !hdrSup)
+            CrashReporter.Log($"[RtxVideoService.ReadDriver] Support flags: sr=(rc={rcSr}, mode={mode}, supRc={rcSrSup}, sup={a}), hdr=(rc={rcHdr}, val={hdr}, supRc={rcHdrSup}, sup={b})");
         int srStatus = GetInt(DRV_SR_STATUS, out int ss) == 0 ? ss : 0;
         int hdrStatus = GetInt(DRV_HDR_STATUS, out int hs) == 0 ? (hs != 0 ? 1 : 0) : -1;
         int flags = ReadDriverIndicatorFlags();
