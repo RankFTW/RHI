@@ -705,14 +705,15 @@ public class LumaService : ILumaService
 
             using var archive = ZipFile.OpenRead(cachePath);
             format = DetectZipFormat(archive, prefix: "");
-            CrashReporter.Log($"[LumaService.Install] '{fileName}' is the {format} format");
+            bool hasBundledDgVoodoo = archive.Entries.Any(e => e.Name.Equals("dgVoodoo.conf", StringComparison.OrdinalIgnoreCase));
+            CrashReporter.Log($"[LumaService.Install] '{fileName}' is the {format} format{(hasBundledDgVoodoo ? " (bundled dgVoodoo2)" : "")}");
             if (beforeExtract != null && await beforeExtract(format) is { } refusal)
                 throw new LumaInstallRefusedException(refusal);
 
             foreach (var entry in archive.Entries)
             {
                 if (string.IsNullOrEmpty(entry.Name)) continue; // skip directory entries
-                if (SkipArchiveFile(entry.Name, entry.FullName, format)) continue;
+                if (SkipArchiveFile(entry.Name, entry.FullName, format, hasBundledDgVoodoo)) continue;
 
                 // Route .addon files to the addon deploy path
                 var isAddonFile = LumaPackage.IsAddonFile(entry.Name);
@@ -726,6 +727,7 @@ public class LumaService : ILumaService
 
                 Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
                 if (IsStandaloneDll(entry.FullName, format)) BackUpBeforeStandaloneDll(destPath, previous);
+                else if (hasBundledDgVoodoo && IsDgVoodooWrapperDll(entry.Name)) AuxInstallService.SentinelBackup(destPath);
                 entry.ExtractToFile(destPath, overwrite: true);
                 installedFiles.Add(entry.FullName);
             }
@@ -826,10 +828,10 @@ public class LumaService : ILumaService
         {
             // Skip ReShade DLLs — RHI now manages ReShade independently for Luma games.
             // Old records may have dxgi.dll etc. tracked from before this change.
-            // Exception: D3D9.dll deployed by dgVoodoo2 goes through the sentinel pattern
+            // Exception: D3D9.dll / D3D8.dll deployed by dgVoodoo2 goes through the sentinel pattern
             // and must be processed (not skipped) — detect by presence of our sentinel file.
             var fileName = Path.GetFileName(relPath);
-            if (fileName.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase))
+            if (IsDgVoodooWrapperDll(fileName))
             {
                 // If RHI deployed this via dgVoodoo (sentinel exists), fall through to normal
                 // file handling so SentinelRestore can clean it up correctly.
@@ -852,7 +854,6 @@ public class LumaService : ILumaService
             else if (fileName.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)
                 || fileName.Equals("d3d11.dll", StringComparison.OrdinalIgnoreCase)
                 || fileName.Equals("d3d12.dll", StringComparison.OrdinalIgnoreCase)
-                || fileName.Equals("d3d8.dll", StringComparison.OrdinalIgnoreCase)
                 || fileName.Equals("opengl32.dll", StringComparison.OrdinalIgnoreCase))
             {
                 CrashReporter.Log($"[LumaService.Uninstall] Skipping RHI-managed ReShade DLL '{relPath}'");
@@ -942,15 +943,23 @@ public class LumaService : ILumaService
 
     // ── Standalone format (docs/luma-standalone-plan.md) ─────────────────────────
 
+    /// <summary>dgVoodoo2's DX9 / DX8 wrapper names (only dgVoodoo2's when dgVoodoo.conf is in the same archive).</summary>
+    private static bool IsDgVoodooWrapperDll(string fileName) =>
+        fileName.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase)
+        || fileName.Equals("d3d8.dll", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Files an install leaves out: reshade.ini (RHI deploys its own), ReShade DLLs (RHI installs its own ReShade)
     /// and nvngx_dlss.dll (RHI deploys the newest). In the standalone format the root dxgi.dll is Luma and is kept.
     /// </summary>
-    private static bool SkipArchiveFile(string fileName, string relativePath, LumaFormat format)
+    private static bool SkipArchiveFile(string fileName, string relativePath, LumaFormat format, bool hasBundledDgVoodoo = false)
     {
         if (fileName.Equals("reshade.ini", StringComparison.OrdinalIgnoreCase)) return true;
         if (fileName.Equals("nvngx_dlss.dll", StringComparison.OrdinalIgnoreCase)) return true;
         if (IsStandaloneDll(relativePath, format)) return false;
+        // When the archive bundles dgVoodoo2 (dgVoodoo.conf), d3d9.dll / d3d8.dll are dgVoodoo2's
+        // DX9/DX8->DX11 wrappers (NOT ReShade) and must be extracted as-is; ReShade goes in dxgi.dll.
+        if (hasBundledDgVoodoo && IsDgVoodooWrapperDll(fileName)) return false;
         return fileName.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)
             || fileName.Equals("d3d11.dll", StringComparison.OrdinalIgnoreCase)
             || fileName.Equals("d3d12.dll", StringComparison.OrdinalIgnoreCase)
@@ -1509,7 +1518,11 @@ public class LumaService : ILumaService
             }
 
             format = DetectZipFormat(archive, prefix ?? "");
-            CrashReporter.Log($"[LumaService.InstallFromArchive] '{Path.GetFileName(archivePath)}' is the {format} format");
+            bool hasBundledDgVoodoo = archive.Entries.Any(e =>
+                !string.IsNullOrEmpty(e.Name)
+                && (string.IsNullOrEmpty(prefix) || e.FullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                && e.Name.Equals("dgVoodoo.conf", StringComparison.OrdinalIgnoreCase));
+            CrashReporter.Log($"[LumaService.InstallFromArchive] '{Path.GetFileName(archivePath)}' is the {format} format{(hasBundledDgVoodoo ? " (bundled dgVoodoo2)" : "")}");
             if (beforeExtract != null && await beforeExtract(format) is { } refusal)
                 throw new LumaInstallRefusedException(refusal);
 
@@ -1524,8 +1537,8 @@ public class LumaService : ILumaService
 
                 if (string.IsNullOrEmpty(relativePath)) continue;
 
-                // reshade.ini, ReShade DLLs (Luma's own dxgi.dll in the standalone format is kept), nvngx_dlss.dll
-                if (SkipArchiveFile(entry.Name, relativePath, format)) continue;
+                // reshade.ini, ReShade DLLs (Luma's own dxgi.dll in the standalone format and dgVoodoo2's d3d9/d3d8 are kept), nvngx_dlss.dll
+                if (SkipArchiveFile(entry.Name, relativePath, format, hasBundledDgVoodoo)) continue;
 
                 // Skip non-game files
                 if (entry.Name.Equals("README.txt", StringComparison.OrdinalIgnoreCase)
@@ -1548,6 +1561,7 @@ public class LumaService : ILumaService
 
                 Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
                 if (IsStandaloneDll(relativePath, format)) BackUpBeforeStandaloneDll(destPath, previous);
+                else if (hasBundledDgVoodoo && IsDgVoodooWrapperDll(entry.Name)) AuxInstallService.SentinelBackup(destPath);
                 entry.ExtractToFile(destPath, overwrite: true);
                 installedFiles.Add(relativePath);
             }
@@ -1631,7 +1645,8 @@ public class LumaService : ILumaService
                 var rootDxgi = Path.Combine(contentRoot, LumaPackage.StandaloneDll);
                 format = LumaPackage.Detect(Directory.GetFiles(contentRoot).Select(f => Path.GetFileName(f)),
                     File.Exists(rootDxgi) && AuxInstallService.IsReShadeFileStrict(rootDxgi));
-                CrashReporter.Log($"[LumaService.InstallFromArchive] '{Path.GetFileName(archivePath)}' is the {format} format");
+                bool hasBundledDgVoodoo = Directory.GetFiles(contentRoot, "dgVoodoo.conf", SearchOption.AllDirectories).Length > 0;
+                CrashReporter.Log($"[LumaService.InstallFromArchive] '{Path.GetFileName(archivePath)}' is the {format} format{(hasBundledDgVoodoo ? " (bundled dgVoodoo2)" : "")}");
                 if (beforeExtract != null && await beforeExtract(format) is { } refusal)
                     throw new LumaInstallRefusedException(refusal);
 
@@ -1647,7 +1662,7 @@ public class LumaService : ILumaService
                         || relativePath.Contains("(Debug)", StringComparison.OrdinalIgnoreCase)
                         || relativePath.Contains("(Optional)", StringComparison.OrdinalIgnoreCase)
                         || relativePath.Contains("(Alternatives)", StringComparison.OrdinalIgnoreCase)
-                        || SkipArchiveFile(fileName, relativePath, format))
+                        || SkipArchiveFile(fileName, relativePath, format, hasBundledDgVoodoo))
                         continue;
 
                     var isAddonFile = LumaPackage.IsAddonFile(fileName);
@@ -1661,6 +1676,7 @@ public class LumaService : ILumaService
 
                     Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
                     if (IsStandaloneDll(relativePath, format)) BackUpBeforeStandaloneDll(destPath, previous);
+                    else if (hasBundledDgVoodoo && IsDgVoodooWrapperDll(fileName)) AuxInstallService.SentinelBackup(destPath);
                     File.Copy(file, destPath, overwrite: true);
                     installedFiles.Add(relativePath);
                 }

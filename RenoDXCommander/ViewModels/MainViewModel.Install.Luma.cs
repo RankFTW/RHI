@@ -119,6 +119,16 @@ public partial class MainViewModel
                             ? SourceEngineSetup.ReShadeDll // Source mod: ReShade proxies DXVK's d3d9.dll
                             : ResolveAutoReShadeFilename(card.DetectedApis)));
 
+        // When dgVoodoo2 is present in the game folder (wrapping DX9/DX8 -> DX11), ReShade must hook
+        // dxgi.dll rather than competing with dgVoodoo2 for d3d9.dll / d3d8.dll.
+        if (forceFilename == null && !card.DllOverrideEnabled
+            && (string.Equals(rsFilenameOverride, "d3d9.dll", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(rsFilenameOverride, "d3d8.dll", StringComparison.OrdinalIgnoreCase))
+            && File.Exists(Path.Combine(card.InstallPath, "dgVoodoo.conf")))
+        {
+            rsFilenameOverride = "dxgi.dll";
+        }
+
         // Check for a foreign DLL at the name ReShade will actually use (after the ASI mode and
         // the OptiScaler / Display Commander coexistence renames), before overwriting it.
         {
@@ -1255,9 +1265,15 @@ public partial class MainViewModel
             _crashReporter.Log($"[ApplyLumaPostInstall] DLSS deploy failed for '{card.GameName}' — {ex.Message}");
         }
 
-        // Determine dgVoodoo2 need up-front so we can pass the correct ReShade filename
+        // Determine dgVoodoo2 need up-front so we can pass the correct ReShade filename.
+        // Also detect when the Luma archive itself already bundled dgVoodoo2 (dgVoodoo.conf + d3d9/d3d8.dll):
+        // in that case ReShade must still target dxgi.dll, and we preserve the archive's bundled dgVoodoo2.
+        bool hasBundledDgVoodoo = record.InstalledFiles.Any(f =>
+                Path.GetFileName(f).Equals("dgVoodoo.conf", StringComparison.OrdinalIgnoreCase))
+            && File.Exists(Path.Combine(card.InstallPath, "dgVoodoo.conf"));
         bool needsDgVoodoo = card.LumaMod?.RequiresDgVoodoo == true
             || _manifest?.LumaRequiresDgVoodoo?.Contains(card.GameName, StringComparer.OrdinalIgnoreCase) == true;
+        bool usesDgVoodoo = needsDgVoodoo || hasBundledDgVoodoo;
 
         if (record.Standalone)
         {
@@ -1277,17 +1293,18 @@ public partial class MainViewModel
 
             // Now install RHI's own ReShade (respects user's channel — Stable/Nightly)
             // Luma's bundled ReShade DLL was excluded from the zip — RHI manages ReShade.
-            // When dgVoodoo2 is being deployed: force ReShade to dxgi.dll so it hooks dgVoodoo's
-            // DX11 output rather than competing with dgVoodoo2 for the d3d9.dll slot.
+            // When dgVoodoo2 is present (bundled or deployed): force ReShade to dxgi.dll so it hooks
+            // dgVoodoo's DX11 output rather than competing with dgVoodoo2 for the d3d9.dll slot.
             DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("Installing ReShade..."));
-            await InstallReShadeInternalAsync(card, needsDgVoodoo ? "dxgi.dll" : null);
+            await InstallReShadeInternalAsync(card, usesDgVoodoo ? "dxgi.dll" : null);
         }
 
         // ── dgVoodoo2 (DX9→DX11 translation layer — required for some legacy games) ────
         // Must be deployed AFTER ReShade so we can confirm dxgi.dll is claimed by ReShade.
         // Auto-detected from the Luma wiki SpecialNotes column (RequiresDgVoodoo flag),
         // with the manifest list as a fallback/override for cases the scraper misses.
-        if (needsDgVoodoo && _manifest?.DgVoodooVersions?.Count > 0)
+        // Skip if the archive already bundled its own dgVoodoo2 + dgVoodoo.conf.
+        if (needsDgVoodoo && !hasBundledDgVoodoo && _manifest?.DgVoodooVersions?.Count > 0)
         {
             try
             {
