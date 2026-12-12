@@ -121,6 +121,7 @@ Without options these only read, and list what's available. Every option is chec
 | `.\RHI.Cli game set-folder <game> <path> [--move-mods] [--force]` | Change a game's install folder; `--move-mods` takes the installed mods along |
 | `.\RHI.Cli game reset-folder <game> [--move-mods] [--force]` | Go back to the detected install folder |
 | `.\RHI.Cli game overrides <game> [--exe <path>\|auto] [--api dx8..dx12\|vulkan\|opengl\|auto] [--bitness 32\|64\|auto] [--force]` | Read or set the launch executable, graphics API and bitness |
+| `.\RHI.Cli game size <game>` | Size on disk of the whole game folder, mods included |
 | `.\RHI.Cli game hide <game>` | Hide a game from the library |
 | `.\RHI.Cli game unhide <game>` | Unhide a hidden game |
 | `.\RHI.Cli game pin <game>` | Pin (favourite) a game |
@@ -168,6 +169,7 @@ Configure your MCP client with `"command": "<path-to>\\RHI.Cli.exe"` and `"args"
 | `rhi_refresh` | Rescan for games and components without restarting RHI |
 | `rhi_edit_game` | Remove a game, or change / reset its install folder |
 | `rhi_game_overrides` | Read or set a game's launch executable, graphics API and bitness |
+| `rhi_game_size` | Size on disk of the whole game folder |
 | `rhi_game_config` | Hide/unhide, pin/unpin, or read/set/clear launch arguments for a game |
 | `rhi_game_report` | Generate RHI's full diagnostic support report JSON for a game |
 | `rhi_launch_game` | Launch a game through RHI |

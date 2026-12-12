@@ -125,6 +125,7 @@ RHI.Cli game uninstall "<game>" [--keep-folder] [--ask-in-steam] --force    # un
 RHI.Cli game set-folder "<game>" "<path>" [--move-mods]    # change its install folder
 RHI.Cli game reset-folder "<game>" [--move-mods]           # back to the detected folder
 RHI.Cli game overrides "<game>" [--exe <path>|auto] [--api dx12|vulkan|auto] [--bitness 32|64|auto]
+RHI.Cli game size "<game>"    # size on disk of the whole game folder
 RHI.Cli refresh ["<game>"] [--full]          # rescan for games and components without a restart
 RHI.Cli custom-dll list ["<game>"]           # DLLs in RHI's custom DLL folder, and the ones in a game
 RHI.Cli custom-dll install SpecialK64.dll "<game>" --as dxgi.dll

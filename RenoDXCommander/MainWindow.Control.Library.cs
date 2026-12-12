@@ -11,7 +11,7 @@ namespace RenoDXCommander;
 public sealed partial class MainWindow
 {
     private static bool IsSettingsGameCommand(string command) => command is
-        "refresh" or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or
+        "refresh" or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size" or
         "custom-dll-list" or "custom-dll-install" or "custom-dll-uninstall" or "component-config" or
         "reshade-settings" or "reshade-write-all" or "optiscaler-settings" or "addons" or
         "tune-list" or "tune-options" or "tune-preset" or "tune" or "untune" or
@@ -26,6 +26,7 @@ public sealed partial class MainWindow
         "game-set-folder" => RunGameSetFolderForControlAsync(request),
         "game-reset-folder" => RunGameResetFolderForControlAsync(request),
         "game-overrides" => RunGameOverridesForControlAsync(request),
+        "game-size" => RunGameSizeForControlAsync(request),
         "custom-dll-list" => RunCustomDllListForControlAsync(request),
         "custom-dll-install" => RunCustomDllInstallForControlAsync(request),
         "custom-dll-uninstall" => RunCustomDllUninstallForControlAsync(request),
@@ -223,6 +224,24 @@ public sealed partial class MainWindow
                 ["deleteFolder"] = !keepFolder,
                 ["note"] = "RHI cleans up once the game is gone, and must stay open until then. The game is off the list when it's done.",
             });
+        });
+    }
+
+    /// <summary>The size of the whole game folder, measured now (read only).</summary>
+    private async Task<ControlReply> RunGameSizeForControlAsync(ControlRequest request)
+    {
+        var (card, error) = await FindControlGameAsync(request, needsFolder: false);
+        if (error != null) return error;
+        var root = ViewModel.StoreFolderOf(card);
+        if (await Task.Run(() => GameFolderSize.Measure(root, LifetimeToken)) is not { } bytes)
+            return ControlErrors.Refused($"The folder '{root}' doesn't exist or can't be read.");
+        return ControlReply.Success(new JsonObject
+        {
+            ["game"] = card.GameName,
+            ["store"] = card.Source,
+            ["folder"] = root,
+            ["bytes"] = bytes,
+            ["size"] = DataLocationMigrationService.FormatBytes(bytes),
         });
     }
 

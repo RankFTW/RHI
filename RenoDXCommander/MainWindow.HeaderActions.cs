@@ -14,8 +14,6 @@ public sealed partial class MainWindow
     internal TextBlock HeaderHdrText => DetailHdrToggleText;
     internal Button HeaderResButton => DetailResToggleBtn;
     internal TextBlock HeaderResText => DetailResToggleText;
-    internal Button HeaderHideButton => DetailHideBtn;
-    internal TextBlock HeaderHideText => DetailHideIcon;
     internal Button HeaderConfigButton => DetailAppDataBtn;
     internal Button HeaderNexusButton => DetailNexusModsBtn;
     internal Button HeaderPcgwButton => DetailPcgwBtn;
@@ -34,7 +32,6 @@ public sealed partial class MainWindow
     internal void HeaderToggleHdr(RoutedEventArgs e) => HdrToggle_Click(DetailHdrToggleBtn, e);
     internal void HeaderToggleRes(RoutedEventArgs e) => ResToggle_Click(DetailResToggleBtn, e);
     internal void HeaderFavourite(RoutedEventArgs e) => FavouriteButton_Click(DetailFavBtn, e);
-    internal void HeaderHide(RoutedEventArgs e) => HideButton_Click(DetailHideBtn, e);
     internal void HeaderOpenFolder(RoutedEventArgs e) => OpenFolder_Click(DetailFolderBtn, e);
     internal void HeaderOpenConfig(RoutedEventArgs e) => OpenAppData_Click(DetailAppDataBtn, e);
     internal void HeaderNexus(RoutedEventArgs e) => NexusModsLink_Click(DetailNexusModsBtn, e);

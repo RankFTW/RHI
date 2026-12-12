@@ -187,12 +187,13 @@ The list on the left is used by Classic+ and Tabs. Spotlight shows the same game
 
 ### Header
 
+- In Tabs and Spotlight, line by line: the name with the **Favourite** star and **Game settings** cog, the tags, **Tune game** / **Screenshots** (Screenshots in Spotlight only), the install path with the size of the whole game folder, **Open game folder** / **Open config folder**, then the links. Hide a game from its right-click menu.
 - The game's name, with the **Game settings** cog right after it (see [below](#game-settings-)) and the **Tune** button (**Tuned** once a game is tuned; see [Tune presets](#tune-presets)).
 - Install path, store and engine tags, graphics API and 32/64-bit tags, and mod author badges (click one to open the author's Ko-fi page where known). A controller icon beside 32-bit / 64-bit means [Gyro4All](#gyro4all-controller-gyro-aiming) is installed. A Graphics API you set yourself shows as **(override)**, and a **Launch args** tag appears when launch arguments are set.
 - **▶ Launch**, then the **HDR** and **RES** buttons (labelled **HDR on launch** and **Resolution switch** in Tabs and Spotlight). Purple means on. See [HDR auto-toggle](#hdr-auto-toggle).
 - The [display mode](#display-modes-monitor--tv) switch, when display modes are on.
 - Link buttons, shown when a page exists for the game: Nexus Mods, PCGamingWiki, ultrawide fix and Ultra+.
-- **Hide/Show**, **Favourite**, **Config** (opens the game's config folder, where RHI can find it) and **Browse** (opens the game folder).
+- In Classic+: **Hide/Show**, **Favourite**, **Config** (opens the game's config folder, where RHI can find it) and **Browse** (opens the game folder).
 - Click the engine tag on a game whose Unreal version is unclear to switch between "Unreal Engine" and "Unreal Engine 5" (this controls [DOF Fix](#dof-fix)).
 
 ### Sections
@@ -442,7 +443,7 @@ Right-click a game and choose **Uninstall game…** to uninstall the game itself
 ## Renaming, hiding and favourites
 
 - **Rename**: [Game settings ⚙](#game-settings-) → **Game name**, then press Enter. Your settings move with the game.
-- **Hide** and **Favourite**: the header buttons or the right-click menu. Saved per game and store.
+- **Hide** and **Favourite**: the right-click menu, or the header buttons (Hide: Classic+ only). Saved per game and store.
 - Some multi-game folders are split into separate entries by RHI's remote manifest.
 
 ## When a game moves

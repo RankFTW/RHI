@@ -1,6 +1,7 @@
-// DetailLayoutHost.Header.cs -- the Tabs layout's game header (mockup A): big title with favourite
-// star and Hide, tag chips, install path with Open folder / Config folder, links, a large Launch
-// split button and the HDR / Resolution toggles.
+// DetailLayoutHost.Header.cs -- the Tabs / Spotlight game header, one thing per line (user's order, Dec 2026):
+// title with favourite star and game settings cog; tag chips; Tune game / Screenshots (the chips' size); install path;
+// Open game folder / Open config folder; links. On the right a large Launch split button and the HDR / Resolution toggles.
+// Hide is in the game menu (right-click) only.
 // Like the Overview cards it holds no rules: it copies text, visibility and on/off state from the
 // Classic header controls (filled by DetailPanelBuilder.PopulateDetailPanel; those stay in the
 // window, hidden) and its buttons call the Classic buttons' handlers with them as sender.
@@ -20,11 +21,11 @@ internal sealed partial class DetailLayoutHost
     private TextBlock? _hTitle;
     private Button? _hFav;
     private FontIcon? _hFavIcon;
-    private Button? _hHide;
     private Button? _hShots;
     private Button? _hGameSettings;
     private Button? _hTune;       // Tune / Tuned (MainWindow.Tune.cs)
     private bool? _hTuneTuned;
+    private WrapPanel? _hActions; // Tune + Screenshots; hidden when the game has neither
     private WrapPanel? _hChips;
     private TextBlock? _hPath;
     private HyperlinkButton? _hConfig;
@@ -63,15 +64,9 @@ internal sealed partial class DetailLayoutHost
         TabsTheme.Apply(_hFav, FavLook(false), height: 36);
         _hFav.Click += (s, e) => { w.HeaderFavourite(e); RefreshHeaderSoon(); };
 
-        _hHide = new Button { Padding = new Thickness(12, 0, 12, 0) };
-        TabsTheme.Apply(_hHide, TabsTheme.IconButton with { Fg = TabsTheme.TextSecondary }, height: 36, fontSize: 12);
-        _hHide.Click += (s, e) => { w.HeaderHide(e); RefreshHeaderSoon(); };
-
         // Screenshots (Spotlight only): opens the game's screenshots in the side panel
-        _hShots = new Button { Width = 36, Padding = new Thickness(0), Content = TabsTheme.Icon("", 16) }; // photo
-        TabsTheme.Apply(_hShots, TabsTheme.IconButton with { Fg = TabsTheme.TextSecondary }, height: 36);
-        ToolTipService.SetToolTip(_hShots, L("Screenshots"));
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_hShots, L("Screenshots"));
+        _hShots = new Button { Content = L("Screenshots"), Padding = new Thickness(10, 0, 10, 0) };
+        ApplyActionLook(_hShots, TabsTheme.IconButton with { Fg = TabsTheme.TextControl });
         _hShots.Click += (s, e) => OpenPanel(ScreenshotsKey);
 
         // Game settings: per-game versions of Settings-page options (Spotlight: the side panel; Tabs: in place)
@@ -92,20 +87,20 @@ internal sealed partial class DetailLayoutHost
         var titleRow = new WrapPanel { HorizontalSpacing = 12, VerticalSpacing = 8 };
         titleRow.Children.Add(_hTitle);
         titleRow.Children.Add(_hFav);
-        titleRow.Children.Add(_hHide);
-        titleRow.Children.Add(_hShots);
         titleRow.Children.Add(_hGameSettings);
 
         // Tune: one-click preset for this game (MainWindow.Tune.cs decides what it shows and does)
-        _hTune = new Button { Content = L("Tune"), Padding = new Thickness(14, 0, 14, 0), Visibility = Visibility.Collapsed };
-        TabsTheme.Apply(_hTune, MainWindow.TuneLook, height: 36, fontSize: 12);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_hTune, L("Tune"));
+        _hTune = new Button { Content = L("Tune game"), Padding = new Thickness(10, 0, 10, 0), Visibility = Visibility.Collapsed };
+        ApplyActionLook(_hTune, MainWindow.TuneLook);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_hTune, L("Tune game"));
         _hTune.Click += async (s, e) =>
         {
             try { if (_hTune.Tag is ViewModels.GameCardViewModel c) await w.TuneButtonClickAsync(_hTune, c); }
             catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.Header] Tune — {ex.GetType().Name}: {ex.Message}"); }
         };
-        titleRow.Children.Add(_hTune);
+        _hActions = new WrapPanel { HorizontalSpacing = 6, VerticalSpacing = 6 };
+        _hActions.Children.Add(_hTune);
+        _hActions.Children.Add(_hShots);
 
         _hChips = new WrapPanel { HorizontalSpacing = 6, VerticalSpacing = 6 };
 
@@ -117,19 +112,20 @@ internal sealed partial class DetailLayoutHost
             TextWrapping = TextWrapping.WrapWholeWords,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        var openFolder = MakeLink(L("Open folder"), e => w.HeaderOpenFolder(e), 12, folderIcon: true);
-        _hConfig = MakeLink(L("Config folder"), e => w.HeaderOpenConfig(e), 12, folderIcon: true);
-        var pathRow = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 4 };
-        pathRow.Children.Add(_hPath);
-        pathRow.Children.Add(openFolder);
-        pathRow.Children.Add(_hConfig);
+        var openFolder = MakeLink(L("Open game folder"), e => w.HeaderOpenFolder(e), folderIcon: true);
+        _hConfig = MakeLink(L("Open config folder"), e => w.HeaderOpenConfig(e), folderIcon: true);
+        var folderRow = new WrapPanel { HorizontalSpacing = 16, VerticalSpacing = 4 };
+        folderRow.Children.Add(openFolder);
+        folderRow.Children.Add(_hConfig);
 
         _hLinks = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
 
         var left = new StackPanel { Spacing = 10, VerticalAlignment = VerticalAlignment.Top };
         left.Children.Add(titleRow);
         left.Children.Add(_hChips);
-        left.Children.Add(pathRow);
+        left.Children.Add(_hActions);
+        left.Children.Add(_hPath);
+        left.Children.Add(folderRow);
         left.Children.Add(_hLinks);
 
         // ── Right: Launch split button, HDR / Resolution toggles ─────────────
@@ -193,6 +189,13 @@ internal sealed partial class DetailLayoutHost
         Grid.SetColumn(right, 1);
         grid.Children.Add(right);
         return grid;
+    }
+
+    /// <summary>Tune game / Screenshots: buttons in the size and shape of the tag chips above them.</summary>
+    private static void ApplyActionLook(Button button, TabsTheme.Look look)
+    {
+        TabsTheme.Apply(button, look with { Bold = false }, height: 26, fontSize: 12);
+        button.CornerRadius = new CornerRadius(6);
     }
 
     private static TabsTheme.Look FavLook(bool on) => on
@@ -315,9 +318,6 @@ internal sealed partial class DetailLayoutHost
         }
         ToolTipService.SetToolTip(_hFav, fav ? L("Favourite. Click to remove it from Favourites.") : L("Add this game to Favourites"));
 
-        _hHide!.Content = w.HeaderHideText.Text;
-        ToolTipService.SetToolTip(_hHide, ToolTipService.GetToolTip(w.HeaderHideButton) as string);
-
         // Chips: store, engine, graphics APIs, bitness, then mod authors (blue)
         _hChips!.Children.Clear();
         if (w.HeaderSourceBadge.Visibility == Visibility.Visible && !string.IsNullOrWhiteSpace(w.HeaderSourceText.Text))
@@ -370,7 +370,7 @@ internal sealed partial class DetailLayoutHost
                     _hChips.Children.Add(chip);
                 }
 
-        _hPath!.Text = w.HeaderInstallPath.Text;
+        RefreshPath(card);
         _hConfig!.Visibility = w.HeaderConfigButton.Visibility;
 
         // Links: the same ones the Classic header shows for this game
@@ -420,14 +420,15 @@ internal sealed partial class DetailLayoutHost
         if (_hTune == null || !IsTabs) return;
         var (visible, text, tip, tuned, busy) = _window.TuneButtonState(card);
         _hTune.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        _hActions!.Visibility = visible || IsSpotlight ? Visibility.Visible : Visibility.Collapsed; // Screenshots is Spotlight's
         if (!visible) return;
         _hTune.Tag = card;
-        _hTune.Content = text;
+        _hTune.Content = tuned || busy ? text : L("Tune game");
         _hTune.IsEnabled = !busy;
         if (_hTuneTuned != tuned)
         {
             _hTuneTuned = tuned;
-            TabsTheme.Apply(_hTune, tuned ? MainWindow.TunedLook : MainWindow.TuneLook, height: 36, fontSize: 12);
+            ApplyActionLook(_hTune, tuned ? MainWindow.TunedLook : MainWindow.TuneLook);
         }
         ToolTipService.SetToolTip(_hTune, tip);
     }

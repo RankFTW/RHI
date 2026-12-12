@@ -100,7 +100,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
         bool longRunning = request.Command is "install" or "uninstall" or "update" or "check-updates"
                            or "dlss-quick-apply" or "dlss-swap" or "shaders-deploy" or "driver-check"
                            or "custom-dll-install" or "custom-dll-uninstall" or "reshade-settings" or "optiscaler-settings" or "addons"
-                           or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides"
+                           or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size"
                            || IsLongToolRequest(request.Command);
         var timeout = TimeSpan.FromSeconds(seconds ?? (bulk ? 1800 : longRunning ? 600 : (autoStart ? 90 : 30)));
         return new PipeCommand(request, timeout, null, autoStart);
@@ -248,6 +248,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     "uninstall" => new(v, "game-uninstall", rest[1], store, Options: options),
                     "reset-folder" => new(v, "game-reset-folder", rest[1], store, Options: options),
                     "overrides" => new(v, "game-overrides", rest[1], store, Options: options),
+                    "size" => new(v, "game-size", rest[1], store),
                     _ => null,
                 };
 

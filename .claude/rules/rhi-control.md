@@ -67,7 +67,7 @@ vngx_dlssnr.dll` version, `NrMethodBlocked`
   also has the shared `FindControlGameAsync` / `RunGatedControlChangeAsync`):
   `refresh`, `game-remove`, `game-uninstall` (replies once the store's uninstall
   has started; always needs `force`), `game-set-folder`, `game-reset-folder`,
-  `game-overrides` (Library); `custom-dll-*`, `component-config`
+  `game-overrides`, `game-size` (Library); `custom-dll-*`, `component-config`
   (`.Control.Files.cs`); `optiscaler-settings` (`.Control.OptiScaler.cs`);
   `reshade-settings`, `reshade-write-all` (all games), `addons`
   (`.Control.ReShade.cs`). No options = read only. Parsing in
