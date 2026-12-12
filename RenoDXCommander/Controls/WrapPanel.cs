@@ -42,7 +42,8 @@ public class WrapPanel : Panel
         for (int i = 0; i < childCount; i++)
         {
             UIElement child = Children[i];
-            if (child.Visibility == Visibility.Collapsed) continue;
+            // Hidden children are measured too (they come out at zero size and are skipped below): a child that was
+            // never measured doesn't tell the panel when it becomes visible, so it stayed missing
             child.Measure(availableSize);
             var desired = child.DesiredSize;
 

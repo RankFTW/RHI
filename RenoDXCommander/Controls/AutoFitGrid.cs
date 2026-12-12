@@ -39,6 +39,9 @@ public class AutoFitGrid : Panel
 
     protected override Size MeasureOverride(Size availableSize)
     {
+        // A hidden child that was never measured doesn't tell the panel when it becomes visible, so it stayed missing
+        foreach (var c in Children)
+            if (c.Visibility == Visibility.Collapsed) c.Measure(availableSize);
         var items = Visible();
         var (n, colW) = Columns(availableSize.Width, items.Count);
         double total = 0;
