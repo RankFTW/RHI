@@ -14,8 +14,16 @@
   - Mods, screenshots and saves stored in the game folder go to the Recycle Bin with it. Empty the bin to free the space.
   - Keep RHI open until it's done. Your RHI settings and notes for the game stay, in case you install it again.
   - Also in RHI.Cli (`game uninstall "<game>"`) and the MCP server.
+- **Spotlight: keep your achievements on show.** The pin on the banner's achievements moves them into their own card beside the game page, always visible, with the progress bar, search, **Show hidden** and the full list. The pin on the card puts them back.
+  - With the page on the left the card is on its right; with the page on the right it's on its left. Drag the card's edge to change its width. In a narrow window it moves under the **Tune this game** tiles.
+  - Also in the games list's cog, under **Cards**.
 
 ### Changes
+- **Size each part of RHI on its own.** Hold **Ctrl** and turn the mouse wheel: only the part under the mouse gets larger or smaller. That's the games list, game page, slide-out panel, cards, top bar, bottom bar and Settings, each with its own size. The game page has its own size in every layout.
+  - **Ctrl + 0** puts the part under the mouse back to 100%.
+  - **Ctrl + Shift + mouse wheel** sizes everything at once, as Ctrl + mouse wheel did before. **Interface size** in Settings still does too.
+  - **Reset all sizes** is under Settings → General → **Language and appearance**.
+- **Spotlight: slide-out panel on the left or right.** Pick the side under **Slide-out panel** in the games list's cog.
 - **Spotlight: put your games on any side of the page.** The cog by the game counts now lets you choose where the games list goes: above, below, left or right of the game page.
   - On the left or right, the covers scroll up and down. Drag the list's edge to show more or fewer games side by side; the covers stay the same size. Double-click the edge to go back to three.
   - With the list on the left or right, the game page can be centred or moved to the left or right.

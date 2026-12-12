@@ -1025,7 +1025,9 @@ public sealed partial class MainWindow
     /// </summary>
     internal void UpdateDetailPanelWidth(double viewerWidth = -1)
     {
+        _detailPanelBuilder?.Layout.ArrangeCards(); // the cards beside the page take their width first
         if (viewerWidth < 0) viewerWidth = DetailScrollViewer.ActualWidth;
+        viewerWidth /= PageScale; // the page is laid out at its own size, then drawn scaled
         bool tabs = _detailPanelBuilder?.Layout.IsTabs == true;
         double maxWidth = tabs ? 1600 : 850;
         DetailPanel.Padding = tabs ? new Thickness(32, 24, 32, 32) : new Thickness(24, 18, 24, 24);

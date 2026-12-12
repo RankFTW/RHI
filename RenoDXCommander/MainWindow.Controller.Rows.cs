@@ -29,7 +29,7 @@ public sealed partial class MainWindow
     /// <paramref name="atEdge"/> runs when Left / Right goes past the end of the row.
     /// </summary>
     private bool PadRowMove(FocusNavigationDirection dir, DependencyObject focused, UIElement root, bool includeShelf, ScrollViewer? scroller,
-        UIElement? skip = null, Action<FocusNavigationDirection>? atEdge = null)
+        IReadOnlyList<UIElement?>? skip = null, Action<FocusNavigationDirection>? atEdge = null)
     {
         var targets = CollectPadTargets(root, includeShelf, scroller, skip);
         if (targets.Count == 0) return false;
@@ -96,7 +96,7 @@ public sealed partial class MainWindow
     /// see-through, disabled and non-tab-stop controls are skipped, as is the footer; the cover shelf
     /// counts as one target (the selected cover).
     /// </summary>
-    private List<PadTarget> CollectPadTargets(UIElement root, bool includeShelf, ScrollViewer? scroller, UIElement? skip = null)
+    private List<PadTarget> CollectPadTargets(UIElement root, bool includeShelf, ScrollViewer? scroller, IReadOnlyList<UIElement?>? skip = null)
     {
         var list = new List<PadTarget>();
         var scrollContent = scroller?.Content as UIElement;
@@ -106,7 +106,7 @@ public sealed partial class MainWindow
         {
             if (node is UIElement u && (u.Visibility != Visibility.Visible || u.Opacity <= 0.01 || !u.IsHitTestVisible)) return;
             if (_footer != null && ReferenceEquals(node, _footer)) return;
-            if (skip != null && ReferenceEquals(node, skip)) return;
+            if (skip != null && skip.Any(s => s != null && ReferenceEquals(node, s))) return;
             if (scrollContent != null && ReferenceEquals(node, scrollContent)) inScroll = true;
             if (_shelf != null && ReferenceEquals(node, _shelf))
             {

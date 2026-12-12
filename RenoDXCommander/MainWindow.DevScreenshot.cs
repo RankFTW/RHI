@@ -24,6 +24,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using RenoDXCommander.Services;
 
@@ -153,6 +154,34 @@ public sealed partial class MainWindow
         if (Enum.TryParse<SpotlightPageAlign>(Opt("align"), true, out var pal)) SetPageAlign(pal);
         if (double.TryParse(Opt("cover"), System.Globalization.CultureInfo.InvariantCulture, out var cov)) SetCoverScale(cov);
         if (int.TryParse(Opt("columns"), out var cols)) { SetListColumns(cols); ViewModel.SaveSettingsPublic(); }
+        // cards=Achievements|none, cardswidth=<n>, panelside=left|right: Spotlight's cards and slide-out panel (saved)
+        if (Opt("cardswidth") is { Length: > 0 } cw && double.TryParse(cw, out var cardsWidth))
+        {
+            ViewModel.Settings.SpotlightCardsWidth = cardsWidth;
+            UpdateDetailPanelWidth();
+        }
+        if (Opt("cards") is { Length: > 0 } cards)
+            foreach (var key in DetailLayoutHost.CardKeys)
+                _detailPanelBuilder.Layout.SetCard(key, SpotlightCardsLayout.Parse(cards).Contains(key, StringComparer.OrdinalIgnoreCase));
+        if (Opt("panelside") is { Length: > 0 } side)
+        {
+            ViewModel.Settings.SpotlightPanelLeft = side.Equals("left", StringComparison.OrdinalIgnoreCase);
+            _detailPanelBuilder.Layout.ApplyPanelSide();
+        }
+        // scale=<part>:<percent>[,<part>:<percent>] or reset: sizes of the window's parts, as Ctrl + mouse wheel sets them
+        if (Opt("scale") is { Length: > 0 } scales)
+            if (scales == "reset") ResetAllSizes();
+            else
+                foreach (var one in scales.Split(','))
+                    if (one.Split(':') is [var part, var pct] && int.TryParse(pct, out var percent)) SetPartPercent(part, percent);
+        // wheel=<x>,<y>,up|down: one step of Ctrl + mouse wheel with the pointer there (window units)
+        if (Opt("wheel")?.Split(',') is [var wx, var wy, var wdir] && double.TryParse(wx, out var px) && double.TryParse(wy, out var py))
+        {
+            var at = new Windows.Foundation.Point(px, py);
+            var top = Content is UIElement hitRoot ? VisualTreeHelper.FindElementsInHostCoordinates(at, hitRoot).FirstOrDefault() : null;
+            StepPartAt(at, top, wdir == "up");
+            _crashReporter.Log($"[MainWindow.DevScreenshot] wheel at {at} on {top?.GetType().Name}: sizes {ViewModel.Settings.SectionScales}, top bar {ViewModel.Settings.TopBarScale}, list {ViewModel.Settings.GameListScale}");
+        }
         // size=<w>x<h>: resize the window (pixels); size=max maximises it again
         if (Opt("size") is { Length: > 0 } size && AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter wp)
         {

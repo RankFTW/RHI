@@ -28,18 +28,18 @@ public static class SpotlightListLayout
         Math.Max(MinListWidth, Math.Ceiling(columns * slot + PadLeft + PadRight));
 
     /// <summary>The most columns that leave the page its minimum width (at least 1).</summary>
-    public static int MaxColumnsFor(double available, double slot) =>
+    public static int MaxColumnsFor(double available, double slot, double minPage = MinPageWidth) =>
         slot <= 0 || available <= 0 ? MaxColumns
-        : Math.Clamp((int)Math.Floor((available - MinPageWidth - PadLeft - PadRight) / slot), 1, MaxColumns);
+        : Math.Clamp((int)Math.Floor((available - minPage - PadLeft - PadRight) / slot), 1, MaxColumns);
 
     /// <summary>The fewest columns worth showing: as many as fit in the narrowest list.</summary>
     public static int MinColumnsFor(double slot) =>
         slot <= 0 ? 1 : Math.Clamp((int)Math.Floor((MinListWidth - PadLeft - PadRight) / slot), 1, MaxColumns);
 
     /// <summary>The columns to show: the saved number, as far as this window has room for it.</summary>
-    public static int ColumnsFor(int wanted, double available, double slot)
+    public static int ColumnsFor(int wanted, double available, double slot, double minPage = MinPageWidth)
     {
-        int max = MaxColumnsFor(available, slot);
+        int max = MaxColumnsFor(available, slot, minPage);
         return Math.Clamp(wanted, Math.Min(MinColumnsFor(slot), max), max);
     }
 

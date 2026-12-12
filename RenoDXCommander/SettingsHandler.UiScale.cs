@@ -57,7 +57,7 @@ public partial class SettingsHandler
                 ToolTipService.SetToolTip(combo,
                     L("Makes RHI's window smaller or larger without changing Windows' scaling. " +
                     "Useful on TVs and high-DPI screens set to 200% or more. " +
-                    "You can also hold Ctrl and turn the mouse wheel anywhere in RHI. " +
+                    "You can also hold Ctrl + Shift and turn the mouse wheel. " +
                     "Pop-ups, dropdown lists and tooltips keep the Windows size."));
                 Grid.SetColumn(combo, 1);
                 row.Children.Add(combo);
@@ -72,9 +72,10 @@ public partial class SettingsHandler
                     pct => { ViewModel.Settings.TopBarScale = pct; _window.ApplyTopBarScale(); });
                 _gameListScaleCombo = AddSizeRow(list, list.Children.IndexOf(row) + 2, L("Game list size"),
                     L("Makes the game list smaller or larger, on top of the interface size (Classic+ and Tabs; " +
-                    "Spotlight's covers have their own size). " +
+                    "in Spotlight, hold Ctrl and turn the mouse wheel over the covers). " +
                     "You can also drag the list's right edge. Double-click the edge to reset it."),
                     pct => { ViewModel.Settings.GameListScale = pct; _window.ApplyGameListScale(); });
+                AddSectionSizesHelp(list, list.Children.IndexOf(row) + 3);
             }
             SelectUiScale();
             SelectChromeSizes();
@@ -116,6 +117,26 @@ public partial class SettingsHandler
             CrashReporter.Log($"[SettingsHandler.UiScaleCombo_SelectionChanged] {ex.Message}");
         }
     }
+
+    /// <summary>What Ctrl + mouse wheel does, and the button that puts every size back.</summary>
+    private void AddSectionSizesHelp(Panel list, int index)
+    {
+        var help = new TextBlock
+        {
+            Text = L("Hold Ctrl and turn the mouse wheel over any part of RHI (games list, game page, slide-out panel, cards, " +
+                "top bar, bottom bar, Settings) to size just that part. Ctrl + 0 puts the part under the mouse back to 100%. " +
+                "Ctrl + Shift + wheel sizes everything."),
+            TextWrapping = TextWrapping.Wrap,
+        };
+        if (Application.Current.Resources.TryGetValue("SettingsHelpStyle", out var hs) && hs is Style helpStyle) help.Style = helpStyle;
+        var reset = new Button { Content = L("Reset all sizes"), HorizontalAlignment = HorizontalAlignment.Left };
+        if (Application.Current.Resources.TryGetValue("SettingsButtonStyle", out var bs) && bs is Style buttonStyle) reset.Style = buttonStyle;
+        ToolTipService.SetToolTip(reset, L("Puts the interface size and the size of every part of RHI back to 100%."));
+        reset.Click += (s, e) => _window.ResetAllSizes();
+        list.Children.Insert(Math.Min(index, list.Children.Count), help);
+        list.Children.Insert(Math.Min(index + 1, list.Children.Count), reset);
+    }
+
     /// <summary>A "label | percent combo" row (50-200%) inserted at <paramref name="index"/>; <paramref name="apply"/> gets the new percent.</summary>
     private ComboBox AddSizeRow(Panel list, int index, string labelText, string tooltip, Action<int> apply)
     {

@@ -57,7 +57,7 @@ public sealed partial class MainWindow
     {
         ApplyTabsChromeCore();
         ApplySpotlightChrome();
-        ApplyChromeSizes(); // top bar / game list sizes (the list ones don't apply in Spotlight)
+        ApplySectionScales(); // each part's own size
         UpdateControllerTimer(); // controller support is Spotlight only
     }
 
@@ -187,6 +187,7 @@ public sealed partial class MainWindow
         EnsureCollectionsRow();
         EnsureGameSortButton();
         SetUpChromeSizing();
+        SetUpSectionScales();
         _tabsChromeBuilt = true;
     }
 

@@ -186,7 +186,7 @@ public sealed partial class MainWindow
     {
         if (_padHints != null) return true;
         if (VisualTreeHelper.GetParent(GameViewPanel) is not Grid host) return false;
-        if (_footer?.Child is not Grid footerGrid) return false;
+        if ((_footerScaleBox?.Child ?? _footer?.Child) is not Grid footerGrid) return false;
         _footerWarning = footerGrid.Children.OfType<TextBlock>().FirstOrDefault(t => Grid.GetColumn(t) == 1);
 
         _padHintRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };

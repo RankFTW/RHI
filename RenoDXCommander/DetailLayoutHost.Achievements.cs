@@ -24,6 +24,7 @@ internal sealed partial class DetailLayoutHost
     private const double AchIconSmall = 26;
     private const double AchIconLatest = 36;
     private const double AchIconRow = 56;
+    private const double AchRowNarrow = 450;
     private const string AchBarFill = "#3D8BFF";
     private const string AchBarTrack = "#263042";
 
@@ -69,6 +70,7 @@ internal sealed partial class DetailLayoutHost
     internal void RefreshAchievements(bool force = false)
     {
         if (_achSlot == null) return;
+        RefreshCards();
         if (!AchievementsOn)
         {
             HideAchievements();
@@ -88,7 +90,12 @@ internal sealed partial class DetailLayoutHost
             if (IsInPanel(AchievementsKey)) ClosePanel();
         }
         _achRequest = request;
-        if (request == null || load == null) return;
+        if (request == null || load == null)
+        {
+            _achLoadSeq++; // a list still being read is another game's
+            RenderAchievementsCard();
+            return;
+        }
 
         int seq = ++_achLoadSeq;
         var token = _window.LifetimeToken;
@@ -107,7 +114,11 @@ internal sealed partial class DetailLayoutHost
                 var withRarity = SteamAchievementService.WithRarity(set, rarity);
                 _window.DispatcherQueue.TryEnqueue(() => ApplyAchievements(seq, withRarity));
             }
-            catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.RefreshAchievements] {request}: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[DetailLayoutHost.RefreshAchievements] {request}: {ex.Message}");
+                _window.DispatcherQueue.TryEnqueue(() => { if (seq == _achLoadSeq && _achSet == null) RenderAchievementsCard(); });
+            }
         });
     }
 
@@ -140,11 +151,11 @@ internal sealed partial class DetailLayoutHost
         if (seq != _achLoadSeq || !AchievementsOn || _achSlot == null) return;
         // The Xbox cache is rewritten for all kinds of things: skip redraws when this list didn't change
         if (set != null && _achSet != null && set.Store == _achSet.Store && set.GameId == _achSet.GameId
-            && set.Items.SequenceEqual(_achSet.Items) && _achSlot.Visibility == Visibility.Visible) return;
+            && set.Items.SequenceEqual(_achSet.Items)
+            && (AchCardOn ? _achCardShows == AchSetKey(set) : _achSlot.Visibility == Visibility.Visible)) return;
         _achSet = set;
         if (set == null) { HideAchievements(); return; }
-        RenderStrip();
-        _achSlot.Visibility = Visibility.Visible;
+        ShowLoadedAchievements();
         if (IsInPanel(AchievementsKey)) RenderPanel(keepScroll: true);
     }
 
@@ -154,6 +165,7 @@ internal sealed partial class DetailLayoutHost
         _achRequest = null;
         if (_achSlot != null) _achSlot.Visibility = Visibility.Collapsed;
         if (IsInPanel(AchievementsKey)) ClosePanel();
+        RenderAchievementsCard();
     }
 
     /// <summary>Settings › Achievements changed.</summary>
@@ -255,6 +267,7 @@ internal sealed partial class DetailLayoutHost
 
         // "You've unlocked 13/66 (19%)" + bar
         var count = new TextBlock { FontSize = 12, Foreground = TabsTheme.B(TabsTheme.TextControl), TextTrimming = TextTrimming.CharacterEllipsis };
+        count.Margin = new Thickness(0, 0, 26, 0); // the pin button
         // One sentence; the "(19%)" part keeps its muted colour wherever the translation puts it
         var unlockedText = L("You've unlocked {0}/{1} ({2}%)", set.Unlocked, set.Total, set.PercentDone);
         var pctText = $"({set.PercentDone}%)";
@@ -368,7 +381,15 @@ internal sealed partial class DetailLayoutHost
             void OnLoaded(object s, RoutedEventArgs e) { strip.Loaded -= OnLoaded; strip.Focus(FocusState.Keyboard); }
             strip.Loaded += OnLoaded;
         }
-        _achSlot.Child = _achStrip;
+        // Over its corner: take the achievements off the banner into a card of their own
+        var pin = MakePinButton(GlyphPin, L("Always show the achievements in their own card beside the page"), on: true);
+        pin.HorizontalAlignment = HorizontalAlignment.Right;
+        pin.VerticalAlignment = VerticalAlignment.Top;
+        pin.Margin = new Thickness(0, 5, 5, 0);
+        var layers = new Grid();
+        layers.Children.Add(_achStrip);
+        layers.Children.Add(pin);
+        _achSlot.Child = layers;
     }
 
     private static Grid MakeProgressBar(AchievementSet set, double height)
@@ -439,28 +460,36 @@ internal sealed partial class DetailLayoutHost
     {
         if (_achSet == null) return null;
         var root = new StackPanel { Spacing = 14 };
+        MakeAchievementParts(out var searchRow);
+        root.Children.Add(_achSummary);
+        root.Children.Add(searchRow);
+        root.Children.Add(_achList);
+        RenderPanel(keepScroll: false);
+        return root;
+    }
+
+    /// <summary>The summary, search row and list (for the panel or the card); RenderPanel fills them.</summary>
+    private void MakeAchievementParts(out Grid searchRow)
+    {
         _achSearch = new TextBox { PlaceholderText = L("Search achievements") };
         TabsTheme.StyleInput(_achSearch);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_achSearch, L("Search achievements"));
         _achSearch.TextChanged += (s, e) => RenderPanel(keepScroll: false);
         _achList = new StackPanel { Spacing = 6 };
-        _achSummary = new Border(); // filled by RenderPanel
-        root.Children.Add(_achSummary);
+        _achSummary = new Border();
 
         // Search, then the hidden-details toggle beside it
-        var searchRow = new Grid { ColumnSpacing = 8 };
+        searchRow = new Grid { ColumnSpacing = 8 };
         searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         searchRow.Children.Add(_achSearch);
         var toggle = MakeHiddenAchToggle(searchRow);
         Grid.SetColumn(toggle, 1);
         searchRow.Children.Add(toggle);
-        root.Children.Add(searchRow);
-
-        root.Children.Add(_achList);
-        RenderPanel(keepScroll: false);
-        return root;
     }
+
+    /// <summary>What the list scrolls in: the card, or the slide-out panel.</summary>
+    private ScrollViewer? AchScroll => _achCardScroll ?? _panelScroll;
 
     private bool ShowHiddenAch => _window.ViewModel.Settings.ShowHiddenAchievements;
 
@@ -494,7 +523,7 @@ internal sealed partial class DetailLayoutHost
         if (_achSet is not { } set || _achList == null) return;
         if (_achSummary != null) _achSummary.Child = MakeSummaryCard(set);
 
-        double? offset = keepScroll ? _panelScroll?.VerticalOffset : null;
+        double? offset = keepScroll ? AchScroll?.VerticalOffset : null;
         var query = _achSearch?.Text?.Trim() ?? "";
         bool showHidden = ShowHiddenAch;
         bool Matches(Achievement a)
@@ -533,7 +562,7 @@ internal sealed partial class DetailLayoutHost
             if (next < rows.Count)
                 _window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, AddChunk);
             else if (offset is double y)
-                _panelScroll?.ChangeView(null, y, null, disableAnimation: true);
+                AchScroll?.ChangeView(null, y, null, disableAnimation: true);
         }
         AddChunk();
     }
@@ -646,16 +675,28 @@ internal sealed partial class DetailLayoutHost
         grid.Children.Add(text);
         if (a.Unlocked)
         {
-            var when = new TextBlock
+            // On the right, or under the text when the row is narrow (a slim card): beside it would squeeze the text
+            TextBlock Date() => new()
             {
                 Text = a.UnlockedUtc is DateTime t ? L("Unlocked {0}", FormatUnlock(t)) : L("Unlocked"),
                 FontSize = 12,
                 Foreground = TabsTheme.B(TabsTheme.TextSecondary),
                 VerticalAlignment = VerticalAlignment.Center,
-                TextAlignment = TextAlignment.Right,
             };
-            Grid.SetColumn(when, 2);
-            grid.Children.Add(when);
+            TextBlock beside = Date(), under = Date();
+            void PlaceDate(bool narrow)
+            {
+                beside.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+                under.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
+            }
+            PlaceDate(_achList is { ActualWidth: > 0 and < AchRowNarrow });
+            Grid.SetColumn(beside, 2);
+            grid.Children.Add(beside);
+            text.Children.Add(under);
+            grid.SizeChanged += (s, e) =>
+            {
+                if (e.NewSize.Width != e.PreviousSize.Width) PlaceDate(e.NewSize.Width < AchRowNarrow - 30); // the row's padding
+            };
         }
 
         return new Border

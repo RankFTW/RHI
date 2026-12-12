@@ -277,6 +277,7 @@ public partial class SettingsHandler
         {
             var sv = _settingsScroll;
             if (sv == null || e.OriginalSource is not DependencyObject src) return;
+            if (e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Control)) return; // sizes the page instead
             for (var o = src; o != null; o = VisualTreeHelper.GetParent(o))
             {
                 if (ReferenceEquals(o, sv)) return; // the settings scroll themselves

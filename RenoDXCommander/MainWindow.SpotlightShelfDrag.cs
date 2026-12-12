@@ -72,7 +72,7 @@ public sealed partial class MainWindow
                 ReleaseCapturesUpTo(e.OriginalSource as DependencyObject, _shelf);
                 _shelf.CapturePointer(e.Pointer);
             }
-            double offset = Math.Max(0, _shelfDragStartOffset - moved);
+            double offset = Math.Max(0, _shelfDragStartOffset - moved / ListScale);
             _shelfDragScroller.ChangeView(_shelfIsGrid ? null : offset, _shelfIsGrid ? offset : null, null, disableAnimation: true);
             e.Handled = true;
         }

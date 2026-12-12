@@ -2,7 +2,7 @@
 // Built on the Tabs pieces: the Tabs game header sits in a hero banner over the game's Steam
 // artwork, followed by "What's installed" tiles (copied from the hidden Components rows, like the
 // Overview cards) and "Tune this game" tiles (the At a glance tiles). A tile opens its section in
-// a panel that slides in from the right: the section's container is moved into the panel while it
+// a panel that slides in from the right (or left: Settings.SpotlightPanelLeft): the section's container is moved into the panel while it
 // is open and put back when it closes, so the shared section builders keep working unchanged.
 
 using Microsoft.UI.Xaml;
@@ -53,6 +53,8 @@ internal sealed partial class DetailLayoutHost
     // Slide-in panel
     private Grid? _panelOverlay;
     private Border? _panelSheet;
+    private ScaleBox? _panelScaleBox; // the panel's own size (Ctrl + mouse wheel over it)
+    private ResizeGrip? _panelGrip;
     private TextBlock? _panelTitle;
     private Button? _panelPrev, _panelNext; // previous / next section arrows in the panel header
     private StackPanel? _panelHost;
@@ -151,7 +153,7 @@ internal sealed partial class DetailLayoutHost
         grip.DragStarted += () => dragStart = layers.ActualHeight;
         grip.DragDelta += dy =>
         {
-            settings.SpotlightHeroHeight = Math.Round(Math.Clamp(dragStart + dy, HeroDragMin, HeroDragMax));
+            settings.SpotlightHeroHeight = Math.Round(Math.Clamp(dragStart + dy / _window.PageScale, HeroDragMin, HeroDragMax));
             ApplyHeight(layers.ActualWidth);
         };
         grip.DragCompleted += () =>
@@ -370,26 +372,24 @@ internal sealed partial class DetailLayoutHost
 
         _panelSheet = new Border
         {
-            HorizontalAlignment = HorizontalAlignment.Right,
             Background = TabsTheme.B(TabsTheme.PanelBg),
             BorderBrush = TabsTheme.B(TabsTheme.CardBorder),
-            BorderThickness = new Thickness(1, 0, 0, 0),
-            Child = sheetGrid,
-            Transitions = new TransitionCollection { new PaneThemeTransition { Edge = Microsoft.UI.Xaml.Controls.Primitives.EdgeTransitionLocation.Right } },
         };
+        _panelScaleBox = new ScaleBox { Factor = PanelScale, Child = sheetGrid };
+        var sheetLayers = new Grid();
+        sheetLayers.Children.Add(_panelScaleBox);
+        _panelSheet.Child = sheetLayers;
 
         _panelOverlay = new Grid { Visibility = Visibility.Collapsed };
         _panelOverlay.Children.Add(scrim);
         _panelOverlay.Children.Add(_panelSheet);
         _panelOverlay.SizeChanged += (s, e) => ApplyPanelWidth(e.NewSize.Width);
 
-        // Drag the sheet's left edge to set its width (saved; only the width changes, nothing is scaled);
+        // Drag the sheet's edge facing the page to set its width (saved; only the width changes, nothing is scaled);
         // double-click goes back to automatic
         var settings = _window.ViewModel.Settings;
         var grip = new Controls.ResizeGrip(horizontal: true)
         {
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(-5, 0, 0, 0), // half outside the sheet, so it doesn't cover the content
             Reference = () => _window.LayoutRoot,
         };
         ToolTipService.SetToolTip(grip, L("Drag to change the panel's width. Double-click to reset."));
@@ -397,8 +397,8 @@ internal sealed partial class DetailLayoutHost
         grip.DragStarted += () => dragStart = _panelSheet.ActualWidth;
         grip.DragDelta += dx =>
         {
-            // The edge is on the left: dragging left (negative) makes the sheet wider
-            settings.SpotlightPanelWidth = Math.Round(Math.Clamp(dragStart - dx, PanelMinWidth, MaxPanelWidth()));
+            // Dragging towards the page makes the sheet wider
+            settings.SpotlightPanelWidth = Math.Round(Math.Clamp(dragStart + (settings.SpotlightPanelLeft ? dx : -dx), PanelMinWidth, MaxPanelWidth()));
             ApplyPanelWidth(_panelOverlay.ActualWidth);
         };
         grip.DragCompleted += () =>
@@ -413,12 +413,35 @@ internal sealed partial class DetailLayoutHost
             _window.ViewModel.SaveSettingsPublic();
             CrashReporter.Log("[Spotlight.Panel] Width back to automatic");
         };
-        sheetGrid.Children.Add(grip);
-        Grid.SetRowSpan(grip, 2);
+        _panelGrip = grip;
+        sheetLayers.Children.Add(grip);
+        ApplyPanelSide();
         Grid.SetColumnSpan(_panelOverlay, 2);
         Grid.SetRowSpan(_panelOverlay, 2);
         _window.GameViewPanel.Children.Add(_panelOverlay);
     }
+
+    /// <summary>Puts the panel on the side picked in the list's cog: its edge, border, grip and slide.</summary>
+    internal void ApplyPanelSide()
+    {
+        if (_panelSheet == null || _panelGrip == null) return;
+        bool left = _window.ViewModel.Settings.SpotlightPanelLeft;
+        _panelSheet.HorizontalAlignment = left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        _panelSheet.BorderThickness = left ? new Thickness(0, 0, 1, 0) : new Thickness(1, 0, 0, 0);
+        _panelSheet.Transitions = new TransitionCollection
+        {
+            new PaneThemeTransition
+            {
+                Edge = left ? Microsoft.UI.Xaml.Controls.Primitives.EdgeTransitionLocation.Left
+                    : Microsoft.UI.Xaml.Controls.Primitives.EdgeTransitionLocation.Right,
+            },
+        };
+        _panelGrip.HorizontalAlignment = left ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        // Half outside the sheet, so it doesn't cover the content
+        _panelGrip.Margin = left ? new Thickness(0, 0, -5, 0) : new Thickness(-5, 0, 0, 0);
+    }
+
+    private double PanelScale => _window.ViewModel.Settings.SectionScales.Factor(SectionScales.Panel);
 
     private const double PanelMinWidth = 420;
 
@@ -432,7 +455,8 @@ internal sealed partial class DetailLayoutHost
         double w = _window.ViewModel.Settings.SpotlightPanelWidth;
         _panelSheet.Width = w > 0
             ? Math.Min(pageWidth, Math.Clamp(w, PanelMinWidth, Math.Max(PanelMinWidth, pageWidth - 80)))
-            : Math.Min(pageWidth, Math.Clamp(pageWidth * 0.62, 560, 980));
+            : Math.Min(PanelScale > 1 ? Math.Max(PanelMinWidth, pageWidth - 80) : pageWidth, // drawn larger: wider, but not over the whole page
+                Math.Clamp(pageWidth * 0.62, 560 * PanelScale, 980 * PanelScale));
     }
 
     /// <summary>The section key currently shown in the Spotlight slide-in panel, or null when closed.</summary>
@@ -441,7 +465,7 @@ internal sealed partial class DetailLayoutHost
     /// <summary>Opens a section (or Overview's component cards) in the slide-in panel.</summary>
     internal void OpenPanel(string key)
     {
-        if (!IsSpotlight) return;
+        if (!IsSpotlight || (key == AchievementsKey && AchCardOn)) return; // already on show in its card
         EnsurePanel();
         if (IsInPanel(key) && _panelOverlay!.Visibility == Visibility.Visible) return;
         ReturnPanelContent();

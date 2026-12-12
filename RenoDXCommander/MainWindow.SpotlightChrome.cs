@@ -378,6 +378,7 @@ public sealed partial class MainWindow
         _shelfWheelHooked = true;
         sv.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler((s, e) =>
         {
+            if (e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Control)) return; // sizes the list instead
             var delta = e.GetCurrentPoint(sv).Properties.MouseWheelDelta;
             if (delta == 0) return;
             sv.ChangeView(Math.Max(0, sv.HorizontalOffset - delta * 1.5), null, null);

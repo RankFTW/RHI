@@ -245,19 +245,22 @@ The cog beside a game's name, in every layout. It holds settings that apply to t
 
 Spotlight is built around the game you've picked.
 
-- **Banner**: the game's artwork across the top, with its name, tags, links, Launch button and the HDR / Resolution toggles. With [achievements](#achievements) turned on, your progress and recent unlocks show under the Launch button.
+- **Banner**: the game's artwork across the top, with its name, tags, links, Launch button and the HDR / Resolution toggles. With [achievements](#achievements) turned on, your progress and recent unlocks show under the Launch button. The pin there moves them into a [card of their own](#achievements).
 - **Buttons beside the game's name**: the picture button opens the game's [screenshots](#screenshots), and the cog opens [Game settings](#game-settings-).
 - **Cover shelf**: your games as a row of covers (or a grid, with the list at the side), with the search box, your collections, the filter button and the All / Installed / Favourites / Hidden switch. Scroll with the mouse wheel, or hold the left button and drag. Click a cover to select the game, double-click to launch it, right-click for the game menu. A game with an update shows a purple **Update** label.
 - **Filters**: the button beside the view switch opens the engine, mod and saved-search filters in a small pop-up.
 - **Game list options** (the cog by the game counts):
   - **Games list**: above, below, left or right of the game page. The search box, filters and collections move with it.
-  - **Game page**: centred, on the left or on the right. Shown when the list is on the left or right.
+  - **Game page**: centred, on the left or on the right. Shown when the list is on the left or right, or when a card is beside the page.
   - **Cover size**: Small, Medium or Large.
+  - **Slide-out panel**: comes in from the left or from the right.
+  - **Cards**: keep something on show beside the game page all the time (Achievements).
   - **No background**: gives the list the page colour instead of its own panel.
 - **What's installed**: a tile for ReShade, the HDR mod, RE Framework, DOF Fix and the frame limiter, with versions. Click any tile to open the component cards.
-- **Tune this game**: six tiles, three per row (Extras, DLSS / Streamline and Driver Settings, then Neural Rendering, Experimental and Management), each with its summary. Click one and it slides in from the right.
-- **Side panel**: the arrows at the top (or the **Left** / **Right** arrow keys) move to the previous or next section without closing it. **Esc** steps back out of it. Drag the panel's left edge to make it wider or narrower (double-click to reset). A component's ⚙ opens in the same panel, with a back button. Click outside it or ✕ to close.
-- **Resizing**: drag the banner's bottom edge, or the edge of the cover strip, to change their size. With the list on the left or right, dragging its edge shows more or fewer games side by side instead, and the covers keep their size. In a narrow window RHI shows fewer, so the game page keeps enough room. Double-click an edge to reset it.
+- **Tune this game**: six tiles, three per row (Extras, DLSS / Streamline and Driver Settings, then Neural Rendering, Experimental and Management), each with its summary. Click one and it slides in from the side.
+- **Side panel**: the arrows at the top (or the **Left** / **Right** arrow keys) move to the previous or next section without closing it. **Esc** steps back out of it. Drag the panel's edge to make it wider or narrower (double-click to reset). A component's ⚙ opens in the same panel, with a back button. Click outside it or ✕ to close.
+- **Resizing**: drag the banner's bottom edge, or the edge of the cover strip, to change their size. With the list on the left or right, dragging its edge shows more or fewer games side by side instead, and the covers keep their size. In a narrow window RHI shows fewer, so the game page keeps enough room. Double-click an edge to reset it. **Ctrl** + mouse wheel makes the part under the mouse larger or smaller: see [Sizes](#sizes).
+- **Cards**: a card stays open beside the game page: on its right, or on its left when the page is on the right. It has its own scrolling and size, and dragging its edge changes its width (double-click to reset). In a narrow window it moves under the Tune tiles.
 
 ### Artwork
 
@@ -334,13 +337,17 @@ All in Settings → General → **Language and appearance**.
 4. **Share theme** copies your theme as a line of text (`RHI-THEME:...`). **Import theme...** applies a code someone shared. **Reset to default** undoes your changes.
 5. **Save theme...** keeps your colours under a name. Imported codes are saved too (name them in **Import theme...**, or untick **Add to saved themes**). Saved themes appear in the **Theme** list after the built-in ones and in **Start from a theme...**, and the **Saved themes** list under the buttons lets you use, rename or delete each one.
 
-**Sizes**, each from 50% to 200% in 5% steps:
+### Sizes
 
-- **Interface size**: makes everything in RHI smaller or larger without changing Windows' scaling, for TVs and high-DPI screens. You can also hold **Ctrl** and turn the mouse wheel anywhere in RHI.
+Each from 50% to 200% in 5% steps:
+
+- **Interface size**: makes everything in RHI smaller or larger without changing Windows' scaling, for TVs and high-DPI screens. You can also hold **Ctrl + Shift** and turn the mouse wheel.
 - **Top bar size**: the top bar on its own. You can also drag its bottom edge.
 - **Game list size** (Classic+ and Tabs): the list's text, rows and width together. You can also drag its right edge.
 
 Double-click an edge to reset its size.
+
+You can also size each part on its own with the mouse: hold **Ctrl** and turn the mouse wheel over the games list, the game page, Spotlight's slide-out panel, a card, the top bar, the bottom bar or Settings. Only that part changes, and RHI remembers it. The game page has its own size in each layout. **Ctrl + 0** puts the part under the mouse back to 100%, and **Reset all sizes** (Settings → General → **Language and appearance**) puts everything back.
 
 ## Language
 
@@ -1464,6 +1471,7 @@ Each game keeps its own folder. **Use default** goes back to ReShade's folder. H
 Spotlight and the RHI overlay can show your Steam and Xbox achievements for the selected game. Turn each store on in Settings → **Overlay & Achievements** → **Achievements**; both are off by default.
 
 - In Spotlight, your progress, latest unlock and recent unlocks show under the Launch button. Click it for the full list, with unlock dates, rarity and search.
+- In Spotlight, the pin in the corner of the banner's achievements moves them into their own card beside the game page, always on show. The pin on the card puts them back.
 - **Show hidden** beside the search shows the name and description of hidden achievements you haven't unlocked yet (they may spoil the story).
 - **Steam**: read from Steam's files on your PC, so no sign-in, API key or public profile is needed. A game shows its achievements once you've run it on this PC.
 - **Xbox and Game Pass**: read from the Xbox app's data on your PC. If a game shows nothing, open its page in the Xbox app once.

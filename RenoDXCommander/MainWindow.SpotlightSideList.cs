@@ -109,8 +109,8 @@ public sealed partial class MainWindow
             {
                 if (startWidth <= 0) return;
                 // The edge faces the page: dragging into the page makes the list wider
-                int wanted = SpotlightListLayout.ColumnsAt(startWidth + (SideListRight ? -dx : dx), CoverSlot);
-                SetListColumns(SpotlightListLayout.ColumnsFor(wanted, GameViewPanel.ActualWidth, CoverSlot));
+                int wanted = SpotlightListLayout.ColumnsAt((startWidth + (SideListRight ? -dx : dx)) / ListScale, CoverSlot);
+                SetListColumns(ColumnsThatFit(wanted));
             };
             _sideListGrip.DragCompleted += () =>
             {
@@ -131,6 +131,9 @@ public sealed partial class MainWindow
         _sideListGrip.Visibility = Visibility.Visible;
     }
 
+    private int ColumnsThatFit(int wanted) => SpotlightListLayout.ColumnsFor(wanted, GameViewPanel.ActualWidth / ListScale,
+        CoverSlot, SpotlightListLayout.MinPageWidth / ListScale);
+
     private void SetListColumns(int columns)
     {
         if (columns == ViewModel.Settings.SpotlightListColumns && columns == _sideColumns) return;
@@ -147,13 +150,14 @@ public sealed partial class MainWindow
         if (!SideList || GameViewPanel.ColumnDefinitions.Count < 2) return;
         try
         {
-            int columns = SpotlightListLayout.ColumnsFor(ViewModel.Settings.SpotlightListColumns, GameViewPanel.ActualWidth, CoverSlot);
-            double width = SpotlightListLayout.WidthFor(columns, CoverSlot);
+            int columns = ColumnsThatFit(ViewModel.Settings.SpotlightListColumns);
+            double width = SpotlightListLayout.WidthFor(columns, CoverSlot); // in the list's own units, before its size
+            double shown = Math.Ceiling(width * ListScale);
             int listCol = SideListRight ? 1 : 0;
             var listDef = GameViewPanel.ColumnDefinitions[listCol];
             var pageDef = GameViewPanel.ColumnDefinitions[1 - listCol];
             if (!pageDef.Width.IsStar) pageDef.Width = new GridLength(1, GridUnitType.Star);
-            if (!listDef.Width.IsAbsolute || Math.Abs(listDef.Width.Value - width) >= 0.5) listDef.Width = new GridLength(width);
+            if (!listDef.Width.IsAbsolute || Math.Abs(listDef.Width.Value - shown) >= 0.5) listDef.Width = new GridLength(shown);
 
             if (_shelf == null || !_shelfIsGrid) return;
             // Covers too few to fill the narrowest list: centred in it
@@ -210,7 +214,7 @@ public sealed partial class MainWindow
             (L("Left of the game page"), SpotlightListPosition.Left),
             (L("Right of the game page"), SpotlightListPosition.Right),
         }, v => v == settings.SpotlightListPosition, SetListPosition);
-        if (SideList)
+        if (SideList || _detailPanelBuilder.Layout.CardsBeside)
             Choice(L("Game page"), new[]
             {
                 (L("Centred"), SpotlightPageAlign.Center),
@@ -223,6 +227,32 @@ public sealed partial class MainWindow
             (L("Medium (default)"), 1.0),
             (L("Large"), CoverScaleLarge),
         }, v => Math.Abs(v - CoverScale) < 0.005, SetCoverScale);
+        Choice(L("Slide-out panel"), new[]
+        {
+            (L("From the left"), true),
+            (L("From the right"), false),
+        }, v => v == settings.SpotlightPanelLeft, left =>
+        {
+            settings.SpotlightPanelLeft = left;
+            ViewModel.SaveSettingsPublic();
+            CrashReporter.Log($"[MainWindow.PanelSide] Slide-out panel: {(left ? "left" : "right")}");
+            _detailPanelBuilder.Layout.ApplyPanelSide();
+        });
+        // Cards that stay beside the game page
+        var cards = new MenuFlyoutSubItem { Text = L("Cards") };
+        foreach (var key in DetailLayoutHost.CardKeys)
+        {
+            bool available = _detailPanelBuilder.Layout.CardAvailable(key);
+            var item = new ToggleMenuFlyoutItem
+            {
+                Text = available ? DetailLayoutHost.CardTitle(key) : L("{0} (turned off in Settings)", DetailLayoutHost.CardTitle(key)),
+                IsChecked = _detailPanelBuilder.Layout.HasCard(key),
+                IsEnabled = available,
+            };
+            item.Click += (s, e) => _detailPanelBuilder.Layout.SetCard(key, item.IsChecked);
+            cards.Items.Add(item);
+        }
+        items.Add(cards);
     }
 
     private void SetListPosition(SpotlightListPosition position)
@@ -259,8 +289,11 @@ public sealed partial class MainWindow
         UpdateDetailPanelWidth();
     }
 
-    /// <summary>Where the game page sits: centred, except beside a side list when the user picked a side.</summary>
-    private HorizontalAlignment PageAlignment() => !SideList ? HorizontalAlignment.Center
+    /// <summary>Where the game page sits: centred, except beside a side list when the user picked a side. With cards
+    /// beside it, it's against them (DetailLayoutHost.ArrangeCards places both).</summary>
+    private HorizontalAlignment PageAlignment() =>
+        _detailPanelBuilder?.Layout is { CardsBeside: true } cards ? cards.CardsLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right
+        : !SideList ? HorizontalAlignment.Center
         : ViewModel.Settings.SpotlightPageAlign switch
         {
             SpotlightPageAlign.Left => HorizontalAlignment.Left,
@@ -295,10 +328,38 @@ public sealed partial class MainWindow
             return true;
         }
         if (_sidebar != null && IsWithin(focused, _sidebar))
-            return PadRowMove(dir, focused, root, includeShelf: true, DetailScrollViewer, skip: _contentColumn,
+            return PadRowMove(dir, focused, root, includeShelf: true, DetailScrollViewer, skip: new[] { _contentColumn },
                 atEdge: d => { if (d == towardsPage) ToPage(); });
         bool onPage = _contentColumn != null && IsWithin(focused, _contentColumn);
-        return PadRowMove(dir, focused, root, includeShelf: false, DetailScrollViewer, skip: _sidebar,
-            atEdge: d => { if (onPage && d == towardsList) FocusShelf(); });
+        return PadRowMove(dir, focused, root, includeShelf: false, DetailScrollViewer, skip: new[] { _sidebar, CardsBeside },
+            atEdge: d => { if (onPage && !PadToCards(d) && d == towardsList) FocusShelf(); });
+    }
+
+    /// <summary>The cards' column when it's beside the page (under the tiles it's part of the page's rows), else null.</summary>
+    private UIElement? CardsBeside => _detailPanelBuilder.Layout is { CardsBeside: true } l ? l.CardsHost : null;
+
+    /// <summary>Controller, past the page's edge: into the cards when they're on that side.</summary>
+    private bool PadToCards(FocusNavigationDirection dir)
+    {
+        if (CardsBeside is not { } cards) return false;
+        if (dir != (_detailPanelBuilder.Layout.CardsLeft ? FocusNavigationDirection.Left : FocusNavigationDirection.Right)) return false;
+        if (FocusManager.FindFirstFocusableElement(cards) is not Control first) return false;
+        PadFocus(first);
+        return true;
+    }
+
+    /// <summary>Controller with focus in the cards beside the page: rows inside them; past an edge = the page, or the list.</summary>
+    private bool PadCardsMove(FocusNavigationDirection dir, DependencyObject focused)
+    {
+        if (CardsBeside is not { } cards || !IsWithin(focused, cards)) return false;
+        bool left = _detailPanelBuilder.Layout.CardsLeft;
+        return PadRowMove(dir, focused, cards, includeShelf: false, _detailPanelBuilder.Layout.CardsScroller, atEdge: d =>
+        {
+            if (d == (left ? FocusNavigationDirection.Right : FocusNavigationDirection.Left))
+            {
+                if (_detailPanelBuilder.Layout.LaunchButton is { IsLoaded: true } launch) PadFocus(launch);
+            }
+            else if (SideList && SideListRight != left) FocusShelf();
+        });
     }
 }

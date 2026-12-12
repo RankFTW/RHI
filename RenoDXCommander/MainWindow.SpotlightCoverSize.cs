@@ -23,7 +23,7 @@ public sealed partial class MainWindow
     private double CoverHeight => Math.Round(BaseCoverHeight * CoverScale);
 
     /// <summary>Covers are decoded at twice the tile width, in 80 px steps (re-decoded only when a drag ends).</summary>
-    private int CoverDecodeWidth => (int)(Math.Ceiling(TileWidth * 2 / 80) * 80);
+    private int CoverDecodeWidth => (int)(Math.Ceiling(TileWidth * ListScale * 2 / 80) * 80);
 
     private void EnsureCoverGrip(Grid parent)
     {
@@ -41,6 +41,7 @@ public sealed partial class MainWindow
         _coverGrip.DragDelta += dy =>
         {
             // The grip sits on the side facing the page: dragging into the page makes the covers bigger
+            dy /= ListScale;
             double height = startHeight + (ViewModel.Settings.SpotlightShelfAtBottom ? -dy : dy);
             double scale = Math.Clamp(height / BaseCoverHeight, CoverScaleMin, CoverScaleMax);
             if (Math.Abs(scale - ViewModel.Settings.SpotlightCoverScale) < 0.005) return;

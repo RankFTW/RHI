@@ -4,6 +4,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander;
 
 public sealed partial class MainWindow
@@ -61,7 +63,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Ctrl + mouse wheel steps the interface size through <see cref="UiScaleOptions"/>, like browser zoom.
+    /// Ctrl + mouse wheel sizes the part of the window under the pointer (MainWindow.SectionScales.cs);
+    /// Ctrl + Shift + wheel steps the interface size through <see cref="UiScaleOptions"/>, like browser zoom.
     /// Hooked on the original root (it stays in the tree when the scale host wraps it), with handled
     /// events included so scroll areas under the pointer don't swallow it.
     /// </summary>
@@ -72,6 +75,15 @@ public sealed partial class MainWindow
             new Microsoft.UI.Xaml.Input.PointerEventHandler(UiScaleWheel_Changed), handledEventsToo: true);
     }
 
+    private void SetInterfaceSize(int percent)
+    {
+        ViewModel.Settings.UiScale = percent;
+        ViewModel.SaveSettingsPublic(); // debounced, so a fast scroll writes once
+        ApplyUiScale(percent);
+        _settingsHandler.SelectUiScale();
+        ShowStatusBarMessage(L("{0} size: {1}%", L("Interface"), percent), TimeSpan.FromSeconds(2));
+    }
+
     private void UiScaleWheel_Changed(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
         try
@@ -80,6 +92,11 @@ public sealed partial class MainWindow
             int delta = e.GetCurrentPoint(null).Properties.MouseWheelDelta;
             if (delta == 0) return;
             e.Handled = true;
+            if (!e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Shift))
+            {
+                StepPartUnder(e, delta > 0);
+                return;
+            }
 
             // The next size up or down from the current one (which may be off the list, e.g. an old 67%)
             int current = ViewModel.Settings.UiScale;
@@ -88,11 +105,7 @@ public sealed partial class MainWindow
                 : UiScaleOptions.LastOrDefault(p => p < current, UiScaleOptions[0]);
             if (percent == current) return;
 
-            ViewModel.Settings.UiScale = percent;
-            ViewModel.SaveSettingsPublic(); // debounced, so a fast scroll writes once
-            ApplyUiScale(percent);
-            _settingsHandler.SelectUiScale();
-            ShowStatusBarMessage($"Interface size {percent}%", TimeSpan.FromSeconds(2));
+            SetInterfaceSize(percent);
         }
         catch (Exception ex)
         {

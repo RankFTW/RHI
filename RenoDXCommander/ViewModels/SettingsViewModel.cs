@@ -208,6 +208,14 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private SpotlightPageAlign _spotlightPageAlign;
     /// <summary>Spotlight, list at the side: covers side by side (fewer are shown when the window is too narrow).</summary>
     [ObservableProperty] private int _spotlightListColumns = SpotlightListLayout.DefaultColumns;
+    /// <summary>Spotlight: the slide-out panel comes in from the left instead of the right.</summary>
+    [ObservableProperty] private bool _spotlightPanelLeft;
+    /// <summary>Spotlight: cards always shown beside the game page (SpotlightCardsLayout.Parse).</summary>
+    [ObservableProperty] private string _spotlightCards = "";
+    /// <summary>Spotlight: width of the cards' column (0 = automatic).</summary>
+    [ObservableProperty] private double _spotlightCardsWidth;
+    /// <summary>Sizes of the window's parts, changed with Ctrl + mouse wheel over them.</summary>
+    public SectionScales SectionScales { get; private set; } = new();
     /// <summary>Spotlight: the search / filters / covers strip has no panel colour of its own (it shows the page colour).</summary>
     [ObservableProperty] private bool _spotlightShelfPlain;
     /// <summary>Extras (Tabs / Spotlight): names and buttons only, no descriptions or requirements.</summary>
@@ -589,6 +597,10 @@ public partial class SettingsViewModel : ObservableObject
         s.TryGetValue("SpotlightShelfAtBottom", out var ssbVal); // before the side positions: top or bottom only
         s.TryGetValue("SpotlightListPosition", out var slpVal);
         SpotlightListPosition = SpotlightListLayout.ParsePosition(slpVal, ssbVal == "true");
+        SpotlightPanelLeft = s.TryGetValue("SpotlightPanelLeft", out var splVal) && splVal == "true"; // default false (right)
+        if (s.TryGetValue("SpotlightCards", out var scaVal)) SpotlightCards = scaVal ?? "";
+        if (s.TryGetValue("SpotlightCardsWidth", out var scwVal) && double.TryParse(scwVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scw)) SpotlightCardsWidth = scw;
+        if (s.TryGetValue("SectionScales", out var sscVal)) SectionScales = SectionScales.Parse(sscVal);
         if (s.TryGetValue("SpotlightPageAlign", out var spaVal)) SpotlightPageAlign = SpotlightListLayout.ParseAlign(spaVal);
         if (s.TryGetValue("SpotlightListColumns", out var slcVal) && int.TryParse(slcVal, out var slc)) SpotlightListColumns = Math.Clamp(slc, 1, SpotlightListLayout.MaxColumns);
         if (s.TryGetValue("SpotlightShelfPlain", out var sshpVal)) SpotlightShelfPlain = sshpVal == "true"; // default false (panel colour)
@@ -831,6 +843,10 @@ public partial class SettingsViewModel : ObservableObject
         s["RhiOverlayPauseGame"] = RhiOverlayPauseGame ? "true" : "false";
         s["SpotlightShelfAtBottom"] = SpotlightShelfAtBottom ? "true" : "false"; // still read by older versions
         s["SpotlightListPosition"] = SpotlightListPosition.ToString();
+        s["SpotlightPanelLeft"] = SpotlightPanelLeft ? "true" : "false";
+        s["SpotlightCards"] = SpotlightCards;
+        s["SpotlightCardsWidth"] = SpotlightCardsWidth.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        s["SectionScales"] = SectionScales.ToString();
         s["SpotlightPageAlign"] = SpotlightPageAlign.ToString();
         s["SpotlightListColumns"] = SpotlightListColumns.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["SpotlightShelfPlain"] = SpotlightShelfPlain ? "true" : "false";

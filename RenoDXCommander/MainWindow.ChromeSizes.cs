@@ -190,7 +190,7 @@ public sealed partial class MainWindow
     }
 
     private double GameListFactor(bool spotlight) =>
-        spotlight ? 1.0 : Math.Clamp(ViewModel.Settings.GameListScale, ChromeScaleMin, ChromeScaleMax) / 100.0;
+        spotlight ? ViewModel.Settings.SectionScales.Factor(SectionScales.SpotlightList) : Math.Clamp(ViewModel.Settings.GameListScale, ChromeScaleMin, ChromeScaleMax) / 100.0;
 
     private void ApplyGameListWidth()
     {
