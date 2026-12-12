@@ -2,7 +2,7 @@
 # Prerequisites: gh CLI installed and authenticated (gh auth login)
 # Usage: Run this script from any directory. It will upload all zips from the source folder.
 
-$SourceFolder = "C:\Users\Mark\OneDrive\Desktop\DLSS"
+$SourceFolder = "C:\Users\Mark\Desktop\DLSS"
 $Repo = "RankFTW/rhi-repo"
 
 # Get all zip files
