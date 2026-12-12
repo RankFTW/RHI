@@ -209,6 +209,9 @@ add-ons). Several options in one command are all checked before any is applied.
   ReShade, so a change there affects all of them.
 - **Shaders**: `global`, `custom`, `off`, or pack ids from `shaders list`.
   `--preset-shaders` also installs the packs the presets need.
+- **Own ReShade.ini**: `reshade-settings "<game>" --ini <file>` replaces the
+  game's ReShade.ini with a file from RHI's `inis\reshade-inis` folder (listed
+  as `available.inis`). The old one is kept as `ReShade.ini.rhi-backup`.
 - **OptiScaler version**: changing the channel or release uninstalls the old
   version; add `--reinstall` to put the new one in.
 - **Settings files**: `component-config` covers `relimiter`,

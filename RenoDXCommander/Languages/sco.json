@@ -5611,5 +5611,14 @@
   "The times couldn't be downloaded. RHI tries again later.": "The times couldnae be doonloaded. RHI tries again later.",
   "Time to beat": "Time tae beat",
   "You've played {0}": "Ye've played {0}",
-  "{0} h": "{0} h"
+  "{0} h": "{0} h",
+  "Close the game first: ReShade saves its settings when the game closes.": "Shut the gemme first: ReShade saves its settins whan the gemme shuts.",
+  "Couldn't replace ReShade.ini: {0}": "Couldnae replace ReShade.ini: {0}",
+  "Files from: ": "Files frae: ",
+  "No ReShade.ini files found. They can have any name.": "Nae ReShade.ini files fand. They can hae ony name.",
+  "Replaces this game's ReShade.ini with one of your own. Put yours in the reshade-inis folder, under any name.": "Replaces this gemme's ReShade.ini wi yin o yer ain. Pit yours in the reshade-inis folder, unner ony name.",
+  "Replaces this game's ReShade.ini. The one there now is kept as {0}.": "Replaces this gemme's ReShade.ini. The yin there noo is kept as {0}.",
+  "Select ReShade.ini": "Pick ReShade.ini",
+  "The game's folder wasn't found.": "The gemme's folder wisnae fand.",
+  "{0} is now this game's ReShade.ini.": "{0} is noo this gemme's ReShade.ini."
 }

@@ -5644,5 +5644,14 @@
   "The times couldn't be downloaded. RHI tries again later.": "Die Zeiten konnten nicht heruntergeladen werden. RHI versucht es später noch einmal.",
   "Time to beat": "Spielzeit",
   "You've played {0}": "Du hast {0} gespielt",
-  "{0} h": "{0} Std."
+  "{0} h": "{0} Std.",
+  "Close the game first: ReShade saves its settings when the game closes.": "Schließe zuerst das Spiel: ReShade speichert seine Einstellungen beim Beenden des Spiels.",
+  "Couldn't replace ReShade.ini: {0}": "ReShade.ini konnte nicht ersetzt werden: {0}",
+  "Files from: ": "Dateien aus: ",
+  "No ReShade.ini files found. They can have any name.": "Keine ReShade.ini-Dateien gefunden. Der Name ist egal.",
+  "Replaces this game's ReShade.ini with one of your own. Put yours in the reshade-inis folder, under any name.": "Ersetzt die ReShade.ini dieses Spiels durch eine eigene. Lege deine Dateien mit beliebigem Namen im Ordner reshade-inis ab.",
+  "Replaces this game's ReShade.ini. The one there now is kept as {0}.": "Ersetzt die ReShade.ini dieses Spiels. Die vorhandene bleibt als {0} erhalten.",
+  "Select ReShade.ini": "ReShade.ini auswählen",
+  "The game's folder wasn't found.": "Der Ordner des Spiels wurde nicht gefunden.",
+  "{0} is now this game's ReShade.ini.": "{0} ist jetzt die ReShade.ini dieses Spiels."
 }

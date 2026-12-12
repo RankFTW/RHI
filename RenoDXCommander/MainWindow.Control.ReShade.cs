@@ -1,5 +1,5 @@
 // MainWindow.Control.ReShade.cs -- control pipe commands for a game's ReShade settings (reshade-settings: channel,
-// DLL name, shaders, presets), its ReShade add-ons (addons) and Settings' "Write these to all games" (reshade-write-all).
+// DLL name, shaders, presets, the user's own ReShade.ini), its ReShade add-ons (addons) and Settings' "Write these to all games" (reshade-write-all).
 // Changes go through the ReShade ⚙'s shared methods (DetailPanelBuilder.Overrides.RsShared.cs).
 
 using System.Text.Json.Nodes;
@@ -40,18 +40,19 @@ public sealed partial class MainWindow
         var o = request.Options;
         string? channelOpt = ControlCommands.OptValue(o, "channel"), legacyOpt = ControlCommands.OptValue(o, "legacy-version"),
                 customOpt = ControlCommands.OptValue(o, "custom-file"), dllOpt = ControlCommands.OptValue(o, "dll-name"),
-                shadersOpt = ControlCommands.OptValue(o, "shaders"), presetsOpt = ControlCommands.OptValue(o, "presets");
+                shadersOpt = ControlCommands.OptValue(o, "shaders"), presetsOpt = ControlCommands.OptValue(o, "presets"),
+                iniOpt = ControlCommands.OptValue(o, "ini");
         bool presetShaders = ControlCommands.OptFlag(o, "preset-shaders");
         bool force = ControlCommands.OptFlag(o, "force");
         var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
-        var (customFiles, presetFiles) = await Task.Run(() => (FileNamesIn(DlssStreamlineService.RsCustomDir, "*.dll"),
-                                                               FileNamesIn(PresetPopupHelper.PresetsDir, "*.ini")));
+        var (customFiles, presetFiles, iniFiles) = await Task.Run(() => (FileNamesIn(DlssStreamlineService.RsCustomDir, "*.dll"),
+            FileNamesIn(PresetPopupHelper.PresetsDir, "*.ini"), FileNamesIn(ReShadeIniLibrary.Folder, "*.ini")));
 
         if (legacyOpt != null && channelOpt == null) return ControlErrors.Usage("legacy-version needs channel 'legacy' or 'legacy-no-addons'.");
         if (customOpt != null && channelOpt == null) return ControlErrors.Usage("custom-file needs channel 'custom'.");
         if (presetShaders && presetsOpt == null) return ControlErrors.Usage("preset-shaders needs presets.");
-        if (channelOpt == null && dllOpt == null && shadersOpt == null && presetsOpt == null)
-            return ControlReply.Success(ReShadeSettingsResult(card, false, customFiles, presetFiles));
+        if (channelOpt == null && dllOpt == null && shadersOpt == null && presetsOpt == null && iniOpt == null)
+            return ControlReply.Success(ReShadeSettingsResult(card, false, customFiles, presetFiles, iniFiles));
 
         // ── Check everything before changing anything ──
         string? channelItem = null;
@@ -153,9 +154,14 @@ public sealed partial class MainWindow
             }
         }
 
+        string? ini = null;
+        if (iniOpt != null && (ini = ControlCommands.MatchName(iniFiles, iniOpt) ?? ControlCommands.MatchName(iniFiles, iniOpt + ".ini")) == null)
+            return ControlErrors.Usage($"There's no ReShade.ini file '{iniOpt}'.",
+                iniFiles.Count == 0 ? $"Put your own in {ReShadeIniLibrary.Folder}, under any name." : "Available: " + string.Join(", ", iniFiles) + ".");
+
         if (ControlGameBusy(card) is { } busy) return busy;
         bool reinstalls = channelItem != null || dllName != null;
-        if (reinstalls && card.IsRunning) return ControlErrors.GameRunning(card.GameName);
+        if ((reinstalls || ini != null) && card.IsRunning) return ControlErrors.GameRunning(card.GameName);
         if (!force && reinstalls && NeedsVacConfirmation(card)) return VacConfirmation(card);
         if (!force && channelItem != null && card.RequiresVulkanInstall)
             return ControlErrors.NeedsConfirmation("all_vulkan_games", "Vulkan games share one ReShade, so this changes the channel for ALL Vulkan games.");
@@ -204,16 +210,23 @@ public sealed partial class MainWindow
                     await ViewModel.ApplyPresetShadersAsync(card.GameName, presets.Select(f => Path.Combine(PresetPopupHelper.PresetsDir, f)).ToList(), card.Source ?? "");
                 changed = true;
             }
+            if (ini != null) // last: a channel or DLL name change merges RHI's template into it
+            {
+                if (await DeployReShadeIniAsync(card, ini) is { } iniError) return ControlErrors.Failed(iniError);
+                changed = true;
+            }
             await FlushDispatcherAsync();
             RefreshAfterTune(card);
             card = CurrentControlCard(card);
-            var result = ReShadeSettingsResult(card, changed, customFiles, presetFiles);
+            var result = ReShadeSettingsResult(card, changed, customFiles, presetFiles, iniFiles);
+            if (ini != null) result["iniCopied"] = ini;
             if (presets != null) result["presetsCopied"] = JsonNames(presets);
             return ControlReply.Success(result);
         });
     }
 
-    private JsonObject ReShadeSettingsResult(GameCardViewModel card, bool changed, List<string> customFiles, List<string> presetFiles)
+    private JsonObject ReShadeSettingsResult(GameCardViewModel card, bool changed, List<string> customFiles, List<string> presetFiles,
+        List<string> iniFiles)
     {
         var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
         var (dllNames, dllName) = _detailPanelBuilder.GetRsDllNameChoices(card);
@@ -239,6 +252,7 @@ public sealed partial class MainWindow
             ["customFiles"] = JsonNames(customFiles),
             ["dllNames"] = JsonNames(dllNames.Where(n => n != DllOverrideService.PlaceholderName)),
             ["presets"] = JsonNames(presetFiles),
+            ["inis"] = JsonNames(iniFiles),
         };
         return result;
     }

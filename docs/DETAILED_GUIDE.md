@@ -560,6 +560,7 @@ RHI names the ReShade DLL from the game's API and bitness:
 | **Updates** | **Update All** | Include or Exclude this game's ReShade. |
 | | **Keep ReShade.ini updated** | **No** means RHI never changes this game's `reshade.ini`, on install, update or any "write to all games" button. |
 | **Files** | **Deploy ReShade.ini** | Merges RHI's template into the game's ini, with your hotkeys, screenshot folder and peak brightness. Settings only in the game's ini are kept. |
+| | **Select ReShade.ini** | Replaces the game's ini with one of your own. See [Your own ReShade.ini files](#your-own-reshadeini-files). |
 | | **Deploy ReShadePreset.ini** | Copies `%LOCALAPPDATA%\RHI\inis\ReShadePreset.ini` to the game. |
 | | **Open ReShade.ini**, **Open ReShade.log**, **Copy ReShade.log** | |
 
@@ -858,6 +859,15 @@ Addons are copied to the game folder, or to the folder set as `AddonPath` in the
 3. RHI then offers to install the shaders and textures the preset needs.
 
 For many games at once: Settings → Tools & Maintenance → **Deploy to many games** → **ReShade preset**.
+
+## Your own ReShade.ini files
+
+1. Put your files in `%LOCALAPPDATA%\RHI\inis\reshade-inis\`. They can have any name, such as `HDR TV.ini`.
+2. ReShade ⚙ → **Files** → **Select ReShade.ini**. Tick one and click **Deploy**.
+
+RHI copies it into the game's folder as `ReShade.ini`, replacing the whole file there. The old one is kept as `ReShade.ini.rhi-backup`. Close the game first, as ReShade saves its settings when the game closes.
+
+Installing or updating ReShade still merges RHI's own template into the game's ini. To keep your file exactly as it is, set **Keep ReShade.ini updated** to **No** in the same ⚙.
 
 ---
 
@@ -1833,7 +1843,7 @@ Everything RHI stores is in `%LOCALAPPDATA%\RHI\`, or in the `Data` folder next 
 | `nvidia_profiles_backup.json` | NVIDIA profile backup |
 | `github_api.txt`, `steamgriddb_api.txt` | Your GitHub token and SteamGridDB key |
 | `artwork\` | Spotlight artwork, and your custom covers and banners (`artwork\custom\`) |
-| `inis\` | ini templates (reshade.ini, relimiter.ini, OptiScaler templates and so on) and `reshade-presets\` |
+| `inis\` | ini templates (reshade.ini, relimiter.ini, OptiScaler templates and so on), `reshade-presets\` and `reshade-inis\` |
 | `Custom\` | Your own ReShade DLLs, DLSS/Streamline DLLs and addons |
 | `reshade\Custom\` | Your own shaders and textures |
 | `optiscaler-custom\`, `optiscaler\saved-inis\` | Your custom OptiScaler builds and saved inis |

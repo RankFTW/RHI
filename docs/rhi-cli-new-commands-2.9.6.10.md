@@ -70,7 +70,7 @@ A layout is `off`, `extend`, `duplicate`, `"only <monitor>"` or the name of a sa
 
 | Command | What it does |
 |---|---|
-| `reshade-settings <game> [--channel stable\|nightly\|no-addons\|legacy\|legacy-no-addons\|custom] [--legacy-version 6.3.3] [--custom-file <dll>] [--dll-name <dll>\|default] [--shaders global\|custom\|off\|id1,id2] [--presets "A.ini;B.ini"] [--preset-shaders] [--force]` | Show or change a game's ReShade settings |
+| `reshade-settings <game> [--channel stable\|nightly\|no-addons\|legacy\|legacy-no-addons\|custom] [--legacy-version 6.3.3] [--custom-file <dll>] [--dll-name <dll>\|default] [--shaders global\|custom\|off\|id1,id2] [--presets "A.ini;B.ini"] [--preset-shaders] [--ini <file>] [--force]` | Show or change a game's ReShade settings |
 | `reshade-write-all` | Write RHI's saved ReShade settings to every game, straight away |
 | `shaders remove <game>` | Remove RHI's shaders from a game and set its Shaders to Off, straight away |
 | `addons <game> [--mode global\|select\|off] [--select "A;B"] [--force]` | Show or choose a game's ReShade add-ons |

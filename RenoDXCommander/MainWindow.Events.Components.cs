@@ -44,20 +44,7 @@ public sealed partial class MainWindow
                 // Read current keys from reshade.ini (game folder)
                 var iniPath = Path.Combine(installPath, "reshade.ini");
                 if (reshadeIniExists)
-                {
-                    try
-                    {
-                        var ini = AuxInstallService.ParseIni(File.ReadAllLines(iniPath));
-                        if (ini.TryGetValue("INPUT", out var inputSection))
-                        {
-                            if (inputSection.TryGetValue("KeyOverlay", out var ko) && !string.IsNullOrWhiteSpace(ko))
-                                currentHotkey = ko;
-                            if (inputSection.TryGetValue("KeyScreenshot", out var ks2) && !string.IsNullOrWhiteSpace(ks2))
-                                currentScreenshotHotkey = ks2;
-                        }
-                    }
-                    catch (Exception ex) { CrashReporter.Log($"[MainWindow.RsCogButton_Click] Failed to read ReShade ini hotkeys, using fallback — {ex.Message}"); }
-                }
+                    (currentHotkey, currentScreenshotHotkey) = ReadReShadeHotkeys(iniPath, currentHotkey, currentScreenshotHotkey);
             });
 
             var reshadeIniPath = Path.Combine(installPath, "reshade.ini");
@@ -265,6 +252,26 @@ public sealed partial class MainWindow
                 _crashReporter.Log($"[RsCogButton_Click] Deployed ReShade.ini for '{card.GameName}'");
             }, L("Merges RHI's ReShade.ini template into this game's reshade.ini. Template values replace existing ones; other settings are kept."));
 
+            var selectIniBtn = cog.MakeButton(L("Select ReShade.ini"), CogButtonKind.Secondary, async () =>
+            {
+                if (!cog.IsEmbedded)
+                {
+                    runAfterClose = () => PickReShadeIniAsync(card);
+                    cog.Hide();
+                    return;
+                }
+                var (file, error) = await PickReShadeIniAsync(card);
+                if (error != null) { cog.SetError(error); return; }
+                if (file == null) return;
+                openIniBtn.IsEnabled = true;
+                // The new file brings its own keys
+                (hotkeyString, screenshotHotkeyString) = await Task.Run(() =>
+                    ReadReShadeHotkeys(reshadeIniPath, ViewModel.Settings.OverlayHotkey, ViewModel.Settings.ScreenshotHotkey));
+                hotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(hotkeyString);
+                screenshotHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(screenshotHotkeyString);
+                cog.SetSuccess(L("{0} is now this game's ReShade.ini.", file));
+            }, L("Replaces this game's ReShade.ini with one of your own. Put yours in the reshade-inis folder, under any name."));
+
             var deployPresetBtn = cog.MakeButton(L("Deploy ReShadePreset.ini"), CogButtonKind.Primary, () =>
             {
                 AuxInstallService.CopyRsPresetIniIfPresent(card.InstallPath);
@@ -284,7 +291,7 @@ public sealed partial class MainWindow
             }, L("Copies ReShade.log to the clipboard as a file."));
             copyLogBtn.IsEnabled = reshadeLogExists;
 
-            cog.AddButtons(deployIniBtn, deployPresetBtn, openIniBtn, openLogBtn, copyLogBtn);
+            cog.AddButtons(deployIniBtn, selectIniBtn, deployPresetBtn, openIniBtn, openLogBtn, copyLogBtn);
 
             // No default button: Enter in the key/number boxes must not close the dialog
             cog.Build().DefaultButton = ContentDialogButton.None;

@@ -80,7 +80,7 @@ public static partial class McpServer
             case "rhi_reshade_settings":
             {
                 if (Missing("game") is { } error) return (null, InstallTimeout, error);
-                var options = Options("channel", "legacy-version", "custom-file", "dll-name", "shaders", "preset-shaders", "force");
+                var options = Options("channel", "legacy-version", "custom-file", "dll-name", "shaders", "preset-shaders", "ini", "force");
                 AddList(ref options, "presets");
                 return (Request("reshade-settings", options), InstallTimeout, null);
             }
@@ -166,9 +166,10 @@ public static partial class McpServer
             ("dll-name", "string", "ReShade's file name in the game folder, or 'default'", false),
             ("shaders", "string", "'global', 'custom', 'off', or shader pack IDs separated by commas", false),
             ("preset-shaders", "boolean", "With presets: also install the shader packs they need", false),
+            ("ini", "string", "File from RHI's reshade-inis folder that replaces the game's ReShade.ini (the old one is kept as ReShade.ini.rhi-backup)", false),
             ("force", "boolean", "Go ahead when the change affects all Vulkan games or removes RenoDX / ReLimiter / Display Commander", false));
         AddListProperty(presets, "presets", "Preset .ini names from RHI's preset folder to copy into the game");
-        yield return Tool("rhi_reshade_settings", "Read or set a game's ReShade settings: channel, DLL name, shaders and presets. Without options it only reads them and lists what's available.", presets);
+        yield return Tool("rhi_reshade_settings", "Read or set a game's ReShade settings: channel, DLL name, shaders, presets and its whole ReShade.ini. Without options it only reads them and lists what's available.", presets);
         yield return Tool("rhi_reshade_write_all", "Write RHI's saved ReShade keys, screenshot and brightness settings to every game's reshade.ini (Settings › 'Write these to all games').", Schema());
         yield return Tool("rhi_optiscaler_settings", "Read or set a game's OptiScaler channel, release and DLL name. Its OptiScaler.ini is in rhi_component_config.", Schema(
             ("game", "string", "Game name", true),

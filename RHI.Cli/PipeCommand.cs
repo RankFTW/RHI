@@ -64,7 +64,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     or "--default-sr-preset" or "--default-rr-preset" or "--default-fg-preset"
                     or "--default-sr-scale" or "--default-rr-scale" or "--global-bg-fps"
                     or "--as" or "--exe" or "--api" or "--bitness"
-                    or "--channel" or "--legacy-version" or "--custom-file" or "--dll-name" or "--shaders" or "--presets"
+                    or "--channel" or "--legacy-version" or "--custom-file" or "--dll-name" or "--shaders" or "--presets" or "--ini"
                     or "--release" or "--mode" or "--select" or "--filter"
                     or "--fg-count" or "--fg-max" or "--fg-target" or "--preset" or "--copy-from" or "--unset"
                     when i + 1 < args.Length:

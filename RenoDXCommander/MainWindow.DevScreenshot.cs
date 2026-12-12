@@ -11,6 +11,7 @@
 //   open=urticog                   (optional: open the selected game's URTI ⚙)
 //   open=framewarpcog              (optional: open the selected game's FrameWarp ⚙)
 //   open=rscog | oscog             (optional: open the selected game's ReShade / OptiScaler ⚙; use layout=Classic for a dialog)
+//   open=rsini                     (optional: the ReShade ⚙'s Select ReShade.ini picker for the selected game)
 //   close=dialogs                  (optional: close open dialogs first)
 //   open=updates                  (optional: open the Component Updates window and render that instead)
 //   open=setup                     (optional: open a preview of the first-run window; capture it from the screen)
@@ -286,6 +287,11 @@ public sealed partial class MainWindow
             if (string.Equals(Opt("open"), "rscog", StringComparison.OrdinalIgnoreCase)) RsCogButton_Click(stand, new RoutedEventArgs());
             else OsCogButton_Click(stand, new RoutedEventArgs());
             waitMs = Math.Max(waitMs, 3000);
+        }
+        if (string.Equals(Opt("open"), "rsini", StringComparison.OrdinalIgnoreCase) && ViewModel.SelectedGame is { } iniCard)
+        {
+            _ = PickReShadeIniAsync(iniCard);
+            waitMs = Math.Max(waitMs, 2000);
         }
         if (int.TryParse(Opt("wait"), out var w) && w > 0) waitMs = w;
         bool detail = string.Equals(Opt("target"), "detail", StringComparison.OrdinalIgnoreCase);

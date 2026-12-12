@@ -83,7 +83,7 @@ Without options these only read, and list what's available. Every option is chec
 
 | Command | Description |
 |---|---|
-| `.\RHI.Cli reshade-settings <game> [--channel stable\|nightly\|no-addons\|legacy\|legacy-no-addons\|custom\|6.3.3] [--legacy-version 6.3.3] [--custom-file <dll>] [--dll-name d3d11.dll\|default] [--shaders global\|custom\|off\|id1,id2] [--presets "A.ini;B.ini" [--preset-shaders]] [--force]` | Read or set a game's ReShade channel, DLL name, shaders and presets |
+| `.\RHI.Cli reshade-settings <game> [--channel stable\|nightly\|no-addons\|legacy\|legacy-no-addons\|custom\|6.3.3] [--legacy-version 6.3.3] [--custom-file <dll>] [--dll-name d3d11.dll\|default] [--shaders global\|custom\|off\|id1,id2] [--presets "A.ini;B.ini" [--preset-shaders]] [--ini <file>] [--force]` | Read or set a game's ReShade channel, DLL name, shaders and presets; `--ini` replaces its ReShade.ini with one from `inis\reshade-inis` |
 | `.\RHI.Cli reshade-write-all` | Write RHI's saved ReShade settings to every game's `reshade.ini` (**Write these to all games**) |
 | `.\RHI.Cli addons <game> [--mode global\|select\|off] [--select "A;B"] [--force]` | Read or set which ReShade add-ons a game gets |
 | `.\RHI.Cli optiscaler-settings <game> [--channel Nightly] [--release latest\|<tag>\|yyyymmdd] [--dll-name <dll>\|default] [--reinstall] [--force]` | Read or set a game's OptiScaler channel, release and DLL name (a version change uninstalls OptiScaler; `--reinstall` puts the new one in) |

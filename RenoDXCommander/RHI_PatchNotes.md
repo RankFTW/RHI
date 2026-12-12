@@ -20,6 +20,9 @@
 - **Spotlight: Time to beat card.** Shows how long a game takes beside its page: main story, main story with extras, and 100%, next to how long you've played it. Turn it on in the games list's cog, under **Cards**.
   - The times are averages from [IGDB](https://www.igdb.com)'s players, and the card says how many. Games IGDB doesn't know get a link that looks them up on HowLongToBeat in your browser.
   - Also in RHI.Cli (`game times "<game>"`) and the MCP server.
+- **Use your own ReShade.ini files.** Keep as many as you like, under any name, in `%LOCALAPPDATA%\RHI\inis\reshade-inis\`. **Select ReShade.ini** in a game's ReShade cog, under **Files**, replaces the game's ReShade.ini with the one you pick.
+  - The ReShade.ini it replaces is kept beside it as `ReShade.ini.rhi-backup`.
+  - Also in RHI.Cli (`reshade-settings "<game>" --ini <file>`) and the MCP server.
 
 ### Changes
 - **Size each part of RHI on its own.** Hold **Ctrl** and turn the mouse wheel: only the part under the mouse gets larger or smaller. That's the games list, game page, slide-out panel, cards, top bar, bottom bar and Settings, each with its own size. The game page has its own size in every layout.

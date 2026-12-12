@@ -172,6 +172,7 @@ public class ControlSettingsTests
         var reshade = Cli("reshade-settings", "Control", "--channel", "legacy", "--legacy-version", "6.3.3", "--preset-shaders", "--presets", "A.ini;B.ini");
         Assert.Equal(("legacy", "6.3.3", "true", "A.ini;B.ini"),
                      (reshade.Options!["channel"], reshade.Options["legacy-version"], reshade.Options["preset-shaders"], reshade.Options["presets"]));
+        Assert.Equal("Mine.ini", Cli("reshade-settings", "Control", "--ini", "Mine.ini").Options!["ini"]);
         Assert.Equal("true", Cli("optiscaler-settings", "Control", "--channel", "Nightly", "--reinstall").Options!["reinstall"]);
         Assert.Equal("off", Cli("addons", "Control", "--mode", "off").Options!["mode"]);
         Assert.Equal("reshade-write-all", Cli("reshade-write-all").Command);
