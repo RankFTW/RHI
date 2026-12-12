@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.10 Beta
+## v2.9.6.10 Beta 2
 
 ### Changes
 - **RHI.Cli and the MCP server can set up a whole game.** Scripts and AI agents can now do these too, and each one reads the current setting first when you give it no options:
