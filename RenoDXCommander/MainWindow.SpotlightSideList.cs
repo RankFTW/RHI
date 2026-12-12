@@ -353,7 +353,7 @@ public sealed partial class MainWindow
     {
         if (CardsBeside is not { } cards || !IsWithin(focused, cards)) return false;
         bool left = _detailPanelBuilder.Layout.CardsLeft;
-        return PadRowMove(dir, focused, cards, includeShelf: false, _detailPanelBuilder.Layout.CardsScroller, atEdge: d =>
+        return PadRowMove(dir, focused, cards, includeShelf: false, _detailPanelBuilder.Layout.CardsScroller(focused), atEdge: d =>
         {
             if (d == (left ? FocusNavigationDirection.Right : FocusNavigationDirection.Left))
             {

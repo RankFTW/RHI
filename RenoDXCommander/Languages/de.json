@@ -5669,5 +5669,8 @@
   "{0} refreshed. Its installed components were already right.": "{0} neu geladen. Die installierten Komponenten stimmten bereits.",
   "{0} refreshed. No longer installed: {1}.": "{0} neu geladen. Nicht mehr installiert: {1}.",
   "{0} refreshed. No longer installed: {1}. Found: {2}.": "{0} neu geladen. Nicht mehr installiert: {1}. Gefunden: {2}.",
-  "{0}'s folder isn't there: {1}": "Der Ordner von {0} ist nicht da: {1}"
+  "{0}'s folder isn't there: {1}": "Der Ordner von {0} ist nicht da: {1}",
+  "No screenshots yet. Take one in the game with ReShade's screenshot key, or choose the folder another tool saves to.": "Noch keine Screenshots. Mach im Spiel einen mit der Screenshot-Taste von ReShade oder wähle den Ordner, in dem ein anderes Tool speichert.",
+  "Opens every screenshot of this game, and lets you choose another folder.": "Öffnet alle Screenshots dieses Spiels und lässt dich einen anderen Ordner auswählen.",
+  "Show all": "Alle anzeigen"
 }

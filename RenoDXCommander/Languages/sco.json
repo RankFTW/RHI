@@ -5636,5 +5636,8 @@
   "{0} refreshed. Its installed components were already right.": "{0} refreshed. Its installed components were awready richt.",
   "{0} refreshed. No longer installed: {1}.": "{0} refreshed. Nae langer installed: {1}.",
   "{0} refreshed. No longer installed: {1}. Found: {2}.": "{0} refreshed. Nae langer installed: {1}. Fund: {2}.",
-  "{0}'s folder isn't there: {1}": "{0}'s folder isnae there: {1}"
+  "{0}'s folder isn't there: {1}": "{0}'s folder isnae there: {1}",
+  "No screenshots yet. Take one in the game with ReShade's screenshot key, or choose the folder another tool saves to.": "Nae screenshots yet. Tak yin in the game wi' ReShade's screenshot key, or choose the folder anither tool saves tae.",
+  "Opens every screenshot of this game, and lets you choose another folder.": "Opens every screenshot o' this game, and lets ye choose anither folder.",
+  "Show all": "Show aw"
 }

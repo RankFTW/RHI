@@ -254,7 +254,7 @@ Spotlight is built around the game you've picked.
   - **Game page**: centred, on the left or on the right. Shown when the list is on the left or right, or when a card is beside the page.
   - **Cover size**: Small, Medium or Large.
   - **Slide-out panel**: comes in from the left or from the right.
-  - **Cards**: keep something on show beside the game page all the time (Time to beat, Achievements).
+  - **Cards**: keep something on show beside the game page all the time (Time to beat, Screenshots, Achievements).
   - **No background**: gives the list the page colour instead of its own panel.
 - **What's installed**: a tile for ReShade, the HDR mod, RE Framework, DOF Fix and the frame limiter, with versions. Click any tile to open the component cards.
 - **Tune this game**: six tiles, three per row (Extras, DLSS / Streamline and Driver Settings, then Neural Rendering, Experimental and Management), each with its summary. Click one and it slides in from the side.
@@ -262,6 +262,7 @@ Spotlight is built around the game you've picked.
 - **Resizing**: drag the banner's bottom edge, or the edge of the cover strip, to change their size. With the list on the left or right, dragging its edge shows more or fewer games side by side instead, and the covers keep their size. In a narrow window RHI shows fewer, so the game page keeps enough room. Double-click an edge to reset it. **Ctrl** + mouse wheel makes the part under the mouse larger or smaller: see [Sizes](#sizes).
 - **Cards**: a card stays open beside the game page: on its right, or on its left when the page is on the right. It has its own scrolling and size, and dragging its edge changes its width (double-click to reset). In a narrow window it moves under the Tune tiles.
   - **Time to beat**: how long the main story, the story with extras, and 100% take, and how far your own playtime gets you towards the next one. The times are averages of what players entered on IGDB; the card says how many players, and a game with only a few can be off. RHI downloads the list once a day while the card is on. Your playtime is Steam's, or RHI's own count for other stores. **Look up on HowLongToBeat** opens a search in your browser.
+  - **Screenshots**: the game's newest screenshots, with their number. Click one to open it, or right-click to set it as the banner, copy, show in its folder or delete it. New ones appear by themselves. With the Achievements card on it shows the newest six; without it, it fills the column and scrolls. **Show all** opens the **Screenshots** panel, where you can also choose another folder for the game.
 
 ### Artwork
 

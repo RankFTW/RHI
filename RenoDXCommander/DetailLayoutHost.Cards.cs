@@ -15,7 +15,7 @@ namespace RenoDXCommander;
 internal sealed partial class DetailLayoutHost
 {
     /// <summary>Every card there is, in the order they're shown.</summary>
-    internal static readonly string[] CardKeys = { TimeToBeatKey, AchievementsKey };
+    internal static readonly string[] CardKeys = { TimeToBeatKey, ScreenshotsKey, AchievementsKey };
 
     private const double CardTop = 24, CardBottom = 24; // the page's own padding, so the card lines up with the banner
     private const double CardUnderMaxHeight = 560;
@@ -31,8 +31,14 @@ internal sealed partial class DetailLayoutHost
     internal bool CardsBeside => _cardsPlace.Beside;
     internal bool CardsLeft => _cardsPlace.CardsLeft;
     internal FrameworkElement? CardsHost => _cardsHost;
-    /// <summary>The scrolling part of the shown card (controller right stick).</summary>
-    internal ScrollViewer? CardsScroller => _achCardScroll;
+    /// <summary>The scrolling part of the card <paramref name="focused"/> is in (controller), else of one that has any.</summary>
+    internal ScrollViewer? CardsScroller(DependencyObject focused)
+    {
+        for (DependencyObject? d = focused; d != null; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
+            if (CardKeyOf(d) is { } key)
+                return key == ScreenshotsKey ? _shotCardScroll : key == AchievementsKey ? _achCardScroll : _achCardScroll ?? _shotCardScroll;
+        return _achCardScroll ?? _shotCardScroll;
+    }
 
     internal static string CardTitle(string key) => PanelTitleFor(key);
 
@@ -42,7 +48,7 @@ internal sealed partial class DetailLayoutHost
 
     internal bool CardAvailable(string key) => key switch
     {
-        TimeToBeatKey => true,
+        TimeToBeatKey or ScreenshotsKey => true,
         AchievementsKey => _window.ViewModel.Settings.SteamAchievements || _window.ViewModel.Settings.XboxAchievements,
         _ => false,
     };
@@ -86,6 +92,7 @@ internal sealed partial class DetailLayoutHost
     {
         ShowWantedCards();
         RefreshTimeToBeatCard();
+        RefreshScreenshotsCard();
     }
 
     private void ShowWantedCards()
@@ -102,11 +109,13 @@ internal sealed partial class DetailLayoutHost
         foreach (var key in wanted)
             if (!_spotCards.ContainsKey(key)) _spotCards[key] = MakeCardFrame(key);
         // One row per card, each only as tall as it needs; the one that scrolls gets what the others leave
+        var scrolling = wanted.Contains(AchievementsKey) ? AchievementsKey : ScreenshotsKey;
+        _shotCardGame = null; // how many it shows depends on the achievements card
         _cardsGrid!.Children.Clear();
         _cardsGrid.RowDefinitions.Clear();
         foreach (var key in wanted)
         {
-            _cardsGrid.RowDefinitions.Add(new RowDefinition { Height = key == AchievementsKey ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            _cardsGrid.RowDefinitions.Add(new RowDefinition { Height = key == scrolling ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
             Grid.SetRow(_spotCards[key].Root, _cardsGrid.RowDefinitions.Count - 1);
             _cardsGrid.Children.Add(_spotCards[key].Root);
         }
@@ -131,6 +140,7 @@ internal sealed partial class DetailLayoutHost
     {
         AchievementsKey => BuildAchievementsCard(),
         TimeToBeatKey => BuildTimeToBeatCard(),
+        ScreenshotsKey => BuildScreenshotsCard(),
         _ => null,
     };
 
@@ -138,6 +148,36 @@ internal sealed partial class DetailLayoutHost
     {
         if (key == AchievementsKey) DropAchievementsCard();
         else if (key == TimeToBeatKey) DropTimeToBeatCard();
+        else if (key == ScreenshotsKey) DropScreenshotsCard();
+    }
+
+    /// <summary>A card's title, what goes beside it (<paramref name="note"/>), at the right (<paramref name="action"/>), and its hide button.</summary>
+    private Grid MakeCardHead(string key, FrameworkElement? note = null, FrameworkElement? action = null)
+    {
+        var head = new Grid { Margin = new Thickness(20, 16, 14, 12), ColumnSpacing = 10 };
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var hide = TabsTheme.MakeIconButton(TabsTheme.GlyphClose, TabsTheme.IconButton, 10);
+        hide.Width = hide.Height = hide.MinHeight = 28;
+        var tip = L("Hide this card. The cog by the game counts brings it back.");
+        ToolTipService.SetToolTip(hide, tip);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(hide, tip);
+        hide.Click += (s, e) =>
+        {
+            bool keyboard = hide.FocusState == FocusState.Keyboard;
+            SetCard(key, false);
+            if (keyboard) _hLaunchBtn?.Focus(FocusState.Keyboard);
+        };
+        FrameworkElement?[] parts = { CardHeading(CardTitle(key)), note, action, hide };
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (parts[i] is not { } part) continue;
+            Grid.SetColumn(part, i);
+            head.Children.Add(part);
+        }
+        return head;
     }
 
     private void EnsureCardsHost()

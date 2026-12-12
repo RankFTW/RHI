@@ -38,13 +38,27 @@ internal sealed partial class DetailLayoutHost
         if (_shotsRoot == null) return;
         _shotsRoot.Children.Clear();
         _shotsRoot.Children.Add(MutedText(L("Looking for screenshots…")));
-        int seq = ++_shotsSeq;
+        FillScreenshotsAsync(card, ++_shotsSeq).SafeFireAndForget("DetailLayoutHost.Screenshots");
+    }
 
-        var rhiFolder = _window.ViewModel.BuildScreenshotSavePath(card.GameName);
+    private async Task FillScreenshotsAsync(GameCardViewModel card, int seq)
+    {
+        var found = await ReadShotsAsync(card);
+        if (seq == _shotsSeq && _panelKey == ScreenshotsKey) RenderShots(card, found.Folder, found.Shots, found.Custom, found.CustomMissing);
+    }
+
+    /// <summary><c>Custom</c> = the folder the user chose for the game; <c>CustomMissing</c> = it's gone.</summary>
+    private sealed record GameShots(string? Folder, List<FileInfo> Shots, string? Custom, bool CustomMissing);
+
+    /// <summary>The game's screenshot folder and its pictures, newest first (read in the background). UI thread.</summary>
+    private Task<GameShots> ReadShotsAsync(GameCardViewModel card)
+    {
+        var name = card.GameName;
+        var rhiFolder = _window.ViewModel.BuildScreenshotSavePath(name);
         bool perGame = _window.ViewModel.Settings.PerGameScreenshotFolders;
-        var custom = _window.ViewModel.GetScreenshotFolder(card.GameName, card.Source ?? "");
+        var custom = _window.ViewModel.GetScreenshotFolder(name, card.Source ?? "");
         var installPath = card.InstallPath;
-        _ = Task.Run(() =>
+        return Task.Run(() =>
         {
             string? folder = null;
             bool customMissing = false;
@@ -64,17 +78,15 @@ internal sealed partial class DetailLayoutHost
                     shots = ScreenshotLibraryService.List(folder, exe, own);
                 }
             }
-            catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.Screenshots] {card.GameName}: {ex.Message}"); }
-            _window.DispatcherQueue.TryEnqueue(() =>
-            {
-                if (seq == _shotsSeq && _panelKey == ScreenshotsKey) RenderShots(card, folder, shots, custom, customMissing);
-            });
+            catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.Screenshots] {name}: {ex.Message}"); }
+            return new GameShots(folder, shots, custom, customMissing);
         });
     }
 
-    /// <summary>Reloads the panel after the game's screenshot folder changed, if it's still showing that game.</summary>
+    /// <summary>Reloads the panel and the card after the game's screenshot folder changed, if they still show that game.</summary>
     private void ReloadScreenshots(GameCardViewModel card)
     {
+        RefreshScreenshotsCard(force: true);
         if (_shotsRoot != null && _panelKey == ScreenshotsKey && ReferenceEquals(_window.ViewModel.SelectedGame, card))
             LoadScreenshots(card);
     }
@@ -238,7 +250,7 @@ internal sealed partial class DetailLayoutHost
         }
     }
 
-    private Button MakeShotThumb(GameCardViewModel card, FileInfo file, double aspect, int decode)
+    private Button MakeShotThumb(GameCardViewModel card, FileInfo file, double aspect, int decode, double width = ShotThumbWidth)
     {
         var image = new Image { Stretch = Stretch.UniformToFill };
         var fallback = new TextBlock
@@ -253,7 +265,7 @@ internal sealed partial class DetailLayoutHost
         // Scaled decode: a BitmapImage kept every full-size screenshot file in memory (~15 MB each)
         _ = LoadShotThumbAsync(image, fallback, file.FullName, decode);
 
-        var cell = new Grid { Height = Math.Round(ShotThumbWidth * aspect), Background = TabsTheme.B("#1A2130") };
+        var cell = new Grid { Height = Math.Round(width * aspect), Background = TabsTheme.B("#1A2130") };
         cell.SizeChanged += (_, e) =>
         {
             double h = Math.Round(e.NewSize.Width * aspect);

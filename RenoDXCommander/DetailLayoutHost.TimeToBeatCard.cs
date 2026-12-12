@@ -22,24 +22,7 @@ internal sealed partial class DetailLayoutHost
 
     private UIElement BuildTimeToBeatCard()
     {
-        var head = new Grid { Margin = new Thickness(20, 16, 14, 12) };
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        head.Children.Add(CardHeading(CardTitle(TimeToBeatKey)));
-        var hide = TabsTheme.MakeIconButton(TabsTheme.GlyphClose, TabsTheme.IconButton, 10);
-        hide.Width = hide.Height = hide.MinHeight = 28;
-        var tip = L("Hide this card. The cog by the game counts brings it back.");
-        ToolTipService.SetToolTip(hide, tip);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(hide, tip);
-        hide.Click += (s, e) =>
-        {
-            bool keyboard = hide.FocusState == FocusState.Keyboard;
-            SetCard(TimeToBeatKey, false);
-            if (keyboard) _hLaunchBtn?.Focus(FocusState.Keyboard);
-        };
-        Grid.SetColumn(hide, 1);
-        head.Children.Add(hide);
-
+        var head = MakeCardHead(TimeToBeatKey);
         _ttbBody = new StackPanel { Spacing = 14, Margin = new Thickness(20, 0, 20, 18) };
         var root = new StackPanel();
         root.Children.Add(head);

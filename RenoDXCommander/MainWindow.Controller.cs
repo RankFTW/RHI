@@ -755,7 +755,7 @@ public sealed partial class MainWindow
         else if (ViewModel.CurrentPage == AppPage.Settings) sv = FindChild<ScrollViewer>(SettingsPanel);
         else if (layout.IsPanelOpen && layout.PanelSheet != null)
             sv = FindVisibleScrollViewer(layout.PanelSheet);
-        else if (focused != null && layout.CardsHost is { } cards && IsWithin(focused, cards)) sv = layout.CardsScroller;
+        else if (focused != null && layout.CardsHost is { } cards && IsWithin(focused, cards)) sv = layout.CardsScroller(focused);
         else sv = DetailScrollViewer;
         if (sv == null) return;
         ShowPadHints(true);
