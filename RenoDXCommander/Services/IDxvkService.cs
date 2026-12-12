@@ -107,6 +107,9 @@ public interface IDxvkService
     /// </summary>
     List<DxvkInstalledRecord> LoadAllRecords();
 
+    /// <summary>Forgets the install record (the files are already gone); nothing on disk is touched.</summary>
+    void RemoveRecord(string gameName, string installPath);
+
     /// <summary>
     /// Finds the DXVK tracking record for a specific game.
     /// </summary>

@@ -29,7 +29,7 @@ Component and Extra names come from the running RHI (`.\RHI.Cli describe`). Matc
 | `.\RHI.Cli list` | List every detected game (name, store, folder, installed components) |
 | `.\RHI.Cli status <game>` | Show one game's folder, graphics API, engine, and every component |
 | `.\RHI.Cli report <game>` | Return RHI's full diagnostic support report JSON |
-| `.\RHI.Cli refresh [<game>] [--full]` | Rescan for games and components without restarting RHI (`--full` drops every cache first) |
+| `.\RHI.Cli refresh [<game>] [--full]` | Rescan for games and components without restarting RHI (`--full` drops every cache first; with a game, only that game's, and clears components whose files are gone) |
 | `.\RHI.Cli launch <game>` | Launch a game through RHI (applies Display Mode, launch args, and session tracking) |
 
 ### Install, Uninstall & Updates
@@ -167,7 +167,7 @@ Configure your MCP client with `"command": "<path-to>\\RHI.Cli.exe"` and `"args"
 | `rhi_list_games` | List every detected game with store, folder, and installed components |
 | `rhi_game_status` | Inspect one game's folder, API, engine, components, and Extras |
 | `rhi_add_game` | Manually add a game by name and folder (or `.exe`) path |
-| `rhi_refresh` | Rescan for games and components without restarting RHI |
+| `rhi_refresh` | Rescan for games and components without restarting RHI, or one game from scratch |
 | `rhi_edit_game` | Remove a game, or change / reset its install folder |
 | `rhi_game_overrides` | Read or set a game's launch executable, graphics API and bitness |
 | `rhi_game_size` | Size on disk of the whole game folder |

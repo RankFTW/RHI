@@ -81,7 +81,7 @@ A layout is `off`, `extend`, `duplicate`, `"only <monitor>"` or the name of a sa
 
 | Command | What it does |
 |---|---|
-| `refresh [<game>] [--full]` | Look for new games and components without restarting RHI |
+| `refresh [<game>] [--full]` | Look for new games and components without restarting RHI. With a game and `--full`, only that game is refreshed from scratch |
 | `game remove <game> [--uninstall-components] [--force]` | Remove a game from RHI |
 | `game uninstall <game> [--keep-folder] [--ask-in-steam] [--force]` | Uninstall the game itself, then clean up after it |
 | `game set-folder <game> <path> [--move-mods] [--force]` | Change a game's folder, and move its mods along |

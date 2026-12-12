@@ -123,10 +123,10 @@ public static partial class McpServer
 
     private static IEnumerable<JsonObject> GameSetupTools()
     {
-        yield return Tool("rhi_refresh", "Rescan for games and components without restarting RHI (the Refresh button). Replies with the games added and removed.", Schema(
+        yield return Tool("rhi_refresh", "Rescan for games and components without restarting RHI (the Refresh button). Replies with the games added and removed. With 'game' and 'full', only that game is refreshed from scratch: use it when a game shows the wrong components as installed.", Schema(
             ("game", "string", "Optional: also rescan this one game's folder (engine, API, DLSS files)", false),
             ("store", "string", "Optional store", false),
-            ("full", "boolean", "Full Refresh: drop every cache and scan every game again (slow; not with 'game')", false)));
+            ("full", "boolean", "Drop the caches first: every game's (slow), or only this one's with 'game' (also clears components whose files are gone)", false)));
         yield return Tool("rhi_edit_game", "Remove a game from RHI, uninstall it from the PC through its store, or change its install folder. Replies 'needs_confirmation' before an uninstall and when installed mods would be left behind.", Schema(
             ("action", "string", "One of: remove (only from RHI's list), uninstall (the game itself, through its store), set-folder, reset-folder (back to the detected folder)", true),
             ("game", "string", "Game name", true),

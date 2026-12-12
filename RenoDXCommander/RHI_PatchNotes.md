@@ -20,6 +20,10 @@
 - **Spotlight: Time to beat card.** Shows how long a game takes beside its page: main story, main story with extras, and 100%, next to how long you've played it. Turn it on in the games list's cog, under **Cards**.
   - The times are averages from [IGDB](https://www.igdb.com)'s players, and the card says how many. Games IGDB doesn't know get a link that looks them up on HowLongToBeat in your browser.
   - Also in RHI.Cli (`game times "<game>"`) and the MCP server.
+- **Fully refresh one game.** Select a game, hold **Shift** and click the Refresh button. RHI asks first, then looks at only that game from scratch. Use it when a game shows the wrong things as installed, or the wrong engine, graphics API or DLSS files.
+  - Components whose files are gone are cleared, DXVK, Luma, RE Framework and Gyro4All included, and ones it finds are added. The bottom bar says what changed.
+  - Nothing is uninstalled, the game's settings are kept, and your other games aren't touched.
+  - Also in RHI.Cli (`refresh "<game>" --full`) and the MCP server.
 - **Use your own ReShade.ini files.** Keep as many as you like, under any name, in `%LOCALAPPDATA%\RHI\inis\reshade-inis\`. **Select ReShade.ini** in a game's ReShade cog, under **Files**, replaces the game's ReShade.ini with the one you pick.
   - The ReShade.ini it replaces is kept beside it as `ReShade.ini.rhi-backup`.
   - Also in RHI.Cli (`reshade-settings "<game>" --ini <file>`) and the MCP server.

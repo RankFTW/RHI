@@ -140,7 +140,7 @@ Settings, About and Quick Start open as full pages. Click the **Settings** cog a
 | **ZeroHook** | Opens [ZeroHook](#zerohook-and-ultra-mod-manager), downloading it first if needed. Hide it in Settings → Tools & Maintenance → **ZeroHook**. |
 | **Ultra+ Mod Manager** | Opens the Ultra+ team's own mod manager, or offers to download and install it. |
 | **Checked … ago** | When RHI last checked for updates. |
-| Refresh button | Rescans your library, fully rescans the selected game, fetches the latest mod information and checks for component updates. |
+| Refresh button | Rescans your library, fully rescans the selected game, fetches the latest mod information and checks for component updates. Shift + click it to [fully refresh only the selected game](#fully-refresh-one-game). |
 | **Update All** | Updates installed components across your library, with a count of the games that have updates. Shows **All up to date** when there's nothing to do. See [Update All](#update-all). |
 | **Classic+ \| Tabs \| Spotlight** | Switches layout. |
 | **Help** | Quick Start, Guide, Discord · RenoDX Wiki, Luma Wiki, RHI GitHub, ReLimiter GitHub · Patch notes, Message of the day, Update log, About, Donate ("Support the Mod Authors": the authors whose work RHI installs, with Ko-fi and Patreon buttons). |
@@ -467,6 +467,17 @@ Right-click a game and choose **Uninstall game…** to uninstall the game itself
 ---
 
 # Part 4: ReShade and HDR mods
+
+## Fully refresh one game
+
+When only one game looks wrong (a component shown as installed that isn't, or the wrong engine, graphics API or DLSS files), select it, hold **Shift** and click the Refresh button. After you confirm, RHI:
+
+- forgets everything it remembers about the game's folder and looks for the folder again,
+- detects its engine, graphics API and DLSS / Streamline files again,
+- checks each component shown as installed, and clears the ones whose files are gone,
+- puts back any of the game's shaders and addons that are missing.
+
+Nothing is uninstalled, the game's settings and mods are kept, and your other games aren't touched. The bottom bar then says what changed. Close the game first if it's running.
 
 ## Tune presets
 
@@ -877,7 +888,7 @@ Installing or updating ReShade still merges RHI's own template into the game's i
 
 The **DLSS / Streamline** section manages a game's DLSS and Streamline files and its DLSS driver settings. It shows content once RHI has found DLSS or Streamline files in the game.
 
-RHI scans the game folder in the background and remembers the result. If you've added DLSS to a game or the section is missing, select the game and click the Refresh button, which rescans that game fully.
+RHI scans the game folder in the background and remembers the result. If you've added DLSS to a game or the section is missing, select the game and click the Refresh button, which rescans that game fully. If it still isn't right, [fully refresh that game](#fully-refresh-one-game).
 
 ### Columns
 
@@ -1637,7 +1648,7 @@ Defaults for each component. Each game's ⚙ overrides these.
 - **Deploy to many games**: deploy `ReShade.ini`, `relimiter.ini`, `DisplayCommander.ini` or `OptiScaler.ini` to many games at once, or a **ReShade preset**.
 - **Folders and logs**: **RHI data**, **Downloads**, **Custom**, **Logs**, **Copy logs** (zips your logs and copies them to the clipboard to paste into Discord; logs hide your Windows username and account IDs) and **Export game data** (zips your library's detection data for sharing).
 - **Troubleshooting**:
-  - **Full refresh**: clears RHI's caches and rescans everything from scratch. Use it when something looks out of date.
+  - **Full refresh**: clears RHI's caches and rescans everything from scratch. Use it when something looks out of date. If it's only one game, [refresh just that one](#fully-refresh-one-game) instead.
   - **Purge staging files**: deletes cached downloads to free space. They download again when needed.
 
 ---
@@ -1881,6 +1892,7 @@ New installs choose on the first-run screen. To move an existing install, open S
 | UE-Extended shows no HDR | Turn HDR on in the game's own settings, or turn on **Engine.ini HDR** in the RenoDX ⚙ for games without an HDR option. |
 | Driver Settings or DLDSR greyed out | Turn on **Admin Mode** in Settings → General. |
 | DLSS section missing or out of date | Select the game and click the Refresh button. If that doesn't help: Settings → Tools & Maintenance → **Full refresh**. |
+| A game shows a component as installed that isn't, or the wrong engine or API | Select the game and Shift + click the Refresh button. See [Fully refresh one game](#fully-refresh-one-game). |
 | "Couldn't change DLSS files" | Close the game and try again. |
 | RHI overlay doesn't open | Turn it on in Settings → Overlay & Achievements. Check the game isn't in exclusive fullscreen, and that the overlay isn't off for that game in Game settings ⚙. |
 | G-SYNC not working on a G-SYNC Compatible monitor | Settings → Driver Settings → the ⚙ beside **G-Sync**, allow it on the monitor, then restart Windows. |

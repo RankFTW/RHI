@@ -116,6 +116,14 @@ public static class GraphicsApiDetector
         Volatile.Write(ref _cacheLoaded, 1);
     }
 
+    /// <summary>Full refresh of one game: forgets what was read from the .exe files in its folder.</summary>
+    public static void ForgetFolder(string folder)
+    {
+        var prefix = folder.Replace('/', '\\').TrimEnd('\\') + "\\";
+        foreach (var key in _apiCache.Keys)
+            if (key.Replace('/', '\\').StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) _apiCache.TryRemove(key, out _);
+    }
+
     private static readonly Dictionary<string, GraphicsApiType> DllMap = new(StringComparer.OrdinalIgnoreCase)
     {
         ["d3d8.dll"]      = GraphicsApiType.DirectX8,

@@ -18,7 +18,8 @@ public partial class MainViewModel
         List<InstalledModRecord> records,
         List<AuxInstalledRecord> auxRecords,
         Dictionary<string, bool> addonCache,
-        Dictionary<string, string> genericNotes)
+        Dictionary<string, string> genericNotes,
+        bool keepOtherGames = false)
     {
         var cards = new List<GameCardViewModel>();
         var genericUnreal = MakeGenericUnreal();
@@ -256,10 +257,17 @@ public partial class MainViewModel
         }).ToList();
 
         // Snapshot the new caches for SaveLibrary.
-        _engineTypeCache   = new Dictionary<string, string>(newEngineTypeCache, StringComparer.OrdinalIgnoreCase);
-        _resolvedPathCache = new Dictionary<string, string>(newResolvedPathCache, StringComparer.OrdinalIgnoreCase);
-        _bitnessCache      = new Dictionary<string, MachineType>(newBitnessCache, StringComparer.OrdinalIgnoreCase);
-        _engineFolderStamps = new Dictionary<string, string>(newEngineFolderStamps, StringComparer.OrdinalIgnoreCase);
+        // keepOtherGames (one game's full refresh): detectedGames isn't the whole library, so the other entries stay.
+        Dictionary<string, T> NextCache<T>(Dictionary<string, T> current, ConcurrentDictionary<string, T> built)
+        {
+            var next = keepOtherGames ? new Dictionary<string, T>(current, StringComparer.OrdinalIgnoreCase) : new(StringComparer.OrdinalIgnoreCase);
+            foreach (var (k, v) in built) next[k] = v;
+            return next;
+        }
+        _engineTypeCache   = NextCache(_engineTypeCache, newEngineTypeCache);
+        _resolvedPathCache = NextCache(_resolvedPathCache, newResolvedPathCache);
+        _bitnessCache      = NextCache(_bitnessCache, newBitnessCache);
+        _engineFolderStamps = NextCache(_engineFolderStamps, newEngineFolderStamps);
         _crashReporter.Log($"[BuildCards] Engine detection: {detectTimer.ElapsedMilliseconds} ms for {gameInfos.Count} games — "
             + $"{engineScans} folder scans ({engineScanMs} ms total), {unknownReused} unchanged Unknown reused, "
             + $"{pcgwSkips} skipped via PCGW engine; {wikiUnmatched} games with no wiki match");
@@ -1767,7 +1775,7 @@ public partial class MainViewModel
         ApplyManifestCardOverrides(_manifest, cards);
 
         // Persist the addon file cache for next launch.
-        _addonFileCache = new Dictionary<string, string>(newAddonFileCache, StringComparer.OrdinalIgnoreCase);
+        _addonFileCache = NextCache(_addonFileCache, newAddonFileCache);
 
         return cards;
     }

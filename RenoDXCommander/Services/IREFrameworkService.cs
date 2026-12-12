@@ -29,6 +29,9 @@ public interface IREFrameworkService
     /// <summary>Loads all persisted install records from disk.</summary>
     List<REFrameworkInstalledRecord> GetRecords();
 
+    /// <summary>Forgets the install record (the files are already gone); nothing on disk is touched.</summary>
+    void RemoveRecord(string gameName, string installPath);
+
     /// <summary>
     /// Install folder migration: points every record of <paramref name="gameName"/> at
     /// <paramref name="oldPath"/> to <paramref name="newPath"/>. A record already at the new path

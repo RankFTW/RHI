@@ -485,7 +485,7 @@ public partial class Gyro4AllService : IGyro4AllService
         }
     }
 
-    private void RemoveRecord(string gameName, string installPath)
+    public void RemoveRecord(string gameName, string installPath)
     {
         lock (SafeJsonFile.LockFor(DbPath))
         {

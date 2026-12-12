@@ -58,7 +58,8 @@ vngx_dlssnr.dll` version, `NrMethodBlocked`
 - **Game setup commands** (Dec 2026), all per game unless noted, routed by
   `RunSettingsGameControlRequestAsync` (`MainWindow.Control.Library.cs`, which
   also has the shared `FindControlGameAsync` / `RunGatedControlChangeAsync`):
-  `refresh`, `game-remove`, `game-uninstall` (replies once the store's uninstall
+  `refresh` (`--full` with a game = Shift + Refresh, that game only),
+  `game-remove`, `game-uninstall` (replies once the store's uninstall
   has started; always needs `force`), `game-set-folder`, `game-reset-folder`,
   `game-overrides`, `game-size` (Library); `custom-dll-*`, `component-config`
   (`.Control.Files.cs`); `optiscaler-settings` (`.Control.OptiScaler.cs`);

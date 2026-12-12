@@ -5653,5 +5653,21 @@
   "Replaces this game's ReShade.ini. The one there now is kept as {0}.": "Ersetzt die ReShade.ini dieses Spiels. Die vorhandene bleibt als {0} erhalten.",
   "Select ReShade.ini": "ReShade.ini auswählen",
   "The game's folder wasn't found.": "Der Ordner des Spiels wurde nicht gefunden.",
-  "{0} is now this game's ReShade.ini.": "{0} ist jetzt die ReShade.ini dieses Spiels."
+  "{0} is now this game's ReShade.ini.": "{0} ist jetzt die ReShade.ini dieses Spiels.",
+  "Couldn't refresh {0}: {1}": "{0} konnte nicht aktualisiert werden: {1}",
+  "Fully refresh {0}?": "{0} komplett neu laden?",
+  "Refresh game": "Spiel neu laden",
+  "Refreshing {0}...": "{0} wird neu geladen...",
+  "Shift + click: fully refresh only the selected game.": "Umschalt + Klick: nur das gewählte Spiel komplett neu laden.",
+  "RHI clears everything it remembers about this game's folder and looks at it again from scratch:\n\n• Finds the game's folder again\n• Detects its engine, graphics API and DLSS / Streamline files again\n• Checks each component shown as installed, and clears the ones whose files are gone\n• Puts back any of its shaders and addons that are missing\n\nNothing is uninstalled. The game's settings and mods are kept, and your other games aren't touched.": "RHI löscht alles, was es sich über den Ordner dieses Spiels gemerkt hat, und prüft ihn von Grund auf neu:\n\n• Sucht den Spielordner neu\n• Erkennt Engine, Grafik-API und DLSS-/Streamline-Dateien neu\n• Prüft jede als installiert angezeigte Komponente und entfernt die aus der Anzeige, deren Dateien fehlen\n• Ergänzt fehlende Shader und Add-ons des Spiels\n\nNichts wird deinstalliert. Einstellungen und Mods des Spiels bleiben erhalten, und deine anderen Spiele bleiben unberührt.",
+  "RHI couldn't read {0} again. Try a normal Refresh.": "RHI konnte {0} nicht neu einlesen. Versuche ein normales Aktualisieren.",
+  "RHI is still working on {0}. Try again when it's done.": "RHI arbeitet noch an {0}. Versuche es noch einmal, wenn es fertig ist.",
+  "Select a game first, then Shift + click Refresh.": "Wähle zuerst ein Spiel aus und klicke dann mit Umschalt auf Aktualisieren.",
+  "{0} couldn't be refreshed.": "{0} konnte nicht neu geladen werden.",
+  "{0} isn't in RHI's list any more.": "{0} ist nicht mehr in der Liste von RHI.",
+  "{0} refreshed. Found: {1}.": "{0} neu geladen. Gefunden: {1}.",
+  "{0} refreshed. Its installed components were already right.": "{0} neu geladen. Die installierten Komponenten stimmten bereits.",
+  "{0} refreshed. No longer installed: {1}.": "{0} neu geladen. Nicht mehr installiert: {1}.",
+  "{0} refreshed. No longer installed: {1}. Found: {2}.": "{0} neu geladen. Nicht mehr installiert: {1}. Gefunden: {2}.",
+  "{0}'s folder isn't there: {1}": "Der Ordner von {0} ist nicht da: {1}"
 }

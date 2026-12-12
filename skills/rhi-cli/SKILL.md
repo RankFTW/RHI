@@ -128,6 +128,7 @@ RHI.Cli game overrides "<game>" [--exe <path>|auto] [--api dx12|vulkan|auto] [--
 RHI.Cli game size "<game>"    # size on disk of the whole game folder
 RHI.Cli game times "<game>"   # minutes to beat it (main / extras / complete, averages from IGDB) and minutes played
 RHI.Cli refresh ["<game>"] [--full]          # rescan for games and components without a restart
+                                              # "<game>" --full: only that game from scratch, when it shows the wrong components as installed
 RHI.Cli custom-dll list ["<game>"]           # DLLs in RHI's custom DLL folder, and the ones in a game
 RHI.Cli custom-dll install SpecialK64.dll "<game>" --as dxgi.dll
 RHI.Cli custom-dll uninstall <dll>|all "<game>"

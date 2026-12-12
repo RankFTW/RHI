@@ -5620,5 +5620,21 @@
   "Replaces this game's ReShade.ini. The one there now is kept as {0}.": "Replaces this gemme's ReShade.ini. The yin there noo is kept as {0}.",
   "Select ReShade.ini": "Pick ReShade.ini",
   "The game's folder wasn't found.": "The gemme's folder wisnae fand.",
-  "{0} is now this game's ReShade.ini.": "{0} is noo this gemme's ReShade.ini."
+  "{0} is now this game's ReShade.ini.": "{0} is noo this gemme's ReShade.ini.",
+  "Couldn't refresh {0}: {1}": "Couldnae refresh {0}: {1}",
+  "Fully refresh {0}?": "Fully refresh {0}?",
+  "Refresh game": "Refresh game",
+  "Refreshing {0}...": "Refreshin' {0}...",
+  "Shift + click: fully refresh only the selected game.": "Shift + click: fully refresh jist the selected game.",
+  "RHI clears everything it remembers about this game's folder and looks at it again from scratch:\n\n• Finds the game's folder again\n• Detects its engine, graphics API and DLSS / Streamline files again\n• Checks each component shown as installed, and clears the ones whose files are gone\n• Puts back any of its shaders and addons that are missing\n\nNothing is uninstalled. The game's settings and mods are kept, and your other games aren't touched.": "RHI clears awthin' it minds aboot this game's folder and looks at it again frae scratch:\n\n• Finds the game's folder again\n• Detects its engine, graphics API and DLSS / Streamline files again\n• Checks each component shown as installed, and clears the yins whase files are awa\n• Pits back ony o' its shaders and addons that are missin'\n\nNowt is uninstalled. The game's settings and mods are kept, and yer ither games arenae touched.",
+  "RHI couldn't read {0} again. Try a normal Refresh.": "RHI couldnae read {0} again. Try a normal Refresh.",
+  "RHI is still working on {0}. Try again when it's done.": "RHI is still workin' on {0}. Try again when it's done.",
+  "Select a game first, then Shift + click Refresh.": "Select a game first, then Shift + click Refresh.",
+  "{0} couldn't be refreshed.": "{0} couldnae be refreshed.",
+  "{0} isn't in RHI's list any more.": "{0} isnae in RHI's list ony mair.",
+  "{0} refreshed. Found: {1}.": "{0} refreshed. Fund: {1}.",
+  "{0} refreshed. Its installed components were already right.": "{0} refreshed. Its installed components were awready richt.",
+  "{0} refreshed. No longer installed: {1}.": "{0} refreshed. Nae langer installed: {1}.",
+  "{0} refreshed. No longer installed: {1}. Found: {2}.": "{0} refreshed. Nae langer installed: {1}. Fund: {2}.",
+  "{0}'s folder isn't there: {1}": "{0}'s folder isnae there: {1}"
 }

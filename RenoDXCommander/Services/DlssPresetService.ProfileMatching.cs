@@ -368,6 +368,14 @@ public partial class DlssPresetService
         CrashReporter.Log("[DlssPresetService.ClearProfileNameCache] Persistent profile name cache cleared");
     }
 
+    /// <summary>Full refresh of one game: its NVIDIA profile is looked up again.</summary>
+    public void ForgetProfileName(string gameName)
+    {
+        EnsurePersistentProfileCacheLoaded();
+        _profileLookupCache.Remove(gameName);
+        if (_persistentProfileNameCache!.Remove(gameName)) SavePersistentProfileCache();
+    }
+
     // ── Profile lookup ────────────────────────────────────────────────────────
 
     // ── Profiles whose names differ only in case (issue #180) ──────────────────

@@ -273,7 +273,8 @@ public sealed partial class MainWindow
         _checkedText = new TextBlock { FontSize = 12, Foreground = TabsTheme.B(TabsTheme.TextMuted), VerticalAlignment = VerticalAlignment.Center };
         var refresh = TabsTheme.MakeIconButton("", TabsTheme.IconButton, 16); // refresh
         refresh.Click += (s, e) => RefreshButton_Click(RefreshBtn, e);
-        ToolTipService.SetToolTip(refresh, ToolTipService.GetToolTip(RefreshBtn) as string ?? L("Check for updates and rescan your games. The selected game gets a full rescan (DLSS files and more)."));
+        var refreshTip = ToolTipService.GetToolTip(RefreshBtn) as string ?? L("Check for updates and rescan your games. The selected game gets a full rescan (DLSS files and more).");
+        ToolTipService.SetToolTip(refresh, refreshTip + "\n\n" + L("Shift + click: fully refresh only the selected game."));
         _updateAllHost = new Grid();
 
         var help = new Button { Padding = new Thickness(12, 0, 12, 0) };

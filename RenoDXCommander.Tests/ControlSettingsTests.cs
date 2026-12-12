@@ -162,6 +162,8 @@ public class ControlSettingsTests
         Assert.Equal(("game-size", "Control"), (Cli("game", "size", "Control").Command, Cli("game", "size", "Control").Game));
         Assert.Equal("true", Cli("refresh", "--full").Options!["full"]);
         Assert.Equal("Control", Cli("refresh", "Control").Game);
+        var oneGame = Cli("refresh", "Control", "--full");
+        Assert.Equal(("Control", "true"), (oneGame.Game, oneGame.Options!["full"]));
         Assert.True(PipeCommand.Parse(["refresh"]).Timeout > TimeSpan.FromMinutes(10));
         Assert.NotNull(PipeCommand.Parse(["game", "set-folder", "Control"]).Error);
     }

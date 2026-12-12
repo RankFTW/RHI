@@ -127,7 +127,7 @@ public partial class DxvkService
     /// Removes the tracking record for the specified game name and install path.
     /// No-op if no matching record exists.
     /// </summary>
-    internal void RemoveRecord(string gameName, string installPath)
+    public void RemoveRecord(string gameName, string installPath)
     {
         try
         {

@@ -65,11 +65,11 @@ public partial class MainViewModel
     /// Only runs for games that do NOT already have a user-set DLL override, since user
     /// overrides take priority and their filenames are already correct.
     /// </summary>
-    private void ApplyManifestDllRenames()
+    private void ApplyManifestDllRenames(IReadOnlyList<GameCardViewModel>? only = null)
     {
         if (_manifestDllNameOverrides.Count == 0) return;
 
-        foreach (var card in _allCards)
+        foreach (var card in only ?? _allCards)
         {
             if (card.DllOverrideEnabled) continue;             // user override takes priority
             if (_manifestDllOverrideOptOuts.Contains(card.GameName)) continue; // user opted out
@@ -133,9 +133,9 @@ public partial class MainViewModel
     /// and DC is deployed as the default addon name. Uses collision-safe logic: before renaming,
     /// checks if the default name is occupied and falls back if necessary.
     /// </summary>
-    private void ReconcileDefaultNaming()
+    private void ReconcileDefaultNaming(IReadOnlyList<GameCardViewModel>? only = null)
     {
-        foreach (var card in _allCards)
+        foreach (var card in only ?? _allCards)
         {
             if (card.DllOverrideEnabled) continue;
             if (string.IsNullOrEmpty(card.InstallPath)) continue;

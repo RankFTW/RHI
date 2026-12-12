@@ -43,6 +43,10 @@ public interface IGyro4AllService
     Gyro4AllInstalledRecord SwitchDllName(string gameName, string installPath, string newName);
 
     List<Gyro4AllInstalledRecord> GetRecords();
+
+    /// <summary>Forgets the install record (the files are already gone); nothing on disk is touched.</summary>
+    void RemoveRecord(string gameName, string installPath);
+
     int RepointRecords(string gameName, string oldPath, string newPath);
     int RenameRecords(string oldName, string newName, string? installPath = null);
 }

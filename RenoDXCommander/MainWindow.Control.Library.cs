@@ -103,15 +103,15 @@ public sealed partial class MainWindow
 
     // ── Refresh ───────────────────────────────────────────────────────────────
 
-    /// <summary>The Refresh button; with "full", Full Refresh (every cache dropped, so every game is scanned again).</summary>
+    /// <summary>The Refresh button; with "full", Full Refresh (every cache dropped, so every game is scanned again), or one game's.</summary>
     private Task<ControlReply> RunRefreshForControlAsync(ControlRequest request)
     {
         bool full = ControlCommands.OptFlag(request.Options, "full");
         GameCardViewModel? rescan = null;
         if (!string.IsNullOrWhiteSpace(request.Game))
         {
-            if (full) return Task.FromResult(ControlErrors.Usage("A full refresh covers every game; leave out the game name."));
             if (ControlCommands.FindGame(ViewModel.AllCards, request, out rescan) is { } notFound) return Task.FromResult(notFound);
+            if (full) return RunFullGameRefreshForControlAsync(rescan!);
         }
         return RunGatedControlChangeAsync(full ? "refresh --full" : rescan == null ? "refresh" : $"refresh {rescan.GameName}", async () =>
         {
@@ -131,6 +131,31 @@ public sealed partial class MainWindow
                 ["games"] = ViewModel.AllCards.Count,
                 ["added"] = JsonNames(after.Except(before, StringComparer.OrdinalIgnoreCase)),
                 ["removed"] = JsonNames(before.Except(after, StringComparer.OrdinalIgnoreCase)),
+            });
+        });
+    }
+
+    /// <summary>Shift + click on Refresh, without its question: one game's caches dropped, its install records checked.</summary>
+    private async Task<ControlReply> RunFullGameRefreshForControlAsync(GameCardViewModel card)
+    {
+        if (ControlGameBusy(card) is { } busy) return busy;
+        if (card.IsRunning) return ControlErrors.GameRunning(card.GameName);
+        return await RunGatedControlChangeAsync($"refresh {card.GameName} --full", async () =>
+        {
+            var before = await InstalledForControlAsync(card);
+            var (fresh, problem, _, _) = await FullRefreshGameWithSelectionAsync(card);
+            if (fresh == null) return ControlErrors.Failed(problem ?? $"{card.GameName} couldn't be refreshed.", "RHI's log shows why.");
+            var after = await InstalledForControlAsync(fresh);
+            return ControlReply.Success(new JsonObject
+            {
+                ["refreshed"] = true,
+                ["full"] = true,
+                ["game"] = fresh.GameName,
+                ["store"] = fresh.Source,
+                ["installPath"] = fresh.InstallPath,
+                ["installed"] = JsonNames(after),
+                ["noLongerInstalled"] = JsonNames(before.Except(after)),
+                ["found"] = JsonNames(after.Except(before)),
             });
         });
     }

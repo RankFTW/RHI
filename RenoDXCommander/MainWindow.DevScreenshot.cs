@@ -11,6 +11,7 @@
 //   open=urticog                   (optional: open the selected game's URTI ⚙)
 //   open=framewarpcog              (optional: open the selected game's FrameWarp ⚙)
 //   open=rscog | oscog             (optional: open the selected game's ReShade / OptiScaler ⚙; use layout=Classic for a dialog)
+//   open=gamerefresh | gamerefreshrun  (optional: Shift + Refresh's question for the selected game | run it without asking)
 //   open=rsini                     (optional: the ReShade ⚙'s Select ReShade.ini picker for the selected game)
 //   close=dialogs                  (optional: close open dialogs first)
 //   open=updates                  (optional: open the Component Updates window and render that instead)
@@ -287,6 +288,13 @@ public sealed partial class MainWindow
             if (string.Equals(Opt("open"), "rscog", StringComparison.OrdinalIgnoreCase)) RsCogButton_Click(stand, new RoutedEventArgs());
             else OsCogButton_Click(stand, new RoutedEventArgs());
             waitMs = Math.Max(waitMs, 3000);
+        }
+        if (string.Equals(Opt("open"), "gamerefresh", StringComparison.OrdinalIgnoreCase)) _ = AskFullRefreshGameAsync(ViewModel.SelectedGame);
+        if (string.Equals(Opt("open"), "gamerefreshrun", StringComparison.OrdinalIgnoreCase) && ViewModel.SelectedGame is { } refreshCard)
+        {
+            _ = FullRefreshGameWithSelectionAsync(refreshCard).ContinueWith(t => CrashReporter.Log(t.IsFaulted
+                ? $"[DevScreenshot] gamerefreshrun failed: {t.Exception?.GetBaseException().Message}"
+                : $"[DevScreenshot] gamerefreshrun: {t.Result.Problem ?? "ok"}; gone: {string.Join(", ", t.Result.Gone)}; found: {string.Join(", ", t.Result.Found)}"), TaskScheduler.Default);
         }
         if (string.Equals(Opt("open"), "rsini", StringComparison.OrdinalIgnoreCase) && ViewModel.SelectedGame is { } iniCard)
         {

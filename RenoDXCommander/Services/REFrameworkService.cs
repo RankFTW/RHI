@@ -555,7 +555,7 @@ public class REFrameworkService : IREFrameworkService
         }
     }
 
-    private void RemoveRecord(string gameName, string installPath)
+    public void RemoveRecord(string gameName, string installPath)
     {
         lock (SafeJsonFile.LockFor(DbPath))
         {

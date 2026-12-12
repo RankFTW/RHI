@@ -177,9 +177,8 @@ public partial class MainViewModel
         catch (Exception ex) { _crashReporter.Log($"[MainViewModel.RefreshAsync] Custom ReShade hash check failed — {ex.Message}"); }
     }
 
-    [RelayCommand]
     /// <summary>
-    /// Full Refresh for one game: drops its entries from the scan caches (engine / folder / stamps by the library
+    /// Drops the game's entries from the scan caches (engine / folder / stamps by the library
     /// folder, bitness / addon by the resolved folder, DLSS by name). Runs inside the library gate, so no card
     /// build is reading them.
     /// </summary>
