@@ -222,7 +222,9 @@
     "L.A. Noire": "L.A. Noire",
     "Sekiro™: Shadows Die Twice": "Sekiro",
     "Sekiro™: Shadows Die Twice - GOTY Edition": "Sekiro",
-    "NieR Replicant ver.1.22474487139...": "NieR Replicant"
+    "NieR Replicant ver.1.22474487139...": "NieR Replicant",
+    "BioShock: Legacy Edition": "BioShock Remastered",
+    "BioShock 2: Legacy Edition": "BioShock 2 Remastered"
   },
   "installPathOverrides": {
     "Warhammer 40,000: Space Marine 2": "client_pc\\root\\bin\\pc",
