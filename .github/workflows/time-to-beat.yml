@@ -1,0 +1,46 @@
+name: Time to beat
+
+# Every Monday: collects time-to-beat figures from IGDB's official API into database/time_to_beat.json, which RHI
+# downloads for Spotlight's Time to beat card. Needs the repository secrets IGDB_CLIENT_ID and IGDB_CLIENT_SECRET
+# (a free Twitch developer app); see tools/time-to-beat/fetch_times.py.
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: time-to-beat
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    if: github.repository == 'RankFTW/RHI'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test the collector
+        run: python tools/time-to-beat/test_fetch_times.py
+      - name: Collect
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: python tools/time-to-beat/fetch_times.py database/time_to_beat.json
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add database/time_to_beat.json
+          if git diff --cached --quiet; then
+            echo "Nothing new"
+            exit 0
+          fi
+          git commit -m "Database: update time to beat"
+          git pull --rebase origin main
+          git push

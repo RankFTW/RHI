@@ -57,6 +57,9 @@ public static partial class McpServer
             case "rhi_game_size":
                 return Missing("game") is { } e0 ? (null, InstallTimeout, e0) : (Request("game-size"), InstallTimeout, null);
 
+            case "rhi_game_times":
+                return Missing("game") is { } noGame ? (null, InstallTimeout, noGame) : (Request("game-times"), InstallTimeout, null);
+
             case "rhi_game_overrides":
                 return Missing("game") is { } e1 ? (null, QuickTimeout, e1)
                     : (Request("game-overrides", Options("exe", "api", "bitness", "force")), QuickTimeout, null);
@@ -135,6 +138,9 @@ public static partial class McpServer
             ("ask-in-steam", "boolean", "uninstall, Steam games: let Steam uninstall the game and ask the user, instead of RHI doing it without another question", false),
             ("force", "boolean", "Go ahead: leave installed mods where they are, or uninstall the game (only with the user's OK)", false)));
         yield return Tool("rhi_game_size", "Size on disk of the whole game folder, with any mods in it. Read only; can take a while on a hard drive.", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false)));
+        yield return Tool("rhi_game_times", "How long a game takes to beat (main story, with extras, 100%: averages from IGDB's players) and how long the user has played it. Read only.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false)));
         yield return Tool("rhi_game_overrides", "Read or set a game's launch executable, graphics API and bitness overrides. Without exe, api or bitness it only reads them.", Schema(

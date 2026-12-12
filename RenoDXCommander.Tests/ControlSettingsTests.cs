@@ -158,6 +158,7 @@ public class ControlSettingsTests
         Assert.Equal("true", uninstall.Options["ask-in-steam"]);
         Assert.Equal("dx12", Cli("game", "overrides", "Control", "--api", "dx12").Options!["api"]);
         Assert.Equal("game-reset-folder", Cli("game", "reset-folder", "Control").Command);
+        Assert.Equal(("game-times", "Control"), (Cli("game", "times", "Control").Command, Cli("game", "times", "Control").Game));
         Assert.Equal(("game-size", "Control"), (Cli("game", "size", "Control").Command, Cli("game", "size", "Control").Game));
         Assert.Equal("true", Cli("refresh", "--full").Options!["full"]);
         Assert.Equal("Control", Cli("refresh", "Control").Game);
@@ -253,7 +254,7 @@ public class ControlSettingsTests
             (_, _) => Task.FromResult<cli::RenoDXCommander.Services.ControlReply?>(null));
         var names = reply!["result"]!["tools"]!.AsArray().Select(t => (string?)t!["name"]).ToList();
         Assert.Equal(names.Count, names.Distinct().Count());
-        foreach (var name in new[] { "rhi_refresh", "rhi_edit_game", "rhi_game_size", "rhi_game_overrides", "rhi_custom_dlls", "rhi_reshade_settings",
+        foreach (var name in new[] { "rhi_refresh", "rhi_edit_game", "rhi_game_size", "rhi_game_times", "rhi_game_overrides", "rhi_custom_dlls", "rhi_reshade_settings",
                                      "rhi_reshade_write_all", "rhi_optiscaler_settings", "rhi_addons", "rhi_component_config" })
             Assert.Contains(name, names);
     }

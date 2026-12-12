@@ -392,10 +392,12 @@ internal sealed partial class DetailLayoutHost
         _achSlot.Child = layers;
     }
 
-    private static Grid MakeProgressBar(AchievementSet set, double height)
+    private static Grid MakeProgressBar(AchievementSet set, double height) =>
+        MakeProgressBar(set.Total == 0 ? 0 : (double)set.Unlocked / set.Total, height);
+
+    private static Grid MakeProgressBar(double done, double height)
     {
         var bar = new Grid { Height = height, CornerRadius = new CornerRadius(height / 2), Background = TabsTheme.B(AchBarTrack) };
-        double done = set.Total == 0 ? 0 : (double)set.Unlocked / set.Total;
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(done, 0.0001), GridUnitType.Star) });
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(1 - done, 0.0001), GridUnitType.Star) });
         if (done > 0)

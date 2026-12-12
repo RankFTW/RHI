@@ -3,6 +3,8 @@
 // other MainWindow.Control.*.cs partials share.
 
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using RenoDXCommander.ViewModels;
 
@@ -11,7 +13,7 @@ namespace RenoDXCommander;
 public sealed partial class MainWindow
 {
     private static bool IsSettingsGameCommand(string command) => command is
-        "refresh" or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size" or
+        "refresh" or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size" or "game-times" or
         "custom-dll-list" or "custom-dll-install" or "custom-dll-uninstall" or "component-config" or
         "reshade-settings" or "reshade-write-all" or "optiscaler-settings" or "addons" or
         "tune-list" or "tune-options" or "tune-preset" or "tune" or "untune" or
@@ -27,6 +29,7 @@ public sealed partial class MainWindow
         "game-reset-folder" => RunGameResetFolderForControlAsync(request),
         "game-overrides" => RunGameOverridesForControlAsync(request),
         "game-size" => RunGameSizeForControlAsync(request),
+        "game-times" => RunGameTimesForControlAsync(request),
         "custom-dll-list" => RunCustomDllListForControlAsync(request),
         "custom-dll-install" => RunCustomDllInstallForControlAsync(request),
         "custom-dll-uninstall" => RunCustomDllUninstallForControlAsync(request),
@@ -243,6 +246,22 @@ public sealed partial class MainWindow
             ["bytes"] = bytes,
             ["size"] = DataLocationMigrationService.FormatBytes(bytes),
         });
+    }
+
+    /// <summary>How long the game takes to beat (IGDB), and how long it's been played (read only).</summary>
+    private async Task<ControlReply> RunGameTimesForControlAsync(ControlRequest request)
+    {
+        var (card, error) = await FindControlGameAsync(request, needsFolder: false);
+        if (error != null) return error;
+        int? appId = DetailPanelBuilder.ResolveCommunityAppId(card, ViewModel.Manifest);
+        var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
+        var http = App.Services.GetRequiredService<HttpClient>();
+        var name = card.GameName;
+        var (data, played) = await Task.Run(async () =>
+            (await TimeToBeatService.GetAsync(http, LifetimeToken), DetailLayoutHost.PlayedMinutes(appId, key)));
+        return data == null
+            ? ControlErrors.Refused("The list of times couldn't be downloaded. Try again later.")
+            : ControlReply.Success(ControlCommands.TimeToBeatJson(name, card.Source, data.Find(name, appId), played));
     }
 
     // ── Install folder ────────────────────────────────────────────────────────

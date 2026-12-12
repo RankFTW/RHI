@@ -5631,5 +5631,18 @@
   "Slide-out panel": "Seitliches Feld",
   "Top bar": "Obere Leiste",
   "{0} (turned off in Settings)": "{0} (in den Einstellungen ausgeschaltet)",
-  "{0} size: {1}%": "{0}: Größe {1} %"
+  "{0} size: {1}%": "{0}: Größe {1} %",
+  "100%": "100 %",
+  "Average of 1 player on IGDB": "Durchschnitt von 1 Spieler auf IGDB",
+  "Average of {0} players on IGDB": "Durchschnitt von {0} Spielern auf IGDB",
+  "Hide this card. The cog by the game counts brings it back.": "Diese Karte ausblenden. Über das Zahnrad neben den Spielezahlen holst du sie zurück.",
+  "IGDB has no times for this game yet.": "IGDB hat für dieses Spiel noch keine Zeiten.",
+  "Look up on HowLongToBeat": "Auf HowLongToBeat nachschlagen",
+  "Main + extras": "Haupt + Extras",
+  "Main story": "Hauptstory",
+  "Opens a search for this game in your browser.": "Öffnet eine Suche nach diesem Spiel in deinem Browser.",
+  "The times couldn't be downloaded. RHI tries again later.": "Die Zeiten konnten nicht heruntergeladen werden. RHI versucht es später noch einmal.",
+  "Time to beat": "Spielzeit",
+  "You've played {0}": "Du hast {0} gespielt",
+  "{0} h": "{0} Std."
 }

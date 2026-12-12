@@ -97,6 +97,7 @@ public static class Program
           game overrides <game> [--exe <path>|auto] [--api dx8..dx12|vulkan|opengl|auto] [--bitness 32|64|auto] [--force]
                                                 Read or set the launch executable, graphics API and bitness
           game size <game>                      Size of the whole game folder on disk
+          game times <game>                     How long it takes to beat (from IGDB), and how long you've played it
           refresh [<game>] [--full]             Rescan for games and components (--full drops every cache)
           custom-dll list [<game>]              DLLs in RHI's custom DLL folder, and the ones in a game
           custom-dll install <dll> <game> [--as dxgi.dll] [--force]

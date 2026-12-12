@@ -126,6 +126,7 @@ RHI.Cli game set-folder "<game>" "<path>" [--move-mods]    # change its install 
 RHI.Cli game reset-folder "<game>" [--move-mods]           # back to the detected folder
 RHI.Cli game overrides "<game>" [--exe <path>|auto] [--api dx12|vulkan|auto] [--bitness 32|64|auto]
 RHI.Cli game size "<game>"    # size on disk of the whole game folder
+RHI.Cli game times "<game>"   # minutes to beat it (main / extras / complete, averages from IGDB) and minutes played
 RHI.Cli refresh ["<game>"] [--full]          # rescan for games and components without a restart
 RHI.Cli custom-dll list ["<game>"]           # DLLs in RHI's custom DLL folder, and the ones in a game
 RHI.Cli custom-dll install SpecialK64.dll "<game>" --as dxgi.dll

@@ -27,15 +27,7 @@ internal sealed partial class DetailLayoutHost
         var head = new Grid { Margin = new Thickness(20, 16, 14, 0) };
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        head.Children.Add(new TextBlock
-        {
-            Text = L("Achievements"),
-            FontSize = 18,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Foreground = TabsTheme.B(TabsTheme.TextPrimary),
-            VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-        });
+        head.Children.Add(CardHeading(CardTitle(AchievementsKey)));
         var back = MakePinButton(GlyphUnpin, L("Put the achievements back on the banner"), on: false);
         Grid.SetColumn(back, 1);
         head.Children.Add(back);

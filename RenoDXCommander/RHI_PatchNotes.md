@@ -17,6 +17,9 @@
 - **Spotlight: keep your achievements on show.** The pin on the banner's achievements moves them into their own card beside the game page, always visible, with the progress bar, search, **Show hidden** and the full list. The pin on the card puts them back.
   - With the page on the left the card is on its right; with the page on the right it's on its left. Drag the card's edge to change its width. In a narrow window it moves under the **Tune this game** tiles.
   - Also in the games list's cog, under **Cards**.
+- **Spotlight: Time to beat card.** Shows how long a game takes beside its page: main story, main story with extras, and 100%, next to how long you've played it. Turn it on in the games list's cog, under **Cards**.
+  - The times are averages from [IGDB](https://www.igdb.com)'s players, and the card says how many. Games IGDB doesn't know get a link that looks them up on HowLongToBeat in your browser.
+  - Also in RHI.Cli (`game times "<game>"`) and the MCP server.
 
 ### Changes
 - **Size each part of RHI on its own.** Hold **Ctrl** and turn the mouse wheel: only the part under the mouse gets larger or smaller. That's the games list, game page, slide-out panel, cards, top bar, bottom bar and Settings, each with its own size. The game page has its own size in every layout.

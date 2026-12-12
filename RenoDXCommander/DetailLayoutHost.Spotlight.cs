@@ -517,7 +517,7 @@ internal sealed partial class DetailLayoutHost
         key != null && !string.Equals(key, ArtworkPickerKey, StringComparison.Ordinal);
 
     private static string PanelTitleFor(string key) =>
-        key == OverviewKey ? L("Components") : key == AchievementsKey ? L("Achievements")
+        key == TimeToBeatKey ? L("Time to beat") : key == OverviewKey ? L("Components") : key == AchievementsKey ? L("Achievements")
         : key == ScreenshotsKey ? L("Screenshots") : key == ArtworkPickerKey ? L("Artwork") : key == GameSettingsKey ? L("Game settings") : GetTitle(key);
 
     /// <summary>

@@ -5598,5 +5598,18 @@
   "Slide-out panel": "Slide-oot panel",
   "Top bar": "Tap bar",
   "{0} (turned off in Settings)": "{0} (turned aff in Settins)",
-  "{0} size: {1}%": "{0} size: {1}%"
+  "{0} size: {1}%": "{0} size: {1}%",
+  "100%": "100%",
+  "Average of 1 player on IGDB": "Average o 1 player on IGDB",
+  "Average of {0} players on IGDB": "Average o {0} players on IGDB",
+  "Hide this card. The cog by the game counts brings it back.": "Hide this caird. The cog by the gemme coonts brings it back.",
+  "IGDB has no times for this game yet.": "IGDB haes nae times fur this gemme yet.",
+  "Look up on HowLongToBeat": "Look up on HowLongToBeat",
+  "Main + extras": "Main + extras",
+  "Main story": "Main story",
+  "Opens a search for this game in your browser.": "Opens a search fur this gemme in yer browser.",
+  "The times couldn't be downloaded. RHI tries again later.": "The times couldnae be doonloaded. RHI tries again later.",
+  "Time to beat": "Time tae beat",
+  "You've played {0}": "Ye've played {0}",
+  "{0} h": "{0} h"
 }

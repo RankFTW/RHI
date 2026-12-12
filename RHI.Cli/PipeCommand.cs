@@ -249,6 +249,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     "reset-folder" => new(v, "game-reset-folder", rest[1], store, Options: options),
                     "overrides" => new(v, "game-overrides", rest[1], store, Options: options),
                     "size" => new(v, "game-size", rest[1], store),
+                    "times" => new(v, "game-times", rest[1], store),
                     _ => null,
                 };
 
