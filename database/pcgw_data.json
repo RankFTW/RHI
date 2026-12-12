@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56296,
-  "generated": "2026-12-12T06:13:17Z",
+  "game_count": 56298,
+  "generated": "2026-12-12T08:13:17Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -3467,6 +3467,9 @@
       "dx11": true,
       "config_path": "HKEY_CURRENT_USER\\Software\\CAPCOM Co., Ltd\\GK12\\",
       "engine": "Unity"
+    },
+    "Ace Attorney: Next Chapter": {
+      "steam_appid": 5785190
     },
     "Ace Combat 7: Skies Unknown": {
       "steam_appid": 502500,
@@ -31119,6 +31122,10 @@
     },
     "Ciel Nosurge: Requiem for a Lost Star DX": {
       "steam_appid": 1477480
+    },
+    "Cinder City": {
+      "steam_appid": 4651830,
+      "engine": "Unreal Engine 5"
     },
     "Cinderella Dollhouse 2": {},
     "Cinderella Escape!": {
