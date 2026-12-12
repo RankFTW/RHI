@@ -10,9 +10,12 @@ namespace RenoDXCommander;
 public sealed partial class MainWindow
 {
     /// <summary>Title bar colours from App.xaml's TitleBar* colour resources (ThemeService recolours them).</summary>
-    internal void ApplyTitleBarColors()
+    internal void ApplyTitleBarColors() => ApplyTitleBarColors(AppWindow);
+
+    /// <summary>The same for RHI's other windows (Component Updates).</summary>
+    internal static void ApplyTitleBarColors(Microsoft.UI.Windowing.AppWindow window)
     {
-        if (AppWindow.TitleBar is not { } titleBar) return;
+        if (window.TitleBar is not { } titleBar) return;
         try
         {
             var res = Application.Current.Resources;
@@ -31,7 +34,7 @@ public sealed partial class MainWindow
         }
         catch (Exception ex) when (ex is InvalidCastException or System.Runtime.InteropServices.COMException or KeyNotFoundException)
         {
-            _crashReporter.Log($"[MainWindow.ApplyTitleBarColors] {ex.Message}");
+            CrashReporter.Log($"[MainWindow.ApplyTitleBarColors] {ex.Message}");
         }
     }
 

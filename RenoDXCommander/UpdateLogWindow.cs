@@ -39,22 +39,7 @@ public sealed class UpdateLogWindow : Window
 
         // Dark title bar
         NativeInterop.EnableDarkTitleBar(hwnd);
-        if (AppWindow.TitleBar is { } tb)
-        {
-            var res = Application.Current.Resources;
-            tb.BackgroundColor               = (Windows.UI.Color)res["TitleBarBackground"];
-            tb.ForegroundColor               = (Windows.UI.Color)res["TitleBarForeground"];
-            tb.InactiveBackgroundColor       = (Windows.UI.Color)res["TitleBarInactiveBackground"];
-            tb.InactiveForegroundColor       = (Windows.UI.Color)res["TitleBarInactiveForeground"];
-            tb.ButtonBackgroundColor         = (Windows.UI.Color)res["TitleBarButtonBackground"];
-            tb.ButtonForegroundColor         = (Windows.UI.Color)res["TitleBarButtonForeground"];
-            tb.ButtonHoverBackgroundColor    = (Windows.UI.Color)res["TitleBarButtonHoverBackground"];
-            tb.ButtonHoverForegroundColor    = (Windows.UI.Color)res["TitleBarButtonHoverForeground"];
-            tb.ButtonPressedBackgroundColor  = (Windows.UI.Color)res["TitleBarButtonPressedBackground"];
-            tb.ButtonPressedForegroundColor  = (Windows.UI.Color)res["TitleBarButtonPressedForeground"];
-            tb.ButtonInactiveBackgroundColor = (Windows.UI.Color)res["TitleBarButtonInactiveBackground"];
-            tb.ButtonInactiveForegroundColor = (Windows.UI.Color)res["TitleBarButtonInactiveForeground"];
-        }
+        MainWindow.ApplyTitleBarColors(AppWindow);
 
         AppWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.Overlapped);
         if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter ov)
@@ -64,13 +49,18 @@ public sealed class UpdateLogWindow : Window
         }
 
         Content = BuildRoot();
+
+        // The brushes follow a theme change by themselves; the title bar doesn't
+        void OnThemeChanged() => MainWindow.ApplyTitleBarColors(AppWindow);
+        ThemeService.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) => ThemeService.ThemeChanged -= OnThemeChanged;
     }
 
     // ── Layout ────────────────────────────────────────────────────────────
 
     private UIElement BuildRoot()
     {
-        var outer = new Grid();
+        var outer = new Grid { RequestedTheme = ElementTheme.Dark, Background = UIFactory.Brush(ResourceKeys.SurfaceBaseBrush) };
         outer.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
@@ -118,13 +108,10 @@ public sealed class UpdateLogWindow : Window
         var clearBtn = new Button
         {
             Content     = L("Clear History"),
-            FontSize    = 11,
-            Padding     = new Thickness(10, 4, 10, 4),
+            Padding     = new Thickness(12, 0, 12, 0),
             Margin      = new Thickness(0, 0, 8, 0),
-            Background  = UIFactory.Brush(ResourceKeys.SurfaceRaisedBrush),
-            Foreground  = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
-            BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
         };
+        TabsTheme.Apply(clearBtn, TabsTheme.IconButton with { Fg = TabsTheme.TextSecondary }, height: 28, fontSize: 12);
         ToolTipService.SetToolTip(clearBtn, L("Delete the whole update history. This can't be undone."));
         clearBtn.Click += async (_, _) =>
         {
@@ -165,12 +152,9 @@ public sealed class UpdateLogWindow : Window
         var closeBtn = new Button
         {
             Content     = L("Close"),
-            FontSize    = 11,
-            Padding     = new Thickness(10, 4, 10, 4),
-            Background  = UIFactory.Brush(ResourceKeys.AccentBlueBgBrush),
-            Foreground  = UIFactory.Brush(ResourceKeys.AccentBlueBrush),
-            BorderBrush = UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush),
+            Padding     = new Thickness(12, 0, 12, 0),
         };
+        TabsTheme.Apply(closeBtn, TabsTheme.BlueButton, height: 28, fontSize: 12);
         closeBtn.Click += (_, _) => Close();
         Grid.SetColumn(closeBtn, 2);
         footerRow.Children.Add(closeBtn);
@@ -277,13 +261,10 @@ public sealed class UpdateLogWindow : Window
             var rollBack = new Button
             {
                 Content     = L("Roll back to {0}", p.Latest),
-                FontSize    = 11,
-                Padding     = new Thickness(10, 4, 10, 4),
+                Padding     = new Thickness(12, 0, 12, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                Background  = UIFactory.Brush(ResourceKeys.AccentBlueBgBrush),
-                Foreground  = UIFactory.Brush(ResourceKeys.AccentBlueBrush),
-                BorderBrush = UIFactory.Brush(ResourceKeys.AccentBlueBorderBrush),
             };
+            TabsTheme.Apply(rollBack, TabsTheme.BlueButton, height: 28, fontSize: 12);
             ToolTipService.SetToolTip(rollBack, L("RHI checks for updates now and puts {0} {1} into the games that have {0}.", p.Component, p.Latest));
             rollBack.Click += (_, _) => { PulledReleases.RollBack(p.Component); RebuildList(listPanel); };
             Grid.SetColumn(rollBack, 1);
@@ -292,13 +273,10 @@ public sealed class UpdateLogWindow : Window
             var keep = new Button
             {
                 Content     = L("Keep {0}", p.Current),
-                FontSize    = 11,
-                Padding     = new Thickness(10, 4, 10, 4),
+                Padding     = new Thickness(12, 0, 12, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                Background  = UIFactory.Brush(ResourceKeys.SurfaceRaisedBrush),
-                Foreground  = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
-                BorderBrush = UIFactory.Brush(ResourceKeys.BorderDefaultBrush),
             };
+            TabsTheme.Apply(keep, TabsTheme.IconButton with { Fg = TabsTheme.TextSecondary }, height: 28, fontSize: 12);
             ToolTipService.SetToolTip(keep, L("Stay on {0}. RHI updates {1} again when its author releases something newer.", p.Current, p.Component));
             keep.Click += (_, _) => { PulledReleases.Keep(p.Component); RebuildList(listPanel); };
             Grid.SetColumn(keep, 2);

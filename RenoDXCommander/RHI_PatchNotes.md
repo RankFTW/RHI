@@ -18,6 +18,7 @@
 ### Changes
 - **Tidier game header in Tabs and Spotlight.** Each line now has one job: name, favourite and game settings; tags; **Tune game** and **Screenshots** (Spotlight); install path; **Open game folder** and **Open config folder**; then the links (Nexus Mods, PCGamingWiki and so on). The **Hide** button is gone from there: right-click the game to hide it.
 - **Game folder size.** Tabs and Spotlight show how big the whole game folder is, after its path. Also in RHI.Cli (`game size "<game>"`) and the MCP server.
+- **Component Updates follows your colour theme.** The window's list was always black; its background, title bar and buttons now match the rest of RHI.
 - **RHI.Cli and the MCP server can set up a whole game.** Scripts and AI agents can now do these too, and each one reads the current setting first when you give it no options:
   - **Custom DLLs:** list them, and install or remove one per game under the name you choose (`SpecialK64.dll` as `dxgi.dll`).
   - **RE Framework**, **DOF Fix** and **DLSS 5 Neural Sliders:** install and uninstall.

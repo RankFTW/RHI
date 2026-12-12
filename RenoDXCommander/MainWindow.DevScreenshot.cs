@@ -12,6 +12,7 @@
 //   open=framewarpcog              (optional: open the selected game's FrameWarp ⚙)
 //   open=rscog | oscog             (optional: open the selected game's ReShade / OptiScaler ⚙; use layout=Classic for a dialog)
 //   close=dialogs                  (optional: close open dialogs first)
+//   open=updates                  (optional: open the Component Updates window and render that instead)
 //   open=setup                     (optional: open a preview of the first-run window; capture it from the screen)
 //   backup=<folder>                (optional: make a backup in that folder now)
 //   reviewbackup=<.rhibackup path> (optional: open the restore review for that backup; nothing is restored)
@@ -190,6 +191,12 @@ public sealed partial class MainWindow
             if (setup.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter op) op.IsAlwaysOnTop = true;
             setup.Activate();
         }
+        bool updatesWindow = string.Equals(Opt("open"), "updates", StringComparison.OrdinalIgnoreCase);
+        if (updatesWindow)
+        {
+            UpdateLogButton_Click(this, new RoutedEventArgs());
+            waitMs = Math.Max(waitMs, 2000);
+        }
         // close=dialogs: hide open dialogs first (one left open by an earlier open=...)
         if (string.Equals(Opt("close"), "dialogs", StringComparison.OrdinalIgnoreCase) && Content?.XamlRoot is { } cr)
             foreach (var p in Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(cr))
@@ -262,6 +269,7 @@ public sealed partial class MainWindow
                     }
                 }
                 if (settingsColumn) target = SettingsCardsPanel;
+                if (updatesWindow) target = _updateLogWindow?.Content ?? target;
                 var rtb = new RenderTargetBitmap();
                 _crashReporter.Log("[MainWindow.DevScreenshot] Rendering");
                 await rtb.RenderAsync(target);
