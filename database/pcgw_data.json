@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56295,
-  "generated": "2026-12-11T18:13:15Z",
+  "game_count": 56296,
+  "generated": "2026-12-12T00:13:15Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -11204,6 +11204,9 @@
     },
     "Armored Core: Mobile Mission": {
       "steam_appid": 3633410
+    },
+    "Armored Core: Prisoner's Vigil": {
+      "steam_appid": 4413800
     },
     "Armored Evolution": {
       "steam_appid": 778840,
