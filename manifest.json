@@ -678,7 +678,8 @@
     "Far Cry® 3": "DX11",
     "Ryubing": "VLK",
     "Arknights: Endfield": "VLK",
-    "Far Cry® 3 Blood Dragon": "DX11"
+    "Far Cry® 3 Blood Dragon": "DX11",
+    "Mirror's Edge": "DX9"
   },
   "dlssPathOverrides": {
     "The Sinking City 2": "Engine\\Plugins\\FrogwaresPlugins\\ThirdPartyPlugins\\Nvidia\\DLSS\\Binaries\\ThirdParty\\Win64",
