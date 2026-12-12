@@ -1,0 +1,304 @@
+// MainWindow.SpotlightSideList.cs -- Spotlight: the games list as a panel on the left or right of the game page.
+// The covers are a grid that scrolls up and down; dragging the panel's edge adds or removes whole columns and
+// never changes the covers' size (that's "Cover size" in the list's cog). The sums are in SpotlightListLayout.
+// Above / below the page is ArrangeStrip in MainWindow.SpotlightChrome.cs.
+
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using RenoDXCommander.Controls;
+using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
+
+namespace RenoDXCommander;
+
+public sealed partial class MainWindow
+{
+    private const double TileMargin = 8;       // item margin 4,0,4,0
+    private const double GridTileExtra = 42;   // the name under the cover, and the gap to the next row
+
+    private ResizeGrip? _sideListGrip;
+    private bool _shelfIsGrid;                 // the shape _shelf was built in
+    private bool _shelfEventsHooked;
+    private int _sideColumns;                  // the columns shown now (fewer than saved in a narrow window)
+
+    /// <summary>Spotlight with the games list on the left or right of the page.</summary>
+    private bool SideList => _spotlightOn && ViewModel.Settings.SpotlightListAtSide;
+    private bool SideListRight => ViewModel.Settings.SpotlightListPosition == SpotlightListPosition.Right;
+    private double CoverSlot => TileWidth + TileMargin;
+
+    private string ShelfPanelXaml() => _shelfIsGrid
+        ? FormattableString.Invariant($"<ItemsWrapGrid Orientation='Horizontal' CacheLength='1' ItemWidth='{CoverSlot}' ItemHeight='{CoverHeight + GridTileExtra}'/>")
+        : "<ItemsStackPanel Orientation='Horizontal'/>";
+
+    /// <summary>Takes the covers out of the window; EnsureShelf builds them again in the other shape.</summary>
+    private void DropShelf()
+    {
+        if (_shelf == null) return;
+        var old = _shelf;
+        _shelfSyncing = true; // emptying the old list isn't the user deselecting the game
+        try
+        {
+            foreach (var t in _shelfTiles)
+            {
+                WatchCard(t, null);
+                t.Image.ImageSource = null;
+            }
+            _shelfTiles.Clear();
+            if (VisualTreeHelper.GetParent(old) is Panel host) host.Children.Remove(old);
+            old.ItemsSource = null;
+        }
+        finally { _shelfSyncing = false; }
+        _shelf = null;
+        // All of these belong to the old list's ScrollViewer and items panel
+        _shelfWheelHooked = false;
+        _shelfDragScroller = null;
+        _shelfDragPointer = null;
+        _shelfDragging = false;
+        _shelfScroller = null;
+        _shelfBringHooked = false;
+        _savedShelfOffset = null;
+    }
+
+    /// <summary>The header rows stacked as in the other layouts: search, switch, collections, then Filters and counts.</summary>
+    private void ArrangeStackedHeader()
+    {
+        if (_searchRow == null || _countsRow == null) return;
+        if (_searchRowStack != null)
+        {
+            _searchRowStack.Orientation = Orientation.Vertical;
+            _searchRowStack.Spacing = 12;
+            if (_searchRowStack.Children.FirstOrDefault() is FrameworkElement search) search.Width = double.NaN;
+            _searchRowStack.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+        if (_segmentHost != null) _segmentHost.Width = double.NaN;
+        PlaceFiltersButton(inStrip: false);
+        Grid.SetRow(_searchRow, 0);
+        if (_chipsRow != null) Grid.SetRow(_chipsRow, 1);
+        Grid.SetRow(_countsRow, 2);
+        _countsRow.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _countsRow.VerticalAlignment = VerticalAlignment.Stretch;
+        ShowTabsSidebar(); // the paddings
+    }
+
+    private void ArrangeSideList()
+    {
+        int listCol = SideListRight ? 1 : 0;
+        Grid.SetRow(_sidebar, 0); Grid.SetRowSpan(_sidebar, 2); Grid.SetColumn(_sidebar, listCol); Grid.SetColumnSpan(_sidebar, 1);
+        Grid.SetRow(_contentColumn, 0); Grid.SetRowSpan(_contentColumn, 2); Grid.SetColumn(_contentColumn, 1 - listCol); Grid.SetColumnSpan(_contentColumn, 1);
+        _sidebar!.BorderThickness = SideListRight ? new Thickness(1, 0, 0, 0) : new Thickness(0, 0, 1, 0);
+        ArrangeStackedHeader();
+        PlaceCollectionsHost();
+        if (_shelf != null) Grid.SetRow(_shelf, 3);
+        if (_coverGrip != null) _coverGrip.Visibility = Visibility.Collapsed;
+        EnsureSideListGrip();
+        ApplySideListWidth();
+    }
+
+    private void EnsureSideListGrip()
+    {
+        if (_sideListGrip == null)
+        {
+            _sideListGrip = new ResizeGrip(8, horizontal: true) { Reference = () => LayoutRoot };
+            ToolTipService.SetToolTip(_sideListGrip, L("Drag to show more or fewer games side by side. Double-click to reset."));
+            Grid.SetRowSpan(_sideListGrip, 2);
+            double startWidth = 0;
+            _sideListGrip.DragStarted += () => startWidth = _sidebar?.ActualWidth ?? 0;
+            _sideListGrip.DragDelta += dx =>
+            {
+                if (startWidth <= 0) return;
+                // The edge faces the page: dragging into the page makes the list wider
+                int wanted = SpotlightListLayout.ColumnsAt(startWidth + (SideListRight ? -dx : dx), CoverSlot);
+                SetListColumns(SpotlightListLayout.ColumnsFor(wanted, GameViewPanel.ActualWidth, CoverSlot));
+            };
+            _sideListGrip.DragCompleted += () =>
+            {
+                ViewModel.SaveSettingsPublic();
+                CrashReporter.Log($"[MainWindow.SideList] {_sideColumns} cover(s) side by side");
+            };
+            _sideListGrip.Reset += () =>
+            {
+                SetListColumns(SpotlightListLayout.DefaultColumns);
+                ViewModel.SaveSettingsPublic();
+                CrashReporter.Log("[MainWindow.SideList] Columns reset");
+            };
+            GameViewPanel.Children.Add(_sideListGrip);
+        }
+        Grid.SetColumn(_sideListGrip, SideListRight ? 1 : 0);
+        _sideListGrip.HorizontalAlignment = SideListRight ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        _sideListGrip.Margin = SideListRight ? new Thickness(-4, 0, 0, 0) : new Thickness(0, 0, -4, 0); // straddles the edge
+        _sideListGrip.Visibility = Visibility.Visible;
+    }
+
+    private void SetListColumns(int columns)
+    {
+        if (columns == ViewModel.Settings.SpotlightListColumns && columns == _sideColumns) return;
+        ViewModel.Settings.SpotlightListColumns = columns;
+        ApplySideListWidth();
+    }
+
+    /// <summary>
+    /// Sizes the panel to a whole number of columns (as far as the window has room) and gives the page the rest.
+    /// When the number of columns changes, the selected game stays in view if it was; else the game at the top stays there.
+    /// </summary>
+    private void ApplySideListWidth()
+    {
+        if (!SideList || GameViewPanel.ColumnDefinitions.Count < 2) return;
+        try
+        {
+            int columns = SpotlightListLayout.ColumnsFor(ViewModel.Settings.SpotlightListColumns, GameViewPanel.ActualWidth, CoverSlot);
+            double width = SpotlightListLayout.WidthFor(columns, CoverSlot);
+            int listCol = SideListRight ? 1 : 0;
+            var listDef = GameViewPanel.ColumnDefinitions[listCol];
+            var pageDef = GameViewPanel.ColumnDefinitions[1 - listCol];
+            if (!pageDef.Width.IsStar) pageDef.Width = new GridLength(1, GridUnitType.Star);
+            if (!listDef.Width.IsAbsolute || Math.Abs(listDef.Width.Value - width) >= 0.5) listDef.Width = new GridLength(width);
+
+            if (_shelf == null || !_shelfIsGrid) return;
+            // Covers too few to fill the narrowest list: centred in it
+            double spare = width - columns * CoverSlot - SpotlightListLayout.PadLeft - SpotlightListLayout.PadRight;
+            double left = SpotlightListLayout.PadLeft + Math.Max(0, Math.Floor(spare / 2));
+            if (Math.Abs(_shelf.Padding.Left - left) > 0.5) _shelf.Padding = new Thickness(left, 6, 4, 10);
+            if (_shelf.ItemsPanelRoot is not ItemsWrapGrid grid) return; // not loaded yet: its Loaded calls this again
+            if (grid.ItemWidth != CoverSlot) grid.ItemWidth = CoverSlot;
+            if (grid.ItemHeight != CoverHeight + GridTileExtra) grid.ItemHeight = CoverHeight + GridTileExtra;
+            if (grid.MaximumRowsOrColumns != columns)
+            {
+                int first = grid.FirstVisibleIndex, last = grid.LastVisibleIndex, selected = _shelf.SelectedIndex;
+                grid.MaximumRowsOrColumns = columns;
+                _sideColumns = columns;
+                bool keepSelected = first >= 0 && selected >= first && selected <= last;
+                int keep = keepSelected ? selected : first;
+                if (keep > 0 && keep < ViewModel.DisplayedGames.Count)
+                {
+                    var game = ViewModel.DisplayedGames[keep];
+                    AfterLayout(() =>
+                    {
+                        if (_shelfIsGrid) _shelf?.ScrollIntoView(game, keepSelected ? ScrollIntoViewAlignment.Default : ScrollIntoViewAlignment.Leading);
+                    });
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[MainWindow.ApplySideListWidth] {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    // ── The cog's menu ────────────────────────────────────────────────────────
+
+    private void AddListPositionItems(IList<MenuFlyoutItemBase> items)
+    {
+        MenuFlyoutSubItem Choice<T>(string text, (string Label, T Value)[] options, Func<T, bool> isOn, Action<T> pick)
+        {
+            var sub = new MenuFlyoutSubItem { Text = text };
+            foreach (var (label, value) in options)
+            {
+                var item = new RadioMenuFlyoutItem { Text = label, GroupName = text, IsChecked = isOn(value) };
+                item.Click += (s, e) => pick(value);
+                sub.Items.Add(item);
+            }
+            items.Add(sub);
+            return sub;
+        }
+        var settings = ViewModel.Settings;
+        Choice(L("Games list"), new[]
+        {
+            (L("Above the game page"), SpotlightListPosition.Top),
+            (L("Below the game page"), SpotlightListPosition.Bottom),
+            (L("Left of the game page"), SpotlightListPosition.Left),
+            (L("Right of the game page"), SpotlightListPosition.Right),
+        }, v => v == settings.SpotlightListPosition, SetListPosition);
+        if (SideList)
+            Choice(L("Game page"), new[]
+            {
+                (L("Centred"), SpotlightPageAlign.Center),
+                (L("On the left"), SpotlightPageAlign.Left),
+                (L("On the right"), SpotlightPageAlign.Right),
+            }, v => v == settings.SpotlightPageAlign, SetPageAlign);
+        Choice(L("Cover size"), new[]
+        {
+            (L("Small"), CoverScaleSmall),
+            (L("Medium (default)"), 1.0),
+            (L("Large"), CoverScaleLarge),
+        }, v => Math.Abs(v - CoverScale) < 0.005, SetCoverScale);
+    }
+
+    private void SetListPosition(SpotlightListPosition position)
+    {
+        if (position == ViewModel.Settings.SpotlightListPosition) return;
+        try
+        {
+            ViewModel.Settings.SpotlightListPosition = position;
+            ViewModel.SaveSettingsPublic();
+            CrashReporter.Log($"[MainWindow.SetListPosition] Games list: {position}");
+            ApplySpotlightShelfPosition();
+            UpdateShelfCentering();
+            SyncShelfFromList();
+            // Keep the cog focused (it moved) so a controller or keyboard user stays on it
+            AfterLayout(() =>
+            {
+                if (_shelf != null && GameList.SelectedItem != null) _shelf.ScrollIntoView(GameList.SelectedItem);
+                if (_shelfPositionBtn == null) return;
+                if (_padHints?.Visibility == Visibility.Visible) PadFocus(_shelfPositionBtn);
+                else _shelfPositionBtn.Focus(FocusState.Programmatic);
+            });
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[MainWindow.SetListPosition] Failed — {ex.Message}");
+        }
+    }
+
+    private void SetPageAlign(SpotlightPageAlign align)
+    {
+        ViewModel.Settings.SpotlightPageAlign = align;
+        ViewModel.SaveSettingsPublic();
+        CrashReporter.Log($"[MainWindow.SetPageAlign] Game page: {align}");
+        UpdateDetailPanelWidth();
+    }
+
+    /// <summary>Where the game page sits: centred, except beside a side list when the user picked a side.</summary>
+    private HorizontalAlignment PageAlignment() => !SideList ? HorizontalAlignment.Center
+        : ViewModel.Settings.SpotlightPageAlign switch
+        {
+            SpotlightPageAlign.Left => HorizontalAlignment.Left,
+            SpotlightPageAlign.Right => HorizontalAlignment.Right,
+            _ => HorizontalAlignment.Center,
+        };
+
+    // ── Controller ────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Controller movement with the list at the side: the list (search, filters, covers) and the page are two
+    /// columns. Up / Down stay in the column; going past the edge that faces the other one crosses over: from the
+    /// list to Launch, from the page to the selected cover.
+    /// </summary>
+    private bool PadSideListMove(FocusNavigationDirection dir, DependencyObject focused, UIElement root)
+    {
+        var towardsPage = SideListRight ? FocusNavigationDirection.Left : FocusNavigationDirection.Right;
+        var towardsList = SideListRight ? FocusNavigationDirection.Right : FocusNavigationDirection.Left;
+        void ToPage() { if (_detailPanelBuilder.Layout.LaunchButton is { IsLoaded: true } launch) PadFocus(launch); }
+
+        if (_shelf != null && IsWithin(focused, _shelf))
+        {
+            int dx = dir == FocusNavigationDirection.Left ? -1 : dir == FocusNavigationDirection.Right ? 1 : 0;
+            int dy = dir == FocusNavigationDirection.Up ? -1 : dir == FocusNavigationDirection.Down ? 1 : 0;
+            int at = _shelf.SelectedIndex;
+            if (SpotlightListLayout.Step(at, ViewModel.DisplayedGames.Count, Math.Max(1, _sideColumns), dx, dy) is { } next)
+                StepGame(next - at, focused);
+            else if (dir == towardsPage) ToPage();
+            else if (dir == FocusNavigationDirection.Up)
+                // The row just above the covers: Filters, the cog
+                if (_filtersBtn is { IsLoaded: true } filters) PadFocus(filters);
+            return true;
+        }
+        if (_sidebar != null && IsWithin(focused, _sidebar))
+            return PadRowMove(dir, focused, root, includeShelf: true, DetailScrollViewer, skip: _contentColumn,
+                atEdge: d => { if (d == towardsPage) ToPage(); });
+        bool onPage = _contentColumn != null && IsWithin(focused, _contentColumn);
+        return PadRowMove(dir, focused, root, includeShelf: false, DetailScrollViewer, skip: _sidebar,
+            atEdge: d => { if (onPage && d == towardsList) FocusShelf(); });
+    }
+}

@@ -31,7 +31,7 @@ public sealed partial class MainWindow
     private Grid? _contentColumn;
     private readonly HashSet<ShelfTile> _shelfTiles = new();
     private readonly ConditionalWeakTable<Border, ShelfTile> _shelfTileOf = new();
-    private const int CoverCacheLimit = 48;
+    private int CoverCacheLimit => _shelfIsGrid ? 120 : 48; // a side list shows several rows at once
     private readonly Dictionary<string, BitmapImage> _coverCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly LinkedList<string> _coverLru = new();
     private readonly Dictionary<string, LinkedListNode<string>> _coverLruNodes = new(StringComparer.OrdinalIgnoreCase);
@@ -114,29 +114,10 @@ public sealed partial class MainWindow
             var list = _searchRow.Parent as Grid;
             if (on)
             {
-                Grid.SetRow(_sidebar, 0); Grid.SetRowSpan(_sidebar, 1); Grid.SetColumn(_sidebar, 0); Grid.SetColumnSpan(_sidebar, 2);
-                Grid.SetRow(_contentColumn, 1); Grid.SetRowSpan(_contentColumn, 1); Grid.SetColumn(_contentColumn, 0); Grid.SetColumnSpan(_contentColumn, 2);
-                _sidebar.BorderThickness = new Thickness(0, 0, 0, 1);
-
-                // One header row: search + switch on the left, Filters + counts on the right
-                if (_searchRowStack != null)
-                {
-                    _searchRowStack.Orientation = Orientation.Horizontal;
-                    _searchRowStack.Spacing = 16;
-                    if (_searchRowStack.Children.FirstOrDefault() is FrameworkElement search) search.Width = 320;
-                    _searchRowStack.HorizontalAlignment = HorizontalAlignment.Left;
-                }
-                if (_segmentHost != null) _segmentHost.Width = 340;
-                PlaceFiltersButton(spotlight: true);
-                _countsRow.HorizontalAlignment = HorizontalAlignment.Right;
-                _countsRow.VerticalAlignment = VerticalAlignment.Center;
-
                 GameList.Visibility = Visibility.Collapsed;
-                EnsureShelf(list);
-                _shelf!.Visibility = Visibility.Visible;
-                if (_coverGrip != null) _coverGrip.Visibility = Visibility.Visible;
-                // Above or below the page (rows, borders, paddings)
+                // Above, below or beside the page (rows, columns, borders, paddings); builds the covers for that shape
                 ApplySpotlightShelfPosition();
+                if (_shelf != null) _shelf.Visibility = Visibility.Visible;
                 if (list != null) HookSpotlightStripFit(list);
                 SyncShelfFromList();
             }
@@ -154,24 +135,12 @@ public sealed partial class MainWindow
                 Grid.SetRow(_sidebar, 0); Grid.SetRowSpan(_sidebar, 2); Grid.SetColumn(_sidebar, 0); Grid.SetColumnSpan(_sidebar, 1);
                 Grid.SetRow(_contentColumn, 0); Grid.SetRowSpan(_contentColumn, 2); Grid.SetColumn(_contentColumn, 1); Grid.SetColumnSpan(_contentColumn, 1);
                 _sidebar.BorderThickness = new Thickness(0, 0, 1, 0);
-                if (_searchRowStack != null)
-                {
-                    _searchRowStack.Orientation = Orientation.Vertical;
-                    _searchRowStack.Spacing = 12;
-                    if (_searchRowStack.Children.FirstOrDefault() is FrameworkElement search) search.Width = double.NaN;
-                    _searchRowStack.HorizontalAlignment = HorizontalAlignment.Stretch;
-                }
-                if (_segmentHost != null) _segmentHost.Width = double.NaN;
-                PlaceFiltersButton(spotlight: false);
-                Grid.SetRow(_countsRow, 2);
-                _countsRow.HorizontalAlignment = HorizontalAlignment.Stretch;
-                _countsRow.VerticalAlignment = VerticalAlignment.Stretch;
-                // Re-apply the sidebar paddings
-                ShowTabsSidebar();
+                ArrangeStackedHeader();
                 RefreshSidebar();
                 GameList.Visibility = Visibility.Visible;
                 if (_shelf != null) _shelf.Visibility = Visibility.Collapsed;
                 if (_coverGrip != null) _coverGrip.Visibility = Visibility.Collapsed;
+                if (_sideListGrip != null) _sideListGrip.Visibility = Visibility.Collapsed;
                 ClearSpotlightCoverCache();
                 PlaceCollectionsHost();
                 if (GameList.SelectedItem != null) GameList.ScrollIntoView(GameList.SelectedItem);
@@ -184,16 +153,16 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Spotlight: the Filters button is an icon just left of the All / Installed / Favourites switch.
-    /// Other layouts: the labelled button by the counts, as before.
+    /// Spotlight's strip: the Filters button is an icon just left of the All / Installed / Favourites switch.
+    /// Spotlight's side list and the other layouts: by the counts.
     /// </summary>
-    private void PlaceFiltersButton(bool spotlight)
+    private void PlaceFiltersButton(bool inStrip)
     {
         if (_filtersBtn == null || _searchRowStack == null || _countsGrid == null || _segmentHost == null) return;
         if (VisualTreeHelper.GetParent(_filtersBtn) is Panel current) current.Children.Remove(_filtersBtn);
         _searchRowStack.Children.Remove(_filtersBtn);
         _countsGrid.Children.Remove(_filtersBtn);
-        if (spotlight)
+        if (inStrip)
         {
             int at = Math.Max(0, _searchRowStack.Children.IndexOf(_segmentHost));
             _searchRowStack.Children.Insert(at, _filtersBtn);
@@ -219,24 +188,50 @@ public sealed partial class MainWindow
     // ── Shelf above / below the page ──────────────────────────────────────────
 
     /// <summary>
-    /// Spotlight: puts the strip (search, filters, covers) above the game page, or below it when
-    /// <c>SpotlightShelfAtBottom</c> is on. At the bottom the strip is mirrored: covers next to the
-    /// page, search and filters on the outside, so controller Up / Down still go page → covers →
-    /// filters in one direction.
+    /// Spotlight: puts the games list (search, filters, covers) above, below or beside the game page
+    /// (<c>SpotlightListPosition</c>). At the bottom the strip is mirrored: covers next to the page, search and
+    /// filters on the outside, so controller Up / Down still go page → covers → filters in one direction.
+    /// At the side it's a panel like the other layouts' game list (MainWindow.SpotlightSideList.cs).
     /// </summary>
     private void ApplySpotlightShelfPosition()
     {
         if (!_spotlightOn || _sidebar == null || _searchRow == null || _countsRow == null || _contentColumn == null) return;
-        bool bottom = ViewModel.Settings.SpotlightShelfAtBottom;
+        EnsureShelf(_searchRow.Parent as Grid);
+        if (SideList) ArrangeSideList();
+        else ArrangeStrip(ViewModel.Settings.SpotlightShelfAtBottom);
+
+        if (_shelfPositionBtn != null) _shelfPositionBtn.Visibility = Visibility.Visible;
+        ApplySidebarColours();
+        UpdateDetailPanelWidth(); // the page's left / centre / right placement
+        // Narrow windows: shorter search box, wrapped chips, or Filters and counts under the search
+        FitSpotlightStrip();
+    }
+
+    private void ArrangeStrip(bool bottom)
+    {
         var gv = GameViewPanel;
         if (gv.RowDefinitions.Count == 2)
         {
             gv.RowDefinitions[0].Height = bottom ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
             gv.RowDefinitions[1].Height = bottom ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
         }
-        Grid.SetRow(_sidebar, bottom ? 1 : 0);
-        Grid.SetRow(_contentColumn, bottom ? 0 : 1);
-        _sidebar.BorderThickness = bottom ? new Thickness(0, 1, 0, 0) : new Thickness(0, 0, 0, 1);
+        Grid.SetRow(_sidebar, bottom ? 1 : 0); Grid.SetRowSpan(_sidebar, 1); Grid.SetColumn(_sidebar, 0); Grid.SetColumnSpan(_sidebar, 2);
+        Grid.SetRow(_contentColumn, bottom ? 0 : 1); Grid.SetRowSpan(_contentColumn, 1); Grid.SetColumn(_contentColumn, 0); Grid.SetColumnSpan(_contentColumn, 2);
+        _sidebar!.BorderThickness = bottom ? new Thickness(0, 1, 0, 0) : new Thickness(0, 0, 0, 1);
+        ApplyGameListWidth(); // the page column fills the rest again after a list on the right
+
+        // One header row: search + switch on the left, Filters + counts on the right
+        if (_searchRowStack != null)
+        {
+            _searchRowStack.Orientation = Orientation.Horizontal;
+            _searchRowStack.Spacing = 16;
+            if (_searchRowStack.Children.FirstOrDefault() is FrameworkElement search) search.Width = StripSearchWidth;
+            _searchRowStack.HorizontalAlignment = HorizontalAlignment.Left;
+        }
+        if (_segmentHost != null) _segmentHost.Width = 340;
+        PlaceFiltersButton(inStrip: true);
+        _countsRow!.HorizontalAlignment = HorizontalAlignment.Right;
+        _countsRow.VerticalAlignment = VerticalAlignment.Center;
 
         // Strip rows (the list grid: 0 search, 1 filter chips, 2 counts, 3 covers). On top: search + counts 0,
         // filter chips 1, covers 3; at the bottom: covers 0, search + counts 2, chips 3. The collection chips sit
@@ -254,24 +249,18 @@ public sealed partial class MainWindow
                                     : new Thickness(_shelf.Padding.Left, 4, _shelf.Padding.Right, 10);
             PlaceCoverGrip(bottom);
         }
-        _searchRow.Padding = bottom ? new Thickness(24, 6, 24, 14) : new Thickness(24, 14, 24, 6);
+        if (_coverGrip != null) _coverGrip.Visibility = Visibility.Visible;
+        if (_sideListGrip != null) _sideListGrip.Visibility = Visibility.Collapsed;
+        _searchRow!.Padding = bottom ? new Thickness(24, 6, 24, 14) : new Thickness(24, 14, 24, 6);
         _countsRow.Padding = bottom ? new Thickness(0, 0, 24, 8) : new Thickness(0, 8, 24, 0);
-
-        if (_shelfPositionBtn != null) _shelfPositionBtn.Visibility = Visibility.Visible;
-        ApplySidebarColours();
-        // Narrow windows: shorter search box, wrapped chips, or Filters and counts under the search
-        FitSpotlightStrip();
     }
 
-    /// <summary>The Spotlight strip's cog: covers above / below the page, and no background (page colour).</summary>
+    /// <summary>The games list's cog: where the list and the page sit, cover size, and no background (page colour).</summary>
     private void ShelfPositionBtn_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             var menu = new MenuFlyout();
-            var bottom = new ToggleMenuFlyoutItem { Text = L("Covers below the game page"), IsChecked = ViewModel.Settings.SpotlightShelfAtBottom };
-            ToolTipService.SetToolTip(bottom, L("Move the search, filters and game covers below the game page"));
-            bottom.Click += (s, a) => SetShelfAtBottom(bottom.IsChecked);
             var plain = new ToggleMenuFlyoutItem { Text = L("No background"), IsChecked = ViewModel.Settings.SpotlightShelfPlain };
             ToolTipService.SetToolTip(plain, L("The game list uses the page colour instead of its own panel colour"));
             plain.Click += (s, a) =>
@@ -281,7 +270,8 @@ public sealed partial class MainWindow
                 CrashReporter.Log($"[MainWindow.ShelfOptions] No background {(plain.IsChecked ? "on" : "off")}");
                 ApplySidebarColours();
             };
-            menu.Items.Add(bottom);
+            AddListPositionItems(menu.Items);
+            menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(plain);
             menu.ShowAt(_shelfPositionBtn!, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Auto });
         }
@@ -291,43 +281,22 @@ public sealed partial class MainWindow
         }
     }
 
-    private void SetShelfAtBottom(bool atBottom)
-    {
-        try
-        {
-            ViewModel.Settings.SpotlightShelfAtBottom = atBottom;
-            ViewModel.SaveSettingsPublic();
-            CrashReporter.Log($"[MainWindow.ShelfPosition] Covers {(atBottom ? "at bottom" : "at top")}");
-            ApplySpotlightShelfPosition();
-            UpdateShelfCentering();
-            // Keep the cog focused (it moved) so a controller or keyboard user stays on it
-            AfterLayout(() =>
-            {
-                if (_shelfPositionBtn == null) return;
-                if (_padHints?.Visibility == Visibility.Visible) PadFocus(_shelfPositionBtn);
-                else _shelfPositionBtn.Focus(FocusState.Programmatic);
-            });
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[MainWindow.SetShelfAtBottom] Failed — {ex.Message}");
-        }
-    }
-
     // ── Shelf ─────────────────────────────────────────────────────────────────
 
     private const string XamlNs = "xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'";
 
     private void EnsureShelf(Grid? parent)
     {
-        if (_shelf != null || parent == null) return;
+        if (parent == null || (_shelf != null && _shelfIsGrid == SideList)) return;
+        DropShelf();
+        _shelfIsGrid = SideList;
         _shelf = new ListView
         {
             SelectionMode = ListViewSelectionMode.Single,
             ItemsSource = ViewModel.DisplayedGames,
-            Height = CoverHeight + 58,
-            Padding = new Thickness(20, 4, 20, 10),
-            ItemsPanel = (ItemsPanelTemplate)XamlReader.Load($"<ItemsPanelTemplate {XamlNs}><ItemsStackPanel Orientation='Horizontal'/></ItemsPanelTemplate>"),
+            Height = _shelfIsGrid ? double.NaN : CoverHeight + 58,
+            Padding = _shelfIsGrid ? new Thickness(SpotlightListLayout.PadLeft, 6, 4, 10) : new Thickness(20, 4, 20, 10),
+            ItemsPanel = (ItemsPanelTemplate)XamlReader.Load($"<ItemsPanelTemplate {XamlNs}>{ShelfPanelXaml()}</ItemsPanelTemplate>"),
             ItemTemplate = (DataTemplate)XamlReader.Load($"<DataTemplate {XamlNs}><Border/></DataTemplate>"),
             ItemContainerStyle = (Style)XamlReader.Load(
                 $"<Style {XamlNs} TargetType='ListViewItem'>" +
@@ -337,12 +306,10 @@ public sealed partial class MainWindow
                 "<Setter Property='UseSystemFocusVisuals' Value='False'/>" +
                 "<Setter Property='VerticalContentAlignment' Value='Top'/></Style>"),
         };
-        ScrollViewer.SetHorizontalScrollMode(_shelf, ScrollMode.Enabled);
-        ScrollViewer.SetHorizontalScrollBarVisibility(_shelf, ScrollBarVisibility.Auto);
-        ScrollViewer.SetVerticalScrollMode(_shelf, ScrollMode.Disabled);
-        // Cached cards have no Steam AppID until the background scan fills it in: try covers again then
-        ViewModel.CardsMerged += RetryMissingCovers;
-        ScrollViewer.SetVerticalScrollBarVisibility(_shelf, ScrollBarVisibility.Disabled);
+        ScrollViewer.SetHorizontalScrollMode(_shelf, _shelfIsGrid ? ScrollMode.Disabled : ScrollMode.Enabled);
+        ScrollViewer.SetHorizontalScrollBarVisibility(_shelf, _shelfIsGrid ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
+        ScrollViewer.SetVerticalScrollMode(_shelf, _shelfIsGrid ? ScrollMode.Enabled : ScrollMode.Disabled);
+        ScrollViewer.SetVerticalScrollBarVisibility(_shelf, _shelfIsGrid ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
         // The tile draws its own selection ring and hover
         var r = _shelf.Resources;
         var clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
@@ -360,16 +327,21 @@ public sealed partial class MainWindow
             UpdateShelfHighlight();
         };
         _shelf.DoubleTapped += GameList_DoubleTapped;
-        _shelf.Loaded += (s, e) => { HookShelfWheel(); UpdateShelfCentering(); };
+        _shelf.Loaded += (s, e) => { HookShelfWheel(); UpdateShelfCentering(); ApplySideListWidth(); };
         _shelf.SizeChanged += (s, e) => UpdateShelfCentering();
-        ViewModel.DisplayedGames.CollectionChanged += (s, e) => UpdateShelfCentering();
-        GameList.SelectionChanged += (s, e) => { if (_spotlightOn) SyncShelfFromList(); };
+        if (!_shelfEventsHooked)
+        {
+            _shelfEventsHooked = true; // the covers are rebuilt when the list moves between a strip and a side panel
+            ViewModel.DisplayedGames.CollectionChanged += (s, e) => UpdateShelfCentering();
+            GameList.SelectionChanged += (s, e) => { if (_spotlightOn) SyncShelfFromList(); };
+            // Cached cards have no Steam AppID until the background scan fills it in: try covers again then
+            ViewModel.CardsMerged += RetryMissingCovers;
+        }
 
         Grid.SetRow(_shelf, 3);
         parent.Children.Add(_shelf);
         EnsureCoverGrip(parent);
         HookShelfDrag();
-        PlaceCoverGrip(ViewModel.Settings.SpotlightShelfAtBottom);
     }
 
     /// <summary>
@@ -378,7 +350,7 @@ public sealed partial class MainWindow
     /// </summary>
     private void UpdateShelfCentering()
     {
-        if (_shelf == null) return;
+        if (_shelf == null || _shelfIsGrid) return;
         try
         {
             double side = 20;
@@ -400,7 +372,7 @@ public sealed partial class MainWindow
     /// <summary>The mouse wheel scrolls the shelf sideways (it has no vertical scrolling).</summary>
     private void HookShelfWheel()
     {
-        if (_shelfWheelHooked || _shelf == null) return;
+        if (_shelfWheelHooked || _shelf == null || _shelfIsGrid) return; // the side list scrolls up and down by itself
         var sv = FindChild<ScrollViewer>(_shelf);
         if (sv == null) return;
         _shelfWheelHooked = true;
@@ -427,15 +399,15 @@ public sealed partial class MainWindow
     private double? _savedShelfOffset;
     private bool _suppressShelfScrollIntoView;
 
-    /// <summary>Captures the Spotlight cover bar's horizontal scroll position before a Refresh so it doesn't jump.</summary>
+    /// <summary>Captures the covers' scroll position before a Refresh so they don't jump.</summary>
     internal void SaveSpotlightShelfScroll()
     {
         if (!_spotlightOn || _shelf == null) return;
         var sv = FindChild<ScrollViewer>(_shelf);
-        if (sv != null) _savedShelfOffset = sv.HorizontalOffset;
+        if (sv != null) _savedShelfOffset = _shelfIsGrid ? sv.VerticalOffset : sv.HorizontalOffset;
     }
 
-    /// <summary>Restores the Spotlight cover bar's horizontal scroll position saved before Refresh.</summary>
+    /// <summary>Restores the covers' scroll position saved before Refresh.</summary>
     internal void RestoreSpotlightShelfScroll()
     {
         if (!_spotlightOn || _shelf == null || _savedShelfOffset is not double offset)
@@ -447,7 +419,7 @@ public sealed partial class MainWindow
         DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
             if (!_spotlightOn || _shelf == null) return;
-            FindChild<ScrollViewer>(_shelf)?.ChangeView(offset, null, null, disableAnimation: true);
+            FindChild<ScrollViewer>(_shelf)?.ChangeView(_shelfIsGrid ? null : offset, _shelfIsGrid ? offset : null, null, disableAnimation: true);
         });
     }
 

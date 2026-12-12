@@ -247,13 +247,17 @@ Spotlight is built around the game you've picked.
 
 - **Banner**: the game's artwork across the top, with its name, tags, links, Launch button and the HDR / Resolution toggles. With [achievements](#achievements) turned on, your progress and recent unlocks show under the Launch button.
 - **Buttons beside the game's name**: the picture button opens the game's [screenshots](#screenshots), and the cog opens [Game settings](#game-settings-).
-- **Cover shelf**: your games as a row of covers, with the search box, your collections, the filter button and the All / Installed / Favourites / Hidden switch. Scroll with the mouse wheel, or hold the left button and drag. Click a cover to select the game, double-click to launch it, right-click for the game menu. A game with an update shows a purple **Update** label.
+- **Cover shelf**: your games as a row of covers (or a grid, with the list at the side), with the search box, your collections, the filter button and the All / Installed / Favourites / Hidden switch. Scroll with the mouse wheel, or hold the left button and drag. Click a cover to select the game, double-click to launch it, right-click for the game menu. A game with an update shows a purple **Update** label.
 - **Filters**: the button beside the view switch opens the engine, mod and saved-search filters in a small pop-up.
-- **Game list options** (the cog by the game counts): **Covers below the game page** moves the covers, search and filters under the game page. **No background** gives them the page colour instead of their own panel.
+- **Game list options** (the cog by the game counts):
+  - **Games list**: above, below, left or right of the game page. The search box, filters and collections move with it.
+  - **Game page**: centred, on the left or on the right. Shown when the list is on the left or right.
+  - **Cover size**: Small, Medium or Large.
+  - **No background**: gives the list the page colour instead of its own panel.
 - **What's installed**: a tile for ReShade, the HDR mod, RE Framework, DOF Fix and the frame limiter, with versions. Click any tile to open the component cards.
 - **Tune this game**: six tiles, three per row (Extras, DLSS / Streamline and Driver Settings, then Neural Rendering, Experimental and Management), each with its summary. Click one and it slides in from the right.
 - **Side panel**: the arrows at the top (or the **Left** / **Right** arrow keys) move to the previous or next section without closing it. **Esc** steps back out of it. Drag the panel's left edge to make it wider or narrower (double-click to reset). A component's ⚙ opens in the same panel, with a back button. Click outside it or ✕ to close.
-- **Resizing**: drag the banner's bottom edge, or the edge of the cover strip, to change their size. Double-click an edge to reset it.
+- **Resizing**: drag the banner's bottom edge, or the edge of the cover strip, to change their size. With the list on the left or right, dragging its edge shows more or fewer games side by side instead, and the covers keep their size. In a narrow window RHI shows fewer, so the game page keeps enough room. Double-click an edge to reset it.
 
 ### Artwork
 

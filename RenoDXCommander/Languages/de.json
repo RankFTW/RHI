@@ -5599,5 +5599,19 @@
   "Open game folder": "Spielordner öffnen",
   "Open config folder": "Konfigurationsordner öffnen",
   "Tune game": "Spiel abstimmen",
-  "Size of the whole game folder: {0}": "Größe des ganzen Spielordners: {0}"
+  "Size of the whole game folder: {0}": "Größe des ganzen Spielordners: {0}",
+  "Above the game page": "Über der Spielseite",
+  "Below the game page": "Unter der Spielseite",
+  "Centred": "Zentriert",
+  "Cover size": "Covergröße",
+  "Drag to show more or fewer games side by side. Double-click to reset.": "Ziehen, um mehr oder weniger Spiele nebeneinander zu zeigen. Doppelklick setzt zurück.",
+  "Game page": "Spielseite",
+  "Games list": "Spieleliste",
+  "Large": "Groß",
+  "Left of the game page": "Links neben der Spielseite",
+  "Medium (default)": "Mittel (Standard)",
+  "On the left": "Links",
+  "On the right": "Rechts",
+  "Right of the game page": "Rechts neben der Spielseite",
+  "Small": "Klein"
 }

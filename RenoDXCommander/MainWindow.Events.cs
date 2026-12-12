@@ -1031,6 +1031,7 @@ public sealed partial class MainWindow
         DetailPanel.Padding = tabs ? new Thickness(32, 24, 32, 32) : new Thickness(24, 18, 24, 24);
         DetailPanel.Spacing = tabs ? 20 : 16;
         var available = viewerWidth - (tabs ? 0 : 48);
+        DetailPanel.HorizontalAlignment = PageAlignment();
         DetailPanel.Width = available > maxWidth ? maxWidth : (available > 0 ? available : double.NaN);
     }
 

@@ -199,6 +199,10 @@ public sealed partial class MainWindow
             bool spotlight = _detailPanelBuilder?.Layout.IsSpotlight == true;
             if (_listWidthGrip != null) _listWidthGrip.Visibility = spotlight ? Visibility.Collapsed : Visibility.Visible;
             if (GameViewPanel.ColumnDefinitions.Count == 0) return;
+            if (SideList) { ApplySideListWidth(); return; }
+            // After a Spotlight list on the right, the page's column fills the rest again
+            if (GameViewPanel.ColumnDefinitions.Count > 1 && !GameViewPanel.ColumnDefinitions[1].Width.IsStar)
+                GameViewPanel.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
             double width = Math.Clamp(GameListDefaultWidth * GameListFactor(spotlight), GameListMinWidth, MaxGameListWidth());
             var col = GameViewPanel.ColumnDefinitions[0];
             if (Math.Abs(col.Width.Value - width) >= 0.5 || !col.Width.IsAbsolute)

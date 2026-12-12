@@ -5566,5 +5566,19 @@
   "Open game folder": "Open game folder",
   "Open config folder": "Open config folder",
   "Tune game": "Tune game",
-  "Size of the whole game folder: {0}": "Size o the hale game folder: {0}"
+  "Size of the whole game folder: {0}": "Size o the hale game folder: {0}",
+  "Above the game page": "Abuin the game page",
+  "Below the game page": "Ablow the game page",
+  "Centred": "Centred",
+  "Cover size": "Cover size",
+  "Drag to show more or fewer games side by side. Double-click to reset.": "Drag tae shaw mair or fewer games side by side. Double-click tae reset.",
+  "Game page": "Game page",
+  "Games list": "Games list",
+  "Large": "Muckle",
+  "Left of the game page": "Left o the game page",
+  "Medium (default)": "Middlin (default)",
+  "On the left": "On the left",
+  "On the right": "On the richt",
+  "Right of the game page": "Richt o the game page",
+  "Small": "Wee"
 }

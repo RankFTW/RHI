@@ -16,6 +16,11 @@
   - Also in RHI.Cli (`game uninstall "<game>"`) and the MCP server.
 
 ### Changes
+- **Spotlight: put your games on any side of the page.** The cog by the game counts now lets you choose where the games list goes: above, below, left or right of the game page.
+  - On the left or right, the covers scroll up and down. Drag the list's edge to show more or fewer games side by side; the covers stay the same size. Double-click the edge to go back to three.
+  - With the list on the left or right, the game page can be centred or moved to the left or right.
+  - **Cover size** (Small, Medium, Large) is in the same menu. Above or below the page you can still drag the edge to resize the covers.
+  - Controllers work in every position.
 - **Tidier game header in Tabs and Spotlight.** Each line now has one job: name, favourite and game settings; tags; **Tune game** and **Screenshots** (Spotlight); install path; **Open game folder** and **Open config folder**; then the links (Nexus Mods, PCGamingWiki and so on). The **Hide** button is gone from there: right-click the game to hide it.
 - **Game folder size.** Tabs and Spotlight show how big the whole game folder is, after its path. Also in RHI.Cli (`game size "<game>"`) and the MCP server.
 - **Component Updates follows your colour theme.** The window's list was always black; its background, title bar and buttons now match the rest of RHI.
@@ -39,6 +44,7 @@
 - **Merged combined multi-game entries in Available Mods.** Combined wiki listings (such as *Borderlands 2 & The Pre-Sequel* / *Borderlands 2 and The Pre-Sequel*, *Metro Redux*, and *Dishonored 2 + Death of the Outsider*) are now expanded and merged into their individual game rows so each game shows both RenoDX and Luma availability cleanly without duplicate combined rows (thanks to S1l3ntSN00P).
 
 ### Bug Fixes
+- Fixed the **DOF Fix** tile and the **Open config folder** link sometimes missing from a game's page in Spotlight and Tabs when RHI had opened on a game without them.
 - **Drag-and-drop Luma archives bundling dgVoodoo2 now install and stay managed properly.** Luma archives that include dgVoodoo2 (`dgVoodoo.conf` + `d3d9.dll` / `d3d8.dll`, such as *Tales from the Borderlands*) previously skipped extracting dgVoodoo2's `d3d9.dll` and failed to install ReShade because auto-detect tried `d3d9.dll` instead of `dxgi.dll`. RHI now extracts and tracks the archive's bundled dgVoodoo2 files as-is and installs/manages ReShade as `dxgi.dll` (and keeps using `dxgi.dll` on future ReShade updates).
 - Fixed some per-game settings (ReShade channel, shaders, add-ons, presets, graphics API, bitness) being applied to the wrong copy when you own the same game in two stores.
 - Fixed **Untune** leaving the NVIDIA Override on when the Tune preset had turned it on for DLSS files.

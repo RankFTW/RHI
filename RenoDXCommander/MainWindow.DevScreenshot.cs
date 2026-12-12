@@ -148,6 +148,27 @@ public sealed partial class MainWindow
                 waitMs = 5000;
             }
         }
+        // list=Top|Bottom|Left|Right, align=Center|Left|Right, columns=<n>, cover=<scale>: Spotlight's games list (saved, like the cog)
+        if (Enum.TryParse<SpotlightListPosition>(Opt("list"), true, out var lp)) SetListPosition(lp);
+        if (Enum.TryParse<SpotlightPageAlign>(Opt("align"), true, out var pal)) SetPageAlign(pal);
+        if (double.TryParse(Opt("cover"), System.Globalization.CultureInfo.InvariantCulture, out var cov)) SetCoverScale(cov);
+        if (int.TryParse(Opt("columns"), out var cols)) { SetListColumns(cols); ViewModel.SaveSettingsPublic(); }
+        // size=<w>x<h>: resize the window (pixels); size=max maximises it again
+        if (Opt("size") is { Length: > 0 } size && AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter wp)
+        {
+            var wh = size.Split('x');
+            if (size.Equals("max", StringComparison.OrdinalIgnoreCase)) wp.Maximize();
+            else if (wh.Length == 2 && int.TryParse(wh[0], out var sw) && int.TryParse(wh[1], out var sh))
+            {
+                wp.Restore();
+                AppWindow.Resize(new Windows.Graphics.SizeInt32(sw, sh));
+            }
+        }
+        // scroll=<px>: scroll the covers (down at the side, sideways in the strip)
+        if (double.TryParse(Opt("scroll"), out var scroll) && _shelf != null)
+            FindChild<ScrollViewer>(_shelf)?.ChangeView(_shelfIsGrid ? null : scroll, _shelfIsGrid ? scroll : null, null, disableAnimation: true);
+        // open=listcog: the games list's cog menu (use target=popup)
+        if (string.Equals(Opt("open"), "listcog", StringComparison.OrdinalIgnoreCase)) ShelfPositionBtn_Click(this, new RoutedEventArgs());
         // tab=none closes the Spotlight panel; in Spotlight any other tab opens it
         if (Opt("tab") is { Length: > 0 } tab)
         {
@@ -285,6 +306,8 @@ public sealed partial class MainWindow
                 var bytes = new byte[stream.Size];
                 await stream.AsStreamForRead().ReadExactlyAsync(bytes);
                 await File.WriteAllBytesAsync(outPath, bytes);
+                if (_spotlightOn && _shelf != null)
+                    _crashReporter.Log($"[MainWindow.DevScreenshot] List {ViewModel.Settings.SpotlightListPosition}, {_sideColumns} columns (saved {ViewModel.Settings.SpotlightListColumns}), list {_sidebar?.ActualWidth:0} wide, page {DetailScrollViewer.ActualWidth:0}, content {DetailPanel.ActualWidth:0}, {_shelfTiles.Count} tiles, selected {_shelf.SelectedIndex}");
                 _crashReporter.Log($"[MainWindow.DevScreenshot] Saved {rtb.PixelWidth}x{rtb.PixelHeight} to {outPath}");
             }
             catch (Exception ex)

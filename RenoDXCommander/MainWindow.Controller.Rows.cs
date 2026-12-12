@@ -25,11 +25,13 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// Moves by rows inside <paramref name="root"/>. False when the focused control isn't one of the
-    /// row targets (the caller falls back to the nearest-control search).
+    /// row targets (the caller falls back to the nearest-control search). <paramref name="skip"/> is left out;
+    /// <paramref name="atEdge"/> runs when Left / Right goes past the end of the row.
     /// </summary>
-    private bool PadRowMove(FocusNavigationDirection dir, DependencyObject focused, UIElement root, bool includeShelf, ScrollViewer? scroller)
+    private bool PadRowMove(FocusNavigationDirection dir, DependencyObject focused, UIElement root, bool includeShelf, ScrollViewer? scroller,
+        UIElement? skip = null, Action<FocusNavigationDirection>? atEdge = null)
     {
-        var targets = CollectPadTargets(root, includeShelf, scroller);
+        var targets = CollectPadTargets(root, includeShelf, scroller, skip);
         if (targets.Count == 0) return false;
         var rows = GroupIntoRows(targets);
 
@@ -51,7 +53,8 @@ public sealed partial class MainWindow
             case FocusNavigationDirection.Right:
                 int next = colIndex + (dir == FocusNavigationDirection.Right ? 1 : -1);
                 if (next >= 0 && next < row.Count) FocusPadTarget(row[next]);
-                return true; // at the end of a row: stay put
+                else atEdge?.Invoke(dir);
+                return true; // at the end of a row: stay put, unless the caller has somewhere to go
 
             default:
                 int target = rowIndex + (dir == FocusNavigationDirection.Down ? 1 : -1);
@@ -93,7 +96,7 @@ public sealed partial class MainWindow
     /// see-through, disabled and non-tab-stop controls are skipped, as is the footer; the cover shelf
     /// counts as one target (the selected cover).
     /// </summary>
-    private List<PadTarget> CollectPadTargets(UIElement root, bool includeShelf, ScrollViewer? scroller)
+    private List<PadTarget> CollectPadTargets(UIElement root, bool includeShelf, ScrollViewer? scroller, UIElement? skip = null)
     {
         var list = new List<PadTarget>();
         var scrollContent = scroller?.Content as UIElement;
@@ -103,6 +106,7 @@ public sealed partial class MainWindow
         {
             if (node is UIElement u && (u.Visibility != Visibility.Visible || u.Opacity <= 0.01 || !u.IsHitTestVisible)) return;
             if (_footer != null && ReferenceEquals(node, _footer)) return;
+            if (skip != null && ReferenceEquals(node, skip)) return;
             if (scrollContent != null && ReferenceEquals(node, scrollContent)) inScroll = true;
             if (_shelf != null && ReferenceEquals(node, _shelf))
             {

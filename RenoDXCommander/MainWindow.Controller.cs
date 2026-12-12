@@ -380,9 +380,13 @@ public sealed partial class MainWindow
 
         if (ViewModel.CurrentPage == AppPage.GameView && _shelf != null && Content is UIElement root)
         {
+            if (SideList)
+            {
+                if (PadSideListMove(dir, focused, root)) return;
+            }
             // On the covers: left / right change the game. With the covers on top, Down goes to Launch;
             // with them at the bottom, Up goes to the row just above (the Tune tiles), like any row move
-            if (IsWithin(focused, _shelf))
+            else if (IsWithin(focused, _shelf))
             {
                 bool atBottom = ViewModel.Settings.SpotlightShelfAtBottom;
                 var towardsPage = atBottom ? FocusNavigationDirection.Up : FocusNavigationDirection.Down;
@@ -401,7 +405,7 @@ public sealed partial class MainWindow
                         break;
                 }
             }
-            if (PadRowMove(dir, focused, root, includeShelf: true, DetailScrollViewer)) return;
+            if (!SideList && PadRowMove(dir, focused, root, includeShelf: true, DetailScrollViewer)) return;
         }
 
         PadFocusNext(dir, xamlRoot.Content, skip: _footer);
@@ -700,7 +704,7 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// Scrolls the shelf so the selected cover sits in the middle. Near either end the row can't
-    /// scroll further, so the selection moves towards the edge instead.
+    /// scroll further, so the selection moves towards the edge instead. At the side: its row sits in the middle.
     /// </summary>
     private void CenterShelf(bool animate)
     {
@@ -708,6 +712,14 @@ public sealed partial class MainWindow
         _shelfScroller ??= FindChild<ScrollViewer>(_shelf);
         if (_shelfScroller is not { ViewportWidth: > 0 } sv) return;
         HookShelfBringIntoView();
+        if (_shelfIsGrid)
+        {
+            double rowHeight = CoverHeight + GridTileExtra;
+            double middle = _shelf.Padding.Top + (_shelf.SelectedIndex / Math.Max(1, _sideColumns) + 0.5) * rowHeight;
+            _shelfPadFocusUntil = Environment.TickCount64 + 400;
+            sv.ChangeView(null, Math.Clamp(middle - sv.ViewportHeight / 2, 0, sv.ScrollableHeight), null, disableAnimation: !animate);
+            return;
+        }
         // Covers are all the same width: measure one that's on screen, else use the tile size
         double slot = (_shelf.ContainerFromIndex(_shelf.SelectedIndex) as FrameworkElement)?.ActualWidth is > 0 and var w
             ? w + 8 : TileWidth + 8; // + item margin 4,0,4,0

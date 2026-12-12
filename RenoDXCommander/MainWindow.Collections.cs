@@ -69,7 +69,7 @@ public sealed partial class MainWindow
         try
         {
             var listGrid = _searchRow?.Parent as Grid;
-            bool besideFilters = _spotlightOn && _countsGrid != null;
+            bool besideFilters = _spotlightOn && !SideList && _countsGrid != null;
             Panel target = besideFilters ? _countsGrid! : _searchRowStack;
             if (VisualTreeHelper.GetParent(_collectionsHost) is Panel current && !ReferenceEquals(current, target))
                 current.Children.Remove(_collectionsHost);
@@ -448,10 +448,11 @@ public sealed partial class MainWindow
         if (_collectionEmptyText == null || listGrid == null) return;
         if (!listGrid.Children.Contains(_collectionEmptyText)) listGrid.Children.Add(_collectionEmptyText);
         bool bottom = _spotlightOn && ViewModel.Settings.SpotlightShelfAtBottom;
-        Grid.SetRow(_collectionEmptyText, _spotlightOn ? (bottom ? 0 : 3) : 3);
-        _collectionEmptyText.Margin = _spotlightOn ? new Thickness(24, 0, 24, 0) : new Thickness(16, 12, 16, 0);
-        _collectionEmptyText.VerticalAlignment = _spotlightOn ? VerticalAlignment.Center : VerticalAlignment.Top;
-        _collectionEmptyText.HorizontalAlignment = _spotlightOn ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+        bool strip = _spotlightOn && !SideList;
+        Grid.SetRow(_collectionEmptyText, bottom ? 0 : 3);
+        _collectionEmptyText.Margin = strip ? new Thickness(24, 0, 24, 0) : new Thickness(16, 12, 16, 0);
+        _collectionEmptyText.VerticalAlignment = strip ? VerticalAlignment.Center : VerticalAlignment.Top;
+        _collectionEmptyText.HorizontalAlignment = strip ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
         UpdateCollectionEmptyText();
     }
 

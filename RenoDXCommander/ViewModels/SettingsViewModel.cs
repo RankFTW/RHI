@@ -198,8 +198,16 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _rhiOverlayController = true;
     /// <summary>RHI overlay: freeze the game's process while the overlay is open (off by default; for testing).</summary>
     [ObservableProperty] private bool _rhiOverlayPauseGame;
-    /// <summary>Spotlight: search, filters and the cover shelf below the game page instead of above it.</summary>
-    [ObservableProperty] private bool _spotlightShelfAtBottom;
+    /// <summary>Spotlight: where the games list (search, filters, covers) sits around the game page.</summary>
+    [ObservableProperty] private SpotlightListPosition _spotlightListPosition;
+    /// <summary>Spotlight: the games list is below the game page.</summary>
+    public bool SpotlightShelfAtBottom => SpotlightListPosition == SpotlightListPosition.Bottom;
+    /// <summary>Spotlight: the games list is a panel on the left or right of the game page.</summary>
+    public bool SpotlightListAtSide => SpotlightListPosition is SpotlightListPosition.Left or SpotlightListPosition.Right;
+    /// <summary>Spotlight, list at the side: where the game page sits in the space left over.</summary>
+    [ObservableProperty] private SpotlightPageAlign _spotlightPageAlign;
+    /// <summary>Spotlight, list at the side: covers side by side (fewer are shown when the window is too narrow).</summary>
+    [ObservableProperty] private int _spotlightListColumns = SpotlightListLayout.DefaultColumns;
     /// <summary>Spotlight: the search / filters / covers strip has no panel colour of its own (it shows the page colour).</summary>
     [ObservableProperty] private bool _spotlightShelfPlain;
     /// <summary>Extras (Tabs / Spotlight): names and buttons only, no descriptions or requirements.</summary>
@@ -578,7 +586,11 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("RhiOverlayHotkey", out var rohVal) && !string.IsNullOrWhiteSpace(rohVal)) RhiOverlayHotkey = rohVal;
         if (s.TryGetValue("RhiOverlayController", out var rocVal)) RhiOverlayController = rocVal != "false"; // default true
         if (s.TryGetValue("RhiOverlayPauseGame", out var ropVal)) RhiOverlayPauseGame = ropVal == "true"; // default false
-        if (s.TryGetValue("SpotlightShelfAtBottom", out var ssbVal)) SpotlightShelfAtBottom = ssbVal == "true"; // default false (top)
+        s.TryGetValue("SpotlightShelfAtBottom", out var ssbVal); // before the side positions: top or bottom only
+        s.TryGetValue("SpotlightListPosition", out var slpVal);
+        SpotlightListPosition = SpotlightListLayout.ParsePosition(slpVal, ssbVal == "true");
+        if (s.TryGetValue("SpotlightPageAlign", out var spaVal)) SpotlightPageAlign = SpotlightListLayout.ParseAlign(spaVal);
+        if (s.TryGetValue("SpotlightListColumns", out var slcVal) && int.TryParse(slcVal, out var slc)) SpotlightListColumns = Math.Clamp(slc, 1, SpotlightListLayout.MaxColumns);
         if (s.TryGetValue("SpotlightShelfPlain", out var sshpVal)) SpotlightShelfPlain = sshpVal == "true"; // default false (panel colour)
         if (s.TryGetValue("ExtrasCompact", out var excVal)) ExtrasCompact = excVal == "true"; // default false (detailed)
         if (s.TryGetValue("SpotlightHeroHeight", out var shhVal) && double.TryParse(shhVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var shh)) SpotlightHeroHeight = shh;
@@ -817,7 +829,10 @@ public partial class SettingsViewModel : ObservableObject
         s["RhiOverlayHotkey"] = RhiOverlayHotkey;
         s["RhiOverlayController"] = RhiOverlayController ? "true" : "false";
         s["RhiOverlayPauseGame"] = RhiOverlayPauseGame ? "true" : "false";
-        s["SpotlightShelfAtBottom"] = SpotlightShelfAtBottom ? "true" : "false";
+        s["SpotlightShelfAtBottom"] = SpotlightShelfAtBottom ? "true" : "false"; // still read by older versions
+        s["SpotlightListPosition"] = SpotlightListPosition.ToString();
+        s["SpotlightPageAlign"] = SpotlightPageAlign.ToString();
+        s["SpotlightListColumns"] = SpotlightListColumns.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["SpotlightShelfPlain"] = SpotlightShelfPlain ? "true" : "false";
         s["ExtrasCompact"] = ExtrasCompact ? "true" : "false";
         s["SpotlightHeroHeight"] = SpotlightHeroHeight.ToString("0", System.Globalization.CultureInfo.InvariantCulture);

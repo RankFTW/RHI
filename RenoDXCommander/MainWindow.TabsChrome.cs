@@ -152,7 +152,7 @@ public sealed partial class MainWindow
         _filtersBtn.CornerRadius = new CornerRadius(6);
         _filtersBtn.Click += (s, e) => ToggleFilters();
         _countsGrid.Children.Add(_filtersBtn);
-        // Spotlight only: cog with the strip's options (covers above / below the page, no background)
+        // Spotlight only: cog with the games list's options (where it sits, cover size, no background)
         _countsGrid.ColumnDefinitions.Insert(1, new ColumnDefinition { Width = GridLength.Auto });
         _shelfPositionBtn = TabsTheme.MakeIconButton(TabsTheme.GlyphSettings, TabsTheme.IconButton, 14);
         _shelfPositionBtn.Width = 30;

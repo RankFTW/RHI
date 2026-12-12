@@ -1,5 +1,5 @@
 // MainWindow.SpotlightShelfDrag.cs -- Spotlight: hold the left mouse button on the covers and drag left / right
-// to scroll them (as well as the scroll bar and the wheel). A click without movement still selects a cover;
+// (up / down when the list is at the side) to scroll them (as well as the scroll bar and the wheel). A click without movement still selects a cover;
 // once the pointer moves past a small threshold it scrolls, and letting go selects nothing.
 
 using Microsoft.UI.Input;
@@ -18,7 +18,7 @@ public sealed partial class MainWindow
 
     private uint? _shelfDragPointer;
     private bool _shelfDragging;
-    private double _shelfDragStartX, _shelfDragStartOffset;
+    private double _shelfDragStart, _shelfDragStartOffset;
     private ScrollViewer? _shelfDragScroller;
 
     private void HookShelfDrag()
@@ -29,6 +29,13 @@ public sealed partial class MainWindow
         _shelf.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(ShelfDrag_Moved), true);
         _shelf.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(ShelfDrag_Released), true);
         _shelf.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(ShelfDrag_CaptureLost), true);
+    }
+
+    /// <summary>The pointer's place along the way the covers scroll.</summary>
+    private double DragAxis(PointerRoutedEventArgs e)
+    {
+        var p = e.GetCurrentPoint(LayoutRoot).Position;
+        return _shelfIsGrid ? p.Y : p.X;
     }
 
     private void ShelfDrag_Pressed(object sender, PointerRoutedEventArgs e)
@@ -42,8 +49,8 @@ public sealed partial class MainWindow
             if (_shelfDragScroller == null) return;
             _shelfDragPointer = e.Pointer.PointerId;
             _shelfDragging = false;
-            _shelfDragStartX = e.GetCurrentPoint(LayoutRoot).Position.X;
-            _shelfDragStartOffset = _shelfDragScroller.HorizontalOffset;
+            _shelfDragStart = DragAxis(e);
+            _shelfDragStartOffset = _shelfIsGrid ? _shelfDragScroller.VerticalOffset : _shelfDragScroller.HorizontalOffset;
         }
         catch (Exception ex)
         {
@@ -56,16 +63,17 @@ public sealed partial class MainWindow
         if (_shelfDragPointer != e.Pointer.PointerId || _shelf == null || _shelfDragScroller == null) return;
         try
         {
-            double dx = e.GetCurrentPoint(LayoutRoot).Position.X - _shelfDragStartX;
+            double moved = DragAxis(e) - _shelfDragStart;
             if (!_shelfDragging)
             {
-                if (Math.Abs(dx) < ShelfDragThreshold) return;
+                if (Math.Abs(moved) < ShelfDragThreshold) return;
                 _shelfDragging = true;
                 // Take the pointer from the cover, so letting go doesn't select it
                 ReleaseCapturesUpTo(e.OriginalSource as DependencyObject, _shelf);
                 _shelf.CapturePointer(e.Pointer);
             }
-            _shelfDragScroller.ChangeView(Math.Max(0, _shelfDragStartOffset - dx), null, null, disableAnimation: true);
+            double offset = Math.Max(0, _shelfDragStartOffset - moved);
+            _shelfDragScroller.ChangeView(_shelfIsGrid ? null : offset, _shelfIsGrid ? offset : null, null, disableAnimation: true);
             e.Handled = true;
         }
         catch (Exception ex)
