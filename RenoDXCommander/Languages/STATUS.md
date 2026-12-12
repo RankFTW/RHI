@@ -7,7 +7,7 @@ English strings: 5472
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
 | de | Deutsch | 100% (5472 of 5472) | 0 | 91 |
-| fr | Français | 100% (5465 of 5472) | 7 | 1 |
+| fr | Français | 100% (5472 of 5472) | 0 | 0 |
 | pt-BR | Português (Brasil) | 94% (5147 of 5472) | 325 | 85 |
 | ru | Русский | 99% (5417 of 5472) | 55 | 44 |
 | sco | Scots | 100% (5472 of 5472) | 0 | 58 |
