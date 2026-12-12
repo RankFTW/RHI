@@ -5639,5 +5639,19 @@
   "{0}'s folder isn't there: {1}": "{0}'s folder isnae there: {1}",
   "No screenshots yet. Take one in the game with ReShade's screenshot key, or choose the folder another tool saves to.": "Nae screenshots yet. Tak yin in the game wi' ReShade's screenshot key, or choose the folder anither tool saves tae.",
   "Opens every screenshot of this game, and lets you choose another folder.": "Opens every screenshot o' this game, and lets ye choose anither folder.",
-  "Show all": "Show aw"
+  "Show all": "Show aw",
+  "Add section": "Add a bit",
+  "Beside the page": "Aside the page",
+  "Drag a section to move it. Drag a line to change a size.": "Drag a bit tae shift it. Drag a line tae chynge a size.",
+  "Drag to change the height. Double-click for automatic.": "Drag tae chynge the hicht. Double-click fur automatic.",
+  "Drag to change the width of the page. Double-click for automatic.": "Drag tae chynge the width o the page. Double-click fur automatic.",
+  "Drag to change the widths. Double-click to make them the same.": "Drag tae chynge the widths. Double-click tae mak them the same.",
+  "Edit layout": "Edit the layoot",
+  "Every section is already on show": "Every bit's awready on show",
+  "Height": "Hicht",
+  "Hide this section. Add section brings it back.": "Hide this bit. Add a bit brings it back.",
+  "Move the sections of the game page, change their size, or hide them": "Shift the bits o the game page, chynge their size, or hide them",
+  "Put here": "Pit it here",
+  "Reset layout": "Reset the layoot",
+  "Width": "Width"
 }

@@ -117,6 +117,13 @@ public sealed partial class MainWindow
         if (ViewModel.CurrentPage == AppPage.Settings)
             return new() { ("A", L("Select")), ("B", L("Back to games")), ("LB / RB", L("Section")), ("Right stick", L("Scroll")) };
 
+        if (layout.IsEditing)
+        {
+            if (layout.IsHolding) return new() { ("A", L("Put here")), ("B", L("Cancel")) };
+            if (layout.FocusedBlock == null) return new() { ("A", L("Select")), ("B", L("Done")), ("Y", L("Undo")) };
+            return new() { ("A", L("Move")), ("B", L("Done")), ("X", L("Hide")), ("Y", L("Undo")), ("LB / RB", L("Width")), ("LT / RT", L("Height")) };
+        }
+
         var hints = new List<(string, string)>();
         string? select = focused switch
         {

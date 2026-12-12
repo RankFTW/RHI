@@ -1,7 +1,8 @@
 // DetailLayoutHost.Cards.cs -- Spotlight's always-visible cards: things that otherwise open in the slide-out panel,
-// kept on show in a rounded card beside the game page (on the side the page isn't aligned to), or under the Tune
-// tiles when the window is too narrow. The sums are in Services/SpotlightCardsLayout.cs.
-// A new card: its key in CardKeys, when it can be shown in CardAvailable, its content in BuildCardContent, and
+// kept on show in a rounded card. They start in a column beside the game page (on the side the page isn't aligned
+// to; the sums are in Services/SpotlightCardsLayout.cs), and the user can move them onto the page
+// (DetailLayoutHost.PageLayout.cs).
+// A new card: its key in CardKeys and SpotlightPageLayout.Keys, when it can be shown in CardAvailable, its content in BuildCardContent, and
 // its own refresh. Its title comes from PanelTitleFor and its size from SectionScales.Card(key).
 
 using Microsoft.UI.Xaml;
@@ -18,16 +19,15 @@ internal sealed partial class DetailLayoutHost
     internal static readonly string[] CardKeys = { TimeToBeatKey, ScreenshotsKey, AchievementsKey };
 
     private const double CardTop = 24, CardBottom = 24; // the page's own padding, so the card lines up with the banner
-    private const double CardUnderMaxHeight = 560;
 
-    private Grid? _cardsHost;                  // the cards' column: cards, then its two width grips
-    private Grid? _cardsGrid;
+    private Grid? _cardsHost;                  // the column beside the page: its sections, then its two width grips
+    private ScrollViewer? _sideScroll;
     private ResizeGrip? _cardsGripLeft, _cardsGripRight;
     private readonly Dictionary<string, (Border Root, ScaleBox Box)> _spotCards = new(StringComparer.Ordinal);
-    private bool _cardsUnder, _cardsDragging;
+    private bool _cardsDragging, _blocksHadGame;
     private SpotlightCardsLayout.Placement _cardsPlace;
 
-    /// <summary>Cards are shown in a column beside the page (not under its tiles).</summary>
+    /// <summary>There's a column beside the page (it has sections, and the window is wide enough).</summary>
     internal bool CardsBeside => _cardsPlace.Beside;
     internal bool CardsLeft => _cardsPlace.CardsLeft;
     internal FrameworkElement? CardsHost => _cardsHost;
@@ -36,8 +36,8 @@ internal sealed partial class DetailLayoutHost
     {
         for (DependencyObject? d = focused; d != null; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
             if (CardKeyOf(d) is { } key)
-                return key == ScreenshotsKey ? _shotCardScroll : key == AchievementsKey ? _achCardScroll : _achCardScroll ?? _shotCardScroll;
-        return _achCardScroll ?? _shotCardScroll;
+                return key == ScreenshotsKey ? _shotCardScroll : key == AchievementsKey ? _achCardScroll : _sideScroll;
+        return _sideScroll;
     }
 
     internal static string CardTitle(string key) => PanelTitleFor(key);
@@ -59,6 +59,7 @@ internal sealed partial class DetailLayoutHost
     /// <summary>The card an element is the frame of, if any.</summary>
     internal string? CardKeyOf(DependencyObject element)
     {
+        if (element is BlockCover cover) return _spotCards.ContainsKey(cover.Key) ? cover.Key : null;
         foreach (var (key, card) in _spotCards)
             if (ReferenceEquals(card.Root, element)) return key;
         return null;
@@ -98,9 +99,13 @@ internal sealed partial class DetailLayoutHost
     private void ShowWantedCards()
     {
         var wanted = CardKeys.Where(CardShown).ToList();
-        if (wanted.Count == 0 && _cardsHost == null) return;
-        EnsureCardsHost();
-        if (wanted.Count == _spotCards.Count && wanted.All(_spotCards.ContainsKey)) return;
+        bool game = _window.ViewModel.SelectedGame != null, gameChanged = game != _blocksHadGame;
+        _blocksHadGame = game;
+        if (wanted.Count == _spotCards.Count && wanted.All(_spotCards.ContainsKey))
+        {
+            if (gameChanged) _window.UpdateDetailPanelWidth(); // the column beside the page is only there with a game
+            return;
+        }
         foreach (var key in _spotCards.Keys.Where(k => !wanted.Contains(k)).ToList())
         {
             _spotCards.Remove(key);
@@ -108,17 +113,6 @@ internal sealed partial class DetailLayoutHost
         }
         foreach (var key in wanted)
             if (!_spotCards.ContainsKey(key)) _spotCards[key] = MakeCardFrame(key);
-        // One row per card, each only as tall as it needs; the one that scrolls gets what the others leave
-        var scrolling = wanted.Contains(AchievementsKey) ? AchievementsKey : ScreenshotsKey;
-        _shotCardGame = null; // how many it shows depends on the achievements card
-        _cardsGrid!.Children.Clear();
-        _cardsGrid.RowDefinitions.Clear();
-        foreach (var key in wanted)
-        {
-            _cardsGrid.RowDefinitions.Add(new RowDefinition { Height = key == scrolling ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
-            Grid.SetRow(_spotCards[key].Root, _cardsGrid.RowDefinitions.Count - 1);
-            _cardsGrid.Children.Add(_spotCards[key].Root);
-        }
         _window.UpdateDetailPanelWidth(); // calls ArrangeCards
     }
 
@@ -131,7 +125,6 @@ internal sealed partial class DetailLayoutHost
             BorderBrush = TabsTheme.B(TabsTheme.CardBorder),
             BorderThickness = new Thickness(1),
             Background = TabsTheme.B(TabsTheme.PanelBg),
-            VerticalAlignment = VerticalAlignment.Top,
             Child = box,
         }, box);
     }
@@ -183,9 +176,17 @@ internal sealed partial class DetailLayoutHost
     private void EnsureCardsHost()
     {
         if (_cardsHost != null) return;
-        _cardsGrid = new Grid { RowSpacing = 16 };
+        _sidePanel = new BlockPanel { RowGap = 16 };
+        _sideScroll = new ScrollViewer
+        {
+            Content = _sidePanel,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            IsTabStop = false,
+        };
         _cardsHost = new Grid { HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
-        _cardsHost.Children.Add(_cardsGrid);
+        _cardsHost.SizeChanged += (s, e) => _sidePanel.Viewport = e.NewSize.Height;
+        _cardsHost.Children.Add(_sideScroll);
         _cardsGripLeft = MakeCardsGrip(left: true);
         _cardsGripRight = MakeCardsGrip(left: false);
         _cardsHost.Children.Add(_cardsGripLeft);
@@ -240,76 +241,54 @@ internal sealed partial class DetailLayoutHost
         return grip;
     }
 
-    /// <summary>Gives the page and the cards their places (MainWindow.UpdateDetailPanelWidth, before it sizes the page).</summary>
+    /// <summary>
+    /// Gives the page and the column beside it their places, and every section its own in them
+    /// (MainWindow.UpdateDetailPanelWidth, before it sizes the page).
+    /// </summary>
     internal void ArrangeCards()
     {
         var column = _window.ContentColumn;
         var page = _window.DetailScrollViewer;
-        if (_cardsHost == null || column == null) return;
-        bool any = _spotCards.Count > 0;
+        if (column == null) return;
+        bool any = SideWanted;
+        if (any) EnsureCardsHost();
         double available = column.ActualWidth, scale = _window.PageScale;
         if (any && available <= 0) return;
         var settings = _window.ViewModel.Settings;
         _cardsPlace = any
-            ? SpotlightCardsLayout.Arrange(available, 1600 * scale, settings.SpotlightCardsWidth, settings.SpotlightPageAlign,
+            ? SpotlightCardsLayout.Arrange(available, PageMax * scale, settings.SpotlightCardsWidth, settings.SpotlightPageAlign,
                 SpotlightListLayout.MinPageWidth)
             : default;
-
-        PlaceCardsHost(any && !_cardsPlace.Beside, column);
-        _cardsHost.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
-        if (!_cardsPlace.Beside)
+        if (_cardsHost != null)
         {
-            page.Margin = default;
-            _cardsHost.Margin = default;
-            _cardsHost.Width = double.NaN;
-            _cardsHost.HorizontalAlignment = HorizontalAlignment.Stretch;
-            _cardsGripLeft!.Visibility = _cardsGripRight!.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            // The page's scroll area reaches the window's edge on its free side, so the wheel works there too
-            page.Margin = CardsLeft
-                ? new Thickness(_cardsPlace.PageX, 0, 0, 0)
-                : new Thickness(0, 0, Math.Max(0, available - _cardsPlace.CardsX), 0);
-            _cardsHost.Margin = new Thickness(_cardsPlace.CardsX, CardTop * scale, 0, CardBottom);
-            _cardsHost.Width = _cardsPlace.CardsWidth;
-            _cardsHost.HorizontalAlignment = HorizontalAlignment.Left;
-            if (!_cardsDragging) // hiding a grip would end its drag
+            _cardsHost.Visibility = _cardsPlace.Beside ? Visibility.Visible : Visibility.Collapsed;
+            if (!_cardsPlace.Beside) page.Margin = default;
+            else
             {
-                bool outer = _cardsPlace.PageWidth >= 1600 * scale - 1, inner = _cardsPlace.Spare < 1;
-                _cardsGripLeft!.Visibility = (CardsLeft ? outer : inner) ? Visibility.Visible : Visibility.Collapsed;
-                _cardsGripRight!.Visibility = (CardsLeft ? inner : outer) ? Visibility.Visible : Visibility.Collapsed;
+                // The page's scroll area reaches the window's edge on its free side, so the wheel works there too
+                page.Margin = CardsLeft
+                    ? new Thickness(_cardsPlace.PageX, 0, 0, 0)
+                    : new Thickness(0, 0, Math.Max(0, available - _cardsPlace.CardsX), 0);
+                _cardsHost.Margin = new Thickness(_cardsPlace.CardsX, CardTop * scale, 0, CardBottom + EditBarRoom);
+                _cardsHost.Width = _cardsPlace.CardsWidth;
+                if (!_cardsDragging) // hiding a grip would end its drag
+                {
+                    bool outer = _cardsPlace.PageWidth >= PageMax * scale - 1, inner = _cardsPlace.Spare < 1;
+                    _cardsGripLeft!.Visibility = (CardsLeft ? outer : inner) ? Visibility.Visible : Visibility.Collapsed;
+                    _cardsGripRight!.Visibility = (CardsLeft ? inner : outer) ? Visibility.Visible : Visibility.Collapsed;
+                }
             }
         }
-        ApplyCardScales();
-    }
-
-    /// <summary>Beside the page, or the last thing in the page under the Tune tiles.</summary>
-    private void PlaceCardsHost(bool under, Grid column)
-    {
-        if (under == _cardsUnder || _cardsHost == null || _spotBody == null) return;
-        _cardsUnder = under;
-        if (under)
-        {
-            column.Children.Remove(_cardsHost);
-            _spotBody.Children.Add(_cardsHost);
-        }
-        else
-        {
-            _spotBody.Children.Remove(_cardsHost);
-            column.Children.Add(_cardsHost);
-        }
+        ArrangeBlocks(_cardsPlace.Beside);
     }
 
     private void ApplyCardScales()
     {
-        // Under the tiles a card is inside the page, which is already drawn at the page's size
-        double outer = _cardsUnder ? _window.PageScale : 1;
+        // On the page a card is inside something already drawn at the page's size; beside it the tiles need that size
+        double page = _window.PageScale;
         foreach (var (key, card) in _spotCards)
-        {
-            card.Box.Factor = _window.ViewModel.Settings.SectionScales.Factor(SectionScales.Card(key)) / outer;
-            card.Root.MaxHeight = _cardsUnder ? CardUnderMaxHeight : double.PositiveInfinity;
-        }
+            card.Box.Factor = _window.ViewModel.Settings.SectionScales.Factor(SectionScales.Card(key)) / (IsOnPage(card.Root) ? page : 1);
+        foreach (var tile in _tileBlocks.Values) tile.Factor = IsOnPage(tile) ? 1 : page;
     }
 
     /// <summary>The slide-out panel's and the cards' own sizes (MainWindow.ApplySectionScales).</summary>

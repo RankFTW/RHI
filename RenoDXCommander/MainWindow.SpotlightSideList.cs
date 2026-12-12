@@ -253,6 +253,18 @@ public sealed partial class MainWindow
             cards.Items.Add(item);
         }
         items.Add(cards);
+        if (ViewModel.SelectedGame != null)
+        {
+            var edit = new MenuFlyoutItem { Text = L("Edit layout") };
+            ToolTipService.SetToolTip(edit, L("Move the sections of the game page, change their size, or hide them"));
+            edit.Click += (s, e) =>
+            {
+                bool pad = _padHints?.Visibility == Visibility.Visible;
+                _detailPanelBuilder.Layout.SetEditing(true);
+                if (pad) AfterLayout(() => AfterLayout(() => _detailPanelBuilder.Layout.FocusCover(null)));
+            };
+            items.Add(edit);
+        }
     }
 
     private void SetListPosition(SpotlightListPosition position)

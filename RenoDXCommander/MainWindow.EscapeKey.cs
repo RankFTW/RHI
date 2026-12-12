@@ -1,6 +1,6 @@
 // MainWindow.EscapeKey.cs -- Esc closes what's open on the game page that isn't a dialog (dialogs already close
 // on Esc themselves): a component's / the game's ⚙ settings shown in place (Tabs) or in the Spotlight panel,
-// then the Spotlight slide-in panel itself. One step per press, like the controller's B.
+// then the Spotlight slide-in panel itself; while Spotlight's layout is edited, the move in progress, then editing. One step per press, like the controller's B.
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -39,6 +39,7 @@ public sealed partial class MainWindow
             if (Content?.XamlRoot is not { } xamlRoot || TopPopup(xamlRoot, null) != null) return false;
 
             var layout = _detailPanelBuilder.Layout;
+            if (layout.IsEditing) { layout.EditBack(); return true; }
             if (layout.IsCogOpen)
             {
                 bool inPanel = layout.IsCogInPanel;

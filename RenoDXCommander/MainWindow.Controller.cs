@@ -249,6 +249,12 @@ public sealed partial class MainWindow
         bool onGames = ViewModel.CurrentPage == AppPage.GameView;
         bool onSettings = ViewModel.CurrentPage == AppPage.Settings;
 
+        if (popup == null && onGames && layout.IsEditing && PadEditLayout(action, focused))
+        {
+            AfterLayout(() => AfterLayout(UpdatePadHints));
+            return;
+        }
+
         switch (action)
         {
             case PadAction.Up:
@@ -331,6 +337,35 @@ public sealed partial class MainWindow
 
         // The hints follow focus; let focus and popups settle first
         AfterLayout(() => AfterLayout(UpdatePadHints));
+    }
+
+    /// <summary>While Spotlight's layout is edited the controller moves and sizes sections. False = the normal action (a button in the edit bar).</summary>
+    private bool PadEditLayout(PadAction action, DependencyObject? focused)
+    {
+        var layout = _detailPanelBuilder.Layout;
+        var block = (focused as Controls.BlockCover)?.Key;
+        switch (action)
+        {
+            case PadAction.Up: layout.EditMove(0, -1); break;
+            case PadAction.Down: layout.EditMove(0, 1); break;
+            case PadAction.Left: layout.EditMove(-1, 0); break;
+            case PadAction.Right: layout.EditMove(1, 0); break;
+            case PadAction.Select:
+                if (block == null) return false;
+                layout.EditSelect(block);
+                break;
+            case PadAction.Back:
+                layout.EditBack();
+                if (!layout.IsEditing) AfterLayout(() => { if (_shelfPositionBtn is { } cog) PadFocus(cog); });
+                break;
+            case PadAction.Launch: layout.EditUndo(); break; // Y
+            case PadAction.GameMenu when block != null: layout.EditHide(block); break; // X
+            case PadAction.PrevGame when block != null: layout.StepSize(block, -1, 0); break; // LB / RB
+            case PadAction.NextGame when block != null: layout.StepSize(block, 1, 0); break;
+            case PadAction.PageBack when block != null: layout.StepSize(block, 0, -1); break; // LT / RT
+            case PadAction.PageForward when block != null: layout.StepSize(block, 0, 1); break;
+        }
+        return true;
     }
 
     private void PadMove(PadAction action, DependencyObject? focused, Popup? popup, XamlRoot xamlRoot)

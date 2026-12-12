@@ -5672,5 +5672,19 @@
   "{0}'s folder isn't there: {1}": "Der Ordner von {0} ist nicht da: {1}",
   "No screenshots yet. Take one in the game with ReShade's screenshot key, or choose the folder another tool saves to.": "Noch keine Screenshots. Mach im Spiel einen mit der Screenshot-Taste von ReShade oder wähle den Ordner, in dem ein anderes Tool speichert.",
   "Opens every screenshot of this game, and lets you choose another folder.": "Öffnet alle Screenshots dieses Spiels und lässt dich einen anderen Ordner auswählen.",
-  "Show all": "Alle anzeigen"
+  "Show all": "Alle anzeigen",
+  "Add section": "Bereich hinzufügen",
+  "Beside the page": "Neben der Seite",
+  "Drag a section to move it. Drag a line to change a size.": "Zieh einen Bereich, um ihn zu verschieben. Zieh eine Linie, um eine Größe zu ändern.",
+  "Drag to change the height. Double-click for automatic.": "Ziehen, um die Höhe zu ändern. Doppelklick für automatisch.",
+  "Drag to change the width of the page. Double-click for automatic.": "Ziehen, um die Breite der Seite zu ändern. Doppelklick für automatisch.",
+  "Drag to change the widths. Double-click to make them the same.": "Ziehen, um die Breiten zu ändern. Doppelklick macht sie gleich breit.",
+  "Edit layout": "Layout bearbeiten",
+  "Every section is already on show": "Alle Bereiche werden schon angezeigt",
+  "Height": "Höhe",
+  "Hide this section. Add section brings it back.": "Diesen Bereich ausblenden. „Bereich hinzufügen“ holt ihn zurück.",
+  "Move the sections of the game page, change their size, or hide them": "Bereiche der Spielseite verschieben, ihre Größe ändern oder sie ausblenden",
+  "Put here": "Hier ablegen",
+  "Reset layout": "Layout zurücksetzen",
+  "Width": "Breite"
 }

@@ -214,6 +214,10 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _spotlightCards = "";
     /// <summary>Spotlight: width of the cards' column (0 = automatic).</summary>
     [ObservableProperty] private double _spotlightCardsWidth;
+    /// <summary>Spotlight: where every section goes (SpotlightPageLayout.Parse), empty = the default.</summary>
+    [ObservableProperty] private string _spotlightPageLayout = "";
+    /// <summary>Spotlight: the game page's width set by dragging (0 = automatic).</summary>
+    [ObservableProperty] private double _spotlightPageWidth;
     /// <summary>Sizes of the window's parts, changed with Ctrl + mouse wheel over them.</summary>
     public SectionScales SectionScales { get; private set; } = new();
     /// <summary>Spotlight: the search / filters / covers strip has no panel colour of its own (it shows the page colour).</summary>
@@ -600,6 +604,8 @@ public partial class SettingsViewModel : ObservableObject
         SpotlightPanelLeft = s.TryGetValue("SpotlightPanelLeft", out var splVal) && splVal == "true"; // default false (right)
         if (s.TryGetValue("SpotlightCards", out var scaVal)) SpotlightCards = scaVal ?? "";
         if (s.TryGetValue("SpotlightCardsWidth", out var scwVal) && double.TryParse(scwVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scw)) SpotlightCardsWidth = scw;
+        if (s.TryGetValue("SpotlightPageLayout", out var splyVal)) SpotlightPageLayout = splyVal ?? "";
+        if (s.TryGetValue("SpotlightPageWidth", out var pgwVal) && double.TryParse(pgwVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pgw)) SpotlightPageWidth = pgw;
         if (s.TryGetValue("SectionScales", out var sscVal)) SectionScales = SectionScales.Parse(sscVal);
         if (s.TryGetValue("SpotlightPageAlign", out var spaVal)) SpotlightPageAlign = SpotlightListLayout.ParseAlign(spaVal);
         if (s.TryGetValue("SpotlightListColumns", out var slcVal) && int.TryParse(slcVal, out var slc)) SpotlightListColumns = Math.Clamp(slc, 1, SpotlightListLayout.MaxColumns);
@@ -846,6 +852,8 @@ public partial class SettingsViewModel : ObservableObject
         s["SpotlightPanelLeft"] = SpotlightPanelLeft ? "true" : "false";
         s["SpotlightCards"] = SpotlightCards;
         s["SpotlightCardsWidth"] = SpotlightCardsWidth.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        s["SpotlightPageLayout"] = SpotlightPageLayout;
+        s["SpotlightPageWidth"] = SpotlightPageWidth.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
         s["SectionScales"] = SectionScales.ToString();
         s["SpotlightPageAlign"] = SpotlightPageAlign.ToString();
         s["SpotlightListColumns"] = SpotlightListColumns.ToString(System.Globalization.CultureInfo.InvariantCulture);

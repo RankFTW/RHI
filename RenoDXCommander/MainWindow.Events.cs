@@ -1035,8 +1035,8 @@ public sealed partial class MainWindow
         if (viewerWidth < 0) viewerWidth = DetailScrollViewer.ActualWidth;
         viewerWidth /= PageScale; // the page is laid out at its own size, then drawn scaled
         bool tabs = _detailPanelBuilder?.Layout.IsTabs == true;
-        double maxWidth = tabs ? 1600 : 850;
-        DetailPanel.Padding = tabs ? new Thickness(32, 24, 32, 32) : new Thickness(24, 18, 24, 24);
+        double maxWidth = tabs ? _detailPanelBuilder!.Layout.PageMax : 850;
+        DetailPanel.Padding = tabs ? new Thickness(32, 24, 32, 32 + _detailPanelBuilder!.Layout.EditBarRoom) : new Thickness(24, 18, 24, 24);
         DetailPanel.Spacing = tabs ? 20 : 16;
         var available = viewerWidth - (tabs ? 0 : 48);
         DetailPanel.HorizontalAlignment = PageAlignment();

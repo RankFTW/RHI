@@ -34,9 +34,9 @@ internal sealed partial class DetailLayoutHost
     private const double HeroMaxHeight = 500;
     // Range for a height set by dragging the banner's bottom edge (it never gets shorter than its text and buttons)
     private const double HeroDragMin = 200, HeroDragMax = 900;
+    private Action<double>? _setHeroHeight; // 0 = automatic
 
     // Page body
-    private StackPanel? _spotBody;
     private AutoFitGrid? _statusGrid;
     private AutoFitGrid? _tuneGrid;
     /// <summary>Second row of Tune tiles: Neural Rendering, Experimental, Management.</summary>
@@ -86,8 +86,7 @@ internal sealed partial class DetailLayoutHost
             if (spotlight)
             {
                 _heroContent!.Child = _header;
-                _tabChrome.Children.Add(_hero!);
-                _tabChrome.Children.Add(_spotBody!);
+                _tabChrome.Children.Add(_pagePanel!); // the banner and the rest, where the user put them
             }
             else
             {
@@ -98,6 +97,8 @@ internal sealed partial class DetailLayoutHost
             _hTitle.FontSize = spotlight ? 44 : 32;
             _hTitle.LineHeight = spotlight ? 48 : 35;
             _hTitle.FontWeight = spotlight ? Microsoft.UI.Text.FontWeights.ExtraBold : Microsoft.UI.Text.FontWeights.Bold;
+            if (!spotlight) SetEditing(false);
+            _window.UpdateDetailPanelWidth(); // places the sections
         }
         if (spotlight)
         {
@@ -115,8 +116,7 @@ internal sealed partial class DetailLayoutHost
         {
             Background = _heroBrush,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Top,
-            Height = HeroMinHeight,
+            VerticalAlignment = VerticalAlignment.Stretch,
             Opacity = 0,
             OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(250) },
         };
@@ -127,7 +127,6 @@ internal sealed partial class DetailLayoutHost
         // The artwork fills the banner and is cropped to it; it never sets the banner's height
         var layers = new Grid { MinHeight = HeroMinHeight };
         var settings = _window.ViewModel.Settings;
-        void FitImage() => _heroImage!.Height = Math.Max(layers.MinHeight, _heroContent!.ActualHeight);
         // Height: the user's (dragged) height, else it follows the width (art shape) between the minimum and
         // HeroMaxHeight. Depends on width only, so no layout loop.
         void ApplyHeight(double width)
@@ -137,9 +136,12 @@ internal sealed partial class DetailLayoutHost
                 : Math.Clamp(Math.Round(width / HeroArtAspect), HeroMinHeight, HeroMaxHeight);
             if (Math.Abs(layers.MinHeight - wanted) < 1) return;
             layers.MinHeight = wanted;
-            FitImage();
         }
-        _heroContent.SizeChanged += (s, e) => FitImage();
+        _setHeroHeight = height =>
+        {
+            settings.SpotlightHeroHeight = height > 0 ? Math.Round(Math.Clamp(height, HeroDragMin, HeroDragMax)) : 0;
+            ApplyHeight(layers.ActualWidth);
+        };
         layers.SizeChanged += (s, e) =>
         {
             if (e.NewSize.Width == e.PreviousSize.Width) return;
@@ -153,8 +155,7 @@ internal sealed partial class DetailLayoutHost
         grip.DragStarted += () => dragStart = layers.ActualHeight;
         grip.DragDelta += dy =>
         {
-            settings.SpotlightHeroHeight = Math.Round(Math.Clamp(dragStart + dy / _window.PageScale, HeroDragMin, HeroDragMax));
-            ApplyHeight(layers.ActualWidth);
+            _setHeroHeight(dragStart + dy / _window.PageScale);
         };
         grip.DragCompleted += () =>
         {
@@ -163,8 +164,7 @@ internal sealed partial class DetailLayoutHost
         };
         grip.Reset += () =>
         {
-            settings.SpotlightHeroHeight = 0;
-            ApplyHeight(layers.ActualWidth);
+            _setHeroHeight(0);
             _window.ViewModel.SaveSettingsPublic();
             CrashReporter.Log("[Spotlight.Hero] Banner height back to automatic");
         };
@@ -208,16 +208,9 @@ internal sealed partial class DetailLayoutHost
         _tuneGrid = new AutoFitGrid { MinColumnWidth = 260, MaxColumns = TuneFirstRow, ColumnSpacing = 10, RowSpacing = 10 };
         _tuneGrid2 = new AutoFitGrid { MinColumnWidth = 260, MaxColumns = TuneFirstRow, ColumnSpacing = 10, RowSpacing = 10 };
 
-        _spotBody = new StackPanel { Spacing = 18 };
-        var status = new StackPanel { Spacing = 10 };
-        status.Children.Add(TabsTheme.SectionHeading(L("What's installed")));
-        status.Children.Add(_statusGrid);
-        var tune = new StackPanel { Spacing = 10 };
-        tune.Children.Add(TabsTheme.SectionHeading(L("Tune this game")));
-        tune.Children.Add(_tuneGrid);
-        tune.Children.Add(_tuneGrid2);
-        _spotBody.Children.Add(status);
-        _spotBody.Children.Add(tune);
+        BuildTileBlock(SpotlightPageLayout.Installed, L("What's installed"), _statusGrid);
+        BuildTileBlock(SpotlightPageLayout.Tune, L("Tune this game"), _tuneGrid, _tuneGrid2);
+        _pagePanel = new BlockPanel();
     }
 
     private static LinearGradientBrush Fade(bool vertical, params (string Colour, double Offset)[] stops)
@@ -466,6 +459,7 @@ internal sealed partial class DetailLayoutHost
     internal void OpenPanel(string key)
     {
         if (!IsSpotlight || (key == AchievementsKey && AchCardOn)) return; // already on show in its card
+        SetEditing(false);
         EnsurePanel();
         if (IsInPanel(key) && _panelOverlay!.Visibility == Visibility.Visible) return;
         ReturnPanelContent();

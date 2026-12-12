@@ -24,6 +24,21 @@ public sealed class ResizeGrip : Grid
     /// <summary>The element distances are measured in (window root under the scaling). Null = this grip's parent.</summary>
     public Func<UIElement?>? Reference { get; set; }
 
+    /// <summary>How visible the line is when nothing points at it (0 = only when pointed at). Above 0 it's drawn as a thicker handle.</summary>
+    public double RestOpacity
+    {
+        get => _restOpacity;
+        set
+        {
+            _restOpacity = value;
+            _line.Opacity = value;
+            if (value <= 0) return;
+            if (_horizontal) _line.Width = 6; else _line.Height = 6;
+            _line.CornerRadius = new CornerRadius(3);
+        }
+    }
+    private double _restOpacity;
+
     public event Action? DragStarted;
     /// <summary>Total distance from where the drag started (down / right = positive).</summary>
     public event Action<double>? DragDelta;
@@ -51,7 +66,7 @@ public sealed class ResizeGrip : Grid
         Children.Add(_line);
 
         PointerEntered += (s, e) => _line.Opacity = 0.8;
-        PointerExited += (s, e) => { if (_pointerId == null) _line.Opacity = 0; };
+        PointerExited += (s, e) => { if (_pointerId == null) _line.Opacity = _restOpacity; };
         PointerPressed += OnPressed;
         PointerMoved += OnMoved;
         PointerReleased += (s, e) => End(e);
@@ -87,7 +102,7 @@ public sealed class ResizeGrip : Grid
         if (_pointerId != e.Pointer.PointerId) return;
         _pointerId = null;
         ReleasePointerCaptures();
-        _line.Opacity = 0;
+        _line.Opacity = _restOpacity;
         e.Handled = true;
         DragCompleted?.Invoke();
     }
