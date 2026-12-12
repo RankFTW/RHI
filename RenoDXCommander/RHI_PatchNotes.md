@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.10 Beta 2
+## v2.9.6.10 Beta 3
 
 ### Changes
 - **RHI.Cli and the MCP server can set up a whole game.** Scripts and AI agents can now do these too, and each one reads the current setting first when you give it no options:
@@ -28,10 +28,15 @@
 - **Merged combined multi-game entries in Available Mods.** Combined wiki listings (such as *Borderlands 2 & The Pre-Sequel* / *Borderlands 2 and The Pre-Sequel*, *Metro Redux*, and *Dishonored 2 + Death of the Outsider*) are now expanded and merged into their individual game rows so each game shows both RenoDX and Luma availability cleanly without duplicate combined rows (thanks to S1l3ntSN00P).
 
 ### Bug Fixes
+- **Drag-and-drop Luma archives bundling dgVoodoo2 now install and stay managed properly.** Luma archives that include dgVoodoo2 (`dgVoodoo.conf` + `d3d9.dll` / `d3d8.dll`, such as *Tales from the Borderlands*) previously skipped extracting dgVoodoo2's `d3d9.dll` and failed to install ReShade because auto-detect tried `d3d9.dll` instead of `dxgi.dll`. RHI now extracts and tracks the archive's bundled dgVoodoo2 files as-is and installs/manages ReShade as `dxgi.dll` (and keeps using `dxgi.dll` on future ReShade updates).
 - Fixed some per-game settings (ReShade channel, shaders, add-ons, presets, graphics API, bitness) being applied to the wrong copy when you own the same game in two stores.
 - Fixed **Untune** leaving the NVIDIA Override on when the Tune preset had turned it on for DLSS files.
 - **Stopped old hidden DLSS5 / Neural Rendering addon selections from re-deploying.** Games that had `DLSS5 Tool` (`renodx-dlss5.addon64`) or other Neural Rendering / Extras addons saved in their per-game addon list from an older RHI version kept getting re-deployed on every sync even though those addons are no longer shown in the Addon Picker. RHI now skips all picker-hidden addons during addon sync and cleans up stale copies where Neural Rendering isn't installed (thanks to temporo).
 - **RTX Video now falls back cleanly after uninstalling the NVIDIA App.** Uninstalling the NVIDIA App (while RHI was running, or when the uninstaller left a broken `NvCpl.dll` behind) could leave **Settings › Displays › RTX Video** reporting the GPU as unsupported instead of falling back to the driver's own `nvcpl.dll`. RHI now detects when the NVIDIA App is removed or its DLL stops working and automatically switches to the driver fallback (including `DriverStore` lookup on DCH drivers).
+
+### Manifest Updates
+- **BioShock: Legacy Edition** and **BioShock 2: Legacy Edition** now use the Luma mods for *BioShock Remastered* and *BioShock 2 Remastered*.
+- **Mirror's Edge** is now set to DirectX 9.
 
 ## v2.9.6.9
 
