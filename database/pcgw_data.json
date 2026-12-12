@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56296,
-  "generated": "2026-12-12T00:13:15Z",
+  "generated": "2026-12-12T06:13:17Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -170866,7 +170866,7 @@
     "The Legend of Heroes: Trails in the Sky": {
       "steam_appid": 251150,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\FALCOM\\ED6\\config.ini"
+      "config_path": "%USERPROFILE%\\Saved Games\\FALCOM\\ED6\\config.ini, %USERPROFILE%\\AppData\\Roaming\\FALCOM\\ED6\\config.ini"
     },
     "The Legend of Heroes: Trails in the Sky SC": {
       "steam_appid": 251290,
