@@ -5561,5 +5561,6 @@
   "Steam didn't close, so {0} wasn't uninstalled.": "Steam didnae shut, so {0} wisnae uninstalled.",
   "The whole folder goes to the Recycle Bin, with any mods, screenshots and saves in it: {0}. Empty the bin to free the space.": "The hale folder goes tae the Recycle Bin, wi ony mods, screenshots an saves in it: {0}. Empty the bin tae free the space.",
   "Uninstalling {0}…": "Uninstallin {0}…",
-  "{0} is still installed: its folder couldn't be moved to the Recycle Bin. Its mods were uninstalled.": "{0} is still installed: its folder couldnae be moved tae the Recycle Bin. Its mods wur uninstalled."
+  "{0} is still installed: its folder couldn't be moved to the Recycle Bin. Its mods were uninstalled.": "{0} is still installed: its folder couldnae be moved tae the Recycle Bin. Its mods wur uninstalled.",
+  "the store is running as administrator, so RHI can't reach it. Close it completely and try again.": "the store's runnin as administrator, so RHI cannae reach it. Shut it doon completely an try again."
 }

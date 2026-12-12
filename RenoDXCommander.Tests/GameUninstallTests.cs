@@ -7,6 +7,14 @@ namespace RenoDXCommander.Tests;
 /// <summary>Game menu › Uninstall game: picking the right uninstaller, and never deleting the wrong folder.</summary>
 public class GameUninstallTests
 {
+    [Theory]
+    [InlineData("com.epicgames.launcher://apps/a:b:c?action=uninstall", "EpicGamesLauncher")]
+    [InlineData("steam://uninstall/10", "steam")]
+    [InlineData("uplay://uninstall/10", "upc")]
+    [InlineData("shell:AppsFolder\\x", null)]
+    public void StoreProcessFor_KnowsTheStores(string uri, string? expected)
+        => Assert.Equal(expected, StoreLinkLauncher.StoreProcessFor(uri));
+
     private static UninstallEntry Entry(string name, string location, string command)
         => new(new(RegistryHive.LocalMachine, RegistryView.Registry32, name), name, location, command);
 

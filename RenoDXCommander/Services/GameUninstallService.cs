@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Security;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -292,7 +293,8 @@ public class GameUninstallService
         switch (plan.Kind)
         {
             case GameUninstallKind.StoreLink:
-                StoreLinkLauncher.Open(plan.Uri!, "GameUninstallService.StartAsync");
+                if (!StoreLinkLauncher.Open(plan.Uri!, "GameUninstallService.StartAsync"))
+                    throw new InvalidOperationException(L("the store is running as administrator, so RHI can't reach it. Close it completely and try again."));
                 return true;
             case GameUninstallKind.Uninstaller:
                 try

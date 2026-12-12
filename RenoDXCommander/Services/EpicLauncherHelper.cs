@@ -31,18 +31,22 @@ public static class EpicLauncherHelper
             if (exe != null)
             {
                 CrashReporter.Log($"[EpicLauncherHelper.EnsureRunningAsync] Starting Epic launcher: {exe} -silent");
-                Process.Start(new ProcessStartInfo(exe)
-                {
-                    Arguments = "-silent",
-                    UseShellExecute = true,
-                    WorkingDirectory = Path.GetDirectoryName(exe) ?? "",
-                })?.Dispose();
+                // Never with RHI's admin rights: the launcher would then ignore every link from normal programs.
+                // Explorer can't pass "-silent", so the launcher's window may show in that case.
+                Process.Start(VulkanLayerService.IsRunningAsAdmin()
+                    ? new ProcessStartInfo("explorer.exe", "\"" + exe + "\"") { UseShellExecute = false }
+                    : new ProcessStartInfo(exe)
+                    {
+                        Arguments = "-silent",
+                        UseShellExecute = true,
+                        WorkingDirectory = Path.GetDirectoryName(exe) ?? "",
+                    })?.Dispose();
             }
             else
             {
                 // No exe found: the bare protocol starts the launcher (may show its window).
                 CrashReporter.Log("[EpicLauncherHelper.EnsureRunningAsync] Launcher exe not found, starting via protocol");
-                Process.Start(new ProcessStartInfo("com.epicgames.launcher://") { UseShellExecute = true })?.Dispose();
+                StoreLinkLauncher.Open("com.epicgames.launcher://", "EpicLauncherHelper.EnsureRunningAsync");
             }
 
             // Wait for the process, then give its client services a few seconds to sign in.

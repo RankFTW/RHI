@@ -41,6 +41,7 @@
 - Fixed **Untune** leaving the NVIDIA Override on when the Tune preset had turned it on for DLSS files.
 - **Stopped old hidden DLSS5 / Neural Rendering addon selections from re-deploying.** Games that had `DLSS5 Tool` (`renodx-dlss5.addon64`) or other Neural Rendering / Extras addons saved in their per-game addon list from an older RHI version kept getting re-deployed on every sync even though those addons are no longer shown in the Addon Picker. RHI now skips all picker-hidden addons during addon sync and cleans up stale copies where Neural Rendering isn't installed (thanks to temporo).
 - **RTX Video now falls back cleanly after uninstalling the NVIDIA App.** Uninstalling the NVIDIA App (while RHI was running, or when the uninstaller left a broken `NvCpl.dll` behind) could leave **Settings › Displays › RTX Video** reporting the GPU as unsupported instead of falling back to the driver's own `nvcpl.dll`. RHI now detects when the NVIDIA App is removed or its DLL stops working and automatically switches to the driver fallback (including `DriverStore` lookup on DCH drivers).
+- Fixed Epic games not launching from RHI, with no message, when the Epic launcher was running as administrator. In Admin Mode RHI also no longer starts the launcher with admin rights.
 
 ### Manifest Updates
 - **BioShock: Legacy Edition** and **BioShock 2: Legacy Edition** now use the Luma mods for *BioShock Remastered* and *BioShock 2 Remastered*.

@@ -5594,5 +5594,6 @@
   "Steam didn't close, so {0} wasn't uninstalled.": "Steam wurde nicht geschlossen, deshalb wurde {0} nicht deinstalliert.",
   "The whole folder goes to the Recycle Bin, with any mods, screenshots and saves in it: {0}. Empty the bin to free the space.": "Der ganze Ordner kommt mit allen Mods, Screenshots und Spielständen darin in den Papierkorb: {0}. Leere den Papierkorb, um den Speicherplatz freizugeben.",
   "Uninstalling {0}…": "{0} wird deinstalliert…",
-  "{0} is still installed: its folder couldn't be moved to the Recycle Bin. Its mods were uninstalled.": "{0} ist noch installiert: Der Ordner konnte nicht in den Papierkorb verschoben werden. Die Mods wurden deinstalliert."
+  "{0} is still installed: its folder couldn't be moved to the Recycle Bin. Its mods were uninstalled.": "{0} ist noch installiert: Der Ordner konnte nicht in den Papierkorb verschoben werden. Die Mods wurden deinstalliert.",
+  "the store is running as administrator, so RHI can't reach it. Close it completely and try again.": "der Store läuft als Administrator, deshalb erreicht RHI ihn nicht. Beende ihn ganz und versuche es noch einmal."
 }
