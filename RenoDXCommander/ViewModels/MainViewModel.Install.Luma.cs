@@ -786,7 +786,7 @@ public partial class MainViewModel
 
     /// <summary>
     /// Re-evaluates Luma injection for a single card after an API override change.
-    /// Updates LumaMod and LumaRenodxCompatible without a full BuildCards run.
+    /// Updates LumaMod without a full BuildCards run.
     /// </summary>
     public void ReevaluateLumaForCard(GameCardViewModel card)
     {
@@ -803,7 +803,6 @@ public partial class MainViewModel
         if (lumaMatch != null)
         {
             card.LumaMod = lumaMatch;
-            card.LumaRenodxCompatible = true;
             card.NotifyAll();
             return;
         }
@@ -831,7 +830,6 @@ public partial class MainViewModel
                     genericLuma.SpecialNotes = entry.Notes;
                 }
                 card.LumaMod = genericLuma;
-                card.LumaRenodxCompatible = true;
                 card.LumaHdrSupported = _lumaGenericEntries.TryGetValue(card.GameName, out var e2) && e2.HdrSupported;
                 card.LumaDlssFsrSupported = _lumaGenericEntries.TryGetValue(card.GameName, out var e3) && e3.DlssFsrSupported;
             }
@@ -842,7 +840,6 @@ public partial class MainViewModel
             if (card.LumaMod?.IsGenericLuma == true)
             {
                 card.LumaMod = null;
-                card.LumaRenodxCompatible = false;
             }
         }
         card.NotifyAll();
@@ -875,20 +872,6 @@ public partial class MainViewModel
         {
             _lumaEnabledGames.Add(GameKey.FromCard(card.GameName, card.Source).ToKey());
             _lumaDisabledGames.Remove(GameKey.FromCard(card.GameName, card.Source).ToKey());
-
-            // Remove RenoDX mod if installed (skip for lumaRenodxCompat games)
-            if (card.InstalledRecord != null && !card.LumaRenodxCompatible)
-            {
-                try
-                {
-                    _installer.Uninstall(card.InstalledRecord);
-                    card.InstalledRecord = null;
-                    card.InstalledAddonFileName = null;
-                    card.RdxInstalledVersion = null;
-                    card.Status = GameStatus.Available;
-                }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.ToggleLumaMode] RenoDX uninstall failed — {ex.Message}"); }
-            }
 
             // Remove ReShade if installed
             if (card.RsRecord != null)

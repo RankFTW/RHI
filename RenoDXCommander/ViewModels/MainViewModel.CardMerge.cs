@@ -114,7 +114,6 @@ public partial class MainViewModel
         e.LumaDlssFsrSupported   = f.LumaDlssFsrSupported;
         e.IsNativeHdrGame        = f.IsNativeHdrGame;
         e.IsManifestUeExtended   = f.IsManifestUeExtended;
-        e.LumaRenodxCompatible   = e.LumaMod != null;
         e.EngineIniProjectOverride = f.EngineIniProjectOverride;
         e.GameConfigRootPath      = f.GameConfigRootPath;
         e.DllOverrideEnabled      = f.DllOverrideEnabled;

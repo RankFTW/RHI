@@ -151,7 +151,6 @@ public partial class DetailPanelBuilder
     public void UpdateDetailComponentRows(GameCardViewModel card)
     {
         _window.ViewModel.SetLastUiAction($"UpdateDetailComponentRows({card.GameName})");
-        bool isLumaMode = card.LumaFeatureEnabled && card.IsLumaMode;
 
         // RE Framework row — visible only for RE Engine games when not in Luma mode
         _window.DetailRefRow.Visibility = card.RefRowVisibility;
@@ -404,100 +403,96 @@ public partial class DetailPanelBuilder
         }
 
         // RenoDX row (also used for external-only / Discord link)
-        bool showRdx = !isLumaMode || card.LumaRenodxCompatible;
-        _window.DetailRdxRow.Visibility = showRdx ? Visibility.Visible : Visibility.Collapsed;
+        _window.DetailRdxRow.Visibility = Visibility.Visible; // RenoDX and Luma can be used together
 
         bool rdxGreyed = !card.IsRtxHdrEnabled && !card.IsAutoHdrEnabled && (card.UseNormalReShade
             || (card.Mod?.SnapshotUrl == null && !card.IsExternalOnly && string.IsNullOrEmpty(card.InstalledAddonFileName)));
         _window.DetailRdxRow.Opacity = 1.0;
         _window.DetailRdxRow.IsHitTestVisible = true;
-        if (showRdx)
+        _window.DetailRdxInstallBtn.Tag = card;
+        if (card.IsExternalOnly)
         {
-            _window.DetailRdxInstallBtn.Tag = card;
-            if (card.IsExternalOnly)
-            {
-                // Strikethrough for external-only when normal ReShade is active
-                var extStrike = card.UseNormalReShade
-                    ? Windows.UI.Text.TextDecorations.Strikethrough
+            // Strikethrough for external-only when normal ReShade is active
+            var extStrike = card.UseNormalReShade
+                ? Windows.UI.Text.TextDecorations.Strikethrough
+                : Windows.UI.Text.TextDecorations.None;
+            _window.DetailRdxLabel.TextDecorations = extStrike;
+            _window.DetailRdxLabel.Opacity = rdxGreyed ? 0.35 : 1.0;
+
+            _window.DetailRdxStatus.Text = card.IsRdxInstalled ? (card.RdxInstalledVersion ?? L("Installed")) : "";
+            _window.DetailRdxStatus.Foreground = UIFactory.GetBrush("#5ECB7D");
+            _window.DetailRdxStatus.TextDecorations = card.UseNormalReShade
+                ? Windows.UI.Text.TextDecorations.Strikethrough
+                : card.IsRdxInstalled
+                    ? Windows.UI.Text.TextDecorations.Underline
                     : Windows.UI.Text.TextDecorations.None;
-                _window.DetailRdxLabel.TextDecorations = extStrike;
-                _window.DetailRdxLabel.Opacity = rdxGreyed ? 0.35 : 1.0;
-
-                _window.DetailRdxStatus.Text = card.IsRdxInstalled ? (card.RdxInstalledVersion ?? L("Installed")) : "";
-                _window.DetailRdxStatus.Foreground = UIFactory.GetBrush("#5ECB7D");
-                _window.DetailRdxStatus.TextDecorations = card.UseNormalReShade
-                    ? Windows.UI.Text.TextDecorations.Strikethrough
-                    : card.IsRdxInstalled
-                        ? Windows.UI.Text.TextDecorations.Underline
-                        : Windows.UI.Text.TextDecorations.None;
-                _window.DetailRdxStatus.Opacity = rdxGreyed ? 0.35 : 1.0;
-                SetComponentStatusTooltip(_window.DetailRdxStatus, card.IsRdxInstalled,
-                    card.Status == GameStatus.UpdateAvailable,
-                    card.IsRdxInstalled ? L("the mod's page") : null);
-                var extLabel = WithInfoArrow(card.ExternalDisplayLabel, HasRealInfoContent(card, AddonType.RenoDX), card.Status == GameStatus.UpdateAvailable, _window.DetailRdxInstallBtn);
-                _window.DetailRdxInstallBtn.Content = card.UseNormalReShade
-                    ? (object)new TextBlock { Text = card.ExternalDisplayLabel, TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough }
-                    : extLabel;
-                _window.DetailRdxInstallBtn.IsEnabled = card.UseNormalReShade ? false : true;
-                var isNexusUpdate = card.Status == GameStatus.UpdateAvailable;
-                _window.DetailRdxInstallBtn.Background = UIFactory.GetBrush(isNexusUpdate ? "#201838" : "#182840");
-                _window.DetailRdxInstallBtn.Foreground = UIFactory.GetBrush(isNexusUpdate ? "#B898E8" : "#7AACDD");
-                _window.DetailRdxInstallBtn.BorderBrush = UIFactory.GetBrush(isNexusUpdate ? "#3A2860" : "#2A4468");
-                _window.DetailRdxInstallBtn.BorderThickness = new Thickness(1);
-                _window.DetailRdxInstallBtn.Opacity = rdxGreyed ? 0.35 : 1.0;
-                _window.DetailRdxInstallBtn.IsHitTestVisible = !card.UseNormalReShade;
-                _window.DetailRdxDeleteBtn.Tag = card;
-                var extInstalled = card.IsRdxInstalled;
-                _window.DetailRdxDeleteBtn.Opacity = extInstalled ? 1 : 0;
-                _window.DetailRdxDeleteBtn.IsHitTestVisible = extInstalled;
-            }
-            else
-            {
-                // Strikethrough RenoDX label and status when normal ReShade is active
-                var rdxStrike = card.UseNormalReShade
-                    ? Windows.UI.Text.TextDecorations.Strikethrough
-                    : Windows.UI.Text.TextDecorations.None;
-                _window.DetailRdxLabel.TextDecorations = rdxStrike;
-                _window.DetailRdxLabel.Opacity = rdxGreyed ? 0.35 : 1.0;
-                // RTX HDR / Auto HDR give the game its HDR when no RenoDX mod is installed: name the row after it
-                bool rdxModInstalled = card.Status is GameStatus.Installed or GameStatus.UpdateAvailable;
-                _window.DetailRdxLabel.Text = !rdxModInstalled && card.HdrToggleName is { } hdrName ? hdrName : "RenoDX HDR";
-
-                _window.DetailRdxStatus.Text = card.RdxStatusDisplay;
-                _window.DetailRdxStatus.Foreground = UIFactory.GetBrush(card.RdxStatusColor);
-                _window.DetailRdxStatus.TextDecorations = card.UseNormalReShade
-                    ? Windows.UI.Text.TextDecorations.Strikethrough
-                    : card.IsRdxInstalled
-                        ? Windows.UI.Text.TextDecorations.Underline
-                        : Windows.UI.Text.TextDecorations.None;
-                _window.DetailRdxStatus.Opacity = rdxGreyed ? 0.35 : 1.0;
-                SetComponentStatusTooltip(_window.DetailRdxStatus, card.IsRdxInstalled,
-                    card.Status == GameStatus.UpdateAvailable,
-                    card.IsRdxInstalled ? L("the mod's page") : null);
-                var rdxLabel = WithInfoArrow(card.InstallActionLabel, HasRealInfoContent(card, AddonType.RenoDX), card.Status == GameStatus.UpdateAvailable, _window.DetailRdxInstallBtn);
-                _window.DetailRdxInstallBtn.Content = card.UseNormalReShade
-                    ? (object)new TextBlock { Text = card.InstallActionLabel, TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough }
-                    : rdxLabel;
-                _window.DetailRdxInstallBtn.IsEnabled = card.UseNormalReShade ? false : card.CanInstall;
-                _window.DetailRdxInstallBtn.Background = UIFactory.GetBrush(card.InstallBtnBackground);
-                _window.DetailRdxInstallBtn.Foreground = UIFactory.GetBrush(card.InstallBtnForeground);
-                _window.DetailRdxInstallBtn.BorderBrush = UIFactory.GetBrush(card.InstallBtnBorderBrush);
-                _window.DetailRdxInstallBtn.BorderThickness = new Thickness(1);
-                _window.DetailRdxInstallBtn.Opacity = rdxGreyed ? 0.35 : 1.0;
-                bool noModAvailable = card.Mod?.SnapshotUrl == null && !card.IsExternalOnly && string.IsNullOrEmpty(card.InstalledAddonFileName);
-                _window.DetailRdxInstallBtn.IsHitTestVisible = card.IsRtxHdrEnabled || card.IsAutoHdrEnabled || (!noModAvailable && !card.UseNormalReShade);
-                _window.DetailRdxDeleteBtn.Tag = card;
-                var rdxShow = card.ReinstallRowVisibility == Visibility.Visible;
-                _window.DetailRdxDeleteBtn.Opacity = rdxShow ? 1 : 0;
-                _window.DetailRdxDeleteBtn.IsHitTestVisible = rdxShow;
-            }
-            ApplyInfoButtonStyle(_window.DetailRdxInfoBtn, card, AddonType.RenoDX);
-
-            // Standalone Luma (Luma 2) does its own HDR; RenoDX alongside it can break the picture (user report, Queen's Domain)
-            bool lumaStandalone = card.LumaRecord?.Standalone == true;
-            _window.DetailRdxLabel.Foreground = UIFactory.Brush(lumaStandalone ? ResourceKeys.AccentAmberBrush : ResourceKeys.TextSecondaryBrush);
-            ToolTipService.SetToolTip(_window.DetailRdxLabel, lumaStandalone ? RdxWithLuma2Warning : null);
+            _window.DetailRdxStatus.Opacity = rdxGreyed ? 0.35 : 1.0;
+            SetComponentStatusTooltip(_window.DetailRdxStatus, card.IsRdxInstalled,
+                card.Status == GameStatus.UpdateAvailable,
+                card.IsRdxInstalled ? L("the mod's page") : null);
+            var extLabel = WithInfoArrow(card.ExternalDisplayLabel, HasRealInfoContent(card, AddonType.RenoDX), card.Status == GameStatus.UpdateAvailable, _window.DetailRdxInstallBtn);
+            _window.DetailRdxInstallBtn.Content = card.UseNormalReShade
+                ? (object)new TextBlock { Text = card.ExternalDisplayLabel, TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough }
+                : extLabel;
+            _window.DetailRdxInstallBtn.IsEnabled = card.UseNormalReShade ? false : true;
+            var isNexusUpdate = card.Status == GameStatus.UpdateAvailable;
+            _window.DetailRdxInstallBtn.Background = UIFactory.GetBrush(isNexusUpdate ? "#201838" : "#182840");
+            _window.DetailRdxInstallBtn.Foreground = UIFactory.GetBrush(isNexusUpdate ? "#B898E8" : "#7AACDD");
+            _window.DetailRdxInstallBtn.BorderBrush = UIFactory.GetBrush(isNexusUpdate ? "#3A2860" : "#2A4468");
+            _window.DetailRdxInstallBtn.BorderThickness = new Thickness(1);
+            _window.DetailRdxInstallBtn.Opacity = rdxGreyed ? 0.35 : 1.0;
+            _window.DetailRdxInstallBtn.IsHitTestVisible = !card.UseNormalReShade;
+            _window.DetailRdxDeleteBtn.Tag = card;
+            var extInstalled = card.IsRdxInstalled;
+            _window.DetailRdxDeleteBtn.Opacity = extInstalled ? 1 : 0;
+            _window.DetailRdxDeleteBtn.IsHitTestVisible = extInstalled;
         }
+        else
+        {
+            // Strikethrough RenoDX label and status when normal ReShade is active
+            var rdxStrike = card.UseNormalReShade
+                ? Windows.UI.Text.TextDecorations.Strikethrough
+                : Windows.UI.Text.TextDecorations.None;
+            _window.DetailRdxLabel.TextDecorations = rdxStrike;
+            _window.DetailRdxLabel.Opacity = rdxGreyed ? 0.35 : 1.0;
+            // RTX HDR / Auto HDR give the game its HDR when no RenoDX mod is installed: name the row after it
+            bool rdxModInstalled = card.Status is GameStatus.Installed or GameStatus.UpdateAvailable;
+            _window.DetailRdxLabel.Text = !rdxModInstalled && card.HdrToggleName is { } hdrName ? hdrName : "RenoDX HDR";
+
+            _window.DetailRdxStatus.Text = card.RdxStatusDisplay;
+            _window.DetailRdxStatus.Foreground = UIFactory.GetBrush(card.RdxStatusColor);
+            _window.DetailRdxStatus.TextDecorations = card.UseNormalReShade
+                ? Windows.UI.Text.TextDecorations.Strikethrough
+                : card.IsRdxInstalled
+                    ? Windows.UI.Text.TextDecorations.Underline
+                    : Windows.UI.Text.TextDecorations.None;
+            _window.DetailRdxStatus.Opacity = rdxGreyed ? 0.35 : 1.0;
+            SetComponentStatusTooltip(_window.DetailRdxStatus, card.IsRdxInstalled,
+                card.Status == GameStatus.UpdateAvailable,
+                card.IsRdxInstalled ? L("the mod's page") : null);
+            var rdxLabel = WithInfoArrow(card.InstallActionLabel, HasRealInfoContent(card, AddonType.RenoDX), card.Status == GameStatus.UpdateAvailable, _window.DetailRdxInstallBtn);
+            _window.DetailRdxInstallBtn.Content = card.UseNormalReShade
+                ? (object)new TextBlock { Text = card.InstallActionLabel, TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough }
+                : rdxLabel;
+            _window.DetailRdxInstallBtn.IsEnabled = card.UseNormalReShade ? false : card.CanInstall;
+            _window.DetailRdxInstallBtn.Background = UIFactory.GetBrush(card.InstallBtnBackground);
+            _window.DetailRdxInstallBtn.Foreground = UIFactory.GetBrush(card.InstallBtnForeground);
+            _window.DetailRdxInstallBtn.BorderBrush = UIFactory.GetBrush(card.InstallBtnBorderBrush);
+            _window.DetailRdxInstallBtn.BorderThickness = new Thickness(1);
+            _window.DetailRdxInstallBtn.Opacity = rdxGreyed ? 0.35 : 1.0;
+            bool noModAvailable = card.Mod?.SnapshotUrl == null && !card.IsExternalOnly && string.IsNullOrEmpty(card.InstalledAddonFileName);
+            _window.DetailRdxInstallBtn.IsHitTestVisible = card.IsRtxHdrEnabled || card.IsAutoHdrEnabled || (!noModAvailable && !card.UseNormalReShade);
+            _window.DetailRdxDeleteBtn.Tag = card;
+            var rdxShow = card.ReinstallRowVisibility == Visibility.Visible;
+            _window.DetailRdxDeleteBtn.Opacity = rdxShow ? 1 : 0;
+            _window.DetailRdxDeleteBtn.IsHitTestVisible = rdxShow;
+        }
+        ApplyInfoButtonStyle(_window.DetailRdxInfoBtn, card, AddonType.RenoDX);
+
+        // Standalone Luma (Luma 2) does its own HDR; RenoDX alongside it can break the picture (user report, Queen's Domain)
+        bool lumaStandalone = card.LumaRecord?.Standalone == true;
+        _window.DetailRdxLabel.Foreground = UIFactory.Brush(lumaStandalone ? ResourceKeys.AccentAmberBrush : ResourceKeys.TextSecondaryBrush);
+        ToolTipService.SetToolTip(_window.DetailRdxLabel, lumaStandalone ? RdxWithLuma2Warning : null);
 
         // Luma row — visible whenever this game has a Luma mod (always show alongside RenoDX)
         bool hasLumaRow = card.LumaFeatureEnabled && card.LumaMod != null;

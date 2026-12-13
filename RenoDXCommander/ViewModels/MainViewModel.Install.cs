@@ -765,7 +765,6 @@ public partial class MainViewModel
             UseUeExtended          = useUeExt,
             IsNativeHdrGame        = isNativeHdr,
             IsManifestUeExtended   = useUeExt && !isNativeHdr,
-            LumaRenodxCompatible   = _manifest?.LumaRenodxCompat?.Contains(game.Name) == true,
             EngineIniProjectOverride = _manifest?.EngineIniPathOverrides?.TryGetValue(game.Name, out var eiOverride2) == true ? eiOverride2 : null,
             ExcludeFromUpdateAllReShade = _gameNameService.UpdateAllExcludedReShade.Contains(GameKey.FromCard(game.Name, "Manual").ToKey()),
             ExcludeFromUpdateAllRenoDx  = _gameNameService.UpdateAllExcludedRenoDx.Contains(GameKey.FromCard(game.Name, "Manual").ToKey()),

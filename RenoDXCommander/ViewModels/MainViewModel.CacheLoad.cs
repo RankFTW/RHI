@@ -718,7 +718,6 @@ public partial class MainViewModel
                 DllOverrideEnabled     = _dllOverrides.ContainsKey(game.Name),
                 LumaFeatureEnabled     = LumaFeatureEnabled,
                 IsLumaMode             = false,
-                LumaRenodxCompatible   = cachedManifest?.LumaRenodxCompat?.Contains(game.Name) == true,
 
                 // Wiki/mod data left empty — Phase 2 MergeCards will fill these in:
                 // Mod, WikiStatus, Maintainer, Notes, IsGenericMod, IsExternalOnly,
@@ -1099,7 +1098,6 @@ public partial class MainViewModel
             {
                 newCard.LumaMod = lumaMatch;
                 newCard.IsLumaMode = false;
-                newCard.LumaRenodxCompatible = true;
                 if (lumaByPath.TryGetValue(installPath, out var lumaRec))
                 {
                     newCard.LumaRecord = lumaRec;
@@ -1130,7 +1128,6 @@ public partial class MainViewModel
                 if (_lumaGenericEntries.TryGetValue(game.Name, out var cachedGenericEntry))
                     genericLuma.SpecialNotes = cachedGenericEntry.Notes;
                 newCard.LumaMod = genericLuma;
-                newCard.LumaRenodxCompatible = true;
                 newCard.IsLumaMode = false;
                 if (_lumaGenericEntries.TryGetValue(game.Name, out var clEntry))
                 {
@@ -1156,7 +1153,6 @@ public partial class MainViewModel
                         IsGenericLuma = false,
                         Status = "✅",
                     };
-                    newCard.LumaRenodxCompatible = true;
                     newCard.LumaRecord = bespokeLumaRec;
                     newCard.LumaStatus = GameStatus.Installed;
                 }

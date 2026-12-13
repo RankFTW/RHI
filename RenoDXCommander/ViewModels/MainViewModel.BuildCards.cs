@@ -753,7 +753,7 @@ public partial class MainViewModel
             // Composite key for per-game settings lookups
             var gameKey = GameKey.FromCard(game.Name, game.Source).ToKey();
 
-            // Pre-compute Luma match before card initializer (needed for LumaRenodxCompatible)
+            // Luma match, used below
             var lumaMatch = MatchLumaGame(game.Name);
             LogPhase("LumaMatch");
 
@@ -822,7 +822,6 @@ public partial class MainViewModel
                 DllOverrideEnabled     = _dllOverrides.ContainsKey(game.Name),
                 IsNativeHdrGame        = isNativeHdr,
                 IsManifestUeExtended   = useUeExt && !isNativeHdr,
-                LumaRenodxCompatible   = lumaMatch != null,
                 EngineIniProjectOverride = _manifest?.EngineIniPathOverrides?.TryGetValue(game.Name, out var eiOverride) == true ? eiOverride : null,
                 RsRecord               = rsRec,
                 RsStatus               = rsRec != null ? GameStatus.Installed : GameStatus.NotInstalled,
@@ -1594,7 +1593,6 @@ public partial class MainViewModel
                     if (_lumaGenericEntries.TryGetValue(game.Name, out var genericEntry))
                         genericLuma.SpecialNotes = genericEntry.Notes;
                     newCard.LumaMod = genericLuma;
-                    newCard.LumaRenodxCompatible = true;
                     newCard.IsLumaMode = false;
                     // Populate feature flags from the scraped wiki entry
                     if (_lumaGenericEntries.TryGetValue(game.Name, out var bcEntry))
@@ -1625,7 +1623,6 @@ public partial class MainViewModel
                         IsGenericLuma = false,
                         Status = "✅",
                     };
-                    newCard.LumaRenodxCompatible = true;
                     newCard.LumaRecord = bespokeLumaRec;
                     newCard.LumaStatus = GameStatus.Installed;
                 }

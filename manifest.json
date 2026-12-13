@@ -757,7 +757,7 @@
     "RESIDENT EVIL 7 biohazard": "REFramework",
     "Resident Evil Village": "REFramework"
   },
-  "_comment_ue_hdr": "=== UNREAL ENGINE HDR / UE-EXTENDED ===\nnativeHdrGames and ueExtendedCompatibility force UE-Extended on regardless of whether a named mod exists.\nnoUeExtendedGames is the highest-priority block \u2014 overrides everything.\nuevExtendedGames is the lowest-priority opt-in (user toggles win).\nlumaRenodxCompat allows RenoDX and Luma to coexist. lumaDefaultGames auto-enables Luma on first detection.",
+  "_comment_ue_hdr": "=== UNREAL ENGINE HDR / UE-EXTENDED ===\nnativeHdrGames and ueExtendedCompatibility force UE-Extended on regardless of whether a named mod exists.\nnoUeExtendedGames is the highest-priority block \u2014 overrides everything.\nuevExtendedGames is the lowest-priority opt-in (user toggles win).\nlumaDefaultGames auto-enables Luma on first detection.",
   "nativeHdrGames": [
     "Alone in the Dark",
     "Assetto Corsa Rally",
@@ -832,13 +832,6 @@
     "Grand Theft Auto: San Andreas \u2013 The Definitive Edition",
     "Grand Theft Auto: Vice City \u2013 The Definitive Edition",
     "Titan Quest II"
-  ],
-  "lumaRenodxCompat": [
-    "FINAL FANTASY VII REMAKE INTERGRADE",
-    "Far Cry 5",
-    "Mass Effect Andromeda",
-    "Mass Effect: Andromeda",
-    "Persona 5 Royal"
   ],
   "lumaRequiresDgVoodoo": [
     "Borderlands 2",

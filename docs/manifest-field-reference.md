@@ -105,12 +105,6 @@ Presence in the dict = forced UE-Extended. Entry controls Engine.ini deployment:
 - `GameInitializationService.ApplyManifest()` → populates `_manifestUeExtendedCompat` AND adds keys to `_manifestNativeHdrGames`
 - `MainViewModel.Install.InstallModAsync()`, `UpdateOrchestrationService` → read `deployHdr`/`deployLut` from entry
 
-### `lumaRenodxCompat` — `List<string>`
-Games where RenoDX and Luma can coexist. Normally enabling Luma removes the RenoDX mod.
-- `BuildCards`, `CacheLoad`, `AddManualGame` → `card.LumaRenodxCompatible = true`
-- **Important:** uses direct `Contains(game.Name)` — exact match, no normalization
-- Effect: keeps RenoDX row visible in Luma mode, skips RenoDX removal on Luma install
-
 ### `lumaDefaultGames` — `List<string>`
 Games that auto-enable Luma mode on first detection without user action. Respects prior toggles.
 - `MainViewModel.BuildCards` → auto-adds composite key to `_lumaEnabledGames` if no prior user toggle
@@ -391,7 +385,7 @@ Manifest version integer. Logged on every `ApplyManifest` call for diagnostics.
 
 2. **Three init paths**: Fields that affect game display must be applied in ALL three: `InitializeAsync` (full scan), `LoadCacheAndBuildCardsAsync` (Phase 1 cache display), AND `RunBackgroundScanAndMergeAsync` (Phase 2 update). Missing one causes inconsistent state between phases.
 
-3. **Case sensitivity**: `ManifestService.Normalize()` rebuilds most dicts with `StringComparer.OrdinalIgnoreCase`. Fields NOT normalized: `dxvkApiOverrides` (lookups are case-sensitive as deserialized). `lumaRenodxCompat` uses direct `Contains(game.Name)` — exact match.
+3. **Case sensitivity**: `ManifestService.Normalize()` rebuilds most dicts with `StringComparer.OrdinalIgnoreCase`. Fields NOT normalized: `dxvkApiOverrides` (lookups are case-sensitive as deserialized).
 
 4. **Name matching**: `GetManifestDllNames()`, `GetGacSymlinkPath()`, `ResolveEngineOverride()` all try: (1) exact match, (2) trademark-stripped (™®©), (3) fully normalized. Most other fields use exact match only.
 

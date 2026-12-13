@@ -27,9 +27,6 @@ public class RemoteManifest
     [JsonPropertyName("noUeExtendedGames")]
     public List<string>? NoUeExtendedGames { get; set; }
 
-    [JsonPropertyName("lumaRenodxCompat")]
-    public List<string>? LumaRenodxCompat { get; set; }
-
     [JsonPropertyName("engineIniPathOverrides")]
     public Dictionary<string, string>? EngineIniPathOverrides { get; set; }
 

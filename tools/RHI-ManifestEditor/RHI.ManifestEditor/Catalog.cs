@@ -137,8 +137,6 @@ public static class Catalog
         {
             new() { Key = "lumaNameOverrides", Kind = FieldKind.Text, Label = "Luma name",
                 Help = "Use when the name RHI detects differs from the name in Luma's mod list." },
-            new() { Key = "lumaRenodxCompat", Kind = FieldKind.Flag, Label = "RenoDX works alongside Luma",
-                Help = "Installing Luma normally removes RenoDX. Tick if both can be used together." },
             new() { Key = "lumaRequiresDgVoodoo", Kind = FieldKind.Flag, Label = "Luma needs dgVoodoo2",
                 Help = "For DirectX 9 games: RHI installs dgVoodoo2 (D3D9.dll + dgVoodoo.conf) with Luma." },
         }),
@@ -260,7 +258,7 @@ public static class Catalog
     public static readonly string[] ListKeys =
     {
         "blacklist", "wikiUnlinks", "thirtyTwoBitGames", "sixtyFourBitGames", "dlssSkipGames",
-        "nativeHdrGames", "ueExtendedGames", "noUeExtendedGames", "lumaRenodxCompat", "lumaRequiresDgVoodoo",
+        "nativeHdrGames", "ueExtendedGames", "noUeExtendedGames", "lumaRequiresDgVoodoo",
         "dxvkBlacklist", "dofFixForceGames", "dofFixSkipGames", "noAddonReShadeGames",
     };
 

@@ -100,13 +100,12 @@ paths:
 - Uninstall (standalone): dxgi.dll removed + `.original` restored, then ReShade reinstalled so it moves back to its normal name. Luma.toml / Luma.log kept.
 - Luma no longer needs ReShade first (the "ReShade required" gate is gone; the add-on format still installs ReShade in post-install).
 - **Peak brightness is shared with RenoDX** (user decision 30 Nov 2026): Settings' Peak brightness (`PeakNits` / `PeakNitsEnabled`) goes to Luma's `[Luma] ScenePeakWhite` (Luma reads it at start; 0 or less = the display's own peak; same key in Luma.toml and, for the add-on format, reshade.ini `[Luma]`). Written at Luma install (`ApplyStandaloneLumaSettings` / the add-on post-install) and by Write peak brightness to all games (`MainViewModel.WriteLumaPeakNits`: skips running games, and add-on-format games that keep their own reshade.ini; display-mode games skipped as before).
-- **RenoDX with standalone Luma**: Luma 2 does the HDR itself, so the RenoDX add-on alongside it broke the picture (Queen's Domain, 30 Nov 2026). User decision: warn, don't remove or hide: amber RenoDX label + tooltip (`DetailPanelBuilder.RdxWithLuma2Warning`) while the record is standalone, and a 12 s Luma message after a standalone install with RenoDX present. `LumaRenodxCompatible` is still true for every Luma game.
+- **RenoDX with standalone Luma**: Luma 2 does the HDR itself, so the RenoDX add-on alongside it broke the picture (Queen's Domain, 30 Nov 2026). User decision: warn, don't remove or hide: amber RenoDX label + tooltip (`DetailPanelBuilder.RdxWithLuma2Warning`) while the record is standalone, and a 12 s Luma message after a standalone install with RenoDX present.
 - Settings › ReShade, RenoDX & Luma › Luma card (`SettingsHandler.Luma.cs`, end of `Section:ReShade`; was Components until 30 Nov 2026): Install ReShade with Luma, Luma menu key + Write key to all Luma games. Shown with `FeatureFlags.LumaStandalone` (unlock.txt or manifest `featureFlags.lumaStandalone`) or once any record is standalone.
 - **Testing a fork**: with unlock.txt, `%LocalAppData%\RHI\luma_repo.txt` (`owner/name`) makes `LumaSource` read releases from that repo and rewrite Filoppi release download URLs to its `releases/latest/download/<asset>`; the download guard allows that repo then.
 
 ### Luma + RenoDX Coexistence
-- Manifest field `lumaRenodxCompat`: games where RenoDX can coexist with Luma
-- Multiple computed properties check `!EffectiveLumaMode` — ALL must add `|| LumaRenodxCompatible`
+- RenoDX and Luma always coexist: the RenoDX row and its install / reinstall buttons never depend on `EffectiveLumaMode`. (The `lumaRenodxCompat` manifest list and `LumaRenodxCompatible` flag were removed in Dec 2026.)
 
 ### Luma Uninstall Order
 - `RemoveFromGameFolder` BEFORE deleting individual tracked files (marker check)

@@ -44,7 +44,6 @@ fileMatchPattern: "*manifest*,*Manifest*,*RemoteManifest*"
 | `legacyReShadeAvailable` | Array of picker versions |
 | `noAddonReShadeGames` | Array — ReShade without add-on support (No Addons) by default; applied once per game (`ManifestNoAddonApplied`), an installed add-on ReShade is swapped, the user's later choice sticks (`MainViewModel.NoAddonReShade.cs`) |
 | `lumaDefaultGames` | Array — auto-enable Luma mode on first detection |
-| `lumaRenodxCompat` | Array — games where RenoDX coexists with Luma |
 | `nativeHdrGames` | Array — UE-Extended with Set_Path=0 (supersedes `ueExtendedGames`) |
 | `ueExtendedGames` | Array — UE-Extended for SDR→HDR upgrade |
 | `thirtyTwoBitGames` | Array — force 32-bit detection |

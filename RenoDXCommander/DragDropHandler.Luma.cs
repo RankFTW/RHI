@@ -252,7 +252,6 @@ public partial class DragDropHandler
                     IsGenericLuma = false,
                     Status = "✅",
                 };
-                card.LumaRenodxCompatible = true;
             }
 
             // Apply the same post-install steps as InstallLumaAsync:
@@ -323,7 +322,6 @@ public partial class DragDropHandler
                     IsGenericLuma = false,
                     Status = "✅",
                 };
-                card.LumaRenodxCompatible = true;
             }
 
             card.LumaRecord = record;
