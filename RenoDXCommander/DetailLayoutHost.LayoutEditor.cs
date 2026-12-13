@@ -1,5 +1,5 @@
 // DetailLayoutHost.LayoutEditor.cs -- "Edit layout" (the games list's cog): every Spotlight section gets a cover that
-// can be dragged to another place, lines between and under sections that change their size, and a bar with Add
+// can be dragged to another place, lines beside and under sections that change their size, and a bar with Add
 // section, Undo, Reset layout and Done. Off, nothing can be moved by accident. Changes are saved as they're made.
 // Dragging, and moving with a controller or the keyboard, is in DetailLayoutHost.LayoutEditor.Drag.cs; the layout
 // itself is Services/SpotlightPageLayout.cs.
@@ -17,12 +17,13 @@ namespace RenoDXCommander;
 internal sealed partial class DetailLayoutHost
 {
     /// <summary>What Undo puts back.</summary>
-    private sealed record EditState(string Layout, string Cards, SpotlightPageAlign Align, double CardsWidth, double PageWidth, double HeroHeight);
+    private sealed record EditState(string Layout, string Cards, double PageWidth, double HeroHeight);
 
+    private const double SnapNear = 10; // a dragged bottom edge this close to a line jumps to it
     private const double EditStep = 40; // one press of a controller button, when changing a size
 
     private bool _editing;
-    private Grid? _editLayer;      // over the page and the column beside it: the bar, the line, the dragged section's name
+    private Grid? _editLayer;      // over the page: the bar, the place to drop, the dragged section's name
     private Canvas? _editCanvas;
     private Border? _editBar;
     private Button? _editUndoBtn;
@@ -32,7 +33,7 @@ internal sealed partial class DetailLayoutHost
     private bool _editSizing;      // a grip is being dragged: rebuilding the parts would end it
 
     internal bool IsEditing => _editing;
-    /// <summary>Space under the page for the edit bar.</summary>
+    /// <summary>Space under a page that scrolls, for the edit bar (BlockPanel.EndRoom).</summary>
     internal double EditBarRoom => _editing ? 84 : 0;
 
     internal void SetEditing(bool on)
@@ -97,10 +98,56 @@ internal sealed partial class DetailLayoutHost
             VerticalAlignment = VerticalAlignment.Bottom,
             Child = row,
         };
+        MakeBarMovable(_editBar);
         _editLayer = new Grid();
         Canvas.SetZIndex(_editLayer, 30);
+        _editLayer.SizeChanged += (_, _) => KeepBarInside();
         _editLayer.Children.Add(_editCanvas);
         _editLayer.Children.Add(_editBar);
+    }
+
+    /// <summary>The bar lies over the page: it can be dragged off what it covers.</summary>
+    private void MakeBarMovable(Border bar)
+    {
+        var at = new Microsoft.UI.Xaml.Media.TranslateTransform();
+        bar.RenderTransform = at;
+        ToolTipService.SetToolTip(bar, L("Drag the bar if it's in the way."));
+        Point from = default;
+        uint? pointer = null;
+        bar.PointerPressed += (_, e) =>
+        {
+            if (!bar.CapturePointer(e.Pointer)) return;
+            pointer = e.Pointer.PointerId;
+            var p = e.GetCurrentPoint(_editLayer).Position;
+            from = new Point(p.X - at.X, p.Y - at.Y);
+            e.Handled = true;
+        };
+        bar.PointerMoved += (_, e) =>
+        {
+            if (pointer != e.Pointer.PointerId || _editLayer == null) return;
+            var p = e.GetCurrentPoint(_editLayer).Position;
+            at.X = p.X - from.X;
+            at.Y = p.Y - from.Y;
+            KeepBarInside();
+            e.Handled = true;
+        };
+        bar.PointerReleased += (_, e) => { pointer = null; bar.ReleasePointerCapture(e.Pointer); };
+        bar.PointerCaptureLost += (_, _) => pointer = null;
+        bar.SizeChanged += (_, _) => KeepBarInside();
+    }
+
+    private void KeepBarInside()
+    {
+        if (_editBar?.RenderTransform is not Microsoft.UI.Xaml.Media.TranslateTransform at || _editLayer is not { ActualWidth: > 0 } layer) return;
+        double x = Math.Max(0, (layer.ActualWidth - _editBar.ActualWidth) / 2 - 8), y = Math.Max(0, layer.ActualHeight - _editBar.ActualHeight - 26);
+        at.X = Math.Clamp(at.X, -x, x);
+        at.Y = Math.Clamp(at.Y, -y, 0);
+    }
+
+    /// <summary>Faint while something is dragged, to see what's behind it.</summary>
+    private void DimBar(bool dim)
+    {
+        if (_editBar != null) _editBar.Opacity = dim ? 0.25 : 1;
     }
 
     private static Button EditButton(string text, Action? click, TabsTheme.Look? look = null)
@@ -139,7 +186,7 @@ internal sealed partial class DetailLayoutHost
     private EditState EditStateNow()
     {
         var s = _window.ViewModel.Settings;
-        return new(s.SpotlightPageLayout, s.SpotlightCards, s.SpotlightPageAlign, s.SpotlightCardsWidth, s.SpotlightPageWidth, s.SpotlightHeroHeight);
+        return new(s.SpotlightPageLayout, s.SpotlightCards, s.SpotlightPageWidth, s.SpotlightHeroHeight);
     }
 
     /// <summary>After a change: remembers what it was for Undo (when it did change something) and saves.</summary>
@@ -166,8 +213,6 @@ internal sealed partial class DetailLayoutHost
     {
         var s = _window.ViewModel.Settings;
         s.SpotlightPageLayout = state.Layout;
-        s.SpotlightPageAlign = state.Align;
-        s.SpotlightCardsWidth = state.CardsWidth;
         s.SpotlightPageWidth = state.PageWidth;
         if (s.SpotlightHeroHeight != state.HeroHeight) _setHeroHeight?.Invoke(state.HeroHeight);
         if (s.SpotlightCards != state.Cards)
@@ -184,7 +229,7 @@ internal sealed partial class DetailLayoutHost
     {
         CancelMove();
         var before = EditStateNow();
-        ApplyEditState(before with { Layout = "", CardsWidth = 0, PageWidth = 0, HeroHeight = 0 });
+        ApplyEditState(before with { Layout = "", PageWidth = 0, HeroHeight = 0 });
         EditDone(before, "Reset");
     }
 
@@ -210,7 +255,6 @@ internal sealed partial class DetailLayoutHost
         _editPartsFor = null;
         _covers.Clear();
         _pagePanel?.SetExtras(Array.Empty<(FrameworkElement, Func<Rect>)>());
-        _sidePanel?.SetExtras(Array.Empty<(FrameworkElement, Func<Rect>)>());
         foreach (var key in SpotlightPageLayout.Keys)
             if (BlockRoot(key) is { } root) root.IsHitTestVisible = true;
     }
@@ -220,15 +264,12 @@ internal sealed partial class DetailLayoutHost
     {
         if (!_editing || _editSizing || _pagePanel == null) return;
         if (_window.ViewModel.SelectedGame == null) { SetEditing(false); return; }
-        var parts = string.Join("|", _pagePanel.Rows.Concat(_sidePanel?.Rows ?? Array.Empty<BlockPanel.Row>())
-            .Select(r => (r.Side ? "side" : "") + string.Join(",", r.Columns.Select(c => string.Join("+", c.Items.Select(i => $"{i.Key}.{i.Root.GetHashCode()}"))))))
-            + CardsBeside + CardsLeft + _window.ViewModel.Settings.SpotlightPageAlign;
+        var parts = _blocksShown + "|" + _window.ViewModel.Settings.SpotlightPageAlign + "|" + _window.ViewModel.Settings.SpotlightPageWidth;
         if (parts == _editPartsFor) return;
         var focused = FocusedBlock;
         ClearEditParts();
         _editPartsFor = parts;
-        _pagePanel.SetExtras(MakeEditParts(_pagePanel, page: true));
-        if (CardsBeside) _sidePanel?.SetExtras(MakeEditParts(_sidePanel, page: false));
+        _pagePanel.SetExtras(MakeEditParts(_pagePanel));
         if (focused != null)
             _window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => FocusCover(focused));
     }
@@ -241,49 +282,50 @@ internal sealed partial class DetailLayoutHost
         cover?.Focus(FocusState.Keyboard);
     }
 
-    private List<(FrameworkElement, Func<Rect>)> MakeEditParts(BlockPanel panel, bool page)
+    private List<(FrameworkElement, Func<Rect>)> MakeEditParts(BlockPanel panel)
     {
         var parts = new List<(FrameworkElement, Func<Rect>)>();
         var none = new Rect(0, 0, 0, 0);
         var grips = new List<(FrameworkElement, Func<Rect>)>(); // above all covers
-        foreach (var row in panel.Rows)
+        foreach (var key in SpotlightPageLayout.Keys.Where(BlockShown))
         {
-            foreach (var item in row.Columns.SelectMany(c => c.Items))
-            {
-                item.Root.IsHitTestVisible = false; // its cover takes the clicks (and controller focus)
-                var cover = MakeCover(item.Key);
-                _covers[item.Key] = cover;
-                // The tile sections have no frame of their own: a little room round them, inside the gap to the next one
-                double room = item.Key == SpotlightPageLayout.Hero || SpotlightPageLayout.IsCard(item.Key) ? 0 : 7;
-                parts.Add((cover, () => panel.PlaceOf(item.Key) is { } r ? new Rect(r.X - room, r.Y - room, r.Width + room * 2, r.Height + room * 2) : none));
-                if (item.Key == SpotlightPageLayout.Hero || SpotlightPageLayout.Scrolling.Contains(item.Key))
-                    grips.Add((MakeHeightGrip(panel, item.Key, page), () => panel.PlaceOf(item.Key) is { } r
-                        ? new Rect(r.X, Math.Max(0, r.Bottom - 7), r.Width, 14) : none));
-            }
-            for (int i = 0; i + 1 < row.Columns.Count; i++)
-            {
-                string first = row.Columns[i].Items[0].Key;
-                grips.Add((MakeColumnGrip(panel, row, i), () =>
-                {
-                    var shown = panel.ShownRows.FirstOrDefault(r => r.Row.Columns.SelectMany(c => c.Items).Any(x => x.Key == first));
-                    return shown.Row == null || shown.Stacked || panel.PlaceOf(first) is not { } r ? none
-                        : new Rect(r.Right, shown.Bounds.Y, panel.ColumnGap, shown.Bounds.Height);
-                }));
-            }
-        }
-        if (page)
-        {
-            // The page's free edges; the one facing the column beside it has that column's own grip
-            var align = _window.ViewModel.Settings.SpotlightPageAlign;
+            BlockRoot(key)!.IsHitTestVisible = false; // its cover takes the clicks (and controller focus)
+            var cover = MakeCover(key);
+            _covers[key] = cover;
+            // The tile sections have no frame of their own: a little room round them, inside the gap to the next one
+            double room = key == SpotlightPageLayout.Hero || SpotlightPageLayout.IsCard(key) ? 0 : 7;
+            parts.Add((cover, () => panel.PlaceOf(key) is { } r ? new Rect(r.X - room, r.Y - room, r.Width + room * 2, r.Height + room * 2) : none));
+            if (key == SpotlightPageLayout.Hero || SpotlightPageLayout.Scrolling.Contains(key))
+                grips.Add((MakeHeightGrip(panel, key), () => panel.PlaceOf(key) is { } r ? new Rect(r.X + 16, Math.Max(0, r.Bottom - 7), Math.Max(0, r.Width - 32), 14) : none));
             foreach (bool left in new[] { true, false })
-            {
-                if (CardsBeside ? left == CardsLeft : align == (left ? SpotlightPageAlign.Left : SpotlightPageAlign.Right)) continue;
-                grips.Add((MakePageGrip(left), () => new Rect(left ? -20 : panel.ContentSize.Width + 4, 0, 16, panel.ContentSize.Height)));
-            }
+                grips.Add((MakeEdgeGrip(panel, key, left), () => EdgePlace(panel, key, left) ?? none));
+        }
+        // The page's free edges
+        var align = _window.ViewModel.Settings.SpotlightPageAlign;
+        foreach (bool left in new[] { true, false })
+        {
+            if (_window.ViewModel.Settings.SpotlightListAtSide && align == (left ? SpotlightPageAlign.Left : SpotlightPageAlign.Right)) continue;
+            grips.Add((MakePageGrip(left), () => new Rect(left ? -24 : panel.ContentSize.Width + 8, 0, 16, panel.ContentSize.Height)));
         }
         parts.AddRange(grips);
         return parts;
     }
+
+    /// <summary>Where the grip for a section's left or right edge goes: in the gap, or just inside at the page's edge. Null = there's none.</summary>
+    private Rect? EdgePlace(BlockPanel panel, string key, bool left)
+    {
+        if (PageIsNarrow || panel.Shown.FirstOrDefault(b => b.Key == key) is not { } at) return null;
+        var r = at.Bounds;
+        // A line between two sections is one line: the right edge of the left one, unless that one is the shorter
+        bool Level(SpotlightBlockMath.Block b) => SpotlightPageLayout.Level((b.Bounds.Top, b.Bounds.Bottom), (r.Top, r.Bottom));
+        if (panel.Shown.Any(b => (left ? b.End == at.X : b.X == at.End) && Level(b)
+                && (b.Bounds.Height > r.Height + 0.5 || (left && b.Bounds.Height > r.Height - 0.5)))) return null;
+        double x = left ? (at.X == 0 ? r.Left - 1 : r.Left - BlockPanel.Gap + 1) : at.End == SpotlightPageLayout.Units ? r.Right - 15 : r.Right + 1;
+        return new Rect(x, r.Y, 16, r.Height);
+    }
+
+    /// <summary>The window is too narrow for the layout, so sections are shown elsewhere than it says: only their order can be changed.</summary>
+    private bool PageIsNarrow => _pagePanel != null && PageLayout.Shown(BlockShown, LeastUnits(_pagePanel.ContentSize.Width)).Narrow;
 
     private BlockCover MakeCover(string key)
     {
@@ -345,12 +387,14 @@ internal sealed partial class DetailLayoutHost
             CancelMove();
             before = EditStateNow();
             _editSizing = true;
+            DimBar(true);
             start();
         };
         grip.DragDelta += change;
         grip.DragCompleted += () =>
         {
             _editSizing = false;
+            DimBar(false);
             EditDone(before, what);
             _window.UpdateDetailPanelWidth();
         };
@@ -363,48 +407,63 @@ internal sealed partial class DetailLayoutHost
         return grip;
     }
 
-    private ResizeGrip MakeColumnGrip(BlockPanel panel, BlockPanel.Row row, int left)
+    private ResizeGrip MakeEdgeGrip(BlockPanel panel, string key, bool left)
     {
-        string a = row.Columns[left].Items[0].Key, b = row.Columns[left + 1].Items[0].Key;
-        double startA = 0, startB = 0;
-        return MakeEditGrip(horizontal: true, L("Drag to change the widths. Double-click to make them the same."), "Column width",
-            () => (startA, startB) = (panel.PlaceOf(a)?.Width ?? 0, panel.PlaceOf(b)?.Width ?? 0),
-            dx => SetColumnWidths(panel, a, b, startA, startB, dx / (panel == _sidePanel ? 1 : _window.PageScale)),
+        string from = "", before = "";
+        int edge = 0;
+        double step = 1;
+        var places = new Dictionary<string, (double Top, double Bottom)>();
+        return MakeEditGrip(horizontal: true, L("Drag to change the width. Hold Shift to move only this part of the line."), key + " width",
             () =>
             {
-                if (PageLayout.ColumnsOf(a) is not { } at) return;
-                foreach (var c in at.Columns) c.Share = 100;
-                PageLayoutChanged();
-            });
+                before = _window.ViewModel.Settings.SpotlightPageLayout;
+                var settled = SettledCopy();
+                from = settled.ToString();
+                var at = settled.Find(key);
+                edge = left ? at.X : at.End;
+                step = (panel.ContentSize.Width + BlockPanel.Gap) / SpotlightPageLayout.Units;
+                places = PlacesNow(panel);
+            },
+            // Always from where it started, so going back puts everything back
+            dx =>
+            {
+                if (DragEdge(from, key, left, edge + (int)Math.Round(dx / _window.PageScale / step), places)) return;
+                _window.ViewModel.Settings.SpotlightPageLayout = before;
+                _window.UpdateDetailPanelWidth();
+            },
+            () => { });
     }
 
-    /// <summary>Moves the line between two columns: <paramref name="by"/> goes from the right one to the left one. The other columns keep their width.</summary>
-    private void SetColumnWidths(BlockPanel panel, string left, string right, double leftWidth, double rightWidth, double by)
+    private static Dictionary<string, (double Top, double Bottom)> PlacesNow(BlockPanel panel) =>
+        panel.Shown.ToDictionary(b => b.Key, b => (b.Bounds.Top, b.Bounds.Bottom));
+
+    /// <summary>Moves an edge to a step of the page, and what touches it there, starting from a saved layout.</summary>
+    private bool DragEdge(string from, string key, bool left, int to, Dictionary<string, (double Top, double Bottom)> places)
     {
-        if (PageLayout.ColumnsOf(left) is not { } l || PageLayout.ColumnsOf(right) is not { } r || l.Columns != r.Columns || leftWidth <= 0 || rightWidth <= 0) return;
-        var row = l.Columns;
-        double Least(int column) => row[column].Keys.Where(BlockShown).Select(SpotlightBlockMath.MinColumnWidth).DefaultIfEmpty(0).Max();
-        double both = leftWidth + rightWidth, most = both - Least(r.Index);
-        if (most < Least(l.Index)) return;
-        double width = Math.Clamp(leftWidth + by, Least(l.Index), most);
-        // Shares from the row as it's drawn, so the columns that aren't touched stay put (a hidden one keeps its part)
-        var drawn = row.Select(c => c.Keys.FirstOrDefault(BlockShown) is { } key ? panel.PlaceOf(key)?.Width ?? 0 : 0).ToList();
-        drawn[l.Index] = width;
-        drawn[r.Index] = both - width;
-        double shares = row.Where((_, i) => drawn[i] > 0).Sum(c => c.Share), sum = drawn.Sum();
-        for (int i = 0; i < row.Count; i++)
-            if (drawn[i] > 0) row[i].Share = drawn[i] / sum * shares;
-        double total = row.Sum(c => c.Share);
-        foreach (var column in row) column.Share = Math.Max(5, Math.Round(column.Share / total * 1000, 1));
+        var layout = SpotlightPageLayout.Parse(from);
+        if (!layout.MoveEdge(key, left, to, k => places.TryGetValue(k, out var p) ? p : null, BlockShown, LeastUnits(_pagePanel!.ContentSize.Width), part: IsDown(Windows.System.VirtualKey.Shift))) return false;
+        UseLayout(layout);
+        return true;
+    }
+
+    private void UseLayout(SpotlightPageLayout layout)
+    {
+        if (layout.ToString() == PageLayout.ToString()) return;
+        _window.ViewModel.Settings.SpotlightPageLayout = layout.ToString();
         PageLayoutChanged();
     }
 
-    private ResizeGrip MakeHeightGrip(BlockPanel panel, string key, bool page)
+    private ResizeGrip MakeHeightGrip(BlockPanel panel, string key)
     {
         double start = 0;
+        var shown = new List<SpotlightBlockMath.Block>(); // where everything was when the drag started
         return MakeEditGrip(horizontal: false, L("Drag to change the height. Double-click for automatic."), key + " height",
-            () => start = panel.PlaceOf(key)?.Height ?? 0,
-            dy => SetBlockHeight(key, start + dy / (page ? _window.PageScale : 1)),
+            () =>
+            {
+                start = panel.PlaceOf(key)?.Height ?? 0;
+                shown = panel.Shown.ToList();
+            },
+            dy => SetBlockHeight(key, SpotlightBlockMath.SnapHeight(shown, key, start + dy / _window.PageScale, BlockPanel.Gap, panel.Viewport, SnapNear)),
             () => SetBlockHeight(key, 0));
     }
 
@@ -443,36 +502,19 @@ internal sealed partial class DetailLayoutHost
     /// <summary>Controller: the focused section one step wider / narrower or taller / shorter.</summary>
     internal void StepSize(string key, int dx, int dy)
     {
-        if (_moveKey != null) return;
+        if (_moveKey != null || _pagePanel?.PlaceOf(key) is not { } place) return;
         var before = EditStateNow();
-        bool side = CardsBeside && PageLayout.IsInSide(key);
-        var panel = side ? _sidePanel : _pagePanel;
-        if (panel?.PlaceOf(key) is not { } place) return;
         if (dy != 0)
         {
             if (key == SpotlightPageLayout.Hero || SpotlightPageLayout.Scrolling.Contains(key)) SetBlockHeight(key, place.Height + dy * EditStep);
         }
-        else if (side)
+        else if (!PageIsNarrow)
         {
-            if (PageLayout.ColumnsOf(key) is not { } at || (dx > 0 && _cardsPlace.CardsWidth + EditStep > SideRoom)) return;
-            // Its own column; the others beside the page keep their width
-            var widths = PageLayout.SideWidths(PageLayout.SavedSideWidth(_cardsPlace.CardsWidth, BlockShown));
-            widths[at.Columns[at.Index]] = Math.Clamp(place.Width + dx * EditStep, SpotlightCardsLayout.MinWidth, SpotlightCardsLayout.MaxWidth);
-            _window.ViewModel.Settings.SpotlightCardsWidth = Math.Round(PageLayout.SetSideWidths(widths));
-            PageLayoutChanged();
-        }
-        else
-        {
-            var shown = panel.ShownRows.FirstOrDefault(r => r.Row.Columns.Any(c => c.Items.Any(i => i.Key == key)));
-            if (shown.Row is { Columns.Count: > 1 } row && !shown.Stacked)
-            {
-                var columns = row.Columns.ToList();
-                int index = columns.FindIndex(c => c.Items.Any(i => i.Key == key));
-                bool last = index == columns.Count - 1; // the last one grows to the left
-                string l = columns[last ? index - 1 : index].Items[0].Key, r = columns[last ? index : index + 1].Items[0].Key;
-                SetColumnWidths(panel, l, r, panel.PlaceOf(l)?.Width ?? 0, panel.PlaceOf(r)?.Width ?? 0, dx * EditStep * (last ? -1 : 1));
-            }
-            else SetPageWidth(_window.DetailPanel.ActualWidth + dx * EditStep);
+            var layout = SettledCopy();
+            var at = layout.Find(key);
+            bool left = at.End == SpotlightPageLayout.Units && at.X > 0; // at the page's right edge it grows to the left
+            int step = Math.Max(1, (int)Math.Round(EditStep * SpotlightPageLayout.Units / Math.Max(1, _pagePanel.ContentSize.Width)));
+            DragEdge(layout.ToString(), key, left, left ? at.X - dx * step : at.End + dx * step, PlacesNow(_pagePanel));
         }
         EditDone(before, key + " size");
     }

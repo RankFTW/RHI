@@ -210,9 +210,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private int _spotlightListColumns = SpotlightListLayout.DefaultColumns;
     /// <summary>Spotlight: the slide-out panel comes in from the left instead of the right.</summary>
     [ObservableProperty] private bool _spotlightPanelLeft;
-    /// <summary>Spotlight: cards always shown beside the game page (SpotlightCardsLayout.Parse).</summary>
+    /// <summary>Spotlight: cards always shown on the game page (SpotlightCardsLayout.Parse).</summary>
     [ObservableProperty] private string _spotlightCards = "";
-    /// <summary>Spotlight: width of the cards' column (0 = automatic).</summary>
+    /// <summary>Spotlight, from 2.9.6.10 Beta 4: width of the cards' column. Only read to convert its layout (DetailLayoutHost.PageLayout), then 0.</summary>
     [ObservableProperty] private double _spotlightCardsWidth;
     /// <summary>Spotlight: where every section goes (SpotlightPageLayout.Parse), empty = the default.</summary>
     [ObservableProperty] private string _spotlightPageLayout = "";

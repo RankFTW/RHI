@@ -26,10 +26,11 @@ public sealed partial class MainWindow
     /// <summary>
     /// Moves by rows inside <paramref name="root"/>. False when the focused control isn't one of the
     /// row targets (the caller falls back to the nearest-control search). <paramref name="skip"/> is left out;
-    /// <paramref name="atEdge"/> runs when Left / Right goes past the end of the row.
+    /// <paramref name="atEdge"/> runs when Left / Right goes past the end of the row, with <paramref name="edgeUpDown"/> also when
+    /// Up / Down goes past the first or last row.
     /// </summary>
     private bool PadRowMove(FocusNavigationDirection dir, DependencyObject focused, UIElement root, bool includeShelf, ScrollViewer? scroller,
-        IReadOnlyList<UIElement?>? skip = null, Action<FocusNavigationDirection>? atEdge = null)
+        IReadOnlyList<UIElement?>? skip = null, Action<FocusNavigationDirection>? atEdge = null, bool edgeUpDown = false)
     {
         var targets = CollectPadTargets(root, includeShelf, scroller, skip);
         if (targets.Count == 0) return false;
@@ -58,7 +59,11 @@ public sealed partial class MainWindow
 
             default:
                 int target = rowIndex + (dir == FocusNavigationDirection.Down ? 1 : -1);
-                if (target < 0 || target >= rows.Count) return true;
+                if (target < 0 || target >= rows.Count)
+                {
+                    if (edgeUpDown) atEdge?.Invoke(dir);
+                    return true;
+                }
                 FocusPadTarget(PickInRow(rows[target], current));
                 return true;
         }

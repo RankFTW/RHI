@@ -1,7 +1,6 @@
 // DetailLayoutHost.PageLayout.cs -- where Spotlight's sections go: the banner, What's installed, Tune this game and
-// the cards (DetailLayoutHost.Cards.cs), in the order and columns the user gave them (Services/SpotlightPageLayout.cs).
-// Two BlockPanels draw them: the game page, and the columns beside it. In a window too narrow for those, their
-// sections are the last ones on the page. Moving things is DetailLayoutHost.LayoutEditor.cs.
+// the cards (DetailLayoutHost.Cards.cs), each at the place and width the user gave it (Services/SpotlightPageLayout.cs).
+// One BlockPanel draws them all. Moving things is DetailLayoutHost.LayoutEditor.cs.
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -15,8 +14,9 @@ internal sealed partial class DetailLayoutHost
 {
     private const double PageMaxWidth = 1600; // the page's padding included
 
+    internal const double PagePadding = 24; // above and below Spotlight's sections
+
     private BlockPanel? _pagePanel;
-    private BlockPanel? _sidePanel;
     private readonly Dictionary<string, ScaleBox> _tileBlocks = new(StringComparer.Ordinal); // What's installed, Tune this game
     private SpotlightPageLayout? _pageLayout;
     private string? _pageLayoutText;
@@ -27,7 +27,17 @@ internal sealed partial class DetailLayoutHost
     {
         get
         {
-            var saved = _window.ViewModel.Settings.SpotlightPageLayout;
+            var settings = _window.ViewModel.Settings;
+            // Saved by 2.9.6.10 Beta 4, where the cards beside the page had a width of their own
+            if (settings.SpotlightCardsWidth > 0 || SpotlightPageLayout.IsOld(settings.SpotlightPageLayout))
+            {
+                var old = SpotlightPageLayout.FromOld(settings.SpotlightPageLayout, settings.SpotlightPageWidth, settings.SpotlightCardsWidth,
+                    settings.SpotlightPageAlign == SpotlightPageAlign.Right);
+                CrashReporter.Log($"[DetailLayoutHost.PageLayout] Converted \"{settings.SpotlightPageLayout}\": {old}");
+                settings.SpotlightPageLayout = old.ToString();
+                settings.SpotlightCardsWidth = settings.SpotlightPageWidth = 0;
+            }
+            var saved = settings.SpotlightPageLayout;
             if (_pageLayout == null || saved != _pageLayoutText)
             {
                 _pageLayout = SpotlightPageLayout.Parse(saved);
@@ -40,11 +50,16 @@ internal sealed partial class DetailLayoutHost
     /// <summary>Keeps a changed <see cref="PageLayout"/> in the settings (not written to disk yet) and shows it.</summary>
     private void PageLayoutChanged()
     {
+        KeepPageLayout();
+        _window.UpdateDetailPanelWidth();
+    }
+
+    private void KeepPageLayout()
+    {
         var text = PageLayout.ToString();
         if (text == SpotlightPageLayout.Default().ToString()) text = ""; // so a later RHI's default applies
         _pageLayoutText = text;
         _window.ViewModel.Settings.SpotlightPageLayout = text;
-        _window.UpdateDetailPanelWidth();
     }
 
     private static string BlockTitle(string key) => key switch
@@ -62,12 +77,9 @@ internal sealed partial class DetailLayoutHost
 
     private bool BlockShown(string key) => !PageLayout.Hidden.Contains(key) && BlockRoot(key) != null;
 
-    private bool SideWanted => IsSpotlight && _hero != null && _window.ViewModel.SelectedGame != null && SideColumnsShown > 0;
-    private int SideColumnsShown => PageLayout.Side.Count(c => c.Keys.Any(BlockShown));
-
     /// <summary>
-    /// How wide the page may get, in its own units: what the user dragged it to, else 1600. With cards moved onto
-    /// the page and none beside it, it uses all the room.
+    /// How wide the page may get, in its own units: what the user dragged it to, else all the room when there are
+    /// cards on it, else 1600.
     /// </summary>
     internal double PageMax
     {
@@ -76,10 +88,13 @@ internal sealed partial class DetailLayoutHost
             if (!IsSpotlight) return PageMaxWidth;
             if (_window.ViewModel.Settings.SpotlightPageWidth is > 0 and var width)
                 return Math.Clamp(width, SpotlightPageLayout.MinPageWidth, SpotlightPageLayout.MaxPageWidth);
-            return !SideWanted && PageLayout.Rows.SelectMany(r => r).SelectMany(c => c.Keys).Any(k => SpotlightPageLayout.IsCard(k) && BlockShown(k))
-                ? SpotlightPageLayout.MaxPageWidth : PageMaxWidth;
+            return SpotlightPageLayout.Keys.Any(k => SpotlightPageLayout.IsCard(k) && BlockShown(k)) ? SpotlightPageLayout.MaxPageWidth : PageMaxWidth;
         }
     }
+
+    /// <summary>The fewest steps a section is usable at, on a page this wide.</summary>
+    private static Func<string, int> LeastUnits(double pageWidth) => key =>
+        pageWidth <= 0 ? 1 : (int)Math.Ceiling((SpotlightBlockMath.MinColumnWidth(key) + BlockPanel.Gap) * SpotlightPageLayout.Units / (pageWidth + BlockPanel.Gap));
 
     private void BuildTileBlock(string key, string title, params UIElement[] content)
     {
@@ -89,47 +104,40 @@ internal sealed partial class DetailLayoutHost
         _tileBlocks[key] = new ScaleBox { Child = stack };
     }
 
-    /// <summary>The section in each column beside the page that takes the height the others there leave.</summary>
-    private HashSet<string> FillKeys(SpotlightPageLayout layout) =>
-        layout.Side.Select(c => new[] { AchievementsKey, ScreenshotsKey, NewsKey, ChangesKey, NotesKey }.FirstOrDefault(k => c.Keys.Contains(k) && BlockShown(k) && !layout.Heights.ContainsKey(k)))
-            .OfType<string>().ToHashSet(StringComparer.Ordinal);
-
-    /// <summary>Puts every shown section in its place (ArrangeCards, once it knows whether the column fits).</summary>
-    private void ArrangeBlocks(bool beside)
+    /// <summary>Puts every shown section in its place (MainWindow.UpdateDetailPanelWidth).</summary>
+    internal void ArrangeBlocks()
     {
         if (_pagePanel == null || !IsSpotlight) return;
         var layout = PageLayout;
-        var fill = beside ? FillKeys(layout) : new();
-        BlockPanel.Item Item(string key) => new(key, BlockRoot(key)!,
-            layout.Heights.TryGetValue(key, out var height) ? height : 0,
-            Limit: SpotlightPageLayout.Long.Contains(key), Fill: fill.Contains(key), Stretch: key == SpotlightPageLayout.Hero || SpotlightPageLayout.IsCard(key));
-
-        var page = new List<BlockPanel.Row>();
-        List<BlockPanel.Column> Columns(List<SpotlightPageLayout.Column> from) =>
-            from.Select(c => new BlockPanel.Column(c.Keys.Where(BlockShown).Select(Item).ToList(), c.Share)).Where(c => c.Items.Count > 0).ToList();
-        foreach (var row in layout.Rows)
+        foreach (var key in SpotlightPageLayout.Keys.Where(k => BlockShown(k) && layout.Find(k).W <= 0))
         {
-            var columns = Columns(row);
-            if (columns.Count > 0) page.Add(new(columns));
+            layout.Show(key, BlockShown); // a new section, or one whose space went to the others while it was hidden
+            KeepPageLayout();
         }
-        var side = new List<BlockPanel.Row>();
-        var sideColumns = Columns(layout.Side);
-        if (sideColumns.Count > 0) (beside ? side : page).Add(new(sideColumns, Side: true));
+        // What's visible of the page at once, without its padding. The same while editing, or sections made to fit would leave a gap
+        // after Done: the edit bar only gets room of its own on a page that scrolls anyway
+        _pagePanel.Viewport = Math.Max(0, _window.DetailScrollViewer.ActualHeight / _window.PageScale - 2 * PagePadding - 1);
+        _pagePanel.EndRoom = EditBarRoom;
+
+        // The screenshots fill a column like the other lists when they're the last in a narrow one; else they're a row or two
+        var now = layout.Shown(BlockShown).Blocks;
+        int shots = now.FindIndex(b => b.Key == ScreenshotsKey);
+        bool shotsFill = shots >= 0 && now[shots].W <= SpotlightPageLayout.Units / 2 && !layout.Heights.ContainsKey(ScreenshotsKey)
+            && !now.Skip(shots + 1).Any(now[shots].Crosses) && !now.Any(b => b.X == now[shots].X && SpotlightPageLayout.Long.Contains(b.Key));
+        var items = SpotlightPageLayout.Keys.Where(BlockShown).Select(key => new BlockPanel.Item(key, BlockRoot(key)!,
+            layout.Heights.TryGetValue(key, out var height) ? height : 0,
+            Grows: key == ScreenshotsKey ? (shotsFill ? SpotlightPageLayout.Keys.Length : 0) : Array.IndexOf(SpotlightPageLayout.Long, key) + 1,
+            Stretch: key == SpotlightPageLayout.Hero || SpotlightPageLayout.IsCard(key))).ToList();
 
         // Called at every step of a window resize or a drag: only when something moved
-        static string Describe(List<BlockPanel.Row> rows) => string.Join(";", rows.Select(r => (r.Side ? "side:" : "") + string.Join(",", r.Columns.Select(c =>
-            string.Join("+", c.Items.Select(i => $"{i.Key}.{i.Root.GetHashCode()}.{i.Height}.{i.Fill}")) + ":" + c.Share))));
-        var shown = Describe(page) + "|" + Describe(side);
+        var shown = layout + "|" + string.Join(";", items.Select(i => $"{i.Key}.{i.Root.GetHashCode()}.{i.Grows}"));
         if (shown != _blocksShown)
         {
             _blocksShown = shown;
-            _pagePanel.Show(page);
-            _sidePanel?.Show(side);
-            SetShotCardScrolls(fill.Contains(ScreenshotsKey) || layout.Heights.ContainsKey(ScreenshotsKey));
+            _pagePanel.Show(items, width => layout.Shown(BlockShown, LeastUnits(width)).Blocks);
+            SetShotCardScrolls(shotsFill || layout.Heights.ContainsKey(ScreenshotsKey));
         }
         ApplyCardScales();
         RefreshEditParts();
     }
-
-    private bool IsOnPage(FrameworkElement root) => ReferenceEquals(root.Parent, _pagePanel);
 }

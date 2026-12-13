@@ -251,41 +251,43 @@ Spotlight is built around the game you've picked.
 - **Filters**: the button beside the view switch opens the engine, mod and saved-search filters in a small pop-up.
 - **Game list options** (the cog by the game counts):
   - **Games list**: above, below, left or right of the game page. The search box, filters and collections move with it.
-  - **Game page**: centred, on the left or on the right. Shown when the list is on the left or right, or when a card is beside the page.
+  - **Game page**: centred, on the left or on the right. Shown when the list is on the left or right.
   - **Cover size**: Small, Medium or Large.
   - **Slide-out panel**: comes in from the left or from the right.
-  - **Cards**: keep something on show beside the game page all the time (Time to beat, Play activity, Screenshots, News, Notes, Recent changes, About the game, Achievements).
+  - **Cards**: keep something on show on the game page all the time (Time to beat, Play activity, Screenshots, News, Notes, Recent changes, About the game, Achievements).
   - **Edit layout**: move, size and hide the sections of the page. See [Edit the layout](#edit-the-layout).
   - **No background**: gives the list the page colour instead of its own panel.
 - **What's installed**: a tile for ReShade, the HDR mod, RE Framework, DOF Fix and the frame limiter, with versions. Click any tile to open the component cards.
 - **Tune this game**: six tiles, three per row (Extras, DLSS / Streamline and Driver Settings, then Neural Rendering, Experimental and Management), each with its summary. Click one and it slides in from the side.
 - **Side panel**: the arrows at the top (or the **Left** / **Right** arrow keys) move to the previous or next section without closing it. **Esc** steps back out of it. Drag the panel's edge to make it wider or narrower (double-click to reset). A component's ⚙ opens in the same panel, with a back button. Click outside it or ✕ to close.
 - **Resizing**: drag the banner's bottom edge, or the edge of the cover strip, to change their size. With the list on the left or right, dragging its edge shows more or fewer games side by side instead, and the covers keep their size. In a narrow window RHI shows fewer, so the game page keeps enough room. Double-click an edge to reset it. **Ctrl** + mouse wheel makes the part under the mouse larger or smaller: see [Sizes](#sizes).
-- **Cards**: a card stays open beside the game page: on its right, or on its left when the page is on the right. It has its own scrolling and size, and dragging its edge changes its width (double-click to reset). In a narrow window it moves under the Tune tiles. With [Edit layout](#edit-the-layout) you can put it anywhere on the page.
+- **Cards**: a card stays open on the game page, with its own scrolling and size. New ones start in a column on the right; with [Edit layout](#edit-the-layout) you can put them anywhere and change their width and height. In a narrow window they move under the Tune tiles.
   - **Time to beat**: how long the main story, the story with extras, and 100% take, and how far your own playtime gets you towards the next one. The times are averages of what players entered on IGDB; the card says how many players, and a game with only a few can be off. RHI downloads the list once a day while the card is on. Your playtime is Steam's, or RHI's own count for other stores. **Look up on HowLongToBeat** opens a search in your browser.
   - **Play activity**: when you last played, for how long in total, a chart of the last 30 days or 12 months, and your last ten sessions with their times. Hover over a bar for the exact time. RHI counts while the game is in front and RHI is open or in the tray; a break of more than 15 minutes starts a new session. Steam games played while RHI wasn't running show up as **From Steam**: the length comes from Steam's total, so the clock times aren't known. Nothing from before this version can be shown.
   - **Recent changes**: components installed, updated or removed for this game, changed DLSS and Streamline files, and updates of the game itself, with the old and new version. RHI looks once a minute, so it doesn't matter how something changed. Updates of the game are seen for Steam, Epic, GOG and Xbox games.
   - **News**: the game's last 20 posts from Steam. Click one to read it in your browser; posts with patch notes are marked **Game update**. For a game from another store RHI looks up the same name on Steam, so a game that isn't on Steam has no news.
   - **Notes**: your own notes for the game, the same ones as in the RHI overlay and **Game notes…** in the game menu. They save as you type.
   - **About the game**: description, release date, developer, publisher, genres, Steam reviews and Metacritic score, with links to the Steam page and the game's website. From Steam, in RHI's language where Steam has it.
-  - **Screenshots**: the game's newest screenshots, with their number. Click one to open it, or right-click to set it as the banner, copy, show in its folder or delete it. New ones appear by themselves. It shows a row or two of the newest; as the last card beside the page without the Achievements card, or with a height you set, it shows more and scrolls. **Show all** opens the **Screenshots** panel, where you can also choose another folder for the game.
+  - **Screenshots**: the game's newest screenshots, with their number. Click one to open it, or right-click to set it as the banner, copy, show in its folder or delete it. New ones appear by themselves. It shows a row or two of the newest; as the last card in a narrow column, or with a height you set, it shows more and scrolls. **Show all** opens the **Screenshots** panel, where you can also choose another folder for the game.
 
 ### Edit the layout
 
 Choose **Edit layout** in the games list's cog. Every section of the page gets an outline: the banner, **What's installed**, **Tune this game** and the cards you've turned on.
 
-- **Move**: drag a section anywhere on its outline. A line shows where it will go.
-  - Drop it on the upper or lower half of another section, or between two, to put it above or below.
-  - Drop it on the left or right edge of a section to put the two side by side. A row holds up to four.
-  - In a row with sections side by side, drop it on one of them to put it above or below that one, in the same column.
-  - Drop it beside the page to keep it there while the page scrolls. Up to four columns fit there: drop it on the left or right edge of a section, or in the free space next to it, for a new column. With nothing beside the page, the page uses the space; while you drag, **Beside the page** at either edge brings it back. The banner always stays on the page.
-- **Size**: drag the line between two sections to change their widths, the line under the banner or a card to change the height (**Time to beat** is as tall as what's in it), and the line at the edge of the page to change its width. Double-click a line for automatic.
-- **Hide**: ✕ on a section. **Add section** in the bar at the bottom brings it back where it was. The banner can't be hidden, because it has the Launch button.
-- **Undo** takes back one change at a time, **Reset layout** puts everything back where it started, and **Done** (or **Esc**) finishes. Changes are saved as you make them.
-- **Controller**: the D-pad goes from section to section. **A** picks one up, the D-pad moves the line and **A** puts it down (**B** cancels). **LB** / **RB** change the width, **LT** / **RT** the height, **X** hides, **Y** undoes and **B** finishes.
+- **Move**: drag a section anywhere on its outline, the banner included. A line or a shaded area shows where it will go.
+  - **Above or below** another section: drop it on that one's upper or lower half. It gets the same width.
+  - **Beside one section**: drop it on that one's left or right part. Only that section makes room.
+  - **A column of its own**, from the top of the page to the bottom: drop it right at the left or right edge of a column, or past the edge of the page. Everything else makes room. This is how you get cards on both sides with the page in the middle.
+  - **In free space**: it gets that space, and nothing else changes.
+- **Size**: drag the line beside a section to change its width. With free space beside it only that section changes, so you can also stretch it under a shorter column. Between two columns the whole line moves; hold **Shift** to move only the part beside that section. The line under the banner or a card changes the height (**Time to beat** is as tall as what's in it), and the line outside the page changes the page's width. Double-click a height or page line for automatic.
+  - A height snaps to the bottom of the window and to the end of the sections beside it, so it's easy to fill the window without a scroll bar.
+  - Without a height of their own, long lists such as Achievements and News use the space that's left.
+- **Hide**: ✕ on a section. **Add section** in the bar at the bottom brings it back. While it's hidden, the sections beside it use its space. The banner can't be hidden, because it has the Launch button.
+- **Undo** takes back one change at a time, **Reset layout** puts everything back where it started, and **Done** (or **Esc**) finishes. Changes are saved as you make them. If the bar is in the way, drag it somewhere else.
+- **Controller**: the D-pad goes from section to section. **A** picks one up, the D-pad goes through the places and **A** puts it down (**B** cancels). **LB** / **RB** change the width, **LT** / **RT** the height, **X** hides, **Y** undoes and **B** finishes.
 - **Keyboard**: arrow keys, **Enter** to pick up and put down, **Delete** to hide, **Ctrl + Z** to undo.
 
-The layout is used for every game. When the window is too narrow for sections side by side, they're shown under each other until there's room again.
+The layout is used for every game. When the window is too narrow for sections side by side, they're shown under each other, the banner's column first, until there's room again. Until then you can only move sections above or below each other.
 
 ### Artwork
 

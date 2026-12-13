@@ -5740,5 +5740,7 @@
   "HSF Monitor is open and uses a file in this game's folder. Close its window, then try again.": "HSF Monitor ist geöffnet und verwendet eine Datei im Ordner dieses Spiels. Schließe sein Fenster und versuche es dann erneut.",
   "HSF wasn't removed": "HSF wurde nicht entfernt",
   "In DirectX 12 games with HSF it only loads as version.dll.": "In DirectX 12-Spielen mit HSF wird er nur als version.dll geladen.",
-  "RTX 20 or newer, up to 6x. On RTX 20, 30 and 40 HSF unlocks this by itself (experimental).": "RTX 20 oder neuer, bis zu 6x. Auf RTX 20, 30 und 40 schaltet HSF das selbst frei (experimentell)."
+  "RTX 20 or newer, up to 6x. On RTX 20, 30 and 40 HSF unlocks this by itself (experimental).": "RTX 20 oder neuer, bis zu 6x. Auf RTX 20, 30 und 40 schaltet HSF das selbst frei (experimentell).",
+  "Drag to change the width. Hold Shift to move only this part of the line.": "Ziehen, um die Breite zu ändern. Mit Umschalt bewegt sich nur dieser Teil der Linie.",
+  "Drag the bar if it's in the way.": "Zieh die Leiste weg, wenn sie im Weg ist."
 }

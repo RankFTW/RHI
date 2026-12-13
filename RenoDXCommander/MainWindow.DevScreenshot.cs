@@ -156,12 +156,7 @@ public sealed partial class MainWindow
         if (Enum.TryParse<SpotlightPageAlign>(Opt("align"), true, out var pal)) SetPageAlign(pal);
         if (double.TryParse(Opt("cover"), System.Globalization.CultureInfo.InvariantCulture, out var cov)) SetCoverScale(cov);
         if (int.TryParse(Opt("columns"), out var cols)) { SetListColumns(cols); ViewModel.SaveSettingsPublic(); }
-        // cards=Achievements|none, cardswidth=<n>, panelside=left|right: Spotlight's cards and slide-out panel (saved)
-        if (Opt("cardswidth") is { Length: > 0 } cw && double.TryParse(cw, out var cardsWidth))
-        {
-            ViewModel.Settings.SpotlightCardsWidth = cardsWidth;
-            UpdateDetailPanelWidth();
-        }
+        // cards=Achievements|none, panelside=left|right: Spotlight's cards and slide-out panel (saved)
         if (Opt("cards") is { Length: > 0 } cards)
             foreach (var key in DetailLayoutHost.CardKeys)
                 _detailPanelBuilder.Layout.SetCard(key, SpotlightCardsLayout.Parse(cards).Contains(key, StringComparer.OrdinalIgnoreCase));
@@ -170,7 +165,7 @@ public sealed partial class MainWindow
             ViewModel.Settings.SpotlightPanelLeft = side.Equals("left", StringComparison.OrdinalIgnoreCase);
             _detailPanelBuilder.Layout.ApplyPanelSide();
         }
-        // pagelayout=<saved text>|reset, pagewidth=<n>, editlayout=on|off, editbar=undo|reset|add[:<section>]|hide:<section>, drag=<section>:<x>,<y>[:drop]: Spotlight's layout editor (saved)
+        // pagelayout=<saved text>|reset, pagewidth=<n>, editlayout=on|off, editbar=undo|reset|add[:<section>]|hide:<section>, drag=<section>:<x>,<y>[:drop], edge=<section>:left|right:<0-96>, height=<section>:<height>: Spotlight's layout editor (saved)
         if (Opt("pagelayout") is { Length: > 0 } pageLayout)
         {
             ViewModel.Settings.SpotlightPageLayout = pageLayout == "reset" ? "" : pageLayout;
@@ -194,6 +189,10 @@ public sealed partial class MainWindow
         if (Opt("drag")?.Split(':') is { Length: > 1 } dragParts && dragParts[1].Split(',') is [var dragX, var dragY]
             && double.TryParse(dragX, out var dgx) && double.TryParse(dragY, out var dgy))
             AfterLayout(() => AfterLayout(() => _detailPanelBuilder.Layout.DevDrag(dragParts[0], new Windows.Foundation.Point(dgx, dgy), dragParts.Length > 2)));
+        if (Opt("edge")?.Split(':') is [var edgeOf, var edgeSide, var edgeTo] && int.TryParse(edgeTo, out int edgeStep))
+            AfterLayout(() => AfterLayout(() => _detailPanelBuilder.Layout.DevEdge(edgeOf, edgeSide == "left", edgeStep)));
+        if (Opt("height")?.Split(':') is [var heightOf, var heightTo] && int.TryParse(heightTo, out int newHeight))
+            AfterLayout(() => AfterLayout(() => _detailPanelBuilder.Layout.DevHeight(heightOf, newHeight)));
         // scale=<part>:<percent>[,<part>:<percent>] or reset: sizes of the window's parts, as Ctrl + mouse wheel sets them
         if (Opt("scale") is { Length: > 0 } scales)
             if (scales == "reset") ResetAllSizes();

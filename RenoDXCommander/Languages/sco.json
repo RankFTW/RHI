@@ -5707,5 +5707,7 @@
   "HSF Monitor is open and uses a file in this game's folder. Close its window, then try again.": "HSF Monitor is open an' uses a file in this game's folder. Shut its windae, then try again.",
   "HSF wasn't removed": "HSF wisnae removed",
   "In DirectX 12 games with HSF it only loads as version.dll.": "In DirectX 12 games wi' HSF it only loads as version.dll.",
-  "RTX 20 or newer, up to 6x. On RTX 20, 30 and 40 HSF unlocks this by itself (experimental).": "RTX 20 or newer, up tae 6x. On RTX 20, 30 an' 40 HSF unlocks this by itsel' (experimental)."
+  "RTX 20 or newer, up to 6x. On RTX 20, 30 and 40 HSF unlocks this by itself (experimental).": "RTX 20 or newer, up tae 6x. On RTX 20, 30 an' 40 HSF unlocks this by itsel' (experimental).",
+  "Drag to change the width. Hold Shift to move only this part of the line.": "Drag tae chynge the width. Haud Shift tae shift juist this pairt o the line.",
+  "Drag the bar if it's in the way.": "Drag the bar awa if it's in the road."
 }

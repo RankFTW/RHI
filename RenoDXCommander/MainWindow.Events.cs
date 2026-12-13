@@ -1031,12 +1031,12 @@ public sealed partial class MainWindow
     /// </summary>
     internal void UpdateDetailPanelWidth(double viewerWidth = -1)
     {
-        _detailPanelBuilder?.Layout.ArrangeCards(); // the cards beside the page take their width first
+        _detailPanelBuilder?.Layout.ArrangeBlocks(); // Spotlight's sections
         if (viewerWidth < 0) viewerWidth = DetailScrollViewer.ActualWidth;
         viewerWidth /= PageScale; // the page is laid out at its own size, then drawn scaled
         bool tabs = _detailPanelBuilder?.Layout.IsTabs == true;
         double maxWidth = tabs ? _detailPanelBuilder!.Layout.PageMax : 850;
-        DetailPanel.Padding = tabs ? new Thickness(32, 24, 32, 32 + _detailPanelBuilder!.Layout.EditBarRoom) : new Thickness(24, 18, 24, 24);
+        DetailPanel.Padding = tabs ? new Thickness(32, 24, 32, _detailPanelBuilder!.Layout.IsSpotlight ? DetailLayoutHost.PagePadding : 32) : new Thickness(24, 18, 24, 24);
         DetailPanel.Spacing = tabs ? 20 : 16;
         var available = viewerWidth - (tabs ? 0 : 48);
         DetailPanel.HorizontalAlignment = PageAlignment();

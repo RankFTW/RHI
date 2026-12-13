@@ -15,7 +15,7 @@
   - Keep RHI open until it's done. Your RHI settings and notes for the game stay, in case you install it again.
   - Also in RHI.Cli (`game uninstall "<game>"`) and the MCP server.
 - **Spotlight: keep your achievements on show.** The pin on the banner's achievements moves them into their own card beside the game page, always visible, with the progress bar, search, **Show hidden** and the full list. The pin on the card puts them back.
-  - With the page on the left the card is on its right; with the page on the right it's on its left. Drag the card's edge to change its width. In a narrow window it moves under the **Tune this game** tiles.
+  - It starts in a column on the right. With **Edit layout** you can put it anywhere and change its size.
   - Also in the games list's cog, under **Cards**.
 - **Spotlight: Time to beat card.** Shows how long a game takes beside its page: main story, main story with extras, and 100%, next to how long you've played it. Turn it on in the games list's cog, under **Cards**.
   - The times are averages from [IGDB](https://www.igdb.com)'s players, and the card says how many. Games IGDB doesn't know get a link that looks them up on HowLongToBeat in your browser.
@@ -30,8 +30,9 @@
   - **About the game**: description, release date, developer, genres and Steam reviews.
   - Also in RHI.Cli (`game activity|changes|news|about|notes "<game>"`) and the MCP server.
 - **Spotlight: lay out the game page your way.** Choose **Edit layout** in the games list's cog and drag any section where you want it: the banner, **What's installed**, **Tune this game** and every card.
-  - Drop a section above, below or beside another one, or beside the page, in up to four columns. A line shows where it will go. With nothing beside it, the page uses the space.
-  - Drag the lines to change the width of sections side by side, the height of the banner and most cards, and the width of the page. Double-click a line to go back to automatic.
+  - Drop a section above or below another one, beside just that one, or at the edge of a column to give it a column of its own from top to bottom. So the page can be in the middle with cards on both sides, and a tall card doesn't push the rest down. RHI shows where it will go.
+  - The banner can go anywhere too, also in a side column or under the other sections.
+  - Every section has its own width: drag the line beside it. Drag the line under the banner or a card for its height, and the line at the edge of the page for the page's width. Double-click a height or page line to go back to automatic. Heights snap to the bottom of the window and to the sections beside them.
   - Hide the sections you don't need and bring them back with **Add section**. **Undo** takes back one change at a time, and **Reset layout** starts over.
   - It works with a controller and the keyboard too. Your layout is used for every game. In a narrow window, sections side by side are shown under each other.
 - **Fully refresh one game.** Select a game, hold **Shift** and click the Refresh button. RHI asks first, then looks at only that game from scratch. Use it when a game shows the wrong things as installed, or the wrong engine, graphics API or DLSS files.

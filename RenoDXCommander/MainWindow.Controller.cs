@@ -415,7 +415,7 @@ public sealed partial class MainWindow
 
         if (ViewModel.CurrentPage == AppPage.GameView && _shelf != null && Content is UIElement root)
         {
-            if (PadCardsMove(dir, focused)) return;
+            if (PadBlockMove(dir, focused, root)) return;
             if (SideList)
             {
                 if (PadSideListMove(dir, focused, root)) return;
@@ -441,8 +441,7 @@ public sealed partial class MainWindow
                         break;
                 }
             }
-            if (!SideList && PadRowMove(dir, focused, root, includeShelf: true, DetailScrollViewer, skip: new[] { CardsBeside },
-                    atEdge: d => { if (_contentColumn != null && IsWithin(focused, _contentColumn)) PadToCards(d); })) return;
+            if (!SideList && PadRowMove(dir, focused, root, includeShelf: true, DetailScrollViewer)) return;
         }
 
         PadFocusNext(dir, xamlRoot.Content, skip: _footer);
@@ -790,7 +789,7 @@ public sealed partial class MainWindow
         else if (ViewModel.CurrentPage == AppPage.Settings) sv = FindChild<ScrollViewer>(SettingsPanel);
         else if (layout.IsPanelOpen && layout.PanelSheet != null)
             sv = FindVisibleScrollViewer(layout.PanelSheet);
-        else if (focused != null && layout.CardsHost is { } cards && IsWithin(focused, cards)) sv = layout.CardsScroller(focused);
+        else if (focused != null && layout.CardScroller(focused) is { } card) sv = card;
         else sv = DetailScrollViewer;
         if (sv == null) return;
         ShowPadHints(true);

@@ -214,7 +214,7 @@ public sealed partial class MainWindow
             (L("Left of the game page"), SpotlightListPosition.Left),
             (L("Right of the game page"), SpotlightListPosition.Right),
         }, v => v == settings.SpotlightListPosition, SetListPosition);
-        if (SideList || _detailPanelBuilder.Layout.CardsBeside)
+        if (SideList)
             Choice(L("Game page"), new[]
             {
                 (L("Centred"), SpotlightPageAlign.Center),
@@ -301,11 +301,9 @@ public sealed partial class MainWindow
         UpdateDetailPanelWidth();
     }
 
-    /// <summary>Where the game page sits: centred, except beside a side list when the user picked a side. With cards
-    /// beside it, it's against them (DetailLayoutHost.ArrangeCards places both).</summary>
+    /// <summary>Where the game page sits: centred, except beside a side list when the user picked a side.</summary>
     private HorizontalAlignment PageAlignment() =>
-        _detailPanelBuilder?.Layout is { CardsBeside: true } cards ? cards.CardsLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right
-        : !SideList ? HorizontalAlignment.Center
+        !SideList ? HorizontalAlignment.Center
         : ViewModel.Settings.SpotlightPageAlign switch
         {
             SpotlightPageAlign.Left => HorizontalAlignment.Left,
@@ -342,36 +340,40 @@ public sealed partial class MainWindow
         if (_sidebar != null && IsWithin(focused, _sidebar))
             return PadRowMove(dir, focused, root, includeShelf: true, DetailScrollViewer, skip: new[] { _contentColumn },
                 atEdge: d => { if (d == towardsPage) ToPage(); });
-        bool onPage = _contentColumn != null && IsWithin(focused, _contentColumn);
-        return PadRowMove(dir, focused, root, includeShelf: false, DetailScrollViewer, skip: new[] { _sidebar, CardsBeside },
-            atEdge: d => { if (onPage && !PadToCards(d) && d == towardsList) FocusShelf(); });
+        return PadRowMove(dir, focused, root, includeShelf: false, DetailScrollViewer, skip: new[] { _sidebar });
     }
 
-    /// <summary>The cards' column when it's beside the page (under the tiles it's part of the page's rows), else null.</summary>
-    private UIElement? CardsBeside => _detailPanelBuilder.Layout is { CardsBeside: true } l ? l.CardsHost : null;
-
-    /// <summary>Controller, past the page's edge: into the cards when they're on that side.</summary>
-    private bool PadToCards(FocusNavigationDirection dir)
+    /// <summary>
+    /// Controller with focus in one of the page's sections: by rows inside it, and past its edge to the section on that side.
+    /// With none there: the games list when it's on that side, else by rows over the window, the other sections left out
+    /// (they can be anywhere, so their rows don't line up).
+    /// </summary>
+    private bool PadBlockMove(FocusNavigationDirection dir, DependencyObject focused, UIElement root)
     {
-        if (CardsBeside is not { } cards) return false;
-        if (dir != (_detailPanelBuilder.Layout.CardsLeft ? FocusNavigationDirection.Left : FocusNavigationDirection.Right)) return false;
-        if (FocusManager.FindFirstFocusableElement(cards) is not Control first) return false;
-        PadFocus(first);
-        return true;
-    }
-
-    /// <summary>Controller with focus in the cards beside the page: rows inside them; past an edge = the page, or the list.</summary>
-    private bool PadCardsMove(FocusNavigationDirection dir, DependencyObject focused)
-    {
-        if (CardsBeside is not { } cards || !IsWithin(focused, cards)) return false;
-        bool left = _detailPanelBuilder.Layout.CardsLeft;
-        return PadRowMove(dir, focused, cards, includeShelf: false, _detailPanelBuilder.Layout.CardsScroller(focused), atEdge: d =>
+        var layout = _detailPanelBuilder.Layout;
+        if (layout.SectionOf(focused) is not { } section) return false;
+        bool moved = PadRowMove(dir, focused, section, includeShelf: false, null, atEdge: d =>
         {
-            if (d == (left ? FocusNavigationDirection.Right : FocusNavigationDirection.Left))
+            if (layout.SectionBeside(section, d) is { } next && CollectPadTargets(next, includeShelf: false, null) is { Count: > 0 } targets)
             {
-                if (_detailPanelBuilder.Layout.LaunchButton is { IsLoaded: true } launch) PadFocus(launch);
+                // Launch, else the control nearest to where focus comes from
+                var launch = targets.FirstOrDefault(t => ReferenceEquals(t.Element, layout.LaunchButton));
+                var from = BoundsIn(root, (FrameworkElement)focused) is { } f ? new Windows.Foundation.Point(f.X + f.Width / 2, f.Y + f.Height / 2) : default;
+                double Away(PadTarget t)
+                {
+                    if (BoundsIn(root, t.Element) is not { } b) return double.MaxValue;
+                    double x = Math.Max(0, Math.Max(b.Left - from.X, from.X - b.Right)), y = Math.Max(0, Math.Max(b.Top - from.Y, from.Y - b.Bottom));
+                    return d is FocusNavigationDirection.Left or FocusNavigationDirection.Right ? y * 4 + x : x + y * 4;
+                }
+                PadFocus((launch ?? targets.MinBy(Away)!).Element);
             }
-            else if (SideList && SideListRight != left) FocusShelf();
-        });
+            else if (d is FocusNavigationDirection.Left or FocusNavigationDirection.Right)
+            {
+                if (SideList && d == (SideListRight ? FocusNavigationDirection.Right : FocusNavigationDirection.Left)) FocusShelf();
+            }
+            else PadRowMove(d, focused, root, includeShelf: !SideList, DetailScrollViewer,
+                skip: layout.Sections.Where(s => !ReferenceEquals(s, section)).Append(SideList ? _sidebar : null).ToList());
+        }, edgeUpDown: true);
+        return moved;
     }
 }

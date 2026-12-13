@@ -1,7 +1,7 @@
 // DetailLayoutHost.LayoutEditor.Drag.cs -- moving a section while the layout is being edited: dragging its cover with
-// the mouse, or picking it up with A / Enter and choosing a place with the D-pad / arrow keys. A line shows where it
-// will go. The places come from Services/SpotlightBlockMath.cs; points are in the area that holds the page and the
-// column beside it (MainWindow.ContentColumn).
+// the mouse, or picking it up with A / Enter and choosing a place with the D-pad / arrow keys. A line or an area shows
+// where it will go. The places come from Services/SpotlightBlockMath.cs; points are in the area that holds the page
+// (MainWindow.ContentColumn).
 
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -17,14 +17,13 @@ namespace RenoDXCommander;
 
 internal sealed partial class DetailLayoutHost
 {
-    private const double MoveStart = 6, StripWidth = 96, ScrollZone = 70;
+    private const double MoveStart = 6, ScrollZone = 70;
 
     private string? _moveKey;             // the section being moved
     private bool _moveHeld;               // picked up with a controller or the keyboard, not the mouse
     private SpotlightBlockMath.Target? _moveTarget;
     private Point _moveAt;
     private Border? _moveLine, _moveName;
-    private readonly List<Border> _moveStrips = new();
     private DispatcherQueueTimer? _moveScrollTimer;
     private string? _lastCover;           // where Up from the edit bar goes back to
 
@@ -77,11 +76,12 @@ internal sealed partial class DetailLayoutHost
         cover.KeyDown += (s, e) => e.Handled = CoverKey(cover.Key, e.Key);
     }
 
+    private static bool IsDown(VirtualKey key) =>
+        Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+
     /// <summary>Keyboard on a section: Enter picks it up and puts it down, the arrow keys move, Delete hides.</summary>
     private bool CoverKey(string key, VirtualKey pressed)
     {
-        static bool Ctrl() => Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)
-            .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
         switch (pressed)
         {
             case VirtualKey.Enter or VirtualKey.Space: EditSelect(key); return true;
@@ -90,7 +90,7 @@ internal sealed partial class DetailLayoutHost
             case VirtualKey.Up: EditMove(0, -1); return true;
             case VirtualKey.Down: EditMove(0, 1); return true;
             case VirtualKey.Delete: ShowBlock(key, false); return true;
-            case VirtualKey.Z when Ctrl(): UndoEdit(); return true;
+            case VirtualKey.Z when IsDown(VirtualKey.Control): UndoEdit(); return true;
             default: return false;
         }
     }
@@ -104,10 +104,10 @@ internal sealed partial class DetailLayoutHost
         _moveKey = key;
         _moveHeld = held;
         root.Opacity = 0.45;
-        if (key != SpotlightPageLayout.Hero) AddStrips();
-        _moveLine = new Border { Background = TabsTheme.B(TabsTheme.Accent), CornerRadius = new CornerRadius(2), Visibility = Visibility.Collapsed };
+        _moveLine = new Border { BorderBrush = TabsTheme.B(TabsTheme.Accent), Visibility = Visibility.Collapsed };
         _editCanvas.Children.Add(_moveLine);
         if (held) return;
+        DimBar(true);
         _moveName = new Border
         {
             Background = TabsTheme.B(TabsTheme.PanelBg),
@@ -135,92 +135,41 @@ internal sealed partial class DetailLayoutHost
         _moveTarget = null;
         _moveScrollTimer?.Stop();
         _moveLine = _moveName = null;
-        _moveStrips.Clear();
         _editCanvas?.Children.Clear();
+        DimBar(false);
     }
 
-    /// <summary>With nothing beside the page, both its sides are places to drop: that starts the column there.</summary>
-    private void AddStrips()
+    /// <summary>The sections as they're on screen now, and the page: down to the end of what's visible.</summary>
+    private (List<SpotlightBlockMath.Block> Shown, Rect Page) OnScreen()
     {
-        if (_window.ContentColumn is not { } area || SideWanted) return;
-        if (!SpotlightCardsLayout.Arrange(area.ActualWidth, PageMaxWidth, 0, SpotlightPageAlign.Left, SpotlightListLayout.MinPageWidth).Beside) return;
-        foreach (bool left in new[] { true, false })
-        {
-            var strip = new Border
-            {
-                Width = StripWidth,
-                Height = Math.Max(0, area.ActualHeight - CardTop - EditBarRoom - CardBottom),
-                Background = TabsTheme.B(TabsTheme.PanelBg),
-                BorderBrush = TabsTheme.B(TabsTheme.Accent),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(12),
-                Padding = new Thickness(8),
-                Opacity = 0.92,
-                Child = new TextBlock
-                {
-                    Text = L("Beside the page"),
-                    FontSize = 13,
-                    TextWrapping = TextWrapping.Wrap,
-                    TextAlignment = TextAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = TabsTheme.B(TabsTheme.TextSecondary),
-                },
-            };
-            Canvas.SetLeft(strip, left ? 8 : area.ActualWidth - StripWidth - 8);
-            Canvas.SetTop(strip, CardTop);
-            _moveStrips.Add(strip);
-            _editCanvas!.Children.Add(strip);
-        }
+        if (_window.ContentColumn is not { } area || _pagePanel is not { IsLoaded: true } panel) return (new(), default);
+        var to = panel.TransformToVisual(area);
+        var page = to.TransformBounds(new Rect(0, 0, panel.ContentSize.Width, Math.Max(panel.ContentSize.Height, panel.Viewport)));
+        return (panel.Shown.Select(b => b with { Bounds = to.TransformBounds(b.Bounds) }).ToList(), page);
     }
 
-    /// <summary>The sections as they're on screen now.</summary>
-    private List<SpotlightBlockMath.Row> RowsOnScreen()
+    /// <summary>Every place the section can go now.</summary>
+    private List<SpotlightBlockMath.Target> Places(string key, List<SpotlightBlockMath.Block> shown, Rect page)
     {
-        var rows = new List<SpotlightBlockMath.Row>();
-        if (_window.ContentColumn is not { } area) return rows;
-        void Add(BlockPanel? panel, double scale)
-        {
-            if (panel is not { IsLoaded: true }) return;
-            var to = panel.TransformToVisual(area);
-            foreach (var (row, bounds, _) in panel.ShownRows)
-            {
-                var columns = new List<IReadOnlyList<SpotlightBlockMath.Block>>();
-                foreach (var column in row.Columns)
-                {
-                    var blocks = new List<SpotlightBlockMath.Block>();
-                    foreach (var item in column.Items)
-                        if (panel.PlaceOf(item.Key) is { } place) blocks.Add(new(item.Key, to.TransformBounds(place)));
-                    if (blocks.Count > 0) columns.Add(blocks);
-                }
-                if (columns.Count > 0) rows.Add(new(to.TransformBounds(bounds), columns, row.Side, scale));
-            }
-        }
-        Add(_pagePanel, _window.PageScale);
-        if (CardsBeside && _cardsHost != null)
-        {
-            int at = rows.Count;
-            Add(_sidePanel, 1);
-            // Also the empty space under the sections, and beside them up to the edge of the window
-            if (rows.Count > at)
-            {
-                var r = BoundsIn(area, _cardsHost);
-                double left = CardsLeft ? 0 : r.Left, right = CardsLeft ? r.Right : Math.Max(r.Right, area.ActualWidth);
-                rows[at] = rows[at] with { Bounds = new Rect(left, r.Y, right - left, r.Height), Room = SideRoom };
-            }
-        }
-        foreach (var strip in _moveStrips)
-            rows.Insert(0, new(new Rect(Canvas.GetLeft(strip), Canvas.GetTop(strip), strip.Width, strip.Height),
-                new[] { Array.Empty<SpotlightBlockMath.Block>() }, Side: true));
-        return rows;
+        if (_pagePanel == null || shown.Count == 0) return new();
+        var layout = SettledCopy();
+        var least = LeastUnits(_pagePanel.ContentSize.Width);
+        return SpotlightBlockMath.Targets(shown, key, page, GapOnScreen, PageIsNarrow,
+            t => layout.Clone().Move(key, t.Drop, t.Anchor, BlockShown, least, t.X, t.W));
     }
 
-    /// <summary>How wide the columns beside the page can be together, with the page at its narrowest.</summary>
-    private double SideRoom => (_window.ContentColumn?.ActualWidth ?? 0) - SpotlightListLayout.MinPageWidth - SpotlightCardsLayout.Edge;
+    /// <summary>The layout, made to say what's on screen now (SpotlightPageLayout.Settle): what a change starts from.</summary>
+    private SpotlightPageLayout SettledCopy()
+    {
+        var layout = PageLayout.Clone();
+        if (!PageIsNarrow) layout.Settle(k => _pagePanel!.PlaceOf(k)?.Top, BlockShown);
+        return layout;
+    }
 
     private static Rect BoundsIn(UIElement area, FrameworkElement e) =>
         e.TransformToVisual(area).TransformBounds(new Rect(0, 0, e.ActualWidth, e.ActualHeight));
 
-    private double RowGapOnScreen => (_pagePanel?.RowGap ?? 20) * _window.PageScale;
+    private double GapOnScreen => BlockPanel.Gap * _window.PageScale;
 
     private void ShowTarget(SpotlightBlockMath.Target? target)
     {
@@ -228,6 +177,11 @@ internal sealed partial class DetailLayoutHost
         if (_moveLine == null) return;
         _moveLine.Visibility = target == null ? Visibility.Collapsed : Visibility.Visible;
         if (target == null) return;
+        // A thin line between sections, or the area it gets
+        bool line = Math.Min(target.Line.Width, target.Line.Height) < 12;
+        _moveLine.Background = TabsTheme.B(line ? TabsTheme.Accent : "#407AACDD");
+        _moveLine.BorderThickness = new Thickness(line ? 0 : 2);
+        _moveLine.CornerRadius = new CornerRadius(line ? 2 : 16);
         _moveLine.Width = target.Line.Width;
         _moveLine.Height = target.Line.Height;
         Canvas.SetLeft(_moveLine, target.Line.X);
@@ -244,7 +198,8 @@ internal sealed partial class DetailLayoutHost
             Canvas.SetLeft(_moveName, at.X + 14);
             Canvas.SetTop(_moveName, at.Y + 12);
         }
-        ShowTarget(SpotlightBlockMath.TargetAt(RowsOnScreen(), _moveKey, at, RowGapOnScreen));
+        var (shown, page) = OnScreen();
+        ShowTarget(SpotlightBlockMath.TargetAt(Places(_moveKey, shown, page), shown, _moveKey, at, page, GapOnScreen));
         // Near the top or bottom of the page it scrolls
         if (_moveScrollTimer == null)
         {
@@ -281,35 +236,13 @@ internal sealed partial class DetailLayoutHost
 
     private void MoveBlock(string key, SpotlightBlockMath.Target target)
     {
+        if (_pagePanel == null) return;
         var before = EditStateNow();
-        var widths = before.CardsWidth > 0 ? PageLayout.SideWidths(before.CardsWidth) : null;
-        if (!PageLayout.Move(key, target.Drop, target.Anchor)) return;
-        if (widths != null) KeepSideWidths(key, widths);
-        if (target.Drop == SpotlightDrop.Side && _window.ContentColumn is { } area)
-        {
-            // A new column at one side: the page goes against the other
-            var settings = _window.ViewModel.Settings;
-            if (target.Line.X < area.ActualWidth / 2) settings.SpotlightPageAlign = SpotlightPageAlign.Right;
-            else if (settings.SpotlightPageAlign == SpotlightPageAlign.Right) settings.SpotlightPageAlign = SpotlightPageAlign.Left;
-        }
-        PageLayoutChanged();
+        var layout = SettledCopy();
+        if (!layout.Move(key, target.Drop, target.Anchor, BlockShown, LeastUnits(_pagePanel.ContentSize.Width), target.X, target.W)) return;
+        UseLayout(layout);
         EditDone(before, $"{key} {target.Drop} {target.Anchor}");
-        if (_covers.TryGetValue(key, out var cover))
-            _window.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => cover.StartBringIntoView());
-    }
-
-    /// <summary>After a move: the columns beside the page keep the width they had, and a new one gets its own, from the free space there when there's enough.</summary>
-    private void KeepSideWidths(string moved, Dictionary<SpotlightPageLayout.Column, double> before)
-    {
-        var now = PageLayout.Side;
-        if (before.Count == 0 || now.Count == 0 || (now.Count == before.Count && now.All(before.ContainsKey))) return;
-        // It was a column of its own and only changed places: the same width again
-        double? own = before.Where(b => b.Key.Keys.Count == 0).Select(b => (double?)b.Value).FirstOrDefault();
-        double usual = before.Values.Average(), free = _cardsPlace.Spare - SpotlightPageLayout.SideGap;
-        double added = own ?? Math.Max(SpotlightCardsLayout.MinWidth, Math.Min(usual, free));
-        _window.ViewModel.Settings.SpotlightCardsWidth = Math.Round(PageLayout.SetSideWidths(
-            now.ToDictionary(c => c, c => before.TryGetValue(c, out var width) ? width : added)));
-        CrashReporter.Log($"[DetailLayoutHost.LayoutEditor] {moved}: {now.Count} column(s) beside the page, {_window.ViewModel.Settings.SpotlightCardsWidth:0} wide");
+        _window.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (_covers.TryGetValue(key, out var cover)) cover.StartBringIntoView(); });
     }
 
     /// <summary>Dev screenshots: what dragging a section to a point does (MainWindow.DevScreenshot).</summary>
@@ -319,6 +252,28 @@ internal sealed partial class DetailLayoutHost
         DragTo(to);
         CrashReporter.Log($"[DetailLayoutHost.DevDrag] {key} at {to.X:0},{to.Y:0}: {_moveTarget}");
         if (drop) DropMoved();
+    }
+
+    /// <summary>Dev screenshots: what dragging a section's left or right edge to a step of the page (0-96) does.</summary>
+    internal void DevEdge(string key, bool left, int to)
+    {
+        if (!_editing || _pagePanel == null) return;
+        var before = EditStateNow();
+        DragEdge(SettledCopy().ToString(), key, left, to, PlacesNow(_pagePanel));
+        EditDone(before, key + " width");
+        _window.UpdateDetailPanelWidth();
+    }
+
+    /// <summary>Dev screenshots: what dragging a section's bottom edge to this height does, snapping included.</summary>
+    internal void DevHeight(string key, double height)
+    {
+        if (!_editing || _pagePanel == null) return;
+        var before = EditStateNow();
+        SetBlockHeight(key, SpotlightBlockMath.SnapHeight(_pagePanel.Shown, key, height, BlockPanel.Gap, _pagePanel.Viewport, SnapNear));
+        EditDone(before, key + " height");
+        _window.UpdateDetailPanelWidth();
+        _window.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => CrashReporter.Log(
+            $"[DetailLayoutHost.DevHeight] Page ends at {_pagePanel.ContentSize.Height:0.#} of {_pagePanel.Viewport:0.#}, scrolls {_window.DetailScrollViewer.ScrollableHeight:0.#}"));
     }
 
     /// <summary>Dev screenshots: what a button on the bar does. "undo", "reset", "add" (opens the menu), "add:&lt;section&gt;", "hide:&lt;section&gt;".</summary>
@@ -386,12 +341,13 @@ internal sealed partial class DetailLayoutHost
     private void MoveHeld(Grid area, int dx, int dy)
     {
         if (_moveKey is not { } key || !_covers.TryGetValue(key, out var cover)) return;
-        var places = SpotlightBlockMath.Targets(RowsOnScreen(), key, RowGapOnScreen);
+        var (shown, onScreen) = OnScreen();
+        var places = Places(key, shown, onScreen);
         int next = SpotlightBlockMath.Next(places.Select(p => p.Line).ToList(), _moveTarget?.Line ?? BoundsIn(area, cover), dx, dy);
         if (next < 0) return;
         var place = places[next];
         ShowTarget(place);
-        if (place.Drop == SpotlightDrop.Side || (CardsBeside && place.Anchor != null && PageLayout.IsInSide(place.Anchor))) return;
+        if (place.Drop is SpotlightDrop.ColumnLeft or SpotlightDrop.ColumnRight) return; // all the way down the page
         // Scroll the line into view, then find it again where it is now
         var page = _window.DetailScrollViewer;
         double y = place.Line.Y + Math.Min(place.Line.Height, 80) / 2, bottom = page.ActualHeight - EditBarRoom - ScrollZone;
@@ -400,8 +356,8 @@ internal sealed partial class DetailLayoutHost
         if (Math.Abs(to - page.VerticalOffset) < 1) return;
         page.ChangeView(null, to, null, disableAnimation: true);
         page.UpdateLayout();
-        ShowTarget(SpotlightBlockMath.Targets(RowsOnScreen(), key, RowGapOnScreen)
-            .FirstOrDefault(t => t.Drop == place.Drop && t.Anchor == place.Anchor));
+        (shown, onScreen) = OnScreen();
+        ShowTarget(Places(key, shown, onScreen).FirstOrDefault(t => t.Drop == place.Drop && t.Anchor == place.Anchor && t.X == place.X));
     }
 
     private List<Control> BarButtons() =>

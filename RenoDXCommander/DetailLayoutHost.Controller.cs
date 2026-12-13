@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using RenoDXCommander.Services;
 
 namespace RenoDXCommander;
 
@@ -23,6 +24,33 @@ internal sealed partial class DetailLayoutHost
     /// <summary>The ⚙ a Tabs in-place cog was opened from (focus goes back to it on close).</summary>
     internal Button? InlineCogAnchor => _inlineAnchor;
     internal Button? LaunchButton => _hLaunchBtn;
+
+    /// <summary>Spotlight's sections on show.</summary>
+    internal IEnumerable<UIElement> Sections => SpotlightPageLayout.Keys.Where(BlockShown).Select(k => (UIElement)BlockRoot(k)!);
+
+    /// <summary>The section of Spotlight's page an element is in, if any.</summary>
+    internal FrameworkElement? SectionOf(DependencyObject element)
+    {
+        if (!IsSpotlight || _pagePanel == null) return null;
+        for (DependencyObject? d = element; d != null; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
+            if (d is FrameworkElement e && ReferenceEquals(e.Parent, _pagePanel)) return e;
+        return null;
+    }
+
+    /// <summary>The nearest section in a direction from another one, with something to focus.</summary>
+    internal FrameworkElement? SectionBeside(FrameworkElement section, FocusNavigationDirection dir)
+    {
+        if (_pagePanel == null || SpotlightPageLayout.Keys.FirstOrDefault(k => ReferenceEquals(BlockRoot(k), section)) is not { } key
+            || _pagePanel.PlaceOf(key) is not { } from) return null;
+        var others = _pagePanel.Shown.Where(b => b.Key != key && BlockRoot(b.Key) is { } e && FocusManager.FindFirstFocusableElement(e) != null).ToList();
+        // Up and Down only count what's really above or below, Left and Right what's level with it
+        bool across = dir is FocusNavigationDirection.Left or FocusNavigationDirection.Right;
+        others = others.Where(b => across ? b.Bounds.Top < from.Bottom && from.Top < b.Bounds.Bottom : b.Bounds.Left < from.Right && from.Left < b.Bounds.Right).ToList();
+        int next = SpotlightBlockMath.Next(others.Select(b => b.Bounds).ToList(), from,
+            dir == FocusNavigationDirection.Left ? -1 : dir == FocusNavigationDirection.Right ? 1 : 0,
+            dir == FocusNavigationDirection.Up ? -1 : dir == FocusNavigationDirection.Down ? 1 : 0);
+        return next < 0 ? null : BlockRoot(others[next].Key);
+    }
 
     /// <summary>The first control in the panel: the cog's settings when one is open, else the section.</summary>
     internal DependencyObject? FirstInPanel()
