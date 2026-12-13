@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.10 Beta 4
+## v2.9.6.10 Beta 5
 
 ### New
 - **Uninstall games from RHI.** Right-click a game and choose **Uninstall game…**. RHI uninstalls the game and its components, takes it off the list and moves the game folder to the Recycle Bin.
@@ -74,6 +74,7 @@
 - **UE-Extended DB supports Proxy_Revert_State and multi-entry INI overrides.** `RenoDXdb-unreal.json` entries (and the RHIDB Editor) can now configure `Proxy_Revert_State` (`0` Off / `1` On) and multiple `[renodx]` upgrade/flag keys per Unreal Engine game, applied automatically during UE-Extended installs.
 - **Direct download links & wiki links in Available Mods.** Clicking a tick in **Available Mods** now downloads the mod file directly (including generic UE-Extended, Unity and Source addons, instead of opening the RenoDX wiki page), while the counts at the top (**RenoDX Mods**, **Luma Mods**, **Ultra+ Mods**) are now clickable links to each wiki/games page.
 - **Merged combined multi-game entries in Available Mods.** Combined wiki listings (such as *Borderlands 2 & The Pre-Sequel* / *Borderlands 2 and The Pre-Sequel*, *Metro Redux*, and *Dishonored 2 + Death of the Outsider*) are now expanded and merged into their individual game rows so each game shows both RenoDX and Luma availability cleanly without duplicate combined rows (thanks to S1l3ntSN00P).
+- **HSF 0.12 no longer needs Universal MFG Unlocker.** HSF now unlocks RTX 20, 30 and 40 cards by itself (experimental), and its XeMFG engine runs 2x to 6x on its own. Installing HSF no longer asks about the unlocker, and the HSF ⚙ and tooltips match. You can still add the unlocker from its own row in **Extras**; HSF then leaves the job to it.
 
 ### Bug Fixes
 - Fixed the **DOF Fix** tile and the **Open config folder** link sometimes missing from a game's page in Spotlight and Tabs when RHI had opened on a game without them.
@@ -83,6 +84,7 @@
 - **Stopped old hidden DLSS5 / Neural Rendering addon selections from re-deploying.** Games that had `DLSS5 Tool` (`renodx-dlss5.addon64`) or other Neural Rendering / Extras addons saved in their per-game addon list from an older RHI version kept getting re-deployed on every sync even though those addons are no longer shown in the Addon Picker. RHI now skips all picker-hidden addons during addon sync and cleans up stale copies where Neural Rendering isn't installed (thanks to temporo).
 - **RTX Video now falls back cleanly after uninstalling the NVIDIA App.** Uninstalling the NVIDIA App (while RHI was running, or when the uninstaller left a broken `NvCpl.dll` behind) could leave **Settings › Displays › RTX Video** reporting the GPU as unsupported instead of falling back to the driver's own `nvcpl.dll`. RHI now detects when the NVIDIA App is removed or its DLL stops working and automatically switches to the driver fallback (including `DriverStore` lookup on DCH drivers).
 - Fixed Epic games not launching from RHI, with no message, when the Epic launcher was running as administrator. In Admin Mode RHI also no longer starts the launcher with admin rights.
+- Fixed HSF failing to reinstall, or only updating partly, while its new **HSF Monitor** window was open. RHI now updates everything else and replaces the window's file once it's closed. Removing HSF asks you to close the window first.
 
 ### Manifest Updates
 - **BioShock: Legacy Edition** and **BioShock 2: Legacy Edition** now use the Luma mods for *BioShock Remastered* and *BioShock 2 Remastered*.

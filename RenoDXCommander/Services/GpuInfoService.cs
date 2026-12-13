@@ -88,9 +88,6 @@ public static class GpuInfoService
         _ => "not RTX",
     };
 
-    /// <summary>True for cards that need Universal MFG Unlocker for frame generation beyond 2x (RTX 40) or at all (RTX 20 / 30).</summary>
-    public static bool NeedsMfgUnlocker(GpuFamily f) => f is GpuFamily.Rtx20 or GpuFamily.Rtx30 or GpuFamily.Rtx40;
-
     /// <summary>
     /// The card that matters when there are several (the newest RTX), or null when no NVIDIA card was found.
     /// </summary>

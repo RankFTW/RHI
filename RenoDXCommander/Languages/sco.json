@@ -5697,5 +5697,15 @@
   "{0} removed": "{0} taen aff",
   "{0} updated": "{0} updated",
   "{0}, {1}% of {2}": "{0}, {1}% o {2}",
-  "{0}: not played": "{0}: no played"
+  "{0}: not played": "{0}: no played",
+  "Close HSF Monitor": "Shut HSF Monitor",
+  "DLSS-G: NVIDIA's frame generation. XeMFG: Intel's XeSS frame generation run inside DLSS-G, 2x to 6x. If XeMFG can't start, HSF falls back to DLSS-G and its overlay says DLSS-G (XEMFG FAILED); HSF.log says why.": "DLSS-G: NVIDIA's frame generation. XeMFG: Intel's XeSS frame generation run inside DLSS-G, 2x tae 6x. If XeMFG cannae start, HSF fa's back tae DLSS-G an' its overlay says DLSS-G (XEMFG FAILED); HSF.log says why.",
+  "Graphics card: {0}. HSF unlocks up to 6x on it by itself (experimental); no other mod is needed.": "Graphics card: {0}. HSF unlocks up tae 6x on it by itsel' (experimental); nae ither mod is needed.",
+  "Graphics card: {0}. It does up to 6x by itself.": "Graphics card: {0}. It dis up tae 6x by itsel'.",
+  "HSF 0.12 and newer don't need this: HSF unlocks RTX 20, 30 and 40 cards by itself. While the unlocker is installed, HSF leaves the job to it.": "HSF 0.12 an' newer dinnae need this: HSF unlocks RTX 20, 30 an' 40 cards by itsel'. While the unlocker is installed, HSF leaves the job tae it.",
+  "HSF is installed, but HSF Monitor is open, so its window stays on the old version for now. Close it and RHI updates it at its next check.": "HSF is installed, but HSF Monitor is open, so its windae stays on the auld version fur noo. Shut it an' RHI updates it at its next check.",
+  "HSF Monitor is open and uses a file in this game's folder. Close its window, then try again.": "HSF Monitor is open an' uses a file in this game's folder. Shut its windae, then try again.",
+  "HSF wasn't removed": "HSF wisnae removed",
+  "In DirectX 12 games with HSF it only loads as version.dll.": "In DirectX 12 games wi' HSF it only loads as version.dll.",
+  "RTX 20 or newer, up to 6x. On RTX 20, 30 and 40 HSF unlocks this by itself (experimental).": "RTX 20 or newer, up tae 6x. On RTX 20, 30 an' 40 HSF unlocks this by itsel' (experimental)."
 }

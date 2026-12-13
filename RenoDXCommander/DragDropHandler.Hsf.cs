@@ -1,7 +1,7 @@
 // DragDropHandler.Hsf.cs: an HSF test build (a zip shared on Discord, holding hsf.addon64 / hsf.addon32 and
 // HSF_streamline\) dropped on RHI. No buttons for this on purpose: drag and drop only. The build goes into the game
 // the user picks (the selected one by default) through MainViewModel.InstallHsfBetaAsync, and RHI keeps it until the
-// next HSF release (HsfService.Beta.cs). Builds set to XeMFG are offered Universal MFG Unlocker on every card.
+// next HSF release (HsfService.Beta.cs).
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -64,15 +64,6 @@ public partial class DragDropHandler
             _window.ShowStatusBarMessage(L("The HSF build wasn't installed"), TimeSpan.FromSeconds(6));
             await ShowDropMessageAsync(L("The HSF build wasn't installed"), error);
             return false;
-        }
-
-        // A build set to XeMFG needs the unlocker for more than 2x on every card (asks only when neither unlocker is in)
-        if (MainViewModel.HsfXeMfgNeedsUnlocker(card))
-        {
-            var builder = _window.DetailPanelBuilderInstance;
-            var mfg = await builder.AskHsfMfgUnlockerAsync(card, xamlRoot);
-            if (mfg.Install && await _window.ViewModel.InstallMfgForHsfAsync(card, mfg.ProxyName) is { } mfgError)
-                await ShowDropMessageAsync(L("Universal MFG Unlocker wasn't installed"), mfgError);
         }
 
         _window.ShowStatusBarMessage(L("HSF build {0} installed in {1}", label, card.GameName), TimeSpan.FromSeconds(8));

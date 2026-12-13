@@ -2,7 +2,7 @@
 // (default), xemfg = Intel's XeSS frame generation run inside DLSS-G (experimental; from the XeMFG test build,
 // Nov 2026). HSF applies it at the next launch; its own menu (FG ENGINE) writes the same key. XeMFG needs Intel's
 // libxess_fg.dll 1.3.1.78 and libxell.dll beside HSF.ini (test build) or in HSF_streamline\ (as releases will ship
-// them), and Universal MFG Unlocker for 3x to 6x on every RTX card. Without the unlocker it runs at 2x.
+// them). 3x to 6x needs no unlocker since HSF 0.12 (before, Universal MFG Unlocker on every RTX card).
 
 namespace RenoDXCommander.Services;
 

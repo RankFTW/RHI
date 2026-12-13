@@ -487,7 +487,7 @@ public partial class DetailPanelBuilder
                     UninstallUalCore(card, _auxInstallService.FindRecord(gn, installPath, UltimateAsiLoaderService.AddonType)?.InstalledAs);
                     break;
                 case TuneExtraIds.Hsf:
-                    await UninstallHsfCoreAsync(card);
+                    result = await UninstallHsfCoreAsync(card);
                     break;
                 case TuneExtraIds.RtxEncore:
                 {

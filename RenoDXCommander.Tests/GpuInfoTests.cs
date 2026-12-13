@@ -33,16 +33,6 @@ public class GpuInfoTests
     public void FromName(string? name, GpuFamily expected) =>
         Assert.Equal(expected, GpuInfoService.FromName(name));
 
-    [Theory]
-    [InlineData(GpuFamily.Rtx20, true)]
-    [InlineData(GpuFamily.Rtx30, true)]
-    [InlineData(GpuFamily.Rtx40, true)]
-    [InlineData(GpuFamily.Rtx50, false)]
-    [InlineData(GpuFamily.Newer, false)]
-    [InlineData(GpuFamily.NotRtx, false)]
-    public void NeedsMfgUnlocker(GpuFamily family, bool expected) =>
-        Assert.Equal(expected, GpuInfoService.NeedsMfgUnlocker(family));
-
     [Fact]
     public void Primary_PicksTheNewestRtxCard()
     {

@@ -584,6 +584,9 @@ public partial class DetailPanelBuilder
                         ? L("Installed in HSF_streamline\\mods: HSF's helper loads the unlocker from there (32-bit games). "
                           + "Pick the multiplier in HSF's tab in ReShade's overlay. Removing HSF removes this copy too.")
                         : L("HSF is installed in this game. Pick the multiplier in HSF's tab in ReShade's overlay."));
+                    cog.AddNote(L("HSF 0.12 and newer don't need this: HSF unlocks RTX 20, 30 and 40 cards by itself. While the unlocker is installed, HSF leaves the job to it."));
+                    if (!card.Is32Bit)
+                        cog.AddNote(L("In DirectX 12 games with HSF it only loads as version.dll."));
                     cog.AddNote(L("No RTXMFG-XeSS folder: HSF's frame generation is DLSS, so XeMFG isn't used."));
                 }
 
@@ -687,7 +690,7 @@ public partial class DetailPanelBuilder
         if ((liveInstalled && Rtx40MfgService.IsHsfModsInstall(liveDllName)) || (hasHsf && card.Is32Bit))
         {
             Busy();
-            var hsfError = await vm.InstallMfgForHsfAsync(card, null);
+            var hsfError = await vm.InstallMfgForHsfAsync(card);
             if (hsfError != null) CrashReporter.Log($"[BuildRtx40MfgRow] HSF mods reinstall failed — {hsfError}");
             RequestExtrasRebuild(card);
             return hsfError;
