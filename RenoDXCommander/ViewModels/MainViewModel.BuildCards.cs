@@ -274,6 +274,10 @@ public partial class MainViewModel
         var newAddonFileCache = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var safeAddonCache = new ConcurrentDictionary<string, bool>(addonCache, StringComparer.OrdinalIgnoreCase);
         var cardBag = new ConcurrentBag<GameCardViewModel>();
+        // Settings the loop below finds out. It must not write to the shared sets and dictionaries itself: the other
+        // games read them at the same moment, and that can throw and end the whole scan. Saved after the loop.
+        var foundUeExtended = new ConcurrentBag<string>();
+        var foundLiliumHdr = new ConcurrentBag<(string Name, string Store)>();
 
         var slowGameThresholdMs = 500; // Log games that take longer than this
         var gameTimings = new ConcurrentBag<(string name, long ms)>();
@@ -593,7 +597,7 @@ public partial class MainViewModel
                 };
                 // Persist preference if it was detected from disk or the game is native HDR
                 if (UeExtendedFile.Equals(addonName, StringComparison.OrdinalIgnoreCase) || isNativeHdr)
-                    _ueExtendedGames.Add(game.Name);
+                    foundUeExtended.Add(game.Name);
             }
             // UE-Extended whitelist games that have no engine detected — force them to use UE-Extended
             else if (useUeExt && effectiveMod == null)
@@ -608,7 +612,7 @@ public partial class MainViewModel
                 };
                 fallback = effectiveMod;
                 if (isNativeHdr)
-                    _ueExtendedGames.Add(game.Name);
+                    foundUeExtended.Add(game.Name);
             }
 
             // UE-Extended whitelist supersedes Nexus/Discord external links — force installable
@@ -1328,7 +1332,7 @@ public partial class MainViewModel
                     // so the global setting can no longer cause a wrong-variant update.
                     var existingOverride = GetDxvkVariantOverride(game.Name, game.Source ?? "");
                     if (existingOverride == null && dxvkRec.IsLiliumHdrMode)
-                        SetDxvkVariantOverride(game.Name, "LiliumHdr", game.Source ?? "");
+                        foundLiliumHdr.Add((game.Name, game.Source ?? ""));
 
                     // Direct DX9 mode (any variant): game runs Vulkan via DXVK.
                     // Keep the original native API in DetectedApis so it still shows in
@@ -1570,7 +1574,7 @@ public partial class MainViewModel
                 && (engine == EngineType.Unreal || engine == EngineType.UnrealLegacy || newCard.EngineHint?.Contains("Unreal") == true)
                 && (newCard.GraphicsApi == GraphicsApiType.DirectX11
                     || newCard.DetectedApis.Contains(GraphicsApiType.DirectX11))
-                && (!IsUe5OrHigher(game.Name) || hasUserApiOverride))
+                && (!IsUe5OrHigher(game.Name, installPath) || hasUserApiOverride))
             {
                 // Check if the wiki entry explicitly blocks this game (⛔ DLSS/FSR AND no HDR either)
                 bool lumaBlocked = _lumaGenericEntries.TryGetValue(game.Name, out var blockCheck)
@@ -1686,6 +1690,9 @@ public partial class MainViewModel
         {
             _dlssStreamlineService.EndScanBatch();
         }
+
+        foreach (var name in foundUeExtended) _ueExtendedGames.Add(name);
+        foreach (var (name, store) in foundLiliumHdr) SetDxvkVariantOverride(name, "LiliumHdr", store);
 
         cards.AddRange(cardBag);
 

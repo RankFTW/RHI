@@ -18,7 +18,7 @@ public sealed partial class MainWindow
     private string? GameRefreshBlock(GameCardViewModel card)
     {
         if (card.IsRunning) return L("{0} is running. Close it and try again.", card.GameName);
-        if (_tuneBusyGames.Contains(MainViewModel.DisplayModeKey(card)) || card.IsInstalling || card.RsIsInstalling || card.DxvkIsInstalling)
+        if (_tuneBusyGames.Contains(MainViewModel.DisplayModeKey(card)) || card.InstallingParts != CardParts.None)
             return L("RHI is still working on {0}. Try again when it's done.", card.GameName);
         return null;
     }

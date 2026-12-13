@@ -466,7 +466,7 @@ public partial class MainViewModel
 
         // Remove manual entries and the corresponding card
         _manualGames.RemoveAll(g => g.Name.Equals(card.GameName, StringComparison.OrdinalIgnoreCase));
-        _allCards.RemoveAll(c => c.IsManuallyAdded && c.GameName.Equals(card.GameName, StringComparison.OrdinalIgnoreCase));
+        _allCards = _allCards.Where(c => !(c.IsManuallyAdded && c.GameName.Equals(card.GameName, StringComparison.OrdinalIgnoreCase))).ToList();
         SaveLibrary();
         _filterViewModel.SetAllCards(_allCards);
         _filterViewModel.ApplyFilter();
@@ -869,9 +869,8 @@ public partial class MainViewModel
 
         ApplyGyro4AllRecord(card, Gyro4AllSvc.GetRecords());
 
-        _allCards.Add(card);
         card.DispatcherQueue = DispatcherQueue;  // Set dispatcher for newly added card
-        _allCards = _allCards.OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase).ToList();
+        _allCards = _allCards.Append(card).OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase).ToList();
         SaveLibrary();
         _filterViewModel.SetAllCards(_allCards);
         _filterViewModel.ApplyFilter();

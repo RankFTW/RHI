@@ -21,8 +21,8 @@ public class AutoUpdateService
     // so that we don't create a circular DI dependency.
     private MainViewModel? _viewModel;
 
-    // Cards whose update was deferred because the game was running.
-    // Simple string key "GameName|Source|Component" so we know what to retry.
+    // Updates deferred because the game was running. By name, not by card: Refresh replaces the cards, and an old one
+    // never hears that its game closed or that the component was removed meanwhile.
     private readonly System.Collections.Concurrent.ConcurrentQueue<RetryEntry> _retryQueue = new();
 
     // 60-second polling timer — null until at least one entry enters the retry queue.
@@ -42,7 +42,7 @@ public class AutoUpdateService
         _retryQueue.Clear();
     }
 
-    private record RetryEntry(GameCardViewModel Card, string Component);
+    internal readonly record struct RetryEntry(Models.GameKey Game, string Component);
 
     public AutoUpdateService(ICrashReporter crashReporter, SettingsViewModel settings)
     {
@@ -89,6 +89,8 @@ public class AutoUpdateService
             // Run on background thread — the UpdateAll* methods internally dispatch
             // property changes to the UI thread via DispatcherQueue.TryEnqueue().
             await RunUpdatePassAsync().ConfigureAwait(false);
+            // If anything was deferred, start the retry watcher.
+            if (!_retryQueue.IsEmpty) EnsureRetryTimerRunning();
             SaveLibraryIfUpdated();
             _crashReporter.Log("[AutoUpdateService] Silent auto-update pass complete");
         }
@@ -113,32 +115,17 @@ public class AutoUpdateService
         var cards = vm.AllCards.ToList();
 
         // ── RenoDX ──────────────────────────────────────────────────────────────
-        await UpdateComponentAsync("RenoDX", cards.Where(c =>
-                c.Status == Models.GameStatus.UpdateAvailable
-                && !c.IsHidden
-                && !c.ExcludeFromUpdateAllRenoDx
-                && !c.IsExternalOnly
-                && !string.IsNullOrEmpty(c.InstallPath)),
+        await UpdateComponentAsync("RenoDX", cards.Where(c => IsWanted(c, "RenoDX")),
             batch => vm.UpdateAllRenoDxAsync(batch)).ConfigureAwait(false);
 
         // ── ReShade (per-game DLL) ──────────────────────────────────────────────
         // Only outdated games: the manual Update All reinstalls into every ReShade game.
-        await UpdateComponentAsync("ReShade", cards.Where(c =>
-                c.RsStatus == Models.GameStatus.UpdateAvailable
-                && !c.IsHidden
-                && !c.ExcludeFromUpdateAllReShade
-                && !c.RequiresVulkanInstall
-                && !string.IsNullOrEmpty(c.InstallPath)),
+        await UpdateComponentAsync("ReShade", cards.Where(c => IsWanted(c, "ReShade") && !c.RequiresVulkanInstall),
             batch => vm.UpdateAllReShadeAsync(batch)).ConfigureAwait(false);
 
         // ── ReShade (Vulkan) ────────────────────────────────────────────────────
         // One global layer shared by every Vulkan game: update it only when none is running.
-        var vulkanOutdated = cards.Where(c =>
-            c.RsStatus == Models.GameStatus.UpdateAvailable
-            && !c.IsHidden
-            && !c.ExcludeFromUpdateAllReShade
-            && c.RequiresVulkanInstall
-            && !string.IsNullOrEmpty(c.InstallPath)).ToList();
+        var vulkanOutdated = cards.Where(c => IsWanted(c, "ReShade") && c.RequiresVulkanInstall).ToList();
 
         if (vulkanOutdated.Count > 0)
         {
@@ -149,71 +136,39 @@ public class AutoUpdateService
             }
             else
             {
-                await TryUpdateAsync("ReShade (Vulkan)", vulkanOutdated,
+                await TryUpdateAsync("ReShade", vulkanOutdated,
                     () => vm.UpdateAllReShadeAsync(vulkanGroup)).ConfigureAwait(false);
                 await Pause().ConfigureAwait(false);
             }
         }
 
         // ── ReLimiter ────────────────────────────────────────────────────────────
-        await UpdateComponentAsync("ReLimiter", cards.Where(c =>
-                c.UlStatus == Models.GameStatus.UpdateAvailable
-                && !c.IsHidden
-                && !c.ExcludeFromUpdateAllUl
-                && !string.IsNullOrEmpty(c.InstallPath)),
+        await UpdateComponentAsync("ReLimiter", cards.Where(c => IsWanted(c, "ReLimiter")),
             batch => vm.UpdateAllUlAsync(batch)).ConfigureAwait(false);
 
         // ── Display Commander ────────────────────────────────────────────────────
-        await UpdateComponentAsync("DC", cards.Where(c =>
-                c.DcStatus == Models.GameStatus.UpdateAvailable
-                && !c.IsHidden
-                && !c.ExcludeFromUpdateAllDc
-                && !string.IsNullOrEmpty(c.InstallPath)),
+        await UpdateComponentAsync("DC", cards.Where(c => IsWanted(c, "DC")),
             batch => vm.UpdateAllDcAsync(batch)).ConfigureAwait(false);
 
         // ── OptiScaler ───────────────────────────────────────────────────────────
-        await UpdateComponentAsync("OptiScaler", cards.Where(c =>
-                c.OsStatus == Models.GameStatus.UpdateAvailable
-                && !c.IsHidden
-                && !c.ExcludeFromUpdateAllOs
-                && !string.IsNullOrEmpty(c.InstallPath)),
+        await UpdateComponentAsync("OptiScaler", cards.Where(c => IsWanted(c, "OptiScaler")),
             batch => vm.UpdateAllOsAsync(batch)).ConfigureAwait(false);
 
         // ── RE Framework ─────────────────────────────────────────────────────────
-        await UpdateComponentAsync("REFramework", cards.Where(c =>
-                c.RefStatus == Models.GameStatus.UpdateAvailable
-                && !c.IsHidden
-                && !c.ExcludeFromUpdateAllRef
-                && !string.IsNullOrEmpty(c.InstallPath)),
+        await UpdateComponentAsync("REFramework", cards.Where(c => IsWanted(c, "REFramework")),
             batch => vm.UpdateAllRefAsync(batch)).ConfigureAwait(false);
 
         // ── DXVK ─────────────────────────────────────────────────────────────────
-        await UpdateComponentAsync("DXVK", cards.Where(c =>
-                c.DxvkStatus == Models.GameStatus.UpdateAvailable
-                && !c.IsHidden
-                && !c.ExcludeFromUpdateAllDxvk
-                && !string.IsNullOrEmpty(c.InstallPath)),
+        await UpdateComponentAsync("DXVK", cards.Where(c => IsWanted(c, "DXVK")),
             batch => vm.UpdateAllDxvkAsync(batch)).ConfigureAwait(false);
 
         // ── Luma ─────────────────────────────────────────────────────────────────
-        await UpdateComponentAsync("Luma", cards.Where(c =>
-                c.LumaStatus == Models.GameStatus.UpdateAvailable
-                && !c.IsHidden
-                && c.LumaMod?.DownloadUrl != null
-                && !string.IsNullOrEmpty(c.InstallPath)),
+        await UpdateComponentAsync("Luma", cards.Where(c => IsWanted(c, "Luma")),
             batch => vm.UpdateAllLumaAsync(batch)).ConfigureAwait(false);
 
         // ── DOF Fix ──────────────────────────────────────────────────────────────
-        await UpdateComponentAsync("DofFix", cards.Where(c =>
-                c.DofFixStatus == Models.GameStatus.UpdateAvailable
-                && !c.IsHidden
-                && !c.ExcludeFromUpdateAllDofFix
-                && !string.IsNullOrEmpty(c.InstallPath)),
+        await UpdateComponentAsync("DofFix", cards.Where(c => IsWanted(c, "DofFix")),
             batch => vm.UpdateAllDofFixAsync(batch)).ConfigureAwait(false);
-
-        // If anything was deferred, start the retry watcher.
-        if (!_retryQueue.IsEmpty)
-            EnsureRetryTimerRunning();
 
         // ── Nexus Mods (dev-unlocked, premium only) ──────────────────────────
         // Per-card by nature (UpdateNexusModAsync takes one card).
@@ -225,13 +180,7 @@ public class AutoUpdateService
 
             if (nexusDl?.IsApiKeyConfigured == true && nexusDl.IsPremium)
             {
-                var nexusCards = cards.Where(c =>
-                    c.Status == Models.GameStatus.UpdateAvailable
-                    && !c.IsHidden
-                    && !c.ExcludeFromUpdateAllRenoDx
-                    && c.IsExternalOnly
-                    && !string.IsNullOrEmpty(c.NexusUrl)
-                    && !string.IsNullOrEmpty(c.InstallPath)).ToList();
+                var nexusCards = cards.Where(c => IsWanted(c, "Nexus")).ToList();
 
                 foreach (var card in nexusCards)
                 {
@@ -243,6 +192,23 @@ public class AutoUpdateService
             }
         }
     }
+
+    /// <summary>True when <paramref name="component"/> has an update for this game and the game's settings allow it.</summary>
+    internal static bool IsWanted(GameCardViewModel c, string component) =>
+        !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath) && component switch
+        {
+            "RenoDX"      => c.Status == Models.GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllRenoDx && !c.IsExternalOnly,
+            "ReShade"     => c.RsStatus == Models.GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllReShade,
+            "ReLimiter"   => c.UlStatus == Models.GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllUl,
+            "DC"          => c.DcStatus == Models.GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDc,
+            "OptiScaler"  => c.OsStatus == Models.GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllOs,
+            "REFramework" => c.RefStatus == Models.GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllRef,
+            "DXVK"        => c.DxvkStatus == Models.GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDxvk,
+            "Luma"        => c.LumaStatus == Models.GameStatus.UpdateAvailable && c.LumaMod?.DownloadUrl != null,
+            "DofFix"      => c.DofFixStatus == Models.GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDofFix,
+            "Nexus"       => c.Status == Models.GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllRenoDx && c.IsExternalOnly && !string.IsNullOrEmpty(c.NexusUrl),
+            _ => false,
+        };
 
     /// <summary>
     /// Updates one component: running games go to the retry queue, the rest are updated
@@ -311,10 +277,9 @@ public class AutoUpdateService
     private void EnqueueRetry(GameCardViewModel card, string component)
     {
         if (_stopped) return;
-        // Avoid duplicate entries for the same card+component.
-        // ConcurrentQueue has no Contains — we accept rare duplicates harmlessly
-        // since UpdateAll* is idempotent when nothing needs updating.
-        _retryQueue.Enqueue(new RetryEntry(card, component));
+        var entry = new RetryEntry(Models.GameKey.FromCard(card.GameName, card.Source), component);
+        if (_retryQueue.Contains(entry)) return;
+        _retryQueue.Enqueue(entry);
         _crashReporter.Log($"[AutoUpdateService] {component} for '{card.GameName}' queued for retry (running={card.IsRunning})");
     }
 
@@ -362,28 +327,34 @@ public class AutoUpdateService
         foreach (var entry in snapshot)
         {
             if (_stopped) return;
-            if (entry.Card.IsRunning)
+            var card = FindWanted(_viewModel.AllCards, entry);
+            if (card == null)
             {
-                // Still running — re-queue.
+                _crashReporter.Log($"[AutoUpdateService] Retry: {entry.Component} for '{entry.Game}' — no longer needed, dropping");
+                continue;
+            }
+            if (card.IsRunning || card.InstallingParts != CardParts.None)
+            {
+                // Still running, or something is being installed in it — re-queue.
                 stillPending.Add(entry);
                 continue;
             }
 
             try
             {
-                _crashReporter.Log($"[AutoUpdateService] Retry: {entry.Component} for '{entry.Card.GameName}'");
+                _crashReporter.Log($"[AutoUpdateService] Retry: {entry.Component} for '{entry.Game.Name}'");
                 // Run on background thread — UpdateAll* methods internally dispatch
                 // property changes to the UI thread via DispatcherQueue.TryEnqueue().
-                await RunRetryUpdateAsync(entry).ConfigureAwait(false);
+                await RunRetryUpdateAsync(entry.Component, card).ConfigureAwait(false);
             }
             catch (IOException ioEx)
             {
-                _crashReporter.Log($"[AutoUpdateService] Retry: {entry.Component} for '{entry.Card.GameName}' — still locked ({ioEx.Message}), re-queued");
+                _crashReporter.Log($"[AutoUpdateService] Retry: {entry.Component} for '{entry.Game.Name}' — still locked ({ioEx.Message}), re-queued");
                 stillPending.Add(entry);
             }
             catch (Exception ex)
             {
-                _crashReporter.Log($"[AutoUpdateService] Retry: {entry.Component} for '{entry.Card.GameName}' — failed ({ex.Message}), dropping");
+                _crashReporter.Log($"[AutoUpdateService] Retry: {entry.Component} for '{entry.Game.Name}' — failed ({ex.Message}), dropping");
             }
 
             await Pause().ConfigureAwait(false);
@@ -400,15 +371,19 @@ public class AutoUpdateService
         }
     }
 
+    /// <summary>The game's card as it is now, or null when the game is gone or the update isn't wanted any more.</summary>
+    internal static GameCardViewModel? FindWanted(IReadOnlyList<GameCardViewModel> cards, RetryEntry entry) =>
+        cards.FirstOrDefault(c => entry.Game.Matches(c.GameName, c.Source ?? "")) is { } card && IsWanted(card, entry.Component) ? card : null;
+
     // Retries update just the one game — except Vulkan ReShade, which is a shared layer.
-    private Task RunRetryUpdateAsync(RetryEntry entry)
+    private Task RunRetryUpdateAsync(string component, GameCardViewModel card)
     {
         var vm = _viewModel!;
-        var one = new[] { entry.Card };
-        return entry.Component switch
+        var one = new[] { card };
+        return component switch
         {
             "RenoDX"      => vm.UpdateAllRenoDxAsync(one),
-            "ReShade"     => entry.Card.RequiresVulkanInstall
+            "ReShade"     => card.RequiresVulkanInstall
                                 ? RetryVulkanAsync(vm)
                                 : vm.UpdateAllReShadeAsync(one),
             "ReLimiter"   => vm.UpdateAllUlAsync(one),
@@ -418,7 +393,7 @@ public class AutoUpdateService
             "DXVK"        => vm.UpdateAllDxvkAsync(one),
             "Luma"        => vm.UpdateAllLumaAsync(one),
             "DofFix"      => vm.UpdateAllDofFixAsync(one),
-            "Nexus"       => vm.UpdateNexusModAsync(entry.Card),
+            "Nexus"       => vm.UpdateNexusModAsync(card),
             _             => Task.CompletedTask,
         };
     }

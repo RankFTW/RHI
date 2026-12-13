@@ -708,6 +708,7 @@ public partial class MainViewModel : ObservableObject
             .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
+    // Background passes go through this without a lock: assign a new list, never Add to or Remove from this one
     private List<GameCardViewModel> _allCards = new();
     public IReadOnlyList<GameCardViewModel> AllCards => _allCards;
     private List<DetectedGame> _manualGames = new();

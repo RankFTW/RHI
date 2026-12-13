@@ -20,10 +20,7 @@ Tick items off as they land (`[x]` with commit hash).
 - [x] **Source engine half-done install:** `StageSourceSetupAsync` gets DXVK, the second addon and ReShade before the addon goes in; a first install whose files can't be copied is undone (`UndoSourceInstall`).
 - [x] **DXVK variant shared mutable state:** `DxvkService` has no current variant or preset any more, every call takes them; `HasUpdate` is per variant and cleared only by staging; one download at a time; `UpdateAsync` returns false when it failed.
 - [x] **Self-update safety (`UpdateService.Installer.cs`):** `RHI-Setup.exe` goes to a new random folder under `<data folder>\app-update` and must match GitHub's SHA-256 (API, else the release page) before it runs.
-- [ ] **Concurrency in card building:**
-  - Collect `_ueExtendedGames`, `SetDxvkVariantOverride` writes in `BuildCards`' `Parallel.ForEach` into a `ConcurrentBag` and apply after the loop; snapshot `_allCards` for `IsUe5OrHigher`.
-  - Skip merging status/record assignments over a card whose `*IsInstalling` flag is active.
-  - Queue `GameKey` instead of card object references in `AutoUpdateService` retry queue.
+- [x] **Concurrency in card building:** `BuildCards`' parallel loop collects its setting writes and applies them afterwards; a scan leaves components alone that were installed, updated or removed since it read the records (`CardInstallSnapshot`, `MergeFreshCard`, `KeepCardsInUse` on Refresh); `_allCards` is replaced, never edited; the auto-update retry queue holds `GameKey` and checks the update is still wanted.
 - [ ] **Cache / normal-launch parity:**
   - Pass `cachedManifest` in `CacheLoad` API override checks and skip `ReconcileDefaultNaming` when `DetectedApis` is empty.
   - Run `ApplyManifestDllRenames` and `ReconcileDefaultNaming` after `MergeCardsAsync` instead of before.

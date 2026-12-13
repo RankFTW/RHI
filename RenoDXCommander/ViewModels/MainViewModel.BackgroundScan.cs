@@ -461,6 +461,7 @@ public partial class MainViewModel
             await RunManifestFolderMigrationsAsync(allGames);
 
             _crashReporter.Log("[RunBackgroundScanAndMergeAsync] Loading install records...");
+            var scanStart = CardInstallSnapshot.Take(_allCards); // before the records are read (see MergeCardsAsync)
             var records    = _installer.LoadAll();
             var auxRecords = _auxInstaller.LoadAll();
             _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Records loaded: {records.Count} mod, {auxRecords.Count} aux");
@@ -510,7 +511,7 @@ public partial class MainViewModel
             ReconcileDefaultNaming();
 
             // Merge fresh cards into displayed cards
-            await MergeCardsAsync(freshCards);
+            await MergeCardsAsync(freshCards, scanStart);
             await addonCheckTask; // never throws (both steps catch their own errors)
             PublishFolderMigrationNotices();
             ApplyManifestNoAddonReShade("RunBackgroundScanAndMergeAsync"); // manifest noAddonReShadeGames, once per game
@@ -822,9 +823,10 @@ public partial class MainViewModel
     /// <summary>
     /// Reconciles fresh cards from the background scan with the currently displayed
     /// cached cards. Updates existing cards in-place (so WinUI bindings fire),
-    /// adds new games, and removes stale games.
+    /// adds new games, and removes stale games. Components installed, removed or still being worked on since
+    /// <paramref name="scanStart"/> keep what the displayed card says: the scan's records are older.
     /// </summary>
-    private async Task MergeCardsAsync(List<GameCardViewModel> freshCards)
+    private async Task MergeCardsAsync(List<GameCardViewModel> freshCards, CardInstallSnapshot scanStart)
     {
         _crashReporter.Log($"[MergeCards] Merging {freshCards.Count} fresh cards into {_allCards.Count} existing cards...");
 
@@ -869,110 +871,7 @@ public partial class MainViewModel
                 // Queue the property updates to run on UI thread
                 updateActions.Add(() =>
                 {
-                    // Update mutable properties in-place so WinUI bindings fire
-                    // Preserve UpdateAvailable status if the fresh scan shows Installed
-                    // (the update check already determined an update exists — don't lose it)
-                    e.Status             = (e.Status == GameStatus.UpdateAvailable && f.Status == GameStatus.Installed) ? GameStatus.UpdateAvailable : f.Status;
-                    e.RsStatus           = (e.RsStatus == GameStatus.UpdateAvailable && f.RsStatus == GameStatus.Installed) ? GameStatus.UpdateAvailable : f.RsStatus;
-                    e.UlStatus           = (e.UlStatus == GameStatus.UpdateAvailable && f.UlStatus == GameStatus.Installed) ? GameStatus.UpdateAvailable : f.UlStatus;
-                    e.DcStatus           = (e.DcStatus == GameStatus.UpdateAvailable && f.DcStatus == GameStatus.Installed) ? GameStatus.UpdateAvailable : f.DcStatus;
-                    e.OsStatus           = (e.OsStatus == GameStatus.UpdateAvailable && f.OsStatus == GameStatus.Installed) ? GameStatus.UpdateAvailable : f.OsStatus;
-                    e.RefStatus          = (e.RefStatus == GameStatus.UpdateAvailable && f.RefStatus == GameStatus.Installed) ? GameStatus.UpdateAvailable : f.RefStatus;
-                    e.LumaStatus         = (e.LumaStatus == GameStatus.UpdateAvailable && f.LumaStatus == GameStatus.Installed) ? GameStatus.UpdateAvailable : f.LumaStatus;
-                    e.Mod                = f.Mod;
-                    e.InstalledRecord    = f.InstalledRecord;
-                    e.RsRecord           = f.RsRecord;
-                    e.NexusModsUrl       = f.NexusModsUrl;
-                    e.PcgwUrl            = f.PcgwUrl;
-                    e.UwFixUrl        = f.UwFixUrl;
-                    e.UwFixSource     = f.UwFixSource;
-                    e.UltraPlusUrl    = f.UltraPlusUrl;
-                    e.EngineHint         = f.EngineHint;
-                    e.GraphicsApi        = f.GraphicsApi;
-                    e.Is32Bit            = f.Is32Bit;
-                    e.WikiStatus         = f.WikiStatus;
-                    e.Maintainer         = f.Maintainer;
-                    e.InstallPath        = f.InstallPath;
-                    e.Source             = f.Source;
-                    e.IsGenericMod       = f.IsGenericMod;
-                    e.IsExternalOnly     = f.IsExternalOnly;
-                    e.ExternalUrl        = f.ExternalUrl;
-                    e.ExternalLabel      = f.ExternalLabel;
-                    e.NexusUrl           = f.NexusUrl;
-                    e.DiscordUrl         = f.DiscordUrl;
-                    e.NameUrl            = f.NameUrl;
-                    e.Notes              = f.Notes;
-                    e.NotesUrl           = f.NotesUrl;
-                    e.NotesUrlLabel      = f.NotesUrlLabel;
-                    e.UseUeExtended      = f.UseUeExtended;
-                    e.IsRtxHdrEnabled    = f.IsRtxHdrEnabled;
-                    e.InstalledAddonFileName = f.InstalledAddonFileName;
-                    e.RdxInstalledVersion    = f.RdxInstalledVersion;
-                    e.RsInstalledFile        = f.RsInstalledFile;
-                    e.RsInstalledVersion     = f.RsInstalledVersion;
-                    e.DetectedGame           = f.DetectedGame;
-                    e.DetectedApis           = f.DetectedApis;
-                    e.IsDualApiGame          = f.IsDualApiGame;
-                    e.LumaMod                = f.LumaMod;
-                    e.IsLumaMode             = false;
-                    e.LumaRecord             = f.LumaRecord;
-                    e.LumaNotes              = f.LumaNotes;
-                    e.LumaNotesUrl           = f.LumaNotesUrl;
-                    e.LumaNotesUrlLabel      = f.LumaNotesUrlLabel;
-                    e.LumaHdrSupported       = f.LumaHdrSupported;
-                    e.LumaDlssFsrSupported   = f.LumaDlssFsrSupported;
-                    e.IsNativeHdrGame        = f.IsNativeHdrGame;
-                    e.IsManifestUeExtended   = f.IsManifestUeExtended;
-                    e.LumaRenodxCompatible   = f.LumaMod != null;
-                    e.EngineIniProjectOverride = f.EngineIniProjectOverride;
-                    e.GameConfigRootPath      = f.GameConfigRootPath;
-                    e.DllOverrideEnabled      = f.DllOverrideEnabled;
-                    e.ExcludeFromUpdateAllReShade = f.ExcludeFromUpdateAllReShade;
-                    e.ExcludeFromUpdateAllRenoDx  = f.ExcludeFromUpdateAllRenoDx;
-                    e.ExcludeFromUpdateAllUl      = f.ExcludeFromUpdateAllUl;
-                    e.ExcludeFromUpdateAllDc      = f.ExcludeFromUpdateAllDc;
-                    e.UseNormalReShade        = f.UseNormalReShade;
-                    e.ShaderModeOverride      = f.ShaderModeOverride;
-                    e.UlInstalledFile         = f.UlInstalledFile;
-                    e.UlInstalledVersion      = f.UlInstalledVersion;
-                    e.DcInstalledFile         = f.DcInstalledFile;
-                    e.DcInstalledVersion      = f.DcInstalledVersion;
-                    e.OsInstalledFile         = f.OsInstalledFile;
-                    e.OsInstalledVersion      = f.OsInstalledVersion;
-                    e.RefRecord               = f.RefRecord;
-                    e.RefInstalledVersion     = f.RefInstalledVersion;
-                    e.Gyro4AllRecord          = f.Gyro4AllRecord;
-
-                    // ── Manifest per-game flags ──────────────────────────────
-                    // The cache phase has no manifest yet (ApplyManifestCardOverrides is a no-op there), so
-                    // without these the anti-cheat list / DXVK API overrides stayed off until Refresh.
-                    e.IsDxvkBlacklisted       = f.IsDxvkBlacklisted;
-                    if (e.DetectedGame != null && f.DetectedGame != null)
-                        e.DetectedGame.IsVacProtected = f.DetectedGame.IsVacProtected;
-                    e.HasDxvkApiOverride      = f.HasDxvkApiOverride;
-                    // A game update can change the engine (RE Framework row), and the emulator's add-on
-                    // list comes from the manifest, which the cache phase may not have had.
-                    e.IsREEngineGame          = f.IsREEngineGame;
-                    if (f.IsEmulator) e.EmulatorAddonNames = f.EmulatorAddonNames;
-
-                    // ── DOF Fix (eligibility uses the manifest's skip / force lists, unknown in the cache phase) ──
-                    e.IsDofFixEligible        = f.IsDofFixEligible;
-                    e.DofFixStatus            = (e.DofFixStatus == GameStatus.UpdateAvailable && f.DofFixStatus == GameStatus.Installed) ? GameStatus.UpdateAvailable : f.DofFixStatus;
-                    e.DofFixInstalledVersion  = f.DofFixInstalledVersion;
-
-                    // ── DXVK fields ──────────────────────────────────────────
-                    // Keep an update the check already found, like the other components
-                    e.DxvkStatus              = (e.DxvkStatus == GameStatus.UpdateAvailable && f.DxvkStatus == GameStatus.Installed) ? GameStatus.UpdateAvailable : f.DxvkStatus;
-                    e.DxvkInstalledVersion    = f.DxvkInstalledVersion;
-                    e.DxvkRecord              = f.DxvkRecord;
-                    e.DxvkEnabled             = f.DxvkEnabled;
-                    e.ExcludeFromUpdateAllDxvk = f.ExcludeFromUpdateAllDxvk;
-
-                    // ── DLSS / Streamline fields ─────────────────────────────
-                    // The fresh card's versions and backup flags were re-read from disk just before this
-                    // UI step (see below), so this only copies values: no file access on the UI thread.
-                    if (f.DlssDetection != null)
-                        e.CopyDlssStateFrom(f);
+                    MergeFreshCard(e, f, scanStart.ChangedSince(e));
                 });
                 if (f.DlssDetection != null) dlssFresh.Add(f);
             }
@@ -1024,20 +923,18 @@ public partial class MainViewModel
             _crashReporter.Log($"[MergeCards] UI step: {updateActions.Count} card updates in {uiStep.ElapsedMilliseconds} ms (DLSS files for {dlssFresh.Count} game(s) re-read beforehand, off the UI thread, in {dlssRead.ElapsedMilliseconds} ms)");
 
             // Remove stale cards
-            foreach (var stale in cardsToRemove)
-                _allCards.Remove(stale);
+            // (always a new list, never a change to the one in use: background passes may be going through it)
+            var merged = _allCards.Except(cardsToRemove).ToList();
 
             // Add new games
             foreach (var newCard in cardsToAdd)
                 newCard.DispatcherQueue = DispatcherQueue;
-            _allCards.AddRange(cardsToAdd);
+            merged.AddRange(cardsToAdd);
+            _allCards = merged.OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase).ToList();
 
             // Preserve SelectedGame: if still in list keep it, if removed select first card
             if (SelectedGame != null && !_allCards.Contains(SelectedGame))
                 SelectedGame = _allCards.Count > 0 ? _allCards[0] : null;
-
-            // Re-sort by game name
-            _allCards = _allCards.OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase).ToList();
 
             MarkRunningGames();
 

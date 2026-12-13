@@ -68,7 +68,7 @@ public partial class MainViewModel
         _hiddenGames.Remove(key);
         card.IsHidden = false;
         lock (_removedCardsLock) _removedCards[key] = card;
-        _allCards.Remove(card);
+        _allCards = _allCards.Where(c => !ReferenceEquals(c, card)).ToList();
 
         SaveNameMappings();
         SaveLibrary();
@@ -100,8 +100,7 @@ public partial class MainViewModel
         if (!_allCards.Contains(card))
         {
             card.DispatcherQueue = DispatcherQueue;
-            _allCards.Add(card);
-            _allCards = _allCards.OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase).ToList();
+            _allCards = _allCards.Append(card).OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase).ToList();
         }
         SaveLibrary();
         _filterViewModel.SetAllCards(_allCards);

@@ -55,7 +55,7 @@ public partial class MainViewModel
         _gameNameService.TunePresets.ClearGame(key);
         if (card.IsManuallyAdded)
             _manualGames.RemoveAll(g => g.Name.Equals(card.GameName, StringComparison.OrdinalIgnoreCase));
-        _allCards.Remove(card);
+        _allCards = _allCards.Where(c => !ReferenceEquals(c, card)).ToList();
 
         SaveNameMappings();
         SaveLibrary();

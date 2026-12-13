@@ -802,6 +802,8 @@ public partial class MainViewModel
             // Move installs whose folder the manifest changed, before records are read (so they match)
             await RunManifestFolderMigrationsAsync(allGames);
 
+            var shownCards = _allCards;
+            var scanStart  = CardInstallSnapshot.Take(shownCards); // before the records are read (see KeepCardsInUse)
             var records    = _installer.LoadAll();
             var auxRecords = _auxInstaller.LoadAll();
 
@@ -821,8 +823,8 @@ public partial class MainViewModel
 
             _crashReporter.Log($"[MainViewModel.InitializeAsync] Building cards for {allGames.Count} games...");
             progress?.Report(L("Building cards for {0} games...", allGames.Count));
-            _allCards = await Task.Run(() => BuildCards(allGames, records, auxRecords, addonCache, _genericNotes));
-            _allCards = WithoutRemovedGames(_allCards);
+            var builtCards = await Task.Run(() => BuildCards(allGames, records, auxRecords, addonCache, _genericNotes));
+            _allCards = WithoutRemovedGames(KeepCardsInUse(builtCards, shownCards, scanStart, _crashReporter.Log));
             PropagateDispatcherToCards();
             _crashReporter.Log($"[MainViewModel.InitializeAsync] BuildCards complete: {_allCards.Count} cards");
             PublishFolderMigrationNotices();

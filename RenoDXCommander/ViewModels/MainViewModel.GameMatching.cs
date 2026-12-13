@@ -506,7 +506,7 @@ public partial class MainViewModel
             if (bestDetected == GraphicsApiType.DirectX11
                 && engine == EngineType.Unreal
                 && gameName != null
-                && IsUe5OrHigher(gameName))
+                && IsUe5OrHigher(gameName, installPath))
                 return GraphicsApiType.DirectX12;
             return bestDetected;
         }
@@ -608,7 +608,7 @@ public partial class MainViewModel
         }
 
         // UE5+ games default to DX12 — remove DX11 unless user/manifest overrides (checked above)
-        if (gameName != null && result.Contains(GraphicsApiType.DirectX11) && IsUe5OrHigher(gameName))
+        if (gameName != null && result.Contains(GraphicsApiType.DirectX11) && IsUe5OrHigher(gameName, installPath))
             result.Remove(GraphicsApiType.DirectX11);
 
         return result;
@@ -616,25 +616,17 @@ public partial class MainViewModel
 
     /// <summary>
     /// Returns true if the game is known to be running Unreal Engine 5 or higher,
-    /// based on the manifest engineHintOverrides or the auto-detected engine hint.
+    /// based on the manifest engineHintOverrides or the engine files in <paramref name="installPath"/> (null = manifest only).
     /// UE5 games default to DX12 and should never show DX11 unless explicitly overridden.
     /// </summary>
-    private bool IsUe5OrHigher(string gameName)
+    private bool IsUe5OrHigher(string gameName, string? installPath)
     {
         string? hint = null;
         _manifest?.EngineHintOverrides?.TryGetValue(gameName, out hint);
         if (hint != null)
             return hint.Contains("Unreal Engine 5.", StringComparison.Ordinal);
-        // Also check engine type cache — if the auto-detected UE version starts with 5
-        var rootKey = _allCards.FirstOrDefault(c =>
-            c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase))?.InstallPath;
-        if (rootKey != null)
-        {
-            var engineHint = GameDetectionService.DetectUeVersion(rootKey);
-            if (engineHint != null && engineHint.StartsWith("5.", StringComparison.Ordinal))
-                return true;
-        }
-        return false;
+        return installPath != null
+            && GameDetectionService.DetectUeVersion(installPath)?.StartsWith("5.", StringComparison.Ordinal) == true;
     }
 
     /// <summary>
