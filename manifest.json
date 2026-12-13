@@ -916,6 +916,9 @@
     },
     "Doom: The Dark Ages": {
       "renodx": "The RenoDX mod available via RHI may not work with this game right now. Please check the Doom: The Dark Ages thread on the RenoDX Discord for more info."
+    },
+    "Path of Exile 2": {
+      "reshade": "You'll probably get banned by installing this. The devs aren't messing around."
     }
   },
   "forceExternalOnly": {
