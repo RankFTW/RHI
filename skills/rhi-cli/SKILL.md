@@ -119,7 +119,7 @@ RHI.Cli driver status | driver check         # installed vs. latest NVIDIA drive
 RHI.Cli driver-settings "<game>" [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--fg-count 3x] [--fg-max 4x] [--fg-target max|120] [--bg-fps global|off|30]
 RHI.Cli driver-settings "<game>" --reset     # the game's NVIDIA profile back to defaults (needs Admin Mode)
 RHI.Cli settings                             # show RHI's global settings snapshot
-RHI.Cli settings set --language fr --restart # change global settings (--language/--beta/--driver-branch/--default-*/--global-bg-fps/--restart)
+RHI.Cli settings set --language fr --restart # change global settings (--language/--beta/--driver-branch/--default-*/--global-bg-fps/--reshade-banner/--restart)
 RHI.Cli game hide|unhide|pin|unpin "<game>"  # hide/unhide or pin/unpin a game
 RHI.Cli game launch-args "<game>" [--set "<args>" | --clear]
 RHI.Cli game remove "<game>" [--uninstall-components]      # take a game out of RHI
@@ -140,6 +140,7 @@ RHI.Cli custom-dll list ["<game>"]           # DLLs in RHI's custom DLL folder, 
 RHI.Cli custom-dll install SpecialK64.dll "<game>" --as dxgi.dll
 RHI.Cli custom-dll uninstall <dll>|all "<game>"
 RHI.Cli reshade-settings "<game>" [--channel ...] [--dll-name ...] [--shaders ...] [--presets "A.ini;B.ini"]
+RHI.Cli settings set --reshade-banner hidden # hide ReShade's startup banner (ReShade 6.9+); reshade-write-all applies it now
 RHI.Cli reshade-write-all                    # write RHI's saved ReShade settings to every game's reshade.ini
 RHI.Cli optiscaler-settings "<game>" [--channel ...] [--release ...] [--dll-name ...] [--reinstall]
 RHI.Cli addons "<game>" [--mode global|select|global+select|off] [--select "A;B"]   # ReShade add-ons

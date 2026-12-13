@@ -309,6 +309,8 @@ public partial class MainViewModel
         AuxInstallService.ShippedAddonsEnabledResolver = () => _settingsViewModel.RsShippedAddonsEnabled;
         // Settings > ReShade: which side ReShade's menu is docked on in every game (Default = left alone)
         AuxInstallService.OverlaySideResolver = () => _settingsViewModel.RsOverlaySide;
+        // Settings > ReShade: hide the banner ReShade shows when a game starts (ReShade 6.9+)
+        AuxInstallService.StartupBannerHiddenResolver = () => _settingsViewModel.RsHideStartupBanner;
         // Manifest reshadeIniOverrides: per-game reshade.ini keys written after every template write
         AuxInstallService.ReShadeIniOverridesResolver = ReShadeIniOverridesFor;
         UpdateOrchestrationService.AfterSourceAddonUpdate = ApplySourceSetupAsync;

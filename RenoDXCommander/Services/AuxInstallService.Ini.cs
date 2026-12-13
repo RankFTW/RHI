@@ -17,6 +17,7 @@ public partial class AuxInstallService
         finally { keepModes?.Invoke(); }
         ApplyShippedAddonsSettingToGame(gameDir);
         ApplyOverlaySideToGame(gameDir);
+        ApplyStartupBannerToGame(gameDir);
         ApplyReShadeIniOverridesToGame(gameDir);
     }
 
@@ -119,6 +120,7 @@ public partial class AuxInstallService
         finally { keepModes?.Invoke(); }
         ApplyShippedAddonsSettingToGame(gameDir);
         ApplyOverlaySideToGame(gameDir);
+        ApplyStartupBannerToGame(gameDir);
         ApplyReShadeIniOverridesToGame(gameDir);
     }
 
@@ -275,6 +277,7 @@ public partial class AuxInstallService
         File.Copy(RsIniPath, Path.Combine(gameDir, "ReShade.ini"), overwrite: true);
         ApplyShippedAddonsSettingToGame(gameDir);
         ApplyOverlaySideToGame(gameDir);
+        ApplyStartupBannerToGame(gameDir);
         ApplyReShadeIniOverridesToGame(gameDir);
     }
 

@@ -238,9 +238,7 @@ public partial class SettingsHandler
             int updatedCount = await WriteReShadeSettingsToAllGamesAsync();
 
             // Show confirmation dialog
-            var appliedSettings = string.IsNullOrEmpty(screenshotPath)
-                ? Plural(updatedCount, "ReShade hotkeys, effect list style, built-in add-ons setting and menu position applied to {0} game.", "ReShade hotkeys, effect list style, built-in add-ons setting and menu position applied to {0} games.")
-                : Plural(updatedCount, "Screenshot path, ReShade hotkeys, effect list style, built-in add-ons setting and menu position applied to {0} game.", "Screenshot path, ReShade hotkeys, effect list style, built-in add-ons setting and menu position applied to {0} games.");
+            var appliedSettings = Plural(updatedCount, "ReShade settings written to {0} game.", "ReShade settings written to {0} games.");
             var dialog = new ContentDialog
             {
                 Title = L("Keys and screenshots"),
@@ -258,7 +256,7 @@ public partial class SettingsHandler
     }
 
     /// <summary>
-    /// Writes the saved screenshot path, ReShade keys, effect list style, built-in add-ons setting and menu position to
+    /// Writes the saved screenshot path, ReShade keys, effect list style, built-in add-ons setting, menu position and startup banner to
     /// every game's reshade.ini ("Write these to all games" and RHI.Cli). Hidden games, games without a reshade.ini and
     /// games whose reshade.ini is locked are skipped. Returns how many games were written.
     /// </summary>
@@ -273,6 +271,7 @@ public partial class SettingsHandler
         var rsVariableListUseTabs = ViewModel.Settings.RsVariableListUseTabs;
         var shippedAddonsEnabled = ViewModel.Settings.RsShippedAddonsEnabled;
         var overlaySide = ViewModel.Settings.RsOverlaySide;
+        var hideBanner = ViewModel.Settings.RsHideStartupBanner;
 
         await Task.Run(() =>
         {
@@ -311,6 +310,7 @@ public partial class SettingsHandler
                     if (!shippedAddonsEnabled) AuxInstallService.ApplyShippedAddonsSettingToGame(card.InstallPath); // URTI keeps Generic Depth
                     // ReShade menu position (nothing is written for "ReShade default")
                     AuxInstallService.WriteOverlaySide(card.InstallPath, overlaySide);
+                    AuxInstallService.WriteStartupBanner(card.InstallPath, hideBanner); // both ways
                     updatedCount++;
                 }
                 catch (Exception ex)

@@ -38,6 +38,7 @@
 - **Slide-out panel on the left or right.** Pick the side under **Slide-out panel** in the games list's cog.
 
 ### Changes
+- **Hide ReShade's startup banner.** ReShade 6.9 can start without the text at the top of the screen. Set **Startup banner** to **Hidden** in Settings → ReShade, RenoDX & Luma, then click **Write these to all games**. Close your games first.
 - **HSF 0.12 no longer needs Universal MFG Unlocker.** HSF now unlocks RTX 20, 30 and 40 cards by itself (experimental), with 2x to 6x frame generation. You can still add the unlocker from **Extras**, and HSF then leaves the job to it.
 - **Size each part of RHI on its own.** Hold **Ctrl** and turn the mouse wheel over the games list, the game page, a card or another part, and only that part gets larger or smaller.
   - **Ctrl + 0** puts the part under the mouse back to 100%.
@@ -52,6 +53,7 @@
 - **Component Updates follows your colour theme.** Its list used to be black in every theme.
 
 ### Bug Fixes
+- Fixed crash reports containing your computer's name and Windows user name. Logs also hide your user name when your user folder isn't in `C:\Users`, and computer names in network paths. If you've shared a crash report publicly before, you may want to delete it.
 - Fixed Epic games not launching from RHI, with no message, when the Epic launcher was running as administrator. In Admin Mode, RHI also no longer starts the launcher with admin rights.
 - Fixed renamed games going back to the store's name after a refresh or restart, when the game runs from a subfolder (most Unreal games) or you had picked its install folder yourself. If a game lost its name this way, rename it once more.
 - Fixed renaming a game you own in two stores changing the wrong copy, or taking the other copy's settings along.
@@ -64,6 +66,7 @@
 - Fixed automatic updates that wait for a game to close: they could wait forever, or put back a mod you had removed meanwhile, if you refreshed in between. ReShade updates for Vulkan games that couldn't be installed at first are now tried again too.
 - Fixed a rare error that could stop a library scan partway.
 - Fixed games that share a RenoDX mod, such as the generic Unity one, sometimes getting each other's download link. A game could get the wrong file or the 32-bit version, or lose its **Install** button.
+- Fixed RHI searching for controllers every few seconds, even with none connected. It now searches when you plug one in or turn it on.
 - Fixed switching an installed DLSS5 Feeder back to **Latest** doing nothing if RHI hadn't downloaded the latest version yet.
 - Fixed RHI sometimes taking an uninstaller, anti-cheat installer or other helper program for the game itself, when it was the largest program in the folder. This affected **Launch**, desktop shortcuts, **Auto HDR** and NVIDIA profiles. If **Auto HDR** now shows as off in such a game, turn it on again.
 - Fixed **Refresh** deleting backups RHI keeps beside game files, in games that have OptiScaler. Without them, removing a mod couldn't put the game's own files back. Backups already deleted can't be restored by RHI: if a game has problems after you remove a mod, verify its files in the store.
@@ -92,6 +95,7 @@ For scripts and AI agents. All commands are in `RHI.Cli --help`. Run `RHI.Cli sk
 - **Mods.** Install and uninstall custom DLLs, RE Framework, DOF Fix, DLSS 5 Neural Sliders and Gyro4All.
 - **ReShade and OptiScaler per game.** Set the ReShade channel, DLL name, shaders, addons and presets, and the OptiScaler channel, release and DLL name.
 - **Settings files.** Read and change the settings of ReLimiter, Display Commander, OptiScaler, BFI Presenter, 20/30 FG Unlock and HSF.
+- **ReShade's startup banner.** `settings set --reshade-banner hidden`, then `reshade-write-all`.
 - **Games.** Refresh the library, remove a game, change its folder, and set its executable, graphics API or bitness.
 - **Tune presets.** Tune or untune a game, look at the plan first, and create or edit presets.
 - **Displays.** Create and edit display modes, choose which displays are on while a game runs, and switch a monitor's colour profile.

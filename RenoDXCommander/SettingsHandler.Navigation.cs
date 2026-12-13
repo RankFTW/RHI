@@ -402,6 +402,7 @@ public partial class SettingsHandler
         EnsureControlPipeSetting();   // under Controller support
         EnsureShippedAddonsSetting();
         EnsureOverlaySideSetting();   // under Built-in add-ons
+        EnsureStartupBannerSetting(); // under ReShade menu position
         EnsureReLimiterPclSetting();
         EnsureBetaUpdatesSetting();
         EnsureDeferUpdatesSetting();

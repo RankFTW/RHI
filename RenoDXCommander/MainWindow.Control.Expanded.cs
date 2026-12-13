@@ -1182,6 +1182,7 @@ public sealed partial class MainWindow
                 ["rrRenderScale"] = s.DefaultRrRenderScale,
             },
             ["selectedShaderPackCount"] = s.SelectedShaderPacks?.Count ?? 0,
+            ["reshadeStartupBanner"] = s.RsHideStartupBanner ? "hidden" : "shown",
             // NVIDIA global Background Application Max Frame Rate (0 = Off); null when NVAPI isn't available.
             ["globalBackgroundFpsLimit"] = globalBgFps,
         });
@@ -1192,11 +1193,19 @@ public sealed partial class MainWindow
         var opts = request.Options;
         if (opts == null || opts.Count == 0)
             return ControlReply.Fail(ControlErrorCodes.Usage,
-                "Specify at least one setting: --language, --beta, --driver-branch, --default-dlss-sr, --default-dlss-rr, --default-dlss-fg, --default-sr-preset, --default-rr-preset, --default-fg-preset, --default-sr-scale, --default-rr-scale, --global-bg-fps, --restart.");
+                "Specify at least one setting: --language, --beta, --driver-branch, --default-dlss-sr, --default-dlss-rr, --default-dlss-fg, --default-sr-preset, --default-rr-preset, --default-fg-preset, --default-sr-scale, --default-rr-scale, --global-bg-fps, --reshade-banner, --restart.");
 
         var s = ViewModel.Settings;
         var updated = new JsonObject();
         bool restartRequired = false;
+
+        bool? hideBanner = null;
+        if (opts.TryGetValue("reshade-banner", out var bannerRaw))
+        {
+            if (!ControlCommands.TryParseStartupBanner(bannerRaw, out var hide))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --reshade-banner '{bannerRaw}'. Use shown or hidden.");
+            hideBanner = hide;
+        }
 
         if (opts.TryGetValue("global-bg-fps", out var gBgRaw))
         {
@@ -1300,6 +1309,14 @@ public sealed partial class MainWindow
             if (!uint.TryParse(sRr, out var v) || (v != 0 && v is < 33 or > 100))
                 return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --default-rr-scale '{sRr}'. Use 0 or 33-100.");
             s.DefaultRrRenderScale = v; updated["defaultRrScale"] = v;
+        }
+
+        if (hideBanner is { } hidden)
+        {
+            // Like the Settings row: games get it on RHI's next reshade.ini write, or with reshade-write-all
+            s.RsHideStartupBanner = hidden;
+            updated["reshadeStartupBanner"] = hidden ? "hidden" : "shown";
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] ReShade startup banner → {(hidden ? "hidden" : "shown")}");
         }
 
         ViewModel.SaveSettingsPublic();

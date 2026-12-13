@@ -77,7 +77,7 @@ public partial class SettingsHandler
             _overlaySideCombo = combo;
 
             ToolTipService.SetToolTip(_window.ApplyHotkeyBtn,
-                L("Writes the overlay key, screenshot key, screenshot folder, effect list style, built-in add-ons setting and ReShade menu position into every game's reshade.ini. Skips hidden games and games set to keep their own reshade.ini."));
+                L("Writes the settings above into every game's reshade.ini. Skips hidden games and games set to keep their own reshade.ini."));
         }
         catch (Exception ex)
         {

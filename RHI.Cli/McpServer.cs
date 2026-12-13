@@ -270,12 +270,12 @@ public static partial class McpServer
                     "language", "beta", "driver-branch",
                     "default-dlss-sr", "default-dlss-rr", "default-dlss-fg",
                     "default-sr-preset", "default-rr-preset", "default-fg-preset",
-                    "default-sr-scale", "default-rr-scale", "global-bg-fps",
+                    "default-sr-scale", "default-rr-scale", "global-bg-fps", "reshade-banner",
                 })
                     if (args[key] != null) setOpts[key] = args[key]!.ToString();
                 if (Bool("restart")) setOpts["restart"] = "true";
                 if (setOpts.Count == 0)
-                    return (null, shortT, "Provide at least one setting to change (language, beta, driver-branch, default-*, global-bg-fps, restart).");
+                    return (null, shortT, "Provide at least one setting to change (language, beta, driver-branch, default-*, global-bg-fps, reshade-banner, restart).");
                 return (new(v, "settings-set", Options: setOpts), shortT, null);
             case "rhi_shaders_deploy":
                 return Str("game") is { Length: > 0 } g10
@@ -406,7 +406,7 @@ public static partial class McpServer
             ("reset", "boolean", "Reset the game's NVIDIA profile to NVIDIA's defaults (needs RHI in Admin Mode; not with other settings)", false),
             ("force", "boolean", "Confirm the reset", false))),
         Tool("rhi_settings_get", "Return RHI's current global settings snapshot (data dir, default DLSS versions/presets, beta channel, language, etc.).", Schema()),
-        Tool("rhi_settings_set", "Change global RHI settings (language, beta updates, NVIDIA driver branch, default DLSS versions/presets/scales, global NVIDIA Background FPS limit) and optionally restart RHI.", Schema(
+        Tool("rhi_settings_set", "Change global RHI settings (language, beta updates, NVIDIA driver branch, default DLSS versions/presets/scales, global NVIDIA Background FPS limit, ReShade startup banner) and optionally restart RHI.", Schema(
             ("language", "string", "UI language ('en', 'fr', 'de', 'zh-CN'; requires restart)", false),
             ("beta", "string", "Beta updates ('on' or 'off')", false),
             ("driver-branch", "string", "NVIDIA driver branch ('GameReady' or 'Studio')", false),
@@ -419,6 +419,7 @@ public static partial class McpServer
             ("default-sr-scale", "integer", "Default SR render scale (0 or 33-100)", false),
             ("default-rr-scale", "integer", "Default RR render scale (0 or 33-100)", false),
             ("global-bg-fps", "string", "Global NVIDIA Background FPS limit for games not in the foreground ('off'/'0', or 5-1000)", false),
+            ("reshade-banner", "string", "ReShade's startup banner in every game: 'shown' or 'hidden' (needs ReShade 6.9+). Use rhi_reshade_write_all afterwards to apply it to installed games now", false),
             ("restart", "boolean", "Restart RHI immediately after saving (useful after changing language)", false))),
         Tool("rhi_shaders_deploy", "Download (if needed) and deploy selected ReShade shader packs to a game.", Schema(
             ("game", "string", "Game name", true),

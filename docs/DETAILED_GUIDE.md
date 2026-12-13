@@ -623,6 +623,7 @@ In **Settings → ReShade, RenoDX & Luma → Keys, screenshots and brightness**:
 - **Effect list style**: Tabs or Tree.
 - **Built-in add-ons**: RHI turns ReShade's own Generic Depth and Effect Runtime Sync add-ons off by default. **Enabled** keeps them on (depth-based shaders need Generic Depth).
 - **ReShade menu position**: **Left** or **Right** docks ReShade's menu on that side of the screen in every game; **ReShade default** leaves each game's layout alone. A game where you undocked the menu or arranged it another way keeps your layout.
+- **Startup banner**: **Hidden** removes the text ReShade shows at the top of the screen when a game starts. Needs ReShade 6.9 or newer; a small spinner can still appear while effects load.
 - **Write these to all games** applies the above everywhere now.
 - **Peak brightness**: your display's peak in nits (type it or click **Auto**). RHI writes it to RenoDX's presets on install, update and ini deploy, and to Luma when it installs Luma. The ⚙ chooses whether that happens automatically and which presets (1, 2, 3) get it. **Write peak brightness to all games** writes it everywhere now, including every game where RHI installed Luma (running games are skipped).
 

@@ -399,6 +399,14 @@ public static partial class ControlCommands
         return value == 0 ? "Default" : $"0x{value:X}";
     }
 
+    /// <summary>ReShade's startup banner: "shown" / "on" or "hidden" / "off".</summary>
+    public static bool TryParseStartupBanner(string? raw, out bool hidden)
+    {
+        var value = raw?.Trim().ToLowerInvariant();
+        hidden = value is "hidden" or "off";
+        return hidden || value is "shown" or "on";
+    }
+
     /// <summary>
     /// Parses a Background FPS limit value: "off" / "0" = Off, 5-1000 = a cap (the cog's custom range),
     /// and, when <paramref name="allowGlobal"/>, "global" = follow the global limit (<paramref name="value"/> = null).
