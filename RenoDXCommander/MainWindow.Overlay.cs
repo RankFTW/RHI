@@ -134,14 +134,15 @@ public sealed partial class MainWindow
         if (pad) _overlayPadTimer!.Start();
         else _overlayPadTimer?.Stop();
 
-        if (on && _playtimeTimer == null)
+        // Also with the overlay off: Play activity and Recent changes need it
+        if (!IsShuttingDown && _playtimeTimer == null)
         {
             _playtimeTimer = DispatcherQueue.CreateTimer();
             _playtimeTimer.Interval = TimeSpan.FromMinutes(1);
             _playtimeTimer.Tick += (_, _) => PlaytimeTick();
         }
-        if (on) _playtimeTimer!.Start();
-        else _playtimeTimer?.Stop();
+        if (IsShuttingDown) _playtimeTimer?.Stop();
+        else _playtimeTimer!.Start();
     }
 
     // ── Controller ────────────────────────────────────────────────────────────
@@ -259,9 +260,15 @@ public sealed partial class MainWindow
             if (IsShuttingDown) return;
             var card = _overlayWindow?.CurrentCard ?? ForegroundGameResolver.Resolve(ViewModel.AllCards)?.Card;
             if (card != null)
-                GameJournalStore.AddPlaytime(GameKey.FromCard(card.GameName, card.Source).ToKey(), TimeSpan.FromMinutes(1));
+            {
+                var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
+                GameJournalStore.AddPlaytime(key, TimeSpan.FromMinutes(1));
+                PlaySessionStore.Add(key, TimeSpan.FromMinutes(1));
+                if (ReferenceEquals(card, ViewModel.SelectedGame)) _detailPanelBuilder.Layout.RefreshActivityCard(force: true);
+            }
             if (++_playtimeTicks % 5 == 0)
-                _ = Task.Run(GameJournalStore.Save);
+                _ = Task.Run(() => { GameJournalStore.Save(); PlaySessionStore.Save(); });
+            ScanGameChanges();
         }
         catch (Exception ex)
         {
@@ -281,7 +288,9 @@ public sealed partial class MainWindow
             _overlayHotkey?.Dispose();
             _overlayHotkey = null;
             _overlayWindow?.Destroy(); // saves the notes being typed into the journal
+            _detailPanelBuilder?.Layout.SaveNotesCard();
             GameJournalStore.Save();
+            PlaySessionStore.Save();
             _overlayWindow = null;
         }
         catch (Exception ex)

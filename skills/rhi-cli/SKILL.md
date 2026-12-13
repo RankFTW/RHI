@@ -127,6 +127,11 @@ RHI.Cli game reset-folder "<game>" [--move-mods]           # back to the detecte
 RHI.Cli game overrides "<game>" [--exe <path>|auto] [--api dx12|vulkan|auto] [--bitness 32|64|auto]
 RHI.Cli game size "<game>"    # size on disk of the whole game folder
 RHI.Cli game times "<game>"   # minutes to beat it (main / extras / complete, averages from IGDB) and minutes played
+RHI.Cli game activity "<game>" # when the user played it: per day, and the last sessions (UTC)
+RHI.Cli game changes "<game>"  # components installed / updated / removed and game updates, newest first. Look here first when a game broke recently
+RHI.Cli game news "<game>"     # its latest Steam posts, "gameUpdate": true = patch notes (any store, if it's on Steam)
+RHI.Cli game about "<game>"    # description, release date, developer, genres, reviews
+RHI.Cli game notes "<game>" [--set "<text>" | --clear]   # the user's own notes; --set replaces them all, so read them first
 RHI.Cli refresh ["<game>"] [--full]          # rescan for games and components without a restart
                                               # "<game>" --full: only that game from scratch, when it shows the wrong components as installed
 RHI.Cli custom-dll list ["<game>"]           # DLLs in RHI's custom DLL folder, and the ones in a game

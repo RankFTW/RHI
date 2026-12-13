@@ -13,7 +13,7 @@ namespace RenoDXCommander;
 public sealed partial class MainWindow
 {
     private static bool IsSettingsGameCommand(string command) => command is
-        "refresh" or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size" or "game-times" or
+        "refresh" or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size" or "game-times" or "game-notes" or "game-info" or
         "custom-dll-list" or "custom-dll-install" or "custom-dll-uninstall" or "component-config" or
         "reshade-settings" or "reshade-write-all" or "optiscaler-settings" or "addons" or
         "tune-list" or "tune-options" or "tune-preset" or "tune" or "untune" or
@@ -30,6 +30,8 @@ public sealed partial class MainWindow
         "game-overrides" => RunGameOverridesForControlAsync(request),
         "game-size" => RunGameSizeForControlAsync(request),
         "game-times" => RunGameTimesForControlAsync(request),
+        "game-notes" => RunGameNotesForControlAsync(request),
+        "game-info" => RunGameInfoForControlAsync(request),
         "custom-dll-list" => RunCustomDllListForControlAsync(request),
         "custom-dll-install" => RunCustomDllInstallForControlAsync(request),
         "custom-dll-uninstall" => RunCustomDllUninstallForControlAsync(request),

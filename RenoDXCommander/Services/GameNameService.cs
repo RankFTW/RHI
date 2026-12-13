@@ -1186,6 +1186,8 @@ public partial class GameNameService : IGameNameService
         _displayModes.MigrateGameRename(oldName, newName);
         _tunePresets.MigrateGameRename(oldName, newName);
         GameJournalStore.MigrateGameRename(oldName, newName); // overlay notes and playtime
+        PlaySessionStore.MigrateGameRename(oldName, newName);
+        GameChangeLog.MigrateGameRename(oldName, newName);
         MigrateCompositeHashSet(_removedGames, oldName, newName);
         MigrateCompositeHashSet(_updateAllExcludedReShade, oldName, newName);
         MigrateCompositeHashSet(_updateAllExcludedRenoDx, oldName, newName);

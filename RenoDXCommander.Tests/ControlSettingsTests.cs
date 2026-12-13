@@ -159,6 +159,11 @@ public class ControlSettingsTests
         Assert.Equal("dx12", Cli("game", "overrides", "Control", "--api", "dx12").Options!["api"]);
         Assert.Equal("game-reset-folder", Cli("game", "reset-folder", "Control").Command);
         Assert.Equal(("game-times", "Control"), (Cli("game", "times", "Control").Command, Cli("game", "times", "Control").Game));
+        var info = Cli("game", "changes", "Control");
+        Assert.Equal(("game-info", "Control", "changes"), (info.Command, info.Game, info.Options!["what"]));
+        Assert.Equal(("game-notes", (string?)null), (Cli("game", "notes", "Control").Command, Cli("game", "notes", "Control").Value));
+        Assert.Equal("door code 451", Cli("game", "notes", "Control", "--set", "door code 451").Value);
+        Assert.Equal("true", Cli("game", "notes", "Control", "--clear").Options!["clear"]);
         Assert.Equal(("game-size", "Control"), (Cli("game", "size", "Control").Command, Cli("game", "size", "Control").Game));
         Assert.Equal("true", Cli("refresh", "--full").Options!["full"]);
         Assert.Equal("Control", Cli("refresh", "Control").Game);
@@ -241,6 +246,7 @@ public class ControlSettingsTests
             ("rhi_edit_game", new() { ["action"] = "delete", ["game"] = "Control" }),
             ("rhi_custom_dlls", new() { ["action"] = "install", ["dll"] = "x.dll" }),
             ("rhi_component_config", new() { ["game"] = "Control" }),
+            ("rhi_game_info", new() { ["game"] = "Control", ["what"] = "everything" }),
             ("rhi_reshade_settings", new()),
         })
         {
@@ -257,7 +263,7 @@ public class ControlSettingsTests
             (_, _) => Task.FromResult<cli::RenoDXCommander.Services.ControlReply?>(null));
         var names = reply!["result"]!["tools"]!.AsArray().Select(t => (string?)t!["name"]).ToList();
         Assert.Equal(names.Count, names.Distinct().Count());
-        foreach (var name in new[] { "rhi_refresh", "rhi_edit_game", "rhi_game_size", "rhi_game_times", "rhi_game_overrides", "rhi_custom_dlls", "rhi_reshade_settings",
+        foreach (var name in new[] { "rhi_refresh", "rhi_edit_game", "rhi_game_size", "rhi_game_times", "rhi_game_info", "rhi_game_notes", "rhi_game_overrides", "rhi_custom_dlls", "rhi_reshade_settings",
                                      "rhi_reshade_write_all", "rhi_optiscaler_settings", "rhi_addons", "rhi_component_config" })
             Assert.Contains(name, names);
     }

@@ -28,6 +28,7 @@ public static class BackupArchive
     {
         "settings.json",
         "game_journal.json",
+        "play_sessions.json",
         "os_presets.json",
         "rtx_encore_presets.json",
         "shader_profiles.json",

@@ -63,6 +63,48 @@ public partial class GameDetectionService
         return games;
     }
 
+    /// <summary>The new launcher's data folder: the one it records, else the default location.</summary>
+    private static string EpicV2DataDir()
+    {
+        string? dataDir = null;
+        try
+        {
+            using var egl = Registry.CurrentUser.OpenSubKey(@"Software\Epic Games\EpicGamesLauncher");
+            dataDir = egl?.GetValue("AppDataPath") as string;
+        }
+        catch (SecurityException ex) { CrashReporter.Log($"[GameDetectionService.EpicV2DataDir] Registry access denied — {ex.Message}"); }
+        return string.IsNullOrWhiteSpace(dataDir) || !Directory.Exists(dataDir)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "com.epicgames.eglv2") : dataDir;
+    }
+
+    /// <summary>The installed version the new launcher lists for a game, or null.</summary>
+    internal static string? ReadEpicV2Version(string appName)
+    {
+        var jsonl = Path.Combine(EpicV2DataDir(), "installations.jsonl");
+        if (!File.Exists(jsonl)) return null;
+        using var fs = new FileStream(jsonl, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(fs);
+        return ParseEpicV2Version(reader.ReadToEnd(), appName);
+    }
+
+    /// <summary>The last finished entry counts; a half-written last line is skipped.</summary>
+    internal static string? ParseEpicV2Version(string jsonl, string appName)
+    {
+        string? version = null;
+        foreach (var line in jsonl.Split('\n').Where(l => l.Contains(appName, StringComparison.OrdinalIgnoreCase)))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(line);
+                if (string.Equals(GetString(doc.RootElement, "artifactId"), appName, StringComparison.OrdinalIgnoreCase)
+                    && doc.RootElement.TryGetProperty("complete", out var done) && done.ValueKind == JsonValueKind.True)
+                    version = GetString(doc.RootElement, "version") ?? version;
+            }
+            catch (JsonException ex) { CrashReporter.Log($"[GameDetectionService.ParseEpicV2Version] {ex.Message}"); }
+        }
+        return version;
+    }
+
     private record EpicV2Install(string Name, string Path, string? Namespace, string? ItemId, string? AppName);
 
     /// <summary>
@@ -97,16 +139,7 @@ public partial class GameDetectionService
         }
         catch (SecurityException ex) { CrashReporter.Log($"[GameDetectionService.FindEpicV2Installs] Registry access denied — {ex.Message}"); }
 
-        // The launcher records its data folder; fall back to the default location.
-        string? dataDir = null;
-        try
-        {
-            using var egl = Registry.CurrentUser.OpenSubKey(@"Software\Epic Games\EpicGamesLauncher");
-            dataDir = egl?.GetValue("AppDataPath") as string;
-        }
-        catch (SecurityException ex) { CrashReporter.Log($"[GameDetectionService.FindEpicV2Installs] Registry access denied — {ex.Message}"); }
-        if (string.IsNullOrWhiteSpace(dataDir) || !Directory.Exists(dataDir))
-            dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "com.epicgames.eglv2");
+        var dataDir = EpicV2DataDir();
         var jsonl = Path.Combine(dataDir, "installations.jsonl");
         var listedArtifacts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

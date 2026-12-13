@@ -16,7 +16,7 @@ namespace RenoDXCommander;
 internal sealed partial class DetailLayoutHost
 {
     /// <summary>Every card there is, in the order they're shown.</summary>
-    internal static readonly string[] CardKeys = { TimeToBeatKey, ScreenshotsKey, AchievementsKey };
+    internal static readonly string[] CardKeys = { TimeToBeatKey, ActivityKey, ScreenshotsKey, NewsKey, NotesKey, ChangesKey, AboutKey, AchievementsKey };
 
     private const double CardTop = 24, CardBottom = 24; // the page's own padding, so the card lines up with the banner
 
@@ -36,7 +36,8 @@ internal sealed partial class DetailLayoutHost
     {
         for (DependencyObject? d = focused; d != null; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
             if (CardKeyOf(d) is { } key)
-                return key == ScreenshotsKey ? _shotCardScroll : key == AchievementsKey ? _achCardScroll : _sideScroll;
+                return (key == ScreenshotsKey ? _shotCardScroll : key == AchievementsKey ? _achCardScroll : _cardScrolls.GetValueOrDefault(key))
+                    is { ScrollableHeight: > 0 } own ? own : _sideScroll;
         return _sideScroll;
     }
 
@@ -48,9 +49,8 @@ internal sealed partial class DetailLayoutHost
 
     internal bool CardAvailable(string key) => key switch
     {
-        TimeToBeatKey or ScreenshotsKey => true,
         AchievementsKey => _window.ViewModel.Settings.SteamAchievements || _window.ViewModel.Settings.XboxAchievements,
-        _ => false,
+        _ => CardKeys.Contains(key),
     };
 
     private bool CardShown(string key) =>
@@ -93,7 +93,12 @@ internal sealed partial class DetailLayoutHost
     {
         ShowWantedCards();
         RefreshTimeToBeatCard();
+        RefreshActivityCard();
         RefreshScreenshotsCard();
+        RefreshNewsCard();
+        RefreshNotesCard();
+        RefreshChangesCard();
+        RefreshAboutCard();
     }
 
     private void ShowWantedCards()
@@ -133,15 +138,29 @@ internal sealed partial class DetailLayoutHost
     {
         AchievementsKey => BuildAchievementsCard(),
         TimeToBeatKey => BuildTimeToBeatCard(),
+        ActivityKey => BuildActivityCard(),
         ScreenshotsKey => BuildScreenshotsCard(),
+        NewsKey => BuildNewsCard(),
+        NotesKey => BuildNotesCard(),
+        ChangesKey => BuildChangesCard(),
+        AboutKey => BuildAboutCard(),
         _ => null,
     };
 
     private void DropCardContent(string key)
     {
-        if (key == AchievementsKey) DropAchievementsCard();
-        else if (key == TimeToBeatKey) DropTimeToBeatCard();
-        else if (key == ScreenshotsKey) DropScreenshotsCard();
+        _cardScrolls.Remove(key);
+        switch (key)
+        {
+            case AchievementsKey: DropAchievementsCard(); break;
+            case TimeToBeatKey: DropTimeToBeatCard(); break;
+            case ActivityKey: DropActivityCard(); break;
+            case ScreenshotsKey: DropScreenshotsCard(); break;
+            case NewsKey: DropNewsCard(); break;
+            case NotesKey: DropNotesCard(); break;
+            case ChangesKey: DropChangesCard(); break;
+            case AboutKey: DropAboutCard(); break;
+        }
     }
 
     /// <summary>A card's title, what goes beside it (<paramref name="note"/>), at the right (<paramref name="action"/>), and its hide button.</summary>
@@ -176,7 +195,7 @@ internal sealed partial class DetailLayoutHost
     private void EnsureCardsHost()
     {
         if (_cardsHost != null) return;
-        _sidePanel = new BlockPanel { RowGap = 16 };
+        _sidePanel = new BlockPanel { RowGap = 16, ColumnGap = SpotlightPageLayout.SideGap };
         _sideScroll = new ScrollViewer
         {
             Content = _sidePanel,
@@ -213,15 +232,14 @@ internal sealed partial class DetailLayoutHost
             _cardsDragging = true;
             startWidth = _cardsPlace.CardsWidth;
             bool facesPage = left != CardsLeft;
-            most = facesPage ? SpotlightCardsLayout.MaxWidth : startWidth + _cardsPlace.Spare;
+            most = facesPage ? SpotlightCardsLayout.MaxWidth * SideColumnsShown : startWidth + _cardsPlace.Spare;
             // Centred, half of what the column gains goes to each side: twice as much keeps the edge under the pointer
             speed = !facesPage && settings.SpotlightPageAlign == SpotlightPageAlign.Center ? 2 : 1;
         };
         grip.DragDelta += dx =>
         {
             double width = startWidth + (left ? -dx : dx) * speed;
-            settings.SpotlightCardsWidth = Math.Round(Math.Clamp(width, SpotlightCardsLayout.MinWidth,
-                Math.Max(SpotlightCardsLayout.MinWidth, Math.Min(most, SpotlightCardsLayout.MaxWidth))));
+            SetSideWidth(Math.Min(width, most));
             _window.UpdateDetailPanelWidth();
         };
         grip.DragCompleted += () =>
@@ -241,6 +259,16 @@ internal sealed partial class DetailLayoutHost
         return grip;
     }
 
+    /// <summary>How wide the shown columns beside the page are together, kept in the settings (not written to disk yet).</summary>
+    private void SetSideWidth(double width)
+    {
+        // Never so narrow that its columns end up under each other
+        int columns = SideColumnsShown;
+        double least = columns > 1 ? columns * SpotlightBlockMath.MinColumnWidth("") + (columns - 1) * SpotlightPageLayout.SideGap : SpotlightCardsLayout.MinWidth;
+        _window.ViewModel.Settings.SpotlightCardsWidth =
+            PageLayout.SavedSideWidth(Math.Clamp(width, least, SpotlightCardsLayout.MaxWidth * Math.Max(1, columns)), BlockShown);
+    }
+
     /// <summary>
     /// Gives the page and the column beside it their places, and every section its own in them
     /// (MainWindow.UpdateDetailPanelWidth, before it sizes the page).
@@ -256,8 +284,8 @@ internal sealed partial class DetailLayoutHost
         if (any && available <= 0) return;
         var settings = _window.ViewModel.Settings;
         _cardsPlace = any
-            ? SpotlightCardsLayout.Arrange(available, PageMax * scale, settings.SpotlightCardsWidth, settings.SpotlightPageAlign,
-                SpotlightListLayout.MinPageWidth)
+            ? SpotlightCardsLayout.Arrange(available, PageMax * scale, PageLayout.ShownSideWidth(settings.SpotlightCardsWidth, BlockShown),
+                settings.SpotlightPageAlign, SpotlightListLayout.MinPageWidth, SideColumnsShown)
             : default;
         if (_cardsHost != null)
         {

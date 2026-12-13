@@ -1,7 +1,7 @@
 namespace RenoDXCommander.Services;
 
 /// <summary>
-/// Where Spotlight's always-visible cards (achievements…) go: a column beside the game page, on the side the page
+/// Where Spotlight's always-visible cards (achievements…) go: one or more columns beside the game page, on the side the page
 /// isn't aligned to, or under the page's tiles when the window is too narrow (DetailLayoutHost.Cards.cs).
 /// </summary>
 public static class SpotlightCardsLayout
@@ -15,13 +15,13 @@ public static class SpotlightCardsLayout
     /// <summary><c>Beside</c> false = under the page's tiles; the other values are then unused (the page has it all).</summary>
     public readonly record struct Placement(bool Beside, bool CardsLeft, double PageX, double PageWidth, double CardsX, double CardsWidth, double Spare);
 
-    public static Placement Arrange(double available, double pageMax, double wantedWidth, SpotlightPageAlign align, double minPage)
+    public static Placement Arrange(double available, double pageMax, double wantedWidth, SpotlightPageAlign align, double minPage, int columns = 1)
     {
         double room = available - minPage - Edge;
         if (room < MinWidth) return new(false, false, 0, available, 0, 0, 0);
         double width = wantedWidth > 0
-            ? Math.Clamp(wantedWidth, MinWidth, MaxWidth)
-            : Math.Clamp(available - pageMax - Edge, AutoMin, AutoMax);
+            ? Math.Clamp(wantedWidth, MinWidth, MaxWidth * columns)
+            : Math.Clamp(available - pageMax - Edge, AutoMin * columns, AutoMax * columns);
         width = Math.Floor(Math.Min(width, room));
         double page = Math.Min(pageMax, available - Edge - width);
         double spare = Math.Max(0, available - page - width - Edge);

@@ -200,14 +200,22 @@ internal sealed partial class DetailLayoutHost
         {
             int at = rows.Count;
             Add(_sidePanel, 1);
-            // The whole column counts, also the empty space under its last section
-            if (rows.Count > at) rows[at] = rows[at] with { Bounds = BoundsIn(area, _cardsHost) };
+            // Also the empty space under the sections, and beside them up to the edge of the window
+            if (rows.Count > at)
+            {
+                var r = BoundsIn(area, _cardsHost);
+                double left = CardsLeft ? 0 : r.Left, right = CardsLeft ? r.Right : Math.Max(r.Right, area.ActualWidth);
+                rows[at] = rows[at] with { Bounds = new Rect(left, r.Y, right - left, r.Height), Room = SideRoom };
+            }
         }
         foreach (var strip in _moveStrips)
             rows.Insert(0, new(new Rect(Canvas.GetLeft(strip), Canvas.GetTop(strip), strip.Width, strip.Height),
                 new[] { Array.Empty<SpotlightBlockMath.Block>() }, Side: true));
         return rows;
     }
+
+    /// <summary>How wide the columns beside the page can be together, with the page at its narrowest.</summary>
+    private double SideRoom => (_window.ContentColumn?.ActualWidth ?? 0) - SpotlightListLayout.MinPageWidth - SpotlightCardsLayout.Edge;
 
     private static Rect BoundsIn(UIElement area, FrameworkElement e) =>
         e.TransformToVisual(area).TransformBounds(new Rect(0, 0, e.ActualWidth, e.ActualHeight));
@@ -274,7 +282,9 @@ internal sealed partial class DetailLayoutHost
     private void MoveBlock(string key, SpotlightBlockMath.Target target)
     {
         var before = EditStateNow();
+        var widths = before.CardsWidth > 0 ? PageLayout.SideWidths(before.CardsWidth) : null;
         if (!PageLayout.Move(key, target.Drop, target.Anchor)) return;
+        if (widths != null) KeepSideWidths(key, widths);
         if (target.Drop == SpotlightDrop.Side && _window.ContentColumn is { } area)
         {
             // A new column at one side: the page goes against the other
@@ -286,6 +296,20 @@ internal sealed partial class DetailLayoutHost
         EditDone(before, $"{key} {target.Drop} {target.Anchor}");
         if (_covers.TryGetValue(key, out var cover))
             _window.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => cover.StartBringIntoView());
+    }
+
+    /// <summary>After a move: the columns beside the page keep the width they had, and a new one gets its own, from the free space there when there's enough.</summary>
+    private void KeepSideWidths(string moved, Dictionary<SpotlightPageLayout.Column, double> before)
+    {
+        var now = PageLayout.Side;
+        if (before.Count == 0 || now.Count == 0 || (now.Count == before.Count && now.All(before.ContainsKey))) return;
+        // It was a column of its own and only changed places: the same width again
+        double? own = before.Where(b => b.Key.Keys.Count == 0).Select(b => (double?)b.Value).FirstOrDefault();
+        double usual = before.Values.Average(), free = _cardsPlace.Spare - SpotlightPageLayout.SideGap;
+        double added = own ?? Math.Max(SpotlightCardsLayout.MinWidth, Math.Min(usual, free));
+        _window.ViewModel.Settings.SpotlightCardsWidth = Math.Round(PageLayout.SetSideWidths(
+            now.ToDictionary(c => c, c => before.TryGetValue(c, out var width) ? width : added)));
+        CrashReporter.Log($"[DetailLayoutHost.LayoutEditor] {moved}: {now.Count} column(s) beside the page, {_window.ViewModel.Settings.SpotlightCardsWidth:0} wide");
     }
 
     /// <summary>Dev screenshots: what dragging a section to a point does (MainWindow.DevScreenshot).</summary>

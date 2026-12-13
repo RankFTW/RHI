@@ -6,8 +6,8 @@ namespace RenoDXCommander.Services;
 public static class SpotlightBlockMath
 {
     public sealed record Block(string Key, Rect Bounds);
-    /// <summary>A shown row (<c>Scale</c> = the size it's drawn at): its columns' sections with their place on screen. <c>Side</c> = the column beside the page (one column, any number of sections).</summary>
-    public sealed record Row(Rect Bounds, IReadOnlyList<IReadOnlyList<Block>> Columns, bool Side = false, double Scale = 1)
+    /// <summary>A shown row (<c>Scale</c> = the size it's drawn at): its columns' sections with their place on screen. <c>Side</c> = the columns beside the page; <c>Room</c> = how wide they can get (0 = only as wide as they are).</summary>
+    public sealed record Row(Rect Bounds, IReadOnlyList<IReadOnlyList<Block>> Columns, bool Side = false, double Scale = 1, double Room = 0)
     {
         public IEnumerable<Block> Blocks => Columns.SelectMany(c => c);
     }
@@ -54,7 +54,11 @@ public static class SpotlightBlockMath
             if (row.Side)
             {
                 if (dragged == SpotlightPageLayout.Hero) continue; // it needs the page's width
-                if (row.Columns[0].Count > 0) StackTargets(list, row.Columns[0], dragged, gap);
+                if (row.Blocks.Any())
+                {
+                    foreach (var column in row.Columns) StackTargets(list, column, dragged, gap);
+                    ColumnTargets(list, row, dragged, gap);
+                }
                 else list.Add(new(SpotlightDrop.Side, null, Down(row.Bounds.X + row.Bounds.Width / 2, row.Bounds.Y, row.Bounds.Height)));
                 continue;
             }
@@ -66,30 +70,36 @@ public static class SpotlightBlockMath
             {
                 if (!OnlyDragged(index - 1))
                     list.Add(new(SpotlightDrop.RowBefore, anchor.Key, Across(row.Bounds.X, row.Bounds.Width, row.Bounds.Top - gap / 2)));
-                for (int c = 0; c < row.Columns.Count; c++)
-                {
-                    var column = row.Columns[c];
-                    if (row.Columns.Count > 1) StackTargets(list, column, dragged, gap);
-                    bool Alone(int i) => i >= 0 && i < row.Columns.Count && row.Columns[i].All(b => b.Key == dragged);
-                    if (Alone(c)) continue;
-                    var key = column.First(b => b.Key != dragged).Key;
-                    // Room for one more: the dragged section's own column goes away when it was alone in it
-                    int others = row.Columns.Count - Enumerable.Range(0, row.Columns.Count).Count(Alone);
-                    if (others >= SpotlightPageLayout.MaxColumns) continue;
-                    double needed = MinColumnWidth(dragged) + gap * others
-                        + row.Columns.Where((_, i) => !Alone(i)).Sum(x => x.Where(b => b.Key != dragged).Max(b => MinColumnWidth(b.Key)));
-                    if (needed * row.Scale > row.Bounds.Width + 0.5) continue;
-                    double left = column.Min(b => b.Bounds.Left), right = column.Max(b => b.Bounds.Right);
-                    if (c == 0)
-                        list.Add(new(SpotlightDrop.ColumnBefore, key, Down(left - gap / 2, row.Bounds.Y, row.Bounds.Height)));
-                    if (!Alone(c + 1))
-                        list.Add(new(SpotlightDrop.ColumnAfter, key, Down(right + gap / 2, row.Bounds.Y, row.Bounds.Height)));
-                }
+                if (row.Columns.Count > 1)
+                    foreach (var column in row.Columns) StackTargets(list, column, dragged, gap);
+                ColumnTargets(list, row, dragged, gap);
             }
             if (index == page.Count - 1 && anchor != null)
                 list.Add(new(SpotlightDrop.RowAfter, anchor.Key, Across(row.Bounds.X, row.Bounds.Width, row.Bounds.Bottom + gap / 2)));
         }
         return list;
+    }
+
+    /// <summary>The places for a new column in a row, or beside the page.</summary>
+    private static void ColumnTargets(List<Target> list, Row row, string dragged, double gap)
+    {
+        bool Alone(int i) => i >= 0 && i < row.Columns.Count && row.Columns[i].All(b => b.Key == dragged);
+        // Room for one more: the dragged section's own column goes away when it was alone in it
+        var others = row.Columns.Where((_, i) => !Alone(i)).ToList();
+        if (others.Count is 0 or >= SpotlightPageLayout.MaxColumns) return;
+        double needed = MinColumnWidth(dragged) + gap * others.Count + others.Sum(x => x.Where(b => b.Key != dragged).Max(b => MinColumnWidth(b.Key)));
+        if (needed * row.Scale > Math.Max(row.Bounds.Width, row.Room) + 0.5) return;
+        for (int c = 0; c < row.Columns.Count; c++)
+        {
+            if (Alone(c)) continue;
+            var column = row.Columns[c];
+            var key = column.First(b => b.Key != dragged).Key;
+            double left = column.Min(b => b.Bounds.Left), right = column.Max(b => b.Bounds.Right);
+            if (c == 0)
+                list.Add(new(SpotlightDrop.ColumnBefore, key, Down(left - gap / 2, row.Bounds.Y, row.Bounds.Height)));
+            if (!Alone(c + 1))
+                list.Add(new(SpotlightDrop.ColumnAfter, key, Down(right + gap / 2, row.Bounds.Y, row.Bounds.Height)));
+        }
     }
 
     private static void StackTargets(List<Target> list, IReadOnlyList<Block> column, string dragged, double gap)
@@ -114,15 +124,15 @@ public static class SpotlightBlockMath
         var all = Targets(rows, dragged, gap);
         Target? Find(SpotlightDrop drop, Func<string, bool> anchor) => all.FirstOrDefault(t => t.Drop == drop && t.Anchor is { } a && anchor(a));
 
-        // In a narrow window the side column's sections are at the end of the page, so up and down counts too
+        // In a narrow window the sections beside the page are at the end of the page, so up and down counts too
         var side = rows.FirstOrDefault(r => r.Side && at.X >= r.Bounds.Left - gap / 2 && at.X <= r.Bounds.Right + gap / 2
             && at.Y >= r.Bounds.Top - gap / 2 && at.Y <= r.Bounds.Bottom + gap / 2);
         if (side != null)
         {
-            if (side.Columns[0].Count == 0)
+            if (!side.Blocks.Any())
                 return all.FirstOrDefault(t => t.Drop == SpotlightDrop.Side && t.Line.X >= side.Bounds.Left && t.Line.X <= side.Bounds.Right);
-            var over = Nearest(side.Columns[0], at.Y);
-            return InStack(side.Columns[0], over, at.Y);
+            var over = ColumnAt(side);
+            return Beside(side, over) ?? InStack(over, Nearest(over, at.Y), at.Y);
         }
         var page = rows.Where(r => !r.Side).ToList();
         if (page.Count == 0) return null;
@@ -139,18 +149,8 @@ public static class SpotlightBlockMath
         if (at.Y < row.Bounds.Top) return NewRow(below: false);
         if (at.Y > row.Bounds.Bottom) return NewRow(below: true);
 
-        var column = row.Columns.OrderBy(c => Distance(at.X, c.Min(b => b.Bounds.Left), c.Max(b => b.Bounds.Right)))
-            .ThenBy(c => Distance(at.Y, c.Min(b => b.Bounds.Top), c.Max(b => b.Bounds.Bottom))).First(); // columns shown under each other
-        int col = row.Columns.ToList().IndexOf(column);
-        double left = column.Min(b => b.Bounds.Left), right = column.Max(b => b.Bounds.Right);
-        double edge = Math.Min((right - left) * 0.25, 220);
-        Target? beside = null;
-        if (at.X < left + edge)
-            beside = Find(SpotlightDrop.ColumnBefore, a => column.Any(b => b.Key == a))
-                ?? (col > 0 ? Find(SpotlightDrop.ColumnAfter, a => row.Columns[col - 1].Any(b => b.Key == a)) : null);
-        else if (at.X > right - edge)
-            beside = Find(SpotlightDrop.ColumnAfter, a => column.Any(b => b.Key == a));
-        if (beside != null) return beside;
+        var column = ColumnAt(row);
+        if (Beside(row, column) is { } beside) return beside;
 
         bool lower = at.Y > row.Bounds.Y + row.Bounds.Height / 2;
         if (row.Columns.Count == 1) return NewRow(lower);
@@ -158,6 +158,20 @@ public static class SpotlightBlockMath
         if (at.Y < row.Bounds.Top + band) return NewRow(below: false);
         if (at.Y > row.Bounds.Bottom - band) return NewRow(below: true);
         return InStack(column, Nearest(column, at.Y), at.Y);
+
+        IReadOnlyList<Block> ColumnAt(Row of) => of.Columns.OrderBy(c => Distance(at.X, c.Min(b => b.Bounds.Left), c.Max(b => b.Bounds.Right)))
+            .ThenBy(c => Distance(at.Y, c.Min(b => b.Bounds.Top), c.Max(b => b.Bounds.Bottom))).First(); // columns shown under each other
+
+        Target? Beside(Row of, IReadOnlyList<Block> near)
+        {
+            int col = of.Columns.ToList().IndexOf(near);
+            double left = near.Min(b => b.Bounds.Left), right = near.Max(b => b.Bounds.Right);
+            double edge = Math.Min((right - left) * 0.25, 220);
+            if (at.X < left + edge)
+                return Find(SpotlightDrop.ColumnBefore, a => near.Any(b => b.Key == a))
+                    ?? (col > 0 ? Find(SpotlightDrop.ColumnAfter, a => of.Columns[col - 1].Any(b => b.Key == a)) : null);
+            return at.X > right - edge ? Find(SpotlightDrop.ColumnAfter, a => near.Any(b => b.Key == a)) : null;
+        }
 
         Target? InStack(IReadOnlyList<Block> stack, int i, double y)
         {

@@ -82,6 +82,9 @@ internal static class GameJournalStore
         lock (Gate) return Load().Notes.TryGetValue(key, out var n) ? n : "";
     }
 
+    /// <summary>A game's notes were changed ("GameName|Store"). Any thread.</summary>
+    internal static event Action<string>? NotesChanged;
+
     /// <summary>Sets a game's notes (empty removes them) and saves.</summary>
     internal static void SetNotes(string key, string text)
     {
@@ -95,6 +98,7 @@ internal static class GameJournalStore
             _dirty = true;
         }
         Save();
+        NotesChanged?.Invoke(key);
     }
 
     // ── Playtime ──────────────────────────────────────────────────────────────

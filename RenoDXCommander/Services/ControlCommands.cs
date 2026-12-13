@@ -100,7 +100,6 @@ public static partial class ControlCommands
 
     // ── Results ──────────────────────────────────────────────────────────────
 
-    /// <param name="busyWith">The change request running now ("install reshade Cloudpunk"), if any.</param>
     /// <summary>game-times: minutes, null where IGDB has no figure.</summary>
     public static JsonObject TimeToBeatJson(string game, string store, TimeToBeat? times, int playedMinutes) => new()
     {
@@ -115,6 +114,7 @@ public static partial class ControlCommands
         ["playedMinutes"] = playedMinutes,
     };
 
+    /// <param name="busyWith">The change request running now ("install reshade Cloudpunk"), if any.</param>
     public static JsonObject PingResult(bool loading, int games, string? busyWith)
     {
         var ping = new JsonObject
@@ -424,7 +424,7 @@ public static class ControlErrors
 
     public static ControlReply UnknownCommand(string command)
         => Fail(ControlErrorCodes.Usage, $"Unknown command '{command}'.",
-                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-launch-args, game-remove, game-uninstall, game-set-folder, game-reset-folder, game-overrides, game-size, game-times, refresh, custom-dll-list, custom-dll-install, custom-dll-uninstall, reshade-settings, reshade-write-all, optiscaler-settings, addons, component-config, tune-list, tune-options, tune-preset, tune, untune, display-mode-edit, display-mode-custom, display-mode-options, display-layout, monitors, gyro4all, shaders-remove, app-update, cache-clear, zerohook, ultraplus-manager.");
+                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-launch-args, game-remove, game-uninstall, game-set-folder, game-reset-folder, game-overrides, game-size, game-times, game-notes, game-info, refresh, custom-dll-list, custom-dll-install, custom-dll-uninstall, reshade-settings, reshade-write-all, optiscaler-settings, addons, component-config, tune-list, tune-options, tune-preset, tune, untune, display-mode-edit, display-mode-custom, display-mode-options, display-layout, monitors, gyro4all, shaders-remove, app-update, cache-clear, zerohook, ultraplus-manager.");
 
     public static ControlReply Loading()
         => Fail(ControlErrorCodes.Loading, "RHI is still building its game list.", "Retry in a few seconds.");

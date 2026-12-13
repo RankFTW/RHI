@@ -134,7 +134,9 @@ internal sealed partial class DetailLayoutHost
         _ttbBody.Children.Add(links);
     }
 
-    private static Border MakeTimeTile(string label, int minutes)
+    private static Border MakeTimeTile(string label, int minutes) => MakeFigureTile(label, minutes > 0 ? TimeToBeatService.Format(minutes) : "—", 22);
+
+    private static Border MakeFigureTile(string label, string value, double size)
     {
         var body = new StackPanel { Spacing = 4 };
         body.Children.Add(new TextBlock
@@ -146,10 +148,11 @@ internal sealed partial class DetailLayoutHost
         });
         body.Children.Add(new TextBlock
         {
-            Text = minutes > 0 ? TimeToBeatService.Format(minutes) : "—",
-            FontSize = 22,
+            Text = value,
+            FontSize = size,
+            TextTrimming = TextTrimming.CharacterEllipsis,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Foreground = TabsTheme.B(minutes > 0 ? TabsTheme.TextPrimary : TabsTheme.TextMuted),
+            Foreground = TabsTheme.B(value != "—" ? TabsTheme.TextPrimary : TabsTheme.TextMuted),
         });
         return TabsTheme.MakeCard(body, 12);
     }

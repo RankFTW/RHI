@@ -123,6 +123,11 @@ Without options these only read, and list what's available. Every option is chec
 | `.\RHI.Cli game overrides <game> [--exe <path>\|auto] [--api dx8..dx12\|vulkan\|opengl\|auto] [--bitness 32\|64\|auto] [--force]` | Read or set the launch executable, graphics API and bitness |
 | `.\RHI.Cli game size <game>` | Size on disk of the whole game folder, mods included |
 | `.\RHI.Cli game times <game>` | How long it takes to beat (main story, with extras, 100%; averages from IGDB) and how long you've played it |
+| `.\RHI.Cli game activity <game>` | When you played it: minutes per day for the last 30 days, and the last sessions |
+| `.\RHI.Cli game changes <game>` | Components installed, updated or removed, and updates of the game itself |
+| `.\RHI.Cli game news <game>` | The game's news from Steam (games from other stores too, if they're on Steam) |
+| `.\RHI.Cli game about <game>` | Description, release date, developer, genres and reviews from Steam |
+| `.\RHI.Cli game notes <game> [--set "<text>" \| --clear]` | Read, replace or remove your notes for a game |
 | `.\RHI.Cli game hide <game>` | Hide a game from the library |
 | `.\RHI.Cli game unhide <game>` | Unhide a hidden game |
 | `.\RHI.Cli game pin <game>` | Pin (favourite) a game |
@@ -172,6 +177,8 @@ Configure your MCP client with `"command": "<path-to>\\RHI.Cli.exe"` and `"args"
 | `rhi_game_overrides` | Read or set a game's launch executable, graphics API and bitness |
 | `rhi_game_size` | Size on disk of the whole game folder |
 | `rhi_game_times` | How long a game takes to beat, and how long you've played it |
+| `rhi_game_info` | When you played a game, what changed in it, its news, or what it is |
+| `rhi_game_notes` | Read or replace your notes for a game |
 | `rhi_game_config` | Hide/unhide, pin/unpin, or read/set/clear launch arguments for a game |
 | `rhi_game_report` | Generate RHI's full diagnostic support report JSON for a game |
 | `rhi_launch_game` | Launch a game through RHI |

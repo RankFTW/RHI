@@ -1,6 +1,6 @@
 // DetailLayoutHost.PageLayout.cs -- where Spotlight's sections go: the banner, What's installed, Tune this game and
 // the cards (DetailLayoutHost.Cards.cs), in the order and columns the user gave them (Services/SpotlightPageLayout.cs).
-// Two BlockPanels draw them: the game page, and the column beside it. In a window too narrow for that column its
+// Two BlockPanels draw them: the game page, and the columns beside it. In a window too narrow for those, their
 // sections are the last ones on the page. Moving things is DetailLayoutHost.LayoutEditor.cs.
 
 using Microsoft.UI.Xaml;
@@ -62,7 +62,8 @@ internal sealed partial class DetailLayoutHost
 
     private bool BlockShown(string key) => !PageLayout.Hidden.Contains(key) && BlockRoot(key) != null;
 
-    private bool SideWanted => IsSpotlight && _hero != null && _window.ViewModel.SelectedGame != null && PageLayout.Side.Any(BlockShown);
+    private bool SideWanted => IsSpotlight && _hero != null && _window.ViewModel.SelectedGame != null && SideColumnsShown > 0;
+    private int SideColumnsShown => PageLayout.Side.Count(c => c.Keys.Any(BlockShown));
 
     /// <summary>
     /// How wide the page may get, in its own units: what the user dragged it to, else 1600. With cards moved onto
@@ -88,30 +89,32 @@ internal sealed partial class DetailLayoutHost
         _tileBlocks[key] = new ScaleBox { Child = stack };
     }
 
-    /// <summary>The section in the column beside the page that takes the height the others leave.</summary>
-    private string? FillKey(SpotlightPageLayout layout) =>
-        new[] { AchievementsKey, ScreenshotsKey }.FirstOrDefault(k => layout.IsInSide(k) && BlockShown(k) && !layout.Heights.ContainsKey(k));
+    /// <summary>The section in each column beside the page that takes the height the others there leave.</summary>
+    private HashSet<string> FillKeys(SpotlightPageLayout layout) =>
+        layout.Side.Select(c => new[] { AchievementsKey, ScreenshotsKey, NewsKey, ChangesKey, NotesKey }.FirstOrDefault(k => c.Keys.Contains(k) && BlockShown(k) && !layout.Heights.ContainsKey(k)))
+            .OfType<string>().ToHashSet(StringComparer.Ordinal);
 
     /// <summary>Puts every shown section in its place (ArrangeCards, once it knows whether the column fits).</summary>
     private void ArrangeBlocks(bool beside)
     {
         if (_pagePanel == null || !IsSpotlight) return;
         var layout = PageLayout;
-        var fill = beside ? FillKey(layout) : null;
+        var fill = beside ? FillKeys(layout) : new();
         BlockPanel.Item Item(string key) => new(key, BlockRoot(key)!,
             layout.Heights.TryGetValue(key, out var height) ? height : 0,
-            Limit: key == AchievementsKey, Fill: key == fill, Stretch: key == SpotlightPageLayout.Hero || SpotlightPageLayout.IsCard(key));
+            Limit: SpotlightPageLayout.Long.Contains(key), Fill: fill.Contains(key), Stretch: key == SpotlightPageLayout.Hero || SpotlightPageLayout.IsCard(key));
 
         var page = new List<BlockPanel.Row>();
+        List<BlockPanel.Column> Columns(List<SpotlightPageLayout.Column> from) =>
+            from.Select(c => new BlockPanel.Column(c.Keys.Where(BlockShown).Select(Item).ToList(), c.Share)).Where(c => c.Items.Count > 0).ToList();
         foreach (var row in layout.Rows)
         {
-            var columns = row.Select(c => new BlockPanel.Column(c.Keys.Where(BlockShown).Select(Item).ToList(), c.Share))
-                .Where(c => c.Items.Count > 0).ToList();
+            var columns = Columns(row);
             if (columns.Count > 0) page.Add(new(columns));
         }
         var side = new List<BlockPanel.Row>();
-        var sideItems = layout.Side.Where(BlockShown).Select(Item).ToList();
-        if (sideItems.Count > 0) (beside ? side : page).Add(new(new[] { new BlockPanel.Column(sideItems, 100) }, Side: true));
+        var sideColumns = Columns(layout.Side);
+        if (sideColumns.Count > 0) (beside ? side : page).Add(new(sideColumns, Side: true));
 
         // Called at every step of a window resize or a drag: only when something moved
         static string Describe(List<BlockPanel.Row> rows) => string.Join(";", rows.Select(r => (r.Side ? "side:" : "") + string.Join(",", r.Columns.Select(c =>
@@ -122,7 +125,7 @@ internal sealed partial class DetailLayoutHost
             _blocksShown = shown;
             _pagePanel.Show(page);
             _sidePanel?.Show(side);
-            SetShotCardScrolls(fill == ScreenshotsKey || layout.Heights.ContainsKey(ScreenshotsKey));
+            SetShotCardScrolls(fill.Contains(ScreenshotsKey) || layout.Heights.ContainsKey(ScreenshotsKey));
         }
         ApplyCardScales();
         RefreshEditParts();

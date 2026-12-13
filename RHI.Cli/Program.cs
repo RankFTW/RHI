@@ -98,6 +98,12 @@ public static class Program
                                                 Read or set the launch executable, graphics API and bitness
           game size <game>                      Size of the whole game folder on disk
           game times <game>                     How long it takes to beat (from IGDB), and how long you've played it
+          game activity <game>                  When you played it: per day, and the last sessions
+          game changes <game>                   Components installed, updated or removed, and updates of the game
+          game news <game>                      The game's news from Steam (games from other stores too, if they're on Steam)
+          game about <game>                     Description, release date, developer, genres and reviews from Steam
+          game notes <game> [--set "<text>" | --clear]
+                                                Read, replace or remove your notes for a game
           refresh [<game>] [--full]             Rescan for games and components (--full drops every cache, or only the named game's)
           custom-dll list [<game>]              DLLs in RHI's custom DLL folder, and the ones in a game
           custom-dll install <dll> <game> [--as dxgi.dll] [--force]

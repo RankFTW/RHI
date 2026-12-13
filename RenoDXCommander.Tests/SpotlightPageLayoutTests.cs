@@ -8,7 +8,7 @@ namespace RenoDXCommander.Tests;
 
 public class SpotlightPageLayoutTests
 {
-    private const string DefaultText = "page=Hero;Installed;Tune|side=TimeToBeat,Screenshots,Achievements";
+    private const string DefaultText = "page=Hero;Installed;Tune|side=TimeToBeat,PlayActivity,Screenshots,GameNews,GameNotes,RecentChanges,AboutGame,Achievements";
 
     [Theory]
     [InlineData(null)]
@@ -18,18 +18,22 @@ public class SpotlightPageLayoutTests
     public void NothingUsable_GivesTheDefault(string? saved) =>
         Assert.Equal(DefaultText, SpotlightPageLayout.Parse(saved).ToString());
 
+    /// <summary>The layout without the cards these tests don't place: those go at the end of the last side column.</summary>
+    private static string Text(SpotlightPageLayout l) =>
+        new[] { "PlayActivity", "GameNews", "GameNotes", "RecentChanges", "AboutGame" }.Aggregate(l.ToString(), (text, key) => text.Replace("," + key, "").Replace(key + ",", ""));
+
     [Fact]
     public void SavedLayout_ComesBackTheSame()
     {
         const string saved = "page=Hero;Screenshots:60,TimeToBeat+Installed:40;Tune|side=Achievements|height=Screenshots:420|hidden=Tune";
-        Assert.Equal(saved, SpotlightPageLayout.Parse(saved).ToString());
+        Assert.Equal(saved, Text(SpotlightPageLayout.Parse(saved)));
     }
 
     [Fact]
     public void MissingSections_GoToTheirDefaultPlace_AndRepeatsAreDropped()
     {
         var l = SpotlightPageLayout.Parse("page=Tune,Tune;Screenshots|hidden=Hero,Screenshots|height=Hero:300,Achievements:9999");
-        Assert.Equal("page=Hero;Tune;Screenshots;Installed|side=TimeToBeat,Achievements|height=Achievements:1600", l.ToString());
+        Assert.Equal("page=Hero;Tune;Screenshots;Installed|side=TimeToBeat,Achievements|height=Achievements:1600", Text(l));
     }
 
     [Fact]
@@ -38,13 +42,13 @@ public class SpotlightPageLayoutTests
         var l = SpotlightPageLayout.Default();
         Assert.True(l.Move("Screenshots", SpotlightDrop.RowAfter, "Hero"));
         Assert.True(l.Move("TimeToBeat", SpotlightDrop.ColumnAfter, "Screenshots"));
-        Assert.Equal("page=Hero;Screenshots:100,TimeToBeat:100;Installed;Tune|side=Achievements", l.ToString());
+        Assert.Equal("page=Hero;Screenshots:100,TimeToBeat:100;Installed;Tune|side=Achievements", Text(l));
         // Under one of the two, in its column
         Assert.True(l.Move("Installed", SpotlightDrop.Below, "TimeToBeat"));
-        Assert.Equal("page=Hero;Screenshots:100,TimeToBeat+Installed:100;Tune|side=Achievements", l.ToString());
+        Assert.Equal("page=Hero;Screenshots:100,TimeToBeat+Installed:100;Tune|side=Achievements", Text(l));
         // Its neighbour leaves: what's left is a row each again
         Assert.True(l.Move("Screenshots", SpotlightDrop.Side, null));
-        Assert.Equal("page=Hero;TimeToBeat;Installed;Tune|side=Achievements,Screenshots", l.ToString());
+        Assert.Equal("page=Hero;TimeToBeat;Installed;Tune|side=Achievements,Screenshots", Text(l));
     }
 
     [Fact]
@@ -66,12 +70,59 @@ public class SpotlightPageLayoutTests
         var drops = Enum.GetValues<SpotlightDrop>();
         for (int i = 0; i + 2 < picks.Length; i += 3)
             l.Move(At(SpotlightPageLayout.Keys, picks[i]), At(drops, picks[i + 1]), At(SpotlightPageLayout.Keys, picks[i + 2]));
-        var all = l.Rows.SelectMany(r => r).SelectMany(c => c.Keys).Concat(l.Side).ToList();
+        var all = l.Rows.SelectMany(r => r).SelectMany(c => c.Keys).Concat(l.Side.SelectMany(c => c.Keys)).ToList();
         Assert.Equal(SpotlightPageLayout.Keys.Order(), all.Order());
         Assert.NotNull(l.Find("Hero"));
         Assert.All(l.Rows, r => Assert.InRange(r.Count, 1, SpotlightPageLayout.MaxColumns));
         Assert.Equal(l.ToString(), SpotlightPageLayout.Parse(l.ToString()).ToString());
         static T At<T>(T[] from, int i) => from[(int)((uint)i % (uint)from.Length)];
+    }
+
+    // ── Beside the page ───────────────────────────────────────────────────────
+
+    [Fact]
+    public void BesideThePage_SeveralColumns()
+    {
+        var l = SpotlightPageLayout.Parse("page=Hero;Installed;Tune|side=Screenshots;TimeToBeat,Achievements");
+        Assert.Equal("page=Hero;Installed;Tune|side=Screenshots:100;TimeToBeat,Achievements:100", Text(l));
+        Assert.True(l.Move("Achievements", SpotlightDrop.ColumnBefore, "Screenshots"));
+        Assert.True(l.Move("Tune", SpotlightDrop.ColumnAfter, "TimeToBeat"));
+        Assert.Equal("page=Hero;Installed|side=Achievements:100;Screenshots:100;TimeToBeat:100;Tune:100", Text(l));
+        Assert.False(l.Move("Installed", SpotlightDrop.ColumnBefore, "Screenshots")); // four is the most
+        Assert.False(l.Move("Installed", SpotlightDrop.RowBefore, "Screenshots"));
+        Assert.True(l.Move("Tune", SpotlightDrop.Below, "Screenshots"));
+        Assert.Equal("page=Hero;Installed|side=Achievements:100;Screenshots,Tune:100;TimeToBeat:100", Text(l));
+    }
+
+    [Fact]
+    public void BesideThePage_WidthsAreKept_WhenAColumnIsHidden()
+    {
+        var l = SpotlightPageLayout.Parse("side=Screenshots:60;TimeToBeat,Achievements:40");
+        Assert.Equal(new[] { 600.0, 400 }, l.SideWidths(1016).Values);
+        Assert.Equal(1016, l.ShownSideWidth(1016, _ => true), 3);
+        Assert.Equal(400, l.ShownSideWidth(1016, k => k != "Screenshots"), 3);
+        Assert.Equal(1016, l.SavedSideWidth(400, k => k != "Screenshots"), 3);
+        Assert.Equal(0, l.ShownSideWidth(0, _ => true)); // automatic
+        Assert.Equal(1216, l.SetSideWidths(new Dictionary<SpotlightPageLayout.Column, double> { [l.Side[0]] = 300, [l.Side[1]] = 900 }), 3);
+        Assert.Equal(new[] { 300.0, 900 }, l.SideWidths(1216).Values);
+    }
+
+    [Fact]
+    public void Drop_InTheFreeSpaceBesideTheSideColumn()
+    {
+        // Screenshots beside the page, with free space on its far side
+        SpotlightBlockMath.Row[] Page(double room) => new[]
+        {
+            R(new[] { B("Hero", 1500, 0, 1100, 400) }),
+            R(new[] { B("Achievements", 1500, 420, 540, 400) }, new[] { B("TimeToBeat", 2060, 420, 540, 400) }),
+            new SpotlightBlockMath.Row(new Rect(0, 0, 1440, 1200), new[] { new[] { B("Screenshots", 865, 0, 575, 1100) } }, Side: true, Room: room),
+        };
+        Assert.Equal((SpotlightDrop.ColumnBefore, "Screenshots"), Drop(Page(1900), "TimeToBeat", 300, 500));
+        Assert.Equal((SpotlightDrop.ColumnBefore, "Screenshots"), Drop(Page(1900), "TimeToBeat", 900, 500));
+        Assert.Equal((SpotlightDrop.ColumnAfter, "Screenshots"), Drop(Page(1900), "TimeToBeat", 1400, 500));
+        Assert.Equal((SpotlightDrop.Above, "Screenshots"), Drop(Page(1900), "TimeToBeat", 1150, 100));
+        Assert.Equal((SpotlightDrop.Above, "Screenshots"), Drop(Page(1), "TimeToBeat", 1150, 100));
+        Assert.Null(Drop(Page(1900), "Hero", 300, 500));
     }
 
     // ── Widths ────────────────────────────────────────────────────────────────

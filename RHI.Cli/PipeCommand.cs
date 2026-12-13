@@ -100,7 +100,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
         bool longRunning = request.Command is "install" or "uninstall" or "update" or "check-updates"
                            or "dlss-quick-apply" or "dlss-swap" or "shaders-deploy" or "driver-check"
                            or "custom-dll-install" or "custom-dll-uninstall" or "reshade-settings" or "optiscaler-settings" or "addons"
-                           or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size"
+                           or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size" or "game-info"
                            || IsLongToolRequest(request.Command);
         var timeout = TimeSpan.FromSeconds(seconds ?? (bulk ? 1800 : longRunning ? 600 : (autoStart ? 90 : 30)));
         return new PipeCommand(request, timeout, null, autoStart);
@@ -250,6 +250,10 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     "overrides" => new(v, "game-overrides", rest[1], store, Options: options),
                     "size" => new(v, "game-size", rest[1], store),
                     "times" => new(v, "game-times", rest[1], store),
+                    "notes" => new(v, "game-notes", rest[1], store, Value: setValues.LastOrDefault(),
+                        Options: flagClear ? new Dictionary<string, string> { ["clear"] = "true" } : null),
+                    "activity" or "changes" or "news" or "about" => new(v, "game-info", rest[1], store,
+                        Options: new Dictionary<string, string> { ["what"] = gameSub }),
                     _ => null,
                 };
 

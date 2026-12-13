@@ -7,7 +7,7 @@ namespace RenoDXCommander.Controls;
 
 /// <summary>
 /// Places Spotlight's sections in rows of columns (SpotlightPageLayout): the game page, and with a
-/// <see cref="Viewport"/> the column beside it. Moving a section only changes where it's drawn, so it keeps its
+/// <see cref="Viewport"/> the columns beside it. Moving a section only changes where it's drawn, so it keeps its
 /// state. Columns that don't fit beside each other are shown under each other. On top of the sections it can place
 /// <see cref="SetExtras"/>: the layout editor's covers and grips (DetailLayoutHost.LayoutEditor.cs).
 /// </summary>
@@ -15,7 +15,7 @@ public sealed class BlockPanel : Panel
 {
     /// <summary>
     /// <c>Height</c> = set by the user, 0 = as tall as its content. <c>Limit</c> = a long list: only as tall as what's beside it.
-    /// <c>Fill</c> = gets the height the others leave (column beside the page). <c>Stretch</c> = fills its row's height.
+    /// <c>Fill</c> = gets the height the others in its column leave (beside the page). <c>Stretch</c> = fills its row's height.
     /// </summary>
     public sealed record Item(string Key, FrameworkElement Root, double Height = 0, bool Limit = false, bool Fill = false, bool Stretch = false);
     public sealed record Column(IReadOnlyList<Item> Items, double Share);
@@ -111,7 +111,8 @@ public sealed class BlockPanel : Panel
                 for (int c = 0; c < columns.Count; c++) { lefts[c] = x; x += widths[c] + ColumnGap; }
                 foreach (var c in Enumerable.Range(0, columns.Count).OrderBy(c => columns[c].Items.Any(IsLimited)))
                     tallest = Math.Max(tallest, PlaceColumn(columns[c].Items, lefts[c], widths[c], y, Math.Max(LimitBeside, tallest)) - y);
-                for (int c = 0; c < columns.Count; c++) StretchLast(columns[c].Items, y + tallest);
+                // Beside the page each column is as tall as what's in it
+                for (int c = 0; c < columns.Count && !(row.Side && _viewport > 0); c++) StretchLast(columns[c].Items, y + tallest);
                 y += tallest;
             }
             _shownRows.Add((row, new Rect(0, top, width, Math.Max(0, y - top)), widths == null));

@@ -89,6 +89,11 @@ A layout is `off`, `extend`, `duplicate`, `"only <monitor>"` or the name of a sa
 | `game overrides <game> [--exe <path>\|auto] [--api dx8..dx12\|vulkan\|opengl\|auto] [--bitness 32\|64\|auto] [--force]` | Show or set the executable, graphics API and bitness |
 | `game size <game>` | Show how big the game's folder is |
 | `game times <game>` | Show how long the game takes to beat, and how long you've played it |
+| `game activity <game>` | Show when you played it |
+| `game changes <game>` | Show what was installed, updated or removed, and when the game was updated |
+| `game news <game>` | Show the game's news from Steam |
+| `game about <game>` | Show its description, release date, developer, genres and reviews |
+| `game notes <game>` | Show your notes; `--set "<text>"` replaces them, `--clear` removes them |
 
 ## Components, custom DLLs and Gyro4All
 

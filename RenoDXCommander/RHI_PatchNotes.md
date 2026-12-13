@@ -22,9 +22,16 @@
   - Also in RHI.Cli (`game times "<game>"`) and the MCP server.
 - **Spotlight: Screenshots card.** Keeps the game's newest screenshots on show beside its page. Click one to open it, or right-click to set it as the banner, copy or delete it. **Show all** opens the rest. Turn it on in the games list's cog, under **Cards**.
   - New screenshots appear by themselves.
+- **Spotlight: five more cards.** Turn them on in the games list's cog, under **Cards**, or with **Add section** in **Edit layout**.
+  - **Play activity**: a chart of how long you played each day or month, and your last sessions with their times. RHI notes this from now on, while it's open or in the tray. Steam games you play without RHI are added from Steam's own total.
+  - **Recent changes**: what was installed, updated or removed for a game and when, and when the game itself was updated (Steam, Epic, GOG and Xbox). Handy when a game worked yesterday and doesn't today.
+  - **News**: the game's latest posts from Steam, with game updates marked. It works for games from every store, as long as the game is also on Steam.
+  - **Notes**: your notes for the game, the same ones as in the RHI overlay and the game menu. They save as you type.
+  - **About the game**: description, release date, developer, genres and Steam reviews.
+  - Also in RHI.Cli (`game activity|changes|news|about|notes "<game>"`) and the MCP server.
 - **Spotlight: lay out the game page your way.** Choose **Edit layout** in the games list's cog and drag any section where you want it: the banner, **What's installed**, **Tune this game** and every card.
-  - Drop a section above, below or beside another one, or in the column beside the page. A line shows where it will go. That column goes away when it's empty, and the page uses the space.
-  - Drag the lines to change the width of sections side by side, the height of the banner, **Screenshots** and **Achievements**, and the width of the page. Double-click a line to go back to automatic.
+  - Drop a section above, below or beside another one, or beside the page, in up to four columns. A line shows where it will go. With nothing beside it, the page uses the space.
+  - Drag the lines to change the width of sections side by side, the height of the banner and most cards, and the width of the page. Double-click a line to go back to automatic.
   - Hide the sections you don't need and bring them back with **Add section**. **Undo** takes back one change at a time, and **Reset layout** starts over.
   - It works with a controller and the keyboard too. Your layout is used for every game. In a narrow window, sections side by side are shown under each other.
 - **Fully refresh one game.** Select a game, hold **Shift** and click the Refresh button. RHI asks first, then looks at only that game from scratch. Use it when a game shows the wrong things as installed, or the wrong engine, graphics API or DLSS files.

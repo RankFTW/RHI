@@ -369,29 +369,31 @@ internal sealed partial class DetailLayoutHost
         double startA = 0, startB = 0;
         return MakeEditGrip(horizontal: true, L("Drag to change the widths. Double-click to make them the same."), "Column width",
             () => (startA, startB) = (panel.PlaceOf(a)?.Width ?? 0, panel.PlaceOf(b)?.Width ?? 0),
-            dx => SetColumnWidths(a, b, startA, startB, dx / _window.PageScale),
+            dx => SetColumnWidths(panel, a, b, startA, startB, dx / (panel == _sidePanel ? 1 : _window.PageScale)),
             () =>
             {
-                if (PageLayout.Find(a) is not { } at) return;
-                foreach (var c in PageLayout.Rows[at.Row]) c.Share = 100;
+                if (PageLayout.ColumnsOf(a) is not { } at) return;
+                foreach (var c in at.Columns) c.Share = 100;
                 PageLayoutChanged();
             });
     }
 
     /// <summary>Moves the line between two columns: <paramref name="by"/> goes from the right one to the left one. The other columns keep their width.</summary>
-    private void SetColumnWidths(string left, string right, double leftWidth, double rightWidth, double by)
+    private void SetColumnWidths(BlockPanel panel, string left, string right, double leftWidth, double rightWidth, double by)
     {
-        if (_pagePanel == null || PageLayout.Find(left) is not { } l || PageLayout.Find(right) is not { } r || l.Row != r.Row || leftWidth <= 0 || rightWidth <= 0) return;
-        var row = PageLayout.Rows[l.Row];
+        if (PageLayout.ColumnsOf(left) is not { } l || PageLayout.ColumnsOf(right) is not { } r || l.Columns != r.Columns || leftWidth <= 0 || rightWidth <= 0) return;
+        var row = l.Columns;
         double Least(int column) => row[column].Keys.Where(BlockShown).Select(SpotlightBlockMath.MinColumnWidth).DefaultIfEmpty(0).Max();
-        double both = leftWidth + rightWidth, most = both - Least(r.Column);
-        if (most < Least(l.Column)) return;
-        double width = Math.Clamp(leftWidth + by, Least(l.Column), most);
-        // Shares from the row as it's drawn, so the columns that aren't touched stay put
-        foreach (var column in row)
-            if (column.Keys.FirstOrDefault(BlockShown) is { } key && _pagePanel.PlaceOf(key) is { } place) column.Share = place.Width;
-        row[l.Column].Share = width;
-        row[r.Column].Share = both - width;
+        double both = leftWidth + rightWidth, most = both - Least(r.Index);
+        if (most < Least(l.Index)) return;
+        double width = Math.Clamp(leftWidth + by, Least(l.Index), most);
+        // Shares from the row as it's drawn, so the columns that aren't touched stay put (a hidden one keeps its part)
+        var drawn = row.Select(c => c.Keys.FirstOrDefault(BlockShown) is { } key ? panel.PlaceOf(key)?.Width ?? 0 : 0).ToList();
+        drawn[l.Index] = width;
+        drawn[r.Index] = both - width;
+        double shares = row.Where((_, i) => drawn[i] > 0).Sum(c => c.Share), sum = drawn.Sum();
+        for (int i = 0; i < row.Count; i++)
+            if (drawn[i] > 0) row[i].Share = drawn[i] / sum * shares;
         double total = row.Sum(c => c.Share);
         foreach (var column in row) column.Share = Math.Max(5, Math.Round(column.Share / total * 1000, 1));
         PageLayoutChanged();
@@ -443,7 +445,6 @@ internal sealed partial class DetailLayoutHost
     {
         if (_moveKey != null) return;
         var before = EditStateNow();
-        var settings = _window.ViewModel.Settings;
         bool side = CardsBeside && PageLayout.IsInSide(key);
         var panel = side ? _sidePanel : _pagePanel;
         if (panel?.PlaceOf(key) is not { } place) return;
@@ -453,8 +454,12 @@ internal sealed partial class DetailLayoutHost
         }
         else if (side)
         {
-            settings.SpotlightCardsWidth = Math.Clamp(_cardsPlace.CardsWidth + dx * EditStep, SpotlightCardsLayout.MinWidth, SpotlightCardsLayout.MaxWidth);
-            _window.UpdateDetailPanelWidth();
+            if (PageLayout.ColumnsOf(key) is not { } at || (dx > 0 && _cardsPlace.CardsWidth + EditStep > SideRoom)) return;
+            // Its own column; the others beside the page keep their width
+            var widths = PageLayout.SideWidths(PageLayout.SavedSideWidth(_cardsPlace.CardsWidth, BlockShown));
+            widths[at.Columns[at.Index]] = Math.Clamp(place.Width + dx * EditStep, SpotlightCardsLayout.MinWidth, SpotlightCardsLayout.MaxWidth);
+            _window.ViewModel.Settings.SpotlightCardsWidth = Math.Round(PageLayout.SetSideWidths(widths));
+            PageLayoutChanged();
         }
         else
         {
@@ -462,10 +467,10 @@ internal sealed partial class DetailLayoutHost
             if (shown.Row is { Columns.Count: > 1 } row && !shown.Stacked)
             {
                 var columns = row.Columns.ToList();
-                int at = columns.FindIndex(c => c.Items.Any(i => i.Key == key));
-                bool last = at == columns.Count - 1; // the last one grows to the left
-                string l = columns[last ? at - 1 : at].Items[0].Key, r = columns[last ? at : at + 1].Items[0].Key;
-                SetColumnWidths(l, r, panel.PlaceOf(l)?.Width ?? 0, panel.PlaceOf(r)?.Width ?? 0, dx * EditStep * (last ? -1 : 1));
+                int index = columns.FindIndex(c => c.Items.Any(i => i.Key == key));
+                bool last = index == columns.Count - 1; // the last one grows to the left
+                string l = columns[last ? index - 1 : index].Items[0].Key, r = columns[last ? index : index + 1].Items[0].Key;
+                SetColumnWidths(panel, l, r, panel.PlaceOf(l)?.Width ?? 0, panel.PlaceOf(r)?.Width ?? 0, dx * EditStep * (last ? -1 : 1));
             }
             else SetPageWidth(_window.DetailPanel.ActualWidth + dx * EditStep);
         }

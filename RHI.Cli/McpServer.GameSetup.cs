@@ -60,6 +60,16 @@ public static partial class McpServer
             case "rhi_game_times":
                 return Missing("game") is { } noGame ? (null, InstallTimeout, noGame) : (Request("game-times"), InstallTimeout, null);
 
+            case "rhi_game_info":
+            {
+                if (Missing("game", "what") is { } error) return (null, InstallTimeout, error);
+                if (Text("what")?.ToLowerInvariant() is not ("activity" or "changes" or "news" or "about")) return (null, InstallTimeout, "Invalid 'what'. Use: activity, changes, news, about.");
+                return (Request("game-info", Options("what")), InstallTimeout, null);
+            }
+
+            case "rhi_game_notes":
+                return Missing("game") is { } e5 ? (null, QuickTimeout, e5) : (Request("game-notes", Options("clear"), value: Text("text")), QuickTimeout, null);
+
             case "rhi_game_overrides":
                 return Missing("game") is { } e1 ? (null, QuickTimeout, e1)
                     : (Request("game-overrides", Options("exe", "api", "bitness", "force")), QuickTimeout, null);
@@ -143,6 +153,15 @@ public static partial class McpServer
         yield return Tool("rhi_game_times", "How long a game takes to beat (main story, with extras, 100%: averages from IGDB's players) and how long the user has played it. Read only.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false)));
+        yield return Tool("rhi_game_info", "More about a game. activity: when the user played it, per day and per session. changes: which components were installed, updated or removed and when the game was updated (useful when a game broke recently). news: its latest posts on Steam. about: description, release date, developer, genres and reviews. News and about also work for games from other stores that are on Steam. Read only; times are UTC.", Schema(
+            ("game", "string", "Game name", true),
+            ("what", "string", "activity, changes, news or about", true),
+            ("store", "string", "Optional store", false)));
+        yield return Tool("rhi_game_notes", "Read the user's own notes for a game, or replace them. Read them first and keep what's there unless the user wants it gone.", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false),
+            ("text", "string", "The new notes; they replace the old ones. Leave out to only read", false),
+            ("clear", "boolean", "Remove the notes", false)));
         yield return Tool("rhi_game_overrides", "Read or set a game's launch executable, graphics API and bitness overrides. Without exe, api or bitness it only reads them.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),

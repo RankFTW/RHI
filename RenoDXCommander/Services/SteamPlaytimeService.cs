@@ -39,6 +39,21 @@ internal static class SteamPlaytimeService
         return new();
     }
 
+    /// <summary>An app's total minutes, and when it was last played (UTC).</summary>
+    internal sealed record AppTimes(int Minutes, DateTime? LastPlayed);
+
+    /// <summary>Every app's times from this account's localconfig.vdf. Empty when Steam or the file isn't there.</summary>
+    internal static Dictionary<int, AppTimes> ReadAllApps()
+    {
+        try
+        {
+            if (LocalConfigPath() is { } path && File.Exists(path)) return ParseAllApps(File.ReadAllText(path));
+        }
+        catch (IOException ex) { CrashReporter.Log($"[SteamPlaytimeService.ReadAllApps] {ex.Message}"); }
+        catch (UnauthorizedAccessException ex) { CrashReporter.Log($"[SteamPlaytimeService.ReadAllApps] {ex.Message}"); }
+        return new();
+    }
+
     /// <summary>This account's localconfig.vdf path, or null when Steam or the account isn't found.</summary>
     internal static string? LocalConfigPath()
     {
@@ -49,13 +64,16 @@ internal static class SteamPlaytimeService
         return Path.Combine(steam, "userdata", account.Value.ToString(), "config", "localconfig.vdf");
     }
 
+    internal static Dictionary<int, DateTime> ParseAllLastPlayed(string vdf) =>
+        ParseAllApps(vdf).Where(a => a.Value.LastPlayed != null).ToDictionary(a => a.Key, a => a.Value.LastPlayed!.Value);
+
     /// <summary>
-    /// "LastPlayed" (unix seconds, > 0) of every direct child block of "apps" in localconfig.vdf text. One pass over
-    /// the block: quoted strings and braces only, as in Steam's text KeyValues.
+    /// "LastPlayed" (unix seconds, > 0) and "Playtime" (minutes) of every direct child block of "apps" in
+    /// localconfig.vdf text. One pass over the block: quoted strings and braces only, as in Steam's text KeyValues.
     /// </summary>
-    internal static Dictionary<int, DateTime> ParseAllLastPlayed(string vdf)
+    internal static Dictionary<int, AppTimes> ParseAllApps(string vdf)
     {
-        var result = new Dictionary<int, DateTime>();
+        var result = new Dictionary<int, AppTimes>();
         int apps = IndexOfKey(vdf, "apps", 0);
         if (apps < 0) return result;
         int open = vdf.IndexOf('{', apps);
@@ -94,7 +112,10 @@ internal static class SteamPlaytimeService
                     {
                         if (currentApp > 0 && pendingKey.Equals("LastPlayed", StringComparison.OrdinalIgnoreCase)
                             && long.TryParse(token, out var secs) && secs > 0)
-                            result[currentApp] = DateTimeOffset.FromUnixTimeSeconds(secs).UtcDateTime;
+                            result[currentApp] = new(result.GetValueOrDefault(currentApp)?.Minutes ?? 0, DateTimeOffset.FromUnixTimeSeconds(secs).UtcDateTime);
+                        else if (currentApp > 0 && pendingKey.Equals("Playtime", StringComparison.OrdinalIgnoreCase)
+                            && int.TryParse(token, out var minutes) && minutes > 0)
+                            result[currentApp] = new(minutes, result.GetValueOrDefault(currentApp)?.LastPlayed);
                         pendingKey = null;
                     }
                 }
