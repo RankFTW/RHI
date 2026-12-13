@@ -37,7 +37,7 @@ Tick items off as they land (`[x]` with commit hash).
 
 ### Recommended order (safest → biggest payoff)
 1. **Immediate dead weight (~145 entries, zero risk):**
-   - [ ] Delete unread `_engineOverrides` (120 entries) + `_engineOverrides_disabled` (1) and unused `ResolveEngineOverride` / `_manifestEngineOverrides`.
+   - [x] Delete unread `_engineOverrides` (120 entries) + `_engineOverrides_disabled` (1). `ResolveEngineOverride` stays: it still reads `engineOverrides`, so an engine can be corrected remotely without an app update.
    - [ ] Delete already-covered duplicates (~25 entries): `blacklist` entries caught by `Battle.net.` prefix or `permanentExclusions`, blacklisted `"Skyrim Creation Kit"` in `launchExeOverrides`, `nativeHdrGames` hardcoded in `GameMatching.cs`, `wikiStatusOverrides` (4 no-ops under `DbOnly`), `authorDisplayNames`, `dofFixForceGames` (`Avowed`), etc.
    - [ ] Fix wrong entries: `wikiNameOverrides."Assassin's Creed"`, check `snapshotOverrides."Days Gone"` and `"CODE VEIN II"`, check `optiScalerWikiNames."CODE VEIN II"`.
 2. **Low-risk code wins (~60–70 entries):**
