@@ -281,7 +281,7 @@ public partial class DlssStreamlineService : IDlssStreamlineService
     // ── DLSS scan skip cache ──────────────────────────────────────────────────
 
     private static readonly JsonSerializerOptions s_indentedJson = new() { WriteIndented = true };
-    private static readonly JsonSerializerOptions s_caseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
+    internal static readonly JsonSerializerOptions s_caseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
 
     private int _scanBatchDepth;
     private volatile bool _scanSkipCacheDirty;

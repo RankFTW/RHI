@@ -8,6 +8,8 @@ on:
       - "RenoDXCommander.Tests/**"
       - "RHI.Cli/**"
       - "tools/i18n.py"
+      - "manifest.json"
+      - "dlss_manifest.json"
       - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
@@ -16,6 +18,8 @@ on:
       - "RenoDXCommander.Tests/**"
       - "RHI.Cli/**"
       - "tools/i18n.py"
+      - "manifest.json"
+      - "dlss_manifest.json"
       - ".github/workflows/ci.yml"
 
 concurrency:

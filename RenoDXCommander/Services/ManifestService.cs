@@ -30,7 +30,7 @@ public class ManifestService : IManifestService
 
     private static readonly string CachePath = RhiPaths.Combine("manifest.json");
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new() // also used by RealManifestTests
     {
         PropertyNameCaseInsensitive = true,
         NumberHandling = JsonNumberHandling.AllowReadingFromString,

@@ -52,7 +52,7 @@ Tick items off as they land (`[x]` with commit hash).
    - [ ] **Read Steam `appinfo.vdf` (`blacklist` 73, `installPathOverrides` 68, `launchExeOverrides` 14):** `common/type` auto-hides Steam Tools/Apps/DLC (`fpsVR`, `Creation Kit`, `SteamVR`, etc.); `config/launch/*/executable` gives exact launch exe & subfolder (~40–55 entries). Also check Xbox `Package.IsOptional` to auto-skip ~28 Xbox DLC/skin packs.
    - [ ] **Stricter shared mod matcher (`wikiNameOverrides` 58, `wikiUnlinks` 41, `optiScalerWikiNames` 30, `nexusUrlOverrides` 27, `lumaNameOverrides` 21 — 177 entries total):** fix `dx10`/`dx11`/`dx12` being treated as Roman numerals, stop substring false matches (*"Journey"* → 131 games, *"KIN"* → *KCD2*), strip edition suffixes from detected name only, ship with table-driven tests (~60–80+ entries retired). Add `aliases` to `RenoDXdb.json` (rhi-repo).
 5. **Manifest safety net & automation:**
-   - [ ] Add a unit test that parses the real repo-root `manifest.json` and `dlss_manifest.json` through `ManifestService.Normalize`.
+   - [x] Add a unit test that parses the real repo-root `manifest.json` and `dlss_manifest.json` through `ManifestService.Normalize`.
    - [ ] Add `tools/audit-manifest.py` and extend `.github/workflows/manifest-check.yml` to trigger on `optiscaler_presets.json`.
    - [ ] Log one line per non-exact match in `MatchGame` for diagnostics.
    - [ ] Optional GitHub Actions: scheduled PRs for `dgVoodooVersions` / `legacyReShadeAvailable` and daily PCGW fetch; update `tools/upload-dlss-releases.ps1` to write `dlss_manifest.json` lines.
@@ -66,7 +66,7 @@ Tick items off as they land (`[x]` with commit hash).
 - [ ] **Move loose `publish.bat` copies into `.csproj`:** Declare the ~25 manually copied files as `<Content CopyToPublishDirectory="PreserveNewest">` so new files ship automatically.
 - [ ] **Installer (`RHI Setup.iss`):** Exclude `*.pdb` and any stale `.old` files; verify `.NET 10` runtime check/install behaviour and `[UninstallDelete]` scope.
 - [ ] **High-value unit tests:**
-  - Real `manifest.json` / `dlss_manifest.json` deserialisation + `Normalize` case-collision test.
+  - ~~Real `manifest.json` / `dlss_manifest.json` deserialisation + `Normalize` case-collision test.~~ Done (`RealManifestTests`).
   - `RenameGame` reflection test over all per-game collections in `GameNameService`.
   - Settings save/load round-trip (clearing last entry, legacy `Name` → `Name|` migration, corrupt-file recovery).
   - `.original` sentinel install/uninstall + `OptiScalerService.BackupOriginalIfExists`.
