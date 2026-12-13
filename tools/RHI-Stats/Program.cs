@@ -29,6 +29,7 @@ while (true)
 
     int grandTotal = 0;
     var summaries = new List<(string Name, int Total)>();
+    var latest = new List<(string Name, List<JsonElement> Releases)>();
 
     foreach (var (repoName, repoUrl) in repos)
     {
@@ -68,6 +69,12 @@ while (true)
 
             grandTotal += repoTotal;
             summaries.Add((repoName, repoTotal));
+
+            // GitHub doesn't list releases by publish date: the betas all share one commit date, and
+            // ties are ordered by tag name (2.9.6.10 below 2.9.6.2). So sort them here.
+            latest.Add((repoName, allReleases
+                .OrderByDescending(r => r.GetProperty("published_at").GetString() ?? "", StringComparer.Ordinal)
+                .Take(10).ToList()));
         }
         catch (Exception ex)
         {
@@ -88,18 +95,15 @@ while (true)
     Console.WriteLine();
 
     // Show latest 10 for each repo
-    foreach (var (repoName, repoUrl) in repos)
+    foreach (var (repoName, releases) in latest)
     {
         try
         {
-            var json = await http.GetStringAsync(repoUrl + "?per_page=10");
-            using var doc = JsonDocument.Parse(json);
-
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine($"  ── {repoName} (latest 10) ──");
             Console.ResetColor();
 
-            foreach (var release in doc.RootElement.EnumerateArray())
+            foreach (var release in releases)
             {
                 var tag = release.GetProperty("tag_name").GetString() ?? "?";
                 var published = release.GetProperty("published_at").GetString() ?? "";
@@ -112,7 +116,7 @@ while (true)
 
                 var color = dl > 100 ? ConsoleColor.White : dl > 10 ? ConsoleColor.Gray : ConsoleColor.DarkGray;
                 Console.ForegroundColor = color;
-                Console.WriteLine($"    {tag,-20} {dl,8:N0}   {date}");
+                Console.WriteLine($"    {tag,-28} {dl,8:N0}   {date}");
             }
             Console.ResetColor();
             Console.WriteLine();
