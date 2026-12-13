@@ -32,7 +32,7 @@ internal sealed partial class DetailLayoutHost
         {
             var newName = nameBox.Text?.Trim() ?? "";
             if (newName.Length == 0) { nameBox.Text = name; return; }
-            if (dp.RenameGameTo(name, newName))
+            if (dp.RenameGameTo(name, newName, card.Source))
             {
                 name = newName;
                 Status(L("Renamed to {0}. Its settings came along.", newName));
@@ -47,7 +47,7 @@ internal sealed partial class DetailLayoutHost
         {
             var original = dp.GetOriginalGameName(name);
             nameBox.Text = original;
-            if (dp.RenameGameTo(name, original))
+            if (dp.RenameGameTo(name, original, card.Source))
             {
                 name = original;
                 Status(L("Back to {0}.", original));

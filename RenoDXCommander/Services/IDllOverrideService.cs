@@ -124,7 +124,7 @@ public interface IDllOverrideService
     void SetOsDllOverride(string gameName, string osFileName);
 
     /// <summary>Migrates a DLL override entry when a game is renamed.</summary>
-    void MigrateOverride(string oldName, string newName);
+    void MigrateOverride(GameRename rename);
 
     /// <summary>
     /// Checks if the target DC DLL override filename conflicts with an existing

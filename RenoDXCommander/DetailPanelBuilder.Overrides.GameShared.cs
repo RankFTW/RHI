@@ -83,13 +83,13 @@ public partial class DetailPanelBuilder
     /// <summary>The auto-detected store name to go back to (the current name when it was never renamed).</summary>
     internal string GetOriginalGameName(string gameName) => (_window.ViewModel.GetOriginalStoreName(gameName) ?? gameName).Trim();
 
-    /// <summary>Renames the game (all per-game settings follow). False when the name is empty or unchanged.</summary>
-    internal bool RenameGameTo(string currentName, string newName)
+    /// <summary>Renames this store's copy of the game (its per-game settings follow). False when the name is empty or unchanged.</summary>
+    internal bool RenameGameTo(string currentName, string newName, string store)
     {
         newName = newName.Trim();
         if (string.IsNullOrWhiteSpace(newName) || newName.Equals(currentName, StringComparison.OrdinalIgnoreCase)) return false;
-        _window.ViewModel.RenameGame(currentName, newName);
-        _window.RequestReselect(newName);
+        var renamed = _window.ViewModel.RenameGame(currentName, newName, store);
+        _window.RequestReselect(newName, renamed);
         return true;
     }
 
@@ -143,7 +143,7 @@ public partial class DetailPanelBuilder
         bool nameChanged = !resetName.Equals(name, StringComparison.OrdinalIgnoreCase);
         if (nameChanged && !string.IsNullOrWhiteSpace(resetName))
         {
-            vm.RenameGame(name, resetName);
+            vm.RenameGame(name, resetName, store);
             name = resetName;
         }
 
@@ -277,7 +277,7 @@ public partial class DetailPanelBuilder
 
         CrashReporter.Log($"[DetailPanelBuilder.ResetGameSettings] Settings reset for: {name}");
 
-        if (nameChanged) _window.RequestReselect(name);
+        if (nameChanged) _window.RequestReselect(name, card);
         else QueueOverridesRebuild(name); // the sections and the override notes show the defaults again
     }
 }

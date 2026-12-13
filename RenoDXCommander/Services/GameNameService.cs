@@ -1143,141 +1143,133 @@ public partial class GameNameService : IGameNameService
 
     /// <summary>
     /// Renames a game everywhere: card, detected game, all settings HashSets/Dicts,
-    /// persisted install records, and library file.
+    /// persisted install records, and library file. With <paramref name="store"/> it renames that store's
+    /// copy; another store's copy of the same game keeps its name and settings.
     /// </summary>
     public void RenameGame(string oldName, string newName,
         List<GameCardViewModel> allCards,
         List<DetectedGame> manualGames,
-        IDllOverrideService dllOverrideService)
+        IDllOverrideService dllOverrideService,
+        string? store = null)
     {
         if (string.IsNullOrWhiteSpace(oldName) || string.IsNullOrWhiteSpace(newName)) return;
         if (oldName.Equals(newName, StringComparison.OrdinalIgnoreCase)) return;
 
-        var card = allCards.FirstOrDefault(c =>
-            c.GameName.Equals(oldName, StringComparison.OrdinalIgnoreCase));
+        var card = FindCardToRename(allCards, oldName, store);
+        var others = allCards.Where(c => !ReferenceEquals(c, card)
+            && c.GameName.Equals(oldName, StringComparison.OrdinalIgnoreCase)).ToList();
+        var rename = new GameRename(oldName, newName, card == null ? store : card.Source ?? "",
+            OtherCopy: others.Count > 0,
+            SameStoreCopy: card != null && others.Any(c => (c.Source ?? "").Equals(card.Source ?? "", StringComparison.OrdinalIgnoreCase)));
+        CrashReporter.Log($"[GameNameService.RenameGame] '{oldName}' → '{newName}' (store '{rename.Store ?? "any"}', other copies: {others.Count})");
+
         if (card != null)
         {
+            SaveGameRename(card, oldName, newName);
             card.GameName = newName;
             if (card.DetectedGame != null)
                 card.DetectedGame.Name = newName;
-
-            if (!string.IsNullOrEmpty(card.InstallPath))
-            {
-                var key = card.InstallPath.TrimEnd(Path.DirectorySeparatorChar);
-                _gameRenames[key] = newName;
-            }
-
-            if (_folderOverrides.TryGetValue(oldName, out var ovStored))
-            {
-                var parts = ovStored.Split('|');
-                var origPath = parts.Length > 1 ? parts[1] : "";
-                if (!string.IsNullOrEmpty(origPath))
-                {
-                    var origKey = origPath.TrimEnd(Path.DirectorySeparatorChar);
-                    _gameRenames[origKey] = newName;
-                }
-            }
         }
 
         // Migrate composite-keyed HashSets (independent per store)
-        MigrateCompositeHashSet(_hiddenGames, oldName, newName);
-        MigrateCompositeHashSet(_favouriteGames, oldName, newName);
-        _collections.MigrateGameRename(oldName, newName);
-        _displayModes.MigrateGameRename(oldName, newName);
-        _tunePresets.MigrateGameRename(oldName, newName);
-        GameJournalStore.MigrateGameRename(oldName, newName); // overlay notes and playtime
-        PlaySessionStore.MigrateGameRename(oldName, newName);
-        GameChangeLog.MigrateGameRename(oldName, newName);
-        MigrateCompositeHashSet(_removedGames, oldName, newName);
-        MigrateCompositeHashSet(_updateAllExcludedReShade, oldName, newName);
-        MigrateCompositeHashSet(_updateAllExcludedRenoDx, oldName, newName);
-        MigrateCompositeHashSet(_updateAllExcludedUl, oldName, newName);
-        MigrateCompositeHashSet(_updateAllExcludedDc, oldName, newName);
-        MigrateCompositeHashSet(_updateAllExcludedOs, oldName, newName);
-        MigrateCompositeHashSet(_updateAllExcludedRef, oldName, newName);
-        MigrateCompositeHashSet(_lumaEnabledGames, oldName, newName);
-        MigrateCompositeHashSet(_lumaDisabledGames, oldName, newName);
-        MigrateCompositeHashSet(_normalReShadeGames, oldName, newName);
-        MigrateCompositeHashSet(_manifestNoAddonApplied, oldName, newName);
-        MigrateCompositeHashSet(_rsIniLockedGames, oldName, newName);
-        MigrateCompositeHashSet(_rsAsiGames, oldName, newName);
-        MigrateCompositeHashSet(_osDeployStreamline, oldName, newName);
-        MigrateCompositeHashSet(_dgVoodooStandaloneGames, oldName, newName);
-        MigrateCompositeDict(_dgVoodooVersionOverride, oldName, newName);
-        MigrateCompositeHashSet(_osDeployDlssEnabler, oldName, newName);
-        MigrateCompositeHashSet(_osDilatedMotionVectorsOff, oldName, newName);
-        MigrateCompositeDict(_osFsrCrashFix, oldName, newName);
-        MigrateCompositeDict(_osFgInput, oldName, newName);
-        MigrateCompositeDict(_osIniEdits, oldName, newName);
-        MigrateCompositeDict(_osIniProfile, oldName, newName);
-        MigrateCompositeDict(_osFgOutput, oldName, newName);
-        MigrateCompositeDict(_osFgNvngxReplacement, oldName, newName);
-        MigrateCompositeHashSet(_osFsrFgSwapchain, oldName, newName);
-        MigrateCompositeHashSet(_osUpscalerPlugin, oldName, newName);
-        MigrateCompositeDict(_osStreamlineVersion, oldName, newName);
-        MigrateCompositeDict(_osNrRuntime, oldName, newName);
-        MigrateCompositeDict(_ualInstalledAs, oldName, newName);
-        MigrateCompositeDict(_deInstalledAs, oldName, newName);
-        MigrateCompositeHashSet(_sfAutoConfigEnabled, oldName, newName);
-        MigrateCompositeHashSet(_dlssNrCostScalerEnabled, oldName, newName);
-        MigrateCompositeHashSet(_sfZzzMode, oldName, newName);
-        MigrateCompositeHashSet(_nrFoveated, oldName, newName);
-        MigrateCompositeHashSet(_overlayDisabledGames, oldName, newName);
-        MigrateCompositeDict(_rtx40MfgInstalledAs, oldName, newName);
-        MigrateCompositeDict(_dlssg2030InstalledAs, oldName, newName);
-        MigrateCompositeDict(_bfiPresenterInstalledAs, oldName, newName);
-        MigrateCompositeDict(_rtxEncoreInstalledAs, oldName, newName);
-        MigrateCompositeHashSet(_rtxEncoreNrDllDeployed, oldName, newName);
+        rename.MoveKeys(_hiddenGames);
+        rename.MoveKeys(_favouriteGames);
+        _collections.MigrateGameRename(rename);
+        _displayModes.MigrateGameRename(rename);
+        _tunePresets.MigrateGameRename(rename);
+        GameJournalStore.MigrateGameRename(rename); // overlay notes and playtime
+        PlaySessionStore.MigrateGameRename(rename);
+        GameChangeLog.MigrateGameRename(rename);
+        rename.MoveKeys(_removedGames);
+        rename.MoveKeys(_updateAllExcludedReShade);
+        rename.MoveKeys(_updateAllExcludedRenoDx);
+        rename.MoveKeys(_updateAllExcludedUl);
+        rename.MoveKeys(_updateAllExcludedDc);
+        rename.MoveKeys(_updateAllExcludedOs);
+        rename.MoveKeys(_updateAllExcludedRef);
+        rename.MoveKeys(_lumaEnabledGames);
+        rename.MoveKeys(_lumaDisabledGames);
+        rename.MoveKeys(_normalReShadeGames);
+        rename.MoveKeys(_manifestNoAddonApplied);
+        rename.MoveKeys(_rsIniLockedGames);
+        rename.MoveKeys(_rsAsiGames);
+        rename.MoveKeys(_osDeployStreamline);
+        rename.MoveKeys(_dgVoodooStandaloneGames);
+        rename.MoveKeys(_dgVoodooVersionOverride);
+        rename.MoveKeys(_osDeployDlssEnabler);
+        rename.MoveKeys(_osDilatedMotionVectorsOff);
+        rename.MoveKeys(_osFsrCrashFix);
+        rename.MoveKeys(_osFgInput);
+        rename.MoveKeys(_osIniEdits);
+        rename.MoveKeys(_osIniProfile);
+        rename.MoveKeys(_osFgOutput);
+        rename.MoveKeys(_osFgNvngxReplacement);
+        rename.MoveKeys(_osFsrFgSwapchain);
+        rename.MoveKeys(_osUpscalerPlugin);
+        rename.MoveKeys(_osStreamlineVersion);
+        rename.MoveKeys(_osNrRuntime);
+        rename.MoveKeys(_ualInstalledAs);
+        rename.MoveKeys(_deInstalledAs);
+        rename.MoveKeys(_sfAutoConfigEnabled);
+        rename.MoveKeys(_dlssNrCostScalerEnabled);
+        rename.MoveKeys(_sfZzzMode);
+        rename.MoveKeys(_nrFoveated);
+        rename.MoveKeys(_overlayDisabledGames);
+        rename.MoveKeys(_rtx40MfgInstalledAs);
+        rename.MoveKeys(_dlssg2030InstalledAs);
+        rename.MoveKeys(_bfiPresenterInstalledAs);
+        rename.MoveKeys(_rtxEncoreInstalledAs);
+        rename.MoveKeys(_rtxEncoreNrDllDeployed);
 
         // Migrate name-only HashSets (shared across stores)
-        MigrateHashSet(_wikiExclusions, oldName, newName);
-        MigrateHashSet(_ueExtendedGames, oldName, newName);
-        MigrateHashSet(_ueExtendedOptOutGames, oldName, newName);
-        MigrateHashSet(_rtxHdrGames, oldName, newName);
-        MigrateHashSet(_autoHdrGames, oldName, newName);
-        MigrateHashSet(_lumaTaaEnabled, oldName, newName);
-        MigrateDict(_autoHdrStrengths, oldName, newName);
+        rename.MoveName(_wikiExclusions);
+        rename.MoveName(_ueExtendedGames);
+        rename.MoveName(_ueExtendedOptOutGames);
+        rename.MoveName(_rtxHdrGames);
+        rename.MoveName(_autoHdrGames);
+        rename.MoveName(_lumaTaaEnabled);
+        rename.MoveName(_autoHdrStrengths);
 
         // Migrate composite-keyed Dictionaries (independent per store)
-        MigrateCompositeDict(_perGameShaderMode, oldName, newName);
-        MigrateCompositeDict(_perGameShaderSelection, oldName, newName);
-        MigrateCompositeDict(_perGameAddonMode, oldName, newName);
-        MigrateCompositeDict(_perGameAddonSelection, oldName, newName);
-        MigrateCompositeDict(_folderOverrides, oldName, newName);
-        MigrateCompositeDict(_vulkanRenderingPaths, oldName, newName);
-        MigrateCompositeDict(_bitnessOverrides, oldName, newName);
-        MigrateCompositeDict(_apiOverrides, oldName, newName);
-        MigrateCompositeDict(_reShadeChannelOverrides, oldName, newName);
-        MigrateCompositeDict(_dxvkVariantOverrides, oldName, newName);
-        MigrateCompositeDict(_liliumPresetOverrides, oldName, newName);
-        MigrateCompositeDict(_customReShadeSelection, oldName, newName);
-        MigrateCompositeDict(_osVariantOverrides, oldName, newName);
-        MigrateCompositeDict(_osNightlyBuild, oldName, newName);
-        MigrateCompositeDict(_ulPinnedVersion, oldName, newName);
-        MigrateCompositeDict(_screenshotFolderOverrides, oldName, newName);
-        MigrateCompositeDict(_ulMajorChoice, oldName, newName);
-        MigrateCompositeDict(_rtxEncoreKeepGameIntel, oldName, newName);
-        MigrateCompositeDict(_nrMethodOverrides, oldName, newName);
-        MigrateCompositeDict(_upliftLaunchpad, oldName, newName);
-        MigrateCompositeDict(_nrAddonVersion, oldName, newName);
-        MigrateCompositeDict(_nrDllVersion, oldName, newName);
-        MigrateCompositeDict(_nrPackVersion, oldName, newName);
+        rename.MoveKeys(_perGameShaderMode);
+        rename.MoveKeys(_perGameShaderSelection);
+        rename.MoveKeys(_perGameAddonMode);
+        rename.MoveKeys(_perGameAddonSelection);
+        rename.MoveKeys(_folderOverrides);
+        rename.MoveKeys(_vulkanRenderingPaths);
+        rename.MoveKeys(_bitnessOverrides);
+        rename.MoveKeys(_apiOverrides);
+        rename.MoveKeys(_reShadeChannelOverrides);
+        rename.MoveKeys(_dxvkVariantOverrides);
+        rename.MoveKeys(_liliumPresetOverrides);
+        rename.MoveKeys(_customReShadeSelection);
+        rename.MoveKeys(_osVariantOverrides);
+        rename.MoveKeys(_osNightlyBuild);
+        rename.MoveKeys(_ulPinnedVersion);
+        rename.MoveKeys(_screenshotFolderOverrides);
+        rename.MoveKeys(_ulMajorChoice);
+        rename.MoveKeys(_rtxEncoreKeepGameIntel);
+        rename.MoveKeys(_nrMethodOverrides);
+        rename.MoveKeys(_upliftLaunchpad);
+        rename.MoveKeys(_nrAddonVersion);
+        rename.MoveKeys(_nrDllVersion);
+        rename.MoveKeys(_nrPackVersion);
         // These four are name-only (not per-store) — use name-only migration
-        MigrateDict(_hdrToggleOverrides, oldName, newName);
-        MigrateDict(_resToggleOverrides, oldName, newName);
-        MigrateDict(_displayLayoutOverrides, oldName, newName);
-        MigrateDict(_launchExeOverrides, oldName, newName);
-        MigrateDict(_launchArgsOverrides, oldName, newName);
-        MigrateDict(_engineVersionOverrides, oldName, newName);
+        rename.MoveName(_hdrToggleOverrides);
+        rename.MoveName(_resToggleOverrides);
+        rename.MoveName(_displayLayoutOverrides);
+        rename.MoveName(_launchExeOverrides);
+        rename.MoveName(_launchArgsOverrides);
+        rename.MoveName(_engineVersionOverrides);
 
         // Migrate name-only Dictionaries (shared across stores)
-        MigrateDict(_nameMappings, oldName, newName);
+        rename.MoveName(_nameMappings);
 
         // Migrate DLL override config
-        dllOverrideService.MigrateOverride(oldName, newName);
+        dllOverrideService.MigrateOverride(rename);
 
         // Migrate manual games list
-        var manualGame = manualGames.FirstOrDefault(g =>
+        var manualGame = card is { IsManuallyAdded: false } ? null : manualGames.FirstOrDefault(g =>
             g.Name.Equals(oldName, StringComparison.OrdinalIgnoreCase));
         if (manualGame != null)
             manualGame.Name = newName;
@@ -1300,8 +1292,7 @@ public partial class GameNameService : IGameNameService
 
         // Every other aux record (OptiScaler, Display Commander, ASI Loader...). Only this copy's folder
         // when the same game is still listed under the old name from another store.
-        bool otherCopy = allCards.Any(c => !ReferenceEquals(c, card) && c.GameName.Equals(oldName, StringComparison.OrdinalIgnoreCase));
-        string? recordPath = otherCopy ? card?.InstallPath : null;
+        string? recordPath = rename.OtherCopy ? card?.InstallPath : null;
         _auxInstaller.RenameRecords(oldName, newName, recordPath);
 
         // Update persisted Luma record
@@ -1314,6 +1305,32 @@ public partial class GameNameService : IGameNameService
 
         card?.NotifyAll();
     }
+
+    /// <summary>
+    /// Remembers the new name under every folder this copy can be reported with. ApplyGameRenames compares with the
+    /// store's folder: that's the detected game's, not the card's, which can be a subfolder of it (Binaries\Win64) —
+    /// a rename saved only there was lost at the next scan. With a picked install folder it's the saved original.
+    /// </summary>
+    internal void SaveGameRename(GameCardViewModel card, string oldName, string newName)
+    {
+        void Save(string? folder)
+        {
+            if (!string.IsNullOrEmpty(folder)) _gameRenames[folder.TrimEnd(Path.DirectorySeparatorChar)] = newName;
+        }
+        Save(card.InstallPath);
+        Save(card.DetectedGame?.InstallPath);
+        if (_folderOverrides.TryGetValue(GameKey.FromCard(oldName, card.Source).ToKey(), out var stored)
+            || _folderOverrides.TryGetValue(oldName, out stored)) // legacy key without a store
+        {
+            var parts = stored.Split('|');
+            Save(parts.Length > 1 ? parts[1] : null);
+        }
+    }
+
+    /// <summary>The card a rename is about: the copy from <paramref name="store"/>, or the first with the name when no store is given.</summary>
+    internal static GameCardViewModel? FindCardToRename(IEnumerable<GameCardViewModel> cards, string name, string? store) =>
+        cards.FirstOrDefault(c => c.GameName.Equals(name, StringComparison.OrdinalIgnoreCase)
+            && (store == null || (c.Source ?? "").Equals(store, StringComparison.OrdinalIgnoreCase)));
 
     public string? GetOriginalStoreName(string currentName)
     {
@@ -1391,48 +1408,4 @@ public partial class GameNameService : IGameNameService
 
     private static bool SameFolder(string a, string b) =>
         string.Equals(a.Replace('/', '\\').TrimEnd('\\'), b.Replace('/', '\\').TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
-
-    // ── Static helpers ────────────────────────────────────────────────────────
-
-    public static void MigrateHashSet(HashSet<string> set, string oldName, string newName)
-    {
-        if (set.Remove(oldName))
-            set.Add(newName);
-    }
-
-    public static void MigrateDict<TValue>(Dictionary<string, TValue> dict, string oldName, string newName)
-    {
-        if (dict.Remove(oldName, out var value))
-            dict[newName] = value;
-    }
-
-    // ── Composite key migration helpers (for multi-store support) ─────────────
-
-    /// <summary>
-    /// Migrates all entries in a composite-keyed HashSet that match the old name (any store).
-    /// </summary>
-    public static void MigrateCompositeHashSet(HashSet<string> set, string oldName, string newName)
-    {
-        var toMigrate = set.Where(k => GameKey.Parse(k).MatchesName(oldName)).ToList();
-        foreach (var old in toMigrate)
-        {
-            set.Remove(old);
-            var parsed = GameKey.Parse(old);
-            set.Add(new GameKey(newName, parsed.Store).ToKey());
-        }
-    }
-
-    /// <summary>
-    /// Migrates all entries in a composite-keyed Dictionary that match the old name (any store).
-    /// </summary>
-    public static void MigrateCompositeDict<TValue>(Dictionary<string, TValue> dict, string oldName, string newName)
-    {
-        var toMigrate = dict.Where(kv => GameKey.Parse(kv.Key).MatchesName(oldName)).ToList();
-        foreach (var kv in toMigrate)
-        {
-            dict.Remove(kv.Key);
-            var parsed = GameKey.Parse(kv.Key);
-            dict[new GameKey(newName, parsed.Store).ToKey()] = kv.Value;
-        }
-    }
 }

@@ -15,10 +15,7 @@ Tick items off as they land (`[x]` with commit hash).
 - [ ] **Unify excluded non-game exe lists:** Point the ~7 hard-coded non-game exe lists (`DlssPresetService`, `DlssPresetService.ProfileMatching` ×2, `AutoHdrService`, `ShortcutService`, `MainWindow.Events.Install`, `DetailPanelBuilder.Overrides.ShadersAddons`) at `CustomGameExeScorer.IsExcludedExeName` (keeping intentional `launcher` exclusions).
 - [ ] **Register `AddonPackService` in DI:** Currently `new`-ed inside `MainViewModel` instead of registered in `App.xaml.cs`.
 - [ ] **Clone shared mod objects before mutating `SnapshotUrl`:** `MainViewModel.BuildCards.cs` (`Parallel.ForEach`) and `MainViewModel.Install.cs` mutate `effectiveMod.SnapshotUrl` on shared `genericUnreal` / `genericUnity` or database rows — clone first.
-- [ ] **Rename gaps (`GameNameService.RenameGame`):**
-  - `_folderOverrides` lookup uses plain name instead of composite `"Name|Store"` key.
-  - Re-key RE Framework, DXVK, ReLimiter, Display Commander, and OptiScaler records on rename (currently only `InstalledRecord`, `RsRecord`, `LumaRecord` are re-keyed).
-  - Scope rename to the selected store when the same game exists on two stores.
+- [x] **Rename gaps (`GameNameService.RenameGame`):** folder override looked up by `"Name|Store"`; records of every component already followed (`RenameRecords`); a rename only touches the selected store's copy (`GameRename`); and it's saved under the store's folder, so it survives a scan when the exe is in a subfolder.
 - [ ] **Reset Overrides gaps (`DetailPanelBuilder.ResetGameSettings`):**
   - Clear `_hdrToggleOverrides`, `_resToggleOverrides`, and `_updateAllExcludedRef`.
   - Move `SetSrPreset` / `SetRrPreset` / `SetFgPreset(..., 0)` off the UI thread (`await Task.Run`).

@@ -308,7 +308,8 @@ public interface IGameNameService
     void RenameGame(string oldName, string newName,
         List<GameCardViewModel> allCards,
         List<DetectedGame> manualGames,
-        IDllOverrideService dllOverrideService);
+        IDllOverrideService dllOverrideService,
+        string? store = null);
 
     /// <summary>Returns the original store-detected name for a renamed game, or null.</summary>
     string? GetOriginalStoreName(string currentName);

@@ -196,10 +196,9 @@ public sealed class GameCollectionStore
             return _items.Where(c => c.Games.Contains(gameKey, StringComparer.OrdinalIgnoreCase)).Select(c => c.Name).ToList();
     }
 
-    /// <summary>A renamed game keeps its collections: every "OldName|Store" key becomes "NewName|Store".</summary>
-    public void MigrateGameRename(string oldName, string newName)
+    /// <summary>A renamed game keeps its collections: its "OldName|Store" key becomes "NewName|Store".</summary>
+    public void MigrateGameRename(GameRename rename)
     {
-        if (string.IsNullOrEmpty(oldName) || string.IsNullOrEmpty(newName)) return;
         lock (_lock)
         {
             foreach (var c in _items)
@@ -208,10 +207,10 @@ public sealed class GameCollectionStore
                 var migrated = new List<string>(c.Games.Count);
                 foreach (var key in c.Games)
                 {
-                    var parsed = GameKey.Parse(key);
-                    if (parsed.MatchesName(oldName))
+                    if (rename.TryMap(key, out var newKey, out bool keepOld))
                     {
-                        migrated.Add(new GameKey(newName, parsed.Store).ToKey());
+                        if (keepOld) migrated.Add(key);
+                        migrated.Add(newKey);
                         changed = true;
                     }
                     else migrated.Add(key);

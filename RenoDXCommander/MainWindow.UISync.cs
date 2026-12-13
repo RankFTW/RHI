@@ -339,10 +339,11 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Allows DetailPanelBuilder to trigger a pending reselect after overrides save.</summary>
-    internal void RequestReselect(string? name)
+    /// <param name="card">The exact card, when another store's copy can have the same name.</param>
+    internal void RequestReselect(string? name, GameCardViewModel? card = null)
     {
         _pendingReselect = name;
-        _pendingReselectCard = null;
+        _pendingReselectCard = card;
         DispatcherQueue.TryEnqueue(TryRestoreSelection);
     }
 

@@ -181,18 +181,11 @@ internal static class PlaySessionStore
     }
 
     /// <summary>Moves sessions from "oldName|Store" keys to "newName|Store".</summary>
-    internal static void MigrateGameRename(string oldName, string newName)
+    internal static void MigrateGameRename(Models.GameRename rename)
     {
         lock (Gate)
         {
-            var games = Load().Games;
-            var keys = games.Keys.Where(k => k.StartsWith(oldName + "|", StringComparison.OrdinalIgnoreCase)).ToList();
-            if (keys.Count == 0) return;
-            foreach (var k in keys)
-            {
-                games.Remove(k, out var value);
-                games[newName + k[oldName.Length..]] = value!;
-            }
+            if (!rename.MoveKeys(Load().Games)) return;
             _dirty = true;
         }
         Save();

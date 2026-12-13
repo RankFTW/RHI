@@ -120,18 +120,12 @@ internal static class GameChangeLog
     }
 
     /// <summary>Moves entries from "oldName|Store" keys to "newName|Store".</summary>
-    internal static void MigrateGameRename(string oldName, string newName)
+    internal static void MigrateGameRename(Models.GameRename rename)
     {
         lock (Gate)
         {
             if (Load() is not { } data) return;
-            var keys = data.Games.Keys.Where(k => k.StartsWith(oldName + "|", StringComparison.OrdinalIgnoreCase)).ToList();
-            if (keys.Count == 0) return;
-            foreach (var k in keys)
-            {
-                data.Games.Remove(k, out var value);
-                data.Games[newName + k[oldName.Length..]] = value!;
-            }
+            if (!rename.MoveKeys(data.Games)) return;
             SafeJsonFile.Write(FilePath, data, "GameChangeLog.MigrateGameRename");
         }
     }

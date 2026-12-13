@@ -158,7 +158,7 @@ public class DisplayModeTests : IDisposable
         var store = new DisplayModeStore();
         store.SetActive(Key, "tv", new[] { _dir });
         store.SetActive("Cyberpunk 2077|GOG", "tv", null);
-        store.MigrateGameRename(Game, "Cyberpunk");
+        store.MigrateGameRename(new GameRename(Game, "Cyberpunk"));
         Assert.Equal("tv", store.ActiveModeId("Cyberpunk|Steam"));
         Assert.Equal("tv", store.ActiveModeId("Cyberpunk|GOG"));
         Assert.False(store.HasGameState(Key));

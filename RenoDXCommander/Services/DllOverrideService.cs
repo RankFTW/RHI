@@ -635,14 +635,7 @@ public class DllOverrideService : IDllOverrideService
     }
 
     /// <summary>Migrates a DLL override entry when a game is renamed.</summary>
-    public void MigrateOverride(string oldName, string newName)
-    {
-        if (_dllOverrides.TryGetValue(oldName, out var dllCfg))
-        {
-            _dllOverrides.Remove(oldName);
-            _dllOverrides[newName] = dllCfg;
-        }
-    }
+    public void MigrateOverride(GameRename rename) => rename.MoveName(_dllOverrides);
 
     /// <summary>
     /// Returns a filtered dictionary excluding manifest-injected overrides (for persistence).

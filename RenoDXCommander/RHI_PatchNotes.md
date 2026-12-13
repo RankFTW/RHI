@@ -52,6 +52,8 @@
 
 ### Bug Fixes
 - Fixed Epic games not launching from RHI, with no message, when the Epic launcher was running as administrator. In Admin Mode, RHI also no longer starts the launcher with admin rights.
+- Fixed renamed games going back to the store's name after a refresh or restart, when the game runs from a subfolder (most Unreal games) or you had picked its install folder yourself. If a game lost its name this way, rename it once more.
+- Fixed renaming a game you own in two stores changing the wrong copy, or taking the other copy's settings along.
 - Fixed some settings (ReShade channel, shaders, addons, presets, graphics API, bitness) being applied to the wrong copy when you own the same game in two stores.
 - Fixed games with **Addons** set to **Off** getting your global addons back every time RHI started or refreshed.
 - Fixed DLSS5 and Neural Rendering addons chosen in an older RHI version being put back into games again and again, although they no longer show in the addon picker. RHI now also cleans up the leftover copies (thanks to temporo).

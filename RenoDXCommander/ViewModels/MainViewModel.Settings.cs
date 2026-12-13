@@ -2064,13 +2064,14 @@ public partial class MainViewModel
     /// Renames a game everywhere: card, detected game, all settings HashSets/Dicts,
     /// persisted install records (RenoDX, DC, ReShade, Luma), and library file.
     /// Call from the UI thread. Triggers a non-destructive rescan so wiki matching
-    /// picks up the corrected name.
+    /// picks up the corrected name. <paramref name="store"/> says which copy when the game is owned in two stores.
+    /// Returns the renamed card, or null when there is none.
     /// </summary>
-    public void RenameGame(string oldName, string newName)
+    public GameCardViewModel? RenameGame(string oldName, string newName, string store)
     {
-        var renamed = _allCards.FirstOrDefault(c => c.GameName.Equals(oldName, StringComparison.OrdinalIgnoreCase));
+        var renamed = GameNameService.FindCardToRename(_allCards, oldName, store);
         bool otherCopy = renamed != null && _allCards.Count(c => c.GameName.Equals(oldName, StringComparison.OrdinalIgnoreCase)) > 1;
-        _gameNameService.RenameGame(oldName, newName, _allCards, _manualGames, _dllOverrideService);
+        _gameNameService.RenameGame(oldName, newName, _allCards, _manualGames, _dllOverrideService, store);
         if (!oldName.Equals(newName, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(newName))
         {
             // DXVK, RE Framework and custom DLL records are looked up by name too: move them, or the game loses them
@@ -2085,10 +2086,9 @@ public partial class MainViewModel
         }
         SaveNameMappings();
         SaveLibrary();
-        var card = _allCards.FirstOrDefault(c =>
-            c.GameName.Equals(newName, StringComparison.OrdinalIgnoreCase));
-        card?.NotifyAll();
+        renamed?.NotifyAll();
         DispatcherQueue?.TryEnqueue(() => { _ = InitializeAsync(forceRescan: false); });
+        return renamed;
     }
 
     /// <summary>
@@ -2107,12 +2107,6 @@ public partial class MainViewModel
         _gameNameService.RemoveGameRename(gameName, _allCards);
         SaveNameMappings();
     }
-
-    private static void MigrateHashSet(HashSet<string> set, string oldName, string newName)
-        => GameNameService.MigrateHashSet(set, oldName, newName);
-
-    private static void MigrateDict<TValue>(Dictionary<string, TValue> dict, string oldName, string newName)
-        => GameNameService.MigrateDict(dict, oldName, newName);
 
     private void ApplyGameRenames(List<DetectedGame> games)
         => _gameNameService.ApplyGameRenames(games);

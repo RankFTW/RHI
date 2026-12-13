@@ -157,30 +157,17 @@ internal static class GameJournalStore
     // ── Renames ───────────────────────────────────────────────────────────────
 
     /// <summary>Moves notes, playtime and last played from "oldName|Store" keys to "newName|Store".</summary>
-    internal static void MigrateGameRename(string oldName, string newName)
+    internal static void MigrateGameRename(Models.GameRename rename)
     {
         bool changed = false;
         lock (Gate)
         {
             var d = Load();
-            changed |= Migrate(d.Notes, oldName, newName);
-            changed |= Migrate(d.PlaytimeSeconds, oldName, newName);
-            changed |= Migrate(d.LastPlayed, oldName, newName);
+            changed |= rename.MoveKeys(d.Notes);
+            changed |= rename.MoveKeys(d.PlaytimeSeconds);
+            changed |= rename.MoveKeys(d.LastPlayed);
             if (changed) _dirty = true;
         }
         if (changed) Save();
-    }
-
-    private static bool Migrate<T>(Dictionary<string, T> dict, string oldName, string newName)
-    {
-        var prefix = oldName + "|";
-        var keys = dict.Keys.Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList();
-        foreach (var k in keys)
-        {
-            var value = dict[k];
-            dict.Remove(k);
-            dict[newName + "|" + k.Substring(prefix.Length)] = value;
-        }
-        return keys.Count > 0;
     }
 }

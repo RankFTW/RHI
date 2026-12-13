@@ -121,7 +121,7 @@ public class GameCollectionTests
         store.SetMembership("Racing", "Forza|Xbox", true);
         store.SetMembership("Racing", Dirt, true);
 
-        store.MigrateGameRename("forza", "Forza Horizon 5");
+        store.MigrateGameRename(new GameRename("forza", "Forza Horizon 5"));
 
         var members = store.GetMembers("Racing")!;
         Assert.Contains("Forza Horizon 5|Steam", members);
@@ -135,10 +135,10 @@ public class GameCollectionTests
     {
         // Same key format as the other composite-keyed sets RenameGame migrates
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Forza|Steam" };
-        GameNameService.MigrateCompositeHashSet(set, "Forza", "Forza Horizon 5");
+        new GameRename("Forza", "Forza Horizon 5").MoveKeys(set);
         var store = StoreWith("Racing");
         store.SetMembership("Racing", "Forza|Steam", true);
-        store.MigrateGameRename("Forza", "Forza Horizon 5");
+        store.MigrateGameRename(new GameRename("Forza", "Forza Horizon 5"));
         Assert.Equal(set.Single(), store.GetMembers("Racing")!.Single());
     }
 

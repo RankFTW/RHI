@@ -56,7 +56,7 @@ When adding a new per-game override:
 1. Add field to `GameNameService.cs` (private dict/hashset)
 2. Add public accessor property
 3. Add to `LoadNameMappings()` / `SaveNameMappings()`
-4. Add to `RenameGame()` migration (MigrateDict/MigrateHashSet or MigrateCompositeDict/MigrateCompositeHashSet)
+4. Add to `RenameGame()`: `rename.MoveKeys(_field)` for `"GameName|Store"` keys, `rename.MoveName(_field)` for name-only ones
 5. Add to `IGameNameService.cs` interface
 6. Add to `MainViewModel.cs` (expose via property)
 7. Add to `MainViewModel.Settings.cs` (Get/Set/Resolve methods)
@@ -76,7 +76,7 @@ Per-game settings that should be independent per-store use composite keys: `"Gam
 2. Use `GameKey.From(gameName, store).ToKey()` in methods with separate params
 3. Add `string store = ""` optional parameter to Get/Set/Toggle methods
 4. Migration: In `LoadNameMappings()`, use `.Select(k => k.Contains('|') ? k : $"{k}|")` to append empty store to legacy keys
-5. In `RenameGame()`, use `MigrateCompositeHashSet()` / `MigrateCompositeDict()` for composite-keyed collections
+5. In `RenameGame()`, use `rename.MoveKeys()` for composite-keyed collections (`Models/GameRename.cs`)
 
 **Files involved:**
 - `Models/GameKey.cs` — readonly record struct with `ToKey()`, `Parse()`, `FromCard()`, `Matches()` helpers
@@ -462,6 +462,7 @@ New field (v2.2.9+) for per-game UE-Extended control. Takes highest priority ove
 
 - **Composite key audit findings (v2.3.0 fix)**: Several places were reading composite-keyed dicts with name-only keys. Confirmed bugs found and fixed across two audit rounds: (1) `ApplyFolderOverrides` used `g.Name` to look up `_folderOverrides`. (2) `ToggleUpdateAllExclusionUl` used `set.Contains(gameName)` instead of `set.Contains(key)`. (3) `SetReShadeChannelOverride` auto-exclusion path used raw `gameName` against composite-keyed `_updateAllExcludedReShade`. (4) `GameNameService.RenameGame` called `MigrateCompositeDict` for `HdrToggleOverrides`, `LaunchExeOverrides`, `LaunchArgsOverrides`, `EngineVersionOverrides` — changed to `MigrateDict`. (5) `GameReportEncoder` looked up all per-store overrides with `gameName`. (6) `CustomReShadeHashService.GetCustomChannelGames` used `card.GameName` to look up `CustomReShadeSelection`. (7) `ResolveShaderSelection` used plain `gameName` for `PerGameShaderSelection` — added `store` parameter. (8) `ApplyPresetShadersAsync` wrote `PerGameShaderSelection` with plain `gameName` — added `store` parameter. (9) `DetailPanelBuilder.Overrides.cs` shader picker used `gameName` for `PerGameShaderMode.ContainsKey` and `PerGameShaderSelection` reads/writes. (10) `DetailPanelBuilder.Overrides.ShadersAddons.cs` addon picker used `gameName` for `PerGameAddonSelection` reads/writes. Fix pattern for all: try composite key first (`GameKey.FromCard/From(...).ToKey()`), fall back to name-only for legacy entries.
 - **Name-only vs composite-keyed fields**: `HdrToggleOverrides`, `LaunchExeOverrides`, `LaunchArgsOverrides`, `EngineVersionOverrides` are **name-only** (not per-store) — all read/write sites use plain game name. `CustomReShadeSelection`, `FolderOverrides`, `BitnessOverrides`, `ApiOverrides`, `ReShadeChannelOverrides`, `DxvkVariantOverrides`, `LiliumPresetOverrides`, `VulkanRenderingPaths` are **composite-keyed**. When adding new per-game lookups, check the migration in `RenameGame` to confirm which pattern is being used, then ensure ALL read/write sites match.
+- **Game renames (`GameRename`, Dec 2026)**: a rename is for one store's copy. `MoveKeys` moves only that store's `"Name|Store"` keys; name-only and store-less legacy entries are copied, not moved, while another card still uses the old name. `_gameRenames` is keyed by folder and `ApplyGameRenames` compares with the folder the **store** reports, so `SaveGameRename` saves it under `DetectedGame.InstallPath` (and a folder override's original) as well as `card.InstallPath`; saved only under the card's folder (`Binaries\Win64`), the name was lost at the next scan.
 
 - **`DllOverrideService` is name-only — not composite-keyed**: `DllOverrideService._dllOverrides` uses plain game names as keys (name-only), unlike most other per-game settings. `BuildCards` and `CacheLoad` were incorrectly using the composite `gameKey` to check `_dllOverrides.ContainsKey()`, so `DllOverrideEnabled` was always `false` after refresh. This caused `UpdateAllReShadeAsync` to ignore the user's custom DLL filename and redeploy `dxgi.dll`. Fix: use `game.Name` (not `gameKey`) for `_dllOverrides.ContainsKey()` in both `BuildCards` and `CacheLoad`. Same applies to `GetDllOverride(card.GameName)` — always pass plain name, never composite key.
 

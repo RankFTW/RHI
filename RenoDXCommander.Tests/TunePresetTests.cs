@@ -124,7 +124,7 @@ public class TunePresetTests
         var store = new TunePresetStore();
         store.SetGameState("Old Name|Steam", new TunedGameState { PresetId = TunePresetStore.BuiltInId });
         store.SetGameState("Old Name|Epic", new TunedGameState { PresetId = TunePresetStore.BuiltInId });
-        store.MigrateGameRename("Old Name", "New Name");
+        store.MigrateGameRename(new GameRename("Old Name", "New Name"));
         Assert.True(store.IsTuned("New Name|Steam"));
         Assert.True(store.IsTuned("New Name|Epic"));
         Assert.False(store.IsTuned("Old Name|Steam"));

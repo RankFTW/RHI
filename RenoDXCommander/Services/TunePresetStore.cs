@@ -238,21 +238,10 @@ public sealed class TunePresetStore
         lock (_lock) return _games.Values.Count(g => g.PresetId.Equals(presetId, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>A game was renamed (GameNameService.RenameGame): its record follows, for every store.</summary>
-    public void MigrateGameRename(string oldName, string newName)
+    /// <summary>A game was renamed (GameNameService.RenameGame): its record follows.</summary>
+    public void MigrateGameRename(GameRename rename)
     {
-        if (string.IsNullOrWhiteSpace(oldName) || string.IsNullOrWhiteSpace(newName)) return;
-        lock (_lock)
-        {
-            foreach (var key in _games.Keys.ToList())
-            {
-                var parsed = GameKey.Parse(key);
-                if (!parsed.MatchesName(oldName)) continue;
-                var st = _games[key];
-                _games.Remove(key);
-                _games[new GameKey(newName, parsed.Store).ToKey()] = st;
-            }
-        }
+        lock (_lock) rename.MoveKeys(_games);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
