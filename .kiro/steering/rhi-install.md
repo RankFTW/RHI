@@ -334,6 +334,7 @@ Any future per-game toggle fields must also be preserved here.
 - A scan reads the install records seconds before its cards are shown. `CardInstallSnapshot.Take(_allCards)` runs just before the records are read; `ChangedSince(card)` = components installed, updated or removed since, or being worked on. `MergeFreshCard` leaves those alone (startup scan), and `KeepCardsInUse` keeps that game's old card object on Refresh, because a running install reports to it.
 - New component: add it to `CardParts`, `InstallingParts`, `CardInstallSnapshot.Read` and the groups in `MergeFreshCard` (`CardMergeTests`).
 - `_allCards` is read by background passes without a lock: assign a new list, never `Add` / `Remove`.
+- A card changes its `Mod` (link overrides, 32-bit swap during installs, UE-Extended, external-only). Assign `GameMod.Copy()`, never an entry of `_allMods` or a shared generic mod.
 - `AutoUpdateService`'s retry queue holds `GameKey` + component, never a card: the card is looked up and `IsWanted` checked again before each retry.
 
 ## Startup steps: two scan paths (Dec 2026)

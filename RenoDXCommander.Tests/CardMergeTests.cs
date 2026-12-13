@@ -154,4 +154,16 @@ public class CardMergeTests
         Assert.Same(epic, MainViewModel.ShownCardFor(epic, shown));        // already in the list
         Assert.Null(MainViewModel.ShownCardFor(Card("Alan Wake"), shown)); // removed meanwhile
     }
+
+    [Fact]
+    public void ModCopy_ChangesOnlyItsOwnCard()
+    {
+        var shared = new GameMod { Name = "Generic Unity Engine", SnapshotUrl = "64", SnapshotUrl32 = "32", Maintainer = "Voosh", IsGenericUnity = true };
+        var a = shared.Copy();
+        var b = shared.Copy();
+        a.SnapshotUrl = a.SnapshotUrl32;
+        Assert.Equal("64", b.SnapshotUrl);
+        Assert.Equal("64", shared.SnapshotUrl);
+        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(shared), System.Text.Json.JsonSerializer.Serialize(b)); // nothing left out
+    }
 }

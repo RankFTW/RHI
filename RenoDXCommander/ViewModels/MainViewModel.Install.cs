@@ -145,7 +145,7 @@ public partial class MainViewModel
             }
         }
 
-        var effectiveMod = mod ?? fallback;
+        var effectiveMod = (mod ?? fallback)?.Copy(); // this card's own: it's changed below
 
         // Apply manifest snapshot override
         if (_manifest?.SnapshotOverrides != null
@@ -538,7 +538,7 @@ public partial class MainViewModel
             }
         }
 
-        var effectiveMod = mod ?? fallback; // null for unknown-engine / legacy games not on wiki
+        var effectiveMod = (mod ?? fallback)?.Copy(); // this card's own; null for unknown-engine / legacy games not on wiki
 
         var records = _installer.LoadAll();
         var scanPath = installPath.Length > 0 ? installPath : game.InstallPath;

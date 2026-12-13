@@ -316,7 +316,7 @@ public partial class MainViewModel
             // but a RenoDX addon already on disk will still be detected and shown.
             // Wiki exclusion overrides everything — user explicitly wants no wiki match
             var fallback     = origFallback;  // mutable local copy
-            var effectiveMod = _wikiExclusions.Contains(game.Name) ? null : (mod ?? fallback);
+            var effectiveMod = _wikiExclusions.Contains(game.Name) ? null : (mod ?? fallback)?.Copy(); // this card's own: it's changed below
 
             var record = records.FirstOrDefault(r =>
                 r.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase) &&

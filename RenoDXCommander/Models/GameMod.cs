@@ -19,6 +19,12 @@ public class GameMod
     // Optional URL found in the game name cell on the wiki (points to per-game instructions)
     public string? NameUrl { get; set; }
 
+    /// <summary>
+    /// A copy for one card. Cards change their mod (download link overrides, the 32-bit link during an install, UE-Extended,
+    /// external-only games), so they never hold an entry of the mod list or a generic mod that other games use too.
+    /// </summary>
+    public GameMod Copy() => (GameMod)MemberwiseClone();
+
     // A .zip snapshot (addon + helper files) installs the addon inside it: name that, not the zip
     [JsonIgnore] public string? AddonFileName   => NameFor(SnapshotUrl);
     private static string? NameFor(string? url) => url == null ? null
