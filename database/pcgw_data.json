@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56301,
-  "generated": "2026-12-13T00:13:18Z",
+  "game_count": 56302,
+  "generated": "2026-12-13T02:13:18Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -195186,6 +195186,9 @@
       "steam_appid": 270910,
       "dx9": true,
       "config_path": "HKEY_CURRENT_USER\\Software\\Team17DigitalLTD\\WormsWorldParty\\Options, HKEY_CURRENT_USER\\Software\\Team17SoftwareLTD\\BankEditor"
+    },
+    "Worms: Galactic Tactics": {
+      "steam_appid": 3278930
     },
     "Wormster Dash": {
       "steam_appid": 818050
