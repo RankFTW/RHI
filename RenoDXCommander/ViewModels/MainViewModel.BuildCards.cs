@@ -682,6 +682,16 @@ public partial class MainViewModel
             var dcRecForExclusion = PickAuxRecord(auxRecords, game.Name, game.Source, installPath, IsDcRecord, removeStale: false);
             var dcClaimedFileName = dcRecForExclusion?.InstalledAs;
 
+            // GAC symlink games (Terraria): the linked file is the ReShade the game loads. That install saves no
+            // record, so the scan below would pick an old dxgi.dll first and flag an update that never clears.
+            if (GetGacSymlinkPath(game.Name) is { } gacDir
+                && AuxInstallService.FindGacReShadeDll(installPath, gacDir) is { } gacDll
+                && !gacDll.Equals(rsRec?.InstalledAs, StringComparison.OrdinalIgnoreCase))
+            {
+                _crashReporter.Log($"[BuildCards] '{game.Name}': ReShade is '{gacDll}' (GAC symlink){(rsRec == null ? "" : $", not '{rsRec.InstalledAs}' as recorded")}");
+                rsRec = NewGacReShadeRecord(game.Name, installPath, game.Source, gacDll);
+            }
+
             if (rsRec == null)
             {
                 // Custom DLLs the user installed through RHI are never ReShade (a ReShade fork dropped in Custom\DLLs\ would match)

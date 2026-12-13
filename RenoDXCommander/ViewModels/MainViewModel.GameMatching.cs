@@ -838,6 +838,17 @@ public partial class MainViewModel
         return known ?? fallback;
     }
 
+    /// <summary>The in-memory ReShade record of a GAC symlink install (not saved by the install itself).</summary>
+    private static AuxInstalledRecord NewGacReShadeRecord(string gameName, string installPath, string? store, string dllName) => new()
+    {
+        GameName    = gameName,
+        InstallPath = installPath,
+        Store       = store ?? "",
+        AddonType   = AuxInstallService.TypeReShade,
+        InstalledAs = dllName,
+        InstalledAt = File.GetLastWriteTimeUtc(Path.Combine(installPath, dllName)),
+    };
+
     /// <summary>
     /// Returns the GAC symlink directory for a game if it requires GAC symlink installation
     /// (e.g. XNA Framework games like Terraria). Returns null for normal games.

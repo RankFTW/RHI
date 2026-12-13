@@ -432,6 +432,8 @@ public partial class MainViewModel
 
             Action updateCard = () =>
             {
+                // The update check reads the record: one for another file (an old dxgi.dll) would flag the update again
+                card.RsRecord = NewGacReShadeRecord(card.GameName, card.InstallPath, card.Source, dllFileName);
                 card.RsInstalledFile = dllFileName;
                 card.RsInstalledVersion = version;
                 card.RsStatus = GameStatus.Installed;
@@ -509,6 +511,20 @@ public partial class MainViewModel
             if (isGacGame && !string.IsNullOrEmpty(card.RsInstalledFile))
             {
                 AuxInstallService.UninstallGacSymlink(card.InstallPath, gacPath!, card.RsInstalledFile);
+
+                // An old ReShade dxgi.dll beside it would be found as "installed" at the next scan
+                var oldDxgi = Path.Combine(card.InstallPath, AuxInstallService.RsNormalName);
+                if (AuxInstallService.IsReShadeFileStrict(oldDxgi)
+                    && !CustomDllService.IsCustomDllFile(card.InstallPath, AuxInstallService.RsNormalName))
+                {
+                    try
+                    {
+                        File.Delete(oldDxgi);
+                        _crashReporter.Log($"[UninstallReShade] '{card.GameName}': removed old ReShade '{AuxInstallService.RsNormalName}'");
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    { _crashReporter.Log($"[UninstallReShade] '{card.GameName}': couldn't remove old ReShade '{AuxInstallService.RsNormalName}' — {ex.Message}"); }
+                }
             }
 
             // Remove reshade.ini from the game folder (GAC games stage it there), unless the user locked it
