@@ -195,6 +195,15 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         dispatcherQueue?.TryEnqueue(() => notifyUpdateState());
     }
 
+    /// <summary>
+    /// True when ReShade's own file name in this game holds a file that's neither ReShade nor known to RHI.
+    /// Update All skips those (the game's Install button asks first). A name another RHI component holds
+    /// is not "unknown": the install refuses it and says who uses it.
+    /// </summary>
+    internal static bool HasUnknownFileAt(string gameName, string installPath, string destName) =>
+        AuxInstallService.IsForeignForReShade(Path.Combine(installPath, destName))
+        && AuxInstallService.ReShadeTargetBlockedReason(gameName, installPath, destName) == null;
+
     public async Task UpdateAllReShadeAsync(
         IReadOnlyList<GameCardViewModel> allCards,
         IDllOverrideService dllOverrideService,
@@ -215,27 +224,23 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
 
         foreach (var card in targets)
         {
-            var dxgiPath = Path.Combine(card.InstallPath, "dxgi.dll");
-            if (File.Exists(dxgiPath))
+            var rsOverride = card.DllOverrideEnabled
+                ? dllOverrideService.GetDllOverride(card.GameName)?.ReShadeFileName
+                : (manifestDllResolver?.Invoke(card.GameName)?.ReShade is { Length: > 0 } mRs
+                    ? mRs
+                    // DX9 32-bit games with dgVoodoo active must use dxgi.dll (dgVoodoo owns d3d9.dll)
+                    : (card.Is32Bit && card.DetectedApis.Contains(GraphicsApiType.DirectX9)
+                        && File.Exists(System.IO.Path.Combine(card.InstallPath, "dgVoodoo.conf")))
+                        ? "dxgi.dll"
+                        : MainViewModel.ResolveAutoReShadeFilename(card.DetectedApis));
+            // Only the file name ReShade uses in this game matters: dxgi.dll can be standalone Luma or the
+            // ASI Loader, with ReShade beside it as ReShade64.dll / ReShade32.dll / ReShade64.asi.
+            var destName = _auxInstaller.ResolveReShadeDestName(card.GameName, card.InstallPath, rsOverride, card.Is32Bit, card.Source);
+            if (HasUnknownFileAt(card.GameName, card.InstallPath, destName))
             {
-                var fileType = _auxFileService.IdentifyDxgiFile(dxgiPath);
-                if (fileType == AuxInstallService.DxgiFileType.Unknown)
-                {
-                    // Skip the warning if OptiScaler is installed — the dxgi.dll belongs to it
-                    if (card.IsOsInstalled)
-                    {
-                        _crashReporter.Log($"[UpdateOrchestrationService.UpdateAllReShade] {card.GameName} — dxgi.dll is OptiScaler, proceeding");
-                    }
-                    else
-                    {
-                        _crashReporter.Log($"[UpdateOrchestrationService.UpdateAllReShade] Skipping {card.GameName} — foreign dxgi.dll detected");
-                        dispatcherQueue?.TryEnqueue(() =>
-                        {
-                            card.RsActionMessage = L("⚠ Skipped — unknown dxgi.dll");
-                        });
-                        continue;
-                    }
-                }
+                _crashReporter.Log($"[UpdateOrchestrationService.UpdateAllReShade] Skipping {card.GameName} — foreign {destName} detected");
+                dispatcherQueue?.TryEnqueue(() => card.RsActionMessage = L("⚠ Skipped — unknown {0} found.", destName));
+                continue;
             }
 
             card.RsIsInstalling  = true;
@@ -248,15 +253,6 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                         card.RsActionMessage = p.msg;
                         card.RsProgress      = p.pct;
                     }));
-                var rsOverride = card.DllOverrideEnabled
-                    ? dllOverrideService.GetDllOverride(card.GameName)?.ReShadeFileName
-                    : (manifestDllResolver?.Invoke(card.GameName)?.ReShade is { Length: > 0 } mRs
-                        ? mRs
-                        // DX9 32-bit games with dgVoodoo active must use dxgi.dll (dgVoodoo owns d3d9.dll)
-                        : (card.Is32Bit && card.DetectedApis.Contains(GraphicsApiType.DirectX9)
-                            && File.Exists(System.IO.Path.Combine(card.InstallPath, "dgVoodoo.conf")))
-                            ? "dxgi.dll"
-                            : MainViewModel.ResolveAutoReShadeFilename(card.DetectedApis));
                 var resolvedChannel = channelResolver?.Invoke(card.GameName, card.Source) ?? AuxInstallService.ChannelStable;
                 // No Addons installs the latest build without add-ons, unless the channel is a legacy version without them
                 var effectiveChannel = card.UseNormalReShade && !AuxInstallService.IsLegacyNoAddonChannel(resolvedChannel) ? null : resolvedChannel;

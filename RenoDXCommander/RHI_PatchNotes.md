@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.10 Beta 6
+## v2.9.6.10 Beta 7
 
 ### New
 - **Uninstall games from RHI.** Right-click a game and choose **Uninstall game…**. RHI uninstalls it, removes its mods and moves the game folder to the Recycle Bin.
@@ -38,6 +38,7 @@
 - **Slide-out panel on the left or right.** Pick the side under **Slide-out panel** in the games list's cog.
 
 ### Changes
+- **See what Update All will update.** Point at the button to see each game and its updates. If some can't be installed, RHI now lists them afterwards and tells you why when it can.
 - **Hide ReShade's startup banner.** ReShade 6.9 can start without the text at the top of the screen. Set **Startup banner** to **Hidden** in Settings → ReShade, RenoDX & Luma, then click **Write these to all games**. Close your games first.
 - **HSF 0.12 no longer needs Universal MFG Unlocker.** HSF now unlocks RTX 20, 30 and 40 cards by itself (experimental), with 2x to 6x frame generation. You can still add the unlocker from **Extras**, and HSF then leaves the job to it.
 - **Size each part of RHI on its own.** Hold **Ctrl** and turn the mouse wheel over the games list, the game page, a card or another part, and only that part gets larger or smaller.
@@ -53,6 +54,7 @@
 - **Component Updates follows your colour theme.** Its list used to be black in every theme.
 
 ### Bug Fixes
+- Fixed **Update All** showing the same updates over and over. It skipped ReShade in games where `dxgi.dll` is Luma or ASI Loader instead of ReShade, without telling you.
 - Fixed crash reports containing your computer's name and Windows user name. Logs also hide your user name when your user folder isn't in `C:\Users`, and computer names in network paths. If you've shared a crash report publicly before, you may want to delete it.
 - Fixed Epic games not launching from RHI, with no message, when the Epic launcher was running as administrator. In Admin Mode, RHI also no longer starts the launcher with admin rights.
 - Fixed renamed games going back to the store's name after a refresh or restart, when the game runs from a subfolder (most Unreal games) or you had picked its install folder yourself. If a game lost its name this way, rename it once more.
@@ -90,6 +92,7 @@
 
 ### RHI.Cli & MCP Server
 For scripts and AI agents. All commands are in `RHI.Cli --help`. Run `RHI.Cli skill --install` again to update the agent skill.
+- **Updates that weren't installed.** `update` now lists them under `notUpdated`, with the reason when there is one.
 
 - **This version's new features.** Uninstalling a game, Global + Select, full refresh, your own ReShade.ini files, safe mode, game folder size, and the play activity, time to beat, recent changes, news, notes and About information.
 - **Mods.** Install and uninstall custom DLLs, RE Framework, DOF Fix, DLSS 5 Neural Sliders and Gyro4All.

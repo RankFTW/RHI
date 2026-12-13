@@ -594,6 +594,7 @@ public sealed partial class MainWindow
     }
 
     private int _lastUpdateCount = -1;
+    private string _lastUpdateList = "";
     private bool _updateCountDirty = true;
 
     private void RefreshTabsChrome()
@@ -621,16 +622,20 @@ public sealed partial class MainWindow
                     : "";
 
             int count = _lastUpdateCount;
+            string list = _lastUpdateList;
             if (_updateCountDirty || _lastUpdateCount < 0)
             {
-                count = ViewModel.UpdateAllGameCount;
+                var items = ViewModel.UpdateAllItems().ToList();
+                count = items.Select(i => i.Card).Distinct().Count();
+                list = UpdateAllList.Describe(items);
                 _updateCountDirty = false;
             }
-            if (count != _lastUpdateCount && _updateAllHost != null)
+            if ((count != _lastUpdateCount || list != _lastUpdateList) && _updateAllHost != null)
             {
                 _updateAllHost.Children.Clear();
-                _updateAllHost.Children.Add(MakeUpdateAllButton(count));
+                _updateAllHost.Children.Add(MakeUpdateAllButton(count, list));
                 _lastUpdateCount = count; // only once it's shown, so a failure retries next time
+                _lastUpdateList = list;
             }
             RefreshSidebar();
         }
@@ -649,7 +654,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Update All: purple with a count when there's something to update, else "All up to date".</summary>
-    private Button MakeUpdateAllButton(int count)
+    private Button MakeUpdateAllButton(int count, string list)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         Button b;
@@ -665,7 +670,7 @@ public sealed partial class MainWindow
             b = new Button { Content = sp, Padding = new Thickness(16, 0, 16, 0) };
             TabsTheme.Apply(b, TabsTheme.PurpleButton, height: 38, fontSize: 14);
             b.Click += (s, e) => UpdateAllButton_Click(UpdateBtn, e);
-            ToolTipService.SetToolTip(b, ToolTipService.GetToolTip(UpdateBtn) as string ?? L("Update {0} game(s)", count));
+            ToolTipService.SetToolTip(b, L("Updates for:") + "\n" + list);
         }
         else
         {

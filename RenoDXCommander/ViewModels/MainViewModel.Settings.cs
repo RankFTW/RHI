@@ -1887,26 +1887,28 @@ public partial class MainViewModel
         });
     }
 
-    public bool AnyUpdateAvailable => _allCards.Any(IsUpdateAllCandidate);
+    public bool AnyUpdateAvailable => UpdateAllItems().Any();
 
-    /// <summary>How many games Update All would update (the Tabs layout's Update All badge).</summary>
-    public int UpdateAllGameCount => _allCards.Count(IsUpdateAllCandidate);
-
-    private static bool IsUpdateAllCandidate(GameCardViewModel c) =>
-            !c.IsHidden
-            && !string.IsNullOrEmpty(c.InstallPath)
-            // Check cheap in-memory UpdateAvailable flags BEFORE touching the filesystem (Directory.Exists)
-            && ((c.Status   == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllRenoDx && !c.IsExternalOnly) ||
-                (c.RsStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllReShade) ||
-                (c.UlStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllUl) ||
-                (c.DcStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDc) ||
-                (c.OsStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllOs) ||
-                (c.DxvkStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDxvk) ||
-                (c.RefStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllRef) ||
-                (c.LumaStatus == GameStatus.UpdateAvailable) ||
-                c.Gyro4AllUpdateAvailable ||
-                (c.DofFixStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDofFix))
-            && Directory.Exists(c.InstallPath);
+    /// <summary>
+    /// Everything Update All would update, per game and component (button colour, count and tooltip, and the
+    /// list of what's left after a run). Flags first: the folder is only checked for games with an update.
+    /// </summary>
+    internal IEnumerable<UpdateAllItem> UpdateAllItems()
+    {
+        var s = _settingsViewModel;
+        var skips = new UpdateAllSkips(s.GlobalSkipRdxUpdates, s.GlobalSkipRsUpdates, s.GlobalSkipUlUpdates,
+            s.GlobalSkipDcUpdates, s.GlobalSkipOsUpdates, s.GlobalSkipRefUpdates, IsUlPinned);
+        foreach (var card in _allCards)
+        {
+            bool? folderExists = null;
+            foreach (var item in UpdateAllList.For(card, skips))
+            {
+                folderExists ??= Directory.Exists(card.InstallPath);
+                if (folderExists == false) break;
+                yield return item;
+            }
+        }
+    }
 
     // Button colours — purple when updates available, dim when idle (reuses HasUpdatesAvailable computed by NotifyUpdateButtonChanged)
     public string UpdateAllBtnBackground => HasUpdatesAvailable ? "#201838" : "#1E242C";

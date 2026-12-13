@@ -452,25 +452,8 @@ public class CoreLogicTests
         Assert.False(result);
     }
 
-    /// <summary>
-    /// Mirrors the MainViewModel.AnyUpdateAvailable logic for a single card.
-    /// This tests the filter conditions without needing a full ViewModel.
-    /// </summary>
-    private static bool ComputeAnyUpdateAvailable(GameCardViewModel c)
-    {
-        if (c.IsHidden) return false;
-        if (string.IsNullOrEmpty(c.InstallPath)) return false;
-
-        return (c.Status == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllRenoDx && !c.IsExternalOnly)
-            || (c.RsStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllReShade && !c.RequiresVulkanInstall)
-            || (c.UlStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllUl)
-            || (c.DcStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDc)
-            || (c.OsStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllOs)
-            || (c.DxvkStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDxvk)
-            || (c.RefStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllRef)
-            || (c.LumaStatus == GameStatus.UpdateAvailable)
-            || (c.DofFixStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDofFix);
-    }
+    /// <summary>The list behind MainViewModel.AnyUpdateAvailable, for one card.</summary>
+    private static bool ComputeAnyUpdateAvailable(GameCardViewModel c) => UpdateAllList.For(c, new UpdateAllSkips()).Any();
 
     // ═══════════════════════════════════════════════════════════════════════════════
     // 9. ParseIni + WriteIni round-trip (foundation for many INI-based tests)

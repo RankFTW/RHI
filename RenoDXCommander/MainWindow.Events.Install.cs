@@ -100,12 +100,54 @@ public sealed partial class MainWindow
 
             // Close the dialog
             await progressSession.DisposeAsync();
+            await FlushDispatcherAsync(); // the last status changes are still queued
             ViewModel.NotifyUpdateButtonChanged();
+            await ShowUpdatesLeftAsync();
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[MainWindow.UpdateAllButton_Click] Unhandled error — {ex.Message}\n{ex.StackTrace}");
         }
+    }
+
+    /// <summary>After Update All: which updates weren't installed, and why when the component says so.</summary>
+    private async Task ShowUpdatesLeftAsync()
+    {
+        var left = ViewModel.UpdateAllItems().ToList();
+        if (left.Count == 0) return;
+        foreach (var i in left)
+            _crashReporter.Log($"[MainWindow.UpdateAllButton_Click] Not updated: {i.Card.GameName} — {i.Component} ({i.Message})");
+
+        var panel = new StackPanel { Spacing = 10 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = L("To try one again, select the game and use the component's own button."),
+            FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+        });
+        foreach (var i in left.OrderBy(i => i.Card.GameName, StringComparer.OrdinalIgnoreCase))
+        {
+            var row = new StackPanel { Spacing = 1 };
+            row.Children.Add(new TextBlock
+            {
+                Text = $"{i.Card.GameName}: {i.Component}", FontSize = 13, TextWrapping = TextWrapping.Wrap,
+                Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
+            });
+            if (!string.IsNullOrWhiteSpace(i.Message))
+                row.Children.Add(new TextBlock
+                {
+                    Text = i.Message, FontSize = 12, TextWrapping = TextWrapping.Wrap,
+                    Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+                });
+            panel.Children.Add(row);
+        }
+        await DialogService.ShowSafeAsync(new ContentDialog
+        {
+            Title = L("Some updates weren't installed"),
+            Content = new ScrollViewer { Content = panel, MaxHeight = 420 },
+            CloseButtonText = L("Close"),
+            XamlRoot = Content.XamlRoot,
+            RequestedTheme = ElementTheme.Dark,
+        });
     }
 
     internal void InstallUlButton_Click(object sender, RoutedEventArgs e)

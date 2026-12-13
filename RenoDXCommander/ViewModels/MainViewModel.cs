@@ -88,7 +88,10 @@ public partial class MainViewModel : ObservableObject
         set => _settingsViewModel.LastSeenVersion = value;
     }
 
-    public string UpdateButtonTooltip => L("Update ReShade, RenoDX, ReLimiter, Display Commander, OptiScaler, RE Framework, DXVK, Luma and DOF Fix for all games");
+    /// <summary>The games and components Update All would update, or what it does when there's nothing to update.</summary>
+    public string UpdateButtonTooltip => UpdateAllItems().ToList() is { Count: > 0 } items
+        ? L("Updates for:") + "\n" + UpdateAllList.Describe(items)
+        : L("Update ReShade, RenoDX, ReLimiter, Display Commander, OptiScaler, RE Framework, DXVK, Luma and DOF Fix for all games");
 
     /// <summary>
     /// The global shader picker button is disabled while custom shaders are active.

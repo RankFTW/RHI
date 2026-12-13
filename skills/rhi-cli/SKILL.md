@@ -89,7 +89,7 @@ RHI.Cli launch "<game>" --safe-mode          # without the mods RHI installed; t
 RHI.Cli game mods-back "<game>"              # end safe mode by hand, e.g. when the game never started
 RHI.Cli check-updates                        # check for updates across the library
 RHI.Cli update "<game>"                      # update all outdated components on one game
-RHI.Cli update --all                         # update all outdated components across the library
+RHI.Cli update --all                         # update all outdated components across the library; "notUpdated" lists what's left and why
 RHI.Cli dlss versions                        # list available DLSS/Streamline versions in manifest
 RHI.Cli dlss status "<game>"                 # detected DLSS DLLs and NVAPI presets
 RHI.Cli dlss swap "<game>" --sr latest       # swap individual DLSS DLLs (--sr/--rr/--fg/--nr)

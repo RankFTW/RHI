@@ -13,7 +13,8 @@ fileMatchPattern: "*Install*,*Update*,*Orchestration*"
 - `SaveLibrary()` must be called after `CheckForUpdatesAsync` completes
 - **Silent auto-updates save the library too** (`AutoUpdateService.SaveLibraryIfUpdated` → `MainViewModel.SaveLibraryAfterUpdates`, queued on the UI thread behind the installs' status changes, once per pass / retry pass). Before Nov 2026 they didn't: a restart within the update-check cooldown restored the old UpdateAvailable snapshot and the next pass installed the same updates again.
 - Background scan merge must preserve `UpdateAvailable` (fresh cards always have `Status = Installed`)
-- Foreign DLLs silently skipped. DLL override games ARE eligible (resolve via `dllOverrideService`).
+- Foreign DLLs are skipped, checked at the name ReShade really uses in that game (`ResolveReShadeDestName` + `UpdateOrchestrationService.HasUnknownFileAt`), never at a fixed `dxgi.dll`: that can be standalone Luma or the ASI Loader with ReShade beside it. (Up to 2.9.6.10 Beta 6 it was fixed, so those games were skipped on every run and the count never cleared.) DLL override games ARE eligible (resolve via `dllOverrideService`).
+- **One list of what Update All covers**: `Services/UpdateAllList.cs` via `MainViewModel.UpdateAllItems()` feeds the button's colour, count and tooltip, the "Some updates weren't installed" list after a run, and `notUpdated` in RHI.Cli's `update`. A component left out in Settings (`GlobalSkip*Updates`) doesn't count. Add a new component there.
 - **After batch completion**: must call `NotifyUpdateButtonChanged()` + reset Nexus baselines by name
 
 ### Update Status Persistence

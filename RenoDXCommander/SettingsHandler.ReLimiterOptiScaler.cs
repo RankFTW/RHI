@@ -198,6 +198,7 @@ public partial class SettingsHandler
             settings.GlobalSkipOsUpdates = !(osCheck.IsChecked == true);
             settings.GlobalSkipRefUpdates = !(refCheck.IsChecked == true);
             ViewModel.SaveSettingsPublic();
+            ViewModel.NotifyUpdateButtonChanged(); // a component left out no longer counts
             RefreshGlobalUpdateSummary();
         }
     }

@@ -192,17 +192,20 @@ public sealed partial class MainWindow
             if (all) await ViewModel.UpdateAllGyro4AllAsync();
             await FlushDispatcherAsync();
 
+            // Same list as the Update All button: what's left, and why when the component says so
+            var left = ViewModel.UpdateAllItems().Where(i => targets.Contains(i.Card)).ToList();
             return ControlReply.Success(new JsonObject
             {
                 ["scope"] = all ? "all" : targets[0].GameName,
                 ["gamesChecked"] = targets.Count,
-                ["remainingUpdates"] = ViewModel.AllCards.Count(c => !c.IsHidden && (
-                    c.Status == GameStatus.UpdateAvailable
-                    || c.RsStatus == GameStatus.UpdateAvailable
-                    || c.LumaStatus == GameStatus.UpdateAvailable
-                    || c.UlStatus == GameStatus.UpdateAvailable
-                    || c.DcStatus == GameStatus.UpdateAvailable
-                    || c.OsStatus == GameStatus.UpdateAvailable)),
+                ["remainingUpdates"] = ViewModel.UpdateAllItems().Select(i => i.Card).Distinct().Count(),
+                ["notUpdated"] = new JsonArray(left.Select(i => (JsonNode)new JsonObject
+                {
+                    ["game"] = i.Card.GameName,
+                    ["store"] = i.Card.Source,
+                    ["component"] = i.Component,
+                    ["reason"] = i.Message,
+                }).ToArray()),
             });
         }
         finally { _controlBusyWith = null; _controlGate.Release(); }
