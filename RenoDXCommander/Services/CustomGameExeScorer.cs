@@ -80,6 +80,36 @@ public static class CustomGameExeScorer
     }
 
     /// <summary>
+    /// True for exes that must never be picked as the game without the user choosing them: helpers and
+    /// installers (<see cref="IsExcludedExeName"/>), a plain "launcher.exe" and RHI's own helper exes.
+    /// The folder ranking only marks launchers down, because it shows its picks to the user.
+    /// </summary>
+    public static bool IsNeverGameExe(string pathOrName)
+    {
+        var name = Path.GetFileName(pathOrName);
+        return IsExcludedExeName(name)
+            || name.Equals("launcher.exe", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("launcher", StringComparison.OrdinalIgnoreCase)
+            || PeHeaderService.IsRhiToolExe(name);
+    }
+
+    /// <summary>
+    /// The largest exe in <paramref name="folder"/> that can be the game (<see cref="IsNeverGameExe"/>), or null.
+    /// File-system work: call from a background thread. Throws what the enumeration throws.
+    /// </summary>
+    public static string? FindLargestGameExe(string folder, SearchOption search = SearchOption.TopDirectoryOnly)
+        => Directory.EnumerateFiles(folder, "*.exe", search)
+            .Where(f => !IsNeverGameExe(f))
+            .OrderByDescending(FileLength)
+            .FirstOrDefault();
+
+    private static long FileLength(string path)
+    {
+        try { return new FileInfo(path).Length; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return 0; } // gone or locked: sorts last
+    }
+
+    /// <summary>
     /// Exe files under <paramref name="root"/>, up to <see cref="MaxDepth"/> folders down, skipping
     /// redist/installer/bonus folders and excluded helper exes. Bounded so a huge folder can't hang.
     /// </summary>

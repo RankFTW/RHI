@@ -285,9 +285,9 @@ Maps RHI game names to their OptiScaler wiki compatibility list names (when they
 ## NVIDIA Profile / DLSS Fields
 
 ### `profileExeExclusions` — `List<string>`
-Additional exe names excluded from NVIDIA profile matching (extends the hardcoded defaults).
-- `DlssPresetService.ApplyManifestProfileConfig()` → merged into `_excludedProfileExeNames`
-- `FindProfileUncached()` → `exeNames.ExceptWith(_excludedProfileExeNames)`
+Additional exe names excluded from NVIDIA profile matching (on top of the built-in `CustomGameExeScorer.IsNeverGameExe`).
+- `DlssPresetService.ApplyManifestProfileConfig()` → stored as `_manifestExcludedExeNames`
+- `FindProfileUncached()` → skips them (`IsExcludedFromProfileMatch`)
 
 ### `profileNameOverrides` — `Dict<string,string>`
 Redirects a game name to a different NVIDIA driver profile name (first lookup attempted, before exe scanning).

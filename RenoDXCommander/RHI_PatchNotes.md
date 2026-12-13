@@ -64,6 +64,7 @@
 - Fixed automatic updates that wait for a game to close: they could wait forever, or put back a mod you had removed meanwhile, if you refreshed in between. ReShade updates for Vulkan games that couldn't be installed at first are now tried again too.
 - Fixed a rare error that could stop a library scan partway.
 - Fixed games that share a RenoDX mod, such as the generic Unity one, sometimes getting each other's download link. A game could get the wrong file or the 32-bit version, or lose its **Install** button.
+- Fixed RHI sometimes taking an uninstaller, anti-cheat installer or other helper program for the game itself, when it was the largest program in the folder. This affected **Launch**, desktop shortcuts, **Auto HDR** and NVIDIA profiles. If **Auto HDR** now shows as off in such a game, turn it on again.
 - Fixed **Refresh** deleting backups RHI keeps beside game files, in games that have OptiScaler. Without them, removing a mod couldn't put the game's own files back. Backups already deleted can't be restored by RHI: if a game has problems after you remove a mod, verify its files in the store.
 - Fixed ReShade sometimes getting the wrong file name when RHI starts, so it wouldn't load in the game. This affected games whose graphics API RHI hadn't detected yet.
 - Fixed the **DLL naming** switch showing as off at startup in games where RHI picks ReShade's file name for you, such as *007 First Light*.

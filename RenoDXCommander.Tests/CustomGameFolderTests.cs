@@ -124,6 +124,52 @@ public class CustomGameFolderTests : IDisposable
         => Assert.Equal(excluded, CustomGameExeScorer.IsExcludedExeName(name));
 
     [Theory]
+    // The names the separate lists used to hold must all stay excluded
+    [InlineData("Launcher.exe", true)]
+    [InlineData("launcher", true)]
+    [InlineData("EpicOnlineServicesInstaller.exe", true)]
+    [InlineData("UnityCrashHandler64.exe", true)]
+    [InlineData("UnityCrashHandler32.exe", true)]
+    [InlineData("CrashReporter.exe", true)]
+    [InlineData("CrashReportClient.exe", true)]
+    [InlineData("unins000.exe", true)]
+    [InlineData("Uninstall.exe", true)]
+    [InlineData("DXSETUP.exe", true)]
+    [InlineData("vcredist_x64.exe", true)]
+    [InlineData("vcredist_x86.exe", true)]
+    [InlineData("UE4PrereqSetup_x64.exe", true)]
+    [InlineData("crashpad_handler.exe", true)]
+    [InlineData("UbisoftConnectInstaller.exe", true)]
+    [InlineData(@"C:\Games\X\gitc-uplift-helper64.exe", true)]
+    [InlineData("GameLauncher.exe", false)]
+    [InlineData("CrashBandicoot4.exe", false)]
+    [InlineData(@"C:\Games\Setup\Game.exe", false)]
+    public void NeverGameExes(string name, bool never)
+        => Assert.Equal(never, CustomGameExeScorer.IsNeverGameExe(name));
+
+    [Fact]
+    public void LargestGameExe_SkipsHelpers()
+    {
+        var g = Game("Largest");
+        File(g, "Game.exe", 10);
+        File(g, "Small.exe", 5);
+        File(g, "launcher.exe", 60);
+        File(g, "unins001.exe", 50);
+        File(g, "EasyAntiCheat_EOS_Setup.exe", 70);
+        File(g, @"bin\Real.exe", 40);
+        Assert.Equal(Path.Combine(g, "Game.exe"), CustomGameExeScorer.FindLargestGameExe(g));
+        Assert.Equal(Path.Combine(g, "bin", "Real.exe"), CustomGameExeScorer.FindLargestGameExe(g, SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void LargestGameExe_OnlyHelpers_Null()
+    {
+        var g = Game("OnlyHelpers");
+        File(g, "unins000.exe", 10);
+        Assert.Null(CustomGameExeScorer.FindLargestGameExe(g));
+    }
+
+    [Theory]
     [InlineData("Hollow Knight [GOG]", "Hollow Knight")]
     [InlineData("Cyberpunk.2077.v2.1-GOG", "Cyberpunk 2077")]
     [InlineData("Hades (v1.38290)", "Hades")]

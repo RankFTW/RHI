@@ -916,19 +916,10 @@ public sealed partial class MainWindow
             // 6. Direct exe — find the game exe in InstallPath
             if (!string.IsNullOrEmpty(card.InstallPath) && Directory.Exists(card.InstallPath))
             {
-                var excludeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                    { "unins000", "UnityCrashHandler64", "UnityCrashHandler32", "CrashReporter", "CrashReportClient", "launcher" };
                 var installPath = card.InstallPath;
 
                 // Run file enumeration on background thread to avoid UI freeze
-                var gameExe = await Task.Run(() =>
-                {
-                    var exes = Directory.GetFiles(installPath, "*.exe", SearchOption.TopDirectoryOnly);
-                    return exes
-                        .Where(e => !excludeNames.Contains(Path.GetFileNameWithoutExtension(e)))
-                        .OrderByDescending(e => new FileInfo(e).Length)
-                        .FirstOrDefault();
-                });
+                var gameExe = await Task.Run(() => CustomGameExeScorer.FindLargestGameExe(installPath));
 
                 if (gameExe != null)
                 {

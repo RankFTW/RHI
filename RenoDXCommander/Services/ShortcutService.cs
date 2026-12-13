@@ -451,22 +451,21 @@ public static class ShortcutService
 
         if (!string.IsNullOrEmpty(card.InstallPath) && Directory.Exists(card.InstallPath))
         {
-            var excludeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                { "unins000", "UnityCrashHandler64", "UnityCrashHandler32", "CrashReporter", "CrashReportClient", "launcher" };
             var installPath = card.InstallPath;
             return await Task.Run(() =>
             {
                 try
                 {
-                    return Directory.EnumerateFiles(installPath, "*.exe",
-                            string.IsNullOrEmpty(card.DetectedGame?.XboxAumid)
-                                ? SearchOption.TopDirectoryOnly
-                                : SearchOption.AllDirectories)
-                        .Where(e => !excludeNames.Contains(Path.GetFileNameWithoutExtension(e)))
-                        .OrderByDescending(e => { try { return new FileInfo(e).Length; } catch { return 0L; } })
-                        .FirstOrDefault();
+                    return CustomGameExeScorer.FindLargestGameExe(installPath,
+                        string.IsNullOrEmpty(card.DetectedGame?.XboxAumid)
+                            ? SearchOption.TopDirectoryOnly
+                            : SearchOption.AllDirectories);
                 }
-                catch { return null; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    CrashReporter.Log($"[ShortcutService] Exe search failed in '{installPath}' — {ex.Message}");
+                    return null;
+                }
             });
         }
 

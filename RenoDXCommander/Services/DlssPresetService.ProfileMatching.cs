@@ -623,7 +623,7 @@ public partial class DlssPresetService
                     {
                         ct.ThrowIfCancellationRequested();
                         var fn = Path.GetFileName(file);
-                        if (_excludedProfileExeNames.Contains(fn)) continue;
+                        if (IsExcludedFromProfileMatch(fn)) continue;
                         exeFiles.Add((file, fn));
                         seenExeNames.Add(fn);
                     }
@@ -635,7 +635,7 @@ public partial class DlssPresetService
                     foreach (var file in Directory.GetFiles(installPath, "*.exe", SearchOption.TopDirectoryOnly))
                     {
                         var fn = Path.GetFileName(file)!;
-                        if (_excludedProfileExeNames.Contains(fn)) continue;
+                        if (IsExcludedFromProfileMatch(fn)) continue;
                         exeFiles.Add((file, fn));
                         seenExeNames.Add(fn);
                     }
@@ -751,16 +751,7 @@ public partial class DlssPresetService
             if (string.IsNullOrEmpty(gameExe))
             {
                 // Find the game exe (largest exe, excluding known non-game names)
-                var excludeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                    { "unins000", "UnityCrashHandler64", "UnityCrashHandler32", "CrashReporter", "launcher" };
-                try
-                {
-                    gameExe = Directory.GetFiles(installPath, "*.exe", SearchOption.TopDirectoryOnly)
-                        .Where(e => !excludeNames.Contains(Path.GetFileNameWithoutExtension(e)))
-                        .OrderByDescending(e => new FileInfo(e).Length)
-                        .Select(Path.GetFileName)
-                        .FirstOrDefault();
-                }
+                try { gameExe = Path.GetFileName(CustomGameExeScorer.FindLargestGameExe(installPath)); }
                 catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.CreateProfileForGame] Failed to enumerate exes in '{installPath}' — {ex.Message}"); }
             }
 
@@ -847,13 +838,11 @@ public partial class DlssPresetService
         try
         {
             // Get exe names from install path
-            var excludeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                { "unins000", "UnityCrashHandler64", "UnityCrashHandler32", "CrashReporter", "launcher" };
             var exeFiles = new List<string>();
             try
             {
                 exeFiles = Directory.GetFiles(installPath, "*.exe", SearchOption.TopDirectoryOnly)
-                    .Where(e => !excludeNames.Contains(Path.GetFileNameWithoutExtension(e)))
+                    .Where(e => !CustomGameExeScorer.IsNeverGameExe(e))
                     .Where(e => !Path.GetFileName(e).Contains(" - copy", StringComparison.OrdinalIgnoreCase)
                              && !Path.GetFileName(e).Contains(" copy", StringComparison.OrdinalIgnoreCase))
                     .ToList();

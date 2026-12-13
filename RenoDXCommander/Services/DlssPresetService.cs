@@ -443,25 +443,16 @@ public partial class DlssPresetService
         }, TaskScheduler.Default);
     }
 
-    /// <summary>
-    /// Generic exe names excluded from profile matching — these appear in many games
-    /// and cause false matches against unrelated NVIDIA profiles.
-    /// </summary>
-    private static readonly HashSet<string> _defaultExcludedExeNames = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Launcher.exe", "launcher.exe",
-        "EpicOnlineServicesInstaller.exe",
-        "UnityCrashHandler64.exe", "UnityCrashHandler32.exe",
-        "CrashReporter.exe", "CrashReportClient.exe",
-        "unins000.exe", "Uninstall.exe",
-        "dxsetup.exe", "DXSETUP.exe",
-        "vcredist_x64.exe", "vcredist_x86.exe",
-        "UE4PrereqSetup_x64.exe",
-        "crashpad_handler.exe",
-        "UbisoftConnectInstaller.exe",
-    };
+    /// <summary>Exe names the manifest adds to the ones excluded from profile matching (profileExeExclusions).</summary>
+    private HashSet<string> _manifestExcludedExeNames = new(StringComparer.OrdinalIgnoreCase);
 
-    private HashSet<string> _excludedProfileExeNames = _defaultExcludedExeNames;
+    /// <summary>
+    /// Generic exes (launchers, crash handlers, redists) appear in many games and cause false matches
+    /// against unrelated NVIDIA profiles.
+    /// </summary>
+    private bool IsExcludedFromProfileMatch(string exeName)
+        => CustomGameExeScorer.IsNeverGameExe(exeName) || _manifestExcludedExeNames.Contains(exeName);
+
     private Dictionary<string, string>? _launchExeOverrides;
     private Dictionary<string, string>? _profileNameOverrides;
 
@@ -573,13 +564,8 @@ public partial class DlssPresetService
     {
         if (manifest == null) return;
 
-        // Merge manifest exe exclusions with hardcoded defaults
-        if (manifest.ProfileExeExclusions is { Count: > 0 } exclusions)
-        {
-            _excludedProfileExeNames = new HashSet<string>(_defaultExcludedExeNames, StringComparer.OrdinalIgnoreCase);
-            foreach (var exe in exclusions)
-                _excludedProfileExeNames.Add(exe);
-        }
+        // On top of the built-in ones (CustomGameExeScorer.IsNeverGameExe)
+        _manifestExcludedExeNames = new HashSet<string>(manifest.ProfileExeExclusions ?? [], StringComparer.OrdinalIgnoreCase);
 
         // Store launch exe overrides for direct profile matching
         _launchExeOverrides = manifest.LaunchExeOverrides;

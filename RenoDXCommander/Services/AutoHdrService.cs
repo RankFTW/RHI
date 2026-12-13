@@ -26,9 +26,6 @@ public class AutoHdrService : IAutoHdrService
     private const string DBehaviors        = "BufferUpgradeOverride=1;BufferUpgradeEnable10Bit=1";
     private const string StrengthKey       = "AutoHDRStrength";
 
-    private static readonly HashSet<string> _exeExclusions = new(StringComparer.OrdinalIgnoreCase)
-        { "unins000", "UnityCrashHandler64", "UnityCrashHandler32", "CrashReporter", "launcher" };
-
     // ── Exe resolution ────────────────────────────────────────────────────────
 
     /// <summary>
@@ -65,10 +62,7 @@ public class AutoHdrService : IAutoHdrService
         if (!Directory.Exists(installPath)) return null;
         try
         {
-            var best = Directory.GetFiles(installPath, "*.exe", SearchOption.TopDirectoryOnly)
-                .Where(e => !_exeExclusions.Contains(Path.GetFileNameWithoutExtension(e)))
-                .OrderByDescending(e => new FileInfo(e).Length)
-                .FirstOrDefault();
+            var best = CustomGameExeScorer.FindLargestGameExe(installPath);
             if (!string.IsNullOrEmpty(best))
             {
                 CrashReporter.Log($"[AutoHdrService.ResolveExePath] Largest exe: '{best}' for '{gameName}'");

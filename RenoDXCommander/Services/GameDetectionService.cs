@@ -179,12 +179,7 @@ public partial class GameDetectionService : IGameDetectionService
             }
 
             // Fallback: largest exe in the folder (likely the game exe)
-            var largestExe = Directory.EnumerateFiles(installPath, "*.exe", SearchOption.TopDirectoryOnly)
-                .Where(f => !Path.GetFileName(f).StartsWith("Crash", StringComparison.OrdinalIgnoreCase)
-                         && !Path.GetFileName(f).StartsWith("Unins", StringComparison.OrdinalIgnoreCase)
-                         && !Path.GetFileName(f).Contains("UnityCrash", StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(f => new FileInfo(f).Length)
-                .FirstOrDefault();
+            var largestExe = CustomGameExeScorer.FindLargestGameExe(installPath);
             if (largestExe != null)
                 return ReadUeVersionFromExe(largestExe);
         }
