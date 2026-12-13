@@ -43,6 +43,7 @@
   - **Ctrl + 0** puts the part under the mouse back to 100%.
   - **Ctrl + Shift + mouse wheel** sizes everything at once, as Ctrl + mouse wheel did before.
   - **Reset all sizes** is under Settings → General → **Language and appearance**.
+- **Safer RHI updates.** RHI now checks each update against the SHA-256 checksum on GitHub before installing it. If it doesn't match, or the checksum can't be read, nothing is installed and RHI tells you why.
 - **Direct downloads in Available Mods.** Clicking a tick now downloads the mod file directly instead of opening the wiki.
 - **Links to the mod lists in Available Mods.** Click the **RenoDX Mods**, **Luma Mods** or **Ultra+ Mods** count at the top to open that list's web page.
 - **Multi-game mods in Available Mods.** Mods listed for several games at once, such as *Metro Redux*, now show under each game (thanks to S1l3ntSN00P).

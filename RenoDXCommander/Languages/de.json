@@ -5781,5 +5781,7 @@
   "{0} shows in Extras again.": "{0} wird wieder in Extras angezeigt.",
   "{0} starts without its mods. They come back when the game closes.": "{0} startet ohne seine Mods. Sie kommen zurück, wenn das Spiel geschlossen wird.",
   "{0}: its mods are back in place.": "{0}: Die Mods sind wieder an ihrem Platz.",
-  "{0}: these mod files are still in use and come back as soon as they're free: {1}.": "{0}: Diese Mod-Dateien werden noch verwendet und kommen zurück, sobald sie frei sind: {1}."
+  "{0}: these mod files are still in use and come back as soon as they're free: {1}.": "{0}: Diese Mod-Dateien werden noch verwendet und kommen zurück, sobald sie frei sind: {1}.",
+  "RHI couldn't get this update's checksum from GitHub, so it wasn't installed. Please try again later or download it from GitHub.": "RHI konnte die Prüfsumme dieses Updates nicht von GitHub abrufen, daher wurde es nicht installiert. Versuche es später erneut oder lade es von GitHub herunter.",
+  "The downloaded file doesn't match the one on GitHub, so RHI deleted it and nothing was installed. Please try again later or download it from GitHub.": "Die heruntergeladene Datei stimmt nicht mit der auf GitHub überein. RHI hat sie gelöscht und nichts installiert. Versuche es später erneut oder lade sie von GitHub herunter."
 }

@@ -5748,5 +5748,7 @@
   "{0} shows in Extras again.": "{0} shows in Extras again.",
   "{0} starts without its mods. They come back when the game closes.": "{0} stairts wi'oot its mods. They come back when the game shuts.",
   "{0}: its mods are back in place.": "{0}: its mods are back in place.",
-  "{0}: these mod files are still in use and come back as soon as they're free: {1}.": "{0}: these mod files are still in uise an' come back as soon as they're free: {1}."
+  "{0}: these mod files are still in use and come back as soon as they're free: {1}.": "{0}: these mod files are still in uise an' come back as soon as they're free: {1}.",
+  "RHI couldn't get this update's checksum from GitHub, so it wasn't installed. Please try again later or download it from GitHub.": "RHI cuidnae get this update's checksum frae GitHub, so it wisnae installed. Please try again later or doonload it frae GitHub.",
+  "The downloaded file doesn't match the one on GitHub, so RHI deleted it and nothing was installed. Please try again later or download it from GitHub.": "The doonloadit file doesnae match the yin on GitHub, so RHI deleted it and naething wis installed. Please try again later or doonload it frae GitHub."
 }

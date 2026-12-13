@@ -12,7 +12,8 @@ public interface IUpdateService
     /// <summary>Fetches the latest stable release regardless of whether it is newer than the current build. Used by "Back to stable".</summary>
     Task<UpdateInfo?> FetchStableReleaseAsync();
 
-    Task<string?> DownloadInstallerAsync(
+    /// <summary>Downloads the installer and checks it against the SHA-256 GitHub publishes. Only a file that matches is returned.</summary>
+    Task<InstallerDownload> DownloadInstallerAsync(
         string downloadUrl,
         IProgress<(string msg, double pct)>? progress = null,
         CancellationToken cancellationToken = default);

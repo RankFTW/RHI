@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -10,7 +9,7 @@ namespace RenoDXCommander.Services;
 /// <summary>
 /// Checks GitHub Releases for a newer version of RHI and downloads the installer if requested.
 /// </summary>
-public class UpdateService : IUpdateService
+public partial class UpdateService : IUpdateService
 {
     private readonly HttpClient _http;
     private readonly GitHubETagCache _etagCache;
@@ -54,6 +53,7 @@ public class UpdateService : IUpdateService
     /// </summary>
     public async Task<UpdateInfo?> CheckForUpdateAsync(bool betaOptIn = false)
     {
+        CleanUpOldDownloads();
         try
         {
             // Release: /releases/latest first, then the old tag-based endpoints
@@ -265,77 +265,6 @@ public class UpdateService : IUpdateService
         }
     }
 
-    /// <summary>
-    /// Downloads the installer to a temp file and returns the file path.
-    /// Reports progress via the optional callback.
-    /// </summary>
-    public async Task<string?> DownloadInstallerAsync(
-        string downloadUrl,
-        IProgress<(string msg, double pct)>? progress = null,
-        CancellationToken cancellationToken = default)
-    {
-        string? tempPath = null;
-        try
-        {
-            // HttpClient.Timeout ends at the headers with ResponseHeadersRead.
-            // Apply a deadline to the body reads/writes as well as shutdown cancellation.
-            using var transfer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            transfer.CancelAfter(TimeSpan.FromMinutes(10));
-            var token = transfer.Token;
-            progress?.Report((L("Downloading update..."), 0));
-
-            using var request = new HttpRequestMessage(HttpMethod.Get, downloadUrl);
-            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("RHI", CurrentVersion.ToString()));
-
-            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
-                .ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
-
-            var totalBytes = response.Content.Headers.ContentLength ?? -1;
-            // Derive the installer filename from the download URL, falling back to RHI-Setup.exe
-            var fileName = Path.GetFileName(new Uri(downloadUrl).LocalPath);
-            if (string.IsNullOrEmpty(fileName)) fileName = InstallerFileNames[0];
-            tempPath = Path.Combine(Path.GetTempPath(), fileName);
-
-            await using var contentStream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-            await using var fileStream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None,
-                bufferSize: 1024 * 1024, useAsync: true);
-
-            var buffer = new byte[1024 * 1024]; // 1 MB
-            long totalRead = 0;
-            int bytesRead;
-
-            while ((bytesRead = await contentStream.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
-            {
-                await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), token).ConfigureAwait(false);
-                totalRead += bytesRead;
-
-                if (totalBytes > 0)
-                {
-                    var pct = (double)totalRead / totalBytes * 100;
-                    progress?.Report((L("Downloading update... {0:F0}%", pct), pct));
-                }
-            }
-
-            if (totalBytes >= 0 && totalRead != totalBytes)
-                throw new IOException($"Incomplete installer download: expected {totalBytes} bytes, received {totalRead}.");
-            progress?.Report((L("Download complete."), 100));
-            CrashReporter.Log($"[UpdateService.DownloadInstallerAsync] Downloaded installer to {tempPath} ({totalRead:N0} bytes)");
-            return tempPath;
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[UpdateService.DownloadInstallerAsync] Download failed — {ex.Message}");
-            if (tempPath != null)
-            {
-                try { File.Delete(tempPath); }
-                catch (Exception cleanupError) { CrashReporter.Log($"[UpdateService] Partial download cleanup failed — {cleanupError.Message}"); }
-            }
-            progress?.Report((L("Download failed: {0}", ex.Message), 0));
-            return null;
-        }
-    }
-
     internal static string BuildInstallerArguments(string? processPath)
     {
         // /NOREDIRECTIONGUARD keeps elevated Inno Setup 6.7+ updates from blocking NTFS junctions in relaunched RHI.exe.
@@ -369,6 +298,9 @@ public class UpdateService : IUpdateService
                 Arguments       = arguments,
                 UseShellExecute = true,
             });
+
+            // The verified file stays locked (_verifiedInstaller) until RHI has closed: nothing can swap it
+            // while Windows asks for permission.
 
             // Give the installer a moment to start, then close the app
             closeApp();

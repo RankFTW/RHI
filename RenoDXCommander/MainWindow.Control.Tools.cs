@@ -181,9 +181,15 @@ public sealed partial class MainWindow
                 return ControlErrors.NeedsConfirmation("app_restart", $"This downloads RHI {version}, closes RHI, installs it and opens RHI again."
                     + (action == "stable" ? " Your settings and installed mods stay." : ""));
 
-            var installer = await updates.DownloadInstallerAsync(info.DownloadUrl, null, LifetimeToken);
-            if (string.IsNullOrEmpty(installer)) return ControlErrors.Failed($"RHI {version} wasn't downloaded.", "Try again later; RHI's log shows why.");
-            _ = LaunchUpdateSoonAsync(updates, installer);
+            var download = await updates.DownloadInstallerAsync(info.DownloadUrl, null, LifetimeToken);
+            if (!download.Ok)
+                return ControlErrors.Failed(download.Problem switch
+                {
+                    InstallerProblem.NoChecksum => $"RHI {version} wasn't installed: its checksum couldn't be read from GitHub.",
+                    InstallerProblem.ChecksumMismatch => $"RHI {version} wasn't installed: the downloaded file doesn't match the one on GitHub, so it was deleted.",
+                    _ => $"RHI {version} wasn't downloaded.",
+                }, "Try again later; RHI's log shows why.");
+            _ = LaunchUpdateSoonAsync(updates, download.Path!);
             result["installing"] = version;
             result["note"] = "RHI closes now and opens again when it's done. Windows may ask for permission.";
             return ControlReply.Success(result);

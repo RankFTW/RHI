@@ -181,25 +181,38 @@ public partial class DialogService
         await using var progressSession = await ShowProgressAsync(downloadDlg);
         if (progressSession == null) return;
 
+        bool finished = false; // a late progress report must not replace the result's text
         var progress = new Progress<(string msg, double pct)>(p =>
         {
             _dispatcherQueue.TryEnqueue(() =>
             {
-                if (_window.IsShuttingDown) return;
+                if (_window.IsShuttingDown || finished) return;
                 progressText.Text = p.msg;
                 progressBar.Value = p.pct;
             });
         });
 
-        var installerPath = await _updateService.DownloadInstallerAsync(
+        var download = await _updateService.DownloadInstallerAsync(
             updateInfo.DownloadUrl, progress, _window.LifetimeToken);
+        finished = true;
         if (_window.IsShuttingDown) return;
 
-        if (string.IsNullOrEmpty(installerPath))
+        if (!download.Ok)
         {
-            // Download failed — update dialog to show error with a Close button
-            progressText.Text = L("❌ Download failed. Please try again later or download manually from GitHub.");
+            // Nothing to install — update dialog to say why, with the release page and a Close button
+            progressText.Text = download.Problem switch
+            {
+                InstallerProblem.NoChecksum => L("RHI couldn't get this update's checksum from GitHub, so it wasn't installed. Please try again later or download it from GitHub."),
+                InstallerProblem.ChecksumMismatch => L("The downloaded file doesn't match the one on GitHub, so RHI deleted it and nothing was installed. Please try again later or download it from GitHub."),
+                _ => L("❌ Download failed. Please try again later or download manually from GitHub."),
+            };
             progressBar.Value = 0;
+            var page = UpdateService.ReleasePageUrl(updateInfo.DownloadUrl);
+            if (page.Length > 0)
+            {
+                downloadDlg.PrimaryButtonText = L("Open GitHub page");
+                downloadDlg.PrimaryButtonClick += (_, _) => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(page));
+            }
             downloadDlg.CloseButtonText = L("Close");
             await progressSession.Completion;
             return;
@@ -210,7 +223,7 @@ public partial class DialogService
 
         // Launch installer and close RDXC
         if (!_window.IsShuttingDown)
-            _updateService.LaunchInstallerAndExit(installerPath, _window.RequestExit);
+            _updateService.LaunchInstallerAndExit(download.Path!, _window.RequestExit);
     }
 
     // ── Patch Notes Dialogs ─────────────────────────────────────────────────────

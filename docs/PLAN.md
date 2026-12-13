@@ -22,7 +22,7 @@ Tick items off as they land (`[x]` with commit hash).
   - Await DXVK uninstall before ReShade reinstall, and propagate Vulkan channel reset to other Vulkan games.
 - [ ] **Source engine half-done install:** Stage DXVK and the extra addon before `ModInstallService.InstallAsync` (or roll back on failure) so a failed download doesn't leave RenoDX marked installed without DXVK/`-insecure`.
 - [ ] **DXVK variant shared mutable state:** Pass variant as a parameter instead of swapping `_dxvkService.SelectedVariant` across awaits, and track `HasUpdate` per variant.
-- [ ] **Self-update safety (`UpdateService`):** Download `RHI-Setup.exe` to a fresh random folder under `%LocalAppData%\RHI` (not `%TEMP%`) and verify SHA-256 before launching elevated.
+- [x] **Self-update safety (`UpdateService.Installer.cs`):** `RHI-Setup.exe` goes to a new random folder under `<data folder>\app-update` and must match GitHub's SHA-256 (API, else the release page) before it runs.
 - [ ] **Concurrency in card building:**
   - Collect `_ueExtendedGames`, `SetDxvkVariantOverride` writes in `BuildCards`' `Parallel.ForEach` into a `ConcurrentBag` and apply after the loop; snapshot `_allCards` for `IsUe5OrHigher`.
   - Skip merging status/record assignments over a card whose `*IsInstalling` flag is active.
