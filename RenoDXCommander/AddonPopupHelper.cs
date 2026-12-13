@@ -137,8 +137,7 @@ public static class AddonPopupHelper
                 h.Card.Opacity = ShaderPopupHelper.LockedOpacity;
             }
 
-            h.Toggle.Toggled += async (_, _) =>
-            {
+            h.Toggle.Toggled += (_, _) => UIFactory.Safe(async () => {
                 if (h.SuppressToggle) return;
 
                 if (h.Toggle.IsOn)
@@ -179,7 +178,7 @@ public static class AddonPopupHelper
                         h.Toggle.IsEnabled = true;
                     }
                 }
-            };
+            });
 
             if (isMutuallyExclusive && mutualExclusivePeer != null)
             {

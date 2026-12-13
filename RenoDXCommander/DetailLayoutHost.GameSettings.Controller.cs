@@ -281,8 +281,7 @@ internal sealed partial class DetailLayoutHost
             }
         }
 
-        installBtn.Click += async (s, e) =>
-        {
+        installBtn.Click += (s, e) => UIFactory.Safe(async () => {
             if (card.Gyro4AllRecord == null && manual != null)
             {
                 await RunAsync(() => vm.AdoptGyro4AllAsync(card), L("RHI now manages this Gyro4All copy."));
@@ -292,23 +291,20 @@ internal sealed partial class DetailLayoutHost
             if (card.Gyro4AllRecord != null) dll = card.Gyro4AllRecord.DllName;
             bool wasInstalled = card.Gyro4AllRecord != null;
             await RunAsync(() => vm.InstallGyro4AllAsync(card, dll), wasInstalled ? L("Gyro4All updated.") : L("Gyro4All installed."));
-        };
-        nameCombo.SelectionChanged += async (s, e) =>
-        {
+        });
+        nameCombo.SelectionChanged += (s, e) => UIFactory.Safe(async () => {
             if (comboInit || nameCombo.SelectedIndex < 0) return;
             var newName = Gyro4AllService.InstallNames[nameCombo.SelectedIndex];
             // Before installing it's only the choice; RHI's installed copy is moved to the new name
             if (card.Gyro4AllRecord is not { } rec || rec.DllName.Equals(newName, StringComparison.OrdinalIgnoreCase)) return;
             await RunAsync(() => vm.SwitchGyro4AllNameAsync(card, newName), L("Gyro4All now loads as {0}. Restart the game.", newName));
-        };
-        uninstallBtn.Click += async (s, e) =>
-            await RunAsync(() => vm.UninstallGyro4AllAsync(card), L("Gyro4All removed."));
-        renameBtn.Click += async (s, e) =>
-        {
+        });
+        uninstallBtn.Click += (s, e) => UIFactory.Safe(async () => await RunAsync(() => vm.UninstallGyro4AllAsync(card), L("Gyro4All removed.")));
+        renameBtn.Click += (s, e) => UIFactory.Safe(async () => {
             renameBtn.IsEnabled = false;
             await RunAsync(() => vm.RenameGyro4AllRuntimesAsync(card), L("Renamed. Restart the game to use gyro."));
             renameBtn.IsEnabled = true;
-        };
+        });
         static TextBlock? FindDescription(Grid? row)
             => row != null && row.Children.Count > 0 && row.Children[0] is StackPanel sp && sp.Children.Count > 1
                 ? sp.Children[1] as TextBlock : null;

@@ -122,8 +122,7 @@ public partial class DetailPanelBuilder
                 + "and the URTI effect turned on in the game's ReShade preset. F7 turns it on and off in the game.")
                 + (hsfHere ? "\n\n" + UrtiHsfClashText : ""));
 
-        installBtn.Click += async (_, _) =>
-        {
+        installBtn.Click += (_, _) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             try
             {
@@ -162,7 +161,7 @@ public partial class DetailPanelBuilder
                 installBtn.Content = L("Install failed");
                 installBtn.IsEnabled = true;
             }
-        };
+        });
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);
 
@@ -191,8 +190,7 @@ public partial class DetailPanelBuilder
             IsHitTestVisible = isOurs,
         };
         ToolTipService.SetToolTip(removeBtn, L("Remove URTI from this game (the add-on, its effects, and urti.ini if RHI put it there)"));
-        removeBtn.Click += async (_, _) =>
-        {
+        removeBtn.Click += (_, _) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             if (card.IsRunning)
             {
@@ -211,7 +209,7 @@ public partial class DetailPanelBuilder
                 CrashReporter.Log($"[BuildUrtiRow] Remove failed — {ex.Message}");
                 removeBtn.IsEnabled = true;
             }
-        };
+        });
         Grid.SetColumn(removeBtn, 5);
         row.Children.Add(removeBtn);
 

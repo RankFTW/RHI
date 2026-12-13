@@ -149,6 +149,33 @@ public sealed class ControllerPoller
     }
 }
 
+/// <summary>
+/// When to look for controllers. Windows says when a device comes or goes (WM_DEVICECHANGE), so a search runs then,
+/// and again every <c>burstMs</c> for a few seconds because a new device isn't always ready at once. A slow search
+/// stays as a safety net for adapters that don't report it. Pure logic, so it's unit-tested. UI thread only.
+/// </summary>
+public sealed class PadScanSchedule(long burstMs, long idleMs)
+{
+    internal const long BurstForMs = 6000;
+    private long _next;
+    private long _burstUntil = long.MinValue;
+
+    /// <summary>A device was plugged in or removed, or a controller stopped answering: the next <see cref="Due"/> is true.</summary>
+    public void DevicesChanged(long nowMs)
+    {
+        _next = nowMs;
+        _burstUntil = nowMs + BurstForMs;
+    }
+
+    /// <summary>True when it's time to search; the next search is then planned.</summary>
+    public bool Due(long nowMs)
+    {
+        if (nowMs < _next) return false;
+        _next = nowMs + (nowMs < _burstUntil ? burstMs : idleMs);
+        return true;
+    }
+}
+
 /// <summary>XInput calls. Slots without a controller are slow to query, so callers rescan them rarely.</summary>
 internal static class XInput
 {

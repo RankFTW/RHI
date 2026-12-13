@@ -81,12 +81,11 @@ public partial class DetailPanelBuilder
             {
                 cog.Hide();
                 var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
-                timer.Tick += async (_, _) =>
-                {
+                timer.Tick += (_, _) => UIFactory.Safe(async () => {
                     timer.Stop();
                     try { await ShowRtxEncoreSettingsAsync(card, svc, installPath, isInstalled, nrDeployed); }
                     catch (Exception ex) { CrashReporter.Log($"[RtxEncoreCog] Reopen after preset failed — {ex.Message}"); }
-                };
+                });
                 timer.Start();
             }));
 

@@ -182,12 +182,11 @@ public partial class DetailPanelBuilder
                 : L("Install 20/30 FG Unlock — deploys the proxy DLL you choose, dlssg_sm86.ini and the dlssg_sm86 folder"));
         }
 
-        installBtn.Click += async (s, e) =>
-        {
+        installBtn.Click += (s, e) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             await InstallDlssg2030CoreAsync(card, isInstalled, currentDllName, null, installBtn,
                 installBtn.XamlRoot ?? _window.Content.XamlRoot);
-        };
+        });
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);
 
@@ -529,11 +528,10 @@ public partial class DetailPanelBuilder
                 : L("Install Universal MFG Unlocker — deploys the unlock DLL under a name you choose"));
         }
 
-        installBtn.Click += async (s, e) =>
-        {
+        installBtn.Click += (s, e) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             await InstallUmfgCoreAsync(card, hasHsf, null, installBtn, installBtn.XamlRoot);
-        };
+        });
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);
 
@@ -648,11 +646,10 @@ public partial class DetailPanelBuilder
             IsHitTestVisible = isInstalled,
         };
         ToolTipService.SetToolTip(removeBtn, L("Remove Universal MFG Unlocker from this game"));
-        removeBtn.Click += async (s, e) =>
-        {
+        removeBtn.Click += (s, e) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             await UninstallUmfgCoreAsync(card, currentDllName, removeBtn);
-        };
+        });
         Grid.SetColumn(removeBtn, 5);
         row.Children.Add(removeBtn);
 

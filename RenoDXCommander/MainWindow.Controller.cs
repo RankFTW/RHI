@@ -30,18 +30,19 @@ public sealed partial class MainWindow
     private DispatcherQueueTimer? _padTimer;
     private readonly ControllerPoller _pad = new();
     private int _padSlot = -1;
-    private long _padNextScan;
+    // Searches for controllers: when Windows reports a device change, else rarely (PadScanSchedule)
+    private readonly PadScanSchedule _padScan = new(burstMs: 1000, idleMs: 15000);
+    private readonly PadScanSchedule _nativePadScan = new(burstMs: 2000, idleMs: 30000); // slow: lists every HID device
     private bool _padActive;
     private bool _padUnavailable;
     private bool _padPointerHooked;
     private Border? _padHints; // in the footer's centre cell (MainWindow.Controller.Hints.cs)
     private IntPtr _padHwnd;
 
-    private const int PadFastMs = 16, PadSlowMs = 250, PadScanMs = 2000, PsScanMs = 4000;
+    private const int PadFastMs = 16, PadSlowMs = 250;
     private readonly PlayStationPadReader _psPad = new();
     private readonly SteamControllerReader _steamPad = new();
     private volatile bool _psScanRunning;
-    private long _psNextScan;
     private enum PadSource { XInput, PlayStation, Steam }
     private PadSource _padSource;
     private bool _padIsPlayStation => _padSource == PadSource.PlayStation;
@@ -178,10 +179,10 @@ public sealed partial class MainWindow
             CrashReporter.Log("[MainWindow.Controller] Controller disconnected");
             _padSlot = -1;
             _padActive = false;
+            _padScan.DevicesChanged(now); // it may be back in another slot
         }
-        if (now >= _padNextScan)
+        if (_padScan.Due(now))
         {
-            _padNextScan = now + PadScanMs;
             for (int i = 0; i < 4; i++)
                 if (XInput.TryGetState(i, out var x))
                 {
@@ -197,6 +198,15 @@ public sealed partial class MainWindow
         if (!_psPad.Connected || !_steamPad.Connected) StartNativePadScan(now);
         _padActive = false;
         return null;
+    }
+
+    /// <summary>Windows reported a device coming or going (WM_DEVICECHANGE, UI thread): look for controllers again.</summary>
+    internal void OnDevicesChanged()
+    {
+        long now = Environment.TickCount64;
+        _padScan.DevicesChanged(now);
+        _overlayPadScan.DevicesChanged(now);
+        _nativePadScan.DevicesChanged(now);
     }
 
     private static PadState FromXInput(XInput.State s)
@@ -217,12 +227,11 @@ public sealed partial class MainWindow
         return state;
     }
 
-    /// <summary>Looks for a PlayStation pad and a Steam Controller in the background (device enumeration is slow), every few seconds.</summary>
+    /// <summary>Looks for a PlayStation pad and a Steam Controller in the background (device enumeration is slow), when one is due.</summary>
     private void StartNativePadScan(long now)
     {
-        if (_psScanRunning || now < _psNextScan) return;
+        if (_psScanRunning || !_nativePadScan.Due(now)) return;
         _psScanRunning = true;
-        _psNextScan = now + PsScanMs;
         _ = Task.Run(() =>
         {
             try

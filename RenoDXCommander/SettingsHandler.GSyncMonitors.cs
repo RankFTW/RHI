@@ -121,8 +121,7 @@ public partial class SettingsHandler
                 combos.Add(combo);
                 if (row is StackPanel sp && sp.Children.Count > 1 && sp.Children[^1] is TextBlock tb)
                     helpBlocks[profile!] = tb;
-                combo.SelectionChanged += async (_, _) =>
-                {
+                combo.SelectionChanged += (_, _) => UIFactory.Safe(async () => {
                     bool allow = combo.SelectedIndex == 0;
                     bool ok = await Task.Run(() => presetSvc.SetMonitorGSyncAllowed(profile!, allow));
                     if (ok)
@@ -135,7 +134,7 @@ public partial class SettingsHandler
                         cog.SetError(L("RHI couldn't save this to the NVIDIA driver settings. The log has the details."));
                     }
                     Refresh();
-                };
+                });
             }
         }
 

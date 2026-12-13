@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -12,6 +13,21 @@ namespace RenoDXCommander;
 /// </summary>
 public static class UIFactory
 {
+    /// <summary>
+    /// Runs an async event handler: <c>button.Click += (s, e) => UIFactory.Safe(async () => { … });</c>. An exception
+    /// in an async void handler has no caller to catch it, so it's logged here with the place it came from.
+    /// </summary>
+    public static async void Safe(Func<Task> handler,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        try { await handler(); }
+        catch (OperationCanceledException) { /* cancelled by the user or by closing RHI */ }
+        catch (Exception ex)
+        {
+            Services.CrashReporter.Log($"[UIFactory.Safe] {Path.GetFileName(file)}:{line} — {ex}");
+        }
+    }
+
     /// <summary>
     /// Cache of <see cref="SolidColorBrush"/> instances keyed by normalised hex colour string.
     /// Avoids creating duplicate brush objects for the same colour across card builds.

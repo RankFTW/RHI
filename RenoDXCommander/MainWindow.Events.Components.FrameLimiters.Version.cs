@@ -57,7 +57,7 @@ public sealed partial class MainWindow
         bool filling = false;
         bool hasV4 = false;
         UlV4Verdict verdict = ViewModel.UlV4VerdictFor(card);
-        switchBtn.Click += async (s, ev) => await SwitchToV3Async();
+        switchBtn.Click += (s, ev) => UIFactory.Safe(async () => await SwitchToV3Async());
 
         // Combo entry for the game's current setting
         string CurrentItem() => pinned ?? (!hasV4 ? UlLatestItem : choice switch
@@ -222,8 +222,7 @@ public sealed partial class MainWindow
         }
 
         bool busy = false;
-        combo.SelectionChanged += async (s, ev) =>
-        {
+        combo.SelectionChanged += (s, ev) => UIFactory.Safe(async () => {
             if (filling || busy || combo.SelectedItem is not string sel) return;
             if (sel.Equals(CurrentItem(), StringComparison.OrdinalIgnoreCase)) return;
 
@@ -249,6 +248,6 @@ public sealed partial class MainWindow
                 busy = false;
                 combo.IsEnabled = true;
             }
-        };
+        });
     }
 }

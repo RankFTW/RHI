@@ -77,13 +77,12 @@ public sealed partial class MainWindow
             }
         }
 
-        saveBtn.Click += async (_, _) => await SaveAsync();
-        nameBox.KeyDown += async (_, e) =>
-        {
+        saveBtn.Click += (_, _) => UIFactory.Safe(async () => await SaveAsync());
+        nameBox.KeyDown += (_, e) => UIFactory.Safe(async () => {
             if (e.Key != Windows.System.VirtualKey.Enter) return;
             e.Handled = true;
             await SaveAsync();
-        };
+        });
         return btn;
     }
 
@@ -181,8 +180,7 @@ public sealed partial class MainWindow
             combo.HorizontalAlignment = HorizontalAlignment.Stretch;
 
             var useBtn = CogDialog.StyledButton(L("Use for this game"), CogButtonKind.Primary, compact: true);
-            useBtn.Click += async (_, _) =>
-            {
+            useBtn.Click += (_, _) => UIFactory.Safe(async () => {
                 if (combo.SelectedItem is not string name || string.IsNullOrEmpty(card.InstallPath)) return;
                 var gameDir = card.InstallPath;
                 var err = await Task.Run(() => OsIniLibrary.Deploy(name, gameDir, ViewModel.Settings.OsHotkey));
@@ -196,13 +194,12 @@ public sealed partial class MainWindow
                 flyout.Hide();
                 _osCogNotice = L("Loaded \"{0}\" as this game's OptiScaler.ini. It's put back after a reinstall or update.", name);
                 ReopenOsCog(ctx); // every setting above now reads the new ini
-            };
+            });
 
             // Deleting asks for a second click
             var deleteBtn = CogDialog.StyledButton(L("Delete"), CogButtonKind.Danger, compact: true);
             bool armed = false;
-            deleteBtn.Click += async (_, _) =>
-            {
+            deleteBtn.Click += (_, _) => UIFactory.Safe(async () => {
                 if (combo.SelectedItem is not string name) return;
                 if (!armed)
                 {
@@ -224,7 +221,7 @@ public sealed partial class MainWindow
                     CrashReporter.Log($"[MainWindow.BuildOsLoadIniButton] Delete failed — {ex.Message}");
                     ShowNote(L("Couldn't delete it: {0}", ex.Message), true);
                 }
-            };
+            });
             combo.SelectionChanged += (_, _) =>
             {
                 armed = false;

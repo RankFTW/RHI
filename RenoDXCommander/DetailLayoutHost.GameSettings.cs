@@ -340,12 +340,11 @@ internal sealed partial class DetailLayoutHost
         var btn = new Button { Content = L("Choose..."), Padding = new Thickness(14, 0, 14, 0) };
         TabsTheme.Apply(btn, TabsTheme.BlueButton, height: 34, fontSize: 12);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(btn, L("Display mode settings"));
-        btn.Click += async (s, e) =>
-        {
+        btn.Click += (s, e) => UIFactory.Safe(async () => {
             if (openDisplayModes != null) { openDisplayModes(); return; } // a cog: it closes, then the dialog opens
             try { await _window.ShowDisplayModeGameDialogAsync(card); }
             catch (Exception ex) when (ex is InvalidOperationException) { CrashReporter.Log($"[DetailLayoutHost.GameSettings] Display modes — {ex.Message}"); }
-        };
+        });
         string desc = vm.DisplayModesOn
             ? L("What this game swaps between display modes (now {0}), and its values per mode.", vm.ActiveDisplayModeName(card))
             : L("What this game swaps between display modes, and its values per mode. Display modes are off in Settings › Display.");

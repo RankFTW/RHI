@@ -761,7 +761,7 @@ public sealed partial class MainWindow
 
         // ── Game notes (also on the RHI overlay's Info and links page) ──
         var gameNotesItem = new MenuFlyoutItem { Text = L("Game notes…"), Tag = card };
-        gameNotesItem.Click += async (s, ev) => await EditGameNotesAsync(card);
+        gameNotesItem.Click += (s, ev) => UIFactory.Safe(async () => await EditGameNotesAsync(card));
         menu.Items.Add(gameNotesItem);
 
         // ── Artwork (Spotlight: custom cover and banner) ──
@@ -778,11 +778,10 @@ public sealed partial class MainWindow
                 Text = L("Discussion / Instructions"),
                 Tag = card,
             };
-            discussionItem.Click += async (s, ev) =>
-            {
+            discussionItem.Click += (s, ev) => UIFactory.Safe(async () => {
                 if (card.NameUrl != null)
                     await Windows.System.Launcher.LaunchUriAsync(new Uri(card.NameUrl));
-            };
+            });
             menu.Items.Add(discussionItem);
         }
 
@@ -794,13 +793,12 @@ public sealed partial class MainWindow
                 Text = L("View Notes"),
                 Tag = card,
             };
-            notesItem.Click += async (s, ev) =>
-            {
+            notesItem.Click += (s, ev) => UIFactory.Safe(async () => {
                 // Create a temporary Button to pass through ShowAddonInfoDialogAsync
                 // which expects a Button with Tag (card) and DataContext (AddonType)
                 var tempBtn = new Button { Tag = card, DataContext = card.IsLumaMode ? AddonType.Luma : AddonType.RenoDX };
                 await _dialogService.ShowAddonInfoDialogAsync(tempBtn, ev);
-            };
+            });
             menu.Items.Add(notesItem);
         }
 
@@ -812,7 +810,7 @@ public sealed partial class MainWindow
             Text = L("Create Desktop Shortcut"),
             Tag  = card,
         };
-        shortcutItem.Click += async (s, ev) => await CreateDesktopShortcutAsync(card);
+        shortcutItem.Click += (s, ev) => UIFactory.Safe(async () => await CreateDesktopShortcutAsync(card));
         menu.Items.Add(shortcutItem);
 
         // ── Uninstall game (the store's own uninstall, then RHI's clean-up) ──

@@ -168,6 +168,7 @@ public sealed partial class MainWindow : Window
         NativeInterop.EnableDarkTitleBar(hwnd);
         _dragDropHandler = new DragDropHandler(this, _crashReporter);
         _windowStateManager = new WindowStateManager(this, hwnd, _dragDropHandler, _crashReporter);
+        _windowStateManager.DevicesChanged = OnDevicesChanged;
         _windowStateManager.InstallWndProcSubclass();
         _windowStateManager.EnableDragAccept(ViewModel.Settings.DropHelperEnabled);
         _windowStateManager.LogWindowInventory("startup");

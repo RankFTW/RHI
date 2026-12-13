@@ -107,4 +107,37 @@ public class ControllerPollerTests
         Assert.True(down > 0);
         Assert.Equal(0, none);
     }
+
+    // ── When to look for controllers (PadScanSchedule) ──
+
+    [Fact]
+    public void Scan_OnceAtStart_ThenRarely()
+    {
+        var s = new PadScanSchedule(burstMs: 1000, idleMs: 15000);
+        Assert.True(s.Due(100));
+        Assert.False(s.Due(2000));
+        Assert.False(s.Due(15000));
+        Assert.True(s.Due(15100)); // safety net
+    }
+
+    [Fact]
+    public void Scan_DeviceChange_SearchesAtOnceAndAFewTimesMore()
+    {
+        var s = new PadScanSchedule(burstMs: 1000, idleMs: 15000);
+        Assert.True(s.Due(0));
+        s.DevicesChanged(5000);
+        int searches = 0;
+        for (long t = 5000; t < 20000; t += 16) if (s.Due(t)) searches++;
+        Assert.InRange(searches, 5, 7);
+    }
+
+    [Fact]
+    public void Scan_DeviceChangeWhileNobodyAsked_IsNotMissed()
+    {
+        var s = new PadScanSchedule(burstMs: 1000, idleMs: 15000);
+        Assert.True(s.Due(0));
+        s.DevicesChanged(1000);      // plugged in while a game is in front
+        Assert.True(s.Due(9000));    // RHI is back, before the next rare search
+        Assert.False(s.Due(10500));
+    }
 }

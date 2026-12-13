@@ -213,8 +213,7 @@ public partial class DetailPanelBuilder
                 };
                 if (donationUrl != null)
                 {
-                    badge.PointerPressed += async (s, e) =>
-                        await Windows.System.Launcher.LaunchUriAsync(new Uri(donationUrl));
+                    badge.PointerPressed += (s, e) => UIFactory.Safe(async () => await Windows.System.Launcher.LaunchUriAsync(new Uri(donationUrl)));
                     var handCursor = HandCursor;
                     var arrowCursor = ArrowCursor;
                     var cursorProp = DetailPanelBuilder.CursorProp;

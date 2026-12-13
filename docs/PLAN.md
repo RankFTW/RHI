@@ -12,7 +12,7 @@ Tick items off as they land (`[x]` with commit hash).
 ---
 
 ## 2. Quick Wins & Small Bugs
-- [x] **Register `AddonPackService` in DI:** `IAddonPackService` is registered and injected into `MainViewModel`; `ApplyManifestOverrides` is on the interface. Switching an installed Feeder to Latest resolved it from DI and failed; `ServiceRegistrationTests` guards this for every service.
+- [x] **Register `AddonPackService` in DI:** (2c9d1081) `IAddonPackService` is registered and injected into `MainViewModel`; `ApplyManifestOverrides` is on the interface. Switching an installed Feeder to Latest resolved it from DI and failed; `ServiceRegistrationTests` guards this for every service.
 - [x] **Unify excluded non-game exe lists:** (db1cf477) every automatic exe pick uses `CustomGameExeScorer.IsNeverGameExe` / `FindLargestGameExe` (shared list, plain `launcher.exe`, RHI's own helpers): NVIDIA profiles, Auto HDR, shortcuts, Launch and the Unreal version check. The manifest's `profileExeExclusions` still add to it; the `ShadersAddons` copy no longer existed.
 - [x] **Clone shared mod objects before mutating `SnapshotUrl`:** (37ffd42c) every card gets its own copy (`GameMod.Copy`) in `BuildCards`, `ReResolveCardMod` and `AddManualGame`; that also covers the 32-bit swap during installs and external-only games.
 - [x] **Rename gaps (`GameNameService.RenameGame`):** (b236856e) folder override looked up by `"Name|Store"`; records of every component already followed (`RenameRecords`); a rename only touches the selected store's copy (`GameRename`); and it's saved under the store's folder, so it survives a scan when the exe is in a subfolder.
@@ -23,11 +23,11 @@ Tick items off as they land (`[x]` with commit hash).
 - [x] **Concurrency in card building:** (4f75c8df) `BuildCards`' parallel loop collects its setting writes and applies them afterwards; a scan leaves components alone that were installed, updated or removed since it read the records (`CardInstallSnapshot`, `MergeFreshCard`, `KeepCardsInUse` on Refresh); `_allCards` is replaced, never edited; the auto-update retry queue holds `GameKey` and checks the update is still wanted.
 - [x] **Cache / normal-launch parity:** (41a730d0) the cache phase uses `cachedManifest` for API overrides and card flags; ReShade isn't renamed while a game's API is unknown; DLL names are applied after the merge (`ApplyDllNaming`); steps both scan paths need live in `MainViewModel.StartupSteps.cs`; PCGW links go to the card in the list. `CleanOrphanedOptiScalerSentinels` removed: it deleted other components' `.original` files on every Refresh.
 - [x] **Remove `lumaRenodxCompat`:** (915a146f) manifest list, model field, `LumaRenodxCompatible` and its checks removed; RenoDX and Luma always coexist.
-- [ ] **Overlay & UI polish:**
-  - Replace periodic HID/XInput controller polling with `WM_DEVICECHANGE` arrival notifications + cached VID/PID.
-  - Wrap remaining unguarded `+= async (s, e) =>` UI lambdas (~45) with a small `UIFactory.Safe(Func<Task>)` helper.
-  - Mention in the "Pause the game" tooltip that killing RHI leaves the game frozen.
-  - Check `SanitisePath` in `CrashReporter.cs` for non-`C:\Users\` profiles and machine names.
+- [x] **Overlay & UI polish:**
+  - Controllers are searched for on `WM_DEVICECHANGE` (`PadScanSchedule`, slow search as a safety net); device ids cached by path.
+  - 82 async UI handlers without a full try/catch go through `UIFactory.Safe`.
+  - The "Pause the game" tooltip says what happens when RHI is ended in Task Manager.
+  - `SanitisePath` covers profiles in any folder, `/` and `\\` paths, computer names in network paths and account ids; crash reports go through it too and no longer name the computer.
 
 ---
 

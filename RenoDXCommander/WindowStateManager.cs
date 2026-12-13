@@ -26,6 +26,8 @@ public class WindowStateManager
     /// Zero if no resume has been observed this session.
     /// Read by the heartbeat timer to apply a 30s grace period after wake.
     /// </summary>
+    /// <summary>A device was plugged in or removed (UI thread; can come several times for one device).</summary>
+    internal Action? DevicesChanged { get; set; }
     internal long LastResumeUtcTicks; // read/write via Interlocked
 
     /// <summary>Counter for unexpected WM_APP (0x8000) messages that don't match the tray icon signature.</summary>
@@ -88,6 +90,7 @@ public class WindowStateManager
         _wndProcDelegate = new NativeInterop.WndProcDelegate(WndProc);
         NativeInterop.SetWindowLongPtr(_hwnd, NativeInterop.GWLP_WNDPROC,
             Marshal.GetFunctionPointerForDelegate(_wndProcDelegate));
+        HidNative.WatchDevices(_hwnd); // controllers: WM_DEVICECHANGE below
     }
 
     /// <summary>
@@ -242,6 +245,10 @@ public class WindowStateManager
                 _crashReporter.Log($"[WindowStateManager.WndProc] Unexpected 0x8000 message (not tray): wParam=0x{wParam.ToInt64():X} lParam=0x{lParam.ToInt64():X} (occurrence {seen})");
             return NativeInterop.CallWindowProc(_origWndProc, hWnd, msg, wParam, lParam);
         }
+
+        if (msg == NativeInterop.WM_DEVICECHANGE &&
+            (uint)wParam is NativeInterop.DBT_DEVNODES_CHANGED or NativeInterop.DBT_DEVICEARRIVAL or NativeInterop.DBT_DEVICEREMOVECOMPLETE)
+            DevicesChanged?.Invoke();
 
         if (msg == NativeInterop.WM_POWERBROADCAST &&
             ((uint)wParam == NativeInterop.PBT_APMRESUMEAUTOMATIC ||

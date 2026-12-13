@@ -148,8 +148,7 @@ public partial class DetailPanelBuilder
 
         bool versionInit = true;
         int lastVersionIdx = selectedIndex;
-        versionCombo.SelectionChanged += async (s, ev) =>
-        {
+        versionCombo.SelectionChanged += (s, ev) => UIFactory.Safe(async () => {
             if (versionInit) return;
             int idx = versionCombo.SelectedIndex;
             if (idx < 0 || idx >= items.Count) return;
@@ -194,7 +193,7 @@ public partial class DetailPanelBuilder
             {
                 versionCombo.IsEnabled = isPresent || (onDriverOverrideToggled != null);
             }
-        };
+        });
         versionInit = false;
 
         // Preset ComboBox (only for SR, RR, FG)

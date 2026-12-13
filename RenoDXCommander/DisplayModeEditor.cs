@@ -54,12 +54,11 @@ internal static class DisplayModeEditor
                 }
                 var combo = CogDialog.MakeCombo(labels, idx);
                 int last = idx;
-                combo.SelectionChanged += async (_, _) =>
-                {
+                combo.SelectionChanged += (_, _) => UIFactory.Safe(async () => {
                     if (combo.SelectedIndex < 0 || combo.SelectedIndex == last) return;
                     last = combo.SelectedIndex;
                     await Save(values[combo.SelectedIndex]);
-                };
+                });
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, L(item.Label));
                 return combo;
             }
@@ -73,8 +72,7 @@ internal static class DisplayModeEditor
                 box.IsReadOnly = true;
                 box.GotFocus += (_, _) => box.PlaceholderText = L("Press a key...");
                 box.LostFocus += (_, _) => { box.PlaceholderText = L("{0} - click, then press a key", unsetLabel); box.Text = Shown(); };
-                box.KeyDown += async (_, ev) =>
-                {
+                box.KeyDown += (_, ev) => UIFactory.Safe(async () => {
                     var key = ev.Key;
                     int vk = (int)key;
                     if (vk is 0 or 16 or 17 or 18 or 91 or 92 or 160 or 161 or 162 or 163 or 164 or 165) return;
@@ -91,11 +89,11 @@ internal static class DisplayModeEditor
                         : HotkeyManager.BuildUlHotkeyString(vk, shift, ctrl, alt);
                     await Save(v);
                     box.Text = Shown();
-                };
+                });
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, L(item.Label));
                 var clear = CogDialog.StyledButton(L("Clear"), CogButtonKind.Secondary, compact: true);
                 ToolTipService.SetToolTip(clear, unsetLabel);
-                clear.Click += async (_, _) => { await Save(null); box.Text = Shown(); };
+                clear.Click += (_, _) => UIFactory.Safe(async () => { await Save(null); box.Text = Shown(); });
                 return CogDialog.Inline(box, clear);
             }
 
@@ -134,14 +132,13 @@ internal static class DisplayModeEditor
                     box.Text = norm;
                     await Save(norm);
                 }
-                setBtn.Click += async (_, _) => await SetFromBox();
-                box.KeyDown += async (_, ev) =>
-                {
+                setBtn.Click += (_, _) => UIFactory.Safe(async () => await SetFromBox());
+                box.KeyDown += (_, ev) => UIFactory.Safe(async () => {
                     if (ev.Key != Windows.System.VirtualKey.Enter) return;
                     ev.Handled = true;
                     await SetFromBox();
-                };
-                clear.Click += async (_, _) => { box.Text = ""; await Save(null); };
+                });
+                clear.Click += (_, _) => UIFactory.Safe(async () => { box.Text = ""; await Save(null); });
                 return CogDialog.Inline(box, setBtn, clear);
             }
         }

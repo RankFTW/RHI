@@ -351,8 +351,7 @@ public partial class DetailPanelBuilder
                 && fgCol.Children.Count > 0 && fgCol.Children[0] is TextBlock fgLabel)
                 ToolTipService.SetToolTip(fgLabel,
                     L("Multi Frame Gen needs access to NVIDIA driver settings, which isn't available on this PC."));
-            mfgBtn.Click += async (s, ev) =>
-            {
+            mfgBtn.Click += (s, ev) => UIFactory.Safe(async () => {
                 var xamlRoot = (s as FrameworkElement)?.XamlRoot ?? _window.Content.XamlRoot;
                 await MfgDialog.ShowAsync(
                     presetService,
@@ -366,7 +365,7 @@ public partial class DetailPanelBuilder
                     c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
                 if (refreshCard != null)
                     _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(refreshCard));
-            };
+            });
             fgCol.Children.Add(mfgBtn);
 
             Grid.SetColumn(fgCol, 4);
@@ -572,8 +571,7 @@ public partial class DetailPanelBuilder
                 IsEnabled = hasDefaults && card.HasAnyDlssStreamline,
             };
             ToolTipService.SetToolTip(applyBtn, L("Apply your configured DLSS/Streamline default versions, presets, and render scales to this game. Downloads versions on-demand if not cached."));
-            applyBtn.Click += async (s, ev) =>
-            {
+            applyBtn.Click += (s, ev) => UIFactory.Safe(async () => {
                 var targetCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
                     c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
                 if (targetCard?.DlssDetection == null) return;
@@ -686,7 +684,7 @@ public partial class DetailPanelBuilder
 
                 targetCard.RefreshDlssVersions(svc);
                 _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(targetCard));
-            };
+            });
 
             // Add buttons to SL column: Quick Apply first, then spacer, then Restore All at bottom.
             // Each button sits in a transparent Border: WinUI shows no tooltip on a disabled

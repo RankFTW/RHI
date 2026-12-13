@@ -71,13 +71,12 @@ public partial class SettingsHandler
             ToolTipService.SetToolTip(_osCustomLinkBox, L("Paste a download link (GitHub release file, Discord attachment, ...)"));
             var addLink = MakeCustomFoldersButton(L("Add link"), primary: true,
                 L("Downloads the build once and adds it. Use the file's direct link: for Discord, right-click the attachment › Copy Link."));
-            addLink.Click += async (s, e) =>
-            {
+            addLink.Click += (s, e) => UIFactory.Safe(async () => {
                 var link = _osCustomLinkBox.Text.Trim();
                 if (link.Length == 0) { SetOsCustomStatus(L("Paste a download link first."), error: true); return; }
                 if (!OsCustomBuildService.IsUrl(link, out _)) { SetOsCustomStatus(L("That isn't a web link (it should start with https://)."), error: true); return; }
                 if (await AddOsCustomBuildAsync(link, replace: null)) _osCustomLinkBox.Text = "";
-            };
+            });
             _osCustomLinkBox.KeyDown += (s, e) =>
             {
                 if (e.Key != Windows.System.VirtualKey.Enter) return;
@@ -94,19 +93,17 @@ public partial class SettingsHandler
             var buttons = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
             var addFile = MakeCustomFoldersButton(L("Add file"), primary: false,
                 L("A zip, 7z or rar with an OptiScaler build in it, or an OptiScaler.dll on its own."));
-            addFile.Click += async (s, e) =>
-            {
+            addFile.Click += (s, e) => UIFactory.Safe(async () => {
                 var file = await PickOsCustomFileAsync();
                 if (file != null) await AddOsCustomBuildAsync(file, replace: null);
-            };
+            });
             buttons.Children.Add(addFile);
             var addFolder = MakeCustomFoldersButton(L("Add folder"), primary: false,
                 L("A folder with an unpacked OptiScaler build (OptiScaler.dll in it, or up to 3 folders down)."));
-            addFolder.Click += async (s, e) =>
-            {
+            addFolder.Click += (s, e) => UIFactory.Safe(async () => {
                 var folder = await _window.PickFolderAsync();
                 if (!string.IsNullOrEmpty(folder)) await AddOsCustomBuildAsync(folder, replace: null);
-            };
+            });
             buttons.Children.Add(addFolder);
             body.Children.Add(buttons);
 
@@ -218,24 +215,21 @@ public partial class SettingsHandler
         var replace = new MenuFlyoutSubItem { Text = L("Replace") };
         ToolTipService.SetToolTip(replace, L("Swap this build's files for a newer version (from the link box, a file or a folder). Games using it can be updated straight after."));
         var fromLink = new MenuFlyoutItem { Text = L("From the link box") };
-        fromLink.Click += async (s, e) =>
-        {
+        fromLink.Click += (s, e) => UIFactory.Safe(async () => {
             var link = _osCustomLinkBox?.Text.Trim() ?? "";
             if (!OsCustomBuildService.IsUrl(link, out _)) { SetOsCustomStatus(L("Paste the new download link in the box first."), error: true); return; }
             if (await AddOsCustomBuildAsync(link, replace: build) && _osCustomLinkBox != null) _osCustomLinkBox.Text = "";
-        };
+        });
         var fromFile = new MenuFlyoutItem { Text = L("From a file...") };
-        fromFile.Click += async (s, e) =>
-        {
+        fromFile.Click += (s, e) => UIFactory.Safe(async () => {
             var file = await PickOsCustomFileAsync();
             if (file != null) await AddOsCustomBuildAsync(file, replace: build);
-        };
+        });
         var fromFolder = new MenuFlyoutItem { Text = L("From a folder...") };
-        fromFolder.Click += async (s, e) =>
-        {
+        fromFolder.Click += (s, e) => UIFactory.Safe(async () => {
             var folder = await _window.PickFolderAsync();
             if (!string.IsNullOrEmpty(folder)) await AddOsCustomBuildAsync(folder, replace: build);
-        };
+        });
         replace.Items.Add(fromLink);
         replace.Items.Add(fromFile);
         replace.Items.Add(fromFolder);
@@ -243,17 +237,16 @@ public partial class SettingsHandler
 
         var rename = new MenuFlyoutItem { Text = L("Rename") };
         ToolTipService.SetToolTip(rename, L("Change the name shown in the version lists."));
-        rename.Click += async (s, e) =>
-        {
+        rename.Click += (s, e) => UIFactory.Safe(async () => {
             var name = await AskOsCustomNameAsync(L("Rename custom build"), build.Name);
             if (name == null || name == build.Name) return;
             if (!OsCustomBuildService.Rename(build.Slug, name)) SetOsCustomStatus(L("Couldn't rename it."), error: true);
-        };
+        });
         menu.Items.Add(rename);
         menu.Items.Add(new MenuFlyoutSeparator());
         var remove = new MenuFlyoutItem { Text = L("Remove"), Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush) };
         ToolTipService.SetToolTip(remove, L("Delete this build from RHI. Games that have it installed keep their files."));
-        remove.Click += async (s, e) => await RemoveOsCustomBuildAsync(build);
+        remove.Click += (s, e) => UIFactory.Safe(async () => await RemoveOsCustomBuildAsync(build));
         menu.Items.Add(remove);
         more.Flyout = menu;
         actions.Children.Add(more);

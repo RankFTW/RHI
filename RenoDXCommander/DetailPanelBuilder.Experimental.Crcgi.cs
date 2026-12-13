@@ -110,8 +110,7 @@ public partial class DetailPanelBuilder
             ToolTipService.SetToolTip(installBtn, L("Install CRCGI in this game: the effect in reshade-shaders (with the compute build, also its Compute Offload add-on next to ReShade), "
                 + "ReShade's Generic Depth add-on on, and the effect turned on in the game's ReShade preset."));
 
-        installBtn.Click += async (_, _) =>
-        {
+        installBtn.Click += (_, _) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             try
             {
@@ -148,7 +147,7 @@ public partial class DetailPanelBuilder
                 installBtn.Content = L("Install failed");
                 installBtn.IsEnabled = true;
             }
-        };
+        });
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);
 
@@ -177,8 +176,7 @@ public partial class DetailPanelBuilder
             IsHitTestVisible = isOurs,
         };
         ToolTipService.SetToolTip(removeBtn, L("Remove CRCGI from this game (the effect, and the add-on if there is one)"));
-        removeBtn.Click += async (_, _) =>
-        {
+        removeBtn.Click += (_, _) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             if (card.IsRunning)
             {
@@ -196,7 +194,7 @@ public partial class DetailPanelBuilder
                 CrashReporter.Log($"[BuildCrcgiRow] Remove failed — {ex.Message}");
                 removeBtn.IsEnabled = true;
             }
-        };
+        });
         Grid.SetColumn(removeBtn, 5);
         row.Children.Add(removeBtn);
 

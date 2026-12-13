@@ -159,8 +159,7 @@ public partial class SettingsHandler
             }
         }
 
-        combo.SelectionChanged += async (_, _) =>
-        {
+        combo.SelectionChanged += (_, _) => UIFactory.Safe(async () => {
             if (suppress) return;
             try
             {
@@ -197,7 +196,7 @@ public partial class SettingsHandler
             {
                 CrashReporter.Log($"[SettingsHandler.BackgroundFps] Selection error — {ex.Message}");
             }
-        };
+        });
 
         async Task ApplyCustomAsync()
         {
@@ -215,15 +214,14 @@ public partial class SettingsHandler
             suppress = false;
         }
 
-        customSetBtn.Click += async (_, _) => await ApplyCustomAsync();
-        customBox.KeyDown += async (_, e) =>
-        {
+        customSetBtn.Click += (_, _) => UIFactory.Safe(async () => await ApplyCustomAsync());
+        customBox.KeyDown += (_, e) => UIFactory.Safe(async () => {
             if (e.Key == Windows.System.VirtualKey.Enter)
             {
                 e.Handled = true;
                 await ApplyCustomAsync();
             }
-        };
+        });
 
         var controlStack = new StackPanel { Spacing = 8 };
         controlStack.Children.Add(combo);

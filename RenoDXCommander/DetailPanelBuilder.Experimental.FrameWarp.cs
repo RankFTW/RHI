@@ -112,8 +112,7 @@ public partial class DetailPanelBuilder
             ToolTipService.SetToolTip(installBtn, L("Install FrameWarp in this game: the add-on and its presenter next to ReShade, and XPAR.addonfx in reshade-shaders. "
                 + "Run the game in a borderless window and open ReShade's XPAR tab to see it work."));
 
-        installBtn.Click += async (_, _) =>
-        {
+        installBtn.Click += (_, _) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             try
             {
@@ -157,7 +156,7 @@ public partial class DetailPanelBuilder
                 installBtn.Content = L("Install failed");
                 installBtn.IsEnabled = true;
             }
-        };
+        });
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);
 
@@ -186,8 +185,7 @@ public partial class DetailPanelBuilder
             IsHitTestVisible = isOurs,
         };
         ToolTipService.SetToolTip(removeBtn, L("Remove FrameWarp from this game (the add-on, its FrameWarp folder with the presenter and logs, XPAR.addonfx, and the Engine.ini line RHI added)"));
-        removeBtn.Click += async (_, _) =>
-        {
+        removeBtn.Click += (_, _) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             if (card.IsRunning)
             {
@@ -205,7 +203,7 @@ public partial class DetailPanelBuilder
                 CrashReporter.Log($"[BuildFrameWarpRow] Remove failed — {ex.Message}");
                 removeBtn.IsEnabled = true;
             }
-        };
+        });
         Grid.SetColumn(removeBtn, 5);
         row.Children.Add(removeBtn);
 

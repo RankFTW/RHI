@@ -81,14 +81,13 @@ public partial class SettingsHandler
             branch.Items.Add(new ComboBoxItem { Content = L("Studio") });
             branch.SelectedIndex = Math.Max(0, Array.IndexOf(DriverBranches, settings.DriverUpdateBranch));
             ToolTipService.SetToolTip(branch, L("Game Ready drivers are tuned for new games. Studio drivers are tested for creative apps. Changing it checks again."));
-            branch.SelectionChanged += async (s, e) =>
-            {
+            branch.SelectionChanged += (s, e) => UIFactory.Safe(async () => {
                 if (_driverCardRefreshing || branch.SelectedIndex < 0) return;
                 ViewModel.SetDriverUpdateOption("Branch", DriverBranches[branch.SelectedIndex]);
                 try { await ViewModel.RunDriverUpdateCheckAsync("branch changed", force: true); }
                 catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.DriverUpdates] Check failed — {ex.Message}"); }
                 RefreshDriverUpdatesCard();
-            };
+            });
             optionsCol.Children.Add(SettingRow(L("Driver type"), branch));
 
             var notify = new ComboBox { Style = FindStyle("SettingsComboStyle") };

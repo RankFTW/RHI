@@ -505,6 +505,10 @@ internal static class NativeInterop
     // ── Message pump probe ───────────────────────────────────────────────────────
     internal const uint WM_NULL         = 0x0000;
     internal const uint WM_POWERBROADCAST = 0x0218;
+    internal const uint WM_DEVICECHANGE   = 0x0219;
+    internal const uint DBT_DEVNODES_CHANGED     = 0x0007; // sent to every window, without details
+    internal const uint DBT_DEVICEARRIVAL        = 0x8000;
+    internal const uint DBT_DEVICEREMOVECOMPLETE = 0x8004;
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

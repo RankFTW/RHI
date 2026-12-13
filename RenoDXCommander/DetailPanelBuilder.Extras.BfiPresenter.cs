@@ -146,8 +146,7 @@ public partial class DetailPanelBuilder
         else if (route != null)
             ToolTipService.SetToolTip(installBtn, L("Install the {0} in this game", BfiRouteLabel(route.Value, card.Is32Bit)));
 
-        installBtn.Click += async (_, _) =>
-        {
+        installBtn.Click += (_, _) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath) || route == null) return;
             try
             {
@@ -181,7 +180,7 @@ public partial class DetailPanelBuilder
                 installBtn.Content = L("Install failed");
                 installBtn.IsEnabled = true;
             }
-        };
+        });
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);
 

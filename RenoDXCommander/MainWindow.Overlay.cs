@@ -20,8 +20,7 @@ public sealed partial class MainWindow
     private readonly ControllerPoller _overlayPoller = new();
     private bool _overlayPadActive;
     private int _overlayPadSlot = -1;
-    private long _overlayPadNextScan;
-    private long _overlayNativeNextScan;
+    private readonly PadScanSchedule _overlayPadScan = new(burstMs: 1000, idleMs: 15000);
     private long _overlayComboSince = -1;
     private bool _overlayComboUsed;
     private const ushort OverlayCombo = ControllerPoller.Start | ControllerPoller.BackBtn;
@@ -233,21 +232,14 @@ public sealed partial class MainWindow
         {
             if (XInput.TryGetState(_overlayPadSlot, out var x)) return FromXInput(x);
             _overlayPadSlot = -1;
+            _overlayPadScan.DevicesChanged(now);
         }
-        if (now >= _overlayPadNextScan)
-        {
-            _overlayPadNextScan = now + 3000;
+        if (_overlayPadScan.Due(now))
             for (int i = 0; i < 4; i++)
                 if (XInput.TryGetState(i, out var x)) { _overlayPadSlot = i; return FromXInput(x); }
-        }
         if (_psPad.TryGetState(out var ps)) return ps;
         if (_steamPad.TryGetState(out var sc)) return sc;
-        // Device enumeration is slow: look for PlayStation / Steam pads now and then
-        if ((!_psPad.Connected || !_steamPad.Connected) && now >= _overlayNativeNextScan)
-        {
-            _overlayNativeNextScan = now + 10000;
-            StartNativePadScan(now);
-        }
+        if (!_psPad.Connected || !_steamPad.Connected) StartNativePadScan(now);
         return null;
     }
 

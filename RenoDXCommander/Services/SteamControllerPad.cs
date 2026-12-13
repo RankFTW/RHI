@@ -197,22 +197,21 @@ internal sealed class SteamControllerReader : IDisposable
         if (Connected) return true;
         foreach (var path in HidNative.DevicePaths())
         {
-            ushort vendor, product;
+            if (!HidNative.TryGetIds(path, out var vendor, out var product)) continue;
+            if (vendor != ValveVendor || !Products.ContainsKey(product)) continue;
             int length;
             ushort usagePage;
             using (var query = HidNative.Open(path, read: false))
             {
-                if (query == null || !HidNative.TryGetIds(query, out vendor, out product)) continue;
-                if (vendor != ValveVendor || !Products.ContainsKey(product)) continue;
                 // Only the controller interface (vendor-defined page); its keyboard and mouse ones belong to Windows
-                if (!HidNative.TryGetCaps(query, out length, out usagePage) || usagePage < 0xFF00 || length <= 0) continue;
+                if (query == null || !HidNative.TryGetCaps(query, out length, out usagePage) || usagePage < 0xFF00 || length <= 0) continue;
             }
             var model = Products[product];
 
             var handle = HidNative.Open(path, read: true);
             if (handle == null)
             {
-                if (!_loggedRefused) // once: scans repeat every few seconds
+                if (!_loggedRefused) // once: scans repeat
                     CrashReporter.Log($"[SteamControllerReader] Steam Controller ({model}) found but couldn't be opened (another program may be using it exclusively)");
                 _loggedRefused = true;
                 continue;

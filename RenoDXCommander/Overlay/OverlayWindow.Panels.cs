@@ -375,12 +375,11 @@ internal sealed partial class OverlayWindow
                 var btn = new Button { Content = label };
                 TabsTheme.Apply(btn, TabsTheme.BlueButton, height: 36, fontSize: 14);
                 ToolTipService.SetToolTip(btn, L("Opens in your browser, outside the game"));
-                btn.Click += async (_, _) =>
-                {
+                btn.Click += (_, _) => UIFactory.Safe(async () => {
                     Close(returnToGame: false); // the browser comes to the front
                     try { await Windows.System.Launcher.LaunchUriAsync(new Uri(url)); }
                     catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.Link] Could not open {url} — {ex.Message}"); }
-                };
+                });
                 wrap.Children.Add(btn);
             }
             _infoBox.Children.Add(MakeCard(L("Links"), wrap, stretch: true));

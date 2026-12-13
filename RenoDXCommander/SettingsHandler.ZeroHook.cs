@@ -91,15 +91,15 @@ public partial class SettingsHandler
             var buttons = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
             _zeroHookOpenBtn = MakeSgdbButton(L("Open"), "SettingsPrimaryButtonStyle", "SettingsButtonBlueBrush",
                 L("Open ZeroHook as administrator (downloads it first if needed). Its blocks apply to the whole PC; undo them with its Restore buttons."));
-            _zeroHookOpenBtn.Click += async (s, e) => await RunZeroHookActionAsync("Open", async () =>
+            _zeroHookOpenBtn.Click += (s, e) => UIFactory.Safe(async () => await RunZeroHookActionAsync("Open", async () =>
             {
                 await _window.DownloadAndOpenZeroHookAsync(_zeroHookOpenBtn.XamlRoot);
-            });
+            }));
             buttons.Children.Add(_zeroHookOpenBtn);
 
             _zeroHookUpdateBtn = MakeSgdbButton(L("Update now"), "SettingsButtonStyle", ResourceKeys.SettingsLabelBrush,
                 L("Download ZeroHook's latest release now, if it's newer than the downloaded copy."));
-            _zeroHookUpdateBtn.Click += async (s, e) => await RunZeroHookActionAsync("Update", UpdateZeroHookNowAsync);
+            _zeroHookUpdateBtn.Click += (s, e) => UIFactory.Safe(async () => await RunZeroHookActionAsync("Update", UpdateZeroHookNowAsync));
             buttons.Children.Add(_zeroHookUpdateBtn);
 
             var gitHubBtn = MakeSgdbButton(L("GitHub page"), "SettingsButtonStyle", ResourceKeys.SettingsLabelBrush,
@@ -110,7 +110,7 @@ public partial class SettingsHandler
             _zeroHookRemoveBtn = MakeSgdbButton(L("Remove"), "SettingsDangerButtonStyle", ResourceKeys.AccentRedBrush,
                 L("Delete the ZeroHook that RHI downloaded. Its Auto-Run runs ZeroHook's own copy and keeps going: "
                   + "turn it off and undo its blocks in ZeroHook first if you want them gone too."));
-            _zeroHookRemoveBtn.Click += async (s, e) => await RunZeroHookActionAsync("Remove", RemoveZeroHookAsync);
+            _zeroHookRemoveBtn.Click += (s, e) => UIFactory.Safe(async () => await RunZeroHookActionAsync("Remove", RemoveZeroHookAsync));
             buttons.Children.Add(_zeroHookRemoveBtn);
             right.Children.Add(buttons);
 

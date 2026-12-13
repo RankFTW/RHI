@@ -1323,8 +1323,7 @@ public partial class DetailPanelBuilder
 
         // Method combo change handler
         bool methodComboInit = true;
-        methodCombo.SelectionChanged += async (s, ev) =>
-        {
+        methodCombo.SelectionChanged += (s, ev) => UIFactory.Safe(async () => {
             if (methodComboInit) return;
             var selKey = (methodCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? effectiveMethod;
             if (selKey == effectiveMethod)
@@ -1451,12 +1450,11 @@ public partial class DetailPanelBuilder
                 tc.RefreshDlssVersions(_dlssStreamlineService);
                 _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(tc));
             }
-        };
+        });
         methodComboInit = false;
 
         // ── Install button click ──────────────────────────────────────────────
-        installBtn.Click += async (s, ev) =>
-        {
+        installBtn.Click += (s, ev) => UIFactory.Safe(async () => {
             installBtn.IsEnabled = false;
             removeBtn.IsEnabled  = false;
             installBtn.Content   = L("Installing...");
@@ -1499,11 +1497,10 @@ public partial class DetailPanelBuilder
                         BuildOverridesPanel(targetCard);
                 });
             }
-        };
+        });
 
         // ── Remove button click ───────────────────────────────────────────────
-        removeBtn.Click += async (s, ev) =>
-        {
+        removeBtn.Click += (s, ev) => UIFactory.Safe(async () => {
             removeBtn.IsEnabled  = false;
             installBtn.IsEnabled = false;
 
@@ -1550,7 +1547,7 @@ public partial class DetailPanelBuilder
                     }
                 });
             }
-        };
+        });
 
         Grid.SetColumn(installBtn, 0);
         Grid.SetColumn(sfCogBtn,   1);
@@ -1610,8 +1607,7 @@ public partial class DetailPanelBuilder
                 VerticalAlignment = VerticalAlignment.Center,
             };
             bool nsToggling = false;
-            neuralSlidersToggle.Toggled += async (s, ev) =>
-            {
+            neuralSlidersToggle.Toggled += (s, ev) => UIFactory.Safe(async () => {
                 if (nsToggling) return;
                 bool wantOn = neuralSlidersToggle.IsOn;
                 if (wantOn == _neuralSlidersPresent) return;
@@ -1652,7 +1648,7 @@ public partial class DetailPanelBuilder
                     nsToggling = false;
                     neuralSlidersToggle.IsEnabled = !is32Bit && (_dlss5Installed || _sfInstalled || _feederPresent || _bridgePresent || _upliftPresent);
                 }
-            };
+            });
             nsRow.Children.Add(nsLabel);
             nsRow.Children.Add(neuralSlidersToggle);
             nsRow.Children.Add(neuralSlidersStatus);
@@ -1839,8 +1835,7 @@ public partial class DetailPanelBuilder
                 VerticalAlignment = VerticalAlignment.Center,
             };
             // Saves the choice; while Uplift is installed it's applied straight away
-            launchpadToggle.Toggled += async (s, ev) =>
-            {
+            launchpadToggle.Toggled += (s, ev) => UIFactory.Safe(async () => {
                 bool on = launchpadToggle.IsOn;
                 if (on == launchpadPref) return;
                 launchpadPref = on;
@@ -1865,7 +1860,7 @@ public partial class DetailPanelBuilder
                     launchpadStatus.Text = L("Failed");
                 }
                 finally { launchpadToggle.IsEnabled = true; }
-            };
+            });
             launchpadRow.Children.Add(launchpadLabel);
             launchpadRow.Children.Add(launchpadToggle);
             launchpadRow.Children.Add(launchpadStatus);

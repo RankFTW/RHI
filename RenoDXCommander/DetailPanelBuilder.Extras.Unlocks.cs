@@ -145,11 +145,10 @@ public partial class DetailPanelBuilder
         else if (blocker is { } mfgBlocker)
             ApplyExtraBlock(installBtn, label, ExtraKind.MfgUnlockAddon, mfgBlocker);
 
-        installBtn.Click += async (s, e) =>
-        {
+        installBtn.Click += (s, e) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath) || card.Is32Bit) return;
             await InstallMfgAdaCoreAsync(card, installBtn, btnLabel, installBtn.XamlRoot);
-        };
+        });
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);
 
@@ -658,13 +657,12 @@ public partial class DetailPanelBuilder
                 ? L("Reinstall DLSS Enabler (currently '{0}')", currentDllName)
                 : L("Install DLSS Enabler — choose which DLL name to use"));
 
-            installBtn.Click += async (s, e) =>
-            {
+            installBtn.Click += (s, e) => UIFactory.Safe(async () => {
                 if (string.IsNullOrEmpty(installPath)) return;
                 var chosen = await ShowDeDllPickerAsync(card, currentDllName);
                 if (chosen == null) return;
                 await InstallDeCoreAsync(card, chosen, currentDllName, installBtn);
-            };
+            });
         }
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);

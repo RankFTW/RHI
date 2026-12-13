@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Channels;
 
 namespace RenoDXCommander.Services;
@@ -307,16 +308,28 @@ public static class CrashReporter
     }
 
     /// <summary>
-    /// Removes personally identifiable information from log entries before writing to disk.
-    /// Replaces Windows usernames, Steam user IDs, and Xbox AUMIDs with safe placeholders.
+    /// Removes personally identifiable information before anything is written to disk: users post their logs
+    /// and crash reports publicly. Replaces the Windows profile folder (wherever it is), account ids (SIDs),
+    /// computer names in network paths and Steam user IDs with placeholders, and shortens Xbox package names.
+    /// Works on one line.
     /// </summary>
-    internal static string SanitisePath(string message)
-    {
-        // All three patterns need a backslash; most log lines have none
-        if (message.IndexOf('\\') < 0) return message;
+    internal static string SanitisePath(string message) => SanitisePath(message, OwnProfileRegex);
 
-        // Replace C:\Users\{username}\ with %USERPROFILE%\
-        message = UserProfileRegex.Replace(message, "%USERPROFILE%\\");
+    internal static string SanitisePath(string message, Regex? ownProfile)
+    {
+        if (message.Contains("S-1-5-21-", StringComparison.Ordinal))
+            message = SidRegex.Replace(message, "[sid]");
+
+        // Everything else is a path; most log lines have none
+        if (message.AsSpan().IndexOfAny('\\', '/') < 0) return message;
+
+        // The user's own profile folder first: it can be on another drive or under another name than Users
+        if (ownProfile != null) message = ownProfile.Replace(message, "%USERPROFILE%");
+        // Then any other C:\Users\{username}\
+        message = UserProfileRegex.Replace(message, "%USERPROFILE%$1");
+
+        // \\{computer}\share → \\[pc]\share
+        message = NetworkPathRegex.Replace(message, @"\\[pc]\");
 
         // Replace Steam userdata\{numericId}\ with userdata\[userid]\
         message = SteamUserIdRegex.Replace(message, "$1[userid]$2");
@@ -328,16 +341,29 @@ public static class CrashReporter
         return message;
     }
 
+    /// <summary>Matches a profile folder written with \, / or \\ (JSON), but not a longer folder name. Null without one.</summary>
+    internal static Regex? BuildProfileRegex(string? profileFolder)
+    {
+        var parts = (profileFolder ?? "").Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2) return null; // never a bare drive
+        var start = profileFolder!.StartsWith(@"\\", StringComparison.Ordinal) ? @"[\\/]{2,4}" : "";
+        return new Regex(start + string.Join(@"[\\/]{1,2}", parts.Select(Regex.Escape)) + @"(?![\w-])",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    }
+
     // Compiled once: SanitisePath runs for every log line, often on the UI thread.
-    private static readonly System.Text.RegularExpressions.Regex UserProfileRegex = new(
-        @"C:\\Users\\[^\\]+\\",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
-    private static readonly System.Text.RegularExpressions.Regex SteamUserIdRegex = new(
-        @"(userdata\\)\d+(\\)",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
-    private static readonly System.Text.RegularExpressions.Regex WindowsAppsRegex = new(
-        @"(\\WindowsApps\\[^_]+)_[\d.]+_x64__\w+",
-        System.Text.RegularExpressions.RegexOptions.Compiled);
+    private static readonly Regex? OwnProfileRegex = BuildProfileRegex(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+    private static readonly Regex UserProfileRegex = new(
+        @"\b[A-Z]:[\\/]{1,2}Users[\\/]{1,2}[^\\/:*?""<>|\r\n]+([\\/])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    // Not the "\\" of an escaped path (C:\\Games\\x), nor \\?\ and \\.\ device paths
+    private static readonly Regex NetworkPathRegex = new(
+        @"(?<![\\\w:)\]])\\\\\w[\w.-]*\\(?!\\)", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly Regex SteamUserIdRegex = new(
+        @"(userdata[\\/]+)\d+([\\/])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly Regex WindowsAppsRegex = new(
+        @"(\\WindowsApps\\[^_]+)_[\d.]+_x64__\w+", RegexOptions.Compiled);
+    private static readonly Regex SidRegex = new(
+        @"S-1-5-21(-\d+){3,}", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static void AppendSessionLog(string entry)
     {
@@ -474,7 +500,6 @@ public static class CrashReporter
             sb.AppendLine($"OS           : {Environment.OSVersion}");
             sb.AppendLine($"Architecture : {RuntimeInformation()}");
             sb.AppendLine($".NET runtime : {Environment.Version}");
-            sb.AppendLine($"Machine      : {Environment.MachineName}");
 
             if (note != null)
             {
@@ -535,7 +560,9 @@ public static class CrashReporter
             sb.AppendLine($"  End of report — {fileName}");
             sb.AppendLine("═══════════════════════════════════════════════════════════════");
 
-            File.WriteAllText(filePath, sb.ToString(), Encoding.UTF8);
+            // Messages and stack traces name files in the user's folders
+            var report = string.Join('\n', sb.ToString().Split('\n').Select(SanitisePath));
+            File.WriteAllText(filePath, report, Encoding.UTF8);
 
             // Also log that we wrote the report so the next crash knows about this one
             Log($"Crash report written: {fileName}");

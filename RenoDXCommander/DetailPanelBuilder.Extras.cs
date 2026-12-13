@@ -360,8 +360,7 @@ public partial class DetailPanelBuilder
             else
             {
                 ToolTipService.SetToolTip(statusBlock, L("Click to open OptiScaler releases"));
-                statusBlock.PointerPressed += async (s, e) =>
-                    await Windows.System.Launcher.LaunchUriAsync(new Uri(osWikiUrl));
+                statusBlock.PointerPressed += (s, e) => UIFactory.Safe(async () => await Windows.System.Launcher.LaunchUriAsync(new Uri(osWikiUrl)));
             }
             AttachLinkCursor(statusBlock);
         }

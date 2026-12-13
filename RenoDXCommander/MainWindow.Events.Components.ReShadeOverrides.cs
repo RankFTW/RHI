@@ -218,17 +218,15 @@ public sealed partial class MainWindow
             }
         }
 
-        combo.SelectionChanged += async (_, _) =>
-        {
+        combo.SelectionChanged += (_, _) => UIFactory.Safe(async () => {
             if (quiet || busy || PickedValue() is not { } picked) return;
             await PickAsync(picked);
-        };
-        combo.DropDownClosed += async (_, _) =>
-        {
+        });
+        combo.DropDownClosed += (_, _) => UIFactory.Safe(async () => {
             if (quiet || busy || reopens == null) return;
             if (PickedValue() is { } item && reopens(item) && read().Selected == item)
                 await PickAsync(item);
-        };
+        });
 
         // Lets another control refresh the list after it changed the saved value (without applying it again)
         combo.Tag = (Action)Reload;

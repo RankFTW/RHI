@@ -157,7 +157,7 @@ public sealed partial class MainWindow
                     StyleClassicToggle(b, text, on);
                     ToolTipService.SetToolTip(b, ModeButtonTooltip(card, m.Name, on));
                     string? id = on ? null : m.Id; // the active mode again = turn it off
-                    b.Click += async (s, e) => await SwitchDisplayModeFromUiAsync(card, id);
+                    b.Click += (s, e) => UIFactory.Safe(async () => await SwitchDisplayModeFromUiAsync(card, id));
                     _dmClassicHost.Children.Add(b);
                 }
             }
@@ -174,7 +174,7 @@ public sealed partial class MainWindow
             var cog = MakeClassicChip(cogText);
             StyleClassicToggle(cog, cogText, false);
             ToolTipService.SetToolTip(cog, L("Display mode settings for this game: its mode, and a Custom mode just for this game"));
-            cog.Click += async (s, e) => await ShowDisplayModeGameDialogAsync(card);
+            cog.Click += (s, e) => UIFactory.Safe(async () => await ShowDisplayModeGameDialogAsync(card));
             _dmClassicHost.Children.Add(cog);
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or ArgumentException)
@@ -224,7 +224,7 @@ public sealed partial class MainWindow
                 ToolTipService.SetToolTip(b, ModeButtonTooltip(card, m.Name, on));
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, L("{0} display mode", m.Name));
                 string? id = on ? null : m.Id; // the active mode again = turn it off
-                b.Click += async (s, e) => { await SwitchDisplayModeFromUiAsync(card, id); afterChange(); };
+                b.Click += (s, e) => UIFactory.Safe(async () => { await SwitchDisplayModeFromUiAsync(card, id); afterChange(); });
                 AddButton(b, true);
             }
         }
@@ -241,7 +241,7 @@ public sealed partial class MainWindow
         TabsTheme.Apply(cog, TabsTheme.IconButton with { Fg = TabsTheme.TextSecondary }, height: 36);
         ToolTipService.SetToolTip(cog, L("Display mode settings for this game: its mode, and a Custom mode just for this game"));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(cog, L("Display mode settings"));
-        cog.Click += async (s, e) => { await ShowDisplayModeGameDialogAsync(card); afterChange(); };
+        cog.Click += (s, e) => UIFactory.Safe(async () => { await ShowDisplayModeGameDialogAsync(card); afterChange(); });
         AddButton(cog, false);
         return grid;
     }
@@ -261,13 +261,13 @@ public sealed partial class MainWindow
         var menu = new MenuFlyout();
         var active = ViewModel.ActiveDisplayModeId(card);
         var off = new ToggleMenuFlyoutItem { Text = L("Off (global settings)"), IsChecked = active == null };
-        off.Click += async (s, e) => { await SwitchDisplayModeFromUiAsync(card, null); afterChange?.Invoke(); };
+        off.Click += (s, e) => UIFactory.Safe(async () => { await SwitchDisplayModeFromUiAsync(card, null); afterChange?.Invoke(); });
         menu.Items.Add(off);
         foreach (var m in ViewModel.DisplayModeStore.ModesFor(MainViewModel.DisplayModeKey(card)))
         {
             var item = new ToggleMenuFlyoutItem { Text = m.Name, IsChecked = m.Id.Equals(active, StringComparison.OrdinalIgnoreCase) };
             var id = m.Id;
-            item.Click += async (s, e) => { await SwitchDisplayModeFromUiAsync(card, id); afterChange?.Invoke(); };
+            item.Click += (s, e) => UIFactory.Safe(async () => { await SwitchDisplayModeFromUiAsync(card, id); afterChange?.Invoke(); });
             menu.Items.Add(item);
         }
         menu.ShowAt(anchor);
@@ -341,7 +341,7 @@ public sealed partial class MainWindow
         }
         sub.Items.Add(new MenuFlyoutSeparator());
         var settings = new MenuFlyoutItem { Text = L("Display mode settings...") };
-        settings.Click += async (s, e) => await ShowDisplayModeGameDialogAsync(card);
+        settings.Click += (s, e) => UIFactory.Safe(async () => await ShowDisplayModeGameDialogAsync(card));
         sub.Items.Add(settings);
         return sub;
     }
@@ -485,8 +485,8 @@ public sealed partial class MainWindow
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 ToolTipService.SetToolTip(cb, reason == null ? L(item.Help) : L("{0}\n\nNot available for this game now: {1}.", L(item.Help), L(reason)));
-                cb.Checked += async (_, _) => await TickAsync(item, true);
-                cb.Unchecked += async (_, _) => await TickAsync(item, false);
+                cb.Checked += (_, _) => UIFactory.Safe(async () => await TickAsync(item, true));
+                cb.Unchecked += (_, _) => UIFactory.Safe(async () => await TickAsync(item, false));
                 grid.Children.Add(cb);
 
                 FrameworkElement right;

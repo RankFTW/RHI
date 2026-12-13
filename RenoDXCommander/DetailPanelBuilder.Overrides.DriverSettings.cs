@@ -789,8 +789,7 @@ public partial class DetailPanelBuilder
                 ToolTipService.SetToolTip(fpsCombo, fpsTip);
 
                 var fpsInit = true;
-                fpsCombo.SelectionChanged += async (s, ev) =>
-                {
+                fpsCombo.SelectionChanged += (s, ev) => UIFactory.Safe(async () => {
                     if (fpsInit) return;
                     try
                     {
@@ -853,7 +852,7 @@ public partial class DetailPanelBuilder
                         fpsInit = false;
                         CrashReporter.Log($"[DetailPanelBuilder.FpsLimitCombo] Error for '{capturedName}' — {ex.Message}");
                     }
-                };
+                });
                 // Put the FPS Limit combo and the Background FPS cog side by side
                 uint? currentBgFps = d.PerGameBackgroundFpsLimit;
                 uint globalBgFps = d.GlobalBackgroundFpsLimit;
@@ -932,8 +931,7 @@ public partial class DetailPanelBuilder
             };
             ToolTipService.SetToolTip(restoreProfileBtn,
                 L("Restore this game's NVIDIA driver profile to factory defaults. Removes all custom settings (presets, render scale, MFG, driver overrides). This action is irreversible."));
-            restoreProfileBtn.Click += async (s, ev) =>
-            {
+            restoreProfileBtn.Click += (s, ev) => UIFactory.Safe(async () => {
                 var xamlRoot = (s as FrameworkElement)?.XamlRoot ?? _window.Content.XamlRoot;
                 var warningDialog = new ContentDialog
                 {
@@ -970,7 +968,7 @@ public partial class DetailPanelBuilder
                         _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(refreshCard));
                     }
                 }
-            };
+            });
 
             Grid.SetColumn(powerCol, 8); // last, after Texture Filtering
             nvidiaGrid.Children.Add(powerCol);

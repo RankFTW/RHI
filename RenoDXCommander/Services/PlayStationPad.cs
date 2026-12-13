@@ -125,16 +125,13 @@ internal sealed class PlayStationPadReader : IDisposable
         if (_connected) return true;
         foreach (var path in HidNative.DevicePaths())
         {
-            // Query-only handle first (no read access needed to read the ids), so other devices aren't opened for reading
-            ushort vendor, product;
-            using (var query = HidNative.Open(path, read: false))
-                if (query == null || !HidNative.TryGetIds(query, out vendor, out product)) continue;
+            if (!HidNative.TryGetIds(path, out var vendor, out var product)) continue;
             if (vendor != SonyVendor || !Products.TryGetValue(product, out var model)) continue;
 
             var handle = HidNative.Open(path, read: true);
             if (handle == null)
             {
-                if (!_loggedRefused) // once: scans repeat every few seconds
+                if (!_loggedRefused) // once: scans repeat
                     CrashReporter.Log($"[PlayStationPadReader] {model} found but couldn't be opened (another program may be using it exclusively)");
                 _loggedRefused = true;
                 continue;

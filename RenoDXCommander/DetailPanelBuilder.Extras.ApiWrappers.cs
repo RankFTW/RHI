@@ -264,11 +264,10 @@ public partial class DetailPanelBuilder
             isInstalled ? L("Redeploy dgVoodoo2 — refreshes D3D9.dll and dgVoodoo.conf from staged version")
                         : L("Install dgVoodoo2 — deploys D3D9.dll and dgVoodoo.conf to the game folder"));
 
-        installBtn.Click += async (s, ev) =>
-        {
+        installBtn.Click += (s, ev) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath) || manifest?.DgVoodooVersions == null) return;
             await InstallDgVoodooCoreAsync(card, installBtn);
-        };
+        });
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);
 

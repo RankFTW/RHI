@@ -222,7 +222,7 @@ public partial class SettingsHandler
             btn.Resources["ButtonForegroundPressed"] = brush;
         }
         ToolTipService.SetToolTip(btn, tooltip);
-        btn.Click += async (s, e) => await RunDmActionAsync(text, onClick);
+        btn.Click += (s, e) => UIFactory.Safe(async () => await RunDmActionAsync(text, onClick));
         return btn;
     }
 

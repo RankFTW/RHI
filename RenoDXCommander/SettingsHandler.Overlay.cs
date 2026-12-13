@@ -167,7 +167,8 @@ public partial class SettingsHandler
                 L("Freezes the game while the overlay is open and unfreezes it when you go back, so the game doesn't react to "
               + "your controller while you use the overlay (Windows can't block a controller from a game any other way).\n"
               + "Experimental: online games may lose their connection, anti-cheat may object, and some games stutter for a "
-              + "moment when they resume. Single-player games only."));
+              + "moment when they resume. Single-player games only.")
+              + "\n" + L("If RHI is ended in Task Manager while the game is paused, the game stays frozen and has to be ended there too."));
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(pauseCombo, L("Pause the game while the RHI overlay is open"));
             pauseCombo.SelectionChanged += (s, e) =>
             {

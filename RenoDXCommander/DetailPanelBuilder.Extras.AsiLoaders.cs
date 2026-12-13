@@ -145,14 +145,13 @@ public partial class DetailPanelBuilder
         ToolTipService.SetToolTip(installBtn, isInstalled
             ? L("Reinstall Ultimate ASI Loader (currently '{0}')", installedAs)
             : L("Install Ultimate ASI Loader — choose which DLL name to use"));
-        installBtn.Click += async (s, e) =>
-        {
+        installBtn.Click += (s, e) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             var chosen = await ShowUalDllPickerAsync(card, ualRecord?.InstalledAs);
             if (chosen == null) return;
 
             await InstallUalCoreAsync(card, chosen, ualRecord?.InstalledAs, installBtn);
-        };
+        });
         Grid.SetColumn(installBtn, 3);
         row.Children.Add(installBtn);
 
@@ -450,8 +449,7 @@ public partial class DetailPanelBuilder
         ToolTipService.SetToolTip(installBtn, isInstalled ? L("Reinstall RTX Encore (currently '{0}')", currentDllName) : L("Install RTX Encore — choose which DLL name to use"));
         if (ExtraBlocker(card, ExtraKind.RtxEncore) is { } encoreBlocker)
             ApplyExtraBlock(installBtn, label, ExtraKind.RtxEncore, encoreBlocker);
-        installBtn.Click += async (s, e) =>
-        {
+        installBtn.Click += (s, e) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             var st = _window.ViewModel.Settings;
             if (!isInstalled && !await ShowClosedSourceNoticeAsync("RTX Encore", "SilyNoMeta",
@@ -460,7 +458,7 @@ public partial class DetailPanelBuilder
             var chosen = await ShowRtxEncoreDllPickerAsync(card, currentDllName);
             if (chosen == null) return;
             await InstallRtxEncoreCoreAsync(card, chosen, currentDllName, installBtn, installBtn.XamlRoot);
-        };
+        });
         Grid.SetColumn(installBtn, 3); row.Children.Add(installBtn);
 
         var cogBtn = CogDialog.MakeCogButton(L("RTX Encore settings"));

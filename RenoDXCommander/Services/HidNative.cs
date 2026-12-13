@@ -1,6 +1,7 @@
 // HidNative.cs -- the Windows HID / SetupAPI calls the native controller readers share
 // (PlayStationPad.cs, SteamControllerPad.cs): list HID devices, open one shared, read its ids and caps.
 
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
@@ -60,6 +61,48 @@ internal static class HidNative
     [DllImport("kernel32.dll")]
     internal static extern bool CancelIoEx(SafeFileHandle file, IntPtr overlapped);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DeviceInterfaceFilter // DEV_BROADCAST_DEVICEINTERFACE_W
+    {
+        public int Size;
+        public int DeviceType;
+        public int Reserved;
+        public Guid ClassGuid;
+        public short Name;
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr RegisterDeviceNotificationW(IntPtr recipient, ref DeviceInterfaceFilter filter, uint flags);
+
+    /// <summary>
+    /// Asks Windows to send <paramref name="hwnd"/> WM_DEVICECHANGE when a HID device (every controller is one) comes or
+    /// goes. Lasts until the window is gone.
+    /// </summary>
+    internal static void WatchDevices(IntPtr hwnd)
+    {
+        HidD_GetHidGuid(out var guid);
+        var filter = new DeviceInterfaceFilter { Size = Marshal.SizeOf<DeviceInterfaceFilter>(), DeviceType = 5 /* DBT_DEVTYP_DEVICEINTERFACE */, ClassGuid = guid };
+        if (RegisterDeviceNotificationW(hwnd, ref filter, 0) == IntPtr.Zero)
+            CrashReporter.Log($"[HidNative.WatchDevices] RegisterDeviceNotification failed (error {Marshal.GetLastWin32Error()}); controllers are still searched for now and then");
+    }
+
+    // A device's path and ids never change, so repeated searches don't open every mouse and keyboard again
+    private static readonly ConcurrentDictionary<string, (ushort Vendor, ushort Product)> IdsByPath = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The vendor and product id of the device at <paramref name="path"/> (remembered once read).</summary>
+    internal static bool TryGetIds(string path, out ushort vendor, out ushort product)
+    {
+        if (!IdsByPath.TryGetValue(path, out var ids))
+        {
+            // Query-only handle: no read access needed, so other devices aren't opened for reading
+            using var query = Open(path, read: false);
+            if (query == null || !TryGetIds(query, out ids.Vendor, out ids.Product)) { vendor = product = 0; return false; }
+            IdsByPath[path] = ids;
+        }
+        (vendor, product) = ids;
+        return true;
+    }
+
     /// <summary>Every HID device's path.</summary>
     internal static List<string> DevicePaths()
     {
@@ -99,7 +142,7 @@ internal static class HidNative
         return null;
     }
 
-    internal static bool TryGetIds(SafeFileHandle h, out ushort vendor, out ushort product)
+    private static bool TryGetIds(SafeFileHandle h, out ushort vendor, out ushort product)
     {
         var a = new Attributes { Size = Marshal.SizeOf<Attributes>() };
         bool ok = HidD_GetAttributes(h, ref a);

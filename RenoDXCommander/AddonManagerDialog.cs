@@ -67,8 +67,7 @@ public static class AddonManagerDialog
             var entry = h.Entry;
             var isCustom = entry.SectionId.StartsWith("custom-", StringComparison.OrdinalIgnoreCase);
 
-            h.Toggle.Toggled += async (_, _) =>
-            {
+            h.Toggle.Toggled += (_, _) => UIFactory.Safe(async () => {
                 if (h.SuppressToggle) return;
 
                 if (h.Toggle.IsOn)
@@ -119,7 +118,7 @@ public static class AddonManagerDialog
                     enabledAddons.RemoveAll(n => n.Equals(entry.PackageName, StringComparison.OrdinalIgnoreCase));
                     onEnabledChanged();
                 }
-            };
+            });
 
             // If already enabled but not yet downloaded (selected in a previous session before staging
             // completed), trigger the download now so deploy doesn't skip it.

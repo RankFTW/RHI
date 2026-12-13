@@ -65,8 +65,7 @@ public sealed partial class MainWindow
             });
         }
 
-        combo.SelectionChanged += async (s, ev) =>
-        {
+        combo.SelectionChanged += (s, ev) => UIFactory.Safe(async () => {
             if (filling || combo.SelectedItem is not string sel) return;
             try
             {
@@ -92,7 +91,7 @@ public sealed partial class MainWindow
                 CrashReporter.Log($"[OsCog] Release pin failed — {ex.Message}");
                 ctx.Cog.SetError(L("Couldn't pin the release: {0}", ex.Message));
             }
-        };
+        });
         return cell;
     }
 
@@ -257,7 +256,7 @@ public sealed partial class MainWindow
             finally { check.IsEnabled = true; }
         }
 
-        check.Click += async (s, e) => await LoadAsync(true);
+        check.Click += (s, e) => UIFactory.Safe(async () => await LoadAsync(true));
         update.Click += (s, e) =>
         {
             ctx.Cog.Hide(); // the install shows its progress on the game
