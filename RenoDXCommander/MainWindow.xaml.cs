@@ -325,7 +325,8 @@ public sealed partial class MainWindow : Window
         SearchBox.Loaded += (_, _) => VisualStateManager.GoToState(SearchBox, "ButtonVisible", false);
         SetUpRestoreAndBackupHooks(); // restore review / automatic backup once the scan is done (MainWindow.Restore.cs)
         // Queue library load right after constructor returns so MainWindow.Activate() can present frame 1 immediately
-        DispatcherQueue?.TryEnqueue(() => ViewModel.InitializeAsync().SafeFireAndForget("MainWindow.Init"));
+        // Mods still set aside by a safe mode launch come back first, so the scan sees them
+        DispatcherQueue?.TryEnqueue(() => StartLibraryAsync().SafeFireAndForget("MainWindow.Init"));
         // Games launched from RHI before it was restarted: keep watching them / revert display changes
         ResumeLaunchSessions();
         // Old single-file extraction folders in %TEMP%\.net\RHI (background, after startup)

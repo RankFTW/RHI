@@ -545,7 +545,7 @@ public sealed partial class MainWindow
                         else cog.SetError(L("That name is used by ReShade or Display Commander in this game."));
                         return Task.FromResult(ok);
                     },
-                    reopenItem: null,
+                    reopens: null,
                     closeThenRun: _ => { }, // never asks: no dialog to close for
                     enabled: () => !ViewModel.GetOsAsiMode(capturedName)); // greyed out while Load as ASI is on
                 dllNameCell = new OsCell(L("DLL name"),
@@ -621,6 +621,7 @@ public sealed partial class MainWindow
 
             if (_osCogNotice != null) { cog.SetSuccess(_osCogNotice); _osCogNotice = null; }
             var footer = BuildOsCogFooter(ctx, isInstalled);
+            _detailPanelBuilder?.AddHideExtraSection(cog, ExtraIds.OptiScaler);
             await cog.ShowAsync(footer);
         }
         catch (Exception ex)

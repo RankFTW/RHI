@@ -114,86 +114,50 @@ public partial class DetailPanelBuilder
             Layout.SetCollapsed(extrasSectionKey, nowCollapsed);
         };
 
-        // ── Ultimate ASI Loader row ───────────────────────────────────────────
-        var __t0 = __exSw.ElapsedMilliseconds;
-        BuildUalRow(card, exBody);
-        CrashReporter.Log($"[BuildExtrasSection] UalRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
+        // ── Rows ──────────────────────────────────────────────────────────────
+        // Each row goes through AddExtraRow (DetailPanelBuilder.Extras.Hidden.cs), which leaves out hidden components;
+        // a group's separator (Tabs / Spotlight: card title) is only added when the group shows a row.
+        BeginExtraRows(exBody);
+        AddExtraRow(card, ExtraIds.AsiLoader, true, !string.IsNullOrEmpty(vm.GetUalInstalledAs(gn, gs)), BuildUalRow);
+        AddExtraRow(card, ExtraIds.OptiScaler, card.OsRowVisibility == Visibility.Visible, card.IsOsInstalled, BuildOsRow);
 
-        // ── OptiScaler row ────────────────────────────────────────────────────
-        __t0 = __exSw.ElapsedMilliseconds;
-        BuildOsRow(card, exBody);
-        CrashReporter.Log($"[BuildExtrasSection] OsRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
-
-        // ── Frame generation groups, by what the game needs (all three layouts: Classic shows the
-        //    separators, Tabs / Spotlight turn them into card titles) ──────────────────────────────
         // Frame gen for any game: adds frame generation itself (no DLSS-G of its own needed)
-        exBody.Children.Add(MakeExtrasSeparator(L("Frame Gen for Any Game")));
-
-        // HSF row (manifest flag "hsf"; always shown where HSF is already installed, so it can be removed)
-        __t0 = __exSw.ElapsedMilliseconds;
-        if (FeatureFlags.Hsf || hsfInstalled)
-            BuildHsfRow(card, exBody);
-        CrashReporter.Log($"[BuildExtrasSection] HsfRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
-
-        __t0 = __exSw.ElapsedMilliseconds;
-        BuildRtxEncoreRow(card, exBody);
-        CrashReporter.Log($"[BuildExtrasSection] RtxEncoreRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
+        BeginExtraGroup(L("Frame Gen for Any Game"));
+        // HSF: manifest flag "hsf"; always shown where HSF is already installed, so it can be removed
+        AddExtraRow(card, ExtraIds.Hsf, FeatureFlags.Hsf || hsfInstalled, hsfInstalled, BuildHsfRow);
+        AddExtraRow(card, ExtraIds.RtxEncore, true, encoreInstalled, BuildRtxEncoreRow);
 
         // Games with DLSS frame gen: unlock more multipliers / older RTX cards / other GPUs in the game's own DLSS-G.
         // DLSS Enabler standalone belongs here: it answers the game's DLSS Frame Generation calls (Nexus page, 4.x).
-        exBody.Children.Add(MakeExtrasSeparator(L("Games With DLSS Frame Gen")));
+        BeginExtraGroup(L("Games With DLSS Frame Gen"));
+        AddExtraRow(card, ExtraIds.DlssEnabler, true, !string.IsNullOrEmpty(vm.GetDeInstalledAs(gn, gs)), BuildDlssEnablerRow);
+        AddExtraRow(card, ExtraIds.UniversalMfg, true, vm.GetRtx40MfgInstalled(gn, gs), BuildRtx40MfgRow);
+        AddExtraRow(card, ExtraIds.MfgUnlock, true, card.MfgAdaInstalled, BuildMfgAdaUnlockRow);
+        AddExtraRow(card, ExtraIds.Dlssg2030, true, vm.GetDlssg2030Installed(gn, gs), BuildDlssg2030Row);
 
-        __t0 = __exSw.ElapsedMilliseconds;
-        BuildDlssEnablerRow(card, exBody);
-        CrashReporter.Log($"[BuildExtrasSection] DlssEnablerRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
+        // Motion clarity: BFI Presenter (per game; DX add-on or Vulkan layer)
+        BeginExtraGroup(L("Motion Clarity"));
+        AddExtraRow(card, ExtraIds.BfiPresenter, true, vm.GetBfiPresenterInstalledAs(gn, gs) != null, BuildBfiPresenterRow);
 
-        __t0 = __exSw.ElapsedMilliseconds;
-        BuildRtx40MfgRow(card, exBody);
-        CrashReporter.Log($"[BuildExtrasSection] Rtx40MfgRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
+        // API upgrades: DXVK, and dgVoodoo2 for DX9 games (or where it's installed)
+        BeginExtraGroup(L("API Upgrades"));
+        AddExtraRow(card, ExtraIds.Dxvk, card.IsDxvkToggleVisible, card.IsDxvkInstalled, BuildDxvkRow);
+        AddExtraRow(card, ExtraIds.DgVoodoo, card.GraphicsApi == GraphicsApiType.DirectX9 || dgvInstalled, dgvInstalled, BuildDgVoodooRow);
 
-        __t0 = __exSw.ElapsedMilliseconds;
-        BuildMfgAdaUnlockRow(card, exBody);
-        CrashReporter.Log($"[BuildExtrasSection] MfgAdaRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
-
-        __t0 = __exSw.ElapsedMilliseconds;
-        BuildDlssg2030Row(card, exBody);
-        CrashReporter.Log($"[BuildExtrasSection] Dlssg2030Row: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
-
-        // ── Motion clarity: BFI Presenter (per game; DX add-on or Vulkan layer) ─
-        exBody.Children.Add(MakeExtrasSeparator(L("Motion Clarity")));
-        __t0 = __exSw.ElapsedMilliseconds;
-        BuildBfiPresenterRow(card, exBody);
-        CrashReporter.Log($"[BuildExtrasSection] BfiPresenterRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
-
-        // ── API Upgrades sub-header + DXVK row ────────────────────────────────
-        if (card.IsDxvkToggleVisible)
+        // Other: the user's own DLLs from Custom\DLLs\ (every game)
+        BeginExtraGroup(L("Other"));
+        AddExtraRow(card, ExtraIds.CustomDlls, true, vm.CustomDlls.GetRecords(gn, gs).Count > 0, BuildCustomDllsRow);
+        EndExtraRows();
+        if (!Layout.IsTabs && MakeShowHiddenExtrasButton(card) is { } showHidden)
         {
-            exBody.Children.Add(MakeExtrasSeparator(L("API Upgrades")));
-            __t0 = __exSw.ElapsedMilliseconds;
-            BuildDxvkRow(card, exBody);
-            CrashReporter.Log($"[BuildExtrasSection] DxvkRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
+            // Classic+: in the heading (Tabs / Spotlight put it beside Detailed / Compact)
+            showHidden.Visibility = exCollapsed ? Visibility.Collapsed : Visibility.Visible;
+            exHeaderRow.Children.Add(showHidden);
+            exHeaderRow.PointerPressed += (_, _) => showHidden.Visibility = exBody.Visibility;
         }
-
-        // ── dgVoodoo2 standalone row — DX9 games or already installed ─────────
-        bool isDx9ForDgv = card.GraphicsApi == GraphicsApiType.DirectX9;
-        // dgvInstalled already computed above for the summary
-        if (isDx9ForDgv || dgvInstalled)
-        {
-            if (!card.IsDxvkToggleVisible) // Show separator only if DXVK row wasn't shown
-                exBody.Children.Add(MakeExtrasSeparator(L("API Upgrades")));
-            __t0 = __exSw.ElapsedMilliseconds;
-            BuildDgVoodooRow(card, exBody);
-            CrashReporter.Log($"[BuildExtrasSection] DgVoodooRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
-        }
-
-        // ── Other: the user's own DLLs from Custom\DLLs\ (every game) ─────────
-        exBody.Children.Add(MakeExtrasSeparator(L("Other")));
-        __t0 = __exSw.ElapsedMilliseconds;
-        BuildCustomDllsRow(card, exBody);
-        CrashReporter.Log($"[BuildExtrasSection] CustomDllsRow: {__exSw.ElapsedMilliseconds - __t0}ms '{card.GameName}'");
 
         // Tabs (mockup A): the same rows as one list card
-        if (Layout.IsTabs) Layout.ArrangeExtras(exBody);
+        if (Layout.IsTabs) Layout.ArrangeExtras(exBody, MakeShowHiddenExtrasButton(card));
 
         UpdateOsFeedback(card);
         // Tabs / Spotlight: refresh the tiles. Extras is built last in BuildOverridesPanel, so this

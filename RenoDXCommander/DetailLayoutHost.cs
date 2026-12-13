@@ -170,6 +170,28 @@ internal sealed partial class DetailLayoutHost
     private IEnumerable<string> TabKeys =>
         FixedTabOrder.Where(k => k == OverviewKey || GetContainer(k) != null);
 
+    /// <summary>
+    /// Safe mode: the game's sections and component cards can be read but not changed while its mods are set aside.
+    /// </summary>
+    internal void SetSectionsLocked(bool locked)
+    {
+        if (locked == _sectionsLocked) return;
+        _sectionsLocked = locked;
+        LockSections();
+    }
+
+    private bool _sectionsLocked;
+
+    private void LockSections()
+    {
+        foreach (var element in SectionKeys.Select(GetContainer).Cast<FrameworkElement?>().Append(_overview))
+        {
+            if (element == null) continue;
+            element.IsHitTestVisible = !_sectionsLocked;
+            element.Opacity = _sectionsLocked ? 0.5 : 1;
+        }
+    }
+
     // ── Order ─────────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -190,6 +212,8 @@ internal sealed partial class DetailLayoutHost
         ApplyContainerChrome(tabs);
         SetClassicHeaderVisible(!tabs);
         if (tabs) RefreshHeader();
+        _window.RefreshSafeModeUi(); // the shown game may have changed
+        if (_sectionsLocked) LockSections(); // sections built since
         int start = SectionStartIndex;
 
         var desired = Settings.DetailSectionOrder

@@ -123,6 +123,7 @@ public partial class DetailPanelBuilder
         cog.AddSection(L("Files"));
         cog.AddButtons(cog.MakeOpenFileButton(L("Open dlssg_sm86.ini"), iniPath), cog.MakeOpenFileButton(L("Open log"), logPath));
 
+        AddHideExtraSection(cog, ExtraIds.Dlssg2030);
         await cog.ShowAsync();
     }
 }

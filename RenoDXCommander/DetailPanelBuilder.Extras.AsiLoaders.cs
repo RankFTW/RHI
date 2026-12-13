@@ -165,6 +165,7 @@ public partial class DetailPanelBuilder
             {
                 var cog = new CogDialog("ASI Loader", _window.Content.XamlRoot);
                 cog.AddEmpty();
+                AddHideExtraSection(cog, ExtraIds.AsiLoader);
                 await cog.ShowAsync();
             }
             catch (Exception ex)

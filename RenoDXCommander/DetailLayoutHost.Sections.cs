@@ -78,7 +78,7 @@ internal sealed partial class DetailLayoutHost
     /// name and description, status pill, main button, Info / ⚙ / ✕ in fixed columns. Uses the
     /// controls the Extras row builders made (their 6-column rows: label, status, Info, button, ⚙, ✕).
     /// </summary>
-    internal void ArrangeExtras(StackPanel body)
+    internal void ArrangeExtras(StackPanel body, Button? showHidden)
     {
         var items = body.Children.ToList();
         body.Children.Clear();
@@ -86,7 +86,11 @@ internal sealed partial class DetailLayoutHost
         // Detailed / Compact switch: Compact hides each row's description, requirements and reason lines
         _extrasDetails.Clear();
         _extrasRows.Clear();
-        body.Children.Add(BuildExtrasDensitySwitch());
+        // "Show hidden (N)" beside it, only while the user has hidden components
+        var top = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right };
+        if (showHidden != null) top.Children.Add(showHidden);
+        top.Children.Add(BuildExtrasDensitySwitch());
+        body.Children.Add(top);
         AddListGroups(body, items, L("Loaders and upscalers"), _extrasDetails, _extrasRows);
         ApplyExtrasDensity();
     }
@@ -146,6 +150,13 @@ internal sealed partial class DetailLayoutHost
                 g.Children.Clear(); // free the controls for their new row (WinUI allows one parent)
             var row = MakeListRow(byCol, details);
             if (row == null) { list.Children.Add(g); continue; }
+            if (g.ContextFlyout is { } menu) // right-click: Hide this component / Show again
+            {
+                g.ContextFlyout = null;
+                row.ContextFlyout = menu;
+                row.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                row.Opacity = g.Opacity; // a hidden component is shown faded
+            }
             rows.Add(row);
             rowsOut.Add(row);
             list.Children.Add(row);

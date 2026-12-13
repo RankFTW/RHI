@@ -412,7 +412,7 @@ public partial class MainViewModel
             {
                 var expectedFile = record.AddonFileName;
                 if (!string.IsNullOrEmpty(expectedFile)
-                    && File.Exists(Path.Combine(installPath, expectedFile)))
+                    && SafeModeService.ExistsOrAside(Path.Combine(installPath, expectedFile)))
                 {
                     addonOnDisk = expectedFile;
                 }
@@ -471,7 +471,7 @@ public partial class MainViewModel
                 };
                 _installer.SaveRecordPublic(record);
             }
-            else if (addonOnDisk == null && record != null)
+            else if (addonOnDisk == null && record != null && !SafeModeService.Default.IsActive(installPath))
             {
                 // DB record exists but addon file is no longer on disk — user manually removed it.
                 // Remove the stale record so the card shows Available rather than Installed.
@@ -662,7 +662,7 @@ public partial class MainViewModel
             // This handles the case where the user manually deleted files without using RDXC.
             // Exception: WindowsApps games pending auto-reinstall — keep the record so the card
             // still shows as installed and the reinstall can proceed.
-            if (rsRec != null && !File.Exists(Path.Combine(rsRec.InstallPath, rsRec.InstalledAs)))
+            if (rsRec != null && !SafeModeService.ExistsOrAside(Path.Combine(rsRec.InstallPath, rsRec.InstalledAs)))
             {
                 _auxInstaller.RemoveRecord(rsRec);
                 rsRec = null;
@@ -1133,7 +1133,7 @@ public partial class MainViewModel
                             _auxInstaller.MoveRecordPath(dcRec, installPath);
                         }
 
-                        if (dcRec != null && File.Exists(Path.Combine(dcRec.InstallPath, dcRec.InstalledAs)))
+                        if (dcRec != null && SafeModeService.ExistsOrAside(Path.Combine(dcRec.InstallPath, dcRec.InstalledAs)))
                         {
                             newCard.DcStatus = GameStatus.Installed;
                             newCard.DcInstalledFile = dcRec.InstalledAs;
@@ -1203,7 +1203,7 @@ public partial class MainViewModel
                     osRec = null;
                 }
 
-                if (osRec != null && File.Exists(Path.Combine(osRec.InstallPath, osRec.InstalledAs)))
+                if (osRec != null && SafeModeService.ExistsOrAside(Path.Combine(osRec.InstallPath, osRec.InstalledAs)))
                 {
                     newCard.OsStatus = GameStatus.Installed;
                     newCard.OsInstalledFile = osRec.InstalledAs;

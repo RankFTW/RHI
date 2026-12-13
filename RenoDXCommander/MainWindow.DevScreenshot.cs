@@ -312,6 +312,16 @@ public sealed partial class MainWindow
             else OsCogButton_Click(stand, new RoutedEventArgs());
             waitMs = Math.Max(waitMs, 3000);
         }
+        if (Opt("hideextras") is { } hideIds) _detailPanelBuilder.PreviewHiddenExtras(hideIds, Opt("showhidden") != null);
+        // The "Global + Select" pickers; close=dialogs leaves the game as it was
+        if (ViewModel.SelectedGame is { } pickCard && Opt("open") is { } picker
+            && (picker.Equals("shaderpick", StringComparison.OrdinalIgnoreCase) || picker.Equals("addonpick", StringComparison.OrdinalIgnoreCase)))
+        {
+            _ = picker.Equals("shaderpick", StringComparison.OrdinalIgnoreCase)
+                ? _detailPanelBuilder.ApplyShaderModeAsync(pickCard, pickCard.GameName, ReShadeModes.GlobalSelectLabel)
+                : _detailPanelBuilder.ApplyAddonModeAsync(pickCard, pickCard.GameName, ReShadeModes.GlobalSelectLabel);
+            waitMs = Math.Max(waitMs, 4000);
+        }
         if (string.Equals(Opt("open"), "gamerefresh", StringComparison.OrdinalIgnoreCase)) _ = AskFullRefreshGameAsync(ViewModel.SelectedGame);
         if (string.Equals(Opt("open"), "gamerefreshrun", StringComparison.OrdinalIgnoreCase) && ViewModel.SelectedGame is { } refreshCard)
         {

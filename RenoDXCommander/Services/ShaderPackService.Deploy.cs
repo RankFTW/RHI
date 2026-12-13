@@ -285,13 +285,13 @@ public partial class ShaderPackService
     /// <summary>
     /// Synchronises the game-local reshade-shaders folder to match the current selection.
     /// Null/empty selection → remove managed shaders and restore originals.
-    /// Custom shader sentinel → deploy from user-managed custom directories.
+    /// Custom shader sentinel → the user-managed custom directories (packs beside it are deployed as well).
     /// Non-empty selection → prune unselected pack files and deploy selected packs.
     /// </summary>
     public void SyncGameFolder(string gameDir, IEnumerable<string>? selectedPackIds = null,
         Dictionary<string, HashSet<string>>? fileExclusions = null)
     {
-        if (!GameFolderExists(gameDir, "SyncGameFolder")) return;
+        if (!GameFolderExists(gameDir, "SyncGameFolder") || SafeModeService.ShouldSkip(gameDir, "Shader sync")) return;
         // Shaders a component needs in this game whatever the shader selection (GITC Uplift)
         IReadOnlyList<(string Rel, string Source)> extras = Array.Empty<(string, string)>();
         try { extras = ExtraGameFiles?.Invoke(gameDir) ?? extras; }
@@ -321,22 +321,23 @@ public partial class ShaderPackService
         // writes when nothing changed.
         selectedPackIds ??= Array.Empty<string>();
         var plan = new ShaderFolderPlan();
-        if (!selectedPackIds.Any()) { /* only the extras below */ }
-        else if (selectedPackIds.Contains(CustomShaderSentinel))
-        {
-            // Custom shader source: the user's Custom\Shaders and Custom\Textures folders.
-            Directory.CreateDirectory(CustomShadersDir);
-            Directory.CreateDirectory(CustomTexturesDir);
-            AddCustomFiles(plan, excludedLeafNames: null);
-        }
-        else
+        if (selectedPackIds.Any())
         {
             bool IsCustomFilePack(string id) => id.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase)
                                              || id.StartsWith(CustomFilePackId + "_", StringComparison.OrdinalIgnoreCase);
-            var normalPacks = selectedPackIds.Where(id => !IsCustomFilePack(id)).ToList();
+            bool allCustom = selectedPackIds.Contains(CustomShaderSentinel);
+            var normalPacks = selectedPackIds.Where(id => id != CustomShaderSentinel && !IsCustomFilePack(id)).ToList();
             if (normalPacks.Count > 0)
                 AddPackFiles(plan, normalPacks, fileExclusions);
-            if (selectedPackIds.Any(IsCustomFilePack))
+            if (allCustom)
+            {
+                // Custom shader source: the user's Custom\Shaders and Custom\Textures folders, whole. Packs can be in the
+                // selection too ("Global + Select" on top of global custom shaders); the user's own files win.
+                Directory.CreateDirectory(CustomShadersDir);
+                Directory.CreateDirectory(CustomTexturesDir);
+                AddCustomFiles(plan, excludedLeafNames: null);
+            }
+            else if (selectedPackIds.Any(IsCustomFilePack))
                 AddCustomFiles(plan, CustomFileExclusions(fileExclusions));
         }
 

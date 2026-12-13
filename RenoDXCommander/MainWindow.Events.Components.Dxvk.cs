@@ -194,6 +194,7 @@ public sealed partial class MainWindow
 
             AddUpdateAllSection(cog, card, UpdateAllComponent.Dxvk);
 
+            _detailPanelBuilder?.AddHideExtraSection(cog, ExtraIds.Dxvk);
             await cog.ShowAsync();
         }
         catch (Exception ex)

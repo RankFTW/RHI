@@ -166,6 +166,7 @@ public partial class DetailPanelBuilder
             {
                 var cog = new CogDialog("MFG Unlock", _window.Content.XamlRoot);
                 BuildMfgAdaCogContent(cog, card);
+                AddHideExtraSection(cog, ExtraIds.MfgUnlock);
                 await cog.ShowAsync();
             }
             catch (Exception ex)

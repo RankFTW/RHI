@@ -149,7 +149,7 @@ internal sealed partial class DetailLayoutHost
 
         var grid = new AutoFitGrid { MinColumnWidth = thumb, ColumnSpacing = 8, RowSpacing = 8, StretchFewItems = false };
         double aspect = ScreenAspect();
-        int decode = (int)Math.Ceiling(320 * Math.Max(1, _window.LayoutRoot.XamlRoot?.RasterizationScale ?? 1));
+        int decode = (int)Math.Ceiling(320 * Math.Max(1, _window.LayoutRoot?.XamlRoot?.RasterizationScale ?? 1));
         foreach (var shot in shots) grid.Children.Add(MakeShotThumb(card, shot, aspect, decode, thumb));
         _shotCardBody.Children.Add(grid);
     }

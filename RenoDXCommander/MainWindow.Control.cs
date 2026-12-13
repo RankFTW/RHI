@@ -69,6 +69,15 @@ public sealed partial class MainWindow
             return ControlErrors.UnknownCommand(request.Command);
         if (ControlLoading)
             return ControlErrors.Loading();
+        if (SafeModeService.Default.AnyActive && !ControlCommands.WorksInSafeMode(command))
+        {
+            // A request for another game goes ahead; one for every game, or for the game whose mods are set aside, waits
+            var others = !string.IsNullOrWhiteSpace(request.Game)
+                && ControlCommands.FindGame(ViewModel.AllCards, request, out var target0) == null
+                && !SafeModeService.Default.IsActive(target0.InstallPath);
+            if (!others || command == "refresh")
+                return ControlErrors.SafeMode(SafeModeService.Default.GetAll().Select(g => g.GameName));
+        }
         if (IsExpandedGameCommand(command))
             return await RunExpandedGameControlRequestAsync(command, request);
         if (IsSettingsGameCommand(command))

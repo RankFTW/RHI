@@ -43,13 +43,16 @@ public static class AddonPopupHelper
     /// <summary>
     /// Shows the per-game addon selection popup.
     /// Returns the list of enabled addon package names, or null if cancelled.
+    /// <paramref name="locked"/> addons are shown on and can't be changed ("Global + Select": the global addons, null in
+    /// every other mode); they aren't in the returned list.
     /// </summary>
     public static async Task<List<string>?> ShowAsync(
         XamlRoot xamlRoot,
         IAddonPackService addonPackService,
         List<string>? currentSelection,
         PopupContext context,
-        string? installPath = null)
+        string? installPath = null,
+        IReadOnlyCollection<string>? locked = null)
     {
         var availableAddons = addonPackService.AvailablePacks
             .Where(IsOffered)
@@ -83,11 +86,15 @@ public static class AddonPopupHelper
 
         var selected = new HashSet<string>(currentSelection ?? [], StringComparer.OrdinalIgnoreCase);
 
+        var lockedNames = new HashSet<string>(locked ?? [], StringComparer.OrdinalIgnoreCase);
+        selected.UnionWith(lockedNames);
+
         var layout = AddonPickerUi.Build(
             availableAddons,
             addonPackService,
             entry => selected.Contains(entry.PackageName),
-            "");
+            "",
+            note: locked == null ? null : L("The greyed-out addons are the global ones. This game gets them plus what you turn on here."));
 
         foreach (var handle in layout.Cards)
         {
@@ -121,6 +128,13 @@ public static class AddonPopupHelper
                     : extrasInstalledConflict
                     ? L("MFG Unlock is installed from the Extras section. Remove it there to change it here.")
                     : L("Disable {0} first to enable this addon.", mutualExclusivePeer));
+            }
+
+            bool isLocked = lockedNames.Contains(entry.PackageName);
+            if (isLocked)
+            {
+                h.Toggle.IsEnabled = false;
+                h.Card.Opacity = ShaderPopupHelper.LockedOpacity;
             }
 
             h.Toggle.Toggled += async (_, _) =>
@@ -190,7 +204,7 @@ public static class AddonPopupHelper
             {
                 h.Toggle.IsEnabled = false;
                 h.StatusText.Visibility = Visibility.Visible;
-                var capturedPeerBlocked = peerIsSelected;
+                var capturedPeerBlocked = peerIsSelected || isLocked;
                 _ = Task.Run(async () =>
                 {
                     try
@@ -234,7 +248,7 @@ public static class AddonPopupHelper
         var confirmed = new List<string>();
         foreach (var h in layout.Cards)
         {
-            if (h.Toggle.IsOn)
+            if (h.Toggle.IsOn && !lockedNames.Contains(h.Entry.PackageName))
                 confirmed.Add(h.Entry.PackageName);
         }
         return confirmed;

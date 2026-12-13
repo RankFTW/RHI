@@ -621,6 +621,7 @@ public partial class DetailPanelBuilder
 
                 cog.AddButtons(cog.MakeButton(L("Open GitHub page"), CogButtonKind.Secondary,
                     async () => { await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/dashdogy/MFG-Unlocker")); }));
+                AddHideExtraSection(cog, ExtraIds.UniversalMfg);
                 await cog.ShowAsync();
             }
             catch (Exception ex)

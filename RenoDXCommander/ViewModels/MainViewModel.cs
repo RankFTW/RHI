@@ -404,43 +404,6 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Resolves the effective shader pack selection for a game.
-    /// Priority chain: per-game Custom → per-game Select → global custom → global packs.
-    /// </summary>
-    internal IEnumerable<string>? ResolveShaderSelection(string gameName, string? shaderModeOverride, string store = "")
-    {
-        // 0. Per-game "Off" mode → null (removes managed shaders)
-        if (string.Equals(shaderModeOverride, "Off", StringComparison.OrdinalIgnoreCase))
-            return null;
-
-        // 1. Per-game "Custom" mode → custom shader sentinel
-        if (string.Equals(shaderModeOverride, "Custom", StringComparison.OrdinalIgnoreCase))
-            return new[] { ShaderPackService.CustomShaderSentinel };
-
-        // 2. Per-game "Select" mode → per-game pack selection (try composite key first, fallback to name-only)
-        if (string.Equals(shaderModeOverride, "Select", StringComparison.OrdinalIgnoreCase))
-        {
-            var compositeKey = GameKey.From(gameName, store).ToKey();
-            if (_gameNameService.PerGameShaderSelection.TryGetValue(compositeKey, out var perGameSel)
-                || _gameNameService.PerGameShaderSelection.TryGetValue(gameName, out perGameSel))
-                return perGameSel;
-        }
-
-        // 0b. Global "Off" mode — only applies when there is no active per-game override.
-        // Per-game Custom/Select (steps 1 & 2 above) are honoured even when global is Off.
-        // A per-game mode of "Global" (null/missing) means "inherit from global", so global Off wins.
-        if (_settingsViewModel.GlobalShadersOff)
-            return null;
-
-        // 3. Global UseCustomShaders enabled → custom shader sentinel
-        if (_settingsViewModel.UseCustomShaders)
-            return new[] { ShaderPackService.CustomShaderSentinel };
-
-        // 4. Fallback → global pack selection
-        return _settingsViewModel.SelectedShaderPacks;
-    }
-
-    /// <summary>
     /// Builds the effective screenshot save path for a game based on current settings.
     /// Returns null if no screenshot path is configured.
     /// </summary>

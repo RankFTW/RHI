@@ -183,7 +183,7 @@ public static partial class McpServer
             ("legacy-version", "string", "Version for channel legacy / legacy-no-addons", false),
             ("custom-file", "string", "DLL from RHI's custom ReShade folder, for channel custom", false),
             ("dll-name", "string", "ReShade's file name in the game folder, or 'default'", false),
-            ("shaders", "string", "'global', 'custom', 'off', or shader pack IDs separated by commas", false),
+            ("shaders", "string", "'global', 'custom', 'off', shader pack IDs separated by commas (only these), or 'global+id1,id2' (the global packs plus these)", false),
             ("preset-shaders", "boolean", "With presets: also install the shader packs they need", false),
             ("ini", "string", "File from RHI's reshade-inis folder that replaces the game's ReShade.ini (the old one is kept as ReShade.ini.rhi-backup)", false),
             ("force", "boolean", "Go ahead when the change affects all Vulkan games or removes RenoDX / ReLimiter / Display Commander", false));
@@ -201,9 +201,9 @@ public static partial class McpServer
         var addons = Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
-            ("mode", "string", "'global' (follow RHI's global list), 'select' or 'off'", false),
+            ("mode", "string", "'global' (follow RHI's global list), 'select' (only the listed add-ons), 'global+select' (the global list plus the listed ones) or 'off'", false),
             ("force", "boolean", "Skip the VAC confirmation", false));
-        AddListProperty(addons, "select", "Names of the add-ons this game gets; switches it to select mode");
+        AddListProperty(addons, "select", "Names of the add-ons this game gets; without mode it switches to select mode");
         yield return Tool("rhi_addons", "Read or set which ReShade add-ons (.addon64 / .addon32) a game gets. Without options it lists them.", addons);
         var config = Schema(
             ("component", "string", "relimiter, display-commander, optiscaler, bfi-presenter, 20-30-fg-unlock or hsf", true),

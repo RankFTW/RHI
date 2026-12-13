@@ -278,6 +278,7 @@ public partial class DetailPanelBuilder
             cog.MakeButton(L("Settings guide"), CogButtonKind.Secondary, async () => { await Windows.System.Launcher.LaunchUriAsync(new Uri(BfiPresenterService.SettingsGuideUrl)); }),
             cog.MakeButton(L("Tested games"), CogButtonKind.Secondary, async () => { await Windows.System.Launcher.LaunchUriAsync(new Uri(BfiPresenterService.TestedGamesUrl)); }));
 
+        AddHideExtraSection(cog, ExtraIds.BfiPresenter);
         await cog.ShowAsync();
     }
 

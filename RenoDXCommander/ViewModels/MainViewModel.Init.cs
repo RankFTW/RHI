@@ -23,7 +23,7 @@ public partial class MainViewModel
         catch (OperationCanceledException) when (_backgroundStopped) { return; }
         try
         {
-            if (!_backgroundStopped) await operation();
+            if (!_backgroundStopped && !ScanWaitsForSafeMode()) await operation();
         }
         finally { _libraryOperationGate.Release(); }
     }
@@ -988,24 +988,8 @@ public partial class MainViewModel
                         .Where(card => card.RequiresVulkanInstall
                             ? VulkanFootprintService.Exists(card.InstallPath)
                             : card.RsStatus == GameStatus.Installed || card.RsStatus == GameStatus.UpdateAvailable)
-                        .Select(card =>
-                        {
-                            // Skip addon deployment for normal ReShade games (Req 3.1, 3.2)
-                            if (card.UseNormalReShade)
-                            {
-                                return Task.Run(() => _addonPackService.DeployAddonsForGame(
-                                    card.GameName, card.InstallPath, card.Is32Bit,
-                                    useGlobalSet: true, perGameSelection: new List<string>()));
-                            }
-
-                            string addonMode = GetPerGameAddonMode(card.GameName, card.Source ?? "");
-                            bool useGlobalSet = addonMode != "Select";
-                            List<string>? selection = useGlobalSet
-                                ? _settingsViewModel.EnabledGlobalAddons
-                                : (_gameNameService.PerGameAddonSelection.TryGetValue(GameKey.FromCard(card.GameName, card.Source).ToKey(), out var sel) ? sel : null);
-                            return Task.Run(() => _addonPackService.DeployAddonsForGame(
-                                card.GameName, card.InstallPath, card.Is32Bit, useGlobalSet, selection));
-                        });
+                        .Select(card => Task.Run(() => _addonPackService.DeployAddonsForGame(card.GameName, card.InstallPath,
+                            card.Is32Bit, useGlobalSet: true, perGameSelection: ResolveAddonSelection(card))));
                     var copiedPerGame = await Task.WhenAll(addonTasks);
                     _crashReporter.Log($"[MainViewModel.InitializeAsync] SyncAddons: {copiedPerGame.Length} games checked, {copiedPerGame.Sum()} file(s) copied");
                 }

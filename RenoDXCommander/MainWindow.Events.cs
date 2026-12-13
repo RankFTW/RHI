@@ -19,6 +19,7 @@ public sealed partial class MainWindow
 
     private void RefreshButton_Click(object sender, RoutedEventArgs e)
     {
+        if (WaitsForSafeMode()) return;
         if (ShiftHeld())
         {
             _crashReporter.Log("[MainWindow.RefreshButton_Click] User Shift + clicked Refresh");
@@ -34,6 +35,7 @@ public sealed partial class MainWindow
 
     private async void FullRefreshButton_Click(object sender, RoutedEventArgs e)
     {
+        if (WaitsForSafeMode()) return;
         try
         {
             _crashReporter.Log("[MainWindow.FullRefreshButton_Click] User clicked Full Refresh");
@@ -802,8 +804,9 @@ public sealed partial class MainWindow
             menu.Items.Add(notesItem);
         }
 
-        // ── Create Desktop Shortcut ──
+        // ── Safe mode launch, Create Desktop Shortcut ──
         menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(BuildSafeModeItem(card));
         var shortcutItem = new MenuFlyoutItem
         {
             Text = L("Create Desktop Shortcut"),

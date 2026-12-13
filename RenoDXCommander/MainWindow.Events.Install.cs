@@ -19,6 +19,7 @@ public sealed partial class MainWindow
 
     private async void UpdateAllButton_Click(object sender, RoutedEventArgs e)
     {
+        if (WaitsForSafeMode()) return;
         try
         {
             // Build the progress dialog
@@ -678,6 +679,15 @@ public sealed partial class MainWindow
 
     internal async Task LaunchGameAsync(GameCardViewModel card)
     {
+        // Mods still set aside by an earlier safe mode launch come back first
+        if (await PutModsBackForLaunchAsync(card) is { } problem)
+            ShowStatusBarMessage(problem, TimeSpan.FromSeconds(20));
+        else await LaunchGameCoreAsync(card);
+    }
+
+    /// <summary>Launches the game; false when nothing was started.</summary>
+    private async Task<bool> LaunchGameCoreAsync(GameCardViewModel card)
+    {
         try
         {
             var gameName = card.GameName;
@@ -822,7 +832,7 @@ public sealed partial class MainWindow
                     WorkingDirectory = System.IO.Path.GetDirectoryName(userExe) ?? "",
                 });
                 MonitorLaunch(proc, session);
-                return;
+                return true;
             }
 
             // 2. Manifest override (relative path from InstallPath)
@@ -842,7 +852,7 @@ public sealed partial class MainWindow
                         WorkingDirectory = card.InstallPath ?? "",
                     });
                     MonitorLaunch(proc, session);
-                    return;
+                    return true;
                 }
             }
 
@@ -877,7 +887,7 @@ public sealed partial class MainWindow
                     Services.StoreLinkLauncher.Open(steamUri, "MainWindow.LaunchGameAsync");
                 }
                 MonitorLaunch(null, session);
-                return;
+                return true;
             }
 
             // 4. Epic Games Store protocol (skip if args set — protocol doesn't support game args)
@@ -888,7 +898,7 @@ public sealed partial class MainWindow
                 _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via Epic protocol: {epicUri}");
                 Services.StoreLinkLauncher.Open(epicUri, "MainWindow.LaunchGameAsync");
                 MonitorLaunch(null, session);
-                return;
+                return true;
             }
 
             // 5. Xbox / Game Pass — launch via shell:AppsFolder using AUMID
@@ -900,7 +910,7 @@ public sealed partial class MainWindow
                 _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via Xbox AUMID: {card.DetectedGame.XboxAumid}");
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true });
                 MonitorLaunch(null, session);
-                return;
+                return true;
             }
 
             // 6. Direct exe — find the game exe in InstallPath
@@ -931,7 +941,7 @@ public sealed partial class MainWindow
                         WorkingDirectory = installPath,
                     });
                     MonitorLaunch(proc, session);
-                    return;
+                    return true;
                 }
             }
 
@@ -942,10 +952,12 @@ public sealed partial class MainWindow
                 LaunchSessionStore.Default.Add(session);
                 RevertLaunchChanges(session);
             }
+            return false;
         }
         catch (Exception ex)
         {
             _crashReporter.Log($"[MainWindow.LaunchGameAsync] Failed to launch '{card.GameName}' — {ex.Message}");
+            return false;
         }
     }
 

@@ -172,3 +172,6 @@ vngx_dlssnr.dll` version, `NrMethodBlocked`
 - **Tests**: the test project references RHI.Cli with `Aliases="cli"` (both
   assemblies compile `ControlPipe.cs`): `extern alias cli;` in test files that
   use it.
+
+## Safe mode (Dec 2026)
+- `launch "<game>" --safe-mode` (MCP `rhi_launch_game` `safe_mode`), `game mods-back "<game>"` (`rhi_game_config` action `mods-back`), `safeMode` in `status`. While a game is in safe mode, only commands in `ControlCommands.WorksInSafeMode` run for it or for every game; requests for another game go ahead. A new read-only command belongs in that list.

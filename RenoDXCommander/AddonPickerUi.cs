@@ -87,13 +87,15 @@ internal static class AddonPickerUi
 
     /// <summary>
     /// Builds the complete pinned-toolbar + scrollable two-column card grid layout.
-    /// Caller attaches its own Toggle.Toggled handlers to each CardHandle in the returned list.
+    /// Caller attaches its own Toggle.Toggled handlers to each CardHandle in the returned list. <paramref name="note"/> = a
+    /// line under the filters.
     /// </summary>
     internal static PickerLayout Build(
         IReadOnlyList<AddonEntry> entries,
         IAddonPackService addonPackService,
         Func<AddonEntry, bool> isInitiallyEnabled,
-        string toggleTooltip)
+        string toggleTooltip,
+        string? note = null)
     {
         var cards = new List<CardHandle>(entries.Count);
         var sections = new List<(AddonCategory Category, StackPanel SectionPanel, TextBlock HeaderText, List<CardHandle> Items)>();
@@ -175,6 +177,15 @@ internal static class AddonPickerUi
         Grid.SetColumn(summaryText, 1);
         filterRow.Children.Add(summaryText);
         headerStack.Children.Add(filterRow);
+
+        if (!string.IsNullOrEmpty(note))
+            headerStack.Children.Add(new TextBlock
+            {
+                Text = note,
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = Brush(ResourceKeys.TextSecondaryBrush),
+            });
 
         // Subtle divider under toolbar
         headerStack.Children.Add(new Border

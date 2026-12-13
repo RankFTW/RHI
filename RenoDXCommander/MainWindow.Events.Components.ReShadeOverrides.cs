@@ -43,7 +43,7 @@ public sealed partial class MainWindow
                     : L("Graphics API set to {0}.", sel));
                 return Task.FromResult(true);
             },
-            reopenItem: null, closeThenRun: closeThenRun);
+            reopens: null, closeThenRun: closeThenRun);
 
         AddSharedOverrideCombo(cog, N("ReShade channel"),
             N("The ReShade build for this game. Vulkan games share one ReShade, so a change applies to every Vulkan game."),
@@ -55,7 +55,7 @@ public sealed partial class MainWindow
                 if (addonCombo != null) addonCombo.IsEnabled = !card.UseNormalReShade;
                 return ok;
             },
-            reopenItem: "Custom", closeThenRun: closeThenRun);
+            reopens: item => item == "Custom", closeThenRun: closeThenRun);
 
         // Vulkan games load ReShade as a layer, not a DLL in the game folder, so there's no name to change
         ComboBox? dllCombo = null;
@@ -76,7 +76,7 @@ public sealed partial class MainWindow
                     else cog.SetError(L("That name is used by OptiScaler in this game."));
                     return Task.FromResult(ok);
                 },
-                reopenItem: null, closeThenRun: closeThenRun,
+                reopens: null, closeThenRun: closeThenRun,
                 enabled: () => !ViewModel.GetRsAsiMode(gameName, card.Source ?? ""));
         }
         addLoadingRows(dllCombo); // Load ReShade as ASI, right under the DLL name it replaces
@@ -84,28 +84,28 @@ public sealed partial class MainWindow
         // ── Shaders and addons: what ReShade loads ──
         cog.AddSection(L("Shaders and addons"));
         var shaderCombo = AddSharedOverrideCombo(cog, N("Shaders"),
-            N("Global uses the shaders chosen in Settings, Custom your own shader folders, Select picks packs for this game, Off installs none."),
+            N("Global uses the shaders chosen in Settings, Custom your own shader folders, Select picks packs for this game, Global + Select adds packs to the global ones for this game, Off installs none."),
             () => (DetailPanelBuilder.ShaderModeItems, dp.GetShaderModeDisplay(card)),
-            sel => sel == "Select",
+            ReShadeModes.OpensPicker,
             async sel =>
             {
                 bool ok = await dp.ApplyShaderModeAsync(card, gameName, sel);
                 if (ok) dp.QueueOverridesRebuild(gameName);
                 return ok;
             },
-            reopenItem: "Select", closeThenRun: closeThenRun);
+            reopens: ReShadeModes.OpensPicker, closeThenRun: closeThenRun);
 
         addonCombo = AddSharedOverrideCombo(cog, N("Addons"),
-            N("Global uses the addons chosen in Settings, Select picks addons for this game, Off installs none. Needs the addon build of ReShade (any channel except No Addons)."),
+            N("Global uses the addons chosen in Settings, Select picks addons for this game, Global + Select adds addons to the global ones for this game, Off installs none. Needs the addon build of ReShade (any channel except No Addons)."),
             () => (DetailPanelBuilder.AddonModeItems, dp.GetAddonModeDisplay(card)),
-            sel => sel == "Select",
+            ReShadeModes.OpensPicker,
             async sel =>
             {
                 bool ok = await dp.ApplyAddonModeAsync(card, gameName, sel);
                 if (ok) dp.QueueOverridesRebuild(gameName);
                 return ok;
             },
-            reopenItem: "Select", closeThenRun: closeThenRun,
+            reopens: ReShadeModes.OpensPicker, closeThenRun: closeThenRun,
             enabled: () => !card.UseNormalReShade);
 
         var presetBtn = cog.MakeButton(L("Select ReShade Preset"), CogButtonKind.Secondary, async () =>
@@ -147,7 +147,7 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// A cog dropdown whose change runs <paramref name="apply"/> (may open dialogs, may be cancelled). Afterwards the
-    /// dropdown re-reads the saved value, so a cancelled pick goes back by itself. Picking <paramref name="reopenItem"/>
+    /// dropdown re-reads the saved value, so a cancelled pick goes back by itself. Picking an item <paramref name="reopens"/> accepts
     /// while it's already the saved value runs it again (reopens its picker).
     /// <paramref name="label"/> and <paramref name="help"/> are English (pass N("...")): translated here, logged in English.
     /// </summary>
@@ -155,11 +155,11 @@ public sealed partial class MainWindow
         Func<(IList<string> Items, string Selected)> read,
         Func<string, bool> needsDialog,
         Func<string, Task<bool>> apply,
-        string? reopenItem,
+        Func<string, bool>? reopens,
         Action<Func<Task>> closeThenRun,
         Func<bool>? enabled = null)
     {
-        var combo = MakeSharedOverrideCombo(cog, label, read, needsDialog, apply, reopenItem, closeThenRun, enabled);
+        var combo = MakeSharedOverrideCombo(cog, label, read, needsDialog, apply, reopens, closeThenRun, enabled);
         cog.AddRow(L(label), combo, L(help));
         return combo;
     }
@@ -169,7 +169,7 @@ public sealed partial class MainWindow
         Func<(IList<string> Items, string Selected)> read,
         Func<string, bool> needsDialog,
         Func<string, Task<bool>> apply,
-        string? reopenItem,
+        Func<string, bool>? reopens,
         Action<Func<Task>> closeThenRun,
         Func<bool>? enabled = null)
     {
@@ -225,9 +225,9 @@ public sealed partial class MainWindow
         };
         combo.DropDownClosed += async (_, _) =>
         {
-            if (quiet || busy || reopenItem == null) return;
-            if (PickedValue() == reopenItem && read().Selected == reopenItem)
-                await PickAsync(reopenItem);
+            if (quiet || busy || reopens == null) return;
+            if (PickedValue() is { } item && reopens(item) && read().Selected == item)
+                await PickAsync(item);
         };
 
         // Lets another control refresh the list after it changed the saved value (without applying it again)

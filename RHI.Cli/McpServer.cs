@@ -182,7 +182,8 @@ public static partial class McpServer
             }
             case "rhi_launch_game":
                 return Str("game") is { Length: > 0 } g4
-                    ? (new(v, "launch", g4, Str("store")), shortT, null)
+                    ? (new(v, "launch", g4, Str("store"),
+                        Options: Bool("safe_mode") ? new Dictionary<string, string> { ["safe-mode"] = "true" } : null), shortT, null)
                     : (null, shortT, "Missing required argument 'game'.");
             case "rhi_check_updates":
                 return (new(v, "check-updates"), longT, null);
@@ -301,9 +302,10 @@ public static partial class McpServer
                     "unhide" => (new(v, "game-unhide", g12, Str("store")), shortT, null),
                     "pin" => (new(v, "game-pin", g12, Str("store")), shortT, null),
                     "unpin" => (new(v, "game-unpin", g12, Str("store")), shortT, null),
+                    "mods-back" => (new(v, "game-mods-back", g12, Str("store")), shortT, null),
                     "launch-args" => (new(v, "game-launch-args", g12, Str("store"), Value: Str("value"),
                         Options: Bool("clear") ? new Dictionary<string, string> { ["clear"] = "true" } : null), shortT, null),
-                    _ => (null, shortT, "Invalid 'action'. Use: hide, unhide, pin, unpin, launch-args."),
+                    _ => (null, shortT, "Invalid 'action'. Use: hide, unhide, pin, unpin, launch-args, mods-back."),
                 };
             case "rhi_add_game":
             {
@@ -347,9 +349,10 @@ public static partial class McpServer
             ("store", "string", "Optional store", false))),
         Tool("rhi_bulk_install", "Install, update, or reinstall a component or Extra across multiple games (or all games) in one batch without blocking on GUI dialogs. Games needing confirmation are skipped with status='needs_confirmation' and reason unless force=true.", BulkSchema(includeForceAndReinstall: true)),
         Tool("rhi_bulk_uninstall", "Uninstall a component or Extra across multiple games (or all games where it is currently installed) in one batch.", BulkSchema(includeForceAndReinstall: false)),
-        Tool("rhi_launch_game", "Launch a game through RHI (applies display mode, launch args, and session tracking).", Schema(
+        Tool("rhi_launch_game", "Launch a game through RHI (applies display mode, launch args, and session tracking). safe_mode starts it without the mods RHI installed; they come back when the game closes.", Schema(
             ("game", "string", "Game name", true),
-            ("store", "string", "Optional store", false))),
+            ("store", "string", "Optional store", false),
+            ("safe_mode", "boolean", "Launch without mods, to see whether one of them causes a problem", false))),
         Tool("rhi_check_updates", "Check for component and mod updates across the library.", Schema()),
         Tool("rhi_update", "Update all outdated components on one game or across the entire library.", Schema(
             ("game", "string", "Game name (omit when all=true)", false),
@@ -430,8 +433,8 @@ public static partial class McpServer
             ("store", "string", "Optional store", false))),
         Tool("rhi_driver_status", "Show installed vs. latest NVIDIA driver version and release notes URL.", Schema(
             ("refresh", "boolean", "If true, force a fresh lookup from NVIDIA", false))),
-        Tool("rhi_game_config", "Hide/unhide, pin/unpin, or read/set/clear launch arguments for a game.", Schema(
-            ("action", "string", "One of: hide, unhide, pin, unpin, launch-args", true),
+        Tool("rhi_game_config", "Hide/unhide, pin/unpin, or read/set/clear launch arguments for a game; mods-back ends a safe mode launch by hand.", Schema(
+            ("action", "string", "One of: hide, unhide, pin, unpin, launch-args, mods-back", true),
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("value", "string", "Launch arguments to set (for action='launch-args')", false),

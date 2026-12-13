@@ -447,6 +447,7 @@ public partial class DetailPanelBuilder
                 async () => { await Windows.System.Launcher.LaunchUriAsync(new Uri(HsfService.ReleasesPage)); }),
             cog.MakeOpenFileButton(L("Open HSF.ini"), isInstalled ? Path.Combine(addonDir, HsfService.IniName) : null),
             cog.MakeOpenFileButton(L("Open helper log"), isInstalled ? Path.Combine(addonDir, HsfService.StreamlineFolder, "hsf_dlssg.log") : null));
+        AddHideExtraSection(cog, ExtraIds.Hsf);
         await cog.ShowAsync();
     }
 }

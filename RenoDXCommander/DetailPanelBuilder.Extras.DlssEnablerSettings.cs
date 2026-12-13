@@ -115,6 +115,7 @@ public partial class DetailPanelBuilder
                 new[] { "Tilde", "F9", "F10", "F11", "F12" }, "Tilde"));
 
         cog.AddButtons(cog.MakeOpenFileButton(L("Open dlss-enabler.ini"), canEdit ? cfgPath : null));
+        AddHideExtraSection(cog, ExtraIds.DlssEnabler);
         await cog.ShowAsync();
     }
 }

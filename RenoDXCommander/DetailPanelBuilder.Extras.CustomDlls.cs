@@ -448,6 +448,7 @@ public partial class DetailPanelBuilder
 
         cog.AddNote(L("RHI only copies the DLL. Settings files the mod writes beside it (for example Special K's dxgi.ini) "
             + "are never deleted, also not when the DLL is removed."));
+        AddHideExtraSection(cog, ExtraIds.CustomDlls);
         await cog.ShowAsync();
     }
 

@@ -620,12 +620,17 @@ internal sealed class CogDialog
     /// layout can host them (<see cref="EmbeddedShow"/>), otherwise as a dialog through
     /// <see cref="DialogService.ShowSafeAsync"/>. Completes when they're closed; Primary means Apply.
     /// </summary>
-    public Task<ContentDialogResult> ShowAsync(FrameworkElement? footer = null)
+    public async Task<ContentDialogResult> ShowAsync(FrameworkElement? footer = null)
     {
         _footer = footer ?? _footer;
-        if (EmbeddedShow?.Invoke(this) is { } embedded) return embedded;
-        return DialogService.ShowSafeAsync(Dialog ?? Build(_footer));
+        var result = EmbeddedShow?.Invoke(this) is { } embedded ? await embedded
+            : await DialogService.ShowSafeAsync(Dialog ?? Build(_footer));
+        Closed?.Invoke();
+        return result;
     }
+
+    /// <summary>The settings were closed, in any host. For changes that rebuild the row the ⚙ is in.</summary>
+    internal event Action? Closed;
 
     /// <summary>Closes the settings if they're open (e.g. before reopening them with fresh content).</summary>
     public void Hide()

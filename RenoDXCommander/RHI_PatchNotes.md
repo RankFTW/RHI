@@ -5,9 +5,20 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.10 Beta 5
+## v2.9.6.10 Beta 6
 
 ### New
+- **Launch in safe mode.** Find out whether a mod is causing a problem without uninstalling anything. Choose **Launch in safe mode (no mods)** in the drop-down beside **Launch**, or by right-clicking the game.
+  - RHI sets its mods for that game aside, puts the game's own files back, and starts it. When the game closes, the mods come back by themselves.
+  - HDR, resolution and launch arguments still apply. Shaders, presets and settings aren't touched.
+  - A bar at the bottom shows which game is in safe mode, with **Put mods back** in case the game doesn't start.
+  - Also in RHI.Cli (`launch "<game>" --safe-mode`) and the MCP server.
+- **Global + Select for shaders and addons.** A game can now use your global shaders or addons plus extra ones you pick just for that game. Choose **Global + Select** in the game's ReShade cog, under **Shaders and addons**.
+  - The global ones are greyed out in the picker, and the game follows any later change you make to them.
+  - Also in RHI.Cli (`reshade-settings "<game>" --shaders global+id1,id2` and `addons "<game>" --mode global+select --select "A;B"`) and the MCP server.
+- **Hide components you don't use from Extras.** Turn on **Hide this component** in a component's cog, or right-click its row. It's then left out of Extras for all games.
+  - **Show hidden**, at the top of Extras, lists them with a **Show again** button.
+  - Where a hidden component is installed it still shows, so you can update or remove it.
 - **Uninstall games from RHI.** Right-click a game and choose **Uninstall game…**. RHI uninstalls the game and its components, takes it off the list and moves the game folder to the Recycle Bin.
   - **Steam, GOG and Xbox** games are uninstalled without another question from the store. Steam closes while RHI does it and then opens again; tick **Let Steam uninstall it instead** if you'd rather have Steam do it.
   - **Epic, EA app, Ubisoft Connect, Battle.net and Rockstar** open their own uninstaller, and nothing changes if you cancel there. RHI cleans up once the game is gone. Games you added yourself work too if they have an uninstaller.
@@ -78,6 +89,7 @@
 - **HSF 0.12 no longer needs Universal MFG Unlocker.** HSF now unlocks RTX 20, 30 and 40 cards by itself (experimental), and its XeMFG engine runs 2x to 6x on its own. Installing HSF no longer asks about the unlocker, and the HSF ⚙ and tooltips match. You can still add the unlocker from its own row in **Extras**; HSF then leaves the job to it.
 
 ### Bug Fixes
+- Fixed games with **Addons** set to **Off** in their ReShade cog getting your global addons back every time RHI started or refreshed.
 - Fixed the **DOF Fix** tile and the **Open config folder** link sometimes missing from a game's page in Spotlight and Tabs when RHI had opened on a game without them.
 - **Drag-and-drop Luma archives bundling dgVoodoo2 now install and stay managed properly.** Luma archives that include dgVoodoo2 (`dgVoodoo.conf` + `d3d9.dll` / `d3d8.dll`, such as *Tales from the Borderlands*) previously skipped extracting dgVoodoo2's `d3d9.dll` and failed to install ReShade because auto-detect tried `d3d9.dll` instead of `dxgi.dll`. RHI now extracts and tracks the archive's bundled dgVoodoo2 files as-is and installs/manages ReShade as `dxgi.dll` (and keeps using `dxgi.dll` on future ReShade updates).
 - Fixed some per-game settings (ReShade channel, shaders, add-ons, presets, graphics API, bitness) being applied to the wrong copy when you own the same game in two stores.

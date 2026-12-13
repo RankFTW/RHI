@@ -17,6 +17,7 @@ public sealed partial class MainWindow
 
     private void ScanGameChanges()
     {
+        if (SafeModeService.Default.AnyActive) return; // mods set aside aren't removed ones
         if (_changeScanRunning || IsShuttingDown || !ViewModel.HasInitialized || ViewModel.IsLoading) return;
         var looks = new List<(GameChangeLog.Look Look, string Folder, int? SteamId, string? Epic)>();
         foreach (var card in ViewModel.AllCards.ToList())

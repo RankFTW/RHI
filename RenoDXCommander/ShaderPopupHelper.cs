@@ -20,12 +20,16 @@ public static partial class ShaderPopupHelper
     /// Shows the shader selection popup.
     /// Returns the list of selected pack IDs, or null if cancelled.
     /// Persists per-file exclusions as a side effect on confirm.
+    /// <paramref name="locked"/> packs are shown ticked and can't be changed ("Global + Select": the global packs); they
+    /// aren't in the returned list. <paramref name="note"/> is a line above the packs.
     /// </summary>
     public static async Task<List<string>?> ShowAsync(
         XamlRoot xamlRoot,
         IShaderPackService shaderPackService,
         List<string>? currentSelection,
-        PopupContext context)
+        PopupContext context,
+        IReadOnlyCollection<string>? locked = null,
+        string? note = null)
     {
         var packs = shaderPackService.AvailablePacks;
         var primaryButtonText = context == PopupContext.Global ? L("Deploy") : L("Confirm");
@@ -56,6 +60,8 @@ public static partial class ShaderPopupHelper
         }
 
         var selected = new HashSet<string>(currentSelection ?? [], StringComparer.OrdinalIgnoreCase);
+        var lockedIds = new HashSet<string>(locked ?? [], StringComparer.OrdinalIgnoreCase);
+        selected.UnionWith(lockedIds);
 
         // Pre-compute pack cache state and exclusions using async methods to avoid
         // blocking on _settingsLock while a shader pack download is in progress.
@@ -169,6 +175,15 @@ public static partial class ShaderPopupHelper
         topButtonRow.Children.Add(searchBox);
 
         panel.Children.Add(topButtonRow);
+        if (!string.IsNullOrEmpty(note))
+            panel.Children.Add(new TextBlock
+            {
+                Text         = note,
+                FontSize     = 12,
+                TextWrapping = TextWrapping.Wrap,
+                Margin       = new Thickness(2, -4, 0, 4),
+                Foreground   = Brush(ResourceKeys.TextSecondaryBrush),
+            });
         var selectionSummary = new TextBlock
         {
             FontSize   = 12,
@@ -353,7 +368,7 @@ public static partial class ShaderPopupHelper
                 checkBoxes.Add((folderId, folderPackCb));
                 packRows.Add((folderId, folderName, folderPackCb, folderSubPanel));
 
-                customGrid.Children.Add(MakePackCard(folderPackCb, folderSubPanel));
+                customGrid.Children.Add(MakePackCard(folderPackCb, folderSubPanel, lockedIds.Contains(folderId)));
             }
         }
 
@@ -510,7 +525,7 @@ public static partial class ShaderPopupHelper
                     {
                         var depBox = checkBoxes.FirstOrDefault(c =>
                             c.Id.Equals(reqId, StringComparison.OrdinalIgnoreCase)).Box;
-                        if (depBox != null && depBox.IsChecked != true)
+                        if (depBox is { IsEnabled: true } && depBox.IsChecked != true)
                             depBox.IsChecked = true;
                     }
 
@@ -542,7 +557,7 @@ public static partial class ShaderPopupHelper
                 checkBoxes.Add((id, packCb));
                 packRows.Add((id, displayName, packCb, fileSubPanel));
                 categoryPackIds.Add(id);
-                categoryGrid.Children.Add(MakePackCard(packCb, fileCbList.Count > 0 ? fileSubPanel : null));
+                categoryGrid.Children.Add(MakePackCard(packCb, fileCbList.Count > 0 ? fileSubPanel : null, lockedIds.Contains(id)));
 
                 // ── Wire file checkbox Checked/Unchecked → update pack tri-state
                 if (fileCbList.Count > 0)
@@ -582,6 +597,16 @@ public static partial class ShaderPopupHelper
         // If no Extra group existed (all packs are Essential/Recommended), inject Custom at the end
         BuildCustomShaderSection();
 
+        // The global packs of a "Global + Select" game: ticked, not changeable (their files neither)
+        foreach (var (id, box) in checkBoxes)
+        {
+            if (!lockedIds.Contains(id)) continue;
+            box.IsEnabled = false;
+            if (fileCheckBoxes.TryGetValue(id, out var lockedFiles))
+                foreach (var (_, fcb) in lockedFiles)
+                    fcb.IsEnabled = false;
+        }
+
         // "N selected" on each category heading and at the top, kept up to date in O(P)
         var checkBoxById = new Dictionary<string, CheckBox>(checkBoxes.Count, StringComparer.OrdinalIgnoreCase);
         foreach (var (id, box) in checkBoxes) checkBoxById[id] = box;
@@ -615,11 +640,12 @@ public static partial class ShaderPopupHelper
             profileLoading = true;
             try
             {
-                foreach (var (_, box) in checkBoxes)
-                    box.IsChecked = false;
-                foreach (var (_, fcList) in fileCheckBoxes)
-                    foreach (var (_, fcb) in fcList)
-                        fcb.IsChecked = false;
+                foreach (var (id, box) in checkBoxes)
+                    if (!lockedIds.Contains(id)) box.IsChecked = false;
+                foreach (var (id, fcList) in fileCheckBoxes)
+                    if (!lockedIds.Contains(id))
+                        foreach (var (_, fcb) in fcList)
+                            fcb.IsChecked = false;
                 foreach (var (pid, sp) in fileSubPanels)
                 {
                     sp.Visibility = Visibility.Collapsed;
@@ -826,6 +852,7 @@ public static partial class ShaderPopupHelper
 
                 foreach (var (id, box) in checkBoxes)
                 {
+                    if (lockedIds.Contains(id)) continue;
                     bool isSelected = profileSelected.Contains(id);
 
                     // Determine file-level state
@@ -1403,7 +1430,7 @@ public static partial class ShaderPopupHelper
 
         foreach (var (id, box) in checkBoxes)
         {
-            if (box.IsChecked == false) continue;
+            if (box.IsChecked == false || lockedIds.Contains(id)) continue;
             confirmed.Add(id);
 
             if (!fileCheckBoxes.TryGetValue(id, out var fcList) || fcList.Count == 0)
@@ -1482,6 +1509,7 @@ public static partial class ShaderPopupHelper
                 uncachedPackOwnership.TryGetValue(dep, out depPackId);
 
             if (depPackId == null) continue;
+            if (checkBoxes.Any(c => !c.Box.IsEnabled && c.Id.Equals(depPackId, StringComparison.OrdinalIgnoreCase))) continue; // a locked global pack
 
             var packBox = checkBoxes.FirstOrDefault(c =>
                 c.Id.Equals(depPackId, StringComparison.OrdinalIgnoreCase)).Box;

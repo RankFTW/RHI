@@ -899,6 +899,7 @@ public class AddonPackService : IAddonPackService
     {
         if (CrashReporter.VerboseLogging)
             CrashReporter.Log($"[AddonPackService.DeployAddonsForGame] gameName={gameName}, installPath={installPath}, is32Bit={is32Bit}, useGlobalSet={useGlobalSet}");
+        if (SafeModeService.ShouldSkip(installPath, "Add-on deployment")) return 0;
         int copied = 0;
 
         // 1. Determine active addon selection

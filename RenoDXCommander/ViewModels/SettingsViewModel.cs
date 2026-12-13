@@ -224,6 +224,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _spotlightShelfPlain;
     /// <summary>Extras (Tabs / Spotlight): names and buttons only, no descriptions or requirements.</summary>
     [ObservableProperty] private bool _extrasCompact;
+    /// <summary>Extras components hidden from every game's list (ExtraIds). Where one is installed it still shows.</summary>
+    public HashSet<string> HiddenExtras { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Spotlight banner height set by dragging its bottom edge; 0 = automatic (follows the window width).</summary>
     [ObservableProperty] private double _spotlightHeroHeight;
     /// <summary>Spotlight side panel width in layout units; 0 = automatic (62% of the page, 560-980).</summary>
@@ -611,6 +613,9 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("SpotlightListColumns", out var slcVal) && int.TryParse(slcVal, out var slc)) SpotlightListColumns = Math.Clamp(slc, 1, SpotlightListLayout.MaxColumns);
         if (s.TryGetValue("SpotlightShelfPlain", out var sshpVal)) SpotlightShelfPlain = sshpVal == "true"; // default false (panel colour)
         if (s.TryGetValue("ExtrasCompact", out var excVal)) ExtrasCompact = excVal == "true"; // default false (detailed)
+        HiddenExtras.Clear();
+        if (s.TryGetValue("HiddenExtras", out var hexVal))
+            HiddenExtras.UnionWith((hexVal ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         if (s.TryGetValue("SpotlightHeroHeight", out var shhVal) && double.TryParse(shhVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var shh)) SpotlightHeroHeight = shh;
         if (s.TryGetValue("SpotlightPanelWidth", out var spwVal) && double.TryParse(spwVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var spw)) SpotlightPanelWidth = spw;
         if (s.TryGetValue("PatchNotesFontSize", out var pnfVal) && double.TryParse(pnfVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pnf) && pnf > 0) PatchNotesFontSize = pnf;
@@ -859,6 +864,7 @@ public partial class SettingsViewModel : ObservableObject
         s["SpotlightListColumns"] = SpotlightListColumns.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["SpotlightShelfPlain"] = SpotlightShelfPlain ? "true" : "false";
         s["ExtrasCompact"] = ExtrasCompact ? "true" : "false";
+        s["HiddenExtras"] = string.Join(",", HiddenExtras.OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
         s["SpotlightHeroHeight"] = SpotlightHeroHeight.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
         s["SpotlightPanelWidth"] = SpotlightPanelWidth.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
         s["PatchNotesFontSize"] = PatchNotesFontSize.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);

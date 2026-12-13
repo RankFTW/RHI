@@ -280,8 +280,8 @@ internal sealed partial class DetailLayoutHost
                         : L("No Addons channel · addons off");
                 var channel = vm.GetReShadeChannelOverride(card.GameName, store) ?? Settings.ReShadeChannel;
                 if (string.IsNullOrWhiteSpace(channel)) channel = "Stable";
-                var shaders = vm.GetPerGameShaderMode(card.GameName, store);
-                var addons = vm.GetPerGameAddonMode(card.GameName, store);
+                var shaders = Services.ReShadeModes.Label(vm.GetPerGameShaderMode(card.GameName, store));
+                var addons = Services.ReShadeModes.Label(vm.GetPerGameAddonMode(card.GameName, store));
                 // Saved values are English; English lowercases them mid-sentence, a translation keeps its own casing
                 static string Mode(string v) { var t = L(v); return t == v ? v.ToLowerInvariant() : t; }
                 var line = string.Equals(shaders, addons, StringComparison.OrdinalIgnoreCase)

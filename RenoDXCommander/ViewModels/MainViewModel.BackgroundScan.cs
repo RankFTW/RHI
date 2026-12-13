@@ -245,6 +245,7 @@ public partial class MainViewModel
                                 RequestCardRebuild?.Invoke(sel);
                         });
                     // ASI Loaders that came bundled with a mod: RHI takes them over (mod's copy kept as .original)
+                    if (SafeModeService.Default.AnyActive) return; // a game's ASI Loader is set aside, not gone
                     var adoptedUal = await _ualService.AdoptBundledLoadersAsync(_allCards);
                     if (adoptedUal.Count > 0)
                         DispatcherQueue?.TryEnqueue(() =>
@@ -527,7 +528,7 @@ public partial class MainViewModel
             _ = Task.Run(async () =>
             {
                 if (_backgroundStopped) return;
-                if (_settingsViewModel.DeferUpdatesWhileGaming && IsAnyGameRunningFromRhi)
+                if ((_settingsViewModel.DeferUpdatesWhileGaming && IsAnyGameRunningFromRhi) || SafeModeService.Default.AnyActive)
                 {
                     Interlocked.Exchange(ref _periodicUpdateDeferred, 1);
                     _crashReporter.Log("[RunBackgroundScanAndMergeAsync] Background update check deferred — a game launched through RHI is running");
@@ -788,20 +789,8 @@ public partial class MainViewModel
                             await addonSyncGate.WaitAsync().ConfigureAwait(false);
                             try
                             {
-                                if (card.UseNormalReShade)
-                                {
-                                    return await Task.Run(() => _addonPackService.DeployAddonsForGame(
-                                        card.GameName, card.InstallPath, card.Is32Bit,
-                                        useGlobalSet: true, perGameSelection: new List<string>())).ConfigureAwait(false);
-                                }
-
-                                string addonMode = GetPerGameAddonMode(card.GameName, card.Source ?? "");
-                                bool useGlobalSet = addonMode != "Select";
-                                List<string>? selection = useGlobalSet
-                                    ? _settingsViewModel.EnabledGlobalAddons
-                                    : (_gameNameService.PerGameAddonSelection.TryGetValue(GameKey.FromCard(card.GameName, card.Source ?? "").ToKey(), out var sel) ? sel : null);
-                                return await Task.Run(() => _addonPackService.DeployAddonsForGame(
-                                    card.GameName, card.InstallPath, card.Is32Bit, useGlobalSet, selection)).ConfigureAwait(false);
+                                return await Task.Run(() => _addonPackService.DeployAddonsForGame(card.GameName, card.InstallPath,
+                                    card.Is32Bit, useGlobalSet: true, perGameSelection: ResolveAddonSelection(card))).ConfigureAwait(false);
                             }
                             finally { addonSyncGate.Release(); }
                         });

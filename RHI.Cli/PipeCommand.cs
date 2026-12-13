@@ -73,7 +73,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                 case "--force":
                     extraOpts["force"] = "true";
                     break;
-                case "--reinstall" or "--restart" or "--full" or "--move-mods" or "--uninstall-components" or "--keep-folder" or "--ask-in-steam" or "--preset-shaders"
+                case "--reinstall" or "--restart" or "--full" or "--move-mods" or "--uninstall-components" or "--keep-folder" or "--ask-in-steam" or "--preset-shaders" or "--safe-mode"
                     or "--dry-run" or "--reset" or "--delete":
                     extraOpts[args[i][2..]] = "true";
                     break;
@@ -122,7 +122,10 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
             case "ping" or "list" or "check-updates":
                 return rest.Count == 0 ? new(v, command) : null;
 
-            case "status" or "launch" or "report":
+            case "launch":
+                return rest.Count == 1 ? new(v, command, rest[0], store, Options: options) : null;
+
+            case "status" or "report":
                 return rest.Count == 1 ? new(v, command, rest[0], store) : null;
 
             case "install":
@@ -242,6 +245,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     "unhide" => new(v, "game-unhide", rest[1], store),
                     "pin" => new(v, "game-pin", rest[1], store),
                     "unpin" => new(v, "game-unpin", rest[1], store),
+                    "mods-back" => new(v, "game-mods-back", rest[1], store),
                     "launch-args" => new(v, "game-launch-args", rest[1], store, Value: setValues.LastOrDefault(),
                         Options: flagClear ? new Dictionary<string, string> { ["clear"] = "true" } : null),
                     "remove" => new(v, "game-remove", rest[1], store, Options: options),

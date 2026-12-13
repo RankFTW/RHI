@@ -186,6 +186,7 @@ public sealed partial class MainWindow
 
     private async Task TuneAsync(GameCardViewModel card, TunePreset preset, XamlRoot? xamlRoot)
     {
+        if (WaitsForSafeMode()) return;
         var plan = await PlanTuneAsync(card, preset);
         if (plan.Blocker != null)
         {
@@ -463,6 +464,7 @@ public sealed partial class MainWindow
 
     private async Task UntuneAsync(GameCardViewModel card, TunedGameState st, XamlRoot? xamlRoot)
     {
+        if (WaitsForSafeMode()) return;
         if (card.IsRunning)
         {
             await ShowTuneMessageAsync(L("Can't remove tuning from {0}", card.GameName), L("The game is running. Close it first."), xamlRoot);

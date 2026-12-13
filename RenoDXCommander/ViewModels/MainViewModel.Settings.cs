@@ -1627,48 +1627,20 @@ public partial class MainViewModel
                 var rdx5SvcRef = App.Services.GetRequiredService<Renodx5AddonService>();
                 bool sfWasInstalled = rdx5SvcRef.IsSfInstalledIn(card.InstallPath);
 
-                // Skip addon deployment for normal ReShade games (Req 3.1, 3.2)
-                if (card.UseNormalReShade)
+                // Every managed add-on for this game's mode (empty for Off and for ReShade without add-on support)
+                var selection = ResolveAddonSelection(card);
+                _addonPackService.DeployAddonsForGame(gameName, card.InstallPath, is32Bit, useGlobalSet: true, perGameSelection: selection);
+
+                if (card.UseNormalReShade || GetPerGameAddonMode(gameName, card.Source ?? "") == "Off")
                 {
-                    _addonPackService.DeployAddonsForGame(gameName, card.InstallPath, is32Bit,
-                        useGlobalSet: true, perGameSelection: new List<string>());
                     // Remove DLSS Fix INI settings since no addons are active
-                    ApplyOrRemoveDlssFixIni(card, new List<string>(), true);
+                    ApplyOrRemoveDlssFixIni(card, selection);
                     return;
                 }
-
-                string addonMode = GetPerGameAddonMode(gameName, card.Source ?? "");
-
-                // "Off" mode → deploy with empty list (removes all managed addons)
-                if (addonMode == "Off")
-                {
-                    _addonPackService.DeployAddonsForGame(gameName, card.InstallPath, is32Bit,
-                        useGlobalSet: true, perGameSelection: new List<string>());
-                    // Remove DLSS Fix INI settings since no addons are active
-                    ApplyOrRemoveDlssFixIni(card, new List<string>(), true);
-                    return;
-                }
-
-                bool useGlobalSet = addonMode != "Select";
-
-                List<string>? selection = null;
-                if (useGlobalSet)
-                {
-                    selection = _settingsViewModel.EnabledGlobalAddons;
-                }
-                else
-                {
-                    var key = GameKey.FromCard(gameName, card.Source).ToKey();
-                    _gameNameService.PerGameAddonSelection.TryGetValue(key, out selection);
-                }
-
-                _addonPackService.DeployAddonsForGame(gameName, card.InstallPath, is32Bit,
-                    useGlobalSet, selection);
 
                 // If renodx-dlss5 is in the active selection, ensure nvngx_dlssnr.dll is also present
-                var effectiveSelection = useGlobalSet ? selection : selection;
-                bool rdx5Active = effectiveSelection?.Contains("DLSS5 Tool", StringComparer.OrdinalIgnoreCase) == true
-                               || effectiveSelection?.Contains("RenoDX DLSS5", StringComparer.OrdinalIgnoreCase) == true;
+                bool rdx5Active = selection.Contains("DLSS5 Tool", StringComparer.OrdinalIgnoreCase)
+                               || selection.Contains("RenoDX DLSS5", StringComparer.OrdinalIgnoreCase);
                 if (rdx5Active && !File.Exists(Path.Combine(card.InstallPath, "nvngx_dlssnr.dll")))
                 {
                     _ = Task.Run(async () =>
@@ -1701,7 +1673,7 @@ public partial class MainViewModel
 
                 // If SF variant is in the active selection, co-deploy full DLSS+Streamline stack
                 // If it's NOT active but was previously installed, uninstall to restore .original files
-                bool sfActive = effectiveSelection?.Contains("DLSS Tool (ShortFuse)", StringComparer.OrdinalIgnoreCase) == true;
+                bool sfActive = selection.Contains("DLSS Tool (ShortFuse)", StringComparer.OrdinalIgnoreCase);
                 bool sfInstalled = sfWasInstalled;
                 if (sfActive)
                 {
@@ -1780,7 +1752,7 @@ public partial class MainViewModel
                 }
 
                 // Apply/remove DLSS Fix INI settings based on whether DLSS Fix is now deployed
-                ApplyOrRemoveDlssFixIni(card, selection, useGlobalSet);
+                ApplyOrRemoveDlssFixIni(card, selection);
             }
             catch (Exception ex)
             {
@@ -1793,7 +1765,7 @@ public partial class MainViewModel
     /// Writes or removes [RENODX-DLSSFIX] section and [ADDON] LoadFromDllMain in reshade.ini
     /// based on whether DLSS Fix is deployed and the game has DLSS/Streamline paths detected.
     /// </summary>
-    private void ApplyOrRemoveDlssFixIni(GameCardViewModel card, List<string>? perGameSelection, bool useGlobalSet)
+    private void ApplyOrRemoveDlssFixIni(GameCardViewModel card, List<string> selection)
     {
         if (string.IsNullOrEmpty(card.InstallPath)) return;
 
@@ -1801,13 +1773,7 @@ public partial class MainViewModel
         if (!File.Exists(iniPath)) return;
 
         // Determine if DLSS Fix is in the active addon selection
-        bool dlssFixActive;
-        if (perGameSelection != null)
-            dlssFixActive = perGameSelection.Any(n => n.Contains("DLSS Fix", StringComparison.OrdinalIgnoreCase));
-        else if (useGlobalSet)
-            dlssFixActive = _settingsViewModel.EnabledGlobalAddons?.Any(n => n.Contains("DLSS Fix", StringComparison.OrdinalIgnoreCase)) == true;
-        else
-            dlssFixActive = false;
+        bool dlssFixActive = selection.Any(n => n.Contains("DLSS Fix", StringComparison.OrdinalIgnoreCase));
 
         try
         {
@@ -1912,39 +1878,8 @@ public partial class MainViewModel
 
                     bool is32Bit = card.Is32Bit;
 
-                    // Skip addon deployment for normal ReShade games (Req 3.1, 3.2)
-                    if (card.UseNormalReShade)
-                    {
-                        _addonPackService.DeployAddonsForGame(card.GameName, card.InstallPath, is32Bit,
-                            useGlobalSet: true, perGameSelection: new List<string>());
-                        continue;
-                    }
-
-                    string addonMode = GetPerGameAddonMode(card.GameName, card.Source ?? "");
-
-                    // "Off" mode → deploy with empty list (removes all managed addons)
-                    if (addonMode == "Off")
-                    {
-                        _addonPackService.DeployAddonsForGame(card.GameName, card.InstallPath, is32Bit,
-                            useGlobalSet: true, perGameSelection: new List<string>());
-                        continue;
-                    }
-
-                    bool useGlobalSet = addonMode != "Select";
-
-                    List<string>? selection = null;
-                    if (useGlobalSet)
-                    {
-                        selection = _settingsViewModel.EnabledGlobalAddons;
-                    }
-                    else
-                    {
-                        var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
-                        _gameNameService.PerGameAddonSelection.TryGetValue(key, out selection);
-                    }
-
                     _addonPackService.DeployAddonsForGame(card.GameName, card.InstallPath, is32Bit,
-                        useGlobalSet, selection);
+                        useGlobalSet: true, perGameSelection: ResolveAddonSelection(card));
                 }
             }
             catch (Exception ex)
@@ -2322,8 +2257,11 @@ public partial class MainViewModel
                 return;
             }
 
-            // 5. Set per-game mode to "Select"
-            SetPerGameShaderMode(gameName, "Select", store);
+            // 5. Set per-game mode to "Select" ("Global + Select" stays: the packs join the game's extras)
+            bool keepGlobal = ReShadeModes.IsGlobalSelect(GetPerGameShaderMode(gameName, store));
+            if (!keepGlobal) SetPerGameShaderMode(gameName, "Select", store);
+            else expandedPackIds = ReShadeModes.Extras(expandedPackIds, _settingsViewModel.GlobalShadersOff || _settingsViewModel.UseCustomShaders
+                ? Array.Empty<string>() : _settingsViewModel.SelectedShaderPacks);
 
             // 6. Merge resolved pack IDs with existing selection (union) — use composite key
             var shaderKey = GameKey.From(gameName, store).ToKey();

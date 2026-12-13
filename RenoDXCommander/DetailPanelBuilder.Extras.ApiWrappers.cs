@@ -285,6 +285,7 @@ public partial class DetailPanelBuilder
                 if (versions.Count == 0)
                 {
                     cog.AddEmpty(L("No dgVoodoo2 versions are available in the manifest."));
+                    AddHideExtraSection(cog, ExtraIds.DgVoodoo);
                     await cog.ShowAsync();
                     return;
                 }
@@ -344,6 +345,7 @@ public partial class DetailPanelBuilder
 
                 cog.AddNote(L("If dgVoodoo2 is installed on this game, picking a version redeploys it to the game folder straight away."));
 
+                AddHideExtraSection(cog, ExtraIds.DgVoodoo);
                 await cog.ShowAsync();
             }
             catch (Exception ex)

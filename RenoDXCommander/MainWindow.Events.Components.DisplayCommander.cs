@@ -122,7 +122,7 @@ public sealed partial class MainWindow
                         }
                         return ok;
                     },
-                    reopenItem: null,
+                    reopens: null,
                     closeThenRun: action => { runAfterClose = action; cog.Hide(); });
             }
 

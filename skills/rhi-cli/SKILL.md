@@ -85,6 +85,8 @@ RHI.Cli uninstall <component> "<game>"       # remove a component / extra
 RHI.Cli install neural-rendering "<game>" [--method gitc-uplift] [--addon-version <v>] [--nr-dll-version <v>]
 RHI.Cli uninstall neural-rendering "<game>"  # remove whichever method is installed
 RHI.Cli launch "<game>"                      # launch through RHI (display mode + args + tracking)
+RHI.Cli launch "<game>" --safe-mode          # without the mods RHI installed; they come back when the game closes
+RHI.Cli game mods-back "<game>"              # end safe mode by hand, e.g. when the game never started
 RHI.Cli check-updates                        # check for updates across the library
 RHI.Cli update "<game>"                      # update all outdated components on one game
 RHI.Cli update --all                         # update all outdated components across the library
@@ -140,7 +142,7 @@ RHI.Cli custom-dll uninstall <dll>|all "<game>"
 RHI.Cli reshade-settings "<game>" [--channel ...] [--dll-name ...] [--shaders ...] [--presets "A.ini;B.ini"]
 RHI.Cli reshade-write-all                    # write RHI's saved ReShade settings to every game's reshade.ini
 RHI.Cli optiscaler-settings "<game>" [--channel ...] [--release ...] [--dll-name ...] [--reinstall]
-RHI.Cli addons "<game>" [--mode global|select|off] [--select "A;B"]   # ReShade add-ons
+RHI.Cli addons "<game>" [--mode global|select|global+select|off] [--select "A;B"]   # ReShade add-ons
 RHI.Cli component-config <component> "<game>" [--filter <text>] [--set Section.Key=Value]...
 RHI.Cli app-update [check|install|stable]    # RHI itself; installing closes and reopens it
 RHI.Cli cache clear staging|nvidia-shaders   # RHI's downloads, or NVIDIA's shader caches
@@ -213,7 +215,8 @@ add-ons). Several options in one command are all checked before any is applied.
   `6.3.3` means legacy), or `custom` (`--custom-file`). The No Addons builds
   remove RenoDX, ReLimiter and Display Commander. Vulkan games share one
   ReShade, so a change there affects all of them.
-- **Shaders**: `global`, `custom`, `off`, or pack ids from `shaders list`.
+- **Shaders**: `global`, `custom`, `off`, pack ids from `shaders list` (only those packs), or `global+id1,id2` (the global packs plus those).
+- **Add-ons**: `--mode global+select --select "A;B"` keeps the global add-ons and adds A and B for this game; `--select` alone replaces them.
   `--preset-shaders` also installs the packs the presets need.
 - **Own ReShade.ini**: `reshade-settings "<game>" --ini <file>` replaces the
   game's ReShade.ini with a file from RHI's `inis\reshade-inis` folder (listed

@@ -590,8 +590,8 @@ RHI names the ReShade DLL from the game's API and bitness:
 | | **ReShade channel** | See the table below. |
 | | **ReShade DLL name** | The file name ReShade uses in this game. Not for Vulkan games. |
 | | **Load ReShade as ASI** | Renames ReShade to `ReShade64.asi` / `ReShade32.asi` so an ASI loader loads it. The `.asi` name then shows next to ReShade's version. RHI doesn't install an ASI loader for you; add one from [Extras](#part-7-extras). Not for Vulkan games. |
-| **Shaders and addons** | **Shaders** | Global, Custom, Select or Off. See [Per-game shaders](#per-game-shaders). |
-| | **Addons** | Global, Select or Off. See [Per-game addons](#per-game-addons). |
+| **Shaders and addons** | **Shaders** | Global, Custom, Select, Global + Select or Off. See [Per-game shaders](#per-game-shaders). |
+| | **Addons** | Global, Select, Global + Select or Off. See [Per-game addons](#per-game-addons). |
 | | **Select ReShade Preset** | Copies preset files to the game. See [ReShade presets](#reshade-presets). |
 | **Hotkeys** | **Overlay Key**, **Screenshot Key** | This game's keys. Click **Apply** after setting each. |
 | **Updates** | **Update All** | Include or Exclude this game's ReShade. |
@@ -859,9 +859,10 @@ ReShade ⚙ → **Shaders and addons** → **Shaders**:
 | **Global** | Follows the setting for every game. |
 | **Custom** | Only your own shaders. |
 | **Select** | Opens the picker for this game only. You can load a profile here. |
+| **Global + Select** | The global shaders plus the packs you pick for this game. The global ones are greyed out in the picker, and the game follows later changes to them. If global shaders are Off, only your picks are used; if they are set to Custom, your own shaders are used with your picks. |
 | **Off** | No shaders for this game. |
 
-Per-game **Custom** and **Select** still work when the global setting is Off. Shaders that a component needs (GITC Uplift, HSF, URTI, CRCGI, FrameWarp, DLSS5 Feeder) are added on top of your choice and never change it.
+Per-game **Custom**, **Select** and **Global + Select** still work when the global setting is Off. Shaders that a component needs (GITC Uplift, HSF, URTI, CRCGI, FrameWarp, DLSS5 Feeder) are added on top of your choice and never change it.
 
 ### Your own shaders
 
@@ -879,7 +880,7 @@ Addons that can't be used together are blocked with a message telling you which 
 
 ### Per-game addons
 
-ReShade ⚙ → **Shaders and addons** → **Addons**: **Global**, **Select** (pick addons for this game only) or **Off**. Not available on the No Addons channel.
+ReShade ⚙ → **Shaders and addons** → **Addons**: **Global**, **Select** (pick addons for this game only), **Global + Select** (the global addons plus the ones you pick for this game) or **Off**. With **Global + Select**, the global addons are greyed out in the picker, and the game follows later changes to them. Not available on the No Addons channel.
 
 ### Your own addons
 
@@ -1103,6 +1104,8 @@ For RTX 20, 30 and 40 Series cards, see the [frame generation tools](#frame-gene
 | | **Custom DLLs**: your own DLLs. See [Custom DLLs](#custom-dlls) |
 
 Hover a row's name for what it does and which graphics cards, games and APIs it supports. When something can't be installed, its button says why.
+
+**Hide what you don't use.** Right-click a component and choose **Hide this component**, or turn that on in its ⚙. It's then left out of Extras for every game, except where it's installed. **Show hidden**, at the top of Extras, lists the hidden ones with a **Show again** button. Hiding only changes the list: updates and Tune presets work as before.
 
 **File names.** Several of these load by taking a system DLL's name. When you install one, RHI asks which name to use. Names already used by ReShade, OptiScaler, Display Commander, ASI Loader or another extra are greyed out, with what's using them. If the game already has a file with that name, RHI backs it up and restores it on uninstall.
 
@@ -1406,6 +1409,24 @@ On NVIDIA cards its ⚙ can also add **NVIDIA Latewarp** (Reflex 2 Frame Warp).
 While the game is running, its row is green.
 
 **Minimise while a game runs** (Settings → Launch & presets → When a game starts): RHI minimises when you launch a game from it and comes back the way it was when the game closes. If you bring RHI back yourself or close it to the tray meanwhile, it's left as you put it.
+
+### Safe mode (no mods)
+
+Use it when a game crashes or looks wrong and you want to know whether a mod is the cause. Open the drop-down beside **▶ Launch** (Tabs and Spotlight) or right-click the game, then choose **Launch in safe mode (no mods)**.
+
+1. RHI sets aside the files its components load through, by adding `.safemode` to their names. That covers ReShade, RenoDX, Luma, addons, OptiScaler, DXVK, RE Framework, the Extras and swapped DLSS / Streamline DLLs.
+2. Where a mod had replaced one of the game's own files, the game's file goes back in its place.
+3. The game starts. HDR, resolution, display layout and launch arguments work as usual.
+4. When the game closes, everything goes back as it was.
+
+Good to know:
+
+- A bar at the bottom of the window names the game in safe mode. If the game never started, click **Put mods back**, or wait: RHI does it by itself after five minutes.
+- While a game is in safe mode its sections are locked, and Refresh and Update All wait until its mods are back.
+- If you close RHI while the game runs, the mods come back the next time RHI starts.
+- Mods you installed yourself stay active. RHI names them when the game starts.
+- NVIDIA driver settings, `Engine.ini` changes and other config edits are not undone.
+- It doesn't work for games in protected `WindowsApps` folders, because RHI can't change files there.
 
 ## HDR auto-toggle
 

@@ -16,7 +16,7 @@ public sealed partial class MainWindow
         "launch" or "check-updates" or "update" or
         "dlss-status" or "dlss-quick-apply" or "dlss-restore" or "dlss-preset" or "dlss-swap" or "dlss-batch-deploy" or
         "shaders-deploy" or "display-mode-set" or "report" or "driver-settings" or
-        "game-hide" or "game-unhide" or "game-pin" or "game-unpin" or "game-launch-args" or "game-add";
+        "game-hide" or "game-unhide" or "game-pin" or "game-unpin" or "game-mods-back" or "game-launch-args" or "game-add";
 
     /// <summary>Commands that do not require the full game library to be loaded.</summary>
     private async Task<ControlReply> RunExpandedNoLoadControlRequestAsync(string command, ControlRequest request)
@@ -56,6 +56,7 @@ public sealed partial class MainWindow
             "game-unhide" => RunGameFlagForControl(request, hide: false),
             "game-pin" => RunGamePinForControl(request, pin: true),
             "game-unpin" => RunGamePinForControl(request, pin: false),
+            "game-mods-back" => await RunModsBackForControlAsync(request),
             "game-launch-args" => RunGameLaunchArgsForControl(request),
             "game-add" => RunGameAddForControl(request),
             _ => ControlErrors.UnknownCommand(request.Command),
@@ -72,6 +73,22 @@ public sealed partial class MainWindow
         if (card.IsRunning)
             return ControlReply.Success(new JsonObject { ["game"] = card.GameName, ["launched"] = false, ["alreadyRunning"] = true });
 
+        if (request.Options?.ContainsKey("safe-mode") == true)
+        {
+            CrashReporter.Log($"[MainWindow.Control] launch '{card.GameName}' ({card.Source}) in safe mode");
+            var (problem, others) = await LaunchInSafeModeAsync(card);
+            if (problem != null) return ControlErrors.Refused(problem);
+            return ControlReply.Success(new JsonObject
+            {
+                ["game"] = card.GameName,
+                ["store"] = card.Source,
+                ["launched"] = true,
+                ["safeMode"] = true,
+                ["setAside"] = SafeModeService.Default.Find(card.InstallPath)?.Files.Count ?? 0,
+                ["otherMods"] = new JsonArray(others.Select(o => (JsonNode)o).ToArray()),
+            });
+        }
+
         CrashReporter.Log($"[MainWindow.Control] launch '{card.GameName}' ({card.Source})");
         await LaunchGameAsync(card);
         return ControlReply.Success(new JsonObject
@@ -80,6 +97,20 @@ public sealed partial class MainWindow
             ["store"] = card.Source,
             ["launched"] = true,
         });
+    }
+
+    /// <summary>Ends safe mode by hand: the bar's Put mods back.</summary>
+    private async Task<ControlReply> RunModsBackForControlAsync(ControlRequest request)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        var path = card.InstallPath;
+        if (!SafeModeService.Default.IsActive(path))
+            return ControlReply.Success(new JsonObject { ["game"] = card.GameName, ["safeMode"] = false, ["changed"] = false });
+        if (await Task.Run(() => IsGameRunningNow(path))) return ControlErrors.GameRunning(card.GameName);
+        var failed = await Task.Run(() => SafeModeService.Default.TurnOff(path));
+        return failed.Count == 0
+            ? ControlReply.Success(new JsonObject { ["game"] = card.GameName, ["safeMode"] = false, ["changed"] = true })
+            : ControlErrors.Failed($"These files are still in use: {string.Join(", ", failed)}.", "RHI keeps trying; close whatever uses them.");
     }
 
     // ── Check updates / Update ────────────────────────────────────────────────

@@ -16,8 +16,8 @@ public partial class DetailPanelBuilder
     internal static readonly string RsChannelLegacyItem = N("Legacy...");
     /// <summary>Opens the same version picker for builds without add-on support (not for Vulkan games).</summary>
     internal static readonly string RsChannelLegacyNoAddonItem = N("Legacy No Addons...");
-    internal static readonly string[] ShaderModeItems = { N("Global"), N("Custom"), N("Select"), N("Off") };
-    internal static readonly string[] AddonModeItems = { N("Global"), N("Select"), N("Off") };
+    internal static readonly string[] ShaderModeItems = { N("Global"), N("Custom"), N("Select"), ReShadeModes.GlobalSelectLabel, N("Off") };
+    internal static readonly string[] AddonModeItems = { N("Global"), N("Select"), ReShadeModes.GlobalSelectLabel, N("Off") };
 
     /// <summary>
     /// After a per-game setting changed in a ⚙: rebuilds the sections below Components at low priority (several depend
@@ -516,29 +516,38 @@ public partial class DetailPanelBuilder
             if (_window.ViewModel.Settings.GlobalShadersOff) return "Off";
             if (_window.ViewModel.Settings.UseCustomShaders) return "Custom";
         }
+        mode = ReShadeModes.Label(mode);
         return ShaderModeItems.Contains(mode) ? mode : "Global";
     }
 
-    /// <summary>Applies a Shaders pick; "Select" opens the per-game picker. False = cancelled.</summary>
+    /// <summary>Applies a Shaders pick; "Select" and "Global + Select" open the per-game picker. False = cancelled.</summary>
     internal async Task<bool> ApplyShaderModeAsync(GameCardViewModel card, string capturedName, string selected)
     {
         CrashReporter.Log($"[DetailPanelBuilder.ShaderMode] '{capturedName}' selection changed to: '{selected}'");
-        if (selected == "Select")
+        selected = ReShadeModes.FromLabel(selected);
+        var settings = _window.ViewModel.Settings;
+        // Custom file IDs are the user's own files: they don't fill a new per-game selection by themselves
+        var globalPacks = settings.GlobalShadersOff || settings.UseCustomShaders ? new List<string>() : settings.SelectedShaderPacks.ToList();
+        if (selected == "Select" || selected == ReShadeModes.GlobalSelect)
         {
-            var key = GameKey.FromCard(capturedName, card.Source ?? "").ToKey();
-            List<string>? current = _gameNameService.PerGameShaderSelection.TryGetValue(key, out var existing)
-                ? existing
-                : (_gameNameService.PerGameShaderSelection.TryGetValue(capturedName, out existing)
-                    ? existing
-                    // Fall back to global selection but strip custom file IDs — they are user-specific
-                    // files that should not auto-populate every new per-game selection.
-                    : _window.ViewModel.Settings.SelectedShaderPacks
-                        .Where(id => !id.StartsWith(ShaderPackService.CustomFilePackId, StringComparison.OrdinalIgnoreCase))
-                        .ToList());
-            var result = await ShaderPopupHelper.ShowAsync(
-                _window.Content.XamlRoot, _shaderPackService, current, ShaderPopupHelper.PopupContext.PerGame);
+            var store = card.Source ?? "";
+            var own = _window.ViewModel.PerGameShaderPacks(capturedName, store);
+            bool hadGlobal = ReShadeModes.IsGlobalSelect(_window.ViewModel.GetPerGameShaderMode(capturedName, store));
+            List<string>? result;
+            if (selected == "Select")
+                result = await ShaderPopupHelper.ShowAsync(_window.Content.XamlRoot, _shaderPackService,
+                    own != null ? (hadGlobal ? ReShadeModes.Union(globalPacks, own) : own)
+                        : settings.SelectedShaderPacks
+                            .Where(id => !id.StartsWith(ShaderPackService.CustomFilePackId, StringComparison.OrdinalIgnoreCase)).ToList(),
+                    ShaderPopupHelper.PopupContext.PerGame);
+            else
+                result = await ShaderPopupHelper.ShowAsync(_window.Content.XamlRoot, _shaderPackService, own,
+                    ShaderPopupHelper.PopupContext.PerGame, locked: globalPacks,
+                    note: settings.GlobalShadersOff ? L("Global shaders are off, so this game gets only what you tick here.")
+                        : settings.UseCustomShaders ? L("This game gets your own custom shaders, as chosen in Settings, plus what you tick here.")
+                        : L("The greyed-out packs are the global ones. This game gets them plus what you tick here."));
             if (result == null) return false;
-            _gameNameService.PerGameShaderSelection[key] = result;
+            _gameNameService.PerGameShaderSelection[GameKey.FromCard(capturedName, store).ToKey()] = result;
         }
         else if (selected != "Off" && selected != "Custom")
             selected = "Global";
@@ -553,25 +562,28 @@ public partial class DetailPanelBuilder
     internal string GetAddonModeDisplay(GameCardViewModel card)
     {
         var mode = _window.ViewModel.GetPerGameAddonMode(card.GameName, card.Source ?? "");
-        return mode == "Off" ? "Off" : (mode == "Select" ? "Select" : "Global");
+        return AddonModeItems.Contains(ReShadeModes.Label(mode)) ? ReShadeModes.Label(mode) : "Global";
     }
 
-    /// <summary>Applies an Addons pick; "Select" opens the per-game picker. False = cancelled.</summary>
+    /// <summary>Applies an Addons pick; "Select" and "Global + Select" open the per-game picker. False = cancelled.</summary>
     internal async Task<bool> ApplyAddonModeAsync(GameCardViewModel card, string capturedName, string selected)
     {
         CrashReporter.Log($"[DetailPanelBuilder.AddonMode] '{capturedName}' selection changed to: '{selected}'");
-        if (selected == "Select")
+        selected = ReShadeModes.FromLabel(selected);
+        if (selected == "Select" || selected == ReShadeModes.GlobalSelect)
         {
-            var key = GameKey.FromCard(capturedName, card.Source ?? "").ToKey();
-            List<string>? current = _gameNameService.PerGameAddonSelection.TryGetValue(key, out var existing)
-                ? existing
-                : (_gameNameService.PerGameAddonSelection.TryGetValue(capturedName, out existing) ? existing : null);
-
+            var store = card.Source ?? "";
+            var own = _window.ViewModel.PerGameAddons(capturedName, store);
+            bool hadGlobal = ReShadeModes.IsGlobalSelect(_window.ViewModel.GetPerGameAddonMode(capturedName, store));
+            var global = _window.ViewModel.Settings.EnabledGlobalAddons;
+            bool withGlobal = selected == ReShadeModes.GlobalSelect;
             var result = await AddonPopupHelper.ShowAsync(
-                _window.Content.XamlRoot, _window.ViewModel.AddonPackServiceInstance, current,
-                AddonPopupHelper.PopupContext.PerGame, card.InstallPath);
+                _window.Content.XamlRoot, _window.ViewModel.AddonPackServiceInstance,
+                !withGlobal && hadGlobal ? ReShadeModes.ResolveAddons(ReShadeModes.GlobalSelect, own, global) : own,
+                AddonPopupHelper.PopupContext.PerGame, card.InstallPath,
+                locked: withGlobal ? ReShadeModes.GlobalAddonsBeside(own, global) : null);
             if (result == null) return false;
-            _gameNameService.PerGameAddonSelection[key] = result;
+            _gameNameService.PerGameAddonSelection[GameKey.FromCard(capturedName, store).ToKey()] = result;
         }
         else if (selected != "Off")
             selected = "Global";

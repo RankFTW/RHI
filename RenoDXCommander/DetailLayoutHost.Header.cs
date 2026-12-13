@@ -273,6 +273,8 @@ internal sealed partial class DetailLayoutHost
             try { await _window.HeaderCreateShortcutAsync(card); }
             catch (Exception ex) { Services.CrashReporter.Log($"[DetailLayoutHost.LaunchMenu] Shortcut failed — {ex.Message}"); }
         };
+        menu.Items.Add(_window.BuildSafeModeItem(card));
+        menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(exeItem);
         menu.Items.Add(argsItem);
         menu.Items.Add(shortcutItem);

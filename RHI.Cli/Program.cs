@@ -31,7 +31,8 @@ public static class Program
                                                 Install, update, or reinstall a component across multiple/all games in one batch
           bulk-uninstall <component> (--all | --games "A;B") [--store <store>]
                                                 Uninstall a component across multiple/all games in one batch
-          launch <game>                         Launch a game through RHI (display mode + args + tracking)
+          launch <game> [--safe-mode]           Launch a game through RHI (display mode + args + tracking)
+                                                --safe-mode: without the mods RHI installed, until the game closes
           check-updates                         Check for component/mod updates across the library
           update <game> | update --all          Update outdated components on one game or all games
           dlss versions                         List available DLSS/Streamline versions from manifest
@@ -85,6 +86,7 @@ public static class Program
           settings set [--language fr|de|zh-CN|en] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--global-bg-fps off|30] [--restart]
                                                 Change global RHI settings (pass --restart to apply language)
           game hide|unhide|pin|unpin <game>     Hide/unhide or pin/unpin a game
+          game mods-back <game>                 End safe mode by hand (they come back on their own when the game closes)
           game add <name> <path>                Manually add a game by folder or .exe path
           game launch-args <game> [--set "<args>" | --clear]
                                                 Read, set, or clear per-game launch arguments
@@ -109,15 +111,16 @@ public static class Program
           custom-dll install <dll> <game> [--as dxgi.dll] [--force]
           custom-dll uninstall <dll>|all <game>
           reshade-settings <game> [--channel stable|nightly|no-addons|legacy|legacy-no-addons|custom|6.3.3] [--legacy-version 6.3.3]
-                   [--custom-file <dll>] [--dll-name d3d11.dll|default] [--shaders global|custom|off|id1,id2]
+                   [--custom-file <dll>] [--dll-name d3d11.dll|default] [--shaders global|custom|off|id1,id2|global+id1,id2]
                    [--presets "A.ini;B.ini" [--preset-shaders]] [--ini <file>] [--force]
                                                 Read or set a game's ReShade channel, DLL name, shaders and presets;
                                                 --ini replaces its ReShade.ini with one from RHI's reshade-inis folder
           reshade-write-all                     Write RHI's saved ReShade settings to every game's reshade.ini
           optiscaler-settings <game> [--channel Nightly] [--release latest|<tag>|yyyymmdd] [--dll-name <dll>|default] [--reinstall] [--force]
                                                 Read or set a game's OptiScaler version and DLL name
-          addons <game> [--mode global|select|off] [--select "A;B"] [--force]
+          addons <game> [--mode global|select|global+select|off] [--select "A;B"] [--force]
                                                 Read or set which ReShade add-ons a game gets
+                                                (global+select = the global ones plus the selected ones)
           component-config <component> <game> [--filter <text>] [--set Section.Key=Value]... [--dll-name <dll>] [--force]
                                                 Read or change the settings file of relimiter, display-commander, optiscaler,
                                                 bfi-presenter, 20-30-fg-unlock or hsf (--dll-name: display-commander only)
@@ -413,12 +416,12 @@ public static class Program
         ["protocol"] = ControlPipe.ProtocolVersion,
         ["commands"] = new JsonArray(
             "ping", "list", "status <game>", "install <component> <game>", "uninstall <component> <game>",
-            "launch <game>", "check-updates", "update <game> | update --all",
+            "launch <game> [--safe-mode]", "check-updates", "update <game> | update --all",
             "dlss status|quick-apply|restore|preset <game>",
             "shaders list | shaders deploy <game>",
             "display-mode list | display-mode set <mode> [<game>]",
             "report <game>", "driver status | driver check",
-            "game hide|unhide|pin|unpin|launch-args <game>",
+            "game hide|unhide|pin|unpin|launch-args|mods-back <game>",
             "game add <name> <path>",
             "game remove|uninstall|reset-folder|overrides <game>", "game set-folder <game> <path>",
             "refresh [<game>] [--full]",

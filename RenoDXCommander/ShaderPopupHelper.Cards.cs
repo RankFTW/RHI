@@ -21,11 +21,14 @@ public static partial class ShaderPopupHelper
         Margin = new Thickness(0, 0, 0, 6),
     };
 
+    /// <summary>How strong a global (not changeable) card looks in the "Global + Select" pickers.</summary>
+    internal const double LockedOpacity = 0.5;
+
     /// <summary>
     /// Wraps a pack's check box (and its file list) in a card. The card hides with the check box (search) and
     /// is highlighted while the pack is selected (fully or partly).
     /// </summary>
-    private static Border MakePackCard(CheckBox packCb, StackPanel? fileSub)
+    private static Border MakePackCard(CheckBox packCb, StackPanel? fileSub, bool locked = false)
     {
         packCb.HorizontalAlignment = HorizontalAlignment.Stretch;
         packCb.HorizontalContentAlignment = HorizontalAlignment.Stretch; // so the tick reaches the card's right edge
@@ -51,6 +54,7 @@ public static partial class ShaderPopupHelper
             Padding = new Thickness(12, 10, 12, 10),
             Child = body,
         };
+        if (locked) card.Opacity = LockedOpacity; // a global pack in "Global + Select"
         StyleCard(card, packCb.IsChecked);
         packCb.Checked += (_, _) => StyleCard(card, true);
         packCb.Unchecked += (_, _) => StyleCard(card, false);

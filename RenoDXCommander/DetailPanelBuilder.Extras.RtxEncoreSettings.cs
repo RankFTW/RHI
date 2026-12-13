@@ -395,6 +395,7 @@ public partial class DetailPanelBuilder
             cog.MakeButton(L("Open GitHub page"), CogButtonKind.Secondary,
                 async () => { await Windows.System.Launcher.LaunchUriAsync(new Uri(RtxEncoreService.RepoUrl)); }));
 
+        AddHideExtraSection(cog, ExtraIds.RtxEncore);
         await cog.ShowAsync();
     }
 

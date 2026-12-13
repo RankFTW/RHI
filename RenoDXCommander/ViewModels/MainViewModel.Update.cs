@@ -291,7 +291,7 @@ public partial class MainViewModel
 
     private async Task RunPeriodicCheckCoreAsync(bool resetTimer)
     {
-        if (_settingsViewModel.DeferUpdatesWhileGaming && IsAnyGameRunningFromRhi)
+        if ((_settingsViewModel.DeferUpdatesWhileGaming && IsAnyGameRunningFromRhi) || SafeModeService.Default.AnyActive)
         {
             Interlocked.Exchange(ref _periodicUpdateDeferred, 1);
             _crashReporter.Log("[MainViewModel] Periodic update check deferred — a game launched through RHI is running");

@@ -28,6 +28,13 @@ public static partial class ControlCommands
         return null;
     }
 
+    /// <summary>Commands that don't touch game folders, so they also work while a game's mods are set aside (safe mode).</summary>
+    public static bool WorksInSafeMode(string command) => command is
+        "list" or "status" or "launch" or "report" or "game-mods-back" or "dlss-status" or "dlss-versions" or "display-mode-list"
+        or "game-hide" or "game-unhide" or "game-pin" or "game-unpin" or "game-launch-args" or "game-size" or "game-times"
+        or "game-notes" or "game-info" or "custom-dll-list" or "tune-list" or "tune-options" or "monitors" or "display-mode-options"
+        or "zerohook" or "ultraplus-manager";
+
     /// <summary>What a refusal depends on besides the card. Read before the request runs (the folder check off the UI thread).</summary>
     public record RefusalContext(bool TuneRunning, bool FolderFound, bool LumaWarningDismissed);
 
@@ -200,6 +207,7 @@ public static partial class ControlCommands
             ["graphicsApi"] = card.GraphicsApi.ToString(),
             ["engine"] = NullIfBlank(card.EngineHint),
             ["running"] = card.IsRunning,
+            ["safeMode"] = SafeModeService.Default.IsActive(card.InstallPath),
             ["hidden"] = card.IsHidden,
             ["renodxMod"] = RenoDxModState(card),
             ["components"] = new JsonArray(components.ToArray()),
@@ -424,7 +432,7 @@ public static class ControlErrors
 
     public static ControlReply UnknownCommand(string command)
         => Fail(ControlErrorCodes.Usage, $"Unknown command '{command}'.",
-                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-launch-args, game-remove, game-uninstall, game-set-folder, game-reset-folder, game-overrides, game-size, game-times, game-notes, game-info, refresh, custom-dll-list, custom-dll-install, custom-dll-uninstall, reshade-settings, reshade-write-all, optiscaler-settings, addons, component-config, tune-list, tune-options, tune-preset, tune, untune, display-mode-edit, display-mode-custom, display-mode-options, display-layout, monitors, gyro4all, shaders-remove, app-update, cache-clear, zerohook, ultraplus-manager.");
+                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-mods-back, game-launch-args, game-remove, game-uninstall, game-set-folder, game-reset-folder, game-overrides, game-size, game-times, game-notes, game-info, refresh, custom-dll-list, custom-dll-install, custom-dll-uninstall, reshade-settings, reshade-write-all, optiscaler-settings, addons, component-config, tune-list, tune-options, tune-preset, tune, untune, display-mode-edit, display-mode-custom, display-mode-options, display-layout, monitors, gyro4all, shaders-remove, app-update, cache-clear, zerohook, ultraplus-manager.");
 
     public static ControlReply Loading()
         => Fail(ControlErrorCodes.Loading, "RHI is still building its game list.", "Retry in a few seconds.");
@@ -464,6 +472,10 @@ public static class ControlErrors
     public static ControlReply Refused(string message, string? hint = null) => Fail(ControlErrorCodes.Refused, message, hint);
 
     public static ControlReply Failed(string message, string? hint = null) => Fail(ControlErrorCodes.Failed, message, hint);
+
+    public static ControlReply SafeMode(IEnumerable<string> games)
+        => Fail(ControlErrorCodes.Refused, $"{string.Join(", ", games)} is in safe mode, with its mods set aside.",
+                "They come back when the game closes, or with: game mods-back <game>.");
 
     public static ControlReply GameRunning(string game) => Fail(ControlErrorCodes.Refused, $"{game} is running.", "Close it and try again.");
 

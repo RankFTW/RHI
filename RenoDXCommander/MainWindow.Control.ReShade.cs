@@ -128,16 +128,21 @@ public sealed partial class MainWindow
             {
                 packIds = new List<string>();
                 var packs = _shaderPackService.AvailablePacks;
-                foreach (var name in ControlCommands.SplitNames(shadersOpt.Replace(',', ';')))
+                bool withGlobal = ReShadeModes.TrySplitGlobalPlus(shadersOpt, out var extras);
+                foreach (var name in ControlCommands.SplitNames((withGlobal ? extras : shadersOpt).Replace(',', ';')))
                 {
                     var id = ControlCommands.MatchName(packs.Select(p => p.Id), name)
                              ?? (ControlCommands.MatchName(packs.Select(p => p.DisplayName), name) is { } label
                                  ? packs.First(p => p.DisplayName == label).Id : null);
                     if (id == null)
-                        return ControlErrors.Usage($"Unknown shader pack '{name}'.", "Use global, custom, off, or pack ids from shaders list.");
+                        return ControlErrors.Usage($"Unknown shader pack '{name}'.", "Use global, custom, off, pack ids from shaders list, or global+id1,id2 to add packs to the global ones.");
                     packIds.Add(id);
                 }
-                shaderMode = "Select";
+                if (withGlobal && packIds.Count == 0)
+                    return ControlErrors.Usage("Which shader packs on top of the global ones? Use global+id1,id2.");
+                shaderMode = withGlobal ? ReShadeModes.GlobalSelect : "Select";
+                if (withGlobal && !ViewModel.Settings.GlobalShadersOff && !ViewModel.Settings.UseCustomShaders)
+                    packIds = ReShadeModes.Extras(packIds, ViewModel.Settings.SelectedShaderPacks);
             }
         }
 
@@ -231,7 +236,7 @@ public sealed partial class MainWindow
         var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
         var (dllNames, dllName) = _detailPanelBuilder.GetRsDllNameChoices(card);
         var channel = _detailPanelBuilder.GetRsChannelChoices(card).Selected;
-        var shaderMode = _detailPanelBuilder.GetShaderModeDisplay(card);
+        var shaderMode = ReShadeModes.FromLabel(_detailPanelBuilder.GetShaderModeDisplay(card));
         var result = new JsonObject
         {
             ["game"] = card.GameName,
@@ -245,7 +250,7 @@ public sealed partial class MainWindow
             ["shaders"] = shaderMode,
         };
         if (channel == "Custom" && _gameNameService.CustomReShadeSelection.TryGetValue(key, out var file)) result["customFile"] = file;
-        if (shaderMode == "Select" && _gameNameService.PerGameShaderSelection.TryGetValue(key, out var packs)) result["shaderPacks"] = JsonNames(packs);
+        if ((shaderMode == "Select" || shaderMode == ReShadeModes.GlobalSelect) && _gameNameService.PerGameShaderSelection.TryGetValue(key, out var packs)) result["shaderPacks"] = JsonNames(packs);
         result["available"] = new JsonObject
         {
             ["legacyVersions"] = JsonNames(ViewModel.Manifest?.LegacyReShadeAvailable ?? new List<string>()),
@@ -271,9 +276,9 @@ public sealed partial class MainWindow
         if (modeOpt == null && selectOpt == null)
             return ControlReply.Success(await Task.Run(() => AddonsResult(card, false, offered)));
 
-        var mode = selectOpt != null && modeOpt == null ? "Select" : ControlCommands.MatchName(DetailPanelBuilder.AddonModeItems, modeOpt);
-        if (mode == null) return ControlErrors.Usage($"Unknown add-on mode '{modeOpt}'.", "Use global, select or off.");
-        if (selectOpt != null && mode != "Select") return ControlErrors.Usage($"select can't be combined with mode '{modeOpt}'.");
+        var mode = selectOpt != null && modeOpt == null ? "Select" : ReShadeModes.ParseAddonMode(modeOpt);
+        if (mode == null) return ControlErrors.Usage($"Unknown add-on mode '{modeOpt}'.", "Use global, select, global+select or off.");
+        if (selectOpt != null && mode != "Select" && mode != ReShadeModes.GlobalSelect) return ControlErrors.Usage($"select can't be combined with mode '{modeOpt}'.");
         if (card.UseNormalReShade)
             return ControlErrors.Refused($"{card.GameName} uses a ReShade without add-on support.", "Change it with reshade-settings --channel stable first.");
 
@@ -296,7 +301,7 @@ public sealed partial class MainWindow
                     ? "MFG Unlock is installed from the Extras section." : "Universal MFG Unlocker is installed and conflicts with this add-on.",
                     "Uninstall it first.");
         }
-        else if (mode == "Select" && !_gameNameService.PerGameAddonSelection.ContainsKey(key))
+        else if ((mode == "Select" || mode == ReShadeModes.GlobalSelect) && ViewModel.PerGameAddons(card.GameName, card.Source ?? "") == null)
             return ControlErrors.Usage("Which add-ons? Pass select with their names, separated by ';'.");
 
         if (ControlGameBusy(card) is { } busy) return busy;
@@ -314,7 +319,14 @@ public sealed partial class MainWindow
                 if (!service.IsDownloaded(entry.PackageName))
                     return ControlErrors.Failed($"{entry.PackageName} couldn't be downloaded, so nothing was changed.");
             }
-            if (selectOpt != null) _gameNameService.PerGameAddonSelection[key] = picked.Select(a => a.PackageName).ToList();
+            // Select holds every add-on, Global + Select only the extras: a list that's kept is turned into the other kind
+            var global = ViewModel.Settings.EnabledGlobalAddons;
+            var own = selectOpt != null ? picked.Select(a => a.PackageName).ToList() : ViewModel.PerGameAddons(card.GameName, card.Source ?? "");
+            if (own != null && mode == ReShadeModes.GlobalSelect)
+                _gameNameService.PerGameAddonSelection[key] = ReShadeModes.Extras(own, global);
+            else if (own != null && mode == "Select")
+                _gameNameService.PerGameAddonSelection[key] = selectOpt == null && ReShadeModes.IsGlobalSelect(ViewModel.GetPerGameAddonMode(card.GameName, card.Source ?? ""))
+                    ? ReShadeModes.ResolveAddons(ReShadeModes.GlobalSelect, own, global) : own;
             ViewModel.SetPerGameAddonMode(card.GameName, mode, card.Source ?? "");
             await ViewModel.DeployAddonsForCardAsync(card);
             await FlushDispatcherAsync();
@@ -329,14 +341,9 @@ public sealed partial class MainWindow
 
     private JsonObject AddonsResult(GameCardViewModel card, bool changed, List<AddonEntry> offered)
     {
-        var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
-        var mode = _detailPanelBuilder.GetAddonModeDisplay(card);
-        List<string> active = mode switch
-        {
-            "Off" => new(),
-            "Select" => _gameNameService.PerGameAddonSelection.TryGetValue(key, out var s) ? s.ToList() : new(),
-            _ => ViewModel.Settings.EnabledGlobalAddons.ToList(),
-        };
+        var mode = ReShadeModes.FromLabel(_detailPanelBuilder.GetAddonModeDisplay(card));
+        var own = ViewModel.PerGameAddons(card.GameName, card.Source ?? "");
+        var active = ReShadeModes.ResolveAddons(mode, own, ViewModel.Settings.EnabledGlobalAddons);
         var list = new JsonArray();
         foreach (var a in offered)
             list.Add(new JsonObject
@@ -351,6 +358,7 @@ public sealed partial class MainWindow
             ["store"] = card.Source,
             ["changed"] = changed,
             ["mode"] = mode,
+            ["extras"] = mode == ReShadeModes.GlobalSelect ? JsonNames(own ?? new()) : null,
             ["supported"] = !card.UseNormalReShade,
             ["active"] = JsonNames(active),
             ["available"] = list,
