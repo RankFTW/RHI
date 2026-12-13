@@ -512,7 +512,7 @@ public partial class MainViewModel
             // Apply manifest-driven shader pack and addon pack overrides
             (_shaderPackService as ShaderPackService)?.ApplyManifestOverrides(_manifest);
             if (!forceRescan) QueueManifestShaderPackCheck(); // once per launch, not on every Refresh
-            (_addonPackService as AddonPackService)?.ApplyManifestOverrides(_manifest);
+            _addonPackService.ApplyManifestOverrides(_manifest);
 
             // First launch without a saved library takes this full-scan path instead of the
             // background scan, so run the addon update check here (after the manifest is applied,
@@ -526,7 +526,7 @@ public partial class MainViewModel
                     try
                     {
                         await _addonPackService.EnsureLatestAsync();
-                        (_addonPackService as AddonPackService)?.ApplyManifestOverrides(manifestForAddons);
+                        _addonPackService.ApplyManifestOverrides(manifestForAddons);
                         await _addonPackService.CheckAndUpdateAllAsync();
                         await EnsureSelectedAddonsDownloadedAsync(); // selected but never downloaded (after a restore / purge)
                     }

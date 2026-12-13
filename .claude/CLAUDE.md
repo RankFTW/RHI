@@ -76,7 +76,7 @@ Other databases (`RenoDXdb*.json`, `engine-files/`) live in the separate `RankFT
 
 ## Code layout (`RenoDXCommander/`)
 
-- `Services/`: all real work. Big services are partial classes (`OptiScalerService.Install.cs`, `.Staging.cs`, …). Most have an `I*` interface registered in DI in `App.xaml.cs`. `AddonPackService` is not in DI; use `ViewModel.AddonPackServiceInstance`.
+- `Services/`: all real work. Big services are partial classes (`OptiScalerService.Install.cs`, `.Staging.cs`, …). Most have an `I*` interface registered in DI in `App.xaml.cs`. A service resolved with `App.Services.GetRequiredService` must be registered there (`ServiceRegistrationTests` checks it).
 - `ViewModels/`: `MainViewModel.*.cs` (Init, Install, Update, Settings, Dxvk, GameMatching, BuildCards, CacheLoad, BackgroundScan…) and `GameCardViewModel.*.cs` (one per feature).
 - `Models/`: data records/enums, including persisted install records (`*InstalledRecord.cs`) and `GameKey`.
 - `MainWindow.xaml` + `MainWindow.*.cs`: window and event handlers.

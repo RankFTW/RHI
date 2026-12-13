@@ -15,6 +15,12 @@ public interface IAddonPackService
     Task EnsureLatestAsync();
 
     /// <summary>
+    /// Adds, changes or disables addons as the manifest says. Call after every <see cref="EnsureLatestAsync"/>,
+    /// which rebuilds the list from Addons.ini.
+    /// </summary>
+    void ApplyManifestOverrides(RemoteManifest? manifest);
+
+    /// <summary>
     /// Downloads an addon to the staging area. Handles .addon/.zip formats.
     /// When <paramref name="versionOverride"/> is provided, it is used as the stored
     /// version token instead of re-resolving via HEAD request (avoids ETag drift

@@ -1411,7 +1411,7 @@ public sealed partial class MainWindow
             var addonService = _addonPackService;
             await addonService.EnsureLatestAsync();
             // Re-apply manifest overrides (EnsureLatestAsync repopulates from Addons.ini)
-            (addonService as RenoDXCommander.Services.AddonPackService)?.ApplyManifestOverrides(ViewModel.Manifest);
+            addonService.ApplyManifestOverrides(ViewModel.Manifest);
             await AddonManagerDialog.ShowAsync(Content.XamlRoot, addonService,
                 ViewModel.Settings.EnabledGlobalAddons,
                 () => { ViewModel.SaveSettingsPublic(); ViewModel.DeployAllAddons(); });

@@ -827,6 +827,7 @@ public partial class MainViewModel : ObservableObject
         IPeHeaderService peHeaderService,
         IUpdateService updateService,
         IShaderPackService shaderPackService,
+        IAddonPackService addonPackService,
         ILumaService lumaService,
         IReShadeUpdateService rsUpdateService,
         INormalReShadeUpdateService normalRsUpdateService,
@@ -877,7 +878,7 @@ public partial class MainViewModel : ObservableObject
         _dllOverrideService = dllOverrideService;
         _gameNameService = gameNameService;
         _gameInitializationService = gameInitializationService;
-        _addonPackService = new AddonPackService(http, etagCache);
+        _addonPackService = addonPackService;
         _nexusModsService = nexusModsService;
         _pcgwService = pcgwService;
         _uwFixService = uwFixService;

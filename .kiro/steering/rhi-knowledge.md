@@ -285,7 +285,7 @@ When adding a new downloadable component variant:
 ### Service Injection
 - `DetailPanelBuilder` receives services via constructor injection
 - `MainWindow` resolves from DI in constructor, stores as private fields
-- `AddonPackService` is NOT in DI — resolve via `ViewModel.AddonPackServiceInstance`
+- `AddonPackService` is in DI as `IAddonPackService` since 13 Dec 2026 (`ViewModel.AddonPackServiceInstance` is the same object). Before that, `GetRequiredService<IAddonPackService>()` threw, which broke switching an installed Feeder to Latest. `ServiceRegistrationTests` checks that every resolved service is registered
 - New dependencies: resolve from DI in consumer's constructor
 
 ### Store Detection
