@@ -8,7 +8,8 @@ fileMatchPattern: "*Dxvk*,*dxvk*"
 ## Variants & Staging
 - 3 variants: Development (nightly.link), Stable (GitHub releases), LiliumHdr (EndlesslyFlowering/dxvk)
 - 3 staging folders: `dxvk-development/`, `dxvk-stable/`, `dxvk-lilium/`
-- `StagingDir` is an instance property resolving based on `_selectedVariant`
+- `DxvkService` holds no current variant or preset: every staging, check, install, update and conf call takes a `DxvkVariant` (and the Lilium preset). Folders come from `GetStagingDirForVariant(variant)`
+- `EnsureStagingAsync` runs one download at a time (`_stagingGate`): all variants extract through the same temp folder
 - Temp extraction uses fixed path `%TEMP%\RHI_dxvk_extract` (not random GUID) — prevents Windows Defender re-flagging
 - Lilium archive structure: `normal/x64/*.dll` and `normal/x32/*.dll`
 - `FormatVersionForDisplay()` trims Lilium tags to just the mod version (e.g. "0.3.3")
@@ -52,11 +53,11 @@ fileMatchPattern: "*Dxvk*,*dxvk*"
 - DX9 uses `d3d9.*` prefix + `enforceWindowModeInternally = disabled`
 - DX10/DX11 uses `d3d11.*` prefix, includes `_SRGB` and `_TYPELESS` render target variants
 - RHI deploys Level 0 (safest) by default. Per-game via `LiliumPresetOverrides`
-- `DxvkService.LiliumPresetIndex` must be set before `InstallAsync`
+- Pass `GetLiliumPreset(name, store)` to `InstallAsync`, `UpdateAsync` and `CopyConfToGame`
 - Lilium presets are the COMPLETE dxvk.conf — `DefaultDxvkConfContent` is NOT prepended
 
 ## Per-Game Variant Override
-- Temporarily switch `_selectedVariant` before install, restore after
+- Pass `ResolveDxvkVariant(name, store)` to the service. Never add a shared "current variant" again: until Dec 2026 it was swapped around awaits, so two games working at once could get each other's DXVK
 - UI: Single ComboBox (Off, Development, Stable, Lilium HDR). "Off" = `HandleDxvkToggleAsync(false)`
 - Global DXVK Variant selector removed from Settings page — variant selected per-game directly
 
@@ -80,20 +81,20 @@ Delete `RDXC_VULKAN_FOOTPRINT` unconditionally BEFORE calling `SwitchReShadeForD
 ### Lilium HDR uninstall must re-resolve GraphicsApi
 `HandleDxvkToggleAsync` must re-resolve API after uninstall using `_DetectAllApisForCard` + `DetectGraphicsApi`.
 
-### _selectedVariant must be synced on startup
-The service defaults to `DxvkVariant.LiliumHdr`; settings.json may have "Development" / "Stable". Both init paths set it from `MainViewModel.GlobalDxvkVariant()` in their dxvk staging task before `EnsureStagingAsync`, and `ResolveDxvkVariant` falls back to `GlobalDxvkVariant()`, never to `_dxvkService.SelectedVariant` (that is swapped during per-game installs). Until Dec 2026 only the full-scan path synced it, so on a normal launch every game without its own choice resolved to Lilium HDR.
+### The global variant comes from settings
+`MainViewModel.GlobalDxvkVariant()` (Lilium HDR when nothing is saved); `ResolveDxvkVariant` falls back to it.
 
 ### EnsureStagingAsync skip guard
-Guard must be `if (IsStagingReady && !HasUpdate) return;` — allows re-staging when update detected.
+Guard must be `if (IsStagingReadyForVariant(variant) && !HasUpdate(variant)) return;` — allows re-staging when an update is detected. `HasUpdate` is per variant and only staging clears it (downloaded, already current, or held by `PulledReleases`), never an install. The old version stays staged until the new one is extracted; `UpdateAsync` returns false when the download failed.
 
 ### Update All per-game variant
-`UpdateAllDxvkAsync` must call `ResolveDxvkVariant(card.GameName)` per game, switch variant, ensure staging, then update. Same for single-game update button.
+`UpdateAllDxvkAsync` passes each game's own variant and Lilium preset to `UpdateAsync`, which stages what it needs.
 
 ### Update check ignores per-game variants
 Must discover all distinct variants in use, check each independently, flag only matching cards.
 
 ### CheckForUpdateGitHubAsync wrong repo
-Uses `LiliumGitHubApi` when `_selectedVariant == LiliumHdr`, not always `StandardGitHubApi`.
+Uses `LiliumGitHubApi` when `variant == LiliumHdr`, not always `StandardGitHubApi`.
 
 ## Lilium HDR Required NVIDIA Profile Settings
 - "Present Method - (Vulkan/OpenGL)" (`0x20D690F8`) → `0x00000001`

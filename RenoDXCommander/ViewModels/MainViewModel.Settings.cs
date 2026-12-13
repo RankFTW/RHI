@@ -199,8 +199,6 @@ public partial class MainViewModel
                 _ => DxvkVariant.Development,
             };
         }
-        // The saved global choice, not the service's current value: that is swapped while a per-game
-        // variant installs, and on a normal launch it was never loaded from settings (review 3.1)
         return GlobalDxvkVariant();
     }
 

@@ -30,7 +30,7 @@ public partial class SettingsHandler
                 _ => DxvkVariant.Development,
             };
 
-            var currentVariant = _dxvkService.SelectedVariant;
+            var currentVariant = ViewModel.GlobalDxvkVariant();
             if (newVariant == currentVariant) return;
 
             // Persist the variant preference
@@ -42,13 +42,10 @@ public partial class SettingsHandler
             };
             ViewModel.SaveSettingsPublic();
 
-            // Update the service
-            _dxvkService.SelectedVariant = newVariant;
-
             // Ensure the new variant's staging is ready (download if needed)
             _ = Task.Run(async () =>
             {
-                try { await _dxvkService.EnsureStagingAsync(); }
+                try { await _dxvkService.EnsureStagingAsync(newVariant); }
                 catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.DxvkVariantCombo] Staging download failed — {ex.Message}"); }
             });
 

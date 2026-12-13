@@ -12,14 +12,8 @@ public interface IDxvkService
 {
     // ── Staging properties ─────────────────────────────────────────────
 
-    /// <summary>Whether the staging folder contains a valid DXVK release.</summary>
-    bool IsStagingReady { get; }
-
-    /// <summary>Whether a newer DXVK release is available on GitHub.</summary>
-    bool HasUpdate { get; }
-
-    /// <summary>The currently staged version tag (e.g. "v2.7.1"), or null.</summary>
-    string? StagedVersion { get; }
+    /// <summary>Whether a newer release of <paramref name="variant"/> than the staged one is available.</summary>
+    bool HasUpdate(DxvkVariant variant);
 
     /// <summary>
     /// Whether the first-time DXVK warning has been acknowledged this session.
@@ -30,21 +24,16 @@ public interface IDxvkService
     // ── Staging and update ─────────────────────────────────────────────
 
     /// <summary>
-    /// Downloads and extracts the latest DXVK release to the staging folder.
-    /// No-op if staging is already valid and up to date.
+    /// Downloads and extracts the latest release of <paramref name="variant"/> to its staging folder.
+    /// No-op if staging is already valid and up to date. One download runs at a time; the others wait.
     /// </summary>
-    Task EnsureStagingAsync(IProgress<(string message, double percent)>? progress = null);
+    Task EnsureStagingAsync(DxvkVariant variant, IProgress<(string message, double percent)>? progress = null);
 
     /// <summary>
-    /// Checks the GitHub releases API for a newer version than the staged one.
-    /// Sets <see cref="HasUpdate"/> accordingly.
+    /// Checks for a newer version of <paramref name="variant"/> than the staged one and sets its
+    /// <see cref="HasUpdate"/>. A failed check leaves that as it was.
     /// </summary>
-    Task CheckForUpdateAsync();
-
-    /// <summary>
-    /// Removes the staging folder contents (called when variant changes or from Settings cache clear).
-    /// </summary>
-    void ClearStaging();
+    Task CheckForUpdateAsync(DxvkVariant variant);
 
     // ── Install / Uninstall / Update ───────────────────────────────────
 
@@ -53,9 +42,12 @@ public interface IDxvkService
     /// Handles DLL selection by API/bitness, OptiScaler coexistence routing,
     /// backup of existing files, dxvk.conf deployment, and ReShade mode switching.
     /// Returns false when DXVK wasn't installed (the reason is reported through <paramref name="progress"/>).
+    /// <paramref name="liliumPreset"/> is the dxvk.conf preset Lilium HDR uses (0 = Safest).
     /// </summary>
     Task<bool> InstallAsync(
         GameCardViewModel card,
+        DxvkVariant variant,
+        int liliumPreset,
         IProgress<(string message, double percent)>? progress = null,
         string? screenshotSavePath = null,
         string? overlayHotkey = null,
@@ -71,19 +63,23 @@ public interface IDxvkService
 
     /// <summary>
     /// Updates DXVK in a game folder: re-stages if needed, replaces DLLs,
-    /// updates the tracking record version.
+    /// updates the tracking record version. Returns false when nothing was updated (the reason is
+    /// reported through <paramref name="progress"/>).
     /// </summary>
-    Task UpdateAsync(
+    Task<bool> UpdateAsync(
         GameCardViewModel card,
+        DxvkVariant variant,
+        int liliumPreset,
         IProgress<(string message, double percent)>? progress = null);
 
     // ── Configuration ──────────────────────────────────────────────────
 
     /// <summary>
-    /// Copies the dxvk.conf template from the INI presets directory to the game folder.
+    /// Writes dxvk.conf to the game folder: the given Lilium preset for a Lilium HDR install,
+    /// otherwise the template from the INI presets directory.
     /// Returns null on success, otherwise a short reason it failed.
     /// </summary>
-    string? CopyConfToGame(GameCardViewModel card);
+    string? CopyConfToGame(GameCardViewModel card, DxvkVariant variant, int liliumPreset);
 
     // ── Detection ──────────────────────────────────────────────────────
 
@@ -124,15 +120,4 @@ public interface IDxvkService
 
     /// <summary>Game rename: moves the DXVK records of <paramref name="oldName"/> to <paramref name="newName"/> (only at <paramref name="installPath"/> when given).</summary>
     int RenameRecords(string oldName, string newName, string? installPath = null);
-
-    // ── Variant ────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// The selected DXVK variant (Development or Stable).
-    /// Changing the variant clears the staging cache.
-    /// </summary>
-    DxvkVariant SelectedVariant { get; set; }
-
-    /// <summary>Lilium HDR DX9 conf preset index (0=Safest, 5=Experimental). Set before InstallAsync.</summary>
-    int LiliumPresetIndex { get; set; }
 }

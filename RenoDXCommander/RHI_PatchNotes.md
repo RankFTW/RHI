@@ -57,6 +57,9 @@
 - Fixed renaming a game you own in two stores changing the wrong copy, or taking the other copy's settings along.
 - Fixed **Reset this game's settings** leaving some settings as they were: the **HDR** and **RES** buttons, RE Framework's **Update All** choice and the Neural Rendering preset. It also no longer freezes RHI for a moment, removes DXVK before it reinstalls ReShade, and puts ReShade back to Stable for Vulkan games too. Vulkan games share one ReShade, so that changes it for all of them.
 - Fixed the RenoDX Source engine mod showing as installed when its DXVK files couldn't be downloaded or copied. RHI now downloads them first, and takes the mod out again if setting it up fails. If a Source game has the mod but it doesn't work, click **Reinstall** on its RenoDX row.
+- Fixed DXVK getting mixed up between games that use different variants. If two installed or updated at the same time, one could get the other's DXVK, and an update could say it was done without changing anything. If a game has the wrong one, click **Reinstall** on its DXVK row.
+- Fixed DXVK updates changing the **Lilium Preset** of DirectX 8 and 9 games, and **Deploy dxvk.conf** ignoring it in DirectX 10 and 11 games.
+- Fixed a failed DXVK update showing as done. RHI now tells you why it failed, and keeps the version it had already downloaded.
 - Fixed some settings (ReShade channel, shaders, addons, presets, graphics API, bitness) being applied to the wrong copy when you own the same game in two stores.
 - Fixed games with **Addons** set to **Off** getting your global addons back every time RHI started or refreshed.
 - Fixed DLSS5 and Neural Rendering addons chosen in an older RHI version being put back into games again and again, although they no longer show in the addon picker. RHI now also cleans up the leftover copies (thanks to temporo).

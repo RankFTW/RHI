@@ -80,22 +80,15 @@ public partial class MainViewModel
         }
 
         // ── Install ──────────────────────────────────────────────────────
-        // Resolve the per-game DXVK variant and set it on the service before install
         var resolvedVariant = ResolveDxvkVariant(card.GameName, card.Source ?? "");
-        var savedVariant = _dxvkService.SelectedVariant;
-        _dxvkService.SelectedVariant = resolvedVariant;
-        _dxvkService.LiliumPresetIndex = GetLiliumPreset(card.GameName, card.Source ?? "");
 
         card.DxvkIsInstalling = true;
         card.DxvkActionMessage = L("Installing DXVK...");
         card.DxvkProgress = 0;
         try
         {
-            // Ensure the resolved variant's staging is ready
-            if (!_dxvkService.IsStagingReady)
-                await _dxvkService.EnsureStagingAsync();
-
-            bool installed = await _dxvkService.InstallAsync(card,
+            bool installed = await _dxvkService.InstallAsync(card, resolvedVariant,
+                GetLiliumPreset(card.GameName, card.Source ?? ""),
                 new Progress<(string message, double percent)>(p =>
                 {
                     card.DxvkActionMessage = p.message;
@@ -151,7 +144,6 @@ public partial class MainViewModel
         finally
         {
             card.DxvkIsInstalling = false;
-            _dxvkService.SelectedVariant = savedVariant;
         }
     }
 
@@ -242,25 +234,21 @@ public partial class MainViewModel
         card.DxvkProgress = 0;
         try
         {
-            // Resolve per-game variant and switch before update
             var resolvedVariant = ResolveDxvkVariant(card.GameName, card.Source ?? "");
-            var savedVariant = _dxvkService.SelectedVariant;
-            _dxvkService.SelectedVariant = resolvedVariant;
-
-            await _dxvkService.EnsureStagingAsync(new Progress<(string message, double percent)>(p =>
-            {
-                card.DxvkActionMessage = p.message;
-                card.DxvkProgress = p.percent;
-            }));
-
-            await _dxvkService.UpdateAsync(card,
+            bool updated = await _dxvkService.UpdateAsync(card, resolvedVariant,
+                GetLiliumPreset(card.GameName, card.Source ?? ""),
                 new Progress<(string message, double percent)>(p =>
                 {
                     card.DxvkActionMessage = p.message;
                     card.DxvkProgress = p.percent;
                 }));
 
-            _dxvkService.SelectedVariant = savedVariant;
+            if (!updated)
+            {
+                // The service reported why through progress; the update stays on offer
+                _crashReporter.Log($"[MainViewModel.UpdateDxvkAsync] DXVK update failed for '{card.GameName}'");
+                return;
+            }
 
             card.DxvkActionMessage = L("✅ DXVK updated!");
             card.DxvkStatus = GameStatus.Installed;
@@ -293,10 +281,8 @@ public partial class MainViewModel
     public string? CopyDxvkConf(GameCardViewModel card)
     {
         if (string.IsNullOrEmpty(card.InstallPath)) return L("The game folder wasn't found.");
-        // Set the correct preset index before calling the service so CopyConfToGame
-        // uses the right Lilium HDR preset content for this specific game.
-        _dxvkService.LiliumPresetIndex = GetLiliumPreset(card.GameName, card.Source ?? "");
-        return _dxvkService.CopyConfToGame(card);
+        var store = card.Source ?? "";
+        return _dxvkService.CopyConfToGame(card, ResolveDxvkVariant(card.GameName, store), GetLiliumPreset(card.GameName, store));
     }
 
     // ── DXVK Toggle Handler ───────────────────────────────────────────────────────

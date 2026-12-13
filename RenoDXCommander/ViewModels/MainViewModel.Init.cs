@@ -544,14 +544,10 @@ public partial class MainViewModel
             var dxvkTask     = Task.Run(async () => {
                 try
                 {
-                    // Sync the saved DXVK variant to the service before staging
-                    _dxvkService.SelectedVariant = GlobalDxvkVariant();
-
-
                     // Only download the globally selected variant at startup, and only when a
                     // game uses DXVK. Other variants, and first installs, download on demand.
                     if (ShouldAutoStageDxvk("InitializeAsync"))
-                        await _dxvkService.EnsureStagingAsync();
+                        await _dxvkService.EnsureStagingAsync(GlobalDxvkVariant());
                 }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] DXVK staging task failed — {ex.Message}"); }
             });

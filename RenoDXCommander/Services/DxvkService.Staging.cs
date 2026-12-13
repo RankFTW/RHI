@@ -72,14 +72,16 @@ public partial class DxvkService
     // ── Staging and update ────────────────────────────────────────────────────
 
     /// <inheritdoc />
-    public async Task EnsureStagingAsync(IProgress<(string message, double percent)>? progress = null)
+    public async Task EnsureStagingAsync(DxvkVariant variant, IProgress<(string message, double percent)>? progress = null)
     {
+        await _stagingGate.WaitAsync().ConfigureAwait(false);
         try
         {
             // ── 1. Skip if staging is already valid and no update pending ─────
-            if (IsStagingReady && !HasUpdate)
+            // (checked after the wait: another game may have just downloaded it)
+            if (IsStagingReadyForVariant(variant) && !HasUpdate(variant))
             {
-                CrashReporter.Log("[DxvkService.EnsureStagingAsync] Staging already valid — skipping download");
+                CrashReporter.Log($"[DxvkService.EnsureStagingAsync] {variant}: staging already valid — skipping download");
                 progress?.Report((L("DXVK staging ready"), 100));
                 return;
             }
@@ -88,15 +90,15 @@ public partial class DxvkService
 
             // Remember the version file's time: a new one means a download completed,
             // which is then checked for files an antivirus removed straight away.
-            var versionFile = GetVersionFileForVariant(_selectedVariant);
+            var versionFile = GetVersionFileForVariant(variant);
             DateTime? versionBefore = File.Exists(versionFile) ? File.GetLastWriteTimeUtc(versionFile) : null;
 
             // ── 2. Route based on variant ────────────────────────────────────
-            if (_selectedVariant == DxvkVariant.LiliumHdr)
+            if (variant == DxvkVariant.LiliumHdr)
             {
                 await EnsureStagingLiliumAsync(progress).ConfigureAwait(false);
             }
-            else if (_selectedVariant == DxvkVariant.Development)
+            else if (variant == DxvkVariant.Development)
             {
                 await EnsureStagingNightlyAsync(progress).ConfigureAwait(false);
             }
@@ -106,12 +108,16 @@ public partial class DxvkService
             }
 
             if (File.Exists(versionFile) && File.GetLastWriteTimeUtc(versionFile) != versionBefore)
-                await AntivirusGuard.VerifyStagedAsync(AntivirusComponentName, StagedVersion,
-                    GetExpectedStagedFiles(_selectedVariant)).ConfigureAwait(false);
+                await AntivirusGuard.VerifyStagedAsync(AntivirusComponentName, GetStagedVersionForVariant(variant),
+                    GetExpectedStagedFiles(variant)).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            CrashReporter.Log($"[DxvkService.EnsureStagingAsync] Unexpected error — {ex.Message}");
+            CrashReporter.Log($"[DxvkService.EnsureStagingAsync] {variant}: unexpected error — {ex.Message}");
+        }
+        finally
+        {
+            _stagingGate.Release();
         }
     }
 
@@ -132,12 +138,13 @@ public partial class DxvkService
         var versionTag = commitHash ?? "nightly-unknown";
 
         // ── Check if already up to date ──────────────────────────────────
-        var cachedVersion = StagedVersion;
+        var cachedVersion = GetStagedVersionForVariant(DxvkVariant.Development);
         if (cachedVersion != null
             && string.Equals(cachedVersion, versionTag, StringComparison.Ordinal)
-            && IsStagingReady)
+            && IsStagingReadyForVariant(DxvkVariant.Development))
         {
             CrashReporter.Log($"[DxvkService.EnsureStagingNightlyAsync] Already up to date ({versionTag})");
+            _hasUpdate[DxvkVariant.Development] = false;
             progress?.Report((L("DXVK up to date"), 100));
             return;
         }
@@ -147,8 +154,9 @@ public partial class DxvkService
         CrashReporter.Log($"[DxvkService.EnsureStagingNightlyAsync] Downloading {assetName} from {downloadUrl}");
 
         // ── Download the .zip archive to a temp file ─────────────────────
-        Directory.CreateDirectory(StagingDir);
-        var tempArchive = Path.Combine(StagingDir, assetName + ".tmp");
+        var stagingDir = GetStagingDirForVariant(DxvkVariant.Development);
+        Directory.CreateDirectory(stagingDir);
+        var tempArchive = Path.Combine(stagingDir, assetName + ".tmp");
 
         try
         {
@@ -166,7 +174,7 @@ public partial class DxvkService
         progress?.Report((L("Extracting DXVK..."), 75));
         try
         {
-            if (!await ExtractZipToStagingAsync(tempArchive).ConfigureAwait(false))
+            if (!await ExtractZipToStagingAsync(tempArchive, stagingDir).ConfigureAwait(false))
                 return;
         }
         finally
@@ -175,7 +183,8 @@ public partial class DxvkService
         }
 
         // ── Write version tag ────────────────────────────────────────────
-        WriteVersionTag(versionTag);
+        WriteVersionTag(versionTag, DxvkVariant.Development);
+        _hasUpdate[DxvkVariant.Development] = false;
         UpdateHistory.Record("DXVK", "DXVK (Development)", cachedVersion, versionTag);
 
         progress?.Report((L("DXVK staging ready"), 100));
@@ -245,25 +254,30 @@ public partial class DxvkService
         }
 
         // ── Check if already up to date ──────────────────────────────────
-        var cachedVersion = StagedVersion;
+        var cachedVersion = GetStagedVersionForVariant(DxvkVariant.Stable);
         if (cachedVersion != null
             && string.Equals(cachedVersion, tagName, StringComparison.Ordinal)
-            && IsStagingReady)
+            && IsStagingReadyForVariant(DxvkVariant.Stable))
         {
             CrashReporter.Log($"[DxvkService.EnsureStagingGitHubAsync] Already up to date ({tagName})");
+            _hasUpdate[DxvkVariant.Stable] = false;
             progress?.Report((L("DXVK up to date"), 100));
             return;
         }
         // The author's latest is older than staged (a pulled release): stay until the user picks Roll back
-        if (IsStagingReady && PulledReleases.Holds("DXVK", cachedVersion, tagName))
+        if (IsStagingReadyForVariant(DxvkVariant.Stable) && PulledReleases.Holds("DXVK", cachedVersion, tagName))
+        {
+            _hasUpdate[DxvkVariant.Stable] = false;
             return;
+        }
 
         progress?.Report((L("Downloading DXVK ({0})...", assetName), 10));
         CrashReporter.Log($"[DxvkService.EnsureStagingGitHubAsync] Downloading {assetName} from {downloadUrl}");
 
         // ── Download the .tar.gz archive to a temp file ──────────────────
-        Directory.CreateDirectory(StagingDir);
-        var tempArchive = Path.Combine(StagingDir, assetName + ".tmp");
+        var stagingDir = GetStagingDirForVariant(DxvkVariant.Stable);
+        Directory.CreateDirectory(stagingDir);
+        var tempArchive = Path.Combine(stagingDir, assetName + ".tmp");
 
         try
         {
@@ -284,7 +298,7 @@ public partial class DxvkService
         progress?.Report((L("Extracting DXVK..."), 75));
         try
         {
-            if (!await ExtractTarGzToStagingAsync(tempArchive).ConfigureAwait(false))
+            if (!await ExtractTarGzToStagingAsync(tempArchive, stagingDir).ConfigureAwait(false))
                 return;
         }
         finally
@@ -293,7 +307,8 @@ public partial class DxvkService
         }
 
         // ── Write version tag to version.txt ─────────────────────────────
-        WriteVersionTag(tagName ?? "unknown");
+        WriteVersionTag(tagName ?? "unknown", DxvkVariant.Stable);
+        _hasUpdate[DxvkVariant.Stable] = false;
         UpdateHistory.Record("DXVK", "DXVK", cachedVersion, tagName);
 
         progress?.Report((L("DXVK staging ready"), 100));
@@ -371,12 +386,16 @@ public partial class DxvkService
             && IsStagingReadyForVariant(DxvkVariant.LiliumHdr))
         {
             CrashReporter.Log($"[DxvkService.EnsureStagingLiliumAsync] Already up to date ({tagName})");
+            _hasUpdate[DxvkVariant.LiliumHdr] = false;
             progress?.Report((L("DXVK Lilium HDR up to date"), 100));
             return;
         }
         // The author's latest is older than staged (a pulled release): stay until the user picks Roll back
         if (IsStagingReadyForVariant(DxvkVariant.LiliumHdr) && PulledReleases.Holds("DXVK (Lilium HDR)", cachedVersion, tagName))
+        {
+            _hasUpdate[DxvkVariant.LiliumHdr] = false;
             return;
+        }
 
         progress?.Report((L("Downloading DXVK Lilium HDR ({0})...", assetName), 10));
         CrashReporter.Log($"[DxvkService.EnsureStagingLiliumAsync] Downloading {assetName} from {downloadUrl}");
@@ -413,10 +432,8 @@ public partial class DxvkService
         }
 
         // ── Write version tag ────────────────────────────────────────────
-        var savedVariant = _selectedVariant;
-        _selectedVariant = DxvkVariant.LiliumHdr;
-        WriteVersionTag(tagName ?? "unknown");
-        _selectedVariant = savedVariant;
+        WriteVersionTag(tagName ?? "unknown", DxvkVariant.LiliumHdr);
+        _hasUpdate[DxvkVariant.LiliumHdr] = false;
         UpdateHistory.Record("DXVK", "DXVK (Lilium HDR)", cachedVersion, tagName);
 
         progress?.Report((L("DXVK Lilium HDR staging ready"), 100));
@@ -569,7 +586,7 @@ public partial class DxvkService
     /// Extracts a .zip archive to the staging directory using a single 7-Zip pass.
     /// Locates the x64/ folder inside the archive and copies the content root to staging.
     /// </summary>
-    private async Task<bool> ExtractZipToStagingAsync(string zipPath)
+    private async Task<bool> ExtractZipToStagingAsync(string zipPath, string stagingDir)
     {
         var tempExtractDir = Path.Combine(Path.GetTempPath(), "RHI_dxvk_extract");
         try { if (Directory.Exists(tempExtractDir)) Directory.Delete(tempExtractDir, true); } catch (Exception ex) { CrashReporter.Log($"[DxvkService.ExtractZipToStagingAsync] Failed to clear old temp extract dir — {ex.Message}"); }
@@ -593,12 +610,12 @@ public partial class DxvkService
                 return false;
             }
 
-            return CopyExtractedToStaging(tempExtractDir);
+            return CopyExtractedToStaging(tempExtractDir, stagingDir);
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[DxvkService.ExtractZipToStagingAsync] Extraction failed — {ex.Message}");
-            if (AntivirusGuard.IsVirusError(ex)) AntivirusGuard.Report(AntivirusComponentName, null, StagingDir);
+            if (AntivirusGuard.IsVirusError(ex)) AntivirusGuard.Report(AntivirusComponentName, null, stagingDir);
             return false;
         }
         finally
@@ -615,7 +632,7 @@ public partial class DxvkService
     /// Extracts a .tar.gz archive to the staging directory using two 7-Zip passes.
     /// Pass 1: .tar.gz → .tar, Pass 2: .tar → directory tree.
     /// </summary>
-    private async Task<bool> ExtractTarGzToStagingAsync(string tarGzPath)
+    private async Task<bool> ExtractTarGzToStagingAsync(string tarGzPath, string stagingDir)
     {
         var tempExtractDir = Path.Combine(Path.GetTempPath(), "RHI_dxvk_extract");
         try { if (Directory.Exists(tempExtractDir)) Directory.Delete(tempExtractDir, true); } catch (Exception ex) { CrashReporter.Log($"[DxvkService.ExtractTarGzToStagingAsync] Failed to clear old temp extract dir — {ex.Message}"); }
@@ -652,7 +669,7 @@ public partial class DxvkService
                     return false;
                 }
 
-                return CopyExtractedToStaging(tarExtractDir);
+                return CopyExtractedToStaging(tarExtractDir, stagingDir);
             }
             finally
             {
@@ -666,7 +683,7 @@ public partial class DxvkService
         catch (Exception ex)
         {
             CrashReporter.Log($"[DxvkService.ExtractTarGzToStagingAsync] Extraction failed — {ex.Message}");
-            if (AntivirusGuard.IsVirusError(ex)) AntivirusGuard.Report(AntivirusComponentName, null, StagingDir);
+            if (AntivirusGuard.IsVirusError(ex)) AntivirusGuard.Report(AntivirusComponentName, null, stagingDir);
             return false;
         }
         finally
@@ -683,7 +700,7 @@ public partial class DxvkService
     /// Finds the x64/ folder in the extracted directory tree, then copies
     /// the content root (parent of x64/) into the staging directory.
     /// </summary>
-    private bool CopyExtractedToStaging(string extractedDir)
+    private static bool CopyExtractedToStaging(string extractedDir, string stagingDir)
     {
         var x64Candidates = Directory.GetDirectories(extractedDir, "x64", SearchOption.AllDirectories);
         if (x64Candidates.Length == 0)
@@ -696,11 +713,11 @@ public partial class DxvkService
         var contentRoot = Path.GetDirectoryName(x64Candidates[0])!;
 
         // Clear existing staging contents before copying new files
-        foreach (var existingFile in Directory.GetFiles(StagingDir))
+        foreach (var existingFile in Directory.GetFiles(stagingDir))
         {
             try { File.Delete(existingFile); } catch (Exception ex) { CrashReporter.Log($"[DxvkService.CopyExtractedToStaging] Failed to delete old staging file — {ex.Message}"); }
         }
-        foreach (var existingDir in Directory.GetDirectories(StagingDir))
+        foreach (var existingDir in Directory.GetDirectories(stagingDir))
         {
             try { Directory.Delete(existingDir, recursive: true); } catch (Exception ex) { CrashReporter.Log($"[DxvkService.CopyExtractedToStaging] Failed to delete old staging dir — {ex.Message}"); }
         }
@@ -710,7 +727,7 @@ public partial class DxvkService
         foreach (var file in Directory.GetFiles(contentRoot, "*", SearchOption.AllDirectories))
         {
             var relativePath = Path.GetRelativePath(contentRoot, file);
-            var destPath = Path.Combine(StagingDir, relativePath);
+            var destPath = Path.Combine(stagingDir, relativePath);
             Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
             File.Copy(file, destPath, overwrite: true);
         }
@@ -720,16 +737,16 @@ public partial class DxvkService
     }
 
     /// <summary>
-    /// Writes the version tag to version.txt in the staging directory for the current variant.
+    /// Writes the version tag to version.txt in <paramref name="variant"/>'s staging directory.
     /// </summary>
-    private void WriteVersionTag(string tag)
+    private static void WriteVersionTag(string tag, DxvkVariant variant)
     {
         try
         {
-            var vf = GetVersionFileForVariant(_selectedVariant);
+            var vf = GetVersionFileForVariant(variant);
             Directory.CreateDirectory(Path.GetDirectoryName(vf)!);
             File.WriteAllText(vf, tag);
-            CrashReporter.Log($"[DxvkService] Version tag written: {tag} (variant={_selectedVariant})");
+            CrashReporter.Log($"[DxvkService] Version tag written: {tag} (variant={variant})");
         }
         catch (Exception ex)
         {
@@ -786,17 +803,17 @@ public partial class DxvkService
     }
 
     /// <inheritdoc />
-    public async Task CheckForUpdateAsync()
+    public async Task CheckForUpdateAsync(DxvkVariant variant)
     {
         try
         {
-            if (_selectedVariant == DxvkVariant.Development)
+            if (variant == DxvkVariant.Development)
             {
                 await CheckForUpdateNightlyAsync().ConfigureAwait(false);
             }
             else
             {
-                await CheckForUpdateGitHubAsync().ConfigureAwait(false);
+                await CheckForUpdateGitHubAsync(variant).ConfigureAwait(false);
             }
         }
         catch (Exception ex)
@@ -818,19 +835,20 @@ public partial class DxvkService
             return;
         }
 
-        var cachedTag = StagedVersion;
-        HasUpdate = CheckHasUpdate(cachedTag, commitHash);
+        var cachedTag = GetStagedVersionForVariant(DxvkVariant.Development);
+        bool hasUpdate = CheckHasUpdate(cachedTag, commitHash);
+        _hasUpdate[DxvkVariant.Development] = hasUpdate;
 
-        CrashReporter.Log($"[DxvkService.CheckForUpdateNightlyAsync] Cached={cachedTag ?? "(none)"}, Remote={commitHash}, HasUpdate={HasUpdate}");
+        CrashReporter.Log($"[DxvkService.CheckForUpdateNightlyAsync] Cached={cachedTag ?? "(none)"}, Remote={commitHash}, HasUpdate={hasUpdate}");
     }
 
     /// <summary>
-    /// Checks for updates for the Stable variant via GitHub Releases API.
+    /// Checks for updates for the Stable and Lilium HDR variants via GitHub Releases API.
     /// </summary>
-    private async Task CheckForUpdateGitHubAsync()
+    private async Task CheckForUpdateGitHubAsync(DxvkVariant variant)
     {
         // ── 1. GitHub API URL based on the selected variant ──────────────
-        var apiUrl = _selectedVariant == DxvkVariant.LiliumHdr ? LiliumGitHubApi : StandardGitHubApi;
+        var apiUrl = variant == DxvkVariant.LiliumHdr ? LiliumGitHubApi : StandardGitHubApi;
 
         // ── 2. Fetch latest release tag from GitHub API ──────────────────
         string? json;
@@ -870,46 +888,11 @@ public partial class DxvkService
         }
 
         // ── 4. Compare with cached version tag (case-sensitive) ──────────
-        var cachedTag = StagedVersion;
-        HasUpdate = CheckHasUpdate(cachedTag, remoteTag)
-            && !PulledReleases.Holds(_selectedVariant == DxvkVariant.LiliumHdr ? "DXVK (Lilium HDR)" : "DXVK", cachedTag, remoteTag);
+        var cachedTag = GetStagedVersionForVariant(variant);
+        bool hasUpdate = CheckHasUpdate(cachedTag, remoteTag)
+            && !PulledReleases.Holds(variant == DxvkVariant.LiliumHdr ? "DXVK (Lilium HDR)" : "DXVK", cachedTag, remoteTag);
+        _hasUpdate[variant] = hasUpdate;
 
-        CrashReporter.Log($"[DxvkService.CheckForUpdateGitHubAsync] Cached={cachedTag ?? "(none)"}, Remote={remoteTag}, HasUpdate={HasUpdate}");
-    }
-
-    /// <inheritdoc />
-    public void ClearStaging()
-    {
-        try
-        {
-            if (!Directory.Exists(StagingDir))
-                return;
-
-            // Delete all files in the staging directory
-            foreach (var file in Directory.GetFiles(StagingDir, "*", SearchOption.AllDirectories))
-            {
-                try { File.Delete(file); }
-                catch (Exception ex)
-                {
-                    CrashReporter.Log($"[DxvkService.ClearStaging] Failed to delete file '{file}' — {ex.Message}");
-                }
-            }
-
-            // Delete all subdirectories in the staging directory
-            foreach (var dir in Directory.GetDirectories(StagingDir))
-            {
-                try { Directory.Delete(dir, recursive: true); }
-                catch (Exception ex)
-                {
-                    CrashReporter.Log($"[DxvkService.ClearStaging] Failed to delete directory '{dir}' — {ex.Message}");
-                }
-            }
-
-            CrashReporter.Log("[DxvkService.ClearStaging] Staging folder cleared");
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[DxvkService.ClearStaging] Unexpected error — {ex.Message}");
-        }
+        CrashReporter.Log($"[DxvkService.CheckForUpdateGitHubAsync] {variant}: Cached={cachedTag ?? "(none)"}, Remote={remoteTag}, HasUpdate={hasUpdate}");
     }
 }

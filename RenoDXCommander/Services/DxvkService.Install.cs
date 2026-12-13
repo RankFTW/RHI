@@ -32,6 +32,8 @@ public partial class DxvkService
     /// <inheritdoc />
     public async Task<bool> InstallAsync(
         GameCardViewModel card,
+        DxvkVariant variant,
+        int liliumPreset,
         IProgress<(string message, double percent)>? progress = null,
         string? screenshotSavePath = null,
         string? overlayHotkey = null,
@@ -42,11 +44,12 @@ public partial class DxvkService
             progress?.Report((L("Preparing DXVK install..."), 5));
 
             // ── 1. Ensure staging is ready ───────────────────────────────
-            if (!IsStagingReady)
+            // A failed update download is fine here: the version already staged is installed
+            if (!IsStagingReadyForVariant(variant) || HasUpdate(variant))
             {
-                CrashReporter.Log("[DxvkService.InstallAsync] Staging not ready — downloading");
-                await EnsureStagingAsync(progress);
-                if (!IsStagingReady)
+                CrashReporter.Log($"[DxvkService.InstallAsync] {variant}: staging not ready or outdated — downloading");
+                await EnsureStagingAsync(variant, progress);
+                if (!IsStagingReadyForVariant(variant))
                 {
                     CrashReporter.Log("[DxvkService.InstallAsync] Staging still not ready — aborting");
                     progress?.Report((AntivirusGuard.IsBlocked(AntivirusComponentName)
@@ -55,6 +58,8 @@ public partial class DxvkService
                     return false;
                 }
             }
+
+            var stagingDir = GetStagingDirForVariant(variant);
 
             // ── 2. Determine required DLLs ───────────────────────────────
             var (archFolder, dllNames) = DetermineRequiredDlls(card.GraphicsApi, card.Is32Bit);
@@ -90,7 +95,7 @@ public partial class DxvkService
             }
 
             // ── 4. Validate DLL architecture matches game bitness ────────
-            var sampleDll = Path.Combine(StagingDir, archFolder, dllNames[0]);
+            var sampleDll = Path.Combine(stagingDir, archFolder, dllNames[0]);
             if (!File.Exists(sampleDll))
             {
                 var msg = $"DXVK's {archFolder}\\{dllNames[0]} is missing from RHI's download folder. "
@@ -113,7 +118,7 @@ public partial class DxvkService
             {
                 progress?.Report((L("Deploying DXVK as d3d9.dll..."),35));
 
-                var srcDll = Path.Combine(StagingDir, archFolder, "d3d9.dll");
+                var srcDll = Path.Combine(stagingDir, archFolder, "d3d9.dll");
                 if (!File.Exists(srcDll))
                 {
                     CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9: staged d3d9.dll not found at '{srcDll}'");
@@ -151,7 +156,7 @@ public partial class DxvkService
                     // Step 3: Deploy DXVK as d3d9.dll
                     progress?.Report((L("Deploying DXVK as d3d9.dll..."),50));
                     CopyFileWithLockHandling(srcDll, localReshade, "d3d9.dll", card.GameName);
-                    CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9: deployed DXVK as d3d9.dll (variant={_selectedVariant})");
+                    CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9: deployed DXVK as d3d9.dll (variant={variant})");
 
                     // Step 4: Deploy dxvk.conf
                     progress?.Report((L("Configuring dxvk.conf..."),60));
@@ -159,12 +164,12 @@ public partial class DxvkService
                     bool dx9DeployedConf = false;
                     try
                     {
-                        var confContent = _selectedVariant == DxvkVariant.LiliumHdr
-                            ? GetLiliumD3d9ConfContent(_liliumPresetIndex)
+                        var confContent = variant == DxvkVariant.LiliumHdr
+                            ? GetLiliumD3d9ConfContent(liliumPreset)
                             : DefaultDxvkConfContent;
                         File.WriteAllText(dx9ConfPath, confContent);
                         dx9DeployedConf = true;
-                        CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9: deployed dxvk.conf (variant={_selectedVariant})");
+                        CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9: deployed dxvk.conf (variant={variant})");
                     }
                     catch (Exception ex)
                     {
@@ -178,7 +183,7 @@ public partial class DxvkService
                     CrashReporter.Log("[DxvkService.InstallAsync] Direct DX9: deployed Vulkan reshade.ini + footprint");
 
                     // Step 5b: Lilium HDR only — set NVIDIA profile settings for HDR present mode
-                    if (_selectedVariant == DxvkVariant.LiliumHdr)
+                    if (variant == DxvkVariant.LiliumHdr)
                     {
                         progress?.Report((L("Setting NVIDIA profile..."), 78));
                         try
@@ -203,14 +208,14 @@ public partial class DxvkService
                         GameName = card.GameName,
                         InstallPath = card.InstallPath,
                         Store = card.Source ?? "",
-                        DxvkVersion = FormatVersionForDisplay(StagedVersion),
+                        DxvkVersion = FormatVersionForDisplay(GetStagedVersionForVariant(variant), variant),
                         InstalledDlls = new List<string> { "d3d9.dll" },
                         PluginFolderDlls = new List<string>(),
                         BackedUpFiles = dx9BackedUp,
                         DeployedConf = dx9DeployedConf,
                         InOptiScalerPlugins = false,
                         IsProxyMode = false,
-                        IsLiliumHdrMode = _selectedVariant == DxvkVariant.LiliumHdr,
+                        IsLiliumHdrMode = variant == DxvkVariant.LiliumHdr,
                         InstalledAt = DateTime.UtcNow,
                     };
                     SaveRecord(dx9Record);
@@ -235,7 +240,6 @@ public partial class DxvkService
                     card.DetectedApis.Add(GraphicsApiType.DirectX9);
                 card.DetectedApis.Add(GraphicsApiType.Vulkan);
                 card.GraphicsApi = GraphicsApiType.Vulkan;
-                HasUpdate = false;
 
                 // Update RS status to reflect Vulkan layer
                 var vulkanVersion = AuxInstallService.ReadInstalledVersion(
@@ -246,7 +250,7 @@ public partial class DxvkService
                 card.NotifyAll();
 
                 progress?.Report((L("DXVK installed!"), 100));
-                CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9 install complete for {card.GameName} (variant={_selectedVariant})");
+                CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9 install complete for {card.GameName} (variant={variant})");
                 return true;
             }
 
@@ -288,7 +292,7 @@ public partial class DxvkService
             // ── 7. Deploy DLLs to game root ──────────────────────────────
             foreach (var dll in rootDlls)
             {
-                var srcPath = Path.Combine(StagingDir, archFolder, dll);
+                var srcPath = Path.Combine(stagingDir, archFolder, dll);
                 var destPath = Path.Combine(card.InstallPath, dll);
 
                 BackupIfNeeded(destPath, backedUpFiles);
@@ -303,7 +307,7 @@ public partial class DxvkService
 
                 foreach (var dll in pluginDlls)
                 {
-                    var srcPath = Path.Combine(StagingDir, archFolder, dll);
+                    var srcPath = Path.Combine(stagingDir, archFolder, dll);
                     var destPath = Path.Combine(pluginsFolder, dll);
 
                     // No backup: checked above that nothing but an earlier DXVK copy is there
@@ -323,25 +327,25 @@ public partial class DxvkService
             {
                 var confContent = DefaultDxvkConfContent;
 
-                CrashReporter.Log($"[DxvkService.InstallAsync] Writing dxvk.conf — _selectedVariant={_selectedVariant}, api={card.GraphicsApi}");
+                CrashReporter.Log($"[DxvkService.InstallAsync] Writing dxvk.conf — variant={variant}, api={card.GraphicsApi}");
 
                 // Lilium HDR uses its own complete conf (no base lines)
-                if (_selectedVariant == DxvkVariant.LiliumHdr)
+                if (variant == DxvkVariant.LiliumHdr)
                 {
                     // Determine original API: check if this is a proxy-mode-eligible game (DX8/DX9)
                     // card.GraphicsApi may be Vulkan from Lilium HDR persistence — use IsProxyModeApi on the original API
                     var confApi = (card.GraphicsApi == GraphicsApiType.Vulkan || IsProxyModeApi(card.GraphicsApi))
                         ? GraphicsApiType.DirectX9 : card.GraphicsApi;
                     if (confApi is GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9)
-                        confContent = GetLiliumD3d9ConfContent(_liliumPresetIndex);
+                        confContent = GetLiliumD3d9ConfContent(liliumPreset);
                     else
-                        confContent = GetLiliumD3d11ConfContent(_liliumPresetIndex);
+                        confContent = GetLiliumD3d11ConfContent(liliumPreset);
                     CrashReporter.Log($"[DxvkService.InstallAsync] Using Lilium HDR conf (confApi={confApi})");
                 }
 
                 File.WriteAllText(confPath, confContent);
                 deployedConf = true;
-                CrashReporter.Log($"[DxvkService.InstallAsync] Deployed dxvk.conf ({confContent.Length} chars, variant={_selectedVariant}, api={card.GraphicsApi})");
+                CrashReporter.Log($"[DxvkService.InstallAsync] Deployed dxvk.conf ({confContent.Length} chars, variant={variant}, api={card.GraphicsApi})");
             }
             catch (Exception ex)
             {
@@ -359,7 +363,7 @@ public partial class DxvkService
                 GameName = card.GameName,
                 InstallPath = card.InstallPath,
                 Store = card.Source ?? "",
-                DxvkVersion = FormatVersionForDisplay(StagedVersion),
+                DxvkVersion = FormatVersionForDisplay(GetStagedVersionForVariant(variant), variant),
                 InstalledDlls = new List<string>(rootDlls),
                 PluginFolderDlls = new List<string>(pluginDlls),
                 BackedUpFiles = backedUpFiles,
@@ -374,7 +378,6 @@ public partial class DxvkService
             card.DxvkInstalledVersion = record.DxvkVersion;
             card.DxvkStatus = GameStatus.Installed;
             card.DxvkRecord = record;
-            HasUpdate = false;
 
             // DX10/DX11 DXVK installs Vulkan via the global layer (same as DX9).
             // Set VulkanRenderingPath so ReShade uses the Vulkan layer and the
@@ -736,8 +739,10 @@ public partial class DxvkService
     // ── Update ────────────────────────────────────────────────────────
 
     /// <inheritdoc />
-    public async Task UpdateAsync(
+    public async Task<bool> UpdateAsync(
         GameCardViewModel card,
+        DxvkVariant variant,
+        int liliumPreset,
         IProgress<(string message, double percent)>? progress = null)
     {
         try
@@ -745,31 +750,26 @@ public partial class DxvkService
             progress?.Report((L("Preparing DXVK update..."), 5));
 
             // ── 1. Re-stage latest DXVK if needed ────────────────────────
-            if (HasUpdate)
+            // The old version stays staged until the new one is extracted, so a failed download loses nothing
+            if (!IsStagingReadyForVariant(variant) || HasUpdate(variant))
             {
-                CrashReporter.Log("[DxvkService.UpdateAsync] Update available — clearing staging for fresh download");
-                ClearStaging();
-            }
-
-            if (!IsStagingReady)
-            {
-                await EnsureStagingAsync(progress);
-                if (!IsStagingReady)
+                await EnsureStagingAsync(variant, progress);
+                if (!IsStagingReadyForVariant(variant) || HasUpdate(variant))
                 {
-                    CrashReporter.Log("[DxvkService.UpdateAsync] Staging not ready after download — aborting");
+                    CrashReporter.Log($"[DxvkService.UpdateAsync] {variant}: not downloaded — aborting");
                     progress?.Report((AntivirusGuard.IsBlocked(AntivirusComponentName)
                         ? L("DXVK couldn't be downloaded: your antivirus removed its files. Add an exclusion for %LocalAppData%\\RHI and try again.")
                         : L("DXVK staging not available"), 0));
-                    return;
+                    return false;
                 }
             }
+            var stagingDir = GetStagingDirForVariant(variant);
 
             var existingRecord = FindRecord(card.GameName, card.InstallPath);
             if (existingRecord == null)
             {
                 CrashReporter.Log($"[DxvkService.UpdateAsync] No existing record for '{card.GameName}' — performing fresh install");
-                await InstallAsync(card, progress);
-                return;
+                return await InstallAsync(card, variant, liliumPreset, progress);
             }
 
             progress?.Report((L("Updating DXVK DLLs..."), 30));
@@ -784,7 +784,7 @@ public partial class DxvkService
             // ── 3. Re-deploy DLLs to game root (overwrite existing DXVK DLLs) ──
             foreach (var dll in existingRecord.InstalledDlls)
             {
-                var srcPath = Path.Combine(StagingDir, archFolder, dll);
+                var srcPath = Path.Combine(stagingDir, archFolder, dll);
                 var destPath = FileHelper.SafeCombine(card.InstallPath, dll);
                 if (destPath == null) { CrashReporter.Log($"[DxvkService.UpdateAsync] Skipping unsafe record path '{dll}'"); continue; }
                 if (File.Exists(srcPath))
@@ -802,7 +802,7 @@ public partial class DxvkService
                 var pluginsFolder = OptiScalerService.GetPluginsDir(card.InstallPath);
                 foreach (var dll in existingRecord.PluginFolderDlls)
                 {
-                    var srcPath = Path.Combine(StagingDir, archFolder, dll);
+                    var srcPath = Path.Combine(stagingDir, archFolder, dll);
                     var destPath = FindPluginCopy(card.InstallPath, dll) ?? FileHelper.SafeCombine(pluginsFolder, dll);
                     if (destPath == null) { CrashReporter.Log($"[DxvkService.UpdateAsync] Skipping unsafe record path '{dll}'"); continue; }
                     if (!CanWritePluginCopy(destPath))
@@ -830,10 +830,10 @@ public partial class DxvkService
                     // Lilium HDR: determine DX9 vs DX11 from the installed DLLs
                     var isDx9 = existingRecord.InstalledDlls.Any(d => d.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase));
                     var confContent = isDx9
-                        ? GetLiliumD3d9ConfContent(_liliumPresetIndex)
-                        : GetLiliumD3d11ConfContent(_liliumPresetIndex);
+                        ? GetLiliumD3d9ConfContent(liliumPreset)
+                        : GetLiliumD3d11ConfContent(liliumPreset);
                     File.WriteAllText(confPath, confContent);
-                    CrashReporter.Log($"[DxvkService.UpdateAsync] Rewrote dxvk.conf with {(isDx9 ? "DX9" : "DX11")} Lilium preset {_liliumPresetIndex}");
+                    CrashReporter.Log($"[DxvkService.UpdateAsync] Rewrote dxvk.conf with {(isDx9 ? "DX9" : "DX11")} Lilium preset {liliumPreset}");
                 }
                 else
                 {
@@ -844,7 +844,7 @@ public partial class DxvkService
             }
 
             // ── 6. Update tracking record version ────────────────────────
-            existingRecord.DxvkVersion = FormatVersionForDisplay(StagedVersion);
+            existingRecord.DxvkVersion = FormatVersionForDisplay(GetStagedVersionForVariant(variant), variant);
             existingRecord.InstalledAt = DateTime.UtcNow;
             SaveRecord(existingRecord);
 
@@ -852,16 +852,17 @@ public partial class DxvkService
             card.DxvkInstalledVersion = existingRecord.DxvkVersion;
             card.DxvkStatus = GameStatus.Installed;
             card.DxvkRecord = existingRecord;
-            HasUpdate = false;
 
             progress?.Report((L("DXVK updated!"), 100));
-            CrashReporter.Log($"[DxvkService.UpdateAsync] Update complete for {card.GameName}");
+            CrashReporter.Log($"[DxvkService.UpdateAsync] Update complete for {card.GameName} ({variant} {existingRecord.DxvkVersion})");
+            return true;
         }
         catch (IOException ioEx) when (IsFileLockedException(ioEx))
         {
             var msg = $"File is in use — close {card.GameName} and retry.";
             CrashReporter.Log($"[DxvkService.UpdateAsync] {msg} — {ioEx.Message}");
             progress?.Report(("❌ " + L("File is in use — close {0} and retry.", card.GameName), 0));
+            return false;
         }
         catch (Exception ex)
         {
@@ -869,13 +870,14 @@ public partial class DxvkService
             CrashReporter.WriteCrashReport("DxvkService.UpdateAsync", ex,
                 note: $"Game: {card.GameName}, Path: {card.InstallPath}");
             progress?.Report(("❌ " + L("Update failed: {0}", ex.Message), 0));
+            return false;
         }
     }
 
     // ── CopyConfToGame ────────────────────────────────────────────────
 
     /// <inheritdoc />
-    public string? CopyConfToGame(GameCardViewModel card)
+    public string? CopyConfToGame(GameCardViewModel card, DxvkVariant variant, int liliumPreset)
     {
         try
         {
@@ -889,17 +891,17 @@ public partial class DxvkService
 
             // For Lilium HDR variant, deploy the preset-specific conf content
             var record = FindRecord(card.GameName, card.InstallPath);
-            bool isLilium = record?.IsLiliumHdrMode == true;
+            // (DX10/DX11 installs don't set IsLiliumHdrMode, so go by the game's variant too)
+            bool isLilium = record != null && (record.IsLiliumHdrMode || variant == DxvkVariant.LiliumHdr);
             if (isLilium)
             {
                 bool isDx9 = card.GraphicsApi == GraphicsApiType.DirectX9 ||
                              (record?.InstalledDlls.Contains("d3d9.dll") == true);
-                int presetIdx = LiliumPresetIndex; // currently set for this card
                 var content = isDx9
-                    ? GetLiliumD3d9ConfContent(presetIdx)
-                    : GetLiliumD3d11ConfContent(presetIdx);
+                    ? GetLiliumD3d9ConfContent(liliumPreset)
+                    : GetLiliumD3d11ConfContent(liliumPreset);
                 File.WriteAllText(destPath, content);
-                CrashReporter.Log($"[DxvkService.CopyConfToGame] Wrote Lilium HDR dxvk.conf (preset {presetIdx}, {(isDx9 ? "DX9" : "DX11")}) to '{card.GameName}'");
+                CrashReporter.Log($"[DxvkService.CopyConfToGame] Wrote Lilium HDR dxvk.conf (preset {liliumPreset}, {(isDx9 ? "DX9" : "DX11")}) to '{card.GameName}'");
                 return null;
             }
 

@@ -23,12 +23,6 @@ public partial class DxvkService : IDxvkService
 
     private static readonly string StagingDirLilium = RhiPaths.Combine("dxvk-lilium");
 
-    /// <summary>
-    /// The active staging directory — resolves based on the currently selected variant.
-    /// All staging operations use this property.
-    /// </summary>
-    private string StagingDir => GetStagingDirForVariant(_selectedVariant);
-
     private static readonly string DbPath = RhiPaths.Combine("dxvk_installed.json");
 
     private static readonly string ConfTemplatePath = Path.Combine(
@@ -59,10 +53,14 @@ public partial class DxvkService : IDxvkService
     private readonly GitHubETagCache _etagCache;
 
     // ── Backing fields ────────────────────────────────────────────────
-    private bool _hasUpdate;
+    // Which variants have a newer release than the staged one. The service holds no "current" variant or
+    // preset: every call says which one it's for, so installs of different games can't mix them up.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<DxvkVariant, bool> _hasUpdate = new();
+
+    // One download at a time: every variant extracts through the same temp folder
+    private readonly SemaphoreSlim _stagingGate = new(1, 1);
+
     private bool _firstTimeWarningAcknowledged;
-    private DxvkVariant _selectedVariant = DxvkVariant.LiliumHdr;
-    private int _liliumPresetIndex = 0;
 
     public DxvkService(
         HttpClient http,
@@ -78,10 +76,6 @@ public partial class DxvkService : IDxvkService
 
     // ── Properties ────────────────────────────────────────────────────
 
-    /// <inheritdoc />
-    public bool IsStagingReady =>
-        IsStagingReadyForVariant(_selectedVariant);
-
     /// <summary>
     /// Pure logic for staging readiness: returns true only when
     /// the staging directory exists, the version file exists, and the
@@ -93,37 +87,13 @@ public partial class DxvkService : IDxvkService
         && File.Exists(dllCheckPath);
 
     /// <inheritdoc />
-    public bool HasUpdate
-    {
-        get => _hasUpdate;
-        private set => _hasUpdate = value;
-    }
-
-    /// <inheritdoc />
-    public string? StagedVersion
-    {
-        get => GetStagedVersionForVariant(_selectedVariant);
-    }
+    public bool HasUpdate(DxvkVariant variant) => _hasUpdate.GetValueOrDefault(variant);
 
     /// <inheritdoc />
     public bool FirstTimeWarningAcknowledged
     {
         get => _firstTimeWarningAcknowledged;
         set => _firstTimeWarningAcknowledged = value;
-    }
-
-    /// <inheritdoc />
-    public DxvkVariant SelectedVariant
-    {
-        get => _selectedVariant;
-        set => _selectedVariant = value;
-    }
-
-    /// <summary>Lilium HDR DX9 conf preset index (0=Safest, 5=Experimental). Set before InstallAsync.</summary>
-    public int LiliumPresetIndex
-    {
-        get => _liliumPresetIndex;
-        set => _liliumPresetIndex = value;
     }
 
     // ── Pure helpers ─────────────────────────────────────────────────
@@ -459,11 +429,11 @@ public partial class DxvkService : IDxvkService
     /// Formats the staged version tag for display. For Lilium HDR, extracts just the
     /// mod version (e.g. "v2.7.1-HDR-mod-v0.3.3" → "0.3.3"). For others, returns as-is.
     /// </summary>
-    public string FormatVersionForDisplay(string? stagedVersion)
+    public static string FormatVersionForDisplay(string? stagedVersion, DxvkVariant variant)
     {
         if (string.IsNullOrEmpty(stagedVersion)) return "unknown";
 
-        if (_selectedVariant == DxvkVariant.LiliumHdr)
+        if (variant == DxvkVariant.LiliumHdr)
         {
             // Extract the mod version from "v2.7.1-HDR-mod-v0.3.3"
             var modIdx = stagedVersion.LastIndexOf("-v", StringComparison.Ordinal);

@@ -136,10 +136,7 @@ public partial class MainViewModel
         var channel = ReShadeInstallChannel(card) ?? AuxInstallService.ChannelStable;
 
         // Stable DXVK, whatever variant the DXVK section uses
-        var previousVariant = _dxvkService.SelectedVariant;
-        _dxvkService.SelectedVariant = DxvkVariant.Stable;
-        try { await _dxvkService.EnsureStagingAsync().ConfigureAwait(false); }
-        finally { _dxvkService.SelectedVariant = previousVariant; }
+        await _dxvkService.EnsureStagingAsync(DxvkVariant.Stable).ConfigureAwait(false);
         var stableDir = DxvkService.GetStagingDirForVariant(DxvkVariant.Stable);
         string StagedD3d9(bool x64) => Path.Combine(stableDir, x64 ? "x64" : "x32", "d3d9.dll");
 

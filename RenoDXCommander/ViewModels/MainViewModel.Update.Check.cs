@@ -490,12 +490,8 @@ public partial class MainViewModel
 
                 foreach (var variant in variantsInUse)
                 {
-                    // Temporarily switch the service variant to check this one
-                    var savedVariant = _dxvkService.SelectedVariant;
-                    _dxvkService.SelectedVariant = variant;
-                    await _dxvkService.CheckForUpdateAsync().ConfigureAwait(false);
-                    var hasUpdate = _dxvkService.HasUpdate;
-                    _dxvkService.SelectedVariant = savedVariant;
+                    await _dxvkService.CheckForUpdateAsync(variant).ConfigureAwait(false);
+                    var hasUpdate = _dxvkService.HasUpdate(variant);
 
                     _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] DXVK {variant} update result: {hasUpdate}");
 
