@@ -23,7 +23,7 @@ Tick items off as they land (`[x]` with commit hash).
 - [x] **Concurrency in card building:** (4f75c8df) `BuildCards`' parallel loop collects its setting writes and applies them afterwards; a scan leaves components alone that were installed, updated or removed since it read the records (`CardInstallSnapshot`, `MergeFreshCard`, `KeepCardsInUse` on Refresh); `_allCards` is replaced, never edited; the auto-update retry queue holds `GameKey` and checks the update is still wanted.
 - [x] **Cache / normal-launch parity:** (41a730d0) the cache phase uses `cachedManifest` for API overrides and card flags; ReShade isn't renamed while a game's API is unknown; DLL names are applied after the merge (`ApplyDllNaming`); steps both scan paths need live in `MainViewModel.StartupSteps.cs`; PCGW links go to the card in the list. `CleanOrphanedOptiScalerSentinels` removed: it deleted other components' `.original` files on every Refresh.
 - [x] **Remove `lumaRenodxCompat`:** (915a146f) manifest list, model field, `LumaRenodxCompatible` and its checks removed; RenoDX and Luma always coexist.
-- [x] **Overlay & UI polish:**
+- [x] **Overlay & UI polish:** (9e155ee0)
   - Controllers are searched for on `WM_DEVICECHANGE` (`PadScanSchedule`, slow search as a safety net); device ids cached by path.
   - 82 async UI handlers without a full try/catch go through `UIFactory.Safe`.
   - The "Pause the game" tooltip says what happens when RHI is ended in Task Manager.
