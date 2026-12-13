@@ -31,6 +31,7 @@ public class HsfServiceTests
     [InlineData("reshade-shaders/Shaders/HSF.fx", "HSF.fx")]
     [InlineData("HSF_streamline/sl.interposer.dll", @"HSF_streamline\sl.interposer.dll")]
     [InlineData("HSF-0.9.6/HSF_streamline/hsf-dlssg-helper64.exe", @"HSF_streamline\hsf-dlssg-helper64.exe")]
+    [InlineData("HSF_streamline/hsf-monitor.exe", @"HSF_streamline\hsf-monitor.exe")]
     [InlineData("HSF_streamline/hsf_dlssg.log", null)]
     [InlineData("HSF_streamline/", null)]
     [InlineData("licenses/Streamline-license.txt", @"HSF_streamline\licenses\Streamline-license.txt")]
@@ -145,6 +146,25 @@ public class HsfServiceTests
             var rel = Rtx40MfgService.HsfModsRelPath(game);
             Assert.Equal(Path.Combine(HsfService.StreamlineFolder, "mods", Rtx40MfgService.HsfModsFileName), rel);
             Assert.True(Rtx40MfgService.IsHsfModsInstall(rel));
+        }
+        finally { Directory.Delete(game, recursive: true); }
+    }
+
+    [Fact]
+    public void IsMonitorOpen_OnlyWhileItsFileIsInUse()
+    {
+        var game = Path.Combine(Path.GetTempPath(), "rhi-hsf-monitor-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var dir = Path.Combine(game, HsfService.StreamlineFolder);
+            Directory.CreateDirectory(dir);
+            Assert.False(HsfService.IsMonitorOpen(game)); // HSF older than 0.12: no monitor
+            var exe = Path.Combine(dir, HsfService.MonitorExe);
+            File.WriteAllText(exe, "x");
+            Assert.False(HsfService.IsMonitorOpen(game));
+            using (new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                Assert.True(HsfService.IsMonitorOpen(game));
+            Assert.False(HsfService.IsMonitorOpen(game));
         }
         finally { Directory.Delete(game, recursive: true); }
     }

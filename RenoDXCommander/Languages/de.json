@@ -5730,5 +5730,15 @@
   "{0} removed": "{0} entfernt",
   "{0} updated": "{0} aktualisiert",
   "{0}, {1}% of {2}": "{0}, {1} % von {2}",
-  "{0}: not played": "{0}: nicht gespielt"
+  "{0}: not played": "{0}: nicht gespielt",
+  "Close HSF Monitor": "HSF Monitor schließen",
+  "DLSS-G: NVIDIA's frame generation. XeMFG: Intel's XeSS frame generation run inside DLSS-G, 2x to 6x. If XeMFG can't start, HSF falls back to DLSS-G and its overlay says DLSS-G (XEMFG FAILED); HSF.log says why.": "DLSS-G: NVIDIAs Frame Generation. XeMFG: Intels XeSS Frame Generation, die innerhalb von DLSS-G läuft, 2x bis 6x. Wenn XeMFG nicht starten kann, wechselt HSF zurück zu DLSS-G und sein Overlay zeigt DLSS-G (XEMFG FAILED); der Grund steht in HSF.log.",
+  "Graphics card: {0}. HSF unlocks up to 6x on it by itself (experimental); no other mod is needed.": "Grafikkarte: {0}. HSF schaltet darauf selbst bis zu 6x frei (experimentell); keine andere Mod nötig.",
+  "Graphics card: {0}. It does up to 6x by itself.": "Grafikkarte: {0}. Sie schafft bis zu 6x allein.",
+  "HSF 0.12 and newer don't need this: HSF unlocks RTX 20, 30 and 40 cards by itself. While the unlocker is installed, HSF leaves the job to it.": "Ab HSF 0.12 nicht mehr nötig: HSF schaltet RTX 20-, 30- und 40-Karten selbst frei. Solange der Unlocker installiert ist, überlässt HSF ihm die Arbeit.",
+  "HSF is installed, but HSF Monitor is open, so its window stays on the old version for now. Close it and RHI updates it at its next check.": "HSF ist installiert, aber HSF Monitor ist geöffnet, daher bleibt sein Fenster vorerst auf der alten Version. Schließe es, dann aktualisiert RHI es bei der nächsten Prüfung.",
+  "HSF Monitor is open and uses a file in this game's folder. Close its window, then try again.": "HSF Monitor ist geöffnet und verwendet eine Datei im Ordner dieses Spiels. Schließe sein Fenster und versuche es dann erneut.",
+  "HSF wasn't removed": "HSF wurde nicht entfernt",
+  "In DirectX 12 games with HSF it only loads as version.dll.": "In DirectX 12-Spielen mit HSF wird er nur als version.dll geladen.",
+  "RTX 20 or newer, up to 6x. On RTX 20, 30 and 40 HSF unlocks this by itself (experimental).": "RTX 20 oder neuer, bis zu 6x. Auf RTX 20, 30 und 40 schaltet HSF das selbst frei (experimentell)."
 }

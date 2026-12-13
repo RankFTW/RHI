@@ -4,7 +4,7 @@
 //
 // Release zip layout (HSF-x.y.z.zip):
 //   hsf.addon64 | hsf.addon32            → ReShade addon folder (GetAddonDeployPath)
-//   HSF_streamline\                      → same folder: Streamline 2.14, nvngx_dlssg.dll, hsf-dlssg-helper64.exe
+//   HSF_streamline\                      → same folder: Streamline 2.14, nvngx_dlssg.dll, hsf-dlssg-helper64.exe, hsf-monitor.exe
 //                                          (32-bit games need it too: the 64-bit helper runs DLSS-G for them)
 //   HSF.ini                              → same folder: a clean start ("[HSF]"); HSF fills it in itself.
 //                                          A new release replaces it (HSF's guide), keeping the player's settings.
@@ -642,8 +642,10 @@ public partial class HsfService
             var dest = FileHelper.SafeCombine(addonDir, rel);
             if (dest == null) continue;
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-            File.Copy(Path.Combine(StagingDir, rel), dest, overwrite: true);
             recorded.Add(rel);
+            try { File.Copy(Path.Combine(StagingDir, rel), dest, overwrite: true); }
+            catch (IOException ex) when (IsMonitor(rel) && IsMonitorOpen(installPath))
+            { _crashReporter.Log($"[HsfService.Install] HSF Monitor is open, its file stays until a later check — {ex.Message}"); }
         }
 
         var ini = Path.Combine(addonDir, IniName);
@@ -699,6 +701,11 @@ public partial class HsfService
                 Directory.CreateDirectory(cur.DirectoryName!);
                 File.Copy(src.FullName, dest, overwrite: true);
                 changed = true;
+            }
+            catch (IOException ex) when (IsMonitor(rel) && IsMonitorOpen(installPath))
+            {
+                // Works with any HSF release: finish the update, the next check replaces it
+                _crashReporter.Log($"[HsfService.UpdateInstalled] HSF Monitor is open, '{dest}' stays until a later check — {ex.Message}");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

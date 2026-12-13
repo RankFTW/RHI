@@ -1223,16 +1223,17 @@ Uninstalling removes everything OptiScaler installed and restores the originals,
 
 [HSF](https://github.com/Capt-Hunter/HSF) (Hunter's Sloppy Frames, by Capt-Hunter) is a ReShade addon that adds DLSS frame generation, up to 6x, to games that don't have it.
 
-- **Needs**: an RTX 40 or newer card (RTX 20 and 30 through Universal MFG Unlocker), ReShade with addon support, and a DirectX 9, 11, 12 or Vulkan game (Vulkan: 64-bit only). Not for OpenGL, games with DXVK installed, or games with online anti-cheat.
+- **Needs**: an RTX 20 or newer card (HSF unlocks RTX 20, 30 and 40 by itself, experimental), ReShade with addon support, and a DirectX 9, 11, 12 or Vulkan game (Vulkan: 64-bit only). Not for OpenGL, games with DXVK installed, or games with online anti-cheat.
 
 **Install and use**
 
 1. Click **Install** on the HSF row.
-2. RHI asks whether to add **Universal MFG Unlocker** too. RTX 20, 30 and 40 cards need it; on every card, HSF's XeMFG engine needs it for 3x to 6x.
-3. RHI installs the addon, HSF's Streamline and frame generation files, `HSF.ini`, its shader and iMMERSE LaunchPad, and turns ReShade's Generic Depth add-on on for the game. DirectX 12 games are set up before the first launch, so there's no restart.
-4. In the game, open ReShade (Home), go to the **HSF** tab, turn **FRAME GEN** on and pick the multiplier.
+2. RHI installs the addon, HSF's Streamline and frame generation files, `HSF.ini`, its shader and iMMERSE LaunchPad, and turns ReShade's Generic Depth add-on on for the game. DirectX 12 games are set up before the first launch, so there's no restart.
+3. In the game, open ReShade (Home), go to the **HSF** tab, turn **FRAME GEN** on and pick the multiplier.
 
 **HSF ⚙**: the installed version, **Frame generation engine** (**DLSS-G** or **XeMFG**, Intel's frame generation; applies at the next game start), the DirectX 12 setup, in-game **Keys** (frame gen on/off, multiplier, overlay on/off, and overlay corner, which moves HSF's overlay to the next corner of the screen) and **iMMERSE LaunchPad** on or off. Keys for every game are in Settings → Components → **HSF**.
+
+**HSF Monitor**: HSF's stats window, opened from HSF's menu in the game. RHI can't remove HSF from a game while that game's copy of the window is open; close it first. Your recorded sessions are kept when HSF is removed.
 
 **Test builds**: drop an HSF build's zip on RHI and pick the game. RHI installs it like a release, keeps your settings, and leaves it in place until the next HSF release.
 

@@ -17,7 +17,7 @@ public partial class DetailPanelBuilder
 {
     private static string HsfTooltip =>
         L("HSF (Hunter's Sloppy Frames) — DLSS Frame Generation (up to 6x) in games that don't have it, as a ReShade add-on.") + "\n"
-        + L("GPU") + ": " + L("RTX 50 (up to 6x) and RTX 40. RTX 20 and 30 need Universal MFG Unlocker as well, which also adds multi frame generation on RTX 40.") + "\n"
+        + L("GPU") + ": " + L("RTX 20 or newer, up to 6x. On RTX 20, 30 and 40 HSF unlocks this by itself (experimental).") + "\n"
         + L("Game") + ": " + L("needs no frame generation of its own. Uses the game's DLSS data in DirectX 12 games that run DLSS, optical flow from iMMERSE LaunchPad everywhere else. Single-player games only.") + "\n"
         + L("API") + ": " + L("DirectX 9, 11, 12 and Vulkan. Needs ReShade with add-on support.");
 
@@ -138,20 +138,15 @@ public partial class DetailPanelBuilder
             {
                 if (string.IsNullOrEmpty(installPath)) return;
                 if (!await ShowHsfNoticeAsync(card, installBtn.XamlRoot)) return;
-                var mfg = await AskHsfMfgUnlockerAsync(card, installBtn.XamlRoot);
-                if (mfg.Cancelled) return;
 
                 installBtn.IsEnabled = false;
                 installBtn.Content   = L("Installing...");
                 var error = await InstallHsfCoreAsync(card);
                 if (error == null)
                 {
-                    if (mfg.Install)
-                    {
-                        var mfgError = await _window.ViewModel.InstallMfgForHsfAsync(card, mfg.ProxyName);
-                        if (mfgError != null)
-                            await ShowHsfErrorAsync(mfgError, installBtn.XamlRoot, L("Universal MFG Unlocker wasn't installed"));
-                    }
+                    if (HsfService.IsMonitorOutdated(installPath) && HsfService.IsMonitorOpen(installPath))
+                        await ShowHsfErrorAsync(L("HSF is installed, but HSF Monitor is open, so its window stays on the old version for now. Close it and RHI updates it at its next check."),
+                            installBtn.XamlRoot, L("Close HSF Monitor"));
                     RequestExtrasRebuild(card);
                     RequestExperimentalRebuild(card); // URTI's HSF warning
                     return;
@@ -202,7 +197,11 @@ public partial class DetailPanelBuilder
             try
             {
                 removeBtn.IsEnabled = false;
-                await UninstallHsfCoreAsync(card);
+                if (await UninstallHsfCoreAsync(card) is { } error)
+                {
+                    await ShowHsfErrorAsync(error, removeBtn.XamlRoot, L("HSF wasn't removed"));
+                    removeBtn.IsEnabled = true;
+                }
             }
             catch (Exception ex)
             {
@@ -227,12 +226,13 @@ public partial class DetailPanelBuilder
         return _window.ViewModel.InstallHsfAsync(card, launchpad);
     }
 
-    /// <summary>The HSF remove button's work (shared with Tune presets).</summary>
-    private async Task UninstallHsfCoreAsync(GameCardViewModel card)
+    /// <summary>The HSF remove button's work (shared with Tune presets). Returns an error (nothing removed), or null.</summary>
+    private async Task<string?> UninstallHsfCoreAsync(GameCardViewModel card)
     {
-        await _window.ViewModel.UninstallHsfAsync(card);
+        if (await _window.ViewModel.UninstallHsfAsync(card) is { } error) return error;
         RequestExtrasRebuild(card);
         RequestExperimentalRebuild(card); // URTI's HSF warning
+        return null;
     }
 
     /// <summary>
@@ -282,78 +282,6 @@ public partial class DetailPanelBuilder
             _window.ViewModel.SaveSettingsPublic();
         }
         return result == ContentDialogResult.Primary;
-    }
-
-    /// <summary>
-    /// Asked on every HSF install, on every card: should Universal MFG Unlocker go in too? XeMFG relies on it for 3x-6x on
-    /// every RTX card; RTX 20 / 30 / 40 also need it for DLSS-G. Not asked when it or MFG Unlock (add-on) is already in the game.
-    /// The detected card sets the default answer. A yes in a 64-bit game (any API) goes on to the DLL name
-    /// picker, next to the exe; 32-bit games get it in HSF_streamline\mods. Cancelled = install nothing.
-    /// </summary>
-    internal async Task<(bool Cancelled, bool Install, string? ProxyName)> AskHsfMfgUnlockerAsync(GameCardViewModel card, XamlRoot? xamlRoot)
-    {
-        xamlRoot ??= _window.Content.XamlRoot;
-        if (xamlRoot == null || card.Rtx40MfgInstalled || card.MfgAdaInstalled) return (false, false, null);
-        // Asked on every HSF install, RTX 50 too (user decision, 25 Nov 2026): HSF 0.10's XeMFG (Intel's XeSS frame generation)
-        // relies on the unlocker for 3x to 6x on every RTX card, and RTX 20 / 30 / 40 need it for DLSS-G as well.
-        var gpu = GpuInfoService.Primary(await GpuInfoService.GetNvidiaGpusAsync());
-        bool rtx = gpu != null && gpu.Family != GpuFamily.NotRtx;
-        bool needsForDlssg = gpu != null && GpuInfoService.NeedsMfgUnlocker(gpu.Family);
-        bool nextToExe = MainViewModel.HsfMfgNextToExe(card);
-
-        var content = new StackPanel { Spacing = 8 };
-        void Para(string text) => content.Children.Add(new TextBlock
-        {
-            Text = text,
-            TextWrapping = TextWrapping.Wrap,
-            FontSize = 13,
-            LineHeight = 20,
-            Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
-        });
-        Para(L("HSF's XeMFG engine (Intel's XeSS frame generation, picked in HSF's menu or ⚙) relies on Universal MFG Unlocker: "
-            + "without it XeMFG is limited to 2x on every RTX card, RTX 50 included. With it, XeMFG runs 2x to 6x."));
-        Para(L("For NVIDIA's own DLSS-G engine, RTX 20 and 30 cards need it for any frame generation and RTX 40 for more than 2x; RTX 50 doesn't."));
-        Para(gpu == null
-            ? L("RHI couldn't find an NVIDIA graphics card in this PC.")
-            : !rtx
-                ? L("Your graphics card: {0}. It isn't an RTX card, so it can't run DLSS frame generation.", gpu.Name)
-                : L("Your graphics card: {0} ({1}). ", gpu.Name, gpu.FamilyLabel)
-                  + (needsForDlssg ? L("It needs the unlocker for HSF either way.") : L("It needs the unlocker for XeMFG.")));
-        bool versionDll = _window.ViewModel.HsfMfgNeedsVersionDll(card);
-        Para(!nextToExe
-            ? L("This is a 32-bit game, so the unlocker goes in HSF_streamline\\mods, where HSF's helper loads it.")
-            : versionDll
-                ? L("It goes next to the game's exe as version.dll: in DirectX 12 games HSF only loads it under that name.")
-                : L("It goes next to the game's exe. Next you choose the DLL name it's installed as, so it doesn't clash with other mods."));
-
-        var dialog = new ContentDialog
-        {
-            Title = L("Install Universal MFG Unlocker too?"),
-            Content = content,
-            PrimaryButtonText = L("Install both"),
-            SecondaryButtonText = L("HSF only"),
-            CloseButtonText = L("Cancel"),
-            DefaultButton = rtx ? ContentDialogButton.Primary : ContentDialogButton.Secondary,
-            XamlRoot = xamlRoot,
-            RequestedTheme = ElementTheme.Dark,
-        };
-        var result = await DialogService.ShowSafeAsync(dialog);
-        if (result == ContentDialogResult.Secondary) return (false, false, null);
-        if (result != ContentDialogResult.Primary) return (true, false, null);
-        if (!nextToExe) return (false, true, null);
-        if (versionDll)
-        {
-            var (auto, err) = _window.ViewModel.HsfMfgAutoName(card);
-            if (err != null)
-            {
-                await ShowHsfErrorAsync(err, xamlRoot, L("Universal MFG Unlocker can't go in"));
-                return (false, false, null); // HSF still installs
-            }
-            return (false, true, auto);
-        }
-
-        var name = await ShowMfgDllPickerAsync(card, null);
-        return name == null ? (true, false, null) : (false, true, name);
     }
 
     private static async Task ShowHsfErrorAsync(string error, XamlRoot? xamlRoot, string? title = null)
@@ -502,9 +430,9 @@ public partial class DetailPanelBuilder
             ? L("Graphics card: no NVIDIA card found. HSF needs an NVIDIA RTX card.")
             : gpu.Family switch
             {
-                GpuFamily.Rtx50 or GpuFamily.Newer => L("Graphics card: {0}. It does up to 6x by itself; Universal MFG Unlocker isn't needed.", gpu.Name),
-                GpuFamily.Rtx40 => L("Graphics card: {0}. It does 2x by itself; Universal MFG Unlocker (in the same section) takes it up to 6x.", gpu.Name),
-                GpuFamily.Rtx20 or GpuFamily.Rtx30 => L("Graphics card: {0}. It needs Universal MFG Unlocker (in the same section) for frame generation.", gpu.Name),
+                GpuFamily.Rtx50 or GpuFamily.Newer => L("Graphics card: {0}. It does up to 6x by itself.", gpu.Name),
+                GpuFamily.Rtx20 or GpuFamily.Rtx30 or GpuFamily.Rtx40 =>
+                    L("Graphics card: {0}. HSF unlocks up to 6x on it by itself (experimental); no other mod is needed.", gpu.Name),
                 _ => L("Graphics card: {0}. It isn't an RTX card, so it can't run DLSS frame generation.", gpu.Name),
             });
         cog.AddNote(L("DirectX 9, 11 and Vulkan games: play in windowed or borderless mode; HSF shows the generated frames in a window of its own over the game."));

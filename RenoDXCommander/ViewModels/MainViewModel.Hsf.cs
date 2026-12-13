@@ -147,6 +147,8 @@ public partial class MainViewModel
         if (HsfBlockReason(card) is { } reason) return reason;
         if (string.IsNullOrEmpty(card.InstallPath)) return L("This game has no install folder.");
         var installPath = card.InstallPath;
+        // The update pass leaves a test build alone, so its monitor has to go in now
+        if (HsfService.IsMonitorOpen(installPath)) return HsfMonitorOpenText;
         var svc = App.Services.GetRequiredService<HsfService>();
         bool launchpadOn = !HsfService.IsRhiInstalled(installPath) || HsfService.ReadMarker(installPath).LaunchpadOn;
         try
@@ -184,19 +186,6 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>True when XeMFG is set for this game but neither unlocker is installed (XeMFG then stays at 2x).</summary>
-    public static bool HsfXeMfgNeedsUnlocker(GameCardViewModel card) =>
-        !string.IsNullOrEmpty(card.InstallPath)
-        && HsfService.ReadFgEngine(card.InstallPath) == HsfService.EngineXeMfg
-        && !card.Rtx40MfgInstalled && !card.MfgAdaInstalled;
-
-    /// <summary>
-    /// Where Universal MFG Unlocker goes with HSF (HSF's installer guide): next to the exe of a 64-bit game, any
-    /// API (in DirectX 12 the game loads it; in DirectX 9 / 11 / Vulkan HSF's helper finds it there by its
-    /// product name). 32-bit games: in HSF_streamline\mods, never next to the 32-bit exe.
-    /// </summary>
-    public static bool HsfMfgNextToExe(GameCardViewModel card) => !card.Is32Bit;
-
     /// <summary>Sets the game's D3D12 route now (⚙ dialog): on = ready for the first DirectX 12 launch, off = HSF decides.</summary>
     public async Task<bool> SetHsfRouteAsync(GameCardViewModel card, bool on)
     {
@@ -211,11 +200,11 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// Installs Universal MFG Unlocker for HSF (RTX 20 / 30 / 40 cards): as <paramref name="proxyName"/> next
-    /// to the game, or in HSF_streamline\mods when it's null. No RTXMFG-XeSS folder (HSF's frame generation
-    /// is DLSS). Call after HSF is installed. Returns an error, or null.
+    /// Installs Universal MFG Unlocker into HSF_streamline\mods, where HSF's helper loads it (32-bit games with HSF; from
+    /// the unlocker's own row: HSF 0.12 unlocks RTX 20 / 30 / 40 by itself). No RTXMFG-XeSS folder (HSF's frame
+    /// generation is DLSS). Returns an error, or null.
     /// </summary>
-    public async Task<string?> InstallMfgForHsfAsync(GameCardViewModel card, string? proxyName)
+    public async Task<string?> InstallMfgForHsfAsync(GameCardViewModel card)
     {
         if (string.IsNullOrEmpty(card.InstallPath)) return L("This game has no install folder.");
         if (card.MfgAdaInstalled) return L("MFG Unlock is installed, which conflicts with Universal MFG Unlocker. Remove it from the Extras section first.");
@@ -224,7 +213,7 @@ public partial class MainViewModel
         {
             var (ok, target) = await Task.Run(async () =>
             {
-                var t = proxyName ?? Rtx40MfgService.HsfModsRelPath(installPath);
+                var t = Rtx40MfgService.HsfModsRelPath(installPath);
                 if (!_rtx40MfgService.IsStagingReady || _rtx40MfgService.HasUpdate)
                     await _rtx40MfgService.EnsureStagingAsync().ConfigureAwait(false);
                 return (_rtx40MfgService.Install(installPath, t), t);
@@ -242,48 +231,15 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// The Universal MFG Unlocker name for an HSF game, chosen without asking (HSF 0.10: "In DirectX 12 games it loads
-    /// only when it is named version.dll"): 64-bit = version.dll; when another file holds version.dll, a DirectX 12 game
-    /// gets an error (Item2), other APIs the first free of winmm / dinput8 (HSF's helper finds it by product name).
-    /// 32-bit = null (HSF_streamline\mods).
-    /// </summary>
-    /// <summary>A 64-bit DirectX 12 HSF game: Universal MFG Unlocker must be version.dll there (HSF 0.10), so no name picker.</summary>
-    public bool HsfMfgNeedsVersionDll(GameCardViewModel card) => HsfMfgNextToExe(card) && HsfIsDx12(card);
-
-    public (string? Name, string? Error) HsfMfgAutoName(GameCardViewModel card)
-    {
-        if (!HsfMfgNextToExe(card)) return (null, null);
-        var dir = card.InstallPath ?? "";
-        bool versionReserved = ReservedDllNames.IsReserved(card.GameName, "version.dll"); // Cyberpunk 2077: Cyber Engine Tweaks
-        if (!versionReserved && !File.Exists(Path.Combine(dir, "version.dll"))) return ("version.dll", null);
-        if (versionReserved && HsfIsDx12(card))
-            return (null, L("{0} In DirectX 12 games Universal MFG Unlocker only loads as "
-                + "version.dll (HSF 0.10), so RHI can't install it for HSF here. MFG Unlock (Extras) is the other unlocker HSF works with.", ReservedDllNames.Explain(card.GameName, "version.dll")));
-        if (HsfIsDx12(card))
-            return (null, L("version.dll in this game belongs to another mod. In DirectX 12 games Universal MFG Unlocker only loads as version.dll "
-                + "(HSF 0.10), so free that name first, then install it from its row in Extras."));
-        var free = ReservedDllNames.Allowed(card.GameName, new[] { "winmm.dll", "dinput8.dll" }).FirstOrDefault(n => !File.Exists(Path.Combine(dir, n)));
-        return free != null ? (free, null)
-            : (null, L("version.dll, winmm.dll and dinput8.dll are all taken in this game. Install Universal MFG Unlocker from its row in Extras and pick a name."));
-    }
-
-    /// <summary>Installs Universal MFG Unlocker for HSF under <see cref="HsfMfgAutoName"/>'s name (the HSF ⚙'s XeMFG offer). Returns an error, or null.</summary>
-    public async Task<string?> InstallMfgForHsfAutoAsync(GameCardViewModel card)
-    {
-        if (card.Rtx40MfgInstalled) return null;
-        var (name, error) = HsfMfgAutoName(card);
-        if (error != null) return error;
-        return await InstallMfgForHsfAsync(card, name);
-    }
-
-    /// <summary>
     /// Removes HSF from the game, then syncs its shaders so HSF.fx (and LaunchPad, if only HSF needed it) leave too.
     /// Universal MFG Unlocker in HSF_streamline\mods goes with it; a proxy copy next to the game stays (its own row removes it).
+    /// Returns an error (nothing removed), or null.
     /// </summary>
-    public async Task UninstallHsfAsync(GameCardViewModel card)
+    public async Task<string?> UninstallHsfAsync(GameCardViewModel card)
     {
-        if (string.IsNullOrEmpty(card.InstallPath)) return;
+        if (string.IsNullOrEmpty(card.InstallPath)) return null;
         var installPath = card.InstallPath;
+        if (HsfService.IsMonitorOpen(installPath)) return HsfMonitorOpenText;
         var store = card.Source ?? "";
         var svc = App.Services.GetRequiredService<HsfService>();
         var mfg = GetRtx40MfgInstalledAs(card.GameName, store);
@@ -300,7 +256,12 @@ public partial class MainViewModel
             card.SetMfgState(mfgAdaInstalled: card.MfgAdaInstalled, mfgAdaRtx40Conflict: false, rtx40MfgInstalled: false);
         }
         await DeployShadersForCardAsync(card.GameName);
+        return null;
     }
+
+    /// <summary>Why HSF's files can't be replaced or removed while this game's HSF Monitor window runs.</summary>
+    private static string HsfMonitorOpenText =>
+        L("HSF Monitor is open and uses a file in this game's folder. Close its window, then try again.");
 
     /// <summary>Switches LaunchPad (HSF's optical flow) on or off for the game and syncs its shaders. False if it couldn't.</summary>
     public async Task<bool> SetHsfLaunchpadAsync(GameCardViewModel card, bool on)
