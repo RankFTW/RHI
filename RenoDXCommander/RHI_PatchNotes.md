@@ -8,59 +8,47 @@
 ## v2.9.6.10 Beta 6
 
 ### New
-- **Launch a game without its mods (safe mode).** When a game crashes or looks wrong, find out whether a mod is the cause without uninstalling anything. Open the drop-down beside **Launch**, or right-click the game, and choose **Launch in safe mode (no mods)**.
-  - RHI sets aside the mods it installed and puts the game's own files back. When you close the game, the mods come back by themselves.
-  - Your shaders, presets and settings aren't touched. HDR, resolution and launch arguments work as usual.
-  - If the game doesn't start, click **Put mods back** in the bar at the bottom.
-  - Mods you installed yourself stay active, and RHI tells you which ones.
 - **Uninstall games from RHI.** Right-click a game and choose **Uninstall game…**. RHI uninstalls it, removes its mods and moves the game folder to the Recycle Bin.
   - **Your mods, screenshots and any saves in the game folder go to the Recycle Bin with it.** Empty the bin to free the space.
   - **Steam, GOG and Xbox** games are uninstalled without another question from the store. Steam closes meanwhile and opens again afterwards. Tick **Let Steam uninstall it instead** if you'd rather have Steam do it.
   - **Epic, EA app, Ubisoft Connect, Battle.net and Rockstar** open their own uninstaller. If you cancel there, nothing changes. Games you added yourself work too if they have an uninstaller.
   - Keep RHI open until it's done. Your RHI settings and notes for the game are kept in case you install it again.
-- **Spotlight: arrange the game page your way.** Choose **Edit layout** in the games list's cog, then drag the banner, **What's installed**, **Tune this game** and any card to where you want them.
+- **Global shaders and addons, plus extras for one game.** Choose **Global + Select** in the game's ReShade cog, under **Shaders and addons**, then tick the extras for that game. The global ones show greyed out, and the game still follows any change you make to them later.
+- **Fully refresh one game.** Use it when a game shows the wrong mods, engine, graphics API or DLSS files. Select the game, hold **Shift** and click the Refresh button. RHI looks at that game from scratch, and leaves its settings and your other games alone.
+- **Hide the Extras you don't use.** Right-click a component in **Extras**, or open its cog, and choose **Hide this component**. It disappears from the list for all games, except where it's installed. **Show hidden**, at the top of Extras, lets you bring it back.
+- **Use your own ReShade.ini files.** Put as many as you like in `%LOCALAPPDATA%\RHI\inis\reshade-inis\`, under any name. Then pick one with **Select ReShade.ini** in a game's ReShade cog, under **Files**. The old one is kept beside it as `ReShade.ini.rhi-backup`.
+- **Launch a game without its mods (safe mode).** Find out whether a mod is causing a problem without uninstalling anything. Open the drop-down beside **Launch**, or right-click the game, and choose **Launch in safe mode (no mods)**. The mods RHI installed come back by themselves when you close the game. If it doesn't start, click **Put mods back** in the bar at the bottom. Mods you installed yourself stay active, and RHI tells you which ones.
+
+### Spotlight
+- **Arrange the game page your way.** Choose **Edit layout** in the games list's cog, then drag the banner, **What's installed**, **Tune this game** and any card to where you want them. Your layout is used for every game.
   - Put sections above, below or beside each other, or give one a column of its own. RHI shows where it will go before you drop it.
   - Drag the lines between sections to change their size. Double-click a height or page line to go back to automatic.
   - Hide what you don't need and bring it back with **Add section**. **Undo** takes back one change, and **Reset layout** starts over.
-  - Your layout is used for every game. It works with a controller and the keyboard too.
-- **Spotlight: cards that stay on show.** Keep more about each game in view beside its page. Turn them on in the games list's cog, under **Cards**.
-  - **Achievements**: your progress and the full list, with search. The pin on the banner's achievements also turns it on.
-  - **Time to beat**: how long the main story, extras and 100% take, next to your own playtime. The times are averages from [IGDB](https://www.igdb.com)'s players.
-  - **Screenshots**: your newest ones. Click to open, or right-click to copy, delete or use one as the banner.
-  - **Play activity**: how long you played each day or month, and your last sessions. RHI records this from now on, while it's open or in the tray.
-  - **Recent changes**: when mods and the game itself were installed, updated or removed. Handy when a game worked yesterday and doesn't today.
-  - **News**: the game's latest posts from Steam, also for games from other stores if they're on Steam too.
-  - **Notes**: your own notes for the game, saved as you type.
-  - **About the game**: description, release date, developer, genres and Steam reviews.
-- **Use your global shaders or addons, plus extras for one game.** Choose **Global + Select** in the game's ReShade cog, under **Shaders and addons**, then tick the extras for that game. The global ones show greyed out, and the game still follows any change you make to them later.
-- **Fully refresh one game.** Use it when a game shows the wrong mods, engine, graphics API or DLSS files. Select the game, hold **Shift** and click the Refresh button. RHI looks at that game from scratch, and leaves its settings and your other games alone.
-- **Hide the Extras you don't use.** Right-click a component in **Extras**, or open its cog, and choose **Hide this component**. It disappears from the list for all games.
-  - **Show hidden**, at the top of Extras, lets you bring it back.
-  - A hidden component still shows in games where it's installed, so you can update or remove it.
-- **Use your own ReShade.ini files.** Put as many as you like in `%LOCALAPPDATA%\RHI\inis\reshade-inis\`, under any name. Then pick one with **Select ReShade.ini** in a game's ReShade cog, under **Files**. The old one is kept beside it as `ReShade.ini.rhi-backup`.
+  - It works with a controller and the keyboard too.
+- **Games list on any side.** Use the cog by the game counts to put it above, below, left or right of the game page. On the left or right, drag the list's edge to show more or fewer games side by side.
+- **Achievements card.** Keeps your progress and the full list, with search, on show beside the game page. Click the pin on the banner's achievements. This card and the ones below can be turned on in the games list's cog, under **Cards**.
+- **Play activity card.** Shows how long you played each day or month, and your last sessions. RHI records this from now on, while it's open or in the tray.
+- **Time to beat card.** Shows how long the main story, extras and 100% take, next to your own playtime. The times are averages from [IGDB](https://www.igdb.com)'s players.
+- **Recent changes card.** Shows when mods and the game itself were installed, updated or removed. Handy when a game worked yesterday and doesn't today.
+- **Screenshots card.** Shows the game's newest screenshots. Click one to open it, or right-click to copy it, delete it or use it as the banner.
+- **News card.** Shows the game's latest posts from Steam. It works for games from other stores too, if they're also on Steam.
+- **Notes card.** Your own notes for the game, saved as you type.
+- **About the game card.** Shows the description, release date, developer, genres and Steam reviews.
+- **Cover size.** Choose Small, Medium or Large covers in the games list's cog.
+- **Slide-out panel on the left or right.** Pick the side under **Slide-out panel** in the games list's cog.
 
 ### Changes
+- **HSF 0.12 no longer needs Universal MFG Unlocker.** HSF now unlocks RTX 20, 30 and 40 cards by itself (experimental), with 2x to 6x frame generation. You can still add the unlocker from **Extras**, and HSF then leaves the job to it.
 - **Size each part of RHI on its own.** Hold **Ctrl** and turn the mouse wheel over the games list, the game page, a card or another part, and only that part gets larger or smaller.
   - **Ctrl + 0** puts the part under the mouse back to 100%.
   - **Ctrl + Shift + mouse wheel** sizes everything at once, as Ctrl + mouse wheel did before.
   - **Reset all sizes** is under Settings → General → **Language and appearance**.
-- **Spotlight: put your games list on any side.** Use the cog by the game counts to put it above, below, left or right of the game page.
-  - On the left or right, drag the list's edge to show more or fewer games side by side.
-  - **Cover size**, the page's position and the side of the **Slide-out panel** are in the same menu.
-- **HSF 0.12 no longer needs Universal MFG Unlocker.** HSF now unlocks RTX 20, 30 and 40 cards by itself (experimental), with 2x to 6x frame generation. You can still add the unlocker from **Extras**, and HSF then leaves the job to it.
-- **Tidier game header in Tabs and Spotlight.** Each line now has one job, and the size of the whole game folder is shown after its path. The **Hide** button is gone from there: right-click the game to hide it.
-- **Available Mods: direct downloads and clearer rows.**
-  - Clicking a tick downloads the mod file directly, and the counts at the top open each mod list's web page.
-  - Mods listed for several games at once, such as *Metro Redux*, now show under each game (thanks to S1l3ntSN00P).
+- **Direct downloads in Available Mods.** Clicking a tick now downloads the mod file directly instead of opening the wiki.
+- **Links to the mod lists in Available Mods.** Click the **RenoDX Mods**, **Luma Mods** or **Ultra+ Mods** count at the top to open that list's web page.
+- **Multi-game mods in Available Mods.** Mods listed for several games at once, such as *Metro Redux*, now show under each game (thanks to S1l3ntSN00P).
+- **Game folder size.** Tabs and Spotlight show how big the whole game folder is, after its path.
+- **Tidier game header in Tabs and Spotlight.** The name, tags, buttons, path and links each have their own line. The **Hide** button is gone from there: right-click the game to hide it.
 - **Component Updates follows your colour theme.** Its list used to be black in every theme.
-- **RHI.Cli and the MCP server can set up a whole game.** For people who use scripts or AI agents with RHI:
-  - **New features above:** safe mode, uninstalling a game, full refresh, Global + Select, your own ReShade.ini files, game folder size, and the Time to beat, activity, changes, news, notes and About information.
-  - **Mods:** custom DLLs, RE Framework, DOF Fix, DLSS 5 Neural Sliders and Gyro4All.
-  - **Settings:** ReShade and OptiScaler per game, and the settings files of ReLimiter, Display Commander, OptiScaler, BFI Presenter, 20/30 FG Unlock and HSF.
-  - **Games:** refresh the library, remove a game, change its folder, and set its executable, graphics API or bitness.
-  - **Tune, display and NVIDIA:** Tune presets, display modes and layouts, monitor colour profiles, Multi Frame Gen options and resetting a game's NVIDIA profile.
-  - **Tools:** clear shaders and caches, update RHI, and open ZeroHook or Ultra+ Mod Manager.
-  - All commands are in `RHI.Cli --help`. Run `RHI.Cli skill --install` again to update the agent skill.
 
 ### Bug Fixes
 - Fixed Epic games not launching from RHI, with no message, when the Epic launcher was running as administrator. In Admin Mode, RHI also no longer starts the launcher with admin rights.
@@ -69,16 +57,29 @@
 - Fixed DLSS5 and Neural Rendering addons chosen in an older RHI version being put back into games again and again, although they no longer show in the addon picker. RHI now also cleans up the leftover copies (thanks to temporo).
 - Fixed Luma mods that include dgVoodoo2, such as *Tales from the Borderlands*, not installing properly when dropped onto RHI.
 - Fixed HSF failing to reinstall, or only partly updating, while its **HSF Monitor** window was open.
-- Fixed **Untune** leaving the NVIDIA Override on when the Tune preset had turned it on for DLSS files.
 - Fixed **RTX Video** in Settings saying your graphics card isn't supported after you uninstalled the NVIDIA App.
+- Fixed **Untune** leaving the NVIDIA Override on when the Tune preset had turned it on for DLSS files.
 - Fixed the **DOF Fix** tile and the **Open config folder** link sometimes missing from a game's page in Spotlight and Tabs.
-
-### Maintenance
-- **For mod database maintainers:** `RenoDXdb-unreal.json` entries and the RHIDB Editor can now set `Proxy_Revert_State` and several `[renodx]` keys per Unreal Engine game. RHI applies them when it installs UE-Extended.
 
 ### Manifest Updates
 - **BioShock: Legacy Edition** and **BioShock 2: Legacy Edition** now use the Luma mods for *BioShock Remastered* and *BioShock 2 Remastered*.
 - **Mirror's Edge** is now set to DirectX 9.
+
+### RHI.Cli & MCP Server
+For scripts and AI agents. All commands are in `RHI.Cli --help`. Run `RHI.Cli skill --install` again to update the agent skill.
+
+- **This version's new features.** Uninstalling a game, Global + Select, full refresh, your own ReShade.ini files, safe mode, game folder size, and the play activity, time to beat, recent changes, news, notes and About information.
+- **Mods.** Install and uninstall custom DLLs, RE Framework, DOF Fix, DLSS 5 Neural Sliders and Gyro4All.
+- **ReShade and OptiScaler per game.** Set the ReShade channel, DLL name, shaders, addons and presets, and the OptiScaler channel, release and DLL name.
+- **Settings files.** Read and change the settings of ReLimiter, Display Commander, OptiScaler, BFI Presenter, 20/30 FG Unlock and HSF.
+- **Games.** Refresh the library, remove a game, change its folder, and set its executable, graphics API or bitness.
+- **Tune presets.** Tune or untune a game, look at the plan first, and create or edit presets.
+- **Displays.** Create and edit display modes, choose which displays are on while a game runs, and switch a monitor's colour profile.
+- **NVIDIA driver.** Set the Multi Frame Gen options and reset a game's NVIDIA profile.
+- **Tools.** Clear shaders and caches, update RHI, and open ZeroHook or Ultra+ Mod Manager.
+
+### Maintenance
+- **For mod database maintainers:** `RenoDXdb-unreal.json` entries and the RHIDB Editor can now set `Proxy_Revert_State` and several `[renodx]` keys per Unreal Engine game. RHI applies them when it installs UE-Extended.
 
 ## v2.9.6.9
 
