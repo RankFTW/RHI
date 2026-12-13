@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56308,
-  "generated": "2026-12-13T16:13:19Z",
+  "game_count": 56311,
+  "generated": "2026-12-13T18:13:19Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -31507,6 +31507,7 @@
     },
     "City of Heroes": {
       "steam_appid": 29500,
+      "config_path": "<path-to-game>\\settings\\",
       "engine": "Cryptic Engine"
     },
     "City of Jade: Imperial Frontier": {
@@ -36388,6 +36389,7 @@
       "opengl": true,
       "engine": "Unreal Engine 5"
     },
+    "Creatures Playground": {},
     "Creatures Such as We": {
       "steam_appid": 633600,
       "engine": "ChoiceScript"
@@ -67811,6 +67813,9 @@
     "GeminiArms": {
       "steam_appid": 981450
     },
+    "Geminism": {
+      "steam_appid": 1467780
+    },
     "Gems": {
       "steam_appid": 732680
     },
@@ -76640,6 +76645,10 @@
     },
     "Hentai Casino": {
       "steam_appid": 961270
+    },
+    "Hentai Caveman": {
+      "steam_appid": 5209500,
+      "engine": "RPGMaker"
     },
     "Hentai Chaos Run": {
       "steam_appid": 1223650
