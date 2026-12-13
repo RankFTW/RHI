@@ -969,14 +969,27 @@ public partial class MainViewModel
                 card.ActionMessage   = p.msg;
                 card.InstallProgress = p.pct;
             });
-            var record = await _installer.InstallAsync(card.Mod, card.InstallPath, progress, card.GameName, card.Source);
-
-            // Source engine mod: DXVK proxy, reshade.ini lines, dxvk.conf, -insecure
+            // Source engine mod: get DXVK first, so a failed download stops here with nothing installed
             bool isSourceInstall = card.Mod.IsGenericSource;
+            SourceSetupFiles? sourceFiles = null;
             if (isSourceInstall)
             {
                 card.ActionMessage = L("Setting up DXVK...");
-                await ApplySourceSetupAsync(card);
+                sourceFiles = await StageSourceSetupAsync(card);
+            }
+
+            var record = await _installer.InstallAsync(card.Mod, card.InstallPath, progress, card.GameName, card.Source);
+
+            // Source engine mod: DXVK proxy, reshade.ini lines, dxvk.conf, -insecure
+            if (sourceFiles != null)
+            {
+                card.ActionMessage = L("Setting up DXVK...");
+                try { await DeploySourceSetupAsync(card, sourceFiles); }
+                catch when (card.InstalledRecord == null) // a reinstall keeps what was there
+                {
+                    UndoSourceInstall(card, record);
+                    throw;
+                }
                 AddSourceLaunchArg(card);
             }
 

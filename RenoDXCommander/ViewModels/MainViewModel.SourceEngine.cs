@@ -120,13 +120,15 @@ public partial class MainViewModel
         return true;
     }
 
+    /// <summary>Everything the Source mod needs besides its addon, downloaded and ready to copy into the game.</summary>
+    internal sealed record SourceSetupFiles(string InstallDir, string Root, string ProxyDll, IReadOnlyList<SourceEngineSetup.ExtraInstall> Extras);
+
     /// <summary>
-    /// Deploys the Source mod's DXVK proxy setup for an installed addon: stable DXVK d3d9.dll as dxgi_dxvk.dll
-    /// beside ReShade, the reshade.ini lines, dxvk.conf in the main folder, and (Garry's Mod) the 64-bit
-    /// ReShade, addon and proxy in bin\win64\. Safe to run again (updates refresh the files). Throws when
-    /// DXVK or the second addon can't be downloaded.
+    /// Downloads what the Source mod's setup needs (<see cref="DeploySourceSetupAsync"/> copies it), without touching the
+    /// game. An install runs this before the addon goes in, so a failed download leaves the game as it was. Throws when
+    /// DXVK, the second addon or the second ReShade isn't there.
     /// </summary>
-    internal async Task ApplySourceSetupAsync(GameCardViewModel card)
+    internal async Task<SourceSetupFiles> StageSourceSetupAsync(GameCardViewModel card)
     {
         var installDir = card.InstallPath;
         var root = card.DetectedGame?.InstallPath is { Length: > 0 } r ? r : installDir;
@@ -154,32 +156,43 @@ public partial class MainViewModel
             if (!extraAddons.ContainsKey(t.Is64Bit))
                 extraAddons[t.Is64Bit] = await DownloadSourceAddonAsync(t.Is64Bit).ConfigureAwait(false);
 
+        // The other folder's own ReShade, in the game's channel when that build is there
+        string StagedReShade(bool x64)
+        {
+            var path = AuxInstallService.GetStagedPathForChannel(channel, use32Bit: !x64);
+            return File.Exists(path) ? path : AuxInstallService.GetStagedPathForChannel(AuxInstallService.ChannelStable, use32Bit: !x64);
+        }
+        if (extraTargets.Any(t => !File.Exists(StagedReShade(t.Is64Bit))))
+            throw new InvalidOperationException("ReShade's files are missing from RHI's download folder. Restart RHI to download them again, then try again.");
+
+        return new SourceSetupFiles(installDir, root, StagedD3d9(!is32), extraTargets
+            .Select(t => new SourceEngineSetup.ExtraInstall(t.Dir, t.Is64Bit, StagedReShade(t.Is64Bit), StagedD3d9(t.Is64Bit), extraAddons[t.Is64Bit]))
+            .ToList());
+    }
+
+    /// <summary>Update All: gets and copies the setup again (the addon is in place already).</summary>
+    internal async Task ApplySourceSetupAsync(GameCardViewModel card) =>
+        await DeploySourceSetupAsync(card, await StageSourceSetupAsync(card).ConfigureAwait(false)).ConfigureAwait(false);
+
+    /// <summary>
+    /// Copies the Source mod's DXVK proxy setup for an installed addon: stable DXVK d3d9.dll as dxgi_dxvk.dll
+    /// beside ReShade, the reshade.ini lines, dxvk.conf in the main folder, and (Garry's Mod) the 64-bit
+    /// ReShade, addon and proxy in the other folder. Safe to run again (updates refresh the files).
+    /// </summary>
+    internal async Task DeploySourceSetupAsync(GameCardViewModel card, SourceSetupFiles files)
+    {
+        var (installDir, root, proxyDll, extras) = files;
         await Task.Run(() =>
         {
-            SourceEngineSetup.DeployOwnedFile(installDir, SourceEngineSetup.ProxyDllName, StagedD3d9(!is32));
+            SourceEngineSetup.DeployOwnedFile(installDir, SourceEngineSetup.ProxyDllName, proxyDll);
             SourceEngineSetup.ApplyReShadeIni(installDir);
             SourceEngineSetup.EnsureSecondRuntimeIni(installDir); // before the proxy makes its own copy
-
-            foreach (var t in extraTargets)
-            {
-                var rsSource = AuxInstallService.GetStagedPathForChannel(channel, use32Bit: !t.Is64Bit);
-                if (!File.Exists(rsSource)) rsSource = AuxInstallService.GetStagedPathForChannel(AuxInstallService.ChannelStable, use32Bit: !t.Is64Bit);
-                SourceEngineSetup.DeployOwnedFile(t.Dir, SourceEngineSetup.ReShadeDll, rsSource);
-                var mainIni = Path.Combine(installDir, "reshade.ini");
-                if (!File.Exists(Path.Combine(t.Dir, "reshade.ini")) && File.Exists(mainIni))
-                    SourceEngineSetup.DeployOwnedFile(t.Dir, "reshade.ini", mainIni);
-                SourceEngineSetup.ApplyReShadeIni(t.Dir);
-                SourceEngineSetup.EnsureSecondRuntimeIni(t.Dir);
-                SourceEngineSetup.ShareShaderPaths(t.Dir, installDir); // shaders live in the main install only
-                SourceEngineSetup.DeployOwnedFile(t.Dir, SourceEngineSetup.ProxyDllName, StagedD3d9(t.Is64Bit));
-                SourceEngineSetup.DeployOwnedFile(t.Dir, t.Is64Bit ? SourceEngineSetup.AddonName64 : SourceEngineSetup.AddonName32, extraAddons[t.Is64Bit]);
-            }
-
+            foreach (var extra in extras) SourceEngineSetup.DeployExtraInstall(extra, installDir);
             SourceEngineSetup.EnsureDxvkConf(root);
         }).ConfigureAwait(false);
 
         _crashReporter.Log($"[MainViewModel.ApplySourceSetupAsync] '{card.GameName}': DXVK proxy in '{installDir}'"
-            + (extraTargets.Count > 0 ? $" and {string.Join(", ", extraTargets.Select(t => t.Dir))}" : "")
+            + (extras.Count > 0 ? $" and {string.Join(", ", extras.Select(t => t.Dir))}" : "")
             + $", dxvk.conf in '{root}'");
     }
 
@@ -198,6 +211,19 @@ public partial class MainViewModel
         }
         File.Move(tmp, dest, overwrite: true);
         return dest;
+    }
+
+    /// <summary>
+    /// A first install that failed after the addon went in: takes the addon, its record and the DXVK files out again, so
+    /// the game doesn't count as installed without them. ReShade stays.
+    /// </summary>
+    private void UndoSourceInstall(GameCardViewModel card, InstalledModRecord record)
+    {
+        _crashReporter.Log($"[MainViewModel.UndoSourceInstall] '{card.GameName}': DXVK setup failed — taking the addon out again");
+        RemoveSourceSetup(card, removeLaunchArg: false); // not added yet: one that's there is the user's
+        try { _installer.Uninstall(record); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { _crashReporter.Log($"[MainViewModel.UndoSourceInstall] '{card.GameName}': addon not removed — {ex.Message}"); }
     }
 
     /// <summary>Adds -insecure to the game's RHI launch options (UI thread).</summary>
@@ -228,7 +254,7 @@ public partial class MainViewModel
     /// Uninstall: removes the DXVK proxy setup wherever RHI placed it (sentinel files), the reshade.ini lines,
     /// the dxvk.conf lines, Garry's Mod's second ReShade / addon, and -insecure. ReShade itself stays.
     /// </summary>
-    private void RemoveSourceSetup(GameCardViewModel card)
+    private void RemoveSourceSetup(GameCardViewModel card, bool removeLaunchArg = true)
     {
         var installDir = card.InstallPath;
         if (string.IsNullOrEmpty(installDir)) return;
@@ -241,21 +267,7 @@ public partial class MainViewModel
         {
             try
             {
-                if (!SourceEngineSetup.IsOwned(dir, SourceEngineSetup.ProxyDllName)) continue;
-                SourceEngineSetup.RemoveOwnedFile(dir, SourceEngineSetup.ProxyDllName);
-                SourceEngineSetup.RemoveReShadeIni(dir);
-                SourceEngineSetup.RemoveOwnedFile(dir, SourceEngineSetup.SecondRuntimeIni); // only when RHI made it
-                if (!InstallFolderMover.SamePath(dir, installDir))
-                {
-                    SourceEngineSetup.RemoveOwnedFile(dir, SourceEngineSetup.AddonName64);
-                    SourceEngineSetup.RemoveOwnedFile(dir, SourceEngineSetup.AddonName32);
-                    SourceEngineSetup.RemoveOwnedFile(dir, "reshade.ini");
-                    // ReShade2.ini etc.: ReShade made them for RHI's ReShade here, which goes too
-                    var rsSentinel = new FileInfo(Path.Combine(dir, SourceEngineSetup.ReShadeDll + SourceEngineSetup.SentinelSuffix));
-                    if (rsSentinel.Exists && rsSentinel.Length == 0) // the folder had no d3d9.dll before RHI's
-                        foreach (var extra in SourceEngineSetup.ExtraRuntimeConfigs(dir).ToList()) File.Delete(extra);
-                    SourceEngineSetup.RemoveOwnedFile(dir, SourceEngineSetup.ReShadeDll);
-                }
+                if (!SourceEngineSetup.RemoveInstall(dir, isMain: InstallFolderMover.SamePath(dir, installDir))) continue;
                 removedAny = true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -269,7 +281,7 @@ public partial class MainViewModel
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             { _crashReporter.Log($"[MainViewModel.RemoveSourceSetup] '{card.GameName}' dxvk.conf — {ex.Message}"); }
         }
-        RemoveSourceLaunchArg(card);
+        if (removeLaunchArg) RemoveSourceLaunchArg(card);
         _crashReporter.Log($"[MainViewModel.RemoveSourceSetup] '{card.GameName}': DXVK proxy setup {(removedAny ? "removed" : "not found")}");
     }
 }

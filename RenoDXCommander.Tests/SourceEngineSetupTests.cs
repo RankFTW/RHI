@@ -242,4 +242,53 @@ public class SourceEngineSetupTests : IDisposable
     [InlineData("-novid", "-novid")]
     public void LaunchArg_Removed(string before, string after) =>
         Assert.Equal(after, SourceEngineSetup.RemoveLaunchArg(before));
+
+    private SourceEngineSetup.ExtraInstall Extra(string dir, bool withAddon)
+    {
+        string Src(string name) { var f = Path.Combine(_root, "src_" + name); File.WriteAllText(f, name); return f; }
+        return new SourceEngineSetup.ExtraInstall(dir, false, Src("reshade"), Src("dxvk"),
+            withAddon ? Src("addon") : Path.Combine(_root, "missing.addon32"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // stops halfway: the addon can't be copied
+    public void SecondInstall_IsFullyRemoved_AlsoWhenItStoppedHalfway(bool withAddon)
+    {
+        var main = Path.Combine(_root, "main");
+        var bin = Path.Combine(_root, "second");
+        Directory.CreateDirectory(main);
+        Directory.CreateDirectory(bin);
+        File.WriteAllText(Path.Combine(main, "reshade.ini"), "[GENERAL]\r\n");
+        File.WriteAllText(Path.Combine(bin, "engine.dll"), "game");
+        File.WriteAllText(Path.Combine(bin, SourceEngineSetup.ReShadeDll), "the game's own");
+
+        var extra = Extra(bin, withAddon);
+        if (withAddon)
+        {
+            SourceEngineSetup.DeployExtraInstall(extra, main);
+            Assert.Equal("addon", File.ReadAllText(Path.Combine(bin, SourceEngineSetup.AddonName32)));
+        }
+        else Assert.ThrowsAny<IOException>(() => SourceEngineSetup.DeployExtraInstall(extra, main));
+        Assert.Equal("reshade", File.ReadAllText(Path.Combine(bin, SourceEngineSetup.ReShadeDll)));
+
+        Assert.True(SourceEngineSetup.RemoveInstall(bin, isMain: false));
+        Assert.Equal(new[] { SourceEngineSetup.ReShadeDll, "engine.dll" }, Directory.GetFiles(bin).Select(Path.GetFileName).Order());
+        Assert.Equal("the game's own", File.ReadAllText(Path.Combine(bin, SourceEngineSetup.ReShadeDll)));
+        Assert.False(SourceEngineSetup.RemoveInstall(bin, isMain: false)); // nothing left of RHI's
+    }
+
+    [Fact]
+    public void MainInstall_RemovalKeepsReShade()
+    {
+        File.WriteAllText(Path.Combine(_root, SourceEngineSetup.ReShadeDll), "reshade");
+        File.WriteAllText(Path.Combine(_root, "reshade.ini"), "[GENERAL]\r\nKey=1\r\n");
+        SourceEngineSetup.DeployOwnedFile(_root, SourceEngineSetup.ProxyDllName, Extra(_root, true).ProxySource);
+        SourceEngineSetup.ApplyReShadeIni(_root);
+
+        Assert.True(SourceEngineSetup.RemoveInstall(_root, isMain: true));
+        Assert.False(File.Exists(Path.Combine(_root, SourceEngineSetup.ProxyDllName)));
+        Assert.True(File.Exists(Path.Combine(_root, SourceEngineSetup.ReShadeDll)));
+        Assert.DoesNotContain("PROXY", File.ReadAllText(Path.Combine(_root, "reshade.ini")));
+    }
 }

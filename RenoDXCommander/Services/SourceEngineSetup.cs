@@ -159,6 +159,50 @@ public static class SourceEngineSetup
         File.Delete(sentinel);
     }
 
+    /// <summary>A second folder that gets its own ReShade, proxy and addon (Garry's Mod), and the files that go there.</summary>
+    public sealed record ExtraInstall(string Dir, bool Is64Bit, string ReShadeSource, string ProxySource, string AddonSource);
+
+    /// <summary>
+    /// Sets up a second folder. The proxy goes in first: <see cref="RemoveInstall"/> goes by it, so a copy that stops
+    /// halfway can still be cleaned up.
+    /// </summary>
+    public static void DeployExtraInstall(ExtraInstall extra, string mainDir)
+    {
+        DeployOwnedFile(extra.Dir, ProxyDllName, extra.ProxySource);
+        DeployOwnedFile(extra.Dir, ReShadeDll, extra.ReShadeSource);
+        var mainIni = Path.Combine(mainDir, "reshade.ini");
+        if (!File.Exists(Path.Combine(extra.Dir, "reshade.ini")) && File.Exists(mainIni))
+            DeployOwnedFile(extra.Dir, "reshade.ini", mainIni);
+        ApplyReShadeIni(extra.Dir);
+        EnsureSecondRuntimeIni(extra.Dir);
+        ShareShaderPaths(extra.Dir, mainDir); // shaders live in the main install only
+        DeployOwnedFile(extra.Dir, extra.Is64Bit ? AddonName64 : AddonName32, extra.AddonSource);
+    }
+
+    /// <summary>
+    /// Removes the DXVK proxy setup from a folder (the second folder's ReShade and addon too; the main one's stay).
+    /// False when RHI didn't put a proxy there.
+    /// </summary>
+    public static bool RemoveInstall(string dir, bool isMain)
+    {
+        if (!IsOwned(dir, ProxyDllName)) return false;
+        RemoveReShadeIni(dir);
+        RemoveOwnedFile(dir, SecondRuntimeIni); // only when RHI made it
+        if (!isMain)
+        {
+            RemoveOwnedFile(dir, AddonName64);
+            RemoveOwnedFile(dir, AddonName32);
+            RemoveOwnedFile(dir, "reshade.ini");
+            // ReShade2.ini etc.: ReShade made them for RHI's ReShade here, which goes too
+            var rsSentinel = new FileInfo(Path.Combine(dir, ReShadeDll + SentinelSuffix));
+            if (rsSentinel.Exists && rsSentinel.Length == 0) // the folder had no d3d9.dll before RHI's
+                foreach (var ini in ExtraRuntimeConfigs(dir).ToList()) File.Delete(ini);
+            RemoveOwnedFile(dir, ReShadeDll);
+        }
+        RemoveOwnedFile(dir, ProxyDllName); // last: while it's there, another try can finish the job
+        return true;
+    }
+
     // ── reshade.ini ──────────────────────────────────────────────────────────
 
     /// <summary>Adds [GENERAL] Disable=1 and the [PROXY] lines to dir\reshade.ini (created when missing).</summary>
