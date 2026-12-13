@@ -441,45 +441,7 @@ public partial class MainViewModel
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] HDR database fetch failed — {ex.Message}"); }
             });
 
-            // One-time migration: wipe stale DLSS5Feeder shader staging folder.
-            // The DLSS5Feeder pack was previously downloaded from the repo zip (which no longer
-            // contains DLSS5_Feed.fx). The file is now extracted from the Feeder addon zip.
-            // Delete the old pack cache zip + extracted folder so the fresh file gets seeded
-            // on the next Feeder install/download.
-            try
-            {
-                var feederPackCacheZip = Path.Combine(DownloadPaths.Shaders, "shaders_DLSS5Feeder.zip");
-                var feederShadersDir   = Path.Combine(ShaderPackService.ShadersDir, "DLSS5Feeder");
-                if (File.Exists(feederPackCacheZip))
-                {
-                    try { File.Delete(feederPackCacheZip); } catch (Exception ex) { CrashReporter.Log($"[MainViewModel.InitializeCoreAsync] Failed to delete stale DLSS5Feeder zip — {ex.Message}"); }
-                    if (Directory.Exists(feederShadersDir))
-                        try { Directory.Delete(feederShadersDir, true); } catch (Exception ex) { CrashReporter.Log($"[MainViewModel.InitializeCoreAsync] Failed to delete stale DLSS5Feeder shaders — {ex.Message}"); }
-                    _crashReporter.Log("[MainViewModel.InitializeAsync] Wiped stale DLSS5Feeder shader pack cache — will be re-seeded from addon zip on next Feeder install");
-                }
-
-                // Also clear stale settings.json entries that point to a file that no longer exists —
-                // prevents EnsurePackAsync from treating a missing file as "up to date".
-                var feederFxStaged = Path.Combine(ShaderPackService.ShadersDir, "DLSS5Feeder", "DLSS5_Feed.fx");
-                if (!File.Exists(feederFxStaged))
-                {
-                    await _shaderPackService.ClearPackRegistrationAsync("DLSS5Feeder");
-                    _crashReporter.Log("[MainViewModel.InitializeAsync] Cleared stale DLSS5Feeder settings entries — file missing from staging");
-                }
-                else if (!_shaderPackService.IsPackCached("DLSS5Feeder"))
-                {
-                    // File is staged but settings.json record is missing — re-register so SyncGameFolder can deploy it.
-                    await Task.Run(() => _shaderPackService.RecordExtractedFilesFromDir("DLSS5Feeder"));
-                    _crashReporter.Log("[MainViewModel.InitializeAsync] Re-registered DLSS5Feeder staging files — settings.json record was missing");
-                }
-            }
-            catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] DLSS5Feeder migration failed — {ex.Message}"); }
-
-            // Cleanup: remove orphaned .original sentinel files from game folders where the
-            // base filename no longer matches the installed OptiScaler DLL name. These were
-            // left behind by earlier versions when DLL naming overrides renamed the DLL without
-            // also renaming the sentinel.
-            CleanOrphanedOptiScalerSentinels();
+            await Task.Run(() => MigrateFeederShadersAsync("MainViewModel.InitializeAsync"));
 
             rsTask           = Task.Run(async () => {
                 try
@@ -498,34 +460,6 @@ public partial class MainViewModel
             osTask           = Task.Run(async () => {
                 try { await _optiScalerService.EnsureStagingAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] OptiScaler staging task failed — {ex.Message}"); }
-            });
-            var osNightlyTask = Task.Run(async () => {
-                try
-                {
-                    // Only download nightly staging if at least one game uses nightly variant
-                    if (_allCards.Any(c => GetOsVariant(c.GameName, c.Source ?? "") == "Nightly"))
-                        await _optiScalerService.EnsureNightlyStagingAsync();
-                    // Settings › OptiScaler › Remove old Nightly builds (no-op when off)
-                    CleanUpOldNightlyBuilds();
-                }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] OptiScaler nightly staging task failed — {ex.Message}"); }
-            });
-            var osDlssNrTask = Task.Run(async () => {
-                try
-                {
-                    if (_allCards.Any(c => GetOsVariant(c.GameName, c.Source ?? "") == "DlssNr"))
-                        await _optiScalerService.EnsureDlssNrStagingAsync();
-                }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] OptiScaler DLSS NR staging task failed — {ex.Message}"); }
-            });
-            // F5 DLSSNR: stage it at startup too when a game uses it (was only staged on demand)
-            var osF5Task = Task.Run(async () => {
-                try
-                {
-                    if (_allCards.Any(c => GetOsVariant(c.GameName, c.Source ?? "") == "F5"))
-                        await _optiScalerService.EnsureF5StagingAsync();
-                }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] OptiScaler F5 staging task failed — {ex.Message}"); }
             });
             dlssTask         = Task.Run(async () => {
                 try { await _optiScalerService.EnsureDlssStagingAsync(); }
@@ -555,25 +489,9 @@ public partial class MainViewModel
                 try { await _dofFixService.EnsureStagingAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] DOF Fix staging task failed — {ex.Message}"); }
             });
-            // Fire-and-forget: fetch available NR addon versions for the version picker.
-            // Uses a 1-hour cooldown so it's a no-op on most launches. Not awaited — doesn't block cards.
-            // After fetching, if the known latest is newer than what's staged, download it silently.
-            _ = Task.Run(async () => {
-                try
-                {
-                    var rdx5Svc = App.Services.GetRequiredService<Renodx5AddonService>();
-                    await rdx5Svc.FetchAndCacheAvailableVersionsAsync(forceRefresh: forceRescan).ConfigureAwait(false);
-                    // GITC Uplift's version list for the same picker (1-hour cooldown too)
-                    await App.Services.GetRequiredService<UpliftService>().FetchAvailableVersionsAsync(forceRefresh: forceRescan).ConfigureAwait(false);
-                    // If the version list shows a newer version than what's staged, download it.
-                    // This handles the case where the user has "Latest" selected but hasn't run
-                    // the update check yet (4-hour cooldown) — the version list fetch is independent.
-                    await rdx5Svc.EnsureStagingAsync().ConfigureAwait(false);
-                    await rdx5Svc.EnsureSfStagingAsync().ConfigureAwait(false);
-                    await rdx5Svc.UpdateFoveatedGamesAsync().ConfigureAwait(false);
-                }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] NR addon versions fetch failed — {ex.Message}"); }
-            });
+            // Fire-and-forget: DLSS 5 Tool versions for the picker, staging, and games on the Foveated build.
+            // Not on a first scan: RunStartupUpdatePassAsync does it there, unless a game is running.
+            if (forceRescan) _ = Task.Run(() => RefreshDlss5ToolAsync("MainViewModel.InitializeAsync", forceRefresh: true));
 
             // 3. Await detection first — this never needs network
             progress?.Report(L("Detecting games..."));
@@ -835,11 +753,12 @@ public partial class MainViewModel
             // Manifest noAddonReShadeGames: ReShade without add-ons by default (once per game)
             ApplyManifestNoAddonReShade("InitializeAsync");
 
-            // Apply manifest DLL name overrides to any existing installs whose filenames don't match
-            ApplyManifestDllRenames();
+            // DLL names: manifest overrides, then the default name for games without one
+            ApplyDllNaming();
+            MigrateGlobalNightlyChannel("MainViewModel.InitializeAsync"); // before the update check, which reads each game's channel
 
-            // Reconcile default naming for games without overrides (Defect 1.7)
-            ReconcileDefaultNaming();
+            // OptiScaler builds games use. After the cards are built: on a first scan there are none before.
+            _ = StageUsedOptiScalerVariantsAsync("MainViewModel.InitializeAsync");
 
             // Carry forward UpdateAvailable status from previous cards
             foreach (var c in _allCards)
@@ -869,7 +788,19 @@ public partial class MainViewModel
 
             // Check for updates (async, parallel, non-blocking)
             _crashReporter.Log("[MainViewModel.InitializeAsync] Starting background update checks...");
-            _ = Task.Run(async () =>
+            // No saved library (first launch, or it was lost): the startup steps the cached path runs.
+            // On Refresh they already ran this session, and the periodic check keeps them going.
+            if (!forceRescan) _ = Task.Run(async () =>
+            {
+                var costScaler = StageCostScalerAsync("MainViewModel.InitializeAsync");
+                await Task.WhenAll(costScaler, StageRtx40MfgAsync("MainViewModel.InitializeAsync"), UpdateBfiPresenterAsync("MainViewModel.InitializeAsync"),
+                    StageDlssg2030Async("MainViewModel.InitializeAsync"), UpdateAsiLoadersAsync("MainViewModel.InitializeAsync"));
+                // The DLSS auto-update reads the manifest
+                try { await dlssManifestTask; }
+                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] DLSS manifest / preset fetch failed — {ex.Message}"); }
+                await RunStartupUpdatePassAsync("MainViewModel.InitializeAsync", records, auxRecords, await costScaler);
+            });
+            else _ = Task.Run(async () =>
             {
                 try
                 {
@@ -882,9 +813,9 @@ public partial class MainViewModel
                 // Custom DLLs: newer files from Custom\DLLs\ over RHI's copies, then watch the folder
                 RedeployCustomDlls("InitializeAsync");
                 StartCustomDllWatcher();
-                // The cached-library path starts the 4 h timer after its background scan; a first
-                // launch (no saved library) only takes this path, so start it here too. No-op if running.
+                // No-ops when running (normally since launch)
                 StartPeriodicUpdateCheckTimer();
+                StartHeartbeatTimer();
             });
 
             _allCards = _allCards.OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase).ToList();
@@ -894,24 +825,6 @@ public partial class MainViewModel
                 SelectedGame = null;
 
             _ = Task.Run(() => { try { SaveLibrary(); } catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] Fire-and-forget SaveLibrary failed — {ex.Message}"); } }); // fire-and-forget — don't block UI
-
-            // ── One-time migration: global Nightly → per-game overrides ──────────────
-            if (_reShadeChannelOverrides.Remove("__nightly_migration_pending"))
-            {
-                int migrated = 0;
-                foreach (var card in _allCards)
-                {
-                    var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
-                    if (!_reShadeChannelOverrides.ContainsKey(key))
-                    {
-                        _reShadeChannelOverrides[key] = "Nightly";
-                        migrated++;
-                    }
-                }
-                _reShadeChannelOverrides["__nightly_migration_done"] = "true";
-                SaveNameMappings();
-                _crashReporter.Log($"[MainViewModel.InitializeAsync] Nightly migration complete — {migrated} games set to Nightly");
-            }
 
             MarkRunningGames();
             _filterViewModel.SetAllCards(_allCards);
@@ -929,8 +842,11 @@ public partial class MainViewModel
                 try
                 {
                     // Wait for ReShade staging, OptiScaler staging, DLSS staging, and DXVK staging to finish in parallel
-                    await Task.WhenAll(rsTask, normalRsTask, osTask, dlssTask, dxvkTask);                }
+                    await Task.WhenAll(rsTask, normalRsTask, osTask, dlssTask, dxvkTask);
+                }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] Deferred ReShade sync failed — {ex.Message}"); }
+
+                if (!forceRescan) await RedeployStreamlineAsync("MainViewModel.InitializeAsync");
 
                 // Wait for shader packs to be downloaded/extracted
                 if (_shaderPackReadyTask != null)

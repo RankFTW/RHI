@@ -1723,14 +1723,20 @@ public partial class MainViewModel
                             _manifest).ConfigureAwait(false);
                         if (url != null)
                         {
-                            card.PcgwUrl = url;
                             _crashReporter.Log($"[BuildCards] PCGW resolved post-loop: '{card.GameName}' → {url}");
-                            // If this card is currently selected, trigger a panel rebuild so the PCGW button appears
-                            if (SelectedGame == card)
+                            card.PcgwUrl = url;
+                            // After a launch's scan this card is thrown away once it's merged into the one in the list,
+                            // so the link goes to that one too (in this order: the merge copies this card's link).
+                            DispatcherQueue?.TryEnqueue(() =>
                             {
-                                _crashReporter.Log($"[RefreshTrigger] PCGW URL resolved for selected '{card.GameName}' — dispatching RequestCardRebuild");
-                                DispatcherQueue?.TryEnqueue(() => RequestCardRebuild?.Invoke(card));
-                            }
+                                var shown = ShownCardFor(card, _allCards);
+                                if (shown == null) return;
+                                shown.PcgwUrl = url;
+                                // If this card is currently selected, trigger a panel rebuild so the PCGW button appears
+                                if (SelectedGame != shown) return;
+                                _crashReporter.Log($"[RefreshTrigger] PCGW URL resolved for selected '{card.GameName}' — rebuilding its page");
+                                RequestCardRebuild?.Invoke(shown);
+                            });
                         }
                     }
                     catch (Exception ex)

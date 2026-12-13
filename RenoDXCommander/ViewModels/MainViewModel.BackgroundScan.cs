@@ -111,44 +111,9 @@ public partial class MainViewModel
                 try { await _optiScalerService.EnsureStagingAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] OptiScaler staging task failed — {ex.Message}"); }
             });
-            var osNightlyTask2 = Task.Run(async () => {
-                try
-                {
-                    if (_allCards.Any(c => GetOsVariant(c.GameName, c.Source ?? "") == "Nightly"))
-                    {
-                        await _optiScalerService.EnsureNightlyStagingAsync();
-                        // Fetch available builds list so the cog build selector is populated immediately
-                        await _optiScalerService.FetchAvailableNightlyBuildsAsync();
-                    }
-                    else
-                    {
-                        // Fetch the list even when no nightly game is installed — user may switch variant
-                        _ = _optiScalerService.FetchAvailableNightlyBuildsAsync();
-                    }
-                    // Settings › OptiScaler › Remove old Nightly builds (no-op when off)
-                    CleanUpOldNightlyBuilds();
-                }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] OptiScaler nightly staging task failed — {ex.Message}"); }
-            });
             // Not awaited: a DLSS NR / F5 build is ~1 GB, and the game list shouldn't wait for it. An install or
             // update that needs it meanwhile waits for this download (the staging lock in OptiScalerService).
-            _ = Task.Run(async () => {
-                try
-                {
-                    if (_allCards.Any(c => GetOsVariant(c.GameName, c.Source ?? "") == "DlssNr"))
-                        await _optiScalerService.EnsureDlssNrStagingAsync();
-                }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] OptiScaler DLSS NR staging task failed — {ex.Message}"); }
-            });
-            // F5 DLSSNR: stage it at startup too when a game uses it (was only staged on demand)
-            _ = Task.Run(async () => {
-                try
-                {
-                    if (_allCards.Any(c => GetOsVariant(c.GameName, c.Source ?? "") == "F5"))
-                        await _optiScalerService.EnsureF5StagingAsync();
-                }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] OptiScaler F5 staging task failed — {ex.Message}"); }
-            });
+            _ = StageUsedOptiScalerVariantsAsync("RunBackgroundScanAndMergeAsync");
             dlssTask         = Task.Run(async () => {
                 try { await _optiScalerService.EnsureDlssStagingAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] DLSS staging task failed — {ex.Message}"); }
@@ -173,91 +138,13 @@ public partial class MainViewModel
                 try { await _dofFixService.EnsureStagingAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] DOF Fix staging task failed — {ex.Message}"); }
             });
-            // EnsureStagingAsync clears HasUpdate, so remember whether an update was staged
-            // for the deploy step after the scan (it used to check HasUpdate and never fired).
-            bool nrCostScalerUpdated = false;
             bool nrWasReady = _nrCostScalerService.IsStagingReady;
-            var nrCostScalerTask = Task.Run(async () => {
-                try
-                {
-                    await _nrCostScalerService.CheckForUpdateAsync();
-                    if (!_nrCostScalerService.IsStagingReady || _nrCostScalerService.HasUpdate)
-                    {
-                        bool hadUpdate = _nrCostScalerService.HasUpdate;
-                        await _nrCostScalerService.EnsureStagingAsync();
-                        nrCostScalerUpdated = hadUpdate && _nrCostScalerService.IsStagingReady;
-                    }
-                    // Keep DLSS 5 Neural Sliders staged copy up to date if already staged
-                    if (_neuralSlidersService.IsStagingReady)
-                    {
-                        await _neuralSlidersService.CheckForUpdateAsync();
-                        if (_neuralSlidersService.HasUpdate)
-                            await _neuralSlidersService.EnsureStagingAsync();
-                    }
-                }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] NR Cost Scaler staging failed — {ex.Message}"); }
-            });
-            var rtx40MfgTask = Task.Run(async () => {
-                try
-                {
-                    // Only kept up to date while a game uses it: installing downloads it.
-                    if (ShouldAutoStageRtx40Mfg("RunBackgroundScanAndMergeAsync"))
-                    {
-                        await _rtx40MfgService.CheckForUpdateAsync();
-                        if ((!_rtx40MfgService.IsStagingReady || _rtx40MfgService.HasUpdate)
-                            && !AntivirusGuard.IsBlocked(Rtx40MfgService.AntivirusComponentName, _rtx40MfgService.LatestVersion))
-                            await _rtx40MfgService.EnsureStagingAsync();
-                    }
-                }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] RTX40MFG staging failed — {ex.Message}"); }
-            });
-            var bfiTask = Task.Run(async () => {
-                try { await UpdateBfiPresenterInstallsAsync(); }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] BFI Presenter update failed — {ex.Message}"); }
-            });
-            var dlssg2030Task = Task.Run(async () => {
-                try
-                {
-                    await _dlssg2030Service.CheckForUpdateAsync();
-                    if (!_dlssg2030Service.IsStagingReady || _dlssg2030Service.HasUpdate)
-                        await _dlssg2030Service.EnsureStagingAsync();
-                }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Dlssg2030 staging failed — {ex.Message}"); }
-            });
-            var ualTask = Task.Run(async () => {
-                try
-                {
-                    await _ualService.CheckForUpdateAsync();
-                    // Each call is a no-op unless that bitness is staged and outdated.
-                    if (_ualService.HasUpdate64) await _ualService.EnsureStagingAsync(is32Bit: false);
-                    if (_ualService.HasUpdate32) await _ualService.EnsureStagingAsync(is32Bit: true);
-                    // Takeovers of a name kept free for another mod (CET's version.dll in Cyberpunk 2077) are given back
-                    var releasedUal = _ualService.ReleaseReservedAdoptions(_allCards);
-                    if (releasedUal.Count > 0)
-                        DispatcherQueue?.TryEnqueue(() =>
-                        {
-                            foreach (var c in releasedUal)
-                                SetUalInstalledAs(c.GameName, null, c.Source ?? "");
-                            if (SelectedGame is { } sel && releasedUal.Any(c => ReferenceEquals(c, sel)))
-                                RequestCardRebuild?.Invoke(sel);
-                        });
-                    // ASI Loaders that came bundled with a mod: RHI takes them over (mod's copy kept as .original)
-                    if (SafeModeService.Default.AnyActive) return; // a game's ASI Loader is set aside, not gone
-                    var adoptedUal = await _ualService.AdoptBundledLoadersAsync(_allCards);
-                    if (adoptedUal.Count > 0)
-                        DispatcherQueue?.TryEnqueue(() =>
-                        {
-                            foreach (var a in adoptedUal)
-                                SetUalInstalledAs(a.Card.GameName, a.DllName, a.Card.Source ?? "");
-                            if (SelectedGame is { } sel && adoptedUal.Any(a => ReferenceEquals(a.Card, sel)))
-                                RequestCardRebuild?.Invoke(sel);
-                        });
-                    // Always runs: copies the staged file into any game whose copy differs,
-                    // including games that were running during an earlier update.
-                    await _ualService.AutoUpdateInstalledGamesAsync(_allCards);
-                }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] UAL task failed — {ex.Message}"); }
-            });
+            var nrCostScalerTask = Task.Run(() => StageCostScalerAsync("RunBackgroundScanAndMergeAsync")); // true = an update was staged (never throws)
+            var rtx40MfgTask = Task.Run(() => StageRtx40MfgAsync("RunBackgroundScanAndMergeAsync"));
+            var bfiTask = Task.Run(() => UpdateBfiPresenterAsync("RunBackgroundScanAndMergeAsync"));
+            var dlssg2030Task = Task.Run(() => StageDlssg2030Async("RunBackgroundScanAndMergeAsync"));
+            _ = Task.Run(() => UpdateAsiLoadersAsync("RunBackgroundScanAndMergeAsync"));
+            var feederShadersTask = Task.Run(() => MigrateFeederShadersAsync("RunBackgroundScanAndMergeAsync")); // awaited before the shader sync
 
             // Await detection first — this never needs network
             var freshGames = await detectTask;
@@ -504,17 +391,16 @@ public partial class MainViewModel
             ApplyCardOverrides(freshCards);
             ApplyManifestCardOverrides(_manifest, freshCards);
 
-            // Apply manifest DLL name overrides
-            ApplyManifestDllRenames();
-
-            // Reconcile default naming
-            ReconcileDefaultNaming();
-
             // Merge fresh cards into displayed cards
             await MergeCardsAsync(freshCards, scanStart);
+
+            // DLL names only now: the cards shown before the merge have last session's APIs and records, and the
+            // merge would put the old name (and the DLL naming switch) back on the card.
+            ApplyDllNaming();
             await addonCheckTask; // never throws (both steps catch their own errors)
             PublishFolderMigrationNotices();
             ApplyManifestNoAddonReShade("RunBackgroundScanAndMergeAsync"); // manifest noAddonReShadeGames, once per game
+            MigrateGlobalNightlyChannel("RunBackgroundScanAndMergeAsync"); // before the update check, which reads each game's channel
 
             // Save updated library
             _ = Task.Run(() => { try { SaveLibrary(); } catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Fire-and-forget SaveLibrary failed — {ex.Message}"); } });
@@ -523,106 +409,8 @@ public partial class MainViewModel
 
             // Check for updates (async, parallel, non-blocking)
             _crashReporter.Log("[RunBackgroundScanAndMergeAsync] Starting background update checks...");
-            _ = Task.Run(async () =>
-            {
-                if (_backgroundStopped) return;
-                if ((_settingsViewModel.DeferUpdatesWhileGaming && IsAnyGameRunningFromRhi) || SafeModeService.Default.AnyActive)
-                {
-                    Interlocked.Exchange(ref _periodicUpdateDeferred, 1);
-                    _crashReporter.Log("[RunBackgroundScanAndMergeAsync] Background update check deferred — a game launched through RHI is running");
-                    return;
-                }
-                try { await CheckForUpdatesAsync(_allCards, records, auxRecords); }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Background update check failed — {ex}"); }
-
-                // DLSS/Streamline auto-update (runs after manifest is fetched and cards have detection)
-                try { await RunDlssAutoUpdateAsync(); }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] DLSS auto-update failed — {ex.Message}"); }
-
-                // Silent component auto-update (runs after update check flags pending updates)
-                try { _autoUpdateService.TriggerAsync(); }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Component auto-update trigger failed — {ex.Message}"); }
-
-                // Auto-deploy Cost Scaler + RTX40MFG to installed games now that _allCards is populated
-                try
-                {
-                    if (_nrCostScalerService.IsStagingReady)
-                        foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
-                            && DlssNrCostScalerService.IsInstalled(c.InstallPath)
-                            && nrCostScalerUpdated))
-                            _nrCostScalerService.Install(c.InstallPath);
-                    if (_neuralSlidersService.IsStagingReady)
-                        foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
-                            && NeuralSlidersService.IsInstalled(c.InstallPath)))
-                            _neuralSlidersService.UpdateIfInstalled(c.InstallPath);
-                    // Compare file contents rather than HasUpdate: EnsureStagingAsync clears HasUpdate
-                    // after downloading, so a flag check here never fired. This also catches up games
-                    // that missed an earlier update (e.g. game was running).
-                    _optiScalerService.MoveOptiPatcherForAllGames(); // one-off fix for nightly / F5 / DLSS NR installs
-                    ReconcileMfgPlacementForAllGames();              // mod as OptiScaler plugin where OptiScaler 10 is installed
-                    _rtx40MfgService.UpdateInstalledGames(GetRtx40MfgInstalls());
-                    ReconcileMfgAdaXessFiles();
-                    ReconcileRtxEncoreFiles();
-                    UpdateDlssg2030Installs();
-                }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Cost Scaler/RTX40MFG auto-deploy failed — {ex.Message}"); }
-
-                // Custom DLLs: newer files from Custom\DLLs\ over RHI's copies, then watch the folder
-                try
-                {
-                    RedeployCustomDlls("RunBackgroundScanAndMergeAsync");
-                    StartCustomDllWatcher();
-                }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Custom DLL redeploy failed — {ex.Message}"); }
-
-                // Kick off GPU info query + run all independent add-on / tool update refreshes concurrently
-                _ = GpuInfoService.GetNvidiaGpusAsync();
-                await Task.WhenAll(
-                    RefreshUpliftInstallsAsync("RunBackgroundScanAndMergeAsync"),
-                    RefreshHsfInstallsAsync("RunBackgroundScanAndMergeAsync"),
-                    RefreshUrtiInstallsAsync("RunBackgroundScanAndMergeAsync"),
-                    RefreshCrcgiInstallsAsync("RunBackgroundScanAndMergeAsync"),
-                    RefreshFrameWarpInstallsAsync("RunBackgroundScanAndMergeAsync"),
-                    UpdateZeroHookIfEnabledAsync("RunBackgroundScanAndMergeAsync"));
-
-                // Start periodic update check timer (fires every 4h while app is running)
-                StartPeriodicUpdateCheckTimer();
-
-                // Start heartbeat timer (fires every 10s on a background thread)
-                // Keeps logging even when the UI is frozen — lets us pinpoint freeze timing.
-                StartHeartbeatTimer();
-
-                // Fire-and-forget: scrape PCGW API info for games that have a URL but no cached info yet.
-                // Runs after BuildCards so _allCards is fully populated.
-                // Capped at 20 per session — spreads the load across multiple launches.
-                _ = Task.Run(async () =>
-                {
-                    try
-                    {
-                        const int ApiScrapeCap = 20;
-                        int scraped = 0;
-                        foreach (var card in _allCards)
-                        {
-                            if (scraped >= ApiScrapeCap) break;
-                            if (string.IsNullOrEmpty(card.PcgwUrl)) continue;
-                            // Skip if the centralized pcgw_data.json already covers this game —
-                            // the centralized data is authoritative and the per-page scrape is redundant.
-                            if (_pcgwService.IsInCentralData(card.GameName, card.DetectedGame?.SteamAppId)) continue;
-                            if (_pcgwService.GetCachedApiInfo(card.GameName) != null) continue;
-                            // Rate limiting (serialization + minimum gap between requests)
-                            // is enforced inside PcgwService — no caller-side delay needed.
-                            await _pcgwService.FetchApiInfoAsync(card.GameName, card.PcgwUrl).ConfigureAwait(false);
-                            scraped++;
-                        }
-                        if (scraped > 0)
-                            _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Scraped PCGW API info for {scraped} game(s) (cap={ApiScrapeCap})");
-                    }
-                    catch (Exception ex)
-                    {
-                        _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] PCGW API scrape task failed — {ex.Message}");
-                    }
-                });
-            });
+            bool costScalerUpdated = await nrCostScalerTask;
+            _ = Task.Run(() => RunStartupUpdatePassAsync("RunBackgroundScanAndMergeAsync", records, auxRecords, costScalerUpdated));
 
             // Custom game folders: offer games the store scan didn't find (background, only with folders set)
             StartCustomFolderScan("BackgroundScan");
@@ -678,31 +466,7 @@ public partial class MainViewModel
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Deferred ReShade sync failed — {ex.Message}"); }
 
                 if (_backgroundStopped) return;
-                _crashReporter.Log("[RunBackgroundScanAndMergeAsync] Deferred: Streamline redeploy starting");
-                // Redeploy Streamline to all games where it's enabled (after OptiScaler staging is ready)
-                try
-                {
-                    var ensuredSl = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var card in _allCards.Where(c => c.IsOsInstalled && !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
-                        && GetOsDeployStreamline(c.GameName, c.Source ?? "")).ToList())
-                    {
-                        var slVersion = GetOsStreamlineVersion(card.GameName, card.Source ?? "");
-                        // Download the game's Streamline version if it isn't staged (a restored or purged RHI folder
-                        // has none; the redeploy only copies). No network when it's already there.
-                        if (ensuredSl.Add(slVersion ?? ""))
-                        {
-                            try
-                            {
-                                if (!string.IsNullOrEmpty(slVersion)) await _dlssStreamlineService.EnsureSpecificStreamlineCachedAsync(slVersion);
-                                else await _dlssStreamlineService.EnsureNewestStreamlineCachedAsync();
-                            }
-                            catch (Exception ex) { _crashReporter.Log($"[StreamlineRedeploy] Couldn't stage Streamline {slVersion ?? "(newest)"} — {ex.Message}"); }
-                        }
-                        try { _optiScalerService.DeployStreamlineToGame(card.InstallPath!, slVersion); }
-                        catch (Exception ex) { _crashReporter.Log($"[StreamlineRedeploy] Failed for '{card.GameName}' — {ex.Message}"); }
-                    }
-                }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Streamline redeploy loop failed — {ex.Message}"); }
+                await RedeployStreamlineAsync("RunBackgroundScanAndMergeAsync");
 
                 _crashReporter.Log("[RunBackgroundScanAndMergeAsync] Deferred: ShaderPackReady await starting");
                 if (_backgroundStopped) return;
@@ -712,6 +476,7 @@ public partial class MainViewModel
                     catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] ShaderPackReady failed — {ex.Message}"); }
                 }
 
+                await feederShadersTask; // never throws
                 _crashReporter.Log("[RunBackgroundScanAndMergeAsync] Deferred: SyncShaders starting");
                 if (_backgroundStopped) return;
                 // Deploy shaders to all installed game locations
@@ -809,7 +574,11 @@ public partial class MainViewModel
             _crashReporter.WriteCrashReport("RunBackgroundScanAndMergeAsync", ex);
             // Leave cached cards in place — user sees stale data but app remains functional
             // Still schedule the 4 h update checks if the scan failed before starting them (no-op if running).
-            if (isStartup) StartPeriodicUpdateCheckTimer();
+            if (isStartup)
+            {
+                StartPeriodicUpdateCheckTimer();
+                StartHeartbeatTimer();
+            }
         }
         finally
         {
@@ -963,75 +732,5 @@ public partial class MainViewModel
         if (age.TotalHours   < 1) return L("{0}m ago", (int)age.TotalMinutes);
         if (age.TotalDays    < 1) return L("{0}h ago", (int)age.TotalHours);
         return L("{0}d ago", (int)age.TotalDays);
-    }
-
-    /// <summary>
-    /// Cleanup: scan all installed OptiScaler game folders for orphaned <c>.original</c> sentinel
-    /// files whose base filename no longer matches the current installed DLL name. These were
-    /// left behind by earlier versions when the DLL naming override renamed the DLL without also
-    /// renaming the accompanying sentinel. Safe to run on every startup — no-op when all sentinels
-    /// are correctly named.
-    /// </summary>
-    private void CleanOrphanedOptiScalerSentinels()
-    {
-        try
-        {
-            var auxRecords = _auxInstaller.LoadAll();
-            var osRecords = auxRecords.Where(r =>
-                r.AddonType.Equals(OptiScalerService.AddonType, StringComparison.OrdinalIgnoreCase)
-                && !string.IsNullOrEmpty(r.InstallPath)
-                && !string.IsNullOrEmpty(r.InstalledAs));
-
-            // The set of filenames whose .original we legitimately expect to exist
-            static HashSet<string> ExpectedSentinelBases(AuxInstalledRecord rec)
-            {
-                var expected = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    rec.InstalledAs,                          // main DLL e.g. d3d11.dll
-                    "nvngx_dlss.dll",
-                    "nvngx_dlssd.dll",
-                    "nvngx_dlssg.dll",
-                    "nvngx_dlssnr.dll",
-                    OptiScalerService.ReShadeCoexistName,     // ReShade64.dll
-                };
-                // Also include any companion files from the CompanionFiles list
-                foreach (var cf in OptiScalerService.CompanionFiles)
-                    expected.Add(cf);
-                return expected;
-            }
-
-            int cleaned = 0;
-            foreach (var rec in osRecords)
-            {
-                if (!Directory.Exists(rec.InstallPath)) continue;
-                var expected = ExpectedSentinelBases(rec);
-
-                foreach (var originalFile in Directory.GetFiles(rec.InstallPath, "*.original", SearchOption.TopDirectoryOnly))
-                {
-                    // Strip .original to get the base filename
-                    var baseName = Path.GetFileNameWithoutExtension(originalFile);
-                    if (expected.Contains(baseName)) continue;
-
-                    // Orphaned sentinel — base filename not in the expected set
-                    try
-                    {
-                        File.Delete(originalFile);
-                        cleaned++;
-                        _crashReporter.Log($"[CleanOrphanedOptiScalerSentinels] Deleted orphaned sentinel '{Path.GetFileName(originalFile)}' in '{rec.InstallPath}'");
-                    }
-                    catch (Exception delEx)
-                    {
-                        _crashReporter.Log($"[CleanOrphanedOptiScalerSentinels] Failed to delete '{Path.GetFileName(originalFile)}' — {delEx.Message}");
-                    }
-                }
-            }
-
-            if (cleaned > 0)
-                _crashReporter.Log($"[CleanOrphanedOptiScalerSentinels] Cleaned {cleaned} orphaned sentinel file(s)");
-        }
-        catch (Exception ex)
-        {
-            _crashReporter.Log($"[CleanOrphanedOptiScalerSentinels] Failed (non-fatal) — {ex.Message}");
-        }
     }
 }

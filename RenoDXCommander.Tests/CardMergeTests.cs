@@ -121,4 +121,37 @@ public class CardMergeTests
         Assert.Null(AutoUpdateService.FindWanted(cards, entry));    // turned off meanwhile
         Assert.Null(AutoUpdateService.FindWanted(Array.Empty<GameCardViewModel>(), entry));
     }
+
+    // ── DLL names and links set after the merge ──────────────────────────────
+
+    [Fact]
+    public void DefaultReShadeName_IsUnknownWithoutApis()
+    {
+        Assert.Null(MainViewModel.DefaultReShadeNameFor(new()));
+        Assert.Equal("d3d9.dll", MainViewModel.DefaultReShadeNameFor(new() { GraphicsApiType.DirectX9 }));
+        Assert.Equal("opengl32.dll", MainViewModel.DefaultReShadeNameFor(new() { GraphicsApiType.OpenGL }));
+        Assert.Equal("dxgi.dll", MainViewModel.DefaultReShadeNameFor(new() { GraphicsApiType.DirectX12 }));
+    }
+
+    [Fact]
+    public void CardsToRename_LeavesOutGamesBeingInstalled()
+    {
+        var idle = Card("Idle");
+        var reshade = Card("ReShade"); reshade.RsIsInstalling = true;
+        var dxvk = Card("DXVK"); dxvk.DxvkIsInstalling = true;
+        var dc = Card("DC"); dc.DcIsInstalling = true;
+        var renodx = Card("RenoDX"); renodx.IsInstalling = true; // doesn't touch the DLL name
+        Assert.Equal(new[] { idle, renodx }, MainViewModel.CardsToRename(new[] { idle, reshade, dxvk, dc, renodx }));
+    }
+
+    [Fact]
+    public void ShownCard_IsTheOneInTheList_OfTheSameStore()
+    {
+        var steam = Card();
+        var epic = Card(store: "Epic");
+        var shown = new[] { epic, steam };
+        Assert.Same(steam, MainViewModel.ShownCardFor(Card(), shown));     // a scan's copy
+        Assert.Same(epic, MainViewModel.ShownCardFor(epic, shown));        // already in the list
+        Assert.Null(MainViewModel.ShownCardFor(Card("Alan Wake"), shown)); // removed meanwhile
+    }
 }

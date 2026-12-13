@@ -126,8 +126,8 @@ public partial class MainViewModel
         e.ShaderModeOverride      = f.ShaderModeOverride;
 
         // ── Manifest per-game flags ──────────────────────────────
-        // The cache phase has no manifest yet (ApplyManifestCardOverrides is a no-op there), so
-        // without these the anti-cheat list / DXVK API overrides stayed off until Refresh.
+        // The cache phase only knows last session's manifest, and no Steam data: without these the
+        // anti-cheat list / DXVK API overrides stayed as they were until Refresh.
         e.IsDxvkBlacklisted       = f.IsDxvkBlacklisted;
         if (e.DetectedGame != null && f.DetectedGame != null)
             e.DetectedGame.IsVacProtected = f.DetectedGame.IsVacProtected;
@@ -148,6 +148,11 @@ public partial class MainViewModel
         if (f.DlssDetection != null)
             e.CopyDlssStateFrom(f);
     }
+
+    /// <summary>The card in the list for the same game and store as <paramref name="card"/>, which may be a scan's own copy.</summary>
+    internal static GameCardViewModel? ShownCardFor(GameCardViewModel card, IReadOnlyList<GameCardViewModel> shown)
+        => shown.FirstOrDefault(c => ReferenceEquals(c, card))
+           ?? shown.FirstOrDefault(c => GameKey.FromCard(card.GameName, card.Source).Matches(c.GameName, c.Source));
 
     /// <summary>
     /// Refresh builds every card anew. A game whose components changed or are being worked on since

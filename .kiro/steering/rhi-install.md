@@ -335,3 +335,13 @@ Any future per-game toggle fields must also be preserved here.
 - New component: add it to `CardParts`, `InstallingParts`, `CardInstallSnapshot.Read` and the groups in `MergeFreshCard` (`CardMergeTests`).
 - `_allCards` is read by background passes without a lock: assign a new list, never `Add` / `Remove`.
 - `AutoUpdateService`'s retry queue holds `GameKey` + component, never a card: the card is looked up and `IsWanted` checked again before each retry.
+
+## Startup steps: two scan paths (Dec 2026)
+
+- Normal launch = cache phase + `RunBackgroundScanAndMergeAsync`. No saved library, and Refresh = the full scan in `InitializeCoreAsync`. Steps both need go in `MainViewModel.StartupSteps.cs`, called from both; `!forceRescan` in the full scan = first scan of the session, which runs the whole startup pass (`RunStartupUpdatePassAsync`).
+- The full scan has no cards until `BuildCards` is done on a first launch: start anything that asks `_allCards` after it.
+- `ApplyDllNaming` (manifest DLL names, then default names) runs **after** `MergeCardsAsync`: before it, the old cards' APIs are used and the merge undoes the result on the card.
+- `DefaultReShadeNameFor` returns null when no API is known. Never rename ReShade to `dxgi.dll` on a guess.
+- `_manifest` is null in the cache phase: use `cachedManifest`.
+- `BuildCards`' late results (PCGW links) must go to `ShownCardFor(card, _allCards)`: after a launch's scan the built cards are thrown away.
+- Never clean up `.original` files by "not a name I know": Streamline, XeSS/FFX, ASI Loader, Extras and Luma all use the suffix. The old `CleanOrphanedOptiScalerSentinels` did that on every Refresh and deleted live backups.

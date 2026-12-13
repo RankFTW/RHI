@@ -990,11 +990,12 @@ public partial class MainViewModel
 
             // Strip DX11 from UE5+ games in cache phase too
             var clApiKey = GameKey.FromCard(game.Name, game.Source).ToKey();
-            bool clHasUserApiOverride = _apiOverrides.ContainsKey(clApiKey) || _apiOverrides.ContainsKey(game.Name);
+            // The user's or the manifest's API wins over the guesses below. _manifest isn't loaded yet in this phase.
+            bool clHasApiOverride = _apiOverrides.ContainsKey(clApiKey) || _apiOverrides.ContainsKey(game.Name)
+                || cachedManifest?.GraphicsApiOverrides?.ContainsKey(game.Name) == true;
             if (engine == EngineType.Unreal
                 && newCard.EngineHint.Contains("Unreal Engine 5.", StringComparison.OrdinalIgnoreCase)
-                && !clHasUserApiOverride
-                && (_manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true))
+                && !clHasApiOverride)
             {
                 detectedApis.Remove(GraphicsApiType.DirectX11);
                 if (graphicsApi == GraphicsApiType.DirectX11)
@@ -1005,8 +1006,7 @@ public partial class MainViewModel
 
             // Unreal Legacy (UE1/2/3) games ran DX9. Cap DX11 shim back to DX9.
             if (newCard.EngineHint == "Unreal (Legacy)"
-                && !clHasUserApiOverride
-                && (_manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true)
+                && !clHasApiOverride
                 && detectedApis.Contains(GraphicsApiType.DirectX9))
             {
                 detectedApis.Remove(GraphicsApiType.DirectX11);
@@ -1018,7 +1018,7 @@ public partial class MainViewModel
 
             // PCGW upgrade: promote DX11→DX12 when PCGW confirms DX12 (no override).
             // Also: when PE scan returned Unknown, trust PCGW's highest-priority API.
-            if (!clHasUserApiOverride && _manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true)
+            if (!clHasApiOverride)
             {
                 var pcgwInfo = _pcgwService.GetCachedApiInfo(game.Name, game.SteamAppId);
                 if (pcgwInfo != null && pcgwInfo.HasDirectX12
@@ -1223,9 +1223,9 @@ public partial class MainViewModel
             + $"prefetch {Ms(prefetchTicks)} ms off the UI thread ({prefetch.Summary})");
 
         // 10. Apply card overrides and manifest card overrides
-        //     (manifest is null during cache phase — ApplyManifestCardOverrides is a no-op with null)
+        //     (the cached manifest: _manifest isn't loaded yet in this phase)
         ApplyCardOverrides(_allCards);
-        ApplyManifestCardOverrides(_manifest, _allCards);
+        ApplyManifestCardOverrides(cachedManifest, _allCards);
 
         // Reconcile default naming for games without overrides
         ReconcileDefaultNaming();

@@ -128,6 +128,13 @@ public partial class MainViewModel
     /// </summary>
     ///
     /// <summary>
+    /// The name ReShade should have in a game with these APIs. Null when none are known (not scanned yet, or the folder
+    /// couldn't be read): dxgi.dll would only be a guess, and it's wrong for a DirectX 9 or OpenGL game.
+    /// </summary>
+    internal static string? DefaultReShadeNameFor(HashSet<GraphicsApiType> detectedApis)
+        => detectedApis.Count == 0 ? null : ResolveAutoReShadeFilename(detectedApis) ?? AuxInstallService.RsNormalName;
+
+    /// <summary>
     /// After <see cref="ApplyManifestDllRenames"/>, reconciles cards where both overrides are OFF
     /// and no manifest override exists. Ensures RS is deployed as <see cref="AuxInstallService.RsNormalName"/>
     /// and DC is deployed as the default addon name. Uses collision-safe logic: before renaming,
@@ -159,8 +166,9 @@ public partial class MainViewModel
                 && File.Exists(Path.Combine(card.InstallPath, "dgVoodoo.conf"));
             if (isDx9FeederGame) continue;
 
-            var rsDefaultName = ResolveAutoReShadeFilename(card.DetectedApis) ?? AuxInstallService.RsNormalName;
+            var rsDefaultName = DefaultReShadeNameFor(card.DetectedApis);
             if (!_sfInstalled
+                && rsDefaultName != null
                 && !GetRsAsiMode(card.GameName, card.Source ?? "") // "Load ReShade as ASI" keeps its .asi name
                 && !LumaService.HasStandaloneLuma(card.InstallPath) // standalone Luma (dxgi.dll) loads ReShade64.dll / ReShade32.dll
                 && card.RsRecord != null
