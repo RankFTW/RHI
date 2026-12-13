@@ -16,10 +16,7 @@ Tick items off as they land (`[x]` with commit hash).
 - [ ] **Register `AddonPackService` in DI:** Currently `new`-ed inside `MainViewModel` instead of registered in `App.xaml.cs`.
 - [ ] **Clone shared mod objects before mutating `SnapshotUrl`:** `MainViewModel.BuildCards.cs` (`Parallel.ForEach`) and `MainViewModel.Install.cs` mutate `effectiveMod.SnapshotUrl` on shared `genericUnreal` / `genericUnity` or database rows — clone first.
 - [x] **Rename gaps (`GameNameService.RenameGame`):** folder override looked up by `"Name|Store"`; records of every component already followed (`RenameRecords`); a rename only touches the selected store's copy (`GameRename`); and it's saved under the store's folder, so it survives a scan when the exe is in a subfolder.
-- [ ] **Reset Overrides gaps (`DetailPanelBuilder.ResetGameSettings`):**
-  - Clear `_hdrToggleOverrides`, `_resToggleOverrides`, and `_updateAllExcludedRef`.
-  - Move `SetSrPreset` / `SetRrPreset` / `SetFgPreset(..., 0)` off the UI thread (`await Task.Run`).
-  - Await DXVK uninstall before ReShade reinstall, and propagate Vulkan channel reset to other Vulkan games.
+- [x] **Reset Overrides gaps (`DetailPanelBuilder.ResetGameSettingsAsync`):** clears the HDR / RES toggles, RE Framework's Update All exclusion and the NR preset; NVIDIA writes run off the UI thread; steps run in order (DXVK first, rename last); the channel goes through `ApplyRsChannelAsync`, so Vulkan games change together.
 - [ ] **Source engine half-done install:** Stage DXVK and the extra addon before `ModInstallService.InstallAsync` (or roll back on failure) so a failed download doesn't leave RenoDX marked installed without DXVK/`-insecure`.
 - [ ] **DXVK variant shared mutable state:** Pass variant as a parameter instead of swapping `_dxvkService.SelectedVariant` across awaits, and track `HasUpdate` per variant.
 - [x] **Self-update safety (`UpdateService.Installer.cs`):** `RHI-Setup.exe` goes to a new random folder under `<data folder>\app-update` and must match GitHub's SHA-256 (API, else the release page) before it runs.

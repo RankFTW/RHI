@@ -113,7 +113,7 @@ internal sealed partial class DetailLayoutHost
         rows.Children.Add(status);
     }
 
-    /// <summary>Reset (DetailPanelBuilder.ResetGameSettings). Two clicks: the first asks.</summary>
+    /// <summary>Reset (DetailPanelBuilder.ResetGameSettingsAsync). Two clicks: the first asks.</summary>
     private void AddResetRow(StackPanel rows, GameCardViewModel card)
     {
         var dp = _window.DetailPanelBuilderInstance;
@@ -121,7 +121,7 @@ internal sealed partial class DetailLayoutHost
         TabsTheme.Apply(btn, TabsTheme.DangerButton, height: 32, fontSize: 12);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(btn, L("Reset this game's settings"));
         bool armed = false;
-        btn.Click += (s, e) =>
+        btn.Click += async (s, e) =>
         {
             try
             {
@@ -132,12 +132,17 @@ internal sealed partial class DetailLayoutHost
                     return;
                 }
                 armed = false;
-                btn.Content = L("Reset");
-                dp.ResetGameSettings(card);
-                btn.Content = L("Reset done");
                 btn.IsEnabled = false;
+                btn.Content = L("Resetting...");
+                await dp.ResetGameSettingsAsync(card);
+                btn.Content = L("Reset done");
             }
-            catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.GameSettings] Reset for '{card.GameName}' — {ex.Message}"); }
+            catch (Exception ex)
+            {
+                btn.Content = L("Reset");
+                btn.IsEnabled = true;
+                CrashReporter.Log($"[DetailLayoutHost.GameSettings] Reset for '{card.GameName}' — {ex.Message}");
+            }
         };
         AddGameSettingRow(rows, L("Reset this game's settings"),
             L("Puts this game's per-game settings back to their defaults: name, bitness, Graphics API, ReShade channel, shaders and addons, DLL names, "

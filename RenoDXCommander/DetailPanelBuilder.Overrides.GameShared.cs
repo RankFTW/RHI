@@ -124,28 +124,41 @@ public partial class DetailPanelBuilder
     /// <summary>
     /// Resets this game's per-game settings to their defaults (the game settings ⚙'s Reset; it was Game Overrides'
     /// Reset Overrides until 2.9.6.3): name, wiki name and lookup, shaders, addons, DLL names, update inclusion,
-    /// No Addons ReShade, DXVK, bitness, Graphics API, ReShade channel, launch options, DLSS presets, display
-    /// modes and the RHI overlay.
+    /// No Addons ReShade, DXVK, bitness, Graphics API, ReShade channel, launch options, HDR and RES toggles, DLSS
+    /// presets, display modes and the RHI overlay. The steps that change files run one after another: DXVK's uninstall
+    /// puts ReShade back as a DirectX DLL, so it has to be done before ReShade is reinstalled.
     /// </summary>
-    internal void ResetGameSettings(GameCardViewModel card)
+    internal async Task ResetGameSettingsAsync(GameCardViewModel card)
     {
         var vm = _window.ViewModel;
         var name = card.GameName;
         var store = card.Source;
+        // Read now: a library refresh while this runs empties the list of detected names
+        var detectedName = GetOriginalGameName(name);
+
+        // DXVK first: uninstall if active. The variant and Lilium preset describe the installed DXVK: clear them only
+        // once it's gone, or Update would deploy another variant's DLLs over a kept (game running) install.
+        try
+        {
+            if (card.DxvkEnabled || card.DxvkStatus is GameStatus.Installed or GameStatus.UpdateAvailable)
+                await vm.HandleDxvkToggleAsync(card, false, _window.Content.XamlRoot);
+            if (card.DxvkStatus is GameStatus.Installed or GameStatus.UpdateAvailable)
+                CrashReporter.Log($"[DetailPanelBuilder.ResetGameSettings] '{name}': DXVK not uninstalled — variant and Lilium preset kept");
+            else
+            {
+                vm.SetDxvkVariantOverride(name, null, store);
+                vm.SetLiliumPreset(name, 0, store);
+            }
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DetailPanelBuilder.ResetGameSettings] '{name}': DXVK reset failed — {ex.Message}");
+        }
 
         // Bitness and Graphics API go through the shared methods first when they are overridden: a change of
         // bitness uninstalls the components, and a switch between DirectX and Vulkan removes the other ReShade.
         if (GetBitnessDisplay(card) != "Auto") ApplyBitnessOverride(card, name, "Auto", rebuildNow: true);
         if (GetApiDisplay(card) != "Auto") ApplyApiOverride(card, name, "Auto", rebuildNow: true);
-
-        // Name back to the detected one (all per-game settings follow the rename)
-        var resetName = GetOriginalGameName(name);
-        bool nameChanged = !resetName.Equals(name, StringComparison.OrdinalIgnoreCase);
-        if (nameChanged && !string.IsNullOrWhiteSpace(resetName))
-        {
-            vm.RenameGame(name, resetName, store);
-            name = resetName;
-        }
 
         // Wiki mod name and lookup
         if (vm.GetNameMapping(name) != null) vm.RemoveNameMapping(name);
@@ -181,6 +194,7 @@ public partial class DetailPanelBuilder
         if (vm.IsUpdateAllExcludedUl(name, store)) vm.ToggleUpdateAllExclusionUl(name, store);
         if (vm.IsUpdateAllExcludedDc(name, store)) vm.ToggleUpdateAllExclusionDc(name, store);
         if (vm.IsUpdateAllExcludedOs(name, store)) vm.ToggleUpdateAllExclusionOs(name, store);
+        if (vm.IsUpdateAllExcludedRef(name, store)) vm.ToggleUpdateAllExclusionRef(name, store);
         if (vm.IsUpdateAllExcludedDxvk(name, store)) vm.ToggleUpdateAllExclusionDxvk(name, store);
 
         // RTX Encore's Intel files back to the default (replace, or keep for games in the manifest list)
@@ -188,8 +202,6 @@ public partial class DetailPanelBuilder
         {
             vm.SetRtxEncoreKeepGameIntel(name, null, store);
             if (keptChoice != vm.GetRtxEncoreKeepGameIntel(name, store) && !card.IsRunning)
-                _ = ApplyEncoreIntelResetAsync();
-            async Task ApplyEncoreIntelResetAsync()
             {
                 try { await vm.ApplyRtxEncoreIntelFilesAsync(card); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or TaskCanceledException)
@@ -200,53 +212,30 @@ public partial class DetailPanelBuilder
         // ReShade without add-ons → with add-ons
         if (card.UseNormalReShade) vm.SetUseNormalReShade(card, false);
 
-        // DXVK: uninstall if active. The variant and Lilium preset describe the installed DXVK: clear them only
-        // once it's gone, or Update would deploy another variant's DLLs over a kept (game running) install.
-        {
-            bool dxvkInstalled = card.DxvkEnabled || card.DxvkStatus is GameStatus.Installed or GameStatus.UpdateAvailable;
-            var dxvkResetName = name;
-            _ = ResetDxvkOverridesAsync();
-            async Task ResetDxvkOverridesAsync()
-            {
-                try
-                {
-                    if (dxvkInstalled)
-                    {
-                        await vm.HandleDxvkToggleAsync(card, false, _window.Content.XamlRoot);
-                        if (card.DxvkStatus is GameStatus.Installed or GameStatus.UpdateAvailable)
-                        {
-                            CrashReporter.Log($"[DetailPanelBuilder.ResetGameSettings] '{dxvkResetName}': DXVK not uninstalled — variant and Lilium preset kept");
-                            return;
-                        }
-                    }
-                    vm.SetDxvkVariantOverride(dxvkResetName, null, store);
-                    vm.SetLiliumPreset(dxvkResetName, 0, store);
-                }
-                catch (Exception ex)
-                {
-                    CrashReporter.Log($"[DetailPanelBuilder.ResetGameSettings] '{dxvkResetName}': DXVK reset failed — {ex.Message}");
-                }
-            }
-        }
-
         // Bitness and Graphics API overrides (cleared above when they were set; this covers every stored form)
         vm.SetBitnessOverride(name, null, store);
         vm.SetApiOverride(name, null, store);
-
-        // ReShade channel → Stable; an install on another channel is reinstalled
-        var previousChannel = vm.GetReShadeChannelOverride(name, store);
-        vm.SetReShadeChannelOverride(name, null, store);
-        if (card.RsRecord != null && !string.IsNullOrEmpty(previousChannel))
-            _ = vm.InstallReShadeAsync(card);
 
         // Custom ReShade DLL selection (composite key + legacy fallback)
         _gameNameService.CustomReShadeSelection.Remove(GameKey.FromCard(name, store).ToKey());
         _gameNameService.CustomReShadeSelection.Remove(name);
 
+        // ReShade channel → Stable, the way the ReShade ⚙ does it: an installed ReShade is reinstalled, and a Vulkan
+        // game's channel changes for every Vulkan game, because they share one layer
+        if (!string.IsNullOrEmpty(vm.GetReShadeChannelOverride(name, store)))
+        {
+            try { await ApplyRsChannelAsync(card, name, "Stable", new RsChannelPick()); }
+            catch (Exception ex) { CrashReporter.Log($"[DetailPanelBuilder.ResetGameSettings] '{name}': ReShade channel reset failed — {ex.Message}"); }
+        }
+
         // Launch executable and arguments
         _gameNameService.LaunchExeOverrides.Remove(name);
         _gameNameService.LaunchArgsOverrides.Remove(name);
         _gameNameService.DisplayLayoutOverrides.Remove(name);
+
+        // HDR and RES buttons follow Settings again
+        _gameNameService.HdrToggleOverrides.Remove(name);
+        _gameNameService.ResToggleOverrides.Remove(name);
         vm.SaveSettingsPublic();
 
         // Card back to the auto-detected bitness and APIs (the overrides are cleared now)
@@ -259,9 +248,15 @@ public partial class DetailPanelBuilder
         // DLSS presets → Default
         if (_dlssPresetService.IsSupported)
         {
-            _dlssPresetService.SetSrPreset(name, card.InstallPath, 0);
-            _dlssPresetService.SetRrPreset(name, card.InstallPath, 0);
-            _dlssPresetService.SetFgPreset(name, card.InstallPath, 0);
+            var path = card.InstallPath;
+            bool resetNr = FeatureFlags.DlssNr && card.HasDlssnr;
+            await Task.Run(() => // NVIDIA profile writes are slow: not on the UI thread
+            {
+                _dlssPresetService.SetSrPreset(name, path, 0);
+                _dlssPresetService.SetRrPreset(name, path, 0);
+                _dlssPresetService.SetFgPreset(name, path, 0);
+                if (resetNr) _dlssPresetService.SetNrPreset(name, path, 0);
+            });
         }
 
         // Forget the game's display mode state (what it swaps and its values per mode; files are left alone)
@@ -277,7 +272,8 @@ public partial class DetailPanelBuilder
 
         CrashReporter.Log($"[DetailPanelBuilder.ResetGameSettings] Settings reset for: {name}");
 
-        if (nameChanged) _window.RequestReselect(name, card);
-        else QueueOverridesRebuild(name); // the sections and the override notes show the defaults again
+        // Name back to the detected one, last: a rename reloads the library, which must not happen in the middle of this
+        if (!RenameGameTo(name, detectedName, store))
+            QueueOverridesRebuild(name); // the sections and the override notes show the defaults again
     }
 }
