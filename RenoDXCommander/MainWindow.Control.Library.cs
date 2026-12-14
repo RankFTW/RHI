@@ -417,7 +417,9 @@ public sealed partial class MainWindow
         var exeOpt = ControlCommands.OptValue(request.Options, "exe");
         var apiOpt = ControlCommands.OptValue(request.Options, "api");
         var bitOpt = ControlCommands.OptValue(request.Options, "bitness");
-        bool changing = exeOpt != null || apiOpt != null || bitOpt != null;
+        var excludeOpt = ControlCommands.OptValue(request.Options, "exclude-updates");
+        var includeOpt = ControlCommands.OptValue(request.Options, "include-updates");
+        bool changing = exeOpt != null || apiOpt != null || bitOpt != null || excludeOpt != null || includeOpt != null;
         var (card, error) = await FindControlGameAsync(request, needsFolder: apiOpt != null || bitOpt != null);
         if (error != null) return error;
         if (!changing) return ControlReply.Success(OverridesResult(card, changed: false));
@@ -432,6 +434,11 @@ public sealed partial class MainWindow
             if (exe.Length > 0 && !await Task.Run(() => File.Exists(exe)))
                 return ControlErrors.Refused($"'{exe}' doesn't exist.");
         }
+        if (!ControlCommands.TryParseUpdateComponents(excludeOpt, out var exclude, out var unknown)
+            | !ControlCommands.TryParseUpdateComponents(includeOpt, out var include, out var unknownInclude))
+            return ControlErrors.Usage($"Unknown component '{unknown ?? unknownInclude}'.", "Use: " + string.Join(", ", ControlCommands.UpdateAllComponents) + ".");
+        if (exclude.Intersect(include).FirstOrDefault() is { } both)
+            return ControlErrors.Usage($"'{both}' is in both exclude-updates and include-updates.");
         string? api = null, bitness = null;
         if (apiOpt != null && (api = ControlCommands.ParseApi(apiOpt, DetailPanelBuilder.ApiItems)) == null)
             return ControlErrors.Usage($"Unknown graphics API '{apiOpt}'.", "Use one of: " + string.Join(", ", DetailPanelBuilder.ApiItems) + ".");
@@ -465,6 +472,12 @@ public sealed partial class MainWindow
                 ViewModel.SetLaunchExeOverride(card.GameName, exe);
                 changed = true;
             }
+            foreach (var (component, isExcluded, toggle) in UpdateAllSwitches(card))
+            {
+                if (!(isExcluded() ? include : exclude).Contains(component)) continue;
+                toggle();
+                changed = true;
+            }
             if (bitness != null) { _detailPanelBuilder.ApplyBitnessOverride(card, card.GameName, bitness, rebuildNow: false); changed = true; }
             if (api != null) { _detailPanelBuilder.ApplyApiOverride(card, card.GameName, api, rebuildNow: false); changed = true; }
             if (changed)
@@ -476,6 +489,25 @@ public sealed partial class MainWindow
             var removed = components.Except(ControlCommands.StatusComponents.Where(id => IsComponentInstalled(card, id)).Select(ControlTargets.NameOf)).ToList();
             return ControlReply.Success(OverridesResult(card, changed, removed));
         });
+    }
+
+    /// <summary>Each component's Update All switch for this game, as in its ⚙ (<see cref="ControlCommands.UpdateAllComponents"/>).</summary>
+    private (string Component, Func<bool> IsExcluded, Action Toggle)[] UpdateAllSwitches(GameCardViewModel card)
+    {
+        var vm = ViewModel;
+        var name = card.GameName;
+        var store = card.Source ?? "";
+        return
+        [
+            ("reshade", () => vm.IsUpdateAllExcludedReShade(name, store), () => vm.ToggleUpdateAllExclusionReShade(name, store)),
+            ("renodx", () => vm.IsUpdateAllExcludedRenoDx(name, store), () => vm.ToggleUpdateAllExclusionRenoDx(name, store)),
+            ("relimiter", () => vm.IsUpdateAllExcludedUl(name, store), () => vm.ToggleUpdateAllExclusionUl(name, store)),
+            ("display-commander", () => vm.IsUpdateAllExcludedDc(name, store), () => vm.ToggleUpdateAllExclusionDc(name, store)),
+            ("optiscaler", () => vm.IsUpdateAllExcludedOs(name, store), () => vm.ToggleUpdateAllExclusionOs(name, store)),
+            ("re-framework", () => vm.IsUpdateAllExcludedRef(name, store), () => vm.ToggleUpdateAllExclusionRef(name, store)),
+            ("dxvk", () => vm.IsUpdateAllExcludedDxvk(name, store), () => vm.ToggleUpdateAllExclusionDxvk(name, store)),
+            ("luma", () => vm.IsUpdateAllExcludedLuma(name, store), () => vm.ToggleUpdateAllExclusionLuma(name, store)),
+        ];
     }
 
     private JsonObject OverridesResult(GameCardViewModel card, bool changed, IReadOnlyList<string>? removed = null)
@@ -491,6 +523,7 @@ public sealed partial class MainWindow
             ["effectiveApi"] = card.GraphicsApi.ToString(),
             ["bitness"] = _detailPanelBuilder.GetBitnessDisplay(card),
             ["effectiveBitness"] = card.Is32Bit ? 32 : 64,
+            ["excludedFromUpdateAll"] = JsonNames(UpdateAllSwitches(card).Where(s => s.IsExcluded()).Select(s => s.Component).ToList()),
         };
         if (removed is { Count: > 0 }) result["uninstalled"] = JsonNames(removed);
         return result;

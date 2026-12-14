@@ -86,10 +86,16 @@ public sealed partial class MainWindow
                 }
                 statusText.Text = L("Updating Gyro4All...");
                 await ViewModel.UpdateAllGyro4AllAsync();
-                statusText.Text = L("Updating DXVK...");
-                await ViewModel.UpdateAllDxvkAsync();
-                statusText.Text = L("Updating Luma...");
-                await ViewModel.UpdateAllLumaAsync();
+                if (!ViewModel.Settings.GlobalSkipDxvkUpdates)
+                {
+                    statusText.Text = L("Updating DXVK...");
+                    await ViewModel.UpdateAllDxvkAsync();
+                }
+                if (!ViewModel.Settings.GlobalSkipLumaUpdates)
+                {
+                    statusText.Text = L("Updating Luma...");
+                    await ViewModel.UpdateAllLumaAsync();
+                }
                 statusText.Text = L("Updating DOF Fix...");
                 await ViewModel.UpdateAllDofFixAsync();
             }

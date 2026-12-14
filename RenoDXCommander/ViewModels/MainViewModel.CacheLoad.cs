@@ -709,6 +709,7 @@ public partial class MainViewModel
                 ExcludeFromUpdateAllDc      = _gameNameService.UpdateAllExcludedDc.Contains(savedLibKey),
                 ExcludeFromUpdateAllOs      = _gameNameService.UpdateAllExcludedOs.Contains(savedLibKey),
                 ExcludeFromUpdateAllRef     = _gameNameService.UpdateAllExcludedRef.Contains(savedLibKey),
+                ExcludeFromUpdateAllLuma    = _gameNameService.UpdateAllExcludedLuma.Contains(savedLibKey),
                 UseNormalReShade           = _gameNameService.NormalReShadeGames.Contains(savedLibKey),
                 IsRtxHdrEnabled            = _gameNameService.RtxHdrGames.Contains(game.Name),
                 IsAutoHdrEnabled           = _gameNameService.AutoHdrGames.Contains(game.Name),
@@ -1179,7 +1180,9 @@ public partial class MainViewModel
                             // (premium install). Browser installs have no reliable baseline —
                             // updatedAt-based detection fires false positives on page edits.
                             if (newCard.LumaRecord?.NexusFileId != null)
-                                newCard.LumaStatus = GameStatus.UpdateAvailable;
+                            {
+                                if (!newCard.ExcludeFromUpdateAllLuma) newCard.LumaStatus = GameStatus.UpdateAvailable;
+                            }
                             else
                                 _nexusUpdateService.ResetBaseline(newCard.GameName);
                             break;

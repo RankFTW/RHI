@@ -120,7 +120,7 @@ Without options these only read, and list what's available. Every option is chec
 | `.\RHI.Cli game uninstall <game> [--keep-folder] [--ask-in-steam] [--force]` | Uninstall the game itself. Steam games are uninstalled by RHI (Steam closes and opens again; `--ask-in-steam` lets Steam do it and ask), others by their store or uninstaller. Once it's gone, RHI uninstalls its components, takes it off the list and moves what's left in its folder to the Recycle Bin (`--keep-folder` leaves it). Nothing happens without `--force`; RHI must stay open until it's done |
 | `.\RHI.Cli game set-folder <game> <path> [--move-mods] [--force]` | Change a game's install folder; `--move-mods` takes the installed mods along |
 | `.\RHI.Cli game reset-folder <game> [--move-mods] [--force]` | Go back to the detected install folder |
-| `.\RHI.Cli game overrides <game> [--exe <path>\|auto] [--api dx8..dx12\|vulkan\|opengl\|auto] [--bitness 32\|64\|auto] [--force]` | Read or set the launch executable, graphics API and bitness |
+| `.\RHI.Cli game overrides <game> [--exe <path>\|auto] [--api dx8..dx12\|vulkan\|opengl\|auto] [--bitness 32\|64\|auto] [--exclude-updates dxvk,luma] [--include-updates ...] [--force]` | Read or set the launch executable, graphics API and bitness, and which components Update All leaves alone |
 | `.\RHI.Cli game size <game>` | Size on disk of the whole game folder, mods included |
 | `.\RHI.Cli game times <game>` | How long it takes to beat (main story, with extras, 100%; averages from IGDB) and how long you've played it |
 | `.\RHI.Cli game activity <game>` | When you played it: minutes per day for the last 30 days, and the last sessions |

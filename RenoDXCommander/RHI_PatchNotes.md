@@ -39,6 +39,7 @@
 
 ### Changes
 - **See what Update All will update.** Point at the button to see each game and its updates. If some can't be installed, RHI now lists them afterwards and tells you why when it can.
+- **Leave DXVK or Luma out of updates.** Settings → General → **Components to check** now lists both. Turn one off and RHI stops checking it and updating it, in every game. For one game, use **Update All** in the Luma or DXVK cog.
 - **Hide ReShade's startup banner.** ReShade 6.9 can start without the text at the top of the screen. Set **Startup banner** to **Hidden** in Settings → ReShade, RenoDX & Luma, then click **Write these to all games**. Close your games first.
 - **HSF 0.12 no longer needs Universal MFG Unlocker.** HSF now unlocks RTX 20, 30 and 40 cards by itself (experimental), with 2x to 6x frame generation. You can still add the unlocker from **Extras**, and HSF then leaves the job to it.
 - **Size each part of RHI on its own.** Hold **Ctrl** and turn the mouse wheel over the games list, the game page, a card or another part, and only that part gets larger or smaller.
@@ -55,6 +56,7 @@
 
 ### Bug Fixes
 - Fixed **Update All** showing the same updates over and over. It skipped ReShade in games where `dxgi.dll` is Luma or ASI Loader instead of ReShade, without telling you.
+- Fixed **Automatic updates** still installing an update for a component you had turned off under **Components to check**, if RHI found the update before you turned it off.
 - Fixed Terraria's ReShade update never clearing when an older ReShade `dxgi.dll` was also in the game folder.
 - Fixed crash reports containing your computer's name and Windows user name. Logs also hide your user name when your user folder isn't in `C:\Users`, and computer names in network paths. If you've shared a crash report publicly before, you may want to delete it.
 - Fixed Epic games not launching from RHI, with no message, when the Epic launcher was running as administrator. In Admin Mode, RHI also no longer starts the launcher with admin rights.
@@ -94,6 +96,8 @@
 ### RHI.Cli & MCP Server
 For scripts and AI agents. All commands are in `RHI.Cli --help`. Run `RHI.Cli skill --install` again to update the agent skill.
 - **Updates that weren't installed.** `update` now lists them under `notUpdated`, with the reason when there is one.
+- **DXVK and Luma update checks.** `settings set --check-dxvk off` and `--check-luma off` leave them out of updates in every game. For one game: `game overrides "<game>" --exclude-updates dxvk,luma`, which works for the other components too.
+- Fixed `update` ignoring **Components to check**. It now skips the components you turned off there, like the Update All button does.
 
 - **This version's new features.** Uninstalling a game, Global + Select, full refresh, your own ReShade.ini files, safe mode, game folder size, and the play activity, time to beat, recent changes, news, notes and About information.
 - **Mods.** Install and uninstall custom DLLs, RE Framework, DOF Fix, DLSS 5 Neural Sliders and Gyro4All.

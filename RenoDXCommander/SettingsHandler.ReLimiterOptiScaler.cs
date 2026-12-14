@@ -165,6 +165,8 @@ public partial class SettingsHandler
         var dcCheck = new CheckBox { Content = "Display Commander", IsChecked = !settings.GlobalSkipDcUpdates, FontSize = 12, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush), Margin = new Thickness(0, 4, 0, 4) };
         var osCheck = new CheckBox { Content = "OptiScaler", IsChecked = !settings.GlobalSkipOsUpdates, FontSize = 12, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush), Margin = new Thickness(0, 4, 0, 4) };
         var refCheck = new CheckBox { Content = "RE Framework", IsChecked = !settings.GlobalSkipRefUpdates, FontSize = 12, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush), Margin = new Thickness(0, 4, 0, 4) };
+        var dxvkCheck = new CheckBox { Content = "DXVK", IsChecked = !settings.GlobalSkipDxvkUpdates, FontSize = 12, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush), Margin = new Thickness(0, 4, 0, 4) };
+        var lumaCheck = new CheckBox { Content = "Luma", IsChecked = !settings.GlobalSkipLumaUpdates, FontSize = 12, Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush), Margin = new Thickness(0, 4, 0, 4) };
 
         var checkPanel = new StackPanel { Spacing = 0 };
         var inclusionHeader = new TextBlock { Text = L("Include components in Update All globally:"), FontSize = 12, Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush), Margin = new Thickness(0, 0, 0, 8) };
@@ -177,6 +179,8 @@ public partial class SettingsHandler
         checkPanel.Children.Add(dcCheck);
         checkPanel.Children.Add(osCheck);
         checkPanel.Children.Add(refCheck);
+        checkPanel.Children.Add(dxvkCheck);
+        checkPanel.Children.Add(lumaCheck);
 
         var dialog = new ContentDialog
         {
@@ -197,16 +201,31 @@ public partial class SettingsHandler
             settings.GlobalSkipDcUpdates = !(dcCheck.IsChecked == true);
             settings.GlobalSkipOsUpdates = !(osCheck.IsChecked == true);
             settings.GlobalSkipRefUpdates = !(refCheck.IsChecked == true);
+            settings.GlobalSkipDxvkUpdates = !(dxvkCheck.IsChecked == true);
+            settings.GlobalSkipLumaUpdates = !(lumaCheck.IsChecked == true);
             ViewModel.SaveSettingsPublic();
             ViewModel.NotifyUpdateButtonChanged(); // a component left out no longer counts
             RefreshGlobalUpdateSummary();
         }
     }
 
+    /// <summary>Components to check as two lists of four side by side. Built here: it takes the place of the XAML text line.</summary>
+    private Grid? _globalUpdateSummaryGrid;
+
     public void RefreshGlobalUpdateSummary()
     {
-        var tb = _window.GlobalUpdateSummaryText;
-        tb.Inlines.Clear();
+        if (_globalUpdateSummaryGrid == null)
+        {
+            var line = _window.GlobalUpdateSummaryText;
+            if (line.Parent is not Panel host) return;
+            _globalUpdateSummaryGrid = new Grid { RowSpacing = 4, HorizontalAlignment = HorizontalAlignment.Left };
+            for (int c = 0; c < 4; c++) // name, On / Off, name, On / Off
+                _globalUpdateSummaryGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            line.Visibility = Visibility.Collapsed;
+            host.Children.Insert(host.Children.IndexOf(line) + 1, _globalUpdateSummaryGrid);
+        }
+        var grid = _globalUpdateSummaryGrid;
+        grid.Children.Clear();
         var settings = ViewModel.Settings;
         var items = new (string label, bool isOn)[]
         {
@@ -216,28 +235,27 @@ public partial class SettingsHandler
             ("Display Commander", !settings.GlobalSkipDcUpdates),
             ("OptiScaler", !settings.GlobalSkipOsUpdates),
             ("RE Framework", !settings.GlobalSkipRefUpdates),
+            ("DXVK", !settings.GlobalSkipDxvkUpdates),
+            ("Luma", !settings.GlobalSkipLumaUpdates),
         };
+        int rows = (items.Length + 1) / 2;
+        while (grid.RowDefinitions.Count < rows)
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
         for (int i = 0; i < items.Length; i++)
         {
             var (label, isOn) = items[i];
-            tb.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
-            {
-                Text = $"{label}: ",
-                Foreground = UIFactory.Brush(ResourceKeys.SettingsLabelBrush),
-            });
-            tb.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
-            {
-                Text = isOn ? L("On") : L("Off"),
-                Foreground = UIFactory.Brush(isOn ? ResourceKeys.AccentGreenBrush : ResourceKeys.AccentRedBrush),
-            });
-            if (i < items.Length - 1)
-            {
-                tb.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
-                {
-                    Text = "  ·  ",
-                    Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
-                });
-            }
+            int row = i % rows, column = i / rows * 2; // down the first list, then the second
+            Add(label, ResourceKeys.SettingsLabelBrush, row, column, new Thickness(column == 0 ? 0 : 40, 0, 0, 0));
+            Add(isOn ? L("On") : L("Off"), isOn ? ResourceKeys.AccentGreenBrush : ResourceKeys.AccentRedBrush, row, column + 1, new Thickness(16, 0, 0, 0));
+        }
+
+        void Add(string text, string brush, int row, int column, Thickness margin)
+        {
+            var block = new TextBlock { Text = text, FontSize = 12, Foreground = UIFactory.Brush(brush), Margin = margin };
+            Grid.SetRow(block, row);
+            Grid.SetColumn(block, column);
+            grid.Children.Add(block);
         }
     }
 

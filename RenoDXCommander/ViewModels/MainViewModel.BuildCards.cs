@@ -823,6 +823,7 @@ public partial class MainViewModel
                 ExcludeFromUpdateAllDc      = _gameNameService.UpdateAllExcludedDc.Contains(gameKey),
                 ExcludeFromUpdateAllOs      = _gameNameService.UpdateAllExcludedOs.Contains(gameKey),
                 ExcludeFromUpdateAllRef     = _gameNameService.UpdateAllExcludedRef.Contains(gameKey),
+                ExcludeFromUpdateAllLuma    = _gameNameService.UpdateAllExcludedLuma.Contains(gameKey),
                 UseNormalReShade           = _gameNameService.NormalReShadeGames.Contains(gameKey),
                 ShaderModeOverride     = _perGameShaderMode.TryGetValue(gameKey, out var smBc) ? smBc : null,
                 Is32Bit                = ResolveIs32Bit(game.Name, detectedMachine, game.Source ?? ""),

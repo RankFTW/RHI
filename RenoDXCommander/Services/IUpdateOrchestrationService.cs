@@ -74,5 +74,6 @@ public interface IUpdateOrchestrationService
         bool skipRdx = false,
         bool skipRs = false,
         bool skipRef = false,
+        bool skipLuma = false,
         Func<string, string?, string?>? vulkanChannelResolver = null);
 }

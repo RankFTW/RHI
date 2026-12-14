@@ -290,7 +290,7 @@ public partial class MainViewModel
     public async Task UpdateAllLumaAsync(IReadOnlyList<GameCardViewModel> cards)
     {
         var lumaCards = cards.Where(c => c.LumaStatus == GameStatus.UpdateAvailable
-            && !c.IsHidden && c.LumaMod?.DownloadUrl != null).ToList();
+            && !c.IsHidden && !c.ExcludeFromUpdateAllLuma && c.LumaMod?.DownloadUrl != null).ToList();
         if (lumaCards.Count == 0) return;
 
         foreach (var card in lumaCards)

@@ -770,6 +770,7 @@ public partial class MainViewModel
             ExcludeFromUpdateAllRenoDx  = _gameNameService.UpdateAllExcludedRenoDx.Contains(GameKey.FromCard(game.Name, "Manual").ToKey()),
             ExcludeFromUpdateAllUl      = _gameNameService.UpdateAllExcludedUl.Contains(GameKey.FromCard(game.Name, "Manual").ToKey()),
             ExcludeFromUpdateAllRef     = _gameNameService.UpdateAllExcludedRef.Contains(GameKey.FromCard(game.Name, "Manual").ToKey()),
+            ExcludeFromUpdateAllLuma    = _gameNameService.UpdateAllExcludedLuma.Contains(GameKey.FromCard(game.Name, "Manual").ToKey()),
             ShaderModeOverride     = _perGameShaderMode.TryGetValue(GameKey.FromCard(game.Name, "Manual").ToKey(), out var smO) ? smO : null,
             Is32Bit                = ResolveIs32Bit(game.Name, manualMachine, "Manual"),
             GraphicsApi            = DetectGraphicsApi(scanPath, engine, game.Name, "Manual"),

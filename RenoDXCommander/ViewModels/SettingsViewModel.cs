@@ -99,6 +99,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _globalSkipDcUpdates;
     [ObservableProperty] private bool _globalSkipOsUpdates;
     [ObservableProperty] private bool _globalSkipRefUpdates;
+    [ObservableProperty] private bool _globalSkipDxvkUpdates;
+    [ObservableProperty] private bool _globalSkipLumaUpdates;
     [ObservableProperty] private bool _cacheAllShaders = true;
     [ObservableProperty] private string _lastUpdateCheckUtc = "";
     /// <summary>Key of the Settings page section last used (jump list / scroll position), e.g. "General", "Dlss".</summary>
@@ -522,6 +524,8 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("GlobalSkipDcUpdates", out var gsdVal)) GlobalSkipDcUpdates = gsdVal == "true";
         if (s.TryGetValue("GlobalSkipOsUpdates", out var gsoVal)) GlobalSkipOsUpdates = gsoVal == "true";
         if (s.TryGetValue("GlobalSkipRefUpdates", out var gsrefVal)) GlobalSkipRefUpdates = gsrefVal == "true";
+        if (s.TryGetValue("GlobalSkipDxvkUpdates", out var gsdxVal)) GlobalSkipDxvkUpdates = gsdxVal == "true";
+        if (s.TryGetValue("GlobalSkipLumaUpdates", out var gslVal)) GlobalSkipLumaUpdates = gslVal == "true";
         if (s.TryGetValue("CacheAllShaders", out var casVal)) CacheAllShaders = casVal != "false"; // default true
         if (s.TryGetValue("LastUpdateCheckUtc", out var luc)) LastUpdateCheckUtc = luc;
         if (s.TryGetValue("SettingsLastSection", out var slsVal) && !string.IsNullOrWhiteSpace(slsVal)) SettingsLastSection = slsVal;
@@ -796,6 +800,8 @@ public partial class SettingsViewModel : ObservableObject
         s["GlobalSkipDcUpdates"] = GlobalSkipDcUpdates ? "true" : "false";
         s["GlobalSkipOsUpdates"] = GlobalSkipOsUpdates ? "true" : "false";
         s["GlobalSkipRefUpdates"] = GlobalSkipRefUpdates ? "true" : "false";
+        s["GlobalSkipDxvkUpdates"] = GlobalSkipDxvkUpdates ? "true" : "false";
+        s["GlobalSkipLumaUpdates"] = GlobalSkipLumaUpdates ? "true" : "false";
         s["CacheAllShaders"] = CacheAllShaders ? "true" : "false";
         s["LastUpdateCheckUtc"] = LastUpdateCheckUtc;
         s["SettingsLastSection"] = SettingsLastSection;

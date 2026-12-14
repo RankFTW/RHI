@@ -343,6 +343,7 @@ Any future per-game toggle fields must also be preserved here.
 - New component: add it to `CardParts`, `InstallingParts`, `CardInstallSnapshot.Read` and the groups in `MergeFreshCard` (`CardMergeTests`).
 - `_allCards` is read by background passes without a lock: assign a new list, never `Add` / `Remove`.
 - A card changes its `Mod` (link overrides, 32-bit swap during installs, UE-Extended, external-only). Assign `GameMod.Copy()`, never an entry of `_allMods` or a shared generic mod.
+- **Components to check** (Settings › General, `GlobalSkip*Updates`): a new component needs the dialog and summary in `SettingsHandler.ReLimiterOptiScaler.cs`, `UpdateAllSkips` / `UpdateAllItems`, the Update All button, RHI.Cli's `update` (`RunUpdateForControlAsync`), its update check, its cog's Update All row and `AutoUpdateService.IsOffForEveryGame`. DXVK and Luma were added 14 Dec 2026. Turning one off leaves games already marked as having an update marked, so anything that installs updates must check the setting itself. OptiScaler Off also skips the DLSS Enabler, RTX Encore and RenoDX DLSS5 addon checks.
 - `AutoUpdateService`'s retry queue holds `GameKey` + component, never a card: the card is looked up and `IsWanted` checked again before each retry.
 
 ## Startup steps: two scan paths (Dec 2026)

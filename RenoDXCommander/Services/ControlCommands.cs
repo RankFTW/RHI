@@ -407,6 +407,14 @@ public static partial class ControlCommands
         return hidden || value is "shown" or "on";
     }
 
+    /// <summary>Parses on / off (or true / false).</summary>
+    public static bool TryParseOnOff(string? raw, out bool on)
+    {
+        var value = raw?.Trim().ToLowerInvariant();
+        on = value is "on" or "true";
+        return on || value is "off" or "false";
+    }
+
     /// <summary>
     /// Parses a Background FPS limit value: "off" / "0" = Off, 5-1000 = a cap (the cog's custom range),
     /// and, when <paramref name="allowGlobal"/>, "global" = follow the global limit (<paramref name="value"/> = null).

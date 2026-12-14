@@ -10,7 +10,8 @@ namespace RenoDXCommander.Services;
 /// <summary>What Update All leaves out for every game (Settings, global update inclusion), plus the ReLimiter version pin.</summary>
 internal sealed record UpdateAllSkips(
     bool RenoDx = false, bool ReShade = false, bool ReLimiter = false, bool DisplayCommander = false,
-    bool OptiScaler = false, bool ReFramework = false, Func<GameCardViewModel, bool>? ReLimiterPinned = null);
+    bool OptiScaler = false, bool ReFramework = false, Func<GameCardViewModel, bool>? ReLimiterPinned = null,
+    bool Dxvk = false, bool Luma = false);
 
 /// <summary>One update Update All covers. <paramref name="Message"/> is the component's current status text (why it was skipped, after a run).</summary>
 internal sealed record UpdateAllItem(GameCardViewModel Card, string Component, string Message);
@@ -32,11 +33,11 @@ internal static class UpdateAllList
             yield return new(c, "Display Commander", c.DcActionMessage);
         if (c.OsStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllOs && !skips.OptiScaler)
             yield return new(c, "OptiScaler", c.OsActionMessage);
-        if (c.DxvkStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDxvk)
+        if (c.DxvkStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllDxvk && !skips.Dxvk)
             yield return new(c, "DXVK", c.DxvkActionMessage);
         if (c.RefStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllRef && !skips.ReFramework)
             yield return new(c, "RE Framework", c.RefActionMessage);
-        if (c.LumaStatus == GameStatus.UpdateAvailable)
+        if (c.LumaStatus == GameStatus.UpdateAvailable && !c.ExcludeFromUpdateAllLuma && !skips.Luma)
             yield return new(c, "Luma", c.LumaActionMessage);
         if (c.Gyro4AllUpdateAvailable)
             yield return new(c, "Gyro4All", c.Gyro4AllActionMessage);

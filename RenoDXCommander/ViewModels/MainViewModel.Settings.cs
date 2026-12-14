@@ -1897,7 +1897,8 @@ public partial class MainViewModel
     {
         var s = _settingsViewModel;
         var skips = new UpdateAllSkips(s.GlobalSkipRdxUpdates, s.GlobalSkipRsUpdates, s.GlobalSkipUlUpdates,
-            s.GlobalSkipDcUpdates, s.GlobalSkipOsUpdates, s.GlobalSkipRefUpdates, IsUlPinned);
+            s.GlobalSkipDcUpdates, s.GlobalSkipOsUpdates, s.GlobalSkipRefUpdates, IsUlPinned,
+            s.GlobalSkipDxvkUpdates, s.GlobalSkipLumaUpdates);
         foreach (var card in _allCards)
         {
             bool? folderExists = null;
@@ -2014,6 +2015,21 @@ public partial class MainViewModel
         var card = _allCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)
             && (c.Source ?? "").Equals(store ?? "", StringComparison.OrdinalIgnoreCase));
         if (card != null) card.ExcludeFromUpdateAllRef = set.Contains(key);
+        NotifyUpdateButtonChanged();
+    }
+
+    public bool IsUpdateAllExcludedLuma(string gameName, string store = "") =>
+        _gameNameService.UpdateAllExcludedLuma.Contains(GameKey.From(gameName, store).ToKey());
+
+    public void ToggleUpdateAllExclusionLuma(string gameName, string store = "")
+    {
+        var key = GameKey.From(gameName, store).ToKey();
+        var set = _gameNameService.UpdateAllExcludedLuma;
+        if (!set.Remove(key)) set.Add(key);
+        SaveNameMappings();
+        var card = _allCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)
+            && (c.Source ?? "").Equals(store ?? "", StringComparison.OrdinalIgnoreCase));
+        if (card != null) card.ExcludeFromUpdateAllLuma = set.Contains(key);
         NotifyUpdateButtonChanged();
     }
 

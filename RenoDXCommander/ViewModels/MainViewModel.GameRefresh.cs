@@ -235,6 +235,6 @@ public partial class MainViewModel
         if (Keep(old.RefStatus, fresh.RefStatus, fresh.ExcludeFromUpdateAllRef)) fresh.RefStatus = GameStatus.UpdateAvailable;
         if (Keep(old.OsStatus, fresh.OsStatus, fresh.ExcludeFromUpdateAllOs)) fresh.OsStatus = GameStatus.UpdateAvailable;
         if (Keep(old.DxvkStatus, fresh.DxvkStatus, fresh.ExcludeFromUpdateAllDxvk)) fresh.DxvkStatus = GameStatus.UpdateAvailable;
-        if (Keep(old.LumaStatus, fresh.LumaStatus, false)) fresh.LumaStatus = GameStatus.UpdateAvailable;
+        if (Keep(old.LumaStatus, fresh.LumaStatus, fresh.ExcludeFromUpdateAllLuma)) fresh.LumaStatus = GameStatus.UpdateAvailable;
     }
 }

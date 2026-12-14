@@ -738,7 +738,7 @@ Changes take effect the next time the game starts.
 
 The version shows as **Build N**. A Luma mod installed by dropping an archive can't be reinstalled automatically: drop the archive onto the window again.
 
-**Luma ⚙** (Unreal Engine games): **HDR on First Boot** (Default / Off / On) and **TAA Settings** (Off / On).
+**Luma ⚙** (Unreal Engine games): **HDR on First Boot** (Default / Off / On) and **TAA Settings** (Off / On). For every Luma game: **Update All** (Include or Exclude).
 
 **Luma's standalone builds**: Luma's newer builds are the game's `dxgi.dll` themselves and load ReShade from beside them. RHI recognises them by itself (from the Luma row or a dropped archive), keeps the game's own `dxgi.dll` as a backup, and puts ReShade beside it as `ReShade64.dll` (`ReShade32.dll` in 32-bit games). In those games OptiScaler, DXVK, Display Commander, the Extras and Custom DLLs don't take `dxgi.dll`. RenoDX may not work alongside them, because Luma does the HDR itself: RHI leaves RenoDX installed but turns its row amber and says why.
 
@@ -1578,7 +1578,7 @@ The Settings page is one scrolling page with ten sections: General, Accounts & D
 | **Check for updates** | Checks every component and the app straight away. The panel above it shows when the next automatic check runs and when the last one ran. |
 | **Background checks** | **On** (default): checks after startup, then every hour with a [GitHub token](#add-a-github-token-recommended), or every 4 hours without one. **Minimal**: only refreshes RHI's data automatically; components are checked when you click Refresh, Update All or Check for updates. |
 | **Get beta updates** | Off by default. Gets test builds of the next version early. You move to the full release when it's out, and turning it off never downgrades you. While you're on a beta, **Back to stable** below it downloads and installs the latest stable release. |
-| **Components to check** | **Choose** picks which components Update All and update checks cover for every game: ReShade, RenoDX, ReLimiter, Display Commander, OptiScaler, RE Framework. |
+| **Components to check** | **Choose** picks which components Update All and update checks cover for every game: ReShade, RenoDX, ReLimiter, Display Commander, OptiScaler, RE Framework, DXVK, Luma. |
 | **Automatic updates → Components** | Off by default. On: component updates are installed in the background. Games that are running are updated after they close. |
 
 RHI's own updates are never installed without asking.

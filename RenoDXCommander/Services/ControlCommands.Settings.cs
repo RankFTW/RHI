@@ -143,6 +143,23 @@ public static partial class ControlCommands
         return items.FirstOrDefault(i => ControlTargets.Normalize(i) == norm);
     }
 
+    /// <summary>The components Update All can leave out of one game (game overrides --exclude-updates / --include-updates).</summary>
+    public static readonly IReadOnlyList<string> UpdateAllComponents =
+        ["reshade", "renodx", "relimiter", "display-commander", "optiscaler", "re-framework", "dxvk", "luma"];
+
+    /// <summary>Reads a comma-separated list of <see cref="UpdateAllComponents"/>. False with the first name that isn't one.</summary>
+    public static bool TryParseUpdateComponents(string? raw, out List<string> components, out string? unknown)
+    {
+        components = new List<string>();
+        unknown = null;
+        foreach (var name in SplitNames(raw, ','))
+        {
+            if (MatchName(UpdateAllComponents, name) is not { } match) { unknown = name; return false; }
+            if (!components.Contains(match)) components.Add(match);
+        }
+        return true;
+    }
+
     /// <summary>"32" / "64" / "auto" (also "32-bit", "x64") as the Bitness dropdown's item, or null.</summary>
     public static string? ParseBitness(string? raw) => ControlTargets.Normalize(raw ?? "") switch
     {
