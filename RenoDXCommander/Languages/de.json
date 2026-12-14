@@ -2694,7 +2694,6 @@
   "HSF keys written to {0} games. Games that are running pick them up straight away.": "HSF-Schlüssel in {0} Spiele geschrieben. Laufende Spiele übernehmen sie sofort.",
   "HSF needs ReShade with add-on support. Change this game's ReShade channel from No Addons.": "HSF braucht ReShade mit Add-on-Unterstützung. Ändere den ReShade-Kanal dieses Spiels von „No Addons“.",
   "HSF supports 64-bit Vulkan games only.": "HSF unterstützt nur 64-Bit-Vulkan-Spiele.",
-  "HSF supports DirectX 9, 11, 12 and Vulkan games, not OpenGL.": "HSF unterstützt DirectX-9-, -11-, -12- und Vulkan-Spiele, kein OpenGL.",
   "HTML parser used to scrape game data from the RenoDX wiki. Copyright © ZZZ Projects Inc.": "HTML-Parser zum Auslesen der Spieldaten aus dem RenoDX-Wiki. Copyright © ZZZ Projects Inc.",
   "HtmlAgilityPack": "HtmlAgilityPack",
   "https://github.com/lazorr410": "https://github.com/lazorr410",
@@ -5798,5 +5797,8 @@
   "Played this week": "Diese Woche gespielt",
   "Played this month": "Diesen Monat gespielt",
   "Played earlier": "Früher gespielt",
-  "Never played": "Nie gespielt"
+  "Never played": "Nie gespielt",
+  "OpenGL games need an HSF release newer than 0.12. RHI looks for it by itself, and you can install HSF here once it's out.": "OpenGL-Spiele brauchen eine HSF-Version neuer als 0.12. RHI sucht selbst danach, und du kannst HSF hier installieren, sobald sie da ist.",
+  "OpenGL too (experimental), in windowed or borderless mode.": "Auch OpenGL (experimentell), im Fenster- oder rahmenlosen Modus.",
+  "OpenGL (experimental): play in windowed or borderless mode; HSF shows the generated frames in a window of its own over the game. It can't read DLSS data here, so keep iMMERSE LaunchPad on.": "OpenGL (experimentell): im Fenster- oder rahmenlosen Modus spielen; HSF zeigt die generierten Frames in einem eigenen Fenster über dem Spiel. DLSS-Daten kann es hier nicht lesen, lass iMMERSE LaunchPad also an."
 }

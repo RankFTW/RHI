@@ -19,7 +19,7 @@ public partial class DragDropHandler
         var label = Path.GetFileNameWithoutExtension(archiveName);
         var xamlRoot = _window.Content.XamlRoot;
         var games = _window.ViewModel.AllCards
-            .Where(c => !string.IsNullOrEmpty(c.InstallPath) && MainViewModel.HsfBlock(c) == null)
+            .Where(c => !string.IsNullOrEmpty(c.InstallPath) && MainViewModel.HsfBlock(c, packageRoot) == null)
             .OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase)
             .ToList();
         if (games.Count == 0)

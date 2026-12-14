@@ -1,5 +1,6 @@
 // HsfService.cs — HSF (Hunter's Sloppy Frames, Capt-Hunter/HSF): a ReShade add-on that runs NVIDIA
-// DLSS Frame Generation (up to 6x) in DirectX 9, 11, 12 and Vulkan games that have none.
+// DLSS Frame Generation (up to 6x) in DirectX 9, 11, 12 and Vulkan games that have none, and in OpenGL games
+// with a release newer than 0.12 (HsfService.OpenGl.cs).
 // Installer guide: https://github.com/Capt-Hunter/HSF/blob/main/docs/installers.md
 //
 // Release zip layout (HSF-x.y.z.zip):

@@ -2009,7 +2009,6 @@
   "HSF only": "HSF only",
   "HSF settings": "HSF settings",
   "HSF supports 64-bit Vulkan games only.": "HSF supports 64-bit Vulkan games only.",
-  "HSF supports DirectX 9, 11, 12 and Vulkan games, not OpenGL.": "HSF supports DirectX 9, 11, 12 and Vulkan games, no OpenGL.",
   "HSF was installed by hand. Reinstall it with RHI to get updates.\nClick to open HSF's GitHub page": "HSF was installed by hand. Reinstall it wi' RHI to get updates.\nClick to open HSF's GitHub page",
   "HSF wasn't installed": "HSF wisnae installed",
   "HSF {0} installed by RHI\nClick to open HSF's GitHub page": "HSF {0} installed by RHI\nClick to open HSF's GitHub page",
@@ -5765,5 +5764,8 @@
   "Played this week": "Played this week",
   "Played this month": "Played this month",
   "Played earlier": "Played afore",
-  "Never played": "Ne'er played"
+  "Never played": "Ne'er played",
+  "OpenGL games need an HSF release newer than 0.12. RHI looks for it by itself, and you can install HSF here once it's out.": "OpenGL games need an HSF release newer than 0.12. RHI looks for it by itsel, and ye can install HSF here aince it's oot.",
+  "OpenGL too (experimental), in windowed or borderless mode.": "OpenGL an aw (experimental), in windowed or borderless mode.",
+  "OpenGL (experimental): play in windowed or borderless mode; HSF shows the generated frames in a window of its own over the game. It can't read DLSS data here, so keep iMMERSE LaunchPad on.": "OpenGL (experimental): play in windowed or borderless mode; HSF shaws the generated frames in a window of its ain ower the game. It cannae read DLSS data here, so keep iMMERSE LaunchPad on."
 }

@@ -1230,7 +1230,7 @@ Uninstalling removes everything OptiScaler installed and restores the originals,
 
 [HSF](https://github.com/Capt-Hunter/HSF) (Hunter's Sloppy Frames, by Capt-Hunter) is a ReShade addon that adds DLSS frame generation, up to 6x, to games that don't have it.
 
-- **Needs**: an RTX 20 or newer card (HSF unlocks RTX 20, 30 and 40 by itself, which is experimental; if you add Universal MFG Unlocker, HSF leaves it to that), ReShade with addon support, and a DirectX 9, 11, 12 or Vulkan game (Vulkan: 64-bit only). Not for OpenGL, games with DXVK installed, or games with online anti-cheat.
+- **Needs**: an RTX 20 or newer card (HSF unlocks RTX 20, 30 and 40 by itself, which is experimental; if you add Universal MFG Unlocker, HSF leaves it to that), ReShade with addon support, and a DirectX 9, 11, 12 or Vulkan game (Vulkan: 64-bit only). OpenGL games work too, 32-bit and 64-bit, with an HSF release newer than 0.12: this is experimental, and the game must run windowed or borderless. Not for games with DXVK installed, or games with online anti-cheat.
 
 **Install and use**
 

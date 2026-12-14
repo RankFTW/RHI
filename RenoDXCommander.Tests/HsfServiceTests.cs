@@ -25,6 +25,40 @@ public class HsfServiceTests
         Assert.Equal(expected, HsfService.PickRoute(dx12, is32, hasSl, slVer));
 
     [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("preview", false)]
+    [InlineData("0.10.1", false)]
+    [InlineData("0.12", false)]
+    [InlineData("0.12.0", false)]
+    [InlineData("0.12-hotfix", false)]
+    [InlineData("0.12.1", true)]
+    [InlineData("0.13", true)]
+    [InlineData("0.13-preview", true)]
+    [InlineData("1", true)]
+    [InlineData("1.0", true)]
+    public void ReleaseHasOpenGl_OnlyNewerThan012(string? version, bool expected) =>
+        Assert.Equal(expected, HsfService.ReleaseHasOpenGl(version));
+
+    [Fact]
+    public void FolderHasOpenGl_AsksTheAddonOfTheGamesBitness()
+    {
+        var dir = Directory.CreateTempSubdirectory("rhi-hsf-gl").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, HsfService.Addon64), "MZ..glImportMemoryWin32HandleEXT..");
+            File.WriteAllText(Path.Combine(dir, HsfService.Addon32), "MZ..FgEngine=xemfg..");
+            Assert.True(HsfService.FolderHasOpenGl(dir, is32Bit: false));
+            Assert.False(HsfService.FolderHasOpenGl(dir, is32Bit: true));
+            // A newer file under the same name is read again
+            File.WriteAllText(Path.Combine(dir, HsfService.Addon32), "MZ..a newer build..glImportMemoryWin32HandleEXT..");
+            Assert.True(HsfService.FolderHasOpenGl(dir, is32Bit: true));
+            Assert.False(HsfService.FolderHasOpenGl(Path.Combine(dir, "missing"), is32Bit: false));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Theory]
     [InlineData("hsf.addon64", "hsf.addon64")]
     [InlineData("HSF-0.9.6/hsf.addon32", "hsf.addon32")]
     [InlineData("HSF.ini", "HSF.ini")]
