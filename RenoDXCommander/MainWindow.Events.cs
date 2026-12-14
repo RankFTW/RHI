@@ -187,13 +187,9 @@ public sealed partial class MainWindow
             // Only for Unreal Engine games that have a Luma mod
             if (card.LumaMod == null)
             {
-                cog.AddEmpty(L("There's no Luma mod for this game, so there's nothing to set here."));
+                if (!card.IsLumaInstalled) cog.AddEmpty(L("There's no Luma mod for this game, so there's nothing to set here."));
             }
-            else if (card.EngineHint?.Contains("Unreal") != true && card.LumaRecord?.Standalone != true)
-            {
-                cog.AddEmpty(L("Luma's settings are for Unreal Engine games. This game has nothing to set here."));
-            }
-            else
+            else if (card.EngineHint?.Contains("Unreal") == true || card.LumaRecord?.Standalone == true)
             {
                 // Standalone Luma (docs/luma-standalone-plan.md) keeps its settings in Luma.toml, for every game
                 bool standalone = card.LumaRecord?.Standalone == true;
@@ -262,6 +258,7 @@ public sealed partial class MainWindow
                         CrashReporter.Log($"[MainWindow.LumaCogButton_Click] TAA Settings = {(i == 1 ? "On" : "Off")} for '{card.GameName}'");
                     });
             }
+            if (card.LumaMod != null || card.IsLumaInstalled) AddUpdateAllSection(cog, card, UpdateAllComponent.Luma);
 
             await cog.ShowAsync();
         }

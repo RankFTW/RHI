@@ -10,7 +10,7 @@ namespace RenoDXCommander;
 
 public sealed partial class MainWindow
 {
-    internal enum UpdateAllComponent { ReShade, RenoDx, ReLimiter, DisplayCommander, OptiScaler, ReFramework, Dxvk }
+    internal enum UpdateAllComponent { ReShade, RenoDx, ReLimiter, DisplayCommander, OptiScaler, ReFramework, Dxvk, Luma }
 
     /// <summary>Adds an "Updates" section with the component's Update All row.</summary>
     private void AddUpdateAllSection(CogDialog cog, GameCardViewModel card, UpdateAllComponent component)
@@ -40,8 +40,10 @@ public sealed partial class MainWindow
                 () => vm.ToggleUpdateAllExclusionOs(gameName, store), s.GlobalSkipOsUpdates),
             UpdateAllComponent.ReFramework => ("RE Framework", () => vm.IsUpdateAllExcludedRef(gameName, store),
                 () => vm.ToggleUpdateAllExclusionRef(gameName, store), s.GlobalSkipRefUpdates),
+            UpdateAllComponent.Luma => ("Luma", () => vm.IsUpdateAllExcludedLuma(gameName, store),
+                () => vm.ToggleUpdateAllExclusionLuma(gameName, store), s.GlobalSkipLumaUpdates),
             _ => ("DXVK", () => vm.IsUpdateAllExcludedDxvk(gameName, store),
-                () => vm.ToggleUpdateAllExclusionDxvk(gameName, store), false),
+                () => vm.ToggleUpdateAllExclusionDxvk(gameName, store), s.GlobalSkipDxvkUpdates),
         };
 
         string help = globallyOff

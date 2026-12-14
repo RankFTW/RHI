@@ -6,7 +6,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 **[Download the latest release](https://github.com/RankFTW/RHI/releases/latest)** · **[Detailed Guide](docs/DETAILED_GUIDE.md)** · **[Discord](https://discord.gg/ultraplace)** · **[Translate RHI](#translations)**
 
-![RHI's Spotlight layout: a tuned game's page with what's installed, its sections and the cover shelf](docs/images/game_view.png)
+![RHI's Spotlight layout: the games list on the left, and a game's page with what's installed, its sections and cards for achievements, news, play activity and time to beat](docs/images/game_view.png)
 
 > **Single-player only.** ReShade with addon support, OptiScaler, frame generation mods and DLSS/Streamline changes can trigger anti-cheat in online games. Uninstall them before playing multiplayer.
 
@@ -15,7 +15,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 - **HDR in a minute.** Pick a game and click Install on its HDR mod. RHI finds the right RenoDX or Luma mod, installs ReShade first under the right name and keeps both updated.
 - **One-click Tune.** The **Tune** button sets a game up from a preset (ReShade, HDR mod, frame limiter, newest DLSS and its presets, driver settings) and **Untune** takes back only what it added.
 - **No more tool juggling.** It replaces the ReShade installer, DLSS Swapper, NVIDIA Profile Inspector and a folder of downloaded mods.
-- **Safe to try.** RHI backs up what it replaces, warns before touching another tool's files, and removes cleanly.
+- **Safe to try.** RHI backs up what it replaces, warns before touching another tool's files, and removes cleanly. **Safe mode** starts a game without its mods, to see if one of them is causing a problem.
 - **Per-game control.** Every setting can be set once for all games and changed for any one of them.
 - **Always current.** New game support and fixes arrive through a remote manifest, without waiting for an app update.
 
@@ -35,8 +35,8 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 - The right DLL name for every game's graphics API, or your own.
 - Stable, Nightly, Legacy, No Addons or your own build, per game. Vulkan games handled too.
-- **80 shader packs**, each with a **Details** link to its source, an addon manager and ReShade presets, for all games or just one. Save shader selections as profiles and share them.
-- Your hotkeys, screenshot folder and peak brightness written to every game.
+- **80 shader packs**, each with a **Details** link to its source, an addon manager and ReShade presets: the same for all games, extras for one game, or a different set. Save shader selections as profiles and share them.
+- Your hotkeys, screenshot folder and peak brightness written to every game, or your own ready-made ReShade.ini put in with a click.
 
 ### DLSS, Streamline and Neural Rendering
 
@@ -49,7 +49,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 ### Frame generation for any card
 
 - **Multi Frame Generation** (2x to 6x, fixed or dynamic) on RTX 50.
-- **HSF** and **RTX Encore**: frame generation in games that don't have it.
+- **HSF** and **RTX Encore**: frame generation on RTX cards in games that don't have it.
 - **Universal MFG Unlocker, MFG Unlock, 20/30 FG Unlock and DLSS Enabler**: multi frame generation on RTX 20, 30 and 40, and on AMD and Intel cards.
 - **[OptiScaler](https://github.com/optiscaler/OptiScaler)**: Stable, Nightly, Neural Rendering forks and your own builds, with ready-made presets, every ini setting in a searchable menu, and an option to load it as an ASI plugin.
 
@@ -77,16 +77,18 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 ### A launcher you'll want to use
 
 - **Three layouts**: **Tabs** (the default), Classic+, and **Spotlight** with cover art, banners and full controller support (Xbox, PlayStation and Steam controllers).
+- **Make Spotlight yours**: drag the sections of the game page where you want them, put your games on any side, and keep cards on show for achievements, play activity, time to beat, news, recent changes, screenshots and notes.
 - **RHI overlay**: press Alt + ` in a game for your achievements, screenshots, playtime, notes and mod setup. Nothing is installed into the game.
 - **Display modes**: save a Monitor setup and a TV setup, and switch a game (or every game) between them in one click.
 - **HDR, resolution and display layout switching** when a game starts (for example from Duplicate to just your HDR display), and back when it closes.
-- **Collections**, Steam-style search (type `OptiScaler` or `ReLimiter` to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements, saved colour themes, and interface scaling from 50% to 200%.
-- **Update All**, optional automatic updates, and **backup and restore** that carries your whole setup to a new PC.
+- **Collections**, Steam-style search (type `OptiScaler` or `ReLimiter` to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements, saved colour themes, and sizes from 50% to 200% for all of RHI or each part of it.
+- **Uninstall games from RHI**: RHI takes its mods out and moves what's left of the game folder to the Recycle Bin.
+- **Update All** (point at it to see what it will update), optional automatic updates, and **backup and restore** that carries your whole setup to a new PC.
 - **Keep everything in one folder**: store RHI's settings, logs and downloads in AppData or in a `Data` folder next to `RHI.exe`.
 
 ### Scripts and AI assistants
 
-- **RHI.Cli** (next to `RHI.exe`): list games, install or remove components across your library, swap DLSS, change driver settings, switch display modes and more, from a terminal or a script.
+- **RHI.Cli** (next to `RHI.exe`): list games, install or remove components across your library, swap DLSS, change driver settings, tune games, set up display modes and more, from a terminal or a script.
 - **Built-in MCP server**: `.\RHI.Cli mcp --start` connects RHI to Claude Desktop, Cursor, VS Code or Antigravity. Off by default (Settings › General › RHI.Cli), and only your Windows account can use it. Full reference: [docs/rhi-cli-commands.md](docs/rhi-cli-commands.md).
 
 Everything is covered step by step in the **[Detailed Guide](docs/DETAILED_GUIDE.md)**.
@@ -117,6 +119,7 @@ RHI can be shown in other languages, and **every translation comes from voluntee
 | Deutsch (German) | Complete, machine-translated: corrections from German speakers are very welcome |
 | Français (French) | Nearly complete, by Ilithy |
 | Português (Brasil) (Brazilian Portuguese) | Nearly complete, by Lagarto |
+| Русский (Russian) | Nearly complete, by evstouq |
 | Scots | Complete |
 | 简体中文 (Simplified Chinese) | Nearly complete, by HuaHua-Technophile and Juij |
 
@@ -190,4 +193,4 @@ RHI installs other people's work. All credit goes to their authors.
 
 </details>
 
-Shader packs are the work of their respective authors; each pack links to its source in the shader picker. RHI's database of RenoDX mods was made by Scrungus. Game data comes from [PCGamingWiki](https://www.pcgamingwiki.com) and the [HDR Gaming Database](https://github.com/KoKlusz/HDR-Gaming-Database), and extra artwork from [SteamGridDB](https://www.steamgriddb.com).
+Shader packs are the work of their respective authors; each pack links to its source in the shader picker. RHI's database of RenoDX mods was made by Scrungus. Game data comes from [PCGamingWiki](https://www.pcgamingwiki.com) and the [HDR Gaming Database](https://github.com/KoKlusz/HDR-Gaming-Database), time to beat from [IGDB](https://www.igdb.com), and extra artwork from [SteamGridDB](https://www.steamgriddb.com).

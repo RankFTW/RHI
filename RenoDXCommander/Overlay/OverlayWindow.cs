@@ -156,6 +156,9 @@ internal sealed partial class OverlayWindow : Window
         _game = game;
         _openCount++;
         _gameStart = null;
+        // Closed from the Ultra+ settings last time: its content is still in the window (see ExitUltraPlus)
+        bool swapped = !ReferenceEquals(Content, _dashRoot);
+        if (swapped) Content = _dashRoot;
         try { _gameStart = System.Diagnostics.Process.GetProcessById(game.ProcessId).StartTime; }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
@@ -192,6 +195,8 @@ internal sealed partial class OverlayWindow : Window
             if (!OverlayNative.SetForegroundWindow(_hwnd)) CrashReporter.Log("[OverlayWindow.Open] Windows refused to bring the overlay to the front");
         }
         _backButton.Focus(FocusState.Programmatic);
+        if (swapped) // content just put back isn't loaded yet, so the focus above may not have taken
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (IsOpen && !_upMode) _backButton.Focus(FocusState.Programmatic); });
         _timer.Start();
         // Optional: freeze the game so it doesn't react to the controller (Settings › RHI overlay, off by default)
         if (_settings().RhiOverlayPauseGame && card != null) GamePauser.Pause(game.ProcessId);

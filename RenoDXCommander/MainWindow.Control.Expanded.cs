@@ -180,14 +180,16 @@ public sealed partial class MainWindow
         try
         {
             CrashReporter.Log($"[MainWindow.Control] {label} ({targets.Count} game(s))");
-            await ViewModel.UpdateAllReShadeAsync(targets);
-            await ViewModel.UpdateAllRenoDxAsync(targets);
-            await ViewModel.UpdateAllLumaAsync(targets);
-            await ViewModel.UpdateAllUlAsync(targets);
-            await ViewModel.UpdateAllDcAsync(targets);
-            await ViewModel.UpdateAllOsAsync(targets);
-            await ViewModel.UpdateAllDxvkAsync(targets);
-            await ViewModel.UpdateAllRefAsync(targets);
+            // Like the Update All button: not what's off under Settings > Components to check
+            var s = ViewModel.Settings;
+            if (!s.GlobalSkipRsUpdates) await ViewModel.UpdateAllReShadeAsync(targets);
+            if (!s.GlobalSkipRdxUpdates) await ViewModel.UpdateAllRenoDxAsync(targets);
+            if (!s.GlobalSkipLumaUpdates) await ViewModel.UpdateAllLumaAsync(targets);
+            if (!s.GlobalSkipUlUpdates) await ViewModel.UpdateAllUlAsync(targets);
+            if (!s.GlobalSkipDcUpdates) await ViewModel.UpdateAllDcAsync(targets);
+            if (!s.GlobalSkipOsUpdates) await ViewModel.UpdateAllOsAsync(targets);
+            if (!s.GlobalSkipDxvkUpdates) await ViewModel.UpdateAllDxvkAsync(targets);
+            if (!s.GlobalSkipRefUpdates) await ViewModel.UpdateAllRefAsync(targets);
             await ViewModel.UpdateAllDofFixAsync(targets);
             if (all) await ViewModel.UpdateAllGyro4AllAsync();
             await FlushDispatcherAsync();
@@ -1186,6 +1188,9 @@ public sealed partial class MainWindow
             },
             ["selectedShaderPackCount"] = s.SelectedShaderPacks?.Count ?? 0,
             ["reshadeStartupBanner"] = s.RsHideStartupBanner ? "hidden" : "shown",
+            // Settings > Components to check: update checks, Update All and automatic updates, for every game
+            ["checkDxvkUpdates"] = !s.GlobalSkipDxvkUpdates,
+            ["checkLumaUpdates"] = !s.GlobalSkipLumaUpdates,
             // NVIDIA global Background Application Max Frame Rate (0 = Off); null when NVAPI isn't available.
             ["globalBackgroundFpsLimit"] = globalBgFps,
         });
@@ -1196,7 +1201,7 @@ public sealed partial class MainWindow
         var opts = request.Options;
         if (opts == null || opts.Count == 0)
             return ControlReply.Fail(ControlErrorCodes.Usage,
-                "Specify at least one setting: --language, --beta, --driver-branch, --default-dlss-sr, --default-dlss-rr, --default-dlss-fg, --default-sr-preset, --default-rr-preset, --default-fg-preset, --default-sr-scale, --default-rr-scale, --global-bg-fps, --reshade-banner, --restart.");
+                "Specify at least one setting: --language, --beta, --driver-branch, --default-dlss-sr, --default-dlss-rr, --default-dlss-fg, --default-sr-preset, --default-rr-preset, --default-fg-preset, --default-sr-scale, --default-rr-scale, --global-bg-fps, --reshade-banner, --check-dxvk, --check-luma, --restart.");
 
         var s = ViewModel.Settings;
         var updated = new JsonObject();
@@ -1208,6 +1213,20 @@ public sealed partial class MainWindow
             if (!ControlCommands.TryParseStartupBanner(bannerRaw, out var hide))
                 return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --reshade-banner '{bannerRaw}'. Use shown or hidden.");
             hideBanner = hide;
+        }
+
+        bool? checkDxvk = null, checkLuma = null;
+        if (opts.TryGetValue("check-dxvk", out var checkDxvkRaw))
+        {
+            if (!ControlCommands.TryParseOnOff(checkDxvkRaw, out var on))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --check-dxvk '{checkDxvkRaw}'. Use on or off.");
+            checkDxvk = on;
+        }
+        if (opts.TryGetValue("check-luma", out var checkLumaRaw))
+        {
+            if (!ControlCommands.TryParseOnOff(checkLumaRaw, out var on))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --check-luma '{checkLumaRaw}'. Use on or off.");
+            checkLuma = on;
         }
 
         if (opts.TryGetValue("global-bg-fps", out var gBgRaw))
@@ -1320,6 +1339,15 @@ public sealed partial class MainWindow
             s.RsHideStartupBanner = hidden;
             updated["reshadeStartupBanner"] = hidden ? "hidden" : "shown";
             CrashReporter.Log($"[MainWindow.Control.SettingsSet] ReShade startup banner → {(hidden ? "hidden" : "shown")}");
+        }
+
+        if (checkDxvk is { } dxvkOn) { s.GlobalSkipDxvkUpdates = !dxvkOn; updated["checkDxvkUpdates"] = dxvkOn; }
+        if (checkLuma is { } lumaOn) { s.GlobalSkipLumaUpdates = !lumaOn; updated["checkLumaUpdates"] = lumaOn; }
+        if (checkDxvk != null || checkLuma != null)
+        {
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] Components to check: DXVK={!s.GlobalSkipDxvkUpdates}, Luma={!s.GlobalSkipLumaUpdates}");
+            ViewModel.NotifyUpdateButtonChanged();
+            _settingsHandler.RefreshGlobalUpdateSummary();
         }
 
         ViewModel.SaveSettingsPublic();

@@ -143,6 +143,7 @@ public partial class MainViewModel
             skipRdx: _settingsViewModel.GlobalSkipRdxUpdates,
             skipRs: _settingsViewModel.GlobalSkipRsUpdates,
             skipRef: _settingsViewModel.GlobalSkipRefUpdates,
+            skipLuma: _settingsViewModel.GlobalSkipLumaUpdates,
             vulkanChannelResolver: (gameName, store) => GetReShadeChannelOverride(gameName, store ?? ""));
 
         // ── Rate-limit guard: if earlier checks triggered 403, skip remaining API calls ──
@@ -683,7 +684,7 @@ public partial class MainViewModel
             CheckDcAsync(),
             CheckOptiScalerAsync(),
             _settingsViewModel.GlobalSkipOsUpdates ? Task.CompletedTask : CheckGameFolderComponentsAsync(),
-            CheckDxvkAsync(),
+            _settingsViewModel.GlobalSkipDxvkUpdates ? Task.CompletedTask : CheckDxvkAsync(),
             CheckNexusAsync(),
             CheckEmulatorAsync(),
             CheckDofFixAsync()).ConfigureAwait(false);
@@ -706,6 +707,7 @@ public partial class MainViewModel
     /// </summary>
     private async Task CheckLumaNexusUpdatesAsync(IReadOnlyList<GameCardViewModel> cards)
     {
+        if (_settingsViewModel.GlobalSkipLumaUpdates) return;
         try
         {
             var installed = cards

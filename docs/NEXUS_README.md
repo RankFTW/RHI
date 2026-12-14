@@ -18,7 +18,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [*][b]HDR in a minute.[/b] Pick a game and click Install on its HDR mod. RHI finds the right RenoDX or Luma mod, installs ReShade first under the right name and keeps both updated
 [*][b]One-click Tune.[/b] The Tune button sets a game up from a preset (ReShade, HDR mod, frame limiter, newest DLSS and its presets, driver settings), and Untune takes back only what it added
 [*][b]No more tool juggling.[/b] It replaces the ReShade installer, DLSS Swapper, NVIDIA Profile Inspector and a folder of downloaded mods
-[*][b]Safe to try.[/b] RHI backs up what it replaces, warns before touching another tool's files, and removes cleanly
+[*][b]Safe to try.[/b] RHI backs up what it replaces, warns before touching another tool's files, and removes cleanly. [b]Safe mode[/b] starts a game without its mods, to see if one of them is causing a problem
 [*][b]Per-game control.[/b] Every setting can be set once for all games and changed for any one of them
 [*][b]Always current.[/b] New game support and fixes arrive without waiting for an app update
 [/list]
@@ -42,8 +42,8 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [list]
 [*]The right DLL name for every game's graphics API, or your own
 [*]Stable, Nightly, Legacy, No Addons or your own build, per game. Vulkan games handled too
-[*][b]80 shader packs[/b], each with a Details link to its source, an addon manager and ReShade presets, for all games or just one. Save shader selections as profiles and share them
-[*]Your hotkeys, screenshot folder and peak brightness written to every game
+[*][b]80 shader packs[/b], each with a Details link to its source, an addon manager and ReShade presets: the same for all games, extras for one game, or a different set. Save shader selections as profiles and share them
+[*]Your hotkeys, screenshot folder and peak brightness written to every game, or your own ready-made ReShade.ini put in with a click
 [/list]
 
 [line]
@@ -64,7 +64,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 
 [list]
 [*][b]Multi Frame Generation[/b] (2x to 6x, fixed or dynamic) on RTX 50
-[*][b]HSF[/b] and [b]RTX Encore[/b]: frame generation in games that don't have it
+[*][b]HSF[/b] and [b]RTX Encore[/b]: frame generation on RTX cards in games that don't have it
 [*][b]Universal MFG Unlocker, MFG Unlock, 20/30 FG Unlock and DLSS Enabler[/b]: multi frame generation on RTX 20, 30 and 40, and on AMD and Intel cards
 [*][b]OptiScaler[/b]: Stable, Nightly, Neural Rendering forks and your own builds, with ready-made presets, every ini setting in a searchable menu, and an option to load it as an ASI plugin
 [/list]
@@ -108,13 +108,15 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 
 [list]
 [*][b]Three layouts[/b]: Tabs (the default), Classic+, and Spotlight with cover art, banners and full controller support (Xbox, PlayStation and Steam controllers)
+[*][b]Make Spotlight yours[/b]: drag the sections of the game page where you want them, put your games on any side, and keep cards on show for achievements, play activity, time to beat, news, recent changes, screenshots and notes
 [*][b]RHI overlay[/b]: press Alt + ` in a game for your achievements, screenshots, playtime, notes and mod setup. Nothing is installed into the game
 [*][b]Display modes[/b]: save a Monitor setup and a TV setup, and switch a game (or every game) between them in one click
 [*][b]HDR, resolution and display layout switching[/b] when a game starts (for example from Duplicate to just your HDR display), and back when it closes
-[*][b]Collections[/b], Steam-style search (type OptiScaler or ReLimiter to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements, saved colour themes, and interface scaling from 50% to 200%
-[*][b]Update All[/b], optional automatic updates, and [b]backup and restore[/b] that carries your whole setup to a new PC
+[*][b]Collections[/b], Steam-style search (type OptiScaler or ReLimiter to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements, saved colour themes, and sizes from 50% to 200% for all of RHI or each part of it
+[*][b]Uninstall games from RHI[/b]: RHI takes its mods out and moves what's left of the game folder to the Recycle Bin
+[*][b]Update All[/b] (point at it to see what it will update), optional automatic updates, and [b]backup and restore[/b] that carries your whole setup to a new PC
 [*][b]Keep everything in one folder[/b]: store RHI's settings, logs and downloads in AppData or in a Data folder next to RHI.exe
-[*][b]Languages[/b]: English, German, French, Brazilian Portuguese, Scots and Simplified Chinese, with more translated by the community
+[*][b]Languages[/b]: English, German, French, Brazilian Portuguese, Russian, Scots and Simplified Chinese, with more translated by the community
 [/list]
 
 [line]
@@ -122,7 +124,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [size=5][b]Scripts and AI Assistants[/b][/size]
 
 [list]
-[*][b]RHI.Cli[/b] (next to RHI.exe): list games, install or remove components across your library, swap DLSS, change driver settings, switch display modes and more, from a terminal or a script
+[*][b]RHI.Cli[/b] (next to RHI.exe): list games, install or remove components across your library, swap DLSS, change driver settings, tune games, set up display modes and more, from a terminal or a script
 [*][b]Built-in MCP server[/b]: [font=Courier New].\RHI.Cli mcp --start[/font] connects RHI to Claude Desktop, Cursor, VS Code or Antigravity. Off by default (Settings › General › RHI.Cli), and only your Windows account can use it. Full reference: [url=https://github.com/RankFTW/RHI/blob/main/docs/rhi-cli-commands.md]RHI.Cli commands[/url]
 [/list]
 

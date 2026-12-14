@@ -264,7 +264,7 @@ public partial class GameCardViewModel
                                                       || (DcStatus == GameStatus.UpdateAvailable && !ExcludeFromUpdateAllDc)
                                                       || (OsStatus == GameStatus.UpdateAvailable && !ExcludeFromUpdateAllOs)
                                                       || (DxvkStatus == GameStatus.UpdateAvailable && !ExcludeFromUpdateAllDxvk)
-                                                      || (LumaStatus == GameStatus.UpdateAvailable)
+                                                      || (LumaStatus == GameStatus.UpdateAvailable && !ExcludeFromUpdateAllLuma)
                                                       || (RefStatus == GameStatus.UpdateAvailable && !ExcludeFromUpdateAllRef)
                                                       || (DofFixStatus == GameStatus.UpdateAvailable && !ExcludeFromUpdateAllDofFix))
                                                       ? Visibility.Visible : Visibility.Collapsed;

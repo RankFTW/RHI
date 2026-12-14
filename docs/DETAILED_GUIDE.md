@@ -1,6 +1,6 @@
 # RHI — Detailed Guide
 
-This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.6.6. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
+This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.6.10. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
 
 > **Single-player only.** ReShade with addon support, OptiScaler, frame generation mods and DLSS/Streamline changes can trigger anti-cheat in online games. Uninstall them before playing multiplayer.
 
@@ -14,16 +14,16 @@ This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9
 - [Requirements](#requirements) · [Installing RHI](#installing-rhi) · [First launch](#first-launch) · [Add a GitHub token](#add-a-github-token-recommended) · [Your first game, step by step](#your-first-game-step-by-step)
 
 **[Part 2: Finding your way around](#part-2-finding-your-way-around)**
-- [Layouts](#layouts) · [Top bar](#top-bar) · [Game list and search](#game-list-and-search) · [The game page](#the-game-page) · [Game settings ⚙](#game-settings-) · [Spotlight](#spotlight-layout) · [Collections](#game-collections) · [Controller](#controller-support) · [Colours and sizes](#colours-and-sizes) · [Language](#language) · [Status bar](#status-bar) · [Back, Forward and keyboard](#back-forward-and-keyboard)
+- [Layouts](#layouts) · [Top bar](#top-bar) · [Game list and search](#game-list-and-search) · [The game page](#the-game-page) · [Game settings ⚙](#game-settings-) · [Spotlight](#spotlight-layout) · [Edit the layout](#edit-the-layout) · [Collections](#game-collections) · [Controller](#controller-support) · [Colours and sizes](#colours-and-sizes) · [Language](#language) · [Status bar](#status-bar) · [Back, Forward and keyboard](#back-forward-and-keyboard)
 
 **[Part 3: Your game library](#part-3-your-game-library)**
-- [Supported stores](#supported-stores) · [Engine and graphics API detection](#engine-detection) · [Adding games](#adding-a-game-manually) · [Custom game folders](#custom-game-folders) · [Removing, renaming, hiding](#removing-a-game-from-rhi) · [Moving a game](#when-a-game-moves)
+- [Supported stores](#supported-stores) · [Engine and graphics API detection](#engine-detection) · [Adding games](#adding-a-game-manually) · [Custom game folders](#custom-game-folders) · [Removing a game from RHI](#removing-a-game-from-rhi) · [Uninstalling a game](#uninstalling-a-game) · [Renaming and hiding](#renaming-hiding-and-favourites) · [Moving a game](#when-a-game-moves) · [Fully refresh one game](#fully-refresh-one-game)
 
 **[Part 4: ReShade and HDR mods](#part-4-reshade-and-hdr-mods)**
 - [Tune presets](#tune-presets) · [Components](#components) · [Anti-cheat and VAC](#anti-cheat-and-vac-warnings) · [ReShade](#reshade) · [RenoDX](#renodx) · [RTX HDR and Auto HDR](#rtx-hdr-and-auto-hdr) · [Luma Framework](#luma-framework) · [RE Framework](#re-framework) · [DOF Fix](#dof-fix) · [Frame limiters](#frame-limiters)
 
 **[Part 5: Shaders, addons and presets](#part-5-shaders-addons-and-presets)**
-- [Shader packs](#shader-packs) · [ReShade addons](#reshade-addons) · [ReShade presets](#reshade-presets)
+- [Shader packs](#shader-packs) · [ReShade addons](#reshade-addons) · [ReShade presets](#reshade-presets) · [Your own ReShade.ini files](#your-own-reshadeini-files)
 
 **[Part 6: DLSS and NVIDIA settings](#part-6-dlss-and-nvidia-settings)**
 - [DLSS / Streamline](#dlss--streamline) · [Neural Rendering (DLSS 5)](#neural-rendering-dlss-5) · [Driver Settings](#driver-settings) · [Driver updates](#nvidia-driver-updates) · [Multi Frame Generation](#multi-frame-generation-rtx-50-series)
@@ -35,7 +35,7 @@ This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9
 - [URTI](#urti-ray-traced-reflections) · [FrameWarp](#framewarp-reprojection) · [CRCGI](#crcgi-global-illumination)
 
 **[Part 9: Playing your games](#part-9-playing-your-games)**
-- [Launching](#launching-games) · [HDR and resolution switching](#hdr-auto-toggle) · [Display layout](#display-layout-on-launch) · [Display modes](#display-modes-monitor--tv) · [RHI overlay](#rhi-overlay) · [Screenshots](#screenshots) · [Achievements](#achievements) · [Tray and jump list](#system-tray-and-jump-list)
+- [Launching](#launching-games) · [Safe mode](#safe-mode-no-mods) · [HDR and resolution switching](#hdr-auto-toggle) · [Display layout](#display-layout-on-launch) · [Display modes](#display-modes-monitor--tv) · [RHI overlay](#rhi-overlay) · [Screenshots](#screenshots) · [Achievements](#achievements) · [Tray and jump list](#system-tray-and-jump-list)
 
 **[Part 10: The Settings page](#part-10-the-settings-page)**
 
@@ -135,13 +135,13 @@ Settings, About and Quick Start open as full pages. Click the **Settings** cog a
 | Item | What it does |
 |---|---|
 | **RHI** logo | Goes back to your games from Settings, About or Quick Start. |
-| **Available Mods** | A searchable list of every supported game with **RenoDX**, **Luma** and **Ultra+** columns. ✓ = complete, 🔨 = in progress, ✗ = none. Click a tick to open that mod's page. Type `RenoDX`, `Luma` or `Ultra+` at the start of the search to show only that type (for example `luma dead`). A green **New** badge appears when new mods have arrived since you last looked. |
+| **Available Mods** | A searchable list of every supported game with **RenoDX**, **Luma** and **Ultra+** columns. ✓ = complete, 🔨 = in progress, ✗ = none. Click a tick to download that mod's file, or open its page when there's no direct download. The **RenoDX Mods**, **Luma Mods** and **Ultra+ Mods** counts at the top open each list's web page. Type `RenoDX`, `Luma` or `Ultra+` at the start of the search to show only that type (for example `luma dead`). A green **New** badge appears when new mods have arrived since you last looked. |
 | **Shaders & Addons** | **Global Shaders** (the shader pack picker) and **Global Addons** (the addon picker). |
 | **ZeroHook** | Opens [ZeroHook](#zerohook-and-ultra-mod-manager), downloading it first if needed. Hide it in Settings → Tools & Maintenance → **ZeroHook**. |
 | **Ultra+ Mod Manager** | Opens the Ultra+ team's own mod manager, or offers to download and install it. |
 | **Checked … ago** | When RHI last checked for updates. |
 | Refresh button | Rescans your library, fully rescans the selected game, fetches the latest mod information and checks for component updates. Shift + click it to [fully refresh only the selected game](#fully-refresh-one-game). |
-| **Update All** | Updates installed components across your library, with a count of the games that have updates. Shows **All up to date** when there's nothing to do. See [Update All](#update-all). |
+| **Update All** | Updates installed components across your library, with a count of the games that have updates. Point at it to see each game and its updates. Shows **All up to date** when there's nothing to do. See [Update All](#update-all). |
 | **Classic+ \| Tabs \| Spotlight** | Switches layout. |
 | **Help** | Quick Start, Guide, Discord · RenoDX Wiki, Luma Wiki, RHI GitHub, ReLimiter GitHub · Patch notes, Message of the day, Update log, About, Donate ("Support the Mod Authors": the authors whose work RHI installs, with Ko-fi and Patreon buttons). |
 | Settings cog | Opens the [Settings page](#part-10-the-settings-page). Click it again to go back. |
@@ -162,7 +162,7 @@ The list on the left is used by Classic+ and Tabs. Spotlight shows the same game
   - Small typos are fine: `resident eviaa` still finds Resident Evil.
   - Stores, engines and APIs match whole words only: type `steam`, `unreal`, `dx12` or `vulkan` to list those games. Keywords such as `DLSS`, `Frame Generation`, `32-bit`, `UW Fix` and `Ultra+` work too.
   - **Installed components and extras**: type `OptiScaler`, `ReLimiter`, `RenoDX`, `Luma`, `DOF Fix`, `ReShade`, `Display Commander`, `RE Framework`, `DXVK`, `Gyro4All`, `Neural Rendering` (or `DLSS 5`), `MFG Unlock`, `Universal MFG`, `BFI`, `RTX Encore`, `DLSS Enabler`, `dgVoodoo2`, `20/30 FG`, `ASI Loader` or `Tuned` to list the games that have it installed. Save it as a filter (below) if you use it often.
-- **Sort** (the button beside the search box, in every layout): **A-Z**, **Last played** (when you last played the game from Steam, launched it from RHI, or RHI counted its playtime) or **Platform** (grouped by store). A search still shows the best match first.
+- **Sort** (the button beside the search box, in every layout): **A-Z**, **Last played** (when you last played the game from Steam, launched it from RHI, or RHI counted its playtime) or **Platform** (grouped by store). A search still shows the best match first. In Spotlight, **Last played** adds headings: **Played today**, **this week** (the last 7 days), **this month** (the last 30 days), **earlier** and **Never played**. Games from other stores that you haven't launched from RHI can show as never played, because only Steam tells RHI when you played.
 - **+** buttons next to the search box:
   - The green **+** adds a game by hand (see [Adding a game manually](#adding-a-game-manually)).
   - A second **+** appears while you're searching: it saves the search as a named chip under Filters. Click the chip to toggle it; right-click it to delete it.
@@ -180,6 +180,7 @@ The list on the left is used by Classic+ and Tabs. Spotlight shows the same game
   - **Artwork** (Spotlight only)
   - **Discussion / Instructions** and **View Notes** (when the mod has them)
   - **Create Desktop Shortcut**
+  - **Launch in safe mode (no mods)** ([what it does](#safe-mode-no-mods))
   - **Uninstall game…** ([what it does](#uninstalling-a-game))
 - **Select several games** with Ctrl or Shift click (Classic+ and Tabs), then right-click to add them all to a collection or remove them from one.
 
@@ -239,7 +240,7 @@ The cog beside a game's name, in every layout. It holds settings that apply to t
 | **Controller** | **Gyro4All** | Install, update or remove [Gyro4All](#gyro4all-controller-gyro-aiming) and pick its DLL name. |
 | **Overlay and display** | **RHI overlay** | Turns the [RHI overlay](#rhi-overlay) off for this game. Its hotkey then goes to the game. |
 | | **Display modes** | **Choose...** opens this game's [display mode](#display-modes-monitor--tv) settings. |
-| **Reset** | **Reset this game's settings** | Click **Reset** twice. Resets the name, bitness, Graphics API, ReShade channel, shaders and addons, DLL names, launch options, Update All choices, DXVK, DLSS presets and display mode, and turns the overlay back on. The HDR and RES buttons and your screenshot folder aren't affected. |
+| **Reset** | **Reset this game's settings** | Click **Reset** twice. Resets the name, bitness, Graphics API, ReShade channel, shaders and addons, DLL names, launch options, Update All choices, DXVK, DLSS and Neural Rendering presets and display mode, sets the HDR and RES buttons back to what Settings says, and turns the overlay back on. Vulkan games share one ReShade, so resetting the ReShade channel of one changes it for all of them. Your screenshot folder isn't affected. |
 
 ## Spotlight layout
 
@@ -378,7 +379,7 @@ You can also size each part on its own with the mouse: hold **Ctrl** and turn th
 
 ## Language
 
-RHI can be shown in **English**, **Deutsch** (German), **Français** (French), **Português (Brasil)** (Brazilian Portuguese), **Scots** and **简体中文** (Simplified Chinese). Pick one in Settings → General → **Language and appearance**, or on the first-run screen; RHI restarts once. If you've never picked one, RHI follows your Windows language.
+RHI can be shown in **English**, **Deutsch** (German), **Français** (French), **Português (Brasil)** (Brazilian Portuguese), **Русский** (Russian), **Scots** and **简体中文** (Simplified Chinese). Pick one in Settings → General → **Language and appearance**, or on the first-run screen; RHI restarts once. If you've never picked one, RHI follows your Windows language.
 
 - Switching language never changes how your games are set up.
 - Game and mod names, the FAQ, logs, Copy Report and text from RHI's online data stay in English, and anything not translated yet shows in English.
@@ -490,10 +491,6 @@ Right-click a game and choose **Uninstall game…** to uninstall the game itself
 - After either, RHI offers to move the game's mods, settings and presets to the new folder. When RHI corrects a folder itself, it moves them automatically. Nothing is moved while the game is running.
 - **Game Pass games** installed to an Xbox games folder (the Xbox app's default) use that folder, which doesn't change when the game updates, so installed mods stay recognised. RHI can't write inside `C:\Program Files\WindowsApps\`.
 
----
-
-# Part 4: ReShade and HDR mods
-
 ## Fully refresh one game
 
 When only one game looks wrong (a component shown as installed that isn't, or the wrong engine, graphics API or DLSS files), select it, hold **Shift** and click the Refresh button. After you confirm, RHI:
@@ -504,6 +501,10 @@ When only one game looks wrong (a component shown as installed that isn't, or th
 - puts back any of the game's shaders and addons that are missing.
 
 Nothing is uninstalled, the game's settings and mods are kept, and your other games aren't touched. The bottom bar then says what changed. Close the game first if it's running.
+
+---
+
+# Part 4: ReShade and HDR mods
 
 ## Tune presets
 
@@ -738,11 +739,11 @@ Changes take effect the next time the game starts.
 
 The version shows as **Build N**. A Luma mod installed by dropping an archive can't be reinstalled automatically: drop the archive onto the window again.
 
-**Luma ⚙** (Unreal Engine games): **HDR on First Boot** (Default / Off / On) and **TAA Settings** (Off / On).
+**Luma ⚙**: **Update All** (Include or Exclude). Unreal Engine games also have **HDR on First Boot** (Default / Off / On) and **TAA Settings** (Off / On).
 
 **Luma's standalone builds**: Luma's newer builds are the game's `dxgi.dll` themselves and load ReShade from beside them. RHI recognises them by itself (from the Luma row or a dropped archive), keeps the game's own `dxgi.dll` as a backup, and puts ReShade beside it as `ReShade64.dll` (`ReShade32.dll` in 32-bit games). In those games OptiScaler, DXVK, Display Commander, the Extras and Custom DLLs don't take `dxgi.dll`. RenoDX may not work alongside them, because Luma does the HDR itself: RHI leaves RenoDX installed but turns its row amber and says why.
 
-**Luma with RenoDX**: normally a game uses one or the other. Generic Luma games, and games RHI's manifest marks as compatible, can have both.
+**Luma with RenoDX**: RHI lets you install both in the same game. Most games only need one of them; check the mod's **Info** if you're not sure.
 
 **Uninstalling** removes Luma's files, restores the original `nvngx_dlss.dll`, and removes the launch argument and Engine.ini keys it added. ReShade and your own shaders stay.
 
@@ -1229,7 +1230,7 @@ Uninstalling removes everything OptiScaler installed and restores the originals,
 
 [HSF](https://github.com/Capt-Hunter/HSF) (Hunter's Sloppy Frames, by Capt-Hunter) is a ReShade addon that adds DLSS frame generation, up to 6x, to games that don't have it.
 
-- **Needs**: an RTX 20 or newer card (HSF unlocks RTX 20, 30 and 40 by itself, experimental), ReShade with addon support, and a DirectX 9, 11, 12 or Vulkan game (Vulkan: 64-bit only). Not for OpenGL, games with DXVK installed, or games with online anti-cheat.
+- **Needs**: an RTX 20 or newer card (HSF unlocks RTX 20, 30 and 40 by itself, which is experimental; if you add Universal MFG Unlocker, HSF leaves it to that), ReShade with addon support, and a DirectX 9, 11, 12 or Vulkan game (Vulkan: 64-bit only). Not for OpenGL, games with DXVK installed, or games with online anti-cheat.
 
 **Install and use**
 
@@ -1405,7 +1406,7 @@ On NVIDIA cards its ⚙ can also add **NVIDIA Latewarp** (Reflex 2 Frame Warp).
 3. **Steam**: through Steam, so its overlay and playtime tracking work.
 4. **Epic**: through the Epic Games Launcher. When you've set launch arguments or a launch exe, RHI starts the launcher in the background first, then the game's exe.
 5. **Xbox / Game Pass**: through the app's Windows entry.
-6. Otherwise, the largest `.exe` in the game folder (ignoring uninstallers, crash reporters and launchers).
+6. Otherwise, the largest `.exe` in the game folder (ignoring uninstallers, anti-cheat installers, crash reporters, launchers and other helper programs).
 
 While the game is running, its row is green.
 
@@ -1578,7 +1579,7 @@ The Settings page is one scrolling page with ten sections: General, Accounts & D
 | **Check for updates** | Checks every component and the app straight away. The panel above it shows when the next automatic check runs and when the last one ran. |
 | **Background checks** | **On** (default): checks after startup, then every hour with a [GitHub token](#add-a-github-token-recommended), or every 4 hours without one. **Minimal**: only refreshes RHI's data automatically; components are checked when you click Refresh, Update All or Check for updates. |
 | **Get beta updates** | Off by default. Gets test builds of the next version early. You move to the full release when it's out, and turning it off never downgrades you. While you're on a beta, **Back to stable** below it downloads and installs the latest stable release. |
-| **Components to check** | **Choose** picks which components Update All and update checks cover for every game: ReShade, RenoDX, ReLimiter, Display Commander, OptiScaler, RE Framework. |
+| **Components to check** | **Choose** picks which components Update All and update checks cover for every game: ReShade, RenoDX, ReLimiter, Display Commander, OptiScaler, RE Framework, DXVK, Luma. |
 | **Automatic updates → Components** | Off by default. On: component updates are installed in the background. Games that are running are updated after they close. |
 
 RHI's own updates are never installed without asking.
@@ -1695,7 +1696,7 @@ Defaults for each component. Each game's ⚙ overrides these.
 - **Custom DLLs**: opens your custom DLL folder. See [Custom DLLs](#custom-dlls).
 - **Backup and restore**: see [Backup and restore](#backup-and-restore).
 - **Deploy to many games**: deploy `ReShade.ini`, `relimiter.ini`, `DisplayCommander.ini` or `OptiScaler.ini` to many games at once, or a **ReShade preset**.
-- **Folders and logs**: **RHI data**, **Downloads**, **Custom**, **Logs**, **Copy logs** (zips your logs and copies them to the clipboard to paste into Discord; logs hide your Windows username and account IDs) and **Export game data** (zips your library's detection data for sharing).
+- **Folders and logs**: **RHI data**, **Downloads**, **Custom**, **Logs**, **Copy logs** (zips your logs and copies them to the clipboard to paste into Discord; logs and crash reports hide your Windows user name and account IDs) and **Export game data** (zips your library's detection data for sharing).
 - **Troubleshooting**:
   - **Full refresh**: clears RHI's caches and rescans everything from scratch. Use it when something looks out of date. If it's only one game, [refresh just that one](#fully-refresh-one-game) instead.
   - **Purge staging files**: deletes cached downloads to free space. They download again when needed.
@@ -1708,9 +1709,11 @@ Defaults for each component. Each game's ⚙ overrides these.
 
 **Update All** on the top bar updates installed components across your library, in this order: ReShade, RenoDX, ReLimiter, Display Commander, OptiScaler, RE Framework, DXVK, Luma and DOF Fix.
 
+**See what it will do**: point at the button to see each game and its updates. If some updates can't be installed, RHI lists them when it's done, with the reason when it knows it.
+
 **Leave something out**
 
-- For every game: Settings → General → **Components to check** → **Choose**.
+- For every game: Settings → General → **Components to check** → **Choose**. RHI then stops checking that component too, and automatic updates leave it alone.
 - For one game: the component's ⚙ → **Update All** → **Exclude**.
 
 **Always skipped**: hidden games, Legacy and Custom ReShade, a ReLimiter version you picked, pinned OptiScaler builds and releases, custom OptiScaler builds, and files that belong to another tool.
@@ -1738,8 +1741,9 @@ DXVK and Universal MFG Unlocker download only when a game uses them or you insta
 RHI checks for a new version at startup, at each background check, on **Check for updates**, and when you click the version number.
 
 1. When an update is found, click **Update Now** (or **Later**).
-2. A small progress window shows while it installs. Windows asks for permission unless Admin Mode is on.
-3. RHI reopens and shows What's New. Your install folder and shortcuts stay as they were.
+2. RHI downloads it and checks that it's exactly the file published on GitHub (SHA-256). If it isn't, or that can't be checked, nothing is installed and RHI tells you why.
+3. A small progress window shows while it installs. Windows asks for permission unless Admin Mode is on.
+4. RHI reopens and shows What's New. Your install folder and shortcuts stay as they were.
 
 **Beta updates**: turn on **Get beta updates** in Settings → General → Updates to get test builds early. **Back to stable** (shown while you're on a beta) installs the latest stable release.
 
@@ -1772,7 +1776,7 @@ Reformatting or moving to a new PC? RHI can bring everything with it.
 | Which components were installed in each game: ReShade, DXVK, RE Framework, RenoDX, Luma, ReLimiter, Display Commander, DOF Fix, OptiScaler | Extras such as HSF, RTX Encore and the MFG unlockers, and DLSS / Streamline swaps: set them up again from each game's page (their settings are kept) |
 | Each game's settings files (ReShade, ReLimiter, Display Commander, OptiScaler, HSF, DXVK) and its ReShade preset | |
 | Your NVIDIA driver settings | |
-| Game notes, playtime and collections | |
+| Game notes, playtime, play activity and collections | The **Recent changes** history |
 
 Settings replaced by a restore are kept in `%LOCALAPPDATA%\RHI\Backups\`.
 
@@ -1867,7 +1871,7 @@ Two separate tools that work on your whole PC rather than one game. Both are on 
 2. Open a terminal in RHI's folder and run, for example, `.\RHI.Cli list` or `.\RHI.Cli status "Cyberpunk 2077"`. In Admin Mode, use an elevated terminal.
 3. Add `--start` to start RHI minimised if it isn't running.
 
-It can list, inspect or add games; install, update or remove components and Extras (in one game or in bulk across your library); launch games; swap DLSS versions and presets; change NVIDIA driver settings; manage shader packs; switch display modes; make diagnostic reports; and change settings. Only your Windows account (and elevated terminals in Admin Mode) can use it.
+It can list, inspect or add games; install, update or remove components and Extras (in one game or in bulk across your library); launch games; swap DLSS versions and presets; change NVIDIA driver settings; manage shader packs and per-game shaders and addons; tune games; create and switch display modes; launch a game in safe mode; uninstall games; read a game's play activity, news and recent changes; make diagnostic reports; and change settings. Only your Windows account (and elevated terminals in Admin Mode) can use it.
 
 **MCP server**: run `.\RHI.Cli mcp --start` to connect RHI as a native MCP server in Claude Desktop, Cursor, VS Code or Antigravity, so an AI assistant can set up your games for you.
 
@@ -1886,6 +1890,7 @@ RHI downloads a few files from its GitHub repository so fixes reach everyone wit
 - **OptiScaler presets**: the ready-made presets in the OptiScaler ⚙.
 - **PCGamingWiki data**: engine, API and config information for more than 55,000 games.
 - **Message of the day**: shown once per new message, and again from the **MOTD** button or Help → Message of the day.
+- **Time to beat**: how long games take, for Spotlight's Time to beat card. Only downloaded while the card is on.
 - **Languages**: new translations and fixes to existing ones.
 
 ## Data storage and logs
@@ -1898,6 +1903,8 @@ Everything RHI stores is in `%LOCALAPPDATA%\RHI\`, or in the `Data` folder next 
 | `game_library.json` | Detected, manual, hidden and favourite games |
 | `installed.json`, `aux_installed.json`, `luma_installed.json`, `reframework_installed.json`, `dxvk_installed.json` | What RHI installed where |
 | `game_journal.json` | Your game notes and RHI's playtime count |
+| `play_sessions.json` | Your play sessions, for the Play activity card |
+| `game_changes.json` | What changed in each game, for the Recent changes card |
 | `update_log.json` | The Updates history |
 | `shader_profiles.json`, `os_presets.json`, `rtx_encore_presets.json` | Your shader profiles, OptiScaler preset slots and RTX Encore presets |
 | `nvidia_profiles_backup.json` | NVIDIA profile backup |
@@ -1936,6 +1943,7 @@ New installs choose on the first-run screen. To move an existing install, open S
 | A VAC warning appears when installing | The game is protected by Valve Anti-Cheat. Only continue if you play offline. See [Anti-cheat and VAC warnings](#anti-cheat-and-vac-warnings). |
 | "Game folder not found" when installing | The game was moved or reinstalled. Click the Refresh button to find the new folder, or use **Install folder › Change** in the game's settings (⚙ next to its name). |
 | Wrong RenoDX mod matched | RenoDX ⚙ → **Mod matching** → **Wiki mod name**. |
+| A game crashes or looks wrong and you don't know why | Right-click it and choose **Launch in safe mode (no mods)**. If it works then, one of its mods is the cause. See [Safe mode](#safe-mode-no-mods). |
 | ReShade doesn't load | Check the install folder is the one with the game's exe. Check **Graphics API** in Game settings ⚙. Try a different **ReShade DLL name** in ReShade ⚙ → Setup. |
 | Game crashes with OptiScaler and ReShade | Give ReShade a different name (for example `d3d12.dll`) in ReShade ⚙ → Setup. |
 | UE-Extended shows no HDR | Turn HDR on in the game's own settings, or turn on **Engine.ini HDR** in the RenoDX ⚙ for games without an HDR option. |
@@ -1995,4 +2003,4 @@ RHI downloads these from their official sources. All credit goes to their author
 | [iMMERSE](https://github.com/martymcmodding/iMMERSE) (Launchpad) | Marty McFly | See repository |
 | [7-Zip](https://www.7-zip.org/) | Igor Pavlov | [LGPL-2.1 / BSD-3-Clause](https://www.7-zip.org/license.txt) |
 
-NVIDIA DLSS and Streamline files are NVIDIA's. Shader packs are the work of their authors; each pack links to its source in the shader picker. RHI's database of RenoDX mods was made by Scrungus. Game data comes from [PCGamingWiki](https://www.pcgamingwiki.com) and the [HDR Gaming Database](https://github.com/KoKlusz/HDR-Gaming-Database), and extra artwork from [SteamGridDB](https://www.steamgriddb.com).
+NVIDIA DLSS and Streamline files are NVIDIA's. Shader packs are the work of their authors; each pack links to its source in the shader picker. RHI's database of RenoDX mods was made by Scrungus. Game data comes from [PCGamingWiki](https://www.pcgamingwiki.com) and the [HDR Gaming Database](https://github.com/KoKlusz/HDR-Gaming-Database), time to beat from [IGDB](https://www.igdb.com), and extra artwork from [SteamGridDB](https://www.steamgriddb.com).

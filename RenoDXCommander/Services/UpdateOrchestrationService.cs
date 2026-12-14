@@ -499,9 +499,10 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         bool skipRdx = false,
         bool skipRs = false,
         bool skipRef = false,
+        bool skipLuma = false,
         Func<string, string?, string?>? vulkanChannelResolver = null)
     {
-        _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] {cards.Count} total cards (skipRdx={skipRdx}, skipRs={skipRs}, skipRef={skipRef})");
+        _crashReporter.Log($"[UpdateOrchestrationService.CheckForUpdatesAsync] {cards.Count} total cards (skipRdx={skipRdx}, skipRs={skipRs}, skipRef={skipRef}, skipLuma={skipLuma})");
 
         if (!skipRdx)
         {
@@ -718,6 +719,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         }
 
         // ── Luma update check ─────────────────────────────────────────────────
+        if (!skipLuma)
         try
         {
             var lumaInstalled = cards

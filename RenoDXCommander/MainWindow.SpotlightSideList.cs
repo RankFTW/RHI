@@ -29,7 +29,7 @@ public sealed partial class MainWindow
     private double CoverSlot => TileWidth + TileMargin;
 
     private string ShelfPanelXaml() => _shelfIsGrid
-        ? FormattableString.Invariant($"<ItemsWrapGrid Orientation='Horizontal' CacheLength='1' ItemWidth='{CoverSlot}' ItemHeight='{CoverHeight + GridTileExtra}'/>")
+        ? FormattableString.Invariant($"<ItemsWrapGrid Orientation='Horizontal' CacheLength='1' AreStickyGroupHeadersEnabled='False' ItemWidth='{CoverSlot}' ItemHeight='{CoverHeight + GridTileExtra}'/>")
         : "<ItemsStackPanel Orientation='Horizontal'/>";
 
     /// <summary>Takes the covers out of the window; EnsureShelf builds them again in the other shape.</summary>
@@ -51,6 +51,7 @@ public sealed partial class MainWindow
         }
         finally { _shelfSyncing = false; }
         _shelf = null;
+        _shelfGroups = null;
         // All of these belong to the old list's ScrollViewer and items panel
         _shelfWheelHooked = false;
         _shelfDragScroller = null;
@@ -329,7 +330,7 @@ public sealed partial class MainWindow
             int dx = dir == FocusNavigationDirection.Left ? -1 : dir == FocusNavigationDirection.Right ? 1 : 0;
             int dy = dir == FocusNavigationDirection.Up ? -1 : dir == FocusNavigationDirection.Down ? 1 : 0;
             int at = _shelf.SelectedIndex;
-            if (SpotlightListLayout.Step(at, ViewModel.DisplayedGames.Count, Math.Max(1, _sideColumns), dx, dy) is { } next)
+            if (SpotlightListLayout.Step(at, ShelfGroupSizes, Math.Max(1, _sideColumns), dx, dy) is { } next)
                 StepGame(next - at, focused);
             else if (dir == towardsPage) ToPage();
             else if (dir == FocusNavigationDirection.Up)

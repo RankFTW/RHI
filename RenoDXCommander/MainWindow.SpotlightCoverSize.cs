@@ -88,7 +88,7 @@ public sealed partial class MainWindow
         try
         {
             if (_shelf == null) return;
-            if (!_shelfIsGrid) _shelf.Height = CoverHeight + 58;
+            if (!_shelfIsGrid) _shelf.Height = StripHeight;
             foreach (var t in _shelfTiles)
             {
                 t.Root.Width = TileWidth;

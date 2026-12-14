@@ -293,8 +293,8 @@ public sealed partial class MainWindow
         _shelf = new ListView
         {
             SelectionMode = ListViewSelectionMode.Single,
-            ItemsSource = ViewModel.DisplayedGames,
-            Height = _shelfIsGrid ? double.NaN : CoverHeight + 58,
+            IsSynchronizedWithCurrentItem = false, // the headings' source has a current item of its own (the first game)
+            Height = _shelfIsGrid ? double.NaN : StripHeight,
             Padding = _shelfIsGrid ? new Thickness(SpotlightListLayout.PadLeft, 6, 4, 10) : new Thickness(20, 4, 20, 10),
             ItemsPanel = (ItemsPanelTemplate)XamlReader.Load($"<ItemsPanelTemplate {XamlNs}>{ShelfPanelXaml()}</ItemsPanelTemplate>"),
             ItemTemplate = (DataTemplate)XamlReader.Load($"<DataTemplate {XamlNs}><Border/></DataTemplate>"),
@@ -318,6 +318,7 @@ public sealed partial class MainWindow
                                     "ListViewItemBackgroundPressed", "ListViewItemSelectionIndicatorBrush" })
             TabsTheme.SetResource(r, key, clear);
 
+        _shelf.GroupStyle.Add(ShelfGroupStyle());
         _shelf.ContainerContentChanging += Shelf_ContainerContentChanging;
         _shelf.SelectionChanged += (s, e) =>
         {
@@ -332,12 +333,13 @@ public sealed partial class MainWindow
         if (!_shelfEventsHooked)
         {
             _shelfEventsHooked = true; // the covers are rebuilt when the list moves between a strip and a side panel
-            ViewModel.DisplayedGames.CollectionChanged += (s, e) => UpdateShelfCentering();
+            ViewModel.DisplayedGames.CollectionChanged += (s, e) => { UpdateShelfGroups(); UpdateShelfCentering(); };
             GameList.SelectionChanged += (s, e) => { if (_spotlightOn) SyncShelfFromList(); };
             // Cached cards have no Steam AppID until the background scan fills it in: try covers again then
             ViewModel.CardsMerged += RetryMissingCovers;
         }
 
+        UpdateShelfGroups(isNew: true);
         Grid.SetRow(_shelf, 3);
         parent.Children.Add(_shelf);
         EnsureCoverGrip(parent);

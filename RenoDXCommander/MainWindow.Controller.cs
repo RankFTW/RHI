@@ -760,7 +760,8 @@ public sealed partial class MainWindow
         if (_shelfIsGrid)
         {
             double rowHeight = CoverHeight + GridTileExtra;
-            double middle = _shelf.Padding.Top + (_shelf.SelectedIndex / Math.Max(1, _sideColumns) + 0.5) * rowHeight;
+            double middle = _shelf.Padding.Top + rowHeight / 2
+                + SpotlightListLayout.RowTop(_shelf.SelectedIndex, ShelfGroupSizes, Math.Max(1, _sideColumns), rowHeight, ShelfHeadingHeight);
             _shelfPadFocusUntil = Environment.TickCount64 + 400;
             sv.ChangeView(null, Math.Clamp(middle - sv.ViewportHeight / 2, 0, sv.ScrollableHeight), null, disableAnimation: !animate);
             return;

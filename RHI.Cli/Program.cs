@@ -83,7 +83,7 @@ public static class Program
           driver-settings <game> --reset [--force]
                                                 Reset a game's NVIDIA profile to defaults (needs Admin Mode)
           settings                              Show RHI's current global settings snapshot
-          settings set [--language fr|de|zh-CN|en] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--global-bg-fps off|30] [--reshade-banner shown|hidden] [--restart]
+          settings set [--language fr|de|zh-CN|en] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--global-bg-fps off|30] [--reshade-banner shown|hidden] [--check-dxvk on|off] [--check-luma on|off] [--restart]
                                                 Change global RHI settings (pass --restart to apply language)
           game hide|unhide|pin|unpin <game>     Hide/unhide or pin/unpin a game
           game mods-back <game>                 End safe mode by hand (they come back on their own when the game closes)
@@ -96,7 +96,7 @@ public static class Program
                                                 Uninstall the game itself and clean up after it (--ask-in-steam: let Steam do it)
           game set-folder <game> <path> [--move-mods] [--force] | game reset-folder <game> [--move-mods]
                                                 Change a game's install folder, or go back to the detected one
-          game overrides <game> [--exe <path>|auto] [--api dx8..dx12|vulkan|opengl|auto] [--bitness 32|64|auto] [--force]
+          game overrides <game> [--exe <path>|auto] [--api dx8..dx12|vulkan|opengl|auto] [--bitness 32|64|auto] [--exclude-updates dxvk,luma] [--include-updates ...] [--force]
                                                 Read or set the launch executable, graphics API and bitness
           game size <game>                      Size of the whole game folder on disk
           game times <game>                     How long it takes to beat (from IGDB), and how long you've played it

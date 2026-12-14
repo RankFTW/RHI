@@ -10,6 +10,8 @@ public partial class GameCardViewModel
 {
     // ── Luma computed properties ───────────────────────────────────────────────────
 
+    public bool ExcludeFromUpdateAllLuma { get; set; }
+
     /// <summary>True when a matching Luma mod exists in the wiki.</summary>
     public bool IsLumaAvailable => LumaMod != null;
 

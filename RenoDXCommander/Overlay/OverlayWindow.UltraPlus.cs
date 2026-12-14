@@ -169,21 +169,23 @@ internal sealed partial class OverlayWindow
         CrashReporter.Log($"[OverlayWindow.UltraPlus] Opened for '{card.GameName}' ({state.Settings.Count} settings, {state.Presets.Count} presets, Ultra+ {state.Version ?? "?"})");
     }
 
-    /// <summary>Back to the full dashboard (the window covers the monitor again).</summary>
+    /// <summary>
+    /// Back to the full dashboard (the window covers the monitor again). When the overlay is <paramref name="closing"/>
+    /// the Ultra+ content stays in the window and <see cref="Open"/> puts the dashboard back: swapping the content and
+    /// resizing in the same step as hiding the window ended RHI without any error (native crash, Dec 2026).
+    /// </summary>
     private void ExitUltraPlus(bool closing = false)
     {
         if (!_upMode) return;
         _upMode = false;
         StopUpWatcher();
         foreach (var row in _upRows.Values) row.Debounce?.Stop();
+        if (closing) return;
         Content = _dashRoot;
         if (_monitorRect.Width > 0) AppWindow.MoveAndResize(_monitorRect);
-        if (!closing)
-        {
-            if (_settings().RhiOverlayPauseGame && _game?.Card != null) GamePauser.Pause(_game.ProcessId);
-            BuildDashboard(); // values shown on the dashboard may have changed
-            _backButton.Focus(FocusState.Programmatic);
-        }
+        if (_settings().RhiOverlayPauseGame && _game?.Card != null) GamePauser.Pause(_game.ProcessId);
+        BuildDashboard(); // values shown on the dashboard may have changed
+        _backButton.Focus(FocusState.Programmatic);
     }
 
     // ── Layout ───────────────────────────────────────────────────────────────

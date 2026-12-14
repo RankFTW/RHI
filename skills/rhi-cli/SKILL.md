@@ -89,7 +89,7 @@ RHI.Cli launch "<game>" --safe-mode          # without the mods RHI installed; t
 RHI.Cli game mods-back "<game>"              # end safe mode by hand, e.g. when the game never started
 RHI.Cli check-updates                        # check for updates across the library
 RHI.Cli update "<game>"                      # update all outdated components on one game
-RHI.Cli update --all                         # update all outdated components across the library; "notUpdated" lists what's left and why
+RHI.Cli update --all                         # update all outdated components across the library; "notUpdated" lists what's left and why. Components turned off in Settings (Components to check) are skipped
 RHI.Cli dlss versions                        # list available DLSS/Streamline versions in manifest
 RHI.Cli dlss status "<game>"                 # detected DLSS DLLs and NVAPI presets
 RHI.Cli dlss swap "<game>" --sr latest       # swap individual DLSS DLLs (--sr/--rr/--fg/--nr)
@@ -119,7 +119,7 @@ RHI.Cli driver status | driver check         # installed vs. latest NVIDIA drive
 RHI.Cli driver-settings "<game>" [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--fg-count 3x] [--fg-max 4x] [--fg-target max|120] [--bg-fps global|off|30]
 RHI.Cli driver-settings "<game>" --reset     # the game's NVIDIA profile back to defaults (needs Admin Mode)
 RHI.Cli settings                             # show RHI's global settings snapshot
-RHI.Cli settings set --language fr --restart # change global settings (--language/--beta/--driver-branch/--default-*/--global-bg-fps/--reshade-banner/--restart)
+RHI.Cli settings set --language fr --restart # change global settings (--language/--beta/--driver-branch/--default-*/--global-bg-fps/--reshade-banner/--check-dxvk/--check-luma/--restart)
 RHI.Cli game hide|unhide|pin|unpin "<game>"  # hide/unhide or pin/unpin a game
 RHI.Cli game launch-args "<game>" [--set "<args>" | --clear]
 RHI.Cli game remove "<game>" [--uninstall-components]      # take a game out of RHI
@@ -127,6 +127,7 @@ RHI.Cli game uninstall "<game>" [--keep-folder] [--ask-in-steam] --force    # un
 RHI.Cli game set-folder "<game>" "<path>" [--move-mods]    # change its install folder
 RHI.Cli game reset-folder "<game>" [--move-mods]           # back to the detected folder
 RHI.Cli game overrides "<game>" [--exe <path>|auto] [--api dx12|vulkan|auto] [--bitness 32|64|auto]
+RHI.Cli game overrides "<game>" --exclude-updates dxvk,luma # Update All leaves these alone in this game; --include-updates undoes it
 RHI.Cli game size "<game>"    # size on disk of the whole game folder
 RHI.Cli game times "<game>"   # minutes to beat it (main / extras / complete, averages from IGDB) and minutes played
 RHI.Cli game activity "<game>" # when the user played it: per day, and the last sessions (UTC)
@@ -141,6 +142,7 @@ RHI.Cli custom-dll install SpecialK64.dll "<game>" --as dxgi.dll
 RHI.Cli custom-dll uninstall <dll>|all "<game>"
 RHI.Cli reshade-settings "<game>" [--channel ...] [--dll-name ...] [--shaders ...] [--presets "A.ini;B.ini"]
 RHI.Cli settings set --reshade-banner hidden # hide ReShade's startup banner (ReShade 6.9+); reshade-write-all applies it now
+RHI.Cli settings set --check-dxvk off       # leave DXVK (or --check-luma: Luma) out of update checks, Update All and automatic updates in every game
 RHI.Cli reshade-write-all                    # write RHI's saved ReShade settings to every game's reshade.ini
 RHI.Cli optiscaler-settings "<game>" [--channel ...] [--release ...] [--dll-name ...] [--reinstall]
 RHI.Cli addons "<game>" [--mode global|select|global+select|off] [--select "A;B"]   # ReShade add-ons

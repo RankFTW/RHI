@@ -50,22 +50,54 @@ public static class SpotlightListLayout
 
     /// <summary>
     /// The cover a controller moves to in the grid, or null when there's none that way (the edge of the grid).
-    /// Down from the last full row goes to the last cover when the row below is shorter.
+    /// Each heading's games (<paramref name="groups"/>: how many there are, in order) start on a new row.
+    /// Up or down to a shorter row goes to that row's last cover when there's none straight above or below.
     /// </summary>
-    public static int? Step(int index, int count, int columns, int dx, int dy)
+    public static int? Step(int index, IReadOnlyList<int> groups, int columns, int dx, int dy)
     {
+        int count = groups.Sum();
         if (count <= 0 || columns <= 0) return null;
         if (index < 0) return 0;
+        if (index >= count) return count - 1;
+        var (group, start) = GroupOf(index, groups);
+        int size = groups[group], col = (index - start) % columns, row = (index - start) / columns;
         if (dx != 0)
         {
-            int col = index % columns + dx;
-            int next = index + dx;
-            return col < 0 || col >= columns || next < 0 || next >= count ? null : next;
+            int next = col + dx;
+            return next < 0 || next >= columns || index + dx >= start + size ? null : index + dx;
         }
-        int target = index + dy * columns;
-        if (target < 0) return null;
-        if (target < count) return target;
-        return index / columns < (count - 1) / columns ? count - 1 : null;
+        if (dy == 0) return index;
+        row += dy;
+        if (row < 0)
+        {
+            do { if (--group < 0) return null; start -= groups[group]; } while (groups[group] == 0);
+            size = groups[group];
+            row = (size - 1) / columns;
+        }
+        else if (row > (size - 1) / columns)
+        {
+            do { start += groups[group]; if (++group >= groups.Count) return null; } while (groups[group] == 0);
+            size = groups[group];
+            row = 0;
+        }
+        return start + Math.Min(row * columns + col, size - 1);
+    }
+
+    /// <summary>How far down the cover's row starts, with the headings above it (0 high when there are none).</summary>
+    public static double RowTop(int index, IReadOnlyList<int> groups, int columns, double rowHeight, double headingHeight)
+    {
+        if (index < 0 || columns <= 0 || index >= groups.Sum()) return 0;
+        var (group, start) = GroupOf(index, groups);
+        int rows = (index - start) / columns;
+        for (int g = 0; g < group; g++) rows += (groups[g] + columns - 1) / columns;
+        return rows * rowHeight + (groups.Take(group).Count(n => n > 0) + 1) * headingHeight;
+    }
+
+    private static (int Group, int Start) GroupOf(int index, IReadOnlyList<int> groups)
+    {
+        int g = 0, start = 0;
+        while (index >= start + groups[g]) start += groups[g++];
+        return (g, start);
     }
 
     /// <summary>The saved position; settings from before the side positions only have "covers at the bottom".</summary>

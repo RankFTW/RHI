@@ -72,7 +72,7 @@ public static partial class McpServer
 
             case "rhi_game_overrides":
                 return Missing("game") is { } e1 ? (null, QuickTimeout, e1)
-                    : (Request("game-overrides", Options("exe", "api", "bitness", "force")), QuickTimeout, null);
+                    : (Request("game-overrides", Options("exe", "api", "bitness", "exclude-updates", "include-updates", "force")), QuickTimeout, null);
 
             case "rhi_custom_dlls":
                 switch ((Text("action") ?? "list").ToLowerInvariant())
@@ -162,12 +162,14 @@ public static partial class McpServer
             ("store", "string", "Optional store", false),
             ("text", "string", "The new notes; they replace the old ones. Leave out to only read", false),
             ("clear", "boolean", "Remove the notes", false)));
-        yield return Tool("rhi_game_overrides", "Read or set a game's launch executable, graphics API and bitness overrides. Without exe, api or bitness it only reads them.", Schema(
+        yield return Tool("rhi_game_overrides", "Read or set a game's launch executable, graphics API and bitness overrides, and which components Update All leaves alone in it. Without any of them it only reads.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("exe", "string", "Full path of the .exe to launch, or 'auto'", false),
             ("api", "string", "'auto', 'dx8' to 'dx12', 'vulkan' or 'opengl'", false),
             ("bitness", "string", "'32', '64' or 'auto'", false),
+            ("exclude-updates", "string", "Comma-separated components Update All and automatic updates leave alone in this game: reshade, renodx, relimiter, display-commander, optiscaler, re-framework, dxvk, luma", false),
+            ("include-updates", "string", "Comma-separated components to update again", false),
             ("force", "boolean", "Go ahead when the change uninstalls ReShade or other components", false)));
         yield return Tool("rhi_custom_dlls", "List the DLLs in RHI's custom DLL folder (and the ones in a game), or install / uninstall one in a game under a proxy name, e.g. SpecialK64.dll as dxgi.dll.", Schema(
             ("action", "string", "list (default), install or uninstall", false),

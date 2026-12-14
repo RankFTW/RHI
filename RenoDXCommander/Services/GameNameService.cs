@@ -34,6 +34,7 @@ public partial class GameNameService : IGameNameService
     private HashSet<string> _updateAllExcludedDc = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> _updateAllExcludedOs = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> _updateAllExcludedRef = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _updateAllExcludedLuma = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _perGameShaderMode = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, List<string>> _perGameShaderSelection = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _perGameAddonMode = new(StringComparer.OrdinalIgnoreCase);
@@ -213,6 +214,7 @@ public partial class GameNameService : IGameNameService
     public HashSet<string> UpdateAllExcludedDc => _updateAllExcludedDc;
     public HashSet<string> UpdateAllExcludedOs => _updateAllExcludedOs;
     public HashSet<string> UpdateAllExcludedRef => _updateAllExcludedRef;
+    public HashSet<string> UpdateAllExcludedLuma => _updateAllExcludedLuma;
     public Dictionary<string, string> PerGameShaderMode => _perGameShaderMode;
     public Dictionary<string, List<string>> PerGameShaderSelection => _perGameShaderSelection;
     public Dictionary<string, string> PerGameAddonMode => _perGameAddonMode;
@@ -392,6 +394,7 @@ public partial class GameNameService : IGameNameService
         _updateAllExcludedDc       = new(StringComparer.OrdinalIgnoreCase);
         _updateAllExcludedOs       = new(StringComparer.OrdinalIgnoreCase);
         _updateAllExcludedRef      = new(StringComparer.OrdinalIgnoreCase);
+        _updateAllExcludedLuma     = new(StringComparer.OrdinalIgnoreCase);
         _perGameShaderMode         = new(StringComparer.OrdinalIgnoreCase);
         _perGameShaderSelection    = new(StringComparer.OrdinalIgnoreCase);
         _perGameAddonMode          = new(StringComparer.OrdinalIgnoreCase);
@@ -468,6 +471,9 @@ public partial class GameNameService : IGameNameService
             StringComparer.OrdinalIgnoreCase);
         _updateAllExcludedRef = new HashSet<string>(
             Load<List<string>>("UpdateAllExcludedRef", new()),
+            StringComparer.OrdinalIgnoreCase);
+        _updateAllExcludedLuma = new HashSet<string>(
+            Load<List<string>>("UpdateAllExcludedLuma", new()),
             StringComparer.OrdinalIgnoreCase);
 
         // Legacy migration: if old key exists and new sets are empty, copy legacy entries
@@ -960,6 +966,7 @@ public partial class GameNameService : IGameNameService
                 s["UpdateAllExcludedDc"]      = JsonSerializer.Serialize(_updateAllExcludedDc.ToList());
                 s["UpdateAllExcludedOs"]      = JsonSerializer.Serialize(_updateAllExcludedOs.ToList());
                 s["UpdateAllExcludedRef"]     = JsonSerializer.Serialize(_updateAllExcludedRef.ToList());
+                s["UpdateAllExcludedLuma"]    = JsonSerializer.Serialize(_updateAllExcludedLuma.ToList());
                 s.Remove("UpdateAllExcluded");
                 s["PerGameShaderMode"]    = JsonSerializer.Serialize(_perGameShaderMode);
                 s["PerGameShaderSelection"] = JsonSerializer.Serialize(_perGameShaderSelection);
@@ -1187,6 +1194,7 @@ public partial class GameNameService : IGameNameService
         rename.MoveKeys(_updateAllExcludedDc);
         rename.MoveKeys(_updateAllExcludedOs);
         rename.MoveKeys(_updateAllExcludedRef);
+        rename.MoveKeys(_updateAllExcludedLuma);
         rename.MoveKeys(_lumaEnabledGames);
         rename.MoveKeys(_lumaDisabledGames);
         rename.MoveKeys(_normalReShadeGames);

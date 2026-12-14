@@ -5760,5 +5760,10 @@
   "The ReShade text at the top of the screen when a game starts.\nHidden: needs ReShade 6.9 or newer; older versions still show it. A small spinner can still appear while effects load.\nApplies the next time RHI writes a game's reshade.ini, or straight away with Write these to all games. Close the game first: ReShade saves its own settings when it exits.": "The ReShade text at the tap o the screen when a gemme stairts.\nHidden: needs ReShade 6.9 or newer; aulder versions aye shaw it. A wee spinner can aye kythe while effects load.\nApplies the neist time RHI writes a gemme's reshade.ini, or richt awa wi Write these to all games. Close the gemme first: ReShade saves its ain settins when it exits.",
   "Updates for:": "Updates fur:",
   "Some updates weren't installed": "Some updates werenae installed",
-  "To try one again, select the game and use the component's own button.": "Tae try ane again, pick the gemme an uise the component's ain button."
+  "To try one again, select the game and use the component's own button.": "Tae try ane again, pick the gemme an uise the component's ain button.",
+  "Played today": "Played the day",
+  "Played this week": "Played this week",
+  "Played this month": "Played this month",
+  "Played earlier": "Played afore",
+  "Never played": "Ne'er played"
 }

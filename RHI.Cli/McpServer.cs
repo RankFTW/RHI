@@ -270,12 +270,12 @@ public static partial class McpServer
                     "language", "beta", "driver-branch",
                     "default-dlss-sr", "default-dlss-rr", "default-dlss-fg",
                     "default-sr-preset", "default-rr-preset", "default-fg-preset",
-                    "default-sr-scale", "default-rr-scale", "global-bg-fps", "reshade-banner",
+                    "default-sr-scale", "default-rr-scale", "global-bg-fps", "reshade-banner", "check-dxvk", "check-luma",
                 })
                     if (args[key] != null) setOpts[key] = args[key]!.ToString();
                 if (Bool("restart")) setOpts["restart"] = "true";
                 if (setOpts.Count == 0)
-                    return (null, shortT, "Provide at least one setting to change (language, beta, driver-branch, default-*, global-bg-fps, reshade-banner, restart).");
+                    return (null, shortT, "Provide at least one setting to change (language, beta, driver-branch, default-*, global-bg-fps, reshade-banner, check-dxvk, check-luma, restart).");
                 return (new(v, "settings-set", Options: setOpts), shortT, null);
             case "rhi_shaders_deploy":
                 return Str("game") is { Length: > 0 } g10
@@ -420,6 +420,8 @@ public static partial class McpServer
             ("default-rr-scale", "integer", "Default RR render scale (0 or 33-100)", false),
             ("global-bg-fps", "string", "Global NVIDIA Background FPS limit for games not in the foreground ('off'/'0', or 5-1000)", false),
             ("reshade-banner", "string", "ReShade's startup banner in every game: 'shown' or 'hidden' (needs ReShade 6.9+). Use rhi_reshade_write_all afterwards to apply it to installed games now", false),
+            ("check-dxvk", "string", "Include DXVK in update checks, Update All and automatic updates, for every game: 'on' or 'off'", false),
+            ("check-luma", "string", "Include Luma in update checks, Update All and automatic updates, for every game: 'on' or 'off'", false),
             ("restart", "boolean", "Restart RHI immediately after saving (useful after changing language)", false))),
         Tool("rhi_shaders_deploy", "Download (if needed) and deploy selected ReShade shader packs to a game.", Schema(
             ("game", "string", "Game name", true),

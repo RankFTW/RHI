@@ -183,6 +183,7 @@ public static class GameReportEncoder
             if ((bool?)ov["updateExcludedUL"] == true) excluded.Add("RL");
             if ((bool?)ov["updateExcludedDC"] == true) excluded.Add("DC");
             if ((bool?)ov["updateExcludedOS"] == true) excluded.Add("OS");
+            if (ov.TryGetValue("updateExcludedLuma", out var exLuma) && exLuma is true) excluded.Add("Luma");
             if (excluded.Count > 0) ovLines.Add($"Update Excluded: {string.Join(", ", excluded)}");
 
             if (ovLines.Count > 0)
@@ -401,6 +402,7 @@ public static class GameReportEncoder
             ["encoreKeepGameIntel"] = vm.GetRtxEncoreKeepGameIntel(gameName, card.Source ?? ""),
             ["updateExcludedDC"] = vm.IsUpdateAllExcludedDc(gameName, card.Source ?? ""),
             ["updateExcludedOS"] = vm.IsUpdateAllExcludedOs(gameName, card.Source ?? ""),
+            ["updateExcludedLuma"] = vm.IsUpdateAllExcludedLuma(gameName, card.Source ?? ""),
             ["displayLayout"] = gns.DisplayLayoutOverrides.TryGetValue(gameName, out var layoutOv) ? DisplayLayoutService.Kind(layoutOv) : null,
             ["launchExe"] = gns.LaunchExeOverrides.TryGetValue(gameName, out var launchOv) ? launchOv : "",
             ["keepRsIniUpdated"] = vm.GetKeepRsIniUpdated(gameName, card.Source ?? ""),

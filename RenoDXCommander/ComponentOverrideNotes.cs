@@ -43,6 +43,9 @@ internal static class ComponentOverrideNotes
             case "Rdx":
                 if (vm.IsUpdateAllExcludedRenoDx(name, store)) notes.Add(L("not in Update All"));
                 break;
+            case "Luma":
+                if (vm.IsUpdateAllExcludedLuma(name, store)) notes.Add(L("not in Update All"));
+                break;
             case "Ul":
                 if (vm.IsUpdateAllExcludedUl(name, store)) notes.Add(L("not in Update All"));
                 break;

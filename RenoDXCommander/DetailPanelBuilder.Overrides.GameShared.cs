@@ -196,6 +196,7 @@ public partial class DetailPanelBuilder
         if (vm.IsUpdateAllExcludedOs(name, store)) vm.ToggleUpdateAllExclusionOs(name, store);
         if (vm.IsUpdateAllExcludedRef(name, store)) vm.ToggleUpdateAllExclusionRef(name, store);
         if (vm.IsUpdateAllExcludedDxvk(name, store)) vm.ToggleUpdateAllExclusionDxvk(name, store);
+        if (vm.IsUpdateAllExcludedLuma(name, store)) vm.ToggleUpdateAllExclusionLuma(name, store);
 
         // RTX Encore's Intel files back to the default (replace, or keep for games in the manifest list)
         if (vm.GetRtxEncoreKeepGameIntelChoice(name, store) is bool keptChoice)

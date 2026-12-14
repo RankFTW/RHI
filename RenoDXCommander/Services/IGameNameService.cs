@@ -75,6 +75,9 @@ public interface IGameNameService
     /// <summary>Games excluded from batch RE Framework updates.</summary>
     HashSet<string> UpdateAllExcludedRef { get; }
 
+    /// <summary>Games excluded from batch Luma updates.</summary>
+    HashSet<string> UpdateAllExcludedLuma { get; }
+
     /// <summary>Per-game shader mode settings.</summary>
     Dictionary<string, string> PerGameShaderMode { get; }
 

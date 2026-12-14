@@ -36,6 +36,8 @@ fileMatchPattern: "*Install*,*Update*,*Orchestration*"
 - Legacy: on-demand download from manifest URL list
 - Custom: per-game picker from `Custom\ReShade\` folder
 
+- **GAC symlink games (`gacSymlinkGames`, Terraria)**: the install saves no aux record. The ReShade in use is the file the GAC folder links to: `AuxInstallService.FindGacReShadeDll` (used by `BuildCards`), never "the first ReShade DLL in the folder". An old `dxgi.dll` there (dgVoodoo2 coexistence copy) was picked instead: the update was flagged, then refused because `dgVoodoo.conf` marks `d3d9.dll` as dgVoodoo2's. With the right record, `FixedRhiDllOwners` gives `d3d9.dll` to ReShade and the normal update works, without admin.
+
 ### RenoDX
 - Standard: download addon from wiki snapshot URL, deploy to game folder
 - UE-Extended: toggle visible on ALL UE games. Toggle ON uninstalls named mod. No auto-install.
@@ -337,6 +339,7 @@ Any future per-game toggle fields must also be preserved here.
 - New component: add it to `CardParts`, `InstallingParts`, `CardInstallSnapshot.Read` and the groups in `MergeFreshCard` (`CardMergeTests`).
 - `_allCards` is read by background passes without a lock: assign a new list, never `Add` / `Remove`.
 - A card changes its `Mod` (link overrides, 32-bit swap during installs, UE-Extended, external-only). Assign `GameMod.Copy()`, never an entry of `_allMods` or a shared generic mod.
+- **Components to check** (Settings › General, `GlobalSkip*Updates`): a new component needs the dialog and summary in `SettingsHandler.ReLimiterOptiScaler.cs`, `UpdateAllSkips` / `UpdateAllItems`, the Update All button, RHI.Cli's `update` (`RunUpdateForControlAsync`), its update check, its cog's Update All row and `AutoUpdateService.IsOffForEveryGame`. DXVK and Luma were added 14 Dec 2026. Turning one off leaves games already marked as having an update marked, so anything that installs updates must check the setting itself. OptiScaler Off also skips the DLSS Enabler, RTX Encore and RenoDX DLSS5 addon checks.
 - `AutoUpdateService`'s retry queue holds `GameKey` + component, never a card: the card is looked up and `IsWanted` checked again before each retry.
 
 ## Startup steps: two scan paths (Dec 2026)
