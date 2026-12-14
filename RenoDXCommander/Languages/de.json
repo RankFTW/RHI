@@ -5793,5 +5793,10 @@
   "The ReShade text at the top of the screen when a game starts.\nHidden: needs ReShade 6.9 or newer; older versions still show it. A small spinner can still appear while effects load.\nApplies the next time RHI writes a game's reshade.ini, or straight away with Write these to all games. Close the game first: ReShade saves its own settings when it exits.": "Der ReShade-Text oben am Bildschirm, wenn ein Spiel startet.\nAusgeblendet: braucht ReShade 6.9 oder neuer; ältere Versionen zeigen ihn weiterhin. Während Effekte laden, kann noch ein kleines Ladesymbol erscheinen.\nGilt, sobald RHI das nächste Mal die reshade.ini eines Spiels schreibt, oder sofort mit „In alle Spiele schreiben“. Schließe das Spiel vorher: ReShade speichert beim Beenden seine eigenen Einstellungen.",
   "Updates for:": "Updates für:",
   "Some updates weren't installed": "Einige Updates wurden nicht installiert",
-  "To try one again, select the game and use the component's own button.": "Um es noch einmal zu versuchen, wähle das Spiel aus und benutze die Schaltfläche der Komponente."
+  "To try one again, select the game and use the component's own button.": "Um es noch einmal zu versuchen, wähle das Spiel aus und benutze die Schaltfläche der Komponente.",
+  "Played today": "Heute gespielt",
+  "Played this week": "Diese Woche gespielt",
+  "Played this month": "Diesen Monat gespielt",
+  "Played earlier": "Früher gespielt",
+  "Never played": "Nie gespielt"
 }

@@ -17,6 +17,9 @@ internal static class GameLastPlayed
 
     private sealed record Snapshot(Dictionary<string, DateTime> Rhi, Dictionary<int, DateTime> Steam);
 
+    /// <summary>The times have been read at least once.</summary>
+    internal static bool IsLoaded { get; private set; }
+
     /// <summary>Re-reads RHI's records and Steam's localconfig.vdf (only when it changed). Off the UI thread.</summary>
     internal static void Refresh()
     {
@@ -36,6 +39,7 @@ internal static class GameLastPlayed
                 steam = _steamCache;
             }
             _snapshot = new Snapshot(rhi, steam);
+            IsLoaded = true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

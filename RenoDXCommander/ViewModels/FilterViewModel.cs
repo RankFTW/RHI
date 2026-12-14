@@ -28,6 +28,9 @@ public partial class FilterViewModel : ObservableObject
     public string SortOrder { get; set; } = "Name";
 
     /// <summary>Last played time for the LastPlayed order (cached data only; it runs during filtering).</summary>
+    /// <summary>The games shown now are in Last played order (a search shows the best match first instead).</summary>
+    public bool SortedByLastPlayed { get; private set; }
+
     public Func<GameCardViewModel, DateTime?> LastPlayedLookup { get; set; } = Services.GameLastPlayed.Get;
 
     private readonly HashSet<string> _activeFilters = new(StringComparer.OrdinalIgnoreCase) { "Detected" };
@@ -758,6 +761,7 @@ public partial class FilterViewModel : ObservableObject
             filtered = filtered.OrderBy(c => NameRank(c.GameName, preparedQuery)).ToList();
         }
         else filtered = SortGames(filtered, SortOrder, LastPlayedLookup);
+        SortedByLastPlayed = !hasQuery && SortOrder == "LastPlayed";
 
         _displayedGames.ReplaceAll(filtered);
         UpdateCounts();

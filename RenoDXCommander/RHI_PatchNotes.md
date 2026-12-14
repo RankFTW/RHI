@@ -26,6 +26,7 @@
   - Hide what you don't need and bring it back with **Add section**. **Undo** takes back one change, and **Reset layout** starts over.
   - It works with a controller and the keyboard too.
 - **Games list on any side.** Use the cog by the game counts to put it above, below, left or right of the game page. On the left or right, drag the list's edge to show more or fewer games side by side.
+- **Headings in Last played order.** Sort the games list by **Last played** and it's split into **Played today**, **Played this week**, **Played this month**, **Played earlier** and **Never played**.
 - **Achievements card.** Keeps your progress and the full list, with search, on show beside the game page. Click the pin on the banner's achievements. This card and the ones below can be turned on in the games list's cog, under **Cards**.
 - **Play activity card.** Shows how long you played each day or month, and your last sessions. RHI records this from now on, while it's open or in the tray.
 - **Time to beat card.** Shows how long the main story, extras and 100% take, next to your own playtime. The times are averages from [IGDB](https://www.igdb.com)'s players.

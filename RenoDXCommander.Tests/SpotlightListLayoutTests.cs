@@ -58,10 +58,46 @@ public class SpotlightListLayoutTests
     [InlineData(9, 0, 1, null)]   // bottom row
     [InlineData(-1, 1, 0, 0)]     // nothing selected
     public void Step_MovesInTheGrid(int from, int dx, int dy, int? expected) =>
-        Assert.Equal(expected, SpotlightListLayout.Step(from, 11, 4, dx, dy));
+        Assert.Equal(expected, SpotlightListLayout.Step(from, new[] { 11 }, 4, dx, dy));
 
     [Fact]
-    public void Step_EmptyList_GoesNowhere() => Assert.Null(SpotlightListLayout.Step(0, 0, 4, 1, 0));
+    public void Step_EmptyList_GoesNowhere() => Assert.Null(SpotlightListLayout.Step(0, new[] { 0 }, 4, 1, 0));
+
+    // Headings, 4 side by side: 0-1 | 2 | 3-6 / 7-8 | 9-11
+    private static readonly int[] Groups = { 2, 1, 6, 3 };
+
+    [Theory]
+    [InlineData(0, 1, 0, 1)]
+    [InlineData(1, 1, 0, null)]   // end of a short row
+    [InlineData(2, -1, 0, null)]
+    [InlineData(2, 1, 0, null)]
+    [InlineData(1, 0, 1, 2)]      // no cover straight below: the row's last one
+    [InlineData(2, 0, 1, 3)]
+    [InlineData(6, 0, 1, 8)]
+    [InlineData(4, 0, 1, 8)]
+    [InlineData(8, 0, 1, 10)]
+    [InlineData(11, 0, 1, null)]  // bottom row
+    [InlineData(11, 0, -1, 8)]
+    [InlineData(9, 0, -1, 7)]
+    [InlineData(7, 0, -1, 3)]
+    [InlineData(6, 0, -1, 2)]
+    [InlineData(2, 0, -1, 0)]
+    [InlineData(1, 0, -1, null)]  // top row
+    public void Step_WithHeadings(int from, int dx, int dy, int? expected) =>
+        Assert.Equal(expected, SpotlightListLayout.Step(from, Groups, 4, dx, dy));
+
+    [Theory]
+    [InlineData(0, 30)]
+    [InlineData(1, 30)]
+    [InlineData(2, 160)]
+    [InlineData(3, 290)]
+    [InlineData(7, 390)]
+    [InlineData(11, 520)]
+    public void RowTop_CountsRowsAndHeadings(int index, double expected) =>
+        Assert.Equal(expected, SpotlightListLayout.RowTop(index, Groups, 4, 100, 30));
+
+    [Fact]
+    public void RowTop_WithoutHeadings_IsTheRow() => Assert.Equal(200, SpotlightListLayout.RowTop(9, new[] { 11 }, 4, 100, 0));
 
     [Theory]
     [InlineData(null, false, SpotlightListPosition.Top)]
