@@ -10,14 +10,14 @@
 ### New
 - **Uninstall games from RHI.** Right-click a game and choose **Uninstall game…**. RHI uninstalls it, removes its mods and moves the game folder to the Recycle Bin.
   - **Your mods, screenshots and any saves in the game folder go to the Recycle Bin with it.** Empty the bin to free the space.
-  - **Steam, GOG and Xbox** games are uninstalled without another question from the store. Steam closes meanwhile and opens again afterwards. Tick **Let Steam uninstall it instead** if you'd rather have Steam do it.
+  - **Steam, GOG and Xbox** games are uninstalled without another question from the store. Steam closes while RHI does it and then opens again. Tick **Let Steam uninstall it instead** if you'd rather have Steam do it.
   - **Epic, EA app, Ubisoft Connect, Battle.net and Rockstar** open their own uninstaller. If you cancel there, nothing changes. Games you added yourself work too if they have an uninstaller.
   - Keep RHI open until it's done. Your RHI settings and notes for the game are kept in case you install it again.
-- **Global shaders and addons, plus extras for one game.** Choose **Global + Select** in the game's ReShade cog, under **Shaders and addons**, then tick the extras for that game. The global ones show greyed out, and the game still follows any change you make to them later.
-- **Fully refresh one game.** Use it when a game shows the wrong mods, engine, graphics API or DLSS files. Select the game, hold **Shift** and click the Refresh button. RHI looks at that game from scratch, and leaves its settings and your other games alone.
-- **Hide the Extras you don't use.** Right-click a component in **Extras**, or open its cog, and choose **Hide this component**. It disappears from the list for all games, except where it's installed. **Show hidden**, at the top of Extras, lets you bring it back.
-- **Use your own ReShade.ini files.** Put as many as you like in `%LOCALAPPDATA%\RHI\inis\reshade-inis\`, under any name. Then pick one with **Select ReShade.ini** in a game's ReShade cog, under **Files**. The old one is kept beside it as `ReShade.ini.rhi-backup`.
 - **Launch a game without its mods (safe mode).** Find out whether a mod is causing a problem without uninstalling anything. Open the drop-down beside **Launch**, or right-click the game, and choose **Launch in safe mode (no mods)**. The mods RHI installed come back by themselves when you close the game. If it doesn't start, click **Put mods back** in the bar at the bottom. Mods you installed yourself stay active, and RHI tells you which ones.
+- **Fully refresh one game.** Use it when a game shows the wrong mods, engine, graphics API or DLSS files. Select the game, hold **Shift** and click the Refresh button. RHI looks at that game from scratch, and leaves its settings and your other games alone.
+- **Global shaders and addons, plus extras for one game.** Choose **Global + Select** in the game's ReShade cog, under **Shaders and addons**, then tick the extras for that game. The global ones show greyed out, and the game still follows any change you make to them later.
+- **Use your own ReShade.ini files.** Put as many as you like in `%LOCALAPPDATA%\RHI\inis\reshade-inis\`, under any name. Then pick one with **Select ReShade.ini** in a game's ReShade cog, under **Files**. The game's old one is kept beside it as `ReShade.ini.rhi-backup`.
+- **Hide the Extras you don't use.** Right-click a component in **Extras**, or open its cog, and choose **Hide this component**. It's then gone from the list in every game, except where it's installed. **Show hidden**, at the top of Extras, lets you bring it back.
 
 ### Spotlight
 - **Arrange the game page your way.** Choose **Edit layout** in the games list's cog, then drag the banner, **What's installed**, **Tune this game** and any card to where you want them. Your layout is used for every game.
@@ -27,7 +27,9 @@
   - It works with a controller and the keyboard too.
 - **Games list on any side.** Use the cog by the game counts to put it above, below, left or right of the game page. On the left or right, drag the list's edge to show more or fewer games side by side.
 - **Headings in Last played order.** Sort the games list by **Last played** and it's split into **Played today**, **Played this week**, **Played this month**, **Played earlier** and **Never played**.
-- **Achievements card.** Keeps your progress and the full list, with search, on show beside the game page. Click the pin on the banner's achievements. This card and the ones below can be turned on in the games list's cog, under **Cards**.
+- **Cover size.** Choose Small, Medium or Large covers in the games list's cog.
+- **Slide-out panel on the left or right.** Pick the side under **Slide-out panel** in the games list's cog.
+- **Achievements card.** Keeps your progress and the full list on show on the game page, and you can search it. Turn it on with the pin on the banner's achievements. This card and the ones below are also in the games list's cog, under **Cards**.
 - **Play activity card.** Shows how long you played each day or month, and your last sessions. RHI records this from now on, while it's open or in the tray.
 - **Time to beat card.** Shows how long the main story, extras and 100% take, next to your own playtime. The times are averages from [IGDB](https://www.igdb.com)'s players.
 - **Recent changes card.** Shows when mods and the game itself were installed, updated or removed. Handy when a game worked yesterday and doesn't today.
@@ -35,81 +37,84 @@
 - **News card.** Shows the game's latest posts from Steam. It works for games from other stores too, if they're also on Steam.
 - **Notes card.** Your own notes for the game, saved as you type.
 - **About the game card.** Shows the description, release date, developer, genres and Steam reviews.
-- **Cover size.** Choose Small, Medium or Large covers in the games list's cog.
-- **Slide-out panel on the left or right.** Pick the side under **Slide-out panel** in the games list's cog.
 
 ### Changes
 - **See what Update All will update.** Point at the button to see each game and its updates. If some can't be installed, RHI now lists them afterwards and tells you why when it can.
 - **Leave DXVK or Luma out of updates.** Settings → General → **Components to check** now lists both. Turn one off and RHI stops checking it and updating it, in every game. For one game, use **Update All** in the Luma or DXVK cog.
-- **Hide ReShade's startup banner.** ReShade 6.9 can start without the text at the top of the screen. Set **Startup banner** to **Hidden** in Settings → ReShade, RenoDX & Luma, then click **Write these to all games**. Close your games first.
-- **HSF 0.12 no longer needs Universal MFG Unlocker.** HSF now unlocks RTX 20, 30 and 40 cards by itself (experimental), with 2x to 6x frame generation. You can still add the unlocker from **Extras**, and HSF then leaves the job to it.
 - **Size each part of RHI on its own.** Hold **Ctrl** and turn the mouse wheel over the games list, the game page, a card or another part, and only that part gets larger or smaller.
   - **Ctrl + 0** puts the part under the mouse back to 100%.
   - **Ctrl + Shift + mouse wheel** sizes everything at once, as Ctrl + mouse wheel did before.
   - **Reset all sizes** is under Settings → General → **Language and appearance**.
-- **Safer RHI updates.** RHI now checks each update against the SHA-256 checksum on GitHub before installing it. If it doesn't match, or the checksum can't be read, nothing is installed and RHI tells you why.
-- **Direct downloads in Available Mods.** Clicking a tick now downloads the mod file directly instead of opening the wiki.
-- **Links to the mod lists in Available Mods.** Click the **RenoDX Mods**, **Luma Mods** or **Ultra+ Mods** count at the top to open that list's web page.
-- **Multi-game mods in Available Mods.** Mods listed for several games at once, such as *Metro Redux*, now show under each game (thanks to S1l3ntSN00P).
+- **HSF 0.12 no longer needs Universal MFG Unlocker.** HSF now unlocks RTX 20, 30 and 40 cards by itself (experimental), with 2x to 6x frame generation. You can still add the unlocker from **Extras**, and HSF then leaves the job to it.
+- **Hide ReShade's startup banner.** ReShade 6.9 can start without the text at the top of the screen. Set **Startup banner** to **Hidden** in Settings → ReShade, RenoDX & Luma, then click **Write these to all games**. Close your games first.
+- **Safer RHI updates.** RHI now checks each update against the checksum on GitHub before installing it, so a damaged or altered download is never installed. If it doesn't match, or the checksum can't be read, RHI tells you why.
 - **Game folder size.** Tabs and Spotlight show how big the whole game folder is, after its path.
 - **Tidier game header in Tabs and Spotlight.** The name, tags, buttons, path and links each have their own line. The **Hide** button is gone from there: right-click the game to hide it.
-- **Component Updates follows your colour theme.** Its list used to be black in every theme.
+- **Direct downloads in Available Mods.** Clicking a tick now downloads the mod file directly instead of opening the wiki. Mods without a direct download still open their page.
+- **Links to the mod lists in Available Mods.** Click the **RenoDX Mods**, **Luma Mods** or **Ultra+ Mods** count at the top to open that list's web page.
+- **Multi-game mods in Available Mods.** Mods listed for several games at once, such as *Metro Redux*, now show under each game (thanks to S1l3ntSN00P).
+- **French translation** brought up to date (thanks to Ilithy).
+- **Component Updates follows your colour theme.** The window used to be black in every theme.
 
 ### Bug Fixes
 - Fixed **Update All** showing the same updates over and over. It skipped ReShade in games where `dxgi.dll` is Luma or ASI Loader instead of ReShade, without telling you.
 - Fixed **Automatic updates** still installing an update for a component you had turned off under **Components to check**, if RHI found the update before you turned it off.
-- Fixed Terraria's ReShade update never clearing when an older ReShade `dxgi.dll` was also in the game folder.
+- Fixed **Refresh** deleting backups RHI keeps beside game files, in games that have OptiScaler. Without them, removing a mod couldn't put the game's own files back. Backups already deleted can't be restored by RHI: if a game has problems after you remove a mod, verify its files in the store.
 - Fixed crash reports containing your computer's name and Windows user name. Logs also hide your user name when your user folder isn't in `C:\Users`, and computer names in network paths. If you've shared a crash report publicly before, you may want to delete it.
 - Fixed Epic games not launching from RHI, with no message, when the Epic launcher was running as administrator. In Admin Mode, RHI also no longer starts the launcher with admin rights.
+- Fixed ReShade sometimes getting the wrong file name when RHI starts, so it wouldn't load in the game. This affected games whose graphics API RHI hadn't detected yet.
+- Fixed RHI sometimes taking an uninstaller, anti-cheat installer or other helper program for the game itself, when it was the largest program in the folder. This affected **Launch**, desktop shortcuts, **Auto HDR** and NVIDIA profiles. If **Auto HDR** now shows as off in such a game, turn it on again.
+- Fixed games that share a RenoDX mod, such as the generic Unity one, sometimes getting each other's download link. A game could get the wrong file or the 32-bit version, or lose its **Install** button.
+- Fixed some settings (ReShade channel, shaders, addons, presets, graphics API, bitness) being applied to the wrong copy when you own the same game in two stores.
 - Fixed renamed games going back to the store's name after a refresh or restart, when the game runs from a subfolder (most Unreal games) or you had picked its install folder yourself. If a game lost its name this way, rename it once more.
 - Fixed renaming a game you own in two stores changing the wrong copy, or taking the other copy's settings along.
-- Fixed **Reset this game's settings** leaving some settings as they were: the **HDR** and **RES** buttons, RE Framework's **Update All** choice and the Neural Rendering preset. It also no longer freezes RHI for a moment, removes DXVK before it reinstalls ReShade, and puts ReShade back to Stable for Vulkan games too. Vulkan games share one ReShade, so that changes it for all of them.
-- Fixed the RenoDX Source engine mod showing as installed when its DXVK files couldn't be downloaded or copied. RHI now downloads them first, and takes the mod out again if setting it up fails. If a Source game has the mod but it doesn't work, click **Reinstall** on its RenoDX row.
-- Fixed DXVK getting mixed up between games that use different variants. If two installed or updated at the same time, one could get the other's DXVK, and an update could say it was done without changing anything. If a game has the wrong one, click **Reinstall** on its DXVK row.
-- Fixed DXVK updates changing the **Lilium Preset** of DirectX 8 and 9 games, and **Deploy dxvk.conf** ignoring it in DirectX 10 and 11 games.
-- Fixed a failed DXVK update showing as done. RHI now tells you why it failed, and keeps the version it had already downloaded.
+- Fixed **Reset this game's settings** leaving some settings as they were: the **HDR** and **RES** buttons, RE Framework's **Update All** choice and the Neural Rendering preset. It also puts ReShade back to Stable in Vulkan games now. They share one ReShade, so that changes it for all of them.
 - Fixed games showing the wrong install status when something was installed, updated or removed while RHI was scanning or refreshing.
-- Fixed automatic updates that wait for a game to close: they could wait forever, or put back a mod you had removed meanwhile, if you refreshed in between. ReShade updates for Vulkan games that couldn't be installed at first are now tried again too.
-- Fixed a rare error that could stop a library scan partway.
-- Fixed games that share a RenoDX mod, such as the generic Unity one, sometimes getting each other's download link. A game could get the wrong file or the 32-bit version, or lose its **Install** button.
-- Fixed RHI searching for controllers every few seconds, even with none connected. It now searches when you plug one in or turn it on.
-- Fixed switching an installed DLSS5 Feeder back to **Latest** doing nothing if RHI hadn't downloaded the latest version yet.
-- Fixed RHI sometimes taking an uninstaller, anti-cheat installer or other helper program for the game itself, when it was the largest program in the folder. This affected **Launch**, desktop shortcuts, **Auto HDR** and NVIDIA profiles. If **Auto HDR** now shows as off in such a game, turn it on again.
-- Fixed **Refresh** deleting backups RHI keeps beside game files, in games that have OptiScaler. Without them, removing a mod couldn't put the game's own files back. Backups already deleted can't be restored by RHI: if a game has problems after you remove a mod, verify its files in the store.
-- Fixed ReShade sometimes getting the wrong file name when RHI starts, so it wouldn't load in the game. This affected games whose graphics API RHI hadn't detected yet.
-- Fixed the **DLL naming** switch showing as off at startup in games where RHI picks ReShade's file name for you, such as *007 First Light*.
-- Fixed RHI not checking for updates for the rest of the session if a game was running when it started.
+- Fixed automatic updates that wait for a game to close. If you refreshed in between, they could wait forever, or put back a mod you had removed. ReShade updates for Vulkan games that couldn't be installed at first are now tried again too.
+- Fixed RHI not checking for updates until you restarted it, if a game was running when it started.
 - Fixed RHI skipping some startup steps, such as automatic updates, when it had no saved games list (a first start, or after the list was lost).
-- Fixed the **PCGamingWiki** button missing until the next start or refresh for games RHI had only just looked up.
-- Fixed some settings (ReShade channel, shaders, addons, presets, graphics API, bitness) being applied to the wrong copy when you own the same game in two stores.
+- Fixed DXVK getting mixed up between games that use different variants. If two installed or updated at the same time, one could get the other's DXVK, and an update could say it was done without changing anything. If a game has the wrong one, click **Reinstall** on its DXVK row.
+- Fixed a failed DXVK update showing as done. RHI now tells you why it failed, and keeps the version it had already downloaded.
+- Fixed DXVK updates changing the **Lilium Preset** of DirectX 8 and 9 games, and **Deploy dxvk.conf** ignoring it in DirectX 10 and 11 games.
+- Fixed the RenoDX Source engine mod showing as installed when its DXVK files couldn't be downloaded or copied. If a Source game has the mod but it doesn't work, click **Reinstall** on its RenoDX row.
 - Fixed games with **Addons** set to **Off** getting your global addons back every time RHI started or refreshed.
 - Fixed DLSS5 and Neural Rendering addons chosen in an older RHI version being put back into games again and again, although they no longer show in the addon picker. RHI now also cleans up the leftover copies (thanks to temporo).
 - Fixed Luma mods that include dgVoodoo2, such as *Tales from the Borderlands*, not installing properly when dropped onto RHI.
 - Fixed HSF failing to reinstall, or only partly updating, while its **HSF Monitor** window was open.
-- Fixed **RTX Video** in Settings saying your graphics card isn't supported after you uninstalled the NVIDIA App.
+- Fixed switching an installed DLSS5 Feeder back to **Latest** doing nothing if RHI hadn't downloaded the latest version yet.
 - Fixed **Untune** leaving the NVIDIA Override on when the Tune preset had turned it on for DLSS files.
+- Fixed **RTX Video** in Settings saying your graphics card isn't supported after you uninstalled the NVIDIA App.
+- Fixed Terraria's ReShade update never clearing when an older ReShade `dxgi.dll` was also in the game folder.
+- Fixed the **DLL naming** switch showing as off at startup in games where RHI picks ReShade's file name for you, such as *007 First Light*.
+- Fixed the **PCGamingWiki** button missing until the next start or refresh for games RHI had only just looked up.
 - Fixed the **DOF Fix** tile and the **Open config folder** link sometimes missing from a game's page in Spotlight and Tabs.
+- Fixed RHI searching for controllers every few seconds, even with none connected. It now searches when you plug one in or turn it on.
+- Fixed a rare error that could stop a library scan before it was done.
 
 ### Manifest Updates
 - **BioShock: Legacy Edition** and **BioShock 2: Legacy Edition** now use the Luma mods for *BioShock Remastered* and *BioShock 2 Remastered*.
+- **Path of Exile 2** now warns you before installing ReShade, because it will probably get you banned.
+- **Far Cry 3 Blood Dragon** now installs mods in the right folder, for DirectX 11.
 - **Mirror's Edge** is now set to DirectX 9.
+- **EXODUS Demo**: **Open config folder** now opens the right folder.
+- **ReShade 6.8.0** can be picked as a **Legacy** version.
 
 ### RHI.Cli & MCP Server
 For scripts and AI agents. All commands are in `RHI.Cli --help`. Run `RHI.Cli skill --install` again to update the agent skill.
-- **Updates that weren't installed.** `update` now lists them under `notUpdated`, with the reason when there is one.
-- **DXVK and Luma update checks.** `settings set --check-dxvk off` and `--check-luma off` leave them out of updates in every game. For one game: `game overrides "<game>" --exclude-updates dxvk,luma`, which works for the other components too.
-- Fixed `update` ignoring **Components to check**. It now skips the components you turned off there, like the Update All button does.
 
 - **This version's new features.** Uninstalling a game, Global + Select, full refresh, your own ReShade.ini files, safe mode, game folder size, and the play activity, time to beat, recent changes, news, notes and About information.
+- **Games.** Refresh the library, remove a game, change its folder, and set its executable, graphics API or bitness.
 - **Mods.** Install and uninstall custom DLLs, RE Framework, DOF Fix, DLSS 5 Neural Sliders and Gyro4All.
 - **ReShade and OptiScaler per game.** Set the ReShade channel, DLL name, shaders, addons and presets, and the OptiScaler channel, release and DLL name.
 - **Settings files.** Read and change the settings of ReLimiter, Display Commander, OptiScaler, BFI Presenter, 20/30 FG Unlock and HSF.
-- **ReShade's startup banner.** `settings set --reshade-banner hidden`, then `reshade-write-all`.
-- **Games.** Refresh the library, remove a game, change its folder, and set its executable, graphics API or bitness.
 - **Tune presets.** Tune or untune a game, look at the plan first, and create or edit presets.
 - **Displays.** Create and edit display modes, choose which displays are on while a game runs, and switch a monitor's colour profile.
 - **NVIDIA driver.** Set the Multi Frame Gen options and reset a game's NVIDIA profile.
 - **Tools.** Clear shaders and caches, update RHI, and open ZeroHook or Ultra+ Mod Manager.
+- **DXVK and Luma update checks.** `settings set --check-dxvk off` and `--check-luma off` leave them out of updates in every game. For one game: `game overrides "<game>" --exclude-updates dxvk,luma`, which works for the other components too.
+- **ReShade's startup banner.** `settings set --reshade-banner hidden`, then `reshade-write-all`.
+- **Updates that weren't installed.** `update` now lists them under `notUpdated`, with the reason when there is one.
+- Fixed `update` ignoring **Components to check**. It now skips the components you turned off there, like the Update All button does.
 
 ### Maintenance
 - **For mod database maintainers:** `RenoDXdb-unreal.json` entries and the RHIDB Editor can now set `Proxy_Revert_State` and several `[renodx]` keys per Unreal Engine game. RHI applies them when it installs UE-Extended.
