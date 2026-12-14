@@ -3116,7 +3116,7 @@
                                 <HyperlinkButton NavigateUri="https://github.com/clshortfuse/renodx/wiki/Mods" Padding="0">
                                     <TextBlock Foreground="{StaticResource AccentBlueBrush}" FontSize="12">RenoDX Mod Wiki</TextBlock>
                                 </HyperlinkButton>
-                                <HyperlinkButton NavigateUri="https://discord.gg/gF4GRJWZ2A" Padding="0">
+                                <HyperlinkButton Click="DiscordLink_Click" Tag="https://discord.gg/gF4GRJWZ2A" Padding="0">
                                     <TextBlock Foreground="{StaticResource AccentBlueBrush}" FontSize="12">RenoDX Discord</TextBlock>
                                 </HyperlinkButton>
                                 <HyperlinkButton NavigateUri="https://github.com/Filoppi/Luma-Framework/wiki/Mods-List" Padding="0">
@@ -3134,7 +3134,7 @@
                                 <HyperlinkButton NavigateUri="https://www.hdrmods.com/" Padding="0">
                                     <TextBlock Foreground="{StaticResource AccentBlueBrush}" FontSize="12">Creepy's HDR Guides — hdrmods.com</TextBlock>
                                 </HyperlinkButton>
-                                <HyperlinkButton NavigateUri="https://discord.gg/pQtPYcdE" Padding="0">
+                                <HyperlinkButton Click="DiscordLink_Click" Tag="https://discord.gg/pQtPYcdE" Padding="0">
                                     <TextBlock Foreground="{StaticResource AccentBlueBrush}" FontSize="12">The Ultra Place / Ultra+ Discord</TextBlock>
                                 </HyperlinkButton>
                                 <HyperlinkButton NavigateUri="https://github.com/RankFTW" Padding="0">

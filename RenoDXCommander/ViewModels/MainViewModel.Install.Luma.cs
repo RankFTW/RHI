@@ -1623,7 +1623,7 @@ public partial class MainViewModel
                 var link = new Microsoft.UI.Xaml.Controls.HyperlinkButton
                 {
                     Content = url.Length > 60 ? url.Substring(0, 57) + "…" : url,
-                    NavigateUri = new Uri(url),
+                    NavigateUri = DiscordLinkHelper.LinkTarget(url),
                     Padding = new Microsoft.UI.Xaml.Thickness(0),
                     HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Left,
                 };
