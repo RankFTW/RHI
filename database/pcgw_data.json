@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56312,
-  "generated": "2026-12-13T22:13:20Z",
+  "game_count": 56315,
+  "generated": "2026-12-14T02:13:22Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -111530,6 +111530,9 @@
       "dx9": true,
       "config_path": "%USERPROFILE%\\Documents\\NBA LIVE 2005\\settings"
     },
+    "NBA Live 96": {},
+    "NBA Live 97": {},
+    "NBA Live 98": {},
     "NBA Live 99": {},
     "NBA Playgrounds": {
       "steam_appid": 545270,
