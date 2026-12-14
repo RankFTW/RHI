@@ -72,6 +72,28 @@ public class GameSearchTests
         Assert.False(FilterViewModel.NameMatchesWholeWords(name, query));
     }
 
+    // Stay listed beside whole-word matches ("star" found Star Wars Outlaws but hid Starfield)
+    [Theory]
+    [InlineData("Starfield", "star")]
+    [InlineData("Star Wars Outlaws", "star")]
+    [InlineData("Lone Starfarer", "star")]
+    [InlineData("Half-Life 2", "halfli")]
+    [InlineData("Resident Evil 4", "evil res")]
+    public void WordStartMatches(string name, string query)
+    {
+        Assert.True(FilterViewModel.NameMatchesWordStarts(name, query));
+    }
+
+    [Theory]
+    [InlineData("PC Building Simulator", "sifu")]
+    [InlineData("Uncharted: The Nathan Drake Collection", "clone")]
+    [InlineData("Kickstarter Tycoon", "star")] // the middle of a word
+    [InlineData("Starfield", "star wars")]
+    public void NearMissesArentWordStartMatches(string name, string query)
+    {
+        Assert.False(FilterViewModel.NameMatchesWordStarts(name, query));
+    }
+
     [Theory]
     [InlineData("Grand Theft Auto V", "gta4")]       // the number has to be right
     [InlineData("Red Dead Redemption 2", "rr")]      // two characters only match initials from the start
