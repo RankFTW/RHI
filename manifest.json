@@ -538,7 +538,8 @@
     "Ryubing": "VLK",
     "Arknights: Endfield": "VLK",
     "Far Cry® 3 Blood Dragon": "DX11",
-    "Mirror's Edge": "DX9"
+    "Mirror's Edge": "DX9",
+    "Path of Exile 2": "VLK"
   },
   "dlssPathOverrides": {
     "The Sinking City 2": "Engine\\Plugins\\FrogwaresPlugins\\ThirdPartyPlugins\\Nvidia\\DLSS\\Binaries\\ThirdParty\\Win64",
@@ -769,6 +770,10 @@
     "Max Payne 3": {
       "url": "https://www.nexusmods.com/maxpayne3/mods/218",
       "label": "Get on Nexus"
+    },
+    "Path of Exile 2": {
+      "url": "https://discord.com/channels/1408098019194310818/1410855640112566375/threads/1446163897231999079/1446163897231999079",
+      "label": "Get on Discord"
     }
   },
   "snapshotOverrides": {
