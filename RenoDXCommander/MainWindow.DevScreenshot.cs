@@ -15,6 +15,7 @@
 //   open=rsini                     (optional: the ReShade ⚙'s Select ReShade.ini picker for the selected game)
 //   close=dialogs                  (optional: close open dialogs first)
 //   open=updates                  (optional: open the Component Updates window and render that instead)
+//   open=patchnotes                (optional: What's New; with target=popup, then close=dialogs)
 //   open=setup                     (optional: open a preview of the first-run window; capture it from the screen)
 //   backup=<folder>                (optional: make a backup in that folder now)
 //   reviewbackup=<.rhibackup path> (optional: open the restore review for that backup; nothing is restored)
@@ -266,6 +267,7 @@ public sealed partial class MainWindow
             if (setup.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter op) op.IsAlwaysOnTop = true;
             setup.Activate();
         }
+        if (string.Equals(Opt("open"), "patchnotes", StringComparison.OrdinalIgnoreCase)) PatchNotesLink_Click(this, new RoutedEventArgs());
         bool updatesWindow = string.Equals(Opt("open"), "updates", StringComparison.OrdinalIgnoreCase);
         if (updatesWindow)
         {
