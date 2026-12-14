@@ -660,7 +660,7 @@ public partial class DialogService
         {
             var link = new Microsoft.UI.Xaml.Documents.Hyperlink
             {
-                NavigateUri = new Uri(entry.DetailPageUrl),
+                NavigateUri = DiscordLinkHelper.LinkTarget(entry.DetailPageUrl),
                 Foreground  = linkColour,
             };
             link.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
@@ -822,7 +822,7 @@ public partial class DialogService
             para.Inlines.Add(new Microsoft.UI.Xaml.Documents.LineBreak());
             var link = new Microsoft.UI.Xaml.Documents.Hyperlink
             {
-                NavigateUri = new Uri(url),
+                NavigateUri = DiscordLinkHelper.LinkTarget(url),
                 Foreground  = linkColour,
             };
             link.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
@@ -859,7 +859,7 @@ public partial class DialogService
     {
         var link = new Microsoft.UI.Xaml.Documents.Hyperlink
         {
-            NavigateUri = new Uri(url),
+            NavigateUri = DiscordLinkHelper.LinkTarget(url),
             Foreground  = linkColour,
         };
         link.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run

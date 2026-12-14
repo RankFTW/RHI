@@ -534,7 +534,7 @@ public sealed partial class MainWindow
                     url = "https://github.com/marat569/renodx/commits/main/src/games/ue-extended";
                 else
                     url = "https://github.com/clshortfuse/renodx/wiki/Mods";
-                await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
+                await DiscordLinkHelper.OpenAsync(url);
             }
         }
         catch (Exception ex)

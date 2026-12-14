@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
+using RenoDXCommander.Services;
 
 namespace RenoDXCommander;
 
@@ -502,7 +503,7 @@ public sealed partial class MainWindow
 
         var discordLink = new HyperlinkButton
         {
-            NavigateUri = new Uri("https://discord.gg/ultraplace"),
+            NavigateUri = DiscordLinkHelper.LinkTarget("https://discord.gg/ultraplace"),
             Padding = new Thickness(0)
         };
         discordLink.Content = new TextBlock
@@ -515,7 +516,7 @@ public sealed partial class MainWindow
 
         var renodxDiscordLink = new HyperlinkButton
         {
-            NavigateUri = new Uri("https://discord.gg/renodx"),
+            NavigateUri = DiscordLinkHelper.LinkTarget("https://discord.gg/renodx"),
             Padding = new Thickness(0)
         };
         renodxDiscordLink.Content = new TextBlock

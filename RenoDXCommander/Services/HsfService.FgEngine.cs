@@ -13,25 +13,11 @@ public partial class HsfService
     public const string EngineXeMfg = "xemfg";
     internal static readonly string[] XeFgFiles = ["libxess_fg.dll", "libxell.dll"];
 
-    private static readonly Dictionary<string, (long Size, DateTime Time, bool Has)> s_xemfgCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly byte[] s_xemfgMarker = System.Text.Encoding.ASCII.GetBytes("FgEngine=xemfg");
 
     /// <summary>The game's HSF add-on knows XeMFG (its code has the FgEngine=xemfg text). Cached by size + date.</summary>
-    public static bool SupportsXeMfg(string installPath, bool is32Bit)
-    {
-        var path = Path.Combine(AddonDir(installPath), AddonFileFor(is32Bit));
-        try
-        {
-            var fi = new FileInfo(path);
-            if (!fi.Exists) return false;
-            lock (s_xemfgCache)
-                if (s_xemfgCache.TryGetValue(path, out var c) && c.Size == fi.Length && c.Time == fi.LastWriteTimeUtc) return c.Has;
-            bool has = File.ReadAllBytes(path).AsSpan().IndexOf(s_xemfgMarker) >= 0;
-            lock (s_xemfgCache) s_xemfgCache[path] = (fi.Length, fi.LastWriteTimeUtc, has);
-            return has;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
-    }
+    public static bool SupportsXeMfg(string installPath, bool is32Bit) =>
+        AddonContains(Path.Combine(AddonDir(installPath), AddonFileFor(is32Bit)), s_xemfgMarker);
 
     /// <summary>Intel's XeSS frame generation files are next to HSF.ini or in HSF_streamline\.</summary>
     public static bool HasXeFgFiles(string installPath)

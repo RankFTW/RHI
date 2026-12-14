@@ -13,6 +13,8 @@ public static class DiscordLinkHelper
     /// <summary>
     /// Converts a Discord web URL (<c>discord.com/channels/...</c>, <c>discord.com/invite/...</c>,
     /// <c>discord.gg/...</c>) to a <c>discord://</c> app URI, or null if the URL isn't a Discord link.
+    /// A thread opened beside its channel (<c>/channels/server/channel/threads/thread/message</c>, the address the
+    /// browser shows) becomes the thread's own link (<c>/channels/server/thread/message</c>).
     /// </summary>
     public static Uri? TryToAppUri(string? url)
     {
@@ -25,6 +27,10 @@ public static class DiscordLinkHelper
         if (host is "discord.com" or "www.discord.com" or "ptb.discord.com" or "canary.discord.com"
                  or "discordapp.com" or "www.discordapp.com")
         {
+            var parts = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 5 && parts[0].Equals("channels", StringComparison.OrdinalIgnoreCase)
+                && parts[3].Equals("threads", StringComparison.OrdinalIgnoreCase))
+                return new Uri($"discord://-/channels/{parts[1]}/{string.Join('/', parts.Skip(4))}");
             if (uri.AbsolutePath.StartsWith("/channels/", StringComparison.OrdinalIgnoreCase)
                 || uri.AbsolutePath.StartsWith("/invite/", StringComparison.OrdinalIgnoreCase))
             {
@@ -59,7 +65,15 @@ public static class DiscordLinkHelper
     }
 
     /// <summary>
-    /// Launches <paramref name="url"/> in the Discord desktop app if installed, otherwise in the default browser.
+    /// Where a link control should go: the Discord app for a Discord link when the app is installed, else
+    /// <paramref name="url"/> itself. Use it for the <c>NavigateUri</c> of any link that may be a Discord one.
+    /// </summary>
+    public static Uri LinkTarget(string url) =>
+        TryToAppUri(url) is { } appUri && IsDiscordAppInstalled() ? appUri : new Uri(url);
+
+    /// <summary>
+    /// Launches <paramref name="url"/> in the Discord desktop app if it's a Discord link and the app is installed, otherwise in the default
+    /// browser (any other web link too).
     /// Must be called on the UI thread.
     /// </summary>
     public static async Task OpenAsync(string url)

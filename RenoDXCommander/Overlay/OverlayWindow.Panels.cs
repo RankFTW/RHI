@@ -377,7 +377,7 @@ internal sealed partial class OverlayWindow
                 ToolTipService.SetToolTip(btn, L("Opens in your browser, outside the game"));
                 btn.Click += (_, _) => UIFactory.Safe(async () => {
                     Close(returnToGame: false); // the browser comes to the front
-                    try { await Windows.System.Launcher.LaunchUriAsync(new Uri(url)); }
+                    try { await DiscordLinkHelper.OpenAsync(url); }
                     catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.Link] Could not open {url} — {ex.Message}"); }
                 });
                 wrap.Children.Add(btn);

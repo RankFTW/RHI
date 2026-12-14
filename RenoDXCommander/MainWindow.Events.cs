@@ -289,10 +289,16 @@ public sealed partial class MainWindow
             });
     }
 
+    /// <summary>A Discord link in MainWindow.xaml (its address in Tag): the Discord app when it's installed, else the browser.</summary>
+    private void DiscordLink_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is string url) _ = DiscordLinkHelper.OpenAsync(url);
+    }
+
     private void SupportDiscord_Click(object sender, RoutedEventArgs e)
     {
         // An invite, not a channel link: a channel link shows an empty server to anyone not already in it (issue #130)
-        _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://discord.gg/ultraplace"));
+        _ = DiscordLinkHelper.OpenAsync("https://discord.gg/ultraplace");
     }
 
     // ── Links menu handlers ───────────────────────────────────────────────────
@@ -777,7 +783,7 @@ public sealed partial class MainWindow
             };
             discussionItem.Click += (s, ev) => UIFactory.Safe(async () => {
                 if (card.NameUrl != null)
-                    await Windows.System.Launcher.LaunchUriAsync(new Uri(card.NameUrl));
+                    await DiscordLinkHelper.OpenAsync(card.NameUrl);
             });
             menu.Items.Add(discussionItem);
         }
@@ -856,7 +862,7 @@ public sealed partial class MainWindow
             var card = GetCardFromSender(sender);
             if (card?.NameUrl != null)
             {
-                try { await Windows.System.Launcher.LaunchUriAsync(new Uri(card.NameUrl)); }
+                try { await DiscordLinkHelper.OpenAsync(card.NameUrl); }
                 catch (Exception ex) { _crashReporter.Log($"[MainWindow.CardInfoLink_Click] Failed — {ex.Message}"); }
             }
         }
@@ -915,7 +921,7 @@ public sealed partial class MainWindow
                 url = url.TrimEnd('/') + "?tab=files";
             }
             if (!string.IsNullOrEmpty(url))
-                await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
+                await DiscordLinkHelper.OpenAsync(url);
 
             // Reset Nexus baseline when user clicks the update button — they're acknowledging the update
             // NOTE: This runs on the UI thread (LaunchUriAsync returns on the original context).

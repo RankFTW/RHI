@@ -491,8 +491,8 @@ public partial class FilterViewModel : ObservableObject
     /// <summary>
     /// The name matches the search properly: the whole name ("sifu" → Sifu, punctuation ignored), or every typed
     /// word is a whole word of the name ("clone" → Clone Hero, "resident evil 4"). When any shown game matches this
-    /// way, games that only matched by a near miss or part of a word are dropped (Sifu no longer brings up
-    /// PC Building Simulator).
+    /// way, games that only matched by a near miss or the middle of a word are dropped (Sifu no longer brings up
+    /// PC Building Simulator); see <see cref="NameMatchesWordStarts(string, string)"/> for the ones that stay.
     /// </summary>
     internal static bool NameMatchesWholeWords(string gameName, string query)
         => NameMatchesWholeWords(gameName, PreparedQuery.Create(query));
@@ -513,6 +513,34 @@ public partial class FilterViewModel : ObservableObject
             if (!found)
                 foreach (var w in f.RawWords)
                     if (w.Equals(t, StringComparison.OrdinalIgnoreCase)) { found = true; break; }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Every typed word starts a word of the name, or the name starts with the search: the user may still be typing it,
+    /// so it stays listed beside whole-word matches ("star" → Starfield as well as Star Wars Outlaws).
+    /// </summary>
+    internal static bool NameMatchesWordStarts(string gameName, string query)
+        => NameMatchesWordStarts(gameName, PreparedQuery.Create(query));
+
+    private static bool NameMatchesWordStarts(string gameName, in PreparedQuery pq)
+    {
+        var q = pq.Compact;
+        if (q.Length == 0) return false;
+        var f = s_searchForms.GetOrAdd(gameName, SearchForms);
+        if (f.Plain.StartsWith(q, StringComparison.Ordinal) || f.Numbered.StartsWith(q, StringComparison.Ordinal)) return true;
+
+        if (pq.RawTokens.Count == 0) return false;
+        foreach (var t in pq.RawTokens)
+        {
+            bool found = false;
+            foreach (var w in f.Words)
+                if (w.StartsWith(t, StringComparison.OrdinalIgnoreCase)) { found = true; break; }
+            if (!found)
+                foreach (var w in f.RawWords)
+                    if (w.StartsWith(t, StringComparison.OrdinalIgnoreCase)) { found = true; break; }
             if (!found) return false;
         }
         return true;
@@ -732,7 +760,8 @@ public partial class FilterViewModel : ObservableObject
             return !c.IsHidden;
         }).OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase).ToList();
 
-        // A proper name match hides the near misses: games that only matched by a typo or part of a word.
+        // A proper name match hides the near misses: games that only matched by a typo or the middle of a word.
+        // Names with a word that starts with the search stay: "star" is also the start of Starfield.
         // Games found through something other than the name (engine, store, maintainer…) stay.
         if (hasQuery && filtered.Count > 0)
         {
@@ -751,7 +780,8 @@ public partial class FilterViewModel : ObservableObject
                 var kept = new List<GameCardViewModel>(filtered.Count);
                 for (int i = 0; i < filtered.Count; i++)
                 {
-                    if (wholeWordFlags[i] || MatchesSearchOutsideName(filtered[i], preparedQuery.Compact, InstalledTagsLookup))
+                    if (wholeWordFlags[i] || NameMatchesWordStarts(filtered[i].GameName, preparedQuery)
+                        || MatchesSearchOutsideName(filtered[i], preparedQuery.Compact, InstalledTagsLookup))
                         kept.Add(filtered[i]);
                 }
                 filtered = kept;

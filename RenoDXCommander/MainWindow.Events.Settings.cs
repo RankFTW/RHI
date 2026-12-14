@@ -2564,7 +2564,7 @@ public sealed partial class MainWindow
                     var link = new HyperlinkButton
                     {
                         Content             = tick,
-                        NavigateUri         = uri,
+                        NavigateUri         = DiscordLinkHelper.LinkTarget(url),
                         Padding             = new Thickness(6, 0, 6, 0),
                         MinHeight           = 0,
                         HorizontalAlignment = HorizontalAlignment.Center,

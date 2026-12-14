@@ -53,7 +53,15 @@ public partial class DetailPanelBuilder
             VerticalAlignment = VerticalAlignment.Center,
         };
         // URTI (Experimental) doesn't draw while HSF is in the game: say so on the row ("Game:" lines show in Tabs / Spotlight)
-        var hsfTip = UrtiService.IsInstalledIn(installPath) ? $"{HsfTooltip}\n{UrtiHsfClashLine}" : HsfTooltip;
+        var hsfTip = HsfTooltip;
+        if (MainViewModel.HsfIsOpenGl(card))
+        {
+            if (svc.OpenGlAvailable(card.Is32Bit))
+                hsfTip += "\n" + L("API") + ": " + L("OpenGL too (experimental), in windowed or borderless mode.");
+            else
+                _ = CheckHsfOpenGlAsync(card, svc);
+        }
+        if (UrtiService.IsInstalledIn(installPath)) hsfTip += "\n" + UrtiHsfClashLine;
         ToolTipService.SetToolTip(label, hsfTip);
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
@@ -215,6 +223,20 @@ public partial class DetailPanelBuilder
         body.Children.Add(row);
     }
 
+    /// <summary>An OpenGL game is shown and RHI knows of no HSF release for it: look for one, and redraw the row if it's out.</summary>
+    private async Task CheckHsfOpenGlAsync(GameCardViewModel card, HsfService svc)
+    {
+        try
+        {
+            if (!await svc.CheckForOpenGlAsync(card.Is32Bit)) return;
+            _window.DispatcherQueue?.TryEnqueue(() =>
+            {
+                if (ReferenceEquals(_window.ViewModel.SelectedGame, card)) RequestExtrasRebuild(card);
+            });
+        }
+        catch (Exception ex) { CrashReporter.Log($"[DetailPanelBuilder.CheckHsfOpenGl] {ex.Message}"); }
+    }
+
     /// <summary>
     /// The HSF install itself, after the notice (shared with Tune presets). Reinstall keeps the game's LaunchPad
     /// choice; a new install starts with it on. Returns null on success, else HSF's error.
@@ -360,14 +382,14 @@ public partial class DetailPanelBuilder
                 : rhiInstalled
                     ? L("Installed: HSF {0}. RHI updates it when a new release comes out.", HsfService.ReadMarker(installPath).Version ?? L("(unknown version)"))
                     : L("Installed by hand. Reinstall it with RHI to get updates."));
-            cog.AddNote(L("DirectX 12 route: {0}.", HsfService.RouteText(installPath)));
+            if (!MainViewModel.HsfIsOpenGl(card)) cog.AddNote(L("DirectX 12 route: {0}.", HsfService.RouteText(installPath)));
         }
 
         if (isInstalled) AddHsfFgEngineSection(cog, card, svc);
 
         // D3D12 route: HSF can only start it before the game makes its device, so on its own it asks for a restart
         // after the first DirectX 12 run. Setting it here (RHI does it by itself for DirectX 12 games) avoids that.
-        if (isInstalled && !card.Is32Bit && !MainViewModel.HsfIsVulkan(card))
+        if (isInstalled && !card.Is32Bit && !MainViewModel.HsfIsVulkan(card) && !MainViewModel.HsfIsOpenGl(card))
         {
             cog.AddSection(L("DirectX 12"));
             cog.AddIntro(L("In DirectX 12 games HSF's frame generation has to start before the game does. HSF sets it up on the first "
@@ -435,7 +457,10 @@ public partial class DetailPanelBuilder
                     L("Graphics card: {0}. HSF unlocks up to 6x on it by itself (experimental); no other mod is needed.", gpu.Name),
                 _ => L("Graphics card: {0}. It isn't an RTX card, so it can't run DLSS frame generation.", gpu.Name),
             });
-        cog.AddNote(L("DirectX 9, 11 and Vulkan games: play in windowed or borderless mode; HSF shows the generated frames in a window of its own over the game."));
+        if (MainViewModel.HsfIsOpenGl(card))
+            cog.AddNote(L("OpenGL (experimental): play in windowed or borderless mode; HSF shows the generated frames in a window of its own over the game. It can't read DLSS data here, so keep iMMERSE LaunchPad on."));
+        else
+            cog.AddNote(L("DirectX 9, 11 and Vulkan games: play in windowed or borderless mode; HSF shows the generated frames in a window of its own over the game."));
         if (MainViewModel.HsfIsVulkan(card))
             cog.AddNote(L("Vulkan: HSF runs through ReShade's Vulkan layer. A DirectX copy of ReShade (dxgi.dll) in the game's folder keeps it out."));
         cog.AddNote(L("Turn off the game's own frame generation, and don't use HSF together with OptiScaler's frame generation."));

@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.6.10 Beta 7
+## v2.9.6.10 Beta 8
 
 ### New
 - **Uninstall games from RHI.** Right-click a game and choose **Uninstall game…**. RHI uninstalls it, removes its mods and moves the game folder to the Recycle Bin.
@@ -45,9 +45,11 @@
   - **Ctrl + 0** puts the part under the mouse back to 100%.
   - **Ctrl + Shift + mouse wheel** sizes everything at once, as Ctrl + mouse wheel did before.
   - **Reset all sizes** is under Settings → General → **Language and appearance**.
+- **HSF in OpenGL games (experimental).** HSF can now be installed in 32-bit and 64-bit OpenGL games, such as *OpenMW* and *Doom 3 BFG Edition*. It needs an HSF release newer than 0.12: RHI looks for it by itself, and the **Install HSF** button works once it's out. Run the game windowed or borderless.
 - **HSF 0.12 no longer needs Universal MFG Unlocker.** HSF now unlocks RTX 20, 30 and 40 cards by itself (experimental), with 2x to 6x frame generation. You can still add the unlocker from **Extras**, and HSF then leaves the job to it.
 - **Hide ReShade's startup banner.** ReShade 6.9 can start without the text at the top of the screen. Set **Startup banner** to **Hidden** in Settings → ReShade, RenoDX & Luma, then click **Write these to all games**. Close your games first.
 - **Safer RHI updates.** RHI now checks each update against the checksum on GitHub before installing it, so a damaged or altered download is never installed. If it doesn't match, or the checksum can't be read, RHI tells you why.
+- **Discord links open in the Discord app.** RenoDX mods that are shared on Discord, and RHI's other Discord links, now open in the app like Luma's did. Without the app they still open in your browser.
 - **Game folder size.** Tabs and Spotlight show how big the whole game folder is, after its path.
 - **Tidier game header in Tabs and Spotlight.** The name, tags, buttons, path and links each have their own line. The **Hide** button is gone from there: right-click the game to hide it.
 - **Direct downloads in Available Mods.** Clicking a tick now downloads the mod file directly instead of opening the wiki. Mods without a direct download still open their page.
@@ -58,6 +60,8 @@
 
 ### Bug Fixes
 - Fixed **Update All** showing the same updates over and over. It skipped ReShade in games where `dxgi.dll` is Luma or ASI Loader instead of ReShade, without telling you.
+- Fixed the search hiding some games while you type. Typing "star" listed *Star Wars Outlaws* but not *Starfield*.
+- Fixed 32-bit games showing as 64-bit for good, and getting the wrong ReShade, when RHI first saw them while they were still downloading.
 - Fixed **Automatic updates** still installing an update for a component you had turned off under **Components to check**, if RHI found the update before you turned it off.
 - Fixed **Refresh** deleting backups RHI keeps beside game files, in games that have OptiScaler. Without them, removing a mod couldn't put the game's own files back. Backups already deleted can't be restored by RHI: if a game has problems after you remove a mod, verify its files in the store.
 - Fixed crash reports containing your computer's name and Windows user name. Logs also hide your user name when your user folder isn't in `C:\Users`, and computer names in network paths. If you've shared a crash report publicly before, you may want to delete it.

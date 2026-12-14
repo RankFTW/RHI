@@ -1,5 +1,5 @@
 // MainViewModel.Hsf.cs — HSF (Hunter's Sloppy Frames): DLSS Frame Generation for DX9 / DX11 / DX12 / Vulkan
-// games through a ReShade add-on. Install / remove / LaunchPad choice from the Extras row, and keeping
+// games (and OpenGL, with an HSF release newer than 0.12) through a ReShade add-on. Install / remove / LaunchPad choice from the Extras row, and keeping
 // RHI installs up to date at launch and with the 4-hour refresh (nothing is downloaded unless a game uses it).
 
 using Microsoft.Extensions.DependencyInjection;
@@ -11,12 +11,17 @@ namespace RenoDXCommander.ViewModels;
 
 public partial class MainViewModel
 {
-    /// <summary>Why HSF can't go into this game (a short button label and the full reason), or null when it can.</summary>
-    public static (string Short, string Long)? HsfBlock(GameCardViewModel card)
+    /// <summary>
+    /// Why HSF can't go into this game (a short button label and the full reason), or null when it can.
+    /// <paramref name="testBuildDir"/>: ask for a dropped test build in that folder instead of the release.
+    /// </summary>
+    public static (string Short, string Long)? HsfBlock(GameCardViewModel card, string? testBuildDir = null)
     {
         if (string.IsNullOrEmpty(card.InstallPath)) return (L("No install folder"), L("This game has no install folder."));
-        if (card.GraphicsApi == GraphicsApiType.OpenGL && !card.RequiresVulkanInstall)
-            return (L("Not for OpenGL"), L("HSF supports DirectX 9, 11, 12 and Vulkan games, not OpenGL."));
+        if (HsfIsOpenGl(card) && !(testBuildDir != null
+                ? HsfService.FolderHasOpenGl(testBuildDir, card.Is32Bit)
+                : App.Services.GetRequiredService<HsfService>().OpenGlAvailable(card.Is32Bit)))
+            return (L("Not for OpenGL"), HsfNoOpenGlText);
         bool vulkan = HsfIsVulkan(card);
         if (vulkan && card.Is32Bit)
             return (L("64-bit Vulkan only"), L("HSF supports 64-bit Vulkan games only."));
@@ -37,8 +42,15 @@ public partial class MainViewModel
     public static bool HsfIsVulkan(GameCardViewModel card) =>
         card.RequiresVulkanInstall && !card.DxvkEnabled;
 
+    /// <summary>The game runs OpenGL: HSF's experimental OpenGL route (newer than 0.12), with ReShade as opengl32.dll.</summary>
+    public static bool HsfIsOpenGl(GameCardViewModel card) =>
+        card.GraphicsApi == GraphicsApiType.OpenGL && !card.RequiresVulkanInstall;
+
+    private static string HsfNoOpenGlText =>
+        L("OpenGL games need an HSF release newer than 0.12. RHI looks for it by itself, and you can install HSF here once it's out.");
+
     /// <summary>Why HSF can't go into this game, or null when it can.</summary>
-    public static string? HsfBlockReason(GameCardViewModel card) => HsfBlock(card)?.Long;
+    public static string? HsfBlockReason(GameCardViewModel card, string? testBuildDir = null) => HsfBlock(card, testBuildDir)?.Long;
 
     /// <summary>HSF needs ReShade 6.8 (6.5 for DirectX 9). A note when the installed one is older, else null.</summary>
     public static string? HsfReShadeVersionNote(GameCardViewModel card)
@@ -59,7 +71,7 @@ public partial class MainViewModel
     /// </summary>
     private bool HsfIsDx12(GameCardViewModel card)
     {
-        if (HsfIsVulkan(card)) return false;
+        if (HsfIsVulkan(card) || HsfIsOpenGl(card)) return false;
         if (GetApiOverride(card.GameName, card.Source ?? "") is { Count: > 0 } apis)
             return apis.Contains(nameof(GraphicsApiType.DirectX12), StringComparer.OrdinalIgnoreCase);
         return card.GraphicsApi == GraphicsApiType.DirectX12 || card.DetectedApis.Contains(GraphicsApiType.DirectX12);
@@ -93,9 +105,10 @@ public partial class MainViewModel
     /// </summary>
     public async Task<string?> InstallHsfAsync(GameCardViewModel card, bool launchpadOn)
     {
+        var svc = App.Services.GetRequiredService<HsfService>();
+        if (HsfIsOpenGl(card)) await svc.CheckForOpenGlAsync(card.Is32Bit); // asked from outside the row (Tune, RHI.Cli)
         if (HsfBlockReason(card) is { } reason) return reason;
         var installPath = card.InstallPath!;
-        var svc = App.Services.GetRequiredService<HsfService>();
         var route = HsfService.Route.None;
         try
         {
@@ -103,6 +116,9 @@ public partial class MainViewModel
             {
                 if (!await svc.EnsureStagingAsync().ConfigureAwait(false))
                     return svc.LastError ?? L("Couldn't download HSF. Try again later.");
+                // A failed download leaves the older release staged
+                if (HsfIsOpenGl(card) && !HsfService.StagedHasOpenGl(card.Is32Bit))
+                    return svc.LastError ?? HsfNoOpenGlText;
                 if (launchpadOn && !UpliftService.LaunchpadStaged)
                     await _shaderPackService.EnsurePacksAsync(new[] { UpliftService.LaunchpadPackId }).ConfigureAwait(false);
                 // The global HSF keys go into a new HSF.ini only: an existing one keeps the keys set for this game
@@ -144,7 +160,7 @@ public partial class MainViewModel
     /// </summary>
     public async Task<string?> InstallHsfBetaAsync(GameCardViewModel card, string packageRoot, string label)
     {
-        if (HsfBlockReason(card) is { } reason) return reason;
+        if (HsfBlockReason(card, packageRoot) is { } reason) return reason;
         if (string.IsNullOrEmpty(card.InstallPath)) return L("This game has no install folder.");
         var installPath = card.InstallPath;
         // The update pass leaves a test build alone, so its monitor has to go in now
@@ -292,9 +308,14 @@ public partial class MainViewModel
                 .GroupBy(c => c.InstallPath!, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.First())
                 .ToList();
-            if (cards.Count == 0) return;
-
             var svc = App.Services.GetRequiredService<HsfService>();
+            if (cards.Count == 0)
+            {
+                // Nothing to update, but an OpenGL game can only take HSF once a release supports it
+                if (_allCards.FirstOrDefault(c => HsfIsOpenGl(c) && c.IsRsInstalled) is { } gl)
+                    await svc.CheckForOpenGlAsync(gl.Is32Bit).ConfigureAwait(false);
+                return;
+            }
             await svc.CheckForUpdateAsync().ConfigureAwait(false);
             if (!svc.IsStagingReady || svc.HasUpdate)
                 await svc.EnsureStagingAsync().ConfigureAwait(false);

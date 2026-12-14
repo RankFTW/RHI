@@ -203,10 +203,12 @@ public partial class MainViewModel
 
             // Detect bitness: use cached value if available, otherwise run PE detection.
             // Cached 32-bit results are re-checked (cheap, few games): older versions could read
-            // a 32-bit uninstaller (GOG unins000.exe) instead of the game's exe.
+            // a 32-bit uninstaller (GOG unins000.exe) instead of the game's exe. So is Native (no exe found): the
+            // game was still downloading, and a 32-bit one would count as 64-bit for good.
             MachineType machineType;
             var resolvedKey = installPath.ToLowerInvariant();
-            if (_bitnessCache.TryGetValue(resolvedKey, out var cachedMachine) && cachedMachine != MachineType.I386)
+            if (_bitnessCache.TryGetValue(resolvedKey, out var cachedMachine)
+                && cachedMachine is not (MachineType.I386 or MachineType.Native))
             {
                 machineType = cachedMachine;
             }

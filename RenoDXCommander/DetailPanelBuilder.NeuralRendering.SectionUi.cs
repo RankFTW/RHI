@@ -1096,7 +1096,7 @@ public partial class DetailPanelBuilder
                         ? L("For DX12 games with native DLSS. Deploys the DLSS5 Tool ReShade addon and nvngx_dlssnr.dll. Lighter alternative to ShortFuse DLSS Tool when you don't need the full Streamline stack.")
                         : L("For DX12 games with native DLSS. This game has no detected DLSS — consider ShortFuse DLSS Tool instead.");
                     descLink.Content = L("DLSS5 Tool info →");
-                    descLink.NavigateUri = new Uri("https://discord.com/channels/1408098019194310818/1543802634991968366");
+                    descLink.NavigateUri = DiscordLinkHelper.LinkTarget("https://discord.com/channels/1408098019194310818/1543802634991968366");
                     break;
                 case NrMethodDlss5ToolBridge:
                     descText.Text = L("For DX11 and Vulkan games with native DLSS. The bridge mirrors the game's DLSS onto a private DX12 session so the NR addon can hook it.");
@@ -1106,7 +1106,7 @@ public partial class DetailPanelBuilder
                 case NrMethodShortFuse:
                     descText.Text = L("Recommended for most games with native DLSS. Deploys the full DLSS SR/RR/FG/NR stack and Streamline alongside the ReShade addon. Supports DX12, DX11, DX9, and Vulkan.");
                     descLink.Content = L("ShortFuse DLSS Tool info →");
-                    descLink.NavigateUri = new Uri("https://discord.com/channels/1408098019194310818/1543975158937821315");
+                    descLink.NavigateUri = DiscordLinkHelper.LinkTarget("https://discord.com/channels/1408098019194310818/1543975158937821315");
                     break;
                 case NrMethodFeeder:
                     descText.Text = (is32Bit
@@ -1938,7 +1938,7 @@ public partial class DetailPanelBuilder
         HyperlinkButton MakeLink(string text, string url) => new HyperlinkButton
         {
             Content = text,
-            NavigateUri = new Uri(url),
+            NavigateUri = DiscordLinkHelper.LinkTarget(url),
             FontSize = 10,
             Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
             Padding = new Thickness(0),
