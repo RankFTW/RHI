@@ -211,24 +211,26 @@ def cargo_query_pages(session, tables, fields, page_names, join_on=None, chunk_s
 # ── Data fetching ─────────────────────────────────────────────────────────────
 
 def fetch_api_data(session, test_limit=None, page_names=None):
-    """Fetch Direct3D/Vulkan/OpenGL + Steam AppIDs."""
+    """Fetch Direct3D/Vulkan/OpenGL + Steam AppIDs + Engine names."""
+    api_fields = (
+        "Game._pageName=Page,Game.Steam_AppID=SteamAppID,Game.Engines=Engines,"
+        "API.Direct3D_versions=DX,API.Vulkan_versions=Vulkan,API.OpenGL_versions=OpenGL"
+    )
     if page_names is not None:
         print(f"Fetching API data for {len(page_names):,} specific pages...")
         rows = cargo_query_pages(
             session,
             tables  = "Game,API",
-            fields  = "Game._pageName=Page,Game.Steam_AppID=SteamAppID,"
-                      "API.Direct3D_versions=DX,API.Vulkan_versions=Vulkan,API.OpenGL_versions=OpenGL",
+            fields  = api_fields,
             page_names = page_names,
             join_on = "Game._pageID=API._pageID",
         )
     else:
-        print("Fetching API data (Direct3D / Vulkan / OpenGL + Steam AppIDs)...")
+        print("Fetching API data (Direct3D / Vulkan / OpenGL + Steam AppIDs + Engines)...")
         rows = cargo_query_all(
             session,
             tables  = "Game,API",
-            fields  = "Game._pageName=Page,Game.Steam_AppID=SteamAppID,"
-                      "API.Direct3D_versions=DX,API.Vulkan_versions=Vulkan,API.OpenGL_versions=OpenGL",
+            fields  = api_fields,
             join_on = "Game._pageID=API._pageID",
             limit   = test_limit,
         )
@@ -244,6 +246,7 @@ def fetch_api_data(session, test_limit=None, page_names=None):
         vk  = (row.get("Vulkan") or "").lower()
         ogl = (row.get("OpenGL") or "").lower()
         steam_raw = (row.get("SteamAppID") or "").strip()
+        eng_raw   = (row.get("Engines")    or "").strip()
 
         steam_id = None
         if steam_raw:
@@ -254,6 +257,17 @@ def fetch_api_data(session, test_limit=None, page_names=None):
                 except ValueError:
                     pass
 
+        # Normalise engine name identically to PCGW-Editor: strip "Engine:" prefix and underscores
+        engine_name = None
+        if eng_raw:
+            first_engine = eng_raw.split(",")[0].strip()
+            if first_engine:
+                if ":" in first_engine:
+                    first_engine = first_engine.split(":", 1)[1]
+                first_engine = first_engine.replace("_", " ").strip()
+                if first_engine:
+                    engine_name = first_engine
+
         entry = {}
         if "9"  in dx or "9.0" in dx: entry["dx9"]  = True
         if "10" in dx:                 entry["dx10"] = True
@@ -262,6 +276,7 @@ def fetch_api_data(session, test_limit=None, page_names=None):
         if vk  and vk  not in ("", "false", "none"): entry["vulkan"]  = True
         if ogl and ogl not in ("", "false", "none"): entry["opengl"]  = True
         if steam_id:                   entry["steam_appid"] = steam_id
+        if engine_name:                entry["engine"] = engine_name
 
         result[page] = entry
 
@@ -413,11 +428,13 @@ def main():
             merged = dict(sorted(merged.items()))
 
             added   = len(set(new_entries) - set(existing_games))
-            updated = len(set(new_entries) & set(existing_games))
-            print(f"\nUpdate: {added} new pages, {updated} updated pages")
+            updated = sum(1 for k in new_entries if k in existing_games and new_entries[k] != existing_games[k])
+            print(f"\nUpdate: {added} new pages, {updated} changed pages")
 
             if args.diff:
                 show_diff(new_entries, {k: existing_games[k] for k in new_entries if k in existing_games})
+            elif added == 0 and updated == 0:
+                print("No field changes in changed pages — skipping write.")
             else:
                 save_output(merged, OUTPUT_FILE)
                 print("Done. Commit database/pcgw_data.json to publish.")

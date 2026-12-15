@@ -1,0 +1,60 @@
+name: PCGW Data Fetch
+
+# Every 6 hours: fetches PCGamingWiki pages changed since the last run and updates
+# database/pcgw_data.json (Steam AppIDs, DX/Vulkan/OpenGL APIs, engines, and config paths).
+# Needs repository secrets PCGW_USERNAME and PCGW_PASSWORD (PCGW bot credentials).
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      full_fetch:
+        description: "Run a full fetch of all ~55k games instead of incremental --update"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pcgw-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    if: github.repository == 'RankFTW/RHI'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --quiet requests
+
+      - name: Fetch PCGW updates
+        env:
+          PCGW_USERNAME: ${{ secrets.PCGW_USERNAME }}
+          PCGW_PASSWORD: ${{ secrets.PCGW_PASSWORD }}
+        run: |
+          if [ "${{ inputs.full_fetch }}" = "true" ]; then
+            python tools/pcgw-fetch/fetch_pcgw_data.py
+          else
+            python tools/pcgw-fetch/fetch_pcgw_data.py --update
+          fi
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add database/pcgw_data.json
+          if git diff --cached --quiet; then
+            echo "Nothing new"
+            exit 0
+          fi
+          git commit -m "Database: update pcgw_data.json"
+          git pull --rebase origin main
+          git push
