@@ -21,13 +21,79 @@ public class DgVoodooService
     internal const string D3D9Dll     = "d3d9.dll";
     internal const string ConfFile    = "dgVoodoo.conf";
 
+    internal const string ReleasesApiUrl = "https://api.github.com/repos/dege-diosg/dgVoodoo2/releases?per_page=15";
+
     private static readonly string CacheDir = RhiPaths.Combine("dgvoodoo");
 
     private readonly HttpClient _http;
+    private readonly IGitHubReleaseClient? _releases;
 
-    public DgVoodooService(HttpClient http)
+    public DgVoodooService(HttpClient http, IGitHubReleaseClient? releases = null)
     {
         _http = http;
+        _releases = releases;
+    }
+
+    /// <summary>
+    /// Resolves a dgVoodoo2 (version, zipUrl) pair:
+    /// 1. Manifest override for <paramref name="preferredVersion"/> if supplied.
+    /// 2. Live GitHub releases from <c>dege-diosg/dgVoodoo2</c> via <see cref="IGitHubReleaseClient"/>
+    ///    (matching <paramref name="preferredVersion"/> if specified, else the latest non-draft, non-prerelease).
+    /// 3. Fallback to the first entry in <paramref name="manifestFallback"/> if GitHub is unreachable.
+    /// </summary>
+    public async Task<(string Version, string Url)?> ResolveVersionAsync(
+        string? preferredVersion,
+        Dictionary<string, string>? manifestFallback = null)
+    {
+        if (!string.IsNullOrEmpty(preferredVersion)
+            && manifestFallback != null
+            && manifestFallback.TryGetValue(preferredVersion, out var manifestPreferredUrl)
+            && !string.IsNullOrWhiteSpace(manifestPreferredUrl))
+        {
+            return (preferredVersion, manifestPreferredUrl);
+        }
+
+        if (_releases != null)
+        {
+            var releases = await _releases.GetReleasesAsync(ReleasesApiUrl).ConfigureAwait(false);
+            if (releases != null && releases.Count > 0)
+            {
+                static string CleanTag(string tag) => tag.Trim().TrimStart('v', 'V');
+                static GitHubAsset? PickZip(GitHubRelease r) =>
+                    r.FindAsset(GitHubReleaseClient.StartsAndEndsWith("dgVoodoo2_", ".zip"))
+                    ?? r.FindAsset(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+
+                if (!string.IsNullOrEmpty(preferredVersion))
+                {
+                    var wanted = CleanTag(preferredVersion);
+                    foreach (var r in releases)
+                    {
+                        if (r.Draft) continue;
+                        if (CleanTag(r.Tag).Equals(wanted, StringComparison.OrdinalIgnoreCase))
+                        {
+                            var zip = PickZip(r);
+                            if (zip != null) return (CleanTag(r.Tag), zip.Url);
+                        }
+                    }
+                }
+
+                foreach (var r in releases)
+                {
+                    if (r.Draft || r.Prerelease) continue;
+                    var zip = PickZip(r);
+                    if (zip != null && !string.IsNullOrWhiteSpace(r.Tag))
+                        return (CleanTag(r.Tag), zip.Url);
+                }
+            }
+        }
+
+        if (manifestFallback != null && manifestFallback.Count > 0)
+        {
+            var first = manifestFallback.First();
+            return (first.Key, first.Value);
+        }
+
+        return null;
     }
 
     // ── Staging ───────────────────────────────────────────────────────────────

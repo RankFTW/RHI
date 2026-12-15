@@ -587,11 +587,46 @@ public partial class GameDetectionService : IGameDetectionService
         return false;
     }
 
+    /// <summary>
+    /// Folds standalone Roman numerals (II–XVI) to Arabic digits so titles like
+    /// "Hades II" ↔ "Hades 2", "Devil May Cry V" ↔ "Devil May Cry 5", and
+    /// "FINAL FANTASY VII REBIRTH" ↔ "Final Fantasy 7 : Rebirth" match automatically.
+    /// Deliberately skips single "I" so titles like "I Am Alive" are unaffected.
+    /// </summary>
+    internal static string FoldRomanNumerals(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return name;
+        return RomanNumeralTokenRegex.Replace(name, static m => m.Value.ToUpperInvariant() switch
+        {
+            "XVI"  => "16",
+            "XV"   => "15",
+            "XIV"  => "14",
+            "XIII" => "13",
+            "XII"  => "12",
+            "XI"   => "11",
+            "X"    => "10",
+            "IX"   => "9",
+            "VIII" => "8",
+            "VII"  => "7",
+            "VI"   => "6",
+            "V"    => "5",
+            "IV"   => "4",
+            "III"  => "3",
+            "II"   => "2",
+            _      => m.Value,
+        });
+    }
+
+    private static readonly Regex RomanNumeralTokenRegex = new(
+        @"(?<![A-Za-z0-9])(XVI|XV|XIV|XIII|XII|XI|IX|VIII|VII|VI|IV|III|II|X|V)(?![A-Za-z0-9])",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private sealed class ModMatchIndex
     {
         public readonly int SourceCount;
         public readonly (GameMod Mod, string Norm)[] Entries;
         public readonly Dictionary<string, GameMod> ByExactNorm;
+        public readonly Dictionary<string, GameMod> ByRomanNorm;
 
         public ModMatchIndex(IEnumerable<GameMod> mods, int count, Func<string, string> normalize)
         {
@@ -600,14 +635,21 @@ public partial class GameDetectionService : IGameDetectionService
             var exact = count >= 0
                 ? new Dictionary<string, GameMod>(count, StringComparer.Ordinal)
                 : new Dictionary<string, GameMod>(StringComparer.Ordinal);
+            var roman = count >= 0
+                ? new Dictionary<string, GameMod>(count, StringComparer.Ordinal)
+                : new Dictionary<string, GameMod>(StringComparer.Ordinal);
             foreach (var m in mods)
             {
                 var norm = normalize(m.Name);
                 list.Add((m, norm));
                 exact.TryAdd(norm, m);
+                var romanNorm = normalize(FoldRomanNumerals(m.Name));
+                if (romanNorm.Length > 0)
+                    roman.TryAdd(romanNorm, m);
             }
             Entries = list.ToArray();
             ByExactNorm = exact;
+            ByRomanNorm = roman;
         }
     }
 
@@ -662,6 +704,24 @@ public partial class GameDetectionService : IGameDetectionService
         {
             CrashReporter.Log($"[GameDetectionService.MatchGame] Non-exact match (edition-strip): '{game.Name}' → '{byStripped.Name}'");
             return byStripped;
+        }
+
+        // 1c. Exact match after folding standalone Roman numerals (II–XVI ↔ 2–16),
+        //     e.g. "Hades II" ↔ "Hades 2", "Devil May Cry 5" ↔ "Devil May Cry V".
+        var romanNorm = NormalizeName(FoldRomanNumerals(game.Name));
+        if (romanNorm.Length > 0 && index.ByRomanNorm.TryGetValue(romanNorm, out var byRoman))
+        {
+            CrashReporter.Log($"[GameDetectionService.MatchGame] Non-exact match (roman-fold): '{game.Name}' → '{byRoman.Name}'");
+            return byRoman;
+        }
+        if (strippedNorm.Length > 0 && strippedNorm != name)
+        {
+            var strippedRomanNorm = NormalizeName(FoldRomanNumerals(strippedDetected));
+            if (strippedRomanNorm.Length > 0 && index.ByRomanNorm.TryGetValue(strippedRomanNorm, out var byStrippedRoman))
+            {
+                CrashReporter.Log($"[GameDetectionService.MatchGame] Non-exact match (edition+roman): '{game.Name}' → '{byStrippedRoman.Name}'");
+                return byStrippedRoman;
+            }
         }
 
         // 2. Game name starts with the mod name on a word boundary — e.g. "Code Vein Deluxe" → "Code Vein".

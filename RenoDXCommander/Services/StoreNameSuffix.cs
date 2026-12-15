@@ -19,9 +19,10 @@ public static class StoreNameSuffix
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     // Edition names a store keeps in the title while PCGamingWiki files the game under its base name
-    // ("Dishonored Definitive Edition" → "Dishonored", "NBA 2K26 Standard Edition" → "NBA 2K26")
+    // ("Dishonored Definitive Edition" → "Dishonored", "NBA 2K26 Standard Edition" → "NBA 2K26",
+    //  "Nioh 2 – The Complete Edition" → "Nioh 2", "Dying Light 2: Reloaded Edition" → "Dying Light 2")
     private static readonly Regex EditionSuffix = new(
-        @"\s*(?:[-–—:]\s*)?(?:Standard|Definitive|Deluxe|Digital\s+Deluxe|Ultimate|Gold|Complete|Enhanced|Premium|Anniversary|Game\s+of\s+the\s+Year|GOTY)\s+Edition\s*$",
+        @"\s*(?:[-–—:]\s*)?(?:(?:The\s+)?(?:Standard|Definitive|Deluxe|Digital\s+Deluxe|Ultimate|Gold|Complete|Enhanced|Premium|Anniversary|Reloaded|Windows|Game\s+of\s+the\s+Year|GOTY)\s+Edition|Director'?s\s+Cut|Master\s+Collection\s+Version)\s*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     // "Resident Evil 3 (2020)": the year PCGamingWiki adds to tell same-named games apart

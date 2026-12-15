@@ -354,8 +354,8 @@ public class AddonInfoResolver
     {
         if (osWikiData == null) return false;
         var wikiName = ResolveOptiScalerWikiName(gameName, manifest);
-        return osWikiData.StandardCompat.ContainsKey(wikiName)
-            || osWikiData.Fsr4Compat.ContainsKey(wikiName);
+        return LookupOptiScalerCompat(osWikiData.StandardCompat, wikiName) != null
+            || LookupOptiScalerCompat(osWikiData.Fsr4Compat, wikiName) != null;
     }
 
     private static AddonInfoResult? TryResolveOptiScalerWiki(
@@ -366,8 +366,8 @@ public class AddonInfoResolver
         if (osWikiData == null) return null;
         var wikiName = ResolveOptiScalerWikiName(gameName, manifest);
 
-        osWikiData.StandardCompat.TryGetValue(wikiName, out var stdEntry);
-        osWikiData.Fsr4Compat.TryGetValue(wikiName, out var fsr4Entry);
+        var stdEntry = LookupOptiScalerCompat(osWikiData.StandardCompat, wikiName);
+        var fsr4Entry = LookupOptiScalerCompat(osWikiData.Fsr4Compat, wikiName);
 
         if (stdEntry == null && fsr4Entry == null) return null;
 
@@ -384,6 +384,92 @@ public class AddonInfoResolver
             OptiScalerCompat = stdEntry,
             OptiScalerFsr4Compat = fsr4Entry
         };
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex OptiYearSuffixRegex = new(
+        @"\s*\((\d{4})\)\s*$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static readonly System.Text.RegularExpressions.Regex OptiTheDefinitiveRegex = new(
+        @"\bthe\s+definitive\s+edition\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static string NormalizeOptiKey(string name)
+    {
+        var s = StripTrademarks(name);
+        s = OptiTheDefinitiveRegex.Replace(s, "definitive edition");
+        s = GameDetectionService.FoldRomanNumerals(s);
+        var sb = new System.Text.StringBuilder(s.Length);
+        foreach (var c in s)
+            if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Looks up a game in an OptiScaler wiki compatibility dictionary with progressive fallback:
+    /// 1. Exact case-insensitive key match.
+    /// 2. Punctuation / trademark / Roman-numeral / "The Definitive Edition" normalised match
+    ///    (handles S.T.A.L.K.E.R., DEATH STRANDING, GreedFall, Metro Exodus, Dragon's Dogma 2, GTA DE).
+    /// 3. Store/edition-stripped normalised match (handles Reloaded / Complete / Anniversary editions).
+    /// 4. Newest "(YYYY)" remake match when the query has no year suffix (handles Dead Space (2023),
+    ///    God of War (2018), Resident Evil 2/3/4, SILENT HILL 2 (2024), System Shock (2023), etc.).
+    /// </summary>
+    internal static OptiScalerCompatEntry? LookupOptiScalerCompat(
+        Dictionary<string, OptiScalerCompatEntry> dict,
+        string gameName)
+    {
+        if (dict == null || dict.Count == 0 || string.IsNullOrWhiteSpace(gameName))
+            return null;
+
+        if (dict.TryGetValue(gameName, out var exact))
+            return exact;
+
+        var targetNorm = NormalizeOptiKey(gameName);
+        if (targetNorm.Length == 0) return null;
+
+        // 2. Normalised exact match
+        foreach (var kv in dict)
+        {
+            if (NormalizeOptiKey(kv.Key) == targetNorm)
+                return kv.Value;
+        }
+
+        // 3. Edition/platform-stripped match
+        var stripped = StoreNameSuffix.StripPlatform(gameName) ?? gameName;
+        stripped = StoreNameSuffix.StripEdition(stripped) ?? stripped;
+        var strippedNorm = NormalizeOptiKey(stripped);
+        if (strippedNorm.Length > 0 && strippedNorm != targetNorm)
+        {
+            foreach (var kv in dict)
+            {
+                if (NormalizeOptiKey(kv.Key) == strippedNorm)
+                    return kv.Value;
+            }
+        }
+
+        // 4. Un-yeared query → newest "(YYYY)" remake entry (e.g. "Dead Space" → "Dead Space (2023)")
+        if (!OptiYearSuffixRegex.IsMatch(gameName))
+        {
+            OptiScalerCompatEntry? bestYearEntry = null;
+            int bestYear = -1;
+            foreach (var kv in dict)
+            {
+                var m = OptiYearSuffixRegex.Match(kv.Key);
+                if (!m.Success) continue;
+                var basePart = kv.Key[..m.Index];
+                var baseNorm = NormalizeOptiKey(basePart);
+                if (baseNorm == targetNorm || (strippedNorm.Length > 0 && baseNorm == strippedNorm))
+                {
+                    if (int.TryParse(m.Groups[1].Value, out int year) && year > bestYear)
+                    {
+                        bestYear = year;
+                        bestYearEntry = kv.Value;
+                    }
+                }
+            }
+            if (bestYearEntry != null)
+                return bestYearEntry;
+        }
+
+        return null;
     }
 
     /// <summary>

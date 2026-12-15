@@ -1303,36 +1303,31 @@ public partial class MainViewModel
         // Auto-detected from the Luma wiki SpecialNotes column (RequiresDgVoodoo flag),
         // with the manifest list as a fallback/override for cases the scraper misses.
         // Skip if the archive already bundled its own dgVoodoo2 + dgVoodoo.conf.
-        if (needsDgVoodoo && !hasBundledDgVoodoo && _manifest?.DgVoodooVersions?.Count > 0)
+        if (needsDgVoodoo && !hasBundledDgVoodoo)
         {
             try
             {
                 DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("Installing dgVoodoo2..."));
                 var dgVoodooSvc = App.Services.GetRequiredService<DgVoodooService>();
 
-                // Prefer the version recommended by the wiki for this specific mod.
-                // Fall back to the first (latest) entry if the recommended version isn't available.
                 var preferredVersion = card.LumaMod?.DgVoodooVersion;
-                KeyValuePair<string, string> versionEntry;
-                if (!string.IsNullOrEmpty(preferredVersion)
-                    && _manifest.DgVoodooVersions.TryGetValue(preferredVersion, out var preferredUrl))
+                var resolved = await dgVoodooSvc.ResolveVersionAsync(preferredVersion, _manifest?.DgVoodooVersions);
+                if (resolved == null)
                 {
-                    versionEntry = new KeyValuePair<string, string>(preferredVersion, preferredUrl);
-                    _crashReporter.Log($"[ApplyLumaPostInstall] Using wiki-recommended dgVoodoo2 v{preferredVersion} for '{card.GameName}'");
+                    _crashReporter.Log($"[ApplyLumaPostInstall] Could not resolve dgVoodoo2 release for '{card.GameName}'");
                 }
                 else
                 {
-                    versionEntry = _manifest.DgVoodooVersions.First();
-                    if (!string.IsNullOrEmpty(preferredVersion))
-                        _crashReporter.Log($"[ApplyLumaPostInstall] Wiki recommended v{preferredVersion} not in manifest — using default v{versionEntry.Key} for '{card.GameName}'");
+                    var (dgVersion, dgUrl) = resolved.Value;
+                    _crashReporter.Log($"[ApplyLumaPostInstall] Resolved dgVoodoo2 v{dgVersion} (preferred={preferredVersion ?? "latest"}) for '{card.GameName}'");
+                    await dgVoodooSvc.EnsureStagedAsync(dgVersion, dgUrl);
+                    var deployed = dgVoodooSvc.DeployToGame(card.InstallPath, dgVersion, is64Bit: !card.Is32Bit);
+                    foreach (var f in deployed)
+                        if (!record.InstalledFiles.Contains(f, StringComparer.OrdinalIgnoreCase))
+                            record.InstalledFiles.Add(f);
+                    _lumaService.SaveLumaRecord(record);
+                    _crashReporter.Log($"[ApplyLumaPostInstall] dgVoodoo2 v{dgVersion} deployed for '{card.GameName}'");
                 }
-                await dgVoodooSvc.EnsureStagedAsync(versionEntry.Key, versionEntry.Value);
-                var deployed = dgVoodooSvc.DeployToGame(card.InstallPath, versionEntry.Key, is64Bit: !card.Is32Bit);
-                foreach (var f in deployed)
-                    if (!record.InstalledFiles.Contains(f, StringComparer.OrdinalIgnoreCase))
-                        record.InstalledFiles.Add(f);
-                _lumaService.SaveLumaRecord(record);
-                _crashReporter.Log($"[ApplyLumaPostInstall] dgVoodoo2 v{versionEntry.Key} deployed for '{card.GameName}'");
             }
             catch (Exception dgEx)
             {
