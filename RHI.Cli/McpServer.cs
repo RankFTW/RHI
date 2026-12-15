@@ -407,7 +407,7 @@ public static partial class McpServer
             ("force", "boolean", "Confirm the reset", false))),
         Tool("rhi_settings_get", "Return RHI's current global settings snapshot (data dir, default DLSS versions/presets, beta channel, language, etc.).", Schema()),
         Tool("rhi_settings_set", "Change global RHI settings (language, beta updates, NVIDIA driver branch, default DLSS versions/presets/scales, global NVIDIA Background FPS limit, ReShade startup banner) and optionally restart RHI.", Schema(
-            ("language", "string", "UI language ('en', 'fr', 'de', 'zh-CN'; requires restart)", false),
+            ("language", "string", "UI language ('en', 'de', 'fr', 'mt', 'pt-BR', 'ru', 'sco', 'zh-CN'; requires restart)", false),
             ("beta", "string", "Beta updates ('on' or 'off')", false),
             ("driver-branch", "string", "NVIDIA driver branch ('GameReady' or 'Studio')", false),
             ("default-dlss-sr", "string", "Default DLSS SR version or 'off'", false),

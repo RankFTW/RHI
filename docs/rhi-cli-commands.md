@@ -134,7 +134,7 @@ Without options these only read, and list what's available. Every option is chec
 | `.\RHI.Cli game unpin <game>` | Unpin a game |
 | `.\RHI.Cli game launch-args <game> [--set "<args>" \| --clear]` | Read, set, or clear per-game launch arguments |
 | `.\RHI.Cli settings` | Show RHI's current global settings snapshot |
-| `.\RHI.Cli settings set [--language en\|de\|fr\|sco\|zh-CN] [--beta on\|off] [--driver-branch GameReady\|Studio] [--default-* ...] [--restart]` | Change global RHI settings (pass `--restart` to apply language changes) |
+| `.\RHI.Cli settings set [--language en\|de\|fr\|mt\|pt-BR\|ru\|sco\|zh-CN] [--beta on\|off] [--driver-branch GameReady\|Studio] [--default-* ...] [--restart]` | Change global RHI settings (pass `--restart` to apply language changes) |
 
 ### Gyro4All, Updates & Tools
 

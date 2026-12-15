@@ -47,6 +47,7 @@ The file name is the language code. Use the plain language code unless your lang
 | German | `de.json` |
 | Spanish | `es.json` |
 | Italian | `it.json` |
+| Maltese | `mt.json` |
 | Portuguese (Brazil) / (Portugal) | `pt-BR.json` / `pt-PT.json` |
 | Russian | `ru.json` |
 | Polish | `pl.json` |
@@ -97,6 +98,8 @@ A check runs on every pull request and says whether something needs fixing (see 
 7. **Same English, same translation.** Use one word for one thing everywhere (always the same word for "Install", "Update", "Remove", "Settings"). Make a little word list for yourself as you go.
 8. **Match RHI's tone:** short, plain, friendly, direct ("Install", "Choose a folder", "Couldn't read the file"). Use the polite or familiar form that software in your language normally uses, and use it everywhere. No emoji of your own.
 9. Lines starting with `_` describe the file: only fill in `_language` and `_translators`.
+
+Maltese has its own word list: [translation-style-mt.md](translation-style-mt.md).
 
 **Numbers ("1 game" / "5 games").** Some texts come in two versions: one for exactly 1 (`"1 game"`) and one for every other number (`"{0} games"`). RHI uses the first only when the number is 1. If your language changes the word for other numbers too (for example 2–4 and 5+ in Polish or Russian), write the "many" version so it reads correctly for any number, for example "Games: {0}".
 

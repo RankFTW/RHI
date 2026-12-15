@@ -5,6 +5,16 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.6.11 Beta
+
+### New
+- **New language: Maltese.** Pick **Malti** under **Settings › General › Language**. It downloads by itself, so you don't need an RHI update to get it. It's machine-translated, so corrections from Maltese speakers are very welcome.
+
+### Changes
+#### Translations
+- **Russian translation** brought up to date (thanks to evstouq).
+- **French translation** brought up to date, with clearer wording in many places (thanks to Ilithy).
+
 ## v2.9.6.10
 
 ### New
