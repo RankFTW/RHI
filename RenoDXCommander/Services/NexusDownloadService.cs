@@ -114,6 +114,39 @@ public class NexusDownloadService
     // ── Download link resolution ──────────────────────────────────────────────
 
     /// <summary>
+    /// Builds the direct Nexus file download page URL for free users.
+    /// Omits <c>&amp;nmm=1</c> unless RHI is registered as the <c>nxm://</c> handler so
+    /// Nexus lands straight on the single-click "Slow Download" button instead of triggering
+    /// Vortex/MO2.
+    /// </summary>
+    public static string BuildDirectFilePageUrl(string domain, int modId, int fileId, bool useNxm)
+        => useNxm
+            ? $"https://www.nexusmods.com/{domain}/mods/{modId}?tab=files&file_id={fileId}&nmm=1"
+            : $"https://www.nexusmods.com/{domain}/mods/{modId}?tab=files&file_id={fileId}";
+
+    /// <summary>
+    /// Silently re-validates the saved personal API key and updates <c>NexusIsPremium</c> /
+    /// <c>NexusUsername</c> if the user's account tier changed (e.g. activated or cancelled Premium).
+    /// Returns true if settings changed and should be persisted.
+    /// </summary>
+    public async Task<bool> RefreshAccountStatusAsync()
+    {
+        if (!IsApiKeyConfigured) return false;
+        var info = await ValidateApiKeyAsync(_settings.NexusApiKey).ConfigureAwait(false);
+        if (info == null) return false;
+
+        bool changed = _settings.NexusIsPremium != info.IsPremium
+            || !string.Equals(_settings.NexusUsername, info.Name, StringComparison.Ordinal);
+        if (changed)
+        {
+            _settings.NexusIsPremium = info.IsPremium;
+            _settings.NexusUsername  = info.Name;
+            CrashReporter.Log($"[NexusDownloadService.RefreshAccountStatusAsync] Updated account status: {info.Name} (Premium={info.IsPremium})");
+        }
+        return changed;
+    }
+
+    /// <summary>
     /// Gets a direct CDN download URI for premium users.
     /// Returns null for free users (HTTP 403) or on error.
     /// CDN links expire ~30 minutes — always generate fresh, never cache.
@@ -123,7 +156,7 @@ public class NexusDownloadService
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get,
-                $"{BaseUrl}/games/{domain}/mods/{modId}/files/{fileId}/download_link");
+                $"{BaseUrl}/games/{domain}/mods/{modId}/files/{fileId}/download_link.json");
             AddHeaders(request);
 
             var response = await SendWithRateLimitAsync(request).ConfigureAwait(false);

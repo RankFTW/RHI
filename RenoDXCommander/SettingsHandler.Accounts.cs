@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
@@ -10,7 +10,9 @@ namespace RenoDXCommander;
 
 public partial class SettingsHandler
 {
-    // ── Nexus Mods (dev-only) ──────────────────────────────────────────────────
+    // ── Nexus Mods (personal API key) ─────────────────────────────────────────
+
+    private const string NexusApiKeysPageUrl = "https://next.nexusmods.com/settings/api-keys";
 
     /// <summary>
     /// Refreshes the Nexus status text and button states based on current settings.
@@ -18,8 +20,8 @@ public partial class SettingsHandler
     /// </summary>
     public void RefreshNexusStatus()
     {
-        var key      = ViewModel.Settings.NexusApiKey;
-        var username = ViewModel.Settings.NexusUsername;
+        var key       = ViewModel.Settings.NexusApiKey;
+        var username  = ViewModel.Settings.NexusUsername;
         var isPremium = ViewModel.Settings.NexusIsPremium;
 
         bool connected = !string.IsNullOrEmpty(key) && !string.IsNullOrEmpty(username);
@@ -31,14 +33,14 @@ public partial class SettingsHandler
             _window.NexusStatusText.Foreground = UIFactory.Brush(
                 isPremium ? ResourceKeys.AccentGreenBrush : ResourceKeys.TextSecondaryBrush);
             _window.NexusDisconnectRow.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
-            _window.NexusConnectBtn.Content = L("Re-connect");
+            _window.NexusConnectBtn.Content = L("Change key");
         }
         else
         {
             _window.NexusStatusText.Text = L("Not connected");
             _window.NexusStatusText.Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush);
             _window.NexusDisconnectRow.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
-            _window.NexusConnectBtn.Content = L("Connect");
+            _window.NexusConnectBtn.Content = L("Add key");
         }
 
         // NXM handler status
@@ -53,72 +55,82 @@ public partial class SettingsHandler
     {
         try
         {
-            var nexusDl  = App.Services.GetRequiredService<NexusDownloadService>();
-            var nexusSso = App.Services.GetRequiredService<NexusSsoService>();
+            var nexusDl = App.Services.GetRequiredService<NexusDownloadService>();
 
-            _window.NexusConnectBtn.IsEnabled = false;
-            _window.NexusStatusText.Text = L("Opening browser for authorisation...");
-            _window.NexusStatusText.Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush);
-
-            using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(120));
-            string? receivedKey = null;
-
-            nexusSso.BrowserUrlReady += url =>
+            var panel = new StackPanel { Spacing = 10, MinWidth = 400 };
+            panel.Children.Add(new TextBlock
             {
-                // Open the Nexus SSO page in the default browser
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); }
-                catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.NexusConnectBtn_Click] Failed to open browser — {ex.Message}"); }
+                Text = L("Paste your personal API key from Nexus Mods (at the bottom of the API Keys page). Premium accounts download RenoDX and Luma mods directly inside RHI; free accounts jump straight to the file download page."),
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 12,
+                Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+            });
 
-                _window.DispatcherQueue?.TryEnqueue(() =>
-                    _window.NexusStatusText.Text = L("Waiting for authorisation in browser..."));
+            var linkBtn = new HyperlinkButton
+            {
+                Content = L("Open Nexus Mods API Keys page"),
+                NavigateUri = new Uri(NexusApiKeysPageUrl),
+                Padding = new Thickness(0),
+            };
+            panel.Children.Add(linkBtn);
+
+            var keyBox = new PasswordBox
+            {
+                PlaceholderText = L("Paste your personal API key..."),
+                Password = ViewModel.Settings.NexusApiKey ?? "",
+            };
+            panel.Children.Add(keyBox);
+
+            var dialog = new ContentDialog
+            {
+                Title = L("Nexus Mods API Key"),
+                Content = panel,
+                PrimaryButtonText = L("Save"),
+                CloseButtonText = L("Cancel"),
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = _window.Content.XamlRoot,
+                RequestedTheme = ElementTheme.Dark,
             };
 
-            try
+            var result = await DialogService.ShowSafeAsync(dialog);
+            if (result != ContentDialogResult.Primary) return;
+
+            var enteredKey = keyBox.Password?.Trim() ?? "";
+            if (string.IsNullOrEmpty(enteredKey))
             {
-                receivedKey = await nexusSso.AuthoriseAsync(cts.Token).ConfigureAwait(false);
+                _window.NexusStatusText.Text = L("Please enter an API key.");
+                _window.NexusStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
+                return;
             }
-            catch (OperationCanceledException ex) { CrashReporter.Log($"[SettingsHandler.NexusConnectBtn_Click] Nexus SSO cancelled or timed out — {ex.Message}"); }
 
-            // Validate the key on a background thread, then marshal ALL UI updates to the dispatcher
-            _ = Task.Run(async () =>
+            _window.NexusConnectBtn.IsEnabled = false;
+            _window.NexusStatusText.Text = L("Validating API key...");
+            _window.NexusStatusText.Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush);
+
+            NexusUserInfo? info = null;
+            try { info = await Task.Run(() => nexusDl.ValidateApiKeyAsync(enteredKey)); }
+            catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.NexusConnectBtn_Click] Validate failed — {ex.Message}"); }
+
+            _window.NexusConnectBtn.IsEnabled = true;
+
+            if (info == null)
             {
-                NexusUserInfo? info = null;
-                if (!string.IsNullOrEmpty(receivedKey))
-                {
-                    try { info = await nexusDl.ValidateApiKeyAsync(receivedKey); }
-                    catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.NexusConnectBtn_Click] Validate failed — {ex.Message}"); }
-                }
+                _window.NexusStatusText.Text = L("API key was rejected by Nexus Mods. Check the key and try again.");
+                _window.NexusStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
+                return;
+            }
 
-                _window.DispatcherQueue?.TryEnqueue(() =>
-                {
-                    _window.NexusConnectBtn.IsEnabled = true;
+            ViewModel.Settings.NexusApiKey    = enteredKey;
+            ViewModel.Settings.NexusIsPremium = info.IsPremium;
+            ViewModel.Settings.NexusUsername  = info.Name;
+            ViewModel.SaveSettingsPublic();
 
-                    if (string.IsNullOrEmpty(receivedKey))
-                    {
-                        _window.NexusStatusText.Text = L("Authorisation timed out or was cancelled.");
-                        _window.NexusStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
-                        return;
-                    }
-
-                    if (info == null)
-                    {
-                        _window.NexusStatusText.Text = L("Received key was invalid. Please try again.");
-                        _window.NexusStatusText.Foreground = UIFactory.Brush(ResourceKeys.AccentRedBrush);
-                        return;
-                    }
-
-                    ViewModel.Settings.NexusApiKey    = receivedKey;
-                    ViewModel.Settings.NexusIsPremium = info.IsPremium;
-                    ViewModel.Settings.NexusUsername  = info.Name;
-                    ViewModel.SaveSettingsPublic();
-
-                    RefreshNexusStatus();
-                    CrashReporter.Log($"[SettingsHandler.NexusConnectBtn_Click] Connected via SSO as {info.Name} (Premium={info.IsPremium})");
-                });
-            });
+            RefreshNexusStatus();
+            CrashReporter.Log($"[SettingsHandler.NexusConnectBtn_Click] Connected with personal API key as {info.Name} (Premium={info.IsPremium})");
         }
         catch (Exception unhandledEx)
         {
+            _window.NexusConnectBtn.IsEnabled = true;
             CrashReporter.Log($"[SettingsHandler.NexusConnectBtn_Click] Unhandled error — {unhandledEx.Message}\n{unhandledEx.StackTrace}");
         }
     }
