@@ -123,7 +123,8 @@ public sealed partial class MainWindow
             }
             else
             {
-                // Back to the normal sidebar: undo the bottom placement
+                // Back to the normal sidebar: detach from Spotlight page box and undo bottom placement
+                DetachSidebarFromPageBox();
                 if (gv.RowDefinitions.Count == 2)
                 {
                     gv.RowDefinitions[0].Height = GridLength.Auto;
@@ -197,7 +198,8 @@ public sealed partial class MainWindow
     {
         if (!_spotlightOn || _sidebar == null || _searchRow == null || _countsRow == null || _contentColumn == null) return;
         EnsureShelf(_searchRow.Parent as Grid);
-        if (SideList) ArrangeSideList();
+        if (PageList) ArrangePageList();
+        else if (SideList) ArrangeSideList();
         else ArrangeStrip(ViewModel.Settings.SpotlightShelfAtBottom);
 
         if (_shelfPositionBtn != null) _shelfPositionBtn.Visibility = Visibility.Visible;
@@ -209,6 +211,7 @@ public sealed partial class MainWindow
 
     private void ArrangeStrip(bool bottom)
     {
+        DetachSidebarFromPageBox();
         var gv = GameViewPanel;
         if (gv.RowDefinitions.Count == 2)
         {
@@ -287,9 +290,9 @@ public sealed partial class MainWindow
 
     private void EnsureShelf(Grid? parent)
     {
-        if (parent == null || (_shelf != null && _shelfIsGrid == SideList)) return;
+        if (parent == null || (_shelf != null && _shelfIsGrid == GridList)) return;
         DropShelf();
-        _shelfIsGrid = SideList;
+        _shelfIsGrid = GridList;
         _shelf = new ListView
         {
             SelectionMode = ListViewSelectionMode.Single,

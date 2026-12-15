@@ -38,6 +38,8 @@ internal sealed partial class DetailLayoutHost
 
     // Page body
     private AutoFitGrid? _statusGrid;
+    private Border? _inlineComponentsHost;
+    private Button? _inlineCompactBtn;
     private AutoFitGrid? _tuneGrid;
     /// <summary>Second row of Tune tiles: Neural Rendering, Experimental, Management.</summary>
     private AutoFitGrid? _tuneGrid2;
@@ -56,6 +58,7 @@ internal sealed partial class DetailLayoutHost
     private ScaleBox? _panelScaleBox; // the panel's own size (Ctrl + mouse wheel over it)
     private ResizeGrip? _panelGrip;
     private TextBlock? _panelTitle;
+    private CheckBox? _panelInlineCheck;
     private Button? _panelPrev, _panelNext; // previous / next section arrows in the panel header
     private StackPanel? _panelHost;
     private ScrollViewer? _panelScroll;
@@ -102,9 +105,14 @@ internal sealed partial class DetailLayoutHost
         }
         if (spotlight)
         {
+            ApplyInlineComponentsMode();
             if (refresh) RefreshSpotlight();
         }
-        else RefreshAchievements(); // hides the strip outside Spotlight
+        else
+        {
+            ApplyInlineComponentsMode();
+            RefreshAchievements(); // hides the strip outside Spotlight
+        }
     }
 
     private void EnsureSpotlightParts()
@@ -208,7 +216,37 @@ internal sealed partial class DetailLayoutHost
         _tuneGrid = new AutoFitGrid { MinColumnWidth = 260, MaxColumns = TuneFirstRow, ColumnSpacing = 10, RowSpacing = 10 };
         _tuneGrid2 = new AutoFitGrid { MinColumnWidth = 260, MaxColumns = TuneFirstRow, ColumnSpacing = 10, RowSpacing = 10 };
 
-        BuildTileBlock(SpotlightPageLayout.Installed, L("What's installed"), _statusGrid);
+        // Optional inline full component cards (toggled via "Show buttons on page" in the Components flyout)
+        _inlineComponentsHost = new Border { Visibility = Visibility.Collapsed };
+        _inlineCompactBtn = new Button
+        {
+            Content = L("Compact view"),
+            FontSize = 11,
+            Padding = new Thickness(8, 3, 8, 3),
+            MinHeight = 0,
+            MinWidth = 0,
+            CornerRadius = new CornerRadius(6),
+            Background = TabsTheme.B(TabsTheme.PanelBg),
+            BorderBrush = TabsTheme.B(TabsTheme.CardBorder),
+            BorderThickness = new Thickness(1),
+            Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+            Visibility = Visibility.Collapsed,
+        };
+        ToolTipService.SetToolTip(_inlineCompactBtn, L("Switch back to compact summary tiles and use the slide-out panel for component buttons."));
+        _inlineCompactBtn.Click += (_, _) => SetInlineComponents(false);
+
+        var installedHead = new Grid();
+        installedHead.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        installedHead.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        installedHead.Children.Add(TabsTheme.SectionHeading(L("What's installed")));
+        Grid.SetColumn(_inlineCompactBtn, 1);
+        installedHead.Children.Add(_inlineCompactBtn);
+        var installedStack = new StackPanel { Spacing = 10 };
+        installedStack.Children.Add(installedHead);
+        installedStack.Children.Add(_statusGrid);
+        installedStack.Children.Add(_inlineComponentsHost);
+        _tileBlocks[SpotlightPageLayout.Installed] = new ScaleBox { Child = installedStack };
+
         BuildTileBlock(SpotlightPageLayout.Tune, L("Tune this game"), _tuneGrid, _tuneGrid2);
         _pagePanel = new BlockPanel();
     }
@@ -240,7 +278,57 @@ internal sealed partial class DetailLayoutHost
         RefreshSpotStatus();
         RefreshTuneTiles();
         RefreshHeroArt();
-        if (IsInPanel(OverviewKey)) RefreshOverviewCards();
+        if (IsInPanel(OverviewKey) || _window.ViewModel.Settings.SpotlightInlineComponents) RefreshOverviewCards();
+    }
+
+    private void SetInlineComponents(bool on)
+    {
+        var settings = _window.ViewModel.Settings;
+        if (settings.SpotlightInlineComponents == on) return;
+        settings.SpotlightInlineComponents = on;
+        _window.ViewModel.SaveSettingsPublic();
+        CrashReporter.Log($"[Spotlight.Components] Show buttons on page: {(on ? "on" : "off")}");
+        if (on && IsInPanel(OverviewKey)) ClosePanel();
+        ApplyInlineComponentsMode();
+        _window.UpdateDetailPanelWidth();
+    }
+
+    private void ApplyInlineComponentsMode()
+    {
+        if (_statusGrid == null || _inlineComponentsHost == null) return;
+        bool inline = IsSpotlight && _window.ViewModel.Settings.SpotlightInlineComponents && !IsInPanel(OverviewKey);
+        if (_inlineCompactBtn != null)
+            _inlineCompactBtn.Visibility = inline ? Visibility.Visible : Visibility.Collapsed;
+
+        if (inline)
+        {
+            if (_overview == null) BuildOverview();
+            if (_overview != null && !ReferenceEquals(_inlineComponentsHost.Child, _overview))
+            {
+                if (VisualTreeHelper.GetParent(_overview) is Panel parent) parent.Children.Remove(_overview);
+                if (_overviewGlance != null) _overviewGlance.Visibility = Visibility.Collapsed;
+                SetOverviewHeadingVisible(false);
+                _overview.Visibility = Visibility.Visible;
+                _inlineComponentsHost.Child = _overview;
+            }
+            _statusGrid.Visibility = Visibility.Collapsed;
+            _inlineComponentsHost.Visibility = Visibility.Visible;
+            RefreshOverviewCards();
+        }
+        else
+        {
+            if (_inlineComponentsHost.Child != null)
+            {
+                _inlineComponentsHost.Child = null;
+                if (!IsInPanel(OverviewKey))
+                {
+                    if (_overviewGlance != null) _overviewGlance.Visibility = Visibility.Visible;
+                    SetOverviewHeadingVisible(true);
+                }
+            }
+            _inlineComponentsHost.Visibility = Visibility.Collapsed;
+            _statusGrid.Visibility = Visibility.Visible;
+        }
     }
 
     internal void RefreshSpotStatus()
@@ -337,7 +425,24 @@ internal sealed partial class DetailLayoutHost
         _panelPrev.Click += (s, e) => StepPanel(-1);
         _panelNext = TabsTheme.MakeIconButton(TabsTheme.GlyphChevronRight, TabsTheme.IconButton, 12);
         _panelNext.Click += (s, e) => StepPanel(1);
+
+        _panelInlineCheck = new CheckBox
+        {
+            Content = L("Show buttons on page"),
+            FontSize = 12,
+            MinWidth = 0,
+            MinHeight = 0,
+            Margin = new Thickness(0, 0, 8, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+            Visibility = Visibility.Collapsed,
+        };
+        ToolTipService.SetToolTip(_panelInlineCheck, L("Show the full component cards with Install, Info and Settings buttons directly on the page instead of the slide-out panel."));
+        _panelInlineCheck.Checked += (_, _) => SetInlineComponents(true);
+        _panelInlineCheck.Unchecked += (_, _) => SetInlineComponents(false);
+
         var headButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        headButtons.Children.Add(_panelInlineCheck);
         headButtons.Children.Add(_panelPrev);
         headButtons.Children.Add(_panelNext);
         headButtons.Children.Add(close);
@@ -476,6 +581,8 @@ internal sealed partial class DetailLayoutHost
         else if (key == OverviewKey)
         {
             if (_overview == null) BuildOverview();
+            if (_inlineComponentsHost != null && ReferenceEquals(_inlineComponentsHost.Child, _overview))
+                _inlineComponentsHost.Child = null;
             if (_overviewGlance != null) _overviewGlance.Visibility = Visibility.Collapsed;
             SetOverviewHeadingVisible(false); // the panel title already says "Components"
             content = _overview;
@@ -492,6 +599,11 @@ internal sealed partial class DetailLayoutHost
         content.Visibility = Visibility.Visible;
         _panelKey = key;
         _panelTitle!.Text = PanelTitleFor(key);
+        if (_panelInlineCheck != null)
+        {
+            _panelInlineCheck.Visibility = key == OverviewKey ? Visibility.Visible : Visibility.Collapsed;
+            _panelInlineCheck.IsChecked = _window.ViewModel.Settings.SpotlightInlineComponents;
+        }
         RefreshPanelSteps();
         if (key == OverviewKey) RefreshOverviewCards();
 
@@ -571,6 +683,7 @@ internal sealed partial class DetailLayoutHost
         {
             if (_overviewGlance != null) _overviewGlance.Visibility = Visibility.Visible;
             SetOverviewHeadingVisible(true);
+            ApplyInlineComponentsMode();
             return;
         }
         if (GetContainer(key) is { } container)

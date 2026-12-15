@@ -207,10 +207,18 @@ public partial class SettingsViewModel : ObservableObject
     public bool SpotlightShelfAtBottom => SpotlightListPosition == SpotlightListPosition.Bottom;
     /// <summary>Spotlight: the games list is a panel on the left or right of the game page.</summary>
     public bool SpotlightListAtSide => SpotlightListPosition is SpotlightListPosition.Left or SpotlightListPosition.Right;
+    /// <summary>Spotlight: the games list is a movable, resizable box inside the game page.</summary>
+    public bool SpotlightListInPage => SpotlightListPosition == SpotlightListPosition.Page;
+    /// <summary>Spotlight: the games list uses a vertical cover grid (side panel or page box).</summary>
+    public bool SpotlightListUsesGrid => SpotlightListAtSide || SpotlightListInPage;
     /// <summary>Spotlight, list at the side: where the game page sits in the space left over.</summary>
     [ObservableProperty] private SpotlightPageAlign _spotlightPageAlign;
     /// <summary>Spotlight, list at the side: covers side by side (fewer are shown when the window is too narrow).</summary>
     [ObservableProperty] private int _spotlightListColumns = SpotlightListLayout.DefaultColumns;
+    /// <summary>Spotlight: keep the filter chips row always visible in the games list instead of only inside the Filters flyout.</summary>
+    [ObservableProperty] private bool _spotlightFiltersAlwaysVisible;
+    /// <summary>Spotlight: show the full component cards (with Install / Info / Settings buttons) directly on the page instead of compact summary tiles.</summary>
+    [ObservableProperty] private bool _spotlightInlineComponents;
     /// <summary>Spotlight: the slide-out panel comes in from the left instead of the right.</summary>
     [ObservableProperty] private bool _spotlightPanelLeft;
     /// <summary>Spotlight: cards always shown on the game page (SpotlightCardsLayout.Parse).</summary>
@@ -609,8 +617,12 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("RhiOverlayController", out var rocVal)) RhiOverlayController = rocVal != "false"; // default true
         if (s.TryGetValue("RhiOverlayPauseGame", out var ropVal)) RhiOverlayPauseGame = ropVal == "true"; // default false
         s.TryGetValue("SpotlightShelfAtBottom", out var ssbVal); // before the side positions: top or bottom only
-        s.TryGetValue("SpotlightListPosition", out var slpVal);
-        SpotlightListPosition = SpotlightListLayout.ParsePosition(slpVal, ssbVal == "true");
+        if (s.TryGetValue("SpotlightListPosition", out var slpVal))
+            SpotlightListPosition = SpotlightListLayout.ParsePosition(slpVal, ssbVal == "true");
+        else
+            SpotlightListPosition = SpotlightListLayout.ParsePosition(null, ssbVal == "true");
+        if (s.TryGetValue("SpotlightFiltersAlwaysVisible", out var sfavVal)) SpotlightFiltersAlwaysVisible = sfavVal == "true";
+        if (s.TryGetValue("SpotlightInlineComponents", out var sicVal)) SpotlightInlineComponents = sicVal == "true";
         SpotlightPanelLeft = s.TryGetValue("SpotlightPanelLeft", out var splVal) && splVal == "true"; // default false (right)
         if (s.TryGetValue("SpotlightCards", out var scaVal)) SpotlightCards = scaVal ?? "";
         if (s.TryGetValue("SpotlightCardsWidth", out var scwVal) && double.TryParse(scwVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scw)) SpotlightCardsWidth = scw;
@@ -865,6 +877,8 @@ public partial class SettingsViewModel : ObservableObject
         s["RhiOverlayPauseGame"] = RhiOverlayPauseGame ? "true" : "false";
         s["SpotlightShelfAtBottom"] = SpotlightShelfAtBottom ? "true" : "false"; // still read by older versions
         s["SpotlightListPosition"] = SpotlightListPosition.ToString();
+        if (SpotlightFiltersAlwaysVisible) s["SpotlightFiltersAlwaysVisible"] = "true"; else s.Remove("SpotlightFiltersAlwaysVisible");
+        if (SpotlightInlineComponents) s["SpotlightInlineComponents"] = "true"; else s.Remove("SpotlightInlineComponents");
         s["SpotlightPanelLeft"] = SpotlightPanelLeft ? "true" : "false";
         s["SpotlightCards"] = SpotlightCards;
         s["SpotlightCardsWidth"] = SpotlightCardsWidth.ToString("0", System.Globalization.CultureInfo.InvariantCulture);

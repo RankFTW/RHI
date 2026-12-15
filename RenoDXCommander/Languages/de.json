@@ -5814,5 +5814,11 @@
   "Paste your personal API key from Nexus Mods (at the bottom of the API Keys page). Premium accounts download RenoDX and Luma mods directly inside RHI; free accounts jump straight to the file download page.": "Füge deinen persönlichen API-Schlüssel von Nexus Mods ein (unten auf der API-Schlüssel-Seite). Premium-Konten laden RenoDX- und Luma-Mods direkt in RHI herunter; kostenlose Konten springen direkt zur Datei-Downloadseite.",
   "Paste your personal API key...": "Persönlichen API-Schlüssel einfügen...",
   "Please enter an API key.": "Bitte gib einen API-Schlüssel ein.",
-  "Validating API key...": "API-Schlüssel wird überprüft..."
+  "Validating API key...": "API-Schlüssel wird überprüft...",
+  "On the page (movable)": "Auf der Seite (verschiebbar)",
+  "Always show filters": "Filter immer anzeigen",
+  "Compact view": "Kompakte Ansicht",
+  "Switch back to compact summary tiles and use the slide-out panel for component buttons.": "Zurück zu kompakten Übersichtskacheln wechseln und das Seitenpanel für Komponenten-Schaltflächen verwenden.",
+  "Show buttons on page": "Schaltflächen auf der Seite anzeigen",
+  "Show the full component cards with Install, Info and Settings buttons directly on the page instead of the slide-out panel.": "Zeigt die vollständigen Komponentenkarten mit Schaltflächen für Installieren, Info und Einstellungen direkt auf der Seite statt im Seitenpanel an."
 }
