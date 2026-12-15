@@ -879,44 +879,61 @@ public sealed partial class MainWindow
             var card = GetCardFromSender(sender);
             if (card == null) return;
 
-            // ── Nexus direct download intercept (dev-unlocked, premium only) ──────
-            if (FeatureFlags.NexusMods && card.NexusUrl != null)
+            // When IsExternalOnly the ExternalUrl has already been resolved correctly
+            // (e.g. forced to Discord or Nexus by ApplyCardOverrides). Use it directly so a
+            // NexusUrl on the underlying mod can't override the intended destination.
+            var url = card.IsExternalOnly ? card.ExternalUrl : (card.NexusUrl ?? card.DiscordUrl ?? card.ExternalUrl);
+            bool isNexusUrl = !string.IsNullOrEmpty(url) && url.Contains("nexusmods.com", StringComparison.OrdinalIgnoreCase);
+
+            // ── Nexus direct download intercept (premium personal API key) ────────
+            if (FeatureFlags.NexusMods && isNexusUrl)
             {
                 var nexusDl = App.Services.GetRequiredService<NexusDownloadService>();
                 if (nexusDl.IsApiKeyConfigured && nexusDl.IsPremium)
                 {
-                    await ViewModel.InstallNexusModAsync(card);
-                    return;
+                    bool handled = await ViewModel.InstallNexusModAsync(card, url);
+                    if (handled) return;
+                    // Fall through to browser if Premium CDN link was refused (e.g. Premium expired)
                 }
             }
 
-            // ── Default: open browser ─────────────────────────────────────────────
-            // When IsExternalOnly the ExternalUrl has already been resolved correctly
-            // (e.g. forced to Discord by ApplyCardOverrides). Use it directly so a
-            // NexusUrl on the underlying mod can't override the intended destination.
-            var url = card.IsExternalOnly ? card.ExternalUrl : (card.NexusUrl ?? card.DiscordUrl ?? card.ExternalUrl);
-
-            // For Nexus URLs, resolve the latest file ID and open directly to the download page
-            // URL format: nexusmods.com/{domain}/mods/{id}?tab=files&file_id={fileId}&nmm=1
-            // This skips the mod page and files tab, landing directly on the "Slow download" button.
-            if (!string.IsNullOrEmpty(url) && url.Contains("nexusmods.com", StringComparison.OrdinalIgnoreCase)
-                && FeatureFlags.NexusMods)
+            // ── Non-premium / browser path ────────────────────────────────────────
+            // For Nexus URLs with a configured API key, resolve the latest MAIN file ID and open
+            // directly to that file's download page so free users only click "Slow Download" once.
+            // Only add &nmm=1 if RHI is registered as the nxm:// handler.
+            if (isNexusUrl && FeatureFlags.NexusMods)
             {
+                var nexusDl = App.Services.GetRequiredService<NexusDownloadService>();
                 var parsed = NexusUpdateService.ParseNexusUrl(url);
-                if (parsed.HasValue)
+                if (parsed.HasValue && nexusDl.IsApiKeyConfigured)
                 {
                     try
                     {
-                        var nexusDl = App.Services.GetRequiredService<NexusDownloadService>();
                         var latestFile = await nexusDl.GetLatestMainFileAsync(parsed.Value.Domain, parsed.Value.ModId).ConfigureAwait(false);
                         if (latestFile != null)
-                            url = $"https://www.nexusmods.com/{parsed.Value.Domain}/mods/{parsed.Value.ModId}?tab=files&file_id={latestFile.FileId}&nmm=1";
+                        {
+                            url = NexusDownloadService.BuildDirectFilePageUrl(
+                                parsed.Value.Domain, parsed.Value.ModId, latestFile.FileId,
+                                NxmProtocolHandler.IsRegistered());
+                        }
+                        else if (!url!.Contains("?tab=", StringComparison.OrdinalIgnoreCase))
+                        {
+                            url = url.TrimEnd('/') + "?tab=files";
+                        }
                     }
-                    catch (Exception ex) { CrashReporter.Log($"[MainWindow.ExternalLink_Click] Failed to resolve latest Nexus file, using base URL — {ex.Message}"); }
+                    catch (Exception ex)
+                    {
+                        CrashReporter.Log($"[MainWindow.ExternalLink_Click] Failed to resolve latest Nexus file, using base URL — {ex.Message}");
+                        if (!url!.Contains("?tab=", StringComparison.OrdinalIgnoreCase))
+                            url = url.TrimEnd('/') + "?tab=files";
+                    }
+                }
+                else if (!url!.Contains("?tab=", StringComparison.OrdinalIgnoreCase))
+                {
+                    url = url.TrimEnd('/') + "?tab=files";
                 }
             }
-            else if (!string.IsNullOrEmpty(url) && url.Contains("nexusmods.com", StringComparison.OrdinalIgnoreCase)
-                && !url.Contains("?tab=", StringComparison.OrdinalIgnoreCase))
+            else if (isNexusUrl && !url!.Contains("?tab=", StringComparison.OrdinalIgnoreCase))
             {
                 url = url.TrimEnd('/') + "?tab=files";
             }

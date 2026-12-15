@@ -1072,20 +1072,29 @@ public partial class MainViewModel
             var nexusDl = App.Services.GetRequiredService<NexusDownloadService>();
             if (!FeatureFlags.NexusMods || !nexusDl.IsApiKeyConfigured || !nexusDl.IsPremium)
             {
-                // Free user — resolve the latest file ID and open directly to the download page
-                // (same as ExternalLink_Click does for RenoDX Nexus mods)
-                _crashReporter.Log($"[InstallLumaAsync] Nexus-only mod '{mod.Name}' — resolving file ID for browser");
+                // Free user — resolve the latest file ID (when an API key is configured) and open
+                // directly to that file's download page so they only click "Slow Download" once.
                 var targetUrl = mod.NexusUrl;
                 var parsed = NexusUpdateService.ParseNexusUrl(mod.NexusUrl);
-                if (parsed.HasValue && FeatureFlags.NexusMods)
+                if (parsed.HasValue && FeatureFlags.NexusMods && nexusDl.IsApiKeyConfigured)
                 {
+                    _crashReporter.Log($"[InstallLumaAsync] Nexus-only mod '{mod.Name}' — resolving file ID for browser");
                     try
                     {
                         var latestFile = await nexusDl.GetLatestMainFileAsync(parsed.Value.Domain, parsed.Value.ModId).ConfigureAwait(false);
                         if (latestFile != null)
-                            targetUrl = $"https://www.nexusmods.com/{parsed.Value.Domain}/mods/{parsed.Value.ModId}?tab=files&file_id={latestFile.FileId}&nmm=1";
+                            targetUrl = NexusDownloadService.BuildDirectFilePageUrl(
+                                parsed.Value.Domain, parsed.Value.ModId, latestFile.FileId,
+                                NxmProtocolHandler.IsRegistered());
+                        else if (!targetUrl.Contains("?tab=", StringComparison.OrdinalIgnoreCase))
+                            targetUrl = targetUrl.TrimEnd('/') + "?tab=files";
                     }
-                    catch { /* fall through to base URL */ }
+                    catch (Exception ex)
+                    {
+                        _crashReporter.Log($"[InstallLumaAsync] Failed to resolve latest Nexus file, using base URL — {ex.Message}");
+                        if (!targetUrl.Contains("?tab=", StringComparison.OrdinalIgnoreCase))
+                            targetUrl = targetUrl.TrimEnd('/') + "?tab=files";
+                    }
                 }
                 else if (!string.IsNullOrEmpty(targetUrl) && !targetUrl.Contains("?tab=", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1131,8 +1140,15 @@ public partial class MainViewModel
                 var uri = await nexusDl.GetDownloadUriAsync(parsed.Value.Domain, parsed.Value.ModId, latestFile.FileId).ConfigureAwait(false);
                 if (uri == null)
                 {
-                    _crashReporter.Log($"[InstallLumaAsync] Nexus — could not resolve CDN URI for '{card.GameName}'");
-                    DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("Could not resolve Nexus download link."));
+                    _crashReporter.Log($"[InstallLumaAsync] Nexus — could not resolve CDN URI for '{card.GameName}', falling back to browser");
+                    var fallbackUrl = NexusDownloadService.BuildDirectFilePageUrl(
+                        parsed.Value.Domain, parsed.Value.ModId, latestFile.FileId,
+                        NxmProtocolHandler.IsRegistered());
+                    DispatcherQueue?.TryEnqueue(() =>
+                    {
+                        card.LumaActionMessage = "";
+                        _ = Windows.System.Launcher.LaunchUriAsync(new Uri(fallbackUrl));
+                    });
                     return;
                 }
 

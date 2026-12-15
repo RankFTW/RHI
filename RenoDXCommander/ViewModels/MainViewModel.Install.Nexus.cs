@@ -16,22 +16,26 @@ public partial class MainViewModel
     /// <summary>
     /// Downloads and installs a specific Nexus file for a card (premium path).
     /// Resolves the latest MAIN file automatically.
+    /// Returns <c>true</c> if handled in-app (installed or failed with a user-facing message);
+    /// returns <c>false</c> when the caller should fall back to opening Nexus in the browser
+    /// (e.g. Premium CDN link was rejected).
     /// </summary>
-    public async Task InstallNexusModAsync(GameCardViewModel card)
+    public async Task<bool> InstallNexusModAsync(GameCardViewModel card, string? overrideNexusUrl = null)
     {
-        if (!FeatureFlags.NexusMods) return;
+        if (!FeatureFlags.NexusMods) return false;
 
         var nexusDl = App.Services.GetRequiredService<NexusDownloadService>();
-        if (!nexusDl.IsApiKeyConfigured || !nexusDl.IsPremium) return;
+        if (!nexusDl.IsApiKeyConfigured || !nexusDl.IsPremium) return false;
 
-        var parsed = NexusUpdateService.ParseNexusUrl(card.NexusUrl);
+        var nexusUrl = overrideNexusUrl ?? (card.IsExternalOnly ? card.ExternalUrl : card.NexusUrl);
+        var parsed = NexusUpdateService.ParseNexusUrl(nexusUrl);
         if (parsed == null)
         {
             _crashReporter.Log($"[MainViewModel.InstallNexusModAsync] Cannot parse NexusUrl for '{card.GameName}'");
-            return;
+            return false;
         }
 
-        if (!await CheckInstallWarningAsync(card.GameName, "renodx")) return;
+        if (!await CheckInstallWarningAsync(card.GameName, "renodx")) return true;
 
         card.IsInstalling = true;
         card.ActionMessage = L("Fetching mod info...");
@@ -43,15 +47,16 @@ public partial class MainViewModel
             {
                 _crashReporter.Log($"[MainViewModel.InstallNexusModAsync] No MAIN file found for '{card.GameName}'");
                 DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("No downloadable file found."); card.IsInstalling = false; });
-                return;
+                return true;
             }
 
-            await InstallNexusFileAsync(card, parsed.Value.Domain, parsed.Value.ModId, latestFile).ConfigureAwait(false);
+            return await InstallNexusFileAsync(card, parsed.Value.Domain, parsed.Value.ModId, latestFile).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             _crashReporter.Log($"[MainViewModel.InstallNexusModAsync] '{card.GameName}' — {ex.Message}");
             DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("Install failed: {0}", ex.Message); card.IsInstalling = false; });
+            return true;
         }
     }
 
@@ -156,8 +161,10 @@ public partial class MainViewModel
 
     /// <summary>
     /// Resolves a CDN URI for a specific file and deploys it. Premium only.
+    /// Returns <c>false</c> when the CDN link couldn't be resolved (e.g. Premium expired),
+    /// so the caller can fall back to opening the file page in the browser.
     /// </summary>
-    private async Task InstallNexusFileAsync(GameCardViewModel card, string domain, int modId, NexusModFile file)
+    private async Task<bool> InstallNexusFileAsync(GameCardViewModel card, string domain, int modId, NexusModFile file)
     {
         var nexusDl = App.Services.GetRequiredService<NexusDownloadService>();
 
@@ -166,12 +173,32 @@ public partial class MainViewModel
         var uri = await nexusDl.GetDownloadUriAsync(domain, modId, file.FileId).ConfigureAwait(false);
         if (uri == null)
         {
-            _crashReporter.Log($"[MainViewModel.InstallNexusFileAsync] Could not get CDN URI for '{card.GameName}' file {file.FileId}");
-            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("Download link unavailable."); card.IsInstalling = false; });
-            return;
+            _crashReporter.Log($"[MainViewModel.InstallNexusFileAsync] Could not get CDN URI for '{card.GameName}' file {file.FileId} — falling back to browser");
+            DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = ""; card.IsInstalling = false; });
+            return false;
         }
 
         await DownloadAndDeployNexusFileAsync(card, uri, file).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
+    /// Picks the best RenoDX addon file from an extracted Nexus archive, matching the game's
+    /// bitness (<c>.addon32</c> vs <c>.addon64</c>) and preferring <c>renodx-</c> filenames.
+    /// </summary>
+    internal static string? SelectNexusRenoDxAddon(IEnumerable<string> candidateFiles, bool is32Bit)
+    {
+        var preferredExt = is32Bit ? ".addon32" : ".addon64";
+        var all = candidateFiles
+            .Where(f => f.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)
+                     || f.EndsWith(".addon32", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (all.Count == 0) return null;
+
+        var renodx = all.Where(f => Path.GetFileName(f).StartsWith("renodx-", StringComparison.OrdinalIgnoreCase)).ToList();
+        var pool = renodx.Count > 0 ? renodx : all;
+        return pool.FirstOrDefault(f => f.EndsWith(preferredExt, StringComparison.OrdinalIgnoreCase))
+            ?? pool[0];
     }
 
     /// <summary>
@@ -209,68 +236,80 @@ public partial class MainViewModel
 
             try
             {
-                // Use 7-Zip for extraction (same as the rest of RHI)
-                var sevenZip = App.Services.GetRequiredService<ISevenZipExtractor>();
-                var sevenZipExe = await sevenZip.Find7ZipExeAsync();
-                if (!string.IsNullOrEmpty(sevenZipExe))
+                string? addonPath;
+                if (tempPath.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)
+                    || tempPath.EndsWith(".addon32", StringComparison.OrdinalIgnoreCase))
                 {
-                    var psi = new System.Diagnostics.ProcessStartInfo(sevenZipExe,
-                        $"x \"{tempPath}\" -o\"{tempExtractDir}\" -y")
-                    {
-                        UseShellExecute = false,
-                        CreateNoWindow  = true,
-                        RedirectStandardOutput = true,
-                        RedirectStandardError  = true,
-                    };
-                    using var proc = System.Diagnostics.Process.Start(psi)!;
-                    // Drain the redirected output so 7z can't block on a full pipe
-                    var stdoutTask = proc.StandardOutput.ReadToEndAsync();
-                    var stderrTask = proc.StandardError.ReadToEndAsync();
-                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-                    bool timedOut = false;
-                    try { await proc.WaitForExitAsync(cts.Token); }
-                    catch (OperationCanceledException)
-                    {
-                        timedOut = true;
-                        try { proc.Kill(entireProcessTree: true); proc.WaitForExit(5000); }
-                        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-                        { CrashReporter.Log($"[MainViewModel.DownloadAndDeployNexusFileAsync] Failed to kill timed-out 7z process — {ex.Message}"); }
-                    }
-
-                    // A timed-out or failed extraction may have left a partial addon: never deploy it
-                    if (timedOut || proc.ExitCode >= 2) // 7z: 1 = warnings only, 2+ = error
-                    {
-                        var err = timedOut ? "" : (await stderrTask).Trim();
-                        _crashReporter.Log($"[MainViewModel.DownloadAndDeployNexusFileAsync] 7z extraction {(timedOut ? "timed out" : $"failed (exit {proc.ExitCode})")} for '{card.GameName}' — not deploying. {err}");
-                        DispatcherQueue?.TryEnqueue(() =>
-                        {
-                            card.ActionMessage = timedOut ? L("Extraction timed out. Nothing was installed.") : L("Extraction failed. Nothing was installed.");
-                            card.IsInstalling = false;
-                        });
-                        return;
-                    }
+                    // Raw addon file downloaded directly (not wrapped in an archive)
+                    addonPath = tempPath;
                 }
                 else
                 {
-                    // Fall back to built-in ZipFile
-                    System.IO.Compression.ZipFile.ExtractToDirectory(tempPath, tempExtractDir, overwriteFiles: true);
+                    // Use 7-Zip for extraction (same as the rest of RHI)
+                    var sevenZip = App.Services.GetRequiredService<ISevenZipExtractor>();
+                    var sevenZipExe = await sevenZip.Find7ZipExeAsync();
+                    if (!string.IsNullOrEmpty(sevenZipExe))
+                    {
+                        var psi = new System.Diagnostics.ProcessStartInfo(sevenZipExe,
+                            $"x \"{tempPath}\" -o\"{tempExtractDir}\" -y")
+                        {
+                            UseShellExecute = false,
+                            CreateNoWindow  = true,
+                            RedirectStandardOutput = true,
+                            RedirectStandardError  = true,
+                        };
+                        using var proc = System.Diagnostics.Process.Start(psi)!;
+                        // Drain the redirected output so 7z can't block on a full pipe
+                        var stdoutTask = proc.StandardOutput.ReadToEndAsync();
+                        var stderrTask = proc.StandardError.ReadToEndAsync();
+                        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                        bool timedOut = false;
+                        try { await proc.WaitForExitAsync(cts.Token); }
+                        catch (OperationCanceledException)
+                        {
+                            timedOut = true;
+                            try { proc.Kill(entireProcessTree: true); proc.WaitForExit(5000); }
+                            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+                            { CrashReporter.Log($"[MainViewModel.DownloadAndDeployNexusFileAsync] Failed to kill timed-out 7z process — {ex.Message}"); }
+                        }
+
+                        // A timed-out or failed extraction may have left a partial addon: never deploy it
+                        if (timedOut || proc.ExitCode >= 2) // 7z: 1 = warnings only, 2+ = error
+                        {
+                            var err = timedOut ? "" : (await stderrTask).Trim();
+                            _crashReporter.Log($"[MainViewModel.DownloadAndDeployNexusFileAsync] 7z extraction {(timedOut ? "timed out" : $"failed (exit {proc.ExitCode})")} for '{card.GameName}' — not deploying. {err}");
+                            DispatcherQueue?.TryEnqueue(() =>
+                            {
+                                card.ActionMessage = timedOut ? L("Extraction timed out. Nothing was installed.") : L("Extraction failed. Nothing was installed.");
+                                card.IsInstalling = false;
+                            });
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        // Fall back to built-in ZipFile
+                        System.IO.Compression.ZipFile.ExtractToDirectory(tempPath, tempExtractDir, overwriteFiles: true);
+                    }
+
+                    // ── Find the addon file (matching bitness) ────────────────
+                    var extractedAddons = Directory.GetFiles(tempExtractDir, "*.addon64", SearchOption.AllDirectories)
+                        .Concat(Directory.GetFiles(tempExtractDir, "*.addon32", SearchOption.AllDirectories));
+                    addonPath = SelectNexusRenoDxAddon(extractedAddons, card.Is32Bit);
                 }
 
-                // ── Find the addon file ───────────────────────────────────────
-                var addonFiles = Directory.GetFiles(tempExtractDir, "*.addon64", SearchOption.AllDirectories)
-                    .Concat(Directory.GetFiles(tempExtractDir, "*.addon32", SearchOption.AllDirectories))
-                    .Where(f => Path.GetFileName(f).StartsWith("renodx-", StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-
-                if (addonFiles.Count == 0)
+                if (string.IsNullOrEmpty(addonPath))
                 {
-                    _crashReporter.Log($"[MainViewModel.DownloadAndDeployNexusFileAsync] No renodx-*.addon64/32 found in archive for '{card.GameName}'");
+                    _crashReporter.Log($"[MainViewModel.DownloadAndDeployNexusFileAsync] No .addon64/.addon32 found in download for '{card.GameName}'");
                     DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("No addon file found in archive."); card.IsInstalling = false; });
                     return;
                 }
 
-                var addonPath    = addonFiles[0];
                 var addonFileName = Path.GetFileName(addonPath);
+
+                // Ensure ReShade is installed first (unless excluded), mirroring InstallModAsync
+                await EnsureReShadePrerequisiteAsync(card, msg =>
+                    DispatcherQueue?.TryEnqueue(() => card.ActionMessage = msg)).ConfigureAwait(false);
 
                 DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("Deploying..."); card.InstallProgress = 75; });
 

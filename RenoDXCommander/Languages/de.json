@@ -5803,5 +5803,16 @@
   "OpenGL (experimental): play in windowed or borderless mode; HSF shows the generated frames in a window of its own over the game. It can't read DLSS data here, so keep iMMERSE LaunchPad on.": "OpenGL (experimentell): im Fenster- oder rahmenlosen Modus spielen; HSF zeigt die generierten Frames in einem eigenen Fenster über dem Spiel. DLSS-Daten kann es hier nicht lesen, lass iMMERSE LaunchPad also an.",
   "RE Framework is required for ReShade and RenoDX to work in this RE Engine game. RHI installs it automatically before ReShade.": "RE Framework ist erforderlich, damit ReShade und RenoDX in diesem RE-Engine-Spiel funktionieren. RHI installiert es automatisch vor ReShade.",
   "This is an unreleased WIP Luma mod and may have bugs or incomplete features. Continue with installation?": "Dies ist ein unveröffentlichter WIP-Luma-Mod und kann Fehler oder unvollständige Funktionen enthalten. Mit der Installation fortfahren?",
-  "ℹ️ Uses UE-Extended for HDR. RHI handles all file placement automatically. If the game has an in-game HDR option, enable that too.": "ℹ️ Verwendet UE-Extended für HDR. RHI platziert alle Dateien automatisch. Wenn das Spiel eine HDR-Option im Spiel hat, aktiviere diese ebenfalls."
+  "ℹ️ Uses UE-Extended for HDR. RHI handles all file placement automatically. If the game has an in-game HDR option, enable that too.": "ℹ️ Verwendet UE-Extended für HDR. RHI platziert alle Dateien automatisch. Wenn das Spiel eine HDR-Option im Spiel hat, aktiviere diese ebenfalls.",
+  "Add key": "Schlüssel hinzufügen",
+  "Add your personal Nexus Mods API key for RenoDX and Luma downloads. Premium accounts download directly inside RHI; free accounts jump straight to the file download page.": "Füge deinen persönlichen Nexus Mods API-Schlüssel für RenoDX- und Luma-Downloads hinzu. Premium-Konten laden direkt in RHI herunter; kostenlose Konten springen direkt zur Datei-Downloadseite.",
+  "API key was rejected by Nexus Mods. Check the key and try again.": "Der API-Schlüssel wurde von Nexus Mods abgelehnt. Überprüfe den Schlüssel und versuche es erneut.",
+  "Change key": "Schlüssel ändern",
+  "Enter your personal Nexus Mods API key for RenoDX and Luma downloads.": "Gib deinen persönlichen Nexus Mods API-Schlüssel für RenoDX- und Luma-Downloads ein.",
+  "Nexus Mods API Key": "Nexus Mods API-Schlüssel",
+  "Open Nexus Mods API Keys page": "Nexus Mods API-Schlüssel-Seite öffnen",
+  "Paste your personal API key from Nexus Mods (at the bottom of the API Keys page). Premium accounts download RenoDX and Luma mods directly inside RHI; free accounts jump straight to the file download page.": "Füge deinen persönlichen API-Schlüssel von Nexus Mods ein (unten auf der API-Schlüssel-Seite). Premium-Konten laden RenoDX- und Luma-Mods direkt in RHI herunter; kostenlose Konten springen direkt zur Datei-Downloadseite.",
+  "Paste your personal API key...": "Persönlichen API-Schlüssel einfügen...",
+  "Please enter an API key.": "Bitte gib einen API-Schlüssel ein.",
+  "Validating API key...": "API-Schlüssel wird überprüft..."
 }

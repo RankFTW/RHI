@@ -44,6 +44,16 @@ public partial class MainViewModel
             var nexusInitTask = Task.Run(async () => {
                 try { await _nexusModsService.InitAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] NexusModsService init failed — {ex.Message}"); }
+                try
+                {
+                    if (FeatureFlags.NexusMods)
+                    {
+                        var nexusDl = App.Services.GetRequiredService<NexusDownloadService>();
+                        if (nexusDl.IsApiKeyConfigured && await nexusDl.RefreshAccountStatusAsync().ConfigureAwait(false))
+                            SaveSettingsPublic();
+                    }
+                }
+                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Nexus account refresh failed — {ex.Message}"); }
             });
             var pcgwCacheTask = Task.Run(async () => {
                 try { await _pcgwService.LoadCacheAsync(); await _pcgwService.LoadApiCacheAsync(); }

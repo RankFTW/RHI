@@ -1513,7 +1513,7 @@
                                                 <StackPanel Spacing="9">
                                                     <TextBlock Text="Nexus Mods" Style="{StaticResource SettingsHeadStyle}"/>
                                                     <TextBlock Style="{StaticResource SettingsNoteStyle}"
-                                                               Text="Connect signs in to Nexus Mods in your browser. Premium users get one-click downloads and silent auto-updates. Free users get one-click browser downloads."/>
+                                                               Text="Add your personal Nexus Mods API key for RenoDX and Luma downloads. Premium accounts download directly inside RHI; free accounts jump straight to the file download page."/>
                                                     <Grid ColumnSpacing="10">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*"/>
@@ -1530,9 +1530,9 @@
                                                                        Foreground="{StaticResource TextTertiaryBrush}"
                                                                        Text="Not connected"/>
                                                             <Button Grid.Column="1" x:Name="NexusConnectBtn" x:FieldModifier="internal"
-                                                                    Content="Connect"
+                                                                    Content="Add key"
                                                                     Click="NexusConnectBtn_Click"
-                                                                    ToolTipService.ToolTip="Sign in to Nexus Mods in your browser so RHI can download mods from Nexus."
+                                                                    ToolTipService.ToolTip="Enter your personal Nexus Mods API key for RenoDX and Luma downloads."
                                                                     Style="{StaticResource SettingsButtonStyle}" Foreground="{StaticResource SettingsLabelBrush}"/>
                                                         </Grid>
                                                     </Grid>

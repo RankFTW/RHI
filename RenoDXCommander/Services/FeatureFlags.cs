@@ -30,9 +30,9 @@ public static class FeatureFlags
     public static bool DlssNr
         => DevUnlockService.IsUnlocked || _manifestFlags?.DlssNr == true;
 
-    /// <summary>Nexus Mods direct download / NXM protocol integration.</summary>
+    /// <summary>Nexus Mods personal API key integration (RenoDX &amp; Luma direct downloads). On by default unless explicitly disabled in manifest.</summary>
     public static bool NexusMods
-        => DevUnlockService.IsUnlocked || _manifestFlags?.NexusMods == true;
+        => DevUnlockService.IsUnlocked || _manifestFlags?.NexusMods != false;
 
     /// <summary>Resolution auto-toggle feature (Settings card + per-game toggle).</summary>
     public static bool ResolutionControl => true;

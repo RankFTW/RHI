@@ -8,6 +8,7 @@
 ## v2.9.6.11 Beta
 
 ### New
+- **Nexus Mods personal API key support (RenoDX & Luma).** Add your personal Nexus Mods API key under **Settings › Accounts & Data › Nexus Mods**. Nexus Premium accounts download and install RenoDX and Luma mods directly inside RHI without leaving the app; free accounts jump straight to the exact file's download page so you only have to click Download once.
 - **New language: Maltese.** Pick **Malti** under **Settings › General › Language**. It downloads by itself, so you don't need an RHI update to get it. It's machine-translated, so corrections from Maltese speakers are very welcome.
 
 ### Fixes
