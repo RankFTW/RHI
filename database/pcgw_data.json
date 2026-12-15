@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56322,
-  "generated": "2026-12-14T20:14:09Z",
+  "generated": "2026-12-15T02:14:09Z",
   "name_overrides": {
     "ACE COMBAT 8: WINGS OF THEVE": "Ace Combat 8: Wings of Theve",
     "AFOP": "Avatar: Frontiers of Pandora",
@@ -166459,6 +166459,7 @@
     },
     "The Bridge Curse: Road to Salvation": {
       "steam_appid": 1611430,
+      "dx11": true,
       "engine": "Unreal Engine 4"
     },
     "The Bright Path": {
