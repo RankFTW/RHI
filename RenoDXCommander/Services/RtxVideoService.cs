@@ -346,6 +346,9 @@ public static class RtxVideoService
             HdrIndicator: (flags & FlagHdrIndicator) != 0);
     }
 
+    private static bool HasRtxGpu() =>
+        GpuInfoService.GetNvidiaAdapters().Any(a => a.Family != GpuFamily.NotRtx);
+
     private static RtxVideoState? ReadDriver()
     {
         int rcSr = GetInt(DRV_SR_MODE, out int mode);
@@ -357,10 +360,14 @@ public static class RtxVideoService
         }
         int rcSrSup = GetInt(DRV_SR_SUPPORTED, out int a);
         int rcHdrSup = GetInt(DRV_HDR_SUPPORTED, out int b);
-        bool srSup = rcSr == 0 && ((rcSrSup == 0 && a != 0) || mode != 0);
-        bool hdrSup = rcHdr == 0 && ((rcHdrSup == 0 && b != 0) || hdr != 0);
+        // 0x30C / 0x30D can drop back to 0 on some drivers as soon as VSR / Video HDR is switched off,
+        // which made the UI flip to "Unsupported" until re-enabled in NVIDIA Control Panel.
+        // If nvcpl.dll accepted the setting query (rc == 0) on an RTX GPU, the feature is supported.
+        bool isRtxGpu = HasRtxGpu();
+        bool srSup = rcSr == 0 && ((rcSrSup == 0 && a != 0) || mode != 0 || isRtxGpu);
+        bool hdrSup = rcHdr == 0 && ((rcHdrSup == 0 && b != 0) || hdr != 0 || isRtxGpu);
         if (!srSup || !hdrSup)
-            CrashReporter.Log($"[RtxVideoService.ReadDriver] Support flags: sr=(rc={rcSr}, mode={mode}, supRc={rcSrSup}, sup={a}), hdr=(rc={rcHdr}, val={hdr}, supRc={rcHdrSup}, sup={b})");
+            CrashReporter.Log($"[RtxVideoService.ReadDriver] Support flags: sr=(rc={rcSr}, mode={mode}, supRc={rcSrSup}, sup={a}), hdr=(rc={rcHdr}, val={hdr}, supRc={rcHdrSup}, sup={b}), rtx={isRtxGpu}");
         int srStatus = GetInt(DRV_SR_STATUS, out int ss) == 0 ? ss : 0;
         int hdrStatus = GetInt(DRV_HDR_STATUS, out int hs) == 0 ? (hs != 0 ? 1 : 0) : -1;
         int flags = ReadDriverIndicatorFlags();

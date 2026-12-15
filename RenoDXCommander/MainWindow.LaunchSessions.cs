@@ -65,7 +65,8 @@ public sealed partial class MainWindow
                 await proc.WaitForExitAsync();
                 if (roots.Count > 0)
                 {
-                    procs = await FindGameProcessesForAsync(roots, TimeSpan.FromSeconds(5));
+                    var grace = GetRelaunchGracePeriod(session.StartedUtc, DateTime.UtcNow);
+                    procs = await FindGameProcessesForAsync(roots, grace);
                     if (procs.Count > 0)
                         _crashReporter.Log($"[MainWindow.MonitorProcess] '{gameName}' wrapper exited, found surviving process(es) {DescribeProcesses(procs)}");
                 }
@@ -106,7 +107,7 @@ public sealed partial class MainWindow
                 _crashReporter.Log($"[MainWindow.MonitorProcess] '{gameName}' — found {DescribeProcesses(procs)}, waiting for exit{(resumed ? " (resumed after RHI restart)" : "")}...");
             }
 
-            if (procs.Count > 0) await WaitForGameExitAsync(roots, procs);
+            if (procs.Count > 0) await WaitForGameExitAsync(roots, procs, session.StartedUtc);
             RevertLaunchChanges(session);
             DispatcherQueue?.TryEnqueue(() => RefocusAfterGameExitAsync(gameName).SafeFireAndForget("MainWindow.RefocusAfterGameExit"));
         }

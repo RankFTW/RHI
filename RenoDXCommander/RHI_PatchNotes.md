@@ -10,6 +10,10 @@
 ### New
 - **New language: Maltese.** Pick **Malti** under **Settings › General › Language**. It downloads by itself, so you don't need an RHI update to get it. It's machine-translated, so corrections from Maltese speakers are very welcome.
 
+### Fixes
+- **RTX Video without the NVIDIA App.** Turning RTX Video Super Resolution or RTX Video HDR off in RHI could make the driver's support flag read 0 and flip the setting to "Unsupported" until re-enabled in NVIDIA Control Panel. RHI now keeps both controls available on RTX GPUs when using the driver fallback (thanks to DiegoBishamon).
+- **HDR on launch with third-party launchers.** Games that close their first process while Ubisoft Connect, EA app, Rockstar Launcher, or a Steam stub signs in and relaunches the game no longer turn HDR off (or revert display settings / safe mode) before the real game starts. RHI now waits up to 45 seconds for a launcher handoff during the first 90 seconds after launch, while keeping the quick 5-second revert on normal exits (thanks to DiegoBishamon).
+
 ### Changes
 - **Smarter game and mod detection.** RHI now picks the right game executable and Unreal Engine binaries folder more reliably, skips Steam tools/soundtracks/DLC and optional Xbox packages automatically, detects single-API games from PCGamingWiki, fetches dgVoodoo2 releases directly from GitHub, and uses stricter name matching (including Roman ↔ Arabic numerals and OptiScaler wiki remake years) so unrelated titles aren't mislinked.
 - **Safer DLSS scanning.** DLSS and Streamline scanning now caps directory traversal and skips mod/cache folders, removing the need for per-game DLSS skip lists while still finding DLLs deeper inside Unreal Engine plugin folders.

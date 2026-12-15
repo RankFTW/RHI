@@ -100,21 +100,48 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Waits until every game process from <paramref name="roots"/> has exited. Re-checks for a
-    /// few seconds after each exit, so a launcher handing over to the game (or the game
-    /// restarting itself) isn't taken as the game closing.
+    /// During the first 90 seconds after launch, third-party launchers (Ubisoft Connect, EA App,
+    /// Rockstar Launcher, 2K Launcher, Steam stubs) often close the initial game/stub process,
+    /// sign in or sync cloud saves for 10–40 seconds, and then spawn the real game process.
+    /// Wait up to 45s for a relaunch during that startup window; once the game has been running
+    /// longer than 90s, keep the snappy 5s grace window so normal exits revert HDR quickly.
     /// </summary>
-    private static async Task WaitForGameExitAsync(List<string> roots, List<System.Diagnostics.Process> procs)
+    internal static readonly TimeSpan StartupHandoffWindow = TimeSpan.FromSeconds(90);
+    internal static readonly TimeSpan StartupHandoffGrace  = TimeSpan.FromSeconds(45);
+    internal static readonly TimeSpan NormalExitGrace      = TimeSpan.FromSeconds(5);
+
+    internal static TimeSpan GetRelaunchGracePeriod(DateTime launchStartedUtc, DateTime nowUtc)
+        => (nowUtc - launchStartedUtc) < StartupHandoffWindow ? StartupHandoffGrace : NormalExitGrace;
+
+    /// <summary>
+    /// Waits until every game process from <paramref name="roots"/> has exited. Re-checks after
+    /// each exit (up to 45s during the initial 90s startup handoff window, 5s afterwards), so a
+    /// launcher authenticating and relaunching the game isn't mistaken for the game closing.
+    /// </summary>
+    private static async Task WaitForGameExitAsync(
+        List<string> roots,
+        List<System.Diagnostics.Process> procs,
+        DateTime? launchStartedUtc = null)
     {
+        var startedUtc = launchStartedUtc ?? DateTime.UtcNow;
         while (procs.Count > 0)
         {
             await Task.WhenAny(procs.Select(WaitForExitSafeAsync)).ConfigureAwait(false);
 
+            var grace = GetRelaunchGracePeriod(startedUtc, DateTime.UtcNow);
+            int maxAttempts = Math.Max(1, (int)Math.Ceiling(grace.TotalSeconds));
+            bool loggedHandoffWait = false;
+
             List<System.Diagnostics.Process> next = new();
-            for (int attempt = 0; attempt < 5 && next.Count == 0; attempt++)
+            for (int attempt = 0; attempt < maxAttempts && next.Count == 0; attempt++)
             {
                 next = procs.Where(p => { try { return !p.HasExited; } catch (Exception) { return false; } }).ToList();
                 if (next.Count > 0) break;
+                if (attempt == 5 && maxAttempts > 5 && !loggedHandoffWait)
+                {
+                    loggedHandoffWait = true;
+                    CrashReporter.Log($"[MainWindow.WaitForGameExitAsync] Process exited shortly after launch — waiting up to {maxAttempts}s for launcher handoff");
+                }
                 await Task.Delay(1000).ConfigureAwait(false);
                 try { next = FindGameProcesses(roots); }
                 catch (Exception ex) { CrashReporter.Log($"[MainWindow.WaitForGameExitAsync] Process scan failed — {ex.Message}"); }
