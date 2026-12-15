@@ -864,7 +864,17 @@ public sealed partial class MainWindow : Window
         // re-selecting the same game (a filter change clears and restores the selection) hit the
         // "same card already built" skip and left the page blank.
         _lastBuiltCard = null;
-        DetailPanel.Visibility = Visibility.Collapsed;
+        if (PageList)
+        {
+            // Keep DetailPanel visible because the movable Games list box lives inside it;
+            // ArrangeBlocks hides the game-specific blocks while keeping the Games list interactive.
+            DetailPanel.Visibility = Visibility.Visible;
+            _detailPanelBuilder?.Layout.ArrangeBlocks();
+        }
+        else
+        {
+            DetailPanel.Visibility = Visibility.Collapsed;
+        }
         NeuralRenderingPanel.Children.Clear();
         NeuralRenderingContainer.Visibility = Visibility.Collapsed;
         NvidiaProfileDlssPanel.Children.Clear();

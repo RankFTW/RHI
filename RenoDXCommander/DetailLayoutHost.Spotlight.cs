@@ -279,6 +279,7 @@ internal sealed partial class DetailLayoutHost
         RefreshTuneTiles();
         RefreshHeroArt();
         if (IsInPanel(OverviewKey) || _window.ViewModel.Settings.SpotlightInlineComponents) RefreshOverviewCards();
+        ArrangeBlocks();
     }
 
     private void SetInlineComponents(bool on)
@@ -381,6 +382,25 @@ internal sealed partial class DetailLayoutHost
                 if (string.Equals(_heroGame, name, StringComparison.OrdinalIgnoreCase)) SetHero(path);
             });
         });
+    }
+
+    /// <summary>Re-applies Spotlight layout state after loading a saved layout preset.</summary>
+    internal void ApplyLoadedSpotlightLayout()
+    {
+        if (!IsSpotlight) return;
+        ClosePanel();
+        SetEditing(false);
+        _pageLayout = null;
+        _pageLayoutText = null;
+        _blocksShown = null;
+        var s = _window.ViewModel.Settings;
+        _setHeroHeight?.Invoke(s.SpotlightHeroHeight);
+        ApplyPanelSide();
+        RefreshCards();
+        ShowLoadedAchievements();
+        ApplyInlineComponentsMode();
+        RefreshSpotlight();
+        _window.UpdateDetailPanelWidth();
     }
 
     /// <summary>Loads the selected game's banner again (after its custom art changed).</summary>

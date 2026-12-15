@@ -80,7 +80,7 @@ internal sealed partial class DetailLayoutHost
     private bool BlockShown(string key) =>
         key == SpotlightPageLayout.Games
             ? (_window.ViewModel.Settings.SpotlightListInPage && _window.PageGamesBox != null)
-            : (!PageLayout.Hidden.Contains(key) && BlockRoot(key) != null);
+            : (_window.ViewModel.SelectedGame != null && !PageLayout.Hidden.Contains(key) && BlockRoot(key) != null);
 
     /// <summary>
     /// How wide the page may get, in its own units: what the user dragged it to, else all the room when there are

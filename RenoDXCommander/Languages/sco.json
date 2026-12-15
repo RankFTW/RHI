@@ -3826,7 +3826,7 @@
   "Saved filter: \"{0}\"\nRight-click to delete.": "Saved filter: \"{0}\"\nRicht-click to delete.",
   "Saved in this game's DisplayCommander.ini. Display Commander saves its settings while the game runs, so change these with the game closed. Everything else is in its in-game menu.": "Saved in this game's DisplayCommander.ini. Display Commander saves its settings while the game runs, so change these wi' the game closed. Everythin' else is in its in-game menu.",
   "Saved ini \"{0}\" replaced.": "Saved ini \"{0}\" replaced.",
-  "Saved layouts": "Saved layouts",
+  "Saved layouts": "Saved layoots",
   "Saved state": "Saved state",
   "Saved states": "Saved states",
   "Saved the current settings to {0}.": "Saved the current settings to {0}.",
@@ -5787,5 +5787,9 @@
   "Compact view": "Compact view",
   "Switch back to compact summary tiles and use the slide-out panel for component buttons.": "Switch back tae compact summary tiles an uise the slide-oot panel for component buttons.",
   "Show buttons on page": "Shaw buttons on page",
-  "Show the full component cards with Install, Info and Settings buttons directly on the page instead of the slide-out panel.": "Shaw the fu component cairds wi Install, Info an Settings buttons richt on the page insteid o the slide-oot panel."
+  "Show the full component cards with Install, Info and Settings buttons directly on the page instead of the slide-out panel.": "Shaw the fu component cairds wi Install, Info an Settings buttons richt on the page insteid o the slide-oot panel.",
+  "Save current layout...": "Save current layoot...",
+  "Delete layout": "Delete layoot",
+  "Layout name...": "Layoot name...",
+  "Save Spotlight layout": "Save Spotlight layoot"
 }
