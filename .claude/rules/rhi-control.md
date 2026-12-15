@@ -8,7 +8,7 @@ paths:
   - "skills/rhi-cli/**"
 ---
 
-<!-- Copied from .kiro/steering/rhi-control.md. Keep both in sync while Kiro is still used. -->
+<!-- Shared by Claude and Gemini: see AGENTS.md. Claude auto-loads this file for the paths above; Gemini reads it by topic. -->
 
 # Control pipe & RHI.Cli
 

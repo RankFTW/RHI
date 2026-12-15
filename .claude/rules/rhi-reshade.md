@@ -6,7 +6,7 @@ paths:
   - "**/*reshade*"
 ---
 
-<!-- Copied from .kiro/steering/rhi-reshade.md. Keep both in sync while Kiro is still used. -->
+<!-- Shared by Claude and Gemini: see AGENTS.md. Claude auto-loads this file for the paths above; Gemini reads it by topic. -->
 
 # ReShade Knowledge
 

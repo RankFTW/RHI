@@ -26,6 +26,7 @@
 - **French translation** brought up to date, with clearer wording in many places (thanks to Ilithy).
 
 ### Bug Fixes
+- Fixed background shader compiling stopping after an NVIDIA driver update. With **Shader pre-compile** on, an Express driver install left NVIDIA's idle compile task running the old driver's compiler, and once Windows removed the old driver, nothing compiled. RHI now points the task at the current driver when it starts. **Compile now** also finds NVIDIA's compiler on more PCs.
 - **Installer on Windows on ARM.** RHI Setup no longer says the .NET 10 Desktop Runtime is missing on ARM PCs that have the x64 runtime installed.
 - **Smaller installer.** RHI Setup no longer includes a debugging file RHI doesn't need (about 2 MB).
 

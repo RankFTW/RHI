@@ -5,7 +5,7 @@ paths:
   - "**/*Orchestration*"
 ---
 
-<!-- Copied from .kiro/steering/rhi-install.md. Keep both in sync while Kiro is still used. -->
+<!-- Shared by Claude and Gemini: see AGENTS.md. Claude auto-loads this file for the paths above; Gemini reads it by topic. -->
 
 # Install, Update & Orchestration Knowledge
 
