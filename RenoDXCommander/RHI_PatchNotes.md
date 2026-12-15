@@ -19,6 +19,9 @@
 - **Russian translation** brought up to date (thanks to evstouq).
 - **French translation** brought up to date, with clearer wording in many places (thanks to Ilithy).
 
+### Maintenance
+- **Fewer silent errors.** A few failures RHI used to ignore without a trace (looking through a game's Unreal Engine folders, loading RTX Video, the hang watchdog's restart) now show in the session log, so problems are easier to track down.
+
 ## v2.9.6.10
 
 ### New

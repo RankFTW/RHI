@@ -65,16 +65,16 @@ Tick items off as they land (`[x]` with commit hash).
 - [ ] **ClrMD `PackageDownload` + GitHub Actions CI:** Replace the hard-coded NuGet path for `Microsoft.Diagnostics.Runtime` in `.csproj` and `publish.bat` with `<PackageDownload>` + `$(NuGetPackageRoot)`, then add a `windows-latest` CI workflow running `dotnet build` and `dotnet test` (x64).
 - [ ] **Move loose `publish.bat` copies into `.csproj`:** Declare the ~25 manually copied files as `<Content CopyToPublishDirectory="PreserveNewest">` so new files ship automatically.
 - [ ] **Installer (`RHI Setup.iss`):** Exclude `*.pdb` and any stale `.old` files; verify `.NET 10` runtime check/install behaviour and `[UninstallDelete]` scope.
-- [ ] **High-value unit tests:**
+- [x] **High-value unit tests:**
   - ~~Real `manifest.json` / `dlss_manifest.json` deserialisation + `Normalize` case-collision test.~~ Done (`RealManifestTests`).
-  - `RenameGame` reflection test over all per-game collections in `GameNameService`.
-  - Settings save/load round-trip (clearing last entry, legacy `Name` → `Name|` migration, corrupt-file recovery).
-  - `.original` sentinel install/uninstall + `OptiScalerService.BackupOriginalIfExists`.
-  - Delete obsolete `NextViewLayout_*` tests for the removed Compact layout.
+  - ~~`RenameGame` reflection test over all per-game collections in `GameNameService`.~~ Done (`RenameGameCoverageTests`: every `HashSet<string>` / `Dictionary<string,…>` field must move, except a short commented list of fields not keyed by game).
+  - ~~Settings save/load round-trip (clearing last entry, legacy `Name` → `Name|` migration, corrupt-file recovery).~~ Done (`SettingsRoundTripTests`: also legacy `UpdateAllExcluded`, `.bak` recovery, locked file blocks saves). Tests now run against a per-run temp data folder (`RHI_DATA_DIR` in `TestEnvironment`), never `%LocalAppData%\RHI`.
+  - ~~`.original` sentinel install/uninstall + `OptiScalerService.BackupOriginalIfExists`.~~ Done (`SentinelLifecycleTests`, incl. `ReleaseSharedDll`).
+  - ~~Delete obsolete `NextViewLayout_*` tests for the removed Compact layout.~~ Already gone (removed with the stale-test cleanup, 9dea7a5f).
 - [ ] **Doc & repo hygiene:**
-  - Remove stale `lumaDefaultGames` / `optiScalerDllOverrides` mentions from `.claude/rules/`, `.kiro/steering/`, and `docs/manifest-field-reference.md`; add missing fields to `manifest-field-reference.md`.
-  - Sync `.claude/rules/` and `.kiro/steering/` minor diffs.
-  - Clean up remaining 19 empty `catch` blocks in excluded utility files.
+  - ~~Remove stale `lumaDefaultGames` / `optiScalerDllOverrides` mentions from `.claude/rules/`, `.kiro/steering/`, and `docs/manifest-field-reference.md`; add missing fields to `manifest-field-reference.md`.~~ Done, plus a "Manifest files" section on `manifest-v2.json` vs `manifest.json` (also in `rhi-manifest.md`).
+  - ~~Sync `.claude/rules/` and `.kiro/steering/` minor diffs.~~ Done (bodies identical; only the frontmatter differs).
+  - ~~Clean up remaining 19 empty `catch` blocks in excluded utility files.~~ Done (CrashReporter, heartbeat / native stack, DropHelper, GameDetectionService, RtxVideoService). Typed `catch (OperationCanceledException) { }` style blocks remain where swallowing is the intent.
   - Optional: centralize package versions with `Directory.Packages.props` and watch `MarkdownTextBlock` for stable release.
 
 ---

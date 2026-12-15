@@ -387,7 +387,10 @@ public partial class GameDetectionService : IGameDetectionService
                     if (len > max) max = len;
                 }
             }
-            catch { }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                CrashReporter.Log($"[GameDetectionService.FindUEBinariesFolder] Couldn't list '{folder}' — {ex.Message}");
+            }
             return max;
         }
 

@@ -151,7 +151,8 @@ public partial class MainViewModel
                     {
                         string fileVer = "?";
                         try { fileVer = System.Diagnostics.FileVersionInfo
-                            .GetVersionInfo(modFullPath).FileVersion ?? "?"; } catch { }
+                            .GetVersionInfo(modFullPath).FileVersion ?? "?"; }
+                        catch (Exception ex) { fileVer = $"?({ex.GetType().Name})"; } // shown in the frame line
 
                         uint ts = 0, soi = 0;
                         try
@@ -161,11 +162,15 @@ public partial class MainViewModel
                             ts  = *(uint*)(basePtr + lfanew + 0x08);
                             soi = *(uint*)(basePtr + lfanew + 0x50);
                         }
-                        catch { }
+                        catch (Exception ex)
+                        {
+                            // Unreadable PE header: ts/soi stay 0 in the frame line.
+                            System.Diagnostics.Debug.WriteLine($"[NativeStack] PE header of {modName} — {ex.Message}");
+                        }
 
                         sb.AppendLine($"       [{modName}  ver={fileVer}  ts=0x{ts:X8}  soi=0x{soi:X}]");
                     }
-                    catch { }
+                    catch (Exception ex) { sb.AppendLine($"       [{modName}  module info failed: {ex.GetType().Name}]"); }
                 }
 
                 // Try SymFromAddr first
@@ -220,7 +225,11 @@ public partial class MainViewModel
                             }
                         }
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        // Unreadable export table: the frame falls back to module+offset below.
+                        System.Diagnostics.Debug.WriteLine($"[NativeStack] Export lookup — {ex.Message}");
+                    }
 
                     frameName = exportName != null
                         ? $"{exportName}+0x{exportDisp:X}"

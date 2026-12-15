@@ -496,16 +496,14 @@ New field (v2.2.9+) for per-game UE-Extended control. Takes highest priority ove
 
 ## Manifest Architecture (from full field audit)
 
-- **`optiScalerDllOverrides` is declared but not consumed**: The field exists in `RemoteManifest.cs` and `ManifestService.Normalize()` does NOT rebuild it with OrdinalIgnoreCase — it's reserved for future use. Any entries added to the manifest will silently have no effect.
 - **`dxvkApiOverrides` value is not consumed**: Only existence is checked (`card.HasDxvkApiOverride = true/false`). The actual string value (`"DX9"`, `"DX12"`, etc.) is stored in the manifest but nothing reads it. The DXVK installer uses `card.GraphicsApi` (from `graphicsApiOverrides`) for DLL selection.
 - **`dxvkGameNotes` bypasses `AddonInfoResolver`**: Unlike all other `*GameInfo` fields which go through `AddonInfoResolver.GetManifestDict(AddonType)`, `dxvkGameNotes` is read inline directly in `MainWindow.Events.Install.DxvkInfoButton_Click()`. Adding a DXVK note appends it after the generic DXVK description.
 - **`gameNotes` has two read paths**: (1) `AddonInfoResolver` for the RenoDX info button dialog; (2) `GameInitializationService.ApplyManifestCardOverrides()` also writes it to `card.Notes` directly. Same for `lumaGameNotes` → `card.LumaNotes`.
-- **`lumaDefaultGames` only fires in Phase 2**: Auto-Luma-enable is only applied in `BuildCards`, NOT in `LoadCacheAndBuildCardsAsync`. The card will show without Luma during Phase 1 (cache display) and flip to Luma mode when Phase 2 completes.
 - **`componentUrls` active keys**: Only `"ueExtended"` and `"ueDofFix"` are currently consumed. Any other key is silently ignored.
 
 - **DOF Fix eligibility is UE 5.0–5.6 only**: DOF Fix backports a depth-of-field rendering fix from Unreal Engine 5.7. It only appears on games running UE 5.0–5.6 — not UE4 and not UE 5.7+. `DofFixService` uses `dofFixForceGames` (manifest) and `_dofFixSkipGames` to control eligibility. The UE version check gates the Recommended section row visibility.
 - **`AuxInstallService.GlobalManifest` static reference**: A static field holding the live manifest, accessible from services that don't receive the manifest via DI. Used by `RenodxIniOverrides`, `RenodxExtraSettings`, and `UeExtendedCompatibility` in the update flow. If this is null (e.g. before first fetch), manifest-driven INI overrides won't apply on update.
-- **Three init paths for manifest-driven card properties**: Fields that affect game display must be applied in ALL three code paths: (1) `InitializeAsync` full scan, (2) `LoadCacheAndBuildCardsAsync` Phase 1 cache display, (3) `RunBackgroundScanAndMergeAsync` Phase 2 update. Missing one path causes inconsistent state between phases. `lumaDefaultGames` is an example of a field only applied in path 1.
+- **Three init paths for manifest-driven card properties**: Fields that affect game display must be applied in ALL three code paths: (1) `InitializeAsync` full scan, (2) `LoadCacheAndBuildCardsAsync` Phase 1 cache display, (3) `RunBackgroundScanAndMergeAsync` Phase 2 update. Missing one path causes inconsistent state between phases.
 - **`GetManifestDllNames` / `GetGacSymlinkPath` / `ResolveEngineOverride` use 3-tier name matching**: (1) exact match, (2) trademark-stripped (™®©), (3) fully normalized via `NormalizeForLookup`. Most other manifest lookups use exact match only.
 - **Full manifest field reference**: `docs/manifest-field-reference.md` — complete reference for all 60+ fields with file locations, method names, and runtime effects.
 

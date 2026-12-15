@@ -73,7 +73,6 @@ fileMatchPattern: "*ReShade*,*AuxInstall*,*Vulkan*,*reshade*"
 
 ## Luma Framework
 - Toggle per game — swaps between RenoDX/standard ReShade and Luma mode
-- `lumaDefaultGames` in manifest auto-enables on first detection
 - Uninstall must remove `Luma/` folder from game directories
 - Game names with special chars (®) need both variants in manifest lists
 

@@ -179,7 +179,11 @@ public static class CrashReporter
             _logChannel.Writer.TryComplete();
             _drainTask?.Wait(TimeSpan.FromSeconds(2)); // Give it time to flush
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // The log is closing, so it can't record this; shutdown must not fail over a lost flush.
+            System.Diagnostics.Debug.WriteLine($"[CrashReporter.Shutdown] Log flush failed — {ex.Message}");
+        }
     }
 
     /// <summary>
@@ -386,7 +390,11 @@ public static class CrashReporter
                 files.RemoveAt(0);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // Runs while the log is being set up; old logs left behind are harmless.
+            System.Diagnostics.Debug.WriteLine($"[CrashReporter.PruneSessionLogs] {ex.Message}");
+        }
     }
 
     // ── Hook registration ─────────────────────────────────────────────────────────
@@ -623,7 +631,11 @@ public static class CrashReporter
                 files.RemoveAt(0);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // Called while writing a crash report: it must not throw. Old reports left behind are harmless.
+            System.Diagnostics.Debug.WriteLine($"[CrashReporter.PruneOldLogs] {ex.Message}");
+        }
     }
 
     private static string RuntimeInformation()

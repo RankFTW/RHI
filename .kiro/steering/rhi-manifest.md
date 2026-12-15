@@ -3,19 +3,23 @@ inclusion: fileMatch
 fileMatchPattern: "*manifest*,*Manifest*,*RemoteManifest*"
 ---
 
-# Manifest Knowledge (manifest.json)
+# Manifest Knowledge (manifest-v2.json / manifest.json)
+
+## Which file
+- **`manifest-v2.json`** is what RHI 2.9.7+ reads (`ManifestService`: GitHub API with ETag, raw.githubusercontent.com fallback, cached as `manifest-v2.json` in the data folder; an old cached `manifest.json` is used until the first v2 download). Edit this one for current users.
+- **`manifest.json`** is frozen for 2.9.6.x and older, which still fetch it. Change it only for something those users still need (blacklist entry, language code, hotfix flag), and then usually in both files.
+- Same schema (`RemoteManifest`). v2 leaves out what RHI now works out itself (normalised name lookups, built-in UE-Extended / RE Framework notes and WIP-Luma warnings, deeper DLSS scan). `check-manifest.py`, `audit-manifest.py` (redundant entries), CI, `RealManifestTests` and the Manifest Editor cover v2. Field reference: `docs/manifest-field-reference.md`.
 
 ## Fetching & Caching
 - Fetched from GitHub on every launch (with ETag caching)
-- Game names must match EXACTLY as detected (case-sensitive for matching)
-- Special characters (®, ™) in game names cause matching issues — add both variants
+- Per-game lookups go through `ManifestService.ManifestKeyComparer`: case, ™ ® ©, curly apostrophes, dashes and whitespace are ignored, so one spelling per game is enough (2.9.7+). For `manifest.json` (older builds) names must match exactly; add both variants for names with ® / ™
 - **No duplicate JSON keys** — parser only sees the last one, silently ignoring earlier entries
 
 ## Manifest Editor (tools/RHI-ManifestEditor)
 - Three views: Fields (default; pick a field, see and edit every game in it), Games (every field for one game, names from the local RHI library) and Global (non-game fields, with Raw JSON as a fallback for anything else).
 - Saves are text-preserving (`Json/JsonDoc.cs` splices only the edited characters; CRLF, escapes and order untouched), so diffs stay small. Never reintroduce whole-file re-serialisation.
 - **New manifest field: add it to `Catalog.cs`** (per-game: a `GameField` in the right group, plus `ListKeys` if it's a list of game names) or a section in `UI/GlobalEditor.cs`. Otherwise it's only editable through Raw JSON.
-- **`RealManifestTests`** loads the repo's `manifest.json` / `dlss_manifest.json` with RHI's own JSON options + `Normalize`, and fails on wrong value types, case collisions and fields RHI doesn't know (a typo, or a new field before its `RemoteManifest` property exists). Field names starting with `_` are comments. CI runs it on manifest-only pushes too.
+- **`RealManifestTests`** loads the repo's `manifest-v2.json` / `manifest.json` / `dlss_manifest.json` with RHI's own JSON options + `Normalize`, and fails on wrong value types, case collisions and fields RHI doesn't know (a typo, or a new field before its `RemoteManifest` property exists). Field names starting with `_` are comments. CI runs it on manifest-only pushes too.
 - Built-in checks mirror `tools/check-manifest.py` (case-insensitive field list read from `ManifestService.cs`). Publish: `tools/RHI-ManifestEditor/publish.bat`.
 - "Push to GitHub..." does the push-manifest workflow from the editor: checks + `check-manifest.py`, commit message, optional patch note line (added to the newest version's `### Manifest Updates`), commit of only those files via a temporary git index (other local work untouched), push, rebase-and-retry if main moved.
 
@@ -36,6 +40,7 @@ fileMatchPattern: "*manifest*,*Manifest*,*RemoteManifest*"
 | `shaderPacks` | Dict keyed by pack ID — add/override/disable packs |
 | `addonPacks` | Dict keyed by SectionId — add/override/disable addons |
 | `osForks` | Dict keyed by fork id — recommended OptiScaler forks shown as versions, updated from GitHub releases (`OsForkService`); never rename an id games use |
+| `languages` | List of language codes RHI downloads from main (`RenoDXCommander/Languages/<code>.json`, `LanguageUpdateService`), laid over the built-in copy; only list files that are on main. **A new language merged to main stays invisible to existing installs until its code is added here** (pt-BR, 8 Dec 2026: merged, not listed, never downloaded). The file must be named `<code>.json`. Manifest Editor: Global › Languages |
 
 ## Per-Game Fields
 
@@ -44,7 +49,6 @@ fileMatchPattern: "*manifest*,*Manifest*,*RemoteManifest*"
 | `legacyReShadeVersions` | Game → forced RS version string |
 | `legacyReShadeAvailable` | Array of picker versions |
 | `noAddonReShadeGames` | Array — ReShade without add-on support (No Addons) by default; applied once per game (`ManifestNoAddonApplied`), an installed add-on ReShade is swapped, the user's later choice sticks (`MainViewModel.NoAddonReShade.cs`) |
-| `lumaDefaultGames` | Array — auto-enable Luma mode on first detection |
 | `nativeHdrGames` | Array — UE-Extended with Set_Path=0 (supersedes `ueExtendedGames`) |
 | `ueExtendedGames` | Array — UE-Extended for SDR→HDR upgrade |
 | `thirtyTwoBitGames` | Array — force 32-bit detection |

@@ -2,6 +2,15 @@
 
 Complete reference for every field in `RemoteManifest`. For each field: what it does, where in the code it's read, and what it controls.
 
+## Manifest files
+
+| File | Read by | Notes |
+|---|---|---|
+| `manifest-v2.json` | RHI 2.9.7+ | **The one to edit.** `ManifestService` fetches it via the GitHub API (ETag-cached), falling back to raw.githubusercontent.com, and caches it as `manifest-v2.json` in the data folder (an older cached `manifest.json` is used until the first v2 download). |
+| `manifest.json` | RHI 2.9.6.x and older | Frozen for older installs. Only change it for something those users still need (a blacklist entry, a language code, a hotfix flag). |
+
+Both use the same schema (`RemoteManifest`). v2 leaves out entries RHI now works out itself: per-game lookups go through `ManifestService.ManifestKeyComparer` (case, ™ ® ©, curly apostrophes, dashes and whitespace are ignored, so one spelling per game is enough), UE-Extended / RE Framework notes and WIP-Luma warnings are built in, and the DLSS scan reaches deeper `Plugins` folders. `tools/check-manifest.py`, `tools/audit-manifest.py` (redundant entries), the `manifest-check.yml` workflow, `RealManifestTests` and the Manifest Editor all cover `manifest-v2.json`.
+
 ---
 
 ## Game Detection Fields
@@ -10,6 +19,15 @@ Complete reference for every field in `RemoteManifest`. For each field: what it 
 Completely suppresses detected games from appearing in RHI (e.g. DLC launchers, anti-cheat helpers).
 - `GameInitializationService.ApplyManifest()` → populates `_manifestBlacklist`
 - `MainViewModel.Init`, `BackgroundScan`, `CacheLoad` → filters `allGames` before card build
+
+### `blacklistPrefixes` — `List<string>`
+Hides every detected game whose name starts with one of these strings (case-insensitive), e.g. `"Battle.net."` instead of one `blacklist` entry per numbered launcher.
+- `GameInitializationService.ApplyManifest()` → added to the blacklist check alongside `blacklist`
+
+### `dlssPathOverrides` / `streamlinePathOverrides` — `Dict<string,string>`
+Game name → folder (relative to the install path) holding the game's DLSS DLLs / Streamline DLLs (`sl.common.dll` etc.), for games that keep them deeper than the DLSS scan reaches.
+- `ManifestService.Normalize()` → normalised keys
+- `MainViewModel.BuildCards` → searched first when locating DLSS / Streamline files
 
 ### `wikiNameOverrides` — `Dict<string,string>`
 Maps detected folder/store name → RenoDX wiki mod name. Fixes cases where Steam folder names don't match the wiki.
@@ -97,6 +115,10 @@ Highest-priority block on UE-Extended. Overrides everything including `nativeHdr
 - `GameInitializationService.ApplyManifest()` → populates `_manifestNoUeExtendedGames`
 - BuildCards/AddManualGame → `noUeExtended` gate is the first check in `useUeExt` decision tree
 
+### `engineIniFiles` — `Dict<string,string>`
+Game name → file name of a custom Engine.ini hosted in rhi-repo's `engine-files/` folder. When present it is fetched and merged into the game's Engine.ini instead of the standard HDR keys; several games can share one file.
+- `MainViewModel.Install` (UE-Extended toggle), `UpdateOrchestrationService` (updates), `MainWindow.Events.Components.Rdx` (info text)
+
 ### `ueExtendedCompatibility` — `Dict<string,UeExtendedCompatEntry>`
 Highest-priority UE-Extended config. Replaces both `nativeHdrGames` and `ueExtendedGames` (v2+ feature).
 Presence in the dict = forced UE-Extended. Entry controls Engine.ini deployment:
@@ -104,11 +126,6 @@ Presence in the dict = forced UE-Extended. Entry controls Engine.ini deployment:
 - `lut: false` → skip LUT key; default: always deploy
 - `GameInitializationService.ApplyManifest()` → populates `_manifestUeExtendedCompat` AND adds keys to `_manifestNativeHdrGames`
 - `MainViewModel.Install.InstallModAsync()`, `UpdateOrchestrationService` → read `deployHdr`/`deployLut` from entry
-
-### `lumaDefaultGames` — `List<string>`
-Games that auto-enable Luma mode on first detection without user action. Respects prior toggles.
-- `MainViewModel.BuildCards` → auto-adds composite key to `_lumaEnabledGames` if no prior user toggle
-- NOT applied during CacheLoad phase (only fires in Phase 2)
 
 ---
 
@@ -191,6 +208,14 @@ RE Engine games that need the PD-Upscaler REFramework build when OptiScaler is i
 
 ---
 
+### `lumaRequiresDgVoodoo` — `List<string>`
+DX9 games whose Luma install needs dgVoodoo2 as a DX11 translation layer: RHI deploys `D3D9.dll` + `dgVoodoo.conf` with Luma.
+- `MainViewModel.Install.Luma` → checked together with the built-in list
+
+### `dgVoodooVersions` — `Dict<string,string>`
+dgVoodoo2 version → download URL. The first entry is the default version.
+- `DetailPanelBuilder.Extras.ApiWrappers` → dgVoodoo row (version shown, install enabled only when the dict has entries)
+
 ## DXVK Fields
 
 ### `dxvkBlacklist` — `List<string>`
@@ -258,6 +283,10 @@ Patreon page URLs keyed by author display name, shown as a Patreon button beside
 Display-name overrides for wiki maintainer handles (e.g. `"oopydoopy": "Jon"`). Merged into hardcoded dict.
 - `GameCardViewModel.MergeManifestAuthorData()` → same call as `donationUrls`
 
+### `authorRoles` — `Dict<string,string>`
+Author name → what they make, shown in the Donate dialog next to the name and Ko-fi link (e.g. `"ShortFuse": "RenoDX, RenoDX mods"`). Merged over the built-in roles.
+- `GameCardViewModel.MergeManifestAuthorData` (Init, BackgroundScan), `MainWindow.Events` (Donate dialog)
+
 ### `authorOverrides` — `Dict<string,string>`
 Sets the mod author for games with no wiki entry (Discord/Nexus-only mods).
 - `GameInitializationService.ApplyManifestCardOverrides()` → `card.Maintainer = author` (only if `card.Maintainer` is empty)
@@ -298,6 +327,10 @@ Redirects a game name to a different NVIDIA driver profile name (first lookup at
 Injects new DLSS preset options (SR/RR/FG) into the detail panel dropdowns without a client update.
 - `DlssPresetService.ApplyManifestPresets()` → merges `.Sr`, `.Rr`, `.Fg` into static preset arrays
 - Called at Init and BackgroundScan. `disabled: true` entries remove existing presets by name.
+
+### `dlssPresetsDev` — `ManifestDlssPresets`
+Same shape as `dlssPresets`; merged into the preset lists only when `unlock.txt` is present (dev builds). Invisible to regular users.
+- `DlssPresetService` → merged after `dlssPresets` when `DevUnlockService.IsUnlocked`
 
 ### `rtxHdrInfoUrl` — `string`
 URL for the RTX HDR Calibration Guide hyperlink in the RenoDX info dialog. Falls back to a hardcoded Reddit post.
@@ -366,8 +399,17 @@ Override base download URLs for components. Active keys:
 ### `featureFlags` — `ManifestFeatureFlags`
 Switches features on or off for everyone without a release (`Services/FeatureFlags.cs`, applied in the cache, Init and BackgroundScan paths). `unlock.txt` turns the boolean ones on locally.
 - `dlssNr`, `nexusMods`, `resolutionControl`, `hsf`, `anrFg`: `bool`
+- `lumaStandalone`: `bool`. Shows the standalone Luma card in Settings › Components (`FeatureFlags.LumaStandalone`); it shows anyway once a game has standalone Luma.
 - `dx11Bridge`: `bool`. Brings back the retired Neural Rendering method "DLSS5 Tool + DX11 Bridge" for new installs (`FeatureFlags.Dx11Bridge`; absent = hidden, retired 1 Dec 2026 for GITC Uplift). Games that have the Bridge always see it, so it can be removed. Not affected by `unlock.txt`.
 - `experimentalHidden`: `string[]` of Experimental section item ids to pull (currently `"urti"`). A pulled item isn't offered for new installs; games that have it still show its row, for removal only (`FeatureFlags.IsExperimentalHidden`). Not affected by `unlock.txt`. Ids: `urti`, `framewarp`.
+
+### `pcgwUseAppId` — `bool`
+When true, PCGamingWiki links resolve through the `appid.php` redirect instead of OpenSearch.
+- `PcgwService` URL resolution
+
+### `pcgwUrlCacheVersion` — `int`
+Bumping it makes every client wipe its `pcgw_url_cache.json` on the next launch and re-resolve links. Bump it together with `pcgwUseAppId` changes.
+- `PcgwService` → compares with the local cache marker
 
 ### `languages` — `List<string>`
 Language codes (`"de"`, `"zh-CN"`) whose `RenoDXCommander/Languages/<code>.json` RHI downloads from GitHub main (`Services/LanguageUpdateService.cs`, raw.githubusercontent.com with ETag, so no API requests; started after the manifest loads in the Init, BackgroundScan and periodic paths). Saved in `%LocalAppData%\RHI\Languages\downloaded\`; a downloaded file is laid over the copy built into RHI.exe (its non-empty strings win, strings only the built-in copy has stay), and a translator's drop-in file wins over both. A new language shows in the language list once downloaded; the UI language is picked at startup, so changes show from the next start. A code taken off the list has its downloaded copy deleted. Only list files that are on main (a missing one is logged as a 404). Absent = nothing downloaded (older versions ignore the field). Added 2.9.6.4 Beta 5.

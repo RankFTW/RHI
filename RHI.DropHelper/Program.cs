@@ -28,7 +28,11 @@ static class Program
                 if (lines.Length > 1 && !string.IsNullOrWhiteSpace(lines[1]))
                     watchFolder = lines[1].Trim();
             }
-            catch { }
+            catch (Exception ex)
+            {
+                // RHI rewrites the file each time it starts the helper; without it the overlay still works, unparented.
+                System.Diagnostics.Debug.WriteLine($"[DropHelper] Couldn't read {hwndFile} — {ex.Message}");
+            }
         }
 
         Application.Run(new DropOverlayForm(parentHwnd, watchFolder));
@@ -192,7 +196,11 @@ class DropOverlayForm : Form
                         NoteSaved(dest);
                         File.Copy(f, dest);
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        // One file failing mustn't stop the rest of the drop.
+                        System.Diagnostics.Debug.WriteLine($"[DropHelper] Couldn't copy {f} — {ex.Message}");
+                    }
                 }
             return;
         }
@@ -219,7 +227,11 @@ class DropOverlayForm : Form
                 NoteSaved(dest);
                 await File.WriteAllBytesAsync(dest, bytes);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                // async void drop handler: anything escaping would crash the helper. Next URL still runs.
+                System.Diagnostics.Debug.WriteLine($"[DropHelper] Couldn't download {url} — {ex.Message}");
+            }
         }
     }
 }

@@ -1,0 +1,222 @@
+using System.Text.Json;
+using RenoDXCommander.Models;
+using RenoDXCommander.Services;
+using RenoDXCommander.ViewModels;
+using Xunit;
+
+namespace RenoDXCommander.Tests;
+
+/// <summary>
+/// settings.json save → load round trips through GameNameService, in the test run's own data folder
+/// (TestEnvironment sets RHI_DATA_DIR). One class so the tests never share settings.json concurrently.
+/// </summary>
+[Collection(SettingsFileCollection.Name)]
+public class SettingsRoundTripTests : IDisposable
+{
+    private static string SettingsPath => SettingsFile.FilePath;
+
+    public SettingsRoundTripTests() => ResetFiles();
+    public void Dispose() => ResetFiles();
+
+    private static void ResetFiles()
+    {
+        var dir = Path.GetDirectoryName(SettingsPath)!;
+        Directory.CreateDirectory(dir);
+        foreach (var f in Directory.GetFiles(dir, "settings.json*"))
+            File.Delete(f);
+        SettingsFile.InvalidateSnapshot();
+    }
+
+    private static IDllOverrideService NewDllOverrides()
+    {
+        var dll = InstallFolderMigrationTests.FakeStore.Create<IDllOverrideService>(out var store);
+        store.Handlers["get_ManifestDllOverrideOptOuts"] = _ => new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        store.Handlers[nameof(IDllOverrideService.GetUserOverridesForSave)] =
+            _ => new Dictionary<string, DllOverrideConfig>(StringComparer.OrdinalIgnoreCase);
+        return dll;
+    }
+
+    /// <summary>A fresh service that has loaded settings.json, as at app start.</summary>
+    private static GameNameService Load(IDllOverrideService dll)
+    {
+        SettingsFile.InvalidateSnapshot();
+        var svc = new GameNameService(null!, null!, null!, null!);
+        svc.LoadNameMappings(dll, new SettingsViewModel(), _ => { }, _ => { });
+        return svc;
+    }
+
+    /// <summary>Saves now (skips the 250 ms debounce).</summary>
+    private static void Save(GameNameService svc, IDllOverrideService dll)
+    {
+        svc.SaveNameMappings(dll, new SettingsViewModel(), isLoadingSettings: false, "All", new List<CustomFilter>());
+        svc.FlushPendingSave();
+    }
+
+    private static Dictionary<string, string> RawSettings() =>
+        JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(SettingsPath))!;
+
+    [Fact]
+    public void PerGameSettings_SurviveSaveAndLoad()
+    {
+        var dll = NewDllOverrides();
+        var first = Load(dll);
+        first.HiddenGames.Add("Game|Steam");
+        first.RsIniLockedGames.Add("Game|Epic");
+        first.PerGameShaderMode["Game|Steam"] = "Select";
+        first.WikiExclusions.Add("Game");
+        Save(first, dll);
+
+        var second = Load(dll);
+        Assert.Contains("Game|Steam", second.HiddenGames);
+        Assert.Contains("Game|Epic", second.RsIniLockedGames);
+        Assert.DoesNotContain("Game|Steam", second.RsIniLockedGames); // per-store, not shared
+        Assert.Equal("Select", second.PerGameShaderMode["Game|Steam"]);
+        Assert.Contains("Game", second.WikiExclusions);
+    }
+
+    [Fact]
+    public void ClearingTheLastEntry_IsSaved()
+    {
+        // A set that becomes empty must be written as empty, not skipped: otherwise the last
+        // hidden game / exclusion / mode comes back after a restart.
+        var dll = NewDllOverrides();
+        var first = Load(dll);
+        first.HiddenGames.Add("Game|Steam");
+        first.UpdateAllExcludedReShade.Add("Game|Steam");
+        first.PerGameShaderMode["Game|Steam"] = "Off";
+        Save(first, dll);
+
+        var second = Load(dll);
+        Assert.Single(second.HiddenGames);
+        second.HiddenGames.Clear();
+        second.UpdateAllExcludedReShade.Clear();
+        second.PerGameShaderMode.Clear();
+        Save(second, dll);
+
+        var raw = RawSettings();
+        Assert.Equal("[]", raw["HiddenGames"]);
+        Assert.Equal("[]", raw["UpdateAllExcludedReShade"]);
+
+        var third = Load(dll);
+        Assert.Empty(third.HiddenGames);
+        Assert.Empty(third.UpdateAllExcludedReShade);
+        Assert.Empty(third.PerGameShaderMode);
+    }
+
+    [Fact]
+    public void LegacyUpdateAllExcluded_MigratesToPerComponentSets_AndIsDropped()
+    {
+        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new Dictionary<string, string>
+        {
+            ["UpdateAllExcluded"] = JsonSerializer.Serialize(new List<string> { "Old Game" }),
+        }));
+
+        var dll = NewDllOverrides();
+        var svc = Load(dll);
+        Assert.Contains("Old Game", svc.UpdateAllExcludedReShade);
+        Assert.Contains("Old Game", svc.UpdateAllExcludedRenoDx);
+
+        Save(svc, dll);
+        var raw = RawSettings();
+        Assert.False(raw.ContainsKey("UpdateAllExcluded"));
+        Assert.Contains("Old Game", JsonSerializer.Deserialize<List<string>>(raw["UpdateAllExcludedReShade"])!);
+    }
+
+    [Fact]
+    public void CorruptSettings_RecoverFromBak_AndSavesStillWork()
+    {
+        var dll = NewDllOverrides();
+        var first = Load(dll);
+        first.HiddenGames.Add("Kept|Steam");
+        Save(first, dll);
+        Save(first, dll); // second write rotates the first good file into settings.json.bak
+        Assert.True(File.Exists(SettingsPath + ".bak"));
+
+        File.WriteAllText(SettingsPath, "{ \"HiddenGames\": [ trunc");
+
+        var second = Load(dll);
+        Assert.Contains("Kept|Steam", second.HiddenGames);
+        Assert.NotEmpty(Directory.GetFiles(Path.GetDirectoryName(SettingsPath)!, "settings.json.corrupt-*"));
+
+        second.HiddenGames.Add("New|Epic");
+        Save(second, dll);
+        var third = Load(dll);
+        Assert.Contains("Kept|Steam", third.HiddenGames);
+        Assert.Contains("New|Epic", third.HiddenGames);
+    }
+
+    [Fact]
+    public void CorruptSettings_WithoutBak_StartEmpty_AndSavesStillWork()
+    {
+        File.WriteAllText(SettingsPath, "not json at all");
+
+        var dll = NewDllOverrides();
+        var svc = Load(dll);
+        Assert.Empty(svc.HiddenGames);
+
+        svc.HiddenGames.Add("Game|Steam");
+        Save(svc, dll);
+        Assert.Contains("Game|Steam", Load(dll).HiddenGames);
+    }
+
+    [Fact]
+    public void UnreadableSettings_BlockSaves_SoTheFileIsNeverOverwritten()
+    {
+        const string original = "{\"HiddenGames\":\"[\\\"Game|Steam\\\"]\"}";
+        File.WriteAllText(SettingsPath, original);
+
+        var dll = NewDllOverrides();
+        GameNameService svc;
+        using (new FileStream(SettingsPath, FileMode.Open, FileAccess.Read, FileShare.None))
+            svc = Load(dll); // locked by "another program": unreadable
+
+        Assert.Empty(svc.HiddenGames);
+        svc.HiddenGames.Add("Other|Epic");
+        Save(svc, dll);
+
+        Assert.Equal(original, File.ReadAllText(SettingsPath));
+        Assert.Contains("Game|Steam", Load(dll).HiddenGames);
+    }
+
+    // ── game_library.json: legacy name-only keys become "Name|" ──────────────────────────────
+
+    [Fact]
+    public void GameLibrary_LegacyNameOnlyKeys_MigrateToEmptyStoreKeys()
+    {
+        var path = RhiPaths.Combine("game_library.json");
+        var legacy = new SavedGameLibrary
+        {
+            HiddenGames = new(StringComparer.OrdinalIgnoreCase) { "Legacy Game", "Store Game|Steam" },
+            FavouriteGames = new(StringComparer.OrdinalIgnoreCase) { "Fav Game" },
+            DxvkEnabledGames = new(StringComparer.OrdinalIgnoreCase) { "Dxvk Game" },
+            DxvkInstalledVersions = new(StringComparer.OrdinalIgnoreCase) { ["Dxvk Game"] = "2.6" },
+            LastSelectedGame = "Legacy Game",
+        };
+        try
+        {
+            File.WriteAllText(path, JsonSerializer.Serialize(legacy));
+
+            var lib = new GameLibraryService().Load();
+
+            Assert.NotNull(lib);
+            Assert.Contains("Legacy Game|", lib!.HiddenGames);
+            Assert.Contains("Store Game|Steam", lib.HiddenGames); // already composite: unchanged
+            Assert.DoesNotContain("Legacy Game", lib.HiddenGames);
+            Assert.Contains("Fav Game|", lib.FavouriteGames);
+            Assert.Contains("Dxvk Game|", lib.DxvkEnabledGames);
+            Assert.Equal("2.6", lib.DxvkInstalledVersions["Dxvk Game|"]);
+            Assert.Equal("Legacy Game|", lib.LastSelectedGame);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+}
+
+/// <summary>Tests that read or write the run's settings.json share this collection, so they never run in parallel.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public class SettingsFileCollection
+{
+    public const string Name = "SettingsFile";
+}

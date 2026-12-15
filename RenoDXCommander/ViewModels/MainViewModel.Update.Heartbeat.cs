@@ -301,8 +301,9 @@ public partial class MainViewModel
                         var gpuMods = allModules
                             .Where(m => IsGpuDriver(System.IO.Path.GetFileName(m.FileName ?? "")))
                             .Select(m => { var fn = m.FileName ?? ""; string ver = "?", date = "?";
-                                try { ver = System.Diagnostics.FileVersionInfo.GetVersionInfo(fn).FileVersion ?? "?"; } catch { }
-                                try { date = System.IO.File.GetLastWriteTime(fn).ToString("yyyy-MM-dd"); } catch { }
+                                // Best effort inside the hang report: a failure shows in the line itself.
+                                try { ver = System.Diagnostics.FileVersionInfo.GetVersionInfo(fn).FileVersion ?? "?"; } catch (Exception ex) { ver = $"?({ex.GetType().Name})"; }
+                                try { date = System.IO.File.GetLastWriteTime(fn).ToString("yyyy-MM-dd"); } catch (Exception ex) { date = $"?({ex.GetType().Name})"; }
                                 return $"{System.IO.Path.GetFileName(fn)} v{ver} ({date})"; })
                             .OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
                         if (gpuMods.Count > 0)
@@ -474,7 +475,10 @@ public partial class MainViewModel
                                         System.Globalization.DateTimeStyles.AssumeUniversal, out var t) && t > now.AddMinutes(-5));
                             }
                         }
-                        catch { }
+                        catch (Exception ex)
+                        {
+                            CrashReporter.LogSync($"[Heartbeat.Restart] Couldn't read restart_log.txt, counting 0 recent restarts — {ex.Message}");
+                        }
 
                         if (recentRestarts >= 2)
                         {
@@ -482,13 +486,16 @@ public partial class MainViewModel
                             return;
                         }
 
-                        try { System.IO.File.AppendAllText(restartLogPath, now.ToString("O") + Environment.NewLine); } catch { }
+                        try { System.IO.File.AppendAllText(restartLogPath, now.ToString("O") + Environment.NewLine); }
+                        catch (Exception ex) { CrashReporter.LogSync($"[Heartbeat.Restart] Couldn't write restart_log.txt — {ex.Message}"); }
                         var uncleanMarkerPath = RhiPaths.Combine("rhi_unclean_restart");
-                        try { System.IO.File.WriteAllText(uncleanMarkerPath, now.ToString("O")); } catch { }
+                        try { System.IO.File.WriteAllText(uncleanMarkerPath, now.ToString("O")); }
+                        catch (Exception ex) { CrashReporter.LogSync($"[Heartbeat.Restart] Couldn't write rhi_unclean_restart — {ex.Message}"); }
 
                         CrashReporter.LogSync($"[Heartbeat.Restart] Restarting RHI — {(isKnownSignature ? "known-signature fast" : "slow")} path, restart #{recentRestarts + 1} in 5-min window");
                         // Wait for the dump and log flush to finish before exiting — cap at 5s
-                        try { await dumpCompleted.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false); } catch { }
+                        try { await dumpCompleted.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false); }
+                        catch (Exception ex) { CrashReporter.LogSync($"[Heartbeat.Restart] Restarting without the dump — {ex.GetType().Name}: {ex.Message}"); }
                         exiting = true;
                         CrashReporter.Shutdown();
                         var exePath = Environment.ProcessPath;

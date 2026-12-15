@@ -175,7 +175,8 @@ public static class RtxVideoService
         {
             if (lib != IntPtr.Zero)
             {
-                try { NativeLibrary.Free(lib); } catch { }
+                try { NativeLibrary.Free(lib); }
+                catch (Exception freeEx) { CrashReporter.Log($"[RtxVideoService.TryLoadDll] Couldn't free {path} — {freeEx.Message}"); }
             }
             UnloadCurrent();
             CrashReporter.Log($"[RtxVideoService.EnsureLoaded] Failed to load {path} — {ex.Message}");
