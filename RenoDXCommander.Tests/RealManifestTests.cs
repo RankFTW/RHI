@@ -14,10 +14,12 @@ namespace RenoDXCommander.Tests;
 /// </summary>
 public class RealManifestTests
 {
-    [Fact]
-    public void Manifest_LoadsAndNormalizes()
+    [Theory]
+    [InlineData("manifest.json")]
+    [InlineData("manifest-v2.json")]
+    public void Manifest_LoadsAndNormalizes(string fileName)
     {
-        var m = JsonSerializer.Deserialize<RemoteManifest>(ReadRepoFile("manifest.json"), ManifestService.JsonOptions)!;
+        var m = JsonSerializer.Deserialize<RemoteManifest>(ReadRepoFile(fileName), ManifestService.JsonOptions)!;
         ManifestService.Normalize(m); // throws on names that differ only by case
 
         Assert.True(m.Version > 0);
@@ -27,9 +29,11 @@ public class RealManifestTests
         Assert.NotEmpty(m.Languages!);
     }
 
-    [Fact]
-    public void Manifest_HasNoFieldsRhiDoesntKnow() =>
-        LoadStrict<RemoteManifest>(ReadRepoFile("manifest.json"), ManifestService.JsonOptions);
+    [Theory]
+    [InlineData("manifest.json")]
+    [InlineData("manifest-v2.json")]
+    public void Manifest_HasNoFieldsRhiDoesntKnow(string fileName) =>
+        LoadStrict<RemoteManifest>(ReadRepoFile(fileName), ManifestService.JsonOptions);
 
     [Fact]
     public void DlssManifest_LoadsWithUsableEntries()
@@ -66,6 +70,19 @@ public class RealManifestTests
     [Fact]
     public void CommentFields_AreAllowed() =>
         LoadStrict<RemoteManifest>("""{ "_comment": "x", "gameNotes": { "Game": { "_why": "y", "notes": "z" } } }""", ManifestService.JsonOptions);
+
+    [Theory]
+    [InlineData("Assassin's Creed® Origins", "Assassin's Creed Origins")]
+    [InlineData("WILD HEARTS™", "wild hearts")]
+    [InlineData("Dragon Quest VII Reimagined", "DRAGON QUEST VII Reimagined")]
+    [InlineData("Baldur’s Gate 3", "Baldur's Gate 3")]
+    [InlineData("Alfred Hitchcock – Vertigo", "Alfred Hitchcock - Vertigo")]
+    public void ManifestKeyComparer_FoldsTrademarksPunctuationAndCase(string a, string b)
+    {
+        var cmp = ManifestService.ManifestKeyComparer.Instance;
+        Assert.True(cmp.Equals(a, b));
+        Assert.Equal(cmp.GetHashCode(a), cmp.GetHashCode(b));
+    }
 
     private static T LoadStrict<T>(string json, JsonSerializerOptions appOptions)
     {

@@ -29,6 +29,12 @@ public class AddonInfoResolver
     public static string FallbackNativeHdr => L(
         "This game is set to use UE-Extended. It is automatically configured to use native HDR and an Engine.ini will be automatically deployed upon installation. If there is an ingame HDR option then enable that too.");
 
+    public static string FallbackUeExtended => L(
+        "ℹ️ Uses UE-Extended for HDR. RHI handles all file placement automatically. If the game has an in-game HDR option, enable that too.");
+
+    public static string FallbackRenoDxReEngine => L(
+        "RE Framework is required for ReShade and RenoDX to work in this RE Engine game. RHI installs it automatically before ReShade.");
+
     public static string FallbackReLimiter => L(
         "ReLimiter is a frame limiter that works alongside ReShade to reduce input lag and improve frame pacing in games.");
 
@@ -121,9 +127,12 @@ public class AddonInfoResolver
         }
 
         // ── Tier 3: Generic fallback ──────────────────────────────────────────
-        // Native HDR games using UE-Extended get a specific message instead of generic RenoDX text
-        var fallbackText = (addon == AddonType.RenoDX && card.IsNativeHdrGame)
-            ? FallbackNativeHdr
+        // Native HDR / UE-Extended / RE Engine games get a tailored fallback instead of generic RenoDX text
+        var fallbackText = addon == AddonType.RenoDX
+            ? (card.IsNativeHdrGame ? FallbackNativeHdr
+             : card.UseUeExtended   ? FallbackUeExtended
+             : card.IsREEngineGame  ? FallbackRenoDxReEngine
+             : GetFallbackText(addon))
             : GetFallbackText(addon);
 
         // Append DB Comments from card.Notes for all games.

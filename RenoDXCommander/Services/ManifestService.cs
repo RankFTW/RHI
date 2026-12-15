@@ -22,13 +22,14 @@ public class ManifestService : IManifestService
     }
     /// <summary>GitHub API endpoint — no CDN cache delay, reflects commits instantly.</summary>
     private const string GitHubApiUrl =
-        "https://api.github.com/repos/RankFTW/RHI/contents/manifest.json";
+        "https://api.github.com/repos/RankFTW/RHI/contents/manifest-v2.json";
 
     /// <summary>Fallback raw URL — uses GitHub CDN (may be up to ~5 min behind HEAD).</summary>
     private const string RawFallbackUrl =
-        "https://raw.githubusercontent.com/RankFTW/RHI/main/manifest.json";
+        "https://raw.githubusercontent.com/RankFTW/RHI/main/manifest-v2.json";
 
-    private static readonly string CachePath = RhiPaths.Combine("manifest.json");
+    private static readonly string CachePath = RhiPaths.Combine("manifest-v2.json");
+    private static readonly string LegacyCachePath = RhiPaths.Combine("manifest.json");
 
     internal static readonly JsonSerializerOptions JsonOptions = new() // also used by RealManifestTests
     {
@@ -129,12 +130,15 @@ public class ManifestService : IManifestService
     {
         try
         {
-            if (!File.Exists(CachePath)) return null;
-            var json = File.ReadAllText(CachePath);
+            var path = File.Exists(CachePath) ? CachePath
+                     : File.Exists(LegacyCachePath) ? LegacyCachePath
+                     : null;
+            if (path == null) return null;
+            var json = File.ReadAllText(path);
             var manifest = JsonSerializer.Deserialize<RemoteManifest>(json, JsonOptions);
             if (manifest != null)
                 Normalize(manifest);
-            CrashReporter.Log($"[ManifestService.LoadCached] Loaded from cache: v{manifest?.Version}");
+            CrashReporter.Log($"[ManifestService.LoadCached] Loaded from cache ({Path.GetFileName(path)}): v{manifest?.Version}");
             return manifest;
         }
         catch (Exception ex)
@@ -145,64 +149,113 @@ public class ManifestService : IManifestService
     }
 
     /// <summary>
-    /// Rebuilds dictionary properties with case-insensitive string comparers
-    /// so game-name lookups are forgiving of casing differences.
+    /// Case-insensitive game-name comparer for manifest lookups that also ignores trademark symbols
+    /// (™, ®, ©), folds curly apostrophes/dashes to ASCII, and collapses whitespace.
+    /// Ends the "add both trademarked and plain spellings" rule across all per-game manifest fields.
+    /// </summary>
+    public sealed class ManifestKeyComparer : IEqualityComparer<string>
+    {
+        public static readonly ManifestKeyComparer Instance = new();
+
+        public static string NormalizeKey(string? key)
+        {
+            if (string.IsNullOrEmpty(key)) return string.Empty;
+            var sb = new System.Text.StringBuilder(key.Length);
+            bool prevSpace = false;
+            foreach (char ch in key)
+            {
+                if (ch is '™' or '®' or '©') continue;
+                char c = ch switch
+                {
+                    '\u2018' or '\u2019' or '\u02BC' => '\'',
+                    '\u2013' or '\u2014' => '-',
+                    _ => ch,
+                };
+                if (char.IsWhiteSpace(c))
+                {
+                    if (sb.Length > 0 && !prevSpace)
+                    {
+                        sb.Append(' ');
+                        prevSpace = true;
+                    }
+                }
+                else
+                {
+                    sb.Append(char.ToLowerInvariant(c));
+                    prevSpace = false;
+                }
+            }
+            if (sb.Length > 0 && sb[^1] == ' ') sb.Length--;
+            return sb.ToString();
+        }
+
+        public bool Equals(string? x, string? y) =>
+            string.Equals(NormalizeKey(x), NormalizeKey(y), StringComparison.Ordinal);
+
+        public int GetHashCode(string obj) =>
+            StringComparer.Ordinal.GetHashCode(NormalizeKey(obj));
+    }
+
+    private static Dictionary<string, T> ToNormalizedDict<T>(Dictionary<string, T> source)
+    {
+        var result = new Dictionary<string, T>(source.Count, ManifestKeyComparer.Instance);
+        foreach (var (k, v) in source)
+            result[k] = v;
+        return result;
+    }
+
+    /// <summary>
+    /// Rebuilds per-game dictionary properties with <see cref="ManifestKeyComparer.Instance"/>
+    /// so game-name lookups are forgiving of casing, trademark symbols, and punctuation differences.
     /// </summary>
     internal static void Normalize(RemoteManifest m)
     {
-        if (m.WikiNameOverrides != null)
-            m.WikiNameOverrides = new Dictionary<string, string>(m.WikiNameOverrides, StringComparer.OrdinalIgnoreCase);
-        if (m.LumaNameOverrides != null)
-            m.LumaNameOverrides = new Dictionary<string, string>(m.LumaNameOverrides, StringComparer.OrdinalIgnoreCase);
-        if (m.GameNotes != null)
-            m.GameNotes = new Dictionary<string, GameNoteEntry>(m.GameNotes, StringComparer.OrdinalIgnoreCase);
-        if (m.ForceExternalOnly != null)
-            m.ForceExternalOnly = new Dictionary<string, ForceExternalEntry>(m.ForceExternalOnly, StringComparer.OrdinalIgnoreCase);
-        if (m.InstallPathOverrides != null)
-            m.InstallPathOverrides = new Dictionary<string, string>(m.InstallPathOverrides, StringComparer.OrdinalIgnoreCase);
-        if (m.InstallPathMigrations != null)
-            m.InstallPathMigrations = new Dictionary<string, string>(m.InstallPathMigrations, StringComparer.OrdinalIgnoreCase);
-        if (m.WikiStatusOverrides != null)
-            m.WikiStatusOverrides = new Dictionary<string, string>(m.WikiStatusOverrides, StringComparer.OrdinalIgnoreCase);
-        if (m.SnapshotOverrides != null)
-            m.SnapshotOverrides = new Dictionary<string, string>(m.SnapshotOverrides, StringComparer.OrdinalIgnoreCase);
-        if (m.LumaGameNotes != null)
-            m.LumaGameNotes = new Dictionary<string, GameNoteEntry>(m.LumaGameNotes, StringComparer.OrdinalIgnoreCase);
-        if (m.EngineOverrides != null)
-            m.EngineOverrides = new Dictionary<string, string>(m.EngineOverrides, StringComparer.OrdinalIgnoreCase);
-        if (m.DllNameOverrides != null)
-            m.DllNameOverrides = new Dictionary<string, ManifestDllNames>(m.DllNameOverrides, StringComparer.OrdinalIgnoreCase);
-        if (m.RtxEncoreDllNames != null)
-            m.RtxEncoreDllNames = new Dictionary<string, string>(m.RtxEncoreDllNames, StringComparer.OrdinalIgnoreCase);
-        if (m.GraphicsApiOverrides != null)
-            m.GraphicsApiOverrides = new Dictionary<string, string>(m.GraphicsApiOverrides, StringComparer.OrdinalIgnoreCase);
-        if (m.DlssPathOverrides != null)
-            m.DlssPathOverrides = new Dictionary<string, string>(m.DlssPathOverrides, StringComparer.OrdinalIgnoreCase);
-        if (m.StreamlinePathOverrides != null)
-            m.StreamlinePathOverrides = new Dictionary<string, string>(m.StreamlinePathOverrides, StringComparer.OrdinalIgnoreCase);
-        if (m.DonationUrls != null)
-            m.DonationUrls = new Dictionary<string, string>(m.DonationUrls, StringComparer.OrdinalIgnoreCase);
-        if (m.PatreonUrls != null)
-            m.PatreonUrls = new Dictionary<string, string>(m.PatreonUrls, StringComparer.OrdinalIgnoreCase);
-        if (m.AuthorDisplayNames != null)
-            m.AuthorDisplayNames = new Dictionary<string, string>(m.AuthorDisplayNames, StringComparer.OrdinalIgnoreCase);
-        if (m.GacSymlinkGames != null)
-            m.GacSymlinkGames = new Dictionary<string, string>(m.GacSymlinkGames, StringComparer.OrdinalIgnoreCase);
-        if (m.OptiScalerWikiNames != null)
-            m.OptiScalerWikiNames = new Dictionary<string, string>(m.OptiScalerWikiNames, StringComparer.OrdinalIgnoreCase);
-        if (m.ReshadeGameInfo != null)
-            m.ReshadeGameInfo = new Dictionary<string, GameNoteEntry>(m.ReshadeGameInfo, StringComparer.OrdinalIgnoreCase);
-        if (m.RelimiterGameInfo != null)
-            m.RelimiterGameInfo = new Dictionary<string, GameNoteEntry>(m.RelimiterGameInfo, StringComparer.OrdinalIgnoreCase);
-        if (m.DisplayCommanderGameInfo != null)
-            m.DisplayCommanderGameInfo = new Dictionary<string, GameNoteEntry>(m.DisplayCommanderGameInfo, StringComparer.OrdinalIgnoreCase);
-        if (m.ReframeworkGameInfo != null)
-            m.ReframeworkGameInfo = new Dictionary<string, GameNoteEntry>(m.ReframeworkGameInfo, StringComparer.OrdinalIgnoreCase);
-        if (m.OptiScalerGameInfo != null)
-            m.OptiScalerGameInfo = new Dictionary<string, GameNoteEntry>(m.OptiScalerGameInfo, StringComparer.OrdinalIgnoreCase);
-        if (m.LumaGameInfo != null)
-            m.LumaGameInfo = new Dictionary<string, GameNoteEntry>(m.LumaGameInfo, StringComparer.OrdinalIgnoreCase);
-        if (m.InstallWarnings != null)
-            m.InstallWarnings = new Dictionary<string, Dictionary<string, string>>(m.InstallWarnings, StringComparer.OrdinalIgnoreCase);
+        if (m.WikiNameOverrides != null)        m.WikiNameOverrides        = ToNormalizedDict(m.WikiNameOverrides);
+        if (m.LumaNameOverrides != null)        m.LumaNameOverrides        = ToNormalizedDict(m.LumaNameOverrides);
+        if (m.EngineIniPathOverrides != null)   m.EngineIniPathOverrides   = ToNormalizedDict(m.EngineIniPathOverrides);
+        if (m.EngineHintOverrides != null)      m.EngineHintOverrides      = ToNormalizedDict(m.EngineHintOverrides);
+        if (m.EmulatorGames != null)            m.EmulatorGames            = ToNormalizedDict(m.EmulatorGames);
+        if (m.GameNotes != null)                m.GameNotes                = ToNormalizedDict(m.GameNotes);
+        if (m.ForceExternalOnly != null)        m.ForceExternalOnly        = ToNormalizedDict(m.ForceExternalOnly);
+        if (m.InstallPathOverrides != null)     m.InstallPathOverrides     = ToNormalizedDict(m.InstallPathOverrides);
+        if (m.InstallPathMigrations != null)    m.InstallPathMigrations    = ToNormalizedDict(m.InstallPathMigrations);
+        if (m.WikiStatusOverrides != null)      m.WikiStatusOverrides      = ToNormalizedDict(m.WikiStatusOverrides);
+        if (m.SnapshotOverrides != null)        m.SnapshotOverrides        = ToNormalizedDict(m.SnapshotOverrides);
+        if (m.LumaGameNotes != null)            m.LumaGameNotes            = ToNormalizedDict(m.LumaGameNotes);
+        if (m.EngineOverrides != null)          m.EngineOverrides          = ToNormalizedDict(m.EngineOverrides);
+        if (m.DllNameOverrides != null)         m.DllNameOverrides         = ToNormalizedDict(m.DllNameOverrides);
+        if (m.RtxEncoreDllNames != null)        m.RtxEncoreDllNames        = ToNormalizedDict(m.RtxEncoreDllNames);
+        if (m.GraphicsApiOverrides != null)     m.GraphicsApiOverrides     = ToNormalizedDict(m.GraphicsApiOverrides);
+        if (m.DlssPathOverrides != null)        m.DlssPathOverrides        = ToNormalizedDict(m.DlssPathOverrides);
+        if (m.StreamlinePathOverrides != null)  m.StreamlinePathOverrides  = ToNormalizedDict(m.StreamlinePathOverrides);
+        if (m.DonationUrls != null)             m.DonationUrls             = new Dictionary<string, string>(m.DonationUrls, StringComparer.OrdinalIgnoreCase);
+        if (m.PatreonUrls != null)              m.PatreonUrls              = new Dictionary<string, string>(m.PatreonUrls, StringComparer.OrdinalIgnoreCase);
+        if (m.AuthorDisplayNames != null)       m.AuthorDisplayNames       = new Dictionary<string, string>(m.AuthorDisplayNames, StringComparer.OrdinalIgnoreCase);
+        if (m.GacSymlinkGames != null)          m.GacSymlinkGames          = ToNormalizedDict(m.GacSymlinkGames);
+        if (m.NexusUrlOverrides != null)        m.NexusUrlOverrides        = ToNormalizedDict(m.NexusUrlOverrides);
+        if (m.SteamAppIdOverrides != null)      m.SteamAppIdOverrides      = ToNormalizedDict(m.SteamAppIdOverrides);
+        if (m.PcgwUrlOverrides != null)         m.PcgwUrlOverrides         = ToNormalizedDict(m.PcgwUrlOverrides);
+        if (m.UwFixUrlOverrides != null)        m.UwFixUrlOverrides        = ToNormalizedDict(m.UwFixUrlOverrides);
+        if (m.UltraPlusUrlOverrides != null)    m.UltraPlusUrlOverrides    = ToNormalizedDict(m.UltraPlusUrlOverrides);
+        if (m.AuthorOverrides != null)          m.AuthorOverrides          = ToNormalizedDict(m.AuthorOverrides);
+        if (m.PdUpscalerGames != null)          m.PdUpscalerGames          = ToNormalizedDict(m.PdUpscalerGames);
+        if (m.OptiScalerWikiNames != null)      m.OptiScalerWikiNames      = ToNormalizedDict(m.OptiScalerWikiNames);
+        if (m.ReshadeGameInfo != null)          m.ReshadeGameInfo          = ToNormalizedDict(m.ReshadeGameInfo);
+        if (m.RelimiterGameInfo != null)        m.RelimiterGameInfo        = ToNormalizedDict(m.RelimiterGameInfo);
+        if (m.DisplayCommanderGameInfo != null) m.DisplayCommanderGameInfo = ToNormalizedDict(m.DisplayCommanderGameInfo);
+        if (m.ReframeworkGameInfo != null)      m.ReframeworkGameInfo      = ToNormalizedDict(m.ReframeworkGameInfo);
+        if (m.OptiScalerGameInfo != null)       m.OptiScalerGameInfo       = ToNormalizedDict(m.OptiScalerGameInfo);
+        if (m.LumaGameInfo != null)             m.LumaGameInfo             = ToNormalizedDict(m.LumaGameInfo);
+        if (m.DxvkGameNotes != null)            m.DxvkGameNotes            = ToNormalizedDict(m.DxvkGameNotes);
+        if (m.DxvkApiOverrides != null)         m.DxvkApiOverrides         = ToNormalizedDict(m.DxvkApiOverrides);
+        if (m.InstallWarnings != null)          m.InstallWarnings          = ToNormalizedDict(m.InstallWarnings);
+        if (m.RenodxIniOverrides != null)       m.RenodxIniOverrides       = ToNormalizedDict(m.RenodxIniOverrides);
+        if (m.ReshadeIniOverrides != null)      m.ReshadeIniOverrides      = ToNormalizedDict(m.ReshadeIniOverrides);
+        if (m.EngineIniFiles != null)           m.EngineIniFiles           = ToNormalizedDict(m.EngineIniFiles);
+        if (m.LegacyReShadeVersions != null)    m.LegacyReShadeVersions    = ToNormalizedDict(m.LegacyReShadeVersions);
+        if (m.LaunchExeOverrides != null)       m.LaunchExeOverrides       = ToNormalizedDict(m.LaunchExeOverrides);
+        if (m.SplitGames != null)               m.SplitGames               = ToNormalizedDict(m.SplitGames);
+        if (m.ProfileNameOverrides != null)     m.ProfileNameOverrides     = ToNormalizedDict(m.ProfileNameOverrides);
+        if (m.UeExtendedCompatibility != null)  m.UeExtendedCompatibility  = ToNormalizedDict(m.UeExtendedCompatibility);
     }
 }

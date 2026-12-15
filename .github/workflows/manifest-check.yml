@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - manifest.json
+      - manifest-v2.json
       - dlss_manifest.json
       - optiscaler_presets.json
       - tools/check-manifest.py
@@ -16,6 +17,7 @@ on:
   pull_request:
     paths:
       - manifest.json
+      - manifest-v2.json
       - dlss_manifest.json
       - optiscaler_presets.json
 

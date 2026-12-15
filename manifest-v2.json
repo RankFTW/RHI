@@ -1,0 +1,1509 @@
+{
+  "version": 2,
+  "_doc": "Full field reference: docs/manifest-field-reference.md",
+  "featureFlags": {
+    "dlssNr": true,
+    "nexusMods": false,
+    "resolutionControl": false,
+    "hsf": true,
+    "anrFg": true,
+    "experimentalHidden": []
+  },
+  "languages": [
+    "de",
+    "zh-CN",
+    "fr",
+    "pt-BR",
+    "sco",
+    "ru",
+    "mt"
+  ],
+  "blacklistPrefixes": [
+    "Battle.net.",
+    "World of Tanks",
+    "World of Warships",
+    "World of Warplanes",
+    "World_of_Tanks",
+    "World_of_Warships",
+    "World_of_Warplanes",
+    "Ubisoft"
+  ],
+  "_comment_game_detection": "=== GAME DETECTION ===\nGames to hide from RHI entirely, split into sub-cards, or redirect to a different install subfolder.\nName mappings tell RHI which wiki/Luma mod name to look up for a given detected folder name.",
+  "blacklist": [
+    "1Password",
+    "2008 Movie Batman",
+    "2016 Batman v Superman Batmobile Pack",
+    "3D Mark",
+    "3DMark",
+    "Apple Devices",
+    "Apple TV",
+    "iTunes",
+    "Arkham Knight Rocksteady Themed Batmobile Skin",
+    "Banishers: Ghosts of New Eden - The Wanderer Set DLC",
+    "Blender",
+    "Borderless Gaming",
+    "Call of Duty: Modern Warfare 3 - Dedicated Server",
+    "DOOM: The Dark Ages Campaign DLC",
+    "DOOM: The Dark Ages Divinity Skin Pack",
+    "DOOM: The Dark Ages Void DOOM Slayer Skin",
+    "Forza Horizon 5: Hot Wheels",
+    "Forza Horizon 5: Rally Adventure",
+    "FURY CTRL",
+    "Game Compressor",
+    "Hello Mod Kit",
+    "Indiana Jones and the Great Circle: The Last Crusade Pack - Lion Tamer Whip",
+    "Indiana Jones and the Great Circle: The Last Crusade Pack - Traveling Suit Outfit",
+    "Indiana Jones and the Great Circle- The Last Crusade Pack - Lion Tamer Whip",
+    "Indiana Jones and the Great Circle- The Last Crusade Pack - Traveling Suit Outfit",
+    "Masters Vacation Pack",
+    "Minecraft Launcher",
+    "Mp3tag",
+    "Muckingham Files 3",
+    "Muckingham Files 4",
+    "MWII: Campaign Pack",
+    "New 52 Skins Pack",
+    "OCCT",
+    "Original Arkham Batman Skin",
+    "Pool Party - Summer",
+    "Quixel Bridge",
+    "Sea of Thieves",
+    "ShaderGlass",
+    "SkinBatmanInc",
+    "SkinBatmanNoel",
+    "Skyrim Creation Kit",
+    "Skyrim Special Edition Creation Kit",
+    "Soundpad",
+    "Special Job Pack",
+    "Special Outfit: Hello Work Employee (Kasuga)",
+    "Steam Frame Wireless Adapter Driver",
+    "SteamVR Performance Test",
+    "Sujimon Battle & Special Resort Pack",
+    "Unreal Engine",
+    "Wallpaper Engine",
+    "Winter 2023 Seasonal Pack",
+    "Yakuza CD Collection Pack",
+    "Assorted Outfit Pack",
+    "fpsVR"
+  ],
+  "encoreKeepGameIntelFiles": [
+    "Wuthering Waves"
+  ],
+  "wikiUnlinks": [
+    "ARC Raiders",
+    "Call of Duty®: Modern Warfare®",
+    "Dead by Daylight",
+    "Dead Island",
+    "Death's Door",
+    "Denshattack!",
+    "Descenders",
+    "DOOM",
+    "Doom Eternal",
+    "Dying Light 2",
+    "Dying Light 2: Reloaded Edition",
+    "Dying Light 2 Stay Human",
+    "Elin",
+    "FINAL FANTASY XIII",
+    "FINAL FANTASY XIII-2",
+    "FINAL FANTASY XVI",
+    "Haste",
+    "L.A. Noire",
+    "LEGO® Builder's Journey",
+    "MIO: Memories in Orbit",
+    "Mirror's Edge Catalyst",
+    "Northern Journey",
+    "Outer Wilds",
+    "Resident Evil",
+    "Spark the Electric Jester 3",
+    "Stardew Valley",
+    "XF Extreme Formula",
+    "FINAL FANTASY XII THE ZODIAC AGE",
+    "Dishonored 2",
+    "Watch_Dogs 2",
+    "Grand Theft Auto V",
+    "Grand Theft Auto V Legacy",
+    "Call of Duty Black Ops 3",
+    "Call of Duty: Black Ops III",
+    "Dead Space 2",
+    "Dead Space 3",
+    "Warframe",
+    "DEATH STRANDING",
+    "Call of Duty Black Ops III"
+  ],
+  "wikiNameOverrides": {
+    "AFOP": "Avatar: Frontiers of Pandora™",
+    "Alfred Hitchcock - Vertigo": "Alfred Hitchcock – Vertigo",
+    "Assassin's Creed": "Assassin's Creed™: Director's Cut Edition",
+    "Borderlands 2": "Borderlands 2 & The Pre-Sequel",
+    "Borderlands: The Pre-Sequel": "Borderlands 2 & The Pre-Sequel",
+    "Red Dead Redemption 2": "Red Dead Redemption 2 (Vulkan)",
+    "BurnoutPR": "Burnout Paradise Remastered",
+    "Control": "Control Ultimate Edition",
+    "Dead Island Definitive Edition": "Dead Island (& Riptide) Definitive Edition",
+    "Tom Clancy's Splinter Cell Blacklist": "Splinter Cell: Blacklist",
+    "Deus Ex: Human Revolution - Director's Cut": "Deus Ex: Human Revolution",
+    "Devil May Cry 5": "Devil May Cry V",
+    "DRAGON QUEST VII Reimagined": "Dragon Quest VII Remake",
+    "DRAGON QUEST® XI S: Echoes of an Elusive Age™ - Definitive Edition": "Dragon Quest XI (Original & DE)",
+    "DRAGON QUEST® XI S: Echoes of an Elusive Age™": "Dragon Quest XI (Original & DE)",
+    "Dying Light": "Dying Light",
+    "HELLDIVERS™ 2": "Helldivers 2",
+    "Mass Effect 1 (Legendary Edition)": "Mass Effect : Legendary Edition",
+    "Mass Effect 2 (Legendary Edition)": "Mass Effect : Legendary Edition",
+    "Mass Effect 3 (Legendary Edition)": "Mass Effect : Legendary Edition",
+    "ELDEN RING": "Elden Ring",
+    "ELDEN RING NIGHTREIGN": "Elden Ring: Nightreign",
+    "EVERSPACE™ 2": "EVERSPACE 2",
+    "Far Cry 2": "Far Cry 2 (dx10) · Far Cry 3 (dx11)",
+    "Far Cry 3": "Far Cry 2 (dx10) · Far Cry 3 (dx11)",
+    "FINAL FANTASY VII REBIRTH": "Final Fantasy 7 : Rebirth",
+    "FINAL FANTASY VII REMAKE INTERGRADE": "Final Fantasy VII Remake",
+    "God of War": "God of War (2018)",
+    "Grand Theft Auto III – The Definitive Edition": "Grand Theft Auto: The Trilogy – The Definitive Edition (III, Vice City, San Andreas)",
+    "Grand Theft Auto: San Andreas – The Definitive Edition": "Grand Theft Auto: The Trilogy – The Definitive Edition (III, Vice City, San Andreas)",
+    "Grand Theft Auto: Vice City – The Definitive Edition": "Grand Theft Auto: The Trilogy – The Definitive Edition (III, Vice City, San Andreas)",
+    "Grand Theft Auto V Enhanced": "Grand Theft Auto V : Enhanced",
+    "Hades II": "Hades 2",
+    "Jedi Survivor": "STAR WARS Jedi: Survivor™",
+    "LEGO® City Undercover": "Lego City: Undercover",
+    "LEGO Harry Potter Years 1-4": "Lego Harry Potter Collection",
+    "LEGO Harry Potter Years 5-7": "Lego Harry Potter Collection",
+    "Mafia III: Definitive Edition": "Mafia III",
+    "Metro 2033 Redux": "Metro Redux (2033 and Last Light)",
+    "Metro: Last Light Redux": "Metro Redux (2033 and Last Light)",
+    "Minecraft for Windows": "Minecraft: Bedrock Edition",
+    "Nioh: Complete Edition": "Nioh",
+    "Persona 5 Royal": "Persona 5 Royal (Remake from Ersh's)",
+    "Teardown": "Teardown (dx12)",
+    "Terraria": "Terraria",
+    "The Legend of Heroes: Trails of Cold Steel III": "Trails of Cold Steel (3-4-5)",
+    "The Legend of Heroes: Trails of Cold Steel IV": "Trails of Cold Steel (3-4-5)",
+    "The Legend of Heroes: Trails through Daybreak": "Trails through Daybreak 1&2",
+    "The Legend of Heroes: Trails through Daybreak II": "Trails through Daybreak 1&2",
+    "The Legend of Heroes: Trails beyond the Horizon": "Trails beyond the Horizon",
+    "The Legend of Heroes: Trails from Zero": "Trails from Zero/to Azure",
+    "The Legend of Heroes: Trails to Azure": "Trails from Zero/to Azure",
+    "Trails in the Sky 1st Chapter": "Trails in the Sky 1st Chapter",
+    "Total War: WARHAMMER III": "Total War: Warhammer 3",
+    "Trine 5: A Clockwork Conspiracy": "Trine 5",
+    "Tomb Raider": "Tomb Raider (2013)",
+    "DEATH STRANDING DIRECTOR'S CUT": "Death Stranding : Director's Cut"
+  },
+  "lumaNameOverrides": {
+    "Borderlands 2": "Borderlands 2 and The Pre-Sequel",
+    "Borderlands: The Pre-Sequel": "Borderlands 2 and The Pre-Sequel",
+    "Borderlands GOTY Enhanced": "Borderlands GOTY Enhanced",
+    "Batman™: Arkham Knight": "Batman Arkham Knight",
+    "Deus Ex: Human Revolution - Director's Cut": "Deus Ex: Human Revolution",
+    "Dishonored 2": "Dishonored 2 + Death of the Outsider",
+    "Dishonored: Death of the Outsider": "Dishonored 2 + Death of the Outsider",
+    "FINAL FANTASY VII REMAKE INTERGRADE": "Final Fantasy VII Remake",
+    "FINAL FANTASY XV WINDOWS EDITION": "Final Fantasy XV",
+    "LEGO City Undercover": "Lego City: Undercover",
+    "Mafia III: Definitive Edition": "Mafia III",
+    "METAL GEAR SOLID 4: Guns of the Patriots - Master Collection Version": "Metal Gear Solid 4: Guns of the Patriots",
+    "Metro 2033 Redux": "Metro Redux (2033 and Last Light)",
+    "Metro: Last Light Redux": "Metro Redux (2033 and Last Light)",
+    "Nioh: Complete Edition": "Nioh",
+    "Trine 5: A Clockwork Conspiracy": "Trine 5",
+    "L.A. Noire": "L.A. Noire",
+    "Sekiro™: Shadows Die Twice": "Sekiro",
+    "Sekiro™: Shadows Die Twice - GOTY Edition": "Sekiro",
+    "NieR Replicant ver.1.22474487139...": "NieR Replicant",
+    "BioShock: Legacy Edition": "BioShock Remastered",
+    "BioShock 2: Legacy Edition": "BioShock 2 Remastered"
+  },
+  "installPathOverrides": {
+    "Warhammer 40,000: Space Marine 2": "client_pc\\root\\bin\\pc",
+    "WILD HEARTS": "00_game\\target_origin\\ex",
+    "Anno 117 - Pax Romana": "Bin\\Win64",
+    "Anno 117: Pax Romana": "Bin\\Win64",
+    "007 First Light": "Retail",
+    "Baldur's Gate 3": "bin",
+    "Baldurs Gate 3": "bin",
+    "Mass Effect (2007)": "Binaries",
+    "Mount & Blade II: Bannerlord": "bin\\Win64_Shipping_Client",
+    "Borderlands 4": "OakGame\\Binaries\\Win64",
+    "Tom Clancy's Splinter Cell Blacklist": "src\\SYSTEM",
+    "SOULCALIBUR VI": "SoulcaliburVI\\Binaries\\Win64",
+    "Gothic II: Gold Classic": "system",
+    "The Witcher 2: Assassins of Kings Enhanced Edition": "bin",
+    "Grim Dawn": "x64",
+    "ARMORED CORE™ VI FIRES OF RUBICON™": "Game",
+    "Batman: Arkham Asylum GOTY Edition": "Binaries",
+    "Borderlands: The Pre-Sequel": "Binaries\\Win32",
+    "Crimson Desert": "bin64",
+    "Crysis Remastered": "Bin64",
+    "Cyberpunk 2077": "bin\\x64",
+    "Darkest Dungeon®": "DarkestDungeon_windows\\win64",
+    "Deus Ex - Mankind Divided": "retail",
+    "Divinity: Original Sin 2": "DefEd\\bin",
+    "ELDEN RING": "Game",
+    "ELDEN RING NIGHTREIGN": "Game",
+    "Elden Ring: Nightreign": "Game",
+    "FarCry 6": "bin",
+    "Far Cry 3": "bin",
+    "Far Cry 5": "bin",
+    "FINAL FANTASY XIV Online": "game",
+    "Five Nights at Freddy's: Security Breach": "fnaf9\\Binaries\\Win64",
+    "Hades": "x64",
+    "Hades II": "Ship|..\\..",
+    "Halo: Campaign Evolved": "Meteorite\\Binaries\\Win64|Meteorite\\Binaries\\WinGDK",
+    "HITMAN 3": "Retail",
+    "HITMAN World of Assassination": "Retail",
+    "Indiana Jones and the Great Circle": "",
+    "Kingdom Come: Deliverance II": "Bin\\Win64MasterMasterSteamPGO",
+    "Mafia II: Definitive Edition": "pc",
+    "Mirror's Edge": "Binaries",
+    "Mortal Kombat 11": "Binaries\\Retail",
+    "Of Ash and Steel": "ofAshAndSteelGame\\Binaries\\Win64",
+    "Overwatch": "_retail_",
+    "Project Motor Racing": "x64",
+    "SILENT HILL 2": "SHProto\\Binaries\\Win64",
+    "SILENT HILL: Townfall": "Townfall\\Binaries\\Win64",
+    "Stellar Blade™": "SB\\Binaries\\Win64",
+    "Satisfactory": "Engine\\Binaries\\Win64",
+    "The Witcher 3: Wild Hunt": "bin\\x64_dx12",
+    "The Witcher 3: Wild Hunt - Game of the Year Edition": "bin\\x64_dx12",
+    "The Witcher 3: Wild Hunt — Remastered": "bin\\x64_dx12",
+    "tModLoader": "dotnet",
+    "Watch_Dogs 2": "bin",
+    "WATCH_DOGS2": "bin",
+    "METAL GEAR SOLID 4: Guns of the Patriots - Master Collection Version": "MGS4",
+    "METAL GEAR SOLID: Peace Walker - Master Collection Version": "mgspw",
+    "The Witcher 3: Wild Hunt - Complete Edition": "bin\\x64_dx12",
+    "Outlast": "Binaries\\Win64",
+    "Portal": "bin",
+    "Watch_Dogs": "bin",
+    "Far Cry New Dawn": "bin",
+    "Far Cry 6": "bin",
+    "HELLDIVERS™ 2": "bin"
+  },
+  "installPathMigrations": {
+    "Phantom Blade Zero": "platform\\steam",
+    "Far Cry® 3 Blood Dragon": "bin"
+  },
+  "splitGames": {
+    "Diablo": [
+      {
+        "name": "Diablo",
+        "subPath": ""
+      },
+      {
+        "name": "Diablo (DX)",
+        "subPath": "dx"
+      }
+    ],
+    "Mass Effect Legendary Edition": [
+      {
+        "name": "Mass Effect 1 (Legendary Edition)",
+        "subPath": "Game\\ME1\\Binaries\\Win64"
+      },
+      {
+        "name": "Mass Effect 2 (Legendary Edition)",
+        "subPath": "Game\\ME2\\Binaries\\Win64"
+      },
+      {
+        "name": "Mass Effect 3 (Legendary Edition)",
+        "subPath": "Game\\ME3\\Binaries\\Win64"
+      }
+    ],
+    "Outward": [
+      {
+        "name": "Outward",
+        "subPath": ""
+      },
+      {
+        "name": "Outward Definitive Edition",
+        "subPath": "Outward_Defed"
+      }
+    ],
+    "LEGO® Harry Potter™ Collection": [
+      {
+        "name": "LEGO Harry Potter Years 1-4",
+        "subPath": "Years 1-4"
+      },
+      {
+        "name": "LEGO Harry Potter Years 5-7",
+        "subPath": "Years 5-7"
+      }
+    ],
+    "Skyrim Special Edition: Creation Kit": [
+      {
+        "name": "The Elder Scrolls V: Skyrim Special Edition",
+        "subPath": ""
+      }
+    ],
+    "Call of Duty Modern Warfare II (Reboot)": [
+      {
+        "name": "Call of Duty®: Modern Warfare® II",
+        "subPath": ""
+      },
+      {
+        "name": "Call of Duty®: Modern Warfare® II (Campaign)",
+        "subPath": "sp22"
+      }
+    ],
+    "Call of Duty®: Modern Warfare® II": [
+      {
+        "name": "Call of Duty®: Modern Warfare® II",
+        "subPath": ""
+      },
+      {
+        "name": "Call of Duty®: Modern Warfare® II (Campaign)",
+        "subPath": "sp22"
+      }
+    ],
+    "DOOM Eternal": [
+      {
+        "name": "DOOM Eternal",
+        "subPath": ""
+      },
+      {
+        "name": "DOOM Eternal Sandbox",
+        "subPath": "doomSandBox"
+      }
+    ],
+    "Quake": [
+      {
+        "name": "Quake",
+        "subPath": ""
+      },
+      {
+        "name": "Quake (New)",
+        "subPath": "rerelease"
+      }
+    ],
+    "LISA": [
+      {
+        "name": "LISA The Painful - Definitive Edition",
+        "subPath": "LISA The Painful - Definitive Edition"
+      },
+      {
+        "name": "LISA The Joyful - Definitive Edition",
+        "subPath": "LISA The Joyful - Definitive Edition"
+      }
+    ],
+    "DOOM + DOOM II": [
+      {
+        "name": "DOOM + DOOM II",
+        "subPath": "rerelease"
+      },
+      {
+        "name": "DOOM (DOS)",
+        "subPath": "dosbox"
+      }
+    ]
+  },
+  "emulatorGames": {
+    "Ryubing": {
+      "addons": [
+        "Luigi's Mansion 3",
+        "Mario Kart 8 Deluxe",
+        "Metroid Dread",
+        "Monster Hunter Generations Ultimate",
+        "Splatoon 2",
+        "Splatoon 3",
+        "The Legend of Zelda: Breath of the Wild",
+        "The Legend of Zelda: Tears of the Kingdom",
+        "Xenoblade Chronicles",
+        "Xenoblade Chronicles 2",
+        "Xenoblade Chronicles 3",
+        "Xenoblade Chronicles X: Definitive Edition"
+      ],
+      "addonUrls": {
+        "Xenoblade Chronicles": "https://souperman9.github.io/renodx/renodx-xenobladechronicles.addon64",
+        "Xenoblade Chronicles 2": "https://souperman9.github.io/renodx/renodx-xenobladechronicles.addon64",
+        "Xenoblade Chronicles 3": "https://souperman9.github.io/renodx/renodx-xenobladechronicles.addon64"
+      }
+    }
+  },
+  "_comment_engine": "=== ENGINE & GRAPHICS API ===\nOverride the auto-detected engine type, display label, and graphics API for games where detection fails or gives the wrong result.\nengineOverrides controls mod fallback logic (Unreal/Unity/RE Engine). engineHintOverrides is display/hint only.\ngraphicsApiOverrides forces the API badge and controls which ReShade DLL is deployed.",
+  "engineHintOverrides": {
+    "Avowed": "Unreal Engine 5.3.2",
+    "ACE COMBAT™7: SKIES UNKNOWN": "Unreal Engine 4.27.2",
+    "ACE COMBAT 8: WINGS OF THEVE": "Unreal Engine 5.4.0",
+    "Hogwarts Legacy": "Unreal Engine 4.27",
+    "METAL GEAR SOLID 4: Guns of the Patriots - Master Collection Version": "KojiPro Engine",
+    "METAL GEAR SOLID: Peace Walker - Master Collection Version": "KojiPro Engine",
+    "Outlast": "Unreal (Legacy)",
+    "Beast of Reincarnation": "Unreal Engine 5.4.4",
+    "Call of the Elder Gods": "Unreal Engine 5.6.1",
+    "Denshattack!": "Unreal Engine 5.6.1",
+    "DAEMON X MACHINA": "Unreal Engine 4.20.3",
+    "Phantom Blade Zero": "Unreal Engine 5.7.4",
+    "Dragon Quest VII Reimagined": "Unreal Engine 4.27.2",
+    "Gears of War: E-Day": "Unreal Engine 5.6.1",
+    "Ghostwire: Tokyo": "Unreal Engine 4.27.2",
+    "Hell is Us": "Unreal Engine 5.5.4",
+    "Halo: Campaign Evolved": "Unreal Engine 5.5.4",
+    "Insurgency: Sandstorm": "Unreal Engine 4.27.2",
+    "SILENT HILL: Townfall": "Unreal Engine 5.6.1",
+    "Palworld": "Unreal Engine 5.1.1",
+    "Shin Megami Tensei V: Vengeance": "Unreal Engine 4.27.2",
+    "Stellar Blade™": "Unreal Engine 4.26.2",
+    "Valor Mortis": "Unreal Engine 5.7.3",
+    "Mistfall Hunter": "Unreal Engine 5.7.4",
+    "FINAL FANTASY RESONANCE": "Unreal Engine 5.6",
+    "Kaku Ancient Seal": "Unreal Engine 4.27",
+    "The Witcher 3: Wild Hunt — Remastered": "REDengine 3",
+    "Lords of the Fallen": "Unreal Engine 5.1.1",
+    "Wuthering Waves": "Unreal Engine 4.26.2",
+    "Hela": "Unreal Engine 5.6.1"
+  },
+  "engineIniPathOverrides": {
+    "Clive Barker's Hellraiser: Revival Demo": "Hellraiser_Demo",
+    "Directive 8020": "Directive8020",
+    "Echoes of Aincrad": "%LOCALAPPDATA%\\EchoesofAincrad\\Saved\\Config\\WindowsClient",
+    "Echoes of Aincrad DEMO Version": "%LOCALAPPDATA%\\EchoesofAincrad\\Saved\\Config\\WindowsClient",
+    "Ghostwire: Tokyo": "%USERPROFILE%\\Saved Games\\TangoGameworks\\GhostWire Tokyo (STEAM)\\Saved\\Config\\WindowsNoEditor|%USERPROFILE%\\Saved Games\\TangoGameworks\\GhostWire Tokyo (EGS)\\Saved\\Config\\WindowsNoEditor|%USERPROFILE%\\Saved Games\\TangoGameworks\\GhostWire Tokyo (Xbox)\\Saved\\Config\\WinGDK",
+    "LEGO® Batman™: Legacy of the Dark Knight": "Dinner",
+    "Satisfactory": "FactoryGame",
+    "Shin Megami Tensei V: Vengeance": "SMT5V",
+    "Solasta 2": "Solasta 2",
+    "System Shock": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\SystemShock\\Saved\\Config\\WindowsNoEditor",
+    "Terminator: Resistance": "%LOCALAPPDATA%\\Terminator\\Saved\\Config\\WindowsNoEditor",
+    "RoboCop: Rogue City - Unfinished Business": "RoboCopUnfinishedBusiness",
+    "The Sinking City 2": "TSC2",
+    "STAR WARS: Galactic Racer™": "%LOCALAPPDATA%\\StarWarsGalacticRacer\\Saved\\Config\\Windows",
+    "EXODUS Demo": "Exodus (Demo)"
+  },
+  "graphicsApiOverrides": {
+    "Outlast": "DX9",
+    "Outlast 2": "DX9",
+    "ACE COMBAT™7: SKIES UNKNOWN": "DX11",
+    "Clair Obscur: Expedition 33": "DX12",
+    "PRAGMATA": "DX12",
+    "Crimson Desert": "DX12",
+    "Resident Evil 4": "DX12",
+    "Resident Evil Requiem": "DX12",
+    "Zero Parades": "DX12",
+    "ZERO PARADES: Director's Cut": "DX12",
+    "S.T.A.L.K.E.R. 2: Heart of Chornobyl": "DX12",
+    "Batman™: Arkham Knight": "DX11",
+    "Grim Dawn": "DX11",
+    "Kingdoms of Amalur: Reckoning™": "DX9",
+    "Reckoning": "DX9",
+    "Tomb Raider: Anniversary": "DX9",
+    "Assassin's Creed": "DX10",
+    "Assassin's Creed Origins": "DX11",
+    "Assassin's Creed Odyssey": "DX11",
+    "Baldur's Gate 3": "VLK",
+    "Baldurs Gate 3": "VLK",
+    "Burnout Paradise Remastered": "DX11",
+    "Far Cry 3": "DX11",
+    "Far Cry 5": "DX11",
+    "BurnoutPR": "DX11",
+    "Doom: The Dark Ages": "VLK",
+    "Enshrouded": "VLK",
+    "Dragon Age: Inquisition": "DX11",
+    "Dragon Age™ Inquisition": "DX11",
+    "Dying Light": "DX11",
+    "Dying Light: The Beast": "DX12",
+    "Indiana Jones and the Great Circle": "VLK",
+    "Mass Effect 2": "DX9",
+    "Max Payne 3": "DX11",
+    "Metro 2033 Redux": "DX11",
+    "Metro: Last Light Redux": "DX11",
+    "Red Dead Redemption 2": "VLK",
+    "Stardew Valley": "OGL",
+    "The Witcher 3: Wild Hunt": "DX12",
+    "The Witcher 3: Wild Hunt - Game of the Year Edition": "DX12",
+    "Wartales": "DX11",
+    "Trackmania": "DX11, DX12",
+    "DOOM + DOOM II": "VLK",
+    "DOOM 64": "VLK",
+    "Crimson Desert Enhanced": "DX12",
+    "The Witcher 3: Wild Hunt - Complete Edition": "DX12",
+    "Lords of the Fallen": "DX12",
+    "Batman: Arkham City GOTY": "DX11",
+    "Ryubing": "VLK",
+    "Arknights: Endfield": "VLK",
+    "Far Cry® 3 Blood Dragon": "DX11",
+    "Mirror's Edge": "DX9",
+    "Path of Exile 2": "VLK"
+  },
+  "dlssPathOverrides": {
+    "The Sinking City 2": "Engine\\Plugins\\FrogwaresPlugins\\ThirdPartyPlugins\\Nvidia\\DLSS\\Binaries\\ThirdParty\\Win64",
+    "Mafia: The Old Country": "MafiaTheOldCountry\\Plugins\\ThirdParty\\Nvidia-DLSS\\4.5-8.5.0\\DLSS\\Binaries\\ThirdParty\\Win64"
+  },
+  "streamlinePathOverrides": {
+    "The Sinking City 2": "Engine\\Plugins\\FrogwaresPlugins\\ThirdPartyPlugins\\Nvidia\\StreamlineCore\\Binaries\\ThirdParty\\Win64",
+    "Mafia: The Old Country": "MafiaTheOldCountry\\Plugins\\ThirdParty\\Nvidia-DLSS\\4.5-8.5.0\\StreamlineCore\\Binaries\\ThirdParty\\Win64"
+  },
+  "thirtyTwoBitGames": [
+    "Assassin's Creed",
+    "Assassin's Creed IV Black Flag",
+    "Batman: Arkham Asylum GOTY Edition",
+    "Far Cry 3",
+    "Far Cry® 3 Blood Dragon",
+    "Max Payne 3",
+    "Ori and the Blind Forest: Definitive Edition",
+    "Saints Row 2",
+    "Tomb Raider",
+    "Tomb Raider (2013)"
+  ],
+  "sixtyFourBitGames": [
+    "AI The Somnium Files",
+    "AI: THE SOMNIUM FILES",
+    "Anno 117 - Pax Romana",
+    "Assassin's Creed Unity",
+    "Ball x Pit",
+    "Baldur's Gate 3",
+    "Bye Sweet Carole",
+    "Five Hearts Under One Roof",
+    "Outlast",
+    "Zero Parades",
+    "ZERO PARADES: Director's Cut",
+    "BeamNG.drive",
+    "Control",
+    "Control Ultimate Edition",
+    "Darkest Dungeon®",
+    "Grim Dawn",
+    "Hades II",
+    "Kingdom Come: Deliverance II",
+    "LEGO® Voyagers",
+    "Returnal™",
+    "Stardew Valley",
+    "Superhot",
+    "Tevi",
+    "Tom Clancy's Rainbow Six Siege",
+    "Trackmania",
+    "Watch_Dogs 2",
+    "Silly Polly Beast",
+    "Lords of the Fallen",
+    "Phoenix Point",
+    "Ghost Song"
+  ],
+  "dlssSkipGames": [
+    "Dragon Age Inquisition",
+    "Gothic II: Gold Classic",
+    "Outward",
+    "Outward Definitive Edition",
+    "Pathologic 2",
+    "Ryubing",
+    "Solasta: Crown of the Magister",
+    "Stardew Valley",
+    "Terraria",
+    "Tunguska: The Visitation - Final Cut"
+  ],
+  "pdUpscalerGames": {
+    "Resident Evil 2": "REFramework",
+    "Resident Evil 3": "REFramework",
+    "Resident Evil 4": "REFramework",
+    "Resident Evil 7": "REFramework",
+    "Resident Evil 7 Biohazard": "REFramework",
+    "Resident Evil Village": "REFramework"
+  },
+  "_comment_ue_hdr": "=== UNREAL ENGINE HDR / UE-EXTENDED ===\nnativeHdrGames and ueExtendedCompatibility force UE-Extended on regardless of whether a named mod exists.\nnoUeExtendedGames is the highest-priority block — overrides everything.\nuevExtendedGames is the lowest-priority opt-in (user toggles win).\nlumaDefaultGames auto-enables Luma on first detection.",
+  "nativeHdrGames": [
+    "Assetto Corsa Rally",
+    "Borderlands 4",
+    "Causal Loop",
+    "CODE VEIN II",
+    "Crisol: Theater of Idols",
+    "Cthulhu: The Cosmic Abyss",
+    "Denshattack!",
+    "Directive 8020",
+    "DragonSword : Awakening",
+    "Echoes of Aincrad",
+    "Echoes of Aincrad DEMO Version",
+    "Echoes of the End",
+    "Gothic 1 Remake",
+    "High on Life 2",
+    "Kaku: Ancient Seal",
+    "LEGO® Batman™: Legacy of the Dark Knight",
+    "Luna Abyss",
+    "Neverness To Everness",
+    "Nobody Wants to Die",
+    "Of Ash and Steel",
+    "REANIMAL",
+    "ROMEO IS A DEAD MAN",
+    "S.T.A.L.K.E.R. 2: Heart of Chornobyl",
+    "SILENT HILL f",
+    "Samson",
+    "Split Fiction",
+    "Star Trek: Resurgence",
+    "Star Trek: Voyager - Across the Unknown",
+    "Subnautica 2",
+    "The Sinking City Remastered",
+    "Until Dawn™",
+    "Vampire: The Masquerade - Bloodlines 2",
+    "WUCHANG: Fallen Feathers",
+    "The Outer Worlds 2"
+  ],
+  "ueExtendedCompatibility": {
+    "Beast of Reincarnation": {
+      "hdr": false
+    },
+    "Palworld": {
+      "hdr": false
+    },
+    "Stellar Blade™": {
+      "hdr": false
+    },
+    "VHOLUME": {
+      "hdr": false
+    },
+    "Eternal Strands": {
+      "hdr": false
+    },
+    "Black Myth: Wukong": {
+      "hdr": false,
+      "lut": false
+    }
+  },
+  "ueExtendedGames": [
+    "Grand Theft Auto III – The Definitive Edition",
+    "Grand Theft Auto: San Andreas – The Definitive Edition",
+    "Grand Theft Auto: Vice City – The Definitive Edition",
+    "Titan Quest II"
+  ],
+  "lumaRequiresDgVoodoo": [
+    "Borderlands 2",
+    "Borderlands: The Pre-Sequel",
+    "Medal of Honor: Airborne",
+    "The Witcher 2: Assassins of Kings Enhanced Edition",
+    "Vanquish"
+  ],
+  "dgVoodooVersions": {
+    "2.87.6": "https://github.com/dege-diosg/dgVoodoo2/releases/download/2.87.6/dgVoodoo2_87_6.zip",
+    "2.87.5": "https://github.com/dege-diosg/dgVoodoo2/releases/download/v2.87.5/dgVoodoo2_87_5.zip",
+    "2.87.4": "https://github.com/dege-diosg/dgVoodoo2/releases/download/v2.87.4/dgVoodoo2_87_4.zip",
+    "2.87.3": "https://github.com/dege-diosg/dgVoodoo2/releases/download/v2.87.3/dgVoodoo2_87_3.zip"
+  },
+  "_comment_install_behaviour": "=== INSTALL BEHAVIOUR ===\nControls what happens when the user clicks Install for a component.\ninstallWarnings shows a blocking confirm dialog before proceeding (keys: reshade, renodx, relimiter, dc, optiscaler, luma, reframework, dxvk).\nforceExternalOnly redirects the install button to an external URL instead of downloading.\nsnapshotOverrides injects or overrides the addon download URL when wiki scraping fails.\ndllNameOverrides forces specific proxy DLL filenames (e.g. winmm.dll instead of dxgi.dll).\ngacSymlinkGames routes XNA Framework games through a GAC symlink install (requires admin).\nlaunchExeOverrides sets the relative exe path used when clicking Launch and for NVIDIA profile matching.\nrenodxIniOverrides injects keys into [renodx] reshade.ini section on install/update.\nlegacyReShadeVersions auto-assigns a locked ReShade version channel to specific games.",
+  "installWarnings": {
+    "Grand Theft Auto V Enhanced": {
+      "reshade": "⚠ ReShade in GTA V Enhanced may produce an \"Unable to save configuration\" error due to an incompatibility with DirectStorage.\n\nFix: install ASI Loader first, then drop DirectStorageFix.asi into the game folder.\n\nDownload DirectStorageFix: https://www.gta5-mods.com/scripts/directstoragefix\n\nAlternatively, use ReShade 5.9.2 or older."
+    },
+    "FINAL FANTASY VII REMAKE INTERGRADE": {
+      "luma": "⚠ This game MUST be set to DX11 mode for Luma to work.\n\nAdd -dx11 to your Steam launch arguments:\nRight-click game → Properties → Launch Options → type: -dx11"
+    },
+    "Halo: Campaign Evolved": {
+      "renodx": "⚠ For best results, use the named RenoDX mod from the RenoDX Discord.\n\nInstalling through RHI will deploy the generic Unreal Engine mod. You can also enable UE-Extended via the RenoDX ⚙ dialog if you don't have Discord access."
+    },
+    "The Sinking City Remastered": {
+      "reshade": "⚠️ amd_FusionFX.dll must be deleted from the game folder for frame generation to work."
+    },
+    "The Sinking City 2": {
+      "renodx": "⚠ The Sinking City 2 has native HDR that is finely tuned by the developer. RenoDX is not recommended for this game."
+    },
+    "REANIMAL": {
+      "renodx": "REANIMAL has native HDR that is literally \"HDR Den made\".\rThere is no need to add RenoDX to this game."
+    },
+    "Gears of War: E-Day": {
+      "renodx": "⚠ ReShade with addon support requires Easy Anti-Cheat to be disabled. EAC can be disabled with Ultra+."
+    },
+    "Ori and the Blind Forest: Definitive Edition": {
+      "renodx": "Generic Unity mod may have visual issues in this game. The named mod is deprecated but can be installed manually as an alternative."
+    },
+    "METAL GEAR SOLID 4: Guns of the Patriots - Master Collection Version": {
+      "luma": "Make sure to switch the game to DX11 before installing Luma."
+    },
+    "METAL GEAR SOLID 4: Guns of the Patriots": {
+      "luma": "Make sure to switch the game to DX11 before installing Luma."
+    },
+    "Cyberpunk 2077": {
+      "renodx": "The Github version of RenoDX for Cyberpunk is outdated for version 2.5 of the game. Please go to the Cyberpunk channel on the RenoDX Discord and check the pinned messages."
+    },
+    "Warframe": {
+      "reshade": "YOU WILL BE BANNED IF YOU INSTALL RESHADE. SERIOUSLY, YOU WILL."
+    },
+    "The Ascent": {
+      "renodx": "The Ascent had native HDR added in a recent patch. This HDR was worked on and implemented by Pumbo of The HDR Den. You should not use RenoDX in this game."
+    },
+    "Doom: The Dark Ages": {
+      "renodx": "The RenoDX mod available via RHI may not work with this game right now. Please check the Doom: The Dark Ages thread on the RenoDX Discord for more info."
+    },
+    "Path of Exile 2": {
+      "reshade": "You'll probably get banned by installing this. The devs aren't messing around."
+    }
+  },
+  "forceExternalOnly": {
+    "Assassin's Creed Black Flag Resynced": {
+      "url": "https://www.nexusmods.com/assassinscreedblackflagresynced/mods/42",
+      "label": "Get on Nexus"
+    },
+    "Max Payne 3": {
+      "url": "https://www.nexusmods.com/maxpayne3/mods/218",
+      "label": "Get on Nexus"
+    },
+    "Path of Exile 2": {
+      "url": "https://discord.com/channels/1408098019194310818/1410855640112566375/threads/1446163897231999079/1446163897231999079",
+      "label": "Get on Discord"
+    }
+  },
+  "snapshotOverrides": {
+    "ACE COMBAT™7: SKIES UNKNOWN": "https://marat569.github.io/renodx/renodx-ue-extended.addon64",
+    "Hogwarts Legacy": "https://marat569.github.io/renodx/renodx-ue-extended.addon64",
+    "Assassin's Creed": "https://clshortfuse.github.io/renodx/renodx-asscreed1.addon32",
+    "Cities: Skylines": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
+    "CODE VEIN II": "https://marat569.github.io/renodx/renodx-codevein2.addon64",
+    "Days Gone": "https://github.com/OopyDoopy/renodx/releases/download/snapshot/renodx-daysgone.addon64",
+    "Death's Door": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
+    "Descenders": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
+    "Far Cry 2": "https://clshortfuse.github.io/renodx/renodx-duniaengine.addon32",
+    "Far Cry 3": "https://clshortfuse.github.io/renodx/renodx-duniaengine.addon32",
+    "FINAL FANTASY VII REMAKE INTERGRADE": "https://clshortfuse.github.io/renodx/renodx-ff7remake.addon64",
+    "Haste": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
+    "Jedi Fallen Order": "https://clshortfuse.github.io/renodx/renodx-unrealengine.addon64",
+    "Outer Wilds": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
+    "Spark the Electric Jester 3": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
+    "XF Extreme Formula": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
+    "RoboCop: Rogue City": "https://mqhaji.github.io/renodx/renodx-robocop.addon64",
+    "Routine": "https://github.com/mqhaji/renodx/releases/download/snapshot/renodx-routine.addon64",
+    "The Witcher 3: Wild Hunt - Game of the Year Edition": "https://oopydoopy.github.io/renodx/renodx-thewitcher3remastered.addon64"
+  },
+  "dllNameOverrides": {
+    "Aliens: Dark Descent": {
+      "reshade": "dxgi.dll",
+      "dc": ""
+    },
+    "Medal of Honor: Airborne": {
+      "reshade": "dxgi.dll",
+      "dc": ""
+    },
+    "The Witcher 2: Assassins of Kings Enhanced Edition": {
+      "reshade": "dxgi.dll",
+      "dc": ""
+    },
+    "Vanquish": {
+      "reshade": "dxgi.dll",
+      "dc": ""
+    },
+    "Neverness To Everness": {
+      "reshade": "d3d12.dll",
+      "dc": ""
+    },
+    "NTE: Neverness To Everness": {
+      "reshade": "d3d12.dll",
+      "dc": ""
+    },
+    "Guild Wars 2": {
+      "reshade": "d3d11.dll",
+      "dc": ""
+    },
+    "Ori and the Blind Forest: Definitive Edition": {
+      "reshade": "dxgi.dll",
+      "dc": ""
+    },
+    "Terraria": {
+      "reshade": "d3d9.dll",
+      "dc": ""
+    },
+    "The Elder Scrolls III: Morrowind": {
+      "reshade": "opengl32.dll",
+      "dc": ""
+    },
+    "The Town of Light": {
+      "reshade": "d3d11.dll",
+      "dc": ""
+    },
+    "Phoenix Point": {
+      "reshade": "d3d11.dll",
+      "dc": ""
+    },
+    "Phantom Blade Zero": {
+      "reshade": "d3d12.dll",
+      "dc": ""
+    },
+    "007 First Light": {
+      "reshade": "dinput8.dll",
+      "dc": ""
+    }
+  },
+  "rtxEncoreDllNames": {
+    "Euro Truck Simulator 2": "winmm.dll"
+  },
+  "gacSymlinkGames": {
+    "Terraria": "C:\\Windows\\Microsoft.NET\\assembly\\GAC_32\\Microsoft.Xna.Framework.Graphics\\v4.0_4.0.0.0__842cf8be1de50553"
+  },
+  "launchExeOverrides": {
+    "Arma Reforger": "ArmaReforger_BE.exe",
+    "Warhammer 40,000: Space Marine 2": "Warhammer 40000 Space Marine 2 - Retail.exe",
+    "Crysis Remastered": "CrysisRemastered.exe",
+    "Returnal™": "Returnal-Win64-Shipping.exe",
+    "The Elder Scrolls V: Skyrim Special Edition": "SkyrimSE.exe",
+    "Call of Duty®: Modern Warfare® II": "cod22-cod.exe",
+    "Call of Duty®: Modern Warfare® II (Campaign)": "sp22-cod.exe",
+    "DOOM Eternal": "DOOMEternalx64vk.exe",
+    "DOOM Eternal Sandbox": "DOOMSandBox64vk.exe",
+    "LISA The Painful - Definitive Edition": "LISA The Painful Definitive Edition.exe",
+    "LISA The Joyful - Definitive Edition": "LISA The Joyful Definitive Edition.exe",
+    "DOOM (DOS)": "Launcher.exe",
+    "Far Cry 5": "FarCry5.exe"
+  },
+  "renodxIniOverrides": {
+    "Jump Space": {
+      "Upgrade_R8G8B8A8_TYPELESS": "3"
+    },
+    "ZERO PARADES: For Dead Spies": {
+      "Upgrade_R8G8B8A8_TYPELESS": "1"
+    },
+    "ZERO PARADES: Director's Cut": {
+      "Upgrade_R8G8B8A8_TYPELESS": "1"
+    },
+    "Stellar Blade™": {
+      "Set_Path": "1"
+    },
+    "VHOLUME": {
+      "Set_Path": "1"
+    },
+    "Eternal Strands": {
+      "Set_Path": "1",
+      "Upgrade_R10G10B10A2_UNORM": "1"
+    },
+    "Marvel's Midnight Suns": {
+      "Upgrade_R10G10B10A2_UNORM": "1"
+    }
+  },
+  "reshadeIniOverrides": {
+    "Arknights: Endfield": {
+      "INSTALL": {
+        "PreventUnloading": "1"
+      }
+    }
+  },
+  "engineIniFiles": {
+    "Black Myth: Wukong": "black-myth-wukong.ini"
+  },
+  "legacyReShadeVersions": {
+    "Max Payne 3": "6.4.1"
+  },
+  "noAddonReShadeGames": [
+    "HELLDIVERS™ 2"
+  ],
+  "legacyReShadeAvailable": [
+    "6.7.3",
+    "6.7.2",
+    "6.7.1",
+    "6.7.0",
+    "6.6.2",
+    "6.6.1",
+    "6.6.0",
+    "6.5.1",
+    "6.5.0",
+    "6.4.1",
+    "6.4.0",
+    "6.3.3",
+    "6.3.2",
+    "6.3.0",
+    "6.2.0",
+    "6.1.1",
+    "6.1.0",
+    "6.0.1",
+    "6.0.0",
+    "6.8.0"
+  ],
+  "_comment_content_notes": "=== PER-GAME CONTENT & NOTES ===\nNotes shown in each component's info button dialog. Use the field that matches the component:\n  gameNotes → RenoDX info button\n  reshadeGameInfo → ReShade info button\n  relimiterGameInfo → ReLimiter info button\n  displayCommanderGameInfo → Display Commander info button\n  reframeworkGameInfo → RE Framework info button\n  optiScalerGameInfo → OptiScaler info button\n  lumaGameInfo → Luma info button (primary)\n  lumaGameNotes → Luma info button (supplementary, appended after wiki notes)\nAll use: { \"notes\": \"...\", \"notesUrl\": null, \"notesUrlLabel\": null }",
+  "gameNotes": {
+    "Assassin's Creed Black Flag Resynced": {
+      "notes": "Partial rewrite of the game's DX12 post processing shaders to fix issues in tonemapping and the appearance of UI in HDR. Optional enhancements are also available.",
+      "notesUrl": "https://www.nexusmods.com/assassinscreedblackflagresynced/mods/42",
+      "notesUrlLabel": "Nexus Mods Page"
+    },
+    "Days Gone": {
+      "notes": "Must be using native res output and 100% res scale! HDR On in-game."
+    },
+    "Dishonored": {
+      "notes": "ℹ️ This game has both 32-bit and 64-bit RenoDX builds.\n\n• 64-bit (default) — for the Microsoft Store and Epic Games Store versions.\n• 32-bit — for the Steam version. Enable 32-bit mode in 🎯 Overrides to use this."
+    },
+    "Dragon Quest VII Reimagined": {
+      "notes": "ℹ️ Optional: Enable HDR from Engine.ini with DQ7RFix. see below.\nAdd the following cvars to the DQ7RFix.ini.\n\nr.AllowHDR=1\nr.HDR.EnableHDROutput=1\nr.HDR.Display.OutputDevice=5\nr.HDR.Display.ColorGamut=2\nr.HDR.UI.CompositeMode=1\nr.HDR.UI.Level=1.5\n\nThe game has to be run in DX11 mode with '-dx11' argument.\n\nIf using the recommended Engine.ini route then you must also set the Processing Path to Engine HDR in the RenoDX tab of ReShade once in game.\n\nThis is reported to have the best result. SDR upgrade with DX11 and DX12 still works, but can exhibit UI/fog rendering problems.",
+      "notesUrl": "https://codeberg.org/Lyall/DQ7RFix/releases",
+      "notesUrlLabel": "Lyall's DQ7RFix"
+    },
+    "DRAGON QUEST® XI S: Echoes of an Elusive Age™ - Definitive Edition": {
+      "notes": "ℹ️ Optional: Enable HDR from Engine.ini. The SDR upgrade path might break some text box UIs.\n\nr.AllowHDR=1\nr.HDR.EnableHDROutput=1\nr.HDR.Display.OutputDevice=5\nr.HDR.Display.ColorGamut=2\nr.HDR.UI.CompositeMode=1\nr.HDR.UI.Level=1.5\n\nAlso support the original game. By default it uses Filmic Postprocess (Mobile).\nCompatible with Luma DLSS/DLAA."
+    },
+    "Far Cry 2": {
+      "notes": "⚠️ Far Cry 2 must run in DX10 for RenoDX to work.\n\nMore information available on Nexus:",
+      "notesUrl": "https://www.nexusmods.com/farcry2/mods/350",
+      "notesUrlLabel": "Far Cry 2 Nexus Link"
+    },
+    "Far Cry 3": {
+      "notes": "⚠️ Far Cry 3 must run in DX11 for RenoDX to work.\n\nMore information available on Nexus:",
+      "notesUrl": "https://www.nexusmods.com/farcry3/mods/354",
+      "notesUrlLabel": "Far Cry 3 Nexus Link"
+    },
+    "Grand Theft Auto V Enhanced": {
+      "notes": "ℹ️ Change ReShade overlay button in ReShade.ini so it doesn't conflict with Rockstar overlay"
+    },
+    "L.A. Noire": {
+      "notes": "⚠️ The RenoDX wiki mod for L.A. Noire is deprecated and does not work with recent ReShade versions.\n\nTo use RenoDX with this game you must enforce DX11, install ReShade with addon support v6.3.3, and use the older Nexus file version linked below.",
+      "notesUrl": "https://www.nexusmods.com/lanoire/mods/6",
+      "notesUrlLabel": "RenoDX for L.A. Noire (Nexus Mods)"
+    },
+    "Dying Light 2": {
+      "notes": "⚠️ Both RenoDX builds for Dying Light 2 (ShortFuse's abandoned snapshot and Musa's Nexus mod) cause severe visual artifacts on current game versions and have been unlinked. Also avoid DLSS FG Preset B on this game — an upgraded Streamline DLL works fine, but FG Preset B causes issues."
+    },
+    "Dying Light 2 Stay Human": {
+      "notes": "⚠️ Both RenoDX builds for Dying Light 2 (ShortFuse's abandoned snapshot and Musa's Nexus mod) cause severe visual artifacts on current game versions and have been unlinked. Also avoid DLSS FG Preset B on this game — an upgraded Streamline DLL works fine, but FG Preset B causes issues."
+    },
+    "Grand Theft Auto: The Trilogy – The Definitive Edition (III, Vice City, San Andreas)": {
+      "notes": "ℹ️ Works with UE-Extended — upgrades SDR to HDR. Works out of the box, no additional configuration needed."
+    },
+    "Grand Theft Auto III – The Definitive Edition": {
+      "notes": "ℹ️ Works with UE-Extended — upgrades SDR to HDR. Works out of the box, no additional configuration needed."
+    },
+    "Grand Theft Auto: Vice City – The Definitive Edition": {
+      "notes": "ℹ️ Works with UE-Extended — upgrades SDR to HDR. Works out of the box, no additional configuration needed."
+    },
+    "Grand Theft Auto: San Andreas – The Definitive Edition": {
+      "notes": "ℹ️ Works with UE-Extended — upgrades SDR to HDR. Works out of the box, no additional configuration needed."
+    },
+    "Neverness to Everness": {
+      "notes": "ℹ️ RHI handles installation instructions automatically. Just click Install."
+    },
+    "Max Payne 3": {
+      "notes": "⚠️ The RenoDX mod for Max Payne 3 requires a separate Nexus mod to function. Download and follow the instructions on the Nexus page.",
+      "notesUrl": "https://www.nexusmods.com/maxpayne3/mods/218",
+      "notesUrlLabel": "Max Payne 3 RenoDX Nexus Mod"
+    },
+    "REANIMAL": {
+      "notes": "REANIMAL has had native HDR added, developed by Pumbo",
+      "notesUrl": "https://store.steampowered.com/news/app/2129530/view/520870020121624916?l=english",
+      "notesUrlLabel": "Native HDR added"
+    },
+    "Terraria": {
+      "notes": "⚠️ Terraria requires admin privileges to install ReShade. RHI creates a symlink in the GAC directory, which needs elevated permissions. If the install fails, try running RHI as administrator."
+    },
+    "Titan Quest II": {
+      "notes": "⚠️ Native HDR requires the Ultra Plus mod (linked below). Game screen will go black while in inventory while using UE-Extended.",
+      "notesUrl": "https://www.nexusmods.com/titanquest2/mods/11",
+      "notesUrlLabel": "UltraPlus Mod"
+    },
+    "tModLoader": {
+      "notes": "⚠️ You must run the game once in order to create the correct directories for ReShade/RenoDX to work.\nAfter running the game once click Refresh and make sure directory is detected as /tModLoader/dotnet before installing anything"
+    },
+    "1348 Ex Voto": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/1348exvoto/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "Conan Exiles": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/conanexiles/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "EVERSPACE 2": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/everspace2/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "Ghostrunner 2": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/ghostrunner2/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "INDUSTRIA 2": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/industria2/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "Luna Abyss": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/lunaabyss/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "Metal Gear Solid Δ: Snake Eater": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/metalgearsoliddelta/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "Quarantine Zone: The Last Check": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/quarantinezone/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "RoboCop: Rogue City": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/robocop/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "S.T.A.L.K.E.R. 2: Heart of Chornobyl": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/stalker2/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "Samson": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/samson/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "Star Wars Jedi: Fallen Order": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/fallenorder/",
+      "notesUrlLabel": "Ultra+"
+    },
+    "Subnautica 2": {
+      "notes": "ℹ️ Native HDR can be enabled using Ultra+.",
+      "notesUrl": "https://theultraplace.com/games/subnautica2/",
+      "notesUrlLabel": "Ultra+"
+    }
+  },
+  "reshadeGameInfo": {
+    "Baldur's Gate 3": {
+      "notes": "bg3.exe, the game's default exe, uses Vulkan, so RHI installs ReShade as the Vulkan layer for this game. If you play with bg3_dx11.exe instead, set the graphics API to DX11 in Game Overrides and reinstall ReShade. If an older RHI install left dxgi.dll in the bin folder, uninstall ReShade and install it again."
+    },
+    "Baldurs Gate 3": {
+      "notes": "bg3.exe, the game's default exe, uses Vulkan, so RHI installs ReShade as the Vulkan layer for this game. If you play with bg3_dx11.exe instead, set the graphics API to DX11 in Game Overrides and reinstall ReShade. If an older RHI install left dxgi.dll in the bin folder, uninstall ReShade and install it again."
+    },
+    "Max Payne 3": {
+      "notes": "⚠️ ReShade 6.4.1 is required for RenoDX compatibility with this game. This has been automatically set in Overrides (RS Channel).\n\nIf you want to use a newer ReShade version, change the RS Channel in the Overrides panel — but RenoDX may not work correctly."
+    },
+    "Monster Hunter Stories 2: Wings of Ruin": {
+      "notes": "⚠️ This game shows a black screen with ReShade unless you install the MHS2Loader fix.\n\nDownload dinput8.dll and loader.dll from the link below and place them next to the game's exe.",
+      "notesUrl": "https://github.com/MHST2Modding/MHS2Loader/releases",
+      "notesUrlLabel": "MHS2Loader (GitHub)"
+    },
+    "Ryubing": {
+      "notes": "⚠️ Ryubing requires Nightly ReShade loaded as Vulkan.\n\nSet RS Channel to Nightly in Overrides. ReShade will be installed via the Vulkan layer automatically."
+    },
+    "The Sinking City Remastered": {
+      "notes": "⚠️ amd_FusionFX.dll must be deleted from the game folder for frame generation to work."
+    },
+    "Satisfactory": {
+      "notes": "To enable Frame Generation, add these lines to Engine.ini:\n\n[/Script/Engine.RendererSettings]\nt.Streamline.Reflex.Enable=1\nr.Streamline.DLSSG.Enable=1\n\nThe Config button in the detail panel opens the Engine.ini folder."
+    }
+  },
+  "lumaGameNotes": {
+    "BioShock Remastered": {
+      "notes": "Additional information available on Nexus below:",
+      "notesUrl": "https://www.nexusmods.com/bioshock/mods/94",
+      "notesUrlLabel": "BioShock Remastered Nexus"
+    },
+    "FINAL FANTASY VII REMAKE INTERGRADE": {
+      "notes": "Recommended to use Luma for this game for best HDR results.\nYou must switch the game to DX11 with launch argument -dx11\n\nAdditional information available on Nexus below:",
+      "notesUrl": "https://www.nexusmods.com/finalfantasy7remake/mods/1974",
+      "notesUrlLabel": "Final Fantasy VII Remake Nexus"
+    }
+  },
+  "_comment_dxvk": "=== DXVK ===\ndxvkBlacklist prevents the DXVK toggle from being enabled (greyed out with anti-cheat warning).\ndxvkGameNotes adds game-specific notes to the DXVK info dialog.\ndxvkApiOverrides flags a game as having a known API for DXVK toggle unlock purposes (value string not currently used).",
+  "dxvkBlacklist": [
+    "Fortnite",
+    "Apex Legends",
+    "Dead by Daylight",
+    "PUBG: BATTLEGROUNDS",
+    "Rainbow Six Siege",
+    "Tom Clancy's Rainbow Six Siege",
+    "Escape from Tarkov",
+    "Genshin Impact",
+    "Valorant"
+  ],
+  "dxvkGameNotes": {
+    "FINAL FANTASY XIV Online": {
+      "notes": "ℹ️ DXVK provides significant CPU-bound performance improvements for FFXIV."
+    }
+  },
+  "_comment_authors_urls": "=== AUTHORS & EXTERNAL URLS ===\nDonation links and display name corrections for mod authors.\nURL overrides provide correct links when automatic lookup fails or picks the wrong page.\nAll *UrlOverrides fields use the detected game name as the key.",
+  "donationUrls": {
+    "Bit Viper": "https://ko-fi.com/bitviper",
+    "DristoforColumb": "https://ko-fi.com/dristoforcolumb",
+    "Ersh": "https://ko-fi.com/ershin",
+    "Forge": "https://ko-fi.com/forge87682",
+    "HDR Den": "https://ko-fi.com/hdrden",
+    "Izueh": "https://ko-fi.com/izueh",
+    "Jon": "https://ko-fi.com/kickfister",
+    "Kronir": "https://ko-fi.com/kronir",
+    "Lazorr": "https://ko-fi.com/lazorr",
+    "Lego Liam Neeson": "https://ko-fi.com/legoliamneeson",
+    "Lilium": "https://ko-fi.com/endlesslyflowering",
+    "Lyall": "https://ko-fi.com/lyall",
+    "mmike0913": "https://ko-fi.com/mmike0913",
+    "Musa": "https://ko-fi.com/musaqh",
+    "Nukem": "https://ko-fi.com/nukem9",
+    "p1xel8ted": "https://ko-fi.com/p1xel8ted",
+    "Pumbo": "https://ko-fi.com/realpumbo",
+    "RankFTW": "https://ko-fi.com/rankftw",
+    "Rat": "https://ko-fi.com/itsarat",
+    "Ritsu": "https://ko-fi.com/ritsucecil",
+    "RoseTheFlower": "https://www.patreon.com/rozzi",
+    "SammiLucia": "https://ko-fi.com/sammilucia",
+    "ShortFuse": "https://ko-fi.com/shortfuse",
+    "speedlemur": "https://ko-fi.com/speedlemur87816",
+    "souperman9": "https://ko-fi.com/souperman9",
+    "spiwar": "https://ko-fi.com/spiwar",
+    "Vaxis": "https://ko-fi.com/vaxistaa",
+    "vietnick": "https://ko-fi.com/vietnick",
+    "Voosh": "https://ko-fi.com/notvoosh",
+    "Ostad": "https://ko-fi.com/ostadgaming"
+  },
+  "patreonUrls": {
+    "Lazorr": "https://patreon.com/Lazorr",
+    "SammiLucia": "https://www.patreon.com/SammiLucia"
+  },
+  "authorRoles": {
+    "Bit Viper": "RenoDX mods",
+    "DristoforColumb": "RenoDX mods, Luma mods",
+    "Ersh": "Luma Framework, Luma mods",
+    "Forge": "RenoDX mods",
+    "HDR Den": "The HDR Den",
+    "Izueh": "Luma mods",
+    "Jon": "RenoDX mods, Luma mods",
+    "Kronir": "Ultra+",
+    "Lazorr": "Ultra+",
+    "Lego Liam Neeson": "RenoDX mods",
+    "Lilium": "Lilium HDR Shaders",
+    "Lyall": "Ultrawide fixes",
+    "mmike0913": "Ultra+",
+    "Musa": "RenoDX mods, Luma mods",
+    "Nukem": "OptiScaler",
+    "p1xel8ted": "Ultrawide fixes",
+    "Pumbo": "Luma Framework, Luma mods, PumboAutoHDR",
+    "RankFTW": "RHI, RenoDX mods",
+    "Rat": "RenoDX mods, Enhancer mods",
+    "Ritsu": "RenoDX mods",
+    "RoseTheFlower": "Ultrawide fixes",
+    "SammiLucia": "Ultra+",
+    "ShortFuse": "RenoDX, RenoDX mods",
+    "speedlemur": "RenoDX mods",
+    "souperman9": "Switch emulator RenoDX mods",
+    "spiwar": "RenoDX mods",
+    "Vaxis": "Ultra+",
+    "vietnick": "RenoDX mods",
+    "Voosh": "RenoDX mods",
+    "Ostad": "RenoDX mods, Luma mods"
+  },
+  "authorOverrides": {
+    "Assassin's Creed": "Musa",
+    "Death's Door": "Voosh",
+    "Descenders": "Voosh",
+    "GreedFall: The Dying World": "RankFTW",
+    "Haste": "Voosh",
+    "Outer Wilds": "Voosh",
+    "Spark the Electric Jester 3": "Voosh",
+    "XF Extreme Formula": "Voosh"
+  },
+  "nexusUrlOverrides": {
+    "Crimson Desert Enhanced": "https://www.nexusmods.com/games/crimsondesert",
+    "Gothic II: Gold Classic": "https://www.nexusmods.com/games/gothic2",
+    "Halo: Campaign Evolved": "https://www.nexusmods.com/games/halocampaignevolved",
+    "FINAL FANTASY XIV Online": "https://www.nexusmods.com/games/finalfantasy14",
+    "Final Fantasy XIV: A Realm Reborn": "https://www.nexusmods.com/games/finalfantasy14",
+    "AFOP": "https://www.nexusmods.com/games/avatarfrontiersofpandora",
+    "CONTROL Resonant": "https://www.nexusmods.com/games/controlresonant",
+    "Deadly Premonition 2": "https://www.nexusmods.com/games/deadlypremonition2ablessingindisguise",
+    "DEATH STRANDING DIRECTOR'S CUT": "https://www.nexusmods.com/games/deathstranding",
+    "Dying Light: The Beast Restored Land": "https://www.nexusmods.com/games/dyinglightthebeast",
+    "Echoes of the End: Enhanced Edition": "https://www.nexusmods.com/games/echoesoftheend",
+    "FINAL FANTASY XV WINDOWS EDITION": "https://www.nexusmods.com/games/finalfantasy15",
+    "Horizon Forbidden West™ Complete Edition": "https://www.nexusmods.com/games/horizonforbiddenwest",
+    "Nioh: Complete Edition": "https://www.nexusmods.com/games/nioh",
+    "Silent Hill 2": "https://www.nexusmods.com/games/silenthill2",
+    "The Elder Scrolls III: Morrowind": "https://www.nexusmods.com/games/morrowind",
+    "The Elder Scrolls IV: Oblivion Remastered": "https://www.nexusmods.com/games/oblivionremastered",
+    "The Sinking City Remastered": "https://www.nexusmods.com/games/thesinkingcity",
+    "The Witcher 3: Wild Hunt": "https://www.nexusmods.com/games/witcher3",
+    "The Witcher 3: Wild Hunt — Remastered": "https://www.nexusmods.com/games/witcher3",
+    "Tunguska: The Visitation - Final Cut": "https://www.nexusmods.com/games/tunguskathevisitation",
+    "X4: Timelines": "https://www.nexusmods.com/games/x4foundations",
+    "Tomb Raider": "https://www.nexusmods.com/games/tombraider2013",
+    "Kingdoms of Amalur: Reckoning™": "https://www.nexusmods.com/games/kingdomsofamalurreckoning",
+    "Reckoning": "https://www.nexusmods.com/games/kingdomsofamalurreckoning",
+    "Control": "https://www.nexusmods.com/games/control",
+    "Control Ultimate Edition": "https://www.nexusmods.com/games/control"
+  },
+  "pcgwUseAppId": true,
+  "pcgwUrlCacheVersion": 4,
+  "steamAppIdOverrides": {
+    "Hela": 3161310
+  },
+  "pcgwUrlOverrides": {
+    "AFOP": "https://www.pcgamingwiki.com/wiki/Avatar:_Frontiers_of_Pandora",
+    "Alan Wake 2": "https://www.pcgamingwiki.com/wiki/Alan_Wake_2",
+    "Batman™: Arkham Knight": "https://www.pcgamingwiki.com/wiki/Batman:_Arkham_Knight",
+    "Kingdoms of Amalur: Reckoning™": "https://www.pcgamingwiki.com/wiki/Kingdoms_of_Amalur:_Reckoning",
+    "Reckoning": "https://www.pcgamingwiki.com/wiki/Kingdoms_of_Amalur:_Reckoning",
+    "Far Cry® 2: Fortune's Edition": "https://www.pcgamingwiki.com/wiki/Far_Cry_2",
+    "Far Cry 2 Fortune's Edition": "https://www.pcgamingwiki.com/wiki/Far_Cry_2",
+    "Fortnite": "https://www.pcgamingwiki.com/wiki/Fortnite",
+    "Forza Horizon 6": "https://www.pcgamingwiki.com/wiki/Forza_Horizon_6",
+    "The Sinking City Remastered": "https://www.pcgamingwiki.com/wiki/The_Sinking_City_Remastered",
+    "Tomb Raider": "https://www.pcgamingwiki.com/wiki/Tomb_Raider_(2013)",
+    "Denshattack!": "https://www.pcgamingwiki.com/wiki/Denshattack!",
+    "Halo: Campaign Evolved": "https://www.pcgamingwiki.com/wiki/Halo:_Campaign_Evolved",
+    "Halo: The Master Chief Collection": "https://www.pcgamingwiki.com/wiki/Halo:_The_Master_Chief_Collection",
+    "Stellar Blade™": "https://www.pcgamingwiki.com/wiki/Stellar_Blade",
+    "DOOM + DOOM II": "https://www.pcgamingwiki.com/wiki/Doom_%2B_Doom_II",
+    "DOOM (DOS)": "https://www.pcgamingwiki.com/wiki/Doom_(1993)#The_Ultimate_Doom",
+    "DARK SOULS™ II: Scholar of the First Sin": "https://www.pcgamingwiki.com/wiki/Dark_Souls_II:_Scholar_of_the_First_Sin"
+  },
+  "uwFixUrlOverrides": {
+    "Beast of Reincarnation": "https://www.nexusmods.com/beastofreincarnation/mods/15",
+    "DRAGON QUEST VII Reimagined": "https://codeberg.org/Lyall/DQ7RFix",
+    "DragonSword : Awakening": "https://www.nexusmods.com/dragonswordawakening/mods/6",
+    "Echoes of Aincrad": "https://www.nexusmods.com/echoesofaincrad/mods/34",
+    "Directive 8020": "https://www.nexusmods.com/directive8020/mods/2",
+    "LEGO® Batman™: Legacy of the Dark Knight": "https://codeberg.org/Lyall/LEGOBatmanLotDKFix",
+    "Onimusha: Way of the Sword": "https://www.nexusmods.com/onimushawayofthesword/mods/140"
+  },
+  "ultraPlusUrlOverrides": {
+    "CODE VEIN II": "https://theultraplace.com/games/codevein2/"
+  },
+  "optiScalerWikiNames": {
+    "Alone in the Dark": "Alone in the Dark (2024)",
+    "CODE VEIN II": "Code Vein 2",
+    "Dead Space": "Dead Space (2023)",
+    "DEATH STRANDING DIRECTOR'S CUT": "Death Stranding: Director's Cut",
+    "Diablo II: Resurrected – Infernal Edition": "Diablo II: Resurrected",
+    "Dragon's Dogma 2": "Dragon's Dogma II",
+    "Dying Light 2: Reloaded Edition": "Dying Light 2",
+    "Dying Light: The Beast Restored Land": "Dying Light The Beast",
+    "God of War": "God of War (2018)",
+    "Grand Theft Auto III – The Definitive Edition": "Grand Theft Auto III – Definitive Edition",
+    "Grand Theft Auto: San Andreas – The Definitive Edition": "Grand Theft Auto: San Andreas – Definitive Edition",
+    "Grand Theft Auto: Vice City – The Definitive Edition": "Grand Theft Auto: Vice City – Definitive Edition",
+    "GreedFall: The Dying World": "GreedFall - The Dying World",
+    "Layers of Fear": "Layers of Fear (2023)",
+    "Lords of the Fallen": "Lords of the Fallen (2023)",
+    "Metro Exodus Enhanced Edition": "Metro Exodus: Enhanced Edition",
+    "Microsoft Flight Simulator (2020) 40th Anniversary Edition": "Microsoft Flight Simulator 2020",
+    "Nioh 2 – The Complete Edition": "Nioh 2",
+    "Prey": "Prey (2017)",
+    "Resident Evil 2": "Resident Evil 2 (2019)",
+    "Resident Evil 3": "Resident Evil 3 (2020)",
+    "Resident Evil 4": "Resident Evil 4 (2023)",
+    "Resident Evil Requiem": "Resident Evil 9 Requiem",
+    "Resident Evil Village": "Resident Evil 8 Village",
+    "S.T.A.L.K.E.R. 2: Heart of Chornobyl": "STALKER 2: Heart of Chornobyl",
+    "S.T.A.L.K.E.R.: Call of Prypiat - Enhanced Edition": "STALKER: Call of Prypiat Enhanced Edition",
+    "S.T.A.L.K.E.R.: Clear Sky - Enhanced Edition": "STALKER: Clear Sky Enhanced Edition",
+    "S.T.A.L.K.E.R.: Shadow of Chornobyl - Enhanced Edition": "STALKER: Shadow of Chornobyl Enhanced Edition",
+    "SILENT HILL 2": "SILENT HILL 2 (2024)",
+    "System Shock": "System Shock (2023)"
+  },
+  "rtxHdrInfoUrl": "https://www.reddit.com/r/nvidia/comments/1b03yfg/rtx_hdr_paper_white_gamma_reference_settings/",
+  "_comment_nvidia": "=== NVIDIA PROFILE & DLSS ===\nprofileNameOverrides redirects a game to the correct NVIDIA driver profile when auto-matching picks the wrong one.\nprofileExeExclusions adds exe names to the exclusion list for profile matching (prevents false matches).\ndlssPresets injects new DLSS preset options (SR/RR/FG) into the dropdowns without a client update.",
+  "profileNameOverrides": {
+    "Arknights: Endfield": "Arknights: Endfield",
+    "Dead Space": "Dead Space (Remake)",
+    "Lords of the Fallen": "Lords of the Fallen (2023)",
+    "Metro 2033 Redux": "Metro Redux"
+  },
+  "dlssPresets": {
+    "sr": [
+      {
+        "name": "F - CNN",
+        "value": 6
+      },
+      {
+        "name": "E - CNN",
+        "value": 5
+      }
+    ],
+    "rr": [
+      {
+        "name": "F - TF2",
+        "value": 6
+      }
+    ],
+    "fg": [
+      {
+        "name": "C",
+        "value": 3
+      }
+    ],
+    "nr": [
+      {
+        "name": "A",
+        "value": 1
+      },
+      {
+        "name": "B",
+        "value": 2
+      }
+    ]
+  },
+  "_comment_dof_fix": "=== DOF FIX ===\ndofFixForceGames enables DOF Fix for games where UE engine detection fails (64-bit requirement still applies).\ndofFixSkipGames suppresses DOF Fix eligibility for games where it's known to cause problems.",
+  "dofFixForceGames": [
+    "Clair Obscur: Expedition 33"
+  ],
+  "_comment_packs_components": "=== PACKS & COMPONENT URLS ===\nshaderPacks adds, modifies, or disables shader packs without a client update.\naddonPacks adds, modifies, or disables addon pack entries without a client update.\ncomponentUrls overrides download URLs for specific components (keys: ueExtended, ueDofFix, dc).\nrenodxExtraSettings adds extra toggle rows to the RenoDX cog Compatibility Settings dialog.",
+  "componentUrls": {
+    "dc": "https://api.github.com/repos/pmnoxx/display-commander/releases/tags/latest",
+    "unity64": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
+    "unity32": "https://notvoosh.github.io/renodx/renodx-unityengine.addon32"
+  },
+  "shaderPacks": {
+    "reeShaders": {
+      "displayName": "reeShaders by LVutner",
+      "kind": "DirectUrl",
+      "url": "https://github.com/LVutner/reeShaders/archive/refs/heads/main.zip",
+      "description": "Lightweight sharpening (TinySharpen), clarity, and chromatic aberration shaders",
+      "category": "Extra"
+    },
+    "UltraReShade": {
+      "displayName": "UltraShade by Ultra+",
+      "kind": "DirectUrl",
+      "url": "https://gitlab.com/ultra-plus/ultrashade/-/archive/master/ultrashade-master.zip",
+      "description": "\"Poor man's DLSS5\" — single-shader post-processing with bloom, contrast balancing, haze/dehaze, and saturation. Mimics the look of DLSS5 without requiring it. Highly tunable, works well for virtual photography.",
+      "category": "Recommended"
+    },
+    "CubeLUT3Ddith": {
+      "displayName": "CubeLUT3Ddith by aron7awol",
+      "kind": "DirectUrl",
+      "url": "https://github.com/aron7awol/CubeLUT3Ddith/archive/refs/heads/main.zip",
+      "description": "Cube 3D LUT shader with dithering to reduce banding. Requires a .cube LUT file placed in the Textures folder.",
+      "category": "Extra"
+    },
+    "ReshadeMotionEstimation": {
+      "displayName": "Reshade Motion Estimation by JakobPCoder",
+      "kind": "DirectUrl",
+      "url": "https://github.com/JakobPCoder/ReshadeMotionEstimation/archive/refs/heads/master.zip",
+      "description": "Dense real-time optical flow motion estimation via block matching and pyramids.",
+      "category": "Extra"
+    },
+    "CrosireLegacy": {
+      "requires": [
+        "CrosireMaster"
+      ]
+    },
+    "UltrawideSideGlass": {
+      "displayName": "UltrawideSideGlass by NickFirzen",
+      "kind": "GhRelease",
+      "url": "https://api.github.com/repos/NickFirzen/Ultrawide-Side-Glass-Reshade-Shader/releases/latest",
+      "assetExt": ".fx",
+      "description": "Fills ultrawide black pillarboxes with zoomed, mirrored, or frosted glass effects while preserving the centre image and HDR metadata. Supports 21:9, 32:9, and many other aspect ratios.",
+      "category": "Extra"
+    },
+    "SdReshadeShaders": {
+      "displayName": "SD Shaders by Starodubysko",
+      "kind": "DirectUrl",
+      "url": "https://github.com/Starodubysko/sd-reshade-shaders/archive/refs/heads/main.zip",
+      "description": "Color grading and post-processing effects for SDR and HDR",
+      "category": "Recommended"
+    },
+    "QdOledAplFixer": {
+      "category": "Recommended"
+    },
+    "ZenteonPlus": {
+      "displayName": "Zenteon+ Shaders by Zenteon",
+      "kind": "DirectUrl",
+      "url": "https://www.patreon.com/file?h=145859259&m=580770455",
+      "description": "Zenteon's full shader set (free on Patreon): screen-space reflections, ZenRT path tracing, TurboGI, RadonBloom and XenonBloom, Nebulus, ZXpose exposure, local contrast, motion blur, film grain and more. Includes everything in ZenteonFX, so choose one or the other, not both.",
+      "category": "Extra"
+    },
+    "BarbatosShaders": {
+      "displayName": "BaBa Shaders by Barbatos",
+      "kind": "DirectUrl",
+      "url": "https://github.com/BarbatosAWLS/Reshade-Shaders/archive/refs/heads/main.zip",
+      "description": "Lighting, reflections, sharpening, tone and anti-aliasing: global illumination, XeGTAO / NeoSSAO / MiAO ambient occlusion, SSR, NIS and neural sharpening, deband, DLAA-style AA, fake HDR and more. Enable BaBa: Launcher first; it builds the depth, normals and motion vectors the other effects use.",
+      "category": "Extra"
+    }
+  },
+  "addonPacks": {
+    "renodx-devkit": {
+      "description": "RenoDX development and debugging tools for shader authors"
+    },
+    "renodx-dlssfix": {
+      "description": "Makes ReShade draw on native game frames instead of generated frames. Also hides DLSS upscaling from ReShade."
+    },
+    "reshade-hdr-metadata": {
+      "packageName": "ReShade HDR Metadata",
+      "description": "Writes HDR metadata (MaxCLL, MaxFALL, MinCLL) into the DXGI swapchain so Windows and TVs correctly understand the HDR signal from ReShade-managed games. Fixes washed-out colour on displays that rely on metadata for tone mapping. Works with any DX11/DX12 game running ReShade.",
+      "downloadUrl32": "https://github.com/EndlesslyFlowering/ReShade-HDR-Metadata/releases/download/2025.08.18/reshade-hdr-metadata.addon32",
+      "downloadUrl64": "https://github.com/EndlesslyFlowering/ReShade-HDR-Metadata/releases/download/2025.08.18/reshade-hdr-metadata.addon64",
+      "repositoryUrl": "https://github.com/EndlesslyFlowering/ReShade-HDR-Metadata"
+    },
+    "dlss5-dx11-bridge": {
+      "packageName": "DLSS5 DX11 Bridge",
+      "description": "Enables DLSS 5 Neural Rendering in DX11 and Vulkan games that already have native DLSS. Mirrors the game’s DLSS onto a private DX12 session for the NR addon to hook.",
+      "releaseApiUrl": "https://api.github.com/repos/NIGos/dlss5-bridge/releases?per_page=1",
+      "repositoryUrl": "https://github.com/NIGos/dlss5-bridge"
+    },
+    "dlss5-feed": {
+      "packageName": "DLSS5 Feeder",
+      "description": "Enables DLSS 5 Neural Rendering in games with no native DLSS (DX11, DX12, Vulkan, OpenGL, 32-bit). Feeds a synthetic DLSS contract from ReShade depth and motion vectors. Has its own motion vectors (2.0.0 and newer); press Alt+C in the game for its menu.",
+      "releaseApiUrl": "https://api.github.com/repos/jlrouzies-fr/DLSS5-Feeder/releases?per_page=1",
+      "repositoryUrl": "https://github.com/jlrouzies-fr/DLSS5-Feeder"
+    },
+    "mfgunlock": {
+      "packageName": "MFG Ada Unlock",
+      "description": "DLSS multi frame generation beyond RTX 50: unlocks 3x/4x/6x on RTX 40, brings DLSS-G and XeMFG DLSS-G frame generation to RTX 20/30 (experimental), and XeMFG on RTX 20, 30, 40 and 50 cards.",
+      "releaseApiUrl": "https://api.github.com/repos/mavismmg/MFGAdaUnlock-RenoDx/releases?per_page=1",
+      "repositoryUrl": "https://github.com/mavismmg/MFGAdaUnlock-RenoDx"
+    },
+    "renodx-upgrade": {
+      "packageName": "RenoDX Upgrade",
+      "description": "Enables inverse tone mapping (ITM) and resource upgrades for HDR in DX9+ games. Use with RenoFX HDR Toolkit shader for full HDR conversion. Not needed alongside RenoDX or Luma mods.",
+      "downloadUrl32": "https://github.com/OopyDoopy/renodx/releases/download/snapshot/renodx-upgrade.addon32",
+      "downloadUrl64": "https://github.com/OopyDoopy/renodx/releases/download/snapshot/renodx-upgrade.addon64",
+      "repositoryUrl": "https://github.com/OopyDoopy/renodx"
+    },
+    "depth3d-cursor": {
+      "packageName": "Depth3D Cursor Add-on",
+      "description": "Adds a 3D-aware cursor overlay to Depth3D stereo 3D games. Requires Depth3D shader pack.",
+      "releaseApiUrl": "https://api.github.com/repos/BlueSkyDefender/Depth3D-Cursor-Add-on/releases/latest",
+      "repositoryUrl": "https://github.com/BlueSkyDefender/Depth3D-Cursor-Add-on"
+    },
+    "screenshot-discord-fix": {
+      "packageName": "ReShade Screenshot Discord Fix",
+      "description": "Fixes washed-out HDR screenshots in Discord. Strips the cICP colour chunk from ReShade PNG screenshots so Discord displays them correctly using the embedded ICC profile instead. No configuration needed — runs silently in the background.",
+      "releaseApiUrl": "https://api.github.com/repos/Jahbanny/reshade-screenshot-discord-fix/releases/latest",
+      "repositoryUrl": "https://github.com/Jahbanny/reshade-screenshot-discord-fix"
+    },
+    "rest-badassbaboon": {
+      "packageName": "ReshadeEffectShaderToggler (REST) by BadassBaboon",
+      "description": "Updated fork of REST: applies ReShade effects at a chosen point in the frame (for example under the HUD) using groups of game shaders. Adds auto scene colour for DLSS and dynamic resolution games, Vulkan shader hunting, technique routing, HUD suppression and controller shortcuts. Requires ReShade 6.8 or newer. Choose this or another REST variant, not multiple.",
+      "releaseApiUrl": "https://api.github.com/repos/BadassBaboon/ReshadeEffectShaderToggler/releases/latest",
+      "repositoryUrl": "https://github.com/BadassBaboon/ReshadeEffectShaderToggler"
+    },
+    "rest-pav-osmolski": {
+      "packageName": "ReshadeEffectShaderToggler (REST Enhanced) by Pav-Osmolski",
+      "description": "Enhanced fork of REST for ReShade 6.8+: applies selected ReShade effects at specific points in a game's rendering pipeline. Supports shader groups, render-target injection and automatic scene-colour injection for upscaled paths such as DLSS, keeping effects below later fog, post-processing and UI. Choose this or another REST variant, not multiple.",
+      "downloadUrl": "https://github.com/Pav-Osmolski/ReshadeEffectShaderToggler/releases/download/v1.7.8.680/REST-Enhanced-Modern-v1.7.8.680.zip",
+      "repositoryUrl": "https://github.com/Pav-Osmolski/ReshadeEffectShaderToggler"
+    },
+    "bfi-presenter": {
+      "packageName": "BFI Presenter",
+      "description": "Black frame insertion without the usual brightness loss, for clearer motion on fixed-refresh displays (built and tested on a 120 Hz OLED; higher refresh rates work too). Variable MPRT mode (default) keeps full brightness at Gain 1.0; classic BFI and a CRT-style rolling scan are also included. SDR and HDR (scRGB / HDR10). Settings are in the BFI Presenter tab of the ReShade overlay and in BFIPresenter.ini, created next to the addon on first launch. Ctrl+Shift+B turns the strobe off. For DX9 (ReShade 6.8+), DX11, DX12 and OpenGL (NVIDIA only) games; Vulkan games need the author's separate Vulkan layer. Needs a fixed refresh rate: turn G-Sync / VRR off for the game, don't set NVIDIA VSync to Force off or Fast Sync, and don't use a frame limiter (NVIDIA FPS limit, ReLimiter, Display Commander). Aim for a steady frame rate that matches the refresh rate. Works with DLSS, FSR and XeSS frame generation, not with Lossless Scaling. Not compatible with Special K HDR. Flickers by design: not for people sensitive to flicker. See the repository for the full setup guide.",
+      "releaseApiUrl": "https://api.github.com/repos/artzox/BFI-Presenter/releases/latest",
+      "repositoryUrl": "https://github.com/artzox/BFI-Presenter"
+    }
+  },
+  "renodxExtraSettings": [],
+  "_comment_os_forks": "Recommended OptiScaler forks: each shows as an OptiScaler version and updates from its GitHub releases. Keys are ids (lower-case, digits, dashes; never rename one games use). Fields: label, repo (owner/name), assetPattern (optional regex), includePrereleases (default true), needsNrDll (adds nvngx_dlssnr.dll), description, disabled.",
+  "osForks": {
+    "venom": {
+      "label": "Venom",
+      "repo": "LorenzoKy/Optiscaler-Venom",
+      "description": "Daily OptiScaler 10 builds by LorenzoKy with extra fixes on top of the official nightly."
+    },
+    "nr-presr-mfg": {
+      "label": "NR PreSR MFG",
+      "repo": "ShyVortex/OptiScaler-NR-PreSR-MFG",
+      "needsNrDll": true,
+      "description": "ShyVortex's Neural Rendering fork with pre-upscale NR, multi frame generation and an RTX 30 DLSS-FG backend."
+    },
+    "feeder-nr": {
+      "label": "Feeder NR",
+      "repo": "jlrouzies-fr/OptiScaler-DLSSNR-PreSR-Multipass",
+      "needsNrDll": true,
+      "description": "DLSS5 Feeder author's Neural Rendering fork (wilsjo2's PreSR Multipass plus Feeder fixes). From v0.8.93 the Feeder menu (Alt+C) changes its settings live."
+    },
+    "opennr": {
+      "label": "OpenNR",
+      "repo": "MatheusFerreiraS/OpenNR-OptiScaler",
+      "description": "Neural Rendering fork by MatheusFerreiraS that ships its own NR runtime."
+    }
+  },
+  "dlssPresetsDev": {
+    "sr": [
+      {
+        "name": "N - (Dev)",
+        "value": 14
+      },
+      {
+        "name": "O - (Dev)",
+        "value": 15
+      }
+    ],
+    "rr": [
+      {
+        "name": "G - (Dev)",
+        "value": 7
+      }
+    ]
+  }
+}

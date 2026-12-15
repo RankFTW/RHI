@@ -716,15 +716,16 @@ public partial class MainViewModel : ObservableObject
     public IReadOnlyList<GameCardViewModel> AllCards => _allCards;
     private List<DetectedGame> _manualGames = new();
     private RemoteManifest? _manifest;
-    private HashSet<string> _manifestNativeHdrGames = new(StringComparer.OrdinalIgnoreCase);
-    private HashSet<string> _manifestNoUeExtendedGames = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _manifestNativeHdrGames = new(ManifestService.ManifestKeyComparer.Instance);
+    private HashSet<string> _manifestNoUeExtendedGames = new(ManifestService.ManifestKeyComparer.Instance);
     /// <summary>Per-game UE-Extended compat config — takes priority over nativeHdrGames and ueExtendedGames.</summary>
-    private Dictionary<string, UeExtendedCompatEntry> _manifestUeExtendedCompat = new(StringComparer.OrdinalIgnoreCase);    private HashSet<string> _manifestBlacklist = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, UeExtendedCompatEntry> _manifestUeExtendedCompat = new(ManifestService.ManifestKeyComparer.Instance);
+    private HashSet<string> _manifestBlacklist = new(ManifestService.ManifestKeyComparer.Instance);
     private List<string> _manifestBlacklistPrefixes = new();
-    private HashSet<string> _manifest32BitGames = new(StringComparer.OrdinalIgnoreCase);
-    private HashSet<string> _manifest64BitGames = new(StringComparer.OrdinalIgnoreCase);
-    private Dictionary<string, string> _manifestEngineOverrides = new(StringComparer.OrdinalIgnoreCase);
-    private Dictionary<string, ManifestDllNames> _manifestDllNameOverrides = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _manifest32BitGames = new(ManifestService.ManifestKeyComparer.Instance);
+    private HashSet<string> _manifest64BitGames = new(ManifestService.ManifestKeyComparer.Instance);
+    private Dictionary<string, string> _manifestEngineOverrides = new(ManifestService.ManifestKeyComparer.Instance);
+    private Dictionary<string, ManifestDllNames> _manifestDllNameOverrides = new(ManifestService.ManifestKeyComparer.Instance);
     private HashSet<string> _hiddenGames => _gameNameService.HiddenGames;
     private HashSet<string> _favouriteGames => _gameNameService.FavouriteGames;
     private Dictionary<string, string> _engineTypeCache = new(StringComparer.OrdinalIgnoreCase);

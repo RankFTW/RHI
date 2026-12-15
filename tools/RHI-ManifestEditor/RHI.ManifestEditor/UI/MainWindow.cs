@@ -228,7 +228,11 @@ public sealed partial class MainWindow : Window, IEditorHost
         // Walk up from the exe for a repo checkout, then the usual repo location
         var dir = Path.GetDirectoryName(Environment.ProcessPath);
         for (int i = 0; i < 6 && dir != null; i++, dir = Path.GetDirectoryName(dir))
+        {
+            candidates.Add(Path.Combine(dir, "manifest-v2.json"));
             candidates.Add(Path.Combine(dir, "manifest.json"));
+        }
+        candidates.Add(@"G:\RDXC\manifest-v2.json");
         candidates.Add(@"G:\RDXC\manifest.json");
         var path = candidates.FirstOrDefault(p => !string.IsNullOrEmpty(p) && File.Exists(p));
         // Read before loading: loading sets the tabs, which saves the mode

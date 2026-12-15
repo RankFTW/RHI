@@ -1590,9 +1590,22 @@ public partial class MainViewModel
     /// </summary>
     public async Task<bool> CheckInstallWarningAsync(string gameName, string component)
     {
-        if (_manifest?.InstallWarnings == null) return true;
-        if (!_manifest.InstallWarnings.TryGetValue(gameName, out var warnings)) return true;
-        if (!warnings.TryGetValue(component, out var message)) return true;
+        string? message = null;
+        if (_manifest?.InstallWarnings != null
+            && _manifest.InstallWarnings.TryGetValue(gameName, out var warnings)
+            && warnings.TryGetValue(component, out var manifestMsg)
+            && !string.IsNullOrEmpty(manifestMsg))
+        {
+            message = manifestMsg;
+        }
+        else if (component.Equals("luma", StringComparison.OrdinalIgnoreCase))
+        {
+            // Derive the standard warning for unreleased WIP Luma mods automatically
+            var card = _allCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
+            if (card?.LumaMod?.Status == "🚧")
+                message = L("This is an unreleased WIP Luma mod and may have bugs or incomplete features. Continue with installation?");
+        }
+
         if (string.IsNullOrEmpty(message)) return true;
 
         try

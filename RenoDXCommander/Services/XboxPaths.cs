@@ -91,7 +91,7 @@ public static class XboxPaths
     // Downloaded data and caches: never hold saved game paths that need migration.
     private static readonly HashSet<string> SkipFiles = new(StringComparer.OrdinalIgnoreCase)
     {
-        "manifest.json", "dlss_manifest.json", "optiscaler_presets.json", "github_etag_cache.json",
+        "manifest.json", "manifest-v2.json", "dlss_manifest.json", "optiscaler_presets.json", "github_etag_cache.json",
         "nexus_games.json", "pcgw_central_cache.json", "pcgw_api_cache.json", "pcgw_url_cache.json",
         "lyall_repos.json", "uplift_releases.json", "nvidia_profiles_backup.json", "nvidia_profile_cache.json",
         "api_cache.json", "game_api_cache.json", "steam_appid_cache.json", "update_log.json",
