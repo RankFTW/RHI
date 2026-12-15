@@ -5,7 +5,7 @@ paths:
   - "**/*RemoteManifest*"
 ---
 
-<!-- Copied from .kiro/steering/rhi-manifest.md. Keep both in sync while Kiro is still used. -->
+<!-- Shared by Claude and Gemini: see AGENTS.md. Claude auto-loads this file for the paths above; Gemini reads it by topic. -->
 
 # Manifest Knowledge (manifest-v2.json / manifest.json)
 

@@ -4,7 +4,7 @@ paths:
   - "**/*dxvk*"
 ---
 
-<!-- Copied from .kiro/steering/rhi-dxvk.md. Keep both in sync while Kiro is still used. -->
+<!-- Shared by Claude and Gemini: see AGENTS.md. Claude auto-loads this file for the paths above; Gemini reads it by topic. -->
 
 # DXVK Knowledge
 

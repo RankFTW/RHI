@@ -1,5 +1,7 @@
 # RHI Project Knowledge & Conventions
 
+> Shared by Claude and Gemini (see `AGENTS.md`). This is history: older entries can be out of date, and where it disagrees with `AGENTS.md` or `.claude/rules/`, those win.
+
 ## Build & Publish Rule
 
 **After every code change, run `publish.bat` to build and deploy:**
