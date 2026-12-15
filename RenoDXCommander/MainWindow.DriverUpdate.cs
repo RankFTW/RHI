@@ -39,6 +39,8 @@ public sealed partial class MainWindow
         _driverStartupDone = true;
         try
         {
+            // An Express driver install can leave NVIDIA's idle shader compile task on the old driver's NvOSC.exe
+            _ = Task.Run(() => NvShaderCompilerService.RepairIdleTaskAsync(LifetimeToken));
             var svc = DriverSvc;
             // NVAPI may still be starting: the check waits for the version, the restore question needs it first
             await ViewModel.RunDriverUpdateCheckAsync("startup");

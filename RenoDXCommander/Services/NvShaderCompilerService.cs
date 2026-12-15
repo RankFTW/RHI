@@ -42,10 +42,10 @@ public static partial class NvShaderCompilerService
                 }
             }
 
-            // Fallback: the newest NVIDIA display driver folder that has it
+            // Fallback: the newest NVIDIA display driver folder that has it (nv_dispi, nvmdi on some systems, ...)
             var repo = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "DriverStore", "FileRepository");
             if (!Directory.Exists(repo)) return null;
-            return new DirectoryInfo(repo).EnumerateDirectories("nv_dispi.inf_amd64_*")
+            return new DirectoryInfo(repo).EnumerateDirectories("nv*.inf_amd64_*")
                 .Where(d => File.Exists(Path.Combine(d.FullName, ExeName)))
                 .OrderByDescending(d => d.LastWriteTimeUtc)
                 .Select(d => Path.Combine(d.FullName, ExeName))
