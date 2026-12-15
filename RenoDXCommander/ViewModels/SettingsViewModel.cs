@@ -219,6 +219,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _spotlightFiltersAlwaysVisible;
     /// <summary>Spotlight: show the full component cards (with Install / Info / Settings buttons) directly on the page instead of compact summary tiles.</summary>
     [ObservableProperty] private bool _spotlightInlineComponents;
+    /// <summary>Spotlight: user-saved named layouts (Games list cog › Saved layouts).</summary>
+    public List<RenoDXCommander.Services.SavedSpotlightLayout> SavedSpotlightLayouts { get; set; } = new();
     /// <summary>Spotlight: the slide-out panel comes in from the left instead of the right.</summary>
     [ObservableProperty] private bool _spotlightPanelLeft;
     /// <summary>Spotlight: cards always shown on the game page (SpotlightCardsLayout.Parse).</summary>
@@ -623,6 +625,8 @@ public partial class SettingsViewModel : ObservableObject
             SpotlightListPosition = SpotlightListLayout.ParsePosition(null, ssbVal == "true");
         if (s.TryGetValue("SpotlightFiltersAlwaysVisible", out var sfavVal)) SpotlightFiltersAlwaysVisible = sfavVal == "true";
         if (s.TryGetValue("SpotlightInlineComponents", out var sicVal)) SpotlightInlineComponents = sicVal == "true";
+        if (s.TryGetValue("SavedSpotlightLayouts", out var sslVal))
+            SavedSpotlightLayouts = RenoDXCommander.Services.SavedSpotlightLayouts.Parse(sslVal);
         SpotlightPanelLeft = s.TryGetValue("SpotlightPanelLeft", out var splVal) && splVal == "true"; // default false (right)
         if (s.TryGetValue("SpotlightCards", out var scaVal)) SpotlightCards = scaVal ?? "";
         if (s.TryGetValue("SpotlightCardsWidth", out var scwVal) && double.TryParse(scwVal, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var scw)) SpotlightCardsWidth = scw;
@@ -879,6 +883,8 @@ public partial class SettingsViewModel : ObservableObject
         s["SpotlightListPosition"] = SpotlightListPosition.ToString();
         if (SpotlightFiltersAlwaysVisible) s["SpotlightFiltersAlwaysVisible"] = "true"; else s.Remove("SpotlightFiltersAlwaysVisible");
         if (SpotlightInlineComponents) s["SpotlightInlineComponents"] = "true"; else s.Remove("SpotlightInlineComponents");
+        if (SavedSpotlightLayouts.Count > 0) s["SavedSpotlightLayouts"] = RenoDXCommander.Services.SavedSpotlightLayouts.Serialize(SavedSpotlightLayouts);
+        else s.Remove("SavedSpotlightLayouts");
         s["SpotlightPanelLeft"] = SpotlightPanelLeft ? "true" : "false";
         s["SpotlightCards"] = SpotlightCards;
         s["SpotlightCardsWidth"] = SpotlightCardsWidth.ToString("0", System.Globalization.CultureInfo.InvariantCulture);

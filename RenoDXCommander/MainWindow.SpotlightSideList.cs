@@ -334,6 +334,130 @@ public sealed partial class MainWindow
             };
             items.Add(edit);
         }
+
+        // Saved Spotlight layouts: save current, load any saved layout, or delete one
+        var savedMenu = new MenuFlyoutSubItem { Text = L("Saved layouts") };
+        var saveItem = new MenuFlyoutItem { Text = L("Save current layout...") };
+        saveItem.Click += (s, e) => _ = SaveCurrentSpotlightLayoutAsync();
+        savedMenu.Items.Add(saveItem);
+
+        var savedList = settings.SavedSpotlightLayouts;
+        if (savedList.Count > 0)
+        {
+            savedMenu.Items.Add(new MenuFlyoutSeparator());
+            foreach (var preset in savedList)
+            {
+                var captured = preset;
+                var loadItem = new MenuFlyoutItem { Text = captured.Name };
+                loadItem.Click += (s, e) => LoadSavedSpotlightLayout(captured);
+                savedMenu.Items.Add(loadItem);
+            }
+
+            savedMenu.Items.Add(new MenuFlyoutSeparator());
+            var deleteMenu = new MenuFlyoutSubItem { Text = L("Delete layout") };
+            foreach (var preset in savedList)
+            {
+                var capturedName = preset.Name;
+                var delItem = new MenuFlyoutItem { Text = capturedName };
+                delItem.Click += (s, e) =>
+                {
+                    if (SavedSpotlightLayouts.Remove(ViewModel.Settings.SavedSpotlightLayouts, capturedName))
+                    {
+                        ViewModel.SaveSettingsPublic();
+                        CrashReporter.Log($"[MainWindow.SavedLayouts] Deleted layout '{capturedName}'");
+                    }
+                };
+                deleteMenu.Items.Add(delItem);
+            }
+            savedMenu.Items.Add(deleteMenu);
+        }
+        items.Add(savedMenu);
+    }
+
+    private async Task SaveCurrentSpotlightLayoutAsync()
+    {
+        try
+        {
+            var nameBox = new TextBox
+            {
+                PlaceholderText = L("Layout name..."),
+                MaxLength = SavedSpotlightLayouts.MaxNameLength,
+            };
+            var dialog = new ContentDialog
+            {
+                Title = L("Save Spotlight layout"),
+                Content = nameBox,
+                PrimaryButtonText = L("Save"),
+                CloseButtonText = L("Cancel"),
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = Content.XamlRoot,
+                RequestedTheme = ElementTheme.Dark,
+            };
+            var result = await DialogService.ShowSafeAsync(dialog);
+            if (result != ContentDialogResult.Primary) return;
+
+            var name = SavedSpotlightLayouts.CleanName(nameBox.Text);
+            if (string.IsNullOrEmpty(name)) return;
+
+            var s = ViewModel.Settings;
+            var entry = new SavedSpotlightLayout
+            {
+                Name = name,
+                PageLayout = s.SpotlightPageLayout,
+                Cards = s.SpotlightCards,
+                ListPosition = s.SpotlightListPosition.ToString(),
+                PageAlign = s.SpotlightPageAlign.ToString(),
+                ListColumns = s.SpotlightListColumns,
+                CoverScale = s.SpotlightCoverScale,
+                PageWidth = s.SpotlightPageWidth,
+                HeroHeight = s.SpotlightHeroHeight,
+                PanelLeft = s.SpotlightPanelLeft,
+                ShelfPlain = s.SpotlightShelfPlain,
+                FiltersAlwaysVisible = s.SpotlightFiltersAlwaysVisible,
+                InlineComponents = s.SpotlightInlineComponents,
+            };
+            SavedSpotlightLayouts.Save(s.SavedSpotlightLayouts, entry);
+            ViewModel.SaveSettingsPublic();
+            CrashReporter.Log($"[MainWindow.SavedLayouts] Saved layout '{name}'");
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[MainWindow.SaveCurrentSpotlightLayoutAsync] Failed — {ex.Message}");
+        }
+    }
+
+    private void LoadSavedSpotlightLayout(SavedSpotlightLayout preset)
+    {
+        try
+        {
+            var s = ViewModel.Settings;
+            s.SpotlightPageLayout = preset.PageLayout ?? "";
+            s.SpotlightCards = preset.Cards ?? "";
+            s.SpotlightListPosition = SpotlightListLayout.ParsePosition(preset.ListPosition, oldAtBottom: false);
+            if (Enum.TryParse<SpotlightPageAlign>(preset.PageAlign, true, out var align) && Enum.IsDefined(align))
+                s.SpotlightPageAlign = align;
+            if (preset.ListColumns > 0) s.SpotlightListColumns = preset.ListColumns;
+            if (preset.CoverScale > 0) s.SpotlightCoverScale = preset.CoverScale;
+            s.SpotlightPageWidth = preset.PageWidth;
+            s.SpotlightHeroHeight = preset.HeroHeight;
+            s.SpotlightPanelLeft = preset.PanelLeft;
+            s.SpotlightShelfPlain = preset.ShelfPlain;
+            s.SpotlightFiltersAlwaysVisible = preset.FiltersAlwaysVisible;
+            s.SpotlightInlineComponents = preset.InlineComponents;
+
+            ViewModel.SaveSettingsPublic();
+            CrashReporter.Log($"[MainWindow.SavedLayouts] Loaded layout '{preset.Name}'");
+
+            ApplySpotlightShelfPosition();
+            _detailPanelBuilder.Layout.ApplyLoadedSpotlightLayout();
+            RefreshTabsChrome();
+            UpdateShelfCentering();
+            SyncShelfFromList();
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[MainWindow.LoadSavedSpotlightLayout] Failed — {ex.Message}");
+        }
     }
 
     private void SetListPosition(SpotlightListPosition position)

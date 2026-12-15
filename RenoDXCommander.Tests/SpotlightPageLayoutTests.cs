@@ -391,4 +391,35 @@ public class SpotlightPageLayoutTests
         var reparsed = SpotlightPageLayout.Parse(layout.ToString());
         Assert.Equal((0, 24), (reparsed.Find(SpotlightPageLayout.Games).X, reparsed.Find(SpotlightPageLayout.Games).W));
     }
+
+    [Fact]
+    public void SavedSpotlightLayouts_RoundTripsSaveOverwriteAndRemove()
+    {
+        var list = new List<SavedSpotlightLayout>();
+        Assert.True(SavedSpotlightLayouts.Save(list, new SavedSpotlightLayout
+        {
+            Name = "  Full   Banner  ",
+            PageLayout = "blocks=Hero:0+96;Games:0+24;Installed:24+72;Tune:24+72",
+            ListPosition = nameof(SpotlightListPosition.Page),
+            InlineComponents = true,
+            FiltersAlwaysVisible = true,
+        }));
+        Assert.Single(list);
+        Assert.Equal("Full Banner", list[0].Name);
+
+        // Overwrite case-insensitively without duplicating
+        Assert.True(SavedSpotlightLayouts.Save(list, new SavedSpotlightLayout
+        {
+            Name = "full banner",
+            PageLayout = "blocks=Hero:0+96;Games:72+24;Installed:0+72;Tune:0+72",
+            ListPosition = nameof(SpotlightListPosition.Page),
+        }));
+        Assert.Single(list);
+
+        var reloaded = SavedSpotlightLayouts.Parse(SavedSpotlightLayouts.Serialize(list));
+        Assert.Single(reloaded);
+        Assert.Equal("blocks=Hero:0+96;Games:72+24;Installed:0+72;Tune:0+72", reloaded[0].PageLayout);
+        Assert.True(SavedSpotlightLayouts.Remove(reloaded, "FULL BANNER"));
+        Assert.Empty(reloaded);
+    }
 }
