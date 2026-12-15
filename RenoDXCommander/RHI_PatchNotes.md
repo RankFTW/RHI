@@ -26,6 +26,10 @@
 ### Maintenance
 - **Fewer silent errors.** A few failures RHI used to ignore without a trace (looking through a game's Unreal Engine folders, loading RTX Video, the hang watchdog's restart) now show in the session log, so problems are easier to track down.
 
+### Manifest Updates
+- **Assassin's Creed (Director's Cut):** now matched to its own RenoDX mod. When detected as "Assassin's Creed" (e.g. Ubisoft Connect), it was matched to Assassin's Creed Rogue's wiki entry.
+- **CODE VEIN II:** OptiScaler compatibility info from the OptiScaler wiki now shows.
+
 ## v2.9.6.10
 
 ### New

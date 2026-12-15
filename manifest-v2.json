@@ -71,7 +71,7 @@
   ],
   "wikiNameOverrides": {
     "AFOP": "Avatar: Frontiers of Pandora™",
-    "Assassin's Creed": "Assassin's Creed™: Director's Cut Edition",
+    "Assassin's Creed": "Assassin's Creed™: Director's Cut Edition (DX10)",
     "Borderlands: The Pre-Sequel": "Borderlands 2 & The Pre-Sequel",
     "BurnoutPR": "Burnout Paradise Remastered",
     "Control": "Control Ultimate Edition",
@@ -505,7 +505,6 @@
     "Assassin's Creed": "https://clshortfuse.github.io/renodx/renodx-asscreed1.addon32",
     "Cities: Skylines": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
     "CODE VEIN II": "https://marat569.github.io/renodx/renodx-codevein2.addon64",
-    "Days Gone": "https://github.com/OopyDoopy/renodx/releases/download/snapshot/renodx-daysgone.addon64",
     "Death's Door": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
     "Descenders": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
     "Far Cry 2": "https://clshortfuse.github.io/renodx/renodx-duniaengine.addon32",
@@ -1009,7 +1008,6 @@
   },
   "optiScalerWikiNames": {
     "Alone in the Dark": "Alone in the Dark (2024)",
-    "CODE VEIN II": "Code Vein 2",
     "Dead Space": "Dead Space (2023)",
     "DEATH STRANDING DIRECTOR'S CUT": "Death Stranding: Director's Cut",
     "Diablo II: Resurrected – Infernal Edition": "Diablo II: Resurrected",
