@@ -58,10 +58,19 @@ public partial class GameDetectionService
         if (ids.Count == 0) return;
         var info = SteamAppInfoReader.ReadAppInfo(Path.Combine(steamPath, "appcache", "appinfo.vdf"), ids);
         int vacCount = 0;
-        foreach (var g in games)
+        int skippedNonGame = 0;
+        for (int i = games.Count - 1; i >= 0; i--)
         {
+            var g = games[i];
             if (g.SteamAppId is int id && info.TryGetValue(id, out var meta))
             {
+                if (SteamAppInfoReader.IsNonGameAppType(meta.AppType))
+                {
+                    CrashReporter.Log($"[GameDetectionService.EnrichFromAppInfo] Skipping non-game Steam app '{(string.IsNullOrWhiteSpace(g.Name) ? meta.Name : g.Name)}' (AppID {id}, type='{meta.AppType}')");
+                    games.RemoveAt(i);
+                    skippedNonGame++;
+                    continue;
+                }
                 if (meta.IsVac)
                 {
                     g.IsVacProtected = true;
@@ -86,6 +95,8 @@ public partial class GameDetectionService
         }
         if (vacCount > 0)
             CrashReporter.Log($"[GameDetectionService.EnrichFromAppInfo] Detected {vacCount} VAC-protected Steam game(s)");
+        if (skippedNonGame > 0)
+            CrashReporter.Log($"[GameDetectionService.EnrichFromAppInfo] Auto-skipped {skippedNonGame} non-game Steam app(s) via appinfo.vdf");
     }
 
     /// <summary>

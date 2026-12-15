@@ -115,21 +115,40 @@ public class PeHeaderService : IPeHeaderService
             }
 
             var exeFiles = dir.GetFiles("*.exe", SearchOption.TopDirectoryOnly)
-                .Where(f => !IsRhiToolExe(f.Name) && !CustomGameExeScorer.IsExcludedExeName(f.Name)).ToArray();
+                .Where(f => !CustomGameExeScorer.IsNeverGameExe(f.Name)).ToArray();
             if (exeFiles.Length == 0)
             {
                 CrashReporter.Log($"[PeHeaderService] No game .exe files found in '{installPath}'");
                 return null;
             }
 
-            var largest = exeFiles[0];
-            for (int i = 1; i < exeFiles.Length; i++)
+            if (exeFiles.Length == 1)
+                return exeFiles[0].FullName;
+
+            // Multiple exes: score with CustomGameExeScorer so graphics-importing / Unity / Shipping
+            // game binaries beat launchers, configs, and console helpers regardless of file size.
+            bool hasUnityPlayer = File.Exists(Path.Combine(installPath, "UnityPlayer.dll"));
+            FileInfo best = exeFiles[0];
+            int bestScore = int.MinValue;
+            foreach (var f in exeFiles)
             {
-                if (exeFiles[i].Length > largest.Length)
-                    largest = exeFiles[i];
+                var probe = CustomGameExeScorer.ProbeExe(f.FullName);
+                var (score, _) = CustomGameExeScorer.Score(new ExeFacts(
+                    FileName: f.Name,
+                    RelativePath: f.Name,
+                    SizeBytes: f.Length,
+                    NextToUnityPlayer: hasUnityPlayer,
+                    HasGraphicsImports: probe.HasGraphicsImports,
+                    IsConsole: probe.IsConsole,
+                    FolderName: dir.Name));
+                if (score > bestScore || (score == bestScore && f.Length > best.Length))
+                {
+                    bestScore = score;
+                    best = f;
+                }
             }
 
-            return largest.FullName;
+            return best.FullName;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {

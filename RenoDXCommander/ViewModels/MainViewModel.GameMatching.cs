@@ -1,4 +1,4 @@
-﻿// MainViewModel.GameMatching.cs -- Manifest application, engine/API detection, game matching, and card overrides.
+// MainViewModel.GameMatching.cs -- Manifest application, engine/API detection, game matching, and card overrides.
 
 using System.Collections.Concurrent;
 using System.Text.Json;
@@ -381,6 +381,11 @@ public partial class MainViewModel
         // Skip WindowsApps for filesystem scanning — always access-denied
         if (XboxPaths.IsWindowsApps(installPath))
         {
+            // Trust PCGW if it lists a single definitive graphics API
+            var pcgwSingle = TryGetSinglePcgwApi(gameName);
+            if (pcgwSingle != GraphicsApiType.Unknown)
+                return pcgwSingle;
+
             // For Unreal Engine games, check if the manifest specifies a UE5+ version.
             // UE5+ defaults to DX12 on Windows — UE4 and unknown versions stay DX11.
             if (engine == EngineType.Unreal && gameName != null)
@@ -519,6 +524,11 @@ public partial class MainViewModel
             return bestDetected;
         }
 
+        // If PE scanning couldn't determine the API, trust PCGW when it lists a single API
+        var pcgwFallback = TryGetSinglePcgwApi(gameName);
+        if (pcgwFallback != GraphicsApiType.Unknown)
+            return pcgwFallback;
+
         // Last resort: infer from engine type (covers access-denied scenarios
         // like WindowsApps/Xbox Game Pass installs)
         // UE5+ games default to DX12 — UE5 uses DX12 by default on Windows.
@@ -542,6 +552,26 @@ public partial class MainViewModel
             EngineType.REEngine     => GraphicsApiType.DirectX12,
             _                       => GraphicsApiType.Unknown,
         };
+    }
+
+    /// <summary>
+    /// Returns the single graphics API reported by PCGW for <paramref name="gameName"/> when PCGW
+    /// lists exactly one API (unambiguous); returns <see cref="GraphicsApiType.Unknown"/> otherwise.
+    /// </summary>
+    private GraphicsApiType TryGetSinglePcgwApi(string? gameName)
+    {
+        if (string.IsNullOrWhiteSpace(gameName)) return GraphicsApiType.Unknown;
+        var info = _pcgwService.GetCachedApiInfo(gameName);
+        if (info == null) return GraphicsApiType.Unknown;
+
+        var apis = new List<GraphicsApiType>(2);
+        if (info.HasDirectX12) apis.Add(GraphicsApiType.DirectX12);
+        if (info.HasDirectX11) apis.Add(GraphicsApiType.DirectX11);
+        if (info.HasDirectX10) apis.Add(GraphicsApiType.DirectX10);
+        if (info.HasDirectX9)  apis.Add(GraphicsApiType.DirectX9);
+        if (info.HasVulkan)    apis.Add(GraphicsApiType.Vulkan);
+        if (info.HasOpenGL)    apis.Add(GraphicsApiType.OpenGL);
+        return apis.Count == 1 ? apis[0] : GraphicsApiType.Unknown;
     }
 
     /// <summary>

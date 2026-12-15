@@ -36,8 +36,8 @@ public partial class GameDetectionService
             {
                 try
                 {
-                    // Skip frameworks, resource packs, bundles, and optional packages
-                    if (package.IsFramework || package.IsResourcePackage || package.IsBundle)
+                    // Skip frameworks, resource packs, bundles, and optional packages (DLC / skin packs)
+                    if (package.IsFramework || package.IsResourcePackage || package.IsBundle || package.IsOptional)
                         continue;
 
                     // Only want Store-signed packages (not dev mode, not system)

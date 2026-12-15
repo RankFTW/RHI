@@ -371,13 +371,36 @@ public partial class GameDetectionService : IGameDetectionService
         CollectUEBinaries(root, 0, candidates);
         if (candidates.Count == 0) return null;
 
-        // Prefer folders that contain a Shipping exe
-        var withShipping = candidates.FirstOrDefault(c =>
-            Directory.GetFiles(c, "*Shipping.exe").Length > 0 ||
-            Directory.GetFiles(c, "*.exe").Any(f =>
-                Path.GetFileName(f).Contains("Shipping", StringComparison.OrdinalIgnoreCase)));
+        // Prefer folders that contain a Shipping exe, picking the one with the largest Shipping exe
+        // (avoids picking a small bonus-app or secondary UE utility Shipping exe over the real game).
+        static long MaxExeSize(string folder, bool shippingOnly)
+        {
+            long max = -1;
+            try
+            {
+                foreach (var f in Directory.GetFiles(folder, "*.exe"))
+                {
+                    var name = Path.GetFileName(f);
+                    if (CustomGameExeScorer.IsNeverGameExe(name)) continue;
+                    if (shippingOnly && !name.Contains("Shipping", StringComparison.OrdinalIgnoreCase)) continue;
+                    var len = new FileInfo(f).Length;
+                    if (len > max) max = len;
+                }
+            }
+            catch { }
+            return max;
+        }
 
-        return withShipping ?? candidates[0];
+        var bestShipping = candidates
+            .Select(c => (Path: c, Size: MaxExeSize(c, shippingOnly: true)))
+            .Where(x => x.Size >= 0)
+            .OrderByDescending(x => x.Size)
+            .FirstOrDefault();
+        if (bestShipping.Path != null) return bestShipping.Path;
+
+        return candidates
+            .OrderByDescending(c => MaxExeSize(c, shippingOnly: false))
+            .First();
     }
 
     private void CollectUEBinaries(string dir, int depth, List<string> results)
@@ -423,20 +446,24 @@ public partial class GameDetectionService : IGameDetectionService
     /// that can carry their own engine DLLs and exes.</summary>
     private static readonly HashSet<string> _skipFolders = new(StringComparer.OrdinalIgnoreCase)
     {
-        "artbook", "art book", "artbooks", "digitalartbook",
-        "soundtrack", "ost", "music",
+        "artbook", "art book", "artbooks", "digitalartbook", "digital artbook", "miniartbook", "artbookviewer",
+        "soundtrack", "soundtrackplayer", "ost", "music",
         "manual", "manuals", "docs", "documentation",
-        "bonus", "bonuscontent", "bonus content", "extras",
+        "bonus", "bonusapp", "bonus app", "bonuscontent", "bonus content", "extras",
         "wallpapers", "wallpaper",
     };
 
     /// <summary>True for bonus-content folder names (artbook, soundtrack, manual...) that never hold the game.</summary>
-    internal static bool IsSkippedFolderName(string name) => _skipFolders.Contains(name);
+    internal static bool IsSkippedFolderName(string name) =>
+        _skipFolders.Contains(name)
+        || name.Contains("BonusApp", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("Artbook", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("Soundtrack", StringComparison.OrdinalIgnoreCase);
 
     private bool IsSkippedFolder(string path)
     {
         var name = Path.GetFileName(path);
-        return _skipFolders.Contains(name);
+        return IsSkippedFolderName(name);
     }
 
     private string? FindFileShallow(string dir, string pattern, int maxDepth)
@@ -482,7 +509,80 @@ public partial class GameDetectionService : IGameDetectionService
 
     // ── Matching ──────────────────────────────────────────────────────────────────
 
-    private static readonly Regex s_sequelSuffixRegex = new(@"^[ivxlcdm0-9]+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex s_graphicsApiSuffixRegex = new(
+        @"^(dx\d+|d3d\d+|vulkan|vk|opengl|ogl)$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex s_numericSequelRegex = new(
+        @"^\d+$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly HashSet<string> s_romanSequels = new(StringComparer.Ordinal)
+    {
+        "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "xiii", "xiv", "xv", "xvi",
+    };
+
+    /// <summary>
+    /// True when <paramref name="suffix"/> (already normalised to lowercase a-z0-9) looks like a sequel
+    /// number ("2", "3", "ii", "iii", "iv"...) rather than a graphics API tag ("dx10", "dx11", "dx12").
+    /// </summary>
+    internal static bool IsSequelSuffix(string suffix)
+    {
+        if (string.IsNullOrEmpty(suffix)) return false;
+        if (s_graphicsApiSuffixRegex.IsMatch(suffix)) return false;
+        if (s_numericSequelRegex.IsMatch(suffix)) return true;
+        if (s_romanSequels.Contains(suffix)) return true;
+        // Also catch sequel number followed by subtitle (e.g. "2stayhuman", "iiiremastered")
+        if (char.IsDigit(suffix[0])) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// True when <paramref name="rawText"/> begins with a prefix whose normalised form equals
+    /// <paramref name="prefixNorm"/> AND ends on a word boundary (not mid-word like "kin" in "kingdom").
+    /// </summary>
+    private static bool StartsWithOnWordBoundary(string rawText, string prefixNorm)
+    {
+        if (string.IsNullOrEmpty(prefixNorm)) return false;
+        int matched = 0;
+        for (int i = 0; i < rawText.Length; i++)
+        {
+            char c = rawText[i];
+            if (c >= 128)
+            {
+                // Decompose single non-ASCII character
+                foreach (var dc in c.ToString().Normalize(NormalizationForm.FormD))
+                {
+                    if ((uint)(dc - 'A') <= 'Z' - 'A') c = (char)(dc | 0x20);
+                    else if ((uint)(dc - 'a') <= 'z' - 'a' || (uint)(dc - '0') <= '9' - '0') c = dc;
+                    else continue;
+                    if (matched < prefixNorm.Length)
+                    {
+                        if (c != prefixNorm[matched]) return false;
+                        matched++;
+                    }
+                    else
+                    {
+                        return false; // extra alphanumeric char immediately attached = mid-word
+                    }
+                }
+                if (matched == prefixNorm.Length)
+                {
+                    // Check next character in rawText is NOT alphanumeric
+                    return i + 1 >= rawText.Length || !char.IsLetterOrDigit(rawText[i + 1]);
+                }
+                continue;
+            }
+            if ((uint)(c - 'A') <= 'Z' - 'A') c = (char)(c | 0x20);
+            else if (!((uint)(c - 'a') <= 'z' - 'a' || (uint)(c - '0') <= '9' - '0')) continue;
+
+            if (c != prefixNorm[matched]) return false;
+            matched++;
+            if (matched == prefixNorm.Length)
+                return i + 1 >= rawText.Length || !char.IsLetterOrDigit(rawText[i + 1]);
+        }
+        return false;
+    }
 
     private sealed class ModMatchIndex
     {
@@ -532,18 +632,13 @@ public partial class GameDetectionService : IGameDetectionService
         var byExact = index.ByExactNorm;
         var name = NormalizeName(game.Name);
 
-        // 0. User-defined name mappings take absolute priority.
-        //    The mapping stores detectedName → wikiName (exact strings as typed).
-        //    We try both exact and normalised key comparison.
+        // 0. User-defined / manifest name mappings take absolute priority.
         if (nameMappings != null && nameMappings.Count > 0)
         {
-            // Try direct key lookup first (exact stored name)
             if (nameMappings.TryGetValue(game.Name, out var mapped) && !string.IsNullOrEmpty(mapped))
             {
                 if (byExact.TryGetValue(NormalizeName(mapped), out var byMapped)) return byMapped;
-                // Target wiki name not found in mod list — fall through to auto-match
             }
-            // Try normalised key comparison (handles minor capitalisation/spacing differences)
             foreach (var kv in nameMappings)
             {
                 if (NormalizeName(kv.Key) == name && !string.IsNullOrEmpty(kv.Value))
@@ -556,39 +651,61 @@ public partial class GameDetectionService : IGameDetectionService
         // 1. Exact normalised match — covers diacritics, punctuation, TM symbols.
         if (byExact.TryGetValue(name, out var exact)) return exact;
 
-        // 2. Game name contains the mod name — e.g. detected "Code Vein GOTY" matches wiki "Code Vein".
-        //    Pick the longest (most specific) mod name that fits inside the game name.
+        // 1b. Strip store platform / edition suffixes from detected name only (e.g. "Code Vein GOTY" → "Code Vein").
+        var strippedDetected = StoreNameSuffix.StripPlatform(game.Name) ?? game.Name;
+        strippedDetected = StoreNameSuffix.StripEdition(strippedDetected) ?? strippedDetected;
+        var strippedNorm = NormalizeName(strippedDetected);
+        if (strippedNorm.Length > 0 && strippedNorm != name && byExact.TryGetValue(strippedNorm, out var byStripped))
+        {
+            CrashReporter.Log($"[GameDetectionService.MatchGame] Non-exact match (edition-strip): '{game.Name}' → '{byStripped.Name}'");
+            return byStripped;
+        }
+
+        // 2. Game name starts with the mod name on a word boundary — e.g. "Code Vein Deluxe" → "Code Vein".
+        //    Requires length >= 5, word-boundary match, and rejects sequel suffixes ("2", "II", "III"...).
         GameMod? bestContained = null;
         int bestContainedLen = -1;
         for (int i = 0; i < entries.Length; i++)
         {
             var (mod, norm) = entries[i];
-            if (norm.Length > bestContainedLen && name.Contains(norm, StringComparison.Ordinal))
-            {
-                bestContained = mod;
-                bestContainedLen = norm.Length;
-            }
+            if (norm.Length < 5 || norm.Length <= bestContainedLen) continue;
+            if (!name.StartsWith(norm, StringComparison.Ordinal)) continue;
+            var suffix = name[norm.Length..];
+            if (IsSequelSuffix(suffix)) continue;
+            if (!StartsWithOnWordBoundary(game.Name, norm)) continue;
+            bestContained = mod;
+            bestContainedLen = norm.Length;
         }
-        if (bestContained != null) return bestContained;
-
-        // 3. Mod name contains the game name — abbreviated detected name.
-        //    Only match when game name appears at the START of the mod name (shortest non-sequel first).
-        //    Reject if the extra suffix is a sequel indicator (II, III, 2, 3…).
-        GameMod? bestPrefix = null;
-        int bestPrefixLen = int.MaxValue;
-        for (int i = 0; i < entries.Length; i++)
+        if (bestContained != null)
         {
-            var (mod, norm) = entries[i];
-            if (norm.Length >= bestPrefixLen || !norm.StartsWith(name, StringComparison.Ordinal)) continue;
-            var suffix = norm.Substring(name.Length);
-            if (suffix.Length == 0) return mod;
-            if (!s_sequelSuffixRegex.IsMatch(suffix))
+            CrashReporter.Log($"[GameDetectionService.MatchGame] Non-exact match (prefix-game): '{game.Name}' → '{bestContained.Name}'");
+            return bestContained;
+        }
+
+        // 3. Mod name starts with the game name on a word boundary — abbreviated detected name
+        //    or wiki name with API/qualifier suffix (e.g. "Control" → "Control (DX12)").
+        //    Rejects sequel suffixes ("II", "2"...) while allowing graphics API tags ("dx10", "dx11", "dx12").
+        if (name.Length >= 5)
+        {
+            GameMod? bestPrefix = null;
+            int bestPrefixLen = int.MaxValue;
+            for (int i = 0; i < entries.Length; i++)
             {
+                var (mod, norm) = entries[i];
+                if (norm.Length >= bestPrefixLen || !norm.StartsWith(name, StringComparison.Ordinal)) continue;
+                var suffix = norm[name.Length..];
+                if (suffix.Length == 0) return mod;
+                if (IsSequelSuffix(suffix)) continue;
+                if (!StartsWithOnWordBoundary(mod.Name, name)) continue;
                 bestPrefix = mod;
                 bestPrefixLen = norm.Length;
             }
+            if (bestPrefix != null)
+            {
+                CrashReporter.Log($"[GameDetectionService.MatchGame] Non-exact match (prefix-mod): '{game.Name}' → '{bestPrefix.Name}'");
+                return bestPrefix;
+            }
         }
-        if (bestPrefix != null) return bestPrefix;
 
         if (CrashReporter.VerboseLogging)
             CrashReporter.Log($"[GameDetectionService.MatchGame] No match for '{game.Name}' (norm='{name}') against {entries.Length} wiki mods");

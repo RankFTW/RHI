@@ -11,6 +11,10 @@
 - **New language: Maltese.** Pick **Malti** under **Settings › General › Language**. It downloads by itself, so you don't need an RHI update to get it. It's machine-translated, so corrections from Maltese speakers are very welcome.
 
 ### Changes
+- **Smarter game and mod detection.** RHI now picks the right game executable and Unreal Engine binaries folder more reliably, skips Steam tools/soundtracks/DLC and optional Xbox packages automatically, detects single-API games from PCGamingWiki, and uses stricter name matching so unrelated titles aren't mislinked.
+- **Safer DLSS scanning.** DLSS and Streamline scanning now caps directory traversal and skips mod/cache folders, removing the need for per-game DLSS skip lists while still finding DLLs deeper inside Unreal Engine plugin folders.
+- **Streamlined manifest (v2).** RHI now reads from a new `manifest-v2.json` with automatic trademark/punctuation-insensitive matching and built-in fallback notes, while leaving the legacy `manifest.json` untouched for older RHI versions.
+
 #### Translations
 - **Russian translation** brought up to date (thanks to evstouq).
 - **French translation** brought up to date, with clearer wording in many places (thanks to Ilithy).

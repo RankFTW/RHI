@@ -574,18 +574,7 @@
     "Phoenix Point",
     "Ghost Song"
   ],
-  "dlssSkipGames": [
-    "Dragon Age Inquisition",
-    "Gothic II: Gold Classic",
-    "Outward",
-    "Outward Definitive Edition",
-    "Pathologic 2",
-    "Ryubing",
-    "Solasta: Crown of the Magister",
-    "Stardew Valley",
-    "Terraria",
-    "Tunguska: The Visitation - Final Cut"
-  ],
+  "dlssSkipGames": [],
   "pdUpscalerGames": {
     "Resident Evil 2": "REFramework",
     "Resident Evil 3": "REFramework",

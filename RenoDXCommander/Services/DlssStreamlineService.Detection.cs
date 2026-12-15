@@ -63,7 +63,8 @@ public partial class DlssStreamlineService
         {
             // Walk the directory tree manually to handle access-denied subdirectories gracefully.
             // This is critical for WindowsApps and other restricted folders.
-            SearchDirectory(searchRoot, result);
+            int visitedDirs = 0;
+            SearchDirectory(searchRoot, result, ref visitedDirs);
         }
         catch (Exception ex)
         {
@@ -363,12 +364,16 @@ public partial class DlssStreamlineService
     /// Non-DLL asset/redist/cache directories that never contain a game's DLSS or Streamline DLLs.
     /// Deliberately excludes "Content" (Xbox/Game Pass root) and "Data" (some games put binaries inside).
     /// </summary>
+    private const int MaxVisitedDirs = 1500;
+
     private static readonly HashSet<string> SkipAssetFolderNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "Paks", "Textures", "Audio", "Sounds", "Sound", "Movies", "Videos", "Video",
         "Cinematics", "Cutscenes", "Localization", "Localizations", "Screenshots",
         "Logs", "Log", "ShaderCache", "Shaders", "reshade-shaders", "SaveGames",
         "Saves", "Saved", ".git", "_CommonRedist", "DirectX", "VCRedist", "DotNet", "Redist",
+        "Mods", "Workshop", "Cache", "Caches", "Temp", "Backup", "Backups",
+        "StreamingAssets", "__Installer", "Installers", "Support",
     };
 
     private static bool AllTargetsFound(DlssDetectionResult r) =>
@@ -381,10 +386,12 @@ public partial class DlssStreamlineService
     /// Skips DLSS DLLs in directories containing OptiScaler.ini (those are
     /// OptiScaler's copies, not the game's originals).
     /// </summary>
-    private void SearchDirectory(string directory, DlssDetectionResult result, int depth = 0)
+    private void SearchDirectory(string directory, DlssDetectionResult result, ref int visitedDirs, int depth = 0)
     {
-        // Guard against circular symlinks, excessively deep directory trees, or already finding every DLL
-        if (depth > 8 || directory.Length > 300 || AllTargetsFound(result)) return;
+        // Guard against circular symlinks, excessively deep/wide directory trees, or already finding every DLL.
+        // Depth 10 covers deep UE Engine\Plugins\Runtime\Nvidia\StreamlineCore\Binaries\ThirdParty\Win64 layouts;
+        // MaxVisitedDirs prevents massive asset/mod trees from ever stalling a scan.
+        if (depth > 10 || directory.Length > 300 || AllTargetsFound(result) || ++visitedDirs > MaxVisitedDirs) return;
 
         bool hasOptiScalerIni = File.Exists(Path.Combine(directory, "OptiScaler.ini"));
 
@@ -478,8 +485,8 @@ public partial class DlssStreamlineService
                 var dirName = Path.GetFileName(subDir);
                 if (SkipAssetFolderNames.Contains(dirName)) continue;
                 if (IsModOwnedFolder(subDir)) continue; // a mod's own bundled copies, not the game's
-                SearchDirectory(subDir, result, depth + 1);
-                if (AllTargetsFound(result)) return;
+                SearchDirectory(subDir, result, ref visitedDirs, depth + 1);
+                if (AllTargetsFound(result) || visitedDirs > MaxVisitedDirs) return;
             }
         }
         catch (UnauthorizedAccessException) { /* inaccessible subfolder; skip (runs for every game on every scan, too noisy to log) */ }
