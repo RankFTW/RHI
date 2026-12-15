@@ -19,6 +19,7 @@ public sealed partial class MainWindow
     private const double GridTileExtra = 42;   // the name under the cover, and the gap to the next row
 
     private ResizeGrip? _sideListGrip;
+    private Border? _pageGamesBox;             // SpotlightListPosition.Page: card frame hosting _sidebar inside BlockPanel
     private bool _shelfIsGrid;                 // the shape _shelf was built in
     private bool _shelfEventsHooked;
     private int _sideColumns;                  // the columns shown now (fewer than saved in a narrow window)
@@ -26,6 +27,11 @@ public sealed partial class MainWindow
     /// <summary>Spotlight with the games list on the left or right of the page.</summary>
     private bool SideList => _spotlightOn && ViewModel.Settings.SpotlightListAtSide;
     private bool SideListRight => ViewModel.Settings.SpotlightListPosition == SpotlightListPosition.Right;
+    /// <summary>Spotlight with the games list as a movable, resizable box inside the game page.</summary>
+    private bool PageList => _spotlightOn && ViewModel.Settings.SpotlightListInPage;
+    /// <summary>Spotlight with the games list rendered as a vertical cover grid (side panel or page box).</summary>
+    private bool GridList => _spotlightOn && ViewModel.Settings.SpotlightListUsesGrid;
+    internal Border? PageGamesBox => _pageGamesBox;
     private double CoverSlot => TileWidth + TileMargin;
 
     private string ShelfPanelXaml() => _shelfIsGrid
@@ -83,8 +89,69 @@ public sealed partial class MainWindow
         ShowTabsSidebar(); // the paddings
     }
 
+    /// <summary>Moves <c>_sidebar</c> back out of <c>_pageGamesBox</c> into <c>GameViewPanel</c> when leaving Page mode.</summary>
+    private void DetachSidebarFromPageBox()
+    {
+        if (_sidebar == null) return;
+        if (_pageGamesBox != null && ReferenceEquals(_pageGamesBox.Child, _sidebar))
+        {
+            _pageGamesBox.Child = null;
+            if (!GameViewPanel.Children.Contains(_sidebar))
+                GameViewPanel.Children.Insert(0, _sidebar);
+            _sidebar.ClearValue(FrameworkElement.WidthProperty);
+            _sidebar.ClearValue(FrameworkElement.HorizontalAlignmentProperty);
+            _sidebar.ClearValue(FrameworkElement.VerticalAlignmentProperty);
+        }
+    }
+
+    private void ArrangePageList()
+    {
+        if (_sidebar == null || _contentColumn == null) return;
+        if (_pageGamesBox == null)
+        {
+            _pageGamesBox = new Border
+            {
+                CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(1),
+                Background = TabsTheme.B(TabsTheme.PanelBg),
+                BorderBrush = TabsTheme.B(TabsTheme.CardBorder),
+            };
+        }
+
+        if (GameViewPanel.Children.Contains(_sidebar))
+            GameViewPanel.Children.Remove(_sidebar);
+        if (!ReferenceEquals(_pageGamesBox.Child, _sidebar))
+            _pageGamesBox.Child = _sidebar;
+
+        var gv = GameViewPanel;
+        if (gv.RowDefinitions.Count == 2)
+        {
+            gv.RowDefinitions[0].Height = GridLength.Auto;
+            gv.RowDefinitions[1].Height = new GridLength(1, GridUnitType.Star);
+        }
+        Grid.SetRow(_contentColumn, 0); Grid.SetRowSpan(_contentColumn, 2);
+        Grid.SetColumn(_contentColumn, 0); Grid.SetColumnSpan(_contentColumn, 2);
+
+        _sidebar.BorderThickness = new Thickness(0);
+        _sidebar.Width = double.NaN;
+        _sidebar.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _sidebar.VerticalAlignment = VerticalAlignment.Stretch;
+
+        ArrangeStackedHeader();
+        PlaceCollectionsHost();
+        if (_shelf != null)
+        {
+            Grid.SetRow(_shelf, 3);
+            _shelf.Padding = new Thickness(10, 4, 10, 10);
+        }
+        if (_coverGrip != null) _coverGrip.Visibility = Visibility.Collapsed;
+        if (_sideListGrip != null) _sideListGrip.Visibility = Visibility.Collapsed;
+        ApplyGameListWidth();
+    }
+
     private void ArrangeSideList()
     {
+        DetachSidebarFromPageBox();
         int listCol = SideListRight ? 1 : 0;
         Grid.SetRow(_sidebar, 0); Grid.SetRowSpan(_sidebar, 2); Grid.SetColumn(_sidebar, listCol); Grid.SetColumnSpan(_sidebar, 1);
         Grid.SetRow(_contentColumn, 0); Grid.SetRowSpan(_contentColumn, 2); Grid.SetColumn(_contentColumn, 1 - listCol); Grid.SetColumnSpan(_contentColumn, 1);
@@ -214,6 +281,7 @@ public sealed partial class MainWindow
             (L("Below the game page"), SpotlightListPosition.Bottom),
             (L("Left of the game page"), SpotlightListPosition.Left),
             (L("Right of the game page"), SpotlightListPosition.Right),
+            (L("On the page (movable)"), SpotlightListPosition.Page),
         }, v => v == settings.SpotlightListPosition, SetListPosition);
         if (SideList)
             Choice(L("Game page"), new[]

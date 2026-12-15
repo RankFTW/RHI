@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -42,14 +43,46 @@ public sealed partial class MainWindow
             style.Setters.Add(new Setter(Control.CornerRadiusProperty, new CornerRadius(10)));
             style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(12)));
 
-            _filtersFlyoutHost = new Border { MaxWidth = 590 };
-            var content = _chipsRow.Child;
-            _chipsRow.Child = null; // an element can only have one parent
-            _filtersFlyoutHost.Child = content;
+            bool alwaysVisible = ViewModel.Settings.SpotlightFiltersAlwaysVisible;
+            var stack = new StackPanel { Spacing = 8 };
+
+            if (!alwaysVisible)
+            {
+                _filtersFlyoutHost = new Border { MaxWidth = 590 };
+                var content = _chipsRow.Child;
+                _chipsRow.Child = null; // an element can only have one parent
+                _filtersFlyoutHost.Child = content;
+                stack.Children.Add(_filtersFlyoutHost);
+
+                stack.Children.Add(new Border
+                {
+                    Height = 1,
+                    Background = TabsTheme.B(TabsTheme.CardBorder),
+                    Margin = new Thickness(0, 2, 0, 0),
+                });
+            }
+            else
+            {
+                _filtersFlyoutHost = null;
+            }
+
+            var pinCheck = new CheckBox
+            {
+                Content = L("Always show filters"),
+                IsChecked = alwaysVisible,
+                FontSize = 12,
+                MinWidth = 0,
+                MinHeight = 0,
+                Padding = new Thickness(6, 0, 0, 0),
+                Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+            };
+            pinCheck.Checked += (_, _) => SetSpotlightFiltersAlwaysVisible(true);
+            pinCheck.Unchecked += (_, _) => SetSpotlightFiltersAlwaysVisible(false);
+            stack.Children.Add(pinCheck);
 
             _filtersFlyout = new Flyout
             {
-                Content = _filtersFlyoutHost,
+                Content = stack,
                 FlyoutPresenterStyle = style,
                 // Opens towards the page: above the button when the strip is at the bottom
                 Placement = ViewModel.Settings.SpotlightShelfAtBottom ? FlyoutPlacementMode.Top : FlyoutPlacementMode.Bottom,
@@ -62,6 +95,17 @@ public sealed partial class MainWindow
             CrashReporter.Log($"[MainWindow.ShowFiltersFlyout] Failed — {ex.Message}");
             ReturnFilterChips();
         }
+    }
+
+    private void SetSpotlightFiltersAlwaysVisible(bool on)
+    {
+        if (ViewModel.Settings.SpotlightFiltersAlwaysVisible == on) return;
+        ViewModel.Settings.SpotlightFiltersAlwaysVisible = on;
+        ViewModel.SaveSettingsPublic();
+        CrashReporter.Log($"[MainWindow.SpotlightFilters] Always show filters: {(on ? "on" : "off")}");
+        if (_filtersFlyout?.IsOpen == true) _filtersFlyout.Hide();
+        ReturnFilterChips();
+        RefreshTabsChrome();
     }
 
     /// <summary>Puts the chips back in their XAML row (after the flyout closes).</summary>

@@ -236,7 +236,7 @@ internal sealed partial class DetailLayoutHost
     private void ShowBlock(string key, bool show)
     {
         CancelMove();
-        if (key == SpotlightPageLayout.Hero) return; // it has the Launch button
+        if (key is SpotlightPageLayout.Hero or SpotlightPageLayout.Games) return; // Hero has Launch; Games list is toggled via its cog
         var before = EditStateNow();
         if (SpotlightPageLayout.IsCard(key)) SetCard(key, show);
         else
@@ -293,7 +293,7 @@ internal sealed partial class DetailLayoutHost
             var cover = MakeCover(key);
             _covers[key] = cover;
             // The tile sections have no frame of their own: a little room round them, inside the gap to the next one
-            double room = key == SpotlightPageLayout.Hero || SpotlightPageLayout.IsCard(key) ? 0 : 7;
+            double room = key is SpotlightPageLayout.Hero or SpotlightPageLayout.Games || SpotlightPageLayout.IsCard(key) ? 0 : 7;
             parts.Add((cover, () => panel.PlaceOf(key) is { } r ? new Rect(r.X - room, r.Y - room, r.Width + room * 2, r.Height + room * 2) : none));
             if (key == SpotlightPageLayout.Hero || SpotlightPageLayout.Scrolling.Contains(key))
                 grips.Add((MakeHeightGrip(panel, key), () => panel.PlaceOf(key) is { } r ? new Rect(r.X + 16, Math.Max(0, r.Bottom - 7), Math.Max(0, r.Width - 32), 14) : none));
@@ -354,7 +354,7 @@ internal sealed partial class DetailLayoutHost
                 Foreground = TabsTheme.B(TabsTheme.TextPrimary),
             },
         });
-        if (key != SpotlightPageLayout.Hero)
+        if (key is not (SpotlightPageLayout.Hero or SpotlightPageLayout.Games))
         {
             var hide = TabsTheme.MakeIconButton(TabsTheme.GlyphClose, TabsTheme.IconButton, 10);
             hide.Width = hide.Height = hide.MinHeight = 28;

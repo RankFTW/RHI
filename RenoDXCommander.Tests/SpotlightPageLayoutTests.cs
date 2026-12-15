@@ -379,4 +379,16 @@ public class SpotlightPageLayoutTests
         Assert.Equal(-1, SpotlightBlockMath.Next(places, from, -1, 0));
         Assert.Equal(-1, SpotlightBlockMath.Next(places, from, 0, -1));
     }
+
+    [Fact]
+    public void Games_CannotBeHiddenViaSavedText_AndRoundTripsWhenPlaced()
+    {
+        var layout = SpotlightPageLayout.Parse("blocks=Hero:0+96;Games:0+24;Installed:24+72;Tune:24+72|hidden=Games,Hero,Tune");
+        Assert.DoesNotContain(SpotlightPageLayout.Games, layout.Hidden);
+        Assert.DoesNotContain(SpotlightPageLayout.Hero, layout.Hidden);
+        Assert.Contains(SpotlightPageLayout.Tune, layout.Hidden);
+
+        var reparsed = SpotlightPageLayout.Parse(layout.ToString());
+        Assert.Equal((0, 24), (reparsed.Find(SpotlightPageLayout.Games).X, reparsed.Find(SpotlightPageLayout.Games).W));
+    }
 }

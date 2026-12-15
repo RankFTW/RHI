@@ -1,7 +1,7 @@
 namespace RenoDXCommander.Services;
 
 /// <summary>Where Spotlight's games list sits around the game page (saved by name).</summary>
-public enum SpotlightListPosition { Top, Bottom, Left, Right }
+public enum SpotlightListPosition { Top, Bottom, Left, Right, Page }
 
 /// <summary>Where the game page sits in the space beside a games list on the left or right (saved by name).</summary>
 public enum SpotlightPageAlign { Center, Left, Right }

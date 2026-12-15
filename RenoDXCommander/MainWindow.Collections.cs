@@ -69,7 +69,7 @@ public sealed partial class MainWindow
         try
         {
             var listGrid = _searchRow?.Parent as Grid;
-            bool besideFilters = _spotlightOn && !SideList && _countsGrid != null;
+            bool besideFilters = _spotlightOn && !GridList && _countsGrid != null;
             Panel target = besideFilters ? _countsGrid! : _searchRowStack;
             if (VisualTreeHelper.GetParent(_collectionsHost) is Panel current && !ReferenceEquals(current, target))
                 current.Children.Remove(_collectionsHost);

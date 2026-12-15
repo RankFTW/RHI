@@ -5781,5 +5781,11 @@
   "Paste your personal API key from Nexus Mods (at the bottom of the API Keys page). Premium accounts download RenoDX and Luma mods directly inside RHI; free accounts jump straight to the file download page.": "Paste yer personal API key frae Nexus Mods (at the bottom o the API Keys page). Premium accoonts download RenoDX an Luma mods richt inside RHI; free accoonts jump stracht tae the file download page.",
   "Paste your personal API key...": "Paste yer personal API key...",
   "Please enter an API key.": "Please pit in an API key.",
-  "Validating API key...": "Checkin API key..."
+  "Validating API key...": "Checkin API key...",
+  "On the page (movable)": "On the page (movable)",
+  "Always show filters": "Aye shaw filters",
+  "Compact view": "Compact view",
+  "Switch back to compact summary tiles and use the slide-out panel for component buttons.": "Switch back tae compact summary tiles an uise the slide-oot panel for component buttons.",
+  "Show buttons on page": "Shaw buttons on page",
+  "Show the full component cards with Install, Info and Settings buttons directly on the page instead of the slide-out panel.": "Shaw the fu component cairds wi Install, Info an Settings buttons richt on the page insteid o the slide-oot panel."
 }

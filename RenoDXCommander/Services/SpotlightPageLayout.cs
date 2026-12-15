@@ -25,16 +25,16 @@ public enum SpotlightDrop
 /// </summary>
 public sealed class SpotlightPageLayout
 {
-    public const string Hero = "Hero", Installed = "Installed", Tune = "Tune";
+    public const string Hero = "Hero", Games = "Games", Installed = "Installed", Tune = "Tune";
     public const string TimeToBeat = "TimeToBeat", Screenshots = "Screenshots", Achievements = "Achievements";
     public const string Activity = "PlayActivity", News = "GameNews", Notes = "GameNotes", Changes = "RecentChanges", About = "AboutGame";
     /// <summary>Every section. A new one is added here, and gets a place by itself in saved layouts.</summary>
-    public static readonly string[] Keys = { Hero, Installed, Tune, TimeToBeat, Activity, Screenshots, News, Notes, Changes, About, Achievements };
-    private static readonly string[] DefaultPage = { Hero, Installed, Tune };
+    public static readonly string[] Keys = { Hero, Games, Installed, Tune, TimeToBeat, Activity, Screenshots, News, Notes, Changes, About, Achievements };
+    private static readonly string[] DefaultPage = { Hero, Games, Installed, Tune };
     /// <summary>The sections whose content scrolls, so they can have a height of their own.</summary>
-    public static readonly string[] Scrolling = { Activity, Screenshots, News, Notes, Changes, About, Achievements };
+    public static readonly string[] Scrolling = { Games, Activity, Screenshots, News, Notes, Changes, About, Achievements };
     /// <summary>Those that can be very long: without a height of their own they use the space that's left. The first ones come first.</summary>
-    public static readonly string[] Long = { Achievements, News, Changes, Notes };
+    public static readonly string[] Long = { Games, Achievements, News, Changes, Notes };
     public const double MinHeight = 140, MaxHeight = 1600;
     /// <summary>The page's own width when it's set by dragging (its padding included).</summary>
     public const double MinPageWidth = 700, MaxPageWidth = 5000;
@@ -113,7 +113,7 @@ public sealed class SpotlightPageLayout
                 var (text, number) = Pair(one);
                 if (Known(text) is { } key && Scrolling.Contains(key) && Number(number) is { } height) Heights[key] = Math.Clamp(height, MinHeight, MaxHeight);
             }
-            else if (name == "hidden" && Known(one) is { } key && key != Hero && !IsCard(key)) Hidden.Add(key);
+            else if (name == "hidden" && Known(one) is { } key && key != Hero && key != Games && !IsCard(key)) Hidden.Add(key);
     }
 
     /// <summary>Sections without a place: nothing saved = the default page, else one that's newer than the saved layout.</summary>
@@ -121,14 +121,15 @@ public sealed class SpotlightPageLayout
     {
         bool none = Blocks.Count == 0;
         foreach (var key in Keys.Where(k => Blocks.All(b => b.Key != k)).ToList())
-            if (none) Blocks.Add(new Block { Key = key, X = IsCard(key) ? Units - CardUnits : 0, W = IsCard(key) ? CardUnits : Units - CardUnits });
+            if (none && key == Games) Blocks.Add(new Block { Key = key }); // placed only when Games list is on the page
+            else if (none) Blocks.Add(new Block { Key = key, X = IsCard(key) ? Units - CardUnits : 0, W = IsCard(key) ? CardUnits : Units - CardUnits });
             else if (key == Hero) Blocks.Insert(0, new Block { Key = key, X = 0, W = Units });
             else Blocks.Add(new Block { Key = key }); // Show gives it a place
     }
 
     public override string ToString()
     {
-        var parts = new List<string> { "blocks=" + string.Join(";", Blocks.Select(b => $"{b.Key}:{b.X}+{b.W}")) };
+        var parts = new List<string> { "blocks=" + string.Join(";", Blocks.Where(b => b.Key != Games || b.W > 0).Select(b => $"{b.Key}:{b.X}+{b.W}")) };
         if (Heights.Count > 0) parts.Add("height=" + string.Join(",", Heights.OrderBy(h => h.Key, StringComparer.Ordinal).Select(h => h.Key + ":" + h.Value.ToString("0.#", CultureInfo.InvariantCulture))));
         if (Hidden.Count > 0) parts.Add("hidden=" + string.Join(",", Hidden.OrderBy(k => k, StringComparer.Ordinal)));
         return string.Join("|", parts);

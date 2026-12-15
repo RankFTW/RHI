@@ -65,6 +65,7 @@ internal sealed partial class DetailLayoutHost
     private static string BlockTitle(string key) => key switch
     {
         SpotlightPageLayout.Hero => L("Banner"),
+        SpotlightPageLayout.Games => L("Games list"),
         SpotlightPageLayout.Installed => L("What's installed"),
         SpotlightPageLayout.Tune => L("Tune this game"),
         _ => CardTitle(key),
@@ -72,14 +73,18 @@ internal sealed partial class DetailLayoutHost
 
     private FrameworkElement? BlockRoot(string key) =>
         key == SpotlightPageLayout.Hero ? _hero
+        : key == SpotlightPageLayout.Games ? _window.PageGamesBox
         : _tileBlocks.TryGetValue(key, out var tile) ? tile
         : _spotCards.TryGetValue(key, out var card) ? card.Root : null;
 
-    private bool BlockShown(string key) => !PageLayout.Hidden.Contains(key) && BlockRoot(key) != null;
+    private bool BlockShown(string key) =>
+        key == SpotlightPageLayout.Games
+            ? (_window.ViewModel.Settings.SpotlightListInPage && _window.PageGamesBox != null)
+            : (!PageLayout.Hidden.Contains(key) && BlockRoot(key) != null);
 
     /// <summary>
     /// How wide the page may get, in its own units: what the user dragged it to, else all the room when there are
-    /// cards on it, else 1600.
+    /// cards (or the movable games list) on it, else 1600.
     /// </summary>
     internal double PageMax
     {
@@ -88,7 +93,9 @@ internal sealed partial class DetailLayoutHost
             if (!IsSpotlight) return PageMaxWidth;
             if (_window.ViewModel.Settings.SpotlightPageWidth is > 0 and var width)
                 return Math.Clamp(width, SpotlightPageLayout.MinPageWidth, SpotlightPageLayout.MaxPageWidth);
-            return SpotlightPageLayout.Keys.Any(k => SpotlightPageLayout.IsCard(k) && BlockShown(k)) ? SpotlightPageLayout.MaxPageWidth : PageMaxWidth;
+            return (_window.ViewModel.Settings.SpotlightListInPage
+                    || SpotlightPageLayout.Keys.Any(k => SpotlightPageLayout.IsCard(k) && BlockShown(k)))
+                ? SpotlightPageLayout.MaxPageWidth : PageMaxWidth;
         }
     }
 
@@ -127,7 +134,7 @@ internal sealed partial class DetailLayoutHost
         var items = SpotlightPageLayout.Keys.Where(BlockShown).Select(key => new BlockPanel.Item(key, BlockRoot(key)!,
             layout.Heights.TryGetValue(key, out var height) ? height : 0,
             Grows: key == ScreenshotsKey ? (shotsFill ? SpotlightPageLayout.Keys.Length : 0) : Array.IndexOf(SpotlightPageLayout.Long, key) + 1,
-            Stretch: key == SpotlightPageLayout.Hero || SpotlightPageLayout.IsCard(key))).ToList();
+            Stretch: key is SpotlightPageLayout.Hero or SpotlightPageLayout.Games || SpotlightPageLayout.IsCard(key))).ToList();
 
         // Called at every step of a window resize or a drag: only when something moved
         var shown = layout + "|" + string.Join(";", items.Select(i => $"{i.Key}.{i.Root.GetHashCode()}.{i.Grows}"));

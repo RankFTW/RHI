@@ -195,7 +195,7 @@ public sealed partial class MainWindow
     /// <summary>Spotlight: makes the search row and the Filters / chips / counts group share the strip's width.</summary>
     private void FitSpotlightStrip()
     {
-        if (!_spotlightOn || SideList || _searchRow == null || _countsRow == null || _countsGrid == null || _searchRowStack == null
+        if (!_spotlightOn || GridList || _searchRow == null || _countsRow == null || _countsGrid == null || _searchRowStack == null
             || _searchRow.Parent is not Grid listGrid) return;
         try
         {

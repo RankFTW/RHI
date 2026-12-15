@@ -504,8 +504,13 @@ public sealed partial class MainWindow
         Brush panel = plain ? new SolidColorBrush(Microsoft.UI.Colors.Transparent) : TabsTheme.B(TabsTheme.PanelBg);
         if (_sidebar != null)
         {
-            _sidebar.Background = panel;
+            _sidebar.Background = PageList ? new SolidColorBrush(Microsoft.UI.Colors.Transparent) : panel;
             _sidebar.BorderBrush = TabsTheme.B(TabsTheme.CardBorder);
+        }
+        if (_pageGamesBox != null)
+        {
+            _pageGamesBox.Background = panel;
+            _pageGamesBox.BorderBrush = plain ? new SolidColorBrush(Microsoft.UI.Colors.Transparent) : TabsTheme.B(TabsTheme.CardBorder);
         }
         // Game list rows: mockup selection (#1A2336 with an accent ring) and hover (#151C29).
         // Read by list items when they're created, so rows already shown pick it up as they refresh.
@@ -545,8 +550,9 @@ public sealed partial class MainWindow
         ToolTipService.SetToolTip(_filtersBtn, extra > 0
             ? L("Filters ({0} on): engine and mod filters, and your saved searches", extra)
             : L("Filters: engine and mod filters, and your saved searches"));
-        // Spotlight shows the chips in a flyout instead (MainWindow.SpotlightFilters.cs)
-        _chipsRow.Visibility = _filtersOpen && !_spotlightOn ? Visibility.Visible : Visibility.Collapsed;
+        // Spotlight shows the chips in a flyout unless "Always show filters" is ticked (MainWindow.SpotlightFilters.cs)
+        bool showChips = _spotlightOn ? ViewModel.Settings.SpotlightFiltersAlwaysVisible : _filtersOpen;
+        _chipsRow.Visibility = showChips ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Filter icon + "Filters"; Spotlight shows the icon only (and the count when filters are on).</summary>
