@@ -644,7 +644,7 @@ public partial class SettingsViewModel : ObservableObject
             catch { RecentLaunches = new(); }
         }
         // Nexus Mods (dev-unlocked only — stored but never logged)
-        if (s.TryGetValue("NexusApiKey",    out var nakVal)) NexusApiKey    = nakVal ?? "";
+        if (s.TryGetValue("NexusApiKey",    out var nakVal)) NexusApiKey    = SecretProtector.Unprotect(nakVal);
         if (s.TryGetValue("NexusIsPremium", out var nipVal)) NexusIsPremium = nipVal == "true";
         if (s.TryGetValue("NexusUsername",  out var nunVal)) NexusUsername  = nunVal ?? "";
 
@@ -891,10 +891,10 @@ public partial class SettingsViewModel : ObservableObject
         s["RecentGamesMenu"] = RecentGamesMenu ? "true" : "false";
         s["StartWithWindows"] = StartWithWindows ? "true" : "false";
         if (RecentLaunches.Count > 0) s["RecentLaunches"] = System.Text.Json.JsonSerializer.Serialize(RecentLaunches);
-        // Nexus Mods — key stored as-is (local settings.json, not transmitted anywhere)
-        if (!string.IsNullOrEmpty(NexusApiKey))    s["NexusApiKey"]    = NexusApiKey;
-        if (NexusIsPremium)                        s["NexusIsPremium"] = "true";
-        if (!string.IsNullOrEmpty(NexusUsername))  s["NexusUsername"]  = NexusUsername;
+        // Nexus Mods — key encrypted at rest via Windows DPAPI (CurrentUser scope); removed on Disconnect
+        if (!string.IsNullOrEmpty(NexusApiKey))    s["NexusApiKey"]    = SecretProtector.Protect(NexusApiKey); else s.Remove("NexusApiKey");
+        if (NexusIsPremium)                        s["NexusIsPremium"] = "true";                                else s.Remove("NexusIsPremium");
+        if (!string.IsNullOrEmpty(NexusUsername))  s["NexusUsername"]  = NexusUsername;                         else s.Remove("NexusUsername");
 
         // GitHub OAuth token — never logged
         if (!string.IsNullOrEmpty(GitHubOAuthToken)) s["GitHubOAuthToken"] = GitHubOAuthToken; else s.Remove("GitHubOAuthToken");

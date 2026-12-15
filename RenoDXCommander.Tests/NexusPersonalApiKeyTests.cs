@@ -79,4 +79,50 @@ public class NexusPersonalApiKeyTests
         Assert.Equal("https://cf-files.nexusmods.com/file.zip", uri);
         Assert.EndsWith("/games/farcry3/mods/99/files/1001/download_link.json", handler.LastUri!.AbsolutePath);
     }
+
+    [Fact]
+    public void SecretProtector_RoundTripsDpapiAndHandlesLegacyPlaintext()
+    {
+        var protectedVal = SecretProtector.Protect("my-personal-nexus-key-123");
+        Assert.StartsWith(SecretProtector.Prefix, protectedVal);
+        Assert.DoesNotContain("my-personal-nexus-key-123", protectedVal);
+        Assert.Equal("my-personal-nexus-key-123", SecretProtector.Unprotect(protectedVal));
+
+        // Legacy plain-text values pass through unchanged until next save
+        Assert.Equal("legacy-plain-key", SecretProtector.Unprotect("legacy-plain-key"));
+        Assert.Equal("", SecretProtector.Unprotect("dpapi:not-valid-base64!!!"));
+    }
+
+    [Fact]
+    public void SettingsViewModel_EncryptsNexusKeyAndRemovesOnDisconnect()
+    {
+        var vm = new SettingsViewModel
+        {
+            NexusApiKey = "my-secret-nexus-key",
+            NexusIsPremium = true,
+            NexusUsername = "RankFTW",
+        };
+        var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        vm.SaveSettingsToDict(dict);
+
+        Assert.True(dict.TryGetValue("NexusApiKey", out var saved));
+        Assert.StartsWith(SecretProtector.Prefix, saved);
+        Assert.DoesNotContain("my-secret-nexus-key", saved);
+
+        // Reload decrypts back to original key
+        var reloaded = new SettingsViewModel();
+        reloaded.LoadSettingsFromDict(dict);
+        Assert.Equal("my-secret-nexus-key", reloaded.NexusApiKey);
+        Assert.True(reloaded.NexusIsPremium);
+        Assert.Equal("RankFTW", reloaded.NexusUsername);
+
+        // Disconnect clears all 3 keys from the persisted dictionary
+        reloaded.NexusApiKey = "";
+        reloaded.NexusIsPremium = false;
+        reloaded.NexusUsername = "";
+        reloaded.SaveSettingsToDict(dict);
+        Assert.False(dict.ContainsKey("NexusApiKey"));
+        Assert.False(dict.ContainsKey("NexusIsPremium"));
+        Assert.False(dict.ContainsKey("NexusUsername"));
+    }
 }
