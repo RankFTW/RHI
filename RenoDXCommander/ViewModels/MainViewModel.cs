@@ -54,7 +54,7 @@ public partial class MainViewModel : ObservableObject
     private readonly SeenWikiModsService _seenWikiModsService;
     private readonly SeenUltraPlusModsService _seenUltraPlusModsService;
     private readonly SeenLumaModsService _seenLumaModsService;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     /// <summary>
     /// Task that tracks the background shader pack download/extraction.
     /// Awaited before the post-init shader sync so packs are available.
@@ -854,7 +854,7 @@ public partial class MainViewModel : ObservableObject
         INexusUpdateService nexusUpdateService,
         IDlssStreamlineService dlssStreamlineService,
         DlssPresetService dlssPresetService,
-        GitHubETagCache etagCache,
+        IGitHubReleaseClient releases,
         SeenWikiModsService seenWikiModsService,
         SeenUltraPlusModsService seenUltraPlusModsService,
         SeenLumaModsService seenLumaModsService,
@@ -912,7 +912,7 @@ public partial class MainViewModel : ObservableObject
         _seenWikiModsService = seenWikiModsService;
         _seenUltraPlusModsService = seenUltraPlusModsService;
         _seenLumaModsService = seenLumaModsService;
-        _etagCache = etagCache;
+        _releases = releases;
         _renoDxDbService = renoDxDbService;
         // Wire up SettingsChanged so property changes trigger a full save
         _settingsViewModel.SettingsChanged = () => SaveNameMappings();

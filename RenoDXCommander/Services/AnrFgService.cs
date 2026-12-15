@@ -25,21 +25,21 @@ public class AnrFgService
     private const string UserIniRelPath = @"dlssg\nr_fg.ini";
 
     private readonly HttpClient _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly string _stagingDir;
     private readonly string _versionFile;
     private readonly SemaphoreSlim _stagingLock = new(1, 1);
 
-    public AnrFgService(HttpClient http, GitHubETagCache etagCache)
-        : this(http, etagCache,
+    public AnrFgService(HttpClient http, IGitHubReleaseClient releases)
+        : this(http, releases,
             RhiPaths.Combine("anr-fg"))
     { }
 
     /// <summary>Tests: use a throwaway staging folder. (DI only uses the public constructor.)</summary>
-    internal AnrFgService(HttpClient http, GitHubETagCache etagCache, string stagingDir)
+    internal AnrFgService(HttpClient http, IGitHubReleaseClient releases, string stagingDir)
     {
         _http = http;
-        _etagCache = etagCache;
+        _releases = releases;
         _stagingDir = stagingDir;
         _versionFile = Path.Combine(_stagingDir, "version.txt");
     }
@@ -177,36 +177,21 @@ public class AnrFgService
     /// <summary>Tag, add-on zip URL and name, and the checksum file's URL (null when the release has none).</summary>
     private async Task<(string tag, string zipUrl, string zipName, string? sumsUrl)?> FetchLatestReleaseAsync()
     {
-        try
-        {
-            var json = await _etagCache.GetWithETagAsync(_http, GitHubApiUrl).ConfigureAwait(false);
-            if (json == null) return null;
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
-            if (string.IsNullOrEmpty(tag) || !root.TryGetProperty("assets", out var assets)) return null;
+        var release = await _releases.GetReleaseAsync(GitHubApiUrl).ConfigureAwait(false);
+        if (release == null) return null;
+        var tag = release.Tag;
+        if (string.IsNullOrEmpty(tag)) return null;
 
-            string? zipUrl = null, zipName = null, sumsUrl = null;
-            foreach (var asset in assets.EnumerateArray())
-            {
-                var name = asset.TryGetProperty("name", out var n) ? n.GetString() : null;
-                var url = asset.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                if (name == null || url == null) continue;
-                if (name.EndsWith(AddonAssetSuffix, StringComparison.OrdinalIgnoreCase)) { zipUrl = url; zipName = name; }
-                else if (name.Equals(ChecksumAssetName, StringComparison.OrdinalIgnoreCase)) sumsUrl = url;
-            }
-            if (zipUrl == null || zipName == null)
-            {
-                CrashReporter.Log($"[AnrFgService.FetchLatestRelease] {tag} has no *{AddonAssetSuffix} asset");
-                return null;
-            }
-            return (tag, zipUrl, zipName, sumsUrl);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        // The last matching asset wins, as before.
+        var zip = release.Assets.LastOrDefault(a => a.Name.EndsWith(AddonAssetSuffix, StringComparison.OrdinalIgnoreCase));
+        var sums = release.Assets.LastOrDefault(a => !a.Name.EndsWith(AddonAssetSuffix, StringComparison.OrdinalIgnoreCase)
+            && a.Name.Equals(ChecksumAssetName, StringComparison.OrdinalIgnoreCase));
+        if (zip == null)
         {
-            CrashReporter.Log($"[AnrFgService.FetchLatestRelease] {ex.Message}");
+            CrashReporter.Log($"[AnrFgService.FetchLatestRelease] {tag} has no *{AddonAssetSuffix} asset");
             return null;
         }
+        return (tag, zip.Url, zip.Name, sums?.Url);
     }
 
     /// <summary>

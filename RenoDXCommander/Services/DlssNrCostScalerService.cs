@@ -34,15 +34,15 @@ public class DlssNrCostScalerService
 
     private readonly HttpClient     _http;
     private readonly ICrashReporter _crashReporter;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly string         _stagingDir;
     private readonly string         _versionFile;
 
-    public DlssNrCostScalerService(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
+    public DlssNrCostScalerService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releases)
     {
         _http          = http;
         _crashReporter = crashReporter;
-        _etagCache     = etagCache;
+        _releases     = releases;
         _stagingDir    = RhiPaths.Combine("dlssnr-cost-scaler");
         _versionFile   = Path.Combine(_stagingDir, "version.txt");
     }
@@ -214,27 +214,14 @@ public class DlssNrCostScalerService
     {
         try
         {
-            string? json;
             // An ETag request always returns current data.
-            json = await _etagCache.GetWithETagAsync(_http, GitHubApiUrl).ConfigureAwait(false);
-            if (json == null) return (null, null);
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
+            var release = await _releases.GetReleaseAsync(GitHubApiUrl).ConfigureAwait(false);
+            if (release == null) return (null, null);
 
-            var tag = root.TryGetProperty("tag_name", out var tagProp) ? tagProp.GetString() : null;
+            var tag = release.Tag;
             if (string.IsNullOrEmpty(tag)) return (null, null);
 
-            if (!root.TryGetProperty("assets", out var assets)) return (null, null);
-            foreach (var asset in assets.EnumerateArray())
-            {
-                var assetName = asset.TryGetProperty("name", out var np) ? np.GetString() : null;
-                if (assetName?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) == true)
-                {
-                    var url = asset.TryGetProperty("browser_download_url", out var up) ? up.GetString() : null;
-                    return (tag, url);
-                }
-            }
-            return (tag, null);
+            return (tag, release.FindAsset(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))?.Url);
         }
         catch (Exception ex)
         {

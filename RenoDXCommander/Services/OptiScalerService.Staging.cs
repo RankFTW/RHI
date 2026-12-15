@@ -26,51 +26,22 @@ public partial class OptiScalerService
             progress?.Report((L("Checking OptiScaler release..."), 5));
 
             // ── 2. Fetch latest release metadata from GitHub API ─────────────────
-            string? json;
-            try
+            var release = await _releases.GetReleaseAsync(GitHubReleasesApi).ConfigureAwait(false);
+            if (release == null)
             {
-                json = await _etagCache.GetWithETagAsync(_http, GitHubReleasesApi).ConfigureAwait(false);
-                if (json == null)
-                {
-                    CrashReporter.Log($"[OptiScalerService.EnsureStagingAsync] GitHub API returned error");
-                    return;
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.EnsureStagingAsync] GitHub API request failed — {ex.Message}");
+                CrashReporter.Log($"[OptiScalerService.EnsureStagingAsync] GitHub API returned error");
                 return;
             }
 
             // ── 3. Parse release — find the .7z asset and tag ────────────────────
-            string? tagName = null;
+            string? tagName = release.Tag.Length > 0 ? release.Tag : null;
             string? assetName = null;
             string? downloadUrl = null;
-            try
+            var sevenZ = release.FindAsset(a => a.Name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase));
+            if (sevenZ != null)
             {
-                using var doc = JsonDocument.Parse(json);
-
-                if (doc.RootElement.TryGetProperty("tag_name", out var tagEl))
-                    tagName = tagEl.GetString();
-
-                if (doc.RootElement.TryGetProperty("assets", out var assets))
-                {
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        var name = asset.GetProperty("name").GetString() ?? "";
-                        if (name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase))
-                        {
-                            assetName = name;
-                            downloadUrl = asset.GetProperty("browser_download_url").GetString();
-                            break;
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.EnsureStagingAsync] Failed to parse GitHub response — {ex.Message}");
-                return;
+                assetName = sevenZ.Name;
+                downloadUrl = sevenZ.Url;
             }
 
             if (assetName == null || downloadUrl == null)
@@ -324,35 +295,15 @@ public partial class OptiScalerService
         try
         {
             // ── 1. Fetch latest release tag from GitHub API ──────────────────
-            string? json;
-            try
+            var release = await _releases.GetReleaseAsync(GitHubReleasesApi).ConfigureAwait(false);
+            if (release == null)
             {
-                json = await _etagCache.GetWithETagAsync(_http, GitHubReleasesApi).ConfigureAwait(false);
-                if (json == null)
-                {
-                    CrashReporter.Log($"[OptiScalerService.CheckForUpdateAsync] GitHub API returned error");
-                    return;
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.CheckForUpdateAsync] GitHub API request failed — {ex.Message}");
+                CrashReporter.Log($"[OptiScalerService.CheckForUpdateAsync] GitHub API returned error");
                 return;
             }
 
             // ── 2. Extract tag_name from the response ────────────────────────
-            string? remoteTag = null;
-            try
-            {
-                using var doc = JsonDocument.Parse(json);
-                if (doc.RootElement.TryGetProperty("tag_name", out var tagEl))
-                    remoteTag = tagEl.GetString();
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.CheckForUpdateAsync] Failed to parse GitHub response — {ex.Message}");
-                return;
-            }
+            string? remoteTag = release.Tag.Length > 0 ? release.Tag : null;
 
             if (string.IsNullOrEmpty(remoteTag))
             {
@@ -424,54 +375,22 @@ public partial class OptiScalerService
             progress?.Report((L("Checking OptiPatcher release..."), 0));
 
             // ── 1. Fetch rolling release metadata from GitHub API ────────────
-            string? json;
-            try
+            var release = await _releases.GetReleaseAsync(OptiPatcherReleasesApi).ConfigureAwait(false);
+            if (release == null)
             {
-                json = await _etagCache.GetWithETagAsync(_http, OptiPatcherReleasesApi).ConfigureAwait(false);
-                if (json == null)
-                {
-                    CrashReporter.Log($"[OptiScalerService.EnsureOptiPatcherStagingAsync] GitHub API returned error");
-                    return;
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.EnsureOptiPatcherStagingAsync] GitHub API request failed — {ex.Message}");
+                CrashReporter.Log($"[OptiScalerService.EnsureOptiPatcherStagingAsync] GitHub API returned error");
                 return;
             }
 
             // ── 2. Parse release — extract version from body and find .asi asset ─
             string? version = null;
             string? downloadUrl = null;
-            try
-            {
-                using var doc = JsonDocument.Parse(json);
 
-                // Extract version from body text: "Build commit: abc1234" (short commit hash)
-                if (doc.RootElement.TryGetProperty("body", out var bodyEl))
-                {
-                    var body = bodyEl.GetString() ?? "";
-                    version = ParseOptiPatcherCommit(body) ?? version;
-                }
+            // Extract version from body text: "Build commit: abc1234" (short commit hash)
+            if (release.Body != null)
+                version = ParseOptiPatcherCommit(release.Body) ?? version;
 
-                if (doc.RootElement.TryGetProperty("assets", out var assets))
-                {
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        var name = asset.GetProperty("name").GetString() ?? "";
-                        if (name.Equals(OptiPatcherFileName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            downloadUrl = asset.GetProperty("browser_download_url").GetString();
-                            break;
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.EnsureOptiPatcherStagingAsync] Failed to parse GitHub response — {ex.Message}");
-                return;
-            }
+            downloadUrl = release.AssetNamed(OptiPatcherFileName)?.Url;
 
             if (downloadUrl == null)
             {
@@ -611,37 +530,16 @@ public partial class OptiScalerService
     {
         try
         {
-            string? json;
-            try
+            var release = await _releases.GetReleaseAsync(OptiPatcherReleasesApi).ConfigureAwait(false);
+            if (release == null)
             {
-                json = await _etagCache.GetWithETagAsync(_http, OptiPatcherReleasesApi).ConfigureAwait(false);
-                if (json == null)
-                {
-                    CrashReporter.Log($"[OptiScalerService.CheckOptiPatcherUpdateAsync] GitHub API returned error");
-                    return false;
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.CheckOptiPatcherUpdateAsync] GitHub API request failed — {ex.Message}");
+                CrashReporter.Log($"[OptiScalerService.CheckOptiPatcherUpdateAsync] GitHub API returned error");
                 return false;
             }
 
             string? remoteVersion = null;
-            try
-            {
-                using var doc = JsonDocument.Parse(json);
-                if (doc.RootElement.TryGetProperty("body", out var bodyEl))
-                {
-                    var body = bodyEl.GetString() ?? "";
-                    remoteVersion = ParseOptiPatcherCommit(body);
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.CheckOptiPatcherUpdateAsync] Failed to parse GitHub response — {ex.Message}");
-                return false;
-            }
+            if (release.Body != null)
+                remoteVersion = ParseOptiPatcherCommit(release.Body);
 
             if (string.IsNullOrEmpty(remoteVersion))
             {
@@ -857,15 +755,8 @@ public partial class OptiScalerService
             progress?.Report((L("Checking OptiScaler Nightly release..."), 5));
             // When an update is known, invalidate the ETag so we get a fresh response
             // instead of a 304 that would return the old tagName.
-            if (HasUpdateNightly) _etagCache.Invalidate(NightlyReleasesApi);
-            string? json;
-            try { json = await _etagCache.GetWithETagAsync(_http, NightlyReleasesApi).ConfigureAwait(false); }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.EnsureNightlyStagingAsync] API request failed — {ex.Message}");
-                return;
-            }
-            if (json == null)
+            var releases = await _releases.GetReleasesAsync(NightlyReleasesApi, forceRefresh: HasUpdateNightly).ConfigureAwait(false);
+            if (releases == null)
             {
                 CrashReporter.Log("[OptiScalerService.EnsureNightlyStagingAsync] ETag hit — staging is current");
                 progress?.Report((L("OptiScaler Nightly up to date"), 100));
@@ -873,38 +764,21 @@ public partial class OptiScalerService
             }
 
             string? tagName = null, assetName = null, downloadUrl = null;
-            try
+            if (releases.Count == 0)
             {
-                using var doc = JsonDocument.Parse(json);
-                var root = doc.RootElement;
-                JsonElement firstRelease;
-                if (root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0)
-                    firstRelease = root[0];
-                else
-                {
-                    CrashReporter.Log("[OptiScalerService.EnsureNightlyStagingAsync] No releases found");
-                    return;
-                }
-
-                if (firstRelease.TryGetProperty("tag_name", out var tagEl))
-                    tagName = tagEl.GetString()?.Replace("nightly-", "") ?? tagEl.GetString();
-
-                if (firstRelease.TryGetProperty("assets", out var assets))
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        var name = asset.GetProperty("name").GetString() ?? "";
-                        if (name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase))
-                        {
-                            assetName = name;
-                            downloadUrl = asset.GetProperty("browser_download_url").GetString();
-                            break;
-                        }
-                    }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.EnsureNightlyStagingAsync] Parse failed — {ex.Message}");
+                CrashReporter.Log("[OptiScalerService.EnsureNightlyStagingAsync] No releases found");
                 return;
+            }
+            var firstRelease = releases[0];
+
+            if (firstRelease.Tag.Length > 0)
+                tagName = firstRelease.Tag.Replace("nightly-", "");
+
+            var sevenZ = firstRelease.FindAsset(a => a.Name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase));
+            if (sevenZ != null)
+            {
+                assetName = sevenZ.Name;
+                downloadUrl = sevenZ.Url;
             }
 
             if (tagName == null || assetName == null || downloadUrl == null)
@@ -1007,15 +881,16 @@ public partial class OptiScalerService
     {
         try
         {
-            string? json;
-            try { json = await _etagCache.GetWithETagAsync(_http, NightlyReleasesApi).ConfigureAwait(false); }
-            catch { return; }
-            if (json == null) return;
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            if (root.ValueKind != JsonValueKind.Array || root.GetArrayLength() == 0) return;
-            var tagEl = root[0].GetProperty("tag_name").GetString();
-            var remoteTag = tagEl?.Replace("nightly-", "") ?? tagEl;
+            var releases = await _releases.GetReleasesAsync(NightlyReleasesApi).ConfigureAwait(false);
+            if (releases == null) return;
+            if (releases.Count == 0) return;
+            var tagEl = releases[0].Tag;
+            if (tagEl.Length == 0)
+            {
+                CrashReporter.Log("[OptiScalerService.CheckForNightlyUpdateAsync] Failed — the newest nightly release has no tag");
+                return;
+            }
+            var remoteTag = tagEl.Replace("nightly-", "");
             HasUpdateNightly = !string.Equals(StagedVersionNightly, remoteTag, StringComparison.Ordinal);
             CrashReporter.Log($"[OptiScalerService.CheckForNightlyUpdateAsync] Local={StagedVersionNightly}, Remote={remoteTag}, HasUpdate={HasUpdateNightly}");
         }
@@ -1057,17 +932,8 @@ public partial class OptiScalerService
     {
         try
         {
-            string? json;
-            try { json = await _etagCache.GetWithETagAsync(_http, NightlyReleasesApi).ConfigureAwait(false); }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.FetchAvailableNightlyBuildsAsync] API request failed — {ex.Message}");
-                // Fall back to cached list on disk
-                TryLoadAvailableBuildsCache();
-                return;
-            }
-
-            if (json == null)
+            var releases = await _releases.GetReleasesAsync(NightlyReleasesApi).ConfigureAwait(false);
+            if (releases == null)
             {
                 CrashReporter.Log("[OptiScalerService.FetchAvailableNightlyBuildsAsync] ETag hit — using cached list");
                 if (_availableNightlyBuilds.Count == 0) TryLoadAvailableBuildsCache();
@@ -1075,33 +941,16 @@ public partial class OptiScalerService
             }
 
             var builds = new List<string>();
-            try
+            foreach (var release in releases)
             {
-                using var doc = JsonDocument.Parse(json);
-                var root = doc.RootElement;
-                if (root.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var release in root.EnumerateArray())
-                    {
-                        if (release.TryGetProperty("tag_name", out var tagEl))
-                        {
-                            var tag = tagEl.GetString() ?? "";
-                            // Strip "nightly-" prefix → date string e.g. "20261008"
-                            var date = tag.StartsWith("nightly-", StringComparison.OrdinalIgnoreCase)
-                                ? tag.Substring("nightly-".Length)
-                                : tag;
-                            if (date.Length == 8 && date.All(char.IsDigit))
-                                builds.Add(date);
-                        }
-                        if (builds.Count >= 30) break;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.FetchAvailableNightlyBuildsAsync] Parse failed — {ex.Message}");
-                TryLoadAvailableBuildsCache();
-                return;
+                var tag = release.Tag;
+                // Strip "nightly-" prefix → date string e.g. "20261008"
+                var date = tag.StartsWith("nightly-", StringComparison.OrdinalIgnoreCase)
+                    ? tag.Substring("nightly-".Length)
+                    : tag;
+                if (date.Length == 8 && date.All(char.IsDigit))
+                    builds.Add(date);
+                if (builds.Count >= 30) break;
             }
 
             _availableNightlyBuilds.Clear();
@@ -1278,16 +1127,11 @@ public partial class OptiScalerService
             progress?.Report((L("Checking OptiScaler Nightly {0}...", buildDate), 5));
 
             // Fetch the releases list to find the download URL for this specific build
-            string? json;
-            try { json = await _etagCache.GetWithETagAsync(_http, NightlyReleasesApi).ConfigureAwait(false); }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.EnsureNightlyBuildStagingAsync] API request failed — {ex.Message}");
-                return;
-            }
-            if (json == null)
+            var releases = await _releases.GetReleasesAsync(NightlyReleasesApi).ConfigureAwait(false);
+            if (releases == null)
             {
                 // ETag hit — re-fetch without cache for specific build lookup
+                string json;
                 try
                 {
                     using var resp = await _http.GetAsync(NightlyReleasesApi).ConfigureAwait(false);
@@ -1298,44 +1142,29 @@ public partial class OptiScalerService
                     CrashReporter.Log($"[OptiScalerService.EnsureNightlyBuildStagingAsync] Forced fetch failed — {ex.Message}");
                     return;
                 }
-            }
-
-            string? assetName = null, downloadUrl = null;
-            try
-            {
-                using var doc = JsonDocument.Parse(json);
-                var root = doc.RootElement;
-                if (root.ValueKind != JsonValueKind.Array)
+                releases = GitHubReleaseClient.ParseReleases(json);
+                if (releases == null)
                 {
                     CrashReporter.Log("[OptiScalerService.EnsureNightlyBuildStagingAsync] Unexpected API response format");
                     return;
                 }
-                foreach (var release in root.EnumerateArray())
-                {
-                    if (!release.TryGetProperty("tag_name", out var tagEl)) continue;
-                    var tag = tagEl.GetString() ?? "";
-                    var date = tag.StartsWith("nightly-", StringComparison.OrdinalIgnoreCase)
-                        ? tag.Substring("nightly-".Length) : tag;
-                    if (!date.Equals(buildDate, StringComparison.Ordinal)) continue;
-
-                    if (release.TryGetProperty("assets", out var assets))
-                        foreach (var asset in assets.EnumerateArray())
-                        {
-                            var name = asset.GetProperty("name").GetString() ?? "";
-                            if (name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase))
-                            {
-                                assetName = name;
-                                downloadUrl = asset.GetProperty("browser_download_url").GetString();
-                                break;
-                            }
-                        }
-                    break;
-                }
             }
-            catch (Exception ex)
+
+            string? assetName = null, downloadUrl = null;
+            foreach (var release in releases)
             {
-                CrashReporter.Log($"[OptiScalerService.EnsureNightlyBuildStagingAsync] Parse failed — {ex.Message}");
-                return;
+                var tag = release.Tag;
+                var date = tag.StartsWith("nightly-", StringComparison.OrdinalIgnoreCase)
+                    ? tag.Substring("nightly-".Length) : tag;
+                if (!date.Equals(buildDate, StringComparison.Ordinal)) continue;
+
+                var sevenZ = release.FindAsset(a => a.Name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase));
+                if (sevenZ != null)
+                {
+                    assetName = sevenZ.Name;
+                    downloadUrl = sevenZ.Url;
+                }
+                break;
             }
 
             // The list only has the newest 30 nightlies: an older pinned build (Control's 20261004)
@@ -1346,29 +1175,22 @@ public partial class OptiScalerService
                 {
                     var tagUrl = NightlyReleasesApi[..NightlyReleasesApi.IndexOf("/releases", StringComparison.Ordinal)]
                         + $"/releases/tags/nightly-{buildDate}";
-                    var tagJson = await _etagCache.GetWithETagAsync(_http, tagUrl).ConfigureAwait(false);
-                    if (tagJson == null)
+                    var tagRelease = await _releases.GetReleaseAsync(tagUrl).ConfigureAwait(false);
+                    if (tagRelease == null)
                     {
                         using var resp = await _http.GetAsync(tagUrl).ConfigureAwait(false);
-                        tagJson = resp.IsSuccessStatusCode ? await resp.Content.ReadAsStringAsync().ConfigureAwait(false) : null;
+                        var tagJson = resp.IsSuccessStatusCode ? await resp.Content.ReadAsStringAsync().ConfigureAwait(false) : null;
+                        if (tagJson != null) tagRelease = GitHubReleaseClient.ParseRelease(tagJson);
                     }
-                    if (tagJson != null)
+                    var tagAsset = tagRelease?.FindAsset(a => a.Name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase));
+                    if (tagAsset != null)
                     {
-                        using var tagDoc = JsonDocument.Parse(tagJson);
-                        if (tagDoc.RootElement.ValueKind == JsonValueKind.Object
-                            && tagDoc.RootElement.TryGetProperty("assets", out var tagAssets))
-                            foreach (var asset in tagAssets.EnumerateArray())
-                            {
-                                var name = asset.GetProperty("name").GetString() ?? "";
-                                if (!name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase)) continue;
-                                assetName = name;
-                                downloadUrl = asset.GetProperty("browser_download_url").GetString();
-                                break;
-                            }
+                        assetName = tagAsset.Name;
+                        downloadUrl = tagAsset.Url;
                     }
                     CrashReporter.Log($"[OptiScalerService.EnsureNightlyBuildStagingAsync] Build {buildDate} not in the newest 30; by tag: {(downloadUrl != null ? "found" : "not found")}");
                 }
-                catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException or InvalidOperationException or KeyNotFoundException)
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
                 {
                     CrashReporter.Log($"[OptiScalerService.EnsureNightlyBuildStagingAsync] Lookup by tag failed for {buildDate} — {ex.Message}");
                 }
@@ -1540,66 +1362,42 @@ public partial class OptiScalerService
             }
 
             progress?.Report((L("Checking OptiScaler DLSS NR release..."), 5));
-            string? json;
-            try { json = await _etagCache.GetWithETagAsync(_http, DlssNrReleasesApi).ConfigureAwait(false); }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.EnsureDlssNrStagingAsync] API request failed — {ex.Message}");
-                return;
-            }
-            if (json == null)
+            var releases = await _releases.GetReleasesAsync(DlssNrReleasesApi).ConfigureAwait(false);
+            if (releases == null)
             {
                 CrashReporter.Log("[OptiScalerService.EnsureDlssNrStagingAsync] API returned null");
                 return;
             }
 
             string? tagName = null, assetName = null, downloadUrl = null;
-            try
+
+            // Releases list — take first (newest)
+            if (releases.Count == 0)
             {
-                using var doc = JsonDocument.Parse(json);
-                var root = doc.RootElement;
-
-                // Releases list — take first (newest)
-                JsonElement firstRelease;
-                if (root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0)
-                    firstRelease = root[0];
-                else if (root.ValueKind == JsonValueKind.Object)
-                    firstRelease = root; // single release object
-                else
-                {
-                    CrashReporter.Log("[OptiScalerService.EnsureDlssNrStagingAsync] No releases found");
-                    return;
-                }
-
-                if (firstRelease.TryGetProperty("tag_name", out var tagEl))
-                {
-                    var raw = tagEl.GetString() ?? "";
-                    // Strip leading "v" — "v0.7.7" → "0.7.7"
-                    tagName = raw.TrimStart('v');
-                }
-
-                // Pick the OptiScaler build: prefer the "-rtx40-mfg" zip (the pinned-release path does too),
-                // else any zip with "OptiScaler" in the name. Upstream also ships unrelated zips in the same
-                // release (e.g. "display-filter-v0.9.0-preview.zip", listed first since v0.10.0), so never
-                // fall back to an arbitrary zip: it would be downloaded (~1 GB) and rejected on every launch.
-                if (firstRelease.TryGetProperty("assets", out var assets))
-                {
-                    int bestScore = 0;
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        var name = asset.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                        var url  = asset.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                        if (url == null || !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
-                        int score = name.EndsWith("-rtx40-mfg.zip", StringComparison.OrdinalIgnoreCase) ? 2
-                                  : name.Contains("OptiScaler", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
-                        if (score > bestScore) { bestScore = score; assetName = name; downloadUrl = url; }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.EnsureDlssNrStagingAsync] Parse failed — {ex.Message}");
+                CrashReporter.Log("[OptiScalerService.EnsureDlssNrStagingAsync] No releases found");
                 return;
+            }
+            var firstRelease = releases[0];
+
+            if (firstRelease.Tag.Length > 0)
+            {
+                // Strip leading "v" — "v0.7.7" → "0.7.7"
+                tagName = firstRelease.Tag.TrimStart('v');
+            }
+
+            // Pick the OptiScaler build: prefer the "-rtx40-mfg" zip (the pinned-release path does too),
+            // else any zip with "OptiScaler" in the name. Upstream also ships unrelated zips in the same
+            // release (e.g. "display-filter-v0.9.0-preview.zip", listed first since v0.10.0), so never
+            // fall back to an arbitrary zip: it would be downloaded (~1 GB) and rejected on every launch.
+            int bestScore = 0;
+            foreach (var asset in firstRelease.Assets)
+            {
+                var name = asset.Name;
+                var url  = asset.Url;
+                if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
+                int score = name.EndsWith("-rtx40-mfg.zip", StringComparison.OrdinalIgnoreCase) ? 2
+                          : name.Contains("OptiScaler", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+                if (score > bestScore) { bestScore = score; assetName = name; downloadUrl = url; }
             }
 
             if (assetName == null || downloadUrl == null)
@@ -1731,19 +1529,12 @@ public partial class OptiScalerService
     {
         try
         {
-            string? json;
-            try { json = await _etagCache.GetWithETagAsync(_http, DlssNrReleasesApi).ConfigureAwait(false); }
-            catch { return; }
-            if (json == null) return;
-
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
+            var releases = await _releases.GetReleasesAsync(DlssNrReleasesApi).ConfigureAwait(false);
+            if (releases == null) return;
 
             string? remoteTag = null;
-            if (root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0)
-                remoteTag = root[0].TryGetProperty("tag_name", out var t) ? t.GetString()?.TrimStart('v') : null;
-            else if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("tag_name", out var t2))
-                remoteTag = t2.GetString()?.TrimStart('v');
+            if (releases.Count > 0)
+                remoteTag = releases[0].Tag.Length > 0 ? releases[0].Tag.TrimStart('v') : null;
 
             HasUpdateDlssNr = !string.Equals(StagedVersionDlssNr, remoteTag, StringComparison.Ordinal)
                 && !PulledReleases.Holds("OptiScaler (DLSS NR)", StagedVersionDlssNr, remoteTag);
@@ -1787,52 +1578,24 @@ public partial class OptiScalerService
             }
 
             progress?.Report((L("Checking OptiScaler F5 DLSSNR release..."), 5));
-            string? json;
-            try { json = await _etagCache.GetWithETagAsync(_http, F5ReleasesApi).ConfigureAwait(false); }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.EnsureF5StagingAsync] API request failed — {ex.Message}");
-                return;
-            }
-            if (json == null)
+            var release = await _releases.GetReleaseAsync(F5ReleasesApi).ConfigureAwait(false);
+            if (release == null)
             {
                 CrashReporter.Log("[OptiScalerService.EnsureF5StagingAsync] API returned null");
                 return;
             }
 
             string? tagName = null, assetName = null, downloadUrl = null;
-            try
-            {
-                using var doc = System.Text.Json.JsonDocument.Parse(json);
-                var root = doc.RootElement;
-                // /releases/latest returns a single object
-                if (root.TryGetProperty("tag_name", out var t)) tagName = t.GetString()?.TrimStart('v');
-                if (root.TryGetProperty("assets", out var assets))
-                {
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        var name = asset.TryGetProperty("name", out var n) ? n.GetString() : null;
-                        var url  = asset.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                        // Pick the main OptiScaler zip. Upstream has used both
-                        // "OptiScaler-DLSSNR-F5-*.zip" and "v0.1.37-Optiscaler-F5.zip", so match on
-                        // "OptiScaler" in the name and skip optional companion zips
-                        // like Optional-Vendor-Neutral-DLSS5-Forwarder.zip.
-                        if (name != null
-                            && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-                            && name.Contains("OptiScaler", StringComparison.OrdinalIgnoreCase)
-                            && !name.StartsWith("Optional", StringComparison.OrdinalIgnoreCase)
-                            && url != null)
-                        {
-                            assetName = name; downloadUrl = url; break;
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[OptiScalerService.EnsureF5StagingAsync] Parse failed — {ex.Message}");
-                return;
-            }
+            // /releases/latest returns a single object
+            if (release.Tag.Length > 0) tagName = release.Tag.TrimStart('v');
+            // Pick the main OptiScaler zip. Upstream has used both
+            // "OptiScaler-DLSSNR-F5-*.zip" and "v0.1.37-Optiscaler-F5.zip", so match on
+            // "OptiScaler" in the name and skip optional companion zips
+            // like Optional-Vendor-Neutral-DLSS5-Forwarder.zip.
+            var zip = release.FindAsset(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                && a.Name.Contains("OptiScaler", StringComparison.OrdinalIgnoreCase)
+                && !a.Name.StartsWith("Optional", StringComparison.OrdinalIgnoreCase));
+            if (zip != null) { assetName = zip.Name; downloadUrl = zip.Url; }
 
             if (assetName == null || downloadUrl == null)
             {
@@ -1947,15 +1710,12 @@ public partial class OptiScalerService
     {
         try
         {
-            string? json;
-            try { json = await _etagCache.GetWithETagAsync(_http, F5ReleasesApi).ConfigureAwait(false); }
-            catch { return; }
-            if (json == null) return;
+            var release = await _releases.GetReleaseAsync(F5ReleasesApi).ConfigureAwait(false);
+            if (release == null) return;
 
             string? remoteTag = null;
-            using var doc = System.Text.Json.JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("tag_name", out var t))
-                remoteTag = t.GetString()?.TrimStart('v');
+            if (release.Tag.Length > 0)
+                remoteTag = release.Tag.TrimStart('v');
 
             HasUpdateF5 = !string.Equals(StagedVersionF5, remoteTag, StringComparison.Ordinal)
                 && !PulledReleases.Holds("OptiScaler (F5 DLSSNR)", StagedVersionF5, remoteTag);

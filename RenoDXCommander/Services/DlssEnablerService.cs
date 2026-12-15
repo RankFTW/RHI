@@ -23,7 +23,7 @@ public class DlssEnablerService
     private static readonly string GitHubApiUrl = "https://api.github.com/repos/RankFTW/rhi-repo/releases?per_page=100";
 
     private readonly HttpClient _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly ICrashReporter _crashReporter;
     private readonly IGameNameService _gameNameService;
     private readonly IOptiScalerService _optiScalerService;
@@ -35,10 +35,10 @@ public class DlssEnablerService
         HttpClient http,
         ICrashReporter crashReporter,
         IGameNameService gameNameService,
-        IOptiScalerService optiScalerService, GitHubETagCache etagCache)
+        IOptiScalerService optiScalerService, IGitHubReleaseClient releases)
     {
         _http = http;
-        _etagCache = etagCache;
+        _releases = releases;
         _crashReporter = crashReporter;
         _gameNameService = gameNameService;
         _optiScalerService = optiScalerService;
@@ -489,45 +489,30 @@ public class DlssEnablerService
     {
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, GitHubApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var releases = await _releases.GetReleasesAsync(GitHubApiUrl).ConfigureAwait(false);
+            if (releases == null)
             {
                 _crashReporter.Log($"[DlssEnablerService] GitHub API request failed");
                 return (null, null);
             }
-            using var doc = JsonDocument.Parse(json);
 
             // Find the latest release with the DLSS-Enabler- tag prefix
             // Collect all matching DLSS-Enabler releases, then pick the highest version
             var candidates = new List<(string version, string downloadUrl, Version parsed)>();
 
-            foreach (var release in doc.RootElement.EnumerateArray())
+            foreach (var release in releases)
             {
-                if (!release.TryGetProperty("tag_name", out var tagEl)) continue;
-                var tag = tagEl.GetString();
-                if (tag == null || !tag.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                var tag = release.Tag;
+                if (!tag.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase)) continue;
 
                 var version = tag.Substring(TagPrefix.Length);
 
                 // Find the zip asset download URL (asset named DLSS-Enabler-*.zip or version.dll)
-                string? downloadUrl = null;
-                if (release.TryGetProperty("assets", out var assets))
-                {
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        var assetName = asset.TryGetProperty("name", out var nameEl) ? nameEl.GetString() : null;
-                        if (assetName == null) continue;
-                        // Accept zip archives named with the tag prefix OR direct version.dll
-                        bool isZip = assetName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-                                  && assetName.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
-                        bool isDirect = string.Equals(assetName, StagedFileName, StringComparison.OrdinalIgnoreCase);
-                        if ((isZip || isDirect) && asset.TryGetProperty("browser_download_url", out var urlEl))
-                        {
-                            downloadUrl = urlEl.GetString();
-                            break;
-                        }
-                    }
-                }
+                // Accept zip archives named with the tag prefix OR direct version.dll
+                string? downloadUrl = release.FindAsset(a =>
+                    (a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                        && a.Name.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase))
+                    || string.Equals(a.Name, StagedFileName, StringComparison.OrdinalIgnoreCase))?.Url;
 
                 if (string.IsNullOrEmpty(downloadUrl)) continue;
 

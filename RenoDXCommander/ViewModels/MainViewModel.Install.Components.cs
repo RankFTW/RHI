@@ -633,33 +633,22 @@ public partial class MainViewModel
         if (ApplyUlDevOverride()) return;
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, UltraLimiterReleasesApiUrl).ConfigureAwait(false);
-            if (json == null) return;
+            var release = await _releases.GetReleaseAsync(UltraLimiterReleasesApiUrl).ConfigureAwait(false);
+            if (release == null) return;
 
-            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            if (release.Tag.Length > 0)
+                _latestUlVersion = release.Tag;
 
-            if (doc.RootElement.TryGetProperty("tag_name", out var tagEl))
-                _latestUlVersion = tagEl.GetString();
-
-            if (doc.RootElement.TryGetProperty("body", out var bodyEl))
-                _latestUlReleaseBody = bodyEl.GetString();
+            _latestUlReleaseBody = release.Body;
 
             var targetFileName = GetUlFileName(is32Bit);
-            if (doc.RootElement.TryGetProperty("assets", out var assets))
+            var ulAsset = release.AssetNamed(targetFileName);
+            if (ulAsset != null)
             {
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    if (asset.TryGetProperty("name", out var name) &&
-                        name.GetString()?.Equals(targetFileName, StringComparison.OrdinalIgnoreCase) == true &&
-                        asset.TryGetProperty("browser_download_url", out var urlEl))
-                    {
-                        if (is32Bit)
-                            _latestUlDownloadUrl32 = urlEl.GetString();
-                        else
-                            _latestUlDownloadUrl = urlEl.GetString();
-                        break;
-                    }
-                }
+                if (is32Bit)
+                    _latestUlDownloadUrl32 = ulAsset.Url;
+                else
+                    _latestUlDownloadUrl = ulAsset.Url;
             }
         }
         catch (Exception ex)
@@ -857,52 +846,39 @@ public partial class MainViewModel
     {
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, EffectiveDcReleasesApiUrl).ConfigureAwait(false);
-            if (json == null) return;
+            var release = await _releases.GetReleaseAsync(EffectiveDcReleasesApiUrl).ConfigureAwait(false);
+            if (release == null) return;
 
-            using var doc = System.Text.Json.JsonDocument.Parse(json);
-
-            if (doc.RootElement.TryGetProperty("tag_name", out var tagEl))
+            if (release.Tag.Length > 0)
             {
-                var tag = tagEl.GetString();
+                var tag = release.Tag;
                 // DC uses a fixed "latest_build" tag — extract real version from release body
-                if (tag == "latest_build" && doc.RootElement.TryGetProperty("body", out var bodyEl))
+                if (tag == "latest_build")
                 {
-                    var body = bodyEl.GetString() ?? "";
+                    var body = release.Body ?? "";
                     _latestDcReleaseBody = body;
                     var versionMatch = System.Text.RegularExpressions.Regex.Match(
                         body, @"\*{0,2}Version in binaries\*{0,2}:\s*([\d.]+)");
                     if (versionMatch.Success)
                         _latestDcVersion = versionMatch.Groups[1].Value;
-                    else if (doc.RootElement.TryGetProperty("name", out var nameEl))
-                        _latestDcVersion = nameEl.GetString();
                     else
-                        _latestDcVersion = tag;
+                        _latestDcVersion = release.Name;
                 }
                 else
                 {
                     _latestDcVersion = tag;
-                    if (doc.RootElement.TryGetProperty("body", out var bodyEl2))
-                        _latestDcReleaseBody = bodyEl2.GetString();
+                    _latestDcReleaseBody = release.Body;
                 }
             }
 
             var targetFileName = GetDcFileName(is32Bit);
-            if (doc.RootElement.TryGetProperty("assets", out var assets))
+            var dcAsset = release.AssetNamed(targetFileName);
+            if (dcAsset != null)
             {
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    if (asset.TryGetProperty("name", out var name) &&
-                        name.GetString()?.Equals(targetFileName, StringComparison.OrdinalIgnoreCase) == true &&
-                        asset.TryGetProperty("browser_download_url", out var urlEl))
-                    {
-                        if (is32Bit)
-                            _latestDcDownloadUrl32 = urlEl.GetString();
-                        else
-                            _latestDcDownloadUrl = urlEl.GetString();
-                        break;
-                    }
-                }
+                if (is32Bit)
+                    _latestDcDownloadUrl32 = dcAsset.Url;
+                else
+                    _latestDcDownloadUrl = dcAsset.Url;
             }
         }
         catch (Exception ex)

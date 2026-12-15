@@ -218,7 +218,7 @@ public sealed partial class MainWindow
             }
             if (OsReleaseService.SourceFor(variant) is not { } src) return null;
             if (force)
-                App.Services.GetRequiredService<GitHubETagCache>().Invalidate($"https://api.github.com/repos/{src.Repo}/releases?per_page=30");
+                App.Services.GetRequiredService<IGitHubReleaseClient>().Invalidate($"https://api.github.com/repos/{src.Repo}/releases?per_page=30");
             var releases = await Task.Run(() => OsReleaseService.ListAsync(variant));
             if (releases == null) return null;
             lock (OsReleaseLists) OsReleaseLists[variant] = releases;

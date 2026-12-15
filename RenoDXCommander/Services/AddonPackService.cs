@@ -83,13 +83,13 @@ public class AddonPackService : IAddonPackService
         EffectInstallPath: null,
         DeployFileName: "renodx-dlssfix");
 
-    /// <summary>Shared GitHub ETag cache for release lookups (null only where none is supplied: plain requests).</summary>
-    private readonly GitHubETagCache? _etagCache;
+    /// <summary>Shared GitHub release client for release lookups (null only where none is supplied: plain requests).</summary>
+    private readonly IGitHubReleaseClient? _releases;
 
-    public AddonPackService(HttpClient http, GitHubETagCache? etagCache = null)
+    public AddonPackService(HttpClient http, IGitHubReleaseClient? releases = null)
     {
         _http = http;
-        _etagCache = etagCache;
+        _releases = releases;
         try { Directory.CreateDirectory(StagingDir); } catch (Exception ex) { CrashReporter.Log($"[AddonPackService.ctor] Failed to create staging folder — {ex.Message}"); }
         try { Directory.CreateDirectory(CustomAddonsDir); } catch (Exception ex) { CrashReporter.Log($"[AddonPackService.ctor] Failed to create custom addons folder — {ex.Message}"); }
 
@@ -1407,11 +1407,11 @@ public class AddonPackService : IAddonPackService
             var effectiveUrl = releaseApiUrl;
 
             string json;
-            if (_etagCache != null)
+            if (_releases != null)
             {
                 // Through the shared ETag cache: an unchanged release answers 304, which doesn't count
                 // against GitHub's 60-an-hour limit, and while rate-limited the last answer is still used.
-                var cachedOrFresh = await _etagCache.GetWithETagAsync(_http, effectiveUrl).ConfigureAwait(false);
+                var cachedOrFresh = await _releases.GetJsonAsync(effectiveUrl).ConfigureAwait(false);
                 if (cachedOrFresh == null)
                 {
                     CrashReporter.Log($"[AddonPackService.ResolveDownloadUrlFromApiAsync] No answer for {effectiveUrl}");
@@ -1435,36 +1435,33 @@ public class AddonPackService : IAddonPackService
                 json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
             }
 
-            using var doc = System.Text.Json.JsonDocument.Parse(json);
-            var root = doc.RootElement;
-
             // Handle both /releases/latest (object) and /releases list (array)
-            System.Text.Json.JsonElement releaseEl = root.ValueKind == System.Text.Json.JsonValueKind.Array
-                ? root.EnumerateArray().FirstOrDefault()
-                : root;
+            var release = json.TrimStart().StartsWith('[')
+                ? GitHubReleaseClient.ParseReleases(json)?.FirstOrDefault()
+                : GitHubReleaseClient.ParseRelease(json);
+            if (release == null)
+            {
+                CrashReporter.Log($"[AddonPackService.ResolveDownloadUrlFromApiAsync] Failed — not a release at {releaseApiUrl}");
+                return (null, null, null);
+            }
 
             // Extract version tag
-            string? tag = null;
-            if (releaseEl.TryGetProperty("tag_name", out var tagEl))
-                tag = tagEl.GetString();
+            string? tag = release.Tag.Length == 0 ? null : release.Tag;
 
             // Find assets: collect both .addon64 and .addon32 when available, with .zip as fallback
-            if (!releaseEl.TryGetProperty("assets", out var assetsEl)) return (null, null, tag);
-
             string? addon64 = null, addon32 = null, zip = null;
             long bestZipSize = -1;
             bool bestZipIsConfig = true;
-            foreach (var asset in assetsEl.EnumerateArray())
+            foreach (var asset in release.Assets)
             {
-                var name = asset.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                var url  = asset.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                if (url == null) continue;
+                var name = asset.Name;
+                var url  = asset.Url;
 
                 if (name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)) addon64 ??= url;
                 else if (name.EndsWith(".addon32", StringComparison.OrdinalIgnoreCase)) addon32 ??= url;
                 else if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                 {
-                    long size = asset.TryGetProperty("size", out var sz) && sz.ValueKind == JsonValueKind.Number ? sz.GetInt64() : 0;
+                    long size = asset.Size < 0 ? 0 : asset.Size;
                     bool isConfig = name.Contains("config", StringComparison.OrdinalIgnoreCase);
                     // Prefer non-config zips over config-only zips, and larger zips (the actual addon archive) over tiny ones
                     if (zip == null || (bestZipIsConfig && !isConfig) || (bestZipIsConfig == isConfig && size > bestZipSize))

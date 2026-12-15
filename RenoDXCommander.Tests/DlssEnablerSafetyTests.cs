@@ -27,7 +27,7 @@ public class DlssEnablerSafetyTests : IDisposable
     }
 
     private static DlssEnablerService NewService()
-        => new(new HttpClient(), new NullReporter(), null!, null!, RenoDXCommander.Tests.TestEnvironment.NewETagCache());
+        => new(new HttpClient(), new NullReporter(), null!, null!, RenoDXCommander.Tests.TestEnvironment.NewReleaseClient());
 
     [Fact]
     public void IsDlssEnablerDll_OtherFiles_False()

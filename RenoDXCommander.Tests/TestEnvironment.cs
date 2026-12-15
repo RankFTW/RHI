@@ -21,4 +21,8 @@ internal static class TestEnvironment
         Directory.CreateDirectory(DataDir);
         return new GitHubETagCache(Path.Combine(DataDir, "github_etag_cache.json"));
     }
+
+    /// <summary>A release client over <see cref="NewETagCache"/> (never the user's cache file).</summary>
+    internal static IGitHubReleaseClient NewReleaseClient(HttpClient? http = null)
+        => new GitHubReleaseClient(http ?? new HttpClient(), NewETagCache());
 }

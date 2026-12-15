@@ -35,21 +35,12 @@ internal static class UlReleaseService
     /// <summary>ReLimiter's releases, newest first. Null when they can't be fetched.</summary>
     internal static async Task<List<UlRelease>?> ListAsync()
     {
-        try
-        {
-            var cache = App.Services.GetRequiredService<GitHubETagCache>();
-            var json = await cache.GetWithETagAsync(App.Services.GetRequiredService<HttpClient>(),
-                $"https://api.github.com/repos/{Repo}/releases?per_page=100").ConfigureAwait(false);
-            if (json == null) return Cached;
-            var list = ParseReleases(json);
-            lock (_lock) _cached = list;
-            return list;
-        }
-        catch (HttpRequestException ex)
-        {
-            CrashReporter.Log($"[UlReleaseService.ListAsync] {ex.Message}");
-            return Cached;
-        }
+        var releases = App.Services.GetRequiredService<IGitHubReleaseClient>();
+        var json = await releases.GetJsonAsync($"https://api.github.com/repos/{Repo}/releases?per_page=100").ConfigureAwait(false);
+        if (json == null) return Cached;
+        var list = ParseReleases(json);
+        lock (_lock) _cached = list;
+        return list;
     }
 
     /// <summary>

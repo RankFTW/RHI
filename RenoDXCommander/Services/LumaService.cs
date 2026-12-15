@@ -19,16 +19,16 @@ public class LumaService : ILumaService
     private static readonly string DbPath = RhiPaths.Combine("luma_installed.json");
 
     private readonly HttpClient _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly ShaderPackService _shaderPackService;
     private readonly IAuxFileService _auxFileService;
 
-    public LumaService(HttpClient http, IAuxFileService auxFileService, GitHubETagCache etagCache)
+    public LumaService(HttpClient http, IAuxFileService auxFileService, IGitHubReleaseClient releases)
     {
         _http = http;
-        _etagCache = etagCache;
+        _releases = releases;
         _auxFileService = auxFileService;
-        _shaderPackService = new ShaderPackService(http, etagCache);
+        _shaderPackService = new ShaderPackService(http, releases);
     }
 
     // ── Wiki fetch & parse ────────────────────────────────────────────────────────
@@ -1240,26 +1240,23 @@ public class LumaService : ILumaService
         var result = new List<LumaMod>();
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, LumaReleasesListApi).ConfigureAwait(false);
-            if (json == null)
+            var releases = await _releases.GetReleasesAsync(LumaReleasesListApi).ConfigureAwait(false);
+            if (releases == null)
             {
                 CrashReporter.Log($"[LumaService.FetchReleasesModsAsync] GitHub API request failed");
                 return result;
             }
-            using var doc = System.Text.Json.JsonDocument.Parse(json);
 
             // Use the first (latest) release only
-            var releases = doc.RootElement.EnumerateArray().ToList();
             if (releases.Count == 0) return result;
 
             var latest = releases[0];
-            if (!latest.TryGetProperty("assets", out var assets)) return result;
 
             var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var asset in assets.EnumerateArray())
+            foreach (var asset in latest.Assets)
             {
-                var assetName = asset.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+                var assetName = asset.Name;
 
                 // Only standard release zips — skip -Test, -Dev, bitness variants
                 if (!assetName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
@@ -1282,8 +1279,7 @@ public class LumaService : ILumaService
                 // Deduplicate (x32 and x64 variants would produce the same name)
                 if (!seenNames.Add(gameName)) continue;
 
-                var downloadUrl = asset.TryGetProperty("browser_download_url", out var u)
-                    ? u.GetString() : null;
+                var downloadUrl = asset.Url;
                 if (string.IsNullOrEmpty(downloadUrl)) continue;
 
                 result.Add(new LumaMod
@@ -1399,14 +1395,13 @@ public class LumaService : ILumaService
     {
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, LumaReleasesApi).ConfigureAwait(false);
-            if (json == null)
+            var release = await _releases.GetReleaseAsync(LumaReleasesApi).ConfigureAwait(false);
+            if (release == null)
             {
                 CrashReporter.Log($"[LumaService.GetLatestBuildNumberAsync] GitHub API request failed");
                 return 0;
             }
-            using var doc = System.Text.Json.JsonDocument.Parse(json);
-            var tagName = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
+            var tagName = release.Tag;
             // Tag format: "latest-428"
             var dashIdx = tagName.LastIndexOf('-');
             if (dashIdx >= 0 && int.TryParse(tagName[(dashIdx + 1)..], out var buildNumber))

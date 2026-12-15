@@ -180,23 +180,18 @@ public partial class MainViewModel
         try
         {
             // ── Fetch latest release from GitHub API ──────────────────────
-            var json = await _etagCache.GetWithETagAsync(_http, UltraLimiterReleasesApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var release = await _releases.GetReleaseAsync(UltraLimiterReleasesApiUrl).ConfigureAwait(false);
+            if (release == null)
             {
                 _crashReporter.Log($"[CheckUlUpdateAsync] API returned error");
                 return null;
             }
 
-            using var doc = System.Text.Json.JsonDocument.Parse(json);
-
             // Get the tag name (version)
-            string? remoteVersion = null;
-            if (doc.RootElement.TryGetProperty("tag_name", out var tagEl))
-                remoteVersion = tagEl.GetString();
+            string? remoteVersion = release.Tag.Length > 0 ? release.Tag : null;
 
             // Always capture the release body for the Info dialog
-            if (doc.RootElement.TryGetProperty("body", out var ulBodyEl))
-                _latestUlReleaseBody = ulBodyEl.GetString();
+            _latestUlReleaseBody = release.Body;
 
             var latest = UlV4Rules.ParseVersion(remoteVersion);
             if (string.IsNullOrEmpty(remoteVersion) || latest == null)
@@ -206,26 +201,8 @@ public partial class MainViewModel
             }
 
             // Get the download URLs for both bitness variants from assets
-            string? downloadUrl64 = null;
-            string? downloadUrl32 = null;
-            if (doc.RootElement.TryGetProperty("assets", out var assets))
-            {
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    if (asset.TryGetProperty("name", out var name) &&
-                        asset.TryGetProperty("browser_download_url", out var urlEl))
-                    {
-                        var assetName = name.GetString();
-                        if (assetName?.Equals(UltraLimiterFileName64, StringComparison.OrdinalIgnoreCase) == true)
-                            downloadUrl64 = urlEl.GetString();
-                        else if (assetName?.Equals(UltraLimiterFileName32, StringComparison.OrdinalIgnoreCase) == true)
-                            downloadUrl32 = urlEl.GetString();
-                    }
-
-                    if (downloadUrl64 != null && downloadUrl32 != null)
-                        break;
-                }
-            }
+            string? downloadUrl64 = release.AssetNamed(UltraLimiterFileName64)?.Url;
+            string? downloadUrl32 = release.AssetNamed(UltraLimiterFileName32)?.Url;
 
             _latestUlVersion = remoteVersion;
             _latestUlDownloadUrl = downloadUrl64;
@@ -345,26 +322,21 @@ public partial class MainViewModel
         try
         {
             // ── Fetch latest release from GitHub API ──────────────────────
-            var json = await _etagCache.GetWithETagAsync(_http, EffectiveDcReleasesApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var release = await _releases.GetReleaseAsync(EffectiveDcReleasesApiUrl).ConfigureAwait(false);
+            if (release == null)
             {
                 _crashReporter.Log($"[CheckDcUpdateAsync] API returned error");
                 return false;
             }
 
-            using var doc = System.Text.Json.JsonDocument.Parse(json);
-
             // Get the tag name (version) — DC uses a fixed "latest_build" tag,
             // so extract the real version from the release body ("Version in binaries: X.Y.Z.W")
-            string? remoteVersion = null;
-            if (doc.RootElement.TryGetProperty("tag_name", out var tagEl))
-                remoteVersion = tagEl.GetString();
+            string? remoteVersion = release.Tag.Length > 0 ? release.Tag : null;
 
             // DC's tag is always "latest_build" which is useless for comparison.
             // Parse the actual version from the release body text.
-            if (doc.RootElement.TryGetProperty("body", out var bodyEl))
             {
-                var body = bodyEl.GetString() ?? "";
+                var body = release.Body ?? "";
                 _latestDcReleaseBody = body; // Always capture for the Info dialog
                 var versionMatch = System.Text.RegularExpressions.Regex.Match(
                     body, @"\*{0,2}Version in binaries\*{0,2}:\s*([\d.]+)");
@@ -379,26 +351,8 @@ public partial class MainViewModel
             }
 
             // Get the download URLs for both bitness variants from assets
-            string? downloadUrl64 = null;
-            string? downloadUrl32 = null;
-            if (doc.RootElement.TryGetProperty("assets", out var assets))
-            {
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    if (asset.TryGetProperty("name", out var name) &&
-                        asset.TryGetProperty("browser_download_url", out var urlEl))
-                    {
-                        var assetName = name.GetString();
-                        if (assetName?.Equals(DcFileName64, StringComparison.OrdinalIgnoreCase) == true)
-                            downloadUrl64 = urlEl.GetString();
-                        else if (assetName?.Equals(DcFileName32, StringComparison.OrdinalIgnoreCase) == true)
-                            downloadUrl32 = urlEl.GetString();
-                    }
-
-                    if (downloadUrl64 != null && downloadUrl32 != null)
-                        break;
-                }
-            }
+            string? downloadUrl64 = release.AssetNamed(DcFileName64)?.Url;
+            string? downloadUrl32 = release.AssetNamed(DcFileName32)?.Url;
 
             // Need at least one matching asset for the variants we care about
             if ((needs64 && string.IsNullOrEmpty(downloadUrl64)) && (needs32 && string.IsNullOrEmpty(downloadUrl32)))

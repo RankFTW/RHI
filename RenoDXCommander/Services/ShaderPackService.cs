@@ -22,12 +22,12 @@ namespace RenoDXCommander.Services;
 public partial class ShaderPackService : IShaderPackService
 {
     private readonly HttpClient _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
 
-    public ShaderPackService(HttpClient http, GitHubETagCache etagCache)
+    public ShaderPackService(HttpClient http, IGitHubReleaseClient releases)
     {
         _http = http;
-        _etagCache = etagCache;
+        _releases = releases;
     }
     // ── Public path constants (used by AuxInstallService) ─────────────────────────
     public static readonly string ShadersDir = Path.Combine(AuxInstallService.RsStagingDir, "Shaders");

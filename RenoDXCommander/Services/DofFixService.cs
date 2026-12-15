@@ -19,7 +19,7 @@ public class DofFixService : IDofFixService
     private const string DefaultDownloadBaseUrl = "https://github.com/RankFTW/rhi-repo/releases/download";
 
     private readonly HttpClient _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly ICrashReporter _crashReporter;
     private readonly string _stagingDir;
     private readonly string _versionFile;
@@ -30,10 +30,10 @@ public class DofFixService : IDofFixService
     /// <summary>Games to force-enable DOF Fix eligibility regardless of engine detection.</summary>
     private List<string>? _forceGames;
 
-    public DofFixService(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
+    public DofFixService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releases)
     {
         _http = http;
-        _etagCache = etagCache;
+        _releases = releases;
         _crashReporter = crashReporter;
         _stagingDir = RhiPaths.Combine("ue-dof-fix");
         _versionFile = Path.Combine(_stagingDir, "version.txt");
@@ -247,41 +247,26 @@ public class DofFixService : IDofFixService
     {
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, GitHubApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var releases = await _releases.GetReleasesAsync(GitHubApiUrl).ConfigureAwait(false);
+            if (releases == null)
             {
                 _crashReporter.Log($"[DofFixService] GitHub API request failed");
                 return (null, null, null);
             }
-            using var doc = JsonDocument.Parse(json);
 
             // Collect all matching releases, then pick the highest version
             var candidates = new List<(string version, string? downloadUrl, string? body, Version parsed)>();
 
-            foreach (var release in doc.RootElement.EnumerateArray())
+            foreach (var release in releases)
             {
-                if (!release.TryGetProperty("tag_name", out var tagEl)) continue;
-                var tag = tagEl.GetString();
-                if (tag == null || !tag.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                var tag = release.Tag;
+                if (!tag.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase)) continue;
 
                 var version = tag.Substring(TagPrefix.Length);
-                var body = release.TryGetProperty("body", out var bodyEl) ? bodyEl.GetString() : null;
+                var body = release.Body;
 
-                // Find the addon asset download URL
-                string? downloadUrl = null;
-                if (release.TryGetProperty("assets", out var assets))
-                {
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        if (asset.TryGetProperty("name", out var nameEl)
-                            && nameEl.GetString() == AddonFileName
-                            && asset.TryGetProperty("browser_download_url", out var urlEl))
-                        {
-                            downloadUrl = urlEl.GetString();
-                            break;
-                        }
-                    }
-                }
+                // Find the addon asset download URL (exact, case-sensitive name, as before)
+                string? downloadUrl = release.FindAsset(a => a.Name == AddonFileName)?.Url;
 
                 // Use manifest URL override or construct default
                 if (!string.IsNullOrEmpty(ManifestUrlOverride))

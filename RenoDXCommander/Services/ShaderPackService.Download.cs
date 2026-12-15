@@ -530,40 +530,24 @@ public partial class ShaderPackService
     {
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, pack.Url).ConfigureAwait(false);
-            if (json == null)
+            var release = await _releases.GetReleaseAsync(pack.Url).ConfigureAwait(false);
+            if (release == null)
             {
                 CrashReporter.Log($"[ShaderPackService.ResolveGhRelease] [{pack.Id}] GitHub API returned error");
                 return (null, "");
             }
 
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-
-            if (root.TryGetProperty("assets", out var assets))
-            {
-                // Always use tag_name as the version token — gives clean readable versions (e.g. "v4.2", "2026.09.10")
-                // The asset filename is only used to find the download URL.
-                var tagName = root.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "unknown" : "unknown";
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    var name = asset.GetProperty("name").GetString() ?? "";
-                    var url = asset.GetProperty("browser_download_url").GetString() ?? "";
-                    bool matches = pack.AssetExt == null ||
-                                   name.EndsWith(pack.AssetExt, StringComparison.OrdinalIgnoreCase);
-                    if (matches && !string.IsNullOrEmpty(url))
-                        return (url, tagName);
-                }
-            }
+            // Always use tag_name as the version token — gives clean readable versions (e.g. "v4.2", "2026.09.10")
+            // The asset filename is only used to find the download URL.
+            var tagName = release.Tag.Length > 0 ? release.Tag : "unknown";
+            var match = release.FindAsset(a => pack.AssetExt == null ||
+                                               a.Name.EndsWith(pack.AssetExt, StringComparison.OrdinalIgnoreCase));
+            if (match != null)
+                return (match.Url, tagName);
 
             // Fall back to source code zipball
-            if (root.TryGetProperty("zipball_url", out var zb))
-            {
-                var tagName = root.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "unknown" : "unknown";
-                var zbUrl = zb.GetString();
-                if (!string.IsNullOrEmpty(zbUrl))
-                    return (zbUrl, tagName);
-            }
+            if (!string.IsNullOrEmpty(release.ZipballUrl))
+                return (release.ZipballUrl, tagName);
 
             CrashReporter.Log($"[ShaderPackService.ResolveGhRelease] [{pack.Id}] No suitable asset found");
             return (null, "");

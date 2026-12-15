@@ -58,17 +58,17 @@ public class Dlssg20_30Service
     // ── Instance state ─────────────────────────────────────────────────────────
 
     private readonly HttpClient      _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly ICrashReporter  _crashReporter;
     private readonly string          _stagingDir;
     private readonly string          _pkgDir;
     private readonly string          _versionFile;
     private string?                  _latestAssetUrl;
 
-    public Dlssg20_30Service(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
+    public Dlssg20_30Service(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releases)
     {
         _http          = http;
-        _etagCache     = etagCache;
+        _releases     = releases;
         _crashReporter = crashReporter;
         _stagingDir    = RhiPaths.Combine("dlssg2030");
         _pkgDir        = Path.Combine(_stagingDir, "pkg");
@@ -588,29 +588,14 @@ public class Dlssg20_30Service
     {
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, LatestApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var release = await _releases.GetReleaseAsync(LatestApiUrl).ConfigureAwait(false);
+            if (release == null)
             {
                 _crashReporter.Log("[Dlssg20_30Service.FetchLatestRelease] request failed");
                 return null;
             }
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
-            string? assetUrl = null;
-            if (root.TryGetProperty("assets", out var assets))
-            {
-                foreach (var a in assets.EnumerateArray())
-                {
-                    var name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                    if (name.StartsWith("dlssg-release-", StringComparison.OrdinalIgnoreCase)
-                        && name.EndsWith("-x64.zip", StringComparison.OrdinalIgnoreCase))
-                    {
-                        assetUrl = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                        break;
-                    }
-                }
-            }
+            string? tag = release.Tag.Length > 0 ? release.Tag : null;
+            string? assetUrl = release.FindAsset(GitHubReleaseClient.StartsAndEndsWith("dlssg-release-", "-x64.zip"))?.Url;
             if (string.IsNullOrEmpty(tag) || string.IsNullOrEmpty(assetUrl))
             {
                 _crashReporter.Log($"[Dlssg20_30Service.FetchLatestRelease] No usable package (tag={tag ?? "null"}, asset={assetUrl ?? "null"})");

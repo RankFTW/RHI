@@ -79,7 +79,7 @@ public class FrameWarpService
     private static readonly string[] StagedFolder = { PresenterExe, "LICENSE", "THIRD_PARTY_NOTICES.md" };
 
     private readonly HttpClient      _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly ICrashReporter  _crashReporter;
     private readonly SemaphoreSlim   _stageLock = new(1, 1);
     private string? _latestTag;
@@ -88,10 +88,10 @@ public class FrameWarpService
     public static string StagingDir { get; } = RhiPaths.Combine("framewarp");
     private static string LatewarpStaged => RhiPaths.Combine("framewarp-latewarp", LatewarpDll);
 
-    public FrameWarpService(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
+    public FrameWarpService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releases)
     {
         _http = http;
-        _etagCache = etagCache;
+        _releases = releases;
         _crashReporter = crashReporter;
     }
 
@@ -131,23 +131,12 @@ public class FrameWarpService
     /// <summary>Reads the latest release (ETag-cached): its FrameWarp-*.zip asset.</summary>
     public async Task<bool> CheckForUpdateAsync(bool forceRefresh = false)
     {
-        if (forceRefresh) _etagCache.Invalidate(LatestApiUrl);
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, LatestApiUrl).ConfigureAwait(false);
-            if (json == null) { _crashReporter.Log("[FrameWarpService.CheckForUpdate] Release request failed"); return false; }
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
-            string? url = null;
-            if (root.TryGetProperty("assets", out var assets))
-                foreach (var a in assets.EnumerateArray())
-                {
-                    var name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                    if (name.StartsWith("FrameWarp-", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-                        && a.TryGetProperty("browser_download_url", out var u))
-                        url ??= u.GetString();
-                }
+            var release = await _releases.GetReleaseAsync(LatestApiUrl, forceRefresh).ConfigureAwait(false);
+            if (release == null) { _crashReporter.Log("[FrameWarpService.CheckForUpdate] Release request failed"); return false; }
+            string? tag = release.Tag.Length > 0 ? release.Tag : null;
+            string? url = release.FindAsset(GitHubReleaseClient.StartsAndEndsWith("FrameWarp-", ".zip"))?.Url;
             if (string.IsNullOrEmpty(tag) || url == null)
             {
                 _crashReporter.Log($"[FrameWarpService.CheckForUpdate] No FrameWarp zip in the latest release (tag={tag ?? "null"})");
@@ -157,7 +146,7 @@ public class FrameWarpService
             _crashReporter.Log($"[FrameWarpService.CheckForUpdate] Latest {VersionFromTag(tag)}; staged {StagedVersion ?? "(none)"}");
             return true;
         }
-        catch (Exception ex) when (ex is JsonException or HttpRequestException or TaskCanceledException or IOException)
+        catch (Exception ex) when (ex is IOException)
         {
             _crashReporter.Log($"[FrameWarpService.CheckForUpdate] {ex.Message}");
             return false;

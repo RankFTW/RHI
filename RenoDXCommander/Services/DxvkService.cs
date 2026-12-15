@@ -50,7 +50,7 @@ public partial class DxvkService : IDxvkService
     private readonly HttpClient _http;
     private readonly IAuxInstallService _auxInstaller;
     private readonly IOptiScalerService _optiScalerService;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
 
     // ── Backing fields ────────────────────────────────────────────────
     // Which variants have a newer release than the staged one. The service holds no "current" variant or
@@ -66,12 +66,12 @@ public partial class DxvkService : IDxvkService
         HttpClient http,
         IAuxInstallService auxInstaller,
         IOptiScalerService optiScalerService,
-        GitHubETagCache etagCache)
+        IGitHubReleaseClient releases)
     {
         _http = http;
         _auxInstaller = auxInstaller;
         _optiScalerService = optiScalerService;
-        _etagCache = etagCache;
+        _releases = releases;
     }
 
     // ── Properties ────────────────────────────────────────────────────

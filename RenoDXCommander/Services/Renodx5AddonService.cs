@@ -30,7 +30,7 @@ public class Renodx5AddonService
         "https://api.github.com/repos/RankFTW/rhi-repo/releases?per_page=100";
 
     private readonly HttpClient _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly ICrashReporter _crashReporter;
     private readonly IGameLibraryService _gameLibraryService;
     private readonly IDlssStreamlineService _dlssStreamlineService;
@@ -43,10 +43,10 @@ public class Renodx5AddonService
         HttpClient http,
         ICrashReporter crashReporter,
         IGameLibraryService gameLibraryService,
-        IDlssStreamlineService dlssStreamlineService, GitHubETagCache etagCache)
+        IDlssStreamlineService dlssStreamlineService, IGitHubReleaseClient releases)
     {
         _http                  = http;
-        _etagCache = etagCache;
+        _releases = releases;
         _crashReporter         = crashReporter;
         _gameLibraryService    = gameLibraryService;
         _dlssStreamlineService = dlssStreamlineService;
@@ -689,43 +689,30 @@ public class Renodx5AddonService
     {
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, GitHubApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var releases = await _releases.GetReleasesAsync(GitHubApiUrl).ConfigureAwait(false);
+            if (releases == null)
             {
                 _crashReporter.Log($"[Renodx5AddonService] GitHub API request failed");
                 return (null, null);
             }
-            using var doc = JsonDocument.Parse(json);
 
             var candidates = new List<(string version, string downloadUrl, Version parsed)>();
 
-            foreach (var release in doc.RootElement.EnumerateArray())
+            foreach (var release in releases)
             {
-                if (!release.TryGetProperty("tag_name", out var tagEl)) continue;
-                var tag = tagEl.GetString();
-                if (tag == null || !tag.StartsWith(tagPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                var tag = release.Tag;
+                if (!tag.StartsWith(tagPrefix, StringComparison.OrdinalIgnoreCase)) continue;
 
                 var version = tag.Substring(tagPrefix.Length);
 
-                string? downloadUrl = null;
-                if (release.TryGetProperty("assets", out var assets))
+                var match = release.FindAsset(a =>
                 {
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        var assetName = asset.TryGetProperty("name", out var nameEl) ? nameEl.GetString() : null;
-                        if (assetName == null) continue;
-
-                        bool isAddon = string.Equals(assetName, stagedFileName, StringComparison.OrdinalIgnoreCase);
-                        bool isZip   = assetName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-                                    && assetName.StartsWith(zipPrefix, StringComparison.OrdinalIgnoreCase);
-
-                        if ((isAddon || isZip) && asset.TryGetProperty("browser_download_url", out var urlEl))
-                        {
-                            downloadUrl = urlEl.GetString();
-                            break;
-                        }
-                    }
-                }
+                    bool isAddon = string.Equals(a.Name, stagedFileName, StringComparison.OrdinalIgnoreCase);
+                    bool isZip   = a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                                && a.Name.StartsWith(zipPrefix, StringComparison.OrdinalIgnoreCase);
+                    return isAddon || isZip;
+                });
+                string? downloadUrl = match?.Url;
 
                 if (string.IsNullOrEmpty(downloadUrl)) continue;
 
@@ -847,23 +834,20 @@ public class Renodx5AddonService
 
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, GitHubApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var releases = await _releases.GetReleasesAsync(GitHubApiUrl).ConfigureAwait(false);
+            if (releases == null)
             {
                 _crashReporter.Log($"[Renodx5AddonService.FetchAndCacheAvailableVersionsAsync] GitHub API request failed — using stale cache");
                 LoadVersionsFromCache();
                 return;
             }
-            using var doc = JsonDocument.Parse(json);
 
             var dlss5 = new List<(string Version, string DownloadUrl, System.Version Parsed)>();
             var dlssSf = new List<(string Version, string DownloadUrl, System.Version Parsed)>();
 
-            foreach (var release in doc.RootElement.EnumerateArray())
+            foreach (var release in releases)
             {
-                if (!release.TryGetProperty("tag_name", out var tagEl)) continue;
-                var tag = tagEl.GetString();
-                if (tag == null) continue;
+                var tag = release.Tag;
 
                 string? version = null;
                 string? addonType = null;
@@ -881,22 +865,10 @@ public class Renodx5AddonService
                 else continue;
 
                 // Find the download URL from assets
-                string? downloadUrl = null;
-                if (release.TryGetProperty("assets", out var assets))
-                {
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        var assetName = asset.TryGetProperty("name", out var nameEl) ? nameEl.GetString() : null;
-                        if (assetName == null) continue;
-                        bool isAddon = assetName.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase);
-                        bool isZip   = assetName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
-                        if ((isAddon || isZip) && asset.TryGetProperty("browser_download_url", out var urlEl))
-                        {
-                            downloadUrl = urlEl.GetString();
-                            break;
-                        }
-                    }
-                }
+                var match = release.FindAsset(a =>
+                    a.Name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase)
+                    || a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+                string? downloadUrl = match?.Url;
                 if (string.IsNullOrEmpty(downloadUrl)) continue;
 
                 // Strip pre-release suffix (e.g. "7.0.0-rc1" → "7.0.0") for version comparison only
@@ -1050,49 +1022,23 @@ public class Renodx5AddonService
         var result = new List<(string Version, string DownloadUrl, System.Version Parsed, bool IsPreRelease)>();
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, apiUrl).ConfigureAwait(false);
-            if (json == null)
+            var releases = await _releases.GetReleasesAsync(apiUrl).ConfigureAwait(false);
+            if (releases == null)
             {
                 _crashReporter.Log($"[Renodx5AddonService.FetchSimpleRepoVersionsAsync] {apiUrl} request failed");
                 return result.Select(e => (e.Version, e.DownloadUrl)).ToList();
             }
-            using var doc = JsonDocument.Parse(json);
-            foreach (var release in doc.RootElement.EnumerateArray())
+            foreach (var release in releases)
             {
-                var tag = release.TryGetProperty("tag_name", out var tEl) ? tEl.GetString() : null;
+                var tag = release.Tag;
                 if (string.IsNullOrEmpty(tag)) continue;
-                if (release.TryGetProperty("draft", out var d) && d.GetBoolean()) continue;
-                string? downloadUrl = null;
-                if (release.TryGetProperty("assets", out var assets))
-                {
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        var name = asset.TryGetProperty("name", out var nEl) ? nEl.GetString() : null;
-                        if (name == null) continue;
-                        // Match target filename (e.g. dlss5-feed.addon64) — exact match first
-                        if (name.Equals(targetFileName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            if (asset.TryGetProperty("browser_download_url", out var urlEl))
-                            {
-                                downloadUrl = urlEl.GetString();
-                                break; // exact match — stop looking
-                            }
-                        }
-                        // Accept .zip archives (newer releases bundle the addon inside a zip)
-                        if (downloadUrl == null && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                        {
-                            if (asset.TryGetProperty("browser_download_url", out var urlEl))
-                                downloadUrl = urlEl.GetString();
-                            // don't break — keep looking for an exact .addon64 match
-                        }
-                        // Also accept any loose .addon64 as fallback
-                        if (downloadUrl == null && name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase))
-                        {
-                            if (asset.TryGetProperty("browser_download_url", out var urlEl))
-                                downloadUrl = urlEl.GetString();
-                        }
-                    }
-                }
+                if (release.Draft) continue;
+                // Match target filename (e.g. dlss5-feed.addon64) — exact match first; else the first .zip
+                // (newer releases bundle the addon inside a zip) or loose .addon64
+                var chosen = release.AssetNamed(targetFileName)
+                    ?? release.FindAsset(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                                           || a.Name.EndsWith(".addon64", StringComparison.OrdinalIgnoreCase));
+                string? downloadUrl = chosen?.Url;
                 if (string.IsNullOrEmpty(downloadUrl)) continue;
                 var versionStr = tag.TrimStart('v', 'V');
                 // Strip semver pre-release suffix (e.g. "1.16.0-beta.4" → "1.16.0") before parsing

@@ -80,7 +80,7 @@ Tick items off as they land (`[x]` with commit hash).
 ---
 
 ## 5. Larger Architectural Refactors (One per Release)
-- [ ] **`GitHubReleaseClient`:** One shared client for "fetch latest release → pick asset → ETag cache → rate limit" replacing per-service copies.
+- [x] **`GitHubReleaseClient`:** One shared client for "fetch latest release → pick asset → ETag cache → rate limit" replacing per-service copies. Done 15 Dec 2026: `IGitHubReleaseClient` (`Services/GitHubReleaseClient.cs`, tests `GitHubReleaseClientTests`); 36 release readers moved, URLs and ETag keys unchanged. Still on `GitHubETagCache` on purpose: `UpdateService` (own User-Agent), `ManifestService`, `RenoDXDbService` (not releases).
 - [ ] **`StagedComponent` base class + `GameFileDeployer`:** Consolidate the ~17 components duplicating fetch → stage → `version.txt` → update check → deploy → record (start with `Rtx40Mfg` + `DlssNrCostScaler`).
 - [ ] **Per-game settings registry (`PerGameSetting<T>`):** Replace `GameNameService`'s 71 manual collection fields and 10-step override recipe while keeping `settings.json` format unchanged.
 - [ ] **`ComponentInstallStore` + Update All registry:** Replace scattered `XxxInstalledAs` maps and hard-coded Update All loops; add per-game operation lock (`IsInstalling` guard) and one unified owned-file API.

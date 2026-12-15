@@ -76,18 +76,18 @@ public partial class HsfService
 
     private readonly HttpClient _http;
     private readonly ICrashReporter _crashReporter;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly SemaphoreSlim _stagingLock = new(1, 1);
 
     public static readonly string StagingDir = RhiPaths.Combine("hsf");
 
     internal sealed record Release(string Version, string AssetApiUrl, string? DownloadUrl, string AssetName);
 
-    public HsfService(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
+    public HsfService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releases)
     {
         _http = http;
         _crashReporter = crashReporter;
-        _etagCache = etagCache;
+        _releases = releases;
     }
 
     // ── Staging state ─────────────────────────────────────────────────────────
@@ -432,7 +432,7 @@ public partial class HsfService
     {
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, ReleasesApiUrl).ConfigureAwait(false);
+            var json = await _releases.GetJsonAsync(ReleasesApiUrl).ConfigureAwait(false);
             if (json == null)
             {
                 LastError = L("Couldn't read HSF's releases from GitHub. Check your connection, or add a GitHub token (Settings › Accounts) if you've hit GitHub's hourly limit.");

@@ -80,13 +80,13 @@ public partial class RtxEncoreService
 
     private readonly HttpClient     _http;
     private readonly ICrashReporter _crashReporter;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
 
-    public RtxEncoreService(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
+    public RtxEncoreService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releases)
     {
         _http          = http;
         _crashReporter = crashReporter;
-        _etagCache     = etagCache;
+        _releases     = releases;
         _versionFile   = Path.Combine(_stagingDir, "version.txt");
     }
 
@@ -543,29 +543,18 @@ public partial class RtxEncoreService
     {
         try
         {
-            string? json;
             // An ETag request always returns current data.
-            json = await _etagCache.GetWithETagAsync(_http, GitHubApiUrl).ConfigureAwait(false);
-            if (json == null) return (null, null);
-
-            using var doc  = JsonDocument.Parse(json);
+            var releases = await _releases.GetReleasesAsync(GitHubApiUrl).ConfigureAwait(false);
+            if (releases == null) return (null, null);
 
             // releases list endpoint — pick the first release with a zip asset (includes pre-releases)
-            foreach (var release in doc.RootElement.EnumerateArray())
+            foreach (var release in releases)
             {
-                var tag = release.TryGetProperty("tag_name", out var tp) ? tp.GetString() : null;
+                var tag = release.Tag;
                 if (string.IsNullOrEmpty(tag)) continue;
 
-                if (!release.TryGetProperty("assets", out var assets)) continue;
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    var name = asset.TryGetProperty("name", out var np) ? np.GetString() : null;
-                    if (name?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) == true
-                        && asset.TryGetProperty("browser_download_url", out var up))
-                    {
-                        return (tag, up.GetString());
-                    }
-                }
+                var asset = release.FindAsset(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+                if (asset != null) return (tag, asset.Url);
             }
             return (null, null);
         }

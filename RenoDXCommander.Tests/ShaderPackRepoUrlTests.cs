@@ -23,7 +23,7 @@ public class ShaderPackRepoUrlTests
     public void BuiltInPacks_ResolveRepoUrls_ExceptSeededLocalPacks()
     {
         using var http = new HttpClient();
-        var svc = new ShaderPackService(http, new GitHubETagCache());
+        var svc = new ShaderPackService(http, TestEnvironment.NewReleaseClient(http));
         foreach (var (id, _, _) in svc.AvailablePacks)
         {
             var url = svc.GetPackRepoUrl(id);

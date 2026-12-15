@@ -43,7 +43,7 @@ public partial class BfiPresenterService
         { LayerDll64, LayerDll32, LayerJson64, LayerJson32, IniFileName };
 
     private readonly HttpClient      _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly ICrashReporter  _crashReporter;
     private readonly string          _stagingRoot;
     private readonly SemaphoreSlim   _stageLock = new(1, 1);
@@ -52,10 +52,10 @@ public partial class BfiPresenterService
     private string? _dxAssetUrl;
     private string? _vulkanAssetUrl;
 
-    public BfiPresenterService(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
+    public BfiPresenterService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releases)
     {
         _http          = http;
-        _etagCache     = etagCache;
+        _releases     = releases;
         _crashReporter = crashReporter;
         _stagingRoot   = RhiPaths.Combine("bfi-presenter");
     }
@@ -107,30 +107,24 @@ public partial class BfiPresenterService
     /// <summary>Reads the latest release (ETag-cached). <paramref name="forceRefresh"/> skips the cache.</summary>
     public async Task<bool> CheckForUpdateAsync(bool forceRefresh = false)
     {
-        if (forceRefresh) _etagCache.Invalidate(LatestApiUrl);
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, LatestApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var release = await _releases.GetReleaseAsync(LatestApiUrl, forceRefresh).ConfigureAwait(false);
+            if (release == null)
             {
                 _crashReporter.Log("[BfiPresenterService.CheckForUpdate] Release request failed");
                 return false;
             }
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
+            string? tag = release.Tag.Length > 0 ? release.Tag : null;
             string? dx = null, vk = null;
-            if (root.TryGetProperty("assets", out var assets))
+            foreach (var a in release.Assets)
             {
-                foreach (var a in assets.EnumerateArray())
-                {
-                    var name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                    var url  = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                    if (url == null || !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
-                    // By name: the release also has Tools, Manager and the settings guide
-                    if (name.StartsWith("BFIPresenter-DX-", StringComparison.OrdinalIgnoreCase)) dx ??= url;
-                    else if (name.StartsWith("BFIPresenter-Vulkan-", StringComparison.OrdinalIgnoreCase)) vk ??= url;
-                }
+                var name = a.Name;
+                var url  = a.Url;
+                if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
+                // By name: the release also has Tools, Manager and the settings guide
+                if (name.StartsWith("BFIPresenter-DX-", StringComparison.OrdinalIgnoreCase)) dx ??= url;
+                else if (name.StartsWith("BFIPresenter-Vulkan-", StringComparison.OrdinalIgnoreCase)) vk ??= url;
             }
             if (string.IsNullOrEmpty(tag) || (dx == null && vk == null))
             {
@@ -141,7 +135,7 @@ public partial class BfiPresenterService
             _crashReporter.Log($"[BfiPresenterService.CheckForUpdate] Latest {VersionFromTag(tag)}; staged DX={StagedVersion(BfiRoute.Dx) ?? "(none)"}, Vulkan={StagedVersion(BfiRoute.Vulkan) ?? "(none)"}");
             return true;
         }
-        catch (Exception ex) when (ex is JsonException or HttpRequestException or TaskCanceledException or IOException)
+        catch (Exception ex) when (ex is IOException)
         {
             _crashReporter.Log($"[BfiPresenterService.CheckForUpdate] {ex.Message}");
             return false;

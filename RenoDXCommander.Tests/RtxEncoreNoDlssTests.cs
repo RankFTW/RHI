@@ -38,7 +38,7 @@ public class RtxEncoreNoDlssTests : IDisposable
         File.WriteAllText(path, RtxEncoreNvidiaMarker.Format(entries));
     }
 
-    private static RtxEncoreService NewEncore() => new(new HttpClient(), new NullReporter(), RenoDXCommander.Tests.TestEnvironment.NewETagCache());
+    private static RtxEncoreService NewEncore() => new(new HttpClient(), new NullReporter(), RenoDXCommander.Tests.TestEnvironment.NewReleaseClient());
 
     // ── Record ───────────────────────────────────────────────────────────────
 

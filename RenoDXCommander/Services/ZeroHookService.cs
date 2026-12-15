@@ -73,7 +73,7 @@ public class ZeroHookService : IZeroHookService
     public static string DefaultFolder { get; } = RhiPaths.Combine("zerohook");
 
     private readonly HttpClient?      _http;
-    private readonly GitHubETagCache? _etagCache;
+    private readonly IGitHubReleaseClient? _releases;
     private readonly Func<ZeroHookTaskQuery> _queryTask;
     private readonly Func<bool>? _isRunningOverride;
     private readonly SemaphoreSlim _lock = new(1, 1);
@@ -92,10 +92,10 @@ public class ZeroHookService : IZeroHookService
     private string OldExePath => ExePath + ".old";
     private string LegacyScriptTmpPath => LegacyScriptPath + ".tmp";
 
-    public ZeroHookService(HttpClient http, GitHubETagCache etagCache)
+    public ZeroHookService(HttpClient http, IGitHubReleaseClient releases)
     {
         _http      = http;
-        _etagCache = etagCache;
+        _releases = releases;
         Folder     = DefaultFolder;
         _queryTask = RunSchtasksQuery;
     }
@@ -489,29 +489,20 @@ public class ZeroHookService : IZeroHookService
     /// <summary>Reads the latest release (ETag-cached). True when it has a ZeroHook.exe asset.</summary>
     private async Task<bool> CheckLatestAsync()
     {
-        if (_http == null || _etagCache == null) return false;
+        if (_http == null || _releases == null) return false;
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, LatestApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var release = await _releases.GetReleaseAsync(LatestApiUrl).ConfigureAwait(false);
+            if (release == null)
             {
                 CrashReporter.Log("[ZeroHookService.CheckLatest] Release request failed");
                 return false;
             }
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
-            string? url = null, digest = null;
-            long size = -1;
-            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
-                foreach (var a in assets.EnumerateArray())
-                {
-                    var name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                    if (!name.Equals(AssetName, StringComparison.OrdinalIgnoreCase)) continue;
-                    url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                    digest = a.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null;
-                    size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : -1;
-                }
+            string? tag = release.Tag.Length > 0 ? release.Tag : null;
+            // The last asset with this name wins, as before (url, digest and size all come from it).
+            var asset = release.Assets.LastOrDefault(GitHubReleaseClient.Named(AssetName));
+            string? url = asset?.Url;
+            long size = asset?.Size ?? -1;
             if (string.IsNullOrEmpty(tag) || url == null || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
                 CrashReporter.Log($"[ZeroHookService.CheckLatest] No {AssetName} in the latest release (tag={tag ?? "null"})");
@@ -520,10 +511,10 @@ public class ZeroHookService : IZeroHookService
             _latestVersion = NormaliseTag(tag);
             _assetUrl = url;
             _assetSize = size;
-            _assetSha256 = ParseSha256Digest(digest);
+            _assetSha256 = asset?.Sha256;
             return true;
         }
-        catch (Exception ex) when (ex is JsonException or HttpRequestException or TaskCanceledException or IOException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException)
         {
             CrashReporter.Log($"[ZeroHookService.CheckLatest] {ex.Message}");
             return false;

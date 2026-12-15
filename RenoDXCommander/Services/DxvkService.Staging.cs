@@ -200,51 +200,22 @@ public partial class DxvkService
         var apiUrl = StandardGitHubApi;
 
         // ── Fetch latest release metadata from GitHub API ────────────────
-        string? json;
-        try
+        var release = await _releases.GetReleaseAsync(apiUrl).ConfigureAwait(false);
+        if (release == null)
         {
-            json = await _etagCache.GetWithETagAsync(_http, apiUrl).ConfigureAwait(false);
-            if (json == null)
-            {
-                CrashReporter.Log("[DxvkService.EnsureStagingGitHubAsync] GitHub API returned error");
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[DxvkService.EnsureStagingGitHubAsync] GitHub API request failed — {ex.Message}");
+            CrashReporter.Log("[DxvkService.EnsureStagingGitHubAsync] GitHub API returned error");
             return;
         }
 
         // ── Parse release — find the .tar.gz asset and tag ───────────────
-        string? tagName = null;
+        string? tagName = release.Tag.Length > 0 ? release.Tag : null;
         string? assetName = null;
         string? downloadUrl = null;
-        try
+        var tarGz = release.FindAsset(a => a.Name.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase));
+        if (tarGz != null)
         {
-            using var doc = JsonDocument.Parse(json);
-
-            if (doc.RootElement.TryGetProperty("tag_name", out var tagEl))
-                tagName = tagEl.GetString();
-
-            if (doc.RootElement.TryGetProperty("assets", out var assets))
-            {
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    var name = asset.GetProperty("name").GetString() ?? "";
-                    if (name.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase))
-                    {
-                        assetName = name;
-                        downloadUrl = asset.GetProperty("browser_download_url").GetString();
-                        break;
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[DxvkService.EnsureStagingGitHubAsync] Failed to parse GitHub response — {ex.Message}");
-            return;
+            assetName = tarGz.Name;
+            downloadUrl = tarGz.Url;
         }
 
         if (assetName == null || downloadUrl == null)
@@ -324,53 +295,24 @@ public partial class DxvkService
         var apiUrl = LiliumGitHubApi;
 
         // ── Fetch latest release metadata from GitHub API ────────────────
-        string? json;
-        try
+        var release = await _releases.GetReleaseAsync(apiUrl).ConfigureAwait(false);
+        if (release == null)
         {
-            json = await _etagCache.GetWithETagAsync(_http, apiUrl).ConfigureAwait(false);
-            if (json == null)
-            {
-                CrashReporter.Log("[DxvkService.EnsureStagingLiliumAsync] GitHub API returned error");
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[DxvkService.EnsureStagingLiliumAsync] GitHub API request failed — {ex.Message}");
+            CrashReporter.Log("[DxvkService.EnsureStagingLiliumAsync] GitHub API returned error");
             return;
         }
 
         // ── Parse release — find the .7z asset (non-gplasync) and tag ────
-        string? tagName = null;
+        string? tagName = release.Tag.Length > 0 ? release.Tag : null;
         string? assetName = null;
         string? downloadUrl = null;
-        try
+        // Match the non-gplasync .7z file (e.g. "dxvk_v2.7.1-HDR-mod-v0.3.3.7z")
+        var sevenZ = release.FindAsset(a => a.Name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase)
+            && !a.Name.Contains("gplasync", StringComparison.OrdinalIgnoreCase));
+        if (sevenZ != null)
         {
-            using var doc = JsonDocument.Parse(json);
-
-            if (doc.RootElement.TryGetProperty("tag_name", out var tagEl))
-                tagName = tagEl.GetString();
-
-            if (doc.RootElement.TryGetProperty("assets", out var assets))
-            {
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    var name = asset.GetProperty("name").GetString() ?? "";
-                    // Match the non-gplasync .7z file (e.g. "dxvk_v2.7.1-HDR-mod-v0.3.3.7z")
-                    if (name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase)
-                        && !name.Contains("gplasync", StringComparison.OrdinalIgnoreCase))
-                    {
-                        assetName = name;
-                        downloadUrl = asset.GetProperty("browser_download_url").GetString();
-                        break;
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[DxvkService.EnsureStagingLiliumAsync] Failed to parse GitHub response — {ex.Message}");
-            return;
+            assetName = sevenZ.Name;
+            downloadUrl = sevenZ.Url;
         }
 
         if (assetName == null || downloadUrl == null)
@@ -851,35 +793,15 @@ public partial class DxvkService
         var apiUrl = variant == DxvkVariant.LiliumHdr ? LiliumGitHubApi : StandardGitHubApi;
 
         // ── 2. Fetch latest release tag from GitHub API ──────────────────
-        string? json;
-        try
+        var release = await _releases.GetReleaseAsync(apiUrl).ConfigureAwait(false);
+        if (release == null)
         {
-            json = await _etagCache.GetWithETagAsync(_http, apiUrl).ConfigureAwait(false);
-            if (json == null)
-            {
-                CrashReporter.Log("[DxvkService.CheckForUpdateGitHubAsync] GitHub API returned error");
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[DxvkService.CheckForUpdateGitHubAsync] GitHub API request failed — {ex.Message}");
+            CrashReporter.Log("[DxvkService.CheckForUpdateGitHubAsync] GitHub API returned error");
             return;
         }
 
         // ── 3. Extract tag_name from the response ────────────────────────
-        string? remoteTag = null;
-        try
-        {
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("tag_name", out var tagEl))
-                remoteTag = tagEl.GetString();
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[DxvkService.CheckForUpdateGitHubAsync] Failed to parse GitHub response — {ex.Message}");
-            return;
-        }
+        string? remoteTag = release.Tag.Length > 0 ? release.Tag : null;
 
         if (string.IsNullOrEmpty(remoteTag))
         {

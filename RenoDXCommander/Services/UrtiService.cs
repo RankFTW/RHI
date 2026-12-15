@@ -44,7 +44,7 @@ public class UrtiService
     private static readonly string[] StagedFiles = new[] { Addon64, IniName }.Concat(Effects).Concat(Headers).ToArray();
 
     private readonly HttpClient      _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly ICrashReporter  _crashReporter;
     private readonly SemaphoreSlim   _stageLock = new(1, 1);
 
@@ -53,10 +53,10 @@ public class UrtiService
 
     public static string StagingDir { get; } = RhiPaths.Combine("urti");
 
-    public UrtiService(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
+    public UrtiService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releases)
     {
         _http          = http;
-        _etagCache     = etagCache;
+        _releases     = releases;
         _crashReporter = crashReporter;
     }
 
@@ -96,26 +96,17 @@ public class UrtiService
     /// <summary>Reads the latest release (ETag-cached). True when it has the URTI.zip asset.</summary>
     public async Task<bool> CheckForUpdateAsync(bool forceRefresh = false)
     {
-        if (forceRefresh) _etagCache.Invalidate(LatestApiUrl);
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, LatestApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var release = await _releases.GetReleaseAsync(LatestApiUrl, forceRefresh).ConfigureAwait(false);
+            if (release == null)
             {
                 _crashReporter.Log("[UrtiService.CheckForUpdate] Release request failed");
                 return false;
             }
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
-            string? url = null;
-            if (root.TryGetProperty("assets", out var assets))
-                foreach (var a in assets.EnumerateArray())
-                {
-                    var name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                    if (name.Equals(AssetName, StringComparison.OrdinalIgnoreCase)
-                        && a.TryGetProperty("browser_download_url", out var u)) url = u.GetString();
-                }
+            string? tag = release.Tag.Length > 0 ? release.Tag : null;
+            // The last asset with this name wins, as before.
+            string? url = release.Assets.LastOrDefault(GitHubReleaseClient.Named(AssetName))?.Url;
             if (string.IsNullOrEmpty(tag) || url == null)
             {
                 _crashReporter.Log($"[UrtiService.CheckForUpdate] No {AssetName} in the latest release (tag={tag ?? "null"})");
@@ -125,7 +116,7 @@ public class UrtiService
             _crashReporter.Log($"[UrtiService.CheckForUpdate] Latest {VersionFromTag(tag)}; staged {StagedVersion ?? "(none)"}");
             return true;
         }
-        catch (Exception ex) when (ex is JsonException or HttpRequestException or TaskCanceledException or IOException)
+        catch (Exception ex) when (ex is IOException)
         {
             _crashReporter.Log($"[UrtiService.CheckForUpdate] {ex.Message}");
             return false;

@@ -290,28 +290,14 @@ public partial class Rtx40MfgService
 
     private async Task<(string? tag, string? url)> FetchDxcReleaseAsync()
     {
-        try
-        {
-            var json = await _etagCache.GetWithETagAsync(_http, DxcApiUrl).ConfigureAwait(false);
-            if (json == null) return (null, null);
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
-            if (string.IsNullOrEmpty(tag) || !root.TryGetProperty("assets", out var assets)) return (null, null);
-            foreach (var a in assets.EnumerateArray())
-            {
-                var name = a.TryGetProperty("name", out var n) ? n.GetString() : null;
-                if (name != null && IsDxcWindowsZip(name))
-                    return (tag, a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null);
-            }
-            _crashReporter.Log($"[Rtx40MfgService.FetchDxcRelease] {tag} has no dxc_*.zip asset");
-            return (tag, null);
-        }
-        catch (Exception ex) when (ex is JsonException or HttpRequestException or TaskCanceledException or InvalidOperationException)
-        {
-            _crashReporter.Log($"[Rtx40MfgService.FetchDxcRelease] {ex.Message}");
-            return (null, null);
-        }
+        var release = await _releases.GetReleaseAsync(DxcApiUrl).ConfigureAwait(false);
+        if (release == null) return (null, null);
+        var tag = release.Tag;
+        if (string.IsNullOrEmpty(tag)) return (null, null);
+        var asset = release.FindAsset(a => IsDxcWindowsZip(a.Name));
+        if (asset != null) return (tag, asset.Url);
+        _crashReporter.Log($"[Rtx40MfgService.FetchDxcRelease] {tag} has no dxc_*.zip asset");
+        return (tag, null);
     }
 
     /// <summary>The Windows release zip ("dxc_2025_07_14.zip"), not the Linux tarball or a source archive.</summary>

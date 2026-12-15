@@ -58,7 +58,7 @@ public partial class UltimateAsiLoaderService
         { "dxgi.dll", "d3d11.dll", "d3d12.dll", "d3d9.dll" };
 
     private readonly HttpClient      _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly ICrashReporter  _crashReporter;
     private readonly IAuxInstallService _auxInstaller;
 
@@ -67,10 +67,10 @@ public partial class UltimateAsiLoaderService
     private readonly string _versionFile32;
     private readonly string _versionFile64;
 
-    public UltimateAsiLoaderService(HttpClient http, ICrashReporter crashReporter, IAuxInstallService auxInstaller, GitHubETagCache etagCache)
+    public UltimateAsiLoaderService(HttpClient http, ICrashReporter crashReporter, IAuxInstallService auxInstaller, IGitHubReleaseClient releases)
     {
         _http          = http;
-        _etagCache = etagCache;
+        _releases = releases;
         _crashReporter = crashReporter;
         _auxInstaller  = auxInstaller;
 
@@ -527,37 +527,20 @@ public partial class UltimateAsiLoaderService
     {
         try
         {
-            var json = await _etagCache.GetWithETagAsync(_http, GitHubApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var release = await _releases.GetReleaseAsync(GitHubApiUrl).ConfigureAwait(false);
+            if (release == null)
             {
                 _crashReporter.Log($"[UltimateAsiLoaderService] GitHub API request failed");
                 return (null, null, null);
             }
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
 
-            var tag     = root.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() : null;
-            var body    = root.TryGetProperty("body",     out var bodyEl) ? bodyEl.GetString() : null;
-            var version = tag?.TrimStart('v');  // "v9.7.4" → "9.7.4"
+            var body    = release.Body;
+            var version = release.Tag.TrimStart('v');  // "v9.7.4" → "9.7.4"
 
             if (string.IsNullOrEmpty(version)) return (null, null, null);
 
             // Build asset URL map
-            var assets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (root.TryGetProperty("assets", out var assetsEl))
-            {
-                foreach (var asset in assetsEl.EnumerateArray())
-                {
-                    if (asset.TryGetProperty("name", out var nameEl)
-                        && asset.TryGetProperty("browser_download_url", out var urlEl))
-                    {
-                        var name = nameEl.GetString();
-                        var url  = urlEl.GetString();
-                        if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(url))
-                            assets[name] = url;
-                    }
-                }
-            }
+            var assets = release.AssetUrlsByName();
 
             _crashReporter.Log($"[UltimateAsiLoaderService.FetchLatestReleaseInfoAsync] Latest = {version}");
             return (version, assets, body);

@@ -42,17 +42,17 @@ public class REFrameworkService : IREFrameworkService
     // ── State ─────────────────────────────────────────────────────────────────────
 
     private readonly HttpClient _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
 
     /// <summary>Session-level cache for the latest release tag to avoid repeated API calls.</summary>
     private string? _cachedLatestVersion;
     /// <summary>When the cached tag was looked up. It is reused for 5 minutes only, so RHI sitting in the tray still sees new releases.</summary>
     private DateTime _cachedLatestAtUtc;
 
-    public REFrameworkService(HttpClient http, GitHubETagCache etagCache)
+    public REFrameworkService(HttpClient http, IGitHubReleaseClient releases)
     {
         _http = http;
-        _etagCache = etagCache;
+        _releases = releases;
     }
 
     // ── InstallAsync ──────────────────────────────────────────────────────────────
@@ -204,21 +204,19 @@ public class REFrameworkService : IREFrameworkService
             CrashReporter.Log("[REFrameworkService.GetLatestVersionAsync] Fetching latest release tag");
 
             // Use the /releases endpoint and pick the first (latest) release
-            var json = await _etagCache.GetWithETagAsync(_http, ReleasesApiUrl).ConfigureAwait(false);
-            if (json == null)
+            var releases = await _releases.GetReleasesAsync(ReleasesApiUrl).ConfigureAwait(false);
+            if (releases == null)
             {
                 CrashReporter.Log("[REFrameworkService.GetLatestVersionAsync] GitHub API returned error");
                 return null;
             }
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
 
-            if (root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0)
+            if (releases.Count > 0)
             {
-                var first = root[0];
-                if (first.TryGetProperty("tag_name", out var tagProp))
+                var first = releases[0];
+                if (first.Tag.Length > 0)
                 {
-                    _cachedLatestVersion = ExtractVersionNumber(tagProp.GetString());
+                    _cachedLatestVersion = ExtractVersionNumber(first.Tag);
                     _cachedLatestAtUtc = DateTime.UtcNow;
                     CrashReporter.Log($"[REFrameworkService.GetLatestVersionAsync] Latest tag: {_cachedLatestVersion}");
                     return _cachedLatestVersion;

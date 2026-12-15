@@ -204,7 +204,7 @@ public partial class OptiScalerService : IOptiScalerService
     private readonly HttpClient _http;
     private readonly IAuxInstallService _auxInstaller;
     private readonly IDllOverrideService _dllOverrideService;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly Lazy<IDxvkService> _dxvkServiceLazy;
     private readonly Lazy<IDlssStreamlineService> _dlssStreamlineServiceLazy;
 
@@ -217,14 +217,14 @@ public partial class OptiScalerService : IOptiScalerService
         HttpClient http,
         IAuxInstallService auxInstaller,
         IDllOverrideService dllOverrideService,
-        GitHubETagCache etagCache,
+        IGitHubReleaseClient releases,
         Lazy<IDxvkService> dxvkServiceLazy,
         Lazy<IDlssStreamlineService> dlssStreamlineServiceLazy)
     {
         _http = http;
         _auxInstaller = auxInstaller;
         _dllOverrideService = dllOverrideService;
-        _etagCache = etagCache;
+        _releases = releases;
         _dxvkServiceLazy = dxvkServiceLazy;
         _dlssStreamlineServiceLazy = dlssStreamlineServiceLazy;
         // Pre-populate the available builds list from the on-disk cache so the cog

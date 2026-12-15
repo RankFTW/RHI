@@ -40,7 +40,7 @@ public class UpliftService
 
     private readonly HttpClient _http;
     private readonly ICrashReporter _crashReporter;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releaseClient;
     private readonly SemaphoreSlim _stagingLock = new(1, 1);
 
     private static readonly string RhiDir = RhiPaths.DataDir;
@@ -51,11 +51,11 @@ public class UpliftService
     internal sealed record Release(string Version, string? ZipUrl, string? SumsUrl);
     private List<Release> _releases = new();
 
-    public UpliftService(HttpClient http, ICrashReporter crashReporter, GitHubETagCache etagCache)
+    public UpliftService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releaseClient)
     {
         _http = http;
         _crashReporter = crashReporter;
-        _etagCache = etagCache;
+        _releaseClient = releaseClient;
         LoadReleasesCache();
     }
 
@@ -484,18 +484,14 @@ public class UpliftService
             if (!forceRefresh && _releases.Count > 0 && File.Exists(ReleasesCacheFile)
                 && DateTime.UtcNow - File.GetLastWriteTimeUtc(ReleasesCacheFile) < TimeSpan.FromHours(1))
                 return;
-            var json = await _etagCache.GetWithETagAsync(_http, ReleasesApiUrl).ConfigureAwait(false);
-            if (json == null) return;
+            var fetched = await _releaseClient.GetReleasesAsync(ReleasesApiUrl).ConfigureAwait(false);
+            if (fetched == null) return;
             var list = new List<Release>();
-            using (var doc = JsonDocument.Parse(json))
+            foreach (var rel in fetched)
             {
-                if (doc.RootElement.ValueKind != JsonValueKind.Array) return;
-                foreach (var rel in doc.RootElement.EnumerateArray())
-                {
-                    if (rel.TryGetProperty("draft", out var d) && d.GetBoolean()) continue;
-                    if (rel.TryGetProperty("prerelease", out var p) && p.GetBoolean()) continue;
-                    if (ParseRelease(rel) is { } r) list.Add(r);
-                }
+                if (rel.Draft) continue;
+                if (rel.Prerelease) continue;
+                if (ParseRelease(rel) is { } r) list.Add(r);
             }
             if (list.Count == 0) return;
             _releases = list;
@@ -519,20 +515,14 @@ public class UpliftService
         { _crashReporter.Log($"[UpliftService] Version cache unreadable — {ex.Message}"); }
     }
 
-    private static Release? ParseRelease(JsonElement rel)
+    private static Release? ParseRelease(GitHubRelease rel)
     {
-        var tag = rel.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
+        var tag = rel.Tag;
         if (string.IsNullOrEmpty(tag)) return null;
-        string? zip = null, sums = null;
-        if (rel.TryGetProperty("assets", out var assets))
-            foreach (var a in assets.EnumerateArray())
-            {
-                var n = a.TryGetProperty("name", out var nn) ? nn.GetString() ?? "" : "";
-                var u = a.TryGetProperty("browser_download_url", out var uu) ? uu.GetString() : null;
-                if (u == null) continue;
-                if (n.StartsWith("GITC-Uplift", StringComparison.OrdinalIgnoreCase) && n.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) zip ??= u;
-                else if (n.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)) sums = u;
-            }
+        string? zip = rel.FindAsset(a => a.Name.StartsWith("GITC-Uplift", StringComparison.OrdinalIgnoreCase)
+                                      && a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))?.Url;
+        // The last SHA256SUMS.txt wins, as the old loop overwrote it on every match
+        string? sums = rel.Assets.LastOrDefault(GitHubReleaseClient.Named("SHA256SUMS.txt"))?.Url;
         // Version strings become folder names: keep them to safe characters
         var version = new string(tag.TrimStart('v', 'V').Where(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_').ToArray());
         return version.Length == 0 ? null : new Release(version, zip, sums);
@@ -540,18 +530,8 @@ public class UpliftService
 
     private async Task<Release?> FetchLatestAsync()
     {
-        try
-        {
-            var json = await _etagCache.GetWithETagAsync(_http, LatestApiUrl).ConfigureAwait(false);
-            if (json == null) return null;
-            using var doc = JsonDocument.Parse(json);
-            return ParseRelease(doc.RootElement);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException or InvalidOperationException)
-        {
-            _crashReporter.Log($"[UpliftService.FetchLatest] Failed — {ex.Message}");
-            return null;
-        }
+        var release = await _releaseClient.GetReleaseAsync(LatestApiUrl).ConfigureAwait(false);
+        return release == null ? null : ParseRelease(release);
     }
 
     // ── Staging ───────────────────────────────────────────────────────────────

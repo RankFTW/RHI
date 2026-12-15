@@ -14,7 +14,7 @@ public class HsfKeybindTests : IDisposable
     }
 
     private readonly string _game = Path.Combine(Path.GetTempPath(), "rhi-hsfkeys-" + Guid.NewGuid().ToString("N"));
-    private readonly HsfService _svc = new(new HttpClient(), new NullReporter(), RenoDXCommander.Tests.TestEnvironment.NewETagCache());
+    private readonly HsfService _svc = new(new HttpClient(), new NullReporter(), RenoDXCommander.Tests.TestEnvironment.NewReleaseClient());
 
     public HsfKeybindTests() => Directory.CreateDirectory(_game);
 

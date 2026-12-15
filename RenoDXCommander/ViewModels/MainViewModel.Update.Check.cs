@@ -148,7 +148,7 @@ public partial class MainViewModel
 
         // ── Rate-limit guard: if earlier checks triggered 403, skip remaining API calls ──
         // Note: Nexus check uses a different API (GraphQL, not GitHub) so it runs regardless
-        if (_etagCache.IsRateLimited)
+        if (_releases.IsRateLimited)
         {
             _crashReporter.Log("[MainViewModel.CheckForUpdatesAsync] GitHub API rate limited — skipping remaining GitHub-based update checks");
 

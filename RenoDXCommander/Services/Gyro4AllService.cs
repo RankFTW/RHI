@@ -34,7 +34,7 @@ public partial class Gyro4AllService : IGyro4AllService
     private static readonly string StagingRoot = RhiPaths.Combine("Gyro4All");
 
     private readonly HttpClient _http;
-    private readonly GitHubETagCache _etagCache;
+    private readonly IGitHubReleaseClient _releases;
     private readonly SemaphoreSlim _stageGate = new(1, 1);
 
     private ReleaseInfo? _cachedRelease;
@@ -42,10 +42,10 @@ public partial class Gyro4AllService : IGyro4AllService
 
     private sealed record ReleaseInfo(string Version, Dictionary<string, string> Assets);
 
-    public Gyro4AllService(HttpClient http, GitHubETagCache etagCache)
+    public Gyro4AllService(HttpClient http, IGitHubReleaseClient releases)
     {
         _http = http;
-        _etagCache = etagCache;
+        _releases = releases;
     }
 
     // ── Latest release ─────────────────────────────────────────────────────────────
@@ -56,39 +56,21 @@ public partial class Gyro4AllService : IGyro4AllService
     {
         if (_cachedRelease != null && DateTime.UtcNow - _cachedReleaseAtUtc < TimeSpan.FromMinutes(5))
             return _cachedRelease;
-        try
+        CrashReporter.Log("[Gyro4AllService.GetLatestReleaseAsync] Fetching latest release");
+        var release = await _releases.GetReleaseAsync(LatestReleaseApiUrl).ConfigureAwait(false);
+        if (release == null)
         {
-            CrashReporter.Log("[Gyro4AllService.GetLatestReleaseAsync] Fetching latest release");
-            var json = await _etagCache.GetWithETagAsync(_http, LatestReleaseApiUrl).ConfigureAwait(false);
-            if (json == null)
-            {
-                CrashReporter.Log("[Gyro4AllService.GetLatestReleaseAsync] GitHub API returned no data");
-                return null;
-            }
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
-            var version = tag?.Trim().TrimStart('v', 'V');
-            if (string.IsNullOrEmpty(version)) return null;
-
-            var assets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (root.TryGetProperty("assets", out var arr) && arr.ValueKind == JsonValueKind.Array)
-                foreach (var a in arr.EnumerateArray())
-                {
-                    var name = a.TryGetProperty("name", out var n) ? n.GetString() : null;
-                    var url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                    if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(url)) assets[name] = url;
-                }
-            _cachedRelease = new ReleaseInfo(version, assets);
-            _cachedReleaseAtUtc = DateTime.UtcNow;
-            CrashReporter.Log($"[Gyro4AllService.GetLatestReleaseAsync] Latest: {version} ({assets.Count} assets)");
-            return _cachedRelease;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
-        {
-            CrashReporter.Log($"[Gyro4AllService.GetLatestReleaseAsync] Failed — {ex.Message}");
+            CrashReporter.Log("[Gyro4AllService.GetLatestReleaseAsync] GitHub API returned no data");
             return null;
         }
+        var version = release.Tag.Trim().TrimStart('v', 'V');
+        if (string.IsNullOrEmpty(version)) return null;
+
+        var assets = release.AssetUrlsByName();
+        _cachedRelease = new ReleaseInfo(version, assets);
+        _cachedReleaseAtUtc = DateTime.UtcNow;
+        CrashReporter.Log($"[Gyro4AllService.GetLatestReleaseAsync] Latest: {version} ({assets.Count} assets)");
+        return _cachedRelease;
     }
 
     public bool IsUpdateAvailable(string installedVersion, string latestVersion)

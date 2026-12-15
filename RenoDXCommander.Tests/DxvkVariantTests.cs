@@ -30,7 +30,8 @@ public class DxvkVariantTests
     public async Task UpdateFound_BelongsToItsVariantOnly()
     {
         var web = new NightlyOnly();
-        var service = new DxvkService(new HttpClient(web), null!, null!, TestEnvironment.NewETagCache());
+        var http = new HttpClient(web);
+        var service = new DxvkService(http, null!, null!, TestEnvironment.NewReleaseClient(http));
 
         await service.CheckForUpdateAsync(DxvkVariant.Development);
         await service.CheckForUpdateAsync(DxvkVariant.Stable);    // fails: must not pick up Development's result

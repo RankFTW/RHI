@@ -52,20 +52,10 @@ internal static class OsReleaseService
         return json == null ? null : ListReleases(json, src.AssetPattern, src.IncludePrereleases);
     }
 
-    internal static async Task<string?> FetchAsync(string repo)
-    {
-        try
-        {
-            var cache = App.Services.GetRequiredService<GitHubETagCache>();
-            return await cache.GetWithETagAsync(App.Services.GetRequiredService<HttpClient>(),
-                $"https://api.github.com/repos/{repo}/releases?per_page=30").ConfigureAwait(false);
-        }
-        catch (HttpRequestException ex)
-        {
-            CrashReporter.Log($"[OsReleaseService.FetchAsync] {repo}: {ex.Message}");
-            return null;
-        }
-    }
+    // GetJsonAsync, not the parsed releases: ListReleases reads each asset's updated_at, which the client's records don't model.
+    internal static Task<string?> FetchAsync(string repo)
+        => App.Services.GetRequiredService<IGitHubReleaseClient>()
+            .GetJsonAsync($"https://api.github.com/repos/{repo}/releases?per_page=30");
 
     /// <summary>
     /// Releases that have a usable asset, newest by publish date first. An asset matching
