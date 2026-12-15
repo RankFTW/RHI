@@ -1,8 +1,10 @@
-Hi everyone. I'd love your help with something. ZeroHook is a new tool in the Experimental section. It stops processes your PC doesn't need from running in the background, and we want to make it even better.
+Hi everyone. Two bits of news and one small favour.
 
-If you'd like to help, open ZeroHook and click Share System Scan in the top right corner. It saves a zip file to your desktop. Post that file in the ZeroHook channel on The Ultra Place Discord: https://discord.gg/uExaD7ak3
+**DLSS 5 people, meet Neural Sliders.** If you've got a Neural Rendering method installed (GITC Uplift, ShortFuse's DLSS Tool, DLSS5 Tool or DLSS5 Feeder), switch on Neural Sliders in the game's Neural Rendering panel. You get 6 live DLSS 5 sliders and some quick presets in-game, at 0 ms GPU cost. RHI keeps them updated and tidies them away when you're done. Go and fiddle.
 
-Every scan helps: the more people share one, the better ZeroHook gets.
+**HSF goes solo.** Since HSF 0.12 there's no extra unlocker to install. HSF unlocks frame generation on RTX 20, 30 and 40 cards by itself (still experimental), from 2x up to 6x. Install HSF and you're done. Your mod list just got one line shorter.
 
-Thank you,
+**And the favour.** RHI is free and always will be, but a download or an endorsement on Nexus would make my week: https://www.nexusmods.com/site/mods/1710. It takes about ten seconds, which is less time than RHI takes to scan your library.
+
+Thanks for sticking with RHI, and happy modding,
 Rank
