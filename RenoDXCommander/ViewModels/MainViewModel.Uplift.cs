@@ -68,7 +68,7 @@ public partial class MainViewModel
             await svc.CheckForUpdateAsync().ConfigureAwait(false);
             if (!svc.IsStagingReady || svc.HasUpdate)
                 await svc.EnsureStagingAsync().ConfigureAwait(false);
-            if (!svc.IsStagingReady) return;
+            if (!svc.IsStagingReady || !_settingsViewModel.AutoUpdateComponents) return;
 
             int updated = 0;
             foreach (var path in games)

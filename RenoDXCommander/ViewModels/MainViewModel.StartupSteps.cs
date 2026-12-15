@@ -118,7 +118,7 @@ public partial class MainViewModel
         catch (Exception ex) { _crashReporter.Log($"[{caller}] Dlssg2030 staging failed — {ex.Message}"); }
     }
 
-    /// <summary>Updates the ASI Loader and takes over copies that came bundled with a mod. Needs the cards.</summary>
+    /// <summary>Updates staged ASI Loader builds and, when automatic component updates are on, redeploys them to RHI-managed games.</summary>
     private async Task UpdateAsiLoadersAsync(string caller)
     {
         try
@@ -137,19 +137,9 @@ public partial class MainViewModel
                     if (SelectedGame is { } sel && releasedUal.Any(c => ReferenceEquals(c, sel)))
                         RequestCardRebuild?.Invoke(sel);
                 });
-            // ASI Loaders that came bundled with a mod: RHI takes them over (mod's copy kept as .original)
-            if (SafeModeService.Default.AnyActive) return; // a game's ASI Loader is set aside, not gone
-            var adoptedUal = await _ualService.AdoptBundledLoadersAsync(_allCards);
-            if (adoptedUal.Count > 0)
-                DispatcherQueue?.TryEnqueue(() =>
-                {
-                    foreach (var a in adoptedUal)
-                        SetUalInstalledAs(a.Card.GameName, a.DllName, a.Card.Source ?? "");
-                    if (SelectedGame is { } sel && adoptedUal.Any(a => ReferenceEquals(a.Card, sel)))
-                        RequestCardRebuild?.Invoke(sel);
-                });
-            // Always runs: copies the staged file into any game whose copy differs,
-            // including games that were running during an earlier update.
+            // Never silently take over mod-bundled ASI Loaders on startup, and only overwrite
+            // RHI-managed installs when automatic component updates are enabled.
+            if (!_settingsViewModel.AutoUpdateComponents || SafeModeService.Default.AnyActive) return;
             await _ualService.AutoUpdateInstalledGamesAsync(_allCards);
         }
         catch (Exception ex) { _crashReporter.Log($"[{caller}] UAL task failed — {ex.Message}"); }
@@ -173,7 +163,8 @@ public partial class MainViewModel
             // the update check yet (4-hour cooldown) — the version list fetch is independent.
             await rdx5Svc.EnsureStagingAsync().ConfigureAwait(false);
             await rdx5Svc.EnsureSfStagingAsync().ConfigureAwait(false);
-            await rdx5Svc.UpdateFoveatedGamesAsync().ConfigureAwait(false);
+            if (_settingsViewModel.AutoUpdateComponents)
+                await rdx5Svc.UpdateFoveatedGamesAsync().ConfigureAwait(false);
         }
         catch (Exception ex) { _crashReporter.Log($"[{caller}] NR addon versions fetch failed — {ex.Message}"); }
     }
@@ -295,29 +286,32 @@ public partial class MainViewModel
         try { _autoUpdateService.TriggerAsync(); }
         catch (Exception ex) { _crashReporter.Log($"[{caller}] Component auto-update trigger failed — {ex.Message}"); }
 
-        // Auto-deploy Cost Scaler + RTX40MFG to installed games now that _allCards is populated
-        try
+        // Auto-deploy Cost Scaler + RTX40MFG + DLSSG 20/30 to installed games only when automatic component updates are on
+        if (_settingsViewModel.AutoUpdateComponents)
         {
-            if (_nrCostScalerService.IsStagingReady)
-                foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
-                    && DlssNrCostScalerService.IsInstalled(c.InstallPath)
-                    && costScalerUpdated))
-                    _nrCostScalerService.Install(c.InstallPath);
-            if (_neuralSlidersService.IsStagingReady)
-                foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
-                    && NeuralSlidersService.IsInstalled(c.InstallPath)))
-                    _neuralSlidersService.UpdateIfInstalled(c.InstallPath);
-            // Compare file contents rather than HasUpdate: EnsureStagingAsync clears HasUpdate
-            // after downloading, so a flag check here never fired. This also catches up games
-            // that missed an earlier update (e.g. game was running).
-            _optiScalerService.MoveOptiPatcherForAllGames(); // one-off fix for nightly / F5 / DLSS NR installs
-            ReconcileMfgPlacementForAllGames();              // mod as OptiScaler plugin where OptiScaler 10 is installed
-            _rtx40MfgService.UpdateInstalledGames(GetRtx40MfgInstalls());
-            ReconcileMfgAdaXessFiles();
-            ReconcileRtxEncoreFiles();
-            UpdateDlssg2030Installs();
+            try
+            {
+                if (_nrCostScalerService.IsStagingReady)
+                    foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
+                        && DlssNrCostScalerService.IsInstalled(c.InstallPath)
+                        && costScalerUpdated))
+                        _nrCostScalerService.Install(c.InstallPath);
+                if (_neuralSlidersService.IsStagingReady)
+                    foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
+                        && NeuralSlidersService.IsInstalled(c.InstallPath)))
+                        _neuralSlidersService.UpdateIfInstalled(c.InstallPath);
+                // Compare file contents rather than HasUpdate: EnsureStagingAsync clears HasUpdate
+                // after downloading, so a flag check here never fired. This also catches up games
+                // that missed an earlier update (e.g. game was running).
+                _optiScalerService.MoveOptiPatcherForAllGames(); // one-off fix for nightly / F5 / DLSS NR installs
+                ReconcileMfgPlacementForAllGames();              // mod as OptiScaler plugin where OptiScaler 10 is installed
+                _rtx40MfgService.UpdateInstalledGames(GetRtx40MfgInstalls());
+                ReconcileMfgAdaXessFiles();
+                ReconcileRtxEncoreFiles();
+                UpdateDlssg2030Installs();
+            }
+            catch (Exception ex) { _crashReporter.Log($"[{caller}] Cost Scaler/RTX40MFG auto-deploy failed — {ex.Message}"); }
         }
-        catch (Exception ex) { _crashReporter.Log($"[{caller}] Cost Scaler/RTX40MFG auto-deploy failed — {ex.Message}"); }
 
         // Custom DLLs: newer files from Custom\DLLs\ over RHI's copies, then watch the folder
         try
