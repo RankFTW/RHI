@@ -51,144 +51,22 @@
     <EmbeddedResource Include="Languages\en.json" LogicalName="RHI.Languages.template.json" Condition="Exists('Languages\en.json')" />
   </ItemGroup>
 
+  <!-- Loose files shipped beside RHI.exe (dotnet publish copies them; publish.bat only checks they arrived).
+       Every root *.ini template and every Assets\icons image is picked up by the globs, so a new one ships
+       without touching publish.bat. Anything else the app reads from its install folder goes in this list. -->
   <ItemGroup>
-    <Content Include="icon.ico">
+    <None Remove="*.ini;dxvk.conf;ReShade64.json;RHI_PatchNotes.md;7z.exe;7z.dll;Assets\icons\*.ico;Assets\icons\*.png" />
+    <Content Include="icon.ico;7z.exe;7z.dll;RHI_PatchNotes.md;Assets\icons\*.ico;Assets\icons\*.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>
-    <Content Include="7z.exe">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="7z.dll">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="ReShade.ini">
+    <!-- ini / conf / json templates. None, not Content: as Content the WinAppSDK PRI step reads names like
+         OptiScaler.amd-dlss.ini as resource qualifiers (PRI249 warnings). Always refreshed in bin so a debug
+         run never uses a stale template. -->
+    <None Include="*.ini;dxvk.conf;ReShade64.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="ReShade.Vulkan.ini">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="ReShade64.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="RHI_PatchNotes.md">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="relimiter.ini">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="DisplayCommander.ini">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="dxvk.conf">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\steam.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\gog.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\epic.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\ea.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\xbox.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\ubisoft.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\battlenet.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\rockstar.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\unity.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\unrealengine.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\engine.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-    <Content Include="Assets\icons\Ultra+.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </Content>
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="OptiScaler.nvidia.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </None>
-    <None Include="OptiScaler.amd-dlss.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </None>
-    <None Include="OptiScaler.amd-nodlss.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </None>
-    <None Include="OptiScaler_nightly.nvidia.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </None>
-    <None Include="OptiScaler_nightly.amd-dlss.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </None>
-    <None Include="OptiScaler_nightly.amd-nodlss.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </None>
-    <None Include="OptiScaler_dlssnr.nvidia.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </None>
-    <None Include="OptiScaler_dlssnr.amd-dlss.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </None>
-    <None Include="OptiScaler_dlssnr.amd-nodlss.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </None>
-    <None Include="OptiScaler_f5.nvidia.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </None>
-    <None Include="OptiScaler_f5.amd-dlss.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-    </None>
-    <None Include="OptiScaler_f5.amd-nodlss.ini">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </None>
   </ItemGroup>
@@ -198,9 +76,16 @@
        Not a PackageReference (that crashes WinAppSDK XAML compiler on publish).
        PackageDownload restores it into the NuGet cache without adding a compiler/XAML reference,
        and the None item copies it to the output directory as a loose file alongside the EXE. -->
+  <PropertyGroup>
+    <ClrMdVersion>3.1.512801</ClrMdVersion>
+    <!-- NuGetPackageRoot comes from restore (obj\*.nuget.g.props); the fallback is NuGet's default folder. -->
+    <RhiNuGetRoot>$(NuGetPackageRoot)</RhiNuGetRoot>
+    <RhiNuGetRoot Condition="'$(RhiNuGetRoot)' == ''">$(UserProfile)\.nuget\packages\</RhiNuGetRoot>
+    <ClrMdDll>$([MSBuild]::EnsureTrailingSlash('$(RhiNuGetRoot)'))microsoft.diagnostics.runtime\$(ClrMdVersion)\lib\net6.0\Microsoft.Diagnostics.Runtime.dll</ClrMdDll>
+  </PropertyGroup>
   <ItemGroup>
-    <PackageDownload Include="Microsoft.Diagnostics.Runtime" Version="[3.1.512801]" />
-    <None Include="$(UserProfile)\.nuget\packages\microsoft.diagnostics.runtime\3.1.512801\lib\net6.0\Microsoft.Diagnostics.Runtime.dll" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" Link="Microsoft.Diagnostics.Runtime.dll" />
+    <PackageDownload Include="Microsoft.Diagnostics.Runtime" Version="[$(ClrMdVersion)]" />
+    <None Include="$(ClrMdDll)" Link="Microsoft.Diagnostics.Runtime.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
 

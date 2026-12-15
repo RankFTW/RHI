@@ -22,7 +22,7 @@ dotnet test  RenoDXCommander.Tests/RenoDXCommander.Tests.csproj -p:Platform=x64 
 ```
 
 - Always use platform x64. Never add `--no-restore` to the publish step.
-- `publish.bat` copies loose content files (ini templates, 7z, icons, ReShade.ini, patch notes, ClrMD DLL) next to the exe. **A new file the app reads from its install folder must be added to `publish.bat`**, or it's missing in release.
+- Loose files next to the exe (ini templates, 7z, icons, patch notes, ClrMD DLL) are published by `RenoDXCommander.csproj`: every root `*.ini` and `Assets\icons\*.ico/*.png` is picked up automatically. **Any other new file the app reads from its install folder must be added to the csproj** (ini/conf/json templates as `None`, not `Content`: the WinAppSDK PRI step chokes on names like `OptiScaler.amd-dlss.ini`), and to the `MISSING` check list in `publish.bat` and CI's publish check. `publish.bat` itself only builds, adds RHI.DropHelper / RHI.Cli and checks.
 - `"RHI Setup.iss"` is the Inno Setup installer script (run after publish, by the user).
 - **XAML constraint**: don't add new named elements (`x:Name`) or new controls to `MainWindow.xaml` unless unavoidable. The publish pipeline has generated duplicate `MainWindow.g.i.cs` (CS0102). Build new UI in C# (see `SettingsHandler.cs`). Adding `x:Name` to an existing element is safe.
 - The test project's `Microsoft.WindowsAppSDK` version must match the app's (currently 2.5.1), or restore fails with NU1605.

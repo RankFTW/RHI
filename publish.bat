@@ -34,38 +34,10 @@ copy /y "RHI.Cli\bin\x64\Release\net10.0-windows\RHI.Cli.exe" "%OUT%\" >nul
 copy /y "RHI.Cli\bin\x64\Release\net10.0-windows\RHI.Cli.dll" "%OUT%\" >nul
 copy /y "RHI.Cli\bin\x64\Release\net10.0-windows\RHI.Cli.runtimeconfig.json" "%OUT%\" >nul
 
-:: Copy content files that the app needs alongside the EXE
-copy /y "%SRC%\icon.ico" "%OUT%\" >nul
-copy /y "%SRC%\7z.exe" "%OUT%\" >nul
-copy /y "%SRC%\7z.dll" "%OUT%\" >nul
-copy /y "%SRC%\ReShade.ini" "%OUT%\" >nul
-copy /y "%SRC%\ReShade.Vulkan.ini" "%OUT%\" >nul
-copy /y "%SRC%\ReShade64.json" "%OUT%\" >nul
-copy /y "%SRC%\RHI_PatchNotes.md" "%OUT%\" >nul
-copy /y "%SRC%\relimiter.ini" "%OUT%\" >nul
-copy /y "%SRC%\reshade.rdr2.ini" "%OUT%\" >nul
-copy /y "%SRC%\DisplayCommander.ini" "%OUT%\" >nul
-copy /y "%SRC%\dxvk.conf" "%OUT%\" >nul
-if not exist "%OUT%\Assets\icons" mkdir "%OUT%\Assets\icons"
-copy /y "%SRC%\Assets\icons\*.ico" "%OUT%\Assets\icons\" >nul
-copy /y "%SRC%\Assets\icons\*.png" "%OUT%\Assets\icons\" >nul
-copy /y "%SRC%\OptiScaler_nightly.nvidia.ini" "%OUT%\" >nul
-copy /y "%SRC%\OptiScaler_nightly.amd-dlss.ini" "%OUT%\" >nul
-copy /y "%SRC%\OptiScaler_nightly.amd-nodlss.ini" "%OUT%\" >nul
-copy /y "%SRC%\OptiScaler_dlssnr.nvidia.ini" "%OUT%\" >nul
-copy /y "%SRC%\OptiScaler_dlssnr.amd-dlss.ini" "%OUT%\" >nul
-copy /y "%SRC%\OptiScaler_dlssnr.amd-nodlss.ini" "%OUT%\" >nul
-copy /y "%SRC%\OptiScaler_f5.nvidia.ini" "%OUT%\" >nul
-copy /y "%SRC%\OptiScaler_f5.amd-dlss.ini" "%OUT%\" >nul
-copy /y "%SRC%\OptiScaler_f5.amd-nodlss.ini" "%OUT%\" >nul
-copy /y "%SRC%\OptiScaler.nvidia.ini" "%OUT%\" >nul
-copy /y "%SRC%\OptiScaler.amd-dlss.ini" "%OUT%\" >nul
-copy /y "%SRC%\OptiScaler.amd-nodlss.ini" "%OUT%\" >nul
+:: Content files (ini templates, 7-Zip, icons, patch notes) and ClrMD (freeze diagnostics, loose beside the EXE)
+:: are published by RenoDXCommander.csproj itself: root *.ini and Assets\icons\* are picked up automatically.
 
-:: Deploy ClrMD for freeze diagnostics (must be loose alongside EXE, not bundled)
-copy /y "%USERPROFILE%\.nuget\packages\microsoft.diagnostics.runtime\3.1.512801\lib\net6.0\Microsoft.Diagnostics.Runtime.dll" "%OUT%\" >nul
-
-:: Every loose file above must be there: a copy that didn't happen (file renamed / missing) is hidden by >nul
+:: Every loose file must be there: a file renamed or dropped from the csproj / a copy hidden by >nul fails here
 for %%F in ("RHI.exe" "RHI.DropHelper.exe" "RHI.DropHelper.runtimeconfig.json" "RHI.Cli.exe" "RHI.Cli.dll" "RHI.Cli.runtimeconfig.json" "icon.ico" "7z.exe" "7z.dll" "ReShade.ini" "ReShade.Vulkan.ini" "ReShade64.json" "RHI_PatchNotes.md" "relimiter.ini" "reshade.rdr2.ini" "DisplayCommander.ini" "dxvk.conf" "Assets\icons\steam.ico" "Assets\icons\Ultra+.png" "OptiScaler_nightly.nvidia.ini" "OptiScaler_nightly.amd-dlss.ini" "OptiScaler_nightly.amd-nodlss.ini" "OptiScaler_dlssnr.nvidia.ini" "OptiScaler_dlssnr.amd-dlss.ini" "OptiScaler_dlssnr.amd-nodlss.ini" "OptiScaler_f5.nvidia.ini" "OptiScaler_f5.amd-dlss.ini" "OptiScaler_f5.amd-nodlss.ini" "OptiScaler.nvidia.ini" "OptiScaler.amd-dlss.ini" "OptiScaler.amd-nodlss.ini" "Microsoft.Diagnostics.Runtime.dll") do (
     if not exist "%OUT%\%%~F" ( echo MISSING %%~F & exit /b 1 )
 )

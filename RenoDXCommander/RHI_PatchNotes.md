@@ -19,6 +19,10 @@
 - **Russian translation** brought up to date (thanks to evstouq).
 - **French translation** brought up to date, with clearer wording in many places (thanks to Ilithy).
 
+### Bug Fixes
+- **Installer on Windows on ARM.** RHI Setup no longer says the .NET 10 Desktop Runtime is missing on ARM PCs that have the x64 runtime installed.
+- **Smaller installer.** RHI Setup no longer includes a debugging file RHI doesn't need (about 2 MB).
+
 ### Maintenance
 - **Fewer silent errors.** A few failures RHI used to ignore without a trace (looking through a game's Unreal Engine folders, loading RTX Video, the hang watchdog's restart) now show in the session log, so problems are easier to track down.
 

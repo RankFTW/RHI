@@ -52,7 +52,9 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "*.old,*.tmp,*.bak"; Flags: ignoreversion recursesubdirs createallsubdirs
+; The publish folder is also where RHI is run from during development, so leave out debug symbols, leftovers
+; (*.old / *.tmp / *.bak in any folder) and a portable-mode data folder (settings, GitHub token, unlock.txt).
+Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "*.old,*.tmp,*.bak,*.pdb,\Data,\portable.mode"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -242,14 +244,12 @@ begin
   end;
 end;
 
-function HasDotNet10DesktopRuntime(): Boolean;
+function HasVersion10Folder(Pattern: String): Boolean;
 var
   FindRec: TFindRec;
-  SharedDir: String;
 begin
   Result := False;
-  SharedDir := ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\10.*');
-  if FindFirst(SharedDir, FindRec) then
+  if FindFirst(Pattern, FindRec) then
   begin
     try
       repeat
@@ -263,6 +263,26 @@ begin
       FindClose(FindRec);
     end;
   end;
+end;
+
+// The .NET 10 Desktop Runtime (x64) brings both runtimes RHI needs: Microsoft.NETCore.App (RHI, RHI.Cli) and
+// Microsoft.WindowsDesktop.App (RHI.DropHelper). Looks in the install folder (Program Files\dotnet, or
+// Program Files\dotnet\x64 for x64 .NET on Windows on ARM) and in the registry the .NET installer writes (32-bit view).
+function HasDotNet10DesktopRuntime(): Boolean;
+var
+  Names: TArrayOfString;
+  I: Integer;
+begin
+  Result := HasVersion10Folder(ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\10.*'))
+    or HasVersion10Folder(ExpandConstant('{commonpf64}\dotnet\x64\shared\Microsoft.WindowsDesktop.App\10.*'));
+  if Result then Exit;
+  if RegGetValueNames(HKLM32, 'SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App', Names) then
+    for I := 0 to GetArrayLength(Names) - 1 do
+      if Copy(Names[I], 1, 3) = '10.' then
+      begin
+        Result := True;
+        Exit;
+      end;
 end;
 
 function InitializeSetup(): Boolean;
