@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56325,
-  "generated": "2026-12-16T06:34:20Z",
+  "game_count": 56326,
+  "generated": "2026-12-16T18:27:38Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -4528,8 +4528,8 @@
     },
     "Ad Infinitum": {
       "steam_appid": 1234430,
-      "config_path": "%LOCALAPPDATA%\\AdInfinitum\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\AdInfinitum\\Saved\\Config\\WindowsNoEditor\\Settings.ini"
     },
     "Ad movere": {
       "steam_appid": 840050
@@ -17136,10 +17136,10 @@
       "engine": "Refractor 2"
     },
     "Battlefield 3": {
-      "steam_appid": 1238820,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Battlefield 3\\settings\\",
-      "engine": "Frostbite 2"
+      "steam_appid": 1238820,
+      "engine": "Frostbite 2",
+      "config_path": "%USERPROFILE%\\Documents\\Battlefield 3\\settings\\"
     },
     "Battlefield 4": {
       "steam_appid": 1238860,
@@ -17182,11 +17182,11 @@
       "steam_appid": 916560
     },
     "Battlefield V": {
-      "steam_appid": 1238810,
       "dx11": true,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\Battlefield V\\settings\\",
-      "engine": "Frostbite 3"
+      "steam_appid": 1238810,
+      "engine": "Frostbite 3",
+      "config_path": "%USERPROFILE%\\Documents\\Battlefield V\\settings\\"
     },
     "Battlefield Vietnam": {
       "dx9": true,
@@ -29068,11 +29068,11 @@
       "engine": "Unity"
     },
     "Caves of Qud": {
-      "steam_appid": 333640,
       "dx9": true,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Freehold Games\\CavesOfQud\\PlayerOptions.json",
-      "engine": "Unity"
+      "steam_appid": 333640,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Freehold Games\\CavesOfQud\\PlayerOptions.json"
     },
     "Caves!": {
       "steam_appid": 704490,
@@ -50369,10 +50369,10 @@
       "steam_appid": 1059460
     },
     "Drunken Goddess Reflux": {
-      "steam_appid": 4150720,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\PUKEY_GODDESS_SHOT_TRICK\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 4150720,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\PUKEY_GODDESS_SHOT_TRICK\\Saved\\Config\\Windows\\"
     },
     "Drunken Robot Pornography": {
       "steam_appid": 209060,
@@ -52179,8 +52179,8 @@
       "steam_appid": 688480
     },
     "EVO Card": {
-      "steam_appid": 4372990,
-      "dx11": true
+      "dx11": true,
+      "steam_appid": 4372990
     },
     "EW/WE": {
       "steam_appid": 895470
@@ -54970,10 +54970,10 @@
       "steam_appid": 312310
     },
     "Enslaved: Odyssey to the West": {
-      "steam_appid": 245280,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\UnrealEngine3\\MonkeyGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 245280,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\UnrealEngine3\\MonkeyGame\\Config\\"
     },
     "Entangle": {
       "steam_appid": 533580
@@ -55231,10 +55231,10 @@
       "steam_appid": 612430
     },
     "Epic Mickey 2: The Power of Two": {
-      "steam_appid": 245300,
       "dx9": true,
-      "config_path": "%APPDATA%\\Disney Interactive Studios\\Epic Mickey 2",
-      "engine": "Gamebryo"
+      "steam_appid": 245300,
+      "engine": "Gamebryo",
+      "config_path": "%APPDATA%\\Disney Interactive Studios\\Epic Mickey 2"
     },
     "Epic Mickey: Rebrushed": {
       "steam_appid": 1522160,
@@ -58399,10 +58399,10 @@
       "engine": "ForzaTech"
     },
     "Fable Anniversary": {
-      "steam_appid": 288470,
       "dx9": true,
-      "config_path": "<path-to-game>\\WellingtonGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 288470,
+      "engine": "Unreal Engine 3",
+      "config_path": "<path-to-game>\\WellingtonGame\\Config\\"
     },
     "Fable Fortune": {
       "steam_appid": 469830,
@@ -61333,15 +61333,15 @@
       "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Square Soft, Inc.\\Final Fantasy VII\\1.00\\"
     },
     "Final Fantasy VII (2012)": {
-      "steam_appid": 39140,
       "dx9": true,
+      "steam_appid": 39140,
       "config_path": "%USERPROFILE%\\Documents\\Square Enix\\FINAL FANTASY VII\\ff7*.cfg, %USERPROFILE%\\Documents\\Square Enix\\FINAL FANTASY VII\\networkSettings.dat"
     },
     "Final Fantasy VII (2020)": {
-      "steam_appid": 3837340,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\FINAL FANTASY VII Steam Edition\\config.txt",
-      "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VII\\config.txt"
+      "steam_appid": 3837340,
+      "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VII\\config.txt",
+      "config_path": "%LOCALAPPDATA%\\FINAL FANTASY VII Steam Edition\\config.txt"
     },
     "Final Fantasy VII Rebirth": {
       "steam_appid": 2909400,
@@ -64925,10 +64925,10 @@
       "engine": "Chowdren"
     },
     "Freedom Planet 2": {
-      "steam_appid": 595500,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\GalaxyTrail\\Freedom Planet 2\\controls.ini, %USERPROFILE%\\AppData\\LocalLow\\GalaxyTrail\\Freedom Planet 2\\settings.ini",
-      "engine": "Unity"
+      "steam_appid": 595500,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\GalaxyTrail\\Freedom Planet 2\\controls.ini, %USERPROFILE%\\AppData\\LocalLow\\GalaxyTrail\\Freedom Planet 2\\settings.ini"
     },
     "Freedom Poopie": {
       "steam_appid": 400130
@@ -67894,8 +67894,8 @@
     },
     "Gears of War 4": {
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Packages\\Microsoft.SpartaUWP_8wekyb3d8bbwe\\LocalState\\GearGame\\Saved\\Config\\UWP\\",
-      "engine": "Unreal Engine 4"
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Packages\\Microsoft.SpartaUWP_8wekyb3d8bbwe\\LocalState\\GearGame\\Saved\\Config\\UWP\\"
     },
     "Gears of War: E-Day": {
       "steam_appid": 3010850,
@@ -79057,11 +79057,11 @@
       "engine": "Unity"
     },
     "Hollow Knight: Silksong": {
-      "steam_appid": 1030300,
       "dx11": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Team Cherry\\Hollow Knight Silksong\\",
-      "engine": "Unity"
+      "steam_appid": 1030300,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Team Cherry\\Hollow Knight Silksong\\"
     },
     "Hollow Song of Birds": {
       "dx9": true,
@@ -87948,8 +87948,8 @@
       "engine": "Carbon Engine"
     },
     "Jurassic Park: Operation Genesis": {
-      "config_path": "<path-to-game>\\col.ini, <path-to-game>\\light.ini, <path-to-game>\\Options.ini",
-      "engine": "TOSHI"
+      "engine": "TOSHI",
+      "config_path": "<path-to-game>\\col.ini, <path-to-game>\\light.ini, <path-to-game>\\Options.ini"
     },
     "Jurassic Park: Survival": {
       "steam_appid": 2208810,
@@ -96975,6 +96975,9 @@
     },
     "Lost Borderline": {
       "steam_appid": 837280
+    },
+    "Lost Boys of Mottistone": {
+      "steam_appid": 4265090
     },
     "Lost Bros": {
       "steam_appid": 434390
@@ -112185,8 +112188,8 @@
     },
     "Need for Speed: The Run": {
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\NFSTR\\settings\\*",
-      "engine": "Frostbite 2"
+      "engine": "Frostbite 2",
+      "config_path": "%USERPROFILE%\\Documents\\NFSTR\\settings\\*"
     },
     "Need for Speed: Undercover": {
       "steam_appid": 17430,
@@ -139521,11 +139524,11 @@
       "steam_appid": 542030
     },
     "RuneScape": {
-      "steam_appid": 1343400,
       "vulkan": true,
       "opengl": true,
-      "config_path": "%PROGRAMDATA%\\jagex\\runescape\\globalsettings.jcache, %LOCALAPPDATA%\\jagex\\runescape\\settings.jcache",
-      "engine": "RuneTek 7"
+      "steam_appid": 1343400,
+      "engine": "RuneTek 7",
+      "config_path": "%PROGRAMDATA%\\jagex\\runescape\\globalsettings.jcache, %LOCALAPPDATA%\\jagex\\runescape\\settings.jcache"
     },
     "RuneScape: Dragonwilds": {
       "steam_appid": 1374490,
@@ -146705,8 +146708,8 @@
     "Sid Meier's Civilization": {},
     "Sid Meier's Civilization II": {},
     "Sid Meier's Civilization III": {
-      "steam_appid": 3910,
       "opengl": true,
+      "steam_appid": 3910,
       "config_path": "<path-to-game>\\Civilization3.ini, <path-to-game>\\Civ3PTW\\Civilization3X.ini, <path-to-game>\\Conquests\\Conquests.ini"
     },
     "Sid Meier's Civilization IV": {
@@ -162833,8 +162836,8 @@
     "Tabletop Simulator": {
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Tabletop Simulator\\Graphics.json, HKEY_CURRENT_USER\\Software\\Berserk Games\\Tabletop Simulator\\",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Tabletop Simulator\\Graphics.json, HKEY_CURRENT_USER\\Software\\Berserk Games\\Tabletop Simulator\\"
     },
     "Tabletopia": {
       "steam_appid": 402560
@@ -164494,17 +164497,17 @@
       "config_path": "%APPDATA%\\Teeworlds\\settings.cfg"
     },
     "Tekken 7": {
-      "steam_appid": 389730,
       "dx9": true,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\TekkenGame\\Saved\\Config\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 389730,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\TekkenGame\\Saved\\Config\\"
     },
     "Tekken 8": {
-      "steam_appid": 1778820,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\TEKKEN 8\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 1778820,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\TEKKEN 8\\Saved\\Config\\Windows\\"
     },
     "Tekling": {
       "steam_appid": 678460
@@ -166746,8 +166749,8 @@
       "engine": "Unreal Engine 4"
     },
     "The Bridge Curse: Road to Salvation": {
-      "steam_appid": 1611430,
       "dx11": true,
+      "steam_appid": 1611430,
       "engine": "Unreal Engine 4"
     },
     "The Bright Path": {
@@ -167660,7 +167663,10 @@
     "The Dark Fables of Aesop": {},
     "The Dark Heart of Uukrul": {},
     "The Dark Inside Me": {
-      "steam_appid": 345230
+      "dx11": true,
+      "steam_appid": 345230,
+      "engine": "Visionaire Studio",
+      "config_path": "<path-to-game>\\config.ini, %LOCALAPPDATA%\\Blue Arc Studios\\The Dark Inside Me - Chapter 1\\config.ini"
     },
     "The Dark Legions": {
       "steam_appid": 492530
@@ -178796,11 +178802,11 @@
       "config_path": "%LOCALAPPDATA%\\GRAW2\\data\\settings\\renderer_settings.xml, %LOCALAPPDATA%\\GRAW2\\settings\\profiles\\<user-id>\\"
     },
     "Tom Clancy's Ghost Recon Breakpoint": {
-      "steam_appid": 2231380,
       "dx11": true,
       "vulkan": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Ghost Recon Breakpoint\\",
-      "engine": "AnvilNext"
+      "steam_appid": 2231380,
+      "engine": "AnvilNext",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Ghost Recon Breakpoint\\"
     },
     "Tom Clancy's Ghost Recon Frontline": {
       "vulkan": true
@@ -178812,10 +178818,10 @@
       "config_path": "<path-to-game>\\NCSA-Live\\*.ini, <path-to-game>\\PDC-Live\\*.ini"
     },
     "Tom Clancy's Ghost Recon Wildlands": {
-      "steam_appid": 460930,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Ghost Recon Wildlands\\",
-      "engine": "AnvilNext"
+      "steam_appid": 460930,
+      "engine": "AnvilNext",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Ghost Recon Wildlands\\"
     },
     "Tom Clancy's Ghost Recon: Future Soldier": {
       "dx9": true,
@@ -186872,10 +186878,10 @@
       "engine": "Ren'Py"
     },
     "Vampire Survivors": {
-      "steam_appid": 1794680,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\poncle\\Vampire Survivors",
-      "engine": "Phaser"
+      "steam_appid": 1794680,
+      "engine": "Phaser",
+      "config_path": "HKEY_CURRENT_USER\\Software\\poncle\\Vampire Survivors"
     },
     "Vampire Therapist": {
       "steam_appid": 2481020,
@@ -198169,10 +198175,10 @@
       "steam_appid": 2058030
     },
     "Zombie Assault: Resurgence": {
-      "steam_appid": 2747660,
       "dx12": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Ninja Kiwi\\Zombie Assault",
-      "engine": "Unity"
+      "steam_appid": 2747660,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Ninja Kiwi\\Zombie Assault"
     },
     "Zombie Ballz": {
       "steam_appid": 581970
