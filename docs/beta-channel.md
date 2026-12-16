@@ -46,7 +46,7 @@ Tests: `RenoDXCommander.Tests/AppVersionTests.cs` (parsing, ordering, every offe
 ## Releasing a beta
 
 1. In `RenoDXCommander/RenoDXCommander.csproj` set `AssemblyVersion` / `FileVersion` to the coming release (`2.9.5.0`) and `<RhiBeta>1</RhiBeta>` (2, 3, … for later betas).
-2. Patch notes: `RHI_PatchNotes.md` top section `## v2.9.5 Beta N` (whole beta), and `docs/release-notes/v2.9.5-beta-N.md` with only the changes since the previous beta (used as the release notes; without it the script uses the top section of `RHI_PatchNotes.md`).
+2. Patch notes: `RHI_PatchNotes.md` top section `## v2.9.5 Beta N` (whole beta), and `docs/release-notes/v2.9.5-beta-N.md` (or `v2.9.5.0-beta-N.md`) with only the changes since the previous beta (used as the release notes; without it the script uses the top section of `RHI_PatchNotes.md`).
 3. Run:
    ```
    pwsh tools/release-beta.ps1 -DryRun   # build + installer, shows what it would publish

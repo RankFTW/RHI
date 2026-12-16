@@ -7,7 +7,7 @@
   2. Closes RHI and runs publish.bat (skip with -SkipPublish), then checks the built exe really is that beta.
   3. Builds the installer with Inno Setup (RHI Setup.iss) into a temp folder.
   4. Creates the GitHub release in RankFTW/rhi-beta: tag RHI-2.9.5-beta.1, title "RHI 2.9.5 Beta 1",
-     asset RHI-Setup.exe, notes from docs/release-notes/v2.9.5-beta-1.md (else the top section of
+     asset RHI-Setup.exe, notes from docs/release-notes/v2.9.5-beta-1.md or v2.9.5.0-beta-1.md (else the top section of
      RHI_PatchNotes.md). A normal release, not a pre-release: RHI reads /releases/latest, which skips those.
 
   Nothing is committed or pushed in RankFTW/RHI. See docs/beta-channel.md.
@@ -87,15 +87,17 @@ if (-not (Test-Path $setup)) { Fail "Installer not produced at $setup" }
 Write-Host "Installer: $setup ($([math]::Round((Get-Item $setup).Length / 1MB, 1)) MB)"
 
 # ── 4. Notes ──────────────────────────────────────────────────────────────────
-$notesFile = Join-Path $Repo "docs\release-notes\v$number-beta-$beta.md"
-if (-not (Test-Path $notesFile)) {
+# Named with the short number (v2.9.7-beta-2.md, like the tag) or the full version (v2.9.7.0-beta-2.md, as AGENTS.md has it)
+$notesNames = @("v$number-beta-$beta.md", "v$asmVersion-beta-$beta.md") | Select-Object -Unique
+$notesFile = $notesNames | ForEach-Object { Join-Path $Repo "docs\release-notes\$_" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $notesFile) {
     # Fall back to the top version section of the patch notes
     $patch = Get-Content (Join-Path $Repo 'RenoDXCommander\RHI_PatchNotes.md') -Raw
     $m = [regex]::Match($patch, '(?ms)^## v.*?(?=^## v|\z)')
-    if (-not $m.Success) { Fail "No notes: create $notesFile" }
+    if (-not $m.Success) { Fail "No notes: create docs\release-notes\$($notesNames[0])" }
     $notesFile = Join-Path $outDir 'notes.md'
     Set-Content -Path $notesFile -Value $m.Value.Trim() -Encoding utf8
-    Write-Host "Notes: top section of RHI_PatchNotes.md (no $("v$number-beta-$beta.md") found)" -ForegroundColor Yellow
+    Write-Host "Notes: top section of RHI_PatchNotes.md (no $($notesNames -join ' or ') found)" -ForegroundColor Yellow
 } else {
     Write-Host "Notes: $notesFile"
 }
