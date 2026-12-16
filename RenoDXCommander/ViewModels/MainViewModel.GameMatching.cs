@@ -418,6 +418,12 @@ public partial class MainViewModel
             return unityEarlyResult;
         }
 
+        // PCGW lists exactly one API: trust it over the exe scan (before the cache, so an old scan result
+        // is replaced). The scan can pick up a helper exe or DLL (Enshrouded scanned as DX12, runs Vulkan).
+        var pcgwOnly = TryGetSinglePcgwApi(gameName);
+        if (pcgwOnly != GraphicsApiType.Unknown)
+            return pcgwOnly;
+
         // ── Game-level cache: skip all filesystem scanning if cached ──────────
         if (_gameApiCache.TryGetValue(installPath, out var cached))
             return cached.Primary;
@@ -610,6 +616,12 @@ public partial class MainViewModel
             if (manifestApis.Count > 0)
                 return manifestApis;
         }
+
+        // PCGW lists exactly one API: same as DetectGraphicsApi (Unity's boot.config still wins there)
+        var pcgwOnlyApi = TryGetSinglePcgwApi(gameName);
+        if (pcgwOnlyApi != GraphicsApiType.Unknown
+            && (XboxPaths.IsWindowsApps(installPath) || GraphicsApiDetector.DetectUnityFromBootConfig(installPath) == GraphicsApiType.Unknown))
+            return new HashSet<GraphicsApiType> { pcgwOnlyApi };
 
         // Skip WindowsApps for filesystem scanning — always access-denied
         if (XboxPaths.IsWindowsApps(installPath))

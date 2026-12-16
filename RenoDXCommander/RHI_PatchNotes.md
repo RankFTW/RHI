@@ -35,6 +35,7 @@
 - **HDR on launch with third-party launchers.** Games that close their first process while Ubisoft Connect, EA app, Rockstar Launcher, or a Steam stub signs in and relaunches the game no longer turn HDR off (or revert display settings / safe mode) before the real game starts. RHI now waits up to 45 seconds for a launcher handoff during the first 90 seconds after launch, while keeping the quick 5-second revert on normal exits (thanks to DiegoBishamon).
 - **ASI Loader missing from the Extras summary.** On some games where ASI Loader was installed, the Extras summary (and Spotlight's and Tabs' Tune this game tile) left it out, though its row showed it installed.
 - **ReShade shader install error.** Installing or updating ReShade could stop with a "file already exists" error when two shader syncs ran on the same game at once. The file is kept and the install carries on.
+- **Graphics API from PCGamingWiki.** When PCGamingWiki lists only one graphics API for a game, RHI now uses it instead of what it read from the game's files, which could pick up a helper program (Enshrouded showed DirectX 12 instead of Vulkan). Your own Graphics API setting in the game's settings still comes first.
 - **Installer on Windows on ARM.** RHI Setup no longer says the .NET 10 Desktop Runtime is missing on ARM PCs that have the x64 runtime installed.
 - **Smaller installer.** RHI Setup no longer includes a debugging file RHI doesn't need (about 2 MB).
 
