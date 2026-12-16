@@ -18,6 +18,7 @@
 - **Inline component cards.** Tick **Show buttons on page** in the Components slide-out to show the full component cards directly on the page instead of opening the slide-out.
 
 ### Changes
+- **Xbox achievements with an OpenXBL key.** The Xbox app no longer keeps achievements on your PC for newer games (The Precinct showed none, even after opening it in the Xbox app). Add your own free OpenXBL API key from xbl.io under **Settings → Overlay & Achievements → Achievements** (under the Xbox switch) and RHI reads your achievements from your Xbox account instead, with unlock dates, rarity and Gamerscore. Without a key, RHI still uses the Xbox app's data as before.
 - **Smarter game and mod detection.** RHI now picks the right game executable and Unreal Engine binaries folder more reliably, skips Steam tools/soundtracks/DLC and optional Xbox packages automatically, detects single-API games from PCGamingWiki, fetches dgVoodoo2 releases directly from GitHub, and uses stricter name matching (including Roman ↔ Arabic numerals and OptiScaler wiki remake years) so unrelated titles aren't mislinked.
 - **Safer DLSS scanning.** DLSS and Streamline scanning now caps directory traversal and skips mod/cache folders, removing the need for per-game DLSS skip lists while still finding DLLs deeper inside Unreal Engine plugin folders.
 - **Streamlined manifest (v2).** RHI now reads from a new `manifest-v2.json` with automatic trademark/punctuation-insensitive matching and built-in fallback notes, while leaving the legacy `manifest.json` untouched for older RHI versions.

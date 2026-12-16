@@ -23,6 +23,7 @@ public partial class SettingsHandler
         {
             _steamAchCombo.SelectedIndex = ViewModel.Settings.SteamAchievements ? 1 : 0;
             if (_xboxAchCombo != null) _xboxAchCombo.SelectedIndex = ViewModel.Settings.XboxAchievements ? 1 : 0;
+            RefreshOpenXblStatus();
             return;
         }
         if (_achievementsSectionFailed) return;
@@ -106,10 +107,11 @@ public partial class SettingsHandler
               + "with unlock dates, rarity and Gamerscore.\n"
               + "Read from the Xbox app's data on this PC, so no sign-in is needed in RHI. The Xbox app only keeps a game's "
               + "achievements after it has shown them: if a game shows none, or new unlocks are missing, open the game's page "
-              + "in the Xbox app once."),
+              + "in the Xbox app once. Newer games may not be kept at all: add an OpenXBL key below for those."),
                 () => ViewModel.Settings.XboxAchievements,
                 on => ViewModel.Settings.XboxAchievements = on,
                 out _xboxAchCombo));
+            AddOpenXblRows(right);
             body.Children.Add(columns);
             body.Children.Add(new TextBlock
             {

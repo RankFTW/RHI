@@ -139,7 +139,7 @@ internal sealed partial class DetailLayoutHost
         {
             var pfn = XboxAchievementService.PfnFromAumid(card.DetectedGame?.XboxAumid);
             var name = card.GameName;
-            load = () => XboxAchievementService.Load(pfn, name) ?? steam();
+            load = () => XboxAchievementService.LoadAny(pfn, name) ?? steam();
             return $"Xbox:{pfn}|{name}|{appId}";
         }
         load = appId != null ? steam : null;

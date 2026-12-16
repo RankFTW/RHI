@@ -65,6 +65,13 @@ internal static class XboxAchievementService
     // ── Loading ───────────────────────────────────────────────────────────────
 
     /// <summary>
+    /// The game's achievements: from OpenXBL when the user saved a key (the Xbox app no longer caches
+    /// newer games), else, or when that finds nothing, from the Xbox app's cache. Off the UI thread.
+    /// </summary>
+    internal static AchievementSet? LoadAny(string? pfn, string gameName)
+        => (OpenXblService.HasKey ? OpenXblService.Load(pfn, gameName) : null) ?? Load(pfn, gameName);
+
+    /// <summary>
     /// The game's achievements from the Xbox app's cache, found by package family name (or, without one,
     /// by name). Null when the cache has none for it. Database reads: call it off the UI thread.
     /// Re-reads only when the database has changed.

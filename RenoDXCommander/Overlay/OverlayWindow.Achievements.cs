@@ -32,7 +32,7 @@ internal sealed partial class OverlayWindow
         {
             var pfn = XboxAchievementService.PfnFromAumid(card.DetectedGame?.XboxAumid);
             var name = card.GameName;
-            return () => XboxAchievementService.Load(pfn, name) ?? steam();
+            return () => XboxAchievementService.LoadAny(pfn, name) ?? steam();
         }
         return appId != null ? steam : null;
     }
