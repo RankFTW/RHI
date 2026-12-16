@@ -45,6 +45,7 @@
 ### Manifest Updates
 - **Assassin's Creed (Director's Cut):** now matched to its own RenoDX mod. When detected as "Assassin's Creed" (e.g. Ubisoft Connect), it was matched to Assassin's Creed Rogue's wiki entry.
 - **CODE VEIN II:** OptiScaler compatibility info from the OptiScaler wiki now shows.
+- **The Precinct:** DLSS is now found in the folder the game actually loads it from (`Precinct_Data\Plugins\x86_64`), so DLSS swaps go to the right file.
 
 ## v2.9.6.10
 

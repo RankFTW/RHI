@@ -357,7 +357,9 @@
     "Far Cry 3 Blood Dragon": "DX11",
     "Mirror's Edge": "DX9"
   },
-  "dlssPathOverrides": {},
+  "dlssPathOverrides": {
+    "The Precinct": "Precinct_Data\\Plugins\\x86_64"
+  },
   "streamlinePathOverrides": {},
   "thirtyTwoBitGames": [],
   "sixtyFourBitGames": [],
