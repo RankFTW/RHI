@@ -124,7 +124,7 @@ public sealed partial class MainWindow : Window, IEditorHost
         nav.VerticalAlignment = VerticalAlignment.Center;
         top.Children.Add(Ui.H(14, nav, titleBlock));
         var pushBtn = Ui.Btn("Push to GitHub...", () => _ = PushAsync(),
-            tooltip: "Commit manifest.json and push it to main. Pushing makes it live for every RHI user.");
+            tooltip: "Commit the manifest and push it to main. Pushing makes it live for every RHI user.");
         var buttons = Ui.H(8, _checkBtn, _reviewBtn, _undoBtn, _redoBtn, _saveBtn, pushBtn);
         buttons.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(buttons, 1);
@@ -224,16 +224,19 @@ public sealed partial class MainWindow : Window, IEditorHost
     private void StartUp()
     {
         _library = Library.Load();
-        var candidates = new List<string?> { _settings.LastPath };
+        // RHI 2.9.7+ reads only manifest-v2.json: a saved manifest.json (2.9.6 and older) opens its v2 sibling instead
+        var last = _settings.LastPath;
+        if (!string.IsNullOrEmpty(last) && Path.GetFileName(last).Equals("manifest.json", StringComparison.OrdinalIgnoreCase))
+        {
+            var v2 = Path.Combine(Path.GetDirectoryName(last) ?? "", "manifest-v2.json");
+            if (File.Exists(v2)) last = v2;
+        }
+        var candidates = new List<string?> { last };
         // Walk up from the exe for a repo checkout, then the usual repo location
         var dir = Path.GetDirectoryName(Environment.ProcessPath);
         for (int i = 0; i < 6 && dir != null; i++, dir = Path.GetDirectoryName(dir))
-        {
             candidates.Add(Path.Combine(dir, "manifest-v2.json"));
-            candidates.Add(Path.Combine(dir, "manifest.json"));
-        }
         candidates.Add(@"G:\RDXC\manifest-v2.json");
-        candidates.Add(@"G:\RDXC\manifest.json");
         var path = candidates.FirstOrDefault(p => !string.IsNullOrEmpty(p) && File.Exists(p));
         // Read before loading: loading sets the tabs, which saves the mode
         var startMode = Enum.TryParse<Mode>(_settings.LastMode, out var m) ? m : Mode.Fields;
@@ -245,12 +248,15 @@ public sealed partial class MainWindow : Window, IEditorHost
         {
             SetMode(Mode.Games);
             _content.Content = Ui.V(12,
-                Ui.T("Open RHI's manifest.json to start.", 18, bold: true),
-                Ui.Btn("Open manifest.json...", () => _ = PickFileAsync(), accent: true));
+                Ui.T("Open RHI's manifest-v2.json to start.", 18, bold: true),
+                Ui.Btn("Open manifest-v2.json...", () => _ = PickFileAsync(), accent: true));
             ((FrameworkElement)_content.Content).Margin = new Thickness(28);
             UpdateChrome();
         }
     }
+
+    /// <summary>The open file's name for messages (manifest-v2.json in RHI's repo).</summary>
+    private string ManifestName => string.IsNullOrEmpty(_path) ? "manifest-v2.json" : Path.GetFileName(_path);
 
     private bool TryLoad(string path)
     {
@@ -271,7 +277,9 @@ public sealed partial class MainWindow : Window, IEditorHost
             RebuildList();
             RunChecks();
             UpdateChrome();
-            SetStatus($"Opened {Path.GetFileName(path)}.");
+            SetStatus(Path.GetFileName(path).Equals("manifest.json", StringComparison.OrdinalIgnoreCase)
+                ? "Opened manifest.json, which only RHI 2.9.6 and older read. RHI 2.9.7+ reads manifest-v2.json."
+                : $"Opened {Path.GetFileName(path)}.");
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonParseException)
@@ -292,7 +300,7 @@ public sealed partial class MainWindow : Window, IEditorHost
             if (!await Confirm("Unsaved changes", "Open another file and lose your unsaved changes?", "Open anyway", danger: true)) return;
         }
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        var p = Win32.OpenFile(hwnd, "Open manifest.json", string.IsNullOrEmpty(_path) ? null : Path.GetDirectoryName(_path));
+        var p = Win32.OpenFile(hwnd, "Open manifest-v2.json", string.IsNullOrEmpty(_path) ? null : Path.GetDirectoryName(_path));
         if (p != null && TryLoad(p)) RebuildCurrentPage();
     }
 
@@ -776,7 +784,7 @@ public sealed partial class MainWindow : Window, IEditorHost
             {
                 var disk = File.ReadAllText(_path);
                 if (disk != _doc.SavedText && !await Confirm("File changed on disk",
-                        "manifest.json changed since you opened it (e.g. git pull or another editor). Saving replaces those changes with yours.\n\nTip: Review changes shows only your edits. Save anyway?",
+                        $"{ManifestName} changed since you opened it (e.g. git pull or another editor). Saving replaces those changes with yours.\n\nTip: Review changes shows only your edits. Save anyway?",
                         "Overwrite", danger: true))
                     return false;
             }
@@ -785,7 +793,7 @@ public sealed partial class MainWindow : Window, IEditorHost
             File.WriteAllText(_path, _doc.Text, new UTF8Encoding(bom));
             _doc.MarkSaved();
             UpdateChrome();
-            SetStatus("Saved. Pushing manifest.json to main makes it live for every user.");
+            SetStatus($"Saved. Pushing {ManifestName} to main makes it live for every user.");
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

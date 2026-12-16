@@ -24,6 +24,7 @@ public sealed class GlobalEditor
         new("prefixes", "Hide by name prefix", "Any game whose name starts with one of these is hidden."),
         new("profileExe", "NVIDIA profile exe exclusions", "Exe names never used to match NVIDIA profiles."),
         new("components", "Component download links", "Override where components are downloaded from."),
+        new("osForks", "OptiScaler forks", "Recommended OptiScaler forks shown as versions, updated from their GitHub releases."),
         new("misc", "Other settings", "Single values: links, PCGamingWiki options, manifest version."),
         new("raw", "Raw JSON", "Edit any field directly, e.g. emulatorGames or renodxExtraSettings."),
     };
@@ -58,6 +59,8 @@ public sealed class GlobalEditor
             "profileExe" => StringListEditor(new[] { "profileExeExclusions" }, "Exe name, e.g. launcher.exe", "Added to RHI's built-in list."),
             "components" => KeyValueEditor(new[] { "componentUrls" }, "Component", "Link", JsonDoc.Placement.Auto,
                 "Known components: ueExtended (UE-Extended addon), ueDofFix (DOF Fix addon), dc (Display Commander releases API), unity64 / unity32 (generic Unity addon, 64 / 32-bit)."),
+            "osForks" => ObjectDictEditor("osForks", OsForkFields, "Fork ID",
+                "Each fork has an ID that games' installs refer to: never rename one that's in use. Tick Hidden to take a fork off the lists (installed games keep working)."),
             "misc" => Misc(),
             "raw" => RawEditor(),
             _ => Ui.T("?"),
@@ -75,14 +78,22 @@ public sealed class GlobalEditor
         ("resolutionControl", "Resolution control", "Per-game resolution and DLDSR settings."),
         ("hsf", "HSF", "HSF row in Extras › MFG Unlocks. Turn on when HSF's GitHub repo is public."),
         ("anrFg", "ANR FG", "ANR FG preset in the OptiScaler settings."),
+        ("dx11Bridge", "DLSS5 Tool + DX11 Bridge", "Brings back the retired Neural Rendering method for new installs. Games that have it always show it."),
+    };
+
+    // Experimental section items the manifest can pull (FeatureFlags.ExperimentalUrti etc. in RHI)
+    private static readonly (string Id, string Label)[] ExperimentalItems =
+    {
+        ("urti", "URTI (Ray Tracing)"), ("crcgi", "CRCGI (Global Illumination)"), ("framewarp", "FrameWarp (Reprojection)"), ("zerohook", "ZeroHook (top bar)"), ("upm", "Ultra+ Mod Manager (top bar)"),
     };
 
     private UIElement Flags()
     {
         var panel = new StackPanel { Spacing = 18 };
         var flags = KnownFlags.ToList();
+        // Only on / off flags get a switch: experimentalHidden is a list (below), and a switch would replace it with true / false
         if (Doc.Get("featureFlags") is { IsObject: true } obj)
-            foreach (var m in obj.Members!.Where(m => flags.All(f => f.Key != m.Key)))
+            foreach (var m in obj.Members!.Where(m => flags.All(f => f.Key != m.Key) && m.Value.AsBool != null))
                 flags.Add((m.Key, m.Key, ""));
         foreach (var (key, label, help) in flags)
         {
@@ -95,13 +106,37 @@ public sealed class GlobalEditor
             };
             panel.Children.Add(Ui.Row(label, $"{help} ({key})".Trim(), ts));
         }
-        return Ui.Card(panel);
+
+        // featureFlags.experimentalHidden: ids pulled for everyone (not offered for new installs, still shown where installed)
+        var pulled = new StackPanel { Spacing = 10 };
+        pulled.Children.Add(Ui.T("Pulled items", 16, bold: true));
+        pulled.Children.Add(Ui.Help("Ticked items aren't offered for new installs. Games that have one still show it, for removal. (featureFlags.experimentalHidden)"));
+        var known = ExperimentalItems.ToList();
+        if (Doc.Get("featureFlags", "experimentalHidden") is { IsArray: true } arr)
+            foreach (var id in arr.Items!.Select(i => i.Str).OfType<string>())
+                if (known.All(k => !k.Id.Equals(id, StringComparison.OrdinalIgnoreCase))) known.Add((id, id));
+        foreach (var (id, label) in known)
+        {
+            bool isPulled = Doc.ArrayContains(new[] { "featureFlags", "experimentalHidden" }, id);
+            var cb = new CheckBox { Content = $"{label} ({id})", IsChecked = isPulled };
+            cb.Click += (_, _) =>
+            {
+                bool on = cb.IsChecked == true;
+                _host.Apply(() =>
+                {
+                    if (on) Doc.AddToArray(new[] { "featureFlags", "experimentalHidden" }, id);
+                    else Doc.RemoveFromArray(new[] { "featureFlags", "experimentalHidden" }, id);
+                });
+            };
+            pulled.Children.Add(cb);
+        }
+        return Ui.V(14, Ui.Card(panel), Ui.Card(pulled));
     }
 
     private UIElement Authors()
     {
         var names = new List<string>();
-        foreach (var f in new[] { "donationUrls", "authorRoles" })
+        foreach (var f in new[] { "donationUrls", "patreonUrls", "authorRoles" })
             if (Doc.Get(f) is { IsObject: true } o)
                 foreach (var m in o.Members!) if (!names.Contains(m.Key)) names.Add(m.Key);
 
@@ -111,6 +146,7 @@ public sealed class GlobalEditor
             var g = new Grid { ColumnSpacing = 8 };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
             return g;
@@ -118,7 +154,8 @@ public sealed class GlobalEditor
         var header = MakeGrid();
         header.Children.Add(Ui.Help("Author"));
         var h2 = Ui.Help("Donation link (Ko-fi etc.)"); Grid.SetColumn(h2, 1); header.Children.Add(h2);
-        var h3 = Ui.Help("Known for"); Grid.SetColumn(h3, 2); header.Children.Add(h3);
+        var hp = Ui.Help("Patreon link"); Grid.SetColumn(hp, 2); header.Children.Add(hp);
+        var h3 = Ui.Help("Known for"); Grid.SetColumn(h3, 3); header.Children.Add(h3);
         rows.Children.Add(header);
 
         void AddRow(string name)
@@ -126,6 +163,7 @@ public sealed class GlobalEditor
             var g = MakeGrid();
             var nameBox = Ui.Box(name, "Display name");
             var url = Ui.Box(Doc.GetString("donationUrls", name) ?? "", "https://ko-fi.com/...");
+            var patreon = Ui.Box(Doc.GetString("patreonUrls", name) ?? "", "https://patreon.com/...");
             var role = Ui.Box(Doc.GetString("authorRoles", name) ?? "", "e.g. RenoDX mods");
             string currentName = name;
             nameBox.LostFocus += (_, _) =>
@@ -139,12 +177,14 @@ public sealed class GlobalEditor
                     if (old.Length > 0)
                     {
                         Doc.RenameKey(new[] { "donationUrls" }, old, n);
+                        Doc.RenameKey(new[] { "patreonUrls" }, old, n);
                         Doc.RenameKey(new[] { "authorRoles" }, old, n);
                     }
                     else
                     {
                         // New row: write whatever is already typed
                         if (url.Text.Trim().Length > 0) Doc.Set(new[] { "donationUrls" }, n, JsonOut.Str(url.Text.Trim()));
+                        if (patreon.Text.Trim().Length > 0) Doc.Set(new[] { "patreonUrls" }, n, JsonOut.Str(patreon.Text.Trim()));
                         if (role.Text.Trim().Length > 0) Doc.Set(new[] { "authorRoles" }, n, JsonOut.Str(role.Text.Trim()));
                     }
                 }));
@@ -161,19 +201,21 @@ public sealed class GlobalEditor
                 });
             };
             Bind(url, "donationUrls");
+            Bind(patreon, "patreonUrls");
             Bind(role, "authorRoles");
             var rm = Ui.RemoveBtn(async () =>
             {
-                if (currentName.Length > 0 && !await _host.Confirm("Remove author", $"Remove {currentName}'s donation link and description?", "Remove", danger: true)) return;
+                if (currentName.Length > 0 && !await _host.Confirm("Remove author", $"Remove {currentName}'s donation links and description?", "Remove", danger: true)) return;
                 var who = currentName;
                 if (who.Length > 0)
-                    _host.Apply(() => Doc.Batch(() => { Doc.Remove(new[] { "donationUrls" }, who); Doc.Remove(new[] { "authorRoles" }, who); }));
+                    _host.Apply(() => Doc.Batch(() => { Doc.Remove(new[] { "donationUrls" }, who); Doc.Remove(new[] { "patreonUrls" }, who); Doc.Remove(new[] { "authorRoles" }, who); }));
                 rows.Children.Remove(g);
             });
             g.Children.Add(nameBox);
             Grid.SetColumn(url, 1); g.Children.Add(url);
-            Grid.SetColumn(role, 2); g.Children.Add(role);
-            Grid.SetColumn(rm, 3); g.Children.Add(rm);
+            Grid.SetColumn(patreon, 2); g.Children.Add(patreon);
+            Grid.SetColumn(role, 3); g.Children.Add(role);
+            Grid.SetColumn(rm, 4); g.Children.Add(rm);
             rows.Children.Add(g);
         }
         foreach (var n in names) AddRow(n);
@@ -371,6 +413,17 @@ public sealed class GlobalEditor
         new("isMinimum", "Part of the Minimum set", FKind.Bool),
         new("requires", "Needs these packs", FKind.List, "Pack IDs, separated by commas."),
         new("disabled", "Hidden", FKind.Bool, "Removes the pack from the list (also hides built-in packs)."),
+    };
+
+    private static readonly FDef[] OsForkFields =
+    {
+        new("label", "Name", FKind.Text, "Shown in the OptiScaler version lists, e.g. Venom."),
+        new("repo", "GitHub repo", FKind.Text, "owner/name, e.g. LorenzoKy/Optiscaler-Venom."),
+        new("description", "Description", FKind.Multiline, "One line for the version tooltip."),
+        new("assetPattern", "Release file pattern", FKind.Text, "Optional regex for the release file. Default: the best .7z / .zip with optiscaler in its name."),
+        new("includePrereleases", "Use prereleases", FKind.Bool, "Most forks only publish prereleases. RHI's default is on when this isn't set."),
+        new("needsNrDll", "Install NVIDIA's NR DLL with it", FKind.Bool, "For Neural Rendering forks (nvngx_dlssnr.dll)."),
+        new("disabled", "Hidden", FKind.Bool, "Takes the fork off the lists; installed games keep working."),
     };
 
     private static readonly FDef[] AddonPackFields =

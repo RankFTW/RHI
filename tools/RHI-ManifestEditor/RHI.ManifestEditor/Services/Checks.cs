@@ -8,24 +8,56 @@ public enum Severity { Error, Warning }
 public sealed record Issue(Severity Severity, string Message, string? Game = null);
 
 /// <summary>
-/// Same checks as tools/check-manifest.py (valid JSON, duplicate keys, keys that differ only
-/// by case in the fields the app makes case-insensitive), plus conflicting per-game settings.
+/// Same checks as tools/check-manifest.py (valid JSON, duplicate keys, game names RHI 2.9.7+ treats as
+/// the same in the fields <c>ManifestService.Normalize()</c> rebuilds), plus conflicting per-game settings.
 /// </summary>
 public static class Checks
 {
-    // Fallback if the RHI source isn't next to the manifest (matches ManifestService.Normalize, Nov 2026).
+    // Fallback if the RHI source isn't next to the manifest (matches ManifestService.Normalize, Dec 2026, manifest v2).
     private static readonly string[] FallbackCaseInsensitive =
     {
-        "authorDisplayNames", "displayCommanderGameInfo", "dllNameOverrides", "dlssPathOverrides", "donationUrls",
-        "engineOverrides", "forceExternalOnly", "gacSymlinkGames", "gameNotes", "graphicsApiOverrides",
-        "installPathMigrations", "installPathOverrides", "installWarnings", "lumaGameInfo", "lumaGameNotes", "lumaNameOverrides",
-        "optiScalerGameInfo", "optiScalerWikiNames", "reframeworkGameInfo", "relimiterGameInfo", "reshadeGameInfo",
-        "rtxEncoreDllNames", "snapshotOverrides", "streamlinePathOverrides", "wikiNameOverrides", "wikiStatusOverrides",
+        "authorOverrides", "displayCommanderGameInfo", "dllNameOverrides", "dlssPathOverrides", "dxvkApiOverrides",
+        "dxvkGameNotes", "emulatorGames", "engineHintOverrides", "engineIniFiles", "engineIniPathOverrides", "engineOverrides",
+        "forceExternalOnly", "gacSymlinkGames", "gameNotes", "graphicsApiOverrides", "installPathMigrations",
+        "installPathOverrides", "installWarnings", "launchExeOverrides", "legacyReShadeVersions", "lumaGameInfo",
+        "lumaGameNotes", "lumaNameOverrides", "nexusUrlOverrides", "optiScalerGameInfo", "optiScalerWikiNames",
+        "pcgwUrlOverrides", "pdUpscalerGames", "profileNameOverrides", "reframeworkGameInfo", "relimiterGameInfo",
+        "renodxIniOverrides", "reshadeGameInfo", "reshadeIniOverrides", "rtxEncoreDllNames", "snapshotOverrides",
+        "splitGames", "steamAppIdOverrides", "streamlinePathOverrides", "ueExtendedCompatibility",
+        "ultraPlusUrlOverrides", "uwFixUrlOverrides", "wikiNameOverrides", "wikiStatusOverrides",
     };
+
+    /// <summary>
+    /// The game-name key RHI 2.9.7+ looks up (copy of <c>ManifestService.ManifestKeyComparer.NormalizeKey</c>):
+    /// case, ™ ® ©, curly apostrophes, long dashes and repeated spaces don't count.
+    /// </summary>
+    public static string NormalizeKey(string? key)
+    {
+        if (string.IsNullOrEmpty(key)) return string.Empty;
+        var sb = new System.Text.StringBuilder(key.Length);
+        bool prevSpace = false;
+        foreach (char ch in key)
+        {
+            if (ch is '\u2122' or '\u00AE' or '\u00A9') continue;
+            char c = ch switch
+            {
+                '\u2018' or '\u2019' or '\u02BC' => '\'',
+                '\u2013' or '\u2014' => '-',
+                _ => ch,
+            };
+            if (char.IsWhiteSpace(c))
+            {
+                if (sb.Length > 0 && !prevSpace) { sb.Append(' '); prevSpace = true; }
+            }
+            else { sb.Append(char.ToLowerInvariant(c)); prevSpace = false; }
+        }
+        if (sb.Length > 0 && sb[^1] == ' ') sb.Length--;
+        return sb.ToString();
+    }
 
     private static HashSet<string>? _ciFields;
 
-    /// <summary>Fields ManifestService.Normalize() rebuilds case-insensitively (read from the RHI source when available).</summary>
+    /// <summary>Fields ManifestService.Normalize() rebuilds with ManifestKeyComparer (read from the RHI source when available).</summary>
     public static HashSet<string> CaseInsensitiveFields(string manifestPath)
     {
         if (_ciFields != null) return _ciFields;
@@ -40,7 +72,7 @@ public static class Checks
                 var svc = File.ReadAllText(service);
                 int at = svc.IndexOf("static void Normalize(", StringComparison.Ordinal);
                 var body = at >= 0 ? svc[at..] : svc;
-                var props = Regex.Matches(body, @"m\.(\w+)\s*=\s*new Dictionary<.*StringComparer\.OrdinalIgnoreCase")
+                var props = Regex.Matches(body, @"m\.(\w+)\s*=\s*(?:ToNormalizedDict\(|new Dictionary<.*StringComparer\.OrdinalIgnoreCase)")
                     .Select(m => m.Groups[1].Value).ToHashSet();
                 var names = new Dictionary<string, string>();
                 foreach (Match m in Regex.Matches(File.ReadAllText(model), @"\[JsonPropertyName\(""([^""]+)""\)\]\s*public\s+[^\n]*?\s(\w+)\s*\{"))
@@ -80,15 +112,15 @@ public static class Checks
             issues.Add(new(Severity.Error, $"The app couldn't read this file: {ex.Message}"));
         }
 
-        // Keys that differ only by case in case-insensitive fields
+        // Names RHI treats as the same game in these fields (case, trademark signs, apostrophe / dash styles, spaces)
         foreach (var field in CaseInsensitiveFields(manifestPath))
         {
             if (doc.Get(field) is not { IsObject: true } obj) continue;
-            foreach (var grp in obj.Members!.GroupBy(m => m.Key.ToLowerInvariant()).Where(g => g.Select(m => m.Key).Distinct().Count() > 1))
+            foreach (var grp in obj.Members!.GroupBy(m => NormalizeKey(m.Key)).Where(g => g.Select(m => m.Key).Distinct().Count() > 1))
             {
                 var names = string.Join(" / ", grp.Select(m => $"\"{m.Key}\"").Distinct());
                 issues.Add(new(Severity.Error,
-                    $"{Catalog.LabelFor(field)} ({field}): {names} differ only by case. The app would reject the whole manifest and every user would keep the old one. Keep one spelling.",
+                    $"{Catalog.LabelFor(field)} ({field}): {names} are the same game to RHI (it ignores case, \u2122 \u00AE \u00A9, apostrophe and dash styles). RHI keeps only the last one. Keep one spelling.",
                     grp.First().Key));
             }
         }

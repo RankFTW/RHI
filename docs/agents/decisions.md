@@ -9,6 +9,7 @@ Shared by Claude and Gemini (see `AGENTS.md`). Decisions RankFTW has made about 
 - **GitHub: personal access token only** (3 Nov 2026, v2.9.0 Beta): the "Sign in with GitHub" device flow was removed (sessions expired silently). Old OAuth sessions still load ("Signed in as …" + Sign out). Don't re-add sign-in; present only the PAT in UI and docs.
 - **Resolution auto-toggle is public** (10 Nov 2026): RES button and Settings › Display target resolution are for everyone (`FeatureFlags.ResolutionControl` is always true). Don't gate new resolution UI behind dev unlock.
 - **No silent startup file overwrites when Automatic component updates is Off** (15 Dec 2026, v2.9.7 Beta 2, reported by Erik): RHI must never silently take over mod-bundled ASI Loaders (`AdoptBundledLoadersAsync`) on startup, and every startup/periodic updater that writes into game folders (ASI Loader, BFI Presenter, Universal MFG Unlocker, DLSSG 20/30, DLSS Enabler, RTX Encore, Cost Scaler, Neural Sliders, DLSS 5 Foveated, Uplift, HSF, URTI, CRCGI, FrameWarp) must be gated behind `Settings.AutoUpdateComponents`. Staging into `%LocalAppData%\RHI\` may still run, never overwriting game folders when the setting is off.
+- **Only `manifest-v2.json` is supported once 2.9.7 ships** (16 Dec 2026): `manifest.json` stays frozen for 2.9.6 and older and gets no new entries after the release. The Manifest Editor edits v2 only; don't add "also apply to manifest.json" options or mirror edits into it.
 
 ## Integrations
 

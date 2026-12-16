@@ -151,6 +151,8 @@ public static class Catalog
                                        "d3d12.dll", "dsound.dll", "wininet.dll", "winhttp.dll", "binkw64.dll", "bink2w64.dll",
                                        "xinput1_1.dll", "xinput1_2.dll", "xinput1_3.dll", "xinput1_4.dll", "xinput9_1_0.dll",
                                        "xinputuap.dll", "rtx-encore.asi" } },
+            new() { Key = "encoreKeepGameIntelFiles", Kind = FieldKind.Flag, Label = "RTX Encore keeps the game's Intel files",
+                Help = "For games whose launcher checks file hashes: RTX Encore leaves the game's own XeSS / XeLL DLLs in place (the default of its \"Game's Intel files\" setting)." },
             new() { Key = "legacyReShadeVersions", Kind = FieldKind.Choice, Label = "Legacy ReShade version",
                 Help = "Locks the game to an older ReShade. Doesn't replace a ReShade version the user picked.",
                 Options = d => (d.Get("legacyReShadeAvailable")?.Items ?? new()).Where(i => i.IsString).Select(i => i.Str!) },
@@ -259,7 +261,7 @@ public static class Catalog
     {
         "blacklist", "wikiUnlinks", "thirtyTwoBitGames", "sixtyFourBitGames", "dlssSkipGames",
         "nativeHdrGames", "ueExtendedGames", "noUeExtendedGames", "lumaRequiresDgVoodoo",
-        "dxvkBlacklist", "dofFixForceGames", "dofFixSkipGames", "noAddonReShadeGames",
+        "dxvkBlacklist", "dofFixForceGames", "dofFixSkipGames", "noAddonReShadeGames", "encoreKeepGameIntelFiles",
     };
 
     /// <summary>Fields that are dictionaries keyed by game name.</summary>

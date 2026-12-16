@@ -5,7 +5,7 @@ using RHI.ManifestEditor.Services;
 
 namespace RHI.ManifestEditor.UI;
 
-/// <summary>Push to GitHub: commit manifest.json (and an optional patch note) and push to main.</summary>
+/// <summary>Push to GitHub: commit the manifest (and an optional patch note) and push to main.</summary>
 public sealed partial class MainWindow
 {
     private bool _pushing;
@@ -37,7 +37,7 @@ public sealed partial class MainWindow
             var diff = LineDiff.Compute(headText, _doc.Text);
             if (diff.Count == 0)
             {
-                await ShowMessageAsync("Nothing to push", "manifest.json is the same as the last commit.");
+                await ShowMessageAsync("Nothing to push", $"{ManifestName} is the same as the last commit.");
                 return;
             }
 
@@ -63,10 +63,10 @@ public sealed partial class MainWindow
                     note,
                     Ui.Help($"Added under \"### Manifest Updates\" in \"{heading}\" of RHI_PatchNotes.md and pushed with the manifest. " +
                             "Leave it empty for housekeeping (re-ordering, typos). If that version has already been released, add a new version heading to the patch notes first.")));
-            panel.Children.Add(Ui.T("Pushing to main makes this live for every RHI user. Only manifest.json (and the patch note line) is committed; your other uncommitted work isn't touched.", 13, fg: Ui.Caution));
+            panel.Children.Add(Ui.T($"Pushing to main makes this live for every RHI user. Only {ManifestName} (and the patch note line) is committed; your other uncommitted work isn't touched.", 13, fg: Ui.Caution));
             panel.Children.Add(error);
 
-            var d = MakeDialog("Push manifest.json to GitHub", new ScrollViewer { Content = panel, MaxHeight = 680 });
+            var d = MakeDialog($"Push {ManifestName} to GitHub", new ScrollViewer { Content = panel, MaxHeight = 680 });
             d.PrimaryButtonText = _doc.IsDirty ? "Save, commit and push" : "Commit and push";
             d.CloseButtonText = "Cancel";
             d.DefaultButton = ContentDialogButton.None;
@@ -161,7 +161,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Commits manifest.json as saved (plus a patch note line added to the committed RHI_PatchNotes.md)
+    /// Commits the manifest as saved (plus a patch note line added to the committed RHI_PatchNotes.md)
     /// on top of HEAD without touching the index or any other file: builds the tree in a temporary index.
     /// The patch note line is also added to the working copy, so local edits there stay uncommitted.
     /// </summary>
@@ -180,8 +180,8 @@ public sealed partial class MainWindow
             }
 
             await Step(await Git.Run(repo, env, "read-tree", "HEAD"), "Reading the last commit");
-            var manifestBlob = await Step(await Git.Run(repo, "hash-object", "-w", "--path", rel, Path.Combine(repo, rel)), "Storing manifest.json");
-            await Step(await Git.Run(repo, env, "update-index", "--add", "--cacheinfo", $"100644,{manifestBlob},{rel}"), "Staging manifest.json");
+            var manifestBlob = await Step(await Git.Run(repo, "hash-object", "-w", "--path", rel, Path.Combine(repo, rel)), $"Storing {Path.GetFileName(rel)}");
+            await Step(await Git.Run(repo, env, "update-index", "--add", "--cacheinfo", $"100644,{manifestBlob},{rel}"), $"Staging {Path.GetFileName(rel)}");
 
             string? workingNotes = null;
             if (note != null)
