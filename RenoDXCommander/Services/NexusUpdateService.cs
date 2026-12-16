@@ -21,6 +21,9 @@ public interface INexusUpdateService
     /// <summary>Resets the baseline for a game (called when the mod is installed/updated).</summary>
     void ResetBaseline(string gameName);
 
+    /// <summary>Clears a stored update flag (the mod was found up to date some other way). No-op when not flagged.</summary>
+    void ClearUpdate(string gameName);
+
     /// <summary>Returns game names that have a persisted update flag (for restoring on restart).</summary>
     HashSet<string> GetCachedUpdates();
 
@@ -94,6 +97,17 @@ public class NexusUpdateService : INexusUpdateService
             baseline.HasUpdate = false;
             SaveBaselines();
             _crashReporter.Log($"[NexusUpdateService.ResetBaseline] Reset baseline for '{gameName}'");
+        }
+    }
+
+    public void ClearUpdate(string gameName)
+    {
+        if (_baselines.TryGetValue(gameName, out var baseline) && baseline.HasUpdate)
+        {
+            baseline.LastKnownUpdate = DateTime.UtcNow.ToString("o");
+            baseline.HasUpdate = false;
+            SaveBaselines();
+            _crashReporter.Log($"[NexusUpdateService.ClearUpdate] Cleared update flag for '{gameName}'");
         }
     }
 
@@ -240,6 +254,7 @@ public class NexusUpdateService : INexusUpdateService
                         InstalledVersion = installedVersion
                     };
                     baselinesChanged = true;
+                    _crashReporter.Log($"[NexusUpdateService.CheckForUpdatesAsync] '{gameName}': first check, baseline set to {node.UpdatedAt ?? "(no date)"}");
                     continue;
                 }
 
@@ -247,10 +262,12 @@ public class NexusUpdateService : INexusUpdateService
                 if (installedVersion != null && baseline.InstalledVersion != null
                     && !string.Equals(installedVersion, baseline.InstalledVersion, StringComparison.OrdinalIgnoreCase))
                 {
-                    // Version changed — reset baseline
+                    // Version changed (reinstalled) — reset baseline and drop the old update flag
                     baseline.LastKnownUpdate = node.UpdatedAt ?? DateTime.UtcNow.ToString("o");
                     baseline.InstalledVersion = installedVersion;
+                    baseline.HasUpdate = false;
                     baselinesChanged = true;
+                    _crashReporter.Log($"[NexusUpdateService.CheckForUpdatesAsync] '{gameName}': reinstalled, baseline set to {node.UpdatedAt ?? "(no date)"}");
                     continue;
                 }
 
@@ -267,7 +284,9 @@ public class NexusUpdateService : INexusUpdateService
                     if (DateTime.TryParse(node.UpdatedAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out var remoteDate)
                         && DateTime.TryParse(baseline.LastKnownUpdate, null, System.Globalization.DateTimeStyles.RoundtripKind, out var baselineDate))
                     {
-                        if (remoteDate > baselineDate)
+                        var newer = remoteDate > baselineDate;
+                        _crashReporter.Log($"[NexusUpdateService.CheckForUpdatesAsync] '{gameName}': page updated {node.UpdatedAt}, baseline {baseline.LastKnownUpdate}, version {node.Version ?? "?"} → {(newer ? "update" : "up to date")}");
+                        if (newer)
                         {
                             updatedGames.Add(gameName);
                             baseline.HasUpdate = true;

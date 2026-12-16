@@ -1176,15 +1176,11 @@ public partial class MainViewModel
                         case "REF":  if (!newCard.ExcludeFromUpdateAllRef) newCard.RefStatus = GameStatus.UpdateAvailable; break;
                         case "DXVK": if (newCard.DxvkStatus != GameStatus.NotInstalled && !newCard.ExcludeFromUpdateAllDxvk) newCard.DxvkStatus = GameStatus.UpdateAvailable; break;
                         case "LUMA":
-                            // Only restore Luma update indicator when NexusFileId is set
-                            // (premium install). Browser installs have no reliable baseline —
-                            // updatedAt-based detection fires false positives on page edits.
-                            if (newCard.LumaRecord?.NexusFileId != null)
-                            {
-                                if (!newCard.ExcludeFromUpdateAllLuma) newCard.LumaStatus = GameStatus.UpdateAvailable;
-                            }
-                            else
-                                _nexusUpdateService.ResetBaseline(newCard.GameName);
+                            // Only restore Luma update indicator when NexusFileId is set (known Nexus file).
+                            // Otherwise the background Nexus check decides again. (This used to reset the
+                            // baseline keyed by the game's name, which is the RenoDX one, not Luma's.)
+                            if (newCard.LumaRecord?.NexusFileId != null && !newCard.ExcludeFromUpdateAllLuma)
+                                newCard.LumaStatus = GameStatus.UpdateAvailable;
                             break;
                     }
                 }
