@@ -83,6 +83,13 @@ internal sealed partial class DetailLayoutHost
             : (_window.ViewModel.SelectedGame != null && !PageLayout.Hidden.Contains(key) && BlockRoot(key) != null);
 
     /// <summary>
+    /// Whether a section keeps its space on the page. With no game selected (e.g. the Hidden tab is empty) the game's sections
+    /// aren't drawn, but they keep their space, so the movable Games list stays the size the user gave it instead of filling the page.
+    /// </summary>
+    private bool BlockTakesRoom(string key) =>
+        key == SpotlightPageLayout.Games ? BlockShown(key) : (!PageLayout.Hidden.Contains(key) && BlockRoot(key) != null);
+
+    /// <summary>
     /// How wide the page may get, in its own units: what the user dragged it to, else all the room when there are
     /// cards (or the movable games list) on it, else 1600.
     /// </summary>
@@ -141,7 +148,8 @@ internal sealed partial class DetailLayoutHost
         if (shown != _blocksShown)
         {
             _blocksShown = shown;
-            _pagePanel.Show(items, width => layout.Shown(BlockShown, LeastUnits(width)).Blocks);
+            // Places from BlockTakesRoom: the panel only draws the items, so a section that isn't drawn just leaves its space
+            _pagePanel.Show(items, width => layout.Shown(BlockTakesRoom, LeastUnits(width)).Blocks);
             SetShotCardScrolls(shotsFill || layout.Heights.ContainsKey(ScreenshotsKey));
         }
         ApplyCardScales();
