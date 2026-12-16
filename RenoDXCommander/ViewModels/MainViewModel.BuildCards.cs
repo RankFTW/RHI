@@ -117,8 +117,10 @@ public partial class MainViewModel
             var engineOverrideLabel = ResolveEngineOverride(game.Name, out var engineOverride);
 
             if (engineOverrideLabel != null
+                && !_needsResolvedPathRefresh
                 && _resolvedPathCache.TryGetValue(rootKey, out var overrideCachedPath)
-                && Directory.Exists(overrideCachedPath))
+                && Directory.Exists(overrideCachedPath)
+                && !GameDetectionService.ContainsSkippedFolderSegment(game.InstallPath, overrideCachedPath))
             {
                 // Manifest override + cached path → skip detection completely
                 installPath = overrideCachedPath;
@@ -130,9 +132,11 @@ public partial class MainViewModel
                 (installPath, _) = _gameDetectionService.DetectEngineAndPath(game.InstallPath);
                 engine = engineOverride;
             }
-            else if (_engineTypeCache.TryGetValue(rootKey, out var cachedEngine)
+            else if (!_needsResolvedPathRefresh
+                && _engineTypeCache.TryGetValue(rootKey, out var cachedEngine)
                 && _resolvedPathCache.TryGetValue(rootKey, out var cachedPath)
                 && Directory.Exists(cachedPath)
+                && !GameDetectionService.ContainsSkippedFolderSegment(game.InstallPath, cachedPath)
                 && (!string.Equals(cachedEngine, nameof(EngineType.Unknown), StringComparison.OrdinalIgnoreCase)
                     || UnknownStillValid(rootKey, game.InstallPath)))
             {
@@ -268,6 +272,7 @@ public partial class MainViewModel
         }
         _engineTypeCache   = NextCache(_engineTypeCache, newEngineTypeCache);
         _resolvedPathCache = NextCache(_resolvedPathCache, newResolvedPathCache);
+        if (!keepOtherGames) _needsResolvedPathRefresh = false;
         _bitnessCache      = NextCache(_bitnessCache, newBitnessCache);
         _engineFolderStamps = NextCache(_engineFolderStamps, newEngineFolderStamps);
         _crashReporter.Log($"[BuildCards] Engine detection: {detectTimer.ElapsedMilliseconds} ms for {gameInfos.Count} games — "

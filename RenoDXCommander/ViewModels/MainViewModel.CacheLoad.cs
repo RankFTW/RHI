@@ -401,6 +401,7 @@ public partial class MainViewModel
         // 3. Restore all caches from the saved library
         _engineTypeCache   = savedLib.EngineTypeCache   ?? new(StringComparer.OrdinalIgnoreCase);
         _resolvedPathCache = savedLib.ResolvedPathCache ?? new(StringComparer.OrdinalIgnoreCase);
+        _needsResolvedPathRefresh = savedLib.ResolvedPathCacheVersion < SavedGameLibrary.CurrentResolvedPathCacheVersion;
         _addonFileCache    = savedLib.AddonFileCache    ?? new(StringComparer.OrdinalIgnoreCase);
         _bitnessCache      = savedLib.BitnessCache      ?? new(StringComparer.OrdinalIgnoreCase);
         _engineFolderStamps = savedLib.EngineFolderStamps ?? new(StringComparer.OrdinalIgnoreCase);

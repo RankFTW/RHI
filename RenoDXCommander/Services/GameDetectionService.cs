@@ -463,6 +463,22 @@ public partial class GameDetectionService : IGameDetectionService
         || name.Contains("Artbook", StringComparison.OrdinalIgnoreCase)
         || name.Contains("Soundtrack", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// True when any folder segment between <paramref name="rootPath"/> and <paramref name="candidatePath"/>
+    /// is a skipped bonus-content folder (e.g. cached before BonusApp was skipped).
+    /// </summary>
+    internal static bool ContainsSkippedFolderSegment(string rootPath, string candidatePath)
+    {
+        if (string.IsNullOrEmpty(rootPath) || string.IsNullOrEmpty(candidatePath)) return false;
+        var normRoot = rootPath.Replace('/', '\\').TrimEnd('\\');
+        var normCand = candidatePath.Replace('/', '\\').TrimEnd('\\');
+        if (!normCand.StartsWith(normRoot + "\\", StringComparison.OrdinalIgnoreCase)) return false;
+        var rel = normCand[(normRoot.Length + 1)..];
+        foreach (var seg in rel.Split('\\', StringSplitOptions.RemoveEmptyEntries))
+            if (IsSkippedFolderName(seg)) return true;
+        return false;
+    }
+
     private bool IsSkippedFolder(string path)
     {
         var name = Path.GetFileName(path);
