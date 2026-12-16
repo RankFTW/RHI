@@ -5805,5 +5805,7 @@
   "OpenXBL sent an unexpected reply. Try again later.": "OpenXBL sent an unexpected reply. Try again later.",
   "OpenXBL's hourly request limit is used up. Try again later.": "OpenXBL's hourly request limit is used up. Try again later.",
   "Optional. The Xbox app no longer keeps achievements on this PC for newer games. With your own free OpenXBL API key RHI reads them from your Xbox account instead.\nPaste the key, then press Enter or Save. The saved key isn't shown again; paste a new one to replace it.": "Optional. The Xbox app nae longer keeps achievements on this PC for newer games. Wi' yer ain free OpenXBL API key RHI reads them fae yer Xbox account instead.\nPaste the key, then press Enter or Save. The saved key isnae shawn again; paste a new yin tae replace it.",
-  "Remove the saved OpenXBL key.": "Remove the saved OpenXBL key."
+  "Remove the saved OpenXBL key.": "Remove the saved OpenXBL key.",
+  "From your Xbox account through OpenXBL. Checked again every few minutes.": "Fae yer Xbox account through OpenXBL. Checked again every few minutes.",
+  "Rarity isn't in your Xbox account's data for this game.": "Rarity isnae in yer Xbox account's data for this game."
 }

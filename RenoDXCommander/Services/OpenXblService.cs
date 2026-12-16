@@ -1,9 +1,9 @@
 // OpenXblService.cs -- Xbox achievements from OpenXBL (xbl.io), with the user's own free API key.
 // The Xbox app stopped filling its local achievement cache (AsyncCache.db) when it became a web client
 // (Nov 2026), so newer games show nothing there. With a key, RHI asks OpenXBL instead:
-//   GET /api/v2/account                       checks the key (gamertag shown in Settings)
-//   GET /api/v2/player/titleHistory           title ids of the games the player has played (PFN / name match)
-//   GET /api/v2/achievements/title/{titleId}  the player's achievements for one game
+//   GET /v2/account                       checks the key (gamertag shown in Settings)
+//   GET /v2/player/titleHistory           title ids of the games the player has played (PFN / name match)
+//   GET /v2/achievements/title/{titleId}  the player's achievements for one game
 // Header "X-Authorization: <key>", sent to api.xbl.io only. The key lives in
 // %LocalAppData%\RHI\openxbl_api.txt (never settings.json); OpenXBL's terms say keys are personal, so
 // every user enters their own. Free keys allow 150 requests an hour, so answers are cached on disk
@@ -37,7 +37,7 @@ internal static class OpenXblService
     private static readonly object Lock = new();
     private static string? _key;
     private static DateTime _keyStamp = DateTime.MinValue;
-    private static string _prefix = "/api/v2";        // OpenXBL's docs show both /api/v2 and /v2
+    private static string _prefix = "/v2";            // what api.xbl.io answers (its docs also show /api/v2, which is 404)
     private static DateTime _pausedUntil = DateTime.MinValue;
 
     // ── API key ───────────────────────────────────────────────────────────────
@@ -215,7 +215,7 @@ internal static class OpenXblService
         if (code == HttpStatusCode.NotFound)
         {
             // The other path style; keep whichever works
-            var other = _prefix == "/api/v2" ? "/v2" : "/api/v2";
+            var other = _prefix == "/v2" ? "/api/v2" : "/v2";
             var (s2, b2, c2) = await SendAsync(key, other + path, ct).ConfigureAwait(false);
             if (c2 != HttpStatusCode.NotFound)
             {
@@ -308,8 +308,11 @@ internal static class OpenXblService
         try
         {
             using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object
-                || !doc.RootElement.TryGetProperty("profileUsers", out var users) || users.ValueKind != JsonValueKind.Array)
+            var root = doc.RootElement;
+            if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Object)
+                root = content;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("profileUsers", out var users) || users.ValueKind != JsonValueKind.Array)
                 return null;
             foreach (var u in users.EnumerateArray())
             {
@@ -464,7 +467,7 @@ internal static class OpenXblService
                 .OrderByDescending(x => x.A.UnlockedUtc ?? DateTime.MinValue).ThenBy(x => x.Order)
                 .Concat(locked.OrderBy(x => x.Order))
                 .Select(x => x.A).ToList();
-            return new AchievementSet(AchievementStore.Xbox, titleId, items);
+            return new AchievementSet(AchievementStore.Xbox, titleId, items) { FromAccount = true };
         }
         catch (JsonException ex)
         {

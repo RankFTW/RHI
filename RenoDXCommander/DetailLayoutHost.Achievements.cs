@@ -151,6 +151,7 @@ internal sealed partial class DetailLayoutHost
         if (seq != _achLoadSeq || !AchievementsOn || _achSlot == null) return;
         // The Xbox cache is rewritten for all kinds of things: skip redraws when this list didn't change
         if (set != null && _achSet != null && set.Store == _achSet.Store && set.GameId == _achSet.GameId
+            && set.FromAccount == _achSet.FromAccount
             && set.Items.SequenceEqual(_achSet.Items)
             && (AchCardOn ? _achCardShows == AchSetKey(set) : _achSlot.Visibility == Visibility.Visible)) return;
         _achSet = set;
@@ -603,7 +604,9 @@ internal sealed partial class DetailLayoutHost
         if (set.Store == AchievementStore.Xbox)
             body.Children.Add(new TextBlock
             {
-                Text = L("From the Xbox app on this PC. Open the game in the Xbox app to bring this list up to date."),
+                Text = set.FromAccount
+                    ? L("From your Xbox account through OpenXBL. Checked again every few minutes.")
+                    : L("From the Xbox app on this PC. Open the game in the Xbox app to bring this list up to date."),
                 FontSize = 11,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = TabsTheme.B(TabsTheme.TextMuted),
@@ -612,7 +615,7 @@ internal sealed partial class DetailLayoutHost
             body.Children.Add(new TextBlock
             {
                 Text = set.Store == AchievementStore.Xbox
-                    ? L("Rarity isn't in the Xbox app's data for this game.")
+                    ? set.FromAccount ? L("Rarity isn't in your Xbox account's data for this game.") : L("Rarity isn't in the Xbox app's data for this game.")
                     : L("Rarity isn't available right now (Steam's global stats couldn't be reached)."),
                 FontSize = 11,
                 TextWrapping = TextWrapping.Wrap,

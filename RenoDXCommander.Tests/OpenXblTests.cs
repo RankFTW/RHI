@@ -93,6 +93,7 @@ public class OpenXblTests
             + "{\"id\":\"ModernGamertag\",\"value\":\"New Tag\"}]}]}";
         Assert.Equal("New Tag", OpenXblService.ParseGamertag(json));
         Assert.Equal("Tag", OpenXblService.ParseGamertag("{\"profileUsers\":[{\"settings\":[{\"id\":\"Gamertag\",\"value\":\"Tag\"}]}]}"));
+        Assert.Equal("Wrapped", OpenXblService.ParseGamertag("{\"content\":{\"profileUsers\":[{\"settings\":[{\"id\":\"Gamertag\",\"value\":\"Wrapped\"}]}]},\"code\":200}"));
         Assert.Null(OpenXblService.ParseGamertag("{}"));
         Assert.Null(OpenXblService.ParseGamertag(null));
     }

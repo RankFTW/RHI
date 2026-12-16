@@ -39,6 +39,9 @@ internal sealed record Achievement(
 /// </summary>
 internal sealed record AchievementSet(AchievementStore Store, string GameId, IReadOnlyList<Achievement> Items)
 {
+    /// <summary>Read from the player's Xbox account through OpenXBL, not the Xbox app's data on this PC.</summary>
+    public bool FromAccount { get; init; }
+
     public int Total => Items.Count;
     public int Unlocked => Items.Count(a => a.Unlocked);
     /// <summary>Whole percent, rounded down like Steam's hero strip.</summary>
