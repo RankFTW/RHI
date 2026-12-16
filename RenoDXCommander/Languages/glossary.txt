@@ -38,3 +38,11 @@ PCGamingWiki
 SteamGridDB
 Nexus Mods
 Windows
+HSF
+CRCGI
+URTI
+iMMERSE LaunchPad
+HowLongToBeat
+Ultra+
+Ultra+ Manager
+ZeroHook
