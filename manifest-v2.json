@@ -358,9 +358,14 @@
     "Mirror's Edge": "DX9"
   },
   "dlssPathOverrides": {
+    "The Sinking City 2": "Engine\\Plugins\\FrogwaresPlugins\\ThirdPartyPlugins\\Nvidia\\DLSS\\Binaries\\ThirdParty\\Win64",
+    "Mafia: The Old Country": "MafiaTheOldCountry\\Plugins\\ThirdParty\\Nvidia-DLSS\\4.5-8.5.0\\DLSS\\Binaries\\ThirdParty\\Win64",
     "The Precinct": "Precinct_Data\\Plugins\\x86_64"
   },
-  "streamlinePathOverrides": {},
+  "streamlinePathOverrides": {
+    "The Sinking City 2": "Engine\\Plugins\\FrogwaresPlugins\\ThirdPartyPlugins\\Nvidia\\StreamlineCore\\Binaries\\ThirdParty\\Win64",
+    "Mafia: The Old Country": "MafiaTheOldCountry\\Plugins\\ThirdParty\\Nvidia-DLSS\\4.5-8.5.0\\StreamlineCore\\Binaries\\ThirdParty\\Win64"
+  },
   "thirtyTwoBitGames": [],
   "sixtyFourBitGames": [],
   "dlssSkipGames": [],
