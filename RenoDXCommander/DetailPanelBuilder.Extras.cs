@@ -82,7 +82,10 @@ public partial class DetailPanelBuilder
         var dgSvc = App.Services.GetRequiredService<DgVoodooService>();
         bool dgvInstalled = !string.IsNullOrEmpty(installPath) && dgSvc.IsDeployed(installPath);
         var exSummaryEntries = new List<(string, string?)>();
-        if (!string.IsNullOrEmpty(vm.GetUalInstalledAs(gn, gs)))                           exSummaryEntries.Add(("ASI Loader", vm.GetUalInstalledAs(gn, gs)));
+        // ASI Loader: the install record is what the row goes by; the saved name can be missing (loaders adopted by older versions)
+        var ualAs = (string.IsNullOrEmpty(installPath) ? null
+            : _auxInstallService.FindRecord(gn, installPath, UltimateAsiLoaderService.AddonType)?.InstalledAs) ?? vm.GetUalInstalledAs(gn, gs);
+        if (!string.IsNullOrEmpty(ualAs))                                                  exSummaryEntries.Add(("ASI Loader", ualAs));
         if (vm.GetRtx40MfgInstalled(gn, gs))                                               exSummaryEntries.Add(("Universal MFG", L("On")));
         if (card.MfgAdaInstalled)                                                          exSummaryEntries.Add(("MFG Unlock", L("On")));
         if (vm.GetDlssg2030Installed(gn, gs))                                              exSummaryEntries.Add(("20/30 FG", L("On")));
@@ -118,7 +121,7 @@ public partial class DetailPanelBuilder
         // Each row goes through AddExtraRow (DetailPanelBuilder.Extras.Hidden.cs), which leaves out hidden components;
         // a group's separator (Tabs / Spotlight: card title) is only added when the group shows a row.
         BeginExtraRows(exBody);
-        AddExtraRow(card, ExtraIds.AsiLoader, true, !string.IsNullOrEmpty(vm.GetUalInstalledAs(gn, gs)), BuildUalRow);
+        AddExtraRow(card, ExtraIds.AsiLoader, true, !string.IsNullOrEmpty(ualAs), BuildUalRow);
         AddExtraRow(card, ExtraIds.OptiScaler, card.OsRowVisibility == Visibility.Visible, card.IsOsInstalled, BuildOsRow);
 
         // Frame gen for any game: adds frame generation itself (no DLSS-G of its own needed)

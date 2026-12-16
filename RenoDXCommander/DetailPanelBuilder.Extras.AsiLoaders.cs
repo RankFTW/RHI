@@ -43,6 +43,13 @@ public partial class DetailPanelBuilder
             CrashReporter.Log($"[BuildUalRow] Clearing stale UalInstalledAs entry for '{gameName}' — dict said installed but no aux record found");
             _window.ViewModel.SetUalInstalledAs(gameName, null, store);
         }
+        else if (isInstalled && string.IsNullOrEmpty(_window.ViewModel.GetUalInstalledAs(gameName, store)) && !string.IsNullOrEmpty(installedAs))
+        {
+            // The other way round: a record without the saved name (a loader adopted by an older version). Fill it in, so
+            // everything that reads the name (summaries, Tune, Copy Report) sees it installed.
+            CrashReporter.Log($"[BuildUalRow] Restoring missing UalInstalledAs entry for '{gameName}' = {installedAs}");
+            _window.ViewModel.SetUalInstalledAs(gameName, installedAs, store);
+        }
 
         // Status text
         string statusText;
