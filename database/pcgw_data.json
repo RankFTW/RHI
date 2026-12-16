@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56325,
-  "generated": "2026-12-16T00:44:31Z",
+  "generated": "2026-12-16T06:34:20Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -157796,7 +157796,8 @@
     "Strawberry Shortcake and Her Berry Best Friends": {},
     "Strawberry Shortcake: Amazing Cookie Party": {},
     "Strawberry Shortcake: The Sweet Dreams Game": {
-      "dx9": true
+      "dx9": true,
+      "config_path": "<path-to-game>\\general.cfg"
     },
     "Strawberry Vinegar": {
       "steam_appid": 407340,
@@ -168825,10 +168826,10 @@
       "steam_appid": 400510
     },
     "The Finals": {
-      "steam_appid": 2073850,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Discovery\\Saved, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2073850,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Discovery\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery\\Saved\\SaveGames\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\SaveGames\\"
     },
     "The Finnish Virtual Art Gallery": {
       "steam_appid": 745450
@@ -178784,15 +178785,15 @@
       "config_path": "<path-to-game>\\options.xml"
     },
     "Tom Clancy's Ghost Recon Advanced Warfighter": {
-      "steam_appid": 13640,
       "dx9": true,
-      "config_path": "<path-to-game>\\data\\settings\\renderer_settings.xml, <path-to-game>\\data\\sound\\settings.xml, <path-to-game>\\Settings\\ctrl_set_def.xml",
-      "engine": "Diesel"
+      "steam_appid": 13640,
+      "engine": "Diesel",
+      "config_path": "<path-to-game>\\data\\settings\\renderer_settings.xml, <path-to-game>\\data\\sound\\settings.xml, <path-to-game>\\Settings\\ctrl_set_def.xml"
     },
     "Tom Clancy's Ghost Recon Advanced Warfighter 2": {
       "steam_appid": 13510,
-      "config_path": "%LOCALAPPDATA%\\GRAW2\\data\\settings\\renderer_settings.xml, %LOCALAPPDATA%\\GRAW2\\settings\\profiles\\<user-id>\\",
-      "engine": "Diesel"
+      "engine": "Diesel",
+      "config_path": "%LOCALAPPDATA%\\GRAW2\\data\\settings\\renderer_settings.xml, %LOCALAPPDATA%\\GRAW2\\settings\\profiles\\<user-id>\\"
     },
     "Tom Clancy's Ghost Recon Breakpoint": {
       "steam_appid": 2231380,
@@ -178805,10 +178806,10 @@
       "vulkan": true
     },
     "Tom Clancy's Ghost Recon Phantoms": {
-      "steam_appid": 243870,
       "dx9": true,
-      "config_path": "<path-to-game>\\NCSA-Live\\*.ini, <path-to-game>\\PDC-Live\\*.ini",
-      "engine": "YETI"
+      "steam_appid": 243870,
+      "engine": "YETI",
+      "config_path": "<path-to-game>\\NCSA-Live\\*.ini, <path-to-game>\\PDC-Live\\*.ini"
     },
     "Tom Clancy's Ghost Recon Wildlands": {
       "steam_appid": 460930,
@@ -178817,11 +178818,11 @@
       "engine": "AnvilNext"
     },
     "Tom Clancy's Ghost Recon: Future Soldier": {
-      "steam_appid": 212630,
       "dx9": true,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Ubisoft\\Tom Clancy's Ghost Recon Future Soldier",
-      "engine": "YETI"
+      "steam_appid": 212630,
+      "engine": "YETI",
+      "config_path": "%USERPROFILE%\\Documents\\Ubisoft\\Tom Clancy's Ghost Recon Future Soldier"
     },
     "Tom Clancy's H.A.W.X": {
       "steam_appid": 21900,
