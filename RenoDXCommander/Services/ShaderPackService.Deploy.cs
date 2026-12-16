@@ -419,9 +419,15 @@ public partial class ShaderPackService
         Directory.CreateDirectory(destDir);
         foreach (var rel in relPaths)
         {
-            var src = Path.Combine(sourceDir, rel);
+            // rel comes from a saved file list, so it must stay inside both folders
+            var src = FileHelper.SafeCombine(sourceDir, rel);
+            var dest = FileHelper.SafeCombine(destDir, rel);
+            if (src == null || dest == null)
+            {
+                CrashReporter.Log($"[ShaderPackService.DeployFileListIfAbsent] Skipped '{rel}' — path leaves the shader folder");
+                continue;
+            }
             if (!File.Exists(src)) continue;
-            var dest = Path.Combine(destDir, rel);
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
 
             if (File.Exists(dest))
@@ -433,7 +439,13 @@ public partial class ShaderPackService
             }
             else
             {
-                File.Copy(src, dest, overwrite: false);
+                // Another sync of the same game can create it between the check and the copy (crash reports
+                // "already exists", Oct 2026): it's there now, which is all this wanted
+                try { File.Copy(src, dest, overwrite: false); }
+                catch (IOException) when (File.Exists(dest))
+                {
+                    CrashReporter.Log($"[ShaderPackService.DeployFileListIfAbsent] '{rel}' was created meanwhile by another sync — kept");
+                }
             }
         }
     }
