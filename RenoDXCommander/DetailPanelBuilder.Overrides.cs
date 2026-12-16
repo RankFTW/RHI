@@ -32,6 +32,13 @@ public partial class DetailPanelBuilder
     /// </summary>
     public void BuildOverridesPanel(GameCardViewModel card)
     {
+        // A background install's rebuild request for another game must not replace the selected game's sections
+        if (!IsSelectedGame(card))
+        {
+            CrashReporter.Log($"[BuildOverridesPanel] Skipped '{card.GameName}': not the selected game ('{_window.ViewModel.SelectedGame?.GameName}')");
+            return;
+        }
+
         // Abort any in-progress drag before the header rows are rebuilt — prevents stale
         // _dragging = true from blocking pointer events on the rebuilt sections.
         if (_dragging) DragEnd(save: false);

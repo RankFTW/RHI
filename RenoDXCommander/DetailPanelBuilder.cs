@@ -110,8 +110,27 @@ public partial class DetailPanelBuilder
     /// <summary>Gets the currently displayed detail card (if any).</summary>
     public GameCardViewModel? CurrentDetailCard => _currentDetailCard;
 
+    /// <summary>
+    /// True when <paramref name="card"/> is the game selected in the list (or nothing is selected).
+    /// Installs and updates that finish in the background (automatic updates, Update All) ask for a
+    /// panel rebuild of the game they just changed; that must not replace the selected game's page.
+    /// </summary>
+    internal bool IsSelectedGame(GameCardViewModel card)
+    {
+        var selected = _window.ViewModel.SelectedGame;
+        return selected == null
+            || ReferenceEquals(selected, card)
+            || (selected.GameName.Equals(card.GameName, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(selected.Source ?? "", card.Source ?? "", StringComparison.OrdinalIgnoreCase));
+    }
+
     public void PopulateDetailPanel(GameCardViewModel card)
     {
+        if (!IsSelectedGame(card))
+        {
+            CrashReporter.Log($"[PopulateDetailPanel] Skipped '{card.GameName}': not the selected game ('{_window.ViewModel.SelectedGame?.GameName}')");
+            return;
+        }
         var __sw = System.Diagnostics.Stopwatch.StartNew();
         // Set DxvkVariantPending so the Install button row shows when a variant is selected but not installed
         card.DxvkVariantPending = !card.DxvkEnabled
