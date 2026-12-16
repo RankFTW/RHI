@@ -12,6 +12,7 @@ paths:
 ## Which file
 - **`manifest-v2.json`** is what RHI 2.9.7+ reads (`ManifestService`: GitHub API with ETag, raw.githubusercontent.com fallback, cached as `manifest-v2.json` in the data folder; an old cached `manifest.json` is used until the first v2 download). Edit this one for current users.
 - **`manifest.json`** is frozen for 2.9.6.x and older, which still fetch it. Change it only for something those users still need (blacklist entry, language code, hotfix flag), and then usually in both files.
+- **Don't prune `graphicsApiOverrides` as "covered by PCGW"** (16 Dec 2026): the PCGW data only fills gaps (DX11/Unknown → DX12, Unknown → any, DX9 → newer); it never overrules a DX12 or DX11 scan result. 42 entries pruned from v2 in 4dafe33a made Enshrouded (Vulkan) show DX12 and were restored. An entry is redundant only if the exe scan alone already gives that API.
 - Same schema (`RemoteManifest`). v2 leaves out what RHI now works out itself (normalised name lookups, built-in UE-Extended / RE Framework notes and WIP-Luma warnings, deeper DLSS scan). `check-manifest.py`, `audit-manifest.py` (redundant entries), CI, `RealManifestTests` and the Manifest Editor cover v2. Field reference: `docs/manifest-field-reference.md`.
 
 ## Fetching & Caching
