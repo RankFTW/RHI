@@ -430,7 +430,7 @@ public partial class MainViewModel
                     if (_nrCostScalerService.HasUpdate)
                     {
                         await _nrCostScalerService.EnsureStagingAsync();
-                        if (_nrCostScalerService.IsStagingReady)
+                        if (_settingsViewModel.AutoUpdateComponents && _nrCostScalerService.IsStagingReady)
                             foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
                                 && DlssNrCostScalerService.IsInstalled(c.InstallPath)))
                                 _nrCostScalerService.Install(c.InstallPath);
@@ -440,9 +440,10 @@ public partial class MainViewModel
                         await _neuralSlidersService.CheckForUpdateAsync();
                         if (_neuralSlidersService.HasUpdate)
                             await _neuralSlidersService.EnsureStagingAsync();
-                        foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
-                            && NeuralSlidersService.IsInstalled(c.InstallPath)))
-                            _neuralSlidersService.UpdateIfInstalled(c.InstallPath);
+                        if (_settingsViewModel.AutoUpdateComponents)
+                            foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)
+                                && NeuralSlidersService.IsInstalled(c.InstallPath)))
+                                _neuralSlidersService.UpdateIfInstalled(c.InstallPath);
                     }
                 }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel] Periodic NR Cost Scaler check failed — {ex.Message}"); }
@@ -463,9 +464,12 @@ public partial class MainViewModel
                             && !AntivirusGuard.IsBlocked(Rtx40MfgService.AntivirusComponentName, _rtx40MfgService.LatestVersion))
                             await _rtx40MfgService.EnsureStagingAsync();
                     }
-                    _rtx40MfgService.UpdateInstalledGames(GetRtx40MfgInstalls());
-                    ReconcileMfgAdaXessFiles();
-                    ReconcileRtxEncoreFiles();
+                    if (_settingsViewModel.AutoUpdateComponents)
+                    {
+                        _rtx40MfgService.UpdateInstalledGames(GetRtx40MfgInstalls());
+                        ReconcileMfgAdaXessFiles();
+                        ReconcileRtxEncoreFiles();
+                    }
                 }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel] Periodic RTX40MFG check failed — {ex.Message}"); }
 
@@ -474,7 +478,8 @@ public partial class MainViewModel
                     await _dlssg2030Service.CheckForUpdateAsync();
                     if (_dlssg2030Service.HasUpdate)
                         await _dlssg2030Service.EnsureStagingAsync();
-                    UpdateDlssg2030Installs();
+                    if (_settingsViewModel.AutoUpdateComponents)
+                        UpdateDlssg2030Installs();
                 }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel] Periodic Dlssg2030 check failed — {ex.Message}"); }
 
@@ -485,7 +490,7 @@ public partial class MainViewModel
                     if (rtxEncoreSvc.HasUpdate)
                     {
                         await rtxEncoreSvc.EnsureStagingAsync();
-                        if (rtxEncoreSvc.IsStagingReady)
+                        if (_settingsViewModel.AutoUpdateComponents && rtxEncoreSvc.IsStagingReady)
                             foreach (var c in _allCards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath)))
                             {
                                 var installedAs = GetRtxEncoreInstalledAs(c.GameName, c.Source ?? "");

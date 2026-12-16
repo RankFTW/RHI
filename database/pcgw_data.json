@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56324,
-  "generated": "2026-12-15T18:36:36Z",
+  "game_count": 56325,
+  "generated": "2026-12-16T06:34:20Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -19412,6 +19412,12 @@
       "engine": "Unreal Engine 2.5",
       "config_path": "%APPDATA%\\BioshockHD\\Bioshock\\*.ini"
     },
+    "BioShock: Legacy Edition": {
+      "dx11": true,
+      "steam_appid": 409710,
+      "engine": "Unreal Engine 2.5",
+      "config_path": "%APPDATA%\\BioshockHD\\Bioshock\\*.ini"
+    },
     "Biodigital": {
       "steam_appid": 923460
     },
@@ -20344,11 +20350,11 @@
       "engine": "Unity"
     },
     "Blackwood": {
-      "steam_appid": 3639070,
       "dx11": true,
       "dx12": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\AttritoM7 Productions\\Blackwood\\",
-      "engine": "Unity"
+      "steam_appid": 3639070,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\AttritoM7 Productions\\Blackwood\\"
     },
     "Blackwood Crossing": {
       "steam_appid": 453310,
@@ -57316,11 +57322,11 @@
       "steam_appid": 904950
     },
     "Exodus (2027)": {
-      "steam_appid": 3230960,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Exodus (Demo)\\Saved\\Config\\Windows,",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3230960,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Exodus (Demo)\\Saved\\Config\\Windows,"
     },
     "Exodus Wars: Fractured Empire": {
       "steam_appid": 297270
@@ -89694,10 +89700,10 @@
       "engine": "Unreal Engine 2.5"
     },
     "Killing Floor 2": {
-      "steam_appid": 232090,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\KillingFloor2\\KFGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 232090,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\KillingFloor2\\KFGame\\Config\\"
     },
     "Killing Floor 3": {
       "steam_appid": 1430190,
@@ -112144,8 +112150,7 @@
       "engine": "Chameleon"
     },
     "Need for Speed: Hot Pursuit 2": {
-      "config_path": "%USERPROFILE%\\Documents\\EA Games\\Need For Speed Hot Pursuit 2\\",
-      "engine": "Speed"
+      "config_path": "%USERPROFILE%\\Documents\\EA Games\\Need For Speed Hot Pursuit 2\\"
     },
     "Need for Speed: Hot Pursuit Remastered": {
       "steam_appid": 1328660,
@@ -141763,13 +141768,14 @@
       "steam_appid": 1192750
     },
     "Sanitarium": {
-      "steam_appid": 284050,
       "opengl": true,
-      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Wow6432Node\\DreamForge\\Sanitarium\\",
-      "engine": "Asylum"
+      "steam_appid": 284050,
+      "engine": "Asylum",
+      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Wow6432Node\\DreamForge\\Sanitarium\\"
     },
     "Sanitarium Enhanced": {
-      "steam_appid": 4980620
+      "steam_appid": 4980620,
+      "engine": "Unity"
     },
     "Sanitarium Rush": {
       "steam_appid": 1125450
@@ -155552,10 +155558,11 @@
       "engine": "Ronin"
     },
     "Star Wars: The Old Republic": {
-      "steam_appid": 1286830,
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\SWTOR\\",
-      "engine": "HeroEngine"
+      "dx12": true,
+      "steam_appid": 1286830,
+      "engine": "HeroEngine",
+      "config_path": "%LOCALAPPDATA%\\SWTOR\\"
     },
     "Star Wars: Trials on Tatooine": {
       "steam_appid": 381940,
@@ -155795,11 +155802,11 @@
       "steam_appid": 1380910
     },
     "Stardew Valley": {
-      "steam_appid": 413150,
       "dx9": true,
       "opengl": true,
-      "config_path": "%APPDATA%\\StardewValley\\default_options",
-      "engine": "MonoGame"
+      "steam_appid": 413150,
+      "engine": "MonoGame",
+      "config_path": "%APPDATA%\\StardewValley\\default_options"
     },
     "Stardom: Your Quest for Fame": {},
     "Stardrift Nomads": {
@@ -157789,7 +157796,8 @@
     "Strawberry Shortcake and Her Berry Best Friends": {},
     "Strawberry Shortcake: Amazing Cookie Party": {},
     "Strawberry Shortcake: The Sweet Dreams Game": {
-      "dx9": true
+      "dx9": true,
+      "config_path": "<path-to-game>\\general.cfg"
     },
     "Strawberry Vinegar": {
       "steam_appid": 407340,
@@ -168818,10 +168826,10 @@
       "steam_appid": 400510
     },
     "The Finals": {
-      "steam_appid": 2073850,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Discovery\\Saved, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2073850,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Discovery\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery\\Saved\\SaveGames\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\Config\\WindowsClient\\, %LOCALAPPDATA%\\Discovery_Entrophy\\Saved\\SaveGames\\"
     },
     "The Finnish Virtual Art Gallery": {
       "steam_appid": 745450
@@ -176663,6 +176671,7 @@
       "config_path": "HKEY_CURRENT_USER\\Software\\Noble Muffins\\Thief Simulator"
     },
     "Thief Simulator 2": {
+      "dx11": true,
       "steam_appid": 1332720,
       "engine": "Unity"
     },
@@ -178776,15 +178785,15 @@
       "config_path": "<path-to-game>\\options.xml"
     },
     "Tom Clancy's Ghost Recon Advanced Warfighter": {
-      "steam_appid": 13640,
       "dx9": true,
-      "config_path": "<path-to-game>\\data\\settings\\renderer_settings.xml, <path-to-game>\\data\\sound\\settings.xml, <path-to-game>\\Settings\\ctrl_set_def.xml",
-      "engine": "Diesel"
+      "steam_appid": 13640,
+      "engine": "Diesel",
+      "config_path": "<path-to-game>\\data\\settings\\renderer_settings.xml, <path-to-game>\\data\\sound\\settings.xml, <path-to-game>\\Settings\\ctrl_set_def.xml"
     },
     "Tom Clancy's Ghost Recon Advanced Warfighter 2": {
       "steam_appid": 13510,
-      "config_path": "%LOCALAPPDATA%\\GRAW2\\data\\settings\\renderer_settings.xml, %LOCALAPPDATA%\\GRAW2\\settings\\profiles\\<user-id>\\",
-      "engine": "Diesel"
+      "engine": "Diesel",
+      "config_path": "%LOCALAPPDATA%\\GRAW2\\data\\settings\\renderer_settings.xml, %LOCALAPPDATA%\\GRAW2\\settings\\profiles\\<user-id>\\"
     },
     "Tom Clancy's Ghost Recon Breakpoint": {
       "steam_appid": 2231380,
@@ -178797,10 +178806,10 @@
       "vulkan": true
     },
     "Tom Clancy's Ghost Recon Phantoms": {
-      "steam_appid": 243870,
       "dx9": true,
-      "config_path": "<path-to-game>\\NCSA-Live\\*.ini, <path-to-game>\\PDC-Live\\*.ini",
-      "engine": "YETI"
+      "steam_appid": 243870,
+      "engine": "YETI",
+      "config_path": "<path-to-game>\\NCSA-Live\\*.ini, <path-to-game>\\PDC-Live\\*.ini"
     },
     "Tom Clancy's Ghost Recon Wildlands": {
       "steam_appid": 460930,
@@ -178809,11 +178818,11 @@
       "engine": "AnvilNext"
     },
     "Tom Clancy's Ghost Recon: Future Soldier": {
-      "steam_appid": 212630,
       "dx9": true,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Ubisoft\\Tom Clancy's Ghost Recon Future Soldier",
-      "engine": "YETI"
+      "steam_appid": 212630,
+      "engine": "YETI",
+      "config_path": "%USERPROFILE%\\Documents\\Ubisoft\\Tom Clancy's Ghost Recon Future Soldier"
     },
     "Tom Clancy's H.A.W.X": {
       "steam_appid": 21900,

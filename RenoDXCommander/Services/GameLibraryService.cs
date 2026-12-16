@@ -99,6 +99,7 @@ public class GameLibraryService : IGameLibraryService
             }).ToList(),
             EngineTypeCache   = engineTypeCache   ?? new(StringComparer.OrdinalIgnoreCase),
             ResolvedPathCache = resolvedPathCache ?? new(StringComparer.OrdinalIgnoreCase),
+            ResolvedPathCacheVersion = SavedGameLibrary.CurrentResolvedPathCacheVersion,
             AddonFileCache    = addonFileCache    ?? new(StringComparer.OrdinalIgnoreCase),
             BitnessCache      = bitnessCache      ?? new(StringComparer.OrdinalIgnoreCase),
             LastSelectedGame  = lastSelectedGame,

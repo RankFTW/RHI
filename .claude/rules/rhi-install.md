@@ -29,6 +29,7 @@ paths:
 ### Stale Update Indicators
 - Luma false update: check must reset cards from `UpdateAvailable` to `Installed` when no update exists.
 - Nexus false positives: `updatedAt` changes for any page edit. Reset baseline on button click + install.
+- **Luma on Nexus** (`MainViewModel.LumaNexus.cs`, pure part `Services/LumaNexusUpdate.cs`, tests `LumaNexusUpdateTests`; Dec 2026, Mass Effect Andromeda flagged at every start): with an API key the file list decides (newest MAIN file vs the installed file ID's upload time, else vs `InstalledAt`); the page-date check is only the fallback (no key, list unreadable). Date-checked Nexus-only Luma baselines are keyed `LumaNexusKey` ("Luma|Game"); `ResetBaseline(card.GameName)` is the RenoDX one, never use it for those. Dropped archives get `NexusFileId` by matching the Nexus `file_name` (`MatchLumaNexusFileAsync`). The reinstall branch of `NexusUpdateService` clears `HasUpdate`.
 - Update exclusion not respected on restore: check exclusion flags before restoring status.
 - Nexus badge on uninstalled games: `UpdateBadgeVisibility` requires installed evidence.
 

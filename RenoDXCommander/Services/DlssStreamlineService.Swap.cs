@@ -26,14 +26,23 @@ public partial class DlssStreamlineService
     private DlssManifestEntry? FindStreamlineEntry(string version) =>
         FindEntry(_manifest?.Streamline, _manifest?.StreamlineDev, version);
 
-    private static DlssManifestEntry? FindEntry(
+    internal static DlssManifestEntry? FindEntry(
         List<DlssManifestEntry>? regular,
         List<DlssManifestEntry>? dev,
         string version)
     {
-        bool Match(DlssManifestEntry e) =>
-            FormatVersion(e.Version) == version || e.Version == version;
-        return regular?.FirstOrDefault(Match) ?? dev?.FirstOrDefault(Match);
+        bool Match(DlssManifestEntry e, string target) =>
+            FormatVersion(e.Version) == target || e.Version == target;
+        var found = regular?.FirstOrDefault(e => Match(e, version)) ?? dev?.FirstOrDefault(e => Match(e, version));
+        if (found != null) return found;
+        // Fallback when a saved version had a suffix that was later dropped in the manifest (e.g. "2.14.16.0-v2" → "2.14.16.0")
+        var dash = version.IndexOf('-');
+        if (dash > 0)
+        {
+            var baseVer = version[..dash];
+            return regular?.FirstOrDefault(e => Match(e, baseVer)) ?? dev?.FirstOrDefault(e => Match(e, baseVer));
+        }
+        return null;
     }
 
     // ── Swap operations ───────────────────────────────────────────────────────

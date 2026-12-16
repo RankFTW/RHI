@@ -1101,7 +1101,17 @@ public partial class MainViewModel
                     targetUrl = targetUrl.TrimEnd('/') + "?tab=files";
                 }
                 DispatcherQueue?.TryEnqueue(() =>
-                    _ = Windows.System.Launcher.LaunchUriAsync(new Uri(targetUrl)));
+                {
+                    _ = Windows.System.Launcher.LaunchUriAsync(new Uri(targetUrl));
+                    // The Update button opened the download page: the update is acknowledged, as for RenoDX
+                    // Nexus mods. With an API key the next check flags it again until the new file is installed.
+                    if (card.LumaStatus == GameStatus.UpdateAvailable && card.LumaRecord?.NexusFileId == null)
+                    {
+                        ResetLumaNexusBaseline(card.GameName);
+                        card.LumaStatus = GameStatus.Installed;
+                        NotifyUpdateButtonChanged();
+                    }
+                });
                 return;
             }
             // Premium user — fall through to the main install flow with nexusPremiumPath set below
@@ -1261,6 +1271,9 @@ public partial class MainViewModel
     /// </summary>
     public async Task ApplyLumaPostInstallAsync(GameCardViewModel card, LumaInstalledRecord record)
     {
+        // A fresh install answers any Nexus update the page-date check had flagged
+        ResetLumaNexusBaseline(card.GameName);
+
         // Deploy RHI's newest DLSS version (Luma bundles its own — RHI manages it instead)
         try
         {

@@ -167,7 +167,7 @@ public partial class MainViewModel
             await svc.CheckForUpdateAsync().ConfigureAwait(false);
             if (!CrcgiService.IsStagingReady || svc.HasUpdate)
                 await svc.EnsureStagingAsync().ConfigureAwait(false);
-            if (!CrcgiService.IsStagingReady) return;
+            if (!CrcgiService.IsStagingReady || !_settingsViewModel.AutoUpdateComponents) return;
 
             int updated = 0;
             var uplift = App.Services.GetRequiredService<UpliftService>();

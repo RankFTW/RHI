@@ -89,7 +89,8 @@ public partial class MainViewModel
         {
             if (!await svc.CheckForUpdateAsync().ConfigureAwait(false)) return;
             var dx = installs.Where(x => BfiPresenterService.RouteOf(x.As!) == BfiRoute.Dx).ToList();
-            if (dx.Count > 0 && await svc.EnsureStagingAsync(BfiRoute.Dx).ConfigureAwait(false))
+            if (dx.Count > 0 && await svc.EnsureStagingAsync(BfiRoute.Dx).ConfigureAwait(false)
+                && _settingsViewModel.AutoUpdateComponents)
                 foreach (var (card, rel) in dx)
                     if (!card.IsRunning && svc.DxNeedsUpdate(card.InstallPath, rel!))
                         svc.UpdateDx(card.InstallPath, rel!);
@@ -97,6 +98,7 @@ public partial class MainViewModel
             if (installs.Any(x => BfiPresenterService.RouteOf(x.As!) == BfiRoute.Vulkan))
             {
                 if (await svc.EnsureStagingAsync(BfiRoute.Vulkan).ConfigureAwait(false)
+                    && _settingsViewModel.AutoUpdateComponents
                     && BfiPresenterService.LayerFilesPresent && svc.LayerNeedsUpdate)
                 {
                     var err = svc.InstallOrUpdateLayer();

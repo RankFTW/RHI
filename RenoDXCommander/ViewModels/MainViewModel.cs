@@ -730,6 +730,7 @@ public partial class MainViewModel : ObservableObject
     private HashSet<string> _favouriteGames => _gameNameService.FavouriteGames;
     private Dictionary<string, string> _engineTypeCache = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _resolvedPathCache = new(StringComparer.OrdinalIgnoreCase);
+    private bool _needsResolvedPathRefresh;
     private Dictionary<string, string> _addonFileCache = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Transient — stores Control UE install options between dialog and post-install step.</summary>
     private Services.ControlUeInstallOptions? _controlUeInstallOptions;

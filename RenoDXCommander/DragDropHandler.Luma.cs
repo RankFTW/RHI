@@ -237,6 +237,9 @@ public partial class DragDropHandler
                 _gameNameService.LumaDisabledGames.Remove(gameName);
             }
 
+            // Which Nexus file this archive is (by name), so updates compare file IDs
+            await _window.ViewModel.MatchLumaNexusFileAsync(card, record, archivePath);
+
             card.LumaRecord = record;
             card.LumaStatus = GameStatus.Installed;
             // RsStatus is set by the ReShade install in ApplyLumaPostInstallAsync (which can stop at the

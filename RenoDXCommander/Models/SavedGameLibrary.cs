@@ -18,6 +18,9 @@ public class SavedGameLibrary
     public Dictionary<string, string> EngineTypeCache { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Maps rootPath (lower) → resolved install path after engine detection.</summary>
     public Dictionary<string, string> ResolvedPathCache { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Schema version for <see cref="ResolvedPathCache"/>; bumped when path-selection rules improve so stale paths re-scan once.</summary>
+    public const int CurrentResolvedPathCacheVersion = 2;
+    public int ResolvedPathCacheVersion { get; set; }
     /// <summary>Maps resolvedPath (lower) → addon filename on disk (empty string = none found).</summary>
     public Dictionary<string, string> AddonFileCache { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Maps resolvedPath (lower) → detected PE MachineType. Populated during game library scan, cleared on rescan.</summary>

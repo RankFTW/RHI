@@ -404,7 +404,8 @@ public partial class MainViewModel
                 if (deHasUpdate)
                 {
                     await dlssEnablerService.EnsureStagingAsync().ConfigureAwait(false);
-                    dlssEnablerService.AutoUpdateStandaloneInstalls(_allCards, this);
+                    if (_settingsViewModel.AutoUpdateComponents)
+                        dlssEnablerService.AutoUpdateStandaloneInstalls(_allCards, this);
                 }
             }
             catch (Exception ex)
@@ -431,12 +432,13 @@ public partial class MainViewModel
                             OldVersion    = rtxOldVersion,
                             NewVersion    = rtxEncoreSvc.StagedVersion ?? "",
                         });
-                        foreach (var c in cards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath))) // hidden games are left alone
-                        {
-                            var installedAs = GetRtxEncoreInstalledAs(c.GameName, c.Source ?? "");
-                            if (!string.IsNullOrEmpty(installedAs) && rtxEncoreSvc.IsInstalledIn(c.InstallPath!, installedAs))
-                                await rtxEncoreSvc.InstallAsync(c.InstallPath!, installedAs, installedAs).ConfigureAwait(false);
-                        }
+                        if (_settingsViewModel.AutoUpdateComponents)
+                            foreach (var c in cards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath))) // hidden games are left alone
+                            {
+                                var installedAs = GetRtxEncoreInstalledAs(c.GameName, c.Source ?? "");
+                                if (!string.IsNullOrEmpty(installedAs) && rtxEncoreSvc.IsInstalledIn(c.InstallPath!, installedAs))
+                                    await rtxEncoreSvc.InstallAsync(c.InstallPath!, installedAs, installedAs).ConfigureAwait(false);
+                            }
                     }
                 }
                 _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] RTX Encore: cached={rtxOldVersion}, remote={rtxEncoreSvc.LatestVersion}, hasUpdate={rtxEncoreSvc.HasUpdate}");
@@ -455,7 +457,8 @@ public partial class MainViewModel
                     await rdx5Service.EnsureStagingAsync().ConfigureAwait(false);
                 // Also refresh the available versions cache (used by the NR section addon version picker)
                 await rdx5Service.FetchAndCacheAvailableVersionsAsync().ConfigureAwait(false);
-                await rdx5Service.UpdateFoveatedGamesAsync().ConfigureAwait(false);
+                if (_settingsViewModel.AutoUpdateComponents)
+                    await rdx5Service.UpdateFoveatedGamesAsync().ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -694,55 +697,5 @@ public partial class MainViewModel
         SaveSettingsPublic();
         SaveLibrary();
         _crashReporter.Log("[MainViewModel.CheckForUpdatesAsync] Update check complete — cooldown timestamp saved");
-    }
-
-    /// <summary>Baseline key for Luma mods checked by Nexus date, kept apart from RenoDX Nexus baselines (keyed by game name).</summary>
-    internal static string LumaNexusKey(string gameName) => "Luma|" + gameName;
-
-    /// <summary>
-    /// Nexus update check for Luma mods.
-    /// Nexus Premium installs compare the installed Nexus file ID (keyed by game name).
-    /// Other mods the wiki lists as Nexus-only compare the mod's Nexus "updated" date with a baseline
-    /// taken when first seen; a new install (new InstalledAt) resets the baseline.
-    /// </summary>
-    private async Task CheckLumaNexusUpdatesAsync(IReadOnlyList<GameCardViewModel> cards)
-    {
-        if (_settingsViewModel.GlobalSkipLumaUpdates) return;
-        try
-        {
-            var installed = cards
-                .Where(c => c.LumaStatus is GameStatus.Installed or GameStatus.UpdateAvailable
-                         && !c.IsHidden
-                         && c.LumaNexusUrl != null
-                         && c.LumaRecord != null)
-                .ToList();
-
-            var premium = installed
-                .Where(c => c.LumaRecord!.NexusFileId != null && c.LumaStatus == GameStatus.Installed)
-                .Select(c => (c.GameName, c.LumaNexusUrl!, (string?)c.LumaRecord!.NexusFileId!.Value.ToString()));
-            var nexusOnly = installed
-                .Where(c => c.LumaRecord!.NexusFileId == null && c.LumaMod?.DownloadUrl == null)
-                .Select(c => (LumaNexusKey(c.GameName), c.LumaNexusUrl!, (string?)c.LumaRecord!.InstalledAt.ToString("o")));
-            var toCheck = premium.Concat(nexusOnly).ToList();
-            if (toCheck.Count == 0) return;
-
-            _crashReporter.Log($"[MainViewModel.CheckLumaNexusUpdatesAsync] Checking {toCheck.Count} Luma Nexus mod(s) for updates");
-            var updated = await _nexusUpdateService.CheckForUpdatesAsync(toCheck).ConfigureAwait(false);
-            if (updated.Count == 0) return;
-
-            DispatcherQueue?.TryEnqueue(() =>
-            {
-                foreach (var card in installed.Where(c => updated.Contains(c.GameName) || updated.Contains(LumaNexusKey(c.GameName))))
-                {
-                    if (card.LumaStatus == GameStatus.Installed)
-                        card.LumaStatus = GameStatus.UpdateAvailable;
-                }
-                NotifyUpdateButtonChanged();
-            });
-        }
-        catch (Exception ex)
-        {
-            _crashReporter.Log($"[MainViewModel.CheckLumaNexusUpdatesAsync] Luma Nexus update check failed — {ex.Message}");
-        }
     }
 }
