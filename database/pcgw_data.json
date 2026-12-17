@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56331,
-  "generated": "2026-12-17T06:34:43Z",
+  "game_count": 56333,
+  "generated": "2026-12-17T12:31:00Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -2063,8 +2063,8 @@
     },
     "A Game About Digging A Hole": {
       "steam_appid": 3244220,
-      "config_path": "<path-to-game>\\DiggingGame\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "engine": "Unreal Engine 5",
+      "config_path": "<path-to-game>\\DiggingGame\\Saved\\Config\\Windows\\"
     },
     "A Game About Digging A Hole™ Together": {
       "steam_appid": 4018610
@@ -8671,10 +8671,10 @@
       "steam_appid": 811090
     },
     "Anachronox": {
-      "steam_appid": 242940,
       "opengl": true,
-      "config_path": "<path-to-game>\\anoxdata\\CONFIGS\\",
-      "engine": "id Tech 2"
+      "steam_appid": 242940,
+      "engine": "id Tech 2",
+      "config_path": "<path-to-game>\\anoxdata\\CONFIGS\\"
     },
     "Anahita": {
       "steam_appid": 707110
@@ -32361,8 +32361,8 @@
       "steam_appid": 898760
     },
     "Clone Drone in the Danger Zone": {
-      "steam_appid": 597170,
       "dx11": true,
+      "steam_appid": 597170,
       "engine": "Unity"
     },
     "Clone Hero": {
@@ -36163,8 +36163,8 @@
     "Crazy Chicken: Heart of Tibet": {},
     "Crazy Chicken: Invasion": {},
     "Crazy Chicken: Kart 2": {
-      "config_path": "<path-to-game>\\settings.dat",
-      "engine": "RenderWare"
+      "engine": "RenderWare",
+      "config_path": "<path-to-game>\\settings.dat"
     },
     "Crazy Chicken: Kart 3": {
       "dx9": true,
@@ -47308,10 +47308,10 @@
     },
     "DokeV": {},
     "Doki Doki Literature Club Plus!": {
-      "steam_appid": 1388880,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Team Salvato\\Doki Doki Literature Club Plus\\save_preferences.sav",
-      "engine": "Unity"
+      "steam_appid": 1388880,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Team Salvato\\Doki Doki Literature Club Plus\\save_preferences.sav"
     },
     "Doki Doki Literature Club!": {
       "steam_appid": 698780,
@@ -72099,8 +72099,8 @@
       "engine": "GrimE"
     },
     "Grim Fandango Remastered": {
-      "steam_appid": 316790,
       "opengl": true,
+      "steam_appid": 316790,
       "config_path": "%APPDATA%\\Doublefine\\GrimFandango\\"
     },
     "Grim Legends 2: Song of the Dark Swan": {
@@ -97248,10 +97248,10 @@
       "steam_appid": 862750
     },
     "Lost Records: Bloom & Rage": {
-      "steam_appid": 1902960,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Bloom&Rage\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 1902960,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Bloom&Rage\\Saved\\Config\\Windows\\"
     },
     "Lost Region": {
       "steam_appid": 331810
@@ -107138,8 +107138,8 @@
       "steam_appid": 934790
     },
     "Monster Sanctuary": {
-      "steam_appid": 814370,
       "dx11": true,
+      "steam_appid": 814370,
       "engine": "Unity"
     },
     "Monster Slayers": {
@@ -128723,10 +128723,10 @@
       "engine": "Unity"
     },
     "Prototype": {
-      "steam_appid": 10150,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Prototype\\profile.bin",
-      "engine": "Titanium"
+      "steam_appid": 10150,
+      "engine": "Titanium",
+      "config_path": "%USERPROFILE%\\Documents\\Prototype\\profile.bin"
     },
     "Prototype 2": {
       "steam_appid": 115320,
@@ -131977,6 +131977,7 @@
     "Rainbow Duck": {
       "steam_appid": 681150
     },
+    "Rainbow Fish: The Most Beautiful Fish in the Ocean": {},
     "Rainbow Hero": {
       "steam_appid": 343570
     },
@@ -153637,7 +153638,8 @@
     },
     "Spider-Man: Edge of Time (EdgeOfTimeRecompiled)": {
       "dx12": true,
-      "vulkan": true
+      "vulkan": true,
+      "engine": "Goliath Engine"
     },
     "Spider-Man: Far From Home - Virtual Reality Experience": {
       "steam_appid": 1067800,
@@ -155292,8 +155294,8 @@
     },
     "Star Trek: The Next Generation - Klingon Honor Guard": {
       "opengl": true,
-      "config_path": "<path-to-game>\\System\\khg.ini",
-      "engine": "Unreal Engine 1"
+      "engine": "Unreal Engine 1",
+      "config_path": "<path-to-game>\\System\\khg.ini"
     },
     "Star Trek: The Next Generation - The Transinium Challenge": {},
     "Star Trek: The Next Generation – A Final Unity": {},
@@ -162079,8 +162081,8 @@
     },
     "Symphonia (2024)": {
       "steam_appid": 1865960,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Sunny Peak\\Symphonia\\*.config",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Sunny Peak\\Symphonia\\*.config"
     },
     "Symphonic Mayhem": {
       "steam_appid": 954210
@@ -175901,8 +175903,8 @@
       "engine": "Ren'Py"
     },
     "The Wheel of Time": {
-      "config_path": "<path-to-game>\\System\\WoT.ini",
-      "engine": "Unreal Engine 1"
+      "engine": "Unreal Engine 1",
+      "config_path": "<path-to-game>\\System\\WoT.ini"
     },
     "The Whims of the Gods": {
       "steam_appid": 2642390,
@@ -179024,12 +179026,12 @@
       "config_path": "<path-to-game>\\SETTINGS.DAT, <path-to-game>\\ATISET.DAT"
     },
     "Tomb Raider (2013)": {
-      "steam_appid": 203160,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Tomb Raider\\",
-      "engine": "Crystal Engine"
+      "steam_appid": 203160,
+      "engine": "Crystal Engine",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Tomb Raider\\"
     },
     "Tomb Raider - The Final Hours Digital Book": {
       "steam_appid": 233410
@@ -187327,6 +187329,7 @@
     "Veggie Menace": {
       "steam_appid": 2018490
     },
+    "VeggieTales: The Mystery of Veggie Island": {},
     "VehiCraft": {
       "steam_appid": 1022170
     },
