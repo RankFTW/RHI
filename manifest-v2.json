@@ -1278,6 +1278,13 @@
       "description": "Fills ultrawide black pillarboxes with zoomed, mirrored, or frosted glass effects while preserving the centre image and HDR metadata. Supports 21:9, 32:9, and many other aspect ratios.",
       "category": "Extra"
     },
+    "Acuity": {
+      "displayName": "Acuity by Marshallv423-ss",
+      "kind": "DirectUrl",
+      "url": "https://raw.githubusercontent.com/Marshallv423-ss/Acuity/main/Acuity.fx",
+      "description": "Adaptive, artifact-resistant detail restoration (sharpening) with HQ, Fast and Lite tiers. Tuned for DLSS / XeSS / FSR output, with no halos or colour fringes.",
+      "category": "Extra"
+    },
     "SdReshadeShaders": {
       "displayName": "SD Shaders by Starodubysko",
       "kind": "DirectUrl",
