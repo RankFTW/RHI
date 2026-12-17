@@ -562,7 +562,7 @@ public partial class MainViewModel
 
     /// <summary>
     /// Returns the single graphics API reported by PCGW for <paramref name="gameName"/> when PCGW
-    /// lists exactly one API (unambiguous); returns <see cref="GraphicsApiType.Unknown"/> otherwise.
+    /// lists exactly one API and it is Vulkan or OpenGL; returns <see cref="GraphicsApiType.Unknown"/> otherwise.
     /// </summary>
     private GraphicsApiType TryGetSinglePcgwApi(string? gameName)
     {
@@ -577,7 +577,11 @@ public partial class MainViewModel
         if (info.HasDirectX9)  apis.Add(GraphicsApiType.DirectX9);
         if (info.HasVulkan)    apis.Add(GraphicsApiType.Vulkan);
         if (info.HasOpenGL)    apis.Add(GraphicsApiType.OpenGL);
-        return apis.Count == 1 ? apis[0] : GraphicsApiType.Unknown;
+        if (apis.Count != 1) return GraphicsApiType.Unknown;
+        // Only Vulkan / OpenGL overrule the scan. PCGW often lists just DirectX 12 for Unreal games that
+        // also run DX11 (BLACKTAIL): trusting that dropped DX11 and with it the generic Unreal Luma mod.
+        // DirectX listings only fill gaps (DX11 / Unknown -> DX12 etc.), as before.
+        return apis[0] is GraphicsApiType.Vulkan or GraphicsApiType.OpenGL ? apis[0] : GraphicsApiType.Unknown;
     }
 
     /// <summary>
@@ -663,6 +667,14 @@ public partial class MainViewModel
 
         return result;
     }
+
+    /// <summary>
+    /// True when the card's engine hint says Unreal Engine 4. UE4 always ships its DirectX 11 renderer,
+    /// so the generic Unreal Luma mod counts these games as DX11 whatever the scan or PCGW report
+    /// (BLACKTAIL: PCGW lists only DX12, the scan found DX12).
+    /// </summary>
+    internal static bool IsUe4Hint(string? engineHint)
+        => engineHint?.Contains("Unreal Engine 4", StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>
     /// Returns true if the game is known to be running Unreal Engine 5 or higher,

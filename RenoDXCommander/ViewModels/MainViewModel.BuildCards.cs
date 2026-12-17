@@ -1590,7 +1590,8 @@ public partial class MainViewModel
             else if (LumaFeatureEnabled
                 && (engine == EngineType.Unreal || engine == EngineType.UnrealLegacy || newCard.EngineHint?.Contains("Unreal") == true)
                 && (newCard.GraphicsApi == GraphicsApiType.DirectX11
-                    || newCard.DetectedApis.Contains(GraphicsApiType.DirectX11))
+                    || newCard.DetectedApis.Contains(GraphicsApiType.DirectX11)
+                    || IsUe4Hint(newCard.EngineHint))
                 && (!IsUe5OrHigher(game.Name, installPath) || hasUserApiOverride))
             {
                 // Check if the wiki entry explicitly blocks this game (⛔ DLSS/FSR AND no HDR either)

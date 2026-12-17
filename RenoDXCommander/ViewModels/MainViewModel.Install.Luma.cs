@@ -811,7 +811,8 @@ public partial class MainViewModel
 
         var isUnreal = card.EngineHint?.Contains("Unreal") == true;
         var isDx11 = card.DetectedApis.Contains(GraphicsApiType.DirectX11)
-                     || card.GraphicsApi == GraphicsApiType.DirectX11;
+                     || card.GraphicsApi == GraphicsApiType.DirectX11
+                     || IsUe4Hint(card.EngineHint);
         var isUe5 = card.EngineHint?.Contains("Unreal Engine 5.") == true;
 
         // Named Luma match takes priority

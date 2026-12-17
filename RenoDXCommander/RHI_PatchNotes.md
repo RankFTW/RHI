@@ -37,7 +37,8 @@
 - **ASI Loader missing from the Extras summary.** On some games where ASI Loader was installed, the Extras summary (and Spotlight's and Tabs' Tune this game tile) left it out, though its row showed it installed.
 - **ReShade shader install error.** Installing or updating ReShade could stop with a "file already exists" error when two shader syncs ran on the same game at once. The file is kept and the install carries on.
 - **Wrong game shown after automatic updates.** When automatic updates (or Update All) updated other games, the game page could switch to the last game updated while the list still showed your selected game (for example, Queen's Domain's page under SILENT HILL: Townfall). The page now stays on the game you selected.
-- **Graphics API from PCGamingWiki.** When PCGamingWiki lists only one graphics API for a game, RHI now uses it instead of what it read from the game's files, which could pick up a helper program (Enshrouded showed DirectX 12 instead of Vulkan). Your own Graphics API setting in the game's settings still comes first.
+- **Generic Unreal Luma for every Unreal Engine 4 game.** The generic Unreal Engine Luma mod is now offered for every Unreal Engine 4 game, since they all include a DirectX 11 renderer. Before, it was only offered when RHI found DirectX 11 in the game's files, so games that list only DirectX 12 (BLACKTAIL) didn't get it.
+- **Graphics API from PCGamingWiki.** When PCGamingWiki lists only Vulkan or only OpenGL for a game, RHI now uses it instead of what it read from the game's files, which could pick up a helper program (Enshrouded showed DirectX 12 instead of Vulkan). Your own Graphics API setting in the game's settings still comes first.
 - **Installer on Windows on ARM.** RHI Setup no longer says the .NET 10 Desktop Runtime is missing on ARM PCs that have the x64 runtime installed.
 - **Smaller installer.** RHI Setup no longer includes a debugging file RHI doesn't need (about 2 MB).
 

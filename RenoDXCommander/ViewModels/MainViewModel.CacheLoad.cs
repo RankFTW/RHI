@@ -1109,7 +1109,8 @@ public partial class MainViewModel
             else if (LumaFeatureEnabled
                 && (engine == EngineType.Unreal || engine == EngineType.UnrealLegacy)
                 && (graphicsApi == GraphicsApiType.DirectX11
-                    || detectedApis.Contains(GraphicsApiType.DirectX11))
+                    || detectedApis.Contains(GraphicsApiType.DirectX11)
+                    || IsUe4Hint(newCard.EngineHint))
                 && !IsUe5OrHigher(game.Name, null))
             {
                 bool lumaBlocked = _lumaGenericEntries.TryGetValue(game.Name, out var blockCheck)
