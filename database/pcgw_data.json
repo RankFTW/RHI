@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56330,
-  "generated": "2026-12-17T00:41:34Z",
+  "game_count": 56331,
+  "generated": "2026-12-17T06:34:43Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -23322,7 +23322,6 @@
     },
     "Bowlbo: The Quest for Bing Bing": {
       "steam_appid": 1048250,
-      "dx12": true,
       "engine": "Unity"
     },
     "Bowling Over It": {
@@ -90400,10 +90399,10 @@
       "steam_appid": 921420
     },
     "Kingpin: Life of Crime": {
-      "steam_appid": 38430,
       "opengl": true,
-      "config_path": "<path-to-game>\\main\\config.cfg",
-      "engine": "id Tech 2"
+      "steam_appid": 38430,
+      "engine": "id Tech 2",
+      "config_path": "<path-to-game>\\main\\config.cfg"
     },
     "Kingpin: Reloaded": {
       "steam_appid": 1224700,
@@ -93530,8 +93529,8 @@
     },
     "Legacy of Kain: Soul Reaver": {
       "steam_appid": 224920,
-      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Crystal Dynamics\\Legacy of Kain: Soul Reaver\\1.00.000",
-      "engine": "Crystal Engine"
+      "engine": "Crystal Engine",
+      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Crystal Dynamics\\Legacy of Kain: Soul Reaver\\1.00.000"
     },
     "Legacy of Kain: Soul Reaver 1 & 2 Remastered": {
       "steam_appid": 2521380,
@@ -101544,11 +101543,11 @@
       "engine": "Unreal Engine 5"
     },
     "Marvel's Midnight Suns": {
-      "steam_appid": 368260,
       "dx11": true,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Marvel's Midnight Suns\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 368260,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Marvel's Midnight Suns\\Saved\\Config\\WindowsNoEditor"
     },
     "Marvel's Spider-Man 2": {
       "steam_appid": 2651280,
@@ -140637,8 +140636,8 @@
     },
     "SWAT 4": {
       "dx9": true,
-      "config_path": "<path-to-game>\\Content\\System\\Swat4.ini, <path-to-game>\\ContentExpansion\\System\\Swat4X.ini",
-      "engine": "Unreal Engine 2"
+      "engine": "Unreal Engine 2",
+      "config_path": "<path-to-game>\\Content\\System\\Swat4.ini, <path-to-game>\\ContentExpansion\\System\\Swat4X.ini"
     },
     "SWAT Commander": {
       "steam_appid": 1619310,
@@ -154200,11 +154199,11 @@
       "engine": "GameMaker"
     },
     "Spooky's Jump Scare Mansion: HD Renovation": {
-      "steam_appid": 577690,
       "dx9": true,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Albino Moose Games\\SpookyHD",
-      "engine": "Unity"
+      "steam_appid": 577690,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Albino Moose Games\\SpookyHD"
     },
     "Spoorky": {
       "steam_appid": 858080
@@ -182784,6 +182783,12 @@
       "steam_appid": 277930,
       "dx11": true,
       "engine": "Eternus"
+    },
+    "Tugboat's Boneventure": {
+      "dx11": true,
+      "steam_appid": 1959420,
+      "engine": "Unity",
+      "config_path": "<Steam-folder>\\userdata\\<user-id>\\1959420\\remote\\options.txt"
     },
     "Tuition": {
       "steam_appid": 1054460
