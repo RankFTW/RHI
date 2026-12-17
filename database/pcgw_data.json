@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56333,
-  "generated": "2026-12-17T12:31:00Z",
+  "game_count": 56334,
+  "generated": "2026-12-17T18:28:50Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -10264,6 +10264,7 @@
       "engine": "XNA"
     },
     "Apple Picker": {
+      "dx12": true,
       "steam_appid": 4573410,
       "engine": "Unity"
     },
@@ -12412,8 +12413,8 @@
       "engine": "Unreal Engine 4"
     },
     "Assetto Corsa EVO": {
-      "steam_appid": 3058630,
       "dx12": true,
+      "steam_appid": 3058630,
       "config_path": "%USERPROFILE%\\Saved Games\\ACE\\"
     },
     "Assetto Corsa Rally": {
@@ -18224,8 +18225,8 @@
       "engine": "PopCap Games Framework"
     },
     "Bejeweled 2": {
-      "steam_appid": 3300,
       "opengl": true,
+      "steam_appid": 3300,
       "engine": "PopCap Games Framework"
     },
     "Bejeweled 3": {
@@ -19381,23 +19382,23 @@
       "steam_appid": 1139130
     },
     "BioShock": {
-      "steam_appid": 7670,
       "dx9": true,
       "dx10": true,
       "opengl": true,
-      "config_path": "%APPDATA%\\Bioshock\\*.ini",
-      "engine": "Unreal Engine 2.5"
+      "steam_appid": 7670,
+      "engine": "Unreal Engine 2.5",
+      "config_path": "%APPDATA%\\Bioshock\\*.ini"
     },
     "BioShock (2028)": {
       "steam_appid": 4029400
     },
     "BioShock 2": {
-      "steam_appid": 8850,
       "dx9": true,
       "dx10": true,
       "opengl": true,
-      "config_path": "%APPDATA%\\Bioshock2\\*.ini",
-      "engine": "Unreal Engine 2.5"
+      "steam_appid": 8850,
+      "engine": "Unreal Engine 2.5",
+      "config_path": "%APPDATA%\\Bioshock2\\*.ini"
     },
     "BioShock 2 Remastered": {
       "steam_appid": 409720,
@@ -19515,8 +19516,8 @@
     },
     "Bionicle Heroes": {
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\EIDOS\\BIONICLE Heroes\\",
-      "engine": "Nu2"
+      "engine": "Nu2",
+      "config_path": "%LOCALAPPDATA%\\EIDOS\\BIONICLE Heroes\\"
     },
     "Bionicle: The Game": {
       "dx9": true,
@@ -20887,9 +20888,10 @@
       "engine": "Unreal Engine 3"
     },
     "Bless Unleashed": {
+      "dx11": true,
       "steam_appid": 1254120,
-      "config_path": "<path-to-game>\\Bless\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "engine": "Unreal Engine 4",
+      "config_path": "<path-to-game>/Bless/Saved/Config/WindowsNoEditor/"
     },
     "Blessed Ones: The Magic Wolves": {
       "steam_appid": 424310
@@ -26214,10 +26216,10 @@
     },
     "CSR Racing": {},
     "CT Special Forces: Fire for Effect": {
-      "steam_appid": 283410,
       "dx9": true,
-      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Asobo Studio\\CTSF",
-      "engine": "Zouna"
+      "steam_appid": 283410,
+      "engine": "Zouna",
+      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Asobo Studio\\CTSF"
     },
     "CTHON": {
       "steam_appid": 595100,
@@ -32090,8 +32092,8 @@
     },
     "Cleared Hot": {
       "steam_appid": 1710820,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Not Knowing Corporation\\Cleared Hot\\",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Not Knowing Corporation\\Cleared Hot\\"
     },
     "Cleo's Lost Idols": {
       "steam_appid": 515230
@@ -46405,11 +46407,11 @@
       "engine": "RPG Maker"
     },
     "Dishonored": {
-      "steam_appid": 205100,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Dishonored\\DishonoredGame\\Config\\, HKEY_CURRENT_USER\\Software\\Arkane\\Dishonored\\",
+      "steam_appid": 205100,
+      "engine": "Unreal Engine 3",
       "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\Dishonored\\DishonoredGame\\Config\\, HKEY_CURRENT_USER\\Software\\Arkane\\Dishonored\\",
-      "engine": "Unreal Engine 3"
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Dishonored\\DishonoredGame\\Config\\, HKEY_CURRENT_USER\\Software\\Arkane\\Dishonored\\"
     },
     "Dishonored 2": {
       "steam_appid": 403640,
@@ -57001,9 +57003,9 @@
       "engine": "Adobe AIR"
     },
     "Evoland Legendary Edition": {
-      "steam_appid": 1020470,
       "dx11": true,
       "opengl": true,
+      "steam_appid": 1020470,
       "engine": "Heaps"
     },
     "Evolo.Evolution": {
@@ -61272,8 +61274,8 @@
       "engine": "Unity"
     },
     "Final Fantasy III (3D Remake)": {
-      "steam_appid": 239120,
       "opengl": true,
+      "steam_appid": 239120,
       "config_path": "%LOCALAPPDATA%\\FF3_Win32\\FF3.ini"
     },
     "Final Fantasy IV": {
@@ -62542,6 +62544,9 @@
     "Fledgling Heroes": {},
     "Fleet": {
       "steam_appid": 406760
+    },
+    "Fleet Defender: The F-14 Tomcat Simulation": {
+      "steam_appid": 328930
     },
     "Fleet Scrapper": {
       "steam_appid": 1018820
@@ -73201,8 +73206,8 @@
       "engine": "Unity"
     },
     "Guns of Eschaton": {
-      "steam_appid": 3734220,
       "dx12": true,
+      "steam_appid": 3734220,
       "engine": "Unreal Engine 5"
     },
     "Guns of Icarus Alliance": {
@@ -94021,10 +94026,10 @@
       "engine": "Nu2"
     },
     "Lego Harry Potter: Years 5-7": {
-      "steam_appid": 204120,
       "dx9": true,
-      "config_path": "%APPDATA%\\WB Games\\LEGO Harry Potter 2\\",
-      "engine": "Nu2"
+      "steam_appid": 204120,
+      "engine": "Nu2",
+      "config_path": "%APPDATA%\\WB Games\\LEGO Harry Potter 2\\"
     },
     "Lego Horizon Adventures": {
       "steam_appid": 2428810,
@@ -99544,7 +99549,8 @@
       "engine": "Vista Game Engine"
     },
     "Maestro": {
-      "steam_appid": 2701700
+      "steam_appid": 2701700,
+      "engine": "Unreal Engine 4"
     },
     "Maestro VR": {
       "steam_appid": 1327920,
@@ -104163,11 +104169,11 @@
       "engine": "4A Engine"
     },
     "Metro: Last Light Redux": {
-      "steam_appid": 287390,
       "dx11": true,
       "opengl": true,
-      "config_path": "%LOCALAPPDATA%\\4A Games\\Metro Last Light\\<user-id>\\user.cfg",
-      "engine": "4A Engine"
+      "steam_appid": 287390,
+      "engine": "4A Engine",
+      "config_path": "%LOCALAPPDATA%\\4A Games\\Metro Last Light\\<user-id>\\user.cfg"
     },
     "Metrocide": {
       "steam_appid": 313130,
@@ -109936,10 +109942,10 @@
       "engine": "Unity"
     },
     "My Time at Sandrock": {
-      "steam_appid": 1084600,
       "dx11": true,
-      "config_path": "<Steam-folder>\\userdata\\<user-id>\\1084600\\remote\\KeyBind.cfg, HKEY_CURRENT_USER\\Software\\Pathea Games\\My Time at Sandrock",
-      "engine": "Unity"
+      "steam_appid": 1084600,
+      "engine": "Unity",
+      "config_path": "<Steam-folder>\\userdata\\<user-id>\\1084600\\remote\\KeyBind.cfg, HKEY_CURRENT_USER\\Software\\Pathea Games\\My Time at Sandrock"
     },
     "My Tower, My Home": {
       "steam_appid": 435600
@@ -121738,10 +121744,10 @@
       "engine": "Unity"
     },
     "Pathfinder: Wrath of the Righteous": {
-      "steam_appid": 1184370,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Owlcat Games\\Pathfinder Wrath Of The Righteous\\general_settings.json",
-      "engine": "Unity"
+      "steam_appid": 1184370,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Owlcat Games\\Pathfinder Wrath Of The Righteous\\general_settings.json"
     },
     "Pathogen-X": {
       "dx11": true,
@@ -155537,10 +155543,10 @@
       "config_path": "<path-to-game>\\, HKEY_LOCAL_MACHINE\\Software\\LucasArts Entertainment Company\\Shadows of the Empire\\"
     },
     "Star Wars: Squadrons": {
-      "steam_appid": 1222730,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\STAR WARS Squadrons\\settings",
-      "engine": "Frostbite 3"
+      "steam_appid": 1222730,
+      "engine": "Frostbite 3",
+      "config_path": "%USERPROFILE%\\Documents\\STAR WARS Squadrons\\settings"
     },
     "Star Wars: Starfighter": {
       "steam_appid": 32350,
@@ -170988,8 +170994,8 @@
     },
     "The Last Remnant": {
       "steam_appid": 23310,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\The last remnant\\RushGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\The last remnant\\RushGame\\Config\\"
     },
     "The Last Rolling Hero": {
       "steam_appid": 759250
@@ -191344,8 +191350,8 @@
       "steam_appid": 652760
     },
     "Watchmen: The End is Nigh": {
-      "steam_appid": 21010,
       "dx9": true,
+      "steam_appid": 21010,
       "engine": "Kapow"
     },
     "Watchmen: The End is Nigh Part 2": {
