@@ -1016,7 +1016,7 @@ public partial class MainViewModel : ObservableObject
     /// Manifest-driven unlinks: games in this set ignore their fuzzy wiki match
     /// and fall through to the generic engine addon instead.
     /// </summary>
-    private HashSet<string> _manifestWikiUnlinks = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _manifestWikiUnlinks = new(ManifestService.ManifestKeyComparer.Instance);
 
     // VerboseLogging change handling delegated to SettingsViewModel
 

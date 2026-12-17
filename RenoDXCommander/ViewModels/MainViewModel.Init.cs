@@ -960,7 +960,7 @@ public partial class MainViewModel
     /// Seeded with hardcoded defaults; the remote manifest can add more via ApplyManifest.
     /// </summary>
     private readonly Dictionary<string, string> _installPathOverrides =
-        new(StringComparer.OrdinalIgnoreCase)
+        new(ManifestService.ManifestKeyComparer.Instance)
     {
         ["Cyberpunk 2077"] = @"bin\x64",
     };

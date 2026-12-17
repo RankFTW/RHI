@@ -1627,7 +1627,7 @@ public partial class MainViewModel
             // Derive the standard warning for unreleased WIP Luma mods automatically
             var card = _allCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
             if (card?.LumaMod?.Status == "🚧")
-                message = L("This is an unreleased WIP Luma mod and may have bugs or incomplete features. Continue with installation?");
+                message = L("This is an unreleased WIP Luma mod and may have bugs or incomplete features. Please don't report issues to HDR Den or RHI unless you've been asked to test this mod. Continue with installation?");
         }
 
         if (string.IsNullOrEmpty(message)) return true;
