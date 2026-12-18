@@ -697,32 +697,38 @@ public partial class MainViewModel
 
     /// <summary>Fuzzy-matches a game name against the Luma completed mods list.
     /// Also honours lumaNameOverrides (manifest) and _nameMappings (user) for Luma games.</summary>
-    private LumaMod? MatchLumaGame(string gameName, RemoteManifest? manifestOverride = null)
+    internal LumaMod? MatchLumaGame(string gameName, RemoteManifest? manifestOverride = null, bool? is32Bit = null)
     {
         var manifest = manifestOverride ?? _manifest;
         // 0. Manifest lumaNameOverrides take highest priority for Luma matching.
+        // An explicit empty string ("") or "none" blocks Luma matching for that game.
         if (manifest?.LumaNameOverrides != null)
         {
+            bool hasOverride = false;
             string? lumaOverride = null;
             if (manifest.LumaNameOverrides.TryGetValue(gameName, out var lo))
-                lumaOverride = lo;
+            { hasOverride = true; lumaOverride = lo; }
             else
             {
                 var gameNorm = _gameDetectionService.NormalizeName(gameName);
                 foreach (var kv in manifest.LumaNameOverrides)
                 {
-                    if (_gameDetectionService.NormalizeName(kv.Key) == gameNorm && !string.IsNullOrEmpty(kv.Value))
-                    { lumaOverride = kv.Value; break; }
+                    if (_gameDetectionService.NormalizeName(kv.Key) == gameNorm)
+                    { hasOverride = true; lumaOverride = kv.Value; break; }
                 }
             }
-            if (!string.IsNullOrEmpty(lumaOverride))
+            if (hasOverride)
             {
+                if (string.IsNullOrWhiteSpace(lumaOverride)
+                    || lumaOverride.Equals("none", StringComparison.OrdinalIgnoreCase))
+                    return null;
+
                 var mappedNorm = _gameDetectionService.NormalizeName(lumaOverride);
                 foreach (var lm in _lumaMods)
-                    if (_gameDetectionService.NormalizeName(lm.Name) == mappedNorm) return lm;
+                    if (_gameDetectionService.NormalizeName(lm.Name) == mappedNorm && !IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
                 var mappedLookup = NormalizeForLookup(lumaOverride);
                 foreach (var lm in _lumaMods)
-                    if (NormalizeForLookup(lm.Name) == mappedLookup) return lm;
+                    if (NormalizeForLookup(lm.Name) == mappedLookup && !IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
             }
         }
 
@@ -745,10 +751,10 @@ public partial class MainViewModel
             {
                 var mappedNorm = _gameDetectionService.NormalizeName(mapped);
                 foreach (var lm in _lumaMods)
-                    if (_gameDetectionService.NormalizeName(lm.Name) == mappedNorm) return lm;
+                    if (_gameDetectionService.NormalizeName(lm.Name) == mappedNorm && !IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
                 var mappedLookup = NormalizeForLookup(mapped);
                 foreach (var lm in _lumaMods)
-                    if (NormalizeForLookup(lm.Name) == mappedLookup && !YearsConflict(mapped, lm.Name)) return lm;
+                    if (NormalizeForLookup(lm.Name) == mappedLookup && !YearsConflict(mapped, lm.Name) && !IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
             }
         }
 
@@ -756,7 +762,7 @@ public partial class MainViewModel
         var norm = _gameDetectionService.NormalizeName(gameName);
         foreach (var lm in _lumaMods)
         {
-            if (_gameDetectionService.NormalizeName(lm.Name) == norm)
+            if (_gameDetectionService.NormalizeName(lm.Name) == norm && !IsIncompatibleLumaMatch(lm, is32Bit))
                 return lm;
         }
         // Also try the tolerant NormalizeForLookup which strips edition suffixes,
@@ -781,9 +787,28 @@ public partial class MainViewModel
             var modYear = ExtractParenYear(lm.Name);
             if (modYear != null && gameYear != null && !string.Equals(modYear, gameYear, StringComparison.Ordinal))
                 continue;
+            if (IsIncompatibleLumaMatch(lm, is32Bit))
+                continue;
             return lm;
         }
         return null;
+    }
+
+    /// <summary>
+    /// Rejects Luma mods that only target a 32-bit original game when the detected game is 64-bit
+    /// (e.g. Dead Space Remake 2023 is 64-bit DX12 named "Dead Space", while Luma's "Dead Space"
+    /// mod is for the 32-bit 2008–2013 Dead Space Trilogy).
+    /// </summary>
+    internal static bool IsIncompatibleLumaMatch(LumaMod lm, bool? is32Bit)
+    {
+        if (is32Bit != false) return false;
+        if (lm.RequiresDgVoodoo) return true;
+        if (!string.IsNullOrEmpty(lm.DownloadUrl)
+            && lm.DownloadUrl.Contains("_x32.", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (lm.Name.Equals("Dead Space", StringComparison.OrdinalIgnoreCase))
+            return true;
+        return false;
     }
 
     private static bool YearsConflict(string? a, string? b)
@@ -816,7 +841,7 @@ public partial class MainViewModel
         var isUe5 = card.EngineHint?.Contains("Unreal Engine 5.") == true;
 
         // Named Luma match takes priority
-        var lumaMatch = MatchLumaGame(card.GameName);
+        var lumaMatch = MatchLumaGame(card.GameName, is32Bit: card.Is32Bit);
         if (lumaMatch != null)
         {
             card.LumaMod = lumaMatch;

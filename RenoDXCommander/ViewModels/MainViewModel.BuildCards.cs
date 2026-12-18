@@ -771,7 +771,8 @@ public partial class MainViewModel
             var gameKey = GameKey.FromCard(game.Name, game.Source).ToKey();
 
             // Luma match, used below
-            var lumaMatch = MatchLumaGame(game.Name);
+            var resolvedIs32Bit = ResolveIs32Bit(game.Name, detectedMachine, game.Source ?? "");
+            var lumaMatch = MatchLumaGame(game.Name, is32Bit: resolvedIs32Bit);
             LogPhase("LumaMatch");
 
             var newCard = new GameCardViewModel
@@ -833,7 +834,7 @@ public partial class MainViewModel
                 ExcludeFromUpdateAllLuma    = _gameNameService.UpdateAllExcludedLuma.Contains(gameKey),
                 UseNormalReShade           = _gameNameService.NormalReShadeGames.Contains(gameKey),
                 ShaderModeOverride     = _perGameShaderMode.TryGetValue(gameKey, out var smBc) ? smBc : null,
-                Is32Bit                = ResolveIs32Bit(game.Name, detectedMachine, game.Source ?? ""),
+                Is32Bit                = resolvedIs32Bit,
                 GraphicsApi            = DetectGraphicsApi(installPath, engine, game.Name, game.Source),
                 DetectedApis           = _DetectAllApisForCard(installPath, game.Name, game.Source),
                 VulkanRenderingPath    = _vulkanRenderingPaths.TryGetValue(gameKey, out var vrpBc) ? vrpBc : "DirectX",

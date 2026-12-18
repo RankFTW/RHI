@@ -1095,7 +1095,7 @@ public partial class MainViewModel
                 : null;
 
             // Luma matching (in-memory only, O(1) pre-indexed record lookup)
-            var lumaMatch = MatchLumaGame(game.Name, cachedManifest);
+            var lumaMatch = MatchLumaGame(game.Name, cachedManifest, is32Bit: newCard.Is32Bit);
             if (lumaMatch != null)
             {
                 newCard.LumaMod = lumaMatch;

@@ -15,6 +15,9 @@
 ### Changes
 - **Faster Shaders & Addons dialogs.** Opening **Shaders** or **ReShade Addons** from the top bar no longer stalls for several seconds: ReShade Addons opens immediately using the already-loaded list instead of re-downloading `Addons.ini` on every click, and Shader Packs now reads pack cache state in one background pass, scans shader `#include` dependencies without blocking the window, and builds per-file checkboxes only when a pack is expanded.
 
+### Bug Fixes
+- **Wrong Luma mod offered for Dead Space (2023).** Dead Space Remake (64-bit) is no longer matched to the Luma mod for the 32-bit 2008–2013 Dead Space Trilogy (thanks to grigger74).
+
 ## v2.9.7
 
 ### New
