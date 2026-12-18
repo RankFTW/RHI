@@ -47,6 +47,11 @@ public sealed partial class MainWindow
             if (_gamesKeepingRhiMinimised > 0 || !_minimisedForGame) return;
             _minimisedForGame = false;
             if (IsShuttingDown) return;
+            if (GameSuspend.GetAll().Count > 0 || ViewModel.AllCards.Any(c => c.IsRunning) || _quickSwitchInProgress)
+            {
+                _crashReporter.Log($"[MainWindow.RestoreAfterGameLaunch] '{gameName}' closed — skipped (another game is running or suspended)");
+                return;
+            }
 
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
             // Restored or closed to the tray by the user meanwhile: their choice wins.

@@ -109,7 +109,23 @@ public sealed partial class MainWindow
 
             if (procs.Count > 0) await WaitForGameExitAsync(roots, procs, session.StartedUtc);
             RevertLaunchChanges(session);
-            DispatcherQueue?.TryEnqueue(() => RefocusAfterGameExitAsync(gameName).SafeFireAndForget("MainWindow.RefocusAfterGameExit"));
+
+            // If another game is currently suspended, automatically resume it instead of returning
+            // to the desktop or stealing focus back to RHI.
+            var nextSuspended = GameSuspend.GetAll()
+                .FirstOrDefault(e => !session.Matches(e.GameName, e.Store));
+            if (nextSuspended != null)
+            {
+                minimised = false; // don't restore/foreground RHI over the game we're about to resume
+                var targetKey = nextSuspended.GameKey;
+                DispatcherQueue?.TryEnqueue(() => AutoResumeSuspendedAfterExitAsync(targetKey, gameName)
+                    .SafeFireAndForget("MainWindow.AutoResumeAfterExit"));
+            }
+            else
+            {
+                DispatcherQueue?.TryEnqueue(() => RefocusAfterGameExitAsync(gameName)
+                    .SafeFireAndForget("MainWindow.RefocusAfterGameExit"));
+            }
         }
         catch (Exception ex)
         {

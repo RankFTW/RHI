@@ -199,7 +199,35 @@ public partial class SettingsViewModel : ObservableObject
     /// <summary>RHI overlay hotkey in ReShade's "vk,ctrl,shift,alt" format. Default Alt + ` (VK_OEM_3).</summary>
     [ObservableProperty] private string _rhiOverlayHotkey = DefaultRhiOverlayHotkey;
     public const string DefaultRhiOverlayHotkey = "192,0,0,1";
-    /// <summary>RHI overlay: hold View + Menu on a controller to open / close it.</summary>
+    /// <summary>
+    /// Global Quick Switch hotkey in ReShade's "vk,ctrl,shift,alt" format.
+    /// Empty = derived automatically from <see cref="RhiOverlayHotkey"/> + Ctrl (e.g. Alt + ` → Ctrl + Alt + `).
+    /// </summary>
+    [ObservableProperty] private string _quickSwitchHotkey = "";
+    public const string DefaultQuickSwitchHotkey = "192,1,0,1"; // Ctrl + Alt + `
+
+    /// <summary>
+    /// Effective Quick Switch hotkey: the user's custom combo, or the Overlay hotkey with Ctrl added
+    /// (or Shift added if the Overlay hotkey already uses Ctrl so they never collide).
+    /// </summary>
+    public string EffectiveQuickSwitchHotkey =>
+        !string.IsNullOrWhiteSpace(QuickSwitchHotkey)
+            ? QuickSwitchHotkey
+            : DeriveDefaultQuickSwitchHotkey(RhiOverlayHotkey);
+
+    public static string DeriveDefaultQuickSwitchHotkey(string overlayHotkey)
+    {
+        var (vk, shift, ctrl, alt) = HotkeyManager.ParseHotkeyString(overlayHotkey);
+        if (vk <= 0) return DefaultQuickSwitchHotkey;
+        return ctrl
+            ? HotkeyManager.BuildHotkeyString(vk, shift: true, ctrl: true, alt: alt)
+            : HotkeyManager.BuildHotkeyString(vk, shift: shift, ctrl: true, alt: alt);
+    }
+    /// <summary>
+    /// When enabled, RHI installs RHI.VramEvict.addon64 into ReShade games so DX12 games release VRAM on
+    /// suspend and raises the suspended-game limit from 1 (2 games total) to 3 (4 games total).
+    /// </summary>
+    [ObservableProperty] private bool _quickSwitchVramAddon = false;
     [ObservableProperty] private bool _rhiOverlayController = true;
     /// <summary>RHI overlay: freeze the game's process while the overlay is open (off by default; for testing).</summary>
     [ObservableProperty] private bool _rhiOverlayPauseGame;
@@ -622,6 +650,8 @@ public partial class SettingsViewModel : ObservableObject
         // so the old key is ignored and the overlay starts off for every user until they turn it on.
         if (s.TryGetValue("RhiOverlayOn", out var roeVal)) RhiOverlayEnabled = roeVal == "true";
         if (s.TryGetValue("RhiOverlayHotkey", out var rohVal) && !string.IsNullOrWhiteSpace(rohVal)) RhiOverlayHotkey = rohVal;
+        if (s.TryGetValue("QuickSwitchHotkey", out var qshVal)) QuickSwitchHotkey = qshVal ?? "";
+        if (s.TryGetValue("QuickSwitchVramAddon", out var qsvaVal)) QuickSwitchVramAddon = qsvaVal == "true";
         if (s.TryGetValue("RhiOverlayController", out var rocVal)) RhiOverlayController = rocVal != "false"; // default true
         if (s.TryGetValue("RhiOverlayPauseGame", out var ropVal)) RhiOverlayPauseGame = ropVal == "true"; // default false
         s.TryGetValue("SpotlightShelfAtBottom", out var ssbVal); // before the side positions: top or bottom only
@@ -886,6 +916,8 @@ public partial class SettingsViewModel : ObservableObject
         s["LastBackupHash"] = LastBackupHash ?? "";
         s["RhiOverlayOn"] = RhiOverlayEnabled ? "true" : "false";
         s["RhiOverlayHotkey"] = RhiOverlayHotkey;
+        s["QuickSwitchHotkey"] = QuickSwitchHotkey;
+        s["QuickSwitchVramAddon"] = QuickSwitchVramAddon ? "true" : "false";
         s["RhiOverlayController"] = RhiOverlayController ? "true" : "false";
         s["RhiOverlayPauseGame"] = RhiOverlayPauseGame ? "true" : "false";
         s["SpotlightShelfAtBottom"] = SpotlightShelfAtBottom ? "true" : "false"; // still read by older versions

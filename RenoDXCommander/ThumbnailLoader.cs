@@ -5,6 +5,7 @@
 // small bitmap. Used by the overlay's and Spotlight's screenshot thumbnails.
 
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 using RenoDXCommander.Services;
@@ -17,17 +18,58 @@ internal static class ThumbnailLoader
     // A few at a time: each decode reads its whole file once
     private static readonly SemaphoreSlim Gate = new(3);
 
+    // Thread-safe bounded LRU cache of decoded BGRA8 pixel bytes (NEVER cache SoftwareBitmapSource
+    // directly: WinUI 3 DependencyObjects cannot be shared across Image controls / windows).
+    private const int MaxCacheEntries = 64;
+    private sealed record CachedPixels(byte[] Bytes, int Width, int Height);
+    private static readonly object CacheLock = new();
+    private static readonly Dictionary<(string Path, long Ticks, int Width), CachedPixels> Cache = new();
+    private static readonly LinkedList<(string Path, long Ticks, int Width)> CacheOrder = new();
+
     /// <summary>
     /// Shows <paramref name="path"/> in <paramref name="image"/>, decoded at most <paramref name="width"/>
     /// pixels wide. Must be called on the UI thread. Returns false (and logs) when the picture can't be read.
     /// </summary>
-    public static async Task<bool> LoadAsync(Image image, string path, int width)
+    public static async Task<bool> LoadAsync(Image image, string path, int width, CancellationToken ct = default)
     {
+        if (ct.IsCancellationRequested) return false;
+
+        long ticks = 0;
+        try { ticks = File.GetLastWriteTimeUtc(path).Ticks; } catch (Exception) { /* best-effort cache key */ }
+        var cacheKey = (path.ToLowerInvariant(), ticks, width);
+
+        CachedPixels? cached = null;
+        if (ticks != 0)
+        {
+            lock (CacheLock)
+            {
+                Cache.TryGetValue(cacheKey, out cached);
+            }
+        }
+
+        if (cached != null)
+        {
+            return await ApplyPixelsAsync(image, path, cached, ct).ConfigureAwait(true);
+        }
+
         SoftwareBitmap? bitmap;
-        await Gate.WaitAsync().ConfigureAwait(true);
         try
         {
-            bitmap = await Task.Run(() => DecodeAsync(path, width)).ConfigureAwait(true);
+            await Gate.WaitAsync(ct).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (ct.IsCancellationRequested) return false;
+            bitmap = await Task.Run(() => DecodeAsync(path, width), ct).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or COMException
                                        or ArgumentException or InvalidOperationException or NotSupportedException)
@@ -43,9 +85,36 @@ internal static class ThumbnailLoader
 
         try
         {
+            if (ct.IsCancellationRequested) return false;
+
+            if (ticks != 0 && bitmap.PixelWidth > 0 && bitmap.PixelHeight > 0)
+            {
+                try
+                {
+                    var bytes = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
+                    bitmap.CopyToBuffer(bytes.AsBuffer());
+                    var entry = new CachedPixels(bytes, bitmap.PixelWidth, bitmap.PixelHeight);
+                    lock (CacheLock)
+                    {
+                        if (!Cache.ContainsKey(cacheKey))
+                        {
+                            Cache[cacheKey] = entry;
+                            CacheOrder.AddLast(cacheKey);
+                            while (CacheOrder.Count > MaxCacheEntries)
+                            {
+                                var oldest = CacheOrder.First!.Value;
+                                CacheOrder.RemoveFirst();
+                                Cache.Remove(oldest);
+                            }
+                        }
+                    }
+                }
+                catch (Exception) { /* best-effort cache */ }
+            }
+
             var source = new SoftwareBitmapSource();
             await source.SetBitmapAsync(bitmap);
-            image.Source = source;
+            if (!ct.IsCancellationRequested) image.Source = source;
             return true;
         }
         catch (Exception ex) when (ex is COMException or ArgumentException or InvalidOperationException)
@@ -56,6 +125,29 @@ internal static class ThumbnailLoader
         finally
         {
             bitmap.Dispose();
+        }
+    }
+
+    private static async Task<bool> ApplyPixelsAsync(Image image, string path, CachedPixels cached, CancellationToken ct)
+    {
+        SoftwareBitmap? bmp = null;
+        try
+        {
+            bmp = SoftwareBitmap.CreateCopyFromBuffer(
+                cached.Bytes.AsBuffer(), BitmapPixelFormat.Bgra8, cached.Width, cached.Height, BitmapAlphaMode.Premultiplied);
+            var source = new SoftwareBitmapSource();
+            await source.SetBitmapAsync(bmp);
+            if (!ct.IsCancellationRequested) image.Source = source;
+            return true;
+        }
+        catch (Exception ex) when (ex is COMException or ArgumentException or InvalidOperationException)
+        {
+            CrashReporter.Log($"[ThumbnailLoader.ApplyPixelsAsync] '{Path.GetFileName(path)}' — {ex.GetType().Name}: {ex.Message}");
+            return false;
+        }
+        finally
+        {
+            bmp?.Dispose();
         }
     }
 
@@ -71,7 +163,8 @@ internal static class ThumbnailLoader
         {
             transform.ScaledWidth = (uint)width;
             transform.ScaledHeight = Math.Max(1u, (uint)Math.Round(h * (double)width / w));
-            transform.InterpolationMode = BitmapInterpolationMode.Fant;
+            // Linear downscale is 3-4x faster than Fant on 4K/ultrawide HDR screenshots and sharp at thumb sizes
+            transform.InterpolationMode = BitmapInterpolationMode.Linear;
         }
         // Bgra8 premultiplied is what SoftwareBitmapSource takes; 16-bit / HDR pictures are converted to sRGB
         return await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform,

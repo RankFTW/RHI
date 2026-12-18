@@ -14,7 +14,7 @@ namespace RenoDXCommander.Overlay;
 
 internal sealed partial class OverlayWindow
 {
-    private const int ShotPageSize = 24;
+    private const int ShotPageSize = 8;
     private const double ThumbMinWidth = 300;   // thumbnails grow to fill the column from this width
     private double _thumbAspect = 9.0 / 16;     // height / width: the game monitor's shape (screenshots match it)
     private string? _shotFolder;
@@ -24,6 +24,14 @@ internal sealed partial class OverlayWindow
     private bool _shotsChanged;              // screenshots changed while the viewer was open: redraw the grid on the way out
     private FileSystemWatcher? _shotWatcher;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _shotRefreshTimer;
+    private CancellationTokenSource? _shotThumbCts;
+
+    private void CancelShotThumbLoads()
+    {
+        try { _shotThumbCts?.Cancel(); } catch (ObjectDisposedException) { }
+        try { _shotThumbCts?.Dispose(); } catch (ObjectDisposedException) { }
+        _shotThumbCts = null;
+    }
 
     private bool ViewerOpen => _viewerIndex >= 0;
     private int _shotLoadSeq; // newer reads win over older ones still running
@@ -118,23 +126,26 @@ internal sealed partial class OverlayWindow
         AddThumbs(grid);
     }
 
-    private static async Task LoadThumbAsync(Image image, TextBlock fallback, string path, int width)
+    private static async Task LoadThumbAsync(Image image, TextBlock fallback, string path, int width, CancellationToken ct)
     {
         try
         {
-            if (!await ThumbnailLoader.LoadAsync(image, path, width)) fallback.Visibility = Visibility.Visible;
+            if (!await ThumbnailLoader.LoadAsync(image, path, width, ct) && !ct.IsCancellationRequested)
+                fallback.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
         {
-            fallback.Visibility = Visibility.Visible;
+            if (!ct.IsCancellationRequested) fallback.Visibility = Visibility.Visible;
             CrashReporter.Log($"[OverlayWindow.LoadThumbAsync] {ex.GetType().Name}: {ex.Message}");
         }
     }
 
     private void AddThumbs(Panel grid)
     {
+        _shotThumbCts ??= new CancellationTokenSource();
+        var ct = _shotThumbCts.Token;
         int end = Math.Min(_shots.Count, _shotsShown + ShotPageSize);
-        int decode = (int)Math.Ceiling(560 * Math.Max(1, Content?.XamlRoot?.RasterizationScale ?? 1));
+        int decode = (int)Math.Ceiling(400 * Math.Max(1, Content?.XamlRoot?.RasterizationScale ?? 1));
         for (int i = _shotsShown; i < end; i++)
         {
             int index = i;
@@ -149,8 +160,8 @@ internal sealed partial class OverlayWindow
                 VerticalAlignment = VerticalAlignment.Center,
                 Visibility = Visibility.Collapsed,
             };
-            // Scaled decode: a BitmapImage kept every full-size screenshot file in memory (~15 MB each)
-            _ = LoadThumbAsync(image, fallback, file.FullName, decode);
+            // Scaled & cached decode: avoids keeping full-size files in memory and makes re-opens instant
+            _ = LoadThumbAsync(image, fallback, file.FullName, decode, ct);
             var cell = new Grid { Height = ThumbMinWidth * _thumbAspect, Background = TabsTheme.B("#1A2130") };
             // Height follows the width the grid gives it, in the screen's shape
             cell.SizeChanged += (_, e) =>

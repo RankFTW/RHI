@@ -30,6 +30,8 @@ internal sealed partial class OverlayWindow : Window
     private readonly Func<IReadOnlyList<SuspendedGameEntry>>? _getSuspendedGames;
     private readonly Func<long>? _getGpuTotalVramBytes;
     private readonly Action<RenoDXCommander.ViewModels.GameCardViewModel, int, string>? _onSwitchToSuspendedGame;
+    private readonly Func<RenoDXCommander.ViewModels.GameCardViewModel?, IReadOnlyList<RenoDXCommander.ViewModels.GameCardViewModel>>? _getRecentGames;
+    private readonly Action<RenoDXCommander.ViewModels.GameCardViewModel, int, RenoDXCommander.ViewModels.GameCardViewModel>? _onLaunchRecentGame;
     private readonly IntPtr _hwnd;
     private readonly TextBlock _title = new();
     private readonly TextBlock _subtitle = new();
@@ -53,7 +55,9 @@ internal sealed partial class OverlayWindow : Window
         Action<RenoDXCommander.ViewModels.GameCardViewModel, int>? onSuspendGame = null,
         Func<IReadOnlyList<SuspendedGameEntry>>? getSuspendedGames = null,
         Func<long>? getGpuTotalVramBytes = null,
-        Action<RenoDXCommander.ViewModels.GameCardViewModel, int, string>? onSwitchToSuspendedGame = null)
+        Action<RenoDXCommander.ViewModels.GameCardViewModel, int, string>? onSwitchToSuspendedGame = null,
+        Func<RenoDXCommander.ViewModels.GameCardViewModel?, IReadOnlyList<RenoDXCommander.ViewModels.GameCardViewModel>>? getRecentGames = null,
+        Action<RenoDXCommander.ViewModels.GameCardViewModel, int, RenoDXCommander.ViewModels.GameCardViewModel>? onLaunchRecentGame = null)
     {
         _hotkeyText = hotkeyText;
         _manifest = manifest;
@@ -65,6 +69,8 @@ internal sealed partial class OverlayWindow : Window
         _getSuspendedGames = getSuspendedGames;
         _getGpuTotalVramBytes = getGpuTotalVramBytes;
         _onSwitchToSuspendedGame = onSwitchToSuspendedGame;
+        _getRecentGames = getRecentGames;
+        _onLaunchRecentGame = onLaunchRecentGame;
         Title = "RHI Overlay";
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
 
@@ -206,16 +212,20 @@ internal sealed partial class OverlayWindow : Window
         }
 
         UpdateHint();
-        // Enforce the 1-suspended-game limit in the overlay header: if another game is already
-        // suspended, disable the standalone Suspend button and point the user to Quick switch below.
+        // Enforce the suspended-game limit in the overlay header (1 normally, 3 with VRAM Evict add-on):
+        // when at the cap, disable the standalone Suspend button and point to Quick switch below.
+        int maxSuspended = _settings().QuickSwitchVramAddon ? 3 : 1;
         var currentKey = card != null ? GameKey.FromCard(card.GameName, card.Source).ToKey() : "";
-        var otherSuspended = _getSuspendedGames?.Invoke()
-            .FirstOrDefault(e => !e.GameKey.Equals(currentKey, StringComparison.OrdinalIgnoreCase));
-        if (otherSuspended != null)
+        var othersSuspended = _getSuspendedGames?.Invoke()
+            .Where(e => !e.GameKey.Equals(currentKey, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (othersSuspended != null && othersSuspended.Count >= maxSuspended)
         {
             _suspendButton.IsEnabled = false;
-            ToolTipService.SetToolTip(_suspendButton,
-                L("{0} is already suspended. Use Quick switch below to swap to it, or resume it first.", otherSuspended.GameName));
+            var limitTip = maxSuspended == 1
+                ? L("{0} is already suspended. Use Quick switch below to swap to it, or resume it first.", othersSuspended[0].GameName)
+                : L("Up to {0} games can be suspended at a time. Use Quick switch below to swap, or resume one first.", maxSuspended);
+            ToolTipService.SetToolTip(_suspendButton, limitTip);
         }
         else
         {
@@ -223,7 +233,10 @@ internal sealed partial class OverlayWindow : Window
             ToolTipService.SetToolTip(_suspendButton,
                 L("Freezes the game (0% CPU/GPU), flushes its RAM to your SSD pagefile and returns to RHI."));
         }
-        BuildDashboard();
+
+        // Build only the lightweight Home/Quick Switch/Recently Played panel BEFORE showing the window
+        // so the overlay pops up instantaneously (< 15 ms), then populate the heavier panels on the next frame.
+        BuildDashboardFast();
         Tick();
 
         IsOpen = true;
@@ -240,6 +253,13 @@ internal sealed partial class OverlayWindow : Window
         _backButton.Focus(FocusState.Programmatic);
         if (swapped) // content just put back isn't loaded yet, so the focus above may not have taken
             DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (IsOpen && !_upMode) _backButton.Focus(FocusState.Programmatic); });
+
+        int openSeq = _openCount;
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            if (openSeq != _openCount || !IsOpen) return;
+            BuildDashboardDeferred();
+        });
         _timer.Start();
         // Optional: freeze the game so it doesn't react to the controller (Settings › RHI overlay, off by default)
         if (_settings().RhiOverlayPauseGame && card != null) GamePauser.Pause(game.ProcessId);
@@ -254,6 +274,7 @@ internal sealed partial class OverlayWindow : Window
     {
         if (!IsOpen) return;
         SaveNotes();
+        CancelShotThumbLoads();
         StopShotWatcher();
         _upReopenFor = _upMode ? _game?.Card?.GameName : null;
         ExitUltraPlus(closing: true);

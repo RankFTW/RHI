@@ -70,10 +70,17 @@ internal sealed partial class OverlayWindow
         return _body;
     }
 
-    /// <summary>Builds every section for the game the overlay is open over.</summary>
     private void BuildDashboard()
     {
+        BuildDashboardFast();
+        BuildDashboardDeferred();
+    }
+
+    /// <summary>Phase 1 (synchronous, before Activate): lightweight Home / Quick switch / Recently played only.</summary>
+    private void BuildDashboardFast()
+    {
         SaveNotes();
+        CancelShotThumbLoads();
         _viewerIndex = -1;
         _shotsChanged = false;
         _viewerBox.Children.Clear();
@@ -86,18 +93,23 @@ internal sealed partial class OverlayWindow
         foreach (var box in new[] { _homeBox, _gameBox, _infoBox, _shotBox, _achBox }) box.Children.Clear();
 
         BuildHomePanel();
-        if (_game?.Card is { } card)
-        {
-            BuildAchievementsPanel(card);
-            BuildScreenshotsPanel(card);
-            BuildGamePanel(card);
-            BuildInfoPanel(card);
-        }
-        else StopShotWatcher();
+        if (_game?.Card == null) StopShotWatcher();
 
         _layoutMode = -1;
         ArrangeDashboard(_body.ActualWidth);
         foreach (var sv in _colScrollers) sv.ChangeView(null, 0, null, disableAnimation: true);
+    }
+
+    /// <summary>Phase 2 (deferred after window is visible): Achievements, Screenshots, This game, Info &amp; Notes.</summary>
+    private void BuildDashboardDeferred()
+    {
+        if (_game?.Card is not { } card) return;
+        BuildAchievementsPanel(card);
+        BuildScreenshotsPanel(card);
+        BuildGamePanel(card);
+        BuildInfoPanel(card);
+        _layoutMode = -1;
+        ArrangeDashboard(_body.ActualWidth);
     }
 
     /// <summary>
@@ -251,6 +263,9 @@ internal sealed partial class OverlayWindow
 
         // Quick Switcher: when other games are suspended, let the user switch to them in one click
         BuildQuickSwitchCard();
+
+        // Recently played: quick-launch any of the 5 most recently played games straight from the overlay
+        BuildRecentlyPlayedCard();
     }
 
     private void BuildQuickSwitchCard()
@@ -313,6 +328,51 @@ internal sealed partial class OverlayWindow
         }
 
         _homeBox.Children.Add(MakeCard(L("Quick switch"), body, stretch: true));
+    }
+
+    private void BuildRecentlyPlayedCard()
+    {
+        if (_getRecentGames == null || _onLaunchRecentGame == null || _game?.Card == null) return;
+        var recent = _getRecentGames(_game.Card);
+        if (recent.Count == 0) return;
+
+        var body = new StackPanel { Spacing = 8 };
+        foreach (var target in recent)
+        {
+            var capturedTarget = target;
+            var row = new Grid { ColumnSpacing = 12 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var info = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            info.Children.Add(new TextBlock
+            {
+                Text = target.GameName,
+                FontSize = 14,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = TabsTheme.B(TabsTheme.TextPrimary),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            if (!string.IsNullOrEmpty(target.Source))
+                info.Children.Add(SmallText(target.Source));
+            row.Children.Add(info);
+
+            var launchBtn = new Button { Content = L("Launch"), VerticalAlignment = VerticalAlignment.Center };
+            TabsTheme.Apply(launchBtn, TabsTheme.IconButton, height: 34, fontSize: 13);
+            ToolTipService.SetToolTip(launchBtn, L("Launch {0} from the overlay.", target.GameName));
+            launchBtn.Click += (_, _) =>
+            {
+                var g = _game;
+                if (g?.Card == null) return;
+                Close(returnToGame: false);
+                _onLaunchRecentGame(g.Card, g.ProcessId, capturedTarget);
+            };
+            Grid.SetColumn(launchBtn, 1);
+            row.Children.Add(launchBtn);
+            body.Children.Add(row);
+        }
+
+        _homeBox.Children.Add(MakeCard(L("Recently played"), body, stretch: true));
     }
 
     /// <summary>RHI's own playtime count for the game and a "since" line, or null when there's none yet.</summary>

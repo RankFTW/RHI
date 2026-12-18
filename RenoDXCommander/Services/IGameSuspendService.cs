@@ -25,6 +25,9 @@ public interface IGameSuspendService
 {
     event Action<string, bool>? SuspendedStateChanged;
 
+    /// <summary>Maximum number of games allowed to be suspended simultaneously (1 normally, 3 with VRAM Evict add-on).</summary>
+    int MaxSuspendedGames { get; set; }
+
     bool IsSuspended(string gameKey);
 
     SuspendedGameEntry? GetEntry(string gameKey);

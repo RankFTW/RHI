@@ -529,21 +529,26 @@ public sealed partial class MainWindow
         };
         var suspendedBadge = new Border
         {
-            Margin = new Thickness(7),
-            Padding = new Thickness(8, 2, 8, 3),
-            CornerRadius = new CornerRadius(6),
-            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(4, 0, 4, 5),
+            Padding = new Thickness(5, 1, 5, 2),
+            CornerRadius = new CornerRadius(5),
+            HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Bottom,
             Background = TabsTheme.B("#F02A2110"),
             BorderBrush = TabsTheme.B(SuspendedOutline),
             BorderThickness = new Thickness(1),
             Visibility = Visibility.Collapsed,
-            Child = new TextBlock
+            Child = new Viewbox
             {
-                Text = L("Suspended"),
-                FontSize = 11,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = TabsTheme.B(SuspendedOutline),
+                Stretch = Stretch.Uniform,
+                StretchDirection = StretchDirection.DownOnly,
+                Child = new TextBlock
+                {
+                    Text = L("Suspended"),
+                    FontSize = 10.5,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = TabsTheme.B(SuspendedOutline),
+                },
             },
         };
         var art = new Grid();

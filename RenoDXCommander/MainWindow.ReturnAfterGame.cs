@@ -14,10 +14,21 @@ public sealed partial class MainWindow
             if (!_detailPanelBuilder.Layout.IsSpotlight || !ViewModel.Settings.ControllerSupport) return;
             // Hidden to the tray: the user put RHI away on purpose, leave it there.
             if (!AppWindow.IsVisible) return;
+            // Never steal focus when another game is suspended, still running, or mid-switch.
+            if (GameSuspend.GetAll().Count > 0 || ViewModel.AllCards.Any(c => c.IsRunning) || _quickSwitchInProgress)
+            {
+                _crashReporter.Log($"[MainWindow.RefocusAfterGameExit] '{gameName}' closed — skipped (another game is running or suspended)");
+                return;
+            }
 
             // Let the game's window finish closing before asking for the foreground.
             await Task.Delay(800, LifetimeToken);
             if (IsShuttingDown) return;
+            if (GameSuspend.GetAll().Count > 0 || ViewModel.AllCards.Any(c => c.IsRunning) || _quickSwitchInProgress)
+            {
+                _crashReporter.Log($"[MainWindow.RefocusAfterGameExit] '{gameName}' closed — skipped after delay (another game is running or suspended)");
+                return;
+            }
 
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
             if (NativeInterop.GetForegroundWindow() == hwnd) return;

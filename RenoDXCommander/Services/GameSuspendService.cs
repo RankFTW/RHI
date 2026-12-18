@@ -33,7 +33,8 @@ public sealed class GameSuspendService : IGameSuspendService
         "RHI", "RHI.DropHelper", "RHI.Cli",
         "LosslessScaling", "RTSS", "RTSSHooksLoader64", "MSIAfterburner",
         "SpecialK", "SKIF", "obs64", "obs32", "BorderlessGaming",
-        "ZeroHook", "steam", "steamwebhelper", "EpicGamesLauncher",
+        "ZeroHook", "hsf-dlssg-helper64", "hsf-dlssg-helper32", "hsf-helper", "hsf-helper64",
+        "steam", "steamwebhelper", "EpicGamesLauncher",
         "EADesktop", "EABackgroundService", "upc", "GalaxyClient",
         "Battle.net", "Launcher", "RockstarService", "SocialClubHelper",
     };
@@ -221,8 +222,8 @@ public sealed class GameSuspendService : IGameSuspendService
         }
     }
 
-    /// <summary>Maximum number of games allowed to be suspended simultaneously (1 suspended + 1 running = 2-game quick switch).</summary>
-    public const int MaxSuspendedGames = 1;
+    /// <summary>Maximum number of games allowed to be suspended simultaneously (1 normally, 3 with VRAM Evict add-on).</summary>
+    public int MaxSuspendedGames { get; set; } = 1;
 
     public SuspendOpResult Suspend(string gameKey, string gameName, string store, IReadOnlyList<int> pids)
     {
@@ -241,7 +242,9 @@ public sealed class GameSuspendService : IGameSuspendService
             {
                 var existing = _entries.Values.First();
                 return new SuspendOpResult(false,
-                    $"'{existing.GameName}' is already suspended. Only 1 game can be suspended at a time — resume or close it first.");
+                    MaxSuspendedGames == 1
+                        ? $"'{existing.GameName}' is already suspended. Only 1 game can be suspended at a time — resume or close it first."
+                        : $"Up to {MaxSuspendedGames} games can be suspended at a time. Resume or close one first.");
             }
         }
 
@@ -268,8 +271,14 @@ public sealed class GameSuspendService : IGameSuspendService
             return new SuspendOpResult(false, "No suspendable game processes were found.");
 
         var pidSet = targetProcs.Select(t => (uint)t.Pid).ToHashSet();
+        long vramBefore = ReadDedicatedVramBytes(targetProcs.Select(t => t.Pid));
 
-        // 1. Collect and hide visible top-level windows BEFORE freezing, then wait briefly (up to 250 ms)
+        // 0. If RHI.VramEvict.addon64 is loaded in the game, evict its DX12/DX11 VRAM BEFORE
+        // hiding windows (so Present() hits a clean frame boundary in ~10 ms) and BEFORE NtSuspendProcess.
+        foreach (var (pid, _, _) in targetProcs)
+            VramEvictClient.TryEvict(pid);
+
+        // 1. Collect and hide visible top-level windows BEFORE freezing, then wait briefly (up to 100 ms)
         // for Windows / the game's message loop to actually hide them before NtSuspendProcess freezes
         // its threads (otherwise old fullscreen/DX11 games like Gothic II stay stuck visible on screen).
         var hiddenHwnds = CollectVisibleWindows(pidSet);
@@ -296,7 +305,6 @@ public sealed class GameSuspendService : IGameSuspendService
         var frozen = new List<SuspendedProcessInfo>();
         long ramBefore = 0;
         long ramAfter = 0;
-        long vramBefore = ReadDedicatedVramBytes(targetProcs.Select(t => t.Pid));
         bool accessDenied = false;
 
         foreach (var (pid, startTicks, wsBefore) in targetProcs)
@@ -366,10 +374,34 @@ public sealed class GameSuspendService : IGameSuspendService
 
         long vramAfter = ReadDedicatedVramBytes(frozen.Select(f => f.Pid));
         var entry = new SuspendedGameEntry(gameKey, gameName, store, DateTime.UtcNow, frozen, hiddenHwnds, vramAfter);
+        List<SuspendedGameEntry> othersSnapshot;
         lock (_gate)
         {
             _entries[gameKey] = entry;
+            othersSnapshot = _entries.Values.Where(e => !e.GameKey.Equals(gameKey, StringComparison.OrdinalIgnoreCase)).ToList();
             SaveStateLocked();
+        }
+
+        // Refresh live Dedicated VRAM for previously suspended games so logs & UI show WDDM eviction in real time
+        if (othersSnapshot.Count > 0)
+        {
+            var refreshedSummary = new List<string>();
+            lock (_gate)
+            {
+                foreach (var o in othersSnapshot)
+                {
+                    if (!_entries.TryGetValue(o.GameKey, out var cur)) continue;
+                    long nowVram = ReadDedicatedVramBytes(cur.Processes.Select(p => p.Pid));
+                    if (nowVram >= 0)
+                    {
+                        _entries[o.GameKey] = cur with { VramBytes = nowVram };
+                        refreshedSummary.Add($"{cur.GameName}: {cur.VramBytes / (1024 * 1024)}→{nowVram / (1024 * 1024)} MB");
+                    }
+                }
+                SaveStateLocked();
+            }
+            if (refreshedSummary.Count > 0)
+                CrashReporter.Log($"[GameSuspendService.ParkedVram] {string.Join(", ", refreshedSummary)}");
         }
 
         CrashReporter.Log($"[GameSuspendService.Suspend] Suspended '{gameName}' ({frozen.Count} proc(s), {hiddenHwnds.Count} window(s), RAM {ramBefore / (1024 * 1024)} MB → {ramAfter / (1024 * 1024)} MB, VRAM {vramBefore / (1024 * 1024)} MB → {vramAfter / (1024 * 1024)} MB)");
@@ -572,7 +604,12 @@ public sealed class GameSuspendService : IGameSuspendService
             {
                 // Restore Normal GPU scheduling & memory priority before thawing
                 SetGpuAndMemoryPriority(h, proc.Pid, parked: false);
-                if (NtResumeProcess(h) == 0) resumed++;
+                if (NtResumeProcess(h) == 0)
+                {
+                    resumed++;
+                    // If RHI.VramEvict.addon64 evicted VRAM before suspend, restore residency & unblock GPU queue
+                    VramEvictClient.TryMakeResident(proc.Pid);
+                }
             }
             finally
             {

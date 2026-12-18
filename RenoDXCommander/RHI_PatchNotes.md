@@ -8,15 +8,21 @@
 ## v2.9.7.1 Beta 1
 
 ### New
-- **Suspend & Resume games (Quick Resume style).** Freeze a running single-player game (0% CPU and GPU), flush its RAM to your SSD pagefile and hide its window so you can switch between 2 games (1 running, 1 suspended) and click **Resume** to jump straight back in.
-  - Available from the **Launch** button menu, the game's right-click menu, the **RHI Overlay** (**Suspend game** beside **Back to game**, plus a **Quick switch** card to swap straight to your suspended game in one click), and `RHI.Cli` (`game suspend` / `game resume` and MCP `rhi_suspend_game` / `rhi_resume_game`).
-  - The suspended game shows an amber **Suspended** badge on Spotlight covers and its parked VRAM usage (with total VRAM budget readout); launching a second game while one is running offers to suspend the first game automatically; resuming re-applies that game's HDR and resolution settings; and a suspended game stays safely parked across RHI restarts/updates and re-attaches automatically when RHI opens again.
+- **Suspend & Resume games (Quick Resume style).** Freeze a running single-player game (0% CPU and GPU), flush its RAM to your SSD pagefile and hide its window so you can switch between games and click **Resume** to jump straight back in.
+  - Available from the **Launch** button menu, the game's right-click menu, the **RHI Overlay** (**Suspend game** beside **Back to game**, plus a **Quick switch** card to swap straight to a suspended game in one click), and `RHI.Cli` (`game suspend` / `game resume` and MCP `rhi_suspend_game` / `rhi_resume_game`).
+  - Switching or resuming plays a smooth full-screen fade transition with the incoming game's artwork and title while the swap happens cleanly underneath.
+  - Global **Quick switch hotkey** (default `Ctrl` + your overlay hotkey, e.g. `Ctrl + Alt + \``, configurable under **Settings → Overlay & Achievements**) cycles through all your suspended games without opening the overlay.
+  - **VRAM Evict add-on** (under **Settings → Overlay & Achievements**): Game Suspend is limited to 1 suspended game (2 games total) by default; turning on the bundled **RHI VRAM Evict** ReShade add-on lets DirectX 12 games release their VRAM when suspended and raises the limit to up to **3 suspended games (4 games total)**.
+  - **Recently played** card in the RHI Overlay shows your 5 most recently played games to launch directly from the overlay; closing a running game while another is suspended automatically resumes the suspended game (and RHI no longer steals focus back while a game is suspended or running).
+  - Suspended games show an amber **Suspended** badge on Spotlight covers and their parked VRAM usage (with total VRAM budget readout); launching another game while one is running offers to suspend the running game automatically; resuming re-applies that game's HDR and resolution settings; and suspended games stay safely parked across RHI restarts/updates and re-attach automatically when RHI opens again.
 
 ### Changes
+- **Faster RHI Overlay opening and screenshot loading.** Opening the overlay now shows and focuses the window immediately (building the Home / Quick switch / Recently played column first and loading heavier panels right after), decodes 8 screenshot thumbnails per page with faster scaling, cancels pending decodes when closed, and caches decoded thumbnails in memory so re-opening the overlay displays screenshots instantly.
 - **Faster Shaders & Addons dialogs.** Opening **Shaders** or **ReShade Addons** from the top bar no longer stalls for several seconds: ReShade Addons opens immediately using the already-loaded list instead of re-downloading `Addons.ini` on every click, and Shader Packs now reads pack cache state in one background pass, scans shader `#include` dependencies without blocking the window, and builds per-file checkboxes only when a pack is expanded.
 
 ### Bug Fixes
 - **Wrong Luma mod offered for Dead Space (2023).** Dead Space Remake (64-bit) is no longer matched to the Luma mod for the 32-bit 2008–2013 Dead Space Trilogy (thanks to grigger74).
+- **"Changed since …" missing on beta updates.** When a beta's patch-notes heading included `.0` (such as `v2.9.7.0 Beta 3`), the **Changed since** summary at the top of What's New didn't appear. Headings with or without `.0` now match reliably.
 
 ## v2.9.7
 

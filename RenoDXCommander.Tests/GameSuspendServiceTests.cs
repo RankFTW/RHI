@@ -91,4 +91,24 @@ public class GameSuspendServiceTests : IDisposable
         Assert.Contains("Avowed", res.Error ?? "");
         Assert.Contains("Only 1 game", res.Error ?? "");
     }
+
+    [Fact]
+    public void DeriveDefaultQuickSwitchHotkey_AddsCtrlToOverlayHotkey()
+    {
+        // Default overlay hotkey: Alt + ` ("192,0,0,1") → Ctrl + Alt + ` ("192,0,1,1" in vk,shift,ctrl,alt)
+        var derived = RenoDXCommander.ViewModels.SettingsViewModel.DeriveDefaultQuickSwitchHotkey(
+            RenoDXCommander.ViewModels.SettingsViewModel.DefaultRhiOverlayHotkey);
+        var (vk, shift, ctrl, alt) = HotkeyManager.ParseHotkeyString(derived);
+        Assert.Equal(192, vk);
+        Assert.True(ctrl);
+        Assert.True(alt);
+        Assert.False(shift);
+
+        // If overlay already uses Ctrl (e.g. Ctrl + `), adds Shift so it never collides
+        var ctrlOverlay = HotkeyManager.BuildHotkeyString(192, shift: false, ctrl: true, alt: false);
+        var derived2 = RenoDXCommander.ViewModels.SettingsViewModel.DeriveDefaultQuickSwitchHotkey(ctrlOverlay);
+        var (_, shift2, ctrl2, _) = HotkeyManager.ParseHotkeyString(derived2);
+        Assert.True(ctrl2);
+        Assert.True(shift2);
+    }
 }

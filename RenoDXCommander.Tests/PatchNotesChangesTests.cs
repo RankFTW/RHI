@@ -43,6 +43,21 @@ public class PatchNotesChangesTests
     }
 
     [Fact]
+    public void FindSection_Matches_Trailing_Zero_Heading()
+    {
+        const string notes = "## v2.9.7.0 Beta 3\n- New stuff.\n\n## v2.9.7.1 Beta 1\n- Hotfix.\n";
+        var s = PatchNotesChanges.FindSection(notes, "2.9.7");
+        Assert.NotNull(s);
+        Assert.Equal("v2.9.7.0 Beta 3", s!.Value.Heading);
+        Assert.Contains("New stuff.", s.Value.Body);
+        Assert.DoesNotContain("Hotfix.", s.Value.Body);
+
+        var hotfix = PatchNotesChanges.FindSection(notes, "2.9.7.1");
+        Assert.NotNull(hotfix);
+        Assert.Equal("v2.9.7.1 Beta 1", hotfix!.Value.Heading);
+    }
+
+    [Fact]
     public void NewLines_Lists_Only_Added_Lines_Under_Their_Heading()
     {
         var before = PatchNotesChanges.FindSection(Beta2Notes, "2.9.6")!.Value.Body;

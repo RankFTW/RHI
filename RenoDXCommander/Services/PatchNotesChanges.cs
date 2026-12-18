@@ -17,10 +17,12 @@ internal static class PatchNotesChanges
 {
     /// <summary>
     /// The body of the first "## v…" section whose version number is <paramref name="number"/> ("2.9.6", "2.9.5.1"),
-    /// with its heading text ("v2.9.6 Beta 2"), or null. "2.9.6" doesn't match "v2.9.6.1".
+    /// with its heading text ("v2.9.6 Beta 2"), or null. "2.9.6" matches both "v2.9.6 Beta 2" and "v2.9.6.0 Beta 2",
+    /// and doesn't match "v2.9.6.1".
     /// </summary>
     internal static (string Heading, string Body)? FindSection(string notes, string number)
     {
+        var hasTarget = RdxcVersion.TryParse(number, out var parsedTarget);
         string? heading = null;
         var body = new StringBuilder();
         foreach (var raw in notes.Split('\n'))
@@ -31,8 +33,12 @@ internal static class PatchNotesChanges
                 if (heading != null) break;
                 var text = line[3..].Trim();
                 var rest = text[1..];
-                if (rest.StartsWith(number, StringComparison.Ordinal)
-                    && (rest.Length == number.Length || rest[number.Length] == ' '))
+                var space = rest.IndexOf(' ');
+                var token = space < 0 ? rest : rest[..space];
+                if ((hasTarget && RdxcVersion.TryParse(token, out var parsedHeading)
+                        && parsedHeading.NumberString == parsedTarget.NumberString)
+                    || (rest.StartsWith(number, StringComparison.Ordinal)
+                        && (rest.Length == number.Length || rest[number.Length] == ' ')))
                     heading = text;
                 continue;
             }

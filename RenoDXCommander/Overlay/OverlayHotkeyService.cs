@@ -7,24 +7,30 @@ namespace RenoDXCommander.Overlay;
 
 internal sealed class OverlayHotkeyService : IDisposable
 {
-    private const int HotkeyId = 0x5248; // "RH"
+    private const int HotkeyId = 0x5248;            // "RH" — RHI Overlay
+    private const int QuickSwitchHotkeyId = 0x5249; // "RI" — Quick Switch
     private static readonly UIntPtr SubclassId = new(2); // 1 = ForegroundActivationTarget
 
     private readonly IntPtr _hwnd;
     private readonly Func<Action, bool> _enqueue;
     private readonly Action _pressed;
+    private readonly Action? _quickSwitchPressed;
     private readonly NativeInterop.SubclassProc _procedure; // keep the native callback alive
     private bool _subclassed;
     private bool _disposed;
 
-    /// <summary>True while the hotkey is registered.</summary>
+    /// <summary>True while the overlay hotkey is registered.</summary>
     internal bool IsRegistered { get; private set; }
 
-    internal OverlayHotkeyService(IntPtr hwnd, Func<Action, bool> enqueue, Action pressed)
+    /// <summary>True while the Quick Switch hotkey is registered.</summary>
+    internal bool IsQuickSwitchRegistered { get; private set; }
+
+    internal OverlayHotkeyService(IntPtr hwnd, Func<Action, bool> enqueue, Action pressed, Action? quickSwitchPressed = null)
     {
         _hwnd = hwnd;
         _enqueue = enqueue;
         _pressed = pressed;
+        _quickSwitchPressed = quickSwitchPressed;
         _procedure = WindowProcedure;
         _subclassed = NativeInterop.SetWindowSubclass(hwnd, _procedure, SubclassId, UIntPtr.Zero);
         if (!_subclassed) CrashReporter.Log("[OverlayHotkeyService] Could not hook the main window — hotkey unavailable");
@@ -59,6 +65,32 @@ internal sealed class OverlayHotkeyService : IDisposable
         IsRegistered = false;
     }
 
+    /// <summary>Registers the global Quick Switch hotkey, replacing any earlier one. Must run on the UI thread.</summary>
+    internal bool RegisterQuickSwitch(string hotkey)
+    {
+        UnregisterQuickSwitch();
+        if (_disposed || !_subclassed || _quickSwitchPressed == null) return false;
+        var (vk, shift, ctrl, alt) = HotkeyManager.ParseHotkeyString(hotkey);
+        if (vk <= 0) return false;
+        uint mods = OverlayNative.MOD_NOREPEAT
+                  | (alt ? OverlayNative.MOD_ALT : 0)
+                  | (ctrl ? OverlayNative.MOD_CONTROL : 0)
+                  | (shift ? OverlayNative.MOD_SHIFT : 0);
+        IsQuickSwitchRegistered = OverlayNative.RegisterHotKey(_hwnd, QuickSwitchHotkeyId, mods, (uint)vk);
+        if (IsQuickSwitchRegistered)
+            CrashReporter.Log($"[OverlayHotkeyService.RegisterQuickSwitch] {HotkeyManager.FormatHotkeyDisplay(hotkey)} registered");
+        else
+            CrashReporter.Log($"[OverlayHotkeyService.RegisterQuickSwitch] {HotkeyManager.FormatHotkeyDisplay(hotkey)} refused (error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()}) — likely used by another program");
+        return IsQuickSwitchRegistered;
+    }
+
+    internal void UnregisterQuickSwitch()
+    {
+        if (!IsQuickSwitchRegistered) return;
+        OverlayNative.UnregisterHotKey(_hwnd, QuickSwitchHotkeyId);
+        IsQuickSwitchRegistered = false;
+    }
+
     private IntPtr WindowProcedure(IntPtr window, uint message, IntPtr wParam, IntPtr lParam,
         UIntPtr subclassId, UIntPtr referenceData)
     {
@@ -71,6 +103,12 @@ internal sealed class OverlayHotkeyService : IDisposable
             catch (Exception ex) { CrashReporter.Log($"[OverlayHotkeyService] Could not queue the hotkey — {ex.Message}"); }
             return IntPtr.Zero;
         }
+        else if (message == OverlayNative.WM_HOTKEY && wParam.ToInt64() == QuickSwitchHotkeyId && _quickSwitchPressed != null)
+        {
+            try { _enqueue(() => { if (!_disposed) _quickSwitchPressed(); }); }
+            catch (Exception ex) { CrashReporter.Log($"[OverlayHotkeyService] Could not queue the quick switch hotkey — {ex.Message}"); }
+            return IntPtr.Zero;
+        }
         return NativeInterop.DefSubclassProc(window, message, wParam, lParam);
     }
 
@@ -78,6 +116,7 @@ internal sealed class OverlayHotkeyService : IDisposable
     {
         if (_disposed) return;
         Unregister();
+        UnregisterQuickSwitch();
         _disposed = true;
         if (_subclassed) NativeInterop.RemoveWindowSubclass(_hwnd, _procedure, SubclassId);
         _subclassed = false;

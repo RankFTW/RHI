@@ -1214,6 +1214,8 @@ public sealed partial class MainWindow
             ["checkLumaUpdates"] = !s.GlobalSkipLumaUpdates,
             // NVIDIA global Background Application Max Frame Rate (0 = Off); null when NVAPI isn't available.
             ["globalBackgroundFpsLimit"] = globalBgFps,
+            ["quickSwitchHotkey"] = HotkeyManager.FormatHotkeyDisplay(s.EffectiveQuickSwitchHotkey),
+            ["quickSwitchVramAddon"] = s.QuickSwitchVramAddon,
         });
     }
 
@@ -1236,7 +1238,13 @@ public sealed partial class MainWindow
             hideBanner = hide;
         }
 
-        bool? checkDxvk = null, checkLuma = null;
+        bool? checkDxvk = null, checkLuma = null, quickSwitchVramAddon = null;
+        if (opts.TryGetValue("quick-switch-vram-addon", out var qsvaRaw))
+        {
+            if (!ControlCommands.TryParseOnOff(qsvaRaw, out var on))
+                return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --quick-switch-vram-addon '{qsvaRaw}'. Use on or off.");
+            quickSwitchVramAddon = on;
+        }
         if (opts.TryGetValue("check-dxvk", out var checkDxvkRaw))
         {
             if (!ControlCommands.TryParseOnOff(checkDxvkRaw, out var on))
@@ -1365,6 +1373,13 @@ public sealed partial class MainWindow
 
         if (checkDxvk is { } dxvkOn) { s.GlobalSkipDxvkUpdates = !dxvkOn; updated["checkDxvkUpdates"] = dxvkOn; }
         if (checkLuma is { } lumaOn) { s.GlobalSkipLumaUpdates = !lumaOn; updated["checkLumaUpdates"] = lumaOn; }
+        if (quickSwitchVramAddon is { } qsvaOn)
+        {
+            s.QuickSwitchVramAddon = qsvaOn;
+            updated["quickSwitchVramAddon"] = qsvaOn;
+            ApplyQuickSwitchVramAddonSetting(syncFiles: true);
+            CrashReporter.Log($"[MainWindow.Control.SettingsSet] QuickSwitchVramAddon → {qsvaOn}");
+        }
         if (checkDxvk != null || checkLuma != null)
         {
             CrashReporter.Log($"[MainWindow.Control.SettingsSet] Components to check: DXVK={!s.GlobalSkipDxvkUpdates}, Luma={!s.GlobalSkipLumaUpdates}");

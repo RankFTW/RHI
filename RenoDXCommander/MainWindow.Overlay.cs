@@ -38,7 +38,7 @@ public sealed partial class MainWindow
         try
         {
             _overlayHotkey = new OverlayHotkeyService(_windowStateManager.Hwnd,
-                action => DispatcherQueue.TryEnqueue(() => action()), ToggleRhiOverlay);
+                action => DispatcherQueue.TryEnqueue(() => action()), ToggleRhiOverlay, TriggerQuickSwitchHotkey);
             ApplyRhiOverlaySetting();
         }
         catch (Exception ex)
@@ -64,10 +64,12 @@ public sealed partial class MainWindow
             _overlayWindow?.Close(returnToGame: true);
             CrashReporter.Log("[MainWindow.ApplyRhiOverlaySetting] Overlay off");
             RefreshOverlayPassthrough();
+            _overlayHotkey.RegisterQuickSwitch(ViewModel.Settings.EffectiveQuickSwitchHotkey);
             return true;
         }
         bool registered = _overlayHotkey.Register(ViewModel.Settings.RhiOverlayHotkey);
         _overlayHotkeyRefused = !registered;
+        _overlayHotkey.RegisterQuickSwitch(ViewModel.Settings.EffectiveQuickSwitchHotkey);
         RefreshOverlayPassthrough();
         return registered;
     }
@@ -77,6 +79,66 @@ public sealed partial class MainWindow
     /// overlay switched off is in front).
     /// </summary>
     internal bool RhiOverlayHotkeyActive => _overlayHotkey?.IsRegistered == true || _hotkeyPassthrough;
+
+    /// <summary>True while the global Quick Switch hotkey is registered with Windows.</summary>
+    internal bool QuickSwitchHotkeyActive => _overlayHotkey?.IsQuickSwitchRegistered == true;
+
+    private bool _quickSwitchInProgress;
+
+    private void TriggerQuickSwitchHotkey()
+    {
+        if (IsShuttingDown || _quickSwitchInProgress) return;
+        TriggerQuickSwitchHotkeyAsync().SafeFireAndForget("MainWindow.QuickSwitchHotkey");
+    }
+
+    private async Task TriggerQuickSwitchHotkeyAsync()
+    {
+        if (_quickSwitchInProgress) return;
+        var suspended = GameSuspend.GetAll();
+        if (suspended.Count == 0)
+        {
+            CrashReporter.Log("[MainWindow.QuickSwitchHotkey] No suspended game to switch to");
+            return;
+        }
+
+        _quickSwitchInProgress = true;
+        try
+        {
+            if (_overlayWindow?.IsOpen == true)
+                _overlayWindow.Close(returnToGame: false);
+
+            var fg = ForegroundGameResolver.Resolve(ViewModel.AllCards);
+            if (fg?.Card != null)
+            {
+                var fgKey = GameKey.FromCard(fg.Card.GameName, fg.Card.Source).ToKey();
+                // FIFO round-robin (oldest-suspended first): each press cycles cleanly through all suspended games
+                var target = suspended
+                    .Where(e => !e.GameKey.Equals(fgKey, StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(e => e.SuspendedUtc)
+                    .FirstOrDefault();
+                if (target != null)
+                {
+                    CrashReporter.Log($"[MainWindow.QuickSwitchHotkey] Cycling '{fg.Card.GameName}' → '{target.GameName}'");
+                    await SwitchToSuspendedGameCoreAsync(fg.Card, fg.ProcessId, target.GameKey);
+                    return;
+                }
+            }
+
+            // Not currently in another game (e.g. on desktop or in RHI) — resume the most recently suspended game
+            var first = suspended.OrderByDescending(e => e.SuspendedUtc).First();
+            var targetCard = ViewModel.AllCards.FirstOrDefault(c =>
+                GameKey.FromCard(c.GameName, c.Source).ToKey().Equals(first.GameKey, StringComparison.OrdinalIgnoreCase));
+            CrashReporter.Log($"[MainWindow.QuickSwitchHotkey] Resuming '{first.GameName}'");
+            if (targetCard != null)
+                await ResumeGameAsync(targetCard);
+            else
+                await Task.Run(() => GameSuspend.Resume(first.GameKey));
+        }
+        finally
+        {
+            _quickSwitchInProgress = false;
+        }
+    }
 
     private string RhiOverlayHotkeyText() => HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.RhiOverlayHotkey);
 
@@ -114,7 +176,9 @@ public sealed partial class MainWindow
                 SuspendGameFromOverlay,
                 () => GameSuspend.GetAll(),
                 () => GameSuspend.GetGpuTotalVramBytes(),
-                SwitchToSuspendedGameFromOverlay);
+                SwitchToSuspendedGameFromOverlay,
+                GetRecentlyPlayedGamesForOverlay,
+                LaunchRecentGameFromOverlay);
             _overlayWindow.Open(game);
         }
         catch (Exception ex)
@@ -284,6 +348,7 @@ public sealed partial class MainWindow
             _overlayHotkey?.Dispose();
             _overlayHotkey = null;
             _overlayWindow?.Destroy(); // saves the notes being typed into the journal
+            DestroySwitchTransition();
             _detailPanelBuilder?.Layout.SaveNotesCard();
             GameJournalStore.Save();
             PlaySessionStore.Save();
