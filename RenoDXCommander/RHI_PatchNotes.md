@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.0 Beta 3
+## v2.9.7
 
 ### New
 - **Download RenoDX and Luma mods from Nexus Mods inside RHI.** Add your personal Nexus Mods API key under **Settings → Accounts & Data → Nexus Mods**. With Nexus Premium, RHI downloads and installs RenoDX and Luma mods for you without leaving the app. With a free account, RHI opens the exact file's download page, so you only have to click Download once.
