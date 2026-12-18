@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56337,
-  "generated": "2026-12-18T00:41:28Z",
+  "game_count": 56338,
+  "generated": "2026-12-18T06:35:09Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -11793,8 +11793,8 @@
       "engine": "RPG Maker"
     },
     "Artisan TD": {
-      "steam_appid": 2224640,
       "dx11": true,
+      "steam_appid": 2224640,
       "engine": "Unity"
     },
     "Artisan: Going Home Again": {
@@ -26628,17 +26628,17 @@
       "steam_appid": 251390
     },
     "Call of Duty": {
-      "steam_appid": 2620,
       "opengl": true,
-      "config_path": "<path-to-game>\\Main\\, <path-to-game>\\uo\\",
-      "engine": "id Tech 3"
+      "steam_appid": 2620,
+      "engine": "id Tech 3",
+      "config_path": "<path-to-game>\\Main\\, <path-to-game>\\uo\\"
     },
     "Call of Duty 2": {
-      "steam_appid": 2630,
       "dx9": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\main\\players\\<user-id>\\*.cfg",
-      "engine": "IW engine"
+      "steam_appid": 2630,
+      "engine": "IW engine",
+      "config_path": "<path-to-game>\\main\\players\\<user-id>\\*.cfg"
     },
     "Call of Duty 4: Modern Warfare": {
       "steam_appid": 7940,
@@ -38787,11 +38787,11 @@
       "steam_appid": 1108400
     },
     "Cyberpunk 2077": {
-      "steam_appid": 1091500,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\CD Projekt Red\\Cyberpunk 2077",
+      "steam_appid": 1091500,
+      "engine": "REDengine",
       "config_path_xbox": "%LOCALAPPDATA%\\CD Projekt Red\\Cyberpunk 2077",
-      "engine": "REDengine"
+      "config_path": "%LOCALAPPDATA%\\CD Projekt Red\\Cyberpunk 2077, <path-to-game>\\r6\\config"
     },
     "Cyberpunk 3776": {
       "steam_appid": 343170,
@@ -65245,8 +65245,8 @@
       "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Hasbro Interactive\\Frogger2"
     },
     "Frogger Beyond": {
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\KONAMI\\Frogger Beyond\\",
-      "engine": "RenderWare"
+      "engine": "RenderWare",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\KONAMI\\Frogger Beyond\\"
     },
     "Frogger II: ThreeeDeep!": {},
     "Frogger and the Rumbling Ruins": {},
@@ -78787,10 +78787,10 @@
       "engine": "Glacier 2"
     },
     "Hitman: Blood Money": {
-      "steam_appid": 6860,
       "dx9": true,
-      "config_path": "<path-to-game>\\HitmanBloodMoney.ini",
-      "engine": "Glacier"
+      "steam_appid": 6860,
+      "engine": "Glacier",
+      "config_path": "<path-to-game>\\HitmanBloodMoney.ini"
     },
     "Hitman: Classic Trilogy Remastered": {
       "steam_appid": 4716160
@@ -100789,8 +100789,8 @@
     },
     "Manhunt": {
       "steam_appid": 12130,
-      "config_path": "%USERPROFILE%\\Documents\\Manhunt User Files\\SaveGames\\Settings.dat",
-      "engine": "RenderWare"
+      "engine": "RenderWare",
+      "config_path": "%USERPROFILE%\\Documents\\Manhunt User Files\\SaveGames\\Settings.dat"
     },
     "Manhunt 2": {
       "dx9": true,
@@ -116571,6 +116571,11 @@
       "dx11": true,
       "engine": "Unity"
     },
+    "Office chair curling": {
+      "steam_appid": 4483800,
+      "engine": "LÖVE",
+      "config_path": "%APPDATA%\\OfficeChairCurling\\datastore.json"
+    },
     "Office lovers": {
       "steam_appid": 494450
     },
@@ -121754,10 +121759,10 @@
       "engine": "Unity"
     },
     "Pathfinder: Kingmaker": {
-      "steam_appid": 640820,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Owlcat Games\\Pathfinder Kingmaker",
-      "engine": "Unity"
+      "steam_appid": 640820,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Owlcat Games\\Pathfinder Kingmaker"
     },
     "Pathfinder: Wrath of the Righteous": {
       "dx11": true,
@@ -122033,8 +122038,8 @@
     "Payday 2": {
       "dx11": true,
       "opengl": true,
-      "config_path": "%LOCALAPPDATA%\\PAYDAY 2\\renderer_settings.xml",
-      "engine": "Diesel"
+      "engine": "Diesel",
+      "config_path": "%LOCALAPPDATA%\\PAYDAY 2\\renderer_settings.xml"
     },
     "Payday 3": {
       "steam_appid": 1272080,
@@ -122681,7 +122686,8 @@
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\SEGAofAmericaInc.D0cb6b3aet_s751p9cej88mt\\SystemAppData\\wgs\\<user-id>\\"
     },
     "Persona 4 Revival": {
-      "steam_appid": 2963950
+      "steam_appid": 2963950,
+      "engine": "Unreal Engine 5"
     },
     "Persona 5 Royal": {
       "steam_appid": 1687950,
@@ -149809,8 +149815,8 @@
       "engine": "CryEngine V"
     },
     "Sniper: Path of Vengeance": {
-      "config_path": "<path-to-game>\\autoexec.cfg",
-      "engine": "Lithtech Jupiter"
+      "engine": "Lithtech Jupiter",
+      "config_path": "<path-to-game>\\autoexec.cfg"
     },
     "Snipiyo / スナイピヨ": {
       "steam_appid": 1049680
