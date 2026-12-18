@@ -29,7 +29,8 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 
 [list]
 [*][b]RenoDX[/b]: hundreds of game-specific HDR mods, matched automatically. Unreal Engine, Unity and Source engine games without their own mod get a generic one, set up for you
-[*][b]Luma Framework[/b]: named Luma mods (including ones shared on Discord), plus generic Luma for DX11 Unreal Engine games. Luma installs ReShade itself
+[*][b]Luma Framework[/b]: named Luma mods (including ones shared on Discord), plus generic Luma for every Unreal Engine 4 game and other DX11 Unreal Engine games. Luma installs ReShade itself
+[*][b]Nexus Mods downloads[/b]: add your own Nexus Mods API key and Premium accounts get RenoDX and Luma mods from Nexus installed right inside RHI. Free accounts go straight to the file's download page
 [*][b]RTX HDR and Windows Auto HDR[/b]: switch either on per game and tune it without opening the NVIDIA App
 [*][b]DXVK + Lilium HDR[/b]: scRGB HDR for DX8 to DX11 games
 [*][b]Available Mods[/b]: one searchable list of every game with a RenoDX, Luma or Ultra+ mod
@@ -42,7 +43,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [list]
 [*]The right DLL name for every game's graphics API, or your own
 [*]Stable, Nightly, Legacy, No Addons or your own build, per game. Vulkan games handled too
-[*][b]80 shader packs[/b], each with a Details link to its source, an addon manager and ReShade presets: the same for all games, extras for one game, or a different set. Save shader selections as profiles and share them
+[*][b]Over 80 shader packs[/b], each with a Details link to its source, an addon manager and ReShade presets: the same for all games, extras for one game, or a different set. Save shader selections as profiles and share them
 [*]Your hotkeys, screenshot folder and peak brightness written to every game, or your own ready-made ReShade.ini put in with a click
 [/list]
 
@@ -108,11 +109,11 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 
 [list]
 [*][b]Three layouts[/b]: Tabs (the default), Classic+, and Spotlight with cover art, banners and full controller support (Xbox, PlayStation and Steam controllers)
-[*][b]Make Spotlight yours[/b]: drag the sections of the game page where you want them, put your games on any side, and keep cards on show for achievements, play activity, time to beat, news, recent changes, screenshots and notes
+[*][b]Make Spotlight yours[/b]: drag the sections of the game page where you want them, put your games on any side or in a box you can move and resize, save layouts to switch between, and keep cards on show for achievements, play activity, time to beat, news, recent changes, screenshots and notes
 [*][b]RHI overlay[/b]: press Alt + ` in a game for your achievements, screenshots, playtime, notes and mod setup. Nothing is installed into the game
 [*][b]Display modes[/b]: save a Monitor setup and a TV setup, and switch a game (or every game) between them in one click
 [*][b]HDR, resolution and display layout switching[/b] when a game starts (for example from Duplicate to just your HDR display), and back when it closes
-[*][b]Collections[/b], Steam-style search (type OptiScaler or ReLimiter to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements, saved colour themes, and sizes from 50% to 200% for all of RHI or each part of it
+[*][b]Collections[/b], Steam-style search (type OptiScaler or ReLimiter to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements (newer Xbox games through your own free OpenXBL key), saved colour themes, and sizes from 50% to 200% for all of RHI or each part of it
 [*][b]Uninstall games from RHI[/b]: RHI takes its mods out and moves what's left of the game folder to the Recycle Bin
 [*][b]Update All[/b] (point at it to see what it will update), optional automatic updates, and [b]backup and restore[/b] that carries your whole setup to a new PC
 [*][b]Keep everything in one folder[/b]: store RHI's settings, logs and downloads in AppData or in a Data folder next to RHI.exe

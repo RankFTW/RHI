@@ -1,6 +1,6 @@
 # RHI — Detailed Guide
 
-This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.6.10. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
+This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.7. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
 
 > **Single-player only.** ReShade with addon support, OptiScaler, frame generation mods and DLSS/Streamline changes can trigger anti-cheat in online games. Uninstall them before playing multiplayer.
 
@@ -249,16 +249,17 @@ Spotlight is built around the game you've picked.
 - **Banner**: the game's artwork across the top, with its name, tags, links, Launch button and the HDR / Resolution toggles. With [achievements](#achievements) turned on, your progress and recent unlocks show under the Launch button. The pin there moves them into a [card of their own](#achievements).
 - **Buttons beside the game's name**: the picture button opens the game's [screenshots](#screenshots), and the cog opens [Game settings](#game-settings-).
 - **Cover shelf**: your games as a row of covers (or a grid, with the list at the side), with the search box, your collections, the filter button and the All / Installed / Favourites / Hidden switch. Scroll with the mouse wheel, or hold the left button and drag. Click a cover to select the game, double-click to launch it, right-click for the game menu. A game with an update shows a purple **Update** label.
-- **Filters**: the button beside the view switch opens the engine, mod and saved-search filters in a small pop-up.
+- **Filters**: the button beside the view switch opens the engine, mod and saved-search filters in a small pop-up. Tick **Always show filters** there to keep the filter chips on the page instead.
 - **Game list options** (the cog by the game counts):
-  - **Games list**: above, below, left or right of the game page. The search box, filters and collections move with it.
+  - **Games list**: above, below, left or right of the game page. The search box, filters and collections move with it. **On the page (movable)** turns the list into a box on the page like the cards: move and size it in [Edit layout](#edit-the-layout), for example under a banner that spans the whole window.
   - **Game page**: centred, on the left or on the right. Shown when the list is on the left or right.
   - **Cover size**: Small, Medium or Large.
   - **Slide-out panel**: comes in from the left or from the right.
   - **Cards**: keep something on show on the game page all the time (Time to beat, Play activity, Screenshots, News, Notes, Recent changes, About the game, Achievements).
   - **Edit layout**: move, size and hide the sections of the page. See [Edit the layout](#edit-the-layout).
   - **No background**: gives the list the page colour instead of its own panel.
-- **What's installed**: a tile for ReShade, the HDR mod, RE Framework, DOF Fix and the frame limiter, with versions. Click any tile to open the component cards.
+  - **Saved layouts**: **Save current layout...** keeps the whole arrangement under a name. Pick a saved layout to switch back to it, or remove one with **Delete layout**.
+- **What's installed**: a tile for ReShade, the HDR mod, RE Framework, DOF Fix and the frame limiter, with versions. Click any tile to open the component cards. Tick **Show buttons on page** at the top of that slide-out to show the full cards, with their Install, Info and ⚙ buttons, on the page instead of the tiles.
 - **Tune this game**: six tiles, three per row (Extras, DLSS / Streamline and Driver Settings, then Neural Rendering, Experimental and Management), each with its summary. Click one and it slides in from the side.
 - **Side panel**: the arrows at the top (or the **Left** / **Right** arrow keys) move to the previous or next section without closing it. **Esc** steps back out of it. Drag the panel's edge to make it wider or narrower (double-click to reset). A component's ⚙ opens in the same panel, with a back button. Click outside it or ✕ to close.
 - **Resizing**: drag the banner's bottom edge, or the edge of the cover strip, to change their size. With the list on the left or right, dragging its edge shows more or fewer games side by side instead, and the covers keep their size. In a narrow window RHI shows fewer, so the game page keeps enough room. Double-click an edge to reset it. **Ctrl** + mouse wheel makes the part under the mouse larger or smaller: see [Sizes](#sizes).
@@ -419,6 +420,8 @@ RHI can be shown in **English**, **Deutsch** (German), **Français** (French), *
 | Battle.net | Install records |
 | Rockstar | Install records |
 
+Steam tools, soundtracks and DLC, and optional Xbox packages, aren't listed as games.
+
 Every launch shows your saved library first, then rescans the stores and merges in new games. Games that disappear from a scan (for example on a disconnected drive) stay in the list. If one store fails, the others are still scanned.
 
 ## Engine detection
@@ -432,7 +435,7 @@ RHI identifies the engine from the game's files:
 
 ## Graphics API detection
 
-RHI reads each game's executable to find its graphics API and bitness. Tags: **DX8**, **DX9**, **DX10**, **DX11**, **DX12**, **VLK** (Vulkan) and **OGL** (OpenGL), combined when a game uses more than one (`DX11/12`). Unity games are read from their `boot.config`. When the executable can't be read, RHI uses PCGamingWiki data.
+RHI reads each game's executable to find its graphics API and bitness. Tags: **DX8**, **DX9**, **DX10**, **DX11**, **DX12**, **VLK** (Vulkan) and **OGL** (OpenGL), combined when a game uses more than one (`DX11/12`). Unity games are read from their `boot.config`. When the executable can't be read, RHI uses PCGamingWiki data, and when PCGamingWiki lists only Vulkan or only OpenGL for a game, that wins over what the files say (a helper program can make a Vulkan game look like DirectX 12).
 
 The API decides the ReShade file name, whether DXVK and generic Luma are offered, and which Neural Rendering methods suit the game. If it's wrong, set **Graphics API** in the [Game settings ⚙](#game-settings-).
 
@@ -646,7 +649,8 @@ When a game has no mod of its own:
 | Unity | **Generic Unity** (NotVoosh's addon). RHI also writes per-game settings from the database. |
 | Source engine (games in the Source list) | **Generic Source Engine**. See [Source engine games](#source-engine-games). |
 
-- Some mods are hosted outside GitHub. For these the button reads **Download from Nexus** (or Discord) and opens the page. After downloading, drop the file on RHI.
+- Some mods are hosted outside GitHub. For these the button reads **Download from Nexus Mods** (or **Download from Discord**) and opens the page. After downloading, drop the file on RHI.
+- **With a Nexus Mods API key** (Settings → Accounts & Data → [Nexus Mods](#accounts--data)): a Premium account downloads and installs the mod right inside RHI. A free account opens the exact file's download page, so you only have to click Download once.
 - The ✓ or 🔨 next to the installed addon name shows whether the mod is complete or still in progress.
 - **Wrong mod, or none?** Open RenoDX ⚙ → **Mod matching** and type the exact mod name in **Wiki mod name**. To stop a game matching at all, set **Wiki lookup** to **Ignore wiki**.
 
@@ -725,9 +729,9 @@ Changes take effect the next time the game starts.
 
 **Which games get Luma**
 
-- **Named mods** from the Luma wiki, GitHub releases and Nexus Mods. Nexus-only mods show **Get on Nexus Mods**. Mods shared on Discord (such as *Resident Evil 4 (2005)*) show **Get on Discord**, which opens the Discord app if it's installed, or your browser otherwise.
+- **Named mods** from the Luma wiki, GitHub releases and Nexus Mods. Nexus-only mods show **Get on Nexus Mods**; with a [Nexus Mods API key](#accounts--data), Premium accounts download and install them inside RHI, and RHI compares the files on Nexus with the one you have, so an edit to the mod's page doesn't show as an update. Mods shared on Discord (such as *Resident Evil 4 (2005)*) show **Get on Discord**, which opens the Discord app if it's installed, or your browser otherwise.
 - A wiki entry with a year in its name only matches the game from that year, so *Resident Evil 4 (2005)* doesn't match *Resident Evil 4 (2023)*.
-- **Generic Luma** for DX11 Unreal Engine games (including Legacy Unreal). UE5 games only get it if you set their Graphics API to DirectX11. Games the Luma wiki marks as incompatible are skipped.
+- **Generic Luma** for every Unreal Engine 4 game (they all include a DirectX 11 renderer) and other DX11 Unreal Engine games, including Legacy Unreal. UE5 games only get it if you set their Graphics API to DirectX11. Games the Luma wiki marks as incompatible are skipped.
 
 **Installing**: click **Install Luma**. ReShade doesn't need to be installed first. RHI:
 
@@ -1547,6 +1551,7 @@ Spotlight and the RHI overlay can show your Steam and Xbox achievements for the 
 - **Show hidden** beside the search shows the name and description of hidden achievements you haven't unlocked yet (they may spoil the story).
 - **Steam**: read from Steam's files on your PC, so no sign-in, API key or public profile is needed. A game shows its achievements once you've run it on this PC.
 - **Xbox and Game Pass**: read from the Xbox app's data on your PC. If a game shows nothing, open its page in the Xbox app once.
+- **Newer Xbox games**: the Xbox app no longer keeps achievements on your PC for them. Add your own free **OpenXBL API key** (under the Xbox switch in Settings → Overlay & Achievements → Achievements; **Get a free API key** opens xbl.io, where you sign in with your Xbox account and copy your key; paste it and click **Save**) and RHI reads your achievements from your Xbox account instead, with unlock dates, rarity and Gamerscore. Keep the key to yourself.
 
 ## System tray and jump list
 
@@ -1600,6 +1605,7 @@ RHI's own updates are never installed without asking.
 
 - **GitHub token**: see [Add a GitHub token](#add-a-github-token-recommended).
 - **Mod data source**: **RHI Database** (default) or **RenoDX Wiki**. Changing it refreshes the library.
+- **Nexus Mods**: **Add key** asks for your personal API key (from the bottom of your Nexus Mods API Keys page; the link is in the dialog). The status shows your name and whether the account is Premium or Free. With a key, Premium accounts download RenoDX and Luma mods from Nexus Mods inside RHI, and free accounts go straight to the file's download page. **Disconnect** removes the key. See [RenoDX](#how-a-game-gets-its-mod) and [Luma Framework](#luma-framework).
 - **Artwork**: **Use my Steam library artwork**, **Fill in missing artwork from SteamGridDB** and your **SteamGridDB API key** (with a link to get a free one). See [Artwork](#artwork).
 
 ## ReShade, RenoDX & Luma
@@ -1686,7 +1692,7 @@ Defaults for each component. Each game's ⚙ overrides these.
 ## Overlay & Achievements
 
 - **RHI overlay**: **RHI overlay** (off by default), **Controller (hold View + Menu)**, **Hotkey** (click the box and press a key with Ctrl or Alt; Backspace puts back Alt + `) and **Pause the game while open**. The line under the card says when another program already uses the key. See [RHI overlay](#rhi-overlay).
-- **Achievements**: **Steam** and **Xbox**, both off by default. See [Achievements](#achievements).
+- **Achievements**: **Steam** and **Xbox**, both off by default, and an optional **OpenXBL API key** under the Xbox switch for newer Xbox games. See [Achievements](#achievements).
 
 ## Tools & Maintenance
 
@@ -1726,7 +1732,7 @@ Good to know:
 ## Automatic and background checks
 
 - With **Background checks** on, RHI checks a few minutes after startup and then every hour with a GitHub token (every 4 hours without one).
-- Shader packs, addons, and the Extras and Experimental tools (HSF, GITC Uplift, the MFG unlockers, RTX Encore, BFI Presenter, URTI, CRCGI, FrameWarp) aren't part of Update All. RHI keeps them updated itself, at startup and at each check.
+- Shader packs, addons, and the Extras and Experimental tools (HSF, GITC Uplift, the MFG unlockers, RTX Encore, BFI Presenter, URTI, CRCGI, FrameWarp) aren't part of Update All. RHI downloads their new versions at startup and at each check, and puts them into your games when **Automatic updates → Components** is on. With it off, RHI doesn't change files in your games on its own.
 - With **Automatic updates → Components** on, component updates are installed without asking. Games that are running are updated after they close.
 - Every component update is listed in the **Updates** window (status bar, or Help → Update log).
 
