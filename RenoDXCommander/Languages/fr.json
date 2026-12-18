@@ -3469,7 +3469,7 @@
   "RE Framework": "RE Framework",
   "RE Framework installed!": "RE Framework installé !",
   "RE Framework is a modding framework for RE Engine games. It enables ReShade injection and other mods by hooking into the game's rendering pipeline.": "RE Framework est un framework de modding pour les jeux RE Engine. Il active l'injection de ReShade et d'autres mods en s'accrochant au pipeline de rendu du jeu.",
-  "RE Framework is required for ReShade and RenoDX to work in this RE Engine game. RHI installs it automatically before ReShade.": "Le RE framework est nécessaire au bon fonctionnement de ReShade et RenoDX dans ce jeu utilisant le moteur RE. RHI l'installe automatiquement avant ReShade.",
+  "RE Framework is required for ReShade and RenoDX to work in this RE Engine game. RHI installs it automatically before ReShade.": "Le RE Framework est nécessaire au bon fonctionnement de ReShade et RenoDX dans ce jeu utilisant le moteur RE. RHI l'installe automatiquement avant ReShade.",
   "RE Framework Settings": "Paramètres de RE Framework",
   "Read Error": "Erreur de lecture",
   "Reading current DLDSR state...": "Lecture de l'état DLDSR actuel...",
