@@ -71,4 +71,24 @@ public class GameSuspendServiceTests : IDisposable
         Assert.False(svc.IsSuspended("Cyberpunk 2077|Steam"));
         Assert.False(File.Exists(_stateFile));
     }
+
+    [Fact]
+    public void Suspend_EnforcesSingleSuspendedGameLimit()
+    {
+        var svc = new GameSuspendService(_stateFile);
+        var entry = new SuspendedGameEntry(
+            "Avowed|Steam",
+            "Avowed",
+            "Steam",
+            DateTime.UtcNow,
+            new List<SuspendedProcessInfo> { new(999998, 639000000000000000L) },
+            new List<long>());
+
+        svc.SaveEntriesForTest(new[] { entry });
+
+        var res = svc.Suspend("Borderlands 4|Steam", "Borderlands 4", "Steam", new[] { 999999 });
+        Assert.False(res.Success);
+        Assert.Contains("Avowed", res.Error ?? "");
+        Assert.Contains("Only 1 game", res.Error ?? "");
+    }
 }

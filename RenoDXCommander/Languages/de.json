@@ -5879,5 +5879,11 @@
   "{0}: suspended ({1:0.0} GB VRAM)": "{0}: angehalten ({1:0.0} GB VRAM)",
   "1 game is currently suspended ({0}). You can keep it suspended so RHI remembers it next time you open RHI, or resume it before closing.": "1 Spiel ist derzeit angehalten ({0}). Du kannst es angehalten lassen, sodass RHI es beim nächsten Öffnen wiedererkennt, oder es vor dem Schließen fortsetzen.",
   "Keep suspended & close": "Angehalten lassen & schließen",
-  "{0} games are currently suspended ({1}). You can keep them suspended so RHI remembers them next time you open RHI, or resume them before closing.": "{0} Spiele sind derzeit angehalten ({1}). Du kannst sie angehalten lassen, sodass RHI sie beim nächsten Öffnen wiedererkennt, oder sie vor dem Schließen fortsetzen."
+  "{0} games are currently suspended ({1}). You can keep them suspended so RHI remembers them next time you open RHI, or resume them before closing.": "{0} Spiele sind derzeit angehalten ({1}). Du kannst sie angehalten lassen, sodass RHI sie beim nächsten Öffnen wiedererkennt, oder sie vor dem Schließen fortsetzen.",
+  "Another game is already suspended": "Ein anderes Spiel ist bereits angehalten",
+  "Launch anyway": "Trotzdem starten",
+  "Resume or close {0} first to switch cleanly, or launch {1} alongside {2}.": "Setze {0} zuerst fort oder schließe es für einen sauberen Wechsel, oder starte {1} zusammen mit {2}.",
+  "{0} is already suspended (only 1 game can be suspended at a time), and {1} is currently running.": "{0} ist bereits angehalten (es kann jeweils nur 1 Spiel angehalten sein), und {1} läuft derzeit.",
+  "{0} is already suspended. Only 1 game can be suspended at a time — resume or close it first.": "{0} ist bereits angehalten. Es kann jeweils nur 1 Spiel angehalten sein — setze es zuerst fort oder schließe es.",
+  "{0} is already suspended. Use Quick switch below to swap to it, or resume it first.": "{0} ist bereits angehalten. Nutze unten den Schnellwechsel, um dorthin zu wechseln, oder setze es zuerst fort."
 }

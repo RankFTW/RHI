@@ -5741,5 +5741,11 @@
   "{0}: suspended ({1:0.0} GB VRAM)": "{0}: sospiża ({1:0.0} GB VRAM)",
   "1 game is currently suspended ({0}). You can keep it suspended so RHI remembers it next time you open RHI, or resume it before closing.": "Logħba 1 bħalissa hija sospiża ({0}). Tista' żżommha sospiża biex RHI tiftakarha d-darba li jmiss li tiftaħ RHI, jew tkompliha qabel tagħlaq.",
   "Keep suspended & close": "Żomm sospiż u agħlaq",
-  "{0} games are currently suspended ({1}). You can keep them suspended so RHI remembers them next time you open RHI, or resume them before closing.": "{0} logħbiet bħalissa huma sospiżi ({1}). Tista' żżommhom sospiżi biex RHI tiftakarhom id-darba li jmiss li tiftaħ RHI, jew tkomplihom qabel tagħlaq."
+  "{0} games are currently suspended ({1}). You can keep them suspended so RHI remembers them next time you open RHI, or resume them before closing.": "{0} logħbiet bħalissa huma sospiżi ({1}). Tista' żżommhom sospiżi biex RHI tiftakarhom id-darba li jmiss li tiftaħ RHI, jew tkomplihom qabel tagħlaq.",
+  "Another game is already suspended": "Logħba oħra hija diġà sospiża",
+  "Launch anyway": "Iftaħ xorta waħda",
+  "Resume or close {0} first to switch cleanly, or launch {1} alongside {2}.": "Kompli jew agħlaq {0} l-ewwel biex taqleb b'mod nadif, jew iftaħ {1} flimkien ma' {2}.",
+  "{0} is already suspended (only 1 game can be suspended at a time), and {1} is currently running.": "{0} hija diġà sospiża (logħba waħda biss tista' tkun sospiża f'ħin wieħed), u {1} bħalissa qed taħdem.",
+  "{0} is already suspended. Only 1 game can be suspended at a time — resume or close it first.": "{0} hija diġà sospiża. Logħba waħda biss tista' tkun sospiża f'ħin wieħed — kompliha jew agħlaqha l-ewwel.",
+  "{0} is already suspended. Use Quick switch below to swap to it, or resume it first.": "{0} hija diġà sospiża. Uża Quick switch hawn taħt biex taqleb għaliha, jew kompliha l-ewwel."
 }

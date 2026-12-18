@@ -206,6 +206,23 @@ internal sealed partial class OverlayWindow : Window
         }
 
         UpdateHint();
+        // Enforce the 1-suspended-game limit in the overlay header: if another game is already
+        // suspended, disable the standalone Suspend button and point the user to Quick switch below.
+        var currentKey = card != null ? GameKey.FromCard(card.GameName, card.Source).ToKey() : "";
+        var otherSuspended = _getSuspendedGames?.Invoke()
+            .FirstOrDefault(e => !e.GameKey.Equals(currentKey, StringComparison.OrdinalIgnoreCase));
+        if (otherSuspended != null)
+        {
+            _suspendButton.IsEnabled = false;
+            ToolTipService.SetToolTip(_suspendButton,
+                L("{0} is already suspended. Use Quick switch below to swap to it, or resume it first.", otherSuspended.GameName));
+        }
+        else
+        {
+            _suspendButton.IsEnabled = card != null;
+            ToolTipService.SetToolTip(_suspendButton,
+                L("Freezes the game (0% CPU/GPU), flushes its RAM to your SSD pagefile and returns to RHI."));
+        }
         BuildDashboard();
         Tick();
 

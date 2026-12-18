@@ -5846,5 +5846,11 @@
   "{0}: suspended ({1:0.0} GB VRAM)": "{0}: suspended ({1:0.0} GB VRAM)",
   "1 game is currently suspended ({0}). You can keep it suspended so RHI remembers it next time you open RHI, or resume it before closing.": "1 game is currently suspended ({0}). Ye can keep it suspended sae RHI minds it neist time ye open RHI, or resume it afore closin.",
   "Keep suspended & close": "Keep suspended & close",
-  "{0} games are currently suspended ({1}). You can keep them suspended so RHI remembers them next time you open RHI, or resume them before closing.": "{0} games are currently suspended ({1}). Ye can keep them suspended sae RHI minds them neist time ye open RHI, or resume them afore closin."
+  "{0} games are currently suspended ({1}). You can keep them suspended so RHI remembers them next time you open RHI, or resume them before closing.": "{0} games are currently suspended ({1}). Ye can keep them suspended sae RHI minds them neist time ye open RHI, or resume them afore closin.",
+  "Another game is already suspended": "Anither game is already suspended",
+  "Launch anyway": "Launch onyway",
+  "Resume or close {0} first to switch cleanly, or launch {1} alongside {2}.": "Resume or close {0} first tae switch cleanly, or launch {1} alangside {2}.",
+  "{0} is already suspended (only 1 game can be suspended at a time), and {1} is currently running.": "{0} is already suspended (only 1 game can be suspended at a time), an {1} is currently runnin.",
+  "{0} is already suspended. Only 1 game can be suspended at a time — resume or close it first.": "{0} is already suspended. Only 1 game can be suspended at a time — resume or close it first.",
+  "{0} is already suspended. Use Quick switch below to swap to it, or resume it first.": "{0} is already suspended. Uise Quick switch belaw tae swap tae it, or resume it first."
 }

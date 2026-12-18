@@ -13,8 +13,14 @@ public sealed class GameSuspendService : IGameSuspendService
 {
     private const uint PROCESS_SUSPEND_RESUME    = 0x0800;
     private const uint PROCESS_SET_QUOTA         = 0x0100;
+    private const uint PROCESS_SET_INFORMATION   = 0x0200;
     private const uint PROCESS_QUERY_INFORMATION = 0x0400;
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+    private const int ProcessMemoryPriority      = 0;
+    private const uint MEMORY_PRIORITY_VERY_LOW  = 1;
+    private const uint MEMORY_PRIORITY_NORMAL    = 5;
+    private const int D3DKMT_SCHEDULINGPRIORITYCLASS_IDLE   = 0;
+    private const int D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL = 2;
     private const int SW_HIDE     = 0;
     private const int SW_RESTORE  = 9;
     private const int SW_SHOW     = 5;
@@ -45,6 +51,19 @@ public sealed class GameSuspendService : IGameSuspendService
 
     [DllImport("psapi.dll", SetLastError = true)]
     private static extern bool EmptyWorkingSet(IntPtr processHandle);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MEMORY_PRIORITY_INFORMATION
+    {
+        public uint MemoryPriority;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetProcessInformation(
+        IntPtr hProcess, int processInformationClass, ref MEMORY_PRIORITY_INFORMATION processInformation, uint processInformationSize);
+
+    [DllImport("gdi32.dll")]
+    private static extern int D3DKMTSetProcessSchedulingPriorityClass(IntPtr hProcess, int priority);
 
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
@@ -202,6 +221,9 @@ public sealed class GameSuspendService : IGameSuspendService
         }
     }
 
+    /// <summary>Maximum number of games allowed to be suspended simultaneously (1 suspended + 1 running = 2-game quick switch).</summary>
+    public const int MaxSuspendedGames = 1;
+
     public SuspendOpResult Suspend(string gameKey, string gameName, string store, IReadOnlyList<int> pids)
     {
         if (string.IsNullOrEmpty(gameKey))
@@ -215,6 +237,12 @@ public sealed class GameSuspendService : IGameSuspendService
         {
             if (_entries.ContainsKey(gameKey))
                 return new SuspendOpResult(true, ProcessCount: _entries[gameKey].Processes.Count);
+            if (_entries.Count >= MaxSuspendedGames)
+            {
+                var existing = _entries.Values.First();
+                return new SuspendOpResult(false,
+                    $"'{existing.GameName}' is already suspended. Only 1 game can be suspended at a time — resume or close it first.");
+            }
         }
 
         // Filter out protected helper/overlay/launcher processes
@@ -250,7 +278,7 @@ public sealed class GameSuspendService : IGameSuspendService
 
         if (hiddenHwnds.Count > 0)
         {
-            var deadline = Environment.TickCount64 + 250;
+            var deadline = Environment.TickCount64 + 100;
             while (Environment.TickCount64 < deadline)
             {
                 bool anyVisible = false;
@@ -260,7 +288,7 @@ public sealed class GameSuspendService : IGameSuspendService
                     if (IsWindow(ptr) && IsWindowVisible(ptr)) { anyVisible = true; break; }
                 }
                 if (!anyVisible) break;
-                Thread.Sleep(15);
+                Thread.Sleep(5);
             }
         }
 
@@ -274,12 +302,12 @@ public sealed class GameSuspendService : IGameSuspendService
         foreach (var (pid, startTicks, wsBefore) in targetProcs)
         {
             ramBefore += wsBefore;
-            var handle = OpenProcess(PROCESS_SUSPEND_RESUME | PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, false, pid);
+            var handle = OpenProcess(PROCESS_SUSPEND_RESUME | PROCESS_SET_QUOTA | PROCESS_SET_INFORMATION | PROCESS_QUERY_INFORMATION, false, pid);
             if (handle == IntPtr.Zero)
             {
                 int err = Marshal.GetLastWin32Error();
                 if (err == ERROR_ACCESS_DENIED) accessDenied = true;
-                // Fallback: try minimal access without quota flush
+                // Fallback: try minimal access without quota/priority changes
                 handle = OpenProcess(PROCESS_SUSPEND_RESUME, false, pid);
                 if (handle == IntPtr.Zero)
                 {
@@ -296,6 +324,10 @@ public sealed class GameSuspendService : IGameSuspendService
                     CrashReporter.Log($"[GameSuspendService.Suspend] NtSuspendProcess failed for PID {pid} (0x{status:X8})");
                     continue;
                 }
+
+                // Demote GPU scheduling priority (WDDM evicts this process's VRAM first under pressure)
+                // and memory priority (keeps paged-out RAM/VRAM in pagefile.sys). In-memory per-PID only.
+                SetGpuAndMemoryPriority(handle, pid, parked: true);
 
                 // Actively push physical RAM pages out to pagefile.sys on SSD
                 if (!EmptyWorkingSet(handle))
@@ -434,6 +466,34 @@ public sealed class GameSuspendService : IGameSuspendService
 
     // ── Internals ─────────────────────────────────────────────────────────────
 
+    private static void SetGpuAndMemoryPriority(IntPtr handle, int pid, bool parked)
+    {
+        try
+        {
+            var memInfo = new MEMORY_PRIORITY_INFORMATION
+            {
+                MemoryPriority = parked ? MEMORY_PRIORITY_VERY_LOW : MEMORY_PRIORITY_NORMAL,
+            };
+            SetProcessInformation(handle, ProcessMemoryPriority, ref memInfo, (uint)Marshal.SizeOf<MEMORY_PRIORITY_INFORMATION>());
+        }
+        catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException)
+        {
+            CrashReporter.Log($"[GameSuspendService] SetProcessInformation unavailable for PID {pid} — {ex.Message}");
+        }
+
+        try
+        {
+            int gpuPriority = parked ? D3DKMT_SCHEDULINGPRIORITYCLASS_IDLE : D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL;
+            int ntStatus = D3DKMTSetProcessSchedulingPriorityClass(handle, gpuPriority);
+            if (ntStatus != 0)
+                CrashReporter.Log($"[GameSuspendService] D3DKMTSetProcessSchedulingPriorityClass(PID={pid}, parked={parked}) returned 0x{ntStatus:X8}");
+        }
+        catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException)
+        {
+            CrashReporter.Log($"[GameSuspendService] D3DKMTSetProcessSchedulingPriorityClass unavailable for PID {pid} — {ex.Message}");
+        }
+    }
+
     /// <summary>
     /// Reads total Dedicated GPU Memory (bytes) across all adapters for the given PIDs via Windows PDH.
     /// Returns 0 if the counter is unavailable.
@@ -505,10 +565,13 @@ public sealed class GameSuspendService : IGameSuspendService
         foreach (var proc in entry.Processes)
         {
             if (!IsSameProcess(proc.Pid, proc.StartTimeTicks)) continue;
-            var h = OpenProcess(PROCESS_SUSPEND_RESUME, false, proc.Pid);
+            var h = OpenProcess(PROCESS_SUSPEND_RESUME | PROCESS_SET_INFORMATION, false, proc.Pid);
+            if (h == IntPtr.Zero) h = OpenProcess(PROCESS_SUSPEND_RESUME, false, proc.Pid);
             if (h == IntPtr.Zero) continue;
             try
             {
+                // Restore Normal GPU scheduling & memory priority before thawing
+                SetGpuAndMemoryPriority(h, proc.Pid, parked: false);
                 if (NtResumeProcess(h) == 0) resumed++;
             }
             finally
