@@ -150,6 +150,8 @@ public interface IGameNameService
 
     /// <summary>Per-game GITC Uplift iMMERSE Launchpad choice. Key = "GameName|Store". Absent = default (on in games without DLSS).</summary>
     Dictionary<string, bool> UpliftLaunchpad { get; }
+    /// <summary>Per-game VRAM Evict ReShade add-on override (for Game Suspend). Key = "GameName|Store". Absent = use global.</summary>
+    Dictionary<string, bool> VramEvictAddonOverrides { get; }
     Dictionary<string, bool> RtxEncoreKeepGameIntel { get; }
 
     /// <summary>Per-game NR addon version override. Key = "GameName|Store", Value = version string e.g. "5.2.1". Absent = use latest.</summary>

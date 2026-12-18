@@ -145,15 +145,16 @@ public partial class SettingsHandler
             left.Children.Add(padRow);
             _rhiOverlayPadCombo = padCombo;
 
-            var vramAddonRow = MakeSettingRow(L("VRAM Evict add-on"), out var vramAddonCell);
+            var vramAddonRow = MakeSettingRow(L("Quick Switch"), out var vramAddonCell);
             var vramAddonCombo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            vramAddonCombo.Items.Add(new ComboBoxItem { Content = L("Off (1 suspended)") });
-            vramAddonCombo.Items.Add(new ComboBoxItem { Content = L("On (up to 3 suspended)") });
+            vramAddonCombo.Items.Add(new ComboBoxItem { Content = L("Off") });
+            vramAddonCombo.Items.Add(new ComboBoxItem { Content = L("On") });
             vramAddonCombo.SelectedIndex = ViewModel.Settings.QuickSwitchVramAddon ? 1 : 0;
             ToolTipService.SetToolTip(vramAddonCombo,
-                L("Game Suspend is limited to 1 suspended game (2 games total) by default. "
-              + "Turning this on installs the RHI VRAM Evict ReShade add-on into your ReShade games so DirectX 12 games release their VRAM when suspended, letting you keep up to 3 games suspended (4 games total)."));
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(vramAddonCombo, L("VRAM Evict ReShade add-on for Game Suspend"));
+                L("Lets you suspend running single-player games and switch between up to 3 games (1 active, 2 suspended). "
+              + "Turning this on installs the RHI Quick Switch ReShade add-on into your ReShade games by default so DirectX 12 games release their VRAM when suspended. "
+              + "You can also opt individual games in or out from each game's ReShade ⚙."));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(vramAddonCombo, L("Quick Switch (Game Suspend)"));
             vramAddonCombo.SelectionChanged += (s, e) =>
             {
                 if (vramAddonCombo.SelectedIndex < 0) return;

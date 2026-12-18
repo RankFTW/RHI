@@ -4,6 +4,7 @@
 // DetailPanelBuilder.Overrides.RsShared.cs (Graphics API: DetailPanelBuilder.Overrides.ApiShared.cs).
 
 using Microsoft.UI.Xaml.Controls;
+using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
@@ -29,6 +30,7 @@ public sealed partial class MainWindow
         cog.AddSection(L("Setup"));
 
         ComboBox? addonCombo = null;
+        ComboBox? vramEvictCombo = null;
 
         AddSharedOverrideCombo(cog, N("Graphics API"),
             N("The graphics API RHI treats this game as using. Auto uses the detected one. Switching between DirectX and Vulkan "
@@ -53,6 +55,11 @@ public sealed partial class MainWindow
             {
                 bool ok = await dp.ApplyRsChannelAsync(card, gameName, sel);
                 if (addonCombo != null) addonCombo.IsEnabled = !card.UseNormalReShade;
+                if (vramEvictCombo != null) vramEvictCombo.IsEnabled = !card.UseNormalReShade;
+                if (card.UseNormalReShade)
+                    VramEvictClient.SyncSingleFolder(card.InstallPath, enable: false);
+                else if (ViewModel.ResolveVramEvictAddon(gameName, card.Source ?? ""))
+                    VramEvictClient.SyncSingleFolder(card.InstallPath, enable: true);
                 return ok;
             },
             reopens: item => item == "Custom", closeThenRun: closeThenRun);
@@ -106,6 +113,31 @@ public sealed partial class MainWindow
                 return ok;
             },
             reopens: ReShadeModes.OpensPicker, closeThenRun: closeThenRun,
+            enabled: () => !card.UseNormalReShade);
+
+        var vramEvictItems = new[] { "Global", "On", "Off" };
+        vramEvictCombo = AddSharedOverrideCombo(cog, N("Quick Switch"),
+            N("Lets you suspend and quick-switch this game. Global follows Settings → Overlay & Achievements; On opts this game in; Off opts it out. Needs the addon build of ReShade (any channel except No Addons)."),
+            () =>
+            {
+                var ov = ViewModel.GetVramEvictAddonOverride(gameName, card.Source ?? "");
+                var cur = ov == null ? "Global" : ov.Value ? "On" : "Off";
+                return (vramEvictItems, cur);
+            },
+            _ => false,
+            sel =>
+            {
+                bool? val = sel switch { "On" => true, "Off" => false, _ => null };
+                ViewModel.SetVramEvictAddonOverride(gameName, val, card.Source ?? "");
+                bool effective = !card.UseNormalReShade && ViewModel.ResolveVramEvictAddon(gameName, card.Source ?? "");
+                if (card.RsStatus is GameStatus.Installed or GameStatus.UpdateAvailable)
+                    VramEvictClient.SyncSingleFolder(card.InstallPath, effective);
+                cog.SetSuccess(effective
+                    ? L("Quick Switch enabled for {0}. Restart the game if it's currently running.", gameName)
+                    : L("Quick Switch disabled for {0}.", gameName));
+                return Task.FromResult(true);
+            },
+            reopens: null, closeThenRun: closeThenRun,
             enabled: () => !card.UseNormalReShade);
 
         var presetBtn = cog.MakeButton(L("Select ReShade Preset"), CogButtonKind.Secondary, async () =>

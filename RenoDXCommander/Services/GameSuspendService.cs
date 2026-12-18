@@ -222,8 +222,11 @@ public sealed class GameSuspendService : IGameSuspendService
         }
     }
 
-    /// <summary>Maximum number of games allowed to be suspended simultaneously (1 normally, 3 with VRAM Evict add-on).</summary>
-    public int MaxSuspendedGames { get; set; } = 1;
+    /// <summary>Maximum number of games allowed to be suspended simultaneously (2 suspended + 1 active = 3 total).</summary>
+    public int MaxSuspendedGames { get; set; } = 2;
+
+    /// <summary>When true (default), suspending a game requires RHI.VramEvict.addon64 to be loaded and respond to EVICT.</summary>
+    public bool RequireVramEvictAddon { get; set; } = true;
 
     public SuspendOpResult Suspend(string gameKey, string gameName, string store, IReadOnlyList<int> pids)
     {
@@ -273,10 +276,22 @@ public sealed class GameSuspendService : IGameSuspendService
         var pidSet = targetProcs.Select(t => (uint)t.Pid).ToHashSet();
         long vramBefore = ReadDedicatedVramBytes(targetProcs.Select(t => t.Pid));
 
-        // 0. If RHI.VramEvict.addon64 is loaded in the game, evict its DX12/DX11 VRAM BEFORE
-        // hiding windows (so Present() hits a clean frame boundary in ~10 ms) and BEFORE NtSuspendProcess.
+        // 0. Mandatory VRAM Evict add-on: evict DX12/DX11 VRAM BEFORE hiding windows (so Present()
+        // parks cleanly in ~10 ms) and BEFORE NtSuspendProcess. If the add-on isn't loaded in the
+        // running game, refuse cleanly instead of suspending without VRAM eviction.
+        bool evictedAny = false;
         foreach (var (pid, _, _) in targetProcs)
-            VramEvictClient.TryEvict(pid);
+        {
+            var reply = VramEvictClient.TryEvict(pid);
+            if (!string.IsNullOrEmpty(reply) && reply.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+                evictedAny = true;
+        }
+        if (RequireVramEvictAddon && !evictedAny)
+        {
+            CrashReporter.Log($"[GameSuspendService.Suspend] Refused '{gameName}' — RHI.VramEvict.addon64 did not respond (not installed or game needs a restart)");
+            return new SuspendOpResult(false,
+                $"Quick Switch isn't active in {gameName}. Install ReShade, turn Quick Switch on (in Settings → Overlay & Achievements or this game's ReShade ⚙), and restart the game before suspending.");
+        }
 
         // 1. Collect and hide visible top-level windows BEFORE freezing, then wait briefly (up to 100 ms)
         // for Windows / the game's message loop to actually hide them before NtSuspendProcess freezes
@@ -628,7 +643,7 @@ public sealed class GameSuspendService : IGameSuspendService
         }
 
         if (focusWindow && primary != IntPtr.Zero)
-            SetForegroundWindow(primary);
+            NativeInterop.ForceToForeground(primary);
 
         return resumed;
     }
@@ -645,6 +660,13 @@ public sealed class GameSuspendService : IGameSuspendService
             return true;
         }, IntPtr.Zero);
         return hwnds;
+    }
+
+    /// <summary>Returns true when any PID in <paramref name="pids"/> currently has a visible top-level window.</summary>
+    internal static bool HasVisibleWindow(IEnumerable<int> pids)
+    {
+        var pidSet = pids.Where(p => p > 0).Select(p => (uint)p).ToHashSet();
+        return pidSet.Count > 0 && CollectVisibleWindows(pidSet).Count > 0;
     }
 
     /// <summary>Brings the first visible top-level window of any PID in <paramref name="pids"/> to the foreground.</summary>

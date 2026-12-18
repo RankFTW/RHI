@@ -212,24 +212,28 @@ internal sealed partial class OverlayWindow : Window
         }
 
         UpdateHint();
-        // Enforce the suspended-game limit in the overlay header (1 normally, 3 with VRAM Evict add-on):
-        // when at the cap, disable the standalone Suspend button and point to Quick switch below.
-        int maxSuspended = _settings().QuickSwitchVramAddon ? 3 : 1;
+        // Enforce mandatory VRAM Evict add-on and 2-suspended-game cap (3 games total) in the overlay header.
+        const int maxSuspended = 2;
         var currentKey = card != null ? GameKey.FromCard(card.GameName, card.Source).ToKey() : "";
         var othersSuspended = _getSuspendedGames?.Invoke()
             .Where(e => !e.GameKey.Equals(currentKey, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        if (othersSuspended != null && othersSuspended.Count >= maxSuspended)
+        bool hasAddon = card != null && !card.UseNormalReShade && VramEvictClient.IsAddonInstalled(card.InstallPath);
+        if (!hasAddon)
         {
             _suspendButton.IsEnabled = false;
-            var limitTip = maxSuspended == 1
-                ? L("{0} is already suspended. Use Quick switch below to swap to it, or resume it first.", othersSuspended[0].GameName)
-                : L("Up to {0} games can be suspended at a time. Use Quick switch below to swap, or resume one first.", maxSuspended);
-            ToolTipService.SetToolTip(_suspendButton, limitTip);
+            ToolTipService.SetToolTip(_suspendButton,
+                L("Requires ReShade (with add-ons) and Quick Switch enabled in Settings → Overlay & Achievements or this game's ReShade ⚙."));
+        }
+        else if (othersSuspended != null && othersSuspended.Count >= maxSuspended)
+        {
+            _suspendButton.IsEnabled = false;
+            ToolTipService.SetToolTip(_suspendButton,
+                L("Up to {0} games can be suspended at a time. Use Quick switch below to swap, or resume one first.", maxSuspended));
         }
         else
         {
-            _suspendButton.IsEnabled = card != null;
+            _suspendButton.IsEnabled = true;
             ToolTipService.SetToolTip(_suspendButton,
                 L("Freezes the game (0% CPU/GPU), flushes its RAM to your SSD pagefile and returns to RHI."));
         }

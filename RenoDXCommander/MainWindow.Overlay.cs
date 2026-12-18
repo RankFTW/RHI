@@ -108,9 +108,20 @@ public sealed partial class MainWindow
                 _overlayWindow.Close(returnToGame: false);
 
             var fg = ForegroundGameResolver.Resolve(ViewModel.AllCards);
-            if (fg?.Card != null)
+            var outgoingCard = fg?.Card;
+            int outgoingPid = fg?.ProcessId ?? 0;
+
+            // Rapid-tap guard: if the foreground window still belongs to a game that is already suspended
+            // (before the newly resumed game finishes taking focus), fall back to the active non-suspended card.
+            if (outgoingCard != null && GameSuspend.IsSuspended(GameKey.FromCard(outgoingCard.GameName, outgoingCard.Source).ToKey()))
             {
-                var fgKey = GameKey.FromCard(fg.Card.GameName, fg.Card.Source).ToKey();
+                outgoingCard = ViewModel.AllCards.FirstOrDefault(c => c.IsRunning && !c.IsSuspended);
+                outgoingPid = 0;
+            }
+
+            if (outgoingCard != null)
+            {
+                var fgKey = GameKey.FromCard(outgoingCard.GameName, outgoingCard.Source).ToKey();
                 // FIFO round-robin (oldest-suspended first): each press cycles cleanly through all suspended games
                 var target = suspended
                     .Where(e => !e.GameKey.Equals(fgKey, StringComparison.OrdinalIgnoreCase))
@@ -118,8 +129,8 @@ public sealed partial class MainWindow
                     .FirstOrDefault();
                 if (target != null)
                 {
-                    CrashReporter.Log($"[MainWindow.QuickSwitchHotkey] Cycling '{fg.Card.GameName}' → '{target.GameName}'");
-                    await SwitchToSuspendedGameCoreAsync(fg.Card, fg.ProcessId, target.GameKey);
+                    CrashReporter.Log($"[MainWindow.QuickSwitchHotkey] Cycling '{outgoingCard.GameName}' → '{target.GameName}'");
+                    await SwitchToSuspendedGameCoreAsync(outgoingCard, outgoingPid, target.GameKey);
                     return;
                 }
             }

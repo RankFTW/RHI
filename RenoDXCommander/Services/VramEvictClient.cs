@@ -13,6 +13,41 @@ internal static class VramEvictClient
 
     internal static string BundledAddonPath => AppPaths.InExeDir(AddonFileName);
 
+    internal static bool IsAddonInstalled(string? installPath)
+    {
+        if (string.IsNullOrWhiteSpace(installPath)) return false;
+        try { return File.Exists(Path.Combine(installPath, AddonFileName)); }
+        catch (Exception) { return false; }
+    }
+
+    internal static bool SyncSingleFolder(string? installPath, bool enable)
+    {
+        if (string.IsNullOrWhiteSpace(installPath) || !Directory.Exists(installPath)) return false;
+        if (installPath.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase)) return false;
+        var dst = Path.Combine(installPath, AddonFileName);
+        try
+        {
+            if (enable)
+            {
+                var src = BundledAddonPath;
+                if (!File.Exists(src)) return false;
+                File.Copy(src, dst, overwrite: true);
+                return true;
+            }
+            if (File.Exists(dst))
+            {
+                File.Delete(dst);
+                return true;
+            }
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[VramEvictClient.SyncSingleFolder] {(enable ? "Copy" : "Delete")} failed for '{dst}' — {ex.Message}");
+            return false;
+        }
+    }
+
     /// <summary>
     /// Installs or removes <see cref="AddonFileName"/> in the given game folders.
     /// Skips non-existent or WindowsApps folders. Returns (changed, failed).

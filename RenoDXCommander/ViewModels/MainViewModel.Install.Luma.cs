@@ -221,6 +221,9 @@ public partial class MainViewModel
 
                 // Deploy managed addons now that ReShade is present
                 DeployAddonsForCard(card.GameName);
+                // Sync bundled VRAM Evict add-on (for Game Suspend) according to global + per-game setting
+                VramEvictClient.SyncSingleFolder(card.InstallPath,
+                    !card.UseNormalReShade && ResolveVramEvictAddon(card.GameName, card.Source ?? ""));
             });
         }
         catch (ReShadeInstallRefusedException ex)
@@ -361,6 +364,9 @@ public partial class MainViewModel
 
                 // Deploy managed addons now that ReShade is present
                 DeployAddonsForCard(card.GameName);
+                // Sync bundled VRAM Evict add-on (for Game Suspend) according to global + per-game setting
+                VramEvictClient.SyncSingleFolder(card.InstallPath,
+                    !card.UseNormalReShade && ResolveVramEvictAddon(card.GameName, card.Source ?? ""));
             };
             // Refresh cached VulkanRsIniExists before notifying UI — panel reads this directly
             await Task.Run(() => card.RefreshBackupState());

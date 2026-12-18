@@ -950,6 +950,33 @@ public partial class MainViewModel
         SaveNameMappings();
     }
 
+    // ── VRAM Evict add-on (Game Suspend) per-game opt-in / opt-out ────────────
+
+    /// <summary>Returns the per-game override (true = On, false = Off, null = Global).</summary>
+    public bool? GetVramEvictAddonOverride(string gameName, string store = "")
+    {
+        var key = GameKey.From(gameName, store).ToKey();
+        if (_gameNameService.VramEvictAddonOverrides.TryGetValue(key, out var v)) return v;
+        if (_gameNameService.VramEvictAddonOverrides.TryGetValue(gameName, out var v2)) return v2;
+        return null;
+    }
+
+    /// <summary>Effective VRAM Evict add-on state for a game: per-game override if set, else global setting.</summary>
+    public bool ResolveVramEvictAddon(string gameName, string store = "")
+        => GetVramEvictAddonOverride(gameName, store) ?? Settings.QuickSwitchVramAddon;
+
+    /// <summary>Sets the per-game override (null = back to Global) and persists settings.</summary>
+    public void SetVramEvictAddonOverride(string gameName, bool? value, string store = "")
+    {
+        var key = GameKey.From(gameName, store).ToKey();
+        _gameNameService.VramEvictAddonOverrides.Remove(gameName);
+        if (value.HasValue)
+            _gameNameService.VramEvictAddonOverrides[key] = value.Value;
+        else
+            _gameNameService.VramEvictAddonOverrides.Remove(key);
+        SaveNameMappings();
+    }
+
     // ── ShortFuse ZZZ Mode (load order rename) ────────────────────────────────
 
     /// <summary>Returns true when the ShortFuse addon should be deployed as zzz_renodx-dlss.addon64.</summary>

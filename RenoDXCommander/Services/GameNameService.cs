@@ -80,6 +80,8 @@ public partial class GameNameService : IGameNameService
 
     /// <summary>Per-game GITC Uplift iMMERSE Launchpad choice. Key = "GameName|Store". Absent = default (on in games without DLSS).</summary>
     private Dictionary<string, bool> _upliftLaunchpad = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Per-game VRAM Evict ReShade add-on override (for Game Suspend). Key = "GameName|Store". Absent = use global setting.</summary>
+    private Dictionary<string, bool> _vramEvictAddonOverrides = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>RTX Encore: keep the game's own Intel XeSS files (true) or replace them (false). Absent = manifest default.</summary>
     private Dictionary<string, bool> _rtxEncoreKeepGameIntel = new(StringComparer.OrdinalIgnoreCase);
 
@@ -257,6 +259,8 @@ public partial class GameNameService : IGameNameService
     public Dictionary<string, string> NrMethodOverrides => _nrMethodOverrides;
     /// <summary>Per-game GITC Uplift iMMERSE Launchpad choice. Key = "GameName|Store". Absent = default (on in games without DLSS).</summary>
     public Dictionary<string, bool> UpliftLaunchpad => _upliftLaunchpad;
+    /// <summary>Per-game VRAM Evict ReShade add-on override (for Game Suspend). Key = "GameName|Store". Absent = use global.</summary>
+    public Dictionary<string, bool> VramEvictAddonOverrides => _vramEvictAddonOverrides;
     public Dictionary<string, bool> RtxEncoreKeepGameIntel => _rtxEncoreKeepGameIntel;
     /// <summary>Per-game NR addon version override. Key = "GameName|Store", Value = version string e.g. "5.2.1". Absent = use latest.</summary>
     public Dictionary<string, string> NrAddonVersion => _nrAddonVersion;
@@ -408,6 +412,7 @@ public partial class GameNameService : IGameNameService
         _dxvkVariantOverrides = new(StringComparer.OrdinalIgnoreCase);
         _nrMethodOverrides = new(StringComparer.OrdinalIgnoreCase);
         _upliftLaunchpad = new(StringComparer.OrdinalIgnoreCase);
+        _vramEvictAddonOverrides = new(StringComparer.OrdinalIgnoreCase);
         _lumaEnabledGames       = new(StringComparer.OrdinalIgnoreCase);
         _lumaDisabledGames      = new(StringComparer.OrdinalIgnoreCase);
         _normalReShadeGames     = new(StringComparer.OrdinalIgnoreCase);
@@ -665,6 +670,11 @@ public partial class GameNameService : IGameNameService
             new(StringComparer.OrdinalIgnoreCase));
         _upliftLaunchpad = new(StringComparer.OrdinalIgnoreCase);
         foreach (var kv in upliftLaunchpadDict) _upliftLaunchpad[kv.Key] = kv.Value;
+
+        var vramEvictOvDict = Load<Dictionary<string, bool>>("VramEvictAddonOverrides",
+            new(StringComparer.OrdinalIgnoreCase));
+        _vramEvictAddonOverrides = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var kv in vramEvictOvDict) _vramEvictAddonOverrides[kv.Key] = kv.Value;
 
         var encoreKeepIntelDict = Load<Dictionary<string, bool>>("RtxEncoreKeepGameIntel",
             new(StringComparer.OrdinalIgnoreCase));
@@ -1001,6 +1011,8 @@ public partial class GameNameService : IGameNameService
                 s["NrMethodOverrides"] = JsonSerializer.Serialize(_nrMethodOverrides);
                 if (_upliftLaunchpad.Count > 0) s["UpliftLaunchpad"] = JsonSerializer.Serialize(_upliftLaunchpad);
                 else s.Remove("UpliftLaunchpad");
+                if (_vramEvictAddonOverrides.Count > 0) s["VramEvictAddonOverrides"] = JsonSerializer.Serialize(_vramEvictAddonOverrides);
+                else s.Remove("VramEvictAddonOverrides");
                 if (_rtxEncoreKeepGameIntel.Count > 0) s["RtxEncoreKeepGameIntel"] = JsonSerializer.Serialize(_rtxEncoreKeepGameIntel);
                 else s.Remove("RtxEncoreKeepGameIntel");
                 if (_nrAddonVersion.Count > 0) s["NrAddonVersion"] = JsonSerializer.Serialize(_nrAddonVersion);
@@ -1259,6 +1271,7 @@ public partial class GameNameService : IGameNameService
         rename.MoveKeys(_rtxEncoreKeepGameIntel);
         rename.MoveKeys(_nrMethodOverrides);
         rename.MoveKeys(_upliftLaunchpad);
+        rename.MoveKeys(_vramEvictAddonOverrides);
         rename.MoveKeys(_nrAddonVersion);
         rename.MoveKeys(_nrDllVersion);
         rename.MoveKeys(_nrPackVersion);

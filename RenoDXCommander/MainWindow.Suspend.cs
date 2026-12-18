@@ -26,7 +26,7 @@ public sealed partial class MainWindow
         _suspendHooked = true;
 
         var svc = GameSuspend;
-        svc.MaxSuspendedGames = ViewModel.Settings.QuickSwitchVramAddon ? 3 : 1;
+        svc.MaxSuspendedGames = 2; // Hard cap: 2 suspended + 1 active = 3 games total
         svc.SuspendedStateChanged += (key, suspended) =>
             DispatcherQueue?.TryEnqueue(() => ApplySuspendedStateToCards(key, suspended));
 
@@ -66,6 +66,9 @@ public sealed partial class MainWindow
         }
     }
 
+    private static bool CanSuspendCard(GameCardViewModel card)
+        => !card.UseNormalReShade && VramEvictClient.IsAddonInstalled(card.InstallPath);
+
     /// <summary>"Suspend game" / "Resume game" item for the Launch dropdown and game right-click menu.</summary>
     internal MenuFlyoutItem BuildSuspendMenuItem(GameCardViewModel card)
     {
@@ -82,13 +85,17 @@ public sealed partial class MainWindow
         var othersSuspended = GameSuspend.GetAll()
             .Where(e => !e.GameKey.Equals(key, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        if (othersSuspended.Count >= GameSuspend.MaxSuspendedGames)
+        if (!CanSuspendCard(card))
         {
             suspendItem.IsEnabled = false;
-            var limitTip = GameSuspend.MaxSuspendedGames == 1
-                ? L("{0} is already suspended. Only 1 game can be suspended at a time — resume or close it first.", othersSuspended[0].GameName)
-                : L("Up to {0} games can be suspended at a time. Resume or close one first.", GameSuspend.MaxSuspendedGames);
-            ToolTipService.SetToolTip(suspendItem, limitTip);
+            ToolTipService.SetToolTip(suspendItem,
+                L("Requires ReShade (with add-ons) and Quick Switch enabled in Settings → Overlay & Achievements or this game's ReShade ⚙."));
+        }
+        else if (othersSuspended.Count >= GameSuspend.MaxSuspendedGames)
+        {
+            suspendItem.IsEnabled = false;
+            ToolTipService.SetToolTip(suspendItem,
+                L("Up to {0} games can be suspended at a time. Resume or close one first.", GameSuspend.MaxSuspendedGames));
         }
         else
         {
@@ -104,14 +111,19 @@ public sealed partial class MainWindow
         if (GameSuspend.IsSuspended(key))
             return new SuspendOpResult(true);
 
+        if (!CanSuspendCard(card))
+        {
+            var addonMsg = L("Requires ReShade (with add-ons) and Quick Switch enabled in Settings → Overlay & Achievements or this game's ReShade ⚙.");
+            ShowStatusBarMessage(addonMsg, TimeSpan.FromSeconds(8));
+            return new SuspendOpResult(false, addonMsg);
+        }
+
         var othersSuspended = GameSuspend.GetAll()
             .Where(e => !e.GameKey.Equals(key, StringComparison.OrdinalIgnoreCase))
             .ToList();
         if (othersSuspended.Count >= GameSuspend.MaxSuspendedGames)
         {
-            var limitMsg = GameSuspend.MaxSuspendedGames == 1
-                ? L("{0} is already suspended. Only 1 game can be suspended at a time — resume or close it first.", othersSuspended[0].GameName)
-                : L("Up to {0} games can be suspended at a time. Resume or close one first.", GameSuspend.MaxSuspendedGames);
+            var limitMsg = L("Up to {0} games can be suspended at a time. Resume or close one first.", GameSuspend.MaxSuspendedGames);
             ShowStatusBarMessage(limitMsg, TimeSpan.FromSeconds(8));
             return new SuspendOpResult(false, limitMsg);
         }
@@ -276,19 +288,53 @@ public sealed partial class MainWindow
     private async Task LaunchRecentGameFromOverlayCoreAsync(GameCardViewModel currentCard, int currentPid, GameCardViewModel targetCard)
     {
         var currentKey = GameKey.FromCard(currentCard.GameName, currentCard.Source).ToKey();
-        var alreadySuspended = GameSuspend.GetAll()
-            .FirstOrDefault(e => !e.GameKey.Equals(currentKey, StringComparison.OrdinalIgnoreCase));
+        var othersSuspended = GameSuspend.GetAll()
+            .Where(e => !e.GameKey.Equals(currentKey, StringComparison.OrdinalIgnoreCase))
+            .ToList();
 
-        if (alreadySuspended == null)
+        if (!CanSuspendCard(currentCard) || othersSuspended.Count >= GameSuspend.MaxSuspendedGames)
+        {
+            // Can't suspend the current game (missing add-on or at the 2-suspended cap): show RHI cleanly
+            BringToFront();
+            await LaunchGameAsync(targetCard);
+            return;
+        }
+
+        // Mask the desktop with the full-screen console-style splash while suspending the current game
+        // and waiting for the newly launched game's window to appear (up to 25 s, or Esc to dismiss early).
+        var curtain = GetOrCreateSwitchTransition();
+        var refHwnd = NativeInterop.GetForegroundWindow();
+        if (refHwnd == IntPtr.Zero) refHwnd = _windowStateManager.Hwnd;
+        await curtain.FadeInAsync(refHwnd, targetCard.GameName, L("Launching game"), ResolveHeroArtForTransition(targetCard));
+
+        try
         {
             await SuspendGameAsync(currentCard, skipPrompt: true, knownPid: currentPid);
             await LaunchGameAsync(targetCard);
+
+            // Wait for the launched game's visible window to appear behind the splash
+            var installPath = targetCard.InstallPath;
+            bool windowAppeared = await Task.Run(async () =>
+            {
+                var deadline = Environment.TickCount64 + 25_000;
+                while (!IsShuttingDown && Environment.TickCount64 < deadline)
+                {
+                    await Task.Delay(200);
+                    if ((GetAsyncKeyState(0x1B) & 0x8000) != 0) // VK_ESCAPE dismisses splash early
+                        return false;
+                    var pids = FindSuspendTargetPids(installPath, knownPid: null);
+                    if (pids.Count > 0 && GameSuspendService.HasVisibleWindow(pids))
+                        return true;
+                }
+                return false;
+            });
+
+            if (windowAppeared)
+                await Task.Delay(300); // let the first frame render cleanly behind the splash
         }
-        else
+        finally
         {
-            // Another game is already suspended (1-suspended-game limit): bring RHI up so the user sees the prompt cleanly
-            BringToFront();
-            await LaunchGameAsync(targetCard);
+            await curtain.FadeOutAsync();
         }
     }
 
@@ -334,38 +380,48 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Updates the suspended-game limit (1 without add-on, 3 with add-on = 4 games max) and
-    /// optionally deploys or removes RHI.VramEvict.addon64 across all ReShade games with add-ons enabled.
+    /// Syncs RHI.VramEvict.addon64 across all ReShade games (with add-ons enabled), respecting
+    /// each game's per-game override (On / Off / Global).
     /// </summary>
     internal void ApplyQuickSwitchVramAddonSetting(bool syncFiles = true)
     {
-        bool enabled = ViewModel.Settings.QuickSwitchVramAddon;
-        GameSuspend.MaxSuspendedGames = enabled ? 3 : 1;
+        GameSuspend.MaxSuspendedGames = 2;
         if (!syncFiles) return;
 
-        var folders = ViewModel.AllCards
+        bool globalOn = ViewModel.Settings.QuickSwitchVramAddon;
+        var rsCards = ViewModel.AllCards
             .Where(c => !c.IsHidden && !string.IsNullOrWhiteSpace(c.InstallPath)
                         && !c.UseNormalReShade
                         && c.RsStatus is GameStatus.Installed or GameStatus.UpdateAvailable)
+            .ToList();
+
+        var toEnable = rsCards
+            .Where(c => ViewModel.ResolveVramEvictAddon(c.GameName, c.Source ?? ""))
+            .Select(c => c.InstallPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var toDisable = rsCards
+            .Where(c => !ViewModel.ResolveVramEvictAddon(c.GameName, c.Source ?? ""))
             .Select(c => c.InstallPath)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         _ = Task.Run(() =>
         {
-            var (changed, failed) = VramEvictClient.SyncAddonToFolders(folders, enabled);
+            var (installed, failOn) = VramEvictClient.SyncAddonToFolders(toEnable, enable: true);
+            var (removed, failOff) = VramEvictClient.SyncAddonToFolders(toDisable, enable: false);
             DispatcherQueue?.TryEnqueue(() =>
             {
-                if (enabled)
+                if (globalOn)
                 {
-                    var msg = failed > 0
-                        ? L("VRAM Evict add-on installed in {0} game(s) ({1} skipped — close running games to update).", changed, failed)
-                        : L("VRAM Evict add-on installed in {0} game(s). Up to 3 games can now be suspended.", changed);
+                    var msg = failOn > 0
+                        ? L("Quick Switch add-on installed in {0} game(s) ({1} skipped — close running games to update).", installed, failOn)
+                        : L("Quick Switch enabled for {0} game(s). Up to 2 games can be suspended (3 total).", installed);
                     ShowStatusBarMessage(msg, TimeSpan.FromSeconds(8));
                 }
-                else if (changed > 0)
+                else if (removed > 0)
                 {
-                    ShowStatusBarMessage(L("VRAM Evict add-on removed from {0} game(s). Limit is now 1 suspended game.", changed), TimeSpan.FromSeconds(8));
+                    ShowStatusBarMessage(L("Quick Switch disabled for {0} game(s). Games opted in per-game keep it.", removed), TimeSpan.FromSeconds(8));
                 }
             });
         });
@@ -429,7 +485,7 @@ public sealed partial class MainWindow
     internal async Task<bool> ConfirmSwitchRunningGameBeforeLaunchAsync(GameCardViewModel launchingCard)
     {
         var activeGames = ViewModel.AllCards
-            .Where(c => c.IsRunning && !c.IsSuspended && !ReferenceEquals(c, launchingCard))
+            .Where(c => c.IsRunning && !c.IsSuspended && !ReferenceEquals(c, launchingCard) && CanSuspendCard(c))
             .ToList();
         if (activeGames.Count == 0) return true;
 

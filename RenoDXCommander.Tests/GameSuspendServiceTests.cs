@@ -73,23 +73,21 @@ public class GameSuspendServiceTests : IDisposable
     }
 
     [Fact]
-    public void Suspend_EnforcesSingleSuspendedGameLimit()
+    public void Suspend_EnforcesTwoSuspendedGamesLimit()
     {
         var svc = new GameSuspendService(_stateFile);
-        var entry = new SuspendedGameEntry(
-            "Avowed|Steam",
-            "Avowed",
-            "Steam",
-            DateTime.UtcNow,
-            new List<SuspendedProcessInfo> { new(999998, 639000000000000000L) },
-            new List<long>());
+        var e1 = new SuspendedGameEntry(
+            "Avowed|Steam", "Avowed", "Steam", DateTime.UtcNow,
+            new List<SuspendedProcessInfo> { new(999997, 639000000000000000L) }, new List<long>());
+        var e2 = new SuspendedGameEntry(
+            "Borderlands 4|Steam", "Borderlands 4", "Steam", DateTime.UtcNow,
+            new List<SuspendedProcessInfo> { new(999998, 639000000000000000L) }, new List<long>());
 
-        svc.SaveEntriesForTest(new[] { entry });
+        svc.SaveEntriesForTest(new[] { e1, e2 });
 
-        var res = svc.Suspend("Borderlands 4|Steam", "Borderlands 4", "Steam", new[] { 999999 });
+        var res = svc.Suspend("Vahrin|Steam", "Vahrin", "Steam", new[] { 999999 });
         Assert.False(res.Success);
-        Assert.Contains("Avowed", res.Error ?? "");
-        Assert.Contains("Only 1 game", res.Error ?? "");
+        Assert.Contains("Up to 2 games", res.Error ?? "");
     }
 
     [Fact]

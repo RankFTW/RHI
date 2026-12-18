@@ -174,6 +174,14 @@ public partial class DetailPanelBuilder
             vm.DeployShadersForCard(name);
         }
 
+        // VRAM Evict add-on override → Global
+        if (vm.GetVramEvictAddonOverride(name, store) != null)
+        {
+            vm.SetVramEvictAddonOverride(name, null, store);
+            if (card.RsStatus is GameStatus.Installed or GameStatus.UpdateAvailable)
+                VramEvictClient.SyncSingleFolder(card.InstallPath, !card.UseNormalReShade && vm.ResolveVramEvictAddon(name, store));
+        }
+
         // Addon mode → Global
         if (vm.GetPerGameAddonMode(name, store) != "Global")
         {
