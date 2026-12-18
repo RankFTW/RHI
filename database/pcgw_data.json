@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56340,
-  "generated": "2026-12-18T12:32:11Z",
+  "generated": "2026-12-18T18:29:53Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -11151,7 +11151,10 @@
       "steam_appid": 373670
     },
     "Arkheron": {
-      "steam_appid": 3333850
+      "dx11": true,
+      "steam_appid": 3333850,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Bonfire Studios\\Torch"
     },
     "Arknights": {
       "dx11": true,
@@ -19941,8 +19944,8 @@
     },
     "Black Geyser: Couriers of Darkness": {
       "steam_appid": 1374930,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\GrapeOcean\\BlackGeyser\\data\\",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\GrapeOcean\\BlackGeyser\\data\\"
     },
     "Black Hangman": {
       "steam_appid": 951810
@@ -26807,10 +26810,10 @@
       "engine": "Chrome Engine"
     },
     "Call of Juarez: Gunslinger": {
-      "steam_appid": 204450,
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\techland\\cojgunslinger\\out\\Settings\\",
-      "engine": "Chrome Engine"
+      "steam_appid": 204450,
+      "engine": "Chrome Engine",
+      "config_path": "%LOCALAPPDATA%\\techland\\cojgunslinger\\out\\Settings\\"
     },
     "Call of Juarez: The Cartel": {
       "steam_appid": 33420,
@@ -61875,6 +61878,8 @@
       "engine": "Unity"
     },
     "Firestorm": {
+      "dx9": true,
+      "vulkan": true,
       "engine": "Unreal Engine 3"
     },
     "Firestorm: Thunderhawk 2": {},
@@ -82261,6 +82266,7 @@
       "steam_appid": 932220
     },
     "IMSCARED": {
+      "dx11": true,
       "steam_appid": 429720,
       "engine": "GameMaker"
     },
@@ -87981,8 +87987,8 @@
       "engine": "Carbon Engine"
     },
     "Jurassic Park: Operation Genesis": {
-      "config_path": "<path-to-game>\\col.ini, <path-to-game>\\light.ini, <path-to-game>\\Options.ini",
-      "engine": "TOSHI"
+      "engine": "TOSHI",
+      "config_path": "<path-to-game>\\col.ini, <path-to-game>\\light.ini, <path-to-game>\\Options.ini"
     },
     "Jurassic Park: Survival": {
       "steam_appid": 2208810,
@@ -90300,8 +90306,8 @@
       "config_path": "%USERPROFILE%\\Documents\\KUF2 Heroes\\"
     },
     "Kingdom Under Fire: The Crusaders": {
-      "steam_appid": 1121420,
       "dx9": true,
+      "steam_appid": 1121420,
       "config_path": "%USERPROFILE%\\Documents\\KUF2 Crusader"
     },
     "Kingdom Warrior": {
@@ -100971,8 +100977,8 @@
     "Marathon Recompiled": {
       "dx12": true,
       "vulkan": true,
-      "config_path": "%APPDATA%\\MarathonRecomp\\config.toml",
-      "engine": "SoX"
+      "engine": "SoX",
+      "config_path": "%APPDATA%\\MarathonRecomp\\config.toml"
     },
     "Marauder": {
       "steam_appid": 289600
@@ -125147,8 +125153,8 @@
       "steam_appid": 732400
     },
     "PlateUp!": {
-      "steam_appid": 1599600,
       "dx11": true,
+      "steam_appid": 1599600,
       "engine": "Unity"
     },
     "Plates": {
@@ -126492,10 +126498,10 @@
       "steam_appid": 3534150
     },
     "Postal 4: No Regerts": {
-      "steam_appid": 707030,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Postal4\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 707030,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Postal4\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Postal III": {
       "steam_appid": 10220,
@@ -146698,9 +146704,9 @@
       "engine": "Source"
     },
     "SiN Reloaded": {
-      "steam_appid": 632950,
       "dx11": true,
       "vulkan": true,
+      "steam_appid": 632950,
       "engine": "Kex Engine"
     },
     "SiNKR": {
@@ -166642,10 +166648,10 @@
       "steam_appid": 955290
     },
     "The Blood of Dawnwalker": {
-      "steam_appid": 3751260,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Dawnwalker\\Saved\\Config\\Windows\\*.ini",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3751260,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Dawnwalker\\Saved\\Config\\Windows\\*.ini"
     },
     "The Bloodline": {
       "steam_appid": 1159290,
@@ -167720,10 +167726,10 @@
       "engine": "Visionaire Studio"
     },
     "The Dark Inside Me: Chapter II": {
-      "steam_appid": 1263750,
       "dx11": true,
-      "config_path": "<path-to-game>\\config.ini, %LOCALAPPDATA%\\Blue Arc Studios\\The Dark Inside Me - Chapter 2\\config.ini",
-      "engine": "Visionaire Studio"
+      "steam_appid": 1263750,
+      "engine": "Visionaire Studio",
+      "config_path": "<path-to-game>\\config.ini, %LOCALAPPDATA%\\Blue Arc Studios\\The Dark Inside Me - Chapter 2\\config.ini"
     },
     "The Dark Legions": {
       "steam_appid": 492530
@@ -172833,10 +172839,10 @@
       "engine": "Unreal Engine 4"
     },
     "The Outer Worlds 2": {
-      "steam_appid": 1449110,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%/Arkansas/Saved/Config/Windows/",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 1449110,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%/Arkansas/Saved/Config/Windows/"
     },
     "The Outer Worlds: Spacer's Choice Edition": {
       "steam_appid": 1920490,
@@ -173324,8 +173330,8 @@
     },
     "The Punisher": {},
     "The Punisher (2005)": {
-      "config_path": "<path-to-game>\\profiles\\",
-      "engine": "CTG"
+      "engine": "CTG",
+      "config_path": "<path-to-game>\\profiles\\"
     },
     "The Puppet Master": {
       "steam_appid": 544520
@@ -178818,11 +178824,11 @@
       "config_path": "<path-to-game>\\TokyoXanadu.ini"
     },
     "Tokyo Xtreme Racer": {
-      "steam_appid": 2634950,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\TokyoXtremeRacer\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2634950,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\TokyoXtremeRacer\\Saved\\Config\\Windows\\"
     },
     "ToledoVR": {
       "steam_appid": 557460
@@ -185433,10 +185439,10 @@
       "steam_appid": 341110
     },
     "Unreal": {
-      "steam_appid": 13250,
       "opengl": true,
-      "config_path": "<path-to-game>\\System64\\*.ini",
-      "engine": "Unreal Engine 1"
+      "steam_appid": 13250,
+      "engine": "Unreal Engine 1",
+      "config_path": "<path-to-game>\\System64\\*.ini"
     },
     "Unreal (1991)": {},
     "Unreal Drone Racing": {
