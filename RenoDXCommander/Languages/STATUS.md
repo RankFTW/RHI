@@ -7,7 +7,7 @@ English strings: 5690
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
 | de | Deutsch | 100% (5690 of 5690) | 0 | 148 |
-| fr | Français | 99% (5646 of 5690) | 44 | 12 |
+| fr | Français | 100% (5690 of 5690) | 0 | 0 |
 | mt | Malti | 100% (5690 of 5690) | 0 | 10 |
 | pt-BR | Português (Brasil) | 89% (5091 of 5690) | 599 | 141 |
 | ru | Русский | 99% (5646 of 5690) | 44 | 12 |
