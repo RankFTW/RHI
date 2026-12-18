@@ -5,6 +5,9 @@ on:
     branches: ["main"]
     paths:
       - "website/**"
+      - "docs/DETAILED_GUIDE.md"
+      - "docs/images/**"
+      - "tools/build-guide.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -29,6 +32,9 @@ jobs:
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
+
+      - name: Build Detailed Guide
+        run: python3 tools/build-guide.py
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
