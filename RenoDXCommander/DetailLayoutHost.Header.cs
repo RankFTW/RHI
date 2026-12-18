@@ -273,6 +273,7 @@ internal sealed partial class DetailLayoutHost
             try { await _window.HeaderCreateShortcutAsync(card); }
             catch (Exception ex) { Services.CrashReporter.Log($"[DetailLayoutHost.LaunchMenu] Shortcut failed — {ex.Message}"); }
         };
+        menu.Items.Add(_window.BuildSuspendMenuItem(card));
         menu.Items.Add(_window.BuildSafeModeItem(card));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(exeItem);
@@ -372,6 +373,13 @@ internal sealed partial class DetailLayoutHost
                     _hChips.Children.Add(chip);
                 }
 
+        if (card?.IsSuspended == true)
+        {
+            var suspChip = MakeChip(L("Suspended"), accent: true);
+            ToolTipService.SetToolTip(suspChip, L("This game is suspended (0% CPU/GPU, RAM flushed to pagefile). Click Resume to jump back in."));
+            MakeClickable(suspChip, () => _window.ResumeGameAsync(card).SafeFireAndForget("DetailLayoutHost.ResumeChip"));
+            _hChips.Children.Add(suspChip);
+        }
         RefreshPath(card);
         _hConfig!.Visibility = w.HeaderConfigButton.Visibility;
 
@@ -390,7 +398,7 @@ internal sealed partial class DetailLayoutHost
         Link(w.HeaderUltraPlusButton, "Ultra+", e => w.HeaderUltraPlus(e));
         _hLinks.Visibility = _hLinks.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        _hLaunchText!.Text = card?.IsRunning == true ? L("Running") : L("Launch");
+        _hLaunchText!.Text = card?.IsSuspended == true ? L("Resume") : card?.IsRunning == true ? L("Running") : L("Launch");
 
         // HDR / Resolution: on when the Classic toggle shows its purple "on" colour
         bool hdrOn = TabsTheme.ToneOf(w.HeaderHdrText.Foreground) == TabsTheme.Tone.Purple;

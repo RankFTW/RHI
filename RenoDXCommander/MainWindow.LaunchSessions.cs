@@ -184,7 +184,14 @@ public sealed partial class MainWindow
         {
             foreach (var card in ViewModel.AllCards)
                 if (session.Matches(card.GameName, card.Source))
+                {
                     card.IsRunning = running;
+                    if (!running && card.IsSuspended)
+                    {
+                        card.IsSuspended = false;
+                        _gameSuspendService?.ClearIfExited(Models.GameKey.FromCard(card.GameName, card.Source).ToKey());
+                    }
+                }
         });
     }
 }

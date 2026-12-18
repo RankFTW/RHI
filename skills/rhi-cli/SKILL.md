@@ -87,6 +87,8 @@ RHI.Cli uninstall neural-rendering "<game>"  # remove whichever method is instal
 RHI.Cli launch "<game>"                      # launch through RHI (display mode + args + tracking)
 RHI.Cli launch "<game>" --safe-mode          # without the mods RHI installed; they come back when the game closes
 RHI.Cli game mods-back "<game>"              # end safe mode by hand, e.g. when the game never started
+RHI.Cli game suspend "<game>"                # freeze a running single-player game (0% CPU/GPU, flush RAM to pagefile, hide window)
+RHI.Cli game resume "<game>"                 # unfreeze a suspended game and restore its window
 RHI.Cli check-updates                        # check for updates across the library
 RHI.Cli update "<game>"                      # update all outdated components on one game
 RHI.Cli update --all                         # update all outdated components across the library; "notUpdated" lists what's left and why. Components turned off in Settings (Components to check) are skipped

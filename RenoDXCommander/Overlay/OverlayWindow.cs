@@ -26,11 +26,13 @@ internal sealed partial class OverlayWindow : Window
     private readonly Action _saveSettings;  // after the overlay changes a setting (hidden achievements)
     private readonly Func<string, string?> _screenshotFolder; // RHI's screenshot folder for a game name
     private readonly Func<string, string, string?> _customScreenshotFolder; // the folder the user chose for (game name, store), or null
+    private readonly Action<RenoDXCommander.ViewModels.GameCardViewModel, int>? _onSuspendGame;
     private readonly IntPtr _hwnd;
     private readonly TextBlock _title = new();
     private readonly TextBlock _subtitle = new();
     private readonly TextBlock _clock = new();
     private readonly TextBlock _hint = new();
+    private readonly Button _suspendButton;
     private readonly Button _backButton;
     private readonly DispatcherQueueTimer _timer;
     private ForegroundGame? _game;
@@ -44,7 +46,8 @@ internal sealed partial class OverlayWindow : Window
 
     internal OverlayWindow(Func<string> hotkeyText, Func<RemoteManifest?> manifest,
         Func<RenoDXCommander.ViewModels.SettingsViewModel> settings, Action saveSettings, Func<string, string?> screenshotFolder,
-        Func<string, string, string?> customScreenshotFolder)
+        Func<string, string, string?> customScreenshotFolder,
+        Action<RenoDXCommander.ViewModels.GameCardViewModel, int>? onSuspendGame = null)
     {
         _hotkeyText = hotkeyText;
         _manifest = manifest;
@@ -52,6 +55,7 @@ internal sealed partial class OverlayWindow : Window
         _saveSettings = saveSettings;
         _screenshotFolder = screenshotFolder;
         _customScreenshotFolder = customScreenshotFolder;
+        _onSuspendGame = onSuspendGame;
         Title = "RHI Overlay";
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
 
@@ -66,6 +70,18 @@ internal sealed partial class OverlayWindow : Window
         presenter.IsAlwaysOnTop = true;
         AppWindow.SetPresenter(presenter);
         AppWindow.IsShownInSwitchers = false; // not in Alt+Tab or the taskbar
+
+        _suspendButton = new Button { Content = L("Suspend game") };
+        TabsTheme.Apply(_suspendButton, TabsTheme.IconButton, height: 44, fontSize: 15);
+        ToolTipService.SetToolTip(_suspendButton, L("Freezes the game (0% CPU/GPU), flushes its RAM to your SSD pagefile and returns to RHI."));
+        _suspendButton.Click += (_, _) =>
+        {
+            var g = _game;
+            if (g?.Card == null || _onSuspendGame == null) return;
+            // Close overlay first (which resumes GamePauser if active so suspend count returns to 0)
+            Close(returnToGame: false);
+            _onSuspendGame(g.Card, g.ProcessId);
+        };
 
         _backButton = new Button { Content = L("Back to game") };
         TabsTheme.Apply(_backButton, TabsTheme.BlueButton, height: 44, fontSize: 15);
@@ -132,6 +148,7 @@ internal sealed partial class OverlayWindow : Window
         _clock.Foreground = TabsTheme.B(TabsTheme.TextPrimary);
         _clock.VerticalAlignment = VerticalAlignment.Center;
         right.Children.Add(_clock);
+        right.Children.Add(_suspendButton);
         right.Children.Add(_backButton);
         Grid.SetColumn(right, 1);
         top.Children.Add(right);

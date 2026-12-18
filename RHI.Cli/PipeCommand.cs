@@ -246,6 +246,8 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     "pin" => new(v, "game-pin", rest[1], store),
                     "unpin" => new(v, "game-unpin", rest[1], store),
                     "mods-back" => new(v, "game-mods-back", rest[1], store),
+                    "suspend" => new(v, "game-suspend", rest[1], store),
+                    "resume" => new(v, "game-resume", rest[1], store),
                     "launch-args" => new(v, "game-launch-args", rest[1], store, Value: setValues.LastOrDefault(),
                         Options: flagClear ? new Dictionary<string, string> { ["clear"] = "true" } : null),
                     "remove" => new(v, "game-remove", rest[1], store, Options: options),

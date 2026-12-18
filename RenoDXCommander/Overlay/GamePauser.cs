@@ -70,6 +70,21 @@ internal static class GamePauser
         }
     }
 
+    /// <summary>
+    /// Releases the overlay's hold on <paramref name="pid"/> without resuming it, used when the user
+    /// clicks Suspend game from the overlay so closing the overlay won't immediately thaw the game.
+    /// </summary>
+    internal static void Detach(int pid)
+    {
+        lock (Gate)
+        {
+            if (_handle == IntPtr.Zero || _pid != pid) return;
+            NativeInterop.CloseHandle(_handle);
+            _handle = IntPtr.Zero;
+            CrashReporter.Log($"[GamePauser.Detach] Handed PID {_pid} over to GameSuspendService");
+        }
+    }
+
     /// <summary>Resume on any way RHI goes away (close, crash), so the game never stays frozen.</summary>
     private static void HookExit()
     {

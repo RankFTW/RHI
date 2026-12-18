@@ -110,7 +110,8 @@ public sealed partial class MainWindow
             }
             _overlayWindow ??= new OverlayWindow(RhiOverlayHotkeyText, () => ViewModel.Manifest,
                 () => ViewModel.Settings, ViewModel.SaveSettingsPublic, BuildScreenshotSavePath,
-                (name, store) => ViewModel.GetScreenshotFolder(name, store));
+                (name, store) => ViewModel.GetScreenshotFolder(name, store),
+                SuspendGameFromOverlay);
             _overlayWindow.Open(game);
         }
         catch (Exception ex)

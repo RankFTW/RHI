@@ -57,6 +57,8 @@ public sealed partial class MainWindow
             "game-pin" => RunGamePinForControl(request, pin: true),
             "game-unpin" => RunGamePinForControl(request, pin: false),
             "game-mods-back" => await RunModsBackForControlAsync(request),
+            "game-suspend" => await RunGameSuspendForControlAsync(request, suspend: true),
+            "game-resume" => await RunGameSuspendForControlAsync(request, suspend: false),
             "game-launch-args" => RunGameLaunchArgsForControl(request),
             "game-add" => RunGameAddForControl(request),
             _ => ControlErrors.UnknownCommand(request.Command),
@@ -70,7 +72,7 @@ public sealed partial class MainWindow
         if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
         bool folderFound = await Task.Run(() => ControlCommands.FolderExists(card.InstallPath));
         if (!folderFound) return ControlErrors.FolderMissing(card.GameName, card.InstallPath);
-        if (card.IsRunning)
+        if (card.IsRunning && !card.IsSuspended)
             return ControlReply.Success(new JsonObject { ["game"] = card.GameName, ["launched"] = false, ["alreadyRunning"] = true });
 
         if (request.Options?.ContainsKey("safe-mode") == true)
@@ -111,6 +113,25 @@ public sealed partial class MainWindow
         return failed.Count == 0
             ? ControlReply.Success(new JsonObject { ["game"] = card.GameName, ["safeMode"] = false, ["changed"] = true })
             : ControlErrors.Failed($"These files are still in use: {string.Join(", ", failed)}.", "RHI keeps trying; close whatever uses them.");
+    }
+
+    private async Task<ControlReply> RunGameSuspendForControlAsync(ControlRequest request, bool suspend)
+    {
+        if (ControlCommands.FindGame(ViewModel.AllCards, request, out var card) is { } err) return err;
+        var res = suspend
+            ? await SuspendGameAsync(card, skipPrompt: true)
+            : await ResumeGameAsync(card);
+        if (!res.Success)
+            return ControlErrors.Failed(res.Error ?? (suspend ? "Could not suspend the game." : "Could not resume the game."));
+        long freedMb = Math.Max(0, (res.RamBeforeBytes - res.RamAfterBytes) / (1024 * 1024));
+        return ControlReply.Success(new JsonObject
+        {
+            ["game"] = card.GameName,
+            ["store"] = card.Source,
+            ["suspended"] = suspend,
+            ["processCount"] = res.ProcessCount,
+            ["ramFreedMb"] = freedMb,
+        });
     }
 
     // ── Check updates / Update ────────────────────────────────────────────────

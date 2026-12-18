@@ -185,6 +185,14 @@ public static partial class McpServer
                     ? (new(v, "launch", g4, Str("store"),
                         Options: Bool("safe_mode") ? new Dictionary<string, string> { ["safe-mode"] = "true" } : null), shortT, null)
                     : (null, shortT, "Missing required argument 'game'.");
+            case "rhi_suspend_game":
+                return Str("game") is { Length: > 0 } gs
+                    ? (new(v, "game-suspend", gs, Str("store")), shortT, null)
+                    : (null, shortT, "Missing required argument 'game'.");
+            case "rhi_resume_game":
+                return Str("game") is { Length: > 0 } gr
+                    ? (new(v, "game-resume", gr, Str("store")), shortT, null)
+                    : (null, shortT, "Missing required argument 'game'.");
             case "rhi_check_updates":
                 return (new(v, "check-updates"), longT, null);
             case "rhi_update":
@@ -353,6 +361,12 @@ public static partial class McpServer
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("safe_mode", "boolean", "Launch without mods, to see whether one of them causes a problem", false))),
+        Tool("rhi_suspend_game", "Suspend a running single-player game (freezes processes, flushes RAM to pagefile, hides window).", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false))),
+        Tool("rhi_resume_game", "Resume a suspended game and bring its window back.", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false))),
         Tool("rhi_check_updates", "Check for component and mod updates across the library.", Schema()),
         Tool("rhi_update", "Update all outdated components on one game or across the entire library.", Schema(
             ("game", "string", "Game name (omit when all=true)", false),

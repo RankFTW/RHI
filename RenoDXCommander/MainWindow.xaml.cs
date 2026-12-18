@@ -330,6 +330,8 @@ public sealed partial class MainWindow : Window
         DispatcherQueue?.TryEnqueue(() => StartLibraryAsync().SafeFireAndForget("MainWindow.Init"));
         // Games launched from RHI before it was restarted: keep watching them / revert display changes
         ResumeLaunchSessions();
+        // Thaw any game left frozen by a prior killed/crashed RHI session and hook suspend state updates
+        InitGameSuspend();
         // Old single-file extraction folders in %TEMP%\.net\RHI (background, after startup)
         ExtractionCacheCleaner.RunAsync(LifetimeToken).SafeFireAndForget("MainWindow.ExtractionCacheCleaner");
         // Rebuild custom filter chips when the collection changes
@@ -489,6 +491,7 @@ public sealed partial class MainWindow : Window
         StopStatusBarTimer();
         _crashReporter.Log("[Shutdown] Sequence started");
         RunShutdownStep("control pipe", ControlPipeServer.Stop);
+        RunShutdownStep("suspended games", () => _gameSuspendService?.ResumeAllOnExit());
         RunShutdownStep("dialogs", DialogService.Stop);
         RunShutdownStep("background timers", ViewModel.StopBackgroundWork);
         RunShutdownStep("panel scans", _detailPanelBuilder.StopBackgroundWork);

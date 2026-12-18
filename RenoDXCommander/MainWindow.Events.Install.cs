@@ -727,6 +727,11 @@ public sealed partial class MainWindow
 
     internal async Task LaunchGameAsync(GameCardViewModel card)
     {
+        if (card.IsSuspended)
+        {
+            await ResumeGameAsync(card);
+            return;
+        }
         // Mods still set aside by an earlier safe mode launch come back first
         if (await PutModsBackForLaunchAsync(card) is { } problem)
             ShowStatusBarMessage(problem, TimeSpan.FromSeconds(20));

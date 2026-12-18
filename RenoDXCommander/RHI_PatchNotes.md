@@ -5,6 +5,14 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.1 Beta 1
+
+### New
+- **Suspend & Resume games (Quick Resume style).** Freeze any running single-player game (0% CPU and GPU), flush its RAM to your SSD pagefile and hide its window so you can switch to another game and click **Resume** to jump straight back in. Available from the **Launch** button menu, the game's right-click menu, the **RHI Overlay** (**Suspend game** beside **Back to game**), and `RHI.Cli` (`game suspend` / `game resume` and MCP `rhi_suspend_game` / `rhi_resume_game`). Suspended games are automatically thawed if RHI closes or restarts.
+
+### Changes
+- **Faster Shaders & Addons dialogs.** Opening **Shaders** or **ReShade Addons** from the top bar no longer stalls for several seconds: ReShade Addons opens immediately using the already-loaded list instead of re-downloading `Addons.ini` on every click, and Shader Packs now reads pack cache state in one background pass, scans shader `#include` dependencies without blocking the window, and builds per-file checkboxes only when a pack is expanded.
+
 ## v2.9.7
 
 ### New
@@ -19,7 +27,6 @@
 - **Component buttons on the page.** Tick **Show buttons on page** in the Components slide-out to show the full component cards on the page instead of in the slide-out.
 
 ### Changes
-- **Faster Shaders & Addons dialogs.** Opening **Shaders** or **ReShade Addons** from the top bar no longer stalls for several seconds: ReShade Addons opens immediately using the already-loaded list instead of re-downloading `Addons.ini` on every click, and Shader Packs now reads pack cache state in one background pass, scans shader `#include` dependencies without blocking the window, and builds per-file checkboxes only when a pack is expanded.
 - **Better game and mod detection.** RHI picks the right game executable and Unreal Engine folder more often, no longer lists Steam tools, soundtracks, DLC or optional Xbox packages as games, and matches games to mods more strictly (it now knows "II" and "2" are the same, and tells remakes apart by year), so games aren't linked to the wrong mod. dgVoodoo2 now downloads straight from its GitHub releases.
 - **More thorough DLSS scanning.** RHI now finds DLSS and Streamline files deeper inside Unreal Engine plugin folders, while skipping mod and cache folders so scanning stays quick.
 

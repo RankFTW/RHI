@@ -1,0 +1,541 @@
+// GameSuspendService.cs -- Same-session Suspend & Resume for single-player PC games:
+//   1. Hides visible top-level windows with ShowWindowAsync (never blocking on a frozen message queue).
+//   2. Freezes the game's process tree with ntdll!NtSuspendProcess (0% CPU / GPU compute).
+//   3. Flushes physical RAM pages out to pagefile.sys via psapi!EmptyWorkingSet so the next game gets full RAM.
+//   4. Persists PID + process start-time ticks to suspended_games.json so a crashed/killed RHI thaws them on next start.
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+
+namespace RenoDXCommander.Services;
+
+public sealed class GameSuspendService : IGameSuspendService
+{
+    private const uint PROCESS_SUSPEND_RESUME    = 0x0800;
+    private const uint PROCESS_SET_QUOTA         = 0x0100;
+    private const uint PROCESS_QUERY_INFORMATION = 0x0400;
+    private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+    private const int SW_HIDE     = 0;
+    private const int SW_RESTORE  = 9;
+    private const int SW_SHOW     = 5;
+    private const int SW_MINIMIZE = 6;
+    private const int ERROR_ACCESS_DENIED = 5;
+
+    // Background/overlay/utility apps that must never be suspended even if launched alongside a game
+    internal static readonly HashSet<string> NeverSuspendProcessNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "RHI", "RHI.DropHelper", "RHI.Cli",
+        "LosslessScaling", "RTSS", "RTSSHooksLoader64", "MSIAfterburner",
+        "SpecialK", "SKIF", "obs64", "obs32", "BorderlessGaming",
+        "ZeroHook", "steam", "steamwebhelper", "EpicGamesLauncher",
+        "EADesktop", "EABackgroundService", "upc", "GalaxyClient",
+        "Battle.net", "Launcher", "RockstarService", "SocialClubHelper",
+    };
+
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint desiredAccess, bool inheritHandle, int processId);
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtSuspendProcess(IntPtr processHandle);
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtResumeProcess(IntPtr processHandle);
+
+    [DllImport("psapi.dll", SetLastError = true)]
+    private static extern bool EmptyWorkingSet(IntPtr processHandle);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    // PDH (Performance Data Helper) for per-process Dedicated VRAM (\GPU Process Memory(pid_<id>_*)\Dedicated Usage)
+    private const uint PDH_FMT_LARGE = 0x00000400;
+    private const uint PDH_MORE_DATA = 0x800007D2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PDH_FMT_COUNTERVALUE
+    {
+        public uint CStatus;
+        public long LargeValue;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PDH_FMT_COUNTERVALUE_ITEM
+    {
+        public IntPtr SzName;
+        public PDH_FMT_COUNTERVALUE FmtValue;
+    }
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern uint PdhOpenQueryW(string? dataSource, IntPtr userData, out IntPtr query);
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern uint PdhAddEnglishCounterW(IntPtr query, string fullCounterPath, IntPtr userData, out IntPtr counter);
+
+    [DllImport("pdh.dll")]
+    private static extern uint PdhCollectQueryData(IntPtr query);
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern uint PdhGetFormattedCounterArrayW(
+        IntPtr counter, uint format, ref uint bufferSize, out uint itemCount, IntPtr itemBuffer);
+
+    [DllImport("pdh.dll")]
+    private static extern uint PdhCloseQuery(IntPtr query);
+
+    private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
+
+    private readonly object _gate = new();
+    private readonly Dictionary<string, SuspendedGameEntry> _entries = new(StringComparer.OrdinalIgnoreCase);
+    private readonly string _stateFilePath;
+    private bool _exitHooked;
+
+    public event Action<string, bool>? SuspendedStateChanged;
+
+    public GameSuspendService() : this(RhiPaths.Combine("suspended_games.json")) { }
+
+    internal GameSuspendService(string stateFilePath)
+    {
+        _stateFilePath = stateFilePath;
+    }
+
+    public bool IsSuspended(string gameKey)
+    {
+        if (string.IsNullOrEmpty(gameKey)) return false;
+        lock (_gate) return _entries.ContainsKey(gameKey);
+    }
+
+    public SuspendedGameEntry? GetEntry(string gameKey)
+    {
+        if (string.IsNullOrEmpty(gameKey)) return null;
+        lock (_gate) return _entries.TryGetValue(gameKey, out var e) ? e : null;
+    }
+
+    public IReadOnlyList<SuspendedGameEntry> GetAll()
+    {
+        lock (_gate) return _entries.Values.ToList();
+    }
+
+    internal static bool IsProtectedProcessName(string? processName)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return true;
+        var clean = processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            ? processName[..^4] : processName;
+        return NeverSuspendProcessNames.Contains(clean);
+    }
+
+    internal static bool IsSameProcess(int pid, long expectedStartTicks)
+    {
+        if (pid <= 0 || expectedStartTicks <= 0) return false;
+        try
+        {
+            using var p = Process.GetProcessById(pid);
+            return p.StartTime.ToUniversalTime().Ticks == expectedStartTicks;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
+    }
+
+    public SuspendOpResult Suspend(string gameKey, string gameName, string store, IReadOnlyList<int> pids)
+    {
+        if (string.IsNullOrEmpty(gameKey))
+            return new SuspendOpResult(false, "Missing game key.");
+
+        var candidatePids = pids.Where(p => p > 0).Distinct().ToList();
+        if (candidatePids.Count == 0)
+            return new SuspendOpResult(false, "No running game processes were found.");
+
+        lock (_gate)
+        {
+            if (_entries.ContainsKey(gameKey))
+                return new SuspendOpResult(true, ProcessCount: _entries[gameKey].Processes.Count);
+            HookExitOnce();
+        }
+
+        // Filter out protected helper/overlay/launcher processes
+        var targetProcs = new List<(int Pid, long StartTicks, long WorkingSetBefore)>();
+        foreach (var pid in candidatePids)
+        {
+            try
+            {
+                using var proc = Process.GetProcessById(pid);
+                if (IsProtectedProcessName(proc.ProcessName)) continue;
+                var startTicks = proc.StartTime.ToUniversalTime().Ticks;
+                long ws = 0;
+                try { ws = proc.WorkingSet64; } catch (Exception) { /* best-effort metric */ }
+                targetProcs.Add((pid, startTicks, ws));
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                CrashReporter.Log($"[GameSuspendService.Suspend] Skipping PID {pid} — {ex.Message}");
+            }
+        }
+
+        if (targetProcs.Count == 0)
+            return new SuspendOpResult(false, "No suspendable game processes were found.");
+
+        var pidSet = targetProcs.Select(t => (uint)t.Pid).ToHashSet();
+
+        // 1. Collect and hide visible top-level windows BEFORE freezing so ShowWindowAsync doesn't race a frozen loop
+        var hiddenHwnds = CollectVisibleWindows(pidSet);
+        foreach (var hwnd in hiddenHwnds)
+        {
+            ShowWindowAsync(new IntPtr(hwnd), SW_MINIMIZE);
+            ShowWindowAsync(new IntPtr(hwnd), SW_HIDE);
+        }
+
+        // 2. Suspend each process and flush its working set to pagefile.sys
+        var frozen = new List<SuspendedProcessInfo>();
+        long ramBefore = 0;
+        long ramAfter = 0;
+        long vramBefore = ReadDedicatedVramBytes(targetProcs.Select(t => t.Pid));
+        bool accessDenied = false;
+
+        foreach (var (pid, startTicks, wsBefore) in targetProcs)
+        {
+            ramBefore += wsBefore;
+            var handle = OpenProcess(PROCESS_SUSPEND_RESUME | PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, false, pid);
+            if (handle == IntPtr.Zero)
+            {
+                int err = Marshal.GetLastWin32Error();
+                if (err == ERROR_ACCESS_DENIED) accessDenied = true;
+                // Fallback: try minimal access without quota flush
+                handle = OpenProcess(PROCESS_SUSPEND_RESUME, false, pid);
+                if (handle == IntPtr.Zero)
+                {
+                    CrashReporter.Log($"[GameSuspendService.Suspend] OpenProcess failed for PID {pid} (err={err})");
+                    continue;
+                }
+            }
+
+            try
+            {
+                int status = NtSuspendProcess(handle);
+                if (status != 0)
+                {
+                    CrashReporter.Log($"[GameSuspendService.Suspend] NtSuspendProcess failed for PID {pid} (0x{status:X8})");
+                    continue;
+                }
+
+                // Actively push physical RAM pages out to pagefile.sys on SSD
+                if (!EmptyWorkingSet(handle))
+                {
+                    int err = Marshal.GetLastWin32Error();
+                    CrashReporter.Log($"[GameSuspendService.Suspend] EmptyWorkingSet returned false for PID {pid} (err={err})");
+                }
+
+                frozen.Add(new SuspendedProcessInfo(pid, startTicks));
+            }
+            finally
+            {
+                NativeInterop.CloseHandle(handle);
+            }
+
+            try
+            {
+                using var pAfter = Process.GetProcessById(pid);
+                ramAfter += pAfter.WorkingSet64;
+            }
+            catch (Exception) { /* best-effort metric */ }
+        }
+
+        if (frozen.Count == 0)
+        {
+            // Restore any windows we hid since nothing was actually frozen
+            foreach (var hwnd in hiddenHwnds)
+            {
+                var ptr = new IntPtr(hwnd);
+                if (IsWindow(ptr)) ShowWindowAsync(ptr, SW_SHOW);
+            }
+            return new SuspendOpResult(false, accessDenied
+                ? "Access denied — this game may be running as administrator. Enable Admin Mode in RHI to suspend it."
+                : "Could not suspend the game process.");
+        }
+
+        long vramAfter = ReadDedicatedVramBytes(frozen.Select(f => f.Pid));
+        var entry = new SuspendedGameEntry(gameKey, gameName, store, DateTime.UtcNow, frozen, hiddenHwnds);
+        lock (_gate)
+        {
+            _entries[gameKey] = entry;
+            SaveStateLocked();
+        }
+
+        CrashReporter.Log($"[GameSuspendService.Suspend] Suspended '{gameName}' ({frozen.Count} proc(s), {hiddenHwnds.Count} window(s), RAM {ramBefore / (1024 * 1024)} MB → {ramAfter / (1024 * 1024)} MB, VRAM {vramBefore / (1024 * 1024)} MB → {vramAfter / (1024 * 1024)} MB)");
+        SuspendedStateChanged?.Invoke(gameKey, true);
+        return new SuspendOpResult(true, null, ramBefore, ramAfter, frozen.Count, vramBefore, vramAfter);
+    }
+
+    public SuspendOpResult Resume(string gameKey)
+    {
+        SuspendedGameEntry? entry;
+        lock (_gate)
+        {
+            if (!_entries.TryGetValue(gameKey, out entry))
+                return new SuspendOpResult(false, "Game is not suspended.");
+            _entries.Remove(gameKey);
+            SaveStateLocked();
+        }
+
+        long vramBeforeResume = ReadDedicatedVramBytes(entry.Processes.Select(p => p.Pid));
+        int resumed = ResumeEntryCore(entry, focusWindow: true);
+        CrashReporter.Log($"[GameSuspendService.Resume] Resumed '{entry.GameName}' ({resumed}/{entry.Processes.Count} proc(s), VRAM {vramBeforeResume / (1024 * 1024)} MB)");
+        SuspendedStateChanged?.Invoke(gameKey, false);
+        return resumed > 0
+            ? new SuspendOpResult(true, ProcessCount: resumed, VramBeforeBytes: vramBeforeResume)
+            : new SuspendOpResult(false, "The suspended game process is no longer running.");
+    }
+
+    public void ClearIfExited(string gameKey)
+    {
+        bool removed;
+        lock (_gate)
+        {
+            removed = _entries.Remove(gameKey);
+            if (removed) SaveStateLocked();
+        }
+        if (removed)
+        {
+            CrashReporter.Log($"[GameSuspendService.ClearIfExited] Cleared exited suspended game '{gameKey}'");
+            SuspendedStateChanged?.Invoke(gameKey, false);
+        }
+    }
+
+    public int RecoverOnStartup()
+    {
+        var saved = LoadStateFromDisk();
+        if (saved.Count == 0) return 0;
+
+        int recovered = 0;
+        foreach (var entry in saved)
+        {
+            int n = ResumeEntryCore(entry, focusWindow: false);
+            if (n > 0)
+            {
+                recovered++;
+                CrashReporter.Log($"[GameSuspendService.RecoverOnStartup] Thawed '{entry.GameName}' ({n} proc(s)) left frozen from a prior session");
+            }
+        }
+
+        lock (_gate)
+        {
+            _entries.Clear();
+            DeleteStateFileLocked();
+        }
+        return recovered;
+    }
+
+    public void ResumeAllOnExit()
+    {
+        List<SuspendedGameEntry> snapshot;
+        lock (_gate)
+        {
+            if (_entries.Count == 0) return;
+            snapshot = _entries.Values.ToList();
+            _entries.Clear();
+            DeleteStateFileLocked();
+        }
+
+        foreach (var entry in snapshot)
+        {
+            int n = ResumeEntryCore(entry, focusWindow: false);
+            CrashReporter.Log($"[GameSuspendService.ResumeAllOnExit] Resumed '{entry.GameName}' ({n} proc(s)) on RHI exit");
+        }
+    }
+
+    // ── Internals ─────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Reads total Dedicated GPU Memory (bytes) across all adapters for the given PIDs via Windows PDH.
+    /// Returns 0 if the counter is unavailable.
+    /// </summary>
+    internal static long ReadDedicatedVramBytes(IEnumerable<int> pids)
+    {
+        var pidList = pids.Where(p => p > 0).Distinct().ToList();
+        if (pidList.Count == 0) return 0;
+
+        IntPtr query = IntPtr.Zero;
+        try
+        {
+            if (PdhOpenQueryW(null, IntPtr.Zero, out query) != 0 || query == IntPtr.Zero)
+                return 0;
+
+            var counters = new List<IntPtr>(pidList.Count);
+            foreach (var pid in pidList)
+            {
+                if (PdhAddEnglishCounterW(query, $@"\GPU Process Memory(pid_{pid}_*)\Dedicated Usage", IntPtr.Zero, out var counter) == 0
+                    && counter != IntPtr.Zero)
+                    counters.Add(counter);
+            }
+            if (counters.Count == 0) return 0;
+
+            if (PdhCollectQueryData(query) != 0) return 0;
+
+            long total = 0;
+            foreach (var counter in counters)
+            {
+                uint bufSize = 0;
+                uint status = PdhGetFormattedCounterArrayW(counter, PDH_FMT_LARGE, ref bufSize, out uint count, IntPtr.Zero);
+                if (status != PDH_MORE_DATA || bufSize == 0 || count == 0) continue;
+
+                var buffer = Marshal.AllocHGlobal((int)bufSize);
+                try
+                {
+                    if (PdhGetFormattedCounterArrayW(counter, PDH_FMT_LARGE, ref bufSize, out count, buffer) == 0)
+                    {
+                        int itemSize = Marshal.SizeOf<PDH_FMT_COUNTERVALUE_ITEM>();
+                        for (int i = 0; i < count; i++)
+                        {
+                            var item = Marshal.PtrToStructure<PDH_FMT_COUNTERVALUE_ITEM>(IntPtr.Add(buffer, i * itemSize));
+                            if (item.FmtValue.CStatus == 0 && item.FmtValue.LargeValue > 0)
+                                total += item.FmtValue.LargeValue;
+                        }
+                    }
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(buffer);
+                }
+            }
+            return total;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or AccessViolationException)
+        {
+            CrashReporter.Log($"[GameSuspendService.ReadDedicatedVramBytes] Failed — {ex.Message}");
+            return 0;
+        }
+        finally
+        {
+            if (query != IntPtr.Zero) PdhCloseQuery(query);
+        }
+    }
+
+    private static int ResumeEntryCore(SuspendedGameEntry entry, bool focusWindow)
+    {
+        int resumed = 0;
+        foreach (var proc in entry.Processes)
+        {
+            if (!IsSameProcess(proc.Pid, proc.StartTimeTicks)) continue;
+            var h = OpenProcess(PROCESS_SUSPEND_RESUME, false, proc.Pid);
+            if (h == IntPtr.Zero) continue;
+            try
+            {
+                if (NtResumeProcess(h) == 0) resumed++;
+            }
+            finally
+            {
+                NativeInterop.CloseHandle(h);
+            }
+        }
+
+        IntPtr primary = IntPtr.Zero;
+        foreach (var hwndVal in entry.HiddenHwnds)
+        {
+            var ptr = new IntPtr(hwndVal);
+            if (!IsWindow(ptr)) continue;
+            ShowWindowAsync(ptr, SW_SHOW);
+            ShowWindowAsync(ptr, SW_RESTORE);
+            if (primary == IntPtr.Zero) primary = ptr;
+        }
+
+        if (focusWindow && primary != IntPtr.Zero)
+            SetForegroundWindow(primary);
+
+        return resumed;
+    }
+
+    private static List<long> CollectVisibleWindows(HashSet<uint> pids)
+    {
+        var hwnds = new List<long>();
+        EnumWindows((hWnd, _) =>
+        {
+            if (!IsWindowVisible(hWnd)) return true;
+            GetWindowThreadProcessId(hWnd, out uint wpid);
+            if (pids.Contains(wpid))
+                hwnds.Add(hWnd.ToInt64());
+            return true;
+        }, IntPtr.Zero);
+        return hwnds;
+    }
+
+    private void HookExitOnce()
+    {
+        if (_exitHooked) return;
+        _exitHooked = true;
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => ResumeAllOnExit();
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => ResumeAllOnExit();
+    }
+
+    internal void SaveEntriesForTest(IEnumerable<SuspendedGameEntry> entries)
+    {
+        lock (_gate)
+        {
+            _entries.Clear();
+            foreach (var e in entries) _entries[e.GameKey] = e;
+            SaveStateLocked();
+        }
+    }
+
+    internal List<SuspendedGameEntry> LoadStateFromDisk()
+    {
+        try
+        {
+            if (!File.Exists(_stateFilePath)) return new List<SuspendedGameEntry>();
+            var json = File.ReadAllText(_stateFilePath);
+            return JsonSerializer.Deserialize<List<SuspendedGameEntry>>(json) ?? new List<SuspendedGameEntry>();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            CrashReporter.Log($"[GameSuspendService.LoadStateFromDisk] Failed — {ex.Message}");
+            return new List<SuspendedGameEntry>();
+        }
+    }
+
+    private void SaveStateLocked()
+    {
+        try
+        {
+            if (_entries.Count == 0)
+            {
+                DeleteStateFileLocked();
+                return;
+            }
+            var dir = Path.GetDirectoryName(_stateFilePath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            var json = JsonSerializer.Serialize(_entries.Values.ToList(), JsonOpts);
+            FileHelper.WriteAllTextAtomic(_stateFilePath, json, "GameSuspendService.SaveState");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[GameSuspendService.SaveStateLocked] Failed — {ex.Message}");
+        }
+    }
+
+    private void DeleteStateFileLocked()
+    {
+        try
+        {
+            if (File.Exists(_stateFilePath)) File.Delete(_stateFilePath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[GameSuspendService.DeleteStateFileLocked] Failed — {ex.Message}");
+        }
+    }
+}

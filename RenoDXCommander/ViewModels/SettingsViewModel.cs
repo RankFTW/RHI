@@ -58,6 +58,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _addonWarningDismissed;
     [ObservableProperty] private bool _dxvkWarningDismissed;
     [ObservableProperty] private bool _mfgWarningDismissed;
+    [ObservableProperty] private bool _suspendWarningDismissed;
     [ObservableProperty] private bool _engineBadgeWarningDismissed;
     [ObservableProperty] private bool _umfgReShadeWarningDismissed;
     /// <summary>"Don't show this again" on the HSF install notice (anti-cheat, other frame generation).</summary>
@@ -463,6 +464,8 @@ public partial class SettingsViewModel : ObservableObject
 
         if (s.TryGetValue("AddonWarningDismissed", out var awdVal))
             AddonWarningDismissed = awdVal == "true";
+        if (s.TryGetValue("SuspendWarningDismissed", out var swdVal))
+            SuspendWarningDismissed = swdVal == "true";
 
         if (s.TryGetValue("DxvkWarningDismissed", out var dwdVal))
             DxvkWarningDismissed = dwdVal == "true";
@@ -788,6 +791,7 @@ public partial class SettingsViewModel : ObservableObject
         s["AddonWarningDismissed"] = AddonWarningDismissed ? "true" : "false";
         s["DxvkWarningDismissed"] = DxvkWarningDismissed ? "true" : "false";
         s["MfgWarningDismissed"] = MfgWarningDismissed ? "true" : "false";
+        s["SuspendWarningDismissed"] = SuspendWarningDismissed ? "true" : "false";
         s["EngineBadgeWarningDismissed"] = EngineBadgeWarningDismissed ? "true" : "false";
         s["UmfgReShadeWarningDismissed"] = UmfgReShadeWarningDismissed ? "true" : "false";
         s["HsfNoticeDismissed"] = HsfNoticeDismissed ? "true" : "false";

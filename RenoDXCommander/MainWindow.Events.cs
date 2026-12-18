@@ -805,8 +805,9 @@ public sealed partial class MainWindow
             menu.Items.Add(notesItem);
         }
 
-        // ── Safe mode launch, Create Desktop Shortcut ──
+        // ── Suspend / Safe mode launch, Create Desktop Shortcut ──
         menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(BuildSuspendMenuItem(card));
         menu.Items.Add(BuildSafeModeItem(card));
         var shortcutItem = new MenuFlyoutItem
         {
