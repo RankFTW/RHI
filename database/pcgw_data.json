@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56334,
-  "generated": "2026-12-17T18:28:50Z",
+  "game_count": 56337,
+  "generated": "2026-12-18T00:41:28Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -19420,10 +19420,10 @@
       "engine": "Unreal Engine 2.5"
     },
     "BioShock: Legacy Edition": {
-      "steam_appid": 409710,
       "dx11": true,
-      "config_path": "%APPDATA%\\BioshockHD\\Bioshock\\*.ini",
-      "engine": "Unreal Engine 2.5"
+      "steam_appid": 409710,
+      "engine": "Unreal Engine 2.5",
+      "config_path": "%APPDATA%\\BioshockHD\\Bioshock\\*.ini"
     },
     "Biodigital": {
       "steam_appid": 923460
@@ -31700,8 +31700,8 @@
     },
     "City of Heroes": {
       "steam_appid": 29500,
-      "config_path": "<path-to-game>\\settings\\",
-      "engine": "Cryptic Engine"
+      "engine": "Cryptic Engine",
+      "config_path": "<path-to-game>\\settings\\"
     },
     "City of Jade: Imperial Frontier": {
       "steam_appid": 862650
@@ -33887,11 +33887,11 @@
       "config_path": "<path-to-game>\\ra2.ini, <path-to-game>\\ra2md.ini"
     },
     "Command & Conquer: Red Alert 3": {
-      "steam_appid": 17480,
       "dx9": true,
       "opengl": true,
-      "config_path": "%APPDATA%\\Red Alert 3\\Profiles\\<user-id>\\",
-      "engine": "SAGE 2.0"
+      "steam_appid": 17480,
+      "engine": "SAGE 2.0",
+      "config_path": "%APPDATA%\\Red Alert 3\\Profiles\\<user-id>\\"
     },
     "Command & Conquer: Red Alert 3 - Uprising": {
       "steam_appid": 24800,
@@ -34743,10 +34743,10 @@
       "steam_appid": 964450
     },
     "Control Resonant": {
-      "steam_appid": 3669870,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Remedy\\CONTROLResonant\\renderer.ini",
-      "engine": "Northlight"
+      "steam_appid": 3669870,
+      "engine": "Northlight",
+      "config_path": "%LOCALAPPDATA%\\Remedy\\CONTROLResonant\\renderer.ini"
     },
     "Control Room Alpha": {
       "dx11": true,
@@ -49993,6 +49993,14 @@
     "Drink Pro Tycoon": {
       "steam_appid": 804430
     },
+    "Drink the Ocean": {
+      "dx12": true,
+      "vulkan": true,
+      "opengl": true,
+      "steam_appid": 3498670,
+      "engine": "Godot",
+      "config_path": "<path-to-game>\\saves\\save.dat"
+    },
     "Drinks With Abbey": {
       "steam_appid": 1201870
     },
@@ -50261,8 +50269,8 @@
       "engine": "Unity"
     },
     "Drova: Forsaken Kin": {
-      "steam_appid": 1585180,
       "dx11": true,
+      "steam_appid": 1585180,
       "engine": "Unity"
     },
     "Drowned God: Conspiracy of the Ages": {
@@ -50376,10 +50384,10 @@
       "steam_appid": 1059460
     },
     "Drunken Goddess Reflux": {
-      "steam_appid": 4150720,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\PUKEY_GODDESS_SHOT_TRICK\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 4150720,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\PUKEY_GODDESS_SHOT_TRICK\\Saved\\Config\\Windows\\"
     },
     "Drunken Robot Pornography": {
       "steam_appid": 209060,
@@ -57329,11 +57337,11 @@
       "steam_appid": 904950
     },
     "Exodus (2027)": {
-      "steam_appid": 3230960,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Exodus (Demo)\\Saved\\Config\\Windows,",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3230960,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Exodus (Demo)\\Saved\\Config\\Windows,"
     },
     "Exodus Wars: Fractured Empire": {
       "steam_appid": 297270
@@ -61858,6 +61866,9 @@
       "steam_appid": 1013320,
       "dx11": true,
       "engine": "Unity"
+    },
+    "Firestorm": {
+      "engine": "Unreal Engine 3"
     },
     "Firestorm: Thunderhawk 2": {},
     "Firewall: Man vs. Machine": {},
@@ -68800,6 +68811,11 @@
     "Ghosts and Dragons": {
       "steam_appid": 460730,
       "engine": "Unity"
+    },
+    "Ghosts of Bookland: A Book Adventure": {
+      "dx9": true,
+      "engine": "Lithtech Jupiter",
+      "config_path": "<path-to-game>\\autoexec.cfg, <path-to-game>\\display.cfg, <path-to-game>\\Profiles\\"
     },
     "Ghosts of Miami": {
       "steam_appid": 677300,
@@ -80658,8 +80674,8 @@
       "engine": "Unreal Engine 5"
     },
     "Hrot": {
-      "steam_appid": 824600,
       "opengl": true,
+      "steam_appid": 824600,
       "config_path": "%APPDATA%\\HROT"
     },
     "Hube: Seeker of Achievements": {
@@ -96437,10 +96453,10 @@
       "steam_appid": 1160780
     },
     "Lollipop Chainsaw RePOP": {
-      "steam_appid": 2658450,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\lollipop\\Saved\\Config\\Windows\\*.ini",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2658450,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\lollipop\\Saved\\Config\\Windows\\*.ini"
     },
     "Lolly Joe": {
       "steam_appid": 436060,
@@ -98209,10 +98225,10 @@
       "engine": "Unreal Engine 4"
     },
     "Lumina Veil": {
-      "steam_appid": 2840000,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\EternalTerror\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2840000,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\EternalTerror\\Saved\\Config\\Windows\\"
     },
     "Lumines": {
       "steam_appid": 11900
@@ -105899,10 +105915,10 @@
       "engine": "Unreal Engine 3"
     },
     "Mirror's Edge Catalyst": {
-      "steam_appid": 1233570,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Mirrors Edge Catalyst\\settings\\PROF_SAVE_profile",
-      "engine": "Frostbite 3"
+      "steam_appid": 1233570,
+      "engine": "Frostbite 3",
+      "config_path": "%USERPROFILE%\\Documents\\Mirrors Edge Catalyst\\settings\\PROF_SAVE_profile"
     },
     "MirrorMoon EP": {
       "steam_appid": 231310,
@@ -130140,10 +130156,10 @@
       "engine": "Unity"
     },
     "Quake": {
-      "steam_appid": 2310,
       "opengl": true,
-      "config_path": "<path-to-game>\\id1\\config.cfg, <path-to-game>\\hipnotic\\config.cfg, <path-to-game>\\rogue\\config.cfg",
-      "engine": "Quake engine"
+      "steam_appid": 2310,
+      "engine": "Quake engine",
+      "config_path": "<path-to-game>\\id1\\config.cfg, <path-to-game>\\hipnotic\\config.cfg, <path-to-game>\\rogue\\config.cfg"
     },
     "Quake 4": {
       "steam_appid": 2210,
@@ -134620,8 +134636,8 @@
     "Renegade Racers": {},
     "Renegade X": {
       "dx9": true,
-      "config_path": "<path-to-game>\\Engine\\Config\\*.ini",
-      "engine": "Unreal Engine 3"
+      "engine": "Unreal Engine 3",
+      "config_path": "<path-to-game>\\Engine\\Config\\*.ini"
     },
     "Renegade: Battle for Jacob's Star": {
       "steam_appid": 2702130
@@ -135210,8 +135226,8 @@
       "steam_appid": 674250
     },
     "Resurrection: The Return of the Black Dragon": {
-      "config_path": "<path-to-game>\\Nebula.Ini",
-      "engine": "Nebula Engine"
+      "engine": "Nebula Engine",
+      "config_path": "<path-to-game>\\Nebula.Ini"
     },
     "Resurrector": {
       "steam_appid": 1178380
@@ -147700,8 +147716,8 @@
     },
     "Sitting Ducks": {
       "dx9": true,
-      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Asobo Studio\\Sitting Ducks",
-      "engine": "Zouna"
+      "engine": "Zouna",
+      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Asobo Studio\\Sitting Ducks"
     },
     "Six": {
       "steam_appid": 855920
@@ -166174,12 +166190,12 @@
       "steam_appid": 992990
     },
     "The Ascent": {
-      "steam_appid": 979690,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\TheAscent\\Saved\\Config\\WindowsNoEditor",
+      "steam_appid": 979690,
+      "engine": "Unreal Engine 4",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\CurveDigital.TheAscent_1ezqdnbhnc70m\\LocalCache\\Local\\TheAscent\\Saved\\Config\\WinGDK\\",
-      "engine": "Unreal Engine 4"
+      "config_path": "%LOCALAPPDATA%\\TheAscent\\Saved\\Config\\WindowsNoEditor"
     },
     "The Assembly": {
       "steam_appid": 373650
@@ -179051,8 +179067,8 @@
       "config_path": "<path-to-game>\\config.txt"
     },
     "Tomb Raider IV–VI Remastered": {
-      "steam_appid": 2525380,
       "opengl": true,
+      "steam_appid": 2525380,
       "config_path": "%APPDATA%\\TRX2\\<user-id>\\savegame.dat"
     },
     "Tomb Raider I–III Remastered": {
@@ -183729,8 +183745,8 @@
     },
     "UP": {
       "dx9": true,
-      "config_path": "%APPDATA%\\UP\\config.opt",
-      "engine": "Zouna"
+      "engine": "Zouna",
+      "config_path": "%APPDATA%\\UP\\config.opt"
     },
     "URBO": {
       "steam_appid": 2141770,
@@ -189333,10 +189349,10 @@
       "config_path": "%LOCALAPPDATA%\\Ankama\\Wakfu"
     },
     "WALL-E": {
-      "steam_appid": 331750,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\WALL-E\\",
-      "engine": "Zouna"
+      "steam_appid": 331750,
+      "engine": "Zouna",
+      "config_path": "HKEY_CURRENT_USER\\Software\\WALL-E\\"
     },
     "WAR Pig - Big Bang": {
       "steam_appid": 736610
