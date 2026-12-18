@@ -151,6 +151,87 @@ public partial class ShaderPackService
         return await PackHasExtractedFilesAsync(pack.Id, cachePath).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Returns cache state and excluded files for every pack in one pass (one directory listing + one settings read)
+    /// so opening the shader picker doesn't scan DownloadPaths.Shaders and lock settings ~200 times.
+    /// </summary>
+    public async Task<Dictionary<string, (bool IsCached, HashSet<string> Exclusions)>> GetAllPackCacheStatesAsync()
+    {
+        var result = new Dictionary<string, (bool IsCached, HashSet<string> Exclusions)>(StringComparer.OrdinalIgnoreCase);
+
+        // Single directory listing for all shaders_<id>.* cache archives
+        var cacheByPack = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (Directory.Exists(DownloadPaths.Shaders))
+        {
+            try
+            {
+                foreach (var f in Directory.EnumerateFiles(DownloadPaths.Shaders, "shaders_*"))
+                {
+                    if (f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)) continue;
+                    var name = Path.GetFileNameWithoutExtension(f);
+                    if (name.StartsWith("shaders_", StringComparison.OrdinalIgnoreCase))
+                        cacheByPack.TryAdd(name["shaders_".Length..], f);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[ShaderPackService.GetAllPackCacheStatesAsync] Dir list failed — {ex.Message}");
+            }
+        }
+
+        IReadOnlyDictionary<string, string> settings;
+        await _settingsLock.WaitAsync().ConfigureAwait(false);
+        try { settings = ReadSettings(); }
+        finally { _settingsLock.Release(); }
+
+        foreach (var pack in _packs)
+        {
+            bool cached = false;
+            if (cacheByPack.TryGetValue(pack.Id, out var cachePath) && File.Exists(cachePath))
+            {
+                if (settings.TryGetValue(FileListKey(pack.Id), out var filesJson) && !string.IsNullOrEmpty(filesJson))
+                {
+                    var currentTs = File.GetLastWriteTimeUtc(cachePath).Ticks.ToString();
+                    if (settings.TryGetValue(CacheTimestampKey(pack.Id), out var storedTs) && storedTs == currentTs)
+                    {
+                        cached = true;
+                    }
+                    else
+                    {
+                        try
+                        {
+                            var files = JsonSerializer.Deserialize<List<string>>(filesJson);
+                            cached = files is { Count: > 0 } && File.Exists(Path.Combine(ShadersDir, files[0]));
+                        }
+                        catch (Exception ex)
+                        {
+                            CrashReporter.Log($"[ShaderPackService.GetAllPackCacheStatesAsync] Parse files failed for '{pack.Id}' — {ex.Message}");
+                        }
+                    }
+                }
+            }
+
+            var excl = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (cached && settings.TryGetValue(ExcludedFilesKey(pack.Id), out var exclJson) && !string.IsNullOrEmpty(exclJson))
+            {
+                try
+                {
+                    var list = JsonSerializer.Deserialize<List<string>>(exclJson);
+                    if (list != null)
+                        foreach (var item in list) excl.Add(item);
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[ShaderPackService.GetAllPackCacheStatesAsync] Parse exclusions failed for '{pack.Id}' — {ex.Message}");
+                }
+            }
+
+            result[pack.Id] = (cached, excl);
+        }
+
+        return result;
+    }
+
     // ── Per-pack download + extract ───────────────────────────────────────────────
 
     // Short in-memory cooldown so burst DeployShadersForCardAsync calls during startup don't re-query

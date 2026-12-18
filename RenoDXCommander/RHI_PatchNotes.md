@@ -19,6 +19,7 @@
 - **Component buttons on the page.** Tick **Show buttons on page** in the Components slide-out to show the full component cards on the page instead of in the slide-out.
 
 ### Changes
+- **Faster Shaders & Addons dialogs.** Opening **Shaders** or **ReShade Addons** from the top bar no longer stalls for several seconds: ReShade Addons opens immediately using the already-loaded list instead of re-downloading `Addons.ini` on every click, and Shader Packs now reads pack cache state in one background pass, scans shader `#include` dependencies without blocking the window, and builds per-file checkboxes only when a pack is expanded.
 - **Better game and mod detection.** RHI picks the right game executable and Unreal Engine folder more often, no longer lists Steam tools, soundtracks, DLC or optional Xbox packages as games, and matches games to mods more strictly (it now knows "II" and "2" are the same, and tells remakes apart by year), so games aren't linked to the wrong mod. dgVoodoo2 now downloads straight from its GitHub releases.
 - **More thorough DLSS scanning.** RHI now finds DLSS and Streamline files deeper inside Unreal Engine plugin folders, while skipping mod and cache folders so scanning stays quick.
 

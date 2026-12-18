@@ -1425,11 +1425,16 @@ public sealed partial class MainWindow
                 ViewModel.SaveSettingsPublic();
             }
 
-            // Use the ViewModel's AddonPackService (initialized on startup)
+            // Use the ViewModel's AddonPackService (initialized on startup).
+            // Only fetch Addons.ini synchronously if startup hasn't populated the list yet;
+            // otherwise open immediately with the loaded list so clicking the button feels instant.
             var addonService = _addonPackService;
-            await addonService.EnsureLatestAsync();
-            // Re-apply manifest overrides (EnsureLatestAsync repopulates from Addons.ini)
-            addonService.ApplyManifestOverrides(ViewModel.Manifest);
+            if (addonService.AvailablePacks.Count == 0)
+            {
+                await addonService.EnsureLatestAsync();
+                // Re-apply manifest overrides (EnsureLatestAsync repopulates from Addons.ini)
+                addonService.ApplyManifestOverrides(ViewModel.Manifest);
+            }
             await AddonManagerDialog.ShowAsync(Content.XamlRoot, addonService,
                 ViewModel.Settings.EnabledGlobalAddons,
                 () => { ViewModel.SaveSettingsPublic(); ViewModel.DeployAllAddons(); });
