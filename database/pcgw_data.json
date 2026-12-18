@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56338,
-  "generated": "2026-12-18T06:35:09Z",
+  "game_count": 56340,
+  "generated": "2026-12-18T12:32:11Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -6578,8 +6578,8 @@
     },
     "Alan Wake II": {
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Remedy\\AlanWake2\\renderer.ini",
-      "engine": "Northlight"
+      "engine": "Northlight",
+      "config_path": "%LOCALAPPDATA%\\Remedy\\AlanWake2\\renderer.ini"
     },
     "Alan Wake Remastered": {
       "dx12": true,
@@ -6950,10 +6950,10 @@
       "steam_appid": 523160
     },
     "Alice: Madness Returns": {
-      "steam_appid": 19680,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Alice Madness Returns\\AliceGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 19680,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Alice Madness Returns\\AliceGame\\Config\\"
     },
     "Alicemare": {
       "steam_appid": 524850,
@@ -27793,8 +27793,8 @@
     },
     "Carmageddon II: Carpocalypse Now": {
       "steam_appid": 282030,
-      "config_path": "<path-to-game>\\data",
-      "engine": "Blazing Renderer"
+      "engine": "Blazing Renderer",
+      "config_path": "<path-to-game>\\data"
     },
     "Carmageddon TDR 2000": {
       "steam_appid": 331650,
@@ -33249,11 +33249,11 @@
       "engine": "Neon"
     },
     "Colin McRae: DiRT 2": {
-      "steam_appid": 12840,
       "dx9": true,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\DiRT2\\hardwaresettings\\hardware_settings_config.xml",
-      "engine": "EGO"
+      "steam_appid": 12840,
+      "engine": "EGO",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\DiRT2\\hardwaresettings\\hardware_settings_config.xml"
     },
     "Collapse": {
       "steam_appid": 289620,
@@ -37380,8 +37380,8 @@
     },
     "Crusader Kings II": {
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Paradox Interactive\\Crusader Kings II\\",
-      "engine": "Clausewitz"
+      "engine": "Clausewitz",
+      "config_path": "%USERPROFILE%\\Documents\\Paradox Interactive\\Crusader Kings II\\"
     },
     "Crusader Kings III": {
       "steam_appid": 1158310,
@@ -46134,6 +46134,7 @@
       "steam_appid": 851940
     },
     "Dirt Town": {
+      "dx12": true,
       "steam_appid": 5275590
     },
     "Dirt Track Racing": {},
@@ -48687,6 +48688,12 @@
       "steam_appid": 1016630,
       "engine": "ChoiceScript"
     },
+    "Draggable": {
+      "dx11": true,
+      "steam_appid": 5786220,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\nomorevalid_cherrybyte\\DRAGGABLE\\, %USERPROFILE%\\AppData\\LocalLow\\nomorevalid_cherrybyte\\DRAGGABLE\\Draggable\\progress.json"
+    },
     "Draggo": {
       "config_path": "<path-to-game>\\Game.ini, <path-to-game>\\Gamma.ini, HKEY_LOCAL_MACHINE\\SOFTWARE\\Detalion\\Draggo\\Version 1.00",
       "engine": "Gamestudio"
@@ -49138,10 +49145,10 @@
       "steam_appid": 2350520
     },
     "DragonSword: Awakening": {
-      "steam_appid": 4570720,
       "dx12": true,
-      "config_path": "<path-to-game>/DS/Saved/SaveGames/, <path-to-game>/DS/Saved/Config/WindowsClient/",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 4570720,
+      "engine": "Unreal Engine 5",
+      "config_path": "<path-to-game>/DS/Saved/SaveGames/, <path-to-game>/DS/Saved/Config/WindowsClient/"
     },
     "DragonWingsVR": {
       "steam_appid": 563680
@@ -51551,8 +51558,8 @@
       "steam_appid": 857850
     },
     "Dwarf Fortress": {
-      "steam_appid": 975370,
       "opengl": true,
+      "steam_appid": 975370,
       "config_path": "<path-to-game>\\data\\init\\"
     },
     "Dwarf Swordsman": {
@@ -64308,10 +64315,10 @@
       "engine": "ForzaTech"
     },
     "Forza Horizon 6": {
-      "steam_appid": 2483190,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\ForzaHorizon6\\LocalStorage_Shared\\",
-      "engine": "ForzaTech"
+      "steam_appid": 2483190,
+      "engine": "ForzaTech",
+      "config_path": "%LOCALAPPDATA%\\ForzaHorizon6\\LocalStorage_Shared\\"
     },
     "Forza Motorsport": {
       "steam_appid": 2440510,
@@ -71181,10 +71188,10 @@
       "engine": "RenderWare"
     },
     "Grand Theft Auto III – The Definitive Edition": {
-      "steam_appid": 1546970,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA III Definitive Edition\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1546970,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA III Definitive Edition\\Config\\WindowsNoEditor\\"
     },
     "Grand Theft Auto IV": {
       "steam_appid": 12210,
@@ -71231,10 +71238,10 @@
       "engine": "RenderWare"
     },
     "Grand Theft Auto: San Andreas – The Definitive Edition": {
-      "steam_appid": 1547000,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA San Andreas Definitive Edition\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1547000,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA San Andreas Definitive Edition\\Config\\WindowsNoEditor\\"
     },
     "Grand Theft Auto: The Trilogy – The Definitive Edition": {
       "steam_appid": 817628,
@@ -71253,10 +71260,10 @@
       "engine": "RenderWare"
     },
     "Grand Theft Auto: Vice City – The Definitive Edition": {
-      "steam_appid": 1546990,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA Vice City Definitive Edition\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1546990,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\GTA Vice City Definitive Edition\\Config\\WindowsNoEditor\\"
     },
     "Grand Theft Auto: iFruit": {},
     "Grand Touring": {},
@@ -114098,8 +114105,9 @@
       "engine": "Chrome Engine"
     },
     "Nikita: The Mystery of the Hidden Treasure": {
-      "config_path": "<path-to-game>\\Data\\*.scr",
-      "engine": "Chrome Engine"
+      "dx9": true,
+      "engine": "Chrome Engine",
+      "config_path": "<path-to-game>\\Data\\*.scr"
     },
     "Niko: Through the Dream": {
       "steam_appid": 296550
@@ -115632,6 +115640,12 @@
     },
     "Nuts!: The Battle of the Bulge": {
       "steam_appid": 431680
+    },
+    "Nuvereth": {
+      "dx11": true,
+      "steam_appid": 5829510,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\nomorevalid\\Nuvereth\\"
     },
     "Nux": {
       "steam_appid": 307350
