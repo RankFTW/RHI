@@ -103,7 +103,6 @@ public sealed class GameSuspendService : IGameSuspendService
     private readonly object _gate = new();
     private readonly Dictionary<string, SuspendedGameEntry> _entries = new(StringComparer.OrdinalIgnoreCase);
     private readonly string _stateFilePath;
-    private bool _exitHooked;
 
     public event Action<string, bool>? SuspendedStateChanged;
 
@@ -129,6 +128,56 @@ public sealed class GameSuspendService : IGameSuspendService
     public IReadOnlyList<SuspendedGameEntry> GetAll()
     {
         lock (_gate) return _entries.Values.ToList();
+    }
+
+    public long GetTotalParkedVramBytes()
+    {
+        lock (_gate) return _entries.Values.Sum(e => Math.Max(0, e.VramBytes));
+    }
+
+    private static long _cachedGpuTotalVram = -1;
+
+    /// <summary>
+    /// Reads the largest GPU's dedicated VRAM (bytes) from the Windows display adapter registry
+    /// (HardwareInformation.qwMemorySize — 64-bit, unlike WMI's 32-bit AdapterRAM which caps at 4 GB).
+    /// </summary>
+    public long GetGpuTotalVramBytes()
+    {
+        if (_cachedGpuTotalVram >= 0) return _cachedGpuTotalVram;
+        long max = 0;
+        try
+        {
+            using var classKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+                @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+            if (classKey != null)
+            {
+                foreach (var subName in classKey.GetSubKeyNames())
+                {
+                    if (subName.Length != 4 || !subName.All(char.IsDigit)) continue;
+                    try
+                    {
+                        using var sub = classKey.OpenSubKey(subName);
+                        var val = sub?.GetValue("HardwareInformation.qwMemorySize");
+                        long bytes = val switch
+                        {
+                            long l => l,
+                            ulong ul => (long)ul,
+                            int i => (uint)i,
+                            byte[] b when b.Length >= 8 => BitConverter.ToInt64(b, 0),
+                            _ => 0,
+                        };
+                        if (bytes > max) max = bytes;
+                    }
+                    catch (Exception) { /* inaccessible adapter subkey */ }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[GameSuspendService.GetGpuTotalVramBytes] Failed — {ex.Message}");
+        }
+        _cachedGpuTotalVram = max;
+        return max;
     }
 
     internal static bool IsProtectedProcessName(string? processName)
@@ -166,7 +215,6 @@ public sealed class GameSuspendService : IGameSuspendService
         {
             if (_entries.ContainsKey(gameKey))
                 return new SuspendOpResult(true, ProcessCount: _entries[gameKey].Processes.Count);
-            HookExitOnce();
         }
 
         // Filter out protected helper/overlay/launcher processes
@@ -193,12 +241,27 @@ public sealed class GameSuspendService : IGameSuspendService
 
         var pidSet = targetProcs.Select(t => (uint)t.Pid).ToHashSet();
 
-        // 1. Collect and hide visible top-level windows BEFORE freezing so ShowWindowAsync doesn't race a frozen loop
+        // 1. Collect and hide visible top-level windows BEFORE freezing, then wait briefly (up to 250 ms)
+        // for Windows / the game's message loop to actually hide them before NtSuspendProcess freezes
+        // its threads (otherwise old fullscreen/DX11 games like Gothic II stay stuck visible on screen).
         var hiddenHwnds = CollectVisibleWindows(pidSet);
         foreach (var hwnd in hiddenHwnds)
-        {
-            ShowWindowAsync(new IntPtr(hwnd), SW_MINIMIZE);
             ShowWindowAsync(new IntPtr(hwnd), SW_HIDE);
+
+        if (hiddenHwnds.Count > 0)
+        {
+            var deadline = Environment.TickCount64 + 250;
+            while (Environment.TickCount64 < deadline)
+            {
+                bool anyVisible = false;
+                foreach (var hwnd in hiddenHwnds)
+                {
+                    var ptr = new IntPtr(hwnd);
+                    if (IsWindow(ptr) && IsWindowVisible(ptr)) { anyVisible = true; break; }
+                }
+                if (!anyVisible) break;
+                Thread.Sleep(15);
+            }
         }
 
         // 2. Suspend each process and flush its working set to pagefile.sys
@@ -270,7 +333,7 @@ public sealed class GameSuspendService : IGameSuspendService
         }
 
         long vramAfter = ReadDedicatedVramBytes(frozen.Select(f => f.Pid));
-        var entry = new SuspendedGameEntry(gameKey, gameName, store, DateTime.UtcNow, frozen, hiddenHwnds);
+        var entry = new SuspendedGameEntry(gameKey, gameName, store, DateTime.UtcNow, frozen, hiddenHwnds, vramAfter);
         lock (_gate)
         {
             _entries[gameKey] = entry;
@@ -317,28 +380,34 @@ public sealed class GameSuspendService : IGameSuspendService
         }
     }
 
-    public int RecoverOnStartup()
+    public int RestoreOnStartup()
     {
         var saved = LoadStateFromDisk();
         if (saved.Count == 0) return 0;
 
-        int recovered = 0;
+        var alive = new List<SuspendedGameEntry>();
         foreach (var entry in saved)
         {
-            int n = ResumeEntryCore(entry, focusWindow: false);
-            if (n > 0)
-            {
-                recovered++;
-                CrashReporter.Log($"[GameSuspendService.RecoverOnStartup] Thawed '{entry.GameName}' ({n} proc(s)) left frozen from a prior session");
-            }
+            var liveProcs = entry.Processes.Where(p => IsSameProcess(p.Pid, p.StartTimeTicks)).ToList();
+            if (liveProcs.Count == 0) continue;
+
+            long vram = ReadDedicatedVramBytes(liveProcs.Select(p => p.Pid));
+            var updated = entry with { Processes = liveProcs, VramBytes = vram > 0 ? vram : entry.VramBytes };
+            alive.Add(updated);
+            CrashReporter.Log($"[GameSuspendService.RestoreOnStartup] Restored suspended '{updated.GameName}' ({liveProcs.Count} proc(s), VRAM {updated.VramBytes / (1024 * 1024)} MB)");
         }
 
         lock (_gate)
         {
             _entries.Clear();
-            DeleteStateFileLocked();
+            foreach (var e in alive) _entries[e.GameKey] = e;
+            SaveStateLocked();
         }
-        return recovered;
+
+        foreach (var e in alive)
+            SuspendedStateChanged?.Invoke(e.GameKey, true);
+
+        return alive.Count;
     }
 
     public void ResumeAllOnExit()
@@ -352,10 +421,14 @@ public sealed class GameSuspendService : IGameSuspendService
             DeleteStateFileLocked();
         }
 
-        foreach (var entry in snapshot)
+        for (int i = 0; i < snapshot.Count; i++)
         {
+            var entry = snapshot[i];
             int n = ResumeEntryCore(entry, focusWindow: false);
             CrashReporter.Log($"[GameSuspendService.ResumeAllOnExit] Resumed '{entry.GameName}' ({n} proc(s)) on RHI exit");
+            // Stagger multiple resumes so several heavy DX12 games don't slam the GPU simultaneously
+            if (i + 1 < snapshot.Count && n > 0)
+                Thread.Sleep(1500);
         }
     }
 
@@ -474,12 +547,19 @@ public sealed class GameSuspendService : IGameSuspendService
         return hwnds;
     }
 
-    private void HookExitOnce()
+    /// <summary>Brings the first visible top-level window of any PID in <paramref name="pids"/> to the foreground.</summary>
+    internal static bool FocusProcessWindow(IEnumerable<int> pids)
     {
-        if (_exitHooked) return;
-        _exitHooked = true;
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => ResumeAllOnExit();
-        AppDomain.CurrentDomain.UnhandledException += (_, _) => ResumeAllOnExit();
+        var pidSet = pids.Where(p => p > 0).Select(p => (uint)p).ToHashSet();
+        if (pidSet.Count == 0) return false;
+        var hwnds = CollectVisibleWindows(pidSet);
+        if (hwnds.Count == 0) return false;
+        var ptr = new IntPtr(hwnds[0]);
+        if (!IsWindow(ptr)) return false;
+        ShowWindowAsync(ptr, SW_SHOW);
+        ShowWindowAsync(ptr, SW_RESTORE);
+        SetForegroundWindow(ptr);
+        return true;
     }
 
     internal void SaveEntriesForTest(IEnumerable<SuspendedGameEntry> entries)

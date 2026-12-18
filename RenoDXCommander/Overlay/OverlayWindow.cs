@@ -27,6 +27,9 @@ internal sealed partial class OverlayWindow : Window
     private readonly Func<string, string?> _screenshotFolder; // RHI's screenshot folder for a game name
     private readonly Func<string, string, string?> _customScreenshotFolder; // the folder the user chose for (game name, store), or null
     private readonly Action<RenoDXCommander.ViewModels.GameCardViewModel, int>? _onSuspendGame;
+    private readonly Func<IReadOnlyList<SuspendedGameEntry>>? _getSuspendedGames;
+    private readonly Func<long>? _getGpuTotalVramBytes;
+    private readonly Action<RenoDXCommander.ViewModels.GameCardViewModel, int, string>? _onSwitchToSuspendedGame;
     private readonly IntPtr _hwnd;
     private readonly TextBlock _title = new();
     private readonly TextBlock _subtitle = new();
@@ -47,7 +50,10 @@ internal sealed partial class OverlayWindow : Window
     internal OverlayWindow(Func<string> hotkeyText, Func<RemoteManifest?> manifest,
         Func<RenoDXCommander.ViewModels.SettingsViewModel> settings, Action saveSettings, Func<string, string?> screenshotFolder,
         Func<string, string, string?> customScreenshotFolder,
-        Action<RenoDXCommander.ViewModels.GameCardViewModel, int>? onSuspendGame = null)
+        Action<RenoDXCommander.ViewModels.GameCardViewModel, int>? onSuspendGame = null,
+        Func<IReadOnlyList<SuspendedGameEntry>>? getSuspendedGames = null,
+        Func<long>? getGpuTotalVramBytes = null,
+        Action<RenoDXCommander.ViewModels.GameCardViewModel, int, string>? onSwitchToSuspendedGame = null)
     {
         _hotkeyText = hotkeyText;
         _manifest = manifest;
@@ -56,6 +62,9 @@ internal sealed partial class OverlayWindow : Window
         _screenshotFolder = screenshotFolder;
         _customScreenshotFolder = customScreenshotFolder;
         _onSuspendGame = onSuspendGame;
+        _getSuspendedGames = getSuspendedGames;
+        _getGpuTotalVramBytes = getGpuTotalVramBytes;
+        _onSwitchToSuspendedGame = onSwitchToSuspendedGame;
         Title = "RHI Overlay";
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
 

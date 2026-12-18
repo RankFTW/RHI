@@ -732,6 +732,10 @@ public sealed partial class MainWindow
             await ResumeGameAsync(card);
             return;
         }
+        if (card.IsRunning && await FocusRunningGameAsync(card))
+            return;
+        if (!await ConfirmSwitchRunningGameBeforeLaunchAsync(card))
+            return;
         // Mods still set aside by an earlier safe mode launch come back first
         if (await PutModsBackForLaunchAsync(card) is { } problem)
             ShowStatusBarMessage(problem, TimeSpan.FromSeconds(20));

@@ -8,7 +8,9 @@
 ## v2.9.7.1 Beta 1
 
 ### New
-- **Suspend & Resume games (Quick Resume style).** Freeze any running single-player game (0% CPU and GPU), flush its RAM to your SSD pagefile and hide its window so you can switch to another game and click **Resume** to jump straight back in. Available from the **Launch** button menu, the game's right-click menu, the **RHI Overlay** (**Suspend game** beside **Back to game**), and `RHI.Cli` (`game suspend` / `game resume` and MCP `rhi_suspend_game` / `rhi_resume_game`). Suspended games are automatically thawed if RHI closes or restarts.
+- **Suspend & Resume games (Quick Resume style).** Freeze any running single-player game (0% CPU and GPU), flush its RAM to your SSD pagefile and hide its window so you can switch to another game and click **Resume** to jump straight back in.
+  - Available from the **Launch** button menu, the game's right-click menu, the **RHI Overlay** (**Suspend game** beside **Back to game**, plus a **Quick switch** card to swap straight to another parked game in one click), and `RHI.Cli` (`game suspend` / `game resume` and MCP `rhi_suspend_game` / `rhi_resume_game`).
+  - Parked games show an amber **Suspended** badge on Spotlight covers and their parked VRAM usage (with total VRAM budget readout); launching another game while one is running offers to suspend the first game automatically; resuming re-applies that game's HDR and resolution settings; and suspended games stay safely parked across RHI restarts/updates and re-attach automatically when RHI opens again.
 
 ### Changes
 - **Faster Shaders & Addons dialogs.** Opening **Shaders** or **ReShade Addons** from the top bar no longer stalls for several seconds: ReShade Addons opens immediately using the already-loaded list instead of re-downloading `Addons.ini` on every click, and Shader Packs now reads pack cache state in one background pass, scans shader `#include` dependencies without blocking the window, and builds per-file checkboxes only when a pack is expanded.

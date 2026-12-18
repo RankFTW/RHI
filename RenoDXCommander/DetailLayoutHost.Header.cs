@@ -375,7 +375,10 @@ internal sealed partial class DetailLayoutHost
 
         if (card?.IsSuspended == true)
         {
-            var suspChip = MakeChip(L("Suspended"), accent: true);
+            var suspLabel = card.SuspendedVramBytes > 0
+                ? L("Suspended · {0:0.0} GB VRAM", card.SuspendedVramBytes / (1024.0 * 1024.0 * 1024.0))
+                : L("Suspended");
+            var suspChip = MakeChip(suspLabel, accent: true);
             ToolTipService.SetToolTip(suspChip, L("This game is suspended (0% CPU/GPU, RAM flushed to pagefile). Click Resume to jump back in."));
             MakeClickable(suspChip, () => _window.ResumeGameAsync(card).SafeFireAndForget("DetailLayoutHost.ResumeChip"));
             _hChips.Children.Add(suspChip);

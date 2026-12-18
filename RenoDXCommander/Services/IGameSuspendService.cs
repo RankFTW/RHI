@@ -9,7 +9,8 @@ public sealed record SuspendedGameEntry(
     string Store,
     DateTime SuspendedUtc,
     List<SuspendedProcessInfo> Processes,
-    List<long> HiddenHwnds);
+    List<long> HiddenHwnds,
+    long VramBytes = 0);
 
 public sealed record SuspendOpResult(
     bool Success,
@@ -30,6 +31,12 @@ public interface IGameSuspendService
 
     IReadOnlyList<SuspendedGameEntry> GetAll();
 
+    /// <summary>Total dedicated VRAM (bytes) currently held by all suspended games.</summary>
+    long GetTotalParkedVramBytes();
+
+    /// <summary>Total dedicated VRAM (bytes) of the primary GPU, or 0 if unknown.</summary>
+    long GetGpuTotalVramBytes();
+
     /// <summary>
     /// Freezes the given process IDs (NtSuspendProcess), flushes their working set to the SSD pagefile
     /// (EmptyWorkingSet), and hides their visible top-level windows (ShowWindowAsync).
@@ -44,9 +51,12 @@ public interface IGameSuspendService
     /// <summary>Called when a game exits (e.g. killed in Task Manager) so stale suspended state is dropped.</summary>
     void ClearIfExited(string gameKey);
 
-    /// <summary>Startup crash recovery: thaws any PIDs left frozen by a prior killed/crashed RHI session.</summary>
-    int RecoverOnStartup();
+    /// <summary>
+    /// Startup restore: re-attaches to any still-running suspended games from suspended_games.json
+    /// without thawing them, and drops entries whose processes have already exited.
+    /// </summary>
+    int RestoreOnStartup();
 
-    /// <summary>Clean shutdown: resumes all currently suspended games so nothing stays frozen after RHI exits.</summary>
+    /// <summary>Explicitly resumes all currently suspended games (staggered) when the user chooses "Resume &amp; close".</summary>
     void ResumeAllOnExit();
 }

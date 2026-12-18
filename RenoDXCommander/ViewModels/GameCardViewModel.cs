@@ -25,6 +25,7 @@ public partial class GameCardViewModel : ObservableObject
     [ObservableProperty] private bool _isFavourite = false;
     [ObservableProperty] private bool _isRunning = false;
     [ObservableProperty] private bool _isSuspended = false;
+    [ObservableProperty] private long _suspendedVramBytes = 0;
 
     [ObservableProperty] private bool _isExternalOnly;
     [ObservableProperty] private bool _isRtxHdrEnabled;

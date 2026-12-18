@@ -111,7 +111,10 @@ public sealed partial class MainWindow
             _overlayWindow ??= new OverlayWindow(RhiOverlayHotkeyText, () => ViewModel.Manifest,
                 () => ViewModel.Settings, ViewModel.SaveSettingsPublic, BuildScreenshotSavePath,
                 (name, store) => ViewModel.GetScreenshotFolder(name, store),
-                SuspendGameFromOverlay);
+                SuspendGameFromOverlay,
+                () => GameSuspend.GetAll(),
+                () => GameSuspend.GetGpuTotalVramBytes(),
+                SwitchToSuspendedGameFromOverlay);
             _overlayWindow.Open(game);
         }
         catch (Exception ex)

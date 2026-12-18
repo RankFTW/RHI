@@ -48,26 +48,42 @@ public sealed partial class MainWindow
         internal required TextBlock Fallback;
         internal required TextBlock Name;
         internal required Border Badge;
+        internal required Border SuspendedBadge;
         internal GameCardViewModel? Card;
         internal System.ComponentModel.PropertyChangedEventHandler? Watch;
     }
 
     // An available update: purple "Update" label on the cover and a purple outline (Tabs uses purple for updates too)
     private const string UpdateOutline = "#8F74E6";
+    private const string SuspendedOutline = "#F0C35A";
 
     private string CoverOutline(ShelfTile t) =>
         t.Card != null && ReferenceEquals(t.Card, ViewModel.SelectedGame) ? TabsTheme.Accent
+        : t.Card?.IsSuspended == true ? SuspendedOutline
         : t.Card?.UpdateBadgeVisibility == Visibility.Visible ? UpdateOutline
         : TabsTheme.CardBorder;
 
-    /// <summary>Shows the tile's update state; follows the card, so it changes after an update check or an install.</summary>
+    /// <summary>Shows the tile's update & suspended state; follows the card, so it changes after an update check, install or suspend.</summary>
     private void ApplyTileState(ShelfTile t)
     {
         bool update = t.Card?.UpdateBadgeVisibility == Visibility.Visible;
+        bool suspended = t.Card?.IsSuspended == true;
         t.Badge.Visibility = update ? Visibility.Visible : Visibility.Collapsed;
+        t.SuspendedBadge.Visibility = suspended ? Visibility.Visible : Visibility.Collapsed;
         t.Cover.BorderBrush = TabsTheme.B(CoverOutline(t));
-        ToolTipService.SetToolTip(t.Root, t.Card == null ? null
-            : update ? $"{t.Card.GameName}: update available" : t.Card.GameName);
+        string? tip = null;
+        if (t.Card != null)
+        {
+            if (suspended && t.Card.SuspendedVramBytes > 0)
+                tip = L("{0}: suspended ({1:0.0} GB VRAM)", t.Card.GameName, t.Card.SuspendedVramBytes / (1024.0 * 1024.0 * 1024.0));
+            else if (suspended)
+                tip = L("{0}: suspended", t.Card.GameName);
+            else if (update)
+                tip = $"{t.Card.GameName}: update available";
+            else
+                tip = t.Card.GameName;
+        }
+        ToolTipService.SetToolTip(t.Root, tip);
     }
 
     private void WatchCard(ShelfTile t, GameCardViewModel? card)
@@ -78,7 +94,10 @@ public sealed partial class MainWindow
         if (card == null) return;
         t.Watch = (s, e) =>
         {
-            if (e.PropertyName is not (null or "" or nameof(GameCardViewModel.UpdateBadgeVisibility))) return;
+            if (e.PropertyName is not (null or ""
+                or nameof(GameCardViewModel.UpdateBadgeVisibility)
+                or nameof(GameCardViewModel.IsSuspended)
+                or nameof(GameCardViewModel.SuspendedVramBytes))) return;
             DispatcherQueue.TryEnqueue(() =>
             {
                 try { if (ReferenceEquals(t.Card, card)) ApplyTileState(t); }
@@ -508,10 +527,30 @@ public sealed partial class MainWindow
                 Foreground = TabsTheme.B("#E4D8FF"),
             },
         };
+        var suspendedBadge = new Border
+        {
+            Margin = new Thickness(7),
+            Padding = new Thickness(8, 2, 8, 3),
+            CornerRadius = new CornerRadius(6),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Background = TabsTheme.B("#F02A2110"),
+            BorderBrush = TabsTheme.B(SuspendedOutline),
+            BorderThickness = new Thickness(1),
+            Visibility = Visibility.Collapsed,
+            Child = new TextBlock
+            {
+                Text = L("Suspended"),
+                FontSize = 11,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = TabsTheme.B(SuspendedOutline),
+            },
+        };
         var art = new Grid();
         art.Children.Add(fallback);
         art.Children.Add(imageHost);
         art.Children.Add(badge);
+        art.Children.Add(suspendedBadge);
         var cover = new Border
         {
             Height = CoverHeight,
@@ -536,7 +575,7 @@ public sealed partial class MainWindow
         root.Child = stack;
         root.RightTapped += GameRow_RightTapped;
         root.PointerEntered += (s, e) => { if (!ReferenceEquals(root.Tag, ViewModel.SelectedGame)) cover.BorderBrush = TabsTheme.B("#3A4A66"); };
-        var tile = new ShelfTile { Root = root, Cover = cover, Image = image, Fallback = fallback, Name = name, Badge = badge };
+        var tile = new ShelfTile { Root = root, Cover = cover, Image = image, Fallback = fallback, Name = name, Badge = badge, SuspendedBadge = suspendedBadge };
         root.PointerExited += (s, e) => cover.BorderBrush = TabsTheme.B(CoverOutline(tile));
         TabsTheme.UseHandCursor(root);
         return tile;

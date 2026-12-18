@@ -480,6 +480,12 @@ public sealed partial class MainWindow : Window
             this.AppWindow.Hide();
             return;
         }
+        if (!_forceClose && _gameSuspendService?.GetAll().Count > 0)
+        {
+            e.Handled = true;
+            ConfirmCloseWithSuspendedGamesAsync().SafeFireAndForget("MainWindow.ConfirmCloseWithSuspended");
+            return;
+        }
 
         _foregroundTarget?.Dispose();
         DisposeRhiOverlay();
@@ -491,7 +497,9 @@ public sealed partial class MainWindow : Window
         StopStatusBarTimer();
         _crashReporter.Log("[Shutdown] Sequence started");
         RunShutdownStep("control pipe", ControlPipeServer.Stop);
-        RunShutdownStep("suspended games", () => _gameSuspendService?.ResumeAllOnExit());
+        // Never auto-thaw all suspended games on RHI exit/restart (thawing multiple heavy DX12 games
+        // simultaneously can lock up the GPU driver). suspended_games.json stays on disk so RHI
+        // re-attaches to them automatically on next launch.
         RunShutdownStep("dialogs", DialogService.Stop);
         RunShutdownStep("background timers", ViewModel.StopBackgroundWork);
         RunShutdownStep("panel scans", _detailPanelBuilder.StopBackgroundWork);

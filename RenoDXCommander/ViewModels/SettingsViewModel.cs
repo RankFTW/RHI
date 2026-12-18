@@ -59,6 +59,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _dxvkWarningDismissed;
     [ObservableProperty] private bool _mfgWarningDismissed;
     [ObservableProperty] private bool _suspendWarningDismissed;
+    [ObservableProperty] private string _switchRunningGameAction = ""; // "" = Ask, "Suspend", "RunBoth"
     [ObservableProperty] private bool _engineBadgeWarningDismissed;
     [ObservableProperty] private bool _umfgReShadeWarningDismissed;
     /// <summary>"Don't show this again" on the HSF install notice (anti-cheat, other frame generation).</summary>
@@ -466,6 +467,8 @@ public partial class SettingsViewModel : ObservableObject
             AddonWarningDismissed = awdVal == "true";
         if (s.TryGetValue("SuspendWarningDismissed", out var swdVal))
             SuspendWarningDismissed = swdVal == "true";
+        if (s.TryGetValue("SwitchRunningGameAction", out var swgVal))
+            SwitchRunningGameAction = swgVal ?? "";
 
         if (s.TryGetValue("DxvkWarningDismissed", out var dwdVal))
             DxvkWarningDismissed = dwdVal == "true";
@@ -792,6 +795,8 @@ public partial class SettingsViewModel : ObservableObject
         s["DxvkWarningDismissed"] = DxvkWarningDismissed ? "true" : "false";
         s["MfgWarningDismissed"] = MfgWarningDismissed ? "true" : "false";
         s["SuspendWarningDismissed"] = SuspendWarningDismissed ? "true" : "false";
+        if (!string.IsNullOrEmpty(SwitchRunningGameAction)) s["SwitchRunningGameAction"] = SwitchRunningGameAction;
+        else s.Remove("SwitchRunningGameAction");
         s["EngineBadgeWarningDismissed"] = EngineBadgeWarningDismissed ? "true" : "false";
         s["UmfgReShadeWarningDismissed"] = UmfgReShadeWarningDismissed ? "true" : "false";
         s["HsfNoticeDismissed"] = HsfNoticeDismissed ? "true" : "false";

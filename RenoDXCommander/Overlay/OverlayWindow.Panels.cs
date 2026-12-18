@@ -248,6 +248,71 @@ internal sealed partial class OverlayWindow
             tiles.Children.Add(MakeCard(L("Battery"), BigText(charging ? L("{0}%, charging", percent) : $"{percent}%"), stretch: true));
 
         _homeBox.Children.Add(tiles);
+
+        // Quick Switcher: when other games are suspended, let the user switch to them in one click
+        BuildQuickSwitchCard();
+    }
+
+    private void BuildQuickSwitchCard()
+    {
+        if (_getSuspendedGames == null || _onSwitchToSuspendedGame == null || _game?.Card == null) return;
+        var currentKey = GameKey.FromCard(_game.Card.GameName, _game.Card.Source).ToKey();
+        var others = _getSuspendedGames()
+            .Where(e => !e.GameKey.Equals(currentKey, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(e => e.SuspendedUtc)
+            .ToList();
+        if (others.Count == 0) return;
+
+        var body = new StackPanel { Spacing = 8 };
+        long totalParked = others.Sum(e => Math.Max(0, e.VramBytes));
+        long gpuTotal = _getGpuTotalVramBytes?.Invoke() ?? 0;
+        if (totalParked > 0)
+        {
+            double parkedGb = totalParked / (1024.0 * 1024.0 * 1024.0);
+            var summary = gpuTotal > 0
+                ? L("Parked VRAM: {0:0.0} / {1:0.0} GB", parkedGb, gpuTotal / (1024.0 * 1024.0 * 1024.0))
+                : L("Parked VRAM: {0:0.0} GB", parkedGb);
+            body.Children.Add(SmallText(summary));
+        }
+
+        foreach (var entry in others)
+        {
+            var capturedKey = entry.GameKey;
+            var row = new Grid { ColumnSpacing = 12 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var info = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            info.Children.Add(new TextBlock
+            {
+                Text = entry.GameName,
+                FontSize = 14,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = TabsTheme.B(TabsTheme.TextPrimary),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            var vramLabel = entry.VramBytes > 0
+                ? L("Suspended · {0:0.0} GB VRAM", entry.VramBytes / (1024.0 * 1024.0 * 1024.0))
+                : L("Suspended");
+            info.Children.Add(SmallText(vramLabel));
+            row.Children.Add(info);
+
+            var switchBtn = new Button { Content = L("Switch"), VerticalAlignment = VerticalAlignment.Center };
+            TabsTheme.Apply(switchBtn, TabsTheme.BlueButton, height: 34, fontSize: 13);
+            ToolTipService.SetToolTip(switchBtn, L("Suspends the current game and resumes {0} in one click.", entry.GameName));
+            switchBtn.Click += (_, _) =>
+            {
+                var g = _game;
+                if (g?.Card == null) return;
+                Close(returnToGame: false);
+                _onSwitchToSuspendedGame(g.Card, g.ProcessId, capturedKey);
+            };
+            Grid.SetColumn(switchBtn, 1);
+            row.Children.Add(switchBtn);
+            body.Children.Add(row);
+        }
+
+        _homeBox.Children.Add(MakeCard(L("Quick switch"), body, stretch: true));
     }
 
     /// <summary>RHI's own playtime count for the game and a "since" line, or null when there's none yet.</summary>
