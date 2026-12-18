@@ -14,6 +14,17 @@ public class BfiPresenterTests
         Assert.Equal(version, BfiPresenterService.VersionFromTag(tag));
 
     [Theory]
+    [InlineData("BFIPresenter-DX-v1.0.71.zip", BfiRoute.Dx)]
+    [InlineData("BFIPresenter-Vulkan-v1.0.71.zip", BfiRoute.Vulkan)]
+    [InlineData("BFIPresenter-1.0.73-DX.zip", BfiRoute.Dx)]
+    [InlineData("BFIPresenter-1.0.73-Vulkan.zip", BfiRoute.Vulkan)]
+    [InlineData("BFIPresenter-Tools-v1.0.53.zip", null)]
+    [InlineData("BFIPresenterManager-v1.3.22.zip", null)]
+    [InlineData("BFIPresenter-Settings-Guide.pdf", null)]
+    public void PackageRoute_BothNamingSchemes(string asset, BfiRoute? route) =>
+        Assert.Equal(route, BfiPresenterService.PackageRoute(asset));
+
+    [Theory]
     [InlineData("BFIPresenter.addon64", BfiRoute.Dx)]
     [InlineData(@"bin\BFIPresenter.addon32", BfiRoute.Dx)]
     [InlineData(@"Binaries\Win64\BFIPresenter.ini", BfiRoute.Vulkan)]

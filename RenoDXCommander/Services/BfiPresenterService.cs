@@ -104,6 +104,20 @@ public partial class BfiPresenterService
                                      StagedVersion(route), latest);
     }
 
+    /// <summary>
+    /// Which route a release asset is the package for, or null. Accepts both naming schemes:
+    /// "BFIPresenter-DX-v1.0.71.zip" (up to 1.0.71) and "BFIPresenter-1.0.72-DX.zip" (from 1.0.72).
+    /// </summary>
+    internal static BfiRoute? PackageRoute(string assetName)
+    {
+        if (!assetName.StartsWith("BFIPresenter-", StringComparison.OrdinalIgnoreCase)
+            || !assetName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return null;
+        var parts = assetName[..^4].Split('-');
+        if (parts.Any(p => p.Equals("DX", StringComparison.OrdinalIgnoreCase))) return BfiRoute.Dx;
+        if (parts.Any(p => p.Equals("Vulkan", StringComparison.OrdinalIgnoreCase))) return BfiRoute.Vulkan;
+        return null;
+    }
+
     /// <summary>Reads the latest release (ETag-cached). <paramref name="forceRefresh"/> skips the cache.</summary>
     public async Task<bool> CheckForUpdateAsync(bool forceRefresh = false)
     {
@@ -122,9 +136,11 @@ public partial class BfiPresenterService
                 var name = a.Name;
                 var url  = a.Url;
                 if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
-                // By name: the release also has Tools, Manager and the settings guide
-                if (name.StartsWith("BFIPresenter-DX-", StringComparison.OrdinalIgnoreCase)) dx ??= url;
-                else if (name.StartsWith("BFIPresenter-Vulkan-", StringComparison.OrdinalIgnoreCase)) vk ??= url;
+                // By name: the release also has Tools, Manager and the settings guide. Up to 1.0.71 the packages
+                // were "BFIPresenter-DX-v1.0.71.zip"; from 1.0.72 they're "BFIPresenter-1.0.72-DX.zip".
+                var route = PackageRoute(name);
+                if (route == BfiRoute.Dx) dx ??= url;
+                else if (route == BfiRoute.Vulkan) vk ??= url;
             }
             if (string.IsNullOrEmpty(tag) || (dx == null && vk == null))
             {
