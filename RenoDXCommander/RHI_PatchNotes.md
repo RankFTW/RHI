@@ -8,49 +8,49 @@
 ## v2.9.7.0 Beta 3
 
 ### New
-- **Nexus Mods personal API key support (RenoDX & Luma).** Add your personal Nexus Mods API key under **Settings → Accounts & Data → Nexus Mods**. Nexus Premium accounts download and install RenoDX and Luma mods directly inside RHI without leaving the app; free accounts jump straight to the exact file's download page so you only have to click Download once.
+- **Download RenoDX and Luma mods from Nexus Mods inside RHI.** Add your personal Nexus Mods API key under **Settings → Accounts & Data → Nexus Mods**. With Nexus Premium, RHI downloads and installs RenoDX and Luma mods for you without leaving the app. With a free account, RHI opens the exact file's download page, so you only have to click Download once.
+- **Xbox achievements for newer games.** The Xbox app no longer keeps achievements on your PC for newer games (The Precinct showed none). Add your own free OpenXBL key from xbl.io under **Settings → Overlay & Achievements → Achievements** (under the Xbox switch) and RHI reads your achievements from your Xbox account instead, with unlock dates, rarity and Gamerscore. Without a key, RHI works as before.
 - **New language: Maltese.** Pick **Malti** under **Settings → General → Language**. It downloads by itself, so you don't need an RHI update to get it. It's machine-translated, so corrections from Maltese speakers are very welcome.
 
 ### Spotlight
-- **Movable, resizable games list.** In Spotlight's games list cog, choose **Games list → On the page (movable)** to turn the games list into a regular box you can drag anywhere and resize in **Edit layout**, including placing the banner across the full window width above it (thanks to Mohadib).
-- **Saved layouts.** Save, load and delete custom Spotlight layouts under **Saved layouts** in the games list cog.
-- **Always show filters.** Tick **Always show filters** in the Filters button to keep the filter chips visible on the page.
-- **Inline component cards.** Tick **Show buttons on page** in the Components slide-out to show the full component cards directly on the page instead of opening the slide-out.
+- **Move and resize the games list.** In the games list ⚙, choose **Games list → On the page (movable)**. The list becomes a box you can drag anywhere and resize in **Edit layout**, so you can, for example, stretch the banner across the full window above it (thanks to Mohadib).
+- **Saved layouts.** Save, load and delete your own Spotlight layouts under **Saved layouts** in the games list ⚙.
+- **Always show filters.** Tick **Always show filters** in the Filters button to keep the filter chips on the page.
+- **Component buttons on the page.** Tick **Show buttons on page** in the Components slide-out to show the full component cards on the page instead of in the slide-out.
 
 ### Changes
-- **Xbox achievements with an OpenXBL key.** The Xbox app no longer keeps achievements on your PC for newer games (The Precinct showed none, even after opening it in the Xbox app). Add your own free OpenXBL API key from xbl.io under **Settings → Overlay & Achievements → Achievements** (under the Xbox switch) and RHI reads your achievements from your Xbox account instead, with unlock dates, rarity and Gamerscore. Without a key, RHI still uses the Xbox app's data as before.
-- **Smarter game and mod detection.** RHI now picks the right game executable and Unreal Engine binaries folder more reliably, skips Steam tools/soundtracks/DLC and optional Xbox packages automatically, detects single-API games from PCGamingWiki, fetches dgVoodoo2 releases directly from GitHub, and uses stricter name matching (including Roman ↔ Arabic numerals and OptiScaler wiki remake years) so unrelated titles aren't mislinked.
-- **Safer DLSS scanning.** DLSS and Streamline scanning now caps directory traversal and skips mod/cache folders, removing the need for per-game DLSS skip lists while still finding DLLs deeper inside Unreal Engine plugin folders.
-- **Streamlined manifest (v2).** RHI now reads from a new `manifest-v2.json` with automatic trademark/punctuation-insensitive matching and built-in fallback notes, while leaving the legacy `manifest.json` untouched for older RHI versions.
+- **Better game and mod detection.** RHI picks the right game executable and Unreal Engine folder more often, no longer lists Steam tools, soundtracks, DLC or optional Xbox packages as games, and matches games to mods more strictly (it now knows "II" and "2" are the same, and tells remakes apart by year), so games aren't linked to the wrong mod. dgVoodoo2 now downloads straight from its GitHub releases.
+- **More thorough DLSS scanning.** RHI now finds DLSS and Streamline files deeper inside Unreal Engine plugin folders, while skipping mod and cache folders so scanning stays quick.
 
 #### Translations
 - **Russian translation** brought up to date (thanks to evstouq).
 - **French translation** brought up to date, with clearer wording in many places (thanks to Ilithy).
 
 ### Bug Fixes
-- **BFI Presenter not installing or updating from 1.0.72.** BFI Presenter renamed its downloads in 1.0.72, so RHI said there was no package in the latest release. RHI now recognises both the old and new names (thanks to FPChaim).
-- **No silent file overwrites when automatic updates are off.** RHI no longer silently takes over mod-bundled ASI Loaders (`winmm.dll`, `version.dll`, etc.) on startup, and startup/background updates for ASI Loader, BFI Presenter, Universal MFG Unlocker, DLSSG 20/30, DLSS Enabler, RTX Encore, Cost Scaler, Neural Sliders, DLSS 5 Foveated, GITC Uplift, HSF, URTI, CRCGI and FrameWarp now respect **Settings → General → Automatic component updates** (thanks to Erik).
-- **Stale cached game subfolders and Streamline version pins.** Games whose saved path cache still pointed at an older bonus-content or secondary Unreal Engine subfolder (such as *SILENT HILL: Townfall*'s `BonusApp`) now automatically re-resolve to the main game binaries folder on upgrade. Pinned Streamline versions whose manifest suffix was later dropped (e.g. `2.14.16.0-v2`) now fall back cleanly to the base version.
-- **Background shader compiling after NVIDIA driver updates.** With **Shader pre-compile** on, an Express driver install left NVIDIA's idle compile task running the old driver's compiler, and once Windows removed the old driver, nothing compiled. RHI now points the task at the current driver when it starts. **Compile now** also finds NVIDIA's compiler on more PCs.
-- **Luma update shown again for mods already up to date on Nexus Mods.** Luma mods that are only on Nexus Mods (such as Mass Effect: Andromeda) were marked as having an update whenever their Nexus page changed, even after you installed the newest file, and the update came back at every start. With a Nexus Mods API key, RHI now compares the files on Nexus with the one you installed, so page edits and optional files no longer count. A Luma archive you drop on the game is recognised as the Nexus file it came from. Without a key, installing or clicking Update clears it until the page changes again.
-- **RTX Video without the NVIDIA App.** Turning RTX Video Super Resolution or RTX Video HDR off in RHI could make the driver's support flag read 0 and flip the setting to "Unsupported" until re-enabled in NVIDIA Control Panel. RHI now keeps both controls available on RTX GPUs when using the driver fallback (thanks to DiegoBishamon).
-- **HDR on launch with third-party launchers.** Games that close their first process while Ubisoft Connect, EA app, Rockstar Launcher, or a Steam stub signs in and relaunches the game no longer turn HDR off (or revert display settings / safe mode) before the real game starts. RHI now waits up to 45 seconds for a launcher handoff during the first 90 seconds after launch, while keeping the quick 5-second revert on normal exits (thanks to DiegoBishamon).
-- **ASI Loader missing from the Extras summary.** On some games where ASI Loader was installed, the Extras summary (and Spotlight's and Tabs' Tune this game tile) left it out, though its row showed it installed.
-- **ReShade shader install error.** Installing or updating ReShade could stop with a "file already exists" error when two shader syncs ran on the same game at once. The file is kept and the install carries on.
-- **Wrong game shown after automatic updates.** When automatic updates (or Update All) updated other games, the game page could switch to the last game updated while the list still showed your selected game (for example, Queen's Domain's page under SILENT HILL: Townfall). The page now stays on the game you selected.
-- **Generic Unreal Luma for every Unreal Engine 4 game.** The generic Unreal Engine Luma mod is now offered for every Unreal Engine 4 game, since they all include a DirectX 11 renderer. Before, it was only offered when RHI found DirectX 11 in the game's files, so games that list only DirectX 12 (BLACKTAIL) didn't get it.
-- **Graphics API from PCGamingWiki.** When PCGamingWiki lists only Vulkan or only OpenGL for a game, RHI now uses it instead of what it read from the game's files, which could pick up a helper program (Enshrouded showed DirectX 12 instead of Vulkan). Your own Graphics API setting in the game's settings still comes first.
+- **HDR turning off when a game starts through a launcher.** Games that restart themselves through Ubisoft Connect, the EA app, Rockstar Launcher or Steam no longer turn HDR off (or undo display settings and safe mode) before the real game opens. RHI now waits for the launcher to hand over to the game, and still undoes them quickly when a game really closes (thanks to DiegoBishamon).
+- **Files updated even with automatic updates off.** With **Settings → General → Automatic component updates** off, RHI no longer updates components on startup or in the background, and no longer takes over the ASI Loader that some mods ship (`winmm.dll`, `version.dll` and others) (thanks to Erik).
+- **Wrong game shown after automatic updates.** When automatic updates or Update All updated other games, the game page could jump to the last game updated while the list still showed the game you had selected. The page now stays on your game.
+- **BFI Presenter not installing or updating from 1.0.72.** BFI Presenter renamed its downloads in 1.0.72, so RHI couldn't find them. RHI now recognises both the old and new names (thanks to FPChaim).
+- **Luma update that kept coming back.** Luma mods that are only on Nexus Mods (such as Mass Effect: Andromeda) showed an update whenever their Nexus page changed, even after you installed the newest file. With a Nexus Mods API key, RHI now compares the actual files, and a Luma archive you drop on the game is recognised as the file it came from. Without a key, installing or clicking Update clears it until the page changes again.
+- **RTX Video showing "Unsupported".** Without the NVIDIA App, turning RTX Video Super Resolution or RTX Video HDR off could make RHI show it as unsupported until you turned it back on in NVIDIA Control Panel. Both now stay available on RTX graphics cards (thanks to DiegoBishamon).
+- **Generic Unreal Luma missing for some games.** The generic Unreal Engine Luma mod is now offered for every Unreal Engine 4 game. Games that only list DirectX 12 (such as BLACKTAIL) didn't get it before.
+- **ReShade install stopping with "file already exists".** This could happen when two shader updates ran on the same game at once. RHI now keeps the file and carries on.
+- **Shader pre-compile stopping after an NVIDIA driver update.** After an Express driver install, NVIDIA's background shader compiling kept using the old driver and stopped working once Windows removed it. RHI now points it at the current driver when it starts, and **Compile now** finds NVIDIA's compiler on more PCs.
+- **Wrong graphics API for some games.** When PCGamingWiki lists only Vulkan or only OpenGL for a game, RHI now uses that instead of guessing from the game's files (Enshrouded showed DirectX 12 instead of Vulkan). Your own Graphics API choice in the game's settings still comes first.
+- **Games pointing at the wrong folder.** Games where RHI had remembered a bonus-content or secondary folder (such as SILENT HILL: Townfall's `BonusApp`) now switch to the main game folder by themselves. A pinned Streamline version that was later renamed now falls back to the matching version.
+- **ASI Loader missing from the Extras summary.** On some games, the Extras summary (and the Tune this game tile in Spotlight and Tabs) left out an installed ASI Loader.
 - **Installer on Windows on ARM.** RHI Setup no longer says the .NET 10 Desktop Runtime is missing on ARM PCs that have the x64 runtime installed.
-- **Smaller installer.** RHI Setup no longer includes a debugging file RHI doesn't need (about 2 MB).
 
 ### Maintenance
-- **Fewer silent errors.** A few failures RHI used to ignore without a trace (looking through a game's Unreal Engine folders, loading RTX Video, the hang watchdog's restart) now show in the session log, so problems are easier to track down.
+- **Smaller installer.** RHI Setup no longer includes a debugging file RHI doesn't need (about 2 MB).
+- **New manifest file.** RHI now reads its game fixes and settings from a new file that matches game names regardless of ™ symbols and punctuation. Older RHI versions keep using the old file.
+- **Fewer silent errors.** A few failures RHI used to ignore without a trace now show in the session log, so problems are easier to track down.
 
 ### Manifest Updates
-- **Acuity shader pack:** Acuity by Marshallv423-ss is now available in the shader pack list (Extra). It restores detail in soft images (sharpening) without halos or colour fringes, and is tuned for DLSS, XeSS and FSR output.
-- **Assassin's Creed (Director's Cut):** now matched to its own RenoDX mod. When detected as "Assassin's Creed" (e.g. Ubisoft Connect), it was matched to Assassin's Creed Rogue's wiki entry.
+- **Acuity shader pack:** Acuity by Marshallv423-ss is now in the shader pack list (Extra). It sharpens soft images without halos or colour fringes, and is tuned for DLSS, XeSS and FSR.
+- **Assassin's Creed (Director's Cut):** now gets its own RenoDX mod. When detected as "Assassin's Creed" (for example on Ubisoft Connect), it was given Assassin's Creed Rogue's mod.
 - **CODE VEIN II:** OptiScaler compatibility info from the OptiScaler wiki now shows.
-- **The Precinct:** DLSS is now found in the folder the game actually loads it from (`Precinct_Data\Plugins\x86_64`), so DLSS swaps go to the right file.
+- **The Precinct:** DLSS swaps now go to the file the game actually uses (`Precinct_Data\Plugins\x86_64`).
 
 ## v2.9.6.10
 
