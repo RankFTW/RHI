@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56340,
-  "generated": "2026-12-18T18:29:53Z",
+  "game_count": 56347,
+  "generated": "2026-12-19T15:39:35Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -4015,10 +4015,10 @@
       "engine": "Unreal Engine 4"
     },
     "Ace Combat 8: Wings of Theve": {
-      "steam_appid": 2288340,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\BANDAI NAMCO Entertainment\\ACE COMBAT 8\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2288340,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\BANDAI NAMCO Entertainment\\ACE COMBAT 8\\Saved\\Config\\Windows\\"
     },
     "Ace Combat Zero: The Belkan War": {
       "steam_appid": 5370600,
@@ -4612,8 +4612,8 @@
       "steam_appid": 870730
     },
     "Adastra": {
-      "config_path": "%APPDATA%\\RenPy\\Adastra-1513063297\\persistent",
-      "engine": "Ren'Py"
+      "engine": "Ren'Py",
+      "config_path": "%APPDATA%\\RenPy\\Adastra-1513063297\\persistent"
     },
     "AddForce": {
       "steam_appid": 681950
@@ -5764,10 +5764,10 @@
       "config_path": "HKEY_CURRENT_USER\\Software\\Triumph Studios\\Age of Wonders"
     },
     "Age of Wonders 4": {
-      "steam_appid": 1669000,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\Paradox Interactive\\Age of Wonders 4\\Config\\Settings.cfg",
-      "engine": "Creator"
+      "steam_appid": 1669000,
+      "engine": "Creator",
+      "config_path": "%USERPROFILE%\\Documents\\Paradox Interactive\\Age of Wonders 4\\Config\\Settings.cfg"
     },
     "Age of Wonders II: The Wizard's Throne": {
       "steam_appid": 61510,
@@ -7311,8 +7311,8 @@
       "engine": "Asura"
     },
     "Aliens versus Predator 2": {
-      "config_path": "<path-to-game>\\autoexec.cfg",
-      "engine": "LithTech"
+      "engine": "LithTech",
+      "config_path": "<path-to-game>\\autoexec.cfg, <path-to-game>\\Profiles\\*.txt"
     },
     "Aliens vs. Predator (2010)": {
       "steam_appid": 10680,
@@ -7918,6 +7918,9 @@
     },
     "Alum": {
       "steam_appid": 338420
+    },
+    "Alundra": {
+      "steam_appid": 5678890
     },
     "Alvarok": {
       "steam_appid": 729270
@@ -13421,8 +13424,8 @@
       "engine": "Katana Engine"
     },
     "Attack on Titan 3": {
-      "steam_appid": 2916700,
       "dx12": true,
+      "steam_appid": 2916700,
       "config_path": "%LOCALAPPDATA%/KoeiTecmo/AOT3/<user-id>/"
     },
     "Attack on Toys": {
@@ -13840,6 +13843,10 @@
     "Avaria: Chains of Lust": {
       "steam_appid": 1224690,
       "engine": "RPG Maker"
+    },
+    "Avaria: Iron Rule": {
+      "steam_appid": 4525800,
+      "engine": "Unity"
     },
     "Avaris 2: The Return of the Empress": {
       "steam_appid": 421890
@@ -16477,11 +16484,11 @@
     "Batman Forever: The Arcade Game": {},
     "Batman Returns": {},
     "Batman: Arkham Asylum": {
-      "steam_appid": 35010,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\Eidos\\Batman Arkham Asylum\\BmGame\\Config\\, %USERPROFILE%\\Documents\\Square Enix\\Batman Arkham Asylum GOTY\\BmGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 35010,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\Eidos\\Batman Arkham Asylum\\BmGame\\Config\\, %USERPROFILE%\\Documents\\Square Enix\\Batman Arkham Asylum GOTY\\BmGame\\Config\\"
     },
     "Batman: Arkham City": {
       "steam_appid": 57400,
@@ -18505,10 +18512,10 @@
       "engine": "GameMaker"
     },
     "Berserk and the Band of the Hawk": {
-      "steam_appid": 502280,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\KoeiTecmo\\BERSERK and the Band of the Hawk\\",
-      "engine": "Katana Engine"
+      "steam_appid": 502280,
+      "engine": "Katana Engine",
+      "config_path": "HKEY_CURRENT_USER\\Software\\KoeiTecmo\\BERSERK and the Band of the Hawk\\"
     },
     "Berserk: The Cataclysm": {
       "steam_appid": 486160
@@ -19088,8 +19095,8 @@
     },
     "Big Helmet Heroes": {
       "steam_appid": 2397250,
-      "config_path": "<Steam-folder>/userdata/<user-id>/2397250/ac/WinAppDataLocal/BigHelmetHeroes/",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%LOCALAPPDATA%\\BigHelmetHeroes\\Saved\\Config"
     },
     "Big Hit VR Baseball": {
       "steam_appid": 620800
@@ -19404,17 +19411,17 @@
       "config_path": "%APPDATA%\\Bioshock2\\*.ini"
     },
     "BioShock 2 Remastered": {
-      "steam_appid": 409720,
       "dx11": true,
-      "config_path": "%APPDATA%\\BioshockHD\\Bioshock2\\*.ini",
-      "engine": "Unreal Engine 2.5"
+      "steam_appid": 409720,
+      "engine": "Unreal Engine 2.5",
+      "config_path": "%APPDATA%\\BioshockHD\\Bioshock2\\*.ini"
     },
     "BioShock Infinite": {
-      "steam_appid": 8870,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\BioShock Infinite\\XGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 8870,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\BioShock Infinite\\XGame\\Config\\"
     },
     "BioShock Remastered": {
       "steam_appid": 409710,
@@ -35593,7 +35600,8 @@
     },
     "Country Justice: Revenge of the Rednecks": {
       "dx9": true,
-      "engine": "RenderWare"
+      "engine": "RenderWare",
+      "config_path": "<path-to-game>\\System\\Redneck.ini"
     },
     "Country Park": {
       "steam_appid": 890800
@@ -39084,8 +39092,8 @@
     },
     "DC's Justice League: Cosmic Chaos": {
       "steam_appid": 1944850,
-      "config_path": "HKEY_CURRENT_USER\\Software\\PHL Collective\\DCJLCC",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\PHL Collective\\DCJLCC"
     },
     "DCL - The Game": {
       "steam_appid": 964570,
@@ -40469,8 +40477,8 @@
       "config_path": "%APPDATA%\\DarkSoulsIII\\GraphicsConfig.xml"
     },
     "Dark Souls Remastered": {
-      "steam_appid": 570940,
       "dx11": true,
+      "steam_appid": 570940,
       "config_path": "%LOCALAPPDATA%\\FromSoftware\\NBGI\\DarkSouls\\"
     },
     "Dark Souls: Prepare to Die Edition": {
@@ -42044,7 +42052,8 @@
       "engine": "Unity"
     },
     "Deadhunt": {
-      "steam_appid": 435250
+      "steam_appid": 435250,
+      "config_path": "<path-to-game>\\GtEngine.ini"
     },
     "Deadlands Noir - That Old Time Religion": {
       "steam_appid": 383670,
@@ -42284,7 +42293,8 @@
     },
     "Deadzone: Rogue 2": {
       "steam_appid": 4465790,
-      "engine": "Unreal Engine 5"
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Oak\\Saved\\Config\\Windows\\"
     },
     "Deal or No Deal": {
       "dx9": true,
@@ -46418,16 +46428,16 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Dishonored\\DishonoredGame\\Config\\, HKEY_CURRENT_USER\\Software\\Arkane\\Dishonored\\"
     },
     "Dishonored 2": {
-      "steam_appid": 403640,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Arkane Studios\\dishonored2\\base\\dishonored2Config.cfg",
-      "engine": "Void Engine"
+      "steam_appid": 403640,
+      "engine": "Void Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\Arkane Studios\\dishonored2\\base\\dishonored2Config.cfg"
     },
     "Dishonored: Death of the Outsider": {
-      "steam_appid": 614570,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Arkane Studios\\Dishonored_DO\\base\\",
-      "engine": "Void Engine"
+      "steam_appid": 614570,
+      "engine": "Void Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\Arkane Studios\\Dishonored_DO\\base\\"
     },
     "Dishwasher": {
       "steam_appid": 878310
@@ -46788,6 +46798,10 @@
       "steam_appid": 1116530
     },
     "Dithered (2026)": {
+      "steam_appid": 4234320,
+      "engine": "Unity"
+    },
+    "Dithered (2027)": {
       "steam_appid": 4234320,
       "engine": "Unity"
     },
@@ -47990,10 +48004,10 @@
     },
     "Doom: Fall of Mars": {},
     "Doom: The Dark Ages": {
-      "steam_appid": 3017860,
       "vulkan": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\id Software\\DOOMTheDarkAges\\base\\",
-      "engine": "id Tech 8"
+      "steam_appid": 3017860,
+      "engine": "id Tech 8",
+      "config_path": "%USERPROFILE%\\Saved Games\\id Software\\DOOMTheDarkAges\\base\\"
     },
     "DoomAI": {
       "steam_appid": 1065920
@@ -51939,10 +51953,10 @@
       "engine": "Frostbite"
     },
     "EA Sports WRC": {
-      "steam_appid": 1849250,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\WRC\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1849250,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\WRC\\Saved\\Config\\WindowsNoEditor\\"
     },
     "EAGLETALON vs. HORDE OF THE FLIES": {
       "steam_appid": 1150900
@@ -52558,12 +52572,12 @@
       "engine": "Unity"
     },
     "Easy Red 2": {
-      "steam_appid": 1324780,
       "dx11": true,
       "vulkan": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\CorvoStudio\\Easy Red 2",
-      "engine": "Unity"
+      "steam_appid": 1324780,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\CorvoStudio\\Easy Red 2"
     },
     "Easy Shooter": {
       "steam_appid": 1046490
@@ -54573,15 +54587,15 @@
       "engine": "Unity"
     },
     "Ender Lilies: Quietus of the Knights": {
-      "steam_appid": 1369630,
       "dx11": true,
+      "steam_appid": 1369630,
       "engine": "Unreal Engine 4"
     },
     "Ender Magnolia: Bloom in the Mist": {
-      "steam_appid": 2725260,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\EnderMagnolia\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2725260,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\EnderMagnolia\\Saved\\Config\\Windows\\"
     },
     "Ender Story: Chapter 1": {
       "steam_appid": 760300
@@ -58056,17 +58070,17 @@
       "engine": "Unreal Engine 4"
     },
     "FAR: Changing Tides": {
-      "steam_appid": 1570010,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Okomotive\\FarChangingTides\\",
-      "engine": "Unity"
+      "steam_appid": 1570010,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Okomotive\\FarChangingTides\\"
     },
     "FAR: Lone Sails": {
-      "steam_appid": 609320,
       "dx11": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Okomotive\\FarLoneSails\\",
-      "engine": "Unity"
+      "steam_appid": 609320,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Okomotive\\FarLoneSails\\"
     },
     "FARIA: Ghosts of the Stream": {
       "steam_appid": 504670
@@ -59587,10 +59601,10 @@
       "engine": "Dunia 2"
     },
     "Far Cry 5": {
-      "steam_appid": 552520,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Far Cry 5\\*.xml",
-      "engine": "Dunia 2"
+      "steam_appid": 552520,
+      "engine": "Dunia 2",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Far Cry 5\\*.xml"
     },
     "Far Cry 6": {
       "steam_appid": 2369390,
@@ -67931,18 +67945,18 @@
       "engine": "Unreal Engine 4"
     },
     "Gears of War: E-Day": {
-      "steam_appid": 3010850,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Microsoft\\Gears of War E-Day\\Saves\\",
-      "config_path_xbox": "%LOCALAPPDATA%\\Packages\\Microsoft.Fairlightbasegame_8wekyb3d8bbwe\\SystemAppData\\wgs",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3010850,
+      "engine": "Unreal Engine 5",
+      "config_path_xbox": "%LOCALAPPDATA%\\Microsoft\\Gears of War E-Day\\WinGDK\\<user-id>\\Saved\\Config\\WinGDK",
+      "config_path": "%LOCALAPPDATA%\\Microsoft\\Gears of War E-Day\\Steam\\<user-id>\\Saved\\Config\\Windows\\"
     },
     "Gears of War: Reloaded": {
-      "steam_appid": 2523720,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Coalition\\WarGame\\Config",
-      "config_path_xbox": "%LOCALAPPDATA%\\Packages\\Microsoft.Pender_8wekyb3d8bbwe\\SystemAppData",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 2523720,
+      "engine": "Unreal Engine 3",
+      "config_path_xbox": "%LOCALAPPDATA%\\Microsoft.Pender\\WarGame\\Config",
+      "config_path": "%LOCALAPPDATA%\\Coalition\\WarGame\\Config"
     },
     "Gears of War: Ultimate Edition": {
       "dx12": true,
@@ -68074,7 +68088,8 @@
       "steam_appid": 972620
     },
     "Gems of Destiny: Homeless Dwarf": {
-      "steam_appid": 1899290
+      "steam_appid": 1899290,
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Graphium_Studio\\Gems_Of_Destiny\\SaveData\\Settings.dat"
     },
     "Gems of Magic: Lost Family": {
       "steam_appid": 970030
@@ -69895,11 +69910,11 @@
       "engine": "Unreal Engine 3"
     },
     "Goat Simulator 3": {
-      "steam_appid": 850190,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Goat2\\Saved\\Config\\WindowsNoEditor\\",
+      "steam_appid": 850190,
+      "engine": "Unreal Engine 4",
       "config_path_xbox": "%LOCALAPPDATA%\\Goat2\\Saved\\Config\\WinGDK",
-      "engine": "Unreal Engine 4"
+      "config_path": "%LOCALAPPDATA%\\Goat2\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Goat Simulator: Remastered": {
       "steam_appid": 1762930,
@@ -70037,8 +70052,8 @@
       "engine": "Unity"
     },
     "God Eater 2: Rage Burst": {
-      "steam_appid": 438490,
       "dx9": true,
+      "steam_appid": 438490,
       "config_path": "%LOCALAPPDATA%\\BANDAI NAMCO GAMES\\GOD EATER 2 RAGE BURST"
     },
     "God Eater 3": {
@@ -82079,10 +82094,10 @@
       "engine": "Unity"
     },
     "I-Fluid": {
-      "steam_appid": 23200,
       "dx9": true,
-      "config_path": "<path-to-game>\\Res\\DriverFonc.dlu",
-      "engine": "Vision"
+      "steam_appid": 23200,
+      "engine": "Vision",
+      "config_path": "<path-to-game>\\Res\\DriverFonc.dlu"
     },
     "I-Ninja": {
       "dx9": true,
@@ -83635,6 +83650,10 @@
       "steam_appid": 1690710,
       "dx12": true,
       "engine": "Unity"
+    },
+    "Incremental Factory": {
+      "steam_appid": 2449430,
+      "config_path": "%AppData%\\incremental-factory"
     },
     "Incubation: Time Is Running Out": {
       "config_path": "<path-to-game>\\DATA",
@@ -87986,6 +88005,12 @@
       "steam_appid": 2673080,
       "engine": "Carbon Engine"
     },
+    "Jurassic Park III: Danger Zone!": {
+      "engine": "Director"
+    },
+    "Jurassic Park III: Dino Defender": {
+      "engine": "Director"
+    },
     "Jurassic Park: Operation Genesis": {
       "engine": "TOSHI",
       "config_path": "<path-to-game>\\col.ini, <path-to-game>\\light.ini, <path-to-game>\\Options.ini"
@@ -88212,6 +88237,8 @@
       "steam_appid": 586990
     },
     "Just Volleyball": {
+      "dx12": true,
+      "opengl": true,
       "steam_appid": 5037200
     },
     "Just a Cleric": {
@@ -92608,10 +92635,10 @@
       "engine": "Crystal Engine"
     },
     "Lara Croft and the Temple of Osiris": {
-      "steam_appid": 289690,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Lara Croft and the Temple of Osiris\\",
-      "engine": "Crystal Engine"
+      "steam_appid": 289690,
+      "engine": "Crystal Engine",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Lara Croft and the Temple of Osiris\\"
     },
     "Laraan": {
       "steam_appid": 493710
@@ -95134,7 +95161,8 @@
       "steam_appid": 821260
     },
     "Light Apprentice": {
-      "steam_appid": 569570
+      "steam_appid": 569570,
+      "config_path": "HKEY_CURRENT_USER\\Software\\Amazu Media\\Light Apprentice\\"
     },
     "Light Bearers": {
       "steam_appid": 765710
@@ -97415,9 +97443,10 @@
       "engine": "Unity"
     },
     "Lost in Random: The Eternal Die": {
-      "steam_appid": 2564520,
       "dx11": true,
-      "engine": "Unity"
+      "steam_appid": 2564520,
+      "engine": "Unity",
+      "config_path": "<Steam-folder>\\userdata\\<user-id>\\2564520\\remote\\settingsSave"
     },
     "Lost in Reefs: Antarctic": {
       "steam_appid": 541970
@@ -99629,10 +99658,10 @@
       "engine": "Fusion Engine"
     },
     "Mafia: Definitive Edition": {
-      "steam_appid": 1030840,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Mafia Definitive Edition\\",
-      "engine": "Fusion Engine"
+      "steam_appid": 1030840,
+      "engine": "Fusion Engine",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Mafia Definitive Edition\\"
     },
     "Mafia: The Old Country": {
       "steam_appid": 1941540,
@@ -103785,10 +103814,10 @@
       "engine": "Unity"
     },
     "Metal Gear Rising: Revengeance": {
-      "steam_appid": 235460,
       "dx9": true,
-      "config_path": "C:\\Users\\%USERNAME%\\Documents\\MGR\\SaveData\\",
-      "engine": "Platinum Engine"
+      "steam_appid": 235460,
+      "engine": "Platinum Engine",
+      "config_path": "C:\\Users\\%USERNAME%\\Documents\\MGR\\SaveData\\"
     },
     "Metal Gear Solid - Master Collection Version": {
       "steam_appid": 2131630,
@@ -103811,11 +103840,11 @@
       "engine": "Unity"
     },
     "Metal Gear Solid 4: Guns of the Patriots - Master Collection Version": {
-      "steam_appid": 2492670,
       "dx11": true,
       "dx12": true,
-      "config_path": "<path-to-game>\\mgs4_savedata_win\\<user-id>",
-      "engine": "Unity"
+      "steam_appid": 2492670,
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\mgs4_savedata_win\\<user-id>"
     },
     "Metal Gear Solid V: Ground Zeroes": {
       "steam_appid": 311340,
@@ -103824,10 +103853,10 @@
       "engine": "Fox Engine"
     },
     "Metal Gear Solid V: The Phantom Pain": {
-      "steam_appid": 287700,
       "dx11": true,
-      "config_path": "<Steam-folder>\\userdata\\<user-id>\\287700\\local\\",
-      "engine": "Fox Engine"
+      "steam_appid": 287700,
+      "engine": "Fox Engine",
+      "config_path": "<Steam-folder>\\userdata\\<user-id>\\287700\\local\\"
     },
     "Metal Gear Solid Δ: Snake Eater": {
       "steam_appid": 2417610,
@@ -104128,12 +104157,12 @@
       "engine": "4A Engine"
     },
     "Metro 2033 Redux": {
-      "steam_appid": 286690,
       "dx11": true,
       "opengl": true,
-      "config_path": "%LOCALAPPDATA%\\4A Games\\Metro 2033\\<user-id>\\user.cfg",
+      "steam_appid": 286690,
+      "engine": "4A Engine",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\DeepSilver.Metro2033Redux_hmv7qcest37me\\SystemAppData\\wgs\\",
-      "engine": "4A Engine"
+      "config_path": "%LOCALAPPDATA%\\4A Games\\Metro 2033\\<user-id>\\user.cfg"
     },
     "Metro 2039": {
       "steam_appid": 2590240,
@@ -104471,11 +104500,10 @@
       "config_path": "%APPDATA%\\Microsoft\\FS9\\FS9.cfg"
     },
     "Microsoft Flight Simulator 2024": {
-      "steam_appid": 2537590,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Packages\\Microsoft.Limitless_8wekyb3d8bbwe\\SystemAppData\\wgs\\",
-      "config_path_xbox": "%LOCALAPPDATA%\\Packages\\Microsoft.Limitless_8wekyb3d8bbwe\\LocalCache\\, %LOCALAPPDATA%\\Packages\\Microsoft.Limitless_8wekyb3d8bbwe\\LocalState\\",
-      "engine": "Zouna"
+      "steam_appid": 2537590,
+      "engine": "Zouna",
+      "config_path_xbox": "%LOCALAPPDATA%\\Packages\\Microsoft.Limitless_8wekyb3d8bbwe\\LocalCache\\, %LOCALAPPDATA%\\Packages\\Microsoft.Limitless_8wekyb3d8bbwe\\LocalState\\"
     },
     "Microsoft Flight Simulator 98": {
       "config_path": "<path-to-game>\\FLTSIM98.CFG"
@@ -104939,7 +104967,6 @@
     },
     "Mika and The Witch's Mountain": {
       "steam_appid": 1819460,
-      "config_path": "<Steam-folder>/userdata/<user-id>/1819460/ac/WinAppDataLocalLow/Chibig/Mika/",
       "engine": "Unity"
     },
     "Mikapyon": {
@@ -105002,8 +105029,8 @@
     },
     "Militarism": {},
     "Military Conflict: Vietnam": {
-      "steam_appid": 1012110,
       "dx9": true,
+      "steam_appid": 1012110,
       "engine": "Source"
     },
     "Military Life: Tank Simulator": {
@@ -105922,10 +105949,10 @@
       "engine": "Unreal Engine 4"
     },
     "Mirror's Edge": {
-      "steam_appid": 17410,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\EA Games\\Mirror's Edge\\TdGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 17410,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\EA Games\\Mirror's Edge\\TdGame\\Config\\"
     },
     "Mirror's Edge Catalyst": {
       "dx11": true,
@@ -110231,7 +110258,6 @@
     },
     "Mystery Case Files: Ravenhearst": {
       "steam_appid": 50990,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Big Fish Games\\Games\\Mystery Case Files - Ravenhearst",
       "engine": "Director"
     },
     "Mystery Case Files: Ravenhearst Unlocked": {
@@ -112177,8 +112203,8 @@
     },
     "Need for Speed: Carbon": {
       "dx9": true,
-      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Wow6432Node\\Electronic Arts\\Need for Speed Carbon\\",
-      "engine": "Speed"
+      "engine": "Speed",
+      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Wow6432Node\\Electronic Arts\\Need for Speed Carbon\\"
     },
     "Need for Speed: Edge": {
       "dx11": true,
@@ -112204,8 +112230,8 @@
     },
     "Need for Speed: Most Wanted": {
       "dx9": true,
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\EA Games\\Need for Speed Most Wanted\\",
-      "engine": "Speed"
+      "engine": "Speed",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\EA Games\\Need for Speed Most Wanted\\"
     },
     "Need for Speed: Most Wanted (2012)": {
       "steam_appid": 1262560,
@@ -112240,13 +112266,13 @@
     },
     "Need for Speed: Underground": {
       "dx9": true,
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\EA GAMES\\<Localized Need For Speed Underground>\\, %PROGRAMDATA%\\NFS Underground\\*.cfg, %PROGRAMDATA%\\NFS Underground\\*.opt",
-      "engine": "Speed"
+      "engine": "Speed",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\EA GAMES\\<Localized Need For Speed Underground>\\, %PROGRAMDATA%\\NFS Underground\\*.cfg, %PROGRAMDATA%\\NFS Underground\\*.opt"
     },
     "Need for Speed: Underground 2": {
       "dx9": true,
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\EA Games\\Need for Speed Underground 2\\",
-      "engine": "Speed"
+      "engine": "Speed",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\EA Games\\Need for Speed Underground 2\\"
     },
     "Need for Speed: World": {
       "dx9": true,
@@ -113661,10 +113687,10 @@
       "engine": "GameMaker"
     },
     "NieR Replicant": {
-      "steam_appid": 1113560,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\NieR Replicant ver.1.22474487139\\Steam\\<user-id>\\",
-      "engine": "Toylo Engine"
+      "steam_appid": 1113560,
+      "engine": "Toylo Engine",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\NieR Replicant ver.1.22474487139\\Steam\\<user-id>\\"
     },
     "NieR: Automata": {
       "steam_appid": 524220,
@@ -114250,16 +114276,16 @@
       "config_path": "%USERPROFILE%\\Documents\\KoeiTecmo\\NINJAGAIDEN3RE\\<user-id>\\SYSTEMSAVE\\SYSTEMSAVE.DAT, %USERPROFILE%\\Documents\\KoeiTecmo\\NINJAGAIDEN3RE\\<user-id>\\USER_SETTING\\WINSTATE.INI"
     },
     "Ninja Gaiden 4": {
-      "steam_appid": 2627260,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\NINJAGAIDEN4\\",
+      "steam_appid": 2627260,
+      "engine": "Platinum Engine",
       "config_path_xbox": "%LOCALAPPDATA%\\NINJAGAIDEN4_Windows\\",
-      "engine": "Platinum Engine"
+      "config_path": "%LOCALAPPDATA%\\NINJAGAIDEN4\\"
     },
     "Ninja Gaiden II: The Dark Sword of Chaos": {},
     "Ninja Gaiden Σ": {
-      "steam_appid": 1580780,
       "dx11": true,
+      "steam_appid": 1580780,
       "config_path": "%USERPROFILE%\\Documents\\KoeiTecmo\\NINJAGAIDENSIGMA\\<user-id>\\SYSTEM\\*_SAVE.DAT, %USERPROFILE%\\Documents\\KoeiTecmo\\NINJAGAIDENSIGMA\\<user-id>\\USER_SETTING\\WINSTATE.DAT"
     },
     "Ninja Gaiden Σ2": {
@@ -114271,8 +114297,8 @@
     },
     "Ninja Gaiden: Ragebound": {
       "steam_appid": 2542120,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\The Game Kitchen\\NINJA GAIDEN Ragebound\\systems.bin",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\The Game Kitchen\\NINJA GAIDEN Ragebound\\systems.bin"
     },
     "Ninja Gainyk": {
       "steam_appid": 669450
@@ -116279,10 +116305,10 @@
       "engine": "Unreal Engine 4"
     },
     "Octopath Traveler 0": {
-      "steam_appid": 3014320,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents/My Games/Octopath_Traveler0/Steam/",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3014320,
+      "engine": "Unreal Engine 5",
+      "config_path": "%USERPROFILE%\\Documents/My Games/Octopath_Traveler0/Steam/"
     },
     "Octopath Traveler II": {
       "steam_appid": 1971650,
@@ -122710,11 +122736,11 @@
       "engine": "Unreal Engine 5"
     },
     "Persona 5 Royal": {
-      "steam_appid": 1687950,
       "dx11": true,
-      "config_path": "%APPDATA%\\SEGA\\P5R\\Steam\\<user-id>\\",
+      "steam_appid": 1687950,
+      "engine": "GFD",
       "config_path_xbox": "%APPDATA%\\SEGA\\P5R\\Microsoft\\",
-      "engine": "GFD"
+      "config_path": "%APPDATA%\\SEGA\\P5R\\Steam\\<user-id>\\"
     },
     "Persona 5 Strikers": {
       "steam_appid": 1382330,
@@ -127298,10 +127324,10 @@
       "engine": "Anvil"
     },
     "Prince of Persia: The Lost Crown": {
-      "steam_appid": 2751000,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Ubisoft\\Prince Of Persia The Lost Crown",
-      "engine": "Unity"
+      "steam_appid": 2751000,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Ubisoft\\Prince Of Persia The Lost Crown"
     },
     "Prince of Persia: The Sands of Time": {
       "steam_appid": 13600,
@@ -137155,8 +137181,8 @@
     },
     "Road Rash": {
       "steam_appid": 2448570,
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Electronic Arts\\RoadRash 95\\",
-      "engine": "Papy3D"
+      "engine": "Papy3D",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Electronic Arts\\RoadRash 95\\"
     },
     "Road Redemption": {
       "steam_appid": 300380,
@@ -139093,6 +139119,10 @@
       "steam_appid": 948940
     },
     "Rubik's Games": {},
+    "Rubinite": {
+      "steam_appid": 1845250,
+      "engine": "Unity"
+    },
     "Ruby & Majesty: Treasure Team": {
       "steam_appid": 879520
     },
@@ -146707,7 +146737,8 @@
       "dx11": true,
       "vulkan": true,
       "steam_appid": 632950,
-      "engine": "Kex Engine"
+      "engine": "Kex Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\SiN Reloaded\\"
     },
     "SiNKR": {
       "steam_appid": 676420
@@ -148546,7 +148577,8 @@
     },
     "Slackers Carts of Glory": {
       "steam_appid": 2354000,
-      "engine": "Unreal Engine 4"
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\CartOfGlory\\Saved\\Config\\WindowsNoEditor\\GameUserSettings.ini"
     },
     "Slain: Back from Hell": {
       "steam_appid": 369070,
@@ -155542,10 +155574,10 @@
       "engine": "id Tech 3"
     },
     "Star Wars: Knights of the Old Republic": {
-      "steam_appid": 32370,
       "opengl": true,
-      "config_path": "<path-to-game>\\swkotor.ini, <path-to-game>\\swconfig.ini",
-      "engine": "Odyssey"
+      "steam_appid": 32370,
+      "engine": "Odyssey",
+      "config_path": "<path-to-game>\\swkotor.ini, <path-to-game>\\swconfig.ini"
     },
     "Star Wars: Knights of the Old Republic II - The Sith Lords": {
       "steam_appid": 208580,
@@ -155563,10 +155595,12 @@
       "config_path": "<path-to-game>\\Pit Droids Options.dat"
     },
     "Star Wars: Rebel Assault": {
-      "steam_appid": 456540
+      "steam_appid": 456540,
+      "engine": "SCUMM"
     },
     "Star Wars: Rebel Assault II: The Hidden Empire": {
-      "steam_appid": 456540
+      "steam_appid": 456540,
+      "engine": "SCUMM"
     },
     "Star Wars: Rebellion": {
       "steam_appid": 441550
@@ -158152,10 +158186,10 @@
     },
     "Strider": {},
     "Strider (2014)": {
-      "steam_appid": 235210,
       "dx11": true,
-      "config_path": "<Steam-folder>\\userdata\\<user-id>\\235210\\local\\vars_pc.cfg, <path-to-game>\\*.cfg",
-      "engine": "Slayer"
+      "steam_appid": 235210,
+      "engine": "Slayer",
+      "config_path": "<Steam-folder>\\userdata\\<user-id>\\235210\\local\\vars_pc.cfg, <path-to-game>\\*.cfg"
     },
     "Strife": {
       "steam_appid": 317040,
@@ -159218,8 +159252,8 @@
     },
     "Sunfluffs": {
       "steam_appid": 3776680,
-      "config_path": "%APPDATA%\\Sunfluffs\\",
-      "engine": "XNA"
+      "engine": "XNA",
+      "config_path": "%APPDATA%\\Sunfluffs\\"
     },
     "Sunken": {
       "steam_appid": 405960
@@ -159305,11 +159339,11 @@
       "steam_appid": 1218920
     },
     "Sunset Overdrive": {
-      "steam_appid": 847370,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Sunset\\Saves\\<user-id>\\Sunset_userprefs.save",
+      "steam_appid": 847370,
+      "engine": "Insomniac Engine",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\Microsoft.Sunflower_8wekyb3d8bbwe\\LocalState\\Saves\\<user-id>\\Sunset_userprefs.save",
-      "engine": "Insomniac Engine"
+      "config_path": "%LOCALAPPDATA%\\Sunset\\Saves\\<user-id>\\Sunset_userprefs.save"
     },
     "Sunset Planet": {
       "steam_appid": 1029160
@@ -163185,8 +163219,8 @@
       "engine": "Unity"
     },
     "Tairum": {
-      "steam_appid": 5043840,
-      "vulkan": true
+      "vulkan": true,
+      "steam_appid": 5043840
     },
     "Taisei Project": {
       "dx11": true,
@@ -163441,11 +163475,11 @@
       "config_path": "%LOCALAPPDATA%\\BANDAI NAMCO Entertainment\\Tales of Berseria\\"
     },
     "Tales of Berseria Remastered": {
-      "steam_appid": 2331020,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\BANDAI NAMCO Entertainment\\Tales of Berseria Remastered\\",
-      "engine": "Unity"
+      "steam_appid": 2331020,
+      "engine": "Unity",
+      "config_path": "%LOCALAPPDATA%\\BANDAI NAMCO Entertainment\\Tales of Berseria Remastered\\"
     },
     "Tales of Blood and Sand": {
       "steam_appid": 675650
@@ -163527,8 +163561,8 @@
       "engine": "Unity"
     },
     "Tales of Symphonia": {
-      "steam_appid": 372360,
       "dx9": true,
+      "steam_appid": 372360,
       "config_path": "<path-to-game>\\*.conf"
     },
     "Tales of Terror: Crimson Dawn": {
@@ -164554,11 +164588,11 @@
       "config_path": "%APPDATA%\\Teeworlds\\settings.cfg"
     },
     "Tekken 7": {
-      "steam_appid": 389730,
       "dx9": true,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\TekkenGame\\Saved\\Config\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 389730,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\TekkenGame\\Saved\\Config\\"
     },
     "Tekken 8": {
       "steam_appid": 1778820,
@@ -167702,8 +167736,8 @@
     },
     "The Dark Eye (1995)": {
       "steam_appid": 4289030,
-      "config_path": "<path-to-game>\\scummvm.ini",
-      "engine": "Director"
+      "engine": "Director",
+      "config_path": "<path-to-game>\\scummvm.ini"
     },
     "The Dark Eye: Book of Heroes": {
       "steam_appid": 1139870,
@@ -171483,10 +171517,10 @@
       "engine": "Nu2"
     },
     "The Lego Ninjago Movie Video Game": {
-      "steam_appid": 640590,
       "dx11": true,
-      "config_path": "%APPDATA%\\Warner Bros. Interactive Entertainment\\The LEGO Ninjago Movie Video Game\\PCCONFIG.TXT",
-      "engine": "Nu2"
+      "steam_appid": 640590,
+      "engine": "Nu2",
+      "config_path": "%APPDATA%\\Warner Bros. Interactive Entertainment\\The LEGO Ninjago Movie Video Game\\PCCONFIG.TXT"
     },
     "The Leisure of Grisaia": {
       "steam_appid": 460160,
@@ -171656,13 +171690,13 @@
       "engine": "Unity"
     },
     "The Long Dark": {
-      "steam_appid": 305620,
       "dx11": true,
       "vulkan": true,
       "opengl": true,
-      "config_path": "%LOCALAPPDATA%\\Hinterland\\TheLongDark\\",
+      "steam_appid": 305620,
+      "engine": "Unity",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\27620HinterlandStudio.30233944AADE4_y1bt56c4151zw\\SystemAppData\\wgs",
-      "engine": "Unity"
+      "config_path": "%LOCALAPPDATA%\\Hinterland\\TheLongDark\\"
     },
     "The Long Drive": {
       "steam_appid": 1017180,
@@ -171674,8 +171708,8 @@
       "steam_appid": 1147110
     },
     "The Long Journey Home": {
-      "steam_appid": 366910,
       "dx11": true,
+      "steam_appid": 366910,
       "config_path": "%LOCALAPPDATA%\\tljh\\Saved\\Config\\WindowsNoEditor"
     },
     "The Long Reach": {
@@ -176780,11 +176814,11 @@
       "engine": "Dark Engine"
     },
     "Thief: The Dark Project Remastered": {
-      "steam_appid": 4200960,
       "dx11": true,
       "vulkan": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\Thief Remastered\\",
-      "engine": "Kex Engine"
+      "steam_appid": 4200960,
+      "engine": "Kex Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\Thief Remastered\\"
     },
     "Thievery": {
       "steam_appid": 882700
@@ -178992,10 +179026,10 @@
       "engine": "Unreal Engine 2.5"
     },
     "Tom Clancy's Splinter Cell: Double Agent": {
-      "steam_appid": 13580,
       "dx9": true,
-      "config_path": "<path-to-game>\\, <path-to-game>\\SCDA-Offline\\System\\SplinterCell4.ini, <path-to-game>\\SCDA-Online\\System\\Default.ini",
-      "engine": "Unreal Engine 2.5"
+      "steam_appid": 13580,
+      "engine": "Unreal Engine 2.5",
+      "config_path": "<path-to-game>\\, <path-to-game>\\SCDA-Offline\\System\\SplinterCell4.ini, <path-to-game>\\SCDA-Online\\System\\Default.ini"
     },
     "Tom Clancy's Splinter Cell: Pandora Tomorrow": {
       "steam_appid": 3929740,
@@ -182073,10 +182107,10 @@
       "config_path": "%APPDATA%\\Trine4\\"
     },
     "Trine 5: A Clockwork Conspiracy": {
-      "steam_appid": 1436700,
       "dx11": true,
-      "config_path": "%APPDATA%\\Trine5\\",
-      "engine": "Storm3D (Frozenbyte)"
+      "steam_appid": 1436700,
+      "engine": "Storm3D (Frozenbyte)",
+      "config_path": "%APPDATA%\\Trine5\\"
     },
     "Trine Enchanted Edition": {
       "steam_appid": 35700,
@@ -184422,11 +184456,11 @@
       "engine": "Unity"
     },
     "Unavowed": {
-      "steam_appid": 336140,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Unavowed\\acsetup.cfg",
-      "engine": "Adventure Game Studio"
+      "steam_appid": 336140,
+      "engine": "Adventure Game Studio",
+      "config_path": "%USERPROFILE%\\Saved Games\\Unavowed\\acsetup.cfg"
     },
     "Unbalance": {
       "steam_appid": 693300
@@ -185303,8 +185337,8 @@
     "Unleashed Recompiled": {
       "dx12": true,
       "vulkan": true,
-      "config_path": "%APPDATA%\\UnleashedRecomp\\config.toml, HKEY_CURRENT_USER\\Software\\UnleashedRecomp\\",
-      "engine": "Hedgehog Engine"
+      "engine": "Hedgehog Engine",
+      "config_path": "%APPDATA%\\UnleashedRecomp\\config.toml, HKEY_CURRENT_USER\\Software\\UnleashedRecomp\\"
     },
     "Unleaving": {
       "steam_appid": 1076720
@@ -186881,10 +186915,11 @@
     },
     "Valor MMO": {},
     "Valor Mortis": {
-      "steam_appid": 2828710,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\ValorMortis\\Saved\\Config\\Windows",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2828710,
+      "engine": "Unreal Engine 5",
+      "config_path_xbox": "%LOCALAPPDATA%\\ValorMortisMSG\\Saved\\Config\\Windows",
+      "config_path": "%LOCALAPPDATA%\\ValorMortis\\Saved\\Config\\Windows"
     },
     "Valor Time": {
       "steam_appid": 890820
@@ -187568,9 +187603,10 @@
       "engine": "Blitz3D"
     },
     "Venus Vacation Prism: Dead or Alive Xtreme": {
+      "dx12": true,
       "steam_appid": 3155730,
-      "config_path": "%USERPROFILE%\\Documents\\KoeiTecmo\\Venus Vacation PRISM - DEAD OR ALIVE Xtreme -\\Savedata\\<user-id>\\",
-      "engine": "Katana Engine"
+      "engine": "Katana Engine",
+      "config_path": "%USERPROFILE%\\Documents\\KoeiTecmo\\Venus Vacation PRISM - DEAD OR ALIVE Xtreme -\\Savedata\\"
     },
     "Venus the Flytrap": {
       "steam_appid": 2337960
@@ -187933,8 +187969,8 @@
       "steam_appid": 539560
     },
     "Vietcong": {
-      "config_path": "<path-to-game>\\Cfg\\",
-      "engine": "Ptero Engine II"
+      "engine": "Ptero Engine II",
+      "config_path": "<path-to-game>\\Cfg\\"
     },
     "Vietcong (2018)": {
       "steam_appid": 860190
@@ -190566,10 +190602,10 @@
       "dx11": true
     },
     "Warhammer 40,000: Battlesector": {
-      "steam_appid": 1295500,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\Black Lab Games\\Warhammer 40,000 Battlesector\\Saves\\",
-      "engine": "Unity"
+      "steam_appid": 1295500,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\Documents\\Black Lab Games\\Warhammer 40,000 Battlesector\\"
     },
     "Warhammer 40,000: Boltgun": {
       "steam_appid": 2005010,
@@ -190654,8 +190690,8 @@
     },
     "Warhammer 40,000: Dawn of War IV": {
       "steam_appid": 2272360,
-      "config_path": "%USERPROFILE%\\Documents\\DawnOfWar4\\UserProfile.bytes, %USERPROFILE%\\Documents\\DawnOfWar4\\game_settings.json",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\Documents\\DawnOfWar4\\UserProfile.bytes, %USERPROFILE%\\Documents\\DawnOfWar4\\game_settings.json"
     },
     "Warhammer 40,000: Dawn of War: Dark Crusade": {
       "steam_appid": 4580,
@@ -197974,7 +198010,8 @@
       "steam_appid": 1257930
     },
     "Zero Wing": {
-      "steam_appid": 2011900
+      "steam_appid": 2011900,
+      "config_path": "%USERPROFILE%\\Saved Games\\Zero Wing\\<user-id>\\settings.cfg"
     },
     "Zero Zion": {
       "steam_appid": 1058860
