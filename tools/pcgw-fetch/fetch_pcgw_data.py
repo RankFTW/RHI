@@ -111,7 +111,7 @@ def login(session, username, password):
 
 def get_changed_pages_since(session, since_ts):
     """
-    Returns the set of article page titles changed since `since_ts` (ISO 8601 string).
+    Returns the set of article page IDs changed since `since_ts` (ISO 8601 string).
     Uses action=query&list=recentchanges, paginating with rccontinue.
     Only namespace 0 (articles). Filters out redirects and non-article edits.
     """
@@ -123,7 +123,7 @@ def get_changed_pages_since(session, since_ts):
         "rcnamespace": "0",
         "rcstart":   since_ts,      # most recent → oldest (descending)
         "rcdir":     "newer",       # oldest → newest (ascending from since_ts)
-        "rcprop":    "title|type",
+        "rcprop":    "ids",
         "rclimit":   "500",
         "rctype":    "edit|new",
         "format":    "json",
@@ -138,9 +138,9 @@ def get_changed_pages_since(session, since_ts):
         data = r.json()
 
         for rc in data.get("query", {}).get("recentchanges", []):
-            title = rc.get("title", "").strip()
-            if title:
-                pages.add(title)
+            page_id = rc.get("pageid", 0)
+            if page_id: # 0 = the page is gone
+                pages.add(page_id)
 
         cont = data.get("continue", {}).get("rccontinue")
         if not cont:
@@ -190,18 +190,18 @@ def cargo_query_all(session, tables, fields, join_on=None, where=None, limit=Non
     return results
 
 
-def cargo_query_pages(session, tables, fields, page_names, join_on=None, chunk_size=50):
+def cargo_query_pages(session, tables, fields, page_ids, join_on=None, chunk_size=50):
     """
-    Fetch CargoQuery data for a specific set of page names (no full pagination needed).
+    Fetch CargoQuery data for a specific set of page IDs (no full pagination needed).
     Chunks the page list into batches of `chunk_size` to stay within URL length limits.
     """
     results = []
-    pages   = sorted(page_names)
+    pages   = sorted(page_ids)
     for i in range(0, len(pages), chunk_size):
         chunk = pages[i:i + chunk_size]
-        # Build an IN clause: Game._pageName IN ("A","B","C",...)
-        in_list = ",".join(f'"{p.replace(chr(34), chr(39))}"' for p in chunk)
-        where   = f"Game._pageName IN ({in_list})"
+        # IDs, never titles: Cargo reads words of a title as field names ("EA Sports WRC" was taken for the
+        # list field Game.Sports and failed every run, Dec 2026), and titles with quotes can't be matched
+        where   = f"Game._pageID IN ({','.join(str(int(p)) for p in chunk)})"
         batch   = cargo_query(session, tables, fields, join_on=join_on, where=where)
         results.extend(batch)
         time.sleep(REQUEST_DELAY)
@@ -210,19 +210,19 @@ def cargo_query_pages(session, tables, fields, page_names, join_on=None, chunk_s
 
 # ── Data fetching ─────────────────────────────────────────────────────────────
 
-def fetch_api_data(session, test_limit=None, page_names=None):
+def fetch_api_data(session, test_limit=None, page_ids=None):
     """Fetch Direct3D/Vulkan/OpenGL + Steam AppIDs + Engine names."""
     api_fields = (
         "Game._pageName=Page,Game.Steam_AppID=SteamAppID,Game.Engines=Engines,"
         "API.Direct3D_versions=DX,API.Vulkan_versions=Vulkan,API.OpenGL_versions=OpenGL"
     )
-    if page_names is not None:
-        print(f"Fetching API data for {len(page_names):,} specific pages...")
+    if page_ids is not None:
+        print(f"Fetching API data for {len(page_ids):,} specific pages...")
         rows = cargo_query_pages(
             session,
             tables  = "Game,API",
             fields  = api_fields,
-            page_names = page_names,
+            page_ids = page_ids,
             join_on = "Game._pageID=API._pageID",
         )
     else:
@@ -283,17 +283,17 @@ def fetch_api_data(session, test_limit=None, page_names=None):
     return result
 
 
-def fetch_config_paths(session, test_limit=None, page_names=None):
+def fetch_config_paths(session, test_limit=None, page_ids=None):
     """Fetch Windows + Microsoft Store config paths."""
     where_filter = "GameData.Type='Config' AND (GameData.Platform='Windows' OR GameData.Platform='Steam' OR GameData.Platform='Microsoft Store')"
 
-    if page_names is not None:
-        print(f"Fetching config paths for {len(page_names):,} specific pages...")
+    if page_ids is not None:
+        print(f"Fetching config paths for {len(page_ids):,} specific pages...")
         rows = cargo_query_pages(
             session,
             tables  = "Game,GameData",
             fields  = "Game._pageName=Page,GameData.Type=Type,GameData.Platform=Platform,GameData.Paths=Paths",
-            page_names = page_names,
+            page_ids = page_ids,
             join_on = "Game._pageID=GameData._pageID",
         )
         # Filter manually since we can't add the Type/Platform filter to an IN query easily
@@ -417,9 +417,9 @@ def main():
                 return
 
             time.sleep(REQUEST_DELAY)
-            api_data    = fetch_api_data(session, page_names=changed_pages)
+            api_data    = fetch_api_data(session, page_ids=changed_pages)
             time.sleep(REQUEST_DELAY)
-            config_data = fetch_config_paths(session, page_names=changed_pages)
+            config_data = fetch_config_paths(session, page_ids=changed_pages)
 
             # Merge updates into existing data
             new_entries = merge_data(api_data, config_data)
