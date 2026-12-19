@@ -462,9 +462,6 @@ public sealed partial class MainWindow
             else
                 await Task.Run(() => GameSuspend.Resume(targetGameKey));
 
-            if (!suspendRes.Success)
-                BringToFront();
-
             // Give the incoming game a moment to present a fresh frame behind the curtain
             await Task.Delay(120);
         }

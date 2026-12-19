@@ -250,7 +250,35 @@ std::string HandleEvictCommand() {
     ULONGLONG t0 = GetTickCount64();
     LogMsg("EVICT requested (tracked=%zu)", g_liveResources.size());
 
-    // 1. Ask Present() to park the render thread at a clean frame boundary (wait up to 400 ms).
+    // 1. DX11 / DX10 path: call IDXGIDevice3::Trim() BEFORE parking OnPresent().
+    // Parking OnPresent() first holds the D3D11 device/swapchain critical section in wrappers
+    // like GD3D11 (Gothic II), which deadlocks Trim() when called from PipeServerThread.
+    IDXGIDevice3* dxgi3 = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(g_trackMutex);
+        if (g_dxgiOwnerDevice)
+            g_dxgiOwnerDevice->QueryInterface(IID_PPV_ARGS(&dxgi3));
+    }
+    if (dxgi3) {
+        dxgi3->Trim();
+        dxgi3->Release();
+        // Now park the render thread cleanly at a frame boundary before NtSuspendProcess
+        {
+            std::unique_lock<std::mutex> lk(g_stateMutex);
+            g_state.store(static_cast<int>(EvictState::Evicting), std::memory_order_release);
+            g_parkedCv.wait_for(lk, std::chrono::milliseconds(400), [] {
+                return g_renderParked.load(std::memory_order_acquire) || g_shutdown.load(std::memory_order_acquire);
+            });
+        }
+        g_state.store(static_cast<int>(EvictState::Evicted), std::memory_order_release);
+        const char* apiTag = (g_api == reshade::api::device_api::d3d10) ? "d3d10" : "d3d11";
+        LogMsg("EVICT (%s): IDXGIDevice3::Trim() called in %llu ms", apiTag, GetTickCount64() - t0);
+        char reply[96];
+        snprintf(reply, sizeof(reply), "OK api=%s trimmed=1\n", apiTag);
+        return reply;
+    }
+
+    // 2. DX12 / DX9 / GL / Vulkan path: park Present() at a clean frame boundary (wait up to 400 ms).
     // NOTE: Do NOT call queue->wait_idle() while OnPresent is parked — ReShade's Present holds
     // the queue lock, which would deadlock. D3D12's ID3D12Device::Evict() safely defers physical
     // eviction until any in-flight GPU fence completes.
@@ -260,25 +288,6 @@ std::string HandleEvictCommand() {
         g_parkedCv.wait_for(lk, std::chrono::milliseconds(400), [] {
             return g_renderParked.load(std::memory_order_acquire) || g_shutdown.load(std::memory_order_acquire);
         });
-    }
-
-    IDXGIDevice3* dxgi3 = nullptr;
-    {
-        std::lock_guard<std::mutex> lock(g_trackMutex);
-        if (g_dxgiOwnerDevice)
-            g_dxgiOwnerDevice->QueryInterface(IID_PPV_ARGS(&dxgi3));
-    }
-
-    // 3a. DX11 / DX10 path: IDXGIDevice3::Trim()
-    if (dxgi3) {
-        dxgi3->Trim();
-        dxgi3->Release();
-        g_state.store(static_cast<int>(EvictState::Evicted), std::memory_order_release);
-        const char* apiTag = (g_api == reshade::api::device_api::d3d10) ? "d3d10" : "d3d11";
-        LogMsg("EVICT (%s): IDXGIDevice3::Trim() called in %llu ms", apiTag, GetTickCount64() - t0);
-        char reply[96];
-        snprintf(reply, sizeof(reply), "OK api=%s trimmed=1\n", apiTag);
-        return reply;
     }
 
     // 3b. DX12 path: Evict tracked gpu_only resources in batches of 64 (fallback 1-by-1 if a batch fails,

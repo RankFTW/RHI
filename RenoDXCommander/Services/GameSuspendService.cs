@@ -288,7 +288,7 @@ public sealed class GameSuspendService : IGameSuspendService
         }
         if (RequireVramEvictAddon && !evictedAny)
         {
-            CrashReporter.Log($"[GameSuspendService.Suspend] Refused '{gameName}' — RHI.VramEvict.addon64 did not respond (not installed or game needs a restart)");
+            CrashReporter.Log($"[GameSuspendService.Suspend] Refused '{gameName}' — RHI.QuickSwitch add-on did not respond (not installed or game needs a restart)");
             return new SuspendOpResult(false,
                 $"Quick Switch isn't active in {gameName}. Install ReShade, turn Quick Switch on (in Settings → Overlay, Quick Switch & Achievements or this game's ReShade ⚙), and restart the game before suspending.");
         }
