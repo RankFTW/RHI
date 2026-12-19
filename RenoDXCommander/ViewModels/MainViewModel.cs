@@ -428,13 +428,13 @@ public partial class MainViewModel : ObservableObject
     private List<GameMod> _dbMods = new();
     /// <summary>UE-Extended entries from the last DB fetch. Empty when source is WikiOnly.</summary>
     private Dictionary<string, RenoDXDbUnrealEntry> _dbUnrealEntries =
-        new(StringComparer.OrdinalIgnoreCase);
+        new(ManifestService.ManifestKeyComparer.Instance);
     /// <summary>Unity entries from the last DB fetch. Empty when source is WikiOnly or dev-locked.</summary>
     private Dictionary<string, RenoDXDbUnityEntry> _dbUnityEntries =
-        new(StringComparer.OrdinalIgnoreCase);
+        new(ManifestService.ManifestKeyComparer.Instance);
     /// <summary>Source engine entries from the last DB fetch (the shared Source addon; see MainViewModel.SourceEngine.cs).</summary>
     private Dictionary<string, RenoDXDbSourceEntry> _dbSourceEntries =
-        new(StringComparer.OrdinalIgnoreCase);
+        new(ManifestService.ManifestKeyComparer.Instance);
     /// <summary>
     /// Returns the effective UE-Extended db entry for a game, or null when source is WikiOnly
     /// or the game isn't in the db.

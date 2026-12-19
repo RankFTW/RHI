@@ -23,6 +23,7 @@
 - **Russian and Simplified Chinese translations** brought up to date, including Quick Switch, OpenXBL and the Nexus Mods key (thanks to evstouq and juij-fun).
 
 ### Bug Fixes
+- **UE-Extended games with dashes or curly quotes missing their database settings.** Games whose database entry uses an en-dash, em-dash, or curly apostrophe (such as Grand Theft Auto III / Vice City / San Andreas – The Definitive Edition) now match Steam/store titles that use regular hyphens or straight quotes, so their SDR/HDR Upgrade Path and INI overrides apply properly on install.
 - **Tune presets now offer the same frame rates as the game page.** **Dynamic Target Frame Rate** and **FPS limit** in the preset editor listed plain frame rates. Both now have the VRR caps (such as 138 FPS for a 144Hz display) and **Custom...** for any value from 20 to 1000, also in `RHI.Cli` and MCP. Values you've already saved are kept (thanks Recoincidence).
 - **Display Commander asking for an update when already up to date.** Display Commander's update check now compares each game's installed DLL version individually against GitHub (and clears stale update flags when current) instead of relying only on the shared cache metadata (thanks to PYRO).
 - **dgVoodoo2 not picking up the latest GitHub release.** Standalone **Extras → dgVoodoo2** installs and the dgVoodoo2 ⚙ version picker now pull live releases from GitHub (such as v2.87.8) instead of only reading the manifest list (thanks to PYRO).

@@ -222,7 +222,7 @@ public partial class MainViewModel
             catch (Exception ex)
             {
                 _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] DB fetch failed — {ex.Message}");
-                _dbMods = new(); _dbUnrealEntries = new(StringComparer.OrdinalIgnoreCase); _dbUnityEntries = new(StringComparer.OrdinalIgnoreCase); _dbSourceEntries = new(StringComparer.OrdinalIgnoreCase);
+                _dbMods = new(); _dbUnrealEntries = new(ManifestService.ManifestKeyComparer.Instance); _dbUnityEntries = new(ManifestService.ManifestKeyComparer.Instance); _dbSourceEntries = new(ManifestService.ManifestKeyComparer.Instance);
             }
             MergeDbSources();
             try

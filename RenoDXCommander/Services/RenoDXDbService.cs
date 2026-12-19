@@ -43,11 +43,11 @@ public class RenoDXDbService : IRenoDXDbService
     // ── In-memory cache (last successful fetch) ───────────────────────────────
     private List<GameMod> _cachedMods = new();
     private Dictionary<string, RenoDXDbUnrealEntry> _cachedUnreal =
-        new(StringComparer.OrdinalIgnoreCase);
+        new(ManifestService.ManifestKeyComparer.Instance);
     private Dictionary<string, RenoDXDbUnityEntry> _cachedUnity =
-        new(StringComparer.OrdinalIgnoreCase);
+        new(ManifestService.ManifestKeyComparer.Instance);
     private Dictionary<string, RenoDXDbSourceEntry> _cachedSource =
-        new(StringComparer.OrdinalIgnoreCase);
+        new(ManifestService.ManifestKeyComparer.Instance);
 
     public RenoDXDbService(HttpClient http, GitHubETagCache etagCache)
     {
@@ -158,7 +158,7 @@ public class RenoDXDbService : IRenoDXDbService
             var entries = JsonSerializer.Deserialize<List<RenoDXDbUnrealEntry>>(json, _jsonOpts);
             if (entries == null) return _cachedUnreal;
 
-            var result = new Dictionary<string, RenoDXDbUnrealEntry>(StringComparer.OrdinalIgnoreCase);
+            var result = new Dictionary<string, RenoDXDbUnrealEntry>(ManifestService.ManifestKeyComparer.Instance);
             foreach (var e in entries)
             {
                 if (string.IsNullOrWhiteSpace(e.Name)) continue;
@@ -189,7 +189,7 @@ public class RenoDXDbService : IRenoDXDbService
             var entries = JsonSerializer.Deserialize<List<RenoDXDbUnityEntry>>(json, _jsonOpts);
             if (entries == null) return _cachedUnity;
 
-            var result = new Dictionary<string, RenoDXDbUnityEntry>(StringComparer.OrdinalIgnoreCase);
+            var result = new Dictionary<string, RenoDXDbUnityEntry>(ManifestService.ManifestKeyComparer.Instance);
             foreach (var e in entries)
             {
                 if (string.IsNullOrWhiteSpace(e.Name)) continue;
@@ -220,7 +220,7 @@ public class RenoDXDbService : IRenoDXDbService
             var entries = JsonSerializer.Deserialize<List<RenoDXDbSourceEntry>>(json, _jsonOpts);
             if (entries == null) return _cachedSource;
 
-            var result = new Dictionary<string, RenoDXDbSourceEntry>(StringComparer.OrdinalIgnoreCase);
+            var result = new Dictionary<string, RenoDXDbSourceEntry>(ManifestService.ManifestKeyComparer.Instance);
             foreach (var e in entries)
             {
                 if (string.IsNullOrWhiteSpace(e.Name)) continue;
