@@ -204,6 +204,10 @@ nothing (`changed: false`). It also installs ReShade first when the game has
 none, as the section does. Not available in `bulk-install` / `bulk-uninstall`.
 `neural-sliders` (DLSS 5 Neural Sliders) is a target of its own: it needs a
 64-bit game with a method installed, and goes when the method is uninstalled.
+`reflex2warp` (Experimental: NVIDIA Reflex 2 Frame Warp) needs a 64-bit DirectX
+12 game with DLSS, ReShade 6.8+ with add-on support and a GeForce RTX card. It's
+for single-player games only. With FrameWarp in the game it replies
+`needs_confirmation`. Not available in the bulk commands.
 
 `re-framework` only goes into RE Engine games and `dof-fix` only into games it
 was made for; RHI refuses the rest.
@@ -230,7 +234,7 @@ add-ons). Several options in one command are all checked before any is applied.
   version; add `--reinstall` to put the new one in.
 - **Settings files**: `component-config` covers `relimiter`,
   `display-commander` (also `--dll-name`), `optiscaler`, `bfi-presenter`,
-  `20-30-fg-unlock` and `hsf`. `--filter` narrows the list, and for `optiscaler`
+  `20-30-fg-unlock`, `hsf` and `reflex2warp`. `--filter` narrows the list, and for `optiscaler`
   adds each setting's options, default and help: look a setting up there before
   changing it. A name the file doesn't have is `needs_confirmation`, usually a
   typo.
@@ -274,7 +278,8 @@ repeat with the option the `hint` names only after they agree.
   reason), and `neuralRendering` with `installed`, `method` / `methodLabel`
   (null when none), `version` (the add-on, when RHI can read it),
   `nrDllVersion`, `selectedMethod`, `autoMethod`, `methods[]` (`name`,
-  `label`, `available`, `blocked`) and `sliders` (Neural Sliders). `list` names `neural-rendering` in
+  `label`, `available`, `blocked`) and `sliders` (Neural Sliders), and
+  `experimental[]` (like `extras[]`, plus `version`). `list` names `neural-rendering` in
   `installed` when a method is in the game.
 - `install` and `uninstall`: that component's entry after the request, with
   `changed` (for `neural-rendering`, the `neuralRendering` block). Installing a component that's installed and current does nothing

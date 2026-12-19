@@ -168,6 +168,7 @@ public class ControlCommandsTests
     [InlineData("re-framework", BackupComponents.ReFramework)]
     [InlineData("dof-fix", BackupComponents.DofFix)]
     [InlineData("Neural Sliders", ControlTargets.NeuralSlidersId)]
+    [InlineData("reflex2warp", ControlTargets.Reflex2WarpId)]
     [InlineData("frobnicate", null)]
     [InlineData("", null)]
     [InlineData(null, null)]

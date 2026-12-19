@@ -329,6 +329,7 @@ public partial class MainViewModel
             RefreshUrtiInstallsAsync(caller),
             RefreshCrcgiInstallsAsync(caller),
             RefreshFrameWarpInstallsAsync(caller),
+            RefreshReflex2WarpInstallsAsync(caller),
             UpdateZeroHookIfEnabledAsync(caller));
 
         // Start periodic update check timer (fires every 4h while app is running)

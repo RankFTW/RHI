@@ -66,6 +66,7 @@ public static class FeatureFlags
     public const string ExperimentalUrti = "urti";
     public const string ExperimentalCrcgi = "crcgi";
     public const string ExperimentalFrameWarp = "framewarp";
+    public const string ExperimentalReflex2Warp = "reflex2warp";
     public const string ExperimentalZeroHook = "zerohook";
     /// <summary>Top bar UPM (Ultra+ Manager) item (MainWindow.Upm.cs).</summary>
     public const string ExperimentalUpm = "upm";

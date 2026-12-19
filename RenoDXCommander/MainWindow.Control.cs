@@ -97,7 +97,7 @@ public sealed partial class MainWindow
         bool folderFound = await Task.Run(() => ControlCommands.FolderExists(path)); // a sleeping drive must not freeze the window
         if (command == "status")
             return ControlReply.Success(ControlCommands.StatusResult(card, folderFound, IsComponentInstalled, await ExtraStatesAsync(card),
-                                                                     await NrStateAsync(card)));
+                                                                     await NrStateAsync(card), new[] { await Reflex2WarpStateAsync(card) }));
 
         if (ControlTargets.Find(request.Component) is not { } target)
             return ControlErrors.BadComponent(command, request.Component);
@@ -121,6 +121,8 @@ public sealed partial class MainWindow
                 return installing ? await InstallNrForControlAsync(card, request.Options, force) : await UninstallNrForControlAsync(card);
             if (target.Kind == ControlTargets.Kind.NeuralSliders)
                 return await ChangeNeuralSlidersForControlAsync(card, installing, force);
+            if (target.Kind == ControlTargets.Kind.Experimental)
+                return await ChangeReflex2WarpForControlAsync(card, installing, force);
             return installing ? await InstallForControlAsync(card, id, force) : await UninstallForControlAsync(card, id);
         }
         finally
@@ -357,6 +359,8 @@ public sealed partial class MainWindow
             list.Add(ControlTargets.NeuralRenderingId);
         if (NeuralSlidersService.IsInstalled(card.InstallPath ?? ""))
             list.Add(ControlTargets.NeuralSlidersId);
+        if (Reflex2WarpService.IsInstalledIn(card.InstallPath ?? ""))
+            list.Add(ControlTargets.Reflex2WarpId);
         return list;
     }
 
@@ -487,6 +491,8 @@ public sealed partial class MainWindow
             return ControlErrors.BadComponent(commandName, request.Component);
         if (target.Kind is ControlTargets.Kind.NeuralRendering or ControlTargets.Kind.NeuralSliders)
             return ControlErrors.NrNotForBulk(commandName);
+        if (target.Kind == ControlTargets.Kind.Experimental)
+            return ControlErrors.ExperimentalNotForBulk(commandName);
 
         var opts = request.Options;
         bool all = opts?.TryGetValue("all", out var allVal) == true

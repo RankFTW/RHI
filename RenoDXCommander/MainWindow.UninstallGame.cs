@@ -377,6 +377,7 @@ public sealed partial class MainWindow
                 await Step("Neural Sliders", () => Task.Run(() => App.Services.GetRequiredService<NeuralSlidersService>().Uninstall(path)));
             if (await Task.Run(() => UrtiService.IsInstalledIn(path))) await Step("URTI", () => ViewModel.UninstallUrtiAsync(card));
             if (await Task.Run(() => FrameWarpService.IsInstalledIn(path))) await Step("FrameWarp", () => ViewModel.UninstallFrameWarpAsync(card));
+            if (await Task.Run(() => Reflex2WarpService.IsInstalledIn(path))) await Step("Reflex2Warp", () => ViewModel.UninstallReflex2WarpAsync(card));
             if (await Task.Run(() => CrcgiService.IsInstalledIn(path))) await Step("CRCGI", () => ViewModel.UninstallCrcgiAsync(card));
         }
         foreach (var id in TuneExtraIds.All.Reverse())

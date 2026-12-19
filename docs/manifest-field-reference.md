@@ -390,6 +390,7 @@ Override base download URLs for components. Active keys:
 - `"ueDofFix"` → DOF Fix URL override (`DofFixService.ManifestUrlOverride`, set at Init/BackgroundScan)
 - `"dc"` → Display Commander releases API URL (`DcReleasesApiUrlOverride`, set at Init/BackgroundScan)
 - `"latewarp"` + `"latewarpSha256"` → where FrameWarp's optional NVIDIA Latewarp (`nvngx_latewarp.dll`, a zip containing it or the DLL) is downloaded from, and the DLL's SHA256 (`FrameWarpService.ApplyManifestUrls`, all three init paths). Both are needed and the link must be https; otherwise the built-in link and hash are used. The DLL is only installed when its hash matches.
+- `"reflex2Latewarp"` + `"reflex2LatewarpSha256"` → the same for Reflex2Warp's `nvngx_latewarp.dll` (`Reflex2WarpService.ApplyManifestUrls`). Separate because Reflex2Warp needs 310.7.0: FrameWarp's 310.2.0 has no `Latewarp.MatrixBuffer`.
 - `"unity64"` / `"unity32"` → generic Unity addon links (`WikiService.ApplyManifestUnityUrls`, applied in the cache, Init and BackgroundScan paths; absolute http(s) only, otherwise the built-in link). `ModInstallService.ResolveSnapshotUrl` maps `renodx-unityengine.addon64/32` to these by file name, so installs, update checks, old records and per-game `snapshotOverrides` with that file name all follow them. Built-in defaults (Nov 2026): 64-bit `https://notvoosh.github.io/renodx/renodx-unityengine.addon64`, 32-bit the old release link (the Pages 32-bit file was 404).
 
 ---
@@ -401,7 +402,7 @@ Switches features on or off for everyone without a release (`Services/FeatureFla
 - `dlssNr`, `nexusMods`, `resolutionControl`, `hsf`, `anrFg`: `bool`
 - `lumaStandalone`: `bool`. Shows the standalone Luma card in Settings › Components (`FeatureFlags.LumaStandalone`); it shows anyway once a game has standalone Luma.
 - `dx11Bridge`: `bool`. Brings back the retired Neural Rendering method "DLSS5 Tool + DX11 Bridge" for new installs (`FeatureFlags.Dx11Bridge`; absent = hidden, retired 1 Dec 2026 for GITC Uplift). Games that have the Bridge always see it, so it can be removed. Not affected by `unlock.txt`.
-- `experimentalHidden`: `string[]` of Experimental section item ids to pull (currently `"urti"`). A pulled item isn't offered for new installs; games that have it still show its row, for removal only (`FeatureFlags.IsExperimentalHidden`). Not affected by `unlock.txt`. Ids: `urti`, `framewarp`.
+- `experimentalHidden`: `string[]` of Experimental section item ids to pull (currently `"urti"`). A pulled item isn't offered for new installs; games that have it still show its row, for removal only (`FeatureFlags.IsExperimentalHidden`). Not affected by `unlock.txt`. Ids: `urti`, `crcgi`, `framewarp`, `reflex2warp`.
 
 ### `pcgwUseAppId` — `bool`
 When true, PCGamingWiki links resolve through the `appid.php` redirect instead of OpenSearch.

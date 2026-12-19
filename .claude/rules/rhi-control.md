@@ -62,6 +62,10 @@ vngx_dlssnr.dll` version, `NrMethodBlocked`
   `neuralRenderingMethods`). Refused in bulk commands. Neural Sliders is its own
   target (`Kind.NeuralSliders`, also not in bulk): needs an installed method,
   `NeuralSlidersService` install / uninstall.
+- **Experimental items** (19 Dec 2026): `Kind.Experimental`, so far only `reflex2warp`
+  (`MainWindow.Control.Experimental.cs`, over the row's own view model methods);
+  `status` lists them in `experimental[]`, its ini is in `component-config`.
+  Refused in bulk commands. URTI and FrameWarp aren't reachable yet.
 - **Game setup commands** (Dec 2026), all per game unless noted, routed by
   `RunSettingsGameControlRequestAsync` (`MainWindow.Control.Library.cs`, which
   also has the shared `FindControlGameAsync` / `RunGatedControlChangeAsync`):

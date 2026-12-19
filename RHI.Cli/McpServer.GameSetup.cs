@@ -208,7 +208,7 @@ public static partial class McpServer
         AddListProperty(addons, "select", "Names of the add-ons this game gets; without mode it switches to select mode");
         yield return Tool("rhi_addons", "Read or set which ReShade add-ons (.addon64 / .addon32) a game gets. Without options it lists them.", addons);
         var config = Schema(
-            ("component", "string", "relimiter, display-commander, optiscaler, bfi-presenter, 20-30-fg-unlock or hsf", true),
+            ("component", "string", "relimiter, display-commander, optiscaler, bfi-presenter, 20-30-fg-unlock, hsf or reflex2warp", true),
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("filter", "string", "Only settings whose Section.Key contains this; for optiscaler also shows options, default and help", false),
@@ -220,7 +220,7 @@ public static partial class McpServer
             ["additionalProperties"] = new JsonObject { ["type"] = "string" },
             ["description"] = "Settings to change, e.g. {\"FrameLimiter.target_fps\": \"117\"}",
         };
-        yield return Tool("rhi_component_config", "Read or change an installed component's settings file in a game (relimiter.ini, DisplayCommander.ini, OptiScaler.ini, BFIPresenter.ini, dlssg_sm86.ini, HSF.ini). Without 'set' it only reads it.", config);
+        yield return Tool("rhi_component_config", "Read or change an installed component's settings file in a game (relimiter.ini, DisplayCommander.ini, OptiScaler.ini, BFIPresenter.ini, dlssg_sm86.ini, HSF.ini, Reflex2Warp.ini). Without 'set' it only reads it.", config);
     }
 
     private static void AddListProperty(JsonObject schema, string name, string description)

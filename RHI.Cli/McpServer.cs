@@ -340,19 +340,19 @@ public static partial class McpServer
         Tool("rhi_ping", "Check whether RHI is running, its version, and library count.", Schema()),
         Tool("rhi_describe", "List every component and Extra name/alias the running RHI can install.", Schema()),
         Tool("rhi_list_games", "List every detected game in RHI with its store, folder, and installed components.", Schema()),
-        Tool("rhi_game_status", "Inspect one game's folder, API, engine, components, Extras, Neural Rendering, and Neural Sliders.", Schema(
+        Tool("rhi_game_status", "Inspect one game's folder, API, engine, components, Extras, Neural Rendering, Neural Sliders, and Experimental items.", Schema(
             ("game", "string", "Game name as shown in RHI", true),
             ("store", "string", "Optional store (Steam, GOG, Epic, Xbox)", false))),
-        Tool("rhi_install", "Install or update a component, Extra or Neural Rendering on a game (ReShade, RenoDX, Luma, ReLimiter, Display Commander, OptiScaler, RE Framework, DOF Fix, Extras, neural-rendering, neural-sliders). Returns error code 'needs_confirmation' instead of blocking on a GUI dialog unless force=true.", Schema(
-            ("component", "string", "Component or Extra name, neural-rendering or neural-sliders (call rhi_describe for exact list)", true),
+        Tool("rhi_install", "Install or update a component, Extra or Neural Rendering on a game (ReShade, RenoDX, Luma, ReLimiter, Display Commander, OptiScaler, RE Framework, DOF Fix, Extras, neural-rendering, neural-sliders, reflex2warp). Returns error code 'needs_confirmation' instead of blocking on a GUI dialog unless force=true.", Schema(
+            ("component", "string", "Component or Extra name, neural-rendering, neural-sliders or reflex2warp (call rhi_describe for exact list)", true),
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("force", "boolean", "If true, bypass confirmation prompts (e.g. DMFG on, FrameWarp conflict, VAC, OptiScaler first-time notice)", false),
             ("method", "string", "neural-rendering only: method name from rhi_describe neuralRenderingMethods (default: the game's selected method; another installed method is replaced)", false),
             ("addon_version", "string", "neural-rendering only: add-on version (default: latest)", false),
             ("nr_dll_version", "string", "neural-rendering only: nvngx_dlssnr.dll version (default: latest)", false))),
-        Tool("rhi_uninstall", "Uninstall a component, Extra, Neural Rendering or Neural Sliders from a game.", Schema(
-            ("component", "string", "Component or Extra name, neural-rendering or neural-sliders", true),
+        Tool("rhi_uninstall", "Uninstall a component, Extra, Neural Rendering, Neural Sliders or Reflex2Warp from a game.", Schema(
+            ("component", "string", "Component or Extra name, neural-rendering, neural-sliders or reflex2warp", true),
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false))),
         Tool("rhi_bulk_install", "Install, update, or reinstall a component or Extra across multiple games (or all games) in one batch without blocking on GUI dialogs. Games needing confirmation are skipped with status='needs_confirmation' and reason unless force=true.", BulkSchema(includeForceAndReinstall: true)),

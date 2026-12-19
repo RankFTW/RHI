@@ -89,7 +89,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [list]
 [*][b]ReLimiter[/b] or [b]Display Commander[/b]: one per game, with VRR-aware caps
 [*][b]BFI Presenter[/b]: black frame insertion for sharper motion
-[*][b]Experimental[/b]: FrameWarp reprojection and URTI ray-traced reflections
+[*][b]Experimental[/b]: FrameWarp reprojection, Reflex2Warp (NVIDIA Reflex 2 Frame Warp) and URTI ray-traced reflections
 [/list]
 
 [line]

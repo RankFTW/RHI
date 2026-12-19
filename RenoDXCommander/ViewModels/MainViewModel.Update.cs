@@ -453,6 +453,7 @@ public partial class MainViewModel
                 await RefreshUrtiInstallsAsync("MainViewModel.Periodic");
                 await RefreshCrcgiInstallsAsync("MainViewModel.Periodic");
                 await RefreshFrameWarpInstallsAsync("MainViewModel.Periodic");
+                await RefreshReflex2WarpInstallsAsync("MainViewModel.Periodic");
                 await UpdateZeroHookIfEnabledAsync("MainViewModel.Periodic");
 
                 try

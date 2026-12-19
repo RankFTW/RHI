@@ -453,6 +453,7 @@ public partial class MainViewModel
         OsForkService.SetDefinitions(cachedManifest?.OsForks); // recommended OptiScaler forks
         WikiService.ApplyManifestUnityUrls(cachedManifest?.ComponentUrls); // generic Unity addon links
         FrameWarpService.ApplyManifestUrls(cachedManifest?.ComponentUrls); // NVIDIA Latewarp link / hash
+        Reflex2WarpService.ApplyManifestUrls(cachedManifest?.ComponentUrls);
         SetRtxEncoreDllNames(cachedManifest); // RTX Encore picker's recommended name
 
         // Manifest DLL names from cache, so ReconcileDefaultNaming below leaves those games alone.

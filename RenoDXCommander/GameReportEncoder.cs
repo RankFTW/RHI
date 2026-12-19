@@ -448,6 +448,7 @@ public static class GameReportEncoder
             ["isREEngine"] = card.IsREEngineGame,
             ["isVacProtected"] = card.IsVacProtected,
             ["frameWarpInstalled"] = !string.IsNullOrEmpty(card.InstallPath) && FrameWarpService.IsInstalledIn(card.InstallPath),
+            ["reflex2WarpInstalled"] = !string.IsNullOrEmpty(card.InstallPath) && Reflex2WarpService.IsInstalledIn(card.InstallPath),
             ["isBlacklisted"] = false,
             ["isHidden"] = card.IsHidden,
             ["isFavourite"] = card.IsFavourite,

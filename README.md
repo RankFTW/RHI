@@ -66,7 +66,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 - **[ReLimiter](https://github.com/RankFTW/ReLimiter)** or **[Display Commander](https://github.com/pmnoxx/display-commander)**: one per game, with VRR-aware caps.
 - **BFI Presenter**: black frame insertion for sharper motion.
-- **Experimental**: FrameWarp reprojection and URTI ray-traced reflections.
+- **Experimental**: FrameWarp reprojection, Reflex2Warp (NVIDIA Reflex 2 Frame Warp) and URTI ray-traced reflections.
 
 ### More for your games
 
@@ -187,6 +187,7 @@ RHI installs other people's work. All credit goes to their authors.
 | [URTI](https://github.com/Skynizz/URTI) | Skynizz |
 | [CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) | FlibbertigibbetLollygagger |
 | [FrameWarp (XPAR)](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection) | xPoiler |
+| [Reflex2Warp](https://github.com/JeanueOW/reflex2warp) | JeanueOW |
 | [Gyro4All](https://github.com/gfgerard/Gyro4All) | gfgerard |
 | [ZeroHook](https://github.com/GS-ZeroHook/ZeroHook) | GS |
 | Ultra+ Mod Manager | The Ultra+ team |

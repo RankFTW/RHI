@@ -7,13 +7,16 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public static class ControlTargets
 {
-    public enum Kind { Component, Extra, NeuralRendering, NeuralSliders }
+    public enum Kind { Component, Extra, NeuralRendering, NeuralSliders, Experimental }
 
     /// <summary>The Neural Rendering section (one method at a time; install / remove through the section's own code).</summary>
     public const string NeuralRenderingId = "NeuralRendering";
 
     /// <summary>The Neural Sliders add-on, which works beside an installed Neural Rendering method.</summary>
     public const string NeuralSlidersId = "NeuralSliders";
+
+    /// <summary>Reflex2Warp, an Experimental section item.</summary>
+    public const string Reflex2WarpId = Reflex2WarpService.Component;
 
     /// <summary>One thing a request can name.</summary>
     /// <param name="AppId">RHI's id: a BackupComponents constant or a TuneExtraIds value.</param>
@@ -40,6 +43,7 @@ public static class ControlTargets
             .Concat(TuneExtraIds.All.Select(id => new Target(id, DetailPanelBuilder.TuneExtraLabel(id), Kind.Extra)))
             .Append(new Target(NeuralRenderingId, "Neural Rendering", Kind.NeuralRendering))
             .Append(new Target(NeuralSlidersId, "Neural Sliders", Kind.NeuralSliders))
+            .Append(new Target(Reflex2WarpId, "Reflex2Warp", Kind.Experimental))
             .ToArray();
 
     /// <summary>BackupComponents that status reports but requests can't change (no remove path, or reached as an Extra).</summary>

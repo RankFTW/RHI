@@ -2,7 +2,7 @@
 // Shown for every game in all layouts: Classic+ (collapsible, reorderable, before Management by default), Tabs (a tab
 // between Neural Rendering and Management) and Spotlight (a Tune tile in the second row). Rows use the Extras row shape
 // (6 columns), so Tabs / Spotlight arrange them with Extras' list cards (DetailLayoutHost.ArrangeExperimental).
-// Items: URTI (Ray Tracing), CRCGI (Global Illumination), FrameWarp (Reprojection). ZeroHook moved to the top bar
+// Items: URTI (Ray Tracing), CRCGI (Global Illumination), FrameWarp and Reflex2Warp (Reprojection). ZeroHook moved to the top bar
 // (MainWindow.ZeroHook.cs) in v2.9.6.4 Beta 6.
 // The manifest can take an item out ("featureFlags": { "experimentalHidden": ["urti", "framewarp"] }); it stays where installed.
 
@@ -76,6 +76,8 @@ public partial class DetailPanelBuilder
         if (crcgiInstalled) summaryEntries.Add(("CRCGI", CrcgiService.InstalledVersion(installPath) is { } cv ? "v" + cv : L("On")));
         bool frameWarpInstalled = FrameWarpService.IsInstalledIn(installPath);
         if (frameWarpInstalled) summaryEntries.Add(("FrameWarp", FrameWarpService.InstalledVersion(installPath) ?? L("On")));
+        bool reflex2WarpInstalled = Reflex2WarpService.IsInstalledIn(installPath);
+        if (reflex2WarpInstalled) summaryEntries.Add(("Reflex2Warp", Reflex2WarpService.InstalledVersion(installPath) ?? L("On")));
         var summary = MakeSectionSummaryInlines(summaryEntries, L("Experimental features installed for this game."));
         if (summary != null)
         {
@@ -118,12 +120,12 @@ public partial class DetailPanelBuilder
             BuildCrcgiRow(card, body);
             items++;
         }
-        if (!FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalFrameWarp) || frameWarpInstalled)
-        {
+        bool showFrameWarp = !FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalFrameWarp) || frameWarpInstalled;
+        bool showReflex2Warp = !FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalReflex2Warp) || reflex2WarpInstalled;
+        if (showFrameWarp || showReflex2Warp)
             body.Children.Add(MakeExtrasSeparator(L("Reprojection"), _window.ExperimentalContainer));
-            BuildFrameWarpRow(card, body);
-            items++;
-        }
+        if (showFrameWarp) { BuildFrameWarpRow(card, body); items++; }
+        if (showReflex2Warp) { BuildReflex2WarpRow(card, body); items++; }
         if (items == 0)
             body.Children.Add(new TextBlock
             {

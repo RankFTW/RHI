@@ -145,7 +145,7 @@ public sealed partial class MainWindow
     private static readonly string[] ControlConfigIds =
     {
         BackupComponents.ReLimiter, BackupComponents.DisplayCommander, BackupComponents.OptiScaler,
-        TuneExtraIds.BfiPresenter, TuneExtraIds.Dlssg2030, TuneExtraIds.Hsf,
+        TuneExtraIds.BfiPresenter, TuneExtraIds.Dlssg2030, TuneExtraIds.Hsf, ControlTargets.Reflex2WarpId,
     };
 
     private string? ControlConfigPath(GameCardViewModel card, string id)
@@ -156,6 +156,7 @@ public sealed partial class MainWindow
         if (id == BackupComponents.OptiScaler) return Path.Combine(dir, OptiScalerService.IniFileName);
         if (id == TuneExtraIds.BfiPresenter) return BfiPresenterService.IniPathOf(dir, ViewModel.GetBfiPresenterInstalledAs(card.GameName, card.Source ?? ""));
         if (id == TuneExtraIds.Dlssg2030) return Path.Combine(dir, Dlssg20_30Service.IniFileName);
+        if (id == ControlTargets.Reflex2WarpId) return Reflex2WarpService.IniPath(dir);
         return HsfService.IniPath(dir);
     }
 
@@ -193,7 +194,9 @@ public sealed partial class MainWindow
         }
 
         bool installed = component.Kind == ControlTargets.Kind.Extra
-            ? await Task.Run(() => _detailPanelBuilder.TuneExtraInstalled(card, id)) : IsComponentInstalled(card, id);
+            ? await Task.Run(() => _detailPanelBuilder.TuneExtraInstalled(card, id))
+            : component.Kind == ControlTargets.Kind.Experimental ? await Task.Run(() => Reflex2WarpService.IsInstalledIn(card.InstallPath ?? ""))
+            : IsComponentInstalled(card, id);
         var path = ControlConfigPath(card, id);
         var (entries, documented, readError) = await ReadControlConfigAsync(card, id, path);
         if (readError != null) return ControlErrors.Failed($"The settings file couldn't be read: {readError}");

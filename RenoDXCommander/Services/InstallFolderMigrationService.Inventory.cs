@@ -265,7 +265,8 @@ public partial class InstallFolderMigrationService
                 // URTI's and CRCGI's files sit in the add-on folder too (no folder of their own)
                 bool isFrameWarp = component.Equals(FrameWarpService.Component, StringComparison.OrdinalIgnoreCase);
                 bool addonFirst = isHsf || isUplift || isFrameWarp || component.Equals(UrtiService.Component, StringComparison.OrdinalIgnoreCase)
-                    || component.Equals(CrcgiService.Component, StringComparison.OrdinalIgnoreCase);
+                    || component.Equals(CrcgiService.Component, StringComparison.OrdinalIgnoreCase)
+                    || component.Equals(Reflex2WarpService.Component, StringComparison.OrdinalIgnoreCase);
                 // HSF's Streamline / DLSS-G copies are its own files, never backed up game DLLs
                 foreach (var f in record.Files) b.Recorded(g, f, addonFirst, requireBackupForDlss: !isHsf);
                 if (component.Equals("Feeder", StringComparison.OrdinalIgnoreCase))
@@ -278,6 +279,8 @@ public partial class InstallFolderMigrationService
                     }
                 }
                 if (isHsf || isUplift) b.AddonDir(g, isHsf ? HsfService.StreamlineFolder : UpliftService.DllFolder);
+                if (component.Equals(Reflex2WarpService.Component, StringComparison.OrdinalIgnoreCase))
+                    b.Recorded(g, Reflex2WarpService.IniName, addonFirst); // the player's settings and mouse calibration
                 if (isFrameWarp) b.AddonDir(g, FrameWarpService.Folder); // presenter, logs, learned camera model
             }
             if (oldManifest.SharedFiles.Count > 0)
@@ -480,6 +483,7 @@ public partial class InstallFolderMigrationService
         "Urti" => "URTI",
         "Crcgi" => "CRCGI",
         "FrameWarp" => "FrameWarp",
+        "Reflex2Warp" => "Reflex2Warp",
         // Custom DLLs: the user's own DLL (target file + its .original), one component per source file
         _ when component.StartsWith(CustomDllService.ComponentPrefix, StringComparison.OrdinalIgnoreCase)
             => CustomDllService.OwnerLabel(component[CustomDllService.ComponentPrefix.Length..]),

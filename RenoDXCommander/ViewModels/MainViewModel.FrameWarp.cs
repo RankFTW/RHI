@@ -45,6 +45,8 @@ public partial class MainViewModel
     public (List<string> Lines, uint DriverLimit) FrameWarpWarnings(GameCardViewModel card)
     {
         var lines = new List<string>();
+        if (Reflex2WarpService.IsInstalledIn(card.InstallPath ?? ""))
+            lines.Add(L("Reflex2Warp is installed in this game and does the same job: both move the camera between frames and show the result over the game. Use one of them."));
         if (card.IsUlInstalled)
             lines.Add(L("ReLimiter is installed in this game. FrameWarp paces the game itself and asks for frame rate limiters to be off: remove ReLimiter, or set its frame rate cap to Off, if reprojection doesn't reach your refresh rate."));
         if (card.IsDcInstalled)

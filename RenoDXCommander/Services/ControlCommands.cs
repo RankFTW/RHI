@@ -180,7 +180,7 @@ public static partial class ControlCommands
     }
 
     /// <summary>One extra in a reply: installed (read off the UI thread) and why it can't be installed, if it can't.</summary>
-    public record ExtraState(string Id, bool Installed, string? Blocked);
+    public record ExtraState(string Id, bool Installed, string? Blocked, string? Version = null);
 
     public static JsonObject ExtraResult(ExtraState extra, bool? changed = null, bool reinstalled = false)
     {
@@ -188,12 +188,14 @@ public static partial class ControlCommands
         if (changed != null) result["changed"] = changed;
         if (reinstalled) result["reinstalled"] = true;
         result["installed"] = extra.Installed;
+        if (extra.Installed && extra.Version != null) result["version"] = extra.Version;
         if (extra.Blocked != null && !extra.Installed) result["blocked"] = extra.Blocked;
         return result;
     }
 
     public static JsonObject StatusResult(GameCardViewModel card, bool folderFound, Func<GameCardViewModel, string, bool> isInstalled,
-                                          IReadOnlyList<ExtraState>? extras = null, NrState? neuralRendering = null)
+                                          IReadOnlyList<ExtraState>? extras = null, NrState? neuralRendering = null,
+                                          IReadOnlyList<ExtraState>? experimental = null)
     {
         var components = StatusComponents.Select(id => (JsonNode)ComponentResult(card, id, isInstalled));
         var extraNodes = (extras ?? Array.Empty<ExtraState>()).Select(x => (JsonNode)ExtraResult(x));
@@ -212,6 +214,7 @@ public static partial class ControlCommands
             ["renodxMod"] = RenoDxModState(card),
             ["components"] = new JsonArray(components.ToArray()),
             ["extras"] = new JsonArray(extraNodes.ToArray()),
+            ["experimental"] = new JsonArray((experimental ?? Array.Empty<ExtraState>()).Select(x => (JsonNode)ExtraResult(x)).ToArray()),
             ["neuralRendering"] = neuralRendering == null ? null : NrResult(neuralRendering),
         };
     }
@@ -336,6 +339,7 @@ public static partial class ControlCommands
                 ControlTargets.Kind.Component => "component",
                 ControlTargets.Kind.NeuralRendering => "neural-rendering",
                 ControlTargets.Kind.NeuralSliders => "neural-sliders",
+                ControlTargets.Kind.Experimental => "experimental",
                 _ => "extra",
             },
             ["aliases"] = new JsonArray(t.Aliases.Select(a => (JsonNode)a).ToArray()),
@@ -480,6 +484,9 @@ public static class ControlErrors
         => Fail(ControlErrorCodes.Usage, $"'{command}' can't change Neural Rendering or Neural Sliders.",
                 "Install or uninstall neural-rendering and neural-sliders one game at a time.");
 
+    public static ControlReply ExperimentalNotForBulk(string command)
+        => Fail(ControlErrorCodes.Usage, $"'{command}' can't change Experimental items.", "Install or uninstall them one game at a time.");
+
     public static ControlReply NotForGame(string id, string reason)
         => Fail(ControlErrorCodes.Refused, $"{ControlTargets.NameOf(id)} can't be installed here: {reason}");
 
@@ -502,6 +509,7 @@ public static class ControlErrors
         => Fail(ControlErrorCodes.Failed, message, message == DetailPanelBuilder.TuneCancelled
                 ? $"A dialog for {ControlTargets.NameOf(id)} was cancelled in RHI's window."
                 : id is ControlTargets.NeuralRenderingId or ControlTargets.NeuralSlidersId ? "The game's Neural Rendering section in RHI shows why."
+                : id == ControlTargets.Reflex2WarpId ? "The game's Experimental section in RHI shows why."
                 : "The game's Extras section in RHI shows why.");
 
     public static ControlReply LumaOnRenoDx(string game)

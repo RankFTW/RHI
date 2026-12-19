@@ -40,6 +40,7 @@ Component and Extra names come from the running RHI (`.\RHI.Cli describe`). Matc
 | `.\RHI.Cli uninstall <component> <game>` | Remove a component or Extra |
 | `.\RHI.Cli install neural-rendering <game> [--method gitc-uplift] [--addon-version <v>] [--nr-dll-version <v>]` | Install or switch the Neural Rendering method |
 | `.\RHI.Cli install neural-sliders <game>` | Install DLSS 5 Neural Sliders (needs a Neural Rendering method in the game) |
+| `.\RHI.Cli install reflex2warp <game> [--force]` | Install Reflex2Warp, NVIDIA Reflex 2 Frame Warp (Experimental; DirectX 12 games with DLSS, single player only) |
 | `.\RHI.Cli custom-dll list [<game>]` | List the DLLs in RHI's custom DLL folder, and the ones installed in a game |
 | `.\RHI.Cli custom-dll install <dll> <game> [--as dxgi.dll] [--force]` | Install one of your own DLLs under a proxy name, or rename an installed one |
 | `.\RHI.Cli custom-dll uninstall <dll>\|all <game>` | Remove a custom DLL and put the game's own file back |
@@ -191,7 +192,7 @@ Configure your MCP client with `"command": "<path-to>\\RHI.Cli.exe"` and `"args"
 | `rhi_reshade_write_all` | Write RHI's saved ReShade settings to every game |
 | `rhi_addons` | Read or set which ReShade add-ons a game gets |
 | `rhi_optiscaler_settings` | Read or set a game's OptiScaler channel, release and DLL name |
-| `rhi_component_config` | Read or change a component's settings file in a game (ReLimiter, Display Commander, OptiScaler, BFI Presenter, 20/30 FG Unlock, HSF) |
+| `rhi_component_config` | Read or change a component's settings file in a game (ReLimiter, Display Commander, OptiScaler, BFI Presenter, 20/30 FG Unlock, HSF, Reflex2Warp) |
 | `rhi_check_updates` | Check for component and mod updates across the library |
 | `rhi_update` | Update outdated components on one game or the entire library |
 | `rhi_dlss_versions` | List available DLSS SR/RR/FG/NR and Streamline versions in RHI's manifest |

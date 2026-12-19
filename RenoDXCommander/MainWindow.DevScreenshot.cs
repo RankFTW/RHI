@@ -305,6 +305,11 @@ public sealed partial class MainWindow
             _ = _detailPanelBuilder.ShowFrameWarpSettingsAsync(fwCard);
             waitMs = Math.Max(waitMs, 3500);
         }
+        if (string.Equals(Opt("open"), "reflex2warpcog", StringComparison.OrdinalIgnoreCase) && ViewModel.SelectedGame is { } r2wCard)
+        {
+            _ = _detailPanelBuilder.ShowReflex2WarpSettingsAsync(r2wCard);
+            waitMs = Math.Max(waitMs, 3500);
+        }
         if (ViewModel.SelectedGame is { } cogCard
             && (string.Equals(Opt("open"), "rscog", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(Opt("open"), "oscog", StringComparison.OrdinalIgnoreCase)))

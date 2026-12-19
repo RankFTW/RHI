@@ -32,7 +32,7 @@ This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9
 - [What's in Extras](#whats-in-extras) · [OptiScaler](#optiscaler) · [Frame generation tools](#frame-generation-tools) · [BFI Presenter](#bfi-presenter) · [DXVK and dgVoodoo2](#dxvk-and-dgvoodoo2) · [Custom DLLs](#custom-dlls) · [Gyro4All](#gyro4all-controller-gyro-aiming)
 
 **[Part 8: Experimental](#part-8-experimental)**
-- [URTI](#urti-ray-traced-reflections) · [FrameWarp](#framewarp-reprojection) · [CRCGI](#crcgi-global-illumination)
+- [URTI](#urti-ray-traced-reflections) · [FrameWarp](#framewarp-reprojection) · [Reflex2Warp](#reflex2warp-nvidia-reflex-2-frame-warp) · [CRCGI](#crcgi-global-illumination)
 
 **[Part 9: Playing your games](#part-9-playing-your-games)**
 - [Launching](#launching-games) · [Safe mode](#safe-mode-no-mods) · [HDR and resolution switching](#hdr-auto-toggle) · [Display layout](#display-layout-on-launch) · [Display modes](#display-modes-monitor--tv) · [RHI overlay](#rhi-overlay) · [Screenshots](#screenshots) · [Achievements](#achievements) · [Tray and jump list](#system-tray-and-jump-list)
@@ -1383,6 +1383,20 @@ The **Experimental** section holds features that are new and not fully tested. E
 
 On NVIDIA cards its ⚙ can also add **NVIDIA Latewarp** (Reflex 2 Frame Warp).
 
+## Reflex2Warp (NVIDIA Reflex 2 Frame Warp)
+
+[Reflex2Warp](https://github.com/JeanueOW/reflex2warp) by JeanueOW brings NVIDIA's Reflex 2 Frame Warp to games that use DLSS but never shipped with it. Between the game's frames the camera follows your mouse, gamepad and movement at your display's refresh rate, so turning looks smooth even at 30 fps. It works with DLSS Frame Generation and keeps the HUD still where it can.
+
+- **Needs**: a 64-bit DirectX 12 game with DLSS, a GeForce RTX card, and ReShade 6.8 or newer with addon support.
+- **Single player only.** It hooks the game's NVIDIA libraries, which can get an online account banned.
+- **FrameWarp or Reflex2Warp, not both**: they do the same job. RHI warns you if the other one is installed.
+
+1. Open **Experimental → Reprojection** and click **Install** on Reflex2Warp. RHI adds the addon, its mouse helper and NVIDIA's Frame Warp file (`nvngx_latewarp.dll`), which goes next to the game's DLSS.
+2. In the game, turn **DLSS** on and use a **borderless window**.
+3. Turn the camera with the mouse a few times so it can measure your sensitivity. If turning feels off, press **F9**, turn exactly 360 degrees and press **F9** again.
+
+**F8** turns it on and off. The **⚙** has the main settings; the rest are in ReShade's overlay under **Add-ons → Reflex2Warp**. With DLSS Frame Generation, try **Presentation → In the game's frames**.
+
 ## CRCGI (global illumination)
 
 > **No longer offered for new installs.** Games that already have CRCGI keep it and can still remove it.
@@ -1732,7 +1746,7 @@ Good to know:
 ## Automatic and background checks
 
 - With **Background checks** on, RHI checks a few minutes after startup and then every hour with a GitHub token (every 4 hours without one).
-- Shader packs, addons, and the Extras and Experimental tools (HSF, GITC Uplift, the MFG unlockers, RTX Encore, BFI Presenter, URTI, CRCGI, FrameWarp) aren't part of Update All. RHI downloads their new versions at startup and at each check, and puts them into your games when **Automatic updates → Components** is on. With it off, RHI doesn't change files in your games on its own.
+- Shader packs, addons, and the Extras and Experimental tools (HSF, GITC Uplift, the MFG unlockers, RTX Encore, BFI Presenter, URTI, CRCGI, FrameWarp, Reflex2Warp) aren't part of Update All. RHI downloads their new versions at startup and at each check, and puts them into your games when **Automatic updates → Components** is on. With it off, RHI doesn't change files in your games on its own.
 - With **Automatic updates → Components** on, component updates are installed without asking. Games that are running are updated after they close.
 - Every component update is listed in the **Updates** window (status bar, or Help → Update log).
 
@@ -2003,6 +2017,7 @@ RHI downloads these from their official sources. All credit goes to their author
 | [URTI](https://github.com/Skynizz/URTI) | Skynizz | See repository |
 | [CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) | FlibbertigibbetLollygagger | See repository |
 | [FrameWarp (XPAR)](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection) | xPoiler | See repository |
+| [Reflex2Warp](https://github.com/JeanueOW/reflex2warp) | JeanueOW | MIT |
 | [Gyro4All](https://github.com/gfgerard/Gyro4All) | gfgerard | See repository |
 | [ZeroHook](https://github.com/GS-ZeroHook/ZeroHook) | GS | See repository |
 | Ultra+ Mod Manager | The Ultra+ team | See its site |

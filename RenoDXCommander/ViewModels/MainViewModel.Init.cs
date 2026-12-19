@@ -550,6 +550,7 @@ public partial class MainViewModel
                 DcReleasesApiUrlOverride = dcApiUrl;
             WikiService.ApplyManifestUnityUrls(_manifest?.ComponentUrls); // generic Unity addon links
             FrameWarpService.ApplyManifestUrls(_manifest?.ComponentUrls); // NVIDIA Latewarp link / hash
+            Reflex2WarpService.ApplyManifestUrls(_manifest?.ComponentUrls);
 
             // 5. Extract wiki/luma results
             var wikiResult = !wikiFetchFailed ? await wikiTask : default;

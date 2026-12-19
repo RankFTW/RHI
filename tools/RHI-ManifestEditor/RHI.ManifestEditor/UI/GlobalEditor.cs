@@ -84,7 +84,7 @@ public sealed class GlobalEditor
     // Experimental section items the manifest can pull (FeatureFlags.ExperimentalUrti etc. in RHI)
     private static readonly (string Id, string Label)[] ExperimentalItems =
     {
-        ("urti", "URTI (Ray Tracing)"), ("crcgi", "CRCGI (Global Illumination)"), ("framewarp", "FrameWarp (Reprojection)"), ("zerohook", "ZeroHook (top bar)"), ("upm", "Ultra+ Mod Manager (top bar)"),
+        ("urti", "URTI (Ray Tracing)"), ("crcgi", "CRCGI (Global Illumination)"), ("framewarp", "FrameWarp (Reprojection)"), ("reflex2warp", "Reflex2Warp (Reprojection)"), ("zerohook", "ZeroHook (top bar)"), ("upm", "Ultra+ Mod Manager (top bar)"),
     };
 
     private UIElement Flags()
