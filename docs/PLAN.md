@@ -8,6 +8,11 @@ Tick items off as they land (`[x]` with commit hash).
 ## 1. Planned Features
 - [ ] **Full Portable Drop-In Mode:** Make dropping RHI onto a secondary drive (e.g. `D:\RHI\`) default to self-contained `Data\` mode automatically so OS reinstalls on `C:\` never wipe RHI settings or caches (ship a `portable.mode` marker in portable zips and/or default first-run `SetupWindow` to self-contained outside `Program Files`).
 - [ ] **One-click updates with Velopack (optional future idea):** Replace the Inno Setup download-and-run updater with Velopack delta/in-place updates if ever worth the migration.
+- [ ] **Translated Detailed Guides (start once 2.9.7.1 is out):** Translators asked for this in [issue #68](https://github.com/RankFTW/RHI/issues/68) (reply posted 19 Dec 2026). Ilithy is translating the guide to French from the `RHI-2.9.7` tag and will send `docs/guide/fr.md` as a PR, possibly in parts.
+  - [ ] Tracking script: one file per language (`docs/guide/<code>.md`), same sections in the same order as `docs/DETAILED_GUIDE.md`; each section records the English version it was translated from, and the script lists missing and out-of-date sections. Those get a note linking to the English section.
+  - [ ] In RHI: the guide link (`MainWindow.Events.Components.cs`) opens the user's language when that guide exists, otherwise English. Ships in the version after 2.9.7.1; link the French guide from the README as soon as it's merged.
+  - [ ] `docs/translating.md`: how to translate the guide and keep it current; remove "The FAQ and help pages (English for now)" as far as it covers the guide.
+  - [ ] When the French PR arrives: check sections, links and product names, ask the user before merging, then give them the list of sections changed since 2.9.7 to send to Ilithy. Re-run the list after each release.
 
 ---
 
