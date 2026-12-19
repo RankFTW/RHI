@@ -834,7 +834,8 @@
     "6.1.0",
     "6.0.1",
     "6.0.0",
-    "6.8.0"
+    "6.8.0",
+    "6.9.0"
   ],
   "_comment_content_notes": "=== PER-GAME CONTENT & NOTES ===\nNotes shown in each component's info button dialog. Use the field that matches the component:\n  gameNotes → RenoDX info button\n  reshadeGameInfo → ReShade info button\n  relimiterGameInfo → ReLimiter info button\n  displayCommanderGameInfo → Display Commander info button\n  reframeworkGameInfo → RE Framework info button\n  optiScalerGameInfo → OptiScaler info button\n  lumaGameInfo → Luma info button (primary)\n  lumaGameNotes → Luma info button (supplementary, appended after wiki notes)\nAll use: { \"notes\": \"...\", \"notesUrl\": null, \"notesUrlLabel\": null }",
   "gameNotes": {
