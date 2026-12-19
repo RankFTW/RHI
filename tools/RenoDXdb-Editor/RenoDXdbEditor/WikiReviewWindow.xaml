@@ -50,7 +50,18 @@
             <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="From the wiki" Style="{StaticResource SectionTitle}" Foreground="{DynamicResource CautionText}"/>
+                        <TextBlock x:Name="LeftPanelTitle" Text="From the wiki" Style="{StaticResource SectionTitle}" Foreground="{DynamicResource CautionText}"/>
+
+                        <Border x:Name="CurrentDbSummaryBorder" Visibility="Collapsed"
+                                Background="#1E293B" BorderBrush="#334155" BorderThickness="1"
+                                CornerRadius="6" Padding="10,8" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="Current in DB (changed fields)" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource CautionText}" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="CurrentDbSummary" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondary}"/>
+                            </StackPanel>
+                        </Border>
 
                         <TextBlock Text="Name" Style="{StaticResource FieldLabel}"/>
                         <TextBlock x:Name="WikiName" Style="{StaticResource FieldValue}" FontSize="15" FontWeight="SemiBold"/>
@@ -86,7 +97,7 @@
             <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="Will be added as" Style="{StaticResource SectionTitle}" Foreground="{DynamicResource AccentText}"/>
+                        <TextBlock x:Name="RightPanelTitle" Text="Will be added as" Style="{StaticResource SectionTitle}" Foreground="{DynamicResource AccentText}"/>
 
                         <Label Content="Name (edit if needed)"/>
                         <TextBox x:Name="DbNameBox" Margin="0,0,0,12"/>
