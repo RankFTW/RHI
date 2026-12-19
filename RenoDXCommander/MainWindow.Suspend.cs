@@ -504,10 +504,7 @@ public sealed partial class MainWindow
         var othersAlreadySuspended = GameSuspend.GetAll()
             .Where(e => !e.GameKey.Equals(launchingKey, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        var alreadySuspended = othersAlreadySuspended.Count >= GameSuspend.MaxSuspendedGames
-            ? othersAlreadySuspended[0] : null;
-
-        if (alreadySuspended != null)
+        if (othersAlreadySuspended.Count >= GameSuspend.MaxSuspendedGames)
         {
             var xamlRootLimit = Content?.XamlRoot;
             if (xamlRootLimit == null) return true;
@@ -516,13 +513,14 @@ public sealed partial class MainWindow
             var limitBody = new StackPanel { Spacing = 8, MaxWidth = 440 };
             limitBody.Children.Add(new TextBlock
             {
-                Text = L("{0} is already suspended (only 1 game can be suspended at a time), and {1} is currently running.", alreadySuspended.GameName, runningNames),
+                Text = L("Up to {0} games can be suspended at a time. Suspended: {1}. Running now: {2}.",
+                    GameSuspend.MaxSuspendedGames, string.Join(", ", othersAlreadySuspended.Select(e => e.GameName)), runningNames),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 13,
             });
             limitBody.Children.Add(new TextBlock
             {
-                Text = L("Resume or close {0} first to switch cleanly, or launch {1} alongside {2}.", alreadySuspended.GameName, launchingCard.GameName, runningNames),
+                Text = L("Resume or close one of them first to switch cleanly, or launch {0} alongside {1}.", launchingCard.GameName, runningNames),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 12.5,
                 Opacity = 0.85,

@@ -20,6 +20,7 @@
 ### Changes
 - **Faster RHI Overlay opening and screenshot loading.** Opening the overlay now shows and focuses the window immediately (building the Home / Quick switch / Recently played column first and loading heavier panels right after), decodes 8 screenshot thumbnails per page with faster scaling, cancels pending decodes when closed, and caches decoded thumbnails in memory so re-opening the overlay displays screenshots instantly.
 - **Faster Shaders & Addons dialogs.** Opening **Shaders** or **ReShade Addons** from the top bar no longer stalls for several seconds: ReShade Addons opens immediately using the already-loaded list instead of re-downloading `Addons.ini` on every click, and Shader Packs now reads pack cache state in one background pass, scans shader `#include` dependencies without blocking the window, and builds per-file checkboxes only when a pack is expanded.
+- **Russian and Simplified Chinese translations** brought up to date, including Quick Switch, OpenXBL and the Nexus Mods key (thanks to evstouq and juij-fun).
 
 ### Bug Fixes
 - **Tune presets now offer the same frame rates as the game page.** **Dynamic Target Frame Rate** and **FPS limit** in the preset editor listed plain frame rates. Both now have the VRR caps (such as 138 FPS for a 144Hz display) and **Custom...** for any value from 20 to 1000, also in `RHI.Cli` and MCP. Values you've already saved are kept (thanks Recoincidence).
