@@ -67,7 +67,7 @@ public sealed partial class MainWindow
     }
 
     private static bool CanSuspendCard(GameCardViewModel card)
-        => !card.UseNormalReShade && VramEvictClient.IsAddonInstalled(card.InstallPath);
+        => !card.UseNormalReShade && VramEvictClient.IsAddonInstalled(card.InstallPath, card.Is32Bit, card.RequiresVulkanInstall);
 
     /// <summary>"Suspend game" / "Resume game" item for the Launch dropdown and game right-click menu.</summary>
     internal MenuFlyoutItem BuildSuspendMenuItem(GameCardViewModel card)
@@ -89,7 +89,7 @@ public sealed partial class MainWindow
         {
             suspendItem.IsEnabled = false;
             ToolTipService.SetToolTip(suspendItem,
-                L("Requires ReShade (with add-ons) and Quick Switch enabled in Settings → Overlay & Achievements or this game's ReShade ⚙."));
+                L("Requires ReShade (with add-ons) and Quick Switch enabled in Settings → Overlay, Quick Switch & Achievements or this game's ReShade ⚙."));
         }
         else if (othersSuspended.Count >= GameSuspend.MaxSuspendedGames)
         {
@@ -113,7 +113,7 @@ public sealed partial class MainWindow
 
         if (!CanSuspendCard(card))
         {
-            var addonMsg = L("Requires ReShade (with add-ons) and Quick Switch enabled in Settings → Overlay & Achievements or this game's ReShade ⚙.");
+            var addonMsg = L("Requires ReShade (with add-ons) and Quick Switch enabled in Settings → Overlay, Quick Switch & Achievements or this game's ReShade ⚙.");
             ShowStatusBarMessage(addonMsg, TimeSpan.FromSeconds(8));
             return new SuspendOpResult(false, addonMsg);
         }
@@ -397,19 +397,17 @@ public sealed partial class MainWindow
 
         var toEnable = rsCards
             .Where(c => ViewModel.ResolveVramEvictAddon(c.GameName, c.Source ?? ""))
-            .Select(c => c.InstallPath)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(c => (c.InstallPath, c.Is32Bit, c.RequiresVulkanInstall))
             .ToList();
         var toDisable = rsCards
             .Where(c => !ViewModel.ResolveVramEvictAddon(c.GameName, c.Source ?? ""))
-            .Select(c => c.InstallPath)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(c => (c.InstallPath, c.Is32Bit, c.RequiresVulkanInstall))
             .ToList();
 
         _ = Task.Run(() =>
         {
-            var (installed, failOn) = VramEvictClient.SyncAddonToFolders(toEnable, enable: true);
-            var (removed, failOff) = VramEvictClient.SyncAddonToFolders(toDisable, enable: false);
+            var (installed, failOn) = VramEvictClient.SyncAddonToTargets(toEnable, enable: true);
+            var (removed, failOff) = VramEvictClient.SyncAddonToTargets(toDisable, enable: false);
             DispatcherQueue?.TryEnqueue(() =>
             {
                 if (globalOn)

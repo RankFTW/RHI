@@ -1,5 +1,5 @@
-// VramEvictClient.cs -- Named-pipe client for the RHI.VramEvict.addon64 ReShade add-on.
-// Talks to \\.\pipe\RHI_VramEvict_<pid> right before NtSuspendProcess ("EVICT") and right
+// VramEvictClient.cs -- Named-pipe client for the RHI.QuickSwitch.addon64 / .addon32 ReShade add-on.
+// Talks to \\.\pipe\RHI_QuickSwitch_<pid> right before NtSuspendProcess ("EVICT") and right
 // after NtResumeProcess ("RESUME"). Zero injection: if the add-on isn't loaded in that game,
 // Connect fails immediately (< 1 ms) and Suspend/Resume proceeds normally.
 using System.IO.Pipes;
@@ -9,27 +9,59 @@ namespace RenoDXCommander.Services;
 
 internal static class VramEvictClient
 {
-    internal const string AddonFileName = "RHI.VramEvict.addon64";
+    internal const string AddonFileName = "RHI.QuickSwitch.addon64";
+    internal const string AddonFileName32 = "RHI.QuickSwitch.addon32";
+    internal const string LegacyAddonFileName = "RHI.VramEvict.addon64";
+
+    internal static string AddonFileNameFor(bool is32Bit) => is32Bit ? AddonFileName32 : AddonFileName;
 
     internal static string BundledAddonPath => AppPaths.InExeDir(AddonFileName);
+    internal static string BundledAddonPathFor(bool is32Bit) => AppPaths.InExeDir(AddonFileNameFor(is32Bit));
 
-    internal static bool IsAddonInstalled(string? installPath)
+    private static void TryRemoveLegacyAddon(string installPath)
     {
+        try
+        {
+            var legacy = Path.Combine(installPath, LegacyAddonFileName);
+            if (File.Exists(legacy)) File.Delete(legacy);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[VramEvictClient.TryRemoveLegacyAddon] Failed to remove legacy add-on in '{installPath}' — {ex.Message}");
+        }
+    }
+
+    internal static bool IsAddonInstalled(string? installPath, bool is32Bit = false, bool isVulkan = false)
+    {
+        var fileName = AddonFileNameFor(is32Bit);
+        if (isVulkan)
+        {
+            try
+            {
+                if (File.Exists(Path.Combine(VulkanLayerService.LayerDirectory, fileName)))
+                    return true;
+            }
+            catch (Exception) { }
+        }
         if (string.IsNullOrWhiteSpace(installPath)) return false;
-        try { return File.Exists(Path.Combine(installPath, AddonFileName)); }
+        try { return File.Exists(Path.Combine(installPath, fileName)); }
         catch (Exception) { return false; }
     }
 
-    internal static bool SyncSingleFolder(string? installPath, bool enable)
+    internal static bool SyncSingleFolder(string? installPath, bool enable, bool is32Bit = false, bool isVulkan = false)
     {
+        if (isVulkan)
+            return SyncVulkanLayer(enable, is32Bit);
+
         if (string.IsNullOrWhiteSpace(installPath) || !Directory.Exists(installPath)) return false;
         if (installPath.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase)) return false;
-        var dst = Path.Combine(installPath, AddonFileName);
+        TryRemoveLegacyAddon(installPath);
+        var dst = Path.Combine(installPath, AddonFileNameFor(is32Bit));
         try
         {
             if (enable)
             {
-                var src = BundledAddonPath;
+                var src = BundledAddonPathFor(is32Bit);
                 if (!File.Exists(src)) return false;
                 File.Copy(src, dst, overwrite: true);
                 return true;
@@ -49,28 +81,80 @@ internal static class VramEvictClient
     }
 
     /// <summary>
-    /// Installs or removes <see cref="AddonFileName"/> in the given game folders.
-    /// Skips non-existent or WindowsApps folders. Returns (changed, failed).
+    /// Installs or removes <c>RHI.QuickSwitch.addon64</c> / <c>.addon32</c> in the global Vulkan ReShade
+    /// layer folder (<c>C:\ProgramData\ReShade\</c>). Uses <see cref="AuxInstallService.CopyFileWithElevation"/>
+    /// when direct access is denied.
     /// </summary>
-    internal static (int Changed, int Failed) SyncAddonToFolders(IEnumerable<string> folders, bool enable)
+    internal static bool SyncVulkanLayer(bool enable, bool is32Bit = false)
+    {
+        var dir = VulkanLayerService.LayerDirectory;
+        if (!Directory.Exists(dir)) return false;
+        var dst = Path.Combine(dir, AddonFileNameFor(is32Bit));
+        try
+        {
+            if (enable)
+            {
+                var src = BundledAddonPathFor(is32Bit);
+                if (!File.Exists(src)) return false;
+                AuxInstallService.CopyFileWithElevation(src, dst);
+                return true;
+            }
+            if (File.Exists(dst))
+            {
+                File.Delete(dst);
+                return true;
+            }
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[VramEvictClient.SyncVulkanLayer] {(enable ? "Copy" : "Delete")} failed for '{dst}' — {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Installs or removes the matching 64-bit / 32-bit Quick Switch add-on across the given game targets
+    /// (including <c>C:\ProgramData\ReShade\</c> for Vulkan games). Returns (changed, failed).
+    /// </summary>
+    internal static (int Changed, int Failed) SyncAddonToTargets(
+        IEnumerable<(string Folder, bool Is32Bit, bool IsVulkan)> targets, bool enable)
     {
         int changed = 0, failed = 0;
-        var src = BundledAddonPath;
-        if (enable && !File.Exists(src))
-        {
-            CrashReporter.Log($"[VramEvictClient.SyncAddonToFolders] Bundled add-on missing at '{src}'");
-            return (0, 1);
-        }
+        var seenFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool syncedVulkan64 = false, syncedVulkan32 = false;
 
-        foreach (var dir in folders.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var (folder, is32Bit, isVulkan) in targets)
         {
-            if (!Directory.Exists(dir)) continue;
-            if (dir.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase)) continue;
-            var dst = Path.Combine(dir, AddonFileName);
+            if (isVulkan)
+            {
+                if (is32Bit)
+                {
+                    if (syncedVulkan32) continue;
+                    syncedVulkan32 = true;
+                }
+                else
+                {
+                    if (syncedVulkan64) continue;
+                    syncedVulkan64 = true;
+                }
+                if (SyncVulkanLayer(enable, is32Bit)) changed++;
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) continue;
+            if (folder.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase)) continue;
+            var key = $"{folder}|{is32Bit}";
+            if (!seenFolders.Add(key)) continue;
+
+            TryRemoveLegacyAddon(folder);
+            var dst = Path.Combine(folder, AddonFileNameFor(is32Bit));
             try
             {
                 if (enable)
                 {
+                    var src = BundledAddonPathFor(is32Bit);
+                    if (!File.Exists(src)) { failed++; continue; }
                     File.Copy(src, dst, overwrite: true);
                     changed++;
                 }
@@ -83,10 +167,10 @@ internal static class VramEvictClient
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 failed++;
-                CrashReporter.Log($"[VramEvictClient.SyncAddonToFolders] {(enable ? "Copy" : "Delete")} failed for '{dst}' — {ex.Message}");
+                CrashReporter.Log($"[VramEvictClient.SyncAddonToTargets] {(enable ? "Copy" : "Delete")} failed for '{dst}' — {ex.Message}");
             }
         }
-        CrashReporter.Log($"[VramEvictClient.SyncAddonToFolders] enable={enable}: changed={changed}, failed={failed}");
+        CrashReporter.Log($"[VramEvictClient.SyncAddonToTargets] enable={enable}: changed={changed}, failed={failed}");
         return (changed, failed);
     }
 
@@ -99,7 +183,7 @@ internal static class VramEvictClient
     private static string? SendCommand(int pid, string command, int timeoutMs)
     {
         if (pid <= 0) return null;
-        var pipeName = $"RHI_VramEvict_{pid}";
+        var pipeName = $"RHI_QuickSwitch_{pid}";
         try
         {
             using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);

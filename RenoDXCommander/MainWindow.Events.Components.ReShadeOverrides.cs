@@ -57,9 +57,9 @@ public sealed partial class MainWindow
                 if (addonCombo != null) addonCombo.IsEnabled = !card.UseNormalReShade;
                 if (vramEvictCombo != null) vramEvictCombo.IsEnabled = !card.UseNormalReShade;
                 if (card.UseNormalReShade)
-                    VramEvictClient.SyncSingleFolder(card.InstallPath, enable: false);
+                    VramEvictClient.SyncSingleFolder(card.InstallPath, enable: false, card.Is32Bit, card.RequiresVulkanInstall);
                 else if (ViewModel.ResolveVramEvictAddon(gameName, card.Source ?? ""))
-                    VramEvictClient.SyncSingleFolder(card.InstallPath, enable: true);
+                    VramEvictClient.SyncSingleFolder(card.InstallPath, enable: true, card.Is32Bit, card.RequiresVulkanInstall);
                 return ok;
             },
             reopens: item => item == "Custom", closeThenRun: closeThenRun);
@@ -117,7 +117,7 @@ public sealed partial class MainWindow
 
         var vramEvictItems = new[] { "Global", "On", "Off" };
         vramEvictCombo = AddSharedOverrideCombo(cog, N("Quick Switch"),
-            N("Lets you suspend and quick-switch this game. Global follows Settings → Overlay & Achievements; On opts this game in; Off opts it out. Needs the addon build of ReShade (any channel except No Addons)."),
+            N("Lets you suspend and quick-switch this game. Global follows Settings → Overlay, Quick Switch & Achievements; On opts this game in; Off opts it out. Needs the addon build of ReShade (any channel except No Addons)."),
             () =>
             {
                 var ov = ViewModel.GetVramEvictAddonOverride(gameName, card.Source ?? "");
@@ -131,7 +131,7 @@ public sealed partial class MainWindow
                 ViewModel.SetVramEvictAddonOverride(gameName, val, card.Source ?? "");
                 bool effective = !card.UseNormalReShade && ViewModel.ResolveVramEvictAddon(gameName, card.Source ?? "");
                 if (card.RsStatus is GameStatus.Installed or GameStatus.UpdateAvailable)
-                    VramEvictClient.SyncSingleFolder(card.InstallPath, effective);
+                    VramEvictClient.SyncSingleFolder(card.InstallPath, effective, card.Is32Bit, card.RequiresVulkanInstall);
                 cog.SetSuccess(effective
                     ? L("Quick Switch enabled for {0}. Restart the game if it's currently running.", gameName)
                     : L("Quick Switch disabled for {0}.", gameName));

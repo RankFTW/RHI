@@ -218,12 +218,12 @@ internal sealed partial class OverlayWindow : Window
         var othersSuspended = _getSuspendedGames?.Invoke()
             .Where(e => !e.GameKey.Equals(currentKey, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        bool hasAddon = card != null && !card.UseNormalReShade && VramEvictClient.IsAddonInstalled(card.InstallPath);
+        bool hasAddon = card != null && !card.UseNormalReShade && VramEvictClient.IsAddonInstalled(card.InstallPath, card.Is32Bit, card.RequiresVulkanInstall);
         if (!hasAddon)
         {
             _suspendButton.IsEnabled = false;
             ToolTipService.SetToolTip(_suspendButton,
-                L("Requires ReShade (with add-ons) and Quick Switch enabled in Settings → Overlay & Achievements or this game's ReShade ⚙."));
+                L("Requires ReShade (with add-ons) and Quick Switch enabled in Settings → Overlay, Quick Switch & Achievements or this game's ReShade ⚙."));
         }
         else if (othersSuspended != null && othersSuspended.Count >= maxSuspended)
         {

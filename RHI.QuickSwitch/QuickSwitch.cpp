@@ -1,9 +1,9 @@
-// VramEvict.cpp -- Official ReShade add-on (RHI.VramEvict.addon64) for RHI Game Suspend.
+// QuickSwitch.cpp -- Official ReShade add-on (RHI.QuickSwitch.addon64 / .addon32) for RHI Quick Switch.
 // Uses ReShade's native addon_event callbacks (zero dummy D3D12 device, zero vtable patching)
-// to track DX12 gpu_only resources + DX11 IDXGIDevice3, evict VRAM cleanly on RHI "EVICT",
+// to track DX12 gpu_only resources + DX11/DX10 IDXGIDevice3, evict VRAM cleanly on RHI "EVICT",
 // and restore residency on RHI "RESUME".
 //
-// Pipe protocol: \\.\pipe\RHI_VramEvict_<pid>
+// Pipe protocol: \\.\pipe\RHI_QuickSwitch_<pid>
 //   "EVICT\n"  -> parks render thread at Present, waits for GPU idle, calls ID3D12Device::Evict / IDXGIDevice3::Trim
 //   "RESUME\n" -> calls ID3D12Device::MakeResident on all evicted resources, unparks Present
 //   "PING\n"   -> replies "PONG api=... tracked=... evicted=...\n"
@@ -28,9 +28,9 @@
 
 #pragma comment(lib, "dxgi.lib")
 
-extern "C" __declspec(dllexport) const char* NAME = "RHI VRAM Evict";
+extern "C" __declspec(dllexport) const char* NAME = "RHI Quick Switch";
 extern "C" __declspec(dllexport) const char* DESCRIPTION =
-    "Evicts DX12/DX11 VRAM when RHI suspends a game and restores residency on resume.";
+    "Evicts DX12/DX11 VRAM when RHI Quick Switch suspends a game and restores residency on resume.";
 
 namespace {
 
@@ -107,7 +107,7 @@ void LogMsg(const char* fmt, ...) {
     char path[MAX_PATH];
     if (GetEnvironmentVariableA("LOCALAPPDATA", path, MAX_PATH) > 0) {
         char logPath[MAX_PATH];
-        snprintf(logPath, sizeof(logPath), "%s\\RHI\\Logs\\vram_evict_%lu.log", path, GetCurrentProcessId());
+        snprintf(logPath, sizeof(logPath), "%s\\RHI\\Logs\\quick_switch_%lu.log", path, GetCurrentProcessId());
         FILE* f = nullptr;
         if (fopen_s(&f, logPath, "a") == 0 && f) {
             SYSTEMTIME st;
@@ -135,14 +135,15 @@ static void OnInitDevice(reshade::api::device* device) {
     if (g_api == reshade::api::device_api::d3d12) {
         g_d3d12Device = reinterpret_cast<ID3D12Device*>(device->get_native());
         LogMsg("init_device: D3D12 (%p)", g_d3d12Device);
-    } else if (g_api == reshade::api::device_api::d3d11) {
-        auto* d11 = reinterpret_cast<ID3D11Device*>(device->get_native());
-        if (d11) {
+    } else if (g_api == reshade::api::device_api::d3d11 || g_api == reshade::api::device_api::d3d10) {
+        auto* unk = reinterpret_cast<IUnknown*>(device->get_native());
+        if (unk) {
             IDXGIDevice3* dxgi3 = nullptr;
-            if (SUCCEEDED(d11->QueryInterface(IID_PPV_ARGS(&dxgi3))) && dxgi3) {
+            if (SUCCEEDED(unk->QueryInterface(IID_PPV_ARGS(&dxgi3))) && dxgi3) {
                 if (g_dxgiDevice3) g_dxgiDevice3->Release();
                 g_dxgiDevice3 = dxgi3;
-                LogMsg("init_device: D3D11 (IDXGIDevice3=%p)", g_dxgiDevice3);
+                LogMsg("init_device: %s (IDXGIDevice3=%p)",
+                       g_api == reshade::api::device_api::d3d11 ? "D3D11" : "D3D10", g_dxgiDevice3);
             }
         }
     } else {
@@ -272,13 +273,16 @@ std::string HandleEvictCommand() {
         if (dxgi3) dxgi3->AddRef();
     }
 
-    // 3a. DX11 path: IDXGIDevice3::Trim()
+    // 3a. DX11 / DX10 path: IDXGIDevice3::Trim()
     if (dxgi3) {
         dxgi3->Trim();
         dxgi3->Release();
         g_state.store(static_cast<int>(EvictState::Evicted), std::memory_order_release);
-        LogMsg("EVICT (D3D11): IDXGIDevice3::Trim() called in %llu ms", GetTickCount64() - t0);
-        return "OK api=d3d11 trimmed=1\n";
+        const char* apiTag = (g_api == reshade::api::device_api::d3d10) ? "d3d10" : "d3d11";
+        LogMsg("EVICT (%s): IDXGIDevice3::Trim() called in %llu ms", apiTag, GetTickCount64() - t0);
+        char reply[96];
+        snprintf(reply, sizeof(reply), "OK api=%s trimmed=1\n", apiTag);
+        return reply;
     }
 
     // 3b. DX12 path: Evict tracked gpu_only resources in batches of 64 (fallback 1-by-1 if a batch fails,
@@ -400,10 +404,10 @@ std::string HandleResumeCommand() {
 }
 
 DWORD WINAPI PipeServerThread(LPVOID) {
-    LogMsg("RHI.VramEvict pipe server started in PID %lu", GetCurrentProcessId());
+    LogMsg("RHI.QuickSwitch pipe server started in PID %lu", GetCurrentProcessId());
 
     char pipeName[128];
-    snprintf(pipeName, sizeof(pipeName), "\\\\.\\pipe\\RHI_VramEvict_%lu", GetCurrentProcessId());
+    snprintf(pipeName, sizeof(pipeName), "\\\\.\\pipe\\RHI_QuickSwitch_%lu", GetCurrentProcessId());
 
     HANDLE ioEvt = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (!ioEvt) return 0;
@@ -497,7 +501,7 @@ DWORD WINAPI PipeServerThread(LPVOID) {
     }
 
     CloseHandle(ioEvt);
-    LogMsg("RHI.VramEvict pipe server exited cleanly");
+    LogMsg("RHI.QuickSwitch pipe server exited cleanly");
     return 0;
 }
 

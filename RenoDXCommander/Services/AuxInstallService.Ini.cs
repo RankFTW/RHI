@@ -757,6 +757,28 @@ public partial class AuxInstallService
     }
 
     /// <summary>
+    /// Expands environment variables in a PCGW/manifest config path, remapping
+    /// <c>%USERPROFILE%\Documents</c> (with forward or backslashes, any casing) to the
+    /// user's real <see cref="Environment.SpecialFolder.MyDocuments"/> folder so moved,
+    /// localized, or OneDrive-redirected Documents folders resolve properly.
+    /// </summary>
+    internal static string ExpandConfigPath(string path, string? myDocumentsOverride = null)
+    {
+        const string prefix = @"%USERPROFILE%\Documents";
+        var normalized = path.Trim().Replace('/', '\\');
+
+        if (normalized.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            && (normalized.Length == prefix.Length || normalized[prefix.Length] == '\\'))
+        {
+            var docs = myDocumentsOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (!string.IsNullOrEmpty(docs))
+                normalized = docs.TrimEnd('\\') + normalized[prefix.Length..];
+        }
+
+        return Environment.ExpandEnvironmentVariables(normalized);
+    }
+
+    /// <summary>
     /// Resolves the Engine.ini config directory for a UE game.
     /// Checks %LocalAppData%\{ProjectName}\Saved\Config\ first, then
     /// %USERPROFILE%\Documents\My Games\{GameName}\Saved\Config\ as fallback.
@@ -772,11 +794,11 @@ public partial class AuxInstallService
             var candidates = projectNameOverride.Split('|');
             foreach (var candidate in candidates)
             {
-                var expandedPath = Environment.ExpandEnvironmentVariables(candidate.Trim());
+                var expandedPath = ExpandConfigPath(candidate);
                 if (Directory.Exists(expandedPath)) return expandedPath;
             }
             // None exist yet — create the first one (CreateDirectory handles the full path chain)
-            var firstExpanded = Environment.ExpandEnvironmentVariables(candidates[0].Trim());
+            var firstExpanded = ExpandConfigPath(candidates[0]);
             try
             {
                 Directory.CreateDirectory(firstExpanded);
@@ -1955,7 +1977,7 @@ public partial class AuxInstallService
             var candidates = engineIniProjectOverride.Split('|');
             foreach (var candidate in candidates)
             {
-                var expanded = Environment.ExpandEnvironmentVariables(candidate.Trim());
+                var expanded = ExpandConfigPath(candidate);
                 if (Directory.Exists(expanded)) return expanded;
             }
             return null;

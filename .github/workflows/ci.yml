@@ -69,7 +69,7 @@ jobs:
           dotnet publish RenoDXCommander/RenoDXCommander.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained false -o $out -v minimal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $expected = @('RHI.exe', 'icon.ico', '7z.exe', '7z.dll', 'ReShade64.json', 'RHI_PatchNotes.md', 'dxvk.conf',
-                        'Microsoft.Diagnostics.Runtime.dll', 'Assets\icons\steam.ico', 'Assets\icons\Ultra+.png')
+                        'RHI.QuickSwitch.addon64', 'RHI.QuickSwitch.addon32', 'Microsoft.Diagnostics.Runtime.dll', 'Assets\icons\steam.ico', 'Assets\icons\Ultra+.png')
           $expected += Get-ChildItem RenoDXCommander -Filter *.ini -File | ForEach-Object Name
           $missing = $expected | Where-Object { -not (Test-Path (Join-Path $out $_)) }
           if ($missing) { Write-Error "Missing from publish: $($missing -join ', ')"; exit 1 }

@@ -290,7 +290,7 @@ public sealed class GameSuspendService : IGameSuspendService
         {
             CrashReporter.Log($"[GameSuspendService.Suspend] Refused '{gameName}' — RHI.VramEvict.addon64 did not respond (not installed or game needs a restart)");
             return new SuspendOpResult(false,
-                $"Quick Switch isn't active in {gameName}. Install ReShade, turn Quick Switch on (in Settings → Overlay & Achievements or this game's ReShade ⚙), and restart the game before suspending.");
+                $"Quick Switch isn't active in {gameName}. Install ReShade, turn Quick Switch on (in Settings → Overlay, Quick Switch & Achievements or this game's ReShade ⚙), and restart the game before suspending.");
         }
 
         // 1. Collect and hide visible top-level windows BEFORE freezing, then wait briefly (up to 100 ms)

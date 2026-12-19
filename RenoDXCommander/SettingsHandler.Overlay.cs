@@ -21,6 +21,7 @@ public partial class SettingsHandler
     private TextBox? _rhiOverlayHotkeyBox;
     private TextBox? _quickSwitchHotkeyBox;
     private TextBlock? _rhiOverlayStatus;
+    private TextBlock? _quickSwitchStatus;
     private bool _rhiOverlaySectionFailed;
 
     private void EnsureRhiOverlaySection()
@@ -54,14 +55,14 @@ public partial class SettingsHandler
             var head = new StackPanel { Spacing = 3 };
             head.Children.Add(new TextBlock
             {
-                Text = L("Overlay & Achievements"),
+                Text = L("Overlay, Quick Switch & Achievements"),
                 FontSize = 18,
                 FontWeight = Microsoft.UI.Text.FontWeights.Bold,
                 Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush),
             });
             head.Children.Add(new TextBlock
             {
-                Text = L("The RHI overlay over your games, and your achievements on the Spotlight page and in the overlay."),
+                Text = L("The RHI overlay over your games, Quick Switch between suspended games, and your achievements on the Spotlight page and in the overlay."),
                 FontSize = 12,
                 LineHeight = 17,
                 TextWrapping = TextWrapping.Wrap,
@@ -145,30 +146,6 @@ public partial class SettingsHandler
             left.Children.Add(padRow);
             _rhiOverlayPadCombo = padCombo;
 
-            var vramAddonRow = MakeSettingRow(L("Quick Switch"), out var vramAddonCell);
-            var vramAddonCombo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
-            vramAddonCombo.Items.Add(new ComboBoxItem { Content = L("Off") });
-            vramAddonCombo.Items.Add(new ComboBoxItem { Content = L("On") });
-            vramAddonCombo.SelectedIndex = ViewModel.Settings.QuickSwitchVramAddon ? 1 : 0;
-            ToolTipService.SetToolTip(vramAddonCombo,
-                L("Lets you suspend running single-player games and switch between up to 3 games (1 active, 2 suspended). "
-              + "Turning this on installs the RHI Quick Switch ReShade add-on into your ReShade games by default so DirectX 12 games release their VRAM when suspended. "
-              + "You can also opt individual games in or out from each game's ReShade ⚙."));
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(vramAddonCombo, L("Quick Switch (Game Suspend)"));
-            vramAddonCombo.SelectionChanged += (s, e) =>
-            {
-                if (vramAddonCombo.SelectedIndex < 0) return;
-                bool on = vramAddonCombo.SelectedIndex == 1;
-                if (on == ViewModel.Settings.QuickSwitchVramAddon) return;
-                ViewModel.Settings.QuickSwitchVramAddon = on;
-                ViewModel.SaveSettingsPublic();
-                _window.ApplyQuickSwitchVramAddonSetting(syncFiles: true);
-                CrashReporter.Log($"[SettingsHandler.QuickSwitchVramAddon] {(on ? "On" : "Off")}");
-            };
-            vramAddonCell.Child = vramAddonCombo;
-            left.Children.Add(vramAddonRow);
-            _quickSwitchVramAddonCombo = vramAddonCombo;
-
             // Right: hotkey
             var keyRow = MakeSettingRow(L("Hotkey"), out var keyCell);
             var box = new TextBox
@@ -185,22 +162,6 @@ public partial class SettingsHandler
             keyCell.Child = box;
             right.Children.Add(keyRow);
             _rhiOverlayHotkeyBox = box;
-
-            var qsKeyRow = MakeSettingRow(L("Quick switch hotkey"), out var qsKeyCell);
-            var qsBox = new TextBox
-            {
-                Style = FindStyle("SettingsTextBoxStyle"),
-                IsReadOnly = true,
-                Text = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.EffectiveQuickSwitchHotkey),
-            };
-            ToolTipService.SetToolTip(qsBox,
-                L("Click here, then press the key you want, with Ctrl, Alt or Shift (default: Ctrl + your overlay hotkey). "
-              + "Backspace resets to the default. Press it in a game to swap straight to your suspended game."));
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(qsBox, L("Quick switch hotkey"));
-            qsBox.PreviewKeyDown += QuickSwitchHotkeyBox_PreviewKeyDown;
-            qsKeyCell.Child = qsBox;
-            right.Children.Add(qsKeyRow);
-            _quickSwitchHotkeyBox = qsBox;
 
             var pauseRow = MakeSettingRow(L("Pause the game while open"), out var pauseCell);
             var pauseCombo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
@@ -230,9 +191,83 @@ public partial class SettingsHandler
             body.Children.Add(columns);
             _rhiOverlayStatus = new TextBlock { Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap };
             body.Children.Add(_rhiOverlayStatus);
-            UpdateRhiOverlayStatus();
             section.Children.Add(card);
 
+            // Quick Switch card
+            var qsCard = new Border { Style = FindStyle("SettingsCardStyle") };
+            var qsBody = new StackPanel { Spacing = 12 };
+            qsCard.Child = qsBody;
+            var qsHead = new StackPanel { Spacing = 3 };
+            qsHead.Children.Add(new TextBlock { Text = L("Quick Switch"), Style = FindStyle("SettingsCardTitleStyle") });
+            qsHead.Children.Add(new TextBlock
+            {
+                Text = L("Suspend running single-player games and switch between up to 3 games (1 active, 2 suspended). "
+                     + "Installs RHI.QuickSwitch.addon64 into your ReShade games by default so DirectX 12 games release their VRAM when suspended. "
+                     + "You can also opt individual games in or out from each game's ReShade ⚙."),
+                Style = FindStyle("SettingsCardDescStyle"),
+                TextWrapping = TextWrapping.Wrap,
+            });
+            qsBody.Children.Add(qsHead);
+
+            var qsColumns = new Grid();
+            qsColumns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            qsColumns.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            qsColumns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var qsLeft = new StackPanel { Spacing = 9, Margin = new Thickness(0, 0, 20, 0), VerticalAlignment = VerticalAlignment.Top };
+            var qsDivider = new Border { Width = 1, Background = UIFactory.Brush(ResourceKeys.BorderDefaultBrush) };
+            var qsRight = new StackPanel { Spacing = 9, Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+            Grid.SetColumn(qsDivider, 1);
+            Grid.SetColumn(qsRight, 2);
+            qsColumns.Children.Add(qsLeft);
+            qsColumns.Children.Add(qsDivider);
+            qsColumns.Children.Add(qsRight);
+
+            var vramAddonRow = MakeSettingRow(L("Quick Switch"), out var vramAddonCell);
+            var vramAddonCombo = new ComboBox { Style = FindStyle("SettingsComboStyle") };
+            vramAddonCombo.Items.Add(new ComboBoxItem { Content = L("Off") });
+            vramAddonCombo.Items.Add(new ComboBoxItem { Content = L("On") });
+            vramAddonCombo.SelectedIndex = ViewModel.Settings.QuickSwitchVramAddon ? 1 : 0;
+            ToolTipService.SetToolTip(vramAddonCombo,
+                L("Lets you suspend running single-player games and switch between up to 3 games (1 active, 2 suspended). "
+              + "Turning this on installs the RHI Quick Switch ReShade add-on into your ReShade games by default so DirectX 12 games release their VRAM when suspended. "
+              + "You can also opt individual games in or out from each game's ReShade ⚙."));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(vramAddonCombo, L("Quick Switch (Game Suspend)"));
+            vramAddonCombo.SelectionChanged += (s, e) =>
+            {
+                if (vramAddonCombo.SelectedIndex < 0) return;
+                bool on = vramAddonCombo.SelectedIndex == 1;
+                if (on == ViewModel.Settings.QuickSwitchVramAddon) return;
+                ViewModel.Settings.QuickSwitchVramAddon = on;
+                ViewModel.SaveSettingsPublic();
+                _window.ApplyQuickSwitchVramAddonSetting(syncFiles: true);
+                CrashReporter.Log($"[SettingsHandler.QuickSwitchVramAddon] {(on ? "On" : "Off")}");
+            };
+            vramAddonCell.Child = vramAddonCombo;
+            qsLeft.Children.Add(vramAddonRow);
+            _quickSwitchVramAddonCombo = vramAddonCombo;
+
+            var qsKeyRow = MakeSettingRow(L("Quick Switch hotkey"), out var qsKeyCell);
+            var qsBox = new TextBox
+            {
+                Style = FindStyle("SettingsTextBoxStyle"),
+                IsReadOnly = true,
+                Text = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.EffectiveQuickSwitchHotkey),
+            };
+            ToolTipService.SetToolTip(qsBox,
+                L("Click here, then press the key you want, with Ctrl, Alt or Shift (default: Ctrl + your overlay hotkey). "
+              + "Backspace resets to the default. Press it in a game to cycle through your suspended games."));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(qsBox, L("Quick Switch hotkey"));
+            qsBox.PreviewKeyDown += QuickSwitchHotkeyBox_PreviewKeyDown;
+            qsKeyCell.Child = qsBox;
+            qsRight.Children.Add(qsKeyRow);
+            _quickSwitchHotkeyBox = qsBox;
+
+            qsBody.Children.Add(qsColumns);
+            _quickSwitchStatus = new TextBlock { Style = FindStyle("SettingsHelpStyle"), TextWrapping = TextWrapping.Wrap };
+            qsBody.Children.Add(_quickSwitchStatus);
+            section.Children.Add(qsCard);
+
+            UpdateRhiOverlayStatus();
             panel.Children.Insert(toolsIndex, section);
         }
         catch (Exception ex)
@@ -258,31 +293,42 @@ public partial class SettingsHandler
 
     private void UpdateRhiOverlayStatus()
     {
-        if (_rhiOverlayStatus == null) return;
         var key = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.RhiOverlayHotkey);
         var qsKey = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.EffectiveQuickSwitchHotkey);
         if (_quickSwitchHotkeyBox != null)
             _quickSwitchHotkeyBox.Text = qsKey;
-        if (!ViewModel.Settings.RhiOverlayEnabled)
+
+        if (_rhiOverlayStatus != null)
         {
-            _rhiOverlayStatus.Text = _window.QuickSwitchHotkeyActive
-                ? L("The overlay is off. Quick switch hotkey: {0}.", qsKey)
-                : L("The overlay is off.");
-            _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush);
+            if (!ViewModel.Settings.RhiOverlayEnabled)
+            {
+                _rhiOverlayStatus.Text = L("The overlay is off.");
+                _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush);
+            }
+            else if (_window.RhiOverlayHotkeyActive)
+            {
+                _rhiOverlayStatus.Text = L("Press {0} in a game to open the overlay.", key);
+                _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush);
+            }
+            else
+            {
+                _rhiOverlayStatus.Text = L("Another program is using {0}. Pick a different key.", key);
+                _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush);
+            }
         }
-        else if (_window.RhiOverlayHotkeyActive)
+
+        if (_quickSwitchStatus != null)
         {
-            _rhiOverlayStatus.Text = _window.QuickSwitchHotkeyActive
-                ? L("Press {0} in a game to open the overlay, or {1} to quick switch.", key, qsKey)
-                : L("Press {0} in a game to open the overlay. Another program is using {1} for Quick switch.", key, qsKey);
-            _rhiOverlayStatus.Foreground = _window.QuickSwitchHotkeyActive
-                ? UIFactory.Brush(ResourceKeys.TextSecondaryBrush)
-                : UIFactory.Brush(ResourceKeys.AccentAmberBrush);
-        }
-        else
-        {
-            _rhiOverlayStatus.Text = L("Another program is using {0}. Pick a different key.", key);
-            _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush);
+            if (_window.QuickSwitchHotkeyActive)
+            {
+                _quickSwitchStatus.Text = L("Press {0} in a game to cycle through suspended games.", qsKey);
+                _quickSwitchStatus.Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush);
+            }
+            else
+            {
+                _quickSwitchStatus.Text = L("Another program is using {0}. Pick a different key.", qsKey);
+                _quickSwitchStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush);
+            }
         }
     }
 
@@ -305,10 +351,10 @@ public partial class SettingsHandler
             bool functionKey = vk >= 112 && vk <= 135;
             if (!ctrl && !alt && !(shift && functionKey))
             {
-                if (_rhiOverlayStatus != null)
+                if (_quickSwitchStatus != null)
                 {
-                    _rhiOverlayStatus.Text = L("Use the key with Ctrl or Alt (or Shift with an F key), so games and other programs still get the key on its own.");
-                    _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush);
+                    _quickSwitchStatus.Text = L("Use the key with Ctrl or Alt (or Shift with an F key), so games and other programs still get the key on its own.");
+                    _quickSwitchStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush);
                 }
                 return;
             }
@@ -347,10 +393,10 @@ public partial class SettingsHandler
             bool functionKey = vk >= 112 && vk <= 135;
             if (!ctrl && !alt && !(shift && functionKey))
             {
-                if (_rhiOverlayStatus != null)
+                if (_quickSwitchStatus != null)
                 {
-                    _rhiOverlayStatus.Text = L("Use the key with Ctrl or Alt (or Shift with an F key), so games and other programs still get the key on its own.");
-                    _rhiOverlayStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush);
+                    _quickSwitchStatus.Text = L("Use the key with Ctrl or Alt (or Shift with an F key), so games and other programs still get the key on its own.");
+                    _quickSwitchStatus.Foreground = UIFactory.Brush(ResourceKeys.AccentAmberBrush);
                 }
                 return;
             }

@@ -69,7 +69,12 @@
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </None>
-    <None Include="RHI.VramEvict.addon64" Condition="Exists('RHI.VramEvict.addon64')">
+    <None Include="RHI.QuickSwitch.addon64" Condition="Exists('RHI.QuickSwitch.addon64')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </None>
+    <None Include="RHI.QuickSwitch.addon32" Condition="Exists('RHI.QuickSwitch.addon32')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>

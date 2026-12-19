@@ -179,7 +179,7 @@ public partial class DetailPanelBuilder
         {
             vm.SetVramEvictAddonOverride(name, null, store);
             if (card.RsStatus is GameStatus.Installed or GameStatus.UpdateAvailable)
-                VramEvictClient.SyncSingleFolder(card.InstallPath, !card.UseNormalReShade && vm.ResolveVramEvictAddon(name, store));
+                VramEvictClient.SyncSingleFolder(card.InstallPath, !card.UseNormalReShade && vm.ResolveVramEvictAddon(name, store), card.Is32Bit, card.RequiresVulkanInstall);
         }
 
         // Addon mode → Global

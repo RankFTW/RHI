@@ -224,8 +224,8 @@ public partial class SettingsViewModel : ObservableObject
             : HotkeyManager.BuildHotkeyString(vk, shift: shift, ctrl: true, alt: alt);
     }
     /// <summary>
-    /// When enabled, RHI installs RHI.VramEvict.addon64 into ReShade games so DX12 games release VRAM on
-    /// suspend and raises the suspended-game limit from 1 (2 games total) to 3 (4 games total).
+    /// When enabled, RHI installs RHI.QuickSwitch.addon64 into ReShade games by default so DX12 games
+    /// release VRAM on suspend and can be Quick Switched (up to 2 suspended games, 3 games total).
     /// </summary>
     [ObservableProperty] private bool _quickSwitchVramAddon = false;
     [ObservableProperty] private bool _rhiOverlayController = true;
