@@ -969,9 +969,11 @@ public partial class MainViewModel
 
             File.Copy(GetDcCachePath(card.Is32Bit), destPath, overwrite: true);
 
-            // Save version metadata after successful install
-            if (!string.IsNullOrEmpty(_latestDcVersion))
-                SaveDcMeta(_latestDcVersion, card.Is32Bit);
+            // Save version metadata after successful install (fall back to the copied DLL's PE version if update check hasn't run yet)
+            var installedPeVer = AuxInstallService.ReadInstalledVersion(deployPath, targetFileName);
+            var versionToSave = !string.IsNullOrEmpty(_latestDcVersion) ? _latestDcVersion : installedPeVer;
+            if (!string.IsNullOrEmpty(versionToSave))
+                SaveDcMeta(versionToSave, card.Is32Bit);
 
             // Deploy DisplayCommander.ini from AppData if not already present in game folder
             AuxInstallService.DeployDcIniIfAbsent(card.InstallPath);

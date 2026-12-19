@@ -96,6 +96,50 @@ public class DgVoodooService
         return null;
     }
 
+    /// <summary>
+    /// Returns all available dgVoodoo2 versions (newest first) as <c>version → zipUrl</c>,
+    /// combining live GitHub releases from <c>dege-diosg/dgVoodoo2</c> with any older
+    /// <paramref name="manifestFallback"/> entries.
+    /// </summary>
+    public async Task<Dictionary<string, string>> ListAvailableVersionsAsync(
+        Dictionary<string, string>? manifestFallback = null)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (_releases != null)
+        {
+            var releases = await _releases.GetReleasesAsync(ReleasesApiUrl).ConfigureAwait(false);
+            if (releases != null && releases.Count > 0)
+            {
+                static string CleanTag(string tag) => tag.Trim().TrimStart('v', 'V');
+                static GitHubAsset? PickZip(GitHubRelease r) =>
+                    r.FindAsset(GitHubReleaseClient.StartsAndEndsWith("dgVoodoo2_", ".zip"))
+                    ?? r.FindAsset(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+
+                foreach (var r in releases)
+                {
+                    if (r.Draft || r.Prerelease || string.IsNullOrWhiteSpace(r.Tag)) continue;
+                    var zip = PickZip(r);
+                    if (zip == null) continue;
+                    var ver = CleanTag(r.Tag);
+                    if (!string.IsNullOrEmpty(ver) && !result.ContainsKey(ver))
+                        result[ver] = zip.Url;
+                }
+            }
+        }
+
+        if (manifestFallback != null)
+        {
+            foreach (var kv in manifestFallback)
+            {
+                if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value) && !result.ContainsKey(kv.Key))
+                    result[kv.Key] = kv.Value;
+            }
+        }
+
+        return result;
+    }
+
     // ── Staging ───────────────────────────────────────────────────────────────
 
     /// <summary>
