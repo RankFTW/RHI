@@ -265,7 +265,7 @@ public partial class DetailPanelBuilder
                         : L("Install dgVoodoo2 — deploys D3D9.dll and dgVoodoo.conf to the game folder"));
 
         installBtn.Click += (s, ev) => UIFactory.Safe(async () => {
-            if (string.IsNullOrEmpty(installPath) || manifest?.DgVoodooVersions == null) return;
+            if (string.IsNullOrEmpty(installPath)) return;
             await InstallDgVoodooCoreAsync(card, installBtn);
         });
         Grid.SetColumn(installBtn, 3);
@@ -279,8 +279,9 @@ public partial class DetailPanelBuilder
             {
                 var cog = new CogDialog("dgVoodoo2", _window.Content.XamlRoot);
 
-                // Build version list from manifest
-                var versions = manifest?.DgVoodooVersions?.Keys.ToList() ?? new List<string>();
+                // Build version list from live GitHub releases (+ manifest fallback for older versions)
+                var versionMap = await dgSvc.ListAvailableVersionsAsync(manifest?.DgVoodooVersions);
+                var versions = versionMap.Keys.ToList();
                 if (versions.Count == 0)
                 {
                     cog.AddEmpty(L("No dgVoodoo2 versions are available in the manifest."));
@@ -335,7 +336,7 @@ public partial class DetailPanelBuilder
                         _window.ViewModel.SetDgVoodooVersion(gameName, selectedVersion, store);
 
                         // Redeploy if already installed
-                        if (isInstalled && manifest?.DgVoodooVersions?.TryGetValue(selectedVersion, out var versionUrl) == true)
+                        if (isInstalled && versionMap.TryGetValue(selectedVersion, out var versionUrl))
                             _ = RedeployAsync(selectedVersion, versionUrl);
                         else
                             cog.SetSuccess(L("Version set to {0}. It will be used when you install dgVoodoo2.", selectedVersion));
@@ -448,7 +449,7 @@ public partial class DetailPanelBuilder
         var installPath = card.InstallPath ?? "";
         var dgSvc       = App.Services.GetRequiredService<DgVoodooService>();
         var manifest    = _window.ViewModel.Manifest;
-        if (string.IsNullOrEmpty(installPath) || manifest?.DgVoodooVersions == null || manifest.DgVoodooVersions.Count == 0)
+        if (string.IsNullOrEmpty(installPath))
             return L("No dgVoodoo2 versions are listed in the online data. Try Refresh later.");
         // A custom DLL the user installed through RHI holds d3d9.dll: never overwrite it
         if (CustomDllService.OwnersInFolder(installPath).TryGetValue(DgVoodooService.D3D9Dll, out var customOwner))
@@ -470,23 +471,21 @@ public partial class DetailPanelBuilder
         }
         try
         {
-            // Pick version: prefer stored per-game override, then latest from manifest
-            KeyValuePair<string, string> versionEntry;
+            // Pick version: prefer stored per-game override, else latest live GitHub release (manifest fallback)
             var storedVersion = _window.ViewModel.GetDgVoodooVersion(gameName, store);
-            if (!string.IsNullOrEmpty(storedVersion)
-                && manifest.DgVoodooVersions.TryGetValue(storedVersion, out var storedUrl))
-                versionEntry = new KeyValuePair<string, string>(storedVersion, storedUrl);
-            else
-                versionEntry = manifest.DgVoodooVersions.First();
+            var resolved = await dgSvc.ResolveVersionAsync(storedVersion, manifest?.DgVoodooVersions);
+            if (resolved == null)
+                return L("No dgVoodoo2 versions are listed in the online data. Try Refresh later.");
+            var (resolvedVersion, resolvedUrl) = resolved.Value;
 
-            await dgSvc.EnsureStagedAsync(versionEntry.Key, versionEntry.Value); // stay on the UI thread: card and button updates follow
+            await dgSvc.EnsureStagedAsync(resolvedVersion, resolvedUrl); // stay on the UI thread: card and button updates follow
             var deployed = await Task.Run(() =>
-                dgSvc.DeployToGame(installPath, versionEntry.Key, is64Bit: !card.Is32Bit));
+                dgSvc.DeployToGame(installPath, resolvedVersion, is64Bit: !card.Is32Bit));
 
             if (deployed.Count > 0)
             {
                 _window.ViewModel.SetDgVoodooStandalone(gameName, true, store);
-                CrashReporter.Log($"[BuildDgVoodooRow] dgVoodoo2 v{versionEntry.Key} deployed standalone for '{gameName}'");
+                CrashReporter.Log($"[BuildDgVoodooRow] dgVoodoo2 v{resolvedVersion} deployed standalone for '{gameName}'");
 
                 // If ReShade was at d3d9.dll, dgVoodoo2's SentinelBackup has already saved it
                 // as d3d9.dll.original. Copy it to dxgi.dll so ReShade hooks dgVoodoo2's DX11 output.
@@ -535,7 +534,7 @@ public partial class DetailPanelBuilder
                 installBtn.Content = "❌ " + L("Deploy failed");
                 installBtn.IsEnabled = true;
             }
-            return L("dgVoodoo2 v{0} couldn't be deployed. See the log for details.", versionEntry.Key);
+            return L("dgVoodoo2 v{0} couldn't be deployed. See the log for details.", resolvedVersion);
         }
         catch (Exception ex)
         {

@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 
@@ -275,49 +275,30 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// Checks if a newer Display Commander is available by comparing the latest GitHub
-    /// release tag version against the locally installed version from meta.
-    /// Returns true if an update is available.
+    /// Checks which games with Display Commander installed need an update by comparing each
+    /// game's actual installed PE version (falling back to <c>dc_meta.json</c>) against the
+    /// latest GitHub release version.
+    /// Returns the outdated cards (empty list when all installed games are current), or
+    /// <c>null</c> when skipped or the GitHub API failed.
     /// </summary>
-    public async Task<bool> CheckDcUpdateAsync(List<GameCardViewModel> cards)
+    public async Task<List<GameCardViewModel>?> CheckDcUpdateAsync(List<GameCardViewModel> cards)
     {
         _crashReporter.Log($"[CheckDcUpdateAsync] Starting");
 
-        bool anyInstalled = cards.Any(c => c.DcStatus == GameStatus.Installed || c.DcStatus == GameStatus.UpdateAvailable);
-
-        // ── Determine which bitness variants are in use ───────────────────
-        bool needs64 = cards.Any(c => (c.DcStatus == GameStatus.Installed || c.DcStatus == GameStatus.UpdateAvailable) && !c.Is32Bit);
-        bool needs32 = cards.Any(c => (c.DcStatus == GameStatus.Installed || c.DcStatus == GameStatus.UpdateAvailable) && c.Is32Bit);
-
-        // If nothing is specifically installed yet (legacy/meta-only), default to 64-bit
-        if (!needs64 && !needs32)
-            needs64 = true;
-
-        // ── Read installed version from meta (use oldest across bitness variants) ──
-        var installedVersion64 = needs64 ? ReadDcInstalledVersion(false) : null;
-        var installedVersion32 = needs32 ? ReadDcInstalledVersion(true) : null;
-        var installedVersion = (installedVersion64, installedVersion32) switch
+        var dcCards = cards
+            .Where(c => c.DcStatus == GameStatus.Installed || c.DcStatus == GameStatus.UpdateAvailable)
+            .ToList();
+        if (dcCards.Count == 0)
         {
-            (null, null) => null,
-            (null, var v) => v,
-            (var v, null) => v,
-            // Use the older of the two so we trigger an update if either is behind
-            var (v64, v32) => (Version.TryParse(v64, out var ver64) && Version.TryParse(v32, out var ver32))
-                ? (ver64 <= ver32 ? v64 : v32)
-                : v64, // fallback to 64-bit if parsing fails
-        };
-
-        if (installedVersion == null && !anyInstalled)
-        {
-            _crashReporter.Log("[CheckDcUpdateAsync] No DC installed and no meta — skipping");
-            return false;
+            _crashReporter.Log("[CheckDcUpdateAsync] No DC installed — skipping");
+            return null;
         }
 
-        // If DC is installed but no version in meta (legacy install), treat as needing update
-        if (installedVersion == null && anyInstalled)
-        {
-            _crashReporter.Log("[CheckDcUpdateAsync] DC installed but no version in meta — treating as update needed");
-        }
+        bool needs64 = dcCards.Any(c => !c.Is32Bit);
+        bool needs32 = dcCards.Any(c => c.Is32Bit);
+
+        var metaVersion64 = needs64 ? ReadDcInstalledVersion(false) : null;
+        var metaVersion32 = needs32 ? ReadDcInstalledVersion(true) : null;
 
         try
         {
@@ -326,15 +307,12 @@ public partial class MainViewModel
             if (release == null)
             {
                 _crashReporter.Log($"[CheckDcUpdateAsync] API returned error");
-                return false;
+                return null;
             }
 
             // Get the tag name (version) — DC uses a fixed "latest_build" tag,
             // so extract the real version from the release body ("Version in binaries: X.Y.Z.W")
             string? remoteVersion = release.Tag.Length > 0 ? release.Tag : null;
-
-            // DC's tag is always "latest_build" which is useless for comparison.
-            // Parse the actual version from the release body text.
             {
                 var body = release.Body ?? "";
                 _latestDcReleaseBody = body; // Always capture for the Info dialog
@@ -347,50 +325,74 @@ public partial class MainViewModel
             if (string.IsNullOrEmpty(remoteVersion))
             {
                 _crashReporter.Log("[CheckDcUpdateAsync] No version found in tag or release body");
-                return false;
+                return null;
             }
 
             // Get the download URLs for both bitness variants from assets
             string? downloadUrl64 = release.AssetNamed(DcFileName64)?.Url;
             string? downloadUrl32 = release.AssetNamed(DcFileName32)?.Url;
 
-            // Need at least one matching asset for the variants we care about
             if ((needs64 && string.IsNullOrEmpty(downloadUrl64)) && (needs32 && string.IsNullOrEmpty(downloadUrl32)))
             {
                 _crashReporter.Log("[CheckDcUpdateAsync] No matching asset found in latest release");
-                return false;
+                return null;
             }
 
-            _crashReporter.Log($"[CheckDcUpdateAsync] Remote version={remoteVersion}, installed={installedVersion ?? "(none)"}");
-
-            // ── Compare versions ──────────────────────────────────────────
-            if (installedVersion != null && !IsNewerVersion(remoteVersion, installedVersion))
-            {
-                _crashReporter.Log("[CheckDcUpdateAsync] No update (installed is current)");
-                return false;
-            }
-
-            // ── Update available — store remote info and pre-cache ────────
             _latestDcVersion = remoteVersion;
             _latestDcDownloadUrl = downloadUrl64;
             _latestDcDownloadUrl32 = downloadUrl32;
-            _crashReporter.Log($"[CheckDcUpdateAsync] Update available: {installedVersion ?? "(none)"} → {remoteVersion}");
+
+            // Compare each game's actual installed version (PE version on disk, else dc_meta.json)
+            var outdated = new List<GameCardViewModel>();
+            string? oldestOutdatedVer = null;
+            foreach (var card in dcCards)
+            {
+                var legacyName = GetLegacyDcFileName(card.Is32Bit);
+                bool isLegacyLite = !string.IsNullOrEmpty(card.DcInstalledFile)
+                    && card.DcInstalledFile.Equals(legacyName, StringComparison.OrdinalIgnoreCase);
+
+                var cardVer = (!string.IsNullOrWhiteSpace(card.DcInstalledVersion) && card.DcInstalledVersion != "latest_build")
+                    ? card.DcInstalledVersion
+                    : (card.Is32Bit ? metaVersion32 : metaVersion64);
+
+                if (isLegacyLite || string.IsNullOrWhiteSpace(cardVer) || IsNewerVersion(remoteVersion, cardVer))
+                {
+                    outdated.Add(card);
+                    if (oldestOutdatedVer == null && !string.IsNullOrWhiteSpace(cardVer))
+                        oldestOutdatedVer = cardVer;
+                }
+            }
+
+            _crashReporter.Log($"[CheckDcUpdateAsync] Remote version={remoteVersion}, {outdated.Count} of {dcCards.Count} game(s) need update (meta64={metaVersion64 ?? "(none)"}, meta32={metaVersion32 ?? "(none)"})");
+
+            // Keep dc_meta.json in sync when all games of a bitness are already current on disk
+            if (needs64 && !outdated.Any(c => !c.Is32Bit) && (metaVersion64 == null || IsNewerVersion(remoteVersion, metaVersion64)))
+                SaveDcMeta(remoteVersion, is32Bit: false);
+            if (needs32 && !outdated.Any(c => c.Is32Bit) && (metaVersion32 == null || IsNewerVersion(remoteVersion, metaVersion32)))
+                SaveDcMeta(remoteVersion, is32Bit: true);
+
+            if (outdated.Count == 0)
+            {
+                _crashReporter.Log("[CheckDcUpdateAsync] No update (all installed games are current)");
+                return outdated;
+            }
+
             App.Services.GetRequiredService<IUpdateLogService>().Record(new Models.UpdateLogEntry
             {
                 Timestamp     = DateTime.UtcNow,
                 Category      = "Component",
                 ComponentName = "Display Commander",
-                OldVersion    = installedVersion,
+                OldVersion    = oldestOutdatedVer,
                 NewVersion    = remoteVersion,
             });
 
-            await PreCacheRemoteDcAsync(needs64, needs32);
-            return true;
+            await PreCacheRemoteDcAsync(outdated.Any(c => !c.Is32Bit), outdated.Any(c => c.Is32Bit));
+            return outdated;
         }
         catch (Exception ex)
         {
             _crashReporter.Log($"[CheckDcUpdateAsync] Failed — {ex.Message}");
-            return false;
+            return null;
         }
     }
 

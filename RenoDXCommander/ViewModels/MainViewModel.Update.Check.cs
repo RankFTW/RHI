@@ -250,19 +250,20 @@ public partial class MainViewModel
 
         async Task CheckDcAsync()
         {
-            // Check Display Commander for updates (single global check, applies to all cards with DC installed)
+            // Check Display Commander for updates per game (compares each game's installed PE version against GitHub)
             if (!_settingsViewModel.GlobalSkipDcUpdates)
             {
             try
             {
-                var dcUpdateAvailable = await CheckDcUpdateAsync(cards).ConfigureAwait(false);
-                _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] DC update result: {dcUpdateAvailable}, cards with DC installed: {cards.Count(c => c.DcStatus == GameStatus.Installed)}");
-                if (dcUpdateAvailable)
+                var outdatedCards = await CheckDcUpdateAsync(cards).ConfigureAwait(false);
+                if (outdatedCards != null)
                 {
+                    var outdatedSet = new HashSet<GameCardViewModel>(outdatedCards);
+                    _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] DC update result: {outdatedCards.Count} game(s), cards with DC installed: {cards.Count(c => c.DcStatus == GameStatus.Installed || c.DcStatus == GameStatus.UpdateAvailable)}");
                     DispatcherQueue?.TryEnqueue(() =>
                     {
-                        foreach (var card in cards.Where(c => c.DcStatus == GameStatus.Installed))
-                            card.DcStatus = GameStatus.UpdateAvailable;
+                        foreach (var card in cards.Where(c => c.DcStatus == GameStatus.Installed || c.DcStatus == GameStatus.UpdateAvailable))
+                            card.DcStatus = outdatedSet.Contains(card) ? GameStatus.UpdateAvailable : GameStatus.Installed;
 
                         HasUpdatesAvailable = AnyUpdateAvailable;
                         OnPropertyChanged(nameof(AnyUpdateAvailable));
