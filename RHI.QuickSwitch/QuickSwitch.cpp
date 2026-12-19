@@ -53,7 +53,7 @@ reshade::api::device* g_reshadeDevice = nullptr;
 reshade::api::command_queue* g_graphicsQueue = nullptr;
 reshade::api::device_api g_api = reshade::api::device_api::d3d12;
 ID3D12Device* g_d3d12Device = nullptr;
-IDXGIDevice3* g_dxgiDevice3 = nullptr;
+IUnknown* g_dxgiOwnerDevice = nullptr; // non-owning; QueryInterface(IDXGIDevice3) only on demand during EVICT
 
 std::mutex g_stateMutex;
 std::condition_variable g_stateCv;
@@ -134,19 +134,18 @@ static void OnInitDevice(reshade::api::device* device) {
     g_api = device->get_api();
     if (g_api == reshade::api::device_api::d3d12) {
         g_d3d12Device = reinterpret_cast<ID3D12Device*>(device->get_native());
+        g_dxgiOwnerDevice = nullptr;
         LogMsg("init_device: D3D12 (%p)", g_d3d12Device);
     } else if (g_api == reshade::api::device_api::d3d11 || g_api == reshade::api::device_api::d3d10) {
-        auto* unk = reinterpret_cast<IUnknown*>(device->get_native());
-        if (unk) {
-            IDXGIDevice3* dxgi3 = nullptr;
-            if (SUCCEEDED(unk->QueryInterface(IID_PPV_ARGS(&dxgi3))) && dxgi3) {
-                if (g_dxgiDevice3) g_dxgiDevice3->Release();
-                g_dxgiDevice3 = dxgi3;
-                LogMsg("init_device: %s (IDXGIDevice3=%p)",
-                       g_api == reshade::api::device_api::d3d11 ? "D3D11" : "D3D10", g_dxgiDevice3);
-            }
-        }
+        // Store non-owning pointer only — holding an AddRef'd IDXGIDevice3 prevents the game's
+        // D3D11/D3D10 device refcount from reaching 0 on exit and stalls shutdown.
+        g_dxgiOwnerDevice = reinterpret_cast<IUnknown*>(device->get_native());
+        g_d3d12Device = nullptr;
+        LogMsg("init_device: %s (%p)",
+               g_api == reshade::api::device_api::d3d11 ? "D3D11" : "D3D10", g_dxgiOwnerDevice);
     } else {
+        g_d3d12Device = nullptr;
+        g_dxgiOwnerDevice = nullptr;
         LogMsg("init_device: api=%d", static_cast<int>(g_api));
     }
 }
@@ -160,10 +159,7 @@ static void OnDestroyDevice(reshade::api::device* device) {
             g_reshadeDevice = nullptr;
             g_graphicsQueue = nullptr;
             g_d3d12Device = nullptr;
-            if (g_dxgiDevice3) {
-                g_dxgiDevice3->Release();
-                g_dxgiDevice3 = nullptr;
-            }
+            g_dxgiOwnerDevice = nullptr;
             g_liveResources.clear();
             g_evictedResources.clear();
         }
@@ -269,8 +265,8 @@ std::string HandleEvictCommand() {
     IDXGIDevice3* dxgi3 = nullptr;
     {
         std::lock_guard<std::mutex> lock(g_trackMutex);
-        dxgi3 = g_dxgiDevice3;
-        if (dxgi3) dxgi3->AddRef();
+        if (g_dxgiOwnerDevice)
+            g_dxgiOwnerDevice->QueryInterface(IID_PPV_ARGS(&dxgi3));
     }
 
     // 3a. DX11 / DX10 path: IDXGIDevice3::Trim()

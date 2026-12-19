@@ -977,6 +977,32 @@ public partial class MainViewModel
         SaveNameMappings();
     }
 
+    /// <summary>
+    /// Synchronises <c>RHI.QuickSwitch.addon64</c> / <c>.addon32</c> across all ReShade games
+    /// (cleaning up legacy or wrong-arch copies and keeping binaries up to date on startup / refresh).
+    /// </summary>
+    internal void SyncQuickSwitchAddonsForAllCards()
+    {
+        var rsCards = _allCards
+            .Where(c => !c.IsHidden && !string.IsNullOrWhiteSpace(c.InstallPath)
+                        && (c.RequiresVulkanInstall
+                            ? VulkanFootprintService.Exists(c.InstallPath)
+                            : c.RsStatus is GameStatus.Installed or GameStatus.UpdateAvailable))
+            .ToList();
+
+        var toEnable = rsCards
+            .Where(c => !c.UseNormalReShade && ResolveVramEvictAddon(c.GameName, c.Source ?? ""))
+            .Select(c => (c.InstallPath, c.Is32Bit, c.RequiresVulkanInstall))
+            .ToList();
+        var toDisable = rsCards
+            .Where(c => c.UseNormalReShade || !ResolveVramEvictAddon(c.GameName, c.Source ?? ""))
+            .Select(c => (c.InstallPath, c.Is32Bit, c.RequiresVulkanInstall))
+            .ToList();
+
+        VramEvictClient.SyncAddonToTargets(toEnable, enable: true);
+        VramEvictClient.SyncAddonToTargets(toDisable, enable: false);
+    }
+
     // ── ShortFuse ZZZ Mode (load order rename) ────────────────────────────────
 
     /// <summary>Returns true when the ShortFuse addon should be deployed as zzz_renodx-dlss.addon64.</summary>

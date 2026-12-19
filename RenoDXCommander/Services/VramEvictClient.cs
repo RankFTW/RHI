@@ -18,18 +18,35 @@ internal static class VramEvictClient
     internal static string BundledAddonPath => AppPaths.InExeDir(AddonFileName);
     internal static string BundledAddonPathFor(bool is32Bit) => AppPaths.InExeDir(AddonFileNameFor(is32Bit));
 
-    private static void TryRemoveLegacyAddon(string installPath)
+    private static bool TryDeleteFile(string path, string context)
     {
         try
         {
-            var legacy = Path.Combine(installPath, LegacyAddonFileName);
-            if (File.Exists(legacy)) File.Delete(legacy);
+            if (!File.Exists(path)) return false;
+            File.Delete(path);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            CrashReporter.Log($"[VramEvictClient.TryRemoveLegacyAddon] Failed to remove legacy add-on in '{installPath}' — {ex.Message}");
+            CrashReporter.Log($"[VramEvictClient.{context}] Delete failed for '{path}' — {ex.Message}");
+            return false;
         }
     }
+
+    private static bool IsUpToDate(string src, string dst)
+    {
+        try
+        {
+            if (!File.Exists(dst)) return false;
+            var s = new FileInfo(src);
+            var d = new FileInfo(dst);
+            return s.Length == d.Length && Math.Abs((s.LastWriteTimeUtc - d.LastWriteTimeUtc).TotalSeconds) < 2;
+        }
+        catch (Exception) { return false; }
+    }
+
+    private static void TryRemoveLegacyAddon(string installPath)
+        => TryDeleteFile(Path.Combine(installPath, LegacyAddonFileName), nameof(TryRemoveLegacyAddon));
 
     internal static bool IsAddonInstalled(string? installPath, bool is32Bit = false, bool isVulkan = false)
     {
@@ -57,21 +74,21 @@ internal static class VramEvictClient
         if (installPath.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase)) return false;
         TryRemoveLegacyAddon(installPath);
         var dst = Path.Combine(installPath, AddonFileNameFor(is32Bit));
+        var otherArchDst = Path.Combine(installPath, AddonFileNameFor(!is32Bit));
         try
         {
             if (enable)
             {
+                bool removedWrongArch = TryDeleteFile(otherArchDst, nameof(SyncSingleFolder));
                 var src = BundledAddonPathFor(is32Bit);
-                if (!File.Exists(src)) return false;
+                if (!File.Exists(src)) return removedWrongArch;
+                if (IsUpToDate(src, dst)) return removedWrongArch;
                 File.Copy(src, dst, overwrite: true);
                 return true;
             }
-            if (File.Exists(dst))
-            {
-                File.Delete(dst);
-                return true;
-            }
-            return false;
+            bool removedPrimary = TryDeleteFile(dst, nameof(SyncSingleFolder));
+            bool removedOther = TryDeleteFile(otherArchDst, nameof(SyncSingleFolder));
+            return removedPrimary || removedOther;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -96,6 +113,7 @@ internal static class VramEvictClient
             {
                 var src = BundledAddonPathFor(is32Bit);
                 if (!File.Exists(src)) return false;
+                if (IsUpToDate(src, dst)) return false;
                 AuxInstallService.CopyFileWithElevation(src, dst);
                 return true;
             }
@@ -149,19 +167,29 @@ internal static class VramEvictClient
 
             TryRemoveLegacyAddon(folder);
             var dst = Path.Combine(folder, AddonFileNameFor(is32Bit));
+            var otherArchDst = Path.Combine(folder, AddonFileNameFor(!is32Bit));
             try
             {
                 if (enable)
                 {
+                    bool removedWrongArch = TryDeleteFile(otherArchDst, nameof(SyncAddonToTargets));
                     var src = BundledAddonPathFor(is32Bit);
                     if (!File.Exists(src)) { failed++; continue; }
-                    File.Copy(src, dst, overwrite: true);
-                    changed++;
+                    if (!IsUpToDate(src, dst))
+                    {
+                        File.Copy(src, dst, overwrite: true);
+                        changed++;
+                    }
+                    else if (removedWrongArch)
+                    {
+                        changed++;
+                    }
                 }
-                else if (File.Exists(dst))
+                else
                 {
-                    File.Delete(dst);
-                    changed++;
+                    bool r1 = TryDeleteFile(dst, nameof(SyncAddonToTargets));
+                    bool r2 = TryDeleteFile(otherArchDst, nameof(SyncAddonToTargets));
+                    if (r1 || r2) changed++;
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

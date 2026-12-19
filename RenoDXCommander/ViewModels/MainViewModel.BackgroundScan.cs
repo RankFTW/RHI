@@ -569,6 +569,7 @@ public partial class MainViewModel
                         });
                     var copiedPerGame = await Task.WhenAll(addonTasks);
                     _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] SyncAddons: {copiedPerGame.Length} games checked, {copiedPerGame.Sum()} file(s) copied");
+                    SyncQuickSwitchAddonsForAllCards();
                 }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] SyncAddons failed — {ex.Message}"); }
 
