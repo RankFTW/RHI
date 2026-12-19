@@ -268,7 +268,7 @@ public partial class SettingsHandler
     /// A preset's settings: every choice saves at once. "Leave" = Tune doesn't touch it. Laid out two per row
     /// (dense settings, user preference), help in tooltips.
     /// </summary>
-    private async Task ShowTunePresetEditorAsync(string id)
+    internal async Task ShowTunePresetEditorAsync(string id)
     {
         var vm = ViewModel;
         var preset = vm.TunePresetStore.Get(id);
@@ -454,6 +454,16 @@ public partial class SettingsHandler
                 var labels = new List<string> { L("Leave") };
                 foreach (var (l, v) in choices) { labels.Add(l); values.Add(v); }
                 preset.Nvidia.TryGetValue(key, out var cur);
+                if (item.CustomFps)
+                {
+                    cells.Add(cog.CompactFpsCombo(L(item.Label), L(item.Help), labels, values, cur, v =>
+                    {
+                        if (v == null) preset.Nvidia.Remove(key);
+                        else preset.Nvidia[key] = v;
+                        Save();
+                    }));
+                    continue;
+                }
                 if (cur != null && !values.Contains(cur)) { labels.Add(item.Format(cur)); values.Add(cur); }
                 int idx = Math.Max(0, values.IndexOf(cur));
                 cells.Add(cog.CompactCombo(L(item.Label), L(item.Help), labels, idx, i =>

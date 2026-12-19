@@ -36,6 +36,34 @@ public class ControlPresetsTests
         => Assert.Equal(expected, ResolveChoice([("Default", "0"), ("Preset J", "10"), ("Preset K", "11")], raw));
 
     [Theory]
+    [InlineData(TuneItemKeys.FpsLimit, "off", "0")]
+    [InlineData(TuneItemKeys.FpsLimit, "Follow global", "global")]
+    [InlineData(TuneItemKeys.FpsLimit, "138 FPS (144Hz VRR Cap)", "138")]
+    [InlineData(TuneItemKeys.FpsLimit, "117", "117")]
+    [InlineData(TuneItemKeys.FpsLimit, "90 FPS", "90")]
+    [InlineData(TuneItemKeys.FpsLimit, "19", null)]
+    [InlineData(TuneItemKeys.FpsLimit, "1001", null)]
+    [InlineData(TuneItemKeys.FpsLimit, "Custom...", null)]
+    [InlineData(TuneItemKeys.MfgDynamicTargetFps, "Max Refresh Rate", "16777216")]
+    [InlineData(TuneItemKeys.MfgDynamicTargetFps, "431", "431")]
+    [InlineData(TuneItemKeys.MfgDynamicTargetFps, "240 FPS", "240")]
+    [InlineData(TuneItemKeys.MfgDynamicTargetFps, "fast", null)]
+    [InlineData(TuneItemKeys.VSync, "117", null)] // only the FPS settings take a number of your own
+    public void TuneFpsValues_TakeVrrCapsAndCustomNumbers(string key, string raw, string? expected)
+        => Assert.Equal(expected, ParseItemValue(TuneItems.Get(key)!, raw).Value);
+
+    [Fact]
+    public void TuneFpsLists_MatchTheGamePage()
+    {
+        static IEnumerable<string> Values(string key) => TuneItems.Get(key)!.Choices!().Select(c => c.Value);
+        Assert.Equal(DlssPresetService.FpsLimiterPresets.Where(o => o.Value != uint.MaxValue).Select(o => o.Value.ToString()),
+                     Values(TuneItemKeys.FpsLimit).Skip(1));
+        Assert.Equal(DlssPresetService.MfgTargetFpsCaps.Select(o => o.Fps.ToString()), Values(TuneItemKeys.MfgDynamicTargetFps).Skip(2));
+        Assert.Equal("144 FPS", TuneItems.Get(TuneItemKeys.MfgDynamicTargetFps)!.Format("144")); // saved by an older version
+        Assert.Contains("20-1000", ChoiceNames(TuneItems.Get(TuneItemKeys.FpsLimit)!));
+    }
+
+    [Theory]
     [InlineData("F12", 0x7B, false, false, false)]
     [InlineData("ctrl+Shift+f12", 0x7B, true, true, false)]
     [InlineData("Alt+0x24", 0x24, false, false, true)]

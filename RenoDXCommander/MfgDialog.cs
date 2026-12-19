@@ -237,23 +237,7 @@ public static class MfgDialog
         }
 
         // VRR cap values with corresponding monitor refresh rates (shown first in the list)
-        var vrrCapOptions = new (uint Fps, string Label)[]
-        {
-            (59,  N("59 FPS (60Hz VRR Cap)")),
-            (73,  N("73 FPS (75Hz VRR Cap)")),
-            (97,  N("97 FPS (100Hz VRR Cap)")),
-            (116, N("116 FPS (120Hz VRR Cap)")),
-            (138, N("138 FPS (144Hz VRR Cap)")),
-            (157, N("157 FPS (165Hz VRR Cap)")),
-            (171, N("171 FPS (180Hz VRR Cap)")),
-            (189, N("189 FPS (200Hz VRR Cap)")),
-            (224, N("224 FPS (240Hz VRR Cap)")),
-            (258, N("258 FPS (280Hz VRR Cap)")),
-            (275, N("275 FPS (300Hz VRR Cap)")),
-            (324, N("324 FPS (360Hz VRR Cap)")),
-            (416, N("416 FPS (480Hz VRR Cap)")),
-            (431, N("431 FPS (500Hz VRR Cap)")),
-        };
+        var vrrCapOptions = DlssPresetService.MfgTargetFpsCaps;
         var vrrFpsSet = new HashSet<uint>(vrrCapOptions.Select(o => o.Fps));
 
         // Build the FPS items list: VRR caps only + Custom option (matches Settings page pattern)

@@ -80,6 +80,8 @@ public sealed class DisplayModeItem
     public bool AtLaunch { get; init; }
     /// <summary>(label, value) pairs for Choice items.</summary>
     public Func<IReadOnlyList<(string Label, string Value)>>? Choices { get; init; }
+    /// <summary>Choice items only: an FPS value that isn't in the list is accepted too (MinCustomFps-MaxCustomFps).</summary>
+    public bool CustomFps { get; init; }
     /// <summary>Null when the item can be used for the game, else a short reason ("ReLimiter isn't installed").</summary>
     public Func<DisplayModeContext, string?> Unavailable { get; init; } = _ => null;
     /// <summary>The game's current value, or null when it has none / it can't be read.</summary>
@@ -100,7 +102,8 @@ public sealed class DisplayModeItem
         {
             case DisplayModeValueKind.Choice:
                 var c = Choices?.Invoke().FirstOrDefault(x => x.Value.Equals(value, StringComparison.OrdinalIgnoreCase));
-                return c is { Label: not null } hit ? hit.Label : value;
+                if (c is { Label: not null } hit) return hit.Label;
+                return CustomFps && uint.TryParse(value, out var fps) ? L("{0} FPS", fps) : value;
             case DisplayModeValueKind.ReShadeKey:
                 return HotkeyManager.FormatHotkeyDisplay(value);
             case DisplayModeValueKind.Text:

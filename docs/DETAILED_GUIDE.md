@@ -528,7 +528,7 @@ Nothing is uninstalled, the game's settings and mods are kept, and your other ga
 - any of the Extras, with the DLL name, DXVK variant or dgVoodoo2 version to use;
 - a Neural Rendering method, or **Auto** (GITC Uplift);
 - DLSS and Streamline versions (or your own files from RHI's Custom folder, or the NVIDIA Override for DLSS), DLSS presets and render scale;
-- every driver setting from a game's Driver Settings section, including **Multi Frame Generation (RTX 50)**: FG Mode, Frame Count (Fixed), Dynamic Max Frame Count and Dynamic Target Frame Rate.
+- every driver setting from a game's Driver Settings section, including **Multi Frame Generation (RTX 50)**: FG Mode, Frame Count (Fixed), Dynamic Max Frame Count and Dynamic Target Frame Rate. FPS limit and Dynamic Target Frame Rate have the same VRR caps as the game page, plus **Custom...** (20-1000).
 
 Presets are edited with **Edit...**, and the **⋯** menu renames, moves, hides and deletes them (RHI Tuned can be reset instead). The same card can turn the Tune button off. Type `Tuned` in the search box to list the games you've tuned.
 

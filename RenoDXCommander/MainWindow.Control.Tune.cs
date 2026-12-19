@@ -76,7 +76,7 @@ public sealed partial class MainWindow
         foreach (var id in TuneComponentIds.ExtraOrder)
             settings[ControlTargets.NameOf(id)] = JsonNames(new[] { "on", "leave" }.Concat(lists.ExtraOptions(id)));
         foreach (var item in TuneItems.All)
-            settings[item.Key] = JsonNames((item.Choices?.Invoke() ?? Array.Empty<(string, string)>()).Select(c => c.Item1).Prepend("leave"));
+            settings[item.Key] = JsonNames(ControlCommands.ChoiceNames(item).Prepend("leave"));
         return ControlReply.Success(new JsonObject
         {
             ["maxPresets"] = TunePresetStore.MaxPresets,

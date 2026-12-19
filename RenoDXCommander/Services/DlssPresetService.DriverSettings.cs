@@ -221,6 +221,28 @@ public partial class DlssPresetService
         (N("Custom..."), uint.MaxValue),
     ];
 
+    /// <summary>VRR caps for a game's Dynamic MFG target: the game page's dialog and Tune presets.</summary>
+    public static readonly (uint Fps, string Label)[] MfgTargetFpsCaps =
+    [
+        (59,  N("59 FPS (60Hz VRR Cap)")),
+        (73,  N("73 FPS (75Hz VRR Cap)")),
+        (97,  N("97 FPS (100Hz VRR Cap)")),
+        (116, N("116 FPS (120Hz VRR Cap)")),
+        (138, N("138 FPS (144Hz VRR Cap)")),
+        (157, N("157 FPS (165Hz VRR Cap)")),
+        (171, N("171 FPS (180Hz VRR Cap)")),
+        (189, N("189 FPS (200Hz VRR Cap)")),
+        (224, N("224 FPS (240Hz VRR Cap)")),
+        (258, N("258 FPS (280Hz VRR Cap)")),
+        (275, N("275 FPS (300Hz VRR Cap)")),
+        (324, N("324 FPS (360Hz VRR Cap)")),
+        (416, N("416 FPS (480Hz VRR Cap)")),
+        (431, N("431 FPS (500Hz VRR Cap)")),
+    ];
+
+    /// <summary>The range "Custom..." accepts for an FPS limit or MFG target.</summary>
+    public const uint MinCustomFps = 20, MaxCustomFps = 1000;
+
     // ── Own values (Tune undo) ────────────────────────────────────────────────
 
     /// <summary>

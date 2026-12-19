@@ -287,6 +287,80 @@ internal sealed class CogDialog
         return new CompactCell(label, help, combo);
     }
 
+    /// <summary>
+    /// A compact dropdown of FPS values ending in "Custom...", which shows a number box under the dropdown (no nested
+    /// dialog). A value that isn't in the list gets its own entry. <paramref name="save"/> gets the picked value.
+    /// </summary>
+    public CompactCell CompactFpsCombo(string label, string? help, IReadOnlyList<string> labels, IReadOnlyList<string?> values,
+        string? current, Action<string?> save)
+    {
+        const uint min = DlssPresetService.MinCustomFps, max = DlssPresetService.MaxCustomFps;
+        var shown = new List<string?>();
+        bool filling = false;
+        var combo = MakeCombo(new List<string>(), -1);
+        var box = MakeTextBox("", $"{min}-{max}");
+        var setBtn = StyledButton(L("Set"), CogButtonKind.Secondary, compact: true);
+        var custom = Inline(box, setBtn);
+        custom.Visibility = Visibility.Collapsed;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, label);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, label);
+
+        void Fill()
+        {
+            var items = labels.ToList();
+            shown = values.ToList();
+            if (current != null && !shown.Contains(current)) { items.Add(L("{0} FPS (Custom)", current)); shown.Add(current); }
+            items.Add(L("Custom..."));
+            filling = true;
+            combo.ItemsSource = items;
+            combo.SelectedIndex = shown.IndexOf(current);
+            filling = false;
+            custom.Visibility = Visibility.Collapsed;
+        }
+
+        void SetFromBox()
+        {
+            if (!uint.TryParse(box.Text.Trim(), out var fps) || fps is < min or > max)
+            {
+                SetError(L("Enter a number from {0:0} to {1:0}.", min, max));
+                return;
+            }
+            current = fps.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            save(current);
+            Fill();
+            SetSuccess($"{label}: {L("{0} FPS", fps)}.");
+        }
+
+        combo.SelectionChanged += (_, _) =>
+        {
+            int i = combo.SelectedIndex;
+            if (filling || i < 0) return;
+            if (i == shown.Count) // Custom...
+            {
+                custom.Visibility = Visibility.Visible;
+                box.Text = "";
+                box.Focus(FocusState.Programmatic);
+                return;
+            }
+            custom.Visibility = Visibility.Collapsed;
+            if (shown[i] == current) return;
+            current = shown[i];
+            save(current);
+        };
+        setBtn.Click += (_, _) => SetFromBox();
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key != Windows.System.VirtualKey.Enter) return;
+            e.Handled = true;
+            SetFromBox();
+        };
+        Fill();
+        var panel = new StackPanel { Spacing = 6 };
+        panel.Children.Add(combo);
+        panel.Children.Add(custom);
+        return new CompactCell(label, help, panel);
+    }
+
     /// <summary>Adds settings two per row. A null cell leaves that slot empty.</summary>
     public Grid AddCompactGrid(params CompactCell?[] cells)
     {

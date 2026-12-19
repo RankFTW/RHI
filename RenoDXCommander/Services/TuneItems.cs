@@ -106,13 +106,14 @@ public static class TuneItems
     private static IReadOnlyList<(string, string)> Opts((string Name, uint Value)[] list)
         => list.Select(o => (L(o.Name), S(o.Value))).ToList();
 
-    private static DisplayModeItem Copy(string key, string label, string group)
+    private static DisplayModeItem Copy(string key, string label, string group,
+        Func<IReadOnlyList<(string, string)>>? choices = null, bool customFps = false)
     {
         var src = DisplayModeItems.Get(key) ?? throw new InvalidOperationException($"Display mode item {key} missing");
         return new DisplayModeItem
         {
             Key = src.Key, Label = label, Group = group, Help = src.Help, Kind = DisplayModeValueKind.Choice,
-            Choices = src.Choices, Unavailable = src.Unavailable, Read = src.Read, Write = src.Write,
+            Choices = choices ?? src.Choices, CustomFps = customFps, Unavailable = src.Unavailable, Read = src.Read, Write = src.Write,
         };
     }
 
@@ -195,14 +196,9 @@ public static class TuneItems
             {
                 Key = TuneItemKeys.MfgDynamicTargetFps, Label = N("Dynamic Target Frame Rate"), Group = GroupMfg, Kind = DisplayModeValueKind.Choice,
                 Help = N("Target FPS when FG Mode is Dynamic (Follow Global, Max Refresh Rate, or a fixed FPS target)."),
-                Choices = () => new List<(string, string)>
-                {
-                    (L("Follow Global"), "0"),
-                    (L("Max Refresh Rate"), S(0x01000000u)),
-                    ("60 FPS", "60"), ("90 FPS", "90"), ("120 FPS", "120"),
-                    ("144 FPS", "144"), ("165 FPS", "165"), ("180 FPS", "180"),
-                    ("240 FPS", "240"), ("360 FPS", "360"),
-                },
+                CustomFps = true,
+                Choices = () => new List<(string, string)> { (L("Follow Global"), "0"), (L("Max Refresh Rate"), S(0x01000000u)) }
+                    .Concat(DlssPresetService.MfgTargetFpsCaps.Select(o => (L(o.Label), S(o.Fps)))).ToList(),
                 Unavailable = NeedNvidia,
                 Read = c => S(c.Nvidia!.GetMfgDynamicTargetFps(c.GameName, c.InstallPath)),
                 Write = (c, v) =>
@@ -258,7 +254,10 @@ public static class TuneItems
                 Read = c => c.Nvidia!.GetPerGameGSyncEnabled(c.GameName, c.InstallPath) ? "1" : "0",
                 Write = (c, v) => c.Nvidia!.SetPerGameGSyncEnabled(c.GameName, c.InstallPath, v != "0") ? null : WriteFailed,
             },
-            Copy(TuneItemKeys.FpsLimit, N("FPS limit"), GroupDriver),
+            // The game page's list, not Display modes' plain FPS values
+            Copy(TuneItemKeys.FpsLimit, N("FPS limit"), GroupDriver,
+                () => Opts(DlssPresetService.FpsLimiterPresets.Where(o => o.Value != uint.MaxValue).ToArray())
+                    .Prepend((L("Follow global"), "global")).ToList(), customFps: true),
             new()
             {
                 Key = TuneItemKeys.ReBar, Label = N("ReBAR"), Group = GroupDriver, Kind = DisplayModeValueKind.Choice,

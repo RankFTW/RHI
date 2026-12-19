@@ -110,7 +110,7 @@ RHI.Cli display-layout [list]                # which displays are on while a gam
 RHI.Cli display-layout default extend        # or game "<game>" "only LG TV"; save|rename|delete "<name>"
 RHI.Cli monitor list                         # monitors, HDR state, colour profiles
 RHI.Cli monitor color-profile "<monitor>" "<profile>"
-RHI.Cli tune list | tune options             # Tune presets and tuned games | every setting a preset can have
+RHI.Cli tune list | tune options             # Tune presets and tuned games | every setting a preset can have ("20-1000" = any number)
 RHI.Cli tune game "<game>" [--preset "RHI Tuned"] [--dry-run]   # one-step setup; always show the dry run first
 RHI.Cli untune "<game>" [--dry-run]          # undo what Tune changed
 RHI.Cli tune preset add|edit "<name>" [--copy-from "<preset>"|empty] [--set Name=Value]... [--unset "A;B"]

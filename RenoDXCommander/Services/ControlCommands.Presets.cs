@@ -58,6 +58,23 @@ public static partial class ControlCommands
         return hits.Count == 1 ? hits[0] : null;
     }
 
+    /// <summary>"90" or "90 FPS" as the stored number; null when it isn't one "Custom..." takes.</summary>
+    public static string? ParseCustomFps(string? raw)
+    {
+        var text = raw?.Trim() ?? "";
+        if (text.EndsWith("fps", StringComparison.OrdinalIgnoreCase)) text = text[..^3].TrimEnd();
+        return uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var fps)
+               && fps is >= DlssPresetService.MinCustomFps and <= DlssPresetService.MaxCustomFps
+            ? fps.ToString(CultureInfo.InvariantCulture) : null;
+    }
+
+    /// <summary>The names a Choice item accepts, with the custom range when it takes one.</summary>
+    public static IEnumerable<string> ChoiceNames(DisplayModeItem item)
+    {
+        var names = (item.Choices?.Invoke() ?? Array.Empty<(string, string)>()).Select(c => c.Item1);
+        return item.CustomFps ? names.Append($"{DlssPresetService.MinCustomFps}-{DlssPresetService.MaxCustomFps}") : names;
+    }
+
     /// <summary>A typed value in the form the setting stores, or the reason it can't be used.</summary>
     public static (string? Value, string? Error) ParseItemValue(DisplayModeItem item, string raw)
     {
@@ -65,8 +82,9 @@ public static partial class ControlCommands
         {
             case DisplayModeValueKind.Choice:
                 var choices = item.Choices?.Invoke() ?? Array.Empty<(string, string)>();
-                return ResolveChoice(choices, raw) is { } v ? (v, null)
-                    : (null, $"'{raw}' isn't a value of {item.Key}. Use one of: {string.Join(", ", choices.Select(c => c.Label))}.");
+                if (ResolveChoice(choices, raw) is { } v) return (v, null);
+                if (item.CustomFps && ParseCustomFps(raw) is { } custom) return (custom, null);
+                return (null, $"'{raw}' isn't a value of {item.Key}. Use one of: {string.Join(", ", ChoiceNames(item))}.");
             case DisplayModeValueKind.Number or DisplayModeValueKind.Decimal:
                 return item.Normalize(raw) is { } n ? (n, null)
                     : (null, FormattableString.Invariant($"'{raw}' isn't a value of {item.Key}. Use {(item.AllowZero ? "0 or " : "")}{item.Min}-{item.Max}."));
