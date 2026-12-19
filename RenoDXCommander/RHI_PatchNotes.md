@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.1 Beta 2
+## v2.9.7.1 Beta 3
 
 ### New
 - **Suspend & Resume games (Quick Resume style).** Freeze a running single-player game (0% CPU and GPU), flush its RAM to your SSD pagefile and hide its window so you can switch between games and click **Resume** to jump straight back in.
@@ -14,7 +14,7 @@
   - Global **Quick Switch hotkey** (default `Ctrl` + your overlay hotkey, e.g. `Ctrl + Alt + \``, configurable under **Settings → Overlay, Quick Switch & Achievements**) cycles through all your suspended games without opening the overlay.
   - **Quick Switch setting (off by default, up to 2 suspended / 3 games total).** Turn **Quick Switch** on globally under **Settings → Overlay, Quick Switch & Achievements**, or opt individual games in or out under each game's **ReShade ⚙ → Shaders and addons**. RHI installs its bundled ReShade add-on (`RHI.QuickSwitch.addon64` / `.addon32`, including `C:\ProgramData\ReShade\` for Vulkan games) so DirectX 12 games release their VRAM when suspended, DirectX 10/11 games trim DXGI memory, and DirectX 9 / OpenGL / Vulkan games park cleanly on suspend and resume.
   - **Recently played** card in the RHI Overlay shows your 5 most recently played games to launch directly from the overlay (holding a full-screen loading splash with the game's artwork until its window appears, so you never drop back to the desktop); closing a running game while another is suspended automatically resumes the suspended game (and RHI no longer steals focus back while a game is suspended or running).
-  - Suspended games show an amber **Suspended** badge on Spotlight covers and their parked VRAM usage (with total VRAM budget readout); launching another game while one is running offers to suspend the running game automatically; resuming re-applies that game's HDR and resolution settings; and suspended games stay safely parked across RHI restarts/updates and re-attach automatically when RHI opens again.
+  - Suspended games show an amber **Suspended** badge on Spotlight covers and their parked VRAM usage (with total VRAM budget readout); launching another game while one is running offers to suspend the running game automatically; suspending back to the desktop puts your display layout, HDR and resolution back, and resuming re-applies them; and suspended games stay safely parked across RHI restarts/updates and re-attach automatically when RHI opens again.
 - **Reflex2Warp: NVIDIA Reflex 2 Frame Warp in DLSS games (Experimental).** Turning the camera feels as smooth as your display's refresh rate, even when the game runs at 30 fps: between frames, Reflex2Warp by JeanueOW moves the picture to where your mouse, gamepad or movement has taken the camera, and keeps the HUD still where it can. Works with DLSS Frame Generation. Find it under **Experimental → Reprojection**: RHI installs the add-on and NVIDIA's Frame Warp file next to the game's DLSS, keeps it updated, and its ⚙ has the main settings. For 64-bit DirectX 12 games with DLSS, a GeForce RTX card and ReShade 6.8 or newer. Single player only. Also in `RHI.Cli` and MCP as `reflex2warp`.
 
 ### Changes
