@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56347,
-  "generated": "2026-12-19T15:39:35Z",
+  "game_count": 56348,
+  "generated": "2026-12-19T18:28:25Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -281,10 +281,10 @@
       "steam_appid": 1099840
     },
     "1000xResist": {
-      "steam_appid": 1675830,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\sunset visitor 斜陽過客\\1000xRESIST\\",
-      "engine": "Unity"
+      "steam_appid": 1675830,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\sunset visitor 斜陽過客\\1000xRESIST\\"
     },
     "1001 Hugs": {
       "steam_appid": 1157020
@@ -30286,10 +30286,10 @@
       "steam_appid": 566270
     },
     "Child of Light": {
-      "steam_appid": 256290,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Child of Light\\<user-id>\\",
-      "engine": "UbiArt Framework"
+      "steam_appid": 256290,
+      "engine": "UbiArt Framework",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Child of Light\\<user-id>\\"
     },
     "Child of the Wind": {
       "steam_appid": 490040
@@ -57371,10 +57371,10 @@
       "steam_appid": 297270
     },
     "Exodus from the Earth": {
-      "steam_appid": 12390,
       "dx9": true,
-      "config_path": "C:\\Users\\%USERNAME%\\Documents\\My Games\\Exodus\\Default\\",
-      "engine": "Riposte"
+      "steam_appid": 12390,
+      "engine": "Riposte",
+      "config_path": "C:\\Users\\%USERNAME%\\Documents\\My Games\\Exodus\\Default\\"
     },
     "Exodus: Proxima Centauri": {
       "steam_appid": 892440
@@ -60153,8 +60153,8 @@
       "engine": "Katana Engine"
     },
     "Fatal Frame: Maiden of Black Water": {
-      "steam_appid": 1732190,
       "dx11": true,
+      "steam_appid": 1732190,
       "config_path": "%USERPROFILE%\\Documents\\KoeiTecmo\\FATAL FRAME MOBW\\SAVEDATA"
     },
     "Fatal Frame: Mask of the Lunar Eclipse": {
@@ -97313,6 +97313,7 @@
       "dx12": true,
       "steam_appid": 1902960,
       "engine": "Unreal Engine 5",
+      "config_path_xbox": "%LOCALAPPDATA%\\Bloom&Rage\\Saved\\Config\\WinGDK\\",
       "config_path": "%LOCALAPPDATA%\\Bloom&Rage\\Saved\\Config\\Windows\\"
     },
     "Lost Region": {
@@ -114653,8 +114654,8 @@
       "engine": "Ren'Py"
     },
     "No One Lives Forever 2: A Spy in H.A.R.M.'s Way": {
-      "config_path": "<path-to-game>\\*.cfg",
-      "engine": "Lithtech Jupiter"
+      "engine": "Lithtech Jupiter",
+      "config_path": "<path-to-game>\\*.cfg"
     },
     "No One Lives in Heaven": {
       "steam_appid": 1321030,
@@ -130800,10 +130801,10 @@
       "steam_appid": 459630
     },
     "R.E.P.O.": {
-      "steam_appid": 3241660,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\semiwork\\Repo\\*.es3, HKEY_CURRENT_USER\\Software\\semiwork\\REPO\\",
-      "engine": "Unity"
+      "steam_appid": 3241660,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\semiwork\\Repo\\*.es3, HKEY_CURRENT_USER\\Software\\semiwork\\REPO\\"
     },
     "R.I.C.A": {
       "steam_appid": 1020640
@@ -164309,6 +164310,9 @@
     },
     "Team A.R.G. Anthology": {
       "steam_appid": 893490
+    },
+    "Team Buddies": {
+      "steam_appid": 3521810
     },
     "Team Fortress": {
       "config_path": "<path-to-game>\\",
