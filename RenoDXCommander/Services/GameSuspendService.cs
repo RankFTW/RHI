@@ -276,33 +276,36 @@ public sealed class GameSuspendService : IGameSuspendService
         var pidSet = targetProcs.Select(t => (uint)t.Pid).ToHashSet();
         long vramBefore = ReadDedicatedVramBytes(targetProcs.Select(t => t.Pid));
 
-        // 0. Mandatory VRAM Evict add-on: evict DX12/DX11 VRAM BEFORE hiding windows (so Present()
-        // parks cleanly in ~10 ms) and BEFORE NtSuspendProcess. If the add-on isn't loaded in the
-        // running game, refuse cleanly instead of suspending without VRAM eviction.
-        bool evictedAny = false;
-        foreach (var (pid, _, _) in targetProcs)
+        // 0. Quick PING check (< 1 ms) when the Quick Switch add-on is required, so we refuse
+        // cleanly without ever hiding the game's window if the add-on isn't loaded.
+        if (RequireVramEvictAddon)
         {
-            var reply = VramEvictClient.TryEvict(pid);
-            if (!string.IsNullOrEmpty(reply) && reply.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
-                evictedAny = true;
-        }
-        if (RequireVramEvictAddon && !evictedAny)
-        {
-            CrashReporter.Log($"[GameSuspendService.Suspend] Refused '{gameName}' — RHI.QuickSwitch add-on did not respond (not installed or game needs a restart)");
-            return new SuspendOpResult(false,
-                $"Quick Switch isn't active in {gameName}. Install ReShade, turn Quick Switch on (in Settings → Overlay, Quick Switch & Achievements or this game's ReShade ⚙), and restart the game before suspending.");
+            bool pingedAny = false;
+            foreach (var (pid, _, _) in targetProcs)
+            {
+                var pong = VramEvictClient.TryPing(pid);
+                if (!string.IsNullOrEmpty(pong) && pong.StartsWith("PONG", StringComparison.OrdinalIgnoreCase))
+                    pingedAny = true;
+            }
+            if (!pingedAny)
+            {
+                CrashReporter.Log($"[GameSuspendService.Suspend] Refused '{gameName}' — RHI.QuickSwitch add-on did not respond to PING (not installed or game needs a restart)");
+                return new SuspendOpResult(false,
+                    $"Quick Switch isn't active in {gameName}. Install ReShade, turn Quick Switch on (in Settings → Overlay, Quick Switch & Achievements or this game's ReShade ⚙), and restart the game before suspending.");
+            }
         }
 
-        // 1. Collect and hide visible top-level windows BEFORE freezing, then wait briefly (up to 100 ms)
-        // for Windows / the game's message loop to actually hide them before NtSuspendProcess freezes
-        // its threads (otherwise old fullscreen/DX11 games like Gothic II stay stuck visible on screen).
+        // 1. Collect and hide visible top-level windows BEFORE TryEvict() and BEFORE NtSuspendProcess.
+        // TryEvict() parks the game's render thread inside OnPresent(); in games where the render
+        // thread is also the main Win32 message-loop thread, hiding AFTER TryEvict() leaves SW_HIDE
+        // unread in the message queue so the game stays visible in fullscreen and on the taskbar.
         var hiddenHwnds = CollectVisibleWindows(pidSet);
         foreach (var hwnd in hiddenHwnds)
             ShowWindowAsync(new IntPtr(hwnd), SW_HIDE);
 
         if (hiddenHwnds.Count > 0)
         {
-            var deadline = Environment.TickCount64 + 100;
+            var deadline = Environment.TickCount64 + 150;
             while (Environment.TickCount64 < deadline)
             {
                 bool anyVisible = false;
@@ -314,6 +317,26 @@ public sealed class GameSuspendService : IGameSuspendService
                 if (!anyVisible) break;
                 Thread.Sleep(5);
             }
+        }
+
+        // 2. Evict DX12/DX11/DX10 VRAM via RHI.QuickSwitch before NtSuspendProcess.
+        bool evictedAny = false;
+        foreach (var (pid, _, _) in targetProcs)
+        {
+            var reply = VramEvictClient.TryEvict(pid);
+            if (!string.IsNullOrEmpty(reply) && reply.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
+                evictedAny = true;
+        }
+        if (RequireVramEvictAddon && !evictedAny)
+        {
+            foreach (var hwnd in hiddenHwnds)
+            {
+                var ptr = new IntPtr(hwnd);
+                if (IsWindow(ptr)) { ShowWindowAsync(ptr, SW_SHOW); ShowWindowAsync(ptr, SW_RESTORE); }
+            }
+            CrashReporter.Log($"[GameSuspendService.Suspend] Refused '{gameName}' — RHI.QuickSwitch add-on did not respond to EVICT");
+            return new SuspendOpResult(false,
+                $"Quick Switch isn't active in {gameName}. Install ReShade, turn Quick Switch on (in Settings → Overlay, Quick Switch & Achievements or this game's ReShade ⚙), and restart the game before suspending.");
         }
 
         // 2. Suspend each process and flush its working set to pagefile.sys

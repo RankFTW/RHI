@@ -202,6 +202,9 @@ internal static class VramEvictClient
         return (changed, failed);
     }
 
+    internal static string? TryPing(int pid, int timeoutMs = 500)
+        => SendCommand(pid, "PING", timeoutMs);
+
     internal static string? TryEvict(int pid, int timeoutMs = 4000)
         => SendCommand(pid, "EVICT", timeoutMs);
 

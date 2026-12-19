@@ -105,7 +105,7 @@ public sealed partial class MainWindow
         return suspendItem;
     }
 
-    internal async Task<SuspendOpResult> SuspendGameAsync(GameCardViewModel card, bool skipPrompt = false, int? knownPid = null)
+    internal async Task<SuspendOpResult> SuspendGameAsync(GameCardViewModel card, bool skipPrompt = false, int? knownPid = null, bool restoreDisplay = true)
     {
         var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
         if (GameSuspend.IsSuspended(key))
@@ -157,6 +157,10 @@ public sealed partial class MainWindow
                     ? L("Suspended {0} ({1} MB RAM moved to pagefile)", card.GameName, freedMb) + vramNote
                     : L("Suspended {0}", card.GameName) + vramNote;
             ShowStatusBarMessage(statusMsg, TimeSpan.FromSeconds(8));
+
+            // If suspending back to the desktop (no other active game), put Display layout / resolution / HDR back
+            if (restoreDisplay && !ViewModel.AllCards.Any(c => c.IsRunning && !c.IsSuspended && !ReferenceEquals(c, card)))
+                await RestoreDesktopDisplayForSuspendAsync(card);
         }
         else if (!skipPrompt && !string.IsNullOrEmpty(result.Error))
         {
@@ -309,7 +313,7 @@ public sealed partial class MainWindow
 
         try
         {
-            await SuspendGameAsync(currentCard, skipPrompt: true, knownPid: currentPid);
+            await SuspendGameAsync(currentCard, skipPrompt: true, knownPid: currentPid, restoreDisplay: false);
             await LaunchGameAsync(targetCard);
 
             // Wait for the launched game's visible window to appear behind the splash
@@ -450,11 +454,19 @@ public sealed partial class MainWindow
             SuspendOpResult suspendRes;
             try
             {
-                suspendRes = await SuspendGameAsync(currentCard, skipPrompt: true, knownPid: currentPid);
+                suspendRes = await SuspendGameAsync(currentCard, skipPrompt: true, knownPid: currentPid, restoreDisplay: false);
             }
             finally
             {
                 GameSuspend.MaxSuspendedGames = prevMax;
+            }
+
+            if (!suspendRes.Success)
+            {
+                // Outgoing game refused to suspend — abort the switch instead of resuming a second
+                // game on top of it (which would leave both games running simultaneously).
+                CrashReporter.Log($"[MainWindow.SwitchToSuspendedGame] Aborted — failed to suspend '{currentCard.GameName}': {suspendRes.Error}");
+                return;
             }
 
             if (targetCard != null)
@@ -532,7 +544,7 @@ public sealed partial class MainWindow
 
         if (string.Equals(pref, "Suspend", StringComparison.OrdinalIgnoreCase))
         {
-            await SuspendGameAsync(activeGames[0], skipPrompt: true);
+            await SuspendGameAsync(activeGames[0], skipPrompt: true, restoreDisplay: false);
             return true;
         }
 
@@ -584,7 +596,7 @@ public sealed partial class MainWindow
                 ViewModel.Settings.SwitchRunningGameAction = "Suspend";
                 ViewModel.SaveSettingsPublic();
             }
-            await SuspendGameAsync(activeGames[0], skipPrompt: true);
+            await SuspendGameAsync(activeGames[0], skipPrompt: true, restoreDisplay: false);
             return true;
         }
 
@@ -596,12 +608,67 @@ public sealed partial class MainWindow
         return true;
     }
 
-    /// <summary>Re-applies a game's HDR and resolution settings when resuming it from suspended state.</summary>
+    /// <summary>
+    /// Restores the desktop's pre-launch HDR, resolution and display layout when suspending the last
+    /// active game back to the desktop. Keeps the <see cref="LaunchSession"/> intact so normal exit
+    /// cleanup still works if the game is later resumed or closed.
+    /// </summary>
+    private async Task RestoreDesktopDisplayForSuspendAsync(GameCardViewModel card)
+    {
+        try
+        {
+            var sessions = LaunchSessionStore.Default.GetAll();
+            var session = sessions.LastOrDefault(s => s.Matches(card.GameName, card.Source));
+            if (session == null || (!session.HdrToggled && !session.ResToggled && !session.LayoutToggled))
+                return;
+
+            await Task.Run(() =>
+            {
+                if (session.HdrToggled)
+                    HdrToggleService.DisableHdr(session.HdrTargets);
+
+                if (session.ResToggled)
+                {
+                    var res = ResolutionToggleService.DisplayResolution.Parse(session.ResolutionToRestore);
+                    if (res != null) ResolutionToggleService.SetResolution(res);
+                    else ResolutionToggleService.RestoreResolution();
+                }
+
+                string layoutLog = "";
+                if (session.LayoutToggled && session.LayoutToRestore != null)
+                {
+                    var lr = DisplayLayoutService.Restore(session.LayoutToRestore);
+                    layoutLog = lr.Error == null
+                        ? $" — display layout put back ({session.LayoutToRestore.Summary})"
+                        : $" — display layout NOT put back: {lr.Error}";
+                }
+
+                _crashReporter.Log($"[MainWindow.SuspendGameAsync] Restored desktop display for '{card.GameName}'{(session.HdrToggled ? " — HDR disabled" : "")}{(session.ResToggled ? " — resolution restored" : "")}{layoutLog}");
+            });
+        }
+        catch (Exception ex)
+        {
+            _crashReporter.Log($"[MainWindow.RestoreDesktopDisplayForSuspendAsync] Failed for '{card.GameName}' — {ex.Message}");
+        }
+    }
+
+    /// <summary>Re-applies a game's display layout, HDR and resolution settings when resuming it from suspended state.</summary>
     private async Task ApplyDisplaySettingsForResumeAsync(GameCardViewModel card)
     {
         try
         {
             var gameName = card.GameName;
+
+            // Display layout first (HDR can only be turned on once the target display is active)
+            var (layoutValue, layoutSource) = ViewModel.ResolveDisplayLayout(card);
+            if (DisplayLayoutService.IsActive(layoutValue))
+            {
+                var layoutResult = await Task.Run(() => DisplayLayoutService.Apply(layoutValue!));
+                _crashReporter.Log($"[MainWindow.ResumeGameAsync] Display layout '{layoutValue}' ({layoutSource}) for '{gameName}': changed={layoutResult.Changed}{(layoutResult.Error != null ? $", error: {layoutResult.Error}" : "")}");
+                if (layoutResult.Changed)
+                    await Task.Delay(1500); // let Windows settle before HDR / resolution changes
+            }
+
             var hdrOverride = _gameNameService.HdrToggleOverrides.TryGetValue(gameName, out var hov) ? hov : null;
             bool shouldToggleHdr = hdrOverride != null
                 ? string.Equals(hdrOverride, "On", StringComparison.OrdinalIgnoreCase)

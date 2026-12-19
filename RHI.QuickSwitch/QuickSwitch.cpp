@@ -45,15 +45,18 @@ struct TrackedResource {
     UINT64 estBytes;
 };
 
+struct DeviceInfo {
+    reshade::api::device_api api;
+    ID3D12Device* d3d12Device;
+    IUnknown* dxgiOwnerDevice; // non-owning; QueryInterface(IDXGIDevice3) only on demand during EVICT
+};
+
 std::mutex g_trackMutex;
+std::unordered_map<reshade::api::device*, DeviceInfo> g_devices;
 std::unordered_map<ID3D12Pageable*, TrackedResource> g_liveResources;
 std::vector<std::pair<ID3D12Device*, ID3D12Pageable*>> g_evictedResources;
 
-reshade::api::device* g_reshadeDevice = nullptr;
 reshade::api::command_queue* g_graphicsQueue = nullptr;
-reshade::api::device_api g_api = reshade::api::device_api::d3d12;
-ID3D12Device* g_d3d12Device = nullptr;
-IUnknown* g_dxgiOwnerDevice = nullptr; // non-owning; QueryInterface(IDXGIDevice3) only on demand during EVICT
 
 std::mutex g_stateMutex;
 std::condition_variable g_stateCv;
@@ -129,43 +132,54 @@ static UINT64 EstimateBytes(const reshade::api::resource_desc& desc) {
 
 static void OnInitDevice(reshade::api::device* device) {
     if (!device) return;
-    std::lock_guard<std::mutex> lock(g_trackMutex);
-    g_reshadeDevice = device;
-    g_api = device->get_api();
-    if (g_api == reshade::api::device_api::d3d12) {
-        g_d3d12Device = reinterpret_cast<ID3D12Device*>(device->get_native());
-        g_dxgiOwnerDevice = nullptr;
-        LogMsg("init_device: D3D12 (%p)", g_d3d12Device);
-    } else if (g_api == reshade::api::device_api::d3d11 || g_api == reshade::api::device_api::d3d10) {
+    auto api = device->get_api();
+    DeviceInfo info{ api, nullptr, nullptr };
+    if (api == reshade::api::device_api::d3d12) {
+        info.d3d12Device = reinterpret_cast<ID3D12Device*>(device->get_native());
+        LogMsg("init_device: D3D12 (%p)", info.d3d12Device);
+    } else if (api == reshade::api::device_api::d3d11 || api == reshade::api::device_api::d3d10) {
         // Store non-owning pointer only — holding an AddRef'd IDXGIDevice3 prevents the game's
         // D3D11/D3D10 device refcount from reaching 0 on exit and stalls shutdown.
-        g_dxgiOwnerDevice = reinterpret_cast<IUnknown*>(device->get_native());
-        g_d3d12Device = nullptr;
+        info.dxgiOwnerDevice = reinterpret_cast<IUnknown*>(device->get_native());
         LogMsg("init_device: %s (%p)",
-               g_api == reshade::api::device_api::d3d11 ? "D3D11" : "D3D10", g_dxgiOwnerDevice);
+               api == reshade::api::device_api::d3d11 ? "D3D11" : "D3D10", info.dxgiOwnerDevice);
     } else {
-        g_d3d12Device = nullptr;
-        g_dxgiOwnerDevice = nullptr;
-        LogMsg("init_device: api=%d", static_cast<int>(g_api));
+        LogMsg("init_device: api=%d", static_cast<int>(api));
     }
+    std::lock_guard<std::mutex> lock(g_trackMutex);
+    g_devices[device] = info;
 }
 
 static void OnDestroyDevice(reshade::api::device* device) {
-    bool wasPrimary = false;
+    bool allGone = false;
     {
         std::lock_guard<std::mutex> lock(g_trackMutex);
-        if (g_reshadeDevice == device) {
-            wasPrimary = true;
-            g_reshadeDevice = nullptr;
+        auto it = g_devices.find(device);
+        if (it != g_devices.end()) {
+            ID3D12Device* deadD12 = it->second.d3d12Device;
+            g_devices.erase(it);
+            if (deadD12) {
+                for (auto rit = g_liveResources.begin(); rit != g_liveResources.end(); ) {
+                    if (rit->second.d3d12Device == deadD12) rit = g_liveResources.erase(rit);
+                    else ++rit;
+                }
+                g_evictedResources.erase(
+                    std::remove_if(g_evictedResources.begin(), g_evictedResources.end(),
+                        [deadD12](const auto& p) { return p.first == deadD12; }),
+                    g_evictedResources.end());
+            }
+        }
+        allGone = g_devices.empty();
+        if (allGone) {
             g_graphicsQueue = nullptr;
-            g_d3d12Device = nullptr;
-            g_dxgiOwnerDevice = nullptr;
             g_liveResources.clear();
             g_evictedResources.clear();
         }
     }
-    // Stop the pipe thread cleanly BEFORE ReShade unloads the add-on DLL (outside loader lock!)
-    if (wasPrimary) StopPipeServer();
+    // Only stop the pipe server when the LAST ReShade device in the process is destroyed
+    // (a temporary secondary D3D11 video/overlay device closing must never kill the pipe
+    // while the main D3D12 game device is still running).
+    if (allGone) StopPipeServer();
 }
 
 static void OnInitCommandQueue(reshade::api::command_queue* queue) {
@@ -250,32 +264,46 @@ std::string HandleEvictCommand() {
     ULONGLONG t0 = GetTickCount64();
     LogMsg("EVICT requested (tracked=%zu)", g_liveResources.size());
 
-    // 1. DX11 / DX10 path: call IDXGIDevice3::Trim() BEFORE parking OnPresent().
-    // Parking OnPresent() first holds the D3D11 device/swapchain critical section in wrappers
-    // like GD3D11 (Gothic II), which deadlocks Trim() when called from PipeServerThread.
-    IDXGIDevice3* dxgi3 = nullptr;
+    // 1. Determine active graphics APIs across all live devices.
+    // Prefer D3D12 eviction when any D3D12 device is live (even if a secondary D3D11 helper
+    // device also exists for video playback / overlays).
+    bool hasD3d12 = false;
+    std::vector<std::pair<reshade::api::device_api, IDXGIDevice3*>> dxgiDevices;
     {
         std::lock_guard<std::mutex> lock(g_trackMutex);
-        if (g_dxgiOwnerDevice)
-            g_dxgiOwnerDevice->QueryInterface(IID_PPV_ARGS(&dxgi3));
-    }
-    if (dxgi3) {
-        dxgi3->Trim();
-        dxgi3->Release();
-        // Now park the render thread cleanly at a frame boundary before NtSuspendProcess
-        {
-            std::unique_lock<std::mutex> lk(g_stateMutex);
-            g_state.store(static_cast<int>(EvictState::Evicting), std::memory_order_release);
-            g_parkedCv.wait_for(lk, std::chrono::milliseconds(400), [] {
-                return g_renderParked.load(std::memory_order_acquire) || g_shutdown.load(std::memory_order_acquire);
-            });
+        for (const auto& [_, info] : g_devices) {
+            if (info.api == reshade::api::device_api::d3d12) hasD3d12 = true;
+            if (info.dxgiOwnerDevice) {
+                IDXGIDevice3* dxgi3 = nullptr;
+                if (SUCCEEDED(info.dxgiOwnerDevice->QueryInterface(IID_PPV_ARGS(&dxgi3))) && dxgi3)
+                    dxgiDevices.emplace_back(info.api, dxgi3);
+            }
         }
-        g_state.store(static_cast<int>(EvictState::Evicted), std::memory_order_release);
-        const char* apiTag = (g_api == reshade::api::device_api::d3d10) ? "d3d10" : "d3d11";
-        LogMsg("EVICT (%s): IDXGIDevice3::Trim() called in %llu ms", apiTag, GetTickCount64() - t0);
-        char reply[96];
-        snprintf(reply, sizeof(reply), "OK api=%s trimmed=1\n", apiTag);
-        return reply;
+    }
+
+    // Call IDXGIDevice3::Trim() on any live D3D11/D3D10 devices BEFORE parking OnPresent()
+    // (avoids ABBA deadlock with D3D11 device lock in wrappers like GD3D11).
+    if (!dxgiDevices.empty()) {
+        reshade::api::device_api primaryDxgiApi = dxgiDevices[0].first;
+        for (auto& [_, dxgi3] : dxgiDevices) {
+            dxgi3->Trim();
+            dxgi3->Release();
+        }
+        if (!hasD3d12) {
+            {
+                std::unique_lock<std::mutex> lk(g_stateMutex);
+                g_state.store(static_cast<int>(EvictState::Evicting), std::memory_order_release);
+                g_parkedCv.wait_for(lk, std::chrono::milliseconds(400), [] {
+                    return g_renderParked.load(std::memory_order_acquire) || g_shutdown.load(std::memory_order_acquire);
+                });
+            }
+            g_state.store(static_cast<int>(EvictState::Evicted), std::memory_order_release);
+            const char* apiTag = (primaryDxgiApi == reshade::api::device_api::d3d10) ? "d3d10" : "d3d11";
+            LogMsg("EVICT (%s): IDXGIDevice3::Trim() called in %llu ms", apiTag, GetTickCount64() - t0);
+            char reply[96];
+            snprintf(reply, sizeof(reply), "OK api=%s trimmed=1\n", apiTag);
+            return reply;
+        }
     }
 
     // 2. DX12 / DX9 / GL / Vulkan path: park Present() at a clean frame boundary (wait up to 400 ms).
@@ -480,9 +508,14 @@ DWORD WINAPI PipeServerThread(LPVOID) {
                     reply = HandleResumeCommand();
                 } else if (cmd == "PING") {
                     std::lock_guard<std::mutex> lock(g_trackMutex);
+                    int primaryApi = 0;
+                    for (const auto& [_, info] : g_devices) {
+                        if (info.api == reshade::api::device_api::d3d12) { primaryApi = static_cast<int>(info.api); break; }
+                        if (primaryApi == 0) primaryApi = static_cast<int>(info.api);
+                    }
                     char buf[128];
-                    snprintf(buf, sizeof(buf), "PONG api=%d tracked=%zu evicted=%zu\n",
-                             static_cast<int>(g_api), g_liveResources.size(), g_evictedResources.size());
+                    snprintf(buf, sizeof(buf), "PONG api=%d devices=%zu tracked=%zu evicted=%zu\n",
+                             primaryApi, g_devices.size(), g_liveResources.size(), g_evictedResources.size());
                     reply = buf;
                 } else {
                     reply = "ERR unknown\n";
