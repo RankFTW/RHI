@@ -55,7 +55,7 @@ Ce guide couvre toutes les fonctionnalités de RHI (ReShade HDR Installer) à pa
 ## Configuration requise
 
 - Windows 10 (version 1809 ou ultérieure) ou Windows 11, 64 bits.
-- Le [L’environnement d’exécution de bureau .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). L’installateur vérifie sa présence et ouvre la page de téléchargement Microsoft s’il est manquant.
+- [L’environnement d’exécution de bureau .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). L’installateur vérifie sa présence et ouvre la page de téléchargement Microsoft s’il est manquant.
 - L’environnement d’exécution Windows App 2.5. S’il est manquant ou endommagé, RHI l’indique au démarrage et propose d’ouvrir le [téléchargement](https://aka.ms/windowsappsdk/2.5/latest/windowsappruntimeinstall-x64.exe).
 - Une carte graphique NVIDIA pour les préréglages DLSS, les paramètres du pilote et le Rendu Neural. ReShade, RenoDX, Luma et OptiScaler fonctionnent sur n’importe quelle carte.
 
@@ -349,7 +349,7 @@ Dans Spotlight, vous pouvez utiliser une manette Xbox, PlayStation ou Steam. Les
 - Les listes déroulantes s’ouvrent sur le choix actuel ; A sélectionne, B ferme sans rien changer. Gauche et Droite modifient un curseur. Les zones de texte ne peuvent pas être saisies avec la manette.
 - Lorsqu’un jeu que vous avez démarré depuis RHI se ferme, RHI revient au premier plan avec la couverture du jeu sélectionnée.
 - La manette ne fonctionne que tant que RHI est la fenêtre active, afin qu’elle ne fasse rien dans RHI pendant que vous jouez.
-- Désactivez-la dans Paramètres → Général → Fenêtres et Mode Administrateur → **Prise en charge des manettes**.
+- Désactivez-la dans Paramètres → Général → Windows et mode administrateur → **Prise en charge des manettes**.
 
 ## Couleurs et tailles
 
@@ -384,7 +384,7 @@ RHI peut s’afficher en **English**, **Deutsch** (allemand), **Français** (fra
 - Changer de langue ne modifie jamais la configuration de vos jeux.
 - Les noms de jeux et de mods, la FAQ, les journaux, Copier le rapport et les textes issus des données en ligne de RHI restent en anglais, et tout ce qui n’est pas encore traduit s’affiche en anglais.
 - Les langues se mettent à jour d’elles-mêmes : les nouvelles langues et les correctifs sont téléchargés depuis GitHub sans mise à jour de RHI. Une nouvelle langue apparaît immédiatement dans la liste ; les modifications apportées à celle que vous utilisez s’affichent dès le démarrage suivant.
-- **Traduire RHI** : une langue est un seul fichier texte, créé dans votre navigateur web sur GitHub. Placez votre fichier dans le dossier `Languages` de RHI (`%LOCALAPPDATA%\RHI\Languages`) pour l’essayer d’abord. Voir [../docs/translating.md](translating.md). Les traducteurs sont crédités sur la page À propos.
+- **Traduire RHI** : une langue est un seul fichier texte, créé dans votre navigateur web sur GitHub. Placez votre fichier dans le dossier `Languages` de RHI (`%LOCALAPPDATA%\RHI\Languages`) pour l’essayer d’abord. Voir [docs/translating.md](../translating.md). Les traducteurs sont crédités sur la page À propos.
 
 ## Barre d’état
 
@@ -1550,7 +1550,7 @@ Spotlight et la superposition de RHI peuvent afficher vos succès Steam et Xbox 
 
 ## Barre système et jump list
 
-Paramètres → Général → **Fenêtres et Mode Administrateur** :
+Paramètres → Général → **Windows et mode administrateur** :
 
 - **Fermer vers la barre système** : fermer la fenêtre cache RHI dans la barre système. Double-cliquez sur l’icône de la barre système pour la rouvrir.
 - **Jeux récents dans le menu de la barre système** : vos cinq derniers jeux lancés dans le menu de la barre système et la jump list de la barre des tâches.
@@ -1584,7 +1584,7 @@ La page Paramètres est une page unique à défilement comportant dix sections :
 
 Les propres mises à jour de RHI ne sont jamais installées sans demander.
 
-### Fenêtres et Mode Administrateur
+### Windows et mode administrateur
 
 | Paramètre | Fonction |
 |---|---|
@@ -1875,7 +1875,7 @@ Il peut lister, inspecter ou ajouter des jeux ; installer, mettre à jour ou ret
 
 **Serveur MCP** : lancez `.\RHI.Cli mcp --start` pour connecter RHI comme serveur MCP natif dans Claude Desktop, Cursor, VS Code ou Antigravity, afin qu’un assistant IA puisse configurer vos jeux pour vous.
 
-Toutes les commandes et outils MCP sont listés dans [../docs/rhi-cli-commands.md](rhi-cli-commands.md).
+Toutes les commandes et outils MCP sont listés dans [docs/rhi-cli-commands.md](../rhi-cli-commands.md).
 
 ---
 
