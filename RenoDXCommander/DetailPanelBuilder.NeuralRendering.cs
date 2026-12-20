@@ -50,7 +50,8 @@ public partial class DetailPanelBuilder
     private const string NrMethodDlss5ToolBridge  = "DLSS5ToolBridge";
     private const string NrMethodShortFuse         = "ShortFuse";
     private const string NrMethodFeeder            = "Feeder";
-    internal const string NrMethodUplift            = "Uplift"; // GITC Uplift (UpliftService)
+    internal const string NrMethodUplift            = "Uplift";  // GITC Uplift (UpliftService)
+    internal const string NrMethodNrNexus           = "NrNexus"; // NR Nexus (NrNexusService)
 
     /// <summary>The card the Neural Rendering panel was last built for.</summary>
     private GameCardViewModel? _nrPanelCard;
@@ -86,11 +87,12 @@ public partial class DetailPanelBuilder
             catch (OperationCanceledException) { CrashReporter.Log($"[BuildNeuralRenderingSection] Semaphore cancelled: '{card.GameName}'"); return; }
             CrashReporter.Log($"[BuildNeuralRenderingSection] Semaphore acquired, scanning files: '{card.GameName}'");
 
-            bool dlss5Installed, sfInstalled, nrDllPresent, nrDllOwnedByRhi, bridgePresent, feederPresent, upliftPresent, neuralSlidersPresent;
+            bool dlss5Installed, sfInstalled, nrDllPresent, nrDllOwnedByRhi, bridgePresent, feederPresent, upliftPresent, nrNexusPresent, neuralSlidersPresent;
             string? nrDllVersion;
             try
             {
-                dlss5Installed       = rdx5Svc.IsInstalledIn(installPath);
+                nrNexusPresent       = NrNexusService.IsInstalledIn(installPath);
+                dlss5Installed       = !nrNexusPresent && rdx5Svc.IsInstalledIn(installPath);
                 sfInstalled          = rdx5Svc.IsSfInstalledIn(installPath);
                 nrDllPresent         = File.Exists(Path.Combine(installPath, "nvngx_dlssnr.dll"));
                 nrDllOwnedByRhi      = File.Exists(Path.Combine(installPath, "nvngx_dlssnr.dll.original"));
@@ -101,11 +103,16 @@ public partial class DetailPanelBuilder
                 feederPresent        = File.Exists(Path.Combine(installPath, card.Is32Bit ? FeederDeployFile32 : FeederDeployFile64));
                 upliftPresent        = UpliftService.IsInstalledIn(installPath, card.Is32Bit);
                 neuralSlidersPresent = NeuralSlidersService.IsInstalled(installPath);
-                // Uplift keeps its NR DLL in its own folder: show that version in the summary
+                // Uplift and NR Nexus keep their NR DLL in their own subfolder: show that version in the summary
                 if (upliftPresent && !nrDllPresent && File.Exists(UpliftService.NrDllPath(installPath)))
                 {
                     nrDllPresent = true;
                     nrDllVersion = DlssStreamlineService.FormatVersion(dlssSvc.GetFileVersion(UpliftService.NrDllPath(installPath)));
+                }
+                else if (nrNexusPresent && !nrDllPresent && File.Exists(NrNexusService.NrDllPath(installPath)))
+                {
+                    nrDllPresent = true;
+                    nrDllVersion = DlssStreamlineService.FormatVersion(dlssSvc.GetFileVersion(NrNexusService.NrDllPath(installPath)));
                 }
             }
             finally
@@ -139,7 +146,7 @@ public partial class DetailPanelBuilder
                 var __sw = System.Diagnostics.Stopwatch.StartNew();
                 var nrContainerWidth = _window.NeuralRenderingContainer.ActualWidth;
                 BuildNeuralRenderingSectionWithData(card, dlss5Installed, sfInstalled,
-                    nrDllPresent, nrDllOwnedByRhi, nrDllVersion, bridgePresent, feederPresent, upliftPresent, neuralSlidersPresent, nrContainerWidth);
+                    nrDllPresent, nrDllOwnedByRhi, nrDllVersion, bridgePresent, feederPresent, upliftPresent, nrNexusPresent, neuralSlidersPresent, nrContainerWidth);
                 Layout.SummaryChanged(); // Tabs / Spotlight: refresh the section's tile
                 __sw.Stop();
                 if (__sw.ElapsedMilliseconds > 30)

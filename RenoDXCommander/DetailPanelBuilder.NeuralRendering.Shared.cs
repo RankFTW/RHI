@@ -28,6 +28,7 @@ public partial class DetailPanelBuilder
         var addonSvc    = _window.ViewModel.AddonPackServiceInstance;
         var dlssSvc     = _dlssStreamlineService;
         var upliftSvc   = App.Services.GetRequiredService<UpliftService>();
+        var nrNexusSvc  = App.Services.GetRequiredService<NrNexusService>();
 
         // Feeder's shaders are component files (FeederShaders): the game's shader mode and selection
         // are left alone (issue #182: switching it to Select wiped a Global game's shaders).
@@ -88,11 +89,15 @@ public partial class DetailPanelBuilder
             case NrMethodUplift:
                 await InstallUpliftAsync(card, statusBtn, addonVersionCombo, nrVersionCombo, dlssSvc, upliftSvc);
                 break;
+
+            case NrMethodNrNexus:
+                await InstallNrNexusAsync(card, statusBtn, addonVersionCombo, nrVersionCombo, dlssSvc, nrNexusSvc);
+                break;
         }
 
         // If Cost Scaler preference is On, deploy it now (NR DLL is freshly placed).
-        // Not for GITC Uplift: its NR DLL isn't beside the game exe, where the Cost Scaler works.
-        if (selKey != NrMethodUplift && _window.ViewModel.GetNrCostScalerEnabled(gameName, store))
+        // Not for GITC Uplift or NR Nexus: their NR DLL lives in a subfolder, not beside the exe.
+        if (selKey != NrMethodUplift && selKey != NrMethodNrNexus && _window.ViewModel.GetNrCostScalerEnabled(gameName, store))
         {
             var csSvc = App.Services.GetRequiredService<DlssNrCostScalerService>();
             if (csSvc.IsStagingReady)
@@ -139,6 +144,7 @@ public partial class DetailPanelBuilder
         var store       = card.Source ?? "";
         var rdx5Svc     = App.Services.GetRequiredService<Renodx5AddonService>();
         var upliftSvc   = App.Services.GetRequiredService<UpliftService>();
+        var nrNexusSvc  = App.Services.GetRequiredService<NrNexusService>();
 
         // Uninstall Cost Scaler first (restores _real → nvngx_dlssnr.dll before NR cleanup)
         var csSvcRemove = App.Services.GetRequiredService<DlssNrCostScalerService>();
@@ -216,6 +222,10 @@ public partial class DetailPanelBuilder
                 upliftSvc.Uninstall(installPath);
                 _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName)); // drops its shaders
                 break;
+
+            case NrMethodNrNexus:
+                nrNexusSvc.Uninstall(installPath);
+                break;
         }
 
         _window.ViewModel.SetNrMethodOverride(gameName, null, store);
@@ -240,11 +250,11 @@ public partial class DetailPanelBuilder
     /// only while the manifest's <c>dx11Bridge</c> flag brings it back.</summary>
     internal static IReadOnlyList<string> TuneNrMethods => FeatureFlags.Dx11Bridge
         ? AllNrMethods
-        : new[] { NrMethodUplift, NrMethodShortFuse, NrMethodDlss5Tool, NrMethodFeeder };
+        : new[] { NrMethodUplift, NrMethodNrNexus, NrMethodShortFuse, NrMethodDlss5Tool, NrMethodFeeder };
 
     /// <summary>Every method key, offered or not (for blocked checks on presets saved with a retired method).</summary>
     internal static readonly IReadOnlyList<string> AllNrMethods = new[]
-        { NrMethodUplift, NrMethodShortFuse, NrMethodDlss5Tool, NrMethodDlss5ToolBridge, NrMethodFeeder };
+        { NrMethodUplift, NrMethodNrNexus, NrMethodShortFuse, NrMethodDlss5Tool, NrMethodDlss5ToolBridge, NrMethodFeeder };
 
     internal static string NrMethodLabel(string key) => key switch
     {
@@ -253,6 +263,7 @@ public partial class DetailPanelBuilder
         NrMethodDlss5ToolBridge => "DLSS5 Tool + DX11 Bridge",
         NrMethodFeeder          => "DLSS5 Feeder",
         NrMethodUplift          => "GITC Uplift",
+        NrMethodNrNexus         => "NR Nexus",
         _                       => key,
     };
 
@@ -261,7 +272,8 @@ public partial class DetailPanelBuilder
     {
         try
         {
-            if (key == NrMethodUplift) return App.Services.GetRequiredService<UpliftService>().AvailableVersions;
+            if (key == NrMethodUplift)  return App.Services.GetRequiredService<UpliftService>().AvailableVersions;
+            if (key == NrMethodNrNexus) return App.Services.GetRequiredService<NrNexusService>().AvailableVersions;
             return App.Services.GetRequiredService<Renodx5AddonService>().GetAvailableVersions(AddonTypeFor(key));
         }
         catch (InvalidOperationException ex)
@@ -279,6 +291,8 @@ public partial class DetailPanelBuilder
         var api = card.GraphicsApi;
         return key switch
         {
+            NrMethodNrNexus when is32 => L("Needs a 64-bit game"),
+            NrMethodNrNexus when api == GraphicsApiType.OpenGL => L("Not for OpenGL games"),
             NrMethodShortFuse when is32 => L("Needs a 64-bit game"),
             NrMethodShortFuse when api == GraphicsApiType.OpenGL => L("Not for OpenGL games"),
             NrMethodDlss5Tool when is32 => L("Needs a 64-bit game"),
@@ -304,6 +318,7 @@ public partial class DetailPanelBuilder
         var rdx5 = App.Services.GetRequiredService<Renodx5AddonService>();
         if (rdx5.IsSfInstalledIn(installPath)) return NrMethodShortFuse;
         if (File.Exists(Path.Combine(installPath, is32Bit ? FeederDeployFile32 : FeederDeployFile64))) return NrMethodFeeder;
+        if (NrNexusService.IsInstalledIn(installPath)) return NrMethodNrNexus;
         if (rdx5.IsInstalledIn(installPath))
             return File.Exists(Path.Combine(installPath, BridgeDeployFile)) ? NrMethodDlss5ToolBridge : NrMethodDlss5Tool;
         if (UpliftService.IsRhiInstalled(installPath)) return NrMethodUplift;

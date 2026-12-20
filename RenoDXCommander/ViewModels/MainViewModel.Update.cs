@@ -449,6 +449,7 @@ public partial class MainViewModel
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel] Periodic NR Cost Scaler check failed — {ex.Message}"); }
 
                 await RefreshUpliftInstallsAsync("MainViewModel.Periodic");
+                await RefreshNrNexusInstallsAsync("MainViewModel.Periodic");
                 await RefreshHsfInstallsAsync("MainViewModel.Periodic");
                 await RefreshUrtiInstallsAsync("MainViewModel.Periodic");
                 await RefreshCrcgiInstallsAsync("MainViewModel.Periodic");

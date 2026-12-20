@@ -374,16 +374,22 @@ public sealed partial class MainWindow
         {
             bool hasSliders = NeuralSlidersService.IsInstalled(path);
             var m = DetailPanelBuilder.DetectInstalledNrMethod(path, is32);
-            if (m != DetailPanelBuilder.NrMethodUplift) return (m, (string?)null, (string?)null, hasSliders);
-            // Uplift keeps its NR DLL in its own folder, where the card's DLSS detection doesn't look
-            var dll = UpliftService.NrDllPath(path);
+            if (m != DetailPanelBuilder.NrMethodUplift && m != DetailPanelBuilder.NrMethodNrNexus)
+                return (m, (string?)null, (string?)null, hasSliders);
+            // Uplift and NR Nexus keep their NR DLL in their own subfolder, where the card's DLSS detection doesn't look
+            var dll = m == DetailPanelBuilder.NrMethodUplift
+                ? UpliftService.NrDllPath(path)
+                : NrNexusService.NrDllPath(path);
             string? dllVersion = null;
             if (File.Exists(dll))
             {
                 var raw = App.Services.GetRequiredService<IDlssStreamlineService>().GetFileVersion(dll);
                 dllVersion = raw == null ? null : DlssStreamlineService.FormatVersion(raw);
             }
-            return (m, UpliftService.ReadMarker(path).Installed, dllVersion, hasSliders);
+            var installedVer = m == DetailPanelBuilder.NrMethodUplift
+                ? UpliftService.ReadMarker(path).Installed
+                : NrNexusService.ReadMarker(path).Installed;
+            return (m, installedVer, dllVersion, hasSliders);
         });
         var auto = DetailPanelBuilder.AutoNrMethod(card);
         var saved = ViewModel.GetNrMethodOverride(card.GameName, card.Source ?? "");
