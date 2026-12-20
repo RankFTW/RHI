@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.1 Beta 3
+## v2.9.7.1 Beta 4
 
 ### New
 - **Suspend & Resume games (Quick Resume style).** Freeze a running single-player game (0% CPU and GPU), flush its RAM to your SSD pagefile and hide its window so you can switch between games and click **Resume** to jump straight back in.
