@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56348,
-  "generated": "2026-12-20T00:41:13Z",
+  "game_count": 56350,
+  "generated": "2026-12-20T06:34:45Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -1934,8 +1934,8 @@
     },
     "A Dance of Fire and Ice": {
       "steam_appid": 977950,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\7th Beat Games\\A Dance of Fire and Ice\\",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\7th Beat Games\\A Dance of Fire and Ice\\"
     },
     "A Dark Cave": {
       "steam_appid": 4882240
@@ -17096,10 +17096,10 @@
       "steam_appid": 432280
     },
     "BattleTech": {
-      "steam_appid": 637090,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Harebrained Schemes\\BATTLETECH",
-      "engine": "Unity"
+      "steam_appid": 637090,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Harebrained Schemes\\BATTLETECH"
     },
     "BattleTime": {
       "steam_appid": 509600
@@ -17857,6 +17857,12 @@
     },
     "BeatShips": {
       "steam_appid": 1019400
+    },
+    "Beatblock": {
+      "opengl": true,
+      "steam_appid": 3045200,
+      "engine": "LÖVE",
+      "config_path": "%APPDATA%\\beatblock\\"
     },
     "Beatbuddy: On Tour": {
       "steam_appid": 412970,
@@ -26731,10 +26737,10 @@
       "engine": "IW engine"
     },
     "Call of Duty: Modern Warfare 2": {
-      "steam_appid": 10180,
       "dx9": true,
-      "config_path": "<path-to-game>\\players\\",
-      "engine": "IW engine"
+      "steam_appid": 10180,
+      "engine": "IW engine",
+      "config_path": "<path-to-game>\\players\\"
     },
     "Call of Duty: Modern Warfare 2 Campaign Remastered": {
       "dx11": true,
@@ -61383,10 +61389,10 @@
       "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VII\\config.txt"
     },
     "Final Fantasy VII Rebirth": {
-      "steam_appid": 2909400,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VII REBIRTH\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 2909400,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY VII REBIRTH\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Final Fantasy VII Remake Intergrade": {
       "steam_appid": 1462040,
@@ -79474,8 +79480,8 @@
       "steam_appid": 787100
     },
     "Homeworld Remastered Edition": {
-      "steam_appid": 244160,
       "opengl": true,
+      "steam_appid": 244160,
       "config_path": "<path-to-game>\\HomeworldRM\\Bin\\Profiles\\Profile1"
     },
     "Homeworld: Cataclysm": {
@@ -91831,9 +91837,9 @@
       "engine": "Director"
     },
     "L.A. Noire": {
-      "steam_appid": 110800,
       "dx9": true,
       "dx11": true,
+      "steam_appid": 110800,
       "config_path": "%USERPROFILE%\\Documents\\Rockstar Games\\L.A. Noire\\"
     },
     "L.A. Noire: The VR Case Files": {
@@ -179019,10 +179025,10 @@
       "engine": "Unreal Engine 2.5"
     },
     "Tom Clancy's Splinter Cell: Chaos Theory": {
-      "steam_appid": 13570,
       "dx9": true,
-      "config_path": "%PROGRAMDATA%\\Ubisoft\\Tom Clancy's Splinter Cell Chaos Theory\\",
-      "engine": "Unreal Engine 2.5"
+      "steam_appid": 13570,
+      "engine": "Unreal Engine 2.5",
+      "config_path": "%PROGRAMDATA%\\Ubisoft\\Tom Clancy's Splinter Cell Chaos Theory\\"
     },
     "Tom Clancy's Splinter Cell: Conviction": {
       "steam_appid": 33229,
@@ -186979,6 +186985,9 @@
     },
     "Vampire Martina: Bloody Day 2.28": {
       "steam_appid": 1060360
+    },
+    "Vampire Party": {
+      "steam_appid": 5711280
     },
     "Vampire Slave 1: A Yaoi Visual Novel": {
       "steam_appid": 1658830,
