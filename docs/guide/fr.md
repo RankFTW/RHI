@@ -55,8 +55,8 @@ Ce guide couvre toutes les fonctionnalités de RHI (ReShade HDR Installer) à pa
 ## Configuration requise
 
 - Windows 10 (version 1809 ou ultérieure) ou Windows 11, 64 bits.
-- Le [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). L’installateur vérifie sa présence et ouvre la page de téléchargement Microsoft s’il est manquant.
-- Le Windows App Runtime 2.5. S’il est manquant ou endommagé, RHI l’indique au démarrage et propose d’ouvrir le [téléchargement](https://aka.ms/windowsappsdk/2.5/latest/windowsappruntimeinstall-x64.exe).
+- Le [L’environnement d’exécution de bureau .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). L’installateur vérifie sa présence et ouvre la page de téléchargement Microsoft s’il est manquant.
+- L’environnement d’exécution Windows App 2.5. S’il est manquant ou endommagé, RHI l’indique au démarrage et propose d’ouvrir le [téléchargement](https://aka.ms/windowsappsdk/2.5/latest/windowsappruntimeinstall-x64.exe).
 - Une carte graphique NVIDIA pour les préréglages DLSS, les paramètres du pilote et le Rendu Neural. ReShade, RenoDX, Luma et OptiScaler fonctionnent sur n’importe quelle carte.
 
 ## Installation de RHI
@@ -384,7 +384,7 @@ RHI peut s’afficher en **English**, **Deutsch** (allemand), **Français** (fra
 - Changer de langue ne modifie jamais la configuration de vos jeux.
 - Les noms de jeux et de mods, la FAQ, les journaux, Copier le rapport et les textes issus des données en ligne de RHI restent en anglais, et tout ce qui n’est pas encore traduit s’affiche en anglais.
 - Les langues se mettent à jour d’elles-mêmes : les nouvelles langues et les correctifs sont téléchargés depuis GitHub sans mise à jour de RHI. Une nouvelle langue apparaît immédiatement dans la liste ; les modifications apportées à celle que vous utilisez s’affichent dès le démarrage suivant.
-- **Traduire RHI** : une langue est un seul fichier texte, créé dans votre navigateur web sur GitHub. Placez votre fichier dans le dossier `Languages` de RHI (`%LOCALAPPDATA%\RHI\Languages`) pour l’essayer d’abord. Voir [docs/translating.md](../translating.md). Les traducteurs sont crédités sur la page À propos.
+- **Traduire RHI** : une langue est un seul fichier texte, créé dans votre navigateur web sur GitHub. Placez votre fichier dans le dossier `Languages` de RHI (`%LOCALAPPDATA%\RHI\Languages`) pour l’essayer d’abord. Voir [../docs/translating.md](translating.md). Les traducteurs sont crédités sur la page À propos.
 
 ## Barre d’état
 
@@ -1187,7 +1187,7 @@ Les paramètres sont écrits directement dans le fichier `OptiScaler.ini` du jeu
 | **Génération d’images** | Gén. d’images activée, Streamline/DLSS Enabler et sa version, Entrée Gén. d’images, Sortie Gén. d’images, Remplacement Nvngx Gén. d’images (liste aussi des fournisseurs personnalisés tels qu’ANR FG), Correctif HUD et options Reflex. Nightly, DLSS NR, F5 et compilations basées dessus. |
 | **Paramètres supplémentaires** | Préréglage DLSS SR, Préréglage DLSS RR, Échelle de rendu, Désactiver Flip Metering. |
 | **Engine.ini** (jeux Unreal) | Dilated Motion Vectors, FSR Crash Fix, FSR-FG Swapchain, Upscaler Plugin. |
-| **Rendu Neural** (compilations NR) | Version du runtime NR, NR activé, Exécuter avant SR, Passes, Échelle de travail, Appliquer à l’image finale. |
+| **Rendu Neural** (compilations NR) | Version de la bibliothèque d’exécution RN, RN activé, Exécuter avant SR, Passes, Échelle de travail, Appliquer à l’image finale. |
 | **Tout mettre à jour** | Inclure ou Exclure. |
 | **Tous les paramètres** | Chaque paramètre du fichier `OptiScaler.ini` du jeu, avec les options listées par cette compilation. Choisissez une section ou recherchez ; survolez un paramètre pour sa description. Rien n’est écrit tant que vous n’appuyez pas sur **Appliquer**, et l’ancien ini est d’abord sauvegardé. |
 | **Enregistrer l’ini...** / **Charger un ini enregistré...** | Enregistrez l’ini du jeu sous n’importe quel nom, puis chargez-le dans n’importe quel jeu. Le jeu continue de l’utiliser après une réinstallation ou une mise à jour. |
@@ -1346,7 +1346,7 @@ Placez vos propres DLL (des mods que RHI n’installe pas, tels que Special K) d
 - Une icône de manette apparaît à côté du tag 32 bits / 64 bits du jeu.
 - Vos paramètres Gyro4All sont conservés lorsqu’il est mis à jour, y compris via Tout mettre à jour.
 - Vous avez déjà une copie dans le jeu ? **Gérer avec RHI** l’adopte.
-- Certains jeux embarquent un ancien runtime Visual C++ qui empêche Gyro4All de se charger (par exemple *Alan Wake 2*). RHI propose de renommer ces fichiers (**Les renommer**) et les remet en place lorsque vous désinstallez.
+- Certains jeux embarquent un ancien environnement d’exécution Visual C++ qui empêche Gyro4All de se charger (par exemple *Alan Wake 2*). RHI propose de renommer ces fichiers (**Les renommer**) et les remet en place lorsque vous désinstallez.
 
 ---
 
@@ -1370,7 +1370,7 @@ La section **Expérimental** regroupe des fonctionnalités récentes qui ne sont
 [FrameWarp](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection) (XPAR) par xPoiler rend les rotations et les déplacements aussi fluides que le taux de rafraîchissement de votre écran, quelle que soit la fréquence d’images du jeu. À chaque rafraîchissement, il reprojette la dernière image du jeu vers la position actuelle de la caméra, et sa propre génération d’images garde aussi les personnages en mouvement fluides.
 
 - **Nécessite** : un jeu DirectX 11, DirectX 12 ou Vulkan en 64 bits et ReShade avec support des extensions. Utilise le DLSS ou le FSR du jeu lorsqu’il en dispose.
-- **Ce qui le gêne** : tout limiteur d’IPS (ReLimiter, Display Commander ou la limite NVIDIA), la planification GPU désactivée, ou un runtime Visual C++ manquant. RHI vous avertit pour chacun avant l’installation, et peut désactiver la limite NVIDIA pour le jeu.
+- **Ce qui le gêne** : tout limiteur d’IPS (ReLimiter, Display Commander ou la limite NVIDIA), la planification GPU désactivée, ou un environnement d’exécution Visual C++ manquant. RHI vous avertit pour chacun avant l’installation, et peut désactiver la limite NVIDIA pour le jeu.
 
 1. Ouvrez **Expérimental → Reprojection** et cliquez sur **Installer** sur FrameWarp.
 2. Lisez les avertissements, puis **Installer quand même**.
@@ -1875,7 +1875,7 @@ Il peut lister, inspecter ou ajouter des jeux ; installer, mettre à jour ou ret
 
 **Serveur MCP** : lancez `.\RHI.Cli mcp --start` pour connecter RHI comme serveur MCP natif dans Claude Desktop, Cursor, VS Code ou Antigravity, afin qu’un assistant IA puisse configurer vos jeux pour vous.
 
-Toutes les commandes et outils MCP sont listés dans [docs/rhi-cli-commands.md](../rhi-cli-commands.md).
+Toutes les commandes et outils MCP sont listés dans [../docs/rhi-cli-commands.md](rhi-cli-commands.md).
 
 ---
 
