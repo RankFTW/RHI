@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56350,
-  "generated": "2026-12-20T06:34:45Z",
+  "game_count": 56358,
+  "generated": "2026-12-20T12:31:04Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -2394,6 +2394,9 @@
       "dx11": true,
       "config_path": "HKEY_CURRENT_USER\\Software\\Accidental Queens\\A Normal Lost Phone\\",
       "engine": "Unity"
+    },
+    "A Normal Quiz Game": {
+      "steam_appid": 5109940
     },
     "A Normal Quiz Game where you try to solve questions but the questions have tricks and gimmicks and if you get them wrong you have to beat a wacky punishment but they are kinda fun so you lowkey wanna do them even if it means getting the question wrong.": {
       "steam_appid": 5109940
@@ -21712,6 +21715,9 @@
       "dx12": true,
       "engine": "Unreal Engine 5"
     },
+    "Bloodwash": {
+      "steam_appid": 1598160
+    },
     "Bloodwings: Pumpkinhead's Revenge": {
       "engine": "I3D"
     },
@@ -31275,8 +31281,11 @@
     },
     "Chuzzle": {
       "steam_appid": 3310,
-      "config_path": "%PROGRAMDATA%\\PopCap Games\\Chuzzle\\Profiles",
-      "engine": "PopCap Games Framework"
+      "engine": "PopCap Games Framework",
+      "config_path": "%PROGRAMDATA%\\PopCap Games\\Chuzzle\\Profiles"
+    },
+    "Chuzzle 2": {
+      "steam_appid": 4157840
     },
     "Cibele": {
       "steam_appid": 408120
@@ -59580,11 +59589,11 @@
       "engine": "CryEngine"
     },
     "Far Cry 2": {
-      "steam_appid": 19900,
       "dx9": true,
       "dx10": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Far Cry 2\\GamerProfile.xml, %LOCALAPPDATA%\\My Games\\Far Cry 2\\InputUserActionMap.xml",
-      "engine": "Dunia"
+      "steam_appid": 19900,
+      "engine": "Dunia",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Far Cry 2\\GamerProfile.xml, %LOCALAPPDATA%\\My Games\\Far Cry 2\\InputUserActionMap.xml"
     },
     "Far Cry 3": {
       "steam_appid": 220240,
@@ -60727,6 +60736,12 @@
     },
     "Femida": {
       "steam_appid": 1167640
+    },
+    "Femidko Puzzle": {
+      "dx11": true,
+      "vulkan": true,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Femidko's Studio\\Femidko Puzzle"
     },
     "Feminazi: 3000": {
       "steam_appid": 705070
@@ -78829,10 +78844,10 @@
       "steam_appid": 4716160
     },
     "Hitman: Codename 47": {
-      "steam_appid": 6900,
       "opengl": true,
-      "config_path": "<path-to-game>\\Hitman.cfg",
-      "engine": "Glacier"
+      "steam_appid": 6900,
+      "engine": "Glacier",
+      "config_path": "<path-to-game>\\Hitman.cfg"
     },
     "Hitman: Contracts": {
       "steam_appid": 247430,
@@ -88414,6 +88429,10 @@
     "KONOSUBA - God's Blessing on this Wonderful World! Love For These Clothes Of Desire!": {
       "steam_appid": 2349140,
       "config_path": "HKEY_CURRENT_USER\\Software\\MAGES. Inc\\KONOSUBA_LFD",
+      "engine": "Unity"
+    },
+    "KOTAMON": {
+      "steam_appid": 4294490,
       "engine": "Unity"
     },
     "KRUM - Edge of Darkness": {
@@ -101135,8 +101154,8 @@
     },
     "Marc Eckō's Getting Up: Contents Under Pressure": {
       "steam_appid": 260190,
-      "config_path": "<path-to-game>\\engine\\*.cfg",
-      "engine": "Slayer"
+      "engine": "Slayer",
+      "config_path": "<path-to-game>\\engine\\*.cfg"
     },
     "March Forward": {
       "steam_appid": 1159340
@@ -102540,10 +102559,11 @@
       "steam_appid": 679910
     },
     "Meccha Chameleon": {
-      "steam_appid": 4704690,
+      "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Chameleon\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 4704690,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Chameleon\\Saved\\Config\\Windows"
     },
     "Mech Academy": {
       "steam_appid": 2593850,
@@ -113725,6 +113745,9 @@
     },
     "Night & Day": {
       "steam_appid": 1097340
+    },
+    "Night At the Gates of Hell": {
+      "steam_appid": 2026870
     },
     "Night Blights": {
       "steam_appid": 446910
@@ -130133,10 +130156,10 @@
     },
     "Qix": {},
     "Qliphah in Providence's Shadow": {
-      "steam_appid": 3882410,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Qliphah\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3882410,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Qliphah\\Saved\\Config\\Windows\\"
     },
     "Qomp": {
       "steam_appid": 1066900
@@ -135840,6 +135863,9 @@
     },
     "Rewind": {
       "steam_appid": 438260
+    },
+    "Rewind Or Die": {
+      "steam_appid": 2329130
     },
     "Rewinding Cadence": {
       "engine": "Unity"
@@ -146730,10 +146756,10 @@
       "steam_appid": 530530
     },
     "SiN": {
-      "steam_appid": 1313,
       "opengl": true,
-      "config_path": "<path-to-game>\\base\\players\\<user-id>\\config.cfg, <path-to-game>\\2015\\players\\<user-id>\\config.cfg, %APPDATA%\\dominatrix\\base\\config.cfg, %APPDATA%\\dominatrix\\2015\\config.cfg",
-      "engine": "id Tech 2"
+      "steam_appid": 1313,
+      "engine": "id Tech 2",
+      "config_path": "<path-to-game>\\base\\players\\<user-id>\\config.cfg, <path-to-game>\\2015\\players\\<user-id>\\config.cfg, %APPDATA%\\dominatrix\\base\\config.cfg, %APPDATA%\\dominatrix\\2015\\config.cfg"
     },
     "SiN Episodes: Emergence": {
       "steam_appid": 1300,
@@ -149489,6 +149515,9 @@
     },
     "Smoke Town": {
       "steam_appid": 4624100
+    },
+    "Smoke a Billion Cigarettes": {
+      "steam_appid": 5839530
     },
     "Smoke and Sacrifice": {
       "steam_appid": 695100,
@@ -156916,10 +156945,10 @@
       "engine": "Unity"
     },
     "Stellar Blade": {
-      "steam_appid": 3489700,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\SB\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 3489700,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\SB\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Stellar Commanders": {
       "steam_appid": 1165400,
@@ -191383,10 +191412,10 @@
       "engine": "Disrupt"
     },
     "Watch Dogs 2": {
-      "steam_appid": 447040,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Watch_Dogs 2\\",
-      "engine": "Disrupt"
+      "steam_appid": 447040,
+      "engine": "Disrupt",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Watch_Dogs 2\\"
     },
     "Watch Dogs: Legion": {
       "steam_appid": 2239550,
