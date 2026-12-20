@@ -202,4 +202,27 @@ public class GameSearchTests
     {
         Assert.False(FilterViewModel.TagMatches(tag, FilterViewModel.LettersAndDigits(query)));
     }
+
+    [Theory]
+    [InlineData("Optimisé", "Optimisé")]
+    [InlineData("Optimisé", "optimise")]
+    [InlineData("Génération d'Images", "Génération d’Images")]
+    [InlineData("Génération d'Images", "generation")]
+    [InlineData("Rendu Neural", "rendu neural")]
+    [InlineData("32 bits", "32 bits")]
+    [InlineData("Генерация кадров", "генерация")]
+    [InlineData("帧生成", "帧生成")]
+    public void TranslatedTagMatches_WordsAndAccents(string tag, string query)
+    {
+        Assert.True(FilterViewModel.TranslatedTagMatches(tag, FilterViewModel.LettersAndDigits(query)));
+    }
+
+    [Theory]
+    [InlineData("Reconstruction de Rayons", "de")]
+    [InlineData("Optimisé", "opti")]
+    [InlineData("Optimisé", "")]
+    public void TranslatedTagMatches_NotSmallOrPartWords(string tag, string query)
+    {
+        Assert.False(FilterViewModel.TranslatedTagMatches(tag, FilterViewModel.LettersAndDigits(query)));
+    }
 }

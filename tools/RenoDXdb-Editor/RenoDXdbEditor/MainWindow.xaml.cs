@@ -1147,43 +1147,95 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             WikiCheckBtn.IsEnabled = CanCheckWiki;
         }
 
-        // Build a set of normalised names already in the DB
-        var inDb = new HashSet<string>(
-            _allMods.Select(m => NormaliseModName(m.Name)),
-            StringComparer.Ordinal);
+        // Map normalised DB names to existing entries
+        var dbByNorm = new Dictionary<string, GameMod>(StringComparer.Ordinal);
+        foreach (var m in _allMods)
+            dbByNorm.TryAdd(NormaliseModName(m.Name), m);
 
-        // Keep only wiki mods whose normalised name isn't in the DB yet
-        var newMods = wikiMods
-            .Where(w => !inDb.Contains(NormaliseModName(w.Name)))
-            .OrderBy(w => w.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        static string NormUrl(string? u) => (u ?? "").Trim().TrimEnd('/');
+        static bool LinkChanged(string? wikiUrl, string? dbUrl) =>
+            !string.IsNullOrWhiteSpace(wikiUrl)
+            && !string.Equals(NormUrl(wikiUrl), NormUrl(dbUrl), StringComparison.OrdinalIgnoreCase);
 
-        if (newMods.Count == 0)
+        var newItems    = new List<WikiReviewItem>();
+        var updateItems = new List<WikiReviewItem>();
+
+        foreach (var w in wikiMods.OrderBy(w => w.Name, StringComparer.OrdinalIgnoreCase))
         {
-            StatusBar.Text = $"Wiki check complete — no new mods found ({wikiMods.Count} checked).";
+            var norm = NormaliseModName(w.Name);
+            if (!dbByNorm.TryGetValue(norm, out var existing))
+            {
+                newItems.Add(new WikiReviewItem(w, null, new List<string>()));
+                continue;
+            }
+
+            // Detect any non-empty link on the wiki that differs from the DB
+            var changed = new List<string>();
+            if (LinkChanged(w.SnapshotUrl,   existing.SnapshotUrl))   changed.Add("Snapshot URL (64-bit)");
+            if (LinkChanged(w.SnapshotUrl32, existing.SnapshotUrl32)) changed.Add("Snapshot URL (32-bit)");
+            if (LinkChanged(w.NexusUrl,      existing.NexusUrl))      changed.Add("Nexus URL");
+            if (LinkChanged(w.DiscordUrl,    existing.DiscordUrl))    changed.Add("Discord URL");
+            if (LinkChanged(w.DiscussionUrl, existing.DiscussionUrl)) changed.Add("Discussion URL");
+
+            if (changed.Count > 0)
+            {
+                if (!string.IsNullOrWhiteSpace(w.Author)
+                    && !string.Equals(w.Author.Trim(), (existing.Author ?? "").Trim(), StringComparison.OrdinalIgnoreCase))
+                    changed.Add("Author");
+                updateItems.Add(new WikiReviewItem(w, existing, changed));
+            }
+        }
+
+        // Review link updates first, then brand-new mods
+        var reviewItems = new List<WikiReviewItem>(updateItems.Count + newItems.Count);
+        reviewItems.AddRange(updateItems);
+        reviewItems.AddRange(newItems);
+
+        if (reviewItems.Count == 0)
+        {
+            StatusBar.Text = $"Wiki check complete — no new mods or link changes found ({wikiMods.Count} checked).";
             MessageBox.Show(
-                $"All {wikiMods.Count} completed wiki mods are already in the DB.\n\nNothing to review.",
+                $"All {wikiMods.Count} completed wiki mods are already in the DB with matching links.\n\nNothing to review.",
                 "Up to Date", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        StatusBar.Text = $"Found {newMods.Count} new mod(s) — opening review…";
+        StatusBar.Text = $"Found {newItems.Count} new mod(s) and {updateItems.Count} link update(s) — opening review…";
 
-        var review = new WikiReviewWindow(newMods) { Owner = this };
+        var review = new WikiReviewWindow(reviewItems) { Owner = this };
         review.ShowDialog();
 
-        if (review.AcceptedMods.Count == 0)
+        if (review.AcceptedMods.Count == 0 && review.AcceptedUpdates.Count == 0)
         {
-            StatusBar.Text = $"Wiki review closed — no mods accepted.";
+            StatusBar.Text = "Wiki review closed — no changes accepted.";
             return;
         }
 
         foreach (var mod in review.AcceptedMods)
             InsertModAlpha(mod);
 
+        foreach (var upd in review.AcceptedUpdates)
+        {
+            upd.Target.Name          = upd.UpdatedValues.Name;
+            upd.Target.Author        = upd.UpdatedValues.Author;
+            upd.Target.SnapshotUrl   = upd.UpdatedValues.SnapshotUrl;
+            upd.Target.SnapshotUrl32 = upd.UpdatedValues.SnapshotUrl32;
+            upd.Target.NexusUrl      = upd.UpdatedValues.NexusUrl;
+            upd.Target.DiscordUrl    = upd.UpdatedValues.DiscordUrl;
+            upd.Target.DiscussionUrl = upd.UpdatedValues.DiscussionUrl;
+            upd.Target.Notes         = upd.UpdatedValues.Notes;
+        }
+
+        if (review.AcceptedUpdates.Count > 0)
+        {
+            GameList.Items.Refresh();
+            if (GameList.SelectedItem is GameMod selectedMod)
+                PopulateModEditor(selectedMod);
+        }
+
         _isDirty = true;
         UpdateStatusBar();
-        StatusBar.Text = $"Added {review.AcceptedMods.Count} mod(s) from wiki. Save to persist.";
+        StatusBar.Text = $"Added {review.AcceptedMods.Count} mod(s), updated {review.AcceptedUpdates.Count} existing mod(s) from wiki. Save to persist.";
     }
 
     // ── Wiki check — UE-Extended ──────────────────────────────────────────────

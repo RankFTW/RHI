@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RenoDXCommander.Collections;
 using RenoDXCommander.Models;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -595,7 +596,7 @@ public partial class FilterViewModel : ObservableObject
             || TagMatches(card.GraphicsApi.ToString(), q)
             || TagMatches(card.GraphicsApiLabel, q)
             || card.DetectedApis.Any(a => TagMatches(a.ToString(), q))
-            || TagMatches(card.Is32Bit ? "32-bit" : "64-bit", q)
+            || FeatureMatches(card.Is32Bit ? "32-bit" : "64-bit", q)
             || (card.IsREEngineGame && (TagMatches("RE Engine", q) || TagMatches("RE Framework", q)))
             || TagMatches(card.Mod?.Name, q)
             || TagMatches(card.Mod?.Maintainer, q)
@@ -605,10 +606,10 @@ public partial class FilterViewModel : ObservableObject
             || (card.HasUwFixUrl && TagMatches("UW Fix", q))
             || (card.HasUltraPlusUrl && TagMatches("Ultra+", q))
             || ((card.HasDlss || card.HasAnyDlssStreamline) && TagMatches("DLSS", q))
-            || (card.HasDlssd && TagMatches("Ray Reconstruction", q))
-            || (card.HasDlssg && TagMatches("Frame Generation", q))
+            || (card.HasDlssd && FeatureMatches("Ray Reconstruction", q))
+            || (card.HasDlssg && FeatureMatches("Frame Generation", q))
             || (card.HasStreamline && TagMatches("Streamline", q))
-            || (card.HasDlssnr && (TagMatches("Neural Rendering", q) || TagMatches("DLSS 5", q) || TagMatches("DLSS5", q)))
+            || (card.HasDlssnr && (FeatureMatches("Neural Rendering", q) || TagMatches("DLSS 5", q) || TagMatches("DLSS5", q)))
             || (card.IsOsInstalled && TagMatches("OptiScaler", q))
             || (card.IsRsInstalled && TagMatches("ReShade", q))
             || (card.IsRdxInstalled && TagMatches("RenoDX", q))
@@ -626,7 +627,7 @@ public partial class FilterViewModel : ObservableObject
         if (extraTags != null)
         {
             foreach (var tag in extraTags(card))
-                if (TagMatches(tag, q)) return true;
+                if (FeatureMatches(tag, q)) return true;
         }
         return false;
     }
@@ -657,6 +658,36 @@ public partial class FilterViewModel : ObservableObject
     }
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string[]> s_tagWords = new();
+
+    /// <summary>A feature word RHI shows translated ("Tuned", "Frame Generation"): found by its English name and by
+    /// its name in RHI's language.</summary>
+    private static bool FeatureMatches(string english, string q)
+    {
+        if (TagMatches(english, q)) return true;
+        var translated = L(english);
+        return translated != english && TranslatedTagMatches(translated, q);
+    }
+
+    /// <summary>
+    /// <see cref="TagMatches"/> for a translated tag: accents are optional ("optimise" finds "Optimisé"), and one to
+    /// three letters only match the whole tag, so a small word inside it ("de" in "Reconstruction de Rayons") doesn't
+    /// bring up every game with the feature.
+    /// </summary>
+    internal static bool TranslatedTagMatches(string translated, string q)
+    {
+        var tag = WithoutAccents(translated);
+        var query = LettersAndDigits(WithoutAccents(q));
+        return query.Length > 3 ? TagMatches(tag, query) : query.Length > 0 && LettersAndDigits(tag) == query;
+    }
+
+    private static string WithoutAccents(string s)
+    {
+        if (System.Text.Ascii.IsValid(s)) return s;
+        var sb = new System.Text.StringBuilder(s.Length);
+        foreach (var ch in s.Normalize(System.Text.NormalizationForm.FormD))
+            if (char.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark) sb.Append(ch);
+        return sb.ToString();
+    }
 
     public void ApplyFilter()
     {

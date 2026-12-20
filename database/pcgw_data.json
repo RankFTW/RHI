@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56348,
-  "generated": "2026-12-19T18:28:25Z",
+  "generated": "2026-12-20T00:41:13Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -118,10 +118,10 @@
       "steam_appid": 639880
     },
     "007 First Light": {
-      "steam_appid": 3768760,
       "dx12": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\IO Interactive\\007 First Light, <Steam-folder>\\userdata\\<user-id>\\3768760\\",
-      "engine": "Glacier 2"
+      "steam_appid": 3768760,
+      "engine": "Glacier 2",
+      "config_path": "HKEY_CURRENT_USER\\Software\\IO Interactive\\007 First Light, <Steam-folder>\\userdata\\<user-id>\\3768760\\"
     },
     "007 Legends": {
       "steam_appid": 211670,
@@ -2718,10 +2718,10 @@
       "steam_appid": 701830
     },
     "A Way Out": {
-      "steam_appid": 1222700,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\A Way Out\\, %LOCALAPPDATA%\\Haze1\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1222700,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\A Way Out\\, %LOCALAPPDATA%\\Haze1\\Saved\\Config\\WindowsNoEditor\\"
     },
     "A Week of Circus Terror": {
       "steam_appid": 498450
@@ -15470,10 +15470,10 @@
       "engine": "Unity"
     },
     "Baldi's Basics Plus": {
-      "steam_appid": 1275890,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Basically Games\\Baldi's Basics Plus\\",
-      "engine": "Unity"
+      "steam_appid": 1275890,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Basically Games\\Baldi's Basics Plus\\"
     },
     "Baldi's Basics in Education & Learning": {
       "dx9": true,
@@ -16505,11 +16505,11 @@
       "engine": "Unreal Engine 3"
     },
     "Batman: Arkham Origins": {
-      "steam_appid": 209000,
       "dx9": true,
       "dx11": true,
-      "config_path": "<path-to-game>\\SinglePlayer\\BMGame\\Config\\, %USERPROFILE%\\Documents\\WB Games\\Batman Arkham Origins\\BMGame\\Config, %USERPROFILE%\\Documents\\WB Games\\Batman Arkham Origins\\GFXSettings.BatmanArkhamOrigins.xml",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 209000,
+      "engine": "Unreal Engine 3",
+      "config_path": "<path-to-game>\\SinglePlayer\\BMGame\\Config\\, %USERPROFILE%\\Documents\\WB Games\\Batman Arkham Origins\\BMGame\\Config, %USERPROFILE%\\Documents\\WB Games\\Batman Arkham Origins\\GFXSettings.BatmanArkhamOrigins.xml"
     },
     "Batman: Arkham Origins Blackgate Deluxe Edition": {
       "steam_appid": 267490,
@@ -36981,8 +36981,8 @@
     },
     "Croc 2": {
       "steam_appid": 5349950,
-      "config_path": "<path-to-game>, HKEY_LOCAL_MACHINE\\SOFTWARE\\Argonaut Software\\Croc2\\1.00",
-      "engine": "Blazing Renderer"
+      "engine": "Blazing Renderer",
+      "config_path": "<path-to-game>, HKEY_LOCAL_MACHINE\\SOFTWARE\\Argonaut Software\\Croc2\\1.00"
     },
     "Croc 2: Kingdom of the Gobbos": {
       "steam_appid": 4198360,
@@ -48174,10 +48174,10 @@
       "engine": "Unity"
     },
     "Dorfromantik": {
-      "steam_appid": 1455840,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Toukana Interactive\\Dorfromantik\\",
-      "engine": "Unity"
+      "steam_appid": 1455840,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Toukana Interactive\\Dorfromantik\\"
     },
     "Dorian Morris Adventure": {
       "steam_appid": 898490
@@ -78372,11 +78372,11 @@
       "engine": "Unreal Engine 4"
     },
     "High on Life 2": {
-      "steam_appid": 2069250,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\HighOnLife2\\Saved\\Config\\Windows\\",
+      "steam_appid": 2069250,
+      "engine": "Unreal Engine 5",
       "config_path_xbox": "%LOCALAPPDATA%\\HighOnLife2\\Saved\\Config\\WinGDK\\",
-      "engine": "Unreal Engine 5"
+      "config_path": "%LOCALAPPDATA%\\HighOnLife2\\Saved\\Config\\Windows\\"
     },
     "High on Life VR": {
       "steam_appid": 3951190
@@ -99971,10 +99971,10 @@
       "engine": "Beelzebub"
     },
     "Magic: The Gathering Arena": {
-      "steam_appid": 2141910,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Wizards Of The Coast\\MTGA",
-      "engine": "Unity"
+      "steam_appid": 2141910,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Wizards Of The Coast\\MTGA"
     },
     "Magic: The Gathering Online": {},
     "MagicCat": {
@@ -110739,7 +110739,8 @@
     "NASCAR Racing 1999 Edition": {},
     "NASCAR Racing 2": {},
     "NASCAR Racing 2002 Season": {
-      "engine": "Papy3D"
+      "engine": "Papy3D",
+      "config_path": "<path-to-game>\\players\\<user-id>\\player.ini, <path-to-game>\\core.ini"
     },
     "NASCAR Racing 2003 Season": {
       "opengl": true,
@@ -168337,11 +168338,11 @@
       "engine": "Gamebryo (TES Engine)"
     },
     "The Elder Scrolls IV: Oblivion Remastered": {
-      "steam_appid": 2623190,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Oblivion Remastered\\Saved\\Config\\Windows\\, %USERPROFILE%\\Documents\\My Games\\Oblivion Remastered\\Saved\\SaveGames\\Save_Settings.sav, <path-to-game>\\OblivionRemastered\\Content\\Dev\\ObvData\\*.ini, <path-to-game>\\OblivionRemastered\\Content\\Dev\\ObvData\\Data\\Plugins.txt",
+      "steam_appid": 2623190,
+      "engine": "Unreal Engine 5",
       "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\Oblivion Remastered\\Saved\\Config\\WinGDK\\",
-      "engine": "Unreal Engine 5"
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Oblivion Remastered\\Saved\\Config\\Windows\\, %USERPROFILE%\\Documents\\My Games\\Oblivion Remastered\\Saved\\SaveGames\\Save_Settings.sav, <path-to-game>\\OblivionRemastered\\Content\\Dev\\ObvData\\*.ini, <path-to-game>\\OblivionRemastered\\Content\\Dev\\ObvData\\Data\\Plugins.txt"
     },
     "The Elder Scrolls Online": {
       "steam_appid": 306130,
@@ -175077,10 +175078,10 @@
       "engine": "Serious Engine"
     },
     "The Talos Principle 2": {
-      "steam_appid": 835960,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Talos2\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 835960,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Talos2\\Saved\\Config\\Windows\\"
     },
     "The Talos Principle 3": {
       "steam_appid": 3703630
@@ -180654,10 +180655,10 @@
       "engine": "Octane (Avalanche Software)"
     },
     "Toy Story 3: The Video Game": {
-      "steam_appid": 300820,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Disney Interactive Studios\\Toy Story 3\\savedata\\",
-      "engine": "Octane (Avalanche Software)"
+      "steam_appid": 300820,
+      "engine": "Octane (Avalanche Software)",
+      "config_path": "%USERPROFILE%\\Documents\\Disney Interactive Studios\\Toy Story 3\\savedata\\"
     },
     "Toy Story Drop!": {},
     "Toy Story Mania!": {
