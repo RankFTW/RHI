@@ -92,7 +92,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 - **RHI.Cli** (next to `RHI.exe`): list games, install or remove components across your library, swap DLSS, change driver settings, tune games, set up display modes and more, from a terminal or a script.
 - **Built-in MCP server**: `.\RHI.Cli mcp --start` connects RHI to Claude Desktop, Cursor, VS Code or Antigravity. Off by default (Settings › General › RHI.Cli), and only your Windows account can use it. Full reference: [docs/rhi-cli-commands.md](docs/rhi-cli-commands.md).
 
-Everything is covered step by step in the **[Detailed Guide](docs/DETAILED_GUIDE.md)**.
+Everything is covered step by step in the **[Detailed Guide](docs/DETAILED_GUIDE.md)**, also available in **[French](docs/guide/fr.md)** (by Ilithy).
 
 ---
 
@@ -118,7 +118,7 @@ RHI can be shown in other languages, and **every translation comes from voluntee
 |---|---|
 | English | Built in |
 | Deutsch (German) | Complete, machine-translated: corrections from German speakers are very welcome |
-| Français (French) | Nearly complete, by Ilithy |
+| Français (French) | Nearly complete, by Ilithy, who also translated the [Detailed Guide](docs/guide/fr.md) |
 | Malti (Maltese) | Complete, machine-translated: corrections from Maltese speakers are very welcome |
 | Português (Brasil) (Brazilian Portuguese) | Nearly complete, by Lagarto |
 | Русский (Russian) | Nearly complete, by evstouq |
