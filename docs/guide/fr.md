@@ -1,6 +1,6 @@
 # RHI — Guide détaillé
 
-Ce guide couvre toutes les fonctionnalités de RHI (ReShade HDR Installer) à partir de la version 2.9.6.10. Pour un aperçu rapide, consultez le [README](../README.md). Pour de l’aide, rejoignez le [Discord](https://discord.gg/ultraplace).
+Ce guide couvre toutes les fonctionnalités de RHI (ReShade HDR Installer) à partir de la version 2.9.6.10. Pour un aperçu rapide, consultez le [README](../../README.md). Pour de l’aide, rejoignez le [Discord](https://discord.gg/ultraplace).
 
 > **Uniquement en solo.** ReShade avec support des extensions, OptiScaler, les mods de génération d’images et les modifications DLSS/Streamline peuvent déclencher l’anti-cheat dans les jeux en ligne. Désinstallez-les avant de jouer en multijoueur.
 
@@ -116,7 +116,7 @@ Ceci configure le HDR dans un jeu. Cela prend environ une minute.
 
 # Partie 2 : Se repérer dans l’interface
 
-![La fenêtre principale de RHI](images/game_view.png)
+![La fenêtre principale de RHI](../images/game_view.png)
 
 ## Présentations
 
@@ -384,7 +384,7 @@ RHI peut s’afficher en **English**, **Deutsch** (allemand), **Français** (fra
 - Changer de langue ne modifie jamais la configuration de vos jeux.
 - Les noms de jeux et de mods, la FAQ, les journaux, Copier le rapport et les textes issus des données en ligne de RHI restent en anglais, et tout ce qui n’est pas encore traduit s’affiche en anglais.
 - Les langues se mettent à jour d’elles-mêmes : les nouvelles langues et les correctifs sont téléchargés depuis GitHub sans mise à jour de RHI. Une nouvelle langue apparaît immédiatement dans la liste ; les modifications apportées à celle que vous utilisez s’affichent dès le démarrage suivant.
-- **Traduire RHI** : une langue est un seul fichier texte, créé dans votre navigateur web sur GitHub. Placez votre fichier dans le dossier `Languages` de RHI (`%LOCALAPPDATA%\RHI\Languages`) pour l’essayer d’abord. Voir [docs/translating.md](translating.md). Les traducteurs sont crédités sur la page À propos.
+- **Traduire RHI** : une langue est un seul fichier texte, créé dans votre navigateur web sur GitHub. Placez votre fichier dans le dossier `Languages` de RHI (`%LOCALAPPDATA%\RHI\Languages`) pour l’essayer d’abord. Voir [docs/translating.md](../translating.md). Les traducteurs sont crédités sur la page À propos.
 
 ## Barre d’état
 
@@ -1875,7 +1875,7 @@ Il peut lister, inspecter ou ajouter des jeux ; installer, mettre à jour ou ret
 
 **Serveur MCP** : lancez `.\RHI.Cli mcp --start` pour connecter RHI comme serveur MCP natif dans Claude Desktop, Cursor, VS Code ou Antigravity, afin qu’un assistant IA puisse configurer vos jeux pour vous.
 
-Toutes les commandes et outils MCP sont listés dans [docs/rhi-cli-commands.md](rhi-cli-commands.md).
+Toutes les commandes et outils MCP sont listés dans [docs/rhi-cli-commands.md](../rhi-cli-commands.md).
 
 ---
 
