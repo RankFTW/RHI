@@ -517,7 +517,9 @@ Nothing is uninstalled, the game's settings and mods are kept, and your other ga
 2. RHI shows what the preset will do in this game, and what it skips and why (no RenoDX mod for the game, no DLSS file, already installed...).
 3. Confirm, and RHI installs and applies everything in the preset. The button now reads **Tuned**.
 
-**Undo it**: click **Tuned**. RHI takes out only what Tune added and puts back the DLSS files and NVIDIA settings it changed. Anything you installed yourself stays.
+**Update it**: after you edit a preset, click **Tuned** on a game tuned with it. When the game no longer matches the preset, RHI lists the differences and offers **Update**, which applies only those. It also offers newer DLSS files when the preset uses Newest.
+
+**Undo it**: click **Tuned** and choose **Remove tuning**. RHI takes out only what Tune added and puts back the DLSS files and NVIDIA settings it changed. Anything you installed yourself stays.
 
 **RHI Tuned**, the preset RHI comes with: ReShade, RenoDX, ReLimiter, the newest DLSS (Super Resolution, Ray Reconstruction, Frame Generation) and Streamline files, DLSS presets M (Super Resolution), F (Ray Reconstruction) and B (Frame Generation), and DOF Fix on eligible Unreal Engine games.
 

@@ -53,7 +53,7 @@ public sealed record TuneDllFacts(bool Present, string? Version, bool DriverOver
     bool CustomAvailable = false);
 
 /// <summary>Everything the planner needs to know about a game.</summary>
-public sealed class TuneGameFacts
+public sealed record TuneGameFacts
 {
     public string GameName { get; init; } = "";
     /// <summary>Null when Tune can work in the game's folder, else why not.</summary>

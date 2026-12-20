@@ -19,11 +19,15 @@
 - **Reflex2Warp: NVIDIA Reflex 2 Frame Warp in DLSS games (Experimental).** Turning the camera feels as smooth as your display's refresh rate, even when the game runs at 30 fps: between frames, Reflex2Warp by JeanueOW moves the picture to where your mouse, gamepad or movement has taken the camera, and keeps the HUD still where it can. Works with DLSS Frame Generation. Find it under **Experimental → Reprojection**: RHI installs the add-on and NVIDIA's Frame Warp file next to the game's DLSS, keeps it updated, and its ⚙ has the main settings. For 64-bit DirectX 12 games with DLSS, a GeForce RTX card and ReShade 6.8 or newer. Single player only. Also in `RHI.Cli` and MCP as `reflex2warp`.
 
 ### Changes
+- **Update a tuned game after editing its preset.** Clicking **Tuned** on a game that no longer matches its Tune preset now lists the differences and offers **Update**, which applies only those, or **Remove tuning**. Removing the tuning later still puts the game back to how it was before you first tuned it. Also in `RHI.Cli` (`tune game "<game>" --update`) and MCP (thanks to Recoincidence).
 - **Faster RHI Overlay opening and screenshot loading.** Opening the overlay now shows and focuses the window immediately (building the Home / Quick switch / Recently played column first and loading heavier panels right after), decodes 8 screenshot thumbnails per page with faster scaling, cancels pending decodes when closed, and caches decoded thumbnails in memory so re-opening the overlay displays screenshots instantly.
 - **Faster Shaders & Addons dialogs.** Opening **Shaders** or **ReShade Addons** from the top bar no longer stalls for several seconds: ReShade Addons opens immediately using the already-loaded list instead of re-downloading `Addons.ini` on every click, and Shader Packs now reads pack cache state in one background pass, scans shader `#include` dependencies without blocking the window, and builds per-file checkboxes only when a pack is expanded.
 - **Russian and Simplified Chinese translations** brought up to date, including Quick Switch, OpenXBL and the Nexus Mods key (thanks to evstouq and juij-fun).
 
 ### Bug Fixes
+- **Remakes mixed up with the original game.** Steam games that share their name with an older game now use their own PCGamingWiki page. Dead Space (2023), Resident Evil 4 (2023) and Prey (2017), for example, got the older game's PCGamingWiki link, config folder, and sometimes its engine or graphics API (thanks to Recoincidence).
+- **ReBAR always showing Auto as the default on a game's page.** "(Default)" in **Driver Settings → ReBAR → Enable** now marks the value you set in **Settings → Driver Defaults** (thanks to Recoincidence).
+- **Classic+ not showing that a game is running.** The **Launch** button now reads **Running** while a game launched from RHI is running and **Resume** while it's suspended, as in Tabs and Spotlight, and goes back to **Launch** once the game has closed (thanks to Recoincidence).
 - **UE-Extended games with dashes or curly quotes missing their database settings.** Games whose database entry uses an en-dash, em-dash, or curly apostrophe (such as Grand Theft Auto III / Vice City / San Andreas – The Definitive Edition) now match Steam/store titles that use regular hyphens or straight quotes, so their SDR/HDR Upgrade Path and INI overrides apply properly on install.
 - **Tune presets now offer the same frame rates as the game page.** **Dynamic Target Frame Rate** and **FPS limit** in the preset editor listed plain frame rates. Both now have the VRR caps (such as 138 FPS for a 144Hz display) and **Custom...** for any value from 20 to 1000, also in `RHI.Cli` and MCP. Values you've already saved are kept (thanks Recoincidence).
 - **Display Commander asking for an update when already up to date.** Display Commander's update check now compares each game's installed DLL version individually against GitHub (and clears stale update flags when current) instead of relying only on the shared cache metadata (thanks to PYRO).
@@ -32,6 +36,9 @@
 - **Wrong Luma mod offered for Dead Space (2023).** Dead Space Remake (64-bit) is no longer matched to the Luma mod for the 32-bit 2008–2013 Dead Space Trilogy (thanks to grigger74).
 - **Search only finding features by their English names.** With RHI in another language, the search box now also finds features by the names RHI shows: in French, `Optimisé` lists the games you've tuned and `Rendu Neural` the ones with Neural Rendering, with or without accents. The English words still work (thanks Ilithy).
 - **"Changed since …" missing on beta updates.** When a beta's patch-notes heading included `.0` (such as `v2.9.7.0 Beta 3`), the **Changed since** summary at the top of What's New didn't appear. Headings with or without `.0` now match reliably.
+
+### Manifest Updates
+- **Sea of Thieves is shown in RHI again**, so you can change its driver settings. Installing ReShade or Luma warns you first that using ReShade there can get your account banned (thanks to Recoincidence).
 
 ## v2.9.7
 

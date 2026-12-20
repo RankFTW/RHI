@@ -85,6 +85,27 @@ public class StoreNameSuffixTests
     }
 
     [Fact]
+    public void PcgwLookup_SteamAppIdPicksTheRemakeOverTheSameNamedOriginal()
+    {
+        var data = new PcgwCentralData();
+        void Add(string title, int appId)
+        {
+            data.Games[title] = new PcgwCentralEntry { SteamAppId = appId };
+            if (appId > 0) data.AppIdIndex[appId] = title;
+        }
+        Add("Dead Space", 17470);
+        Add("Dead Space (2023)", 1693980);
+        Add("Resident Evil 4", 0); // the original's page has no AppID
+        Add("Resident Evil 4 (2023)", 2050650);
+
+        Assert.Equal("Dead Space (2023)", data.TryLookup("Dead Space", 1693980).PageTitle);
+        Assert.Equal("Dead Space", data.TryLookup("Dead Space", 17470).PageTitle);
+        Assert.Equal("Dead Space", data.TryLookup("Dead Space", null).PageTitle);
+        Assert.Equal("Dead Space", data.TryLookup("Dead Space", 999).PageTitle); // AppID not on PCGamingWiki: by name
+        Assert.Equal("Resident Evil 4 (2023)", data.TryLookup("Resident Evil 4", 2050650).PageTitle);
+    }
+
+    [Fact]
     public void PcgwLookup_IgnoresPunctuationWhenUnambiguous()
     {
         var data = new PcgwCentralData();

@@ -27,8 +27,8 @@ public partial class MainViewModel
                 // Uplift's helper exe is DX12, and older RHI counted it: an OpenGL game (OpenMW) was then
                 // cached as DX12. Detect again without it (only these few games) and fix the card.
                 ForgetGameApi(path);
-                var api = DetectGraphicsApi(path, Models.EngineType.Unknown, c.GameName, c.Source);
-                var all = _DetectAllApisForCard(path, c.GameName, c.Source);
+                var api = DetectGraphicsApi(path, Models.EngineType.Unknown, c.GameName, c.Source, c.DetectedGame?.SteamAppId);
+                var all = _DetectAllApisForCard(path, c.GameName, c.Source, c.DetectedGame?.SteamAppId);
                 // Can't tell (Game Pass exes can't be read, and the engine isn't known here): keep what the
                 // card has. Replacing it turned Valor Mortis from DirectX 12 into Unknown on every launch.
                 if (api == Models.GraphicsApiType.Unknown && c.GraphicsApi != Models.GraphicsApiType.Unknown)

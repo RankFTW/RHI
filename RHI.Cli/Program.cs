@@ -70,6 +70,8 @@ public static class Program
           tune list | tune options              Tune presets and tuned games | every setting a preset can have
           tune game <game> [--preset "RHI Tuned"] [--dry-run] [--force]
                                                 Set a game up with a Tune preset (--dry-run: only show the plan)
+          tune game <game> --update [--dry-run] [--force]
+                                                Bring a tuned game up to date with its edited preset
           untune <game> [--dry-run]             Undo what Tune changed in a game
           tune preset add|edit <name> [--copy-from <preset>|empty] [--set Name=Value]... [--unset "A;B"]
           tune preset rename <name> <new name> | move <name> up|down | hide|show|reset|delete <name> [--force]

@@ -74,7 +74,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     extraOpts["force"] = "true";
                     break;
                 case "--reinstall" or "--restart" or "--full" or "--move-mods" or "--uninstall-components" or "--keep-folder" or "--ask-in-steam" or "--preset-shaders" or "--safe-mode"
-                    or "--dry-run" or "--reset" or "--delete":
+                    or "--dry-run" or "--update" or "--reset" or "--delete":
                     extraOpts[args[i][2..]] = "true";
                     break;
                 case "--defaults":

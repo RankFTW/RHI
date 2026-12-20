@@ -214,6 +214,8 @@ public class ControlPresetsTests
     {
         var tune = Cli("tune", "game", "Control", "--preset", "RHI Tuned", "--dry-run", "--store", "Epic");
         Assert.Equal(("tune", "Control", "Epic", "RHI Tuned", "true"), (tune.Command, tune.Game, tune.Store, tune.Options!["preset"], tune.Options["dry-run"]));
+        var update = Cli("tune", "game", "Control", "--update");
+        Assert.Equal(("tune", "Control", "true"), (update.Command, update.Game, update.Options!["update"]));
         Assert.Equal("untune", Cli("untune", "Control").Command);
         Assert.Equal("tune-options", Cli("tune", "options").Command);
         var edit = Cli("tune", "preset", "edit", "Mine", "--set", "ReShade=on", "--set", "DlssSr=Newest", "--unset", "HdrMod");
@@ -286,6 +288,7 @@ public class ControlPresetsTests
                      (preset!.Command, preset.Value, preset.Options!["set"], preset.Options["unset"]));
         Assert.Equal("tune-list", (await Mcp("rhi_tune_presets", new JsonObject())).Sent!.Command);
         Assert.Equal("true", (await Mcp("rhi_tune_game", new JsonObject { ["game"] = "Control", ["dry-run"] = true })).Sent!.Options!["dry-run"]);
+        Assert.Equal("true", (await Mcp("rhi_tune_game", new JsonObject { ["game"] = "Control", ["update"] = true })).Sent!.Options!["update"]);
         Assert.Equal("untune", (await Mcp("rhi_tune_game", new JsonObject { ["game"] = "Control", ["action"] = "untune" })).Sent!.Command);
         Assert.Equal("display-mode-custom", (await Mcp("rhi_display_mode_edit", new JsonObject { ["action"] = "custom", ["game"] = "Control" })).Sent!.Command);
         Assert.Equal(("display-layout", "default"), (await Mcp("rhi_display_layout", new JsonObject { ["action"] = "default", ["layout"] = "extend" })).Sent is { } l ? (l.Command, l.Value) : default);

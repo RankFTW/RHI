@@ -160,6 +160,8 @@ public sealed class TunedGameState
     public Dictionary<string, string> SettingsBefore { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>The Neural Rendering method Tune installed, or null.</summary>
     public string? NrMethodInstalled { get; set; }
+    /// <summary>The preset as it was applied, to notice later edits. Null for games tuned before 2.9.7.1.</summary>
+    public TunePreset? Applied { get; set; }
 }
 
 /// <summary>Keys of <see cref="TunedGameState.SettingsBefore"/>. Never rename: stored in settings.json.</summary>

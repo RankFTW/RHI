@@ -206,6 +206,7 @@ public sealed partial class MainWindow
     {
         var (card, error) = await FindControlGameAsync(request);
         if (error != null) return error;
+        if (ControlCommands.OptFlag(request.Options, "update")) return await RunTuneUpdateForControlAsync(card, request);
         TunePreset? preset;
         if (ControlCommands.OptValue(request.Options, "preset") is { } wanted)
         {
@@ -221,7 +222,7 @@ public sealed partial class MainWindow
         if (ControlGameBusy(card) is { } busy) return busy;
         bool dryRun = ControlCommands.OptFlag(request.Options, "dry-run");
         if (!dryRun && ViewModel.TunedStateFor(card) is { } st)
-            return ControlErrors.Refused($"{card.GameName} is already tuned with {st.PresetName}.", "Untune it first.");
+            return ControlErrors.Refused($"{card.GameName} is already tuned with {st.PresetName}.", "Pass update (--update) to bring it up to date with its preset, or untune it first.");
 
         return await RunGatedControlChangeAsync($"tune {card.GameName}", async () =>
         {
@@ -257,6 +258,50 @@ public sealed partial class MainWindow
             result["tuned"] = ViewModel.TunedStateFor(card) != null;
             result["done"] = JsonNames(outcome.Done);
             result["failed"] = JsonNames(outcome.Failed);
+            return ControlReply.Success(result);
+        });
+    }
+
+    /// <summary>tune --update: the Tuned button's Update, for a game that no longer matches its preset.</summary>
+    private async Task<ControlReply> RunTuneUpdateForControlAsync(GameCardViewModel card, ControlRequest request)
+    {
+        if (ViewModel.TunedStateFor(card) is not { } st)
+            return ControlErrors.Refused($"{card.GameName} isn't tuned.", "Leave out update to tune it.");
+        if (ControlCommands.OptValue(request.Options, "preset") is { } wanted)
+        {
+            var (other, missing) = FindTunePreset(wanted);
+            if (missing != null) return missing;
+            if (!other!.Id.Equals(st.PresetId, StringComparison.OrdinalIgnoreCase))
+                return ControlErrors.Refused($"{card.GameName} is tuned with {st.PresetName}, not {other.Name}.", "To switch presets, untune it and tune it again.");
+        }
+        if (ControlGameBusy(card) is { } busy) return busy;
+        if (card.IsRunning) return ControlErrors.GameRunning(card.GameName);
+
+        return await RunGatedControlChangeAsync($"tune-update {card.GameName}", async () =>
+        {
+            if (await PlanTuneUpdateAsync(card, st) is not { } update)
+                return ControlErrors.Refused($"The preset {card.GameName} was tuned with ({st.PresetName}) was deleted.", "Untune it, then tune it with another preset.");
+            if (update.Plan.Blocker != null) return ControlErrors.Refused($"{card.GameName} can't be updated: {update.Plan.Blocker}");
+            var result = new JsonObject { ["game"] = card.GameName, ["store"] = card.Source, ["preset"] = update.Preset.Name };
+            if (!update.Any || ControlCommands.OptFlag(request.Options, "dry-run"))
+            {
+                result["changed"] = false;
+                result["tuned"] = true;
+                result["plan"] = JsonNames(update.Removes.Concat(update.Plan.Running.Select(TuneStepLine)));
+                return ControlReply.Success(result);
+            }
+            if (!ControlCommands.OptFlag(request.Options, "force"))
+                foreach (var step in update.Plan.Running.Where(s => s.Kind == TuneStepKind.Install))
+                    if (await CheckControlInstallConfirmationAsync(card, step.Id) is { } confirm) return confirm;
+
+            if (await RunTuneUpdateAsync(card, update, Content?.XamlRoot, ask: false) is not { } ran) return ControlErrors.Closing();
+            RefreshAfterTune(card);
+            if (ran.Outcome.Done.Count == 0 && ran.Outcome.Failed.Count > 0)
+                return ControlErrors.Failed($"{card.GameName} wasn't updated: {string.Join("; ", ran.Outcome.Failed)}");
+            result["changed"] = ran.Outcome.Done.Count > 0;
+            result["tuned"] = ViewModel.TunedStateFor(card) != null;
+            result["done"] = JsonNames(ran.Outcome.Done);
+            result["failed"] = JsonNames(ran.Outcome.Failed);
             return ControlReply.Success(result);
         });
     }

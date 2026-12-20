@@ -51,7 +51,7 @@ public static partial class McpServer
                 if (Text("game") == null) return Wrong("Missing required argument 'game'.");
                 return (action ?? "tune") switch
                 {
-                    "tune" => Send("tune", LibraryTimeout, null, "preset", "dry-run", "force"),
+                    "tune" => Send("tune", LibraryTimeout, null, "preset", "update", "dry-run", "force"),
                     "untune" => Send("untune", LibraryTimeout, null, "dry-run"),
                     _ => Wrong("Invalid 'action'. Use: tune, untune."),
                 };
@@ -121,6 +121,7 @@ public static partial class McpServer
             ("store", "string", "Optional store", false),
             ("action", "string", "tune (default) or untune", false),
             ("preset", "string", "Preset name; optional when only one is shown", false),
+            ("update", "boolean", "tune: bring an already tuned game up to date with its preset (after editing the preset)", false),
             ("dry-run", "boolean", "Only list what would change", false),
             ("force", "boolean", "Go ahead past the installs' confirmations", false)));
 

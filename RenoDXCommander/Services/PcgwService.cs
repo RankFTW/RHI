@@ -60,7 +60,7 @@ internal sealed class PcgwCentralData
     /// <summary>
     /// Tries to find a PCGW page title for the given detected game name, using:
     ///   1. name_overrides (exact match)
-    ///   2. Direct page name match in Games dict
+    ///   2. Direct page name match in Games dict (unless the Steam AppID belongs to another page)
     ///   3. Steam AppID reverse lookup
     /// Returns (pageTitle, entry) or (null, null) if not found.
     /// </summary>
@@ -71,14 +71,20 @@ internal sealed class PcgwCentralData
             && Games.TryGetValue(mappedTitle, out var mappedEntry))
             return (mappedTitle, mappedEntry);
 
-        // 2. Direct match: detected name IS the PCGW page title
-        if (Games.TryGetValue(gameName, out var directEntry))
+        // 2. Direct match: detected name IS the PCGW page title. Remakes share their name with the original
+        // ("Dead Space" on Steam is PCGW's "Dead Space (2023)"), so a page with another AppID loses to the
+        // page that has this game's AppID.
+        string? appIdTitle = null;
+        PcgwCentralEntry? appIdEntry = null;
+        bool byAppId = steamAppId is > 0
+            && AppIdIndex.TryGetValue(steamAppId.Value, out appIdTitle)
+            && Games.TryGetValue(appIdTitle, out appIdEntry);
+        if (Games.TryGetValue(gameName, out var directEntry)
+            && (!byAppId || directEntry.SteamAppId == steamAppId))
             return (gameName, directEntry);
 
         // 3. Steam AppID reverse lookup
-        if (steamAppId.HasValue && steamAppId.Value > 0
-            && AppIdIndex.TryGetValue(steamAppId.Value, out var appIdTitle)
-            && Games.TryGetValue(appIdTitle, out var appIdEntry))
+        if (byAppId)
             return (appIdTitle, appIdEntry);
 
         // 4. Retry with straight apostrophe ↔ curly apostrophe normalisation.
@@ -720,7 +726,7 @@ public class PcgwService : IPcgwService
     /// or null if a network lookup would be required. Use this inside Parallel.ForEach
     /// to avoid thread pool starvation from blocking async calls.
     /// </summary>
-    public string? TryResolveUrlFromCache(string gameName, RemoteManifest? manifest)
+    public string? TryResolveUrlFromCache(string gameName, int? steamAppId, RemoteManifest? manifest)
     {
         // 1. Manifest pcgwUrlOverrides (highest priority — explicit manual overrides).
         if (manifest?.PcgwUrlOverrides != null
@@ -733,7 +739,7 @@ public class PcgwService : IPcgwService
         // 2. Centralized pcgw_data.json — covers ~55k games, zero HTTP calls.
         if (_centralData != null)
         {
-            var (pageTitle, _) = _centralData.TryLookup(gameName, steamAppId: null);
+            var (pageTitle, _) = _centralData.TryLookup(gameName, steamAppId);
             if (pageTitle != null)
                 return BuildWikiUrl(pageTitle);
         }

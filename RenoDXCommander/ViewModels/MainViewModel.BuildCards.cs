@@ -835,8 +835,8 @@ public partial class MainViewModel
                 UseNormalReShade           = _gameNameService.NormalReShadeGames.Contains(gameKey),
                 ShaderModeOverride     = _perGameShaderMode.TryGetValue(gameKey, out var smBc) ? smBc : null,
                 Is32Bit                = resolvedIs32Bit,
-                GraphicsApi            = DetectGraphicsApi(installPath, engine, game.Name, game.Source),
-                DetectedApis           = _DetectAllApisForCard(installPath, game.Name, game.Source),
+                GraphicsApi            = DetectGraphicsApi(installPath, engine, game.Name, game.Source, game.SteamAppId),
+                DetectedApis           = _DetectAllApisForCard(installPath, game.Name, game.Source, game.SteamAppId),
                 VulkanRenderingPath    = _vulkanRenderingPaths.TryGetValue(gameKey, out var vrpBc) ? vrpBc : "DirectX",
                 DllOverrideEnabled     = _dllOverrides.ContainsKey(game.Name),
                 IsNativeHdrGame        = isNativeHdr,
@@ -1659,7 +1659,7 @@ public partial class MainViewModel
             // Cards needing network lookup will be resolved post-loop.
             try
             {
-                newCard.PcgwUrl = _pcgwService.TryResolveUrlFromCache(game.Name, _manifest);
+                newCard.PcgwUrl = _pcgwService.TryResolveUrlFromCache(game.Name, game.SteamAppId, _manifest);
             }
             catch (Exception ex) { _crashReporter.Log($"[BuildCards] PcgwUrl cache check failed for '{game.Name}' — {ex.Message}"); }
 
