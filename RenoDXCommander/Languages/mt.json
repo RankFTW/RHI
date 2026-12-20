@@ -5893,5 +5893,6 @@
   "This game is running. Click to switch to it.": "Din il-logħba qed taħdem. Ikklikkja biex taqleb għaliha.",
   "Update the tuning of {0}?": "Taġġorna t-tuning ta' {0}?",
   "Updating the tuning of {0}...": "Qed jiġi aġġornat it-tuning ta' {0}...",
-  "{0} was tuned with {1} on {2:d MMM yyyy} and no longer matches the preset.": "{0} ġiet tuned bil-preset {1} fi {2:d MMM yyyy} u m'għadhiex taqbel mal-preset."
+  "{0} was tuned with {1} on {2:d MMM yyyy} and no longer matches the preset.": "{0} ġiet tuned bil-preset {1} fi {2:d MMM yyyy} u m'għadhiex taqbel mal-preset.",
+  "Your antivirus blocked ZeroHook. It can flag ZeroHook because of how it stops other programs from hooking into games. To use it, allow ZeroHook in your antivirus or add an exclusion for %LocalAppData%\\RHI\\zerohook (in Windows Security: Virus & threat protection > Manage settings > Exclusions), then try again.": "L-antivirus tiegħek imblokka lil ZeroHook. Jista' jissinjala lil ZeroHook minħabba l-mod kif iwaqqaf programmi oħra milli jaqbdu mal-logħob. Biex tużah, ippermetti lil ZeroHook fl-antivirus tiegħek jew żid eċċezzjoni għal %LocalAppData%\\RHI\\zerohook (f'Windows Security: Virus & threat protection > Manage settings > Exclusions), imbagħad erġa' pprova."
 }

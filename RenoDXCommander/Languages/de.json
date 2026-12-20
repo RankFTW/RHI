@@ -6031,5 +6031,6 @@
   "This game is running. Click to switch to it.": "Dieses Spiel läuft. Klicke, um dorthin zu wechseln.",
   "Update the tuning of {0}?": "Abstimmung von {0} aktualisieren?",
   "Updating the tuning of {0}...": "Abstimmung von {0} wird aktualisiert...",
-  "{0} was tuned with {1} on {2:d MMM yyyy} and no longer matches the preset.": "{0} wurde am {2:d MMM yyyy} mit {1} abgestimmt und stimmt nicht mehr mit dem Preset überein."
+  "{0} was tuned with {1} on {2:d MMM yyyy} and no longer matches the preset.": "{0} wurde am {2:d MMM yyyy} mit {1} abgestimmt und stimmt nicht mehr mit dem Preset überein.",
+  "Your antivirus blocked ZeroHook. It can flag ZeroHook because of how it stops other programs from hooking into games. To use it, allow ZeroHook in your antivirus or add an exclusion for %LocalAppData%\\RHI\\zerohook (in Windows Security: Virus & threat protection > Manage settings > Exclusions), then try again.": "Dein Virenschutz hat ZeroHook blockiert. Er kann ZeroHook melden, weil es andere Programme daran hindert, sich in Spiele einzuklinken. Um es zu nutzen, erlaube ZeroHook in deinem Virenschutz oder füge eine Ausnahme für %LocalAppData%\\RHI\\zerohook hinzu (in Windows-Sicherheit: Viren- & Bedrohungsschutz > Einstellungen verwalten > Ausschlüsse) und versuche es dann erneut."
 }

@@ -262,4 +262,30 @@ public class ZeroHookTests : IDisposable
         Assert.True(svc.HasLegacyScript);
         Assert.True(svc.IsDownloaded);
     }
+
+    [Theory]
+    [InlineData(unchecked((int)0x800700E1))]
+    [InlineData(unchecked((int)0x800700E2))]
+    public void DownloadError_VirusError_NamesTheAntivirus(int hresult)
+    {
+        // The message is in Windows' language, so only the code can be relied on
+        var ex = new IOException("Impossible de terminer l'opération", hresult);
+        Assert.Equal(ZeroHookService.AntivirusBlockedText, ZeroHookService.DownloadErrorFor(ex));
+    }
+
+    [Fact]
+    public void DownloadError_OtherError_ShowsItsMessage()
+    {
+        var text = ZeroHookService.DownloadErrorFor(new IOException("Disk full"));
+        Assert.Contains("Disk full", text);
+        Assert.NotEqual(ZeroHookService.AntivirusBlockedText, text);
+    }
+
+    [Fact]
+    public void TryInstallVerified_DownloadVanished_SaysAntivirus()
+    {
+        var svc = new ZeroHookService(_dir, isRunning: () => false);
+        Assert.False(svc.TryInstallVerified(Path.Combine(_dir, "gone.tmp"), 10, new string('0', 64), "1.4.4"));
+        Assert.Equal(ZeroHookService.AntivirusBlockedText, svc.LastError);
+    }
 }

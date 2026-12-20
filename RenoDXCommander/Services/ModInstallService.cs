@@ -551,19 +551,13 @@ public class ModInstallService : IModInstallService
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             req.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoCache = true };
 
-            // Conditional request: if the last check of this URL saw the exact build that's
-            // installed, send its ETag. An unchanged file then answers 304 with no body instead
-            // of a full download (the generic Unity addons alone are ~100 MB each).
-            var known = SnapshotETags.Get(url);
-            bool conditional = false;
-            if (known != null
-                && !string.IsNullOrEmpty(record.FileHash)
-                && known.Hash.Equals(record.FileHash, StringComparison.OrdinalIgnoreCase)
-                && System.Net.Http.Headers.EntityTagHeaderValue.TryParse(known.ETag, out var knownTag))
-            {
-                req.Headers.IfNoneMatch.Add(knownTag);
-                conditional = true;
-            }
+            // Conditional request: if an earlier check of this URL downloaded the exact build that's
+            // installed, send every ETag seen with it (GitHub Pages gives one file several). An unchanged
+            // file then answers 304 with no body instead of a full download (the generic Unity addons
+            // alone are ~150 MB each).
+            var knownTags = SnapshotETags.Get(url)?.TagsFor(record.FileHash) ?? [];
+            foreach (var tag in knownTags) req.Headers.IfNoneMatch.Add(tag);
+            bool conditional = knownTags.Count > 0;
 
             using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
             if (resp.StatusCode == System.Net.HttpStatusCode.NotModified)
@@ -574,7 +568,7 @@ public class ModInstallService : IModInstallService
             if (!resp.IsSuccessStatusCode) return false;
             var responseETag = resp.Headers.ETag?.ToString();
             if (conditional)
-                CrashReporter.Log($"[ModInstallService.CheckForUpdateByDownloadAsync] '{Path.GetFileName(localFile)}' changed or server ignored ETag — downloading");
+                CrashReporter.Log($"[ModInstallService.CheckForUpdateByDownloadAsync] '{Path.GetFileName(localFile)}' changed or new ETag ({responseETag ?? "none"}, {knownTags.Count} known) — downloading");
 
             // Reject HTML responses — GitHub Pages may return a 200 with an HTML error
             // page instead of the actual binary file.
@@ -689,33 +683,27 @@ public class ModInstallService : IModInstallService
     }
 
     /// <summary>
-    /// Snapshot URL → (ETag, SHA-256 of the build that ETag described). Lets the update check
+    /// Snapshot URL → (ETags, SHA-256 of the build they described). Lets the update check
     /// send If-None-Match so unchanged rolling-tag addons aren't re-downloaded every launch.
     /// </summary>
     private static class SnapshotETags
     {
-        public sealed class Entry
-        {
-            public string ETag { get; set; } = "";
-            public string Hash { get; set; } = "";
-        }
-
         private static readonly string FilePath = RhiPaths.Combine("renodx_snapshot_etags.json");
 
         private static readonly object _cacheLock = new();
-        private static Dictionary<string, Entry>? _cache;
+        private static Dictionary<string, SnapshotETagEntry>? _cache;
 
-        private static Dictionary<string, Entry> EnsureLoaded_Unlocked()
+        private static Dictionary<string, SnapshotETagEntry> EnsureLoaded_Unlocked()
         {
             if (_cache != null) return _cache;
-            var loaded = SafeJsonFile.Read<Dictionary<string, Entry>>(FilePath, out _);
+            var loaded = SafeJsonFile.Read<Dictionary<string, SnapshotETagEntry>>(FilePath, out _);
             _cache = loaded != null
-                ? new Dictionary<string, Entry>(loaded, StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
+                ? new Dictionary<string, SnapshotETagEntry>(loaded, StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, SnapshotETagEntry>(StringComparer.OrdinalIgnoreCase);
             return _cache;
         }
 
-        public static Entry? Get(string url)
+        public static SnapshotETagEntry? Get(string url)
         {
             lock (_cacheLock)
             {
@@ -726,13 +714,13 @@ public class ModInstallService : IModInstallService
 
         public static void Set(string url, string etag, string hash)
         {
-            var entry = new Entry { ETag = etag, Hash = hash };
-            SafeJsonFile.Update<Dictionary<string, Entry>>(FilePath,
-                all => all[url] = entry,
+            SnapshotETagEntry? entry = null;
+            SafeJsonFile.Update<Dictionary<string, SnapshotETagEntry>>(FilePath,
+                all => all[url] = entry = SnapshotETagEntry.After(all.TryGetValue(url, out var e) ? e : null, etag, hash),
                 "ModInstallService.SnapshotETags", SafeJsonFile.Indented);
             lock (_cacheLock)
             {
-                if (_cache != null) _cache[url] = entry;
+                if (_cache != null && entry != null) _cache[url] = entry;
             }
         }
     }

@@ -5998,5 +5998,6 @@
   "This game is running. Click to switch to it.": "This game is runnin'. Click tae switch tae it.",
   "Update the tuning of {0}?": "Update the tuning o' {0}?",
   "Updating the tuning of {0}...": "Updatin' the tuning o' {0}...",
-  "{0} was tuned with {1} on {2:d MMM yyyy} and no longer matches the preset.": "{0} was tuned wi' {1} on {2:d MMM yyyy} an' disnae match the preset ony mair."
+  "{0} was tuned with {1} on {2:d MMM yyyy} and no longer matches the preset.": "{0} was tuned wi' {1} on {2:d MMM yyyy} an' disnae match the preset ony mair.",
+  "Your antivirus blocked ZeroHook. It can flag ZeroHook because of how it stops other programs from hooking into games. To use it, allow ZeroHook in your antivirus or add an exclusion for %LocalAppData%\\RHI\\zerohook (in Windows Security: Virus & threat protection > Manage settings > Exclusions), then try again.": "Yer antivirus blocked ZeroHook. It can flag ZeroHook because o' how it stops ither programs fae hookin' intae games. Tae use it, allow ZeroHook in yer antivirus or add an exclusion fur %LocalAppData%\\RHI\\zerohook (in Windows Security: Virus & threat protection > Manage settings > Exclusions), then try again."
 }

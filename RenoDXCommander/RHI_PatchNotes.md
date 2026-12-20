@@ -36,6 +36,8 @@
 - **Wrong Luma mod offered for Dead Space (2023).** Dead Space Remake (64-bit) is no longer matched to the Luma mod for the 32-bit 2008–2013 Dead Space Trilogy (thanks to grigger74).
 - **Search only finding features by their English names.** With RHI in another language, the search box now also finds features by the names RHI shows: in French, `Optimisé` lists the games you've tuned and `Rendu Neural` the ones with Neural Rendering, with or without accents. The English words still work (thanks Ilithy).
 - **"Changed since …" missing on beta updates.** When a beta's patch-notes heading included `.0` (such as `v2.9.7.0 Beta 3`), the **Changed since** summary at the top of What's New didn't appear. Headings with or without `.0` now match reliably.
+- **RenoDX's UE and Unity add-ons downloading again on many update checks.** GitHub can give the same file several version tags, and RHI only remembered the last one. It now remembers every tag it has seen for the build you have, so an unchanged add-on is soon recognised without downloading it. Real updates are still found by comparing the file itself (thanks to S1l3ntSN00P).
+- **ZeroHook blocked by antivirus showing the wrong message.** When an antivirus blocks ZeroHook, RHI now says so and explains how to allow it, instead of saying the download didn't match the release. RHI also stops downloading a blocked version again on its own (thanks to DiegoBishamon).
 
 ### Manifest Updates
 - **Sea of Thieves is shown in RHI again**, so you can change its driver settings. Installing ReShade or Luma warns you first that using ReShade there can get your account banned (thanks to Recoincidence).
