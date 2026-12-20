@@ -195,7 +195,7 @@ ask which; never pick one for them.
 
 Neural Rendering (the game page's Neural Rendering section) is the target
 `neural-rendering`. A game has one method at a time; `describe` lists them in
-`rhi.neuralRenderingMethods` (GITC Uplift is RHI's default for every game).
+`rhi.neuralRenderingMethods` (GITC Uplift is RHI's default for every game; `nr-nexus` installs NR Nexus).
 Without `--method` RHI installs the method its section shows for the game
 (`status` › `neuralRendering.selectedMethod`); a different installed method is
 removed first (`replaced` in the reply). Versions default to the latest.

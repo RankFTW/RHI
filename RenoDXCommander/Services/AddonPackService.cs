@@ -1131,7 +1131,8 @@ public class AddonPackService : IAddonPackService
                     || fileName.Equals("renodx-dlss5.addon32", StringComparison.OrdinalIgnoreCase))
                 {
                     if (File.Exists(Path.Combine(installPath, "nvngx_dlssnr.dll"))
-                        || File.Exists(Path.Combine(installPath, "nvngx_dlssnr.dll.original")))
+                        || File.Exists(Path.Combine(installPath, "nvngx_dlssnr.dll.original"))
+                        || NrNexusService.IsInstalledIn(installPath))
                         continue; // NR section manages this — leave it alone
                 }
 

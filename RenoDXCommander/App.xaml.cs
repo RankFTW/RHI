@@ -149,6 +149,7 @@ public partial class App : Application
         services.AddSingleton<IAutoHdrService, AutoHdrService>();
         services.AddSingleton<RtxEncoreService>();
         services.AddSingleton<UpliftService>();
+        services.AddSingleton<NrNexusService>();
         services.AddSingleton<HsfService>();
         services.AddSingleton<UrtiService>();
         services.AddSingleton<CrcgiService>();

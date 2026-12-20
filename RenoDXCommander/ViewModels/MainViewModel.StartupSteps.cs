@@ -158,6 +158,7 @@ public partial class MainViewModel
             await rdx5Svc.FetchAndCacheAvailableVersionsAsync(forceRefresh: forceRefresh).ConfigureAwait(false);
             // GITC Uplift's version list for the same picker (1-hour cooldown too)
             await App.Services.GetRequiredService<UpliftService>().FetchAvailableVersionsAsync(forceRefresh: forceRefresh).ConfigureAwait(false);
+            await App.Services.GetRequiredService<NrNexusService>().FetchAvailableVersionsAsync(forceRefresh: forceRefresh).ConfigureAwait(false);
             // If the version list shows a newer version than what's staged, download it.
             // This handles the case where the user has "Latest" selected but hasn't run
             // the update check yet (4-hour cooldown) — the version list fetch is independent.
@@ -325,6 +326,7 @@ public partial class MainViewModel
         _ = GpuInfoService.GetNvidiaGpusAsync();
         await Task.WhenAll(
             RefreshUpliftInstallsAsync(caller),
+            RefreshNrNexusInstallsAsync(caller),
             RefreshHsfInstallsAsync(caller),
             RefreshUrtiInstallsAsync(caller),
             RefreshCrcgiInstallsAsync(caller),

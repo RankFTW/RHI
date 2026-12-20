@@ -759,6 +759,7 @@ internal sealed partial class DetailLayoutHost
         _ when TextIs(name, "DLSS5 Tool + DX11 Bridge") => L("For DX11 and Vulkan games with native DLSS."),
         _ when TextIs(name, "DLSS5 Feeder")             => L("For games without DLSS, including OpenGL, DX9 and 32-bit games."),
         _ when TextIs(name, "GITC Uplift")              => L("For any game, no DLSS needed. Easy to set up in the ReShade menu and light on performance."),
+        _ when TextIs(name, "NR Nexus")                 => L("All-in-one DLSS 5 NR (RTX 20–50), DLSS SR / DLAA and Multi-FG (VFG, XeSS-FG, DLSS-G) for 64-bit DX11/DX12/Vulkan."),
         _                                               => "",
     };
 

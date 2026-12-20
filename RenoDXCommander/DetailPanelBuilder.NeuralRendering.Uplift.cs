@@ -20,6 +20,7 @@ public partial class DetailPanelBuilder
     {
         NrMethodShortFuse => "dlsstool",
         NrMethodUplift    => UpliftAddonType,
+        NrMethodNrNexus   => NrNexusAddonType,
         _                 => "dlss5tool",
     };
 

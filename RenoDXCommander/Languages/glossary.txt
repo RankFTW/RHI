@@ -16,6 +16,7 @@ DLDSR
 Streamline
 FrameWarp
 GITC Uplift
+NR Nexus
 Special K
 HDR
 NVIDIA
