@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56358,
-  "generated": "2026-12-20T12:31:04Z",
+  "game_count": 56360,
+  "generated": "2026-12-20T18:30:14Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -14396,6 +14396,12 @@
       "steam_appid": 1873510,
       "dx11": true,
       "engine": "Unreal Engine 4"
+    },
+    "Aztlan Uncovered: Prologue": {
+      "dx11": true,
+      "steam_appid": 1873510,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\AztlanUncovered\\Saved\\SaveGames\\settings.sav"
     },
     "Azur & Asmar": {
       "dx9": true
@@ -34751,12 +34757,12 @@
       "steam_appid": 803960
     },
     "Control": {
-      "steam_appid": 870780,
       "dx11": true,
       "dx12": true,
-      "config_path": "<path-to-game>\\renderer.ini, <Steam-folder>\\userdata\\<user-id>\\870780\\remote\\preferences_data",
+      "steam_appid": 870780,
+      "engine": "Northlight",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\505GAMESS.P.A.ControlPCGP_tefn33qh9azfc\\SystemAppData\\wgs\\",
-      "engine": "Northlight"
+      "config_path": "<path-to-game>\\renderer.ini, <Steam-folder>\\userdata\\<user-id>\\870780\\remote\\preferences_data"
     },
     "Control Craft 2": {
       "steam_appid": 439930
@@ -35929,10 +35935,10 @@
     },
     "Crash Bandicoot": {},
     "Crash Bandicoot 4: It's About Time": {
-      "steam_appid": 1378990,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\CrashBandicoot4\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1378990,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\CrashBandicoot4\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Crash Bandicoot N. Sane Trilogy": {
       "steam_appid": 731490,
@@ -42084,8 +42090,8 @@
     },
     "Deadlight": {
       "steam_appid": 211400,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\UnrealEngine3\\LOTDGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\UnrealEngine3\\LOTDGame\\Config\\"
     },
     "Deadlight: Director's Cut": {
       "steam_appid": 423950,
@@ -42339,11 +42345,11 @@
       "config_path": "<path-to-game>\\Options.dat"
     },
     "Dear Esther": {
-      "steam_appid": 203810,
       "dx9": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\dearesther\\cfg\\",
-      "engine": "Source"
+      "steam_appid": 203810,
+      "engine": "Source",
+      "config_path": "<path-to-game>\\dearesther\\cfg\\"
     },
     "Dear Esther: Landmark Edition": {
       "steam_appid": 520720,
@@ -44363,6 +44369,13 @@
     },
     "Dereliction": {
       "steam_appid": 969420
+    },
+    "Derelikt": {
+      "dx11": true,
+      "dx12": true,
+      "steam_appid": 3810510,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Visuwyg\\DERELIKT\\PersistentData\\*\\settings.stg, HKEY_CURRENT_USER\\Software\\Visuwyg\\DERELIKT"
     },
     "Derora": {
       "steam_appid": 700540
@@ -52796,8 +52809,8 @@
       "engine": "Unreal Engine 5"
     },
     "Echoes of the End": {
-      "steam_appid": 2821610,
       "dx12": true,
+      "steam_appid": 2821610,
       "engine": "Unreal Engine 5"
     },
     "Echoes of the Fey Episode 0: The Immolation": {
@@ -70601,11 +70614,11 @@
       "engine": "RPG Maker"
     },
     "Gone Home": {
-      "steam_appid": 232430,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\The Fullbright Company\\Gone Home\\",
-      "engine": "Unity"
+      "steam_appid": 232430,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\The Fullbright Company\\Gone Home\\"
     },
     "Gone In November": {
       "steam_appid": 507390
@@ -71525,10 +71538,10 @@
       "steam_appid": 1143780
     },
     "Graveyard Keeper": {
-      "steam_appid": 599140,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Lazy Bear Games\\Graveyard Keeper\\",
-      "engine": "Unity"
+      "steam_appid": 599140,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Lazy Bear Games\\Graveyard Keeper\\"
     },
     "Graveyard Keeper 2": {
       "steam_appid": 4358690,
@@ -109037,10 +109050,10 @@
       "steam_appid": 795960
     },
     "Murder House": {
-      "steam_appid": 1064460,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Vague Scenario LLC_\\Murder House\\",
-      "engine": "Unity"
+      "steam_appid": 1064460,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Vague Scenario LLC_\\Murder House\\"
     },
     "Murder In Tehran's Alleys 1933": {
       "steam_appid": 630170
@@ -111701,8 +111714,8 @@
       "engine": "Unreal Engine 4"
     },
     "Naruto: Ultimate Ninja Storm": {
-      "steam_appid": 495140,
       "dx11": true,
+      "steam_appid": 495140,
       "config_path": "<path-to-game>\\config.ini"
     },
     "Narwhal Heist": {
@@ -123654,7 +123667,8 @@
       "engine": "Unity"
     },
     "Pill After Pill": {
-      "steam_appid": 4062420
+      "steam_appid": 4062420,
+      "engine": "Godot"
     },
     "Pill Cosbi": {
       "steam_appid": 727410
@@ -124690,10 +124704,10 @@
       "steam_appid": 819480
     },
     "Pizza Tower": {
-      "steam_appid": 2231450,
       "dx11": true,
-      "config_path": "%APPDATA%\\PizzaTower_GM2\\saveData.ini",
-      "engine": "GameMaker"
+      "steam_appid": 2231450,
+      "engine": "GameMaker",
+      "config_path": "%APPDATA%\\PizzaTower_GM2\\saveData.ini"
     },
     "Pizza Tycoon": {
       "steam_appid": 598990
@@ -134647,10 +134661,10 @@
       "engine": "Unreal Engine 5"
     },
     "Remothered: Red Nun's Legacy": {
-      "steam_appid": 3335310,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Remothered3\\Saved\\SaveGames\\, %LOCALAPPDATA%\\Remothered3\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3335310,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Remothered3\\Saved\\SaveGames\\, %LOCALAPPDATA%\\Remothered3\\Saved\\Config\\Windows\\"
     },
     "Remothered: Tormented Fathers": {
       "steam_appid": 633360,
@@ -154543,10 +154557,10 @@
       "steam_appid": 1008010
     },
     "Spyro Reignited Trilogy": {
-      "steam_appid": 996580,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Falcon\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 996580,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Falcon\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Spyro: A Realm Beyond": {
       "steam_appid": 4245560
@@ -182957,8 +182971,8 @@
     },
     "Tunguska: The Visitation": {
       "steam_appid": 1601970,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\RotoristWorkshop\\Tunguska",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\RotoristWorkshop\\Tunguska"
     },
     "Tunic": {
       "steam_appid": 553420,
