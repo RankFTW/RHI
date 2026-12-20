@@ -387,6 +387,7 @@ RHI can be shown in **English**, **Deutsch** (German), **Français** (French), *
 - Switching language never changes how your games are set up.
 - Game and mod names, the FAQ, logs, Copy Report and text from RHI's online data stay in English, and anything not translated yet shows in English.
 - Languages update by themselves: new languages and fixes download from GitHub without an RHI update. A new language shows in the list straight away; changes to the one you use show from the next start.
+- **Help → Guide** opens this guide in French when RHI is in French, and in English otherwise.
 - **Translate RHI**: a language is one text file, made in your web browser on GitHub. Put your file in RHI's `Languages` folder (`%LOCALAPPDATA%\RHI\Languages`) to try it first. See [docs/translating.md](translating.md). Translators are credited on the About page.
 
 ## Status bar
