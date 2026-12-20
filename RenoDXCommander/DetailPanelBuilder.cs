@@ -365,6 +365,7 @@ public partial class DetailPanelBuilder
         // Folder management buttons
         _window.DetailFolderBtn.Tag = card;
         _window.DetailLaunchBtn.Tag = card; // Launch starts the game shown in the panel
+        RefreshClassicLaunchButton(card);
 
         // AppData button — visible only for UE games with a resolvable AppData/Documents config folder
         // GameConfigRootPath is pre-computed on a background thread (BuildCards/CacheLoad) so
@@ -657,6 +658,15 @@ public partial class DetailPanelBuilder
         const double SectionPadding = 28;
         var available = w - SectionPadding - overhead - (numCols - 1) * spacing;
         return Math.Max(80, available / numCols);
+    }
+
+    /// <summary>Classic+ Launch button: "Running" while the game runs, "Resume" while it's suspended (Tabs / Spotlight: DetailLayoutHost.RefreshHeader).</summary>
+    private void RefreshClassicLaunchButton(GameCardViewModel card)
+    {
+        if (_window.DetailLaunchBtn.Content is not TextBlock label) return;
+        label.Text = card.IsSuspended ? L("Resume") : card.IsRunning ? L("Running") : L("▶ Launch");
+        ToolTipService.SetToolTip(_window.DetailLaunchBtn, card.IsSuspended ? L("Resume this game")
+            : card.IsRunning ? L("This game is running. Click to switch to it.") : L("Launch this game"));
     }
 
     /// <summary>

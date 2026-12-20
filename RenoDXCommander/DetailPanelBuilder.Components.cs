@@ -662,6 +662,7 @@ public partial class DetailPanelBuilder
             }
             OnExtrasCardPropertyChanged(card, extrasTrigger);
 
+            if (batch.Contains("IsRunning") || batch.Contains("IsSuspended")) RefreshClassicLaunchButton(card);
             if (batch.Contains("IsRunning") || batch.Contains("IsSuspended") || batch.Contains("IsFavourite") || batch.Contains("IsHidden")
                 || batch.Contains("Is32Bit") || batch.Contains("GraphicsApiLabel"))
                 _dispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, Layout.RefreshHeader);

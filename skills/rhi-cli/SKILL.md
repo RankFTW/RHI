@@ -112,6 +112,7 @@ RHI.Cli monitor list                         # monitors, HDR state, colour profi
 RHI.Cli monitor color-profile "<monitor>" "<profile>"
 RHI.Cli tune list | tune options             # Tune presets and tuned games | every setting a preset can have ("20-1000" = any number)
 RHI.Cli tune game "<game>" [--preset "RHI Tuned"] [--dry-run]   # one-step setup; always show the dry run first
+RHI.Cli tune game "<game>" --update [--dry-run]   # after editing a preset: apply what changed to a game tuned with it
 RHI.Cli untune "<game>" [--dry-run]          # undo what Tune changed
 RHI.Cli tune preset add|edit "<name>" [--copy-from "<preset>"|empty] [--set Name=Value]... [--unset "A;B"]
 RHI.Cli gyro4all status|install|adopt|uninstall|fix-runtimes "<game>" [--dll-name version.dll]

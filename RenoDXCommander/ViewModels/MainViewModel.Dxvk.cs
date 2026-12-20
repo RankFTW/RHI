@@ -180,9 +180,9 @@ public partial class MainViewModel
             // so we get the original native API (DX9, DX11, etc.) back.
             if (!string.IsNullOrEmpty(card.InstallPath))
             {
-                card.DetectedApis = _DetectAllApisForCard(card.InstallPath, card.GameName, card.Source);
+                card.DetectedApis = _DetectAllApisForCard(card.InstallPath, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
                 card.IsDualApiGame = GraphicsApiDetector.IsDualApi(card.DetectedApis);
-                var nativeApi = DetectGraphicsApi(card.InstallPath, EngineType.Unknown, card.GameName, card.Source);
+                var nativeApi = DetectGraphicsApi(card.InstallPath, EngineType.Unknown, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
                 card.GraphicsApi = nativeApi;
                 var nativeSet = new System.Collections.Generic.HashSet<GraphicsApiType>(card.DetectedApis);
                 nativeSet.Remove(GraphicsApiType.Vulkan);
@@ -330,9 +330,9 @@ public partial class MainViewModel
             // but the proper value may differ based on manifest overrides.
             if (!string.IsNullOrEmpty(card.InstallPath))
             {
-                card.DetectedApis = _DetectAllApisForCard(card.InstallPath, card.GameName, card.Source);
+                card.DetectedApis = _DetectAllApisForCard(card.InstallPath, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
                 card.IsDualApiGame = GraphicsApiDetector.IsDualApi(card.DetectedApis);
-                card.GraphicsApi = DetectGraphicsApi(card.InstallPath, EngineType.Unknown, card.GameName, card.Source);
+                card.GraphicsApi = DetectGraphicsApi(card.InstallPath, EngineType.Unknown, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
             }
 
             // Deploy shaders after ReShade is restored as DX proxy.

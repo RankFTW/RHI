@@ -249,9 +249,9 @@ public partial class DetailPanelBuilder
 
         // Card back to the auto-detected bitness and APIs (the overrides are cleared now)
         card.Is32Bit = vm.ResolveIs32Bit(name, _peHeaderService.DetectGameArchitecture(card.InstallPath), card.Source ?? "");
-        card.DetectedApis = vm._DetectAllApisForCard(card.InstallPath, name, card.Source);
+        card.DetectedApis = vm._DetectAllApisForCard(card.InstallPath, name, card.Source, card.DetectedGame?.SteamAppId);
         card.IsDualApiGame = GraphicsApiDetector.IsDualApi(card.DetectedApis);
-        card.GraphicsApi = vm.DetectGraphicsApi(card.InstallPath, EngineType.Unknown, name, card.Source);
+        card.GraphicsApi = vm.DetectGraphicsApi(card.InstallPath, EngineType.Unknown, name, card.Source, card.DetectedGame?.SteamAppId);
         card.NotifyAll();
 
         // DLSS presets → Default

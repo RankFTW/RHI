@@ -82,7 +82,6 @@
     "Minecraft Launcher",
     "Mp3tag",
     "Quixel Bridge",
-    "Sea of Thieves",
     "Unreal Engine"
   ],
   "encoreKeepGameIntelFiles": [
@@ -618,6 +617,10 @@
   },
   "_comment_install_behaviour": "=== INSTALL BEHAVIOUR ===\nControls what happens when the user clicks Install for a component.\ninstallWarnings shows a blocking confirm dialog before proceeding (keys: reshade, renodx, relimiter, dc, optiscaler, luma, reframework, dxvk).\nforceExternalOnly redirects the install button to an external URL instead of downloading.\nsnapshotOverrides injects or overrides the addon download URL when wiki scraping fails.\ndllNameOverrides forces specific proxy DLL filenames (e.g. winmm.dll instead of dxgi.dll).\ngacSymlinkGames routes XNA Framework games through a GAC symlink install (requires admin).\nlaunchExeOverrides sets the relative exe path used when clicking Launch and for NVIDIA profile matching.\nrenodxIniOverrides injects keys into [renodx] reshade.ini section on install/update.\nlegacyReShadeVersions auto-assigns a locked ReShade version channel to specific games.",
   "installWarnings": {
+    "Sea of Thieves": {
+      "reshade": "⚠ Sea of Thieves uses Easy Anti-Cheat. Using ReShade in this game can get your account banned.\n\nInstall it only if you accept that risk.",
+      "luma": "⚠ Sea of Thieves uses Easy Anti-Cheat. Luma needs ReShade, and using ReShade in this game can get your account banned.\n\nInstall it only if you accept that risk."
+    },
     "Grand Theft Auto V Enhanced": {
       "reshade": "⚠ ReShade in GTA V Enhanced may produce an \"Unable to save configuration\" error due to an incompatibility with DirectStorage.\n\nFix: install ASI Loader first, then drop DirectStorageFix.asi into the game folder.\n\nDownload DirectStorageFix: https://www.gta5-mods.com/scripts/directstoragefix\n\nAlternatively, use ReShade 5.9.2 or older."
     },

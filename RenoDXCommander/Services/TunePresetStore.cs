@@ -266,5 +266,6 @@ public sealed class TunePresetStore
         NvidiaBefore = new Dictionary<string, string>(s.NvidiaBefore ?? new(), StringComparer.OrdinalIgnoreCase),
         SettingsBefore = new Dictionary<string, string>(s.SettingsBefore ?? new(), StringComparer.OrdinalIgnoreCase),
         NrMethodInstalled = s.NrMethodInstalled,
+        Applied = s.Applied?.Clone(),
     };
 }

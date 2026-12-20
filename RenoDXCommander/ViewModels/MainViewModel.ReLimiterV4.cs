@@ -59,7 +59,7 @@ public partial class MainViewModel
         if (_manifest?.GraphicsApiOverrides?.ContainsKey(card.GameName) == true)
             return scanDx12 ? UlDx12State.Yes : UlDx12State.No;
 
-        var pcgw = _pcgwService.GetCachedApiInfo(card.GameName);
+        var pcgw = _pcgwService.GetCachedApiInfo(card.GameName, card.DetectedGame?.SteamAppId);
         bool pcgwHasApis = pcgw != null && (pcgw.HasDirectX9 || pcgw.HasDirectX10 || pcgw.HasDirectX11
             || pcgw.HasDirectX12 || pcgw.HasVulkan || pcgw.HasOpenGL);
         if (pcgwHasApis)

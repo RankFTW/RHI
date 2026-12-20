@@ -332,7 +332,7 @@ public partial class MainViewModel
     /// engine DLLs, subdirectory exes, D3D12 Agility SDK folders, and finally
     /// the engine type as a last-resort heuristic.
     /// </summary>
-    internal GraphicsApiType DetectGraphicsApi(string installPath, EngineType engine = EngineType.Unknown, string? gameName = null, string? store = null)
+    internal GraphicsApiType DetectGraphicsApi(string installPath, EngineType engine = EngineType.Unknown, string? gameName = null, string? store = null, int? steamAppId = null)
     {
         // User API override takes top priority — derive primary API from the override set
         // (composite key, fallback to name-only for legacy)
@@ -382,7 +382,7 @@ public partial class MainViewModel
         if (XboxPaths.IsWindowsApps(installPath))
         {
             // Trust PCGW if it lists a single definitive graphics API
-            var pcgwSingle = TryGetSinglePcgwApi(gameName);
+            var pcgwSingle = TryGetSinglePcgwApi(gameName, steamAppId);
             if (pcgwSingle != GraphicsApiType.Unknown)
                 return pcgwSingle;
 
@@ -420,7 +420,7 @@ public partial class MainViewModel
 
         // PCGW lists exactly one API: trust it over the exe scan (before the cache, so an old scan result
         // is replaced). The scan can pick up a helper exe or DLL (Enshrouded scanned as DX12, runs Vulkan).
-        var pcgwOnly = TryGetSinglePcgwApi(gameName);
+        var pcgwOnly = TryGetSinglePcgwApi(gameName, steamAppId);
         if (pcgwOnly != GraphicsApiType.Unknown)
             return pcgwOnly;
 
@@ -531,7 +531,7 @@ public partial class MainViewModel
         }
 
         // If PE scanning couldn't determine the API, trust PCGW when it lists a single API
-        var pcgwFallback = TryGetSinglePcgwApi(gameName);
+        var pcgwFallback = TryGetSinglePcgwApi(gameName, steamAppId);
         if (pcgwFallback != GraphicsApiType.Unknown)
             return pcgwFallback;
 
@@ -564,10 +564,10 @@ public partial class MainViewModel
     /// Returns the single graphics API reported by PCGW for <paramref name="gameName"/> when PCGW
     /// lists exactly one API and it is Vulkan or OpenGL; returns <see cref="GraphicsApiType.Unknown"/> otherwise.
     /// </summary>
-    private GraphicsApiType TryGetSinglePcgwApi(string? gameName)
+    private GraphicsApiType TryGetSinglePcgwApi(string? gameName, int? steamAppId)
     {
         if (string.IsNullOrWhiteSpace(gameName)) return GraphicsApiType.Unknown;
-        var info = _pcgwService.GetCachedApiInfo(gameName);
+        var info = _pcgwService.GetCachedApiInfo(gameName, steamAppId);
         if (info == null) return GraphicsApiType.Unknown;
 
         var apis = new List<GraphicsApiType>(2);
@@ -589,7 +589,7 @@ public partial class MainViewModel
     /// and returns the union of all detected graphics APIs. This handles games
     /// like Baldur's Gate 3 that ship separate DX and Vulkan executables.
     /// </summary>
-    internal HashSet<GraphicsApiType> _DetectAllApisForCard(string installPath, string? gameName = null, string? store = null)
+    internal HashSet<GraphicsApiType> _DetectAllApisForCard(string installPath, string? gameName = null, string? store = null, int? steamAppId = null)
     {
         // User API override takes priority — return the override set instead of scanning
         // (composite key, fallback to name-only for legacy)
@@ -622,7 +622,7 @@ public partial class MainViewModel
         }
 
         // PCGW lists exactly one API: same as DetectGraphicsApi (Unity's boot.config still wins there)
-        var pcgwOnlyApi = TryGetSinglePcgwApi(gameName);
+        var pcgwOnlyApi = TryGetSinglePcgwApi(gameName, steamAppId);
         if (pcgwOnlyApi != GraphicsApiType.Unknown
             && (XboxPaths.IsWindowsApps(installPath) || GraphicsApiDetector.DetectUnityFromBootConfig(installPath) == GraphicsApiType.Unknown))
             return new HashSet<GraphicsApiType> { pcgwOnlyApi };

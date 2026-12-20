@@ -64,9 +64,9 @@ internal static class AntivirusGuard
 
     /// <summary>
     /// Records a block found another way (a virus error while extracting). Logs, saves and raises
-    /// <see cref="Blocked"/>.
+    /// <see cref="Blocked"/> (unless <paramref name="notify"/> is false: the caller tells the user itself).
     /// </summary>
-    internal static void Report(string component, string? version, string path)
+    internal static void Report(string component, string? version, string path, bool notify = true)
     {
         CrashReporter.Log($"[AntivirusGuard] '{component}' {version ?? ""}: '{path}' was removed right after download — antivirus likely deleted it. Automatic downloads paused.");
         lock (Lock)
@@ -75,6 +75,7 @@ internal static class AntivirusGuard
             state[component] = new Entry { Version = version, Path = path, Utc = DateTime.UtcNow };
             Save(state);
         }
+        if (!notify) return;
         try { Blocked?.Invoke(component, path); }
         catch (Exception ex) { CrashReporter.Log($"[AntivirusGuard.Report] Handler failed — {ex.Message}"); }
     }

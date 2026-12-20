@@ -41,7 +41,7 @@ public interface IPcgwService
     /// or null if a network lookup is required. Use this inside Parallel.ForEach
     /// to avoid thread pool starvation from blocking async calls.
     /// </summary>
-    string? TryResolveUrlFromCache(string gameName, RemoteManifest? manifest);
+    string? TryResolveUrlFromCache(string gameName, int? steamAppId, RemoteManifest? manifest);
 
     /// <summary>
     /// Removes all negative sentinel (-1) entries from the cache so games that

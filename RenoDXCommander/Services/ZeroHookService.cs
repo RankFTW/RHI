@@ -354,10 +354,29 @@ public class ZeroHookService : IZeroHookService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[ZeroHookService.TryInstallVerified] {ex.Message} — keeping the current copy");
+            LastError = DownloadErrorFor(ex);
+            _blockedByAntivirus = IsAntivirusBlock(ex);
             DeleteQuietly(tmpPath);
             return false;
         }
     }
+
+    /// <summary>Name used for ZeroHook in <see cref="AntivirusGuard"/>.</summary>
+    internal const string AntivirusComponentName = "ZeroHook";
+
+    private bool _blockedByAntivirus;
+
+    /// <summary>Windows refused the file as a virus, or the file RHI had just written is already gone.</summary>
+    internal static bool IsAntivirusBlock(Exception ex) => AntivirusGuard.IsVirusError(ex) || ex is FileNotFoundException;
+
+    internal static string AntivirusBlockedText => L(
+        "Your antivirus blocked ZeroHook. It can flag ZeroHook because of how it stops other programs from hooking into games. "
+        + "To use it, allow ZeroHook in your antivirus or add an exclusion for %LocalAppData%\\RHI\\zerohook (in Windows Security: "
+        + "Virus & threat protection > Manage settings > Exclusions), then try again.");
+
+    /// <summary>What to tell the user when the download couldn't be saved or checked.</summary>
+    internal static string DownloadErrorFor(Exception ex) =>
+        IsAntivirusBlock(ex) ? AntivirusBlockedText : L("Couldn't download ZeroHook: {0}", ex.Message);
 
     private static void DeleteQuietly(string path)
     {
@@ -527,6 +546,8 @@ public class ZeroHookService : IZeroHookService
         if (_http == null || _assetUrl == null || _latestVersion == null) return false;
         Directory.CreateDirectory(Folder);
         var tmp = TmpPath;
+        LastError = null;
+        _blockedByAntivirus = false;
         try
         {
             using (var response = await _http.GetAsync(_assetUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
@@ -552,18 +573,25 @@ public class ZeroHookService : IZeroHookService
             }
             if (!TryInstallVerified(tmp, _assetSize, _assetSha256, _latestVersion))
             {
-                LastError = L("ZeroHook's download didn't match the release (size or checksum). Try again later.");
+                LastError ??= L("ZeroHook's download didn't match the release (size or checksum). Try again later.");
                 return false;
             }
             LastError = null;
+            AntivirusGuard.Clear(AntivirusComponentName);
             return true;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[ZeroHookService.Download] Failed — {ex.Message}");
-            LastError = L("Couldn't download ZeroHook: {0}", ex.Message);
+            LastError = DownloadErrorFor(ex);
+            _blockedByAntivirus = IsAntivirusBlock(ex);
             DeleteQuietly(tmp);
             return false;
+        }
+        finally
+        {
+            // No pop-up from here: opening ZeroHook shows LastError, and after a silent update the current copy still works
+            if (_blockedByAntivirus) AntivirusGuard.Report(AntivirusComponentName, _latestVersion, ExePath, notify: false);
         }
     }
 
@@ -610,6 +638,8 @@ public class ZeroHookService : IZeroHookService
                 var installed = HasExe ? InstalledVersion : null;
                 if (!IsNewer(_latestVersion, installed))
                     CrashReporter.Log($"[{caller}] ZeroHook {installed} is current");
+                else if (AntivirusGuard.IsBlocked(AntivirusComponentName, _latestVersion))
+                    CrashReporter.Log($"[{caller}] ZeroHook {_latestVersion} was blocked by the antivirus — not downloading it again automatically");
                 else
                 {
                     _isUpdating = true;
@@ -653,6 +683,11 @@ public class ZeroHookService : IZeroHookService
         {
             CrashReporter.Log("[ZeroHookService.Launch] UAC prompt cancelled");
             return (ZeroHookLaunchResult.Cancelled, null);
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode is 225 or 226) // ERROR_VIRUS_INFECTED / _DELETED
+        {
+            CrashReporter.Log($"[ZeroHookService.Launch] Blocked by the antivirus — {ex.Message}");
+            return (ZeroHookLaunchResult.Failed, AntivirusBlockedText);
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {

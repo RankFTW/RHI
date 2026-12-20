@@ -357,7 +357,7 @@ public partial class MainViewModel
                     // Skip if the centralized pcgw_data.json already covers this game —
                     // the centralized data is authoritative and the per-page scrape is redundant.
                     if (_pcgwService.IsInCentralData(card.GameName, card.DetectedGame?.SteamAppId)) continue;
-                    if (_pcgwService.GetCachedApiInfo(card.GameName) != null) continue;
+                    if (_pcgwService.GetCachedApiInfo(card.GameName, card.DetectedGame?.SteamAppId) != null) continue;
                     // Rate limiting (serialization + minimum gap between requests)
                     // is enforced inside PcgwService — no caller-side delay needed.
                     await _pcgwService.FetchApiInfoAsync(card.GameName, card.PcgwUrl).ConfigureAwait(false);

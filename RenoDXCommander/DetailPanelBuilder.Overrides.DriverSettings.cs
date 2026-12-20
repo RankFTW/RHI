@@ -31,6 +31,7 @@ public partial class DetailPanelBuilder
         uint ReBarEnableMode,
         uint ReBarMode,
         ulong GlobalReBarSizeLimit,
+        uint GlobalReBarEnableMode,
         uint? PerGameFpsLimit, uint GlobalFpsLimit,
         bool IsAdmin,
         int? LodBias = null, uint AnisoLevel = 0, uint? TextureQuality = null,
@@ -198,6 +199,7 @@ public partial class DetailPanelBuilder
                         ReBarEnableMode:          svc.GetReBarEnableMode(gameName, installPath),
                         ReBarMode:                svc.GetReBarMode(gameName, installPath),
                         GlobalReBarSizeLimit:     svc.GetGlobalReBarSizeLimit(),
+                        GlobalReBarEnableMode:    svc.GetGlobalReBarEnableMode(),
                         PerGameFpsLimit:          svc.GetPerGameFpsLimit(gameName, installPath),
                         GlobalFpsLimit:           svc.GetGlobalFpsLimit(),
                         IsAdmin:                  VulkanLayerService.IsRunningAsAdmin(),
@@ -983,7 +985,7 @@ public partial class DetailPanelBuilder
             bool rebarEnabled = false; // set inside Enable block below
             ulong rebarSizeLimit = d.ReBarSizeLimit;
 
-            // Enable — Auto (Default) / Off / On using new 0x000BFA21 setting
+            // Enable — Auto / Off / On using new 0x000BFA21 setting; "(Default)" marks the one in Settings › Driver Defaults
             {
                 rebarCol.Children.Add(new TextBlock { Text = L("Enable"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
 
@@ -991,9 +993,15 @@ public partial class DetailPanelBuilder
                 // 0=Off→index 1, 1=Auto→index 0, 2=On→index 2
                 int enableIdx = rebarEnableMode == 0 ? 1 : rebarEnableMode == 2 ? 2 : 0;
 
+                uint globalEnable = d.GlobalReBarEnableMode;
                 var rebarEnableCombo = new ComboBox
                 {
-                    ItemsSource = new[] { L("Auto (Default)"), L("Off"), L("On") },
+                    ItemsSource = new[]
+                    {
+                        globalEnable is 0 or 2 ? L("Auto") : L("Auto (Default)"),
+                        globalEnable == 0 ? L("Off (Default)") : L("Off"),
+                        globalEnable == 2 ? L("On (Default)") : L("On"),
+                    },
                     SelectedIndex = enableIdx,
                     FontSize = 11,
                     HorizontalAlignment = HorizontalAlignment.Stretch,

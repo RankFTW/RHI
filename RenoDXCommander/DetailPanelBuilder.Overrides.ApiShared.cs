@@ -52,11 +52,11 @@ public partial class DetailPanelBuilder
         else
         {
             // "Auto": re-detect from scanning
-            targetCard.DetectedApis = _window.ViewModel._DetectAllApisForCard(targetCard.InstallPath, capturedName, targetCard.Source);
+            targetCard.DetectedApis = _window.ViewModel._DetectAllApisForCard(targetCard.InstallPath, capturedName, targetCard.Source, targetCard.DetectedGame?.SteamAppId);
         }
         targetCard.IsDualApiGame = GraphicsApiDetector.IsDualApi(targetCard.DetectedApis);
         targetCard.GraphicsApi = _window.ViewModel.DetectGraphicsApi(
-            targetCard.InstallPath, EngineType.Unknown, capturedName, targetCard.Source);
+            targetCard.InstallPath, EngineType.Unknown, capturedName, targetCard.Source, targetCard.DetectedGame?.SteamAppId);
 
         // Now that GraphicsApi is resolved, check if Vulkan state changed
         bool willBeVulkan = targetCard.GraphicsApi == GraphicsApiType.Vulkan && !targetCard.IsDualApiGame;

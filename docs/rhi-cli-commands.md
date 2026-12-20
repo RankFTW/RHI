@@ -73,6 +73,7 @@ Component and Extra names come from the running RHI (`.\RHI.Cli describe`). Matc
 | `.\RHI.Cli tune list` | List the Tune presets with their settings, and the tuned games |
 | `.\RHI.Cli tune options` | List every setting a preset can have, with its values (FPS limit and Dynamic Target Frame Rate also take any number from 20 to 1000) |
 | `.\RHI.Cli tune game <game> [--preset "RHI Tuned"] [--dry-run] [--force]` | Set a game up with a preset (`--dry-run` only shows the plan) |
+| `.\RHI.Cli tune game <game> --update [--dry-run] [--force]` | Bring a tuned game up to date with its edited preset |
 | `.\RHI.Cli untune <game> [--dry-run]` | Undo exactly what Tune changed |
 | `.\RHI.Cli tune preset add <name> [--copy-from <preset>\|empty] [--set Name=Value]... [--unset "A;B"]` | Create a preset (starts as a copy of RHI Tuned) |
 | `.\RHI.Cli tune preset edit <name> [--set Name=Value]... [--unset "A;B"]` | Change a preset |
