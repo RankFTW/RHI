@@ -1040,7 +1040,7 @@ RHI suit les fichiers partagés tels que `nvngx_dlssnr.dll`, de sorte que retire
 
 ## Paramètres du pilote
 
-La section **Paramètres du pilote** modifie le profil NVIDIA de ce jeu. Les changements s’appliquent dès que vous les sélectionnez. **Elle nécessite le [Mode Administrateur](#fenêtres-et-mode-administrateur)** : sans lui, la section est grisée et l’indique.
+La section **Paramètres du pilote** modifie le profil NVIDIA de ce jeu. Les changements s’appliquent dès que vous les sélectionnez. **Elle nécessite le [Mode Administrateur](#windows-et-mode-administrateur)** : sans lui, la section est grisée et l’indique.
 
 | Groupe | Paramètres |
 |---|---|
