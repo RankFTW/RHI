@@ -29,6 +29,7 @@
 - **dgVoodoo2 not picking up the latest GitHub release.** Standalone **Extras → dgVoodoo2** installs and the dgVoodoo2 ⚙ version picker now pull live releases from GitHub (such as v2.87.8) instead of only reading the manifest list (thanks to PYRO).
 - **Engine.ini HDR and Config folder using the wrong Documents path.** Games whose config path lives under Documents (such as Octopath Traveler, Final Fantasy VII Remake/Rebirth, Dragon Quest XI S, and Borderlands 3) no longer write to a hardcoded `%USERPROFILE%\Documents` folder when Windows' Documents folder has been moved, localized, or redirected by OneDrive — RHI now resolves the real Documents folder (thanks to fernandofreije).
 - **Wrong Luma mod offered for Dead Space (2023).** Dead Space Remake (64-bit) is no longer matched to the Luma mod for the 32-bit 2008–2013 Dead Space Trilogy (thanks to grigger74).
+- **Search only finding features by their English names.** With RHI in another language, the search box now also finds features by the names RHI shows: in French, `Optimisé` lists the games you've tuned and `Rendu Neural` the ones with Neural Rendering, with or without accents. The English words still work (thanks Ilithy).
 - **"Changed since …" missing on beta updates.** When a beta's patch-notes heading included `.0` (such as `v2.9.7.0 Beta 3`), the **Changed since** summary at the top of What's New didn't appear. Headings with or without `.0` now match reliably.
 
 ## v2.9.7
