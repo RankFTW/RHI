@@ -262,7 +262,7 @@ Spotlight est construite autour du jeu que vous avez sélectionné.
   - **Pas d’arrière-plan** : donne à la liste la couleur de la page au lieu de son propre panneau.
   - **Mises en page enregistrées** : **Enregistrer la mise en page actuelle...** conserve l’ensemble de la disposition sous un nom. Choisissez une mise en page enregistrée pour y revenir, ou supprimez-en une avec **Supprimer la mise en page**.
 - **Ce qui est installé** : une tuile pour ReShade, le mod HDR, RE Framework, DOF Fix et le limiteur de frames, avec leurs versions. Cliquez sur n’importe quelle tuile pour ouvrir les cartes de composants. Cochez **Afficher les boutons sur la page** en haut de ce panneau coulissant pour afficher les cartes complètes, avec leurs boutons Installer, Info et ⚙, sur la page au lieu des tuiles.
-- **Régler ce jeu** : six tuiles, trois par rangée (Extras, DLSS / Streamline et Paramètres du pilote, puis Rendu Neural, Expérimental et Gestion), chacune avec son résumé. Cliquez sur l’une d’elles et elle glisse depuis le côté.
+- **Optimiser ce jeu** : six tuiles, trois par rangée (Extras, DLSS / Streamline et Paramètres du pilote, puis Rendu Neural, Expérimental et Gestion), chacune avec son résumé. Cliquez sur l’une d’elles et elle glisse depuis le côté.
 - **Panneau latéral** : les flèches en haut (ou les touches **Gauche** / **Droite**) passent à la section précédente ou suivante sans le fermer. **Échap** en sort. Faites glisser le bord du panneau pour l’élargir ou le rétrécir (double-clic pour réinitialiser). Le ⚙ d’un composant s’ouvre dans le même panneau, avec un bouton Retour. Cliquez à l’extérieur ou sur ✕ pour fermer.
 - **Redimensionnement** : faites glisser le bord inférieur de la bannière, ou le bord de la bande de couvertures, pour changer leur taille. Avec la liste à gauche ou à droite, faire glisser son bord affiche plus ou moins de jeux côte à côte, et les couvertures gardent leur taille. Dans une fenêtre étroite, RHI en affiche moins pour que la page du jeu garde assez de place. Double-cliquez sur un bord pour le réinitialiser. **Ctrl** + molette de la souris agrandit ou réduit la partie sous la souris : voir [Tailles](#tailles).
 - **Cartes** : une carte reste ouverte sur la page du jeu, avec son propre défilement et sa taille. Les nouvelles commencent dans une colonne à droite ; avec [Modifier la mise en page](#modifier-la-mise-en-page), vous pouvez les placer n’importe où et changer leur largeur et hauteur. Dans une fenêtre étroite, elles passent sous les tuiles Optimiser.
@@ -276,7 +276,7 @@ Spotlight est construite autour du jeu que vous avez sélectionné.
 
 ### Modifier la mise en page
 
-Choisissez **Modifier la mise en page** dans l’engrenage de la liste des jeux. Chaque section de la page reçoit un contour : la bannière, **Ce qui est installé**, **Régler ce jeu** et les cartes que vous avez activées.
+Choisissez **Modifier la mise en page** dans l’engrenage de la liste des jeux. Chaque section de la page reçoit un contour : la bannière, **Ce qui est installé**, **Optimiser ce jeu** et les cartes que vous avez activées.
 
 - **Déplacer** : faites glisser une section n’importe où sur son contour, bannière comprise. Une ligne ou une zone ombrée montre où elle ira.
   - **Au-dessus ou en dessous** d’une autre section : déposez-la sur la moitié supérieure ou inférieure de celle-ci. Elle prend la même largeur.
@@ -1765,7 +1765,7 @@ Défauts pour chaque composant. Le ⚙ de chaque jeu prime sur ceux-ci.
 - **OptiScaler** : voir [Avant votre première installation](#avant-votre-première-installation), avec **Compilations OptiScaler personnalisées** en dessous (voir [Compilations OptiScaler personnalisées](#compilations-optiscaler-personnalisées)).
 - **Touches GITC Uplift et HSF** (une seule carte) : la **Touche marche/arrêt NR** d’Uplift avec **Écrire la touche dans tous les jeux Uplift**, et les touches en jeu de HSF (y compris **Coin de la superposition**) avec **Écrire les touches dans tous les jeux HSF**.
 
-## Superposition, Quick Switch & Succès
+## Superposition, Permutation Rapide & Succès
 
 - **Superposition de RHI** : **Superposition de RHI** (désactivé par défaut), **Manette (maintenir View + Menu)**, **Raccourci** (cliquez sur le champ et appuyez sur une touche avec Ctrl ou Alt ; Retour arrière remet Alt + `) et **Mettre le jeu en pause pendant l’ouverture**. La ligne sous la carte indique lorsqu’un autre programme utilise déjà la touche. Voir [Superposition de RHI](#superposition-de-rhi).
 - **Permutation Rapide** : **Permutation Rapide** (désactivé par défaut, jusqu’à 2 jeux suspendus / 3 jeux au total ; activation/désactivation par jeu sous le ReShade ⚙ de chaque jeu) et **Raccourci Permutation Rapide** (par défaut `Ctrl + Alt + \``). Voir [Suspension et reprise (Permutation Rapide)](#suspension-et-reprise-permutation-rapide).
