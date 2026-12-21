@@ -25,6 +25,7 @@ public static class ReShadeIniLibrary
             File.Copy(target, target + BackupSuffix, overwrite: true);
         File.WriteAllBytes(target, bytes);
         keepModes?.Invoke();
+        HdrBridgeService.KeepEarlyLoad(gameDir);
         CrashReporter.Log($"[ReShadeIniLibrary.Deploy] '{fileName}' -> '{target}'");
     }
 }

@@ -99,6 +99,7 @@ public partial class DetailPanelBuilder
         if (card.IsDxvkInstalled)                                                           exSummaryEntries.Add(("DXVK", card.DxvkInstalledVersion ?? L("On")));
         if (dgvInstalled)                                                                   exSummaryEntries.Add(("dgVoodoo2", vm.GetDgVoodooVersion(gn, gs) ?? _window.ViewModel.Manifest?.DgVoodooVersions?.Keys.FirstOrDefault()));
         if (vm.GetBfiPresenterInstalledAs(gn, gs) != null)                                  exSummaryEntries.Add(("BFI Presenter", L("On")));
+        if (vm.GetHdrBridgeInstalledAs(gn, gs) != null)                                     exSummaryEntries.Add(("HDR Bridge", L("On")));
         if (vm.CustomDlls.GetRecords(gn, gs) is { Count: > 0 } customDllRecs)               exSummaryEntries.Add((L("Custom DLLs"), customDllRecs.Count.ToString()));
         var exSummary = DetailPanelBuilder.MakeSectionSummaryInlines(exSummaryEntries, L("Extras installed for this game."));
         if (exSummary != null)
@@ -141,6 +142,10 @@ public partial class DetailPanelBuilder
         // Motion clarity: BFI Presenter (per game; DX add-on or Vulkan layer)
         BeginExtraGroup(L("Motion Clarity"));
         AddExtraRow(card, ExtraIds.BfiPresenter, true, vm.GetBfiPresenterInstalledAs(gn, gs) != null, BuildBfiPresenterRow);
+
+        // HDR for SDR monitors: HDR Bridge (per game; ReShade add-on, DirectX 11 and 12)
+        BeginExtraGroup(L("HDR on SDR Monitors"));
+        AddExtraRow(card, ExtraIds.HdrBridge, true, vm.GetHdrBridgeInstalledAs(gn, gs) != null, BuildHdrBridgeRow);
 
         // API upgrades: DXVK, and dgVoodoo2 for DX9 games (or where it's installed)
         BeginExtraGroup(L("API Upgrades"));

@@ -249,6 +249,14 @@ public partial class InstallFolderMigrationService
             foreach (var f in BfiPresenterService.DxGeneratedFiles) b.File(g, f);
         }
 
+        // ── HDR Bridge add-on (in the folder itself; in a reshade.ini AddonPath folder it moves with ReShade's folder) ──
+        if (!string.IsNullOrEmpty(req.HdrBridgeInstalledAs) && req.HdrBridgeInstalledAs.IndexOfAny(new[] { '\\', '/' }) < 0)
+        {
+            var g = b.Group("HDR Bridge", HasSentinelCopy(newDir, req.HdrBridgeInstalledAs));
+            b.File(g, req.HdrBridgeInstalledAs, requireBackup: false);
+            foreach (var f in HdrBridgeService.GeneratedFiles) b.File(g, f);
+        }
+
         // ── Standalone DLSS Enabler (no backup of its own) ──────────────────
         if (!string.IsNullOrEmpty(req.DeInstalledAs) && req.DeInstalledAs.IndexOfAny(new[] { '\\', '/' }) < 0)
             b.File(b.Group("DLSS Enabler"), req.DeInstalledAs, suffix: null, requireBackup: false);

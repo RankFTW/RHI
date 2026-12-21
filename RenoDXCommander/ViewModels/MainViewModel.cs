@@ -809,6 +809,7 @@ public partial class MainViewModel : ObservableObject
         var name = card.GameName;
         var store = card.Source ?? "";
         if (GetBfiPresenterInstalledAs(name, store) != null) { yield return "BFI"; yield return "BFI Presenter"; }
+        if (GetHdrBridgeInstalledAs(name, store) != null) yield return "HDR Bridge";
         if (GetRtxEncoreInstalledAs(name, store) != null) { yield return "RTX Encore"; yield return "Encore"; }
         if (GetDeInstalledAs(name, store) != null) yield return "DLSS Enabler";
         if (GetDgVoodooStandalone(name, store)) { yield return "dgVoodoo2"; yield return "dgVoodoo"; }

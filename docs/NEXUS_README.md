@@ -97,6 +97,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [size=5][b]More for Your Games[/b][/size]
 
 [list]
+[*][b]HDR Bridge[/b]: HDR games on an SDR monitor. The game turns on its HDR output and HDR Bridge tone maps it back to SDR (DirectX 11 and 12)
 [*][b]Gyro4All[/b]: aim with your controller's gyro in single-player games, installed and kept updated from the game's settings
 [*][b]Custom DLLs[/b]: put your own DLLs (Special K and others) into games under any name. RHI backs up the game's file and updates your DLL everywhere when you drop in a newer one
 [*][b]ZeroHook[/b] and [b]Ultra+ Mod Manager[/b], one click away in the top bar

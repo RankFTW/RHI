@@ -70,6 +70,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 ### More for your games
 
+- **[HDR Bridge](https://github.com/danyalziakhan/hdrbridge)**: HDR games on an SDR monitor. The game turns on its HDR output and HDR Bridge tone maps it back to SDR (DirectX 11 and 12).
 - **[Gyro4All](https://github.com/gfgerard/Gyro4All)**: aim with your controller's gyro in single-player games, installed and kept updated from the game's settings.
 - **Custom DLLs**: put your own DLLs (Special K and others) into games under any name. RHI backs up the game's file and updates your DLL everywhere when you drop in a newer one.
 - **[ZeroHook](https://github.com/GS-ZeroHook/ZeroHook)** and **Ultra+ Mod Manager**, one click away in the top bar.
@@ -184,6 +185,7 @@ RHI installs other people's work. All credit goes to their authors.
 | [MFG Unlock](https://github.com/mavismmg/MFGAdaUnlock-RenoDx) | mavismmg |
 | [20/30 FG Unlock](https://github.com/sdli1995/dlssg_for_sm86) | sdli1995 |
 | [BFI Presenter](https://github.com/artzox/BFI-Presenter) | artzox |
+| [HDR Bridge](https://github.com/danyalziakhan/hdrbridge) | Danyal Zia Khan |
 | [URTI](https://github.com/Skynizz/URTI) | Skynizz |
 | [CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) | FlibbertigibbetLollygagger |
 | [FrameWarp (XPAR)](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection) | xPoiler |

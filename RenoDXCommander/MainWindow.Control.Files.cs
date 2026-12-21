@@ -145,7 +145,7 @@ public sealed partial class MainWindow
     private static readonly string[] ControlConfigIds =
     {
         BackupComponents.ReLimiter, BackupComponents.DisplayCommander, BackupComponents.OptiScaler,
-        TuneExtraIds.BfiPresenter, TuneExtraIds.Dlssg2030, TuneExtraIds.Hsf, ControlTargets.Reflex2WarpId,
+        TuneExtraIds.BfiPresenter, TuneExtraIds.HdrBridge, TuneExtraIds.Dlssg2030, TuneExtraIds.Hsf, ControlTargets.Reflex2WarpId,
     };
 
     private string? ControlConfigPath(GameCardViewModel card, string id)
@@ -155,6 +155,7 @@ public sealed partial class MainWindow
         if (id == BackupComponents.DisplayCommander) return Path.Combine(ModInstallService.GetAddonDeployPath(dir), "DisplayCommander.ini");
         if (id == BackupComponents.OptiScaler) return Path.Combine(dir, OptiScalerService.IniFileName);
         if (id == TuneExtraIds.BfiPresenter) return BfiPresenterService.IniPathOf(dir, ViewModel.GetBfiPresenterInstalledAs(card.GameName, card.Source ?? ""));
+        if (id == TuneExtraIds.HdrBridge) return HdrBridgeService.CfgPathOf(dir, ViewModel.GetHdrBridgeInstalledAs(card.GameName, card.Source ?? ""));
         if (id == TuneExtraIds.Dlssg2030) return Path.Combine(dir, Dlssg20_30Service.IniFileName);
         if (id == ControlTargets.Reflex2WarpId) return Reflex2WarpService.IniPath(dir);
         return HsfService.IniPath(dir);
@@ -262,7 +263,11 @@ public sealed partial class MainWindow
             try
             {
                 if (path == null || !File.Exists(path)) return (null, null, null);
-                return (ControlCommands.ReadIni(File.ReadAllLines(path)), id == BackupComponents.OptiScaler ? OsIniEditor.Load(dir) : null, null);
+                var read = ControlCommands.ReadIni(File.ReadAllLines(path));
+                // hdrbridge.cfg has no sections: its lines are listed as "cfg.<Name>" so --set cfg.Enabled=0 works
+                if (id == TuneExtraIds.HdrBridge)
+                    read = read.Select(e => e.Section.Length == 0 ? e with { Section = HdrBridgeCfgSection } : e).ToList();
+                return (read, id == BackupComponents.OptiScaler ? OsIniEditor.Load(dir) : null, null);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -272,6 +277,9 @@ public sealed partial class MainWindow
         });
     }
 
+    /// <summary>The pseudo-section that stands for hdrbridge.cfg's section-less lines in component-config.</summary>
+    private const string HdrBridgeCfgSection = "cfg";
+
     private static string? WriteControlConfig(string gameDir, string id, string path, List<(string Section, string Key, string Value)> values)
     {
         if (id == BackupComponents.OptiScaler) return OsIniEditor.WriteValues(gameDir, values); // backs the file up first
@@ -279,7 +287,13 @@ public sealed partial class MainWindow
         {
             foreach (var (section, key, value) in values)
             {
-                Dlssg20_30Service.WriteIniValue(path, section, key, value);
+                if (id == TuneExtraIds.HdrBridge)
+                {
+                    if (!section.Equals(HdrBridgeCfgSection, StringComparison.OrdinalIgnoreCase))
+                        return $"HDR Bridge's file has no sections: use {HdrBridgeCfgSection}.<Name>, for example {HdrBridgeCfgSection}.Enabled=0.";
+                    HdrBridgeService.SetCfg(path, key, value);
+                }
+                else Dlssg20_30Service.WriteIniValue(path, section, key, value);
                 CrashReporter.Log($"[MainWindow.Control.WriteControlConfig] [{section}] {key}={value} in '{path}'");
             }
             return null;

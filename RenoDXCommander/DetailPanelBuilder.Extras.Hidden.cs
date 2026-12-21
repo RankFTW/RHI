@@ -24,6 +24,7 @@ internal static class ExtraIds
     public const string MfgUnlock = TuneExtraIds.MfgUnlock;
     public const string Dlssg2030 = TuneExtraIds.Dlssg2030;
     public const string BfiPresenter = TuneExtraIds.BfiPresenter;
+    public const string HdrBridge = TuneExtraIds.HdrBridge;
     public const string Dxvk = TuneExtraIds.Dxvk;
     public const string DgVoodoo = TuneExtraIds.DgVoodoo;
     public const string CustomDlls = "CustomDlls";

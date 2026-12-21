@@ -125,7 +125,7 @@ public static class Program
                                                 (global+select = the global ones plus the selected ones)
           component-config <component> <game> [--filter <text>] [--set Section.Key=Value]... [--dll-name <dll>] [--force]
                                                 Read or change the settings file of relimiter, display-commander, optiscaler,
-                                                bfi-presenter, 20-30-fg-unlock, hsf or reflex2warp (--dll-name: display-commander only)
+                                                bfi-presenter, hdr-bridge, 20-30-fg-unlock, hsf or reflex2warp (--dll-name: display-commander only)
           app-update [check|install|stable] [--force]
                                                 Update RHI itself, or go from a beta back to the stable version
           cache clear staging|nvidia-shaders [--force]

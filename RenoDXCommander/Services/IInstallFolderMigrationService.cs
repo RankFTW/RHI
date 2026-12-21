@@ -40,6 +40,8 @@ public sealed class FolderMigrationRequest
     public string? Dlssg2030InstalledAs { get; init; }
     /// <summary>BFI Presenter record (relative path); only a DX add-on in the folder itself is moved.</summary>
     public string? BfiPresenterInstalledAs { get; init; }
+    /// <summary>HDR Bridge record (relative path); only an add-on in the folder itself is moved.</summary>
+    public string? HdrBridgeInstalledAs { get; init; }
     public string? DeInstalledAs { get; init; }
     public bool DgVoodooStandalone { get; init; }
 }

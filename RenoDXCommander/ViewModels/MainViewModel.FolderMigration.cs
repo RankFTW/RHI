@@ -218,6 +218,7 @@ public partial class MainViewModel
             Rtx40MfgInstalledAs = GetRtx40MfgInstalledAs(gameName, store),
             Dlssg2030InstalledAs = GetDlssg2030InstalledAs(gameName, store),
             BfiPresenterInstalledAs = GetBfiPresenterInstalledAs(gameName, store),
+            HdrBridgeInstalledAs = GetHdrBridgeInstalledAs(gameName, store),
             DeInstalledAs = GetDeInstalledAs(gameName, store),
             DgVoodooStandalone = GetDgVoodooStandalone(gameName, store),
         };

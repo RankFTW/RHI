@@ -152,6 +152,7 @@ public partial class MainViewModel
             var nrCostScalerTask = Task.Run(() => StageCostScalerAsync("RunBackgroundScanAndMergeAsync")); // true = an update was staged (never throws)
             var rtx40MfgTask = Task.Run(() => StageRtx40MfgAsync("RunBackgroundScanAndMergeAsync"));
             var bfiTask = Task.Run(() => UpdateBfiPresenterAsync("RunBackgroundScanAndMergeAsync"));
+            _ = Task.Run(() => UpdateHdrBridgeAsync("RunBackgroundScanAndMergeAsync"));
             var dlssg2030Task = Task.Run(() => StageDlssg2030Async("RunBackgroundScanAndMergeAsync"));
             _ = Task.Run(() => UpdateAsiLoadersAsync("RunBackgroundScanAndMergeAsync"));
             var feederShadersTask = Task.Run(() => MigrateFeederShadersAsync("RunBackgroundScanAndMergeAsync")); // awaited before the shader sync

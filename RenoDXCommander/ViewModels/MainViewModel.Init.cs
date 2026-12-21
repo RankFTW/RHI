@@ -797,7 +797,7 @@ public partial class MainViewModel
             if (!forceRescan) _ = Task.Run(async () =>
             {
                 var costScaler = StageCostScalerAsync("MainViewModel.InitializeAsync");
-                await Task.WhenAll(costScaler, StageRtx40MfgAsync("MainViewModel.InitializeAsync"), UpdateBfiPresenterAsync("MainViewModel.InitializeAsync"),
+                await Task.WhenAll(costScaler, StageRtx40MfgAsync("MainViewModel.InitializeAsync"), UpdateBfiPresenterAsync("MainViewModel.InitializeAsync"), UpdateHdrBridgeAsync("MainViewModel.InitializeAsync"),
                     StageDlssg2030Async("MainViewModel.InitializeAsync"), UpdateAsiLoadersAsync("MainViewModel.InitializeAsync"));
                 // The DLSS auto-update reads the manifest
                 try { await dlssManifestTask; }

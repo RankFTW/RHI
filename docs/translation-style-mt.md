@@ -110,5 +110,6 @@ For whoever translates `RenoDXCommander/Languages/mt.json`. The general rules ar
 | Update All (RHI's button) | Update All (English, also in sentences) |
 | Undo / Undone | Irrevoka / Irrevokat |
 | Uninstall (verb, participle) | Iddisinstalla / iddisinstallat |
+| tone mapping / HDR Bridge | tone mapping (English kept) / HDR Bridge (name kept) |
 
 Add a row here when you settle on a word that will come up again.

@@ -361,3 +361,8 @@ Any future per-game toggle fields must also be preserved here.
 - `_manifest` is null in the cache phase: use `cachedManifest`.
 - `BuildCards`' late results (PCGW links) must go to `ShownCardFor(card, _allCards)`: after a launch's scan the built cards are thrown away.
 - Never clean up `.original` files by "not a name I know": Streamline, XeSS/FFX, ASI Loader, Extras and Luma all use the suffix. The old `CleanOrphanedOptiScalerSentinels` did that on every Refresh and deleted live backups.
+
+## HDR Bridge (Dec 2026, issue #247)
+- `Services/HdrBridgeService.cs`, row `DetailPanelBuilder.Extras.HdrBridge.cs`, ⚙ `.HdrBridgeSettings.cs`, record `HdrBridgeInstalledAs` (`GameName|Store` → path relative to the install folder). Release = highest `hdrbridge-v*` tag in rhi-repo's release list (not "latest"; built by rhi-repo's `hdrbridge.yml`). The DLL's version resource is wrong (0.4 says 0.3): version = tag, installs compared by file contents.
+- **Needs `hdrbridge.addon64` in reshade.ini `[ADDON] LoadFromDllMain`** (`ReShadeEarlyLoad`). Anything that replaces a game's reshade.ini must call `HdrBridgeService.KeepEarlyLoad(gameDir)` afterwards (done in `MergeRsIni`, `CopyRsIni`, `ReShadeIniLibrary` deploy); it re-adds the entry when the add-on is in the game's add-on folder.
+- Settings: `hdrbridge.cfg` next to the add-on (no sections, `Name=value`; `Preset=` must match a preset name exactly, no spaces), `[HDRBRIDGE]` in reshade.ini (`BorderlessFullscreen`). `component-config hdr-bridge` uses the pseudo-section `cfg.<Name>`.

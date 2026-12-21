@@ -31,7 +31,7 @@ Also available in [Français](guide/fr.md) (translated by Ilithy).
 - [DLSS / Streamline](#dlss--streamline) · [Neural Rendering (DLSS 5)](#neural-rendering-dlss-5) · [Driver Settings](#driver-settings) · [Driver updates](#nvidia-driver-updates) · [Multi Frame Generation](#multi-frame-generation-rtx-50-series)
 
 **[Part 7: Extras](#part-7-extras)**
-- [What's in Extras](#whats-in-extras) · [OptiScaler](#optiscaler) · [Frame generation tools](#frame-generation-tools) · [BFI Presenter](#bfi-presenter) · [DXVK and dgVoodoo2](#dxvk-and-dgvoodoo2) · [Custom DLLs](#custom-dlls) · [Gyro4All](#gyro4all-controller-gyro-aiming)
+- [What's in Extras](#whats-in-extras) · [OptiScaler](#optiscaler) · [Frame generation tools](#frame-generation-tools) · [BFI Presenter](#bfi-presenter) · [HDR Bridge](#hdr-bridge) · [DXVK and dgVoodoo2](#dxvk-and-dgvoodoo2) · [Custom DLLs](#custom-dlls) · [Gyro4All](#gyro4all-controller-gyro-aiming)
 
 **[Part 8: Experimental](#part-8-experimental)**
 - [URTI](#urti-ray-traced-reflections) · [FrameWarp](#framewarp-reprojection) · [Reflex2Warp](#reflex2warp-nvidia-reflex-2-frame-warp) · [CRCGI](#crcgi-global-illumination)
@@ -211,7 +211,7 @@ In Classic+ the page has seven sections:
 | **Driver Settings** | Per-game NVIDIA driver settings | [Part 6](#driver-settings) |
 | **Experimental** | New features still being tested | [Part 8](#part-8-experimental) |
 | **Management** | Remove and report tools | [Part 11](#management) |
-| **Extras** | ASI Loader, OptiScaler, frame generation tools, BFI Presenter, DXVK and dgVoodoo2 | [Part 7](#part-7-extras) |
+| **Extras** | ASI Loader, OptiScaler, frame generation tools, BFI Presenter, HDR Bridge, DXVK and dgVoodoo2 | [Part 7](#part-7-extras) |
 
 - Click a heading to collapse or expand its section.
 - Drag the **≡** handle to reorder sections.
@@ -1111,6 +1111,7 @@ For RTX 20, 30 and 40 Series cards, see the [frame generation tools](#frame-gene
 | **Frame Gen for Any Game** | **HSF**, **RTX Encore** |
 | **Games With DLSS Frame Gen** | **DLSS Enabler**, **Universal MFG Unlocker**, **MFG Unlock**, **20/30 FG Unlock** |
 | **Motion Clarity** | **BFI Presenter** |
+| **HDR on SDR Monitors** | **HDR Bridge** |
 | **API Upgrades** | **DXVK**, **dgVoodoo2** |
 | | **Custom DLLs**: your own DLLs. See [Custom DLLs](#custom-dlls) |
 
@@ -1309,6 +1310,20 @@ Multi frame generation (2x to 6x) on any DirectX 12 graphics card (NVIDIA GTX an
 3. Set **Strobe** and the other options in the ⚙.
 
 **GPU priority**: giving the presenter realtime GPU priority stops flicker in GPU-heavy moments. Click **Allow for my account** (one administrator prompt, then sign out of Windows and back in), then set **Presenter GPU priority**.
+
+## HDR Bridge
+
+[HDR Bridge](https://github.com/danyalziakhan/hdrbridge) by Danyal Zia Khan is for **SDR monitors**. It tells the game an HDR display is connected, so the game turns on its HDR output, then tone maps the picture back to SDR with its own adjustable curve. It installs per game, from **Extras → HDR on SDR Monitors**. It isn't meant for monitors that show HDR themselves.
+
+- **Needs**: a 64-bit DirectX 11 or 12 game with ReShade (not the **No Addons** channel). Not for Vulkan, OpenGL or DXVK games.
+
+1. Click **Install**. RHI puts the add-on next to ReShade and adds it to `LoadFromDllMain` in the game's `ReShade.ini`, which HDR Bridge needs.
+2. Start the game, use fullscreen, and turn on HDR in the game's display settings.
+3. Pick a look in the **⚙** (**Preset**), or in the **HDR Bridge** tab of the ReShade overlay, which has every setting.
+
+**HDR Bridge ⚙**: **Tone mapping** (on or off), **Preset** (Standard, Vivid, Contrast, Cinematic, Bright, Soft, Reference) and **Borderless fullscreen**. Settings are saved in `hdrbridge.cfg` next to the add-on. In games that use an HDR10 swap chain the ReShade overlay looks washed out: in ReShade's Settings tab set **Overlay color space** to **SDR**.
+
+RHI builds HDR Bridge from its source code and keeps it updated. **✕** removes the add-on, its `hdrbridge.cfg` and its `ReShade.ini` entry.
 
 ## DXVK and dgVoodoo2
 
@@ -1751,7 +1766,7 @@ Good to know:
 ## Automatic and background checks
 
 - With **Background checks** on, RHI checks a few minutes after startup and then every hour with a GitHub token (every 4 hours without one).
-- Shader packs, addons, and the Extras and Experimental tools (HSF, GITC Uplift, the MFG unlockers, RTX Encore, BFI Presenter, URTI, CRCGI, FrameWarp, Reflex2Warp) aren't part of Update All. RHI downloads their new versions at startup and at each check, and puts them into your games when **Automatic updates → Components** is on. With it off, RHI doesn't change files in your games on its own.
+- Shader packs, addons, and the Extras and Experimental tools (HSF, GITC Uplift, the MFG unlockers, RTX Encore, BFI Presenter, HDR Bridge, URTI, CRCGI, FrameWarp, Reflex2Warp) aren't part of Update All. RHI downloads their new versions at startup and at each check, and puts them into your games when **Automatic updates → Components** is on. With it off, RHI doesn't change files in your games on its own.
 - With **Automatic updates → Components** on, component updates are installed without asking. Games that are running are updated after they close.
 - Every component update is listed in the **Updates** window (status bar, or Help → Update log).
 
@@ -2019,6 +2034,7 @@ RHI downloads these from their official sources. All credit goes to their author
 | [MFG Unlock](https://github.com/mavismmg/MFGAdaUnlock-RenoDx) | mavismmg | See repository |
 | [20/30 FG Unlock](https://github.com/sdli1995/dlssg_for_sm86) | sdli1995 | Closed source |
 | [BFI Presenter](https://github.com/artzox/BFI-Presenter) | artzox | See repository |
+| [HDR Bridge](https://github.com/danyalziakhan/hdrbridge) | Danyal Zia Khan | MIT |
 | [URTI](https://github.com/Skynizz/URTI) | Skynizz | See repository |
 | [CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) | FlibbertigibbetLollygagger | See repository |
 | [FrameWarp (XPAR)](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection) | xPoiler | See repository |

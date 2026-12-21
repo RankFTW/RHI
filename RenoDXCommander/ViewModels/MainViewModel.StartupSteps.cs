@@ -107,6 +107,12 @@ public partial class MainViewModel
         catch (Exception ex) { _crashReporter.Log($"[{caller}] BFI Presenter update failed — {ex.Message}"); }
     }
 
+    private async Task UpdateHdrBridgeAsync(string caller)
+    {
+        try { await UpdateHdrBridgeInstallsAsync(); }
+        catch (Exception ex) { _crashReporter.Log($"[{caller}] HDR Bridge update failed — {ex.Message}"); }
+    }
+
     private async Task StageDlssg2030Async(string caller)
     {
         try

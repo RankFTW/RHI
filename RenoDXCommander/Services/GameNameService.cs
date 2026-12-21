@@ -190,6 +190,7 @@ public partial class GameNameService : IGameNameService
     private Dictionary<string, string> _rtx40MfgInstalledAs = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _dlssg2030InstalledAs = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _bfiPresenterInstalledAs = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> _hdrBridgeInstalledAs = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Per-game RTX Encore installed DLL name. Key = "GameName|Store", Value = dll filename. Absent = not installed.</summary>
     private Dictionary<string, string> _rtxEncoreInstalledAs = new(StringComparer.OrdinalIgnoreCase);
@@ -347,6 +348,7 @@ public partial class GameNameService : IGameNameService
     /// <summary>Per-game BFI Presenter install: the file RHI placed, relative to the install folder (the add-on, or
     /// BFIPresenter.ini next to the exe for the Vulkan layer). Key = "GameName|Store".</summary>
     public Dictionary<string, string> BfiPresenterInstalledAs => _bfiPresenterInstalledAs;
+    public Dictionary<string, string> HdrBridgeInstalledAs => _hdrBridgeInstalledAs;
 
     /// <summary>Per-game RTX Encore installed DLL name. Composite-keyed "GameName|Store".</summary>
     public Dictionary<string, string> RtxEncoreInstalledAs => _rtxEncoreInstalledAs;
@@ -850,6 +852,9 @@ public partial class GameNameService : IGameNameService
         _bfiPresenterInstalledAs = new Dictionary<string, string>(
             Load<Dictionary<string, string>>("BfiPresenterInstalledAs", new()),
             StringComparer.OrdinalIgnoreCase);
+        _hdrBridgeInstalledAs = new Dictionary<string, string>(
+            Load<Dictionary<string, string>>("HdrBridgeInstalledAs", new()),
+            StringComparer.OrdinalIgnoreCase);
 
         var rtxEncoreInstalledAsDict = Load<Dictionary<string, string>>("RtxEncoreInstalledAs", new(StringComparer.OrdinalIgnoreCase));
         _rtxEncoreInstalledAs = new(StringComparer.OrdinalIgnoreCase);
@@ -1084,6 +1089,8 @@ public partial class GameNameService : IGameNameService
                 s.Remove("Dlssg2030GpuGen"); // removed setting: 20/30 FG Unlock now picks the GPU path itself
                 if (_bfiPresenterInstalledAs.Count > 0) s["BfiPresenterInstalledAs"] = JsonSerializer.Serialize(_bfiPresenterInstalledAs);
                 else s.Remove("BfiPresenterInstalledAs");
+                if (_hdrBridgeInstalledAs.Count > 0) s["HdrBridgeInstalledAs"] = JsonSerializer.Serialize(_hdrBridgeInstalledAs);
+                else s.Remove("HdrBridgeInstalledAs");
                 if (_rtxEncoreInstalledAs.Count > 0) s["RtxEncoreInstalledAs"] = JsonSerializer.Serialize(_rtxEncoreInstalledAs);
                 else s.Remove("RtxEncoreInstalledAs");
                 if (_rtxEncoreNrDllDeployed.Count > 0) s["RtxEncoreNrDllDeployed"] = JsonSerializer.Serialize(_rtxEncoreNrDllDeployed.ToList());
@@ -1238,6 +1245,7 @@ public partial class GameNameService : IGameNameService
         rename.MoveKeys(_rtx40MfgInstalledAs);
         rename.MoveKeys(_dlssg2030InstalledAs);
         rename.MoveKeys(_bfiPresenterInstalledAs);
+        rename.MoveKeys(_hdrBridgeInstalledAs);
         rename.MoveKeys(_rtxEncoreInstalledAs);
         rename.MoveKeys(_rtxEncoreNrDllDeployed);
 

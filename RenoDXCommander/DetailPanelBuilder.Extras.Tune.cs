@@ -29,12 +29,13 @@ internal static class TuneExtraIds
     public const string MfgUnlock    = "MfgUnlock";
     public const string Dlssg2030    = "Dlssg2030";
     public const string BfiPresenter = "BfiPresenter";
+    public const string HdrBridge    = "HdrBridge";
     public const string Dxvk         = "DXVK";
     public const string DgVoodoo     = "dgVoodoo2";
 
     public static readonly IReadOnlyList<string> All = new[]
     {
-        AsiLoader, Hsf, RtxEncore, DlssEnabler, UniversalMfg, MfgUnlock, Dlssg2030, BfiPresenter, Dxvk, DgVoodoo,
+        AsiLoader, Hsf, RtxEncore, DlssEnabler, UniversalMfg, MfgUnlock, Dlssg2030, BfiPresenter, HdrBridge, Dxvk, DgVoodoo,
     };
 }
 
@@ -55,6 +56,7 @@ public partial class DetailPanelBuilder
         TuneExtraIds.MfgUnlock    => "MFG Unlock",
         TuneExtraIds.Dlssg2030    => "20/30 FG Unlock",
         TuneExtraIds.BfiPresenter => "BFI Presenter",
+        TuneExtraIds.HdrBridge    => "HDR Bridge",
         TuneExtraIds.Dxvk         => "DXVK",
         TuneExtraIds.DgVoodoo     => "dgVoodoo2",
         _                         => id,
@@ -121,6 +123,9 @@ public partial class DetailPanelBuilder
                 var (route, blocked) = BfiRouteFor(card);
                 return route == null ? blocked ?? L("BFI Presenter isn't available in this game.") : null;
             }
+            case TuneExtraIds.HdrBridge:
+                return HdrBridgeService.IsInstalledIn(installPath, _window.ViewModel.GetHdrBridgeInstalledAs(card.GameName, card.Source ?? ""))
+                    ? null : HdrBridgeBlocked(card);
             case TuneExtraIds.Dxvk:
                 if (!card.IsDxvkToggleVisible) return L("DXVK isn't offered for this game (DirectX 8 to 11 games only).");
                 if (!card.IsDxvkToggleEnabled) return card.DxvkToggleTooltip ?? L("DXVK can't be installed in this game.");
@@ -172,6 +177,8 @@ public partial class DetailPanelBuilder
                 return App.Services.GetRequiredService<Dlssg20_30Service>().IsInstalledIn(installPath, vm.GetDlssg2030InstalledAs(gn, gs));
             case TuneExtraIds.BfiPresenter:
                 return BfiPresenterService.IsInstalledIn(installPath, vm.GetBfiPresenterInstalledAs(gn, gs));
+            case TuneExtraIds.HdrBridge:
+                return HdrBridgeService.IsInstalledIn(installPath, vm.GetHdrBridgeInstalledAs(gn, gs));
             case TuneExtraIds.Dxvk:
                 return card.IsDxvkInstalled;
             case TuneExtraIds.DgVoodoo:
@@ -428,6 +435,8 @@ public partial class DetailPanelBuilder
                 var error = await InstallBfiPresenterAsync(card, route.Value, choice);
                 return error;
             }
+            case TuneExtraIds.HdrBridge:
+                return await InstallHdrBridgeCoreAsync(card, null);
             case TuneExtraIds.Dxvk:
                 return await InstallDxvkForTuneAsync(card, option, xamlRoot);
             case TuneExtraIds.DgVoodoo:
@@ -515,6 +524,12 @@ public partial class DetailPanelBuilder
                 {
                     var installedAs = vm.GetBfiPresenterInstalledAs(gn, gs);
                     if (!string.IsNullOrEmpty(installedAs)) result = UninstallBfiCore(card, installedAs);
+                    break;
+                }
+                case TuneExtraIds.HdrBridge:
+                {
+                    var installedAs = vm.GetHdrBridgeInstalledAs(gn, gs);
+                    if (!string.IsNullOrEmpty(installedAs)) result = UninstallHdrBridgeCore(card, installedAs);
                     break;
                 }
                 case TuneExtraIds.Dxvk:

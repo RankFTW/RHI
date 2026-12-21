@@ -15,6 +15,7 @@ public partial class AuxInstallService
         var keepModes = KeepDisplayModeValues(gameDir, DisplayModeItemKeys.ReShadeIniItems);
         try { MergeRsIniCore(gameDir, screenshotSavePath, overlayHotkey, screenshotHotkey, gameName, peakNits); }
         finally { keepModes?.Invoke(); }
+        HdrBridgeService.KeepEarlyLoad(gameDir);
         ApplyShippedAddonsSettingToGame(gameDir);
         ApplyOverlaySideToGame(gameDir);
         ApplyStartupBannerToGame(gameDir);
@@ -275,6 +276,7 @@ public partial class AuxInstallService
         if (!File.Exists(RsIniPath))
             throw new FileNotFoundException("reshade.ini not found in inis folder.", RsIniPath);
         File.Copy(RsIniPath, Path.Combine(gameDir, "ReShade.ini"), overwrite: true);
+        HdrBridgeService.KeepEarlyLoad(gameDir);
         ApplyShippedAddonsSettingToGame(gameDir);
         ApplyOverlaySideToGame(gameDir);
         ApplyStartupBannerToGame(gameDir);
