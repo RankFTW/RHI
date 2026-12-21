@@ -37,7 +37,7 @@ Aussi disponible en [Anglais](/docs/DETAILED_GUIDE.md)
 - [URTI](#urti-réflexions-tracées-par-rayons) · [FrameWarp](#framewarp-reprojection) · [Reflex2Warp](#reflex2warp-nvidia-reflex-2-frame-warp) · [CRCGI](#crcgi-illumination-globale)
 
 **[Partie 9 : Jouer à vos jeux](#partie-9--jouer-à-vos-jeux)**
-- [Lancement](#lancer-les-jeux) · [Mode sans échec](#mode-sans-échec-sans-mods) · [Commutation HDR et résolution](#commutation-automatique-hdr) · [Disposition d’affichage au lancement](#disposition-daffichage-au-lancement) · [Modes d’affichage](#modes-daffichage-moniteur--tv) · [Superposition de RHI](#superposition-de-rhi) · [Suspension et reprise (Quick Switch)](#suspension-et-reprise-quick-switch) · [Captures d’écran](#captures-décran) · [Succès](#succès) · [Barre système et jump list](#barre-système-et-jump-list)
+- [Lancement](#lancer-les-jeux) · [Mode sans échec](#mode-sans-échec-sans-mods) · [Commutation HDR et résolution](#commutation-automatique-hdr) · [Disposition d’affichage au lancement](#disposition-daffichage-au-lancement) · [Modes d’affichage](#modes-daffichage-moniteur--tv) · [Superposition de RHI](#superposition-de-rhi) · [Suspension et reprise (Permutation Rapide)](#suspension-et-reprise-permutation-rapide) · [Captures d’écran](#captures-décran) · [Succès](#succès) · [Barre système et jump list](#barre-système-et-jump-list)
 
 **[Partie 10 : La page Paramètres](#partie-10--la-page-paramètres)**
 
@@ -1544,7 +1544,7 @@ La superposition de RHI est une page RHI plein écran que vous ouvrez par-dessus
 
 ### L’activer
 
-Il est désactivé par défaut. Ouvrez Paramètres → **Superposition, Quick Switch & Succès** → **Superposition de RHI** et réglez **Superposition de RHI** sur **Activé**. La même carte modifie le raccourci clavier et le raccourci manette.
+Il est désactivé par défaut. Ouvrez Paramètres → **Superposition, Permutation Rapide & Succès** → **Superposition de RHI** et réglez **Superposition de RHI** sur **Activé**. La même carte modifie le raccourci clavier et le raccourci manette.
 
 ### Ouvrir et fermer
 
@@ -1558,7 +1558,7 @@ Il est désactivé par défaut. Ouvrez Paramètres → **Superposition, Quick Sw
 
 | Section | Ce qu’elle affiche |
 |---|---|
-| **Quick switch et parties récentes** | Lorsque Quick Switch est activé, suspendez le jeu en cours juste à côté de **Revenir au jeu**, passez directement à un jeu suspendu en un clic depuis **Quick switch**, ou lancez l’un de vos 5 **Parties récentes** derrière un écran de chargement plein écran avec l’illustration du jeu, pour ne jamais retomber sur le bureau. |
+| **Permutation rapide et parties récentes** | Lorsque Permutation Rapide est activé, suspendez le jeu en cours juste à côté de **Revenir au jeu**, passez directement à un jeu suspendu en un clic depuis **Permutation rapide**, ou lancez l’un de vos 5 **Parties récentes** derrière un écran de chargement plein écran avec l’illustration du jeu, pour ne jamais retomber sur le bureau. |
 | **Session et temps de jeu** | Depuis combien de temps vous jouez, votre temps de jeu total, si Windows HDR est activé pour le moniteur du jeu (avec sa luminosité maximale) et, sur consoles portables et ordinateurs portables, la batterie. Le temps de jeu total est celui de Steam pour les jeux Steam ; pour les autres jeux, RHI compte le temps pendant lequel le jeu est au premier plan. |
 | **Succès** | Vos succès Steam ou Xbox pour le jeu, avec recherche, dates de déblocage et rareté. Les succès verrouillés sont triés des plus obtenus aux moins obtenus. |
 | **Captures d’écran** | Les captures d’écran du jeu, les plus récentes en premier. Cliquez sur l’une d’elles pour l’afficher en grand avec **Précédent** / **Suivant**, **Copier**, **Supprimer** (vers la Corbeille), **Ouvrir** et **Afficher dans le dossier**. Les nouvelles captures apparaissent pendant que la page est ouverte. |
@@ -1573,25 +1573,25 @@ Sur les écrans larges, il y a trois colonnes (infos du jeu, captures d’écran
 
 Les **Notes du jeu** peuvent aussi être modifiées dans RHI : clic droit sur un jeu → **Notes du jeu…**.
 
-## Suspension et reprise (Quick Switch)
+## Suspension et reprise (Permutation Rapide)
 
 Suspendez un jeu solo en cours d’exécution à 0 % de CPU et de GPU, libérez sa mémoire, et reprenez directement quand vous êtes prêt, jusqu’à **2 jeux suspendus et 1 actif** (3 jeux au total).
 
-> **Idéalement avec la superposition de RHI.** Activez la [superposition de RHI](#superposition-de-rhi) pour la meilleure expérience de reprise rapide : suspendez votre jeu en cours juste à côté de **Revenir au jeu**, passez directement à n’importe quel jeu suspendu en un clic depuis **Quick switch**, ou lancez l’un de vos 5 **Parties récentes** derrière un écran de chargement plein écran avec l’illustration du jeu, pour ne jamais retomber sur le bureau.
+> **Idéalement avec la superposition de RHI.** Activez la [superposition de RHI](#superposition-de-rhi) pour la meilleure expérience de reprise rapide : suspendez votre jeu en cours juste à côté de **Revenir au jeu**, passez directement à n’importe quel jeu suspendu en un clic depuis **Permutation rapide**, ou lancez l’un de vos 5 **Parties récentes** derrière un écran de chargement plein écran avec l’illustration du jeu, pour ne jamais retomber sur le bureau.
 
 ### L’activer
 
-**Quick Switch** est désactivé par défaut.
+**Permutation Rapide** est désactivé par défaut.
 
-- **Globalement** : ouvrez Paramètres → **Superposition, Quick Switch & Succès** → **Quick Switch** et activez **Quick Switch**.
+- **Globalement** : ouvrez Paramètres → **Superposition, Permutation Rapide & Succès** → **Permutation Rapide** et activez **Permutation Rapide**.
 - **Par jeu** : activez ou désactivez des jeux individuellement sous le **ReShade ⚙** de chaque jeu → **Shaders et extensions**.
 
-Lorsque Quick Switch est activé pour un jeu, RHI installe son extension ReShade Quick Switch intégrée (`RHI.QuickSwitch.addon64` / `.addon32`, y compris dans `C:\ProgramData\ReShade\` pour les jeux Vulkan). Cela permet aux jeux DirectX 12 de libérer leur VRAM en suspension et de la restaurer à la reprise, aux jeux DirectX 10/11 de libérer de la mémoire GPU, et aux jeux DirectX 9, OpenGL et Vulkan de se mettre en pause proprement.
+Lorsque Permutation Rapide est activé pour un jeu, RHI installe son extension ReShade Permutation Rapide intégrée (`RHI.QuickSwitch.addon64` / `.addon32`, y compris dans `C:\ProgramData\ReShade\` pour les jeux Vulkan). Cela permet aux jeux DirectX 12 de libérer leur VRAM en suspension et de la restaurer à la reprise, aux jeux DirectX 10/11 de libérer de la mémoire GPU, et aux jeux DirectX 9, OpenGL et Vulkan de se mettre en pause proprement.
 
 ### Façons de suspendre et de basculer
 
-- **Superposition de RHI** : cliquez sur **Suspendre le jeu** à côté de **Revenir au jeu**, ou choisissez un jeu suspendu dans la carte **Quick switch**.
-- **Raccourci Quick Switch global** : appuyez sur `Ctrl` + votre raccourci de superposition (par défaut `Ctrl + Alt + \``, configurable dans Paramètres → **Superposition, Quick Switch & Succès** → **Quick Switch**) dans un jeu pour faire défiler directement vos jeux suspendus derrière une transition plein écran fluide avec l’illustration du jeu.
+- **Superposition de RHI** : cliquez sur **Suspendre le jeu** à côté de **Revenir au jeu**, ou choisissez un jeu suspendu dans la carte **Permutation rapide**.
+- **Raccourci Permutation Rapide global** : appuyez sur `Ctrl` + votre raccourci de superposition (par défaut `Ctrl + Alt + \``, configurable dans Paramètres → **Superposition, Permutation Rapide & Succès** → **Permutation Rapide**) dans un jeu pour faire défiler directement vos jeux suspendus derrière une transition plein écran fluide avec l’illustration du jeu.
 - **Depuis RHI** : utilisez le menu du bouton **Lancer** ou le menu clic droit (**Suspendre** / **Reprendre**). Lancer un nouveau jeu alors qu’un autre tourne propose aussi de suspendre le jeu en cours.
 - **RHI.Cli et MCP** : `game suspend` / `game resume` et `rhi_suspend_game` / `rhi_resume_game`.
 
@@ -1601,7 +1601,7 @@ Lorsque Quick Switch est activé pour un jeu, RHI installe son extension ReShade
 - **Paramètres d’affichage** : suspendre vers le bureau restaure votre disposition d’affichage, le HDR et la résolution ; la reprise les réapplique.
 - **Statut Spotlight** : les jeux suspendus affichent un badge ambre **Suspendu** sur leurs couvertures Spotlight avec leur utilisation VRAM en pause.
 - **Sûr entre les redémarrages** : les jeux suspendus restent en pause sans risque si vous redémarrez ou mettez à jour RHI, et se rattachent automatiquement à la réouverture de RHI.
-- **Uniquement en solo** : n’utilisez pas Quick Switch avec des jeux en ligne ou à anti-cheat.
+- **Uniquement en solo** : n’utilisez pas Permutation Rapide avec des jeux en ligne ou à anti-cheat.
 
 ## Captures d’écran
 
@@ -1643,7 +1643,7 @@ Relancer RHI alors qu’il est déjà en cours d’exécution ramène la fenêtr
 
 # Partie 10 : La page Paramètres
 
-La page Paramètres est une page unique à défilement comportant dix sections : Général, Comptes & Données, ReShade, RenoDX & Luma, Affichage, Lancement & préréglages, Paramètres DLSS / Streamline, Paramètres du pilote, Composants, Superposition, Quick Switch & Succès, et Outils & Maintenance.
+La page Paramètres est une page unique à défilement comportant dix sections : Général, Comptes & Données, ReShade, RenoDX & Luma, Affichage, Lancement & préréglages, Paramètres DLSS / Streamline, Paramètres du pilote, Composants, Superposition, Permutation Rapide & Succès, et Outils & Maintenance.
 
 - **Rechercher un paramètre** (en haut à gauche) cherche dans chaque libellé, bouton et infobulle au fur et à mesure de la saisie, par exemple `raccourci`, `HDR` ou `ReBAR`. Cliquez sur un résultat pour y accéder.
 - Cliquez sur un nom de section à gauche pour y accéder. Les Paramètres se rouvrent sur la section que vous avez utilisée en dernier.
@@ -1768,7 +1768,7 @@ Défauts pour chaque composant. Le ⚙ de chaque jeu prime sur ceux-ci.
 ## Superposition, Quick Switch & Succès
 
 - **Superposition de RHI** : **Superposition de RHI** (désactivé par défaut), **Manette (maintenir View + Menu)**, **Raccourci** (cliquez sur le champ et appuyez sur une touche avec Ctrl ou Alt ; Retour arrière remet Alt + `) et **Mettre le jeu en pause pendant l’ouverture**. La ligne sous la carte indique lorsqu’un autre programme utilise déjà la touche. Voir [Superposition de RHI](#superposition-de-rhi).
-- **Quick Switch** : **Quick Switch** (désactivé par défaut, jusqu’à 2 jeux suspendus / 3 jeux au total ; activation/désactivation par jeu sous le ReShade ⚙ de chaque jeu) et **Raccourci Quick Switch** (par défaut `Ctrl + Alt + \``). Voir [Suspension et reprise (Quick Switch)](#suspension-et-reprise-quick-switch).
+- **Permutation Rapide** : **Permutation Rapide** (désactivé par défaut, jusqu’à 2 jeux suspendus / 3 jeux au total ; activation/désactivation par jeu sous le ReShade ⚙ de chaque jeu) et **Raccourci Permutation Rapide** (par défaut `Ctrl + Alt + \``). Voir [Suspension et reprise (Permutation Rapide)](#suspension-et-reprise-permutation-rapide).
 - **Succès** : **Steam** et **Xbox**, tous deux désactivés par défaut, et une **clé d’API OpenXBL** optionnelle sous le commutateur Xbox pour les jeux Xbox plus récents. Voir [Succès](#succès).
 
 ## Outils & Maintenance
