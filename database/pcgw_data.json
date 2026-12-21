@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56362,
-  "generated": "2026-12-21T00:50:37Z",
+  "generated": "2026-12-21T06:44:03Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -4817,10 +4817,10 @@
       "steam_appid": 1146500
     },
     "Adventure Time: Explore the Dungeon Because I Don't Know!": {
-      "steam_appid": 243560,
       "dx9": true,
-      "config_path": "%APPDATA%\\Wayforward Technologies\\AdventureTime",
-      "engine": "WF Engine"
+      "steam_appid": 243560,
+      "engine": "WF Engine",
+      "config_path": "%APPDATA%\\Wayforward Technologies\\AdventureTime"
     },
     "Adventure Time: Finn and Jake Investigations": {
       "steam_appid": 369300,
@@ -18675,10 +18675,10 @@
       "engine": "Unreal Engine 4"
     },
     "Between the Stars": {
-      "steam_appid": 727130,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Isolated Games\\Between the Stars, %USERPROFILE%\\AppData\\LocalLow\\Isolated Games\\Between the Stars\\SavedData",
-      "engine": "Unity"
+      "steam_appid": 727130,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Isolated Games\\Between the Stars, %USERPROFILE%\\AppData\\LocalLow\\Isolated Games\\Between the Stars\\SavedData"
     },
     "Betweenside": {
       "steam_appid": 860600
@@ -66533,18 +66533,18 @@
       "engine": "EGO"
     },
     "GRID 2": {
-      "steam_appid": 44350,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\GRID 2\\hardwaresettings\\hardware_settings_config.xml",
-      "engine": "EGO"
+      "steam_appid": 44350,
+      "engine": "EGO",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\GRID 2\\hardwaresettings\\hardware_settings_config.xml"
     },
     "GRID Autosport": {
-      "steam_appid": 255220,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\GRID Autosport\\",
-      "engine": "EGO"
+      "steam_appid": 255220,
+      "engine": "EGO",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\GRID Autosport\\"
     },
     "GRID Legends": {
       "steam_appid": 1307710,
@@ -80284,10 +80284,10 @@
       "engine": "Unity"
     },
     "Hotel Transylvania: Scary Tale Adventures": {
-      "steam_appid": 1433500,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Drakhar Studio\\Hotel Transylvania 4",
-      "engine": "Unity"
+      "steam_appid": 1433500,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Drakhar Studio\\Hotel Transylvania 4"
     },
     "Hotel Tutwin": {
       "steam_appid": 1049420,
@@ -117699,11 +117699,11 @@
       "engine": "Unity"
     },
     "One True Hero": {
-      "steam_appid": 1596170,
       "dx11": true,
       "dx12": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Rat Cliff Games\\OneTrueHero\\",
-      "engine": "Unity"
+      "steam_appid": 1596170,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Rat Cliff Games\\OneTrueHero\\"
     },
     "One Upon Light": {
       "steam_appid": 394830,
@@ -118351,12 +118351,12 @@
       "steam_appid": 763570
     },
     "Opus Magnum": {
-      "steam_appid": 558990,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Opus Magnum\\config.cfg, %USERPROFILE%\\Documents\\My Games\\Opus Magnum\\<user-id>\\config.cfg",
+      "steam_appid": 558990,
+      "engine": "Mono",
       "config_path_xbox": "%USERPROFILE%\\Documents\\My Games\\Opus Magnum\\XboxLiveUser\\config.cfg",
-      "engine": "Mono"
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Opus Magnum\\config.cfg, %USERPROFILE%\\Documents\\My Games\\Opus Magnum\\<user-id>\\config.cfg"
     },
     "Opus Mortem": {
       "steam_appid": 887750
@@ -129041,12 +129041,12 @@
       "config_path_xbox": "%LOCALAPPDATA%\\Psychonauts"
     },
     "Psychonauts 2": {
-      "steam_appid": 607080,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Psychonauts2\\Saved\\Config\\WindowsNoEditor\\*.ini, %LOCALAPPDATA%\\Psychonauts2\\Saved\\SaveGames\\GraphicsSettings.json",
+      "steam_appid": 607080,
+      "engine": "Unreal Engine 4",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\Microsoft.Psychonauts2_8wekyb3d8bbwe\\LocalCache\\Local\\Psychonauts2\\Saved\\Config\\WinGDK\\",
-      "engine": "Unreal Engine 4"
+      "config_path": "%LOCALAPPDATA%\\Psychonauts2\\Saved\\Config\\WindowsNoEditor\\*.ini, %LOCALAPPDATA%\\Psychonauts2\\Saved\\SaveGames\\GraphicsSettings.json"
     },
     "Psychonauts in the Rhombus of Ruin": {
       "steam_appid": 788690,
@@ -145139,8 +145139,9 @@
       "engine": "Unity"
     },
     "Shady Part of Me": {
-      "steam_appid": 1116580,
       "dx11": true,
+      "steam_appid": 1116580,
+      "engine": "Guéridon Engine",
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Shady Part of Me\\settings"
     },
     "Shahrzad - The Storyteller": {
@@ -147325,7 +147326,6 @@
       "steam_appid": 432170
     },
     "Silver Palace": {
-      "dx12": true,
       "engine": "Unreal Engine 5",
       "config_path": "%LOCALAPPDATA%\\SilverPalace\\Saved\\Config\\Windows\\Engine.ini"
     },
