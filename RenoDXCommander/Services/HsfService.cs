@@ -748,6 +748,7 @@ public partial class HsfService
     {
         if (string.IsNullOrEmpty(installPath)) return;
         var addonDir = AddonDir(installPath);
+        RemoveLatewarp(installPath); // reads HSF_streamline\ and HSF.log, so first
         foreach (var rel in RhiInstallManifest.GetComponentFiles(installPath, Component))
             if (FileHelper.SafeCombine(addonDir, rel) is { } path)
             {

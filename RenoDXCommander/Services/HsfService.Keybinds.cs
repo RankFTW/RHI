@@ -23,7 +23,7 @@ public partial class HsfService
 
     /// <summary>Every [HSF] key HSF uses as a hotkey, so one key never does two things (HSF clears the other one the same way).</summary>
     internal static readonly string[] AllHotkeyIniKeys =
-        { "FrameGenKey", "MfgKey", "OsdKey", "OsdCornerKey", "ViewKey", "InputKey", "DepthKey", "RecordKey", "DlssgCameraKey" };
+        { "FrameGenKey", "MfgKey", "OsdKey", "OsdCornerKey", "ViewKey", "InputKey", "DepthKey", "RecordKey", "DlssgCameraKey", "Reflex2Key" };
 
     /// <summary>The game's key for <paramref name="bind"/>: HSF.ini's value, else HSF's default.</summary>
     public static int ReadKeybind(string installPath, Keybind bind)

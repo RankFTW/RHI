@@ -1254,6 +1254,8 @@ Uninstalling removes everything OptiScaler installed and restores the originals,
 
 **Test builds**: drop an HSF build's zip on RHI and pick the game. RHI installs it like a release, keeps your settings, and leaves it in place until the next HSF release.
 
+**Reflex 2** (HSF 0.13, beta): in DirectX 12 games with DLSS, HSF can turn each picture to your newest mouse or controller input right before it's shown. It needs NVIDIA's `nvngx_latewarp.dll`, which HSF doesn't include, so RHI puts it where the game reads it (the game's Streamline folder if it holds DLSS, otherwise the game's DLSS folder). A copy the game already has is never replaced. Turn on **REFLEX 2 BETA** in HSF's menu. The HSF ⚙ shows where the file is. ReLimiter isn't supported with Reflex 2 yet: keep one of them off.
+
 RHI keeps HSF updated in the games it installed it in, carrying your settings over.
 
 ### RTX Encore

@@ -137,6 +137,7 @@ public partial class MainViewModel
                     App.Services.GetRequiredService<UpliftService>().EnableTechnique(installPath, UpliftService.LaunchpadToken);
                     UpliftService.KeepLaunchpadFirst(installPath); // already ticked lower down (a reinstall)
                 }
+                await PlaceHsfLatewarpAsync(card).ConfigureAwait(false); // Reflex 2 (HSF 0.13), DirectX 12 games with DLSS
                 return null;
             });
             if (error != null) return error;
@@ -186,6 +187,7 @@ public partial class MainViewModel
                     App.Services.GetRequiredService<UpliftService>().EnableTechnique(installPath, UpliftService.LaunchpadToken);
                     UpliftService.KeepLaunchpadFirst(installPath);
                 }
+                await PlaceHsfLatewarpAsync(card).ConfigureAwait(false);
             });
             await DeployShadersForCardAsync(card.GameName);
             _crashReporter.Log($"[MainViewModel.InstallHsfBeta] '{label}' installed for '{card.GameName}' (engine {HsfService.ReadFgEngine(installPath)})");
@@ -332,7 +334,10 @@ public partial class MainViewModel
                 // HSF switches LaunchPad on itself and ReShade lists it last, after HSF_Motion, which reads its flow:
                 // put it first (only the order; the game must be closed, ReShade rewrites the preset on exit)
                 UpliftService.KeepLaunchpadFirst(c.InstallPath!);
-                if (!svc.UpdateInstalled(c.InstallPath!, c.Is32Bit)) continue;
+                bool changed = svc.UpdateInstalled(c.InstallPath!, c.Is32Bit);
+                // HSF 0.13's Reflex 2 reads NVIDIA's Latewarp, which HSF doesn't ship: games installed before get it here
+                await PlaceHsfLatewarpAsync(c).ConfigureAwait(false);
+                if (!changed) continue;
                 updated++;
                 await DeployShadersForCardAsync(c.GameName).ConfigureAwait(false); // a new HSF.fx
             }

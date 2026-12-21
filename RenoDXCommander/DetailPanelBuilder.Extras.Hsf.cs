@@ -416,6 +416,22 @@ public partial class DetailPanelBuilder
                     });
                 });
         }
+        // Reflex 2 (HSF 0.13, BETA): NVIDIA's Latewarp, which HSF doesn't ship; RHI places it (MainViewModel.HsfLatewarp.cs)
+        if (isInstalled && !card.Is32Bit && !MainViewModel.HsfIsVulkan(card) && !MainViewModel.HsfIsOpenGl(card))
+        {
+            var latewarpFolder = await Task.Run(() => _window.ViewModel.HsfLatewarpFolder(card));
+            bool hasLatewarp = latewarpFolder != null && await Task.Run(() => HsfService.HasLatewarp(latewarpFolder));
+            cog.AddSection("Reflex 2");
+            cog.AddIntro(L("HSF's Reflex 2 (NVIDIA Frame Warp, beta) turns each picture, generated ones too, to your newest mouse or controller "
+                + "input right before it's shown. DirectX 12 games with DLSS only. It's off by default: turn on REFLEX 2 BETA in HSF's menu."));
+            cog.AddNote(latewarpFolder == null
+                ? L("Reflex 2 needs a DirectX 12 game with DLSS and an RTX card, so RHI didn't add NVIDIA's Latewarp file here.")
+                : hasLatewarp
+                    ? L("NVIDIA's Latewarp file is in place: {0}", latewarpFolder)
+                    : L("NVIDIA's Latewarp file isn't in place yet. RHI adds it at the next update check, or reinstall HSF to add it now."));
+            if (card.IsUlInstalled)
+                cog.AddWarning(L("ReLimiter isn't supported with Reflex 2 yet: with both on, FPS can drop very low. Keep REFLEX 2 off while you use ReLimiter."));
+        }
         if (isInstalled) AddHsfKeybindRows(cog, installPath, svc);
         if (MainViewModel.HsfReShadeVersionNote(card) is { } rsNote) cog.AddWarning(rsNote);
         if (MainViewModel.HsfBlockReason(card) is { } reason) cog.AddWarning(reason);

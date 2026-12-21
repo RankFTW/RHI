@@ -92,7 +92,8 @@ public class Reflex2WarpService
     private string? _assetUrl;
 
     public static string StagingDir { get; } = RhiPaths.Combine("reflex2warp");
-    private static string LatewarpStaged => RhiPaths.Combine("reflex2warp-latewarp", LatewarpDll);
+    /// <summary>The hash-checked Latewarp download (HSF uses the same file for its Reflex 2).</summary>
+    public static string LatewarpStaged => RhiPaths.Combine("reflex2warp-latewarp", LatewarpDll);
 
     public Reflex2WarpService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releases)
     {
@@ -339,7 +340,7 @@ public class Reflex2WarpService
     public static bool HasLatewarp(IReadOnlyList<string> dlssFolders) =>
         dlssFolders.Count > 0 && dlssFolders.All(d => IsExpectedLatewarp(Path.Combine(d, LatewarpDll)));
 
-    private static bool IsExpectedLatewarp(string path)
+    public static bool IsExpectedLatewarp(string path)
     {
         try { return File.Exists(path) && FrameWarpService.Sha256Of(path) == LatewarpSha256; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
