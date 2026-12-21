@@ -7,6 +7,8 @@
 //   "Extend"         extend all displays (Win+P Extend)
 //   "Clone"          duplicate all displays (Win+P Duplicate)
 //   "Only|<path>"    only this display (its monitor device path, which stays the same across reboots)
+//   "Primary|<path>" every display stays on, this one becomes the main display (moved to the desktop's top-left;
+//                    issue #242: games that always open on the main display)
 //   "Saved|<id>"     a layout the user saved in Settings (DisplayLayoutStore)
 // Layout changes are saved to Windows' display database: a temporary layout doesn't last, because turning HDR on
 // makes Windows re-apply the saved one (seen Dec 2026). A restart mid-game is covered by RHI reverting the launch
@@ -58,6 +60,7 @@ public static partial class DisplayLayoutService
     public const string Extend = "Extend";
     public const string Clone = "Clone";
     public const string OnlyPrefix = "Only|";
+    public const string PrimaryPrefix = "Primary|";
     public const string SavedPrefix = "Saved|";
 
     /// <summary>True when the value changes the layout (not empty / "Off").</summary>
@@ -152,7 +155,7 @@ public static partial class DisplayLayoutService
         return "Extend: " + string.Join(", ", groups.Select(g => string.Join(" + ", g)));
     }
 
-    /// <summary>The kind of choice without the display's device path (for reports): Off / Extend / Clone / Only / Saved.</summary>
+    /// <summary>The kind of choice without the display's device path (for reports): Off / Extend / Clone / Only / Primary / Saved.</summary>
     public static string Kind(string? value)
     {
         if (!IsActive(value)) return Off;
@@ -162,7 +165,7 @@ public static partial class DisplayLayoutService
 
     // ── Choices ───────────────────────────────────────────────────────────────
 
-    /// <summary>The layout choices: Extend, Duplicate, each connected display alone, then saved layouts.</summary>
+    /// <summary>The layout choices: Extend, Duplicate, each connected display alone, each as the main display, then saved layouts.</summary>
     public static List<(string Label, string Value)> Choices(List<DisplayLayoutMonitor> monitors, IReadOnlyList<SavedDisplayLayout> saved)
     {
         var list = new List<(string, string)>();
@@ -172,6 +175,8 @@ public static partial class DisplayLayoutService
             list.Add((L("Duplicate all displays"), Clone));
         }
         foreach (var m in monitors) list.Add((L("Only {0}", m.Name), OnlyPrefix + m.DevicePath));
+        if (monitors.Count > 1)
+            foreach (var m in monitors) list.Add((L("Main display: {0}", m.Name), PrimaryPrefix + m.DevicePath));
         foreach (var s in saved) list.Add((L("Saved: {0}", s.Name), SavedPrefix + s.Id));
         return list;
     }
@@ -187,6 +192,12 @@ public static partial class DisplayLayoutService
             var path = value[OnlyPrefix.Length..];
             var m = monitors.FirstOrDefault(x => x.DevicePath.Equals(path, StringComparison.OrdinalIgnoreCase));
             return m != null ? L("Only {0}", m.Name) : L("Only a display that isn't connected");
+        }
+        if (value.StartsWith(PrimaryPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            var path = value[PrimaryPrefix.Length..];
+            var m = monitors.FirstOrDefault(x => x.DevicePath.Equals(path, StringComparison.OrdinalIgnoreCase));
+            return m != null ? L("Main display: {0}", m.Name) : L("Main display: a display that isn't connected");
         }
         if (value.StartsWith(SavedPrefix, StringComparison.OrdinalIgnoreCase))
         {
@@ -207,6 +218,7 @@ public static partial class DisplayLayoutService
             if (value.Equals(Extend, StringComparison.OrdinalIgnoreCase)) return ApplyTopology(extend: true);
             if (value.Equals(Clone, StringComparison.OrdinalIgnoreCase)) return ApplyTopology(extend: false);
             if (value.StartsWith(OnlyPrefix, StringComparison.OrdinalIgnoreCase)) return ApplyOnly(value[OnlyPrefix.Length..]);
+            if (value.StartsWith(PrimaryPrefix, StringComparison.OrdinalIgnoreCase)) return ApplyPrimary(value[PrimaryPrefix.Length..]);
             if (value.StartsWith(SavedPrefix, StringComparison.OrdinalIgnoreCase))
             {
                 var saved = DisplayLayoutStore.Default.Get(value[SavedPrefix.Length..]);
@@ -340,6 +352,64 @@ public static partial class DisplayLayoutService
         CrashReporter.Log($"[DisplayLayoutService.ApplyOnly] Retry with Windows' modes → {ErrorText(trc)}, active displays: {active}");
         if (active <= 1) return new(true, null);
         return new(true, N("Windows left the other displays on"));
+    }
+
+    /// <summary>
+    /// Makes a display the main one and keeps every display on: the whole desktop shifts so that display's top-left
+    /// corner is at 0,0 (Windows' main display), so positions relative to each other, resolutions and refresh rates
+    /// stay. When it's off, Extend turns it on first.
+    /// </summary>
+    private static DisplayLayoutResult ApplyPrimary(string devicePath)
+    {
+        var q = Query(QDC_ONLY_ACTIVE_PATHS);
+        if (q == null) return new(false, N("couldn't read the current layout"));
+        if (!GetMonitors().Any(m => m.DevicePath.Equals(devicePath, StringComparison.OrdinalIgnoreCase)))
+            return new(false, N("that display isn't connected"));
+
+        bool changed = false;
+        int idx = FindPath(q.Value.Paths, devicePath);
+        if (idx < 0)
+        {
+            int erc = SetDisplayConfig(0, null, 0, null, SDC_APPLY | SDC_TOPOLOGY_EXTEND);
+            CrashReporter.Log($"[DisplayLayoutService.ApplyPrimary] Display is off — Extend first → {ErrorText(erc)}");
+            changed = erc == 0;
+            Thread.Sleep(1500);
+            q = Query(QDC_ONLY_ACTIVE_PATHS);
+            idx = q == null ? -1 : FindPath(q.Value.Paths, devicePath);
+            if (idx < 0) return new(changed, N("Windows didn't turn that display on"));
+        }
+
+        var (paths, modes) = q!.Value;
+        uint si = paths[idx].sourceInfo.modeInfoIdx;
+        if (si == DISPLAYCONFIG_PATH_MODE_IDX_INVALID || si >= modes.Length || modes[si].infoType != MODE_SOURCE)
+            return new(changed, N("couldn't read the current layout"));
+        var sources = Enumerable.Range(0, modes.Length).Where(i => modes[i].infoType == MODE_SOURCE).ToList();
+        var moved = MoveToOrigin(sources.Select(i => (modes[i].sourceX, modes[i].sourceY)).ToList(), sources.IndexOf((int)si));
+        if (moved == null)
+        {
+            CrashReporter.Log("[DisplayLayoutService.ApplyPrimary] Already the main display");
+            return changed ? new(true, null) : DisplayLayoutResult.Unchanged;
+        }
+        for (int k = 0; k < sources.Count; k++)
+        {
+            modes[sources[k]].sourceX = moved[k].X;
+            modes[sources[k]].sourceY = moved[k].Y;
+        }
+        int rc = ApplySupplied(paths, modes);
+        CrashReporter.Log($"[DisplayLayoutService.ApplyPrimary] Main display moved to 0,0 → {ErrorText(rc)}");
+        return rc == 0 ? new(true, null) : new(changed, ErrorText(rc));
+    }
+
+    /// <summary>
+    /// Desktop positions with <paramref name="main"/> moved to 0,0 and the rest shifted with it (they keep their places
+    /// around it). Null when it's already at 0,0.
+    /// </summary>
+    internal static List<(int X, int Y)>? MoveToOrigin(IReadOnlyList<(int X, int Y)> positions, int main)
+    {
+        if (main < 0 || main >= positions.Count) return null;
+        var (dx, dy) = positions[main];
+        if (dx == 0 && dy == 0) return null;
+        return positions.Select(p => (p.X - dx, p.Y - dy)).ToList();
     }
 
     /// <summary>How many displays are on now (-1 when it can't be read).</summary>

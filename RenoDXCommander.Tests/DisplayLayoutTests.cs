@@ -59,10 +59,12 @@ public class DisplayLayoutTests : IDisposable
     {
         var saved = new List<SavedDisplayLayout> { new() { Id = "abc", Name = "TV only" } };
         var choices = DisplayLayoutService.Choices(TwoDisplays, saved);
-        Assert.Equal(new[] { "Extend all displays", "Duplicate all displays", "Only LG TV", "Only DELL U2720Q", "Saved: TV only" },
+        Assert.Equal(new[] { "Extend all displays", "Duplicate all displays", "Only LG TV", "Only DELL U2720Q",
+                "Main display: LG TV", "Main display: DELL U2720Q", "Saved: TV only" },
             choices.Select(c => c.Label));
         Assert.Equal("Only|" + TwoDisplays[0].DevicePath, choices[2].Value);
-        Assert.Equal("Saved|abc", choices[4].Value);
+        Assert.Equal("Primary|" + TwoDisplays[0].DevicePath, choices[4].Value);
+        Assert.Equal("Saved|abc", choices[6].Value);
     }
 
     [Fact]
@@ -80,6 +82,19 @@ public class DisplayLayoutTests : IDisposable
         Assert.Equal("Only DELL U2720Q", DisplayLayoutService.Label("Only|" + TwoDisplays[1].DevicePath.ToUpperInvariant(), TwoDisplays, none));
         Assert.Equal("Only a display that isn't connected", DisplayLayoutService.Label(@"Only|\?\DISPLAY#GONE", TwoDisplays, none));
         Assert.Equal("A saved layout that was deleted", DisplayLayoutService.Label("Saved|zzz", TwoDisplays, none));
+        Assert.Equal("Main display: DELL U2720Q", DisplayLayoutService.Label("Primary|" + TwoDisplays[1].DevicePath, TwoDisplays, none));
+        Assert.Equal("Main display: a display that isn't connected", DisplayLayoutService.Label(@"Primary|\?\DISPLAY#GONE", TwoDisplays, none));
+    }
+
+    [Fact]
+    public void MoveToOrigin_ShiftsEveryDisplayWithTheMainOne()
+    {
+        // Monitor (2560 wide) at 0,0 with the TV to its right, a little lower: the TV becomes the main display
+        var moved = DisplayLayoutService.MoveToOrigin(new List<(int, int)> { (0, 0), (2560, 200) }, 1);
+        Assert.Equal(new List<(int, int)> { (-2560, -200), (0, 0) }, moved);
+        // Already the main display: nothing to do
+        Assert.Null(DisplayLayoutService.MoveToOrigin(new List<(int, int)> { (0, 0), (2560, 0) }, 0));
+        Assert.Null(DisplayLayoutService.MoveToOrigin(new List<(int, int)> { (0, 0) }, 3));
     }
 
     [Fact]
@@ -87,6 +102,7 @@ public class DisplayLayoutTests : IDisposable
     {
         Assert.Equal("Only", DisplayLayoutService.Kind(@"Only|\?\DISPLAY#GSM5B09#tv"));
         Assert.Equal("Clone", DisplayLayoutService.Kind("Clone"));
+        Assert.Equal("Primary", DisplayLayoutService.Kind(@"Primary|\?\DISPLAY#GSM5B09#tv"));
         Assert.Equal("Off", DisplayLayoutService.Kind(null));
     }
 

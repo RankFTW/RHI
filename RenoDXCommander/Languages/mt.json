@@ -5935,5 +5935,8 @@
   "ReLimiter isn't supported with Reflex 2 yet: with both on, FPS can drop very low. Keep REFLEX 2 off while you use ReLimiter.": "ReLimiter għadu mhux appoġġjat ma' Reflex 2: bit-tnejn mixgħula, l-FPS jista' jinżel ħafna. Żomm REFLEX 2 mitfi waqt li tuża ReLimiter.",
   "Layout: {0}": "Layout: {0}",
   "Puts RHI's top bar in place of the Windows title bar, so the window gains a row of height. Windows' minimise, maximise and close buttons stay at the top right, and dragging the bar's empty space moves the window.": "Ipoġġi l-bar ta' fuq ta' RHI minflok il-bar tat-titlu ta' Windows, biex it-tieqa tikseb ringiela oħra ta' għoli. Il-buttuni ta' Windows biex iċċekken, tkabbar u tagħlaq jibqgħu fuq il-lemin, u tkaxkar l-ispazju vojt tal-bar iċċaqlaq it-tieqa.",
-  "Top bar in title bar": "Il-bar ta' fuq fil-bar tat-titlu"
+  "Top bar in title bar": "Il-bar ta' fuq fil-bar tat-titlu",
+  "Main display: a display that isn't connected": "Skrin ewlieni: skrin li mhux konness",
+  "Main display: {0}": "Skrin ewlieni: {0}",
+  "Windows didn't turn that display on": "Windows ma xegħelx dak l-iskrin"
 }

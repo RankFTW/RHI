@@ -107,7 +107,7 @@ RHI.Cli display-mode options                 # what a mode can change, with the 
 RHI.Cli display-mode add|edit "<mode>" [--set Name=Value]... [--unset "A;B"]   # also rename|move|delete|enable|disable
 RHI.Cli display-mode custom "<game>" [--set Name=Value]... [--delete]          # one game's own mode
 RHI.Cli display-layout [list]                # which displays are on while a game runs
-RHI.Cli display-layout default extend        # or game "<game>" "only LG TV"; save|rename|delete "<name>"
+RHI.Cli display-layout default extend        # or game "<game>" "only LG TV" / "main LG TV" (all on, TV the main display); save|rename|delete "<name>"
 RHI.Cli monitor list                         # monitors, HDR state, colour profiles
 RHI.Cli monitor color-profile "<monitor>" "<profile>"
 RHI.Cli tune list | tune options             # Tune presets and tuned games | every setting a preset can have ("20-1000" = any number)

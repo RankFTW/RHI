@@ -350,7 +350,7 @@ public static partial class ControlCommands
     // ── Display layouts and monitors ─────────────────────────────────────────
 
     /// <summary>
-    /// The stored value of a layout a request names: off, extend, duplicate, "only &lt;monitor&gt;", a saved layout's name,
+    /// The stored value of a layout a request names: off, extend, duplicate, "only &lt;monitor&gt;", "main &lt;monitor&gt;", a saved layout's name,
     /// or the stored value itself. Null when nothing (or more than one monitor) matches.
     /// </summary>
     public static string? ResolveLayout(string? raw, IReadOnlyList<DisplayLayoutMonitor> monitors, IReadOnlyList<SavedDisplayLayout> saved)
@@ -377,6 +377,16 @@ public static partial class ControlCommands
             var matches = monitors.Where(m => m.DevicePath.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
             if (matches.Count == 0) matches = monitors.Where(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
             return matches.Count == 1 ? DisplayLayoutService.OnlyPrefix + matches[0].DevicePath : null;
+        }
+        // "main <monitor>" / "primary <monitor>": every display on, that one the main display
+        foreach (var word in new[] { "main", "primary" })
+        {
+            if (text.Length <= word.Length + 1 || !text.StartsWith(word, StringComparison.OrdinalIgnoreCase) || text[word.Length] is not (' ' or ':' or '|')) continue;
+            var name = text[(word.Length + 1)..].Trim();
+            if (name.StartsWith("display ", StringComparison.OrdinalIgnoreCase)) name = name[8..].Trim(); // "main display LG TV"
+            var matches = monitors.Where(m => m.DevicePath.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (matches.Count == 0) matches = monitors.Where(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
+            return matches.Count == 1 ? DisplayLayoutService.PrimaryPrefix + matches[0].DevicePath : null;
         }
         return null;
     }

@@ -230,12 +230,12 @@ public sealed partial class MainWindow
             {
                 ["changed"] = changed,
                 ["default"] = DisplayLayoutService.Label(ViewModel.Settings.DisplayLayoutDefault, monitors, saved),
-                ["choices"] = JsonNames(new[] { "off", "extend", "duplicate" }.Concat(monitors.Select(m => $"only {m.Name}")).Concat(saved.Select(s => s.Name))),
+                ["choices"] = JsonNames(new[] { "off", "extend", "duplicate" }.Concat(monitors.Select(m => $"only {m.Name}")).Concat(monitors.Count > 1 ? monitors.Select(m => $"main {m.Name}") : Enumerable.Empty<string>()).Concat(saved.Select(s => s.Name))),
                 ["saved"] = new JsonArray(saved.Select(s => (JsonNode)new JsonObject { ["id"] = s.Id, ["name"] = s.Name, ["layout"] = s.Layout.Summary }).ToArray()),
             };
         }
         ControlReply BadLayout(string? raw) => ControlErrors.Usage(string.IsNullOrWhiteSpace(raw) ? "Which layout?" : $"No display layout '{raw}'.",
-            "Use off, extend, duplicate, \"only <monitor>\" or a saved layout's name. Monitors: " + string.Join(", ", monitors.Select(m => m.Name)) + ".");
+            "Use off, extend, duplicate, \"only <monitor>\", \"main <monitor>\" (every display on, that one the main display) or a saved layout's name. Monitors: " + string.Join(", ", monitors.Select(m => m.Name)) + ".");
         SavedDisplayLayout? Saved() => store.GetAll().FirstOrDefault(s => s.Id.Equals(name, StringComparison.OrdinalIgnoreCase))
             ?? store.GetAll().FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         string? BadName(string? n, string? exceptId) =>

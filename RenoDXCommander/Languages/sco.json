@@ -6040,5 +6040,8 @@
   "ReLimiter isn't supported with Reflex 2 yet: with both on, FPS can drop very low. Keep REFLEX 2 off while you use ReLimiter.": "ReLimiter isnae supported wi' Reflex 2 yet: wi' baith on, FPS can drap awfy low. Keep REFLEX 2 aff while ye use ReLimiter.",
   "Layout: {0}": "Layout: {0}",
   "Puts RHI's top bar in place of the Windows title bar, so the window gains a row of height. Windows' minimise, maximise and close buttons stay at the top right, and dragging the bar's empty space moves the window.": "Pits RHI's top bar in place o' the Windows title bar, sae the windae gains a row o' height. Windows' minimise, maximise an' close buttons bide at the tap richt, an' draggin' the bar's empty space moves the windae.",
-  "Top bar in title bar": "Top bar in title bar"
+  "Top bar in title bar": "Top bar in title bar",
+  "Main display: a display that isn't connected": "Main display: a display that isnae connected",
+  "Main display: {0}": "Main display: {0}",
+  "Windows didn't turn that display on": "Windows didnae turn that display on"
 }

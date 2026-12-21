@@ -1494,8 +1494,8 @@ Don't use the buttons? Hide them with **HDR button on game pages** and **Resolut
 RHI can change which displays are on when it launches a game, and put your layout back when the game closes. For example, Windows can't turn HDR on while displays are duplicated, so you can go from Duplicate to just your HDR display for a game.
 
 1. Open Settings → Launch & presets → When a game starts → **Display layout**.
-2. Choose **Extend all displays**, **Duplicate all displays**, **Only one display**, or a layout of your own. To save one, set Windows up the way you want it (Win+P or Windows display settings), then click **Save current layout**.
-3. That's the default for every game. A game can have its own choice in its settings (⚙ beside its name) → Launching → **Display layout on launch**, and [display modes](#display-modes-monitor--tv) can set it too (for example, only the TV in TV mode).
+2. Choose **Extend all displays**, **Duplicate all displays**, **Only one display**, **Main display** (every display stays on and the one you pick becomes the Windows main display, for games that always open on the main display), or a layout of your own. To save one, set Windows up the way you want it (Win+P or Windows display settings), then click **Save current layout**.
+3. That's the default for every game. A game can have its own choice in its settings (⚙ beside its name) → Launching → **Display layout on launch**, and [display modes](#display-modes-monitor--tv) can set it too (for example, the TV as the main display in TV mode).
 
 The layout changes before HDR and resolution on launch, and goes back after them. It only applies when you launch the game from RHI.
 

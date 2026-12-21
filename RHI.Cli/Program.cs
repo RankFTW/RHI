@@ -61,7 +61,8 @@ public static class Program
           display-layout list                   Which displays are on while a game runs, and the saved layouts
           display-layout default <layout> | game <game> [<layout>|settings]
                                                 Set it for every game or one game: off, extend, duplicate,
-                                                "only <monitor>" or a saved layout's name
+                                                "only <monitor>", "main <monitor>" (all on, that one the
+                                                main display) or a saved layout's name
           display-layout save <name> | rename <name> <new name> | delete <name> [--force]
                                                 Save the current Windows layout, rename or delete a saved one
           monitor list                          Monitors with HDR state and colour profiles

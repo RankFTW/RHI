@@ -141,7 +141,7 @@ public static partial class McpServer
             ("action", "string", "list (default), save, rename, delete, default or game", false),
             ("name", "string", "save / rename / delete: the saved layout's name", false),
             ("new-name", "string", "rename: the new name", false),
-            ("layout", "string", "default / game: 'off', 'extend', 'duplicate', 'only <monitor>' or a saved layout's name; for a game also 'settings' (follow RHI's default)", false),
+            ("layout", "string", "default / game: 'off', 'extend', 'duplicate', 'only <monitor>', 'main <monitor>' (every display on, that one the main display) or a saved layout's name; for a game also 'settings' (follow RHI's default)", false),
             ("game", "string", "game: game name. Without layout it only reads", false),
             ("store", "string", "Optional store", false),
             ("force", "boolean", "Confirm deleting a saved layout", false)));

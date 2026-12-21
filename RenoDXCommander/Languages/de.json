@@ -6072,5 +6072,8 @@
   "ReLimiter isn't supported with Reflex 2 yet: with both on, FPS can drop very low. Keep REFLEX 2 off while you use ReLimiter.": "ReLimiter wird mit Reflex 2 noch nicht unterstützt: Wenn beides an ist, können die FPS sehr stark fallen. Lass REFLEX 2 aus, solange du ReLimiter nutzt.",
   "Layout: {0}": "Layout: {0}",
   "Puts RHI's top bar in place of the Windows title bar, so the window gains a row of height. Windows' minimise, maximise and close buttons stay at the top right, and dragging the bar's empty space moves the window.": "Setzt RHIs obere Leiste an die Stelle der Windows-Titelleiste, so gewinnt das Fenster eine Zeile an Höhe. Die Windows-Schaltflächen zum Minimieren, Maximieren und Schließen bleiben oben rechts, und Ziehen an einer freien Stelle der Leiste verschiebt das Fenster.",
-  "Top bar in title bar": "Obere Leiste in der Titelleiste"
+  "Top bar in title bar": "Obere Leiste in der Titelleiste",
+  "Main display: a display that isn't connected": "Hauptanzeige: ein nicht angeschlossenes Display",
+  "Main display: {0}": "Hauptanzeige: {0}",
+  "Windows didn't turn that display on": "Windows hat diesen Bildschirm nicht eingeschaltet"
 }

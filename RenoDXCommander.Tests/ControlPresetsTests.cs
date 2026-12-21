@@ -161,6 +161,9 @@ public class ControlPresetsTests
         Assert.Equal(DisplayLayoutService.OnlyPrefix + @"\\?\a", ResolveLayout("only lg tv", monitors, []));
         Assert.Null(ResolveLayout("only X36", monitors, [])); // two monitors share the name
         Assert.Equal(DisplayLayoutService.OnlyPrefix + @"\\?\c", ResolveLayout(@"only \\?\c", monitors, []));
+        Assert.Equal(DisplayLayoutService.PrimaryPrefix + @"\\?\a", ResolveLayout("main LG TV", monitors, []));
+        Assert.Equal(DisplayLayoutService.PrimaryPrefix + @"\\?\a", ResolveLayout("primary display lg tv", monitors, []));
+        Assert.Null(ResolveLayout("main X36", monitors, [])); // two monitors share the name
         Assert.Null(ResolveLayout("sideways", monitors, []));
         Assert.Null(ResolveLayout("", monitors, []));
     }
