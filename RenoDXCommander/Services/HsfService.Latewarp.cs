@@ -1,9 +1,10 @@
 // HsfService.Latewarp.cs — NVIDIA's nvngx_latewarp.dll for HSF's Reflex 2 (Frame Warp, BETA, HSF 0.13+).
 // HSF doesn't ship it. Its installer guide (docs/installers.md › Reflex 2): the player brings it, or an installer
-// fetches it; put it in HSF_streamline\ and HSF copies it at the next launch to the folder NGX reads it from, never
-// over a copy that's already there. An installer that puts it straight into that folder saves the player a restart.
-// RHI does both, with the hash-checked Latewarp it already downloads for Reflex2Warp (310.7.0: HSF drives the warp
-// with the camera matrix buffer, which 310.2.0 lacks).
+// fetches it. A player puts it in HSF_streamline\ and HSF copies it at the next launch to the folder NGX reads it
+// from; an installer puts it straight into that folder, which saves the restart. RHI is an installer: it puts the
+// hash-checked Latewarp it already downloads for Reflex2Warp (310.7.0: HSF drives the warp with the camera matrix
+// buffer, which 310.2.0 lacks) next to the game's DLSS only, never in HSF_streamline\ (user decision 21 Dec 2026;
+// copies earlier builds left there are removed by RemoveHomeLatewarp).
 //
 // The folder (HSF's reflex2.cpp DllFolder): the game's Streamline folder when it also holds DLSS files, else the
 // folder of the game's own DLSS (not the NVIDIA App's copy in the driver store), else the exe folder. Only DirectX 12
@@ -52,31 +53,38 @@ public partial class HsfService
     }
 
     /// <summary>
-    /// Puts the staged Latewarp in HSF_streamline\ and in <paramref name="ngxFolder"/> when it has none yet (a
-    /// copy that's there, the game's own included, is never replaced). True when the NGX folder has one now.
+    /// Puts the staged Latewarp in <paramref name="ngxFolder"/> (next to the game's DLSS) when it has none yet: a copy
+    /// that's there, the game's own included, is never replaced. Returns what happened, for the log.
     /// Throws IOException / UnauthorizedAccessException on write failures.
     /// </summary>
-    public bool PlaceLatewarp(string installPath, string ngxFolder)
+    public string PlaceLatewarp(string installPath, string ngxFolder)
     {
         var staged = Reflex2WarpService.LatewarpStaged;
-        if (!File.Exists(staged)) return false;
-        var addonDir = AddonDir(installPath);
-        var home = Path.Combine(addonDir, StreamlineFolder);
-        if (!Directory.Exists(home)) return false; // HSF isn't in this game
-
-        var inHome = Path.Combine(home, LatewarpDll);
-        if (!Reflex2WarpService.IsExpectedLatewarp(inHome)) File.Copy(staged, inHome, overwrite: true);
-
-        if (!Directory.Exists(ngxFolder)) return false;
+        if (!File.Exists(staged)) return "not downloaded";
+        var home = Path.Combine(AddonDir(installPath), StreamlineFolder);
+        if (!Directory.Exists(home)) return "HSF isn't in this game";
+        if (!Directory.Exists(ngxFolder)) return $"the game's DLSS folder '{ngxFolder}' doesn't exist";
         var dest = Path.Combine(ngxFolder, LatewarpDll);
-        if (File.Exists(dest)) return true; // RHI's, HSF's, Reflex2Warp's or the game's own
+        if (File.Exists(dest)) return $"already there: '{dest}'"; // RHI's, HSF's, Reflex2Warp's or the game's own
         AuxInstallService.SentinelBackup(dest); // nothing there: a 0-byte .original marks the copy as RHI's
         File.Copy(staged, dest);
         var list = ReadLatewarpList(installPath);
         if (!list.Contains(ngxFolder, StringComparer.OrdinalIgnoreCase))
             File.WriteAllLines(Path.Combine(home, LatewarpListName), list.Append(ngxFolder));
         _crashReporter.Log($"[HsfService.PlaceLatewarp] → '{dest}'");
-        return true;
+        return $"placed: '{dest}'";
+    }
+
+    /// <summary>
+    /// Removes a Latewarp an earlier RHI build put in HSF_streamline\ (RHI's build only: one the player put there
+    /// stays). It doesn't belong there for an installer, and HSF would copy it on to wherever it finds DLSS.
+    /// </summary>
+    public void RemoveHomeLatewarp(string installPath)
+    {
+        var inHome = Path.Combine(AddonDir(installPath), StreamlineFolder, LatewarpDll);
+        if (!Reflex2WarpService.IsExpectedLatewarp(inHome)) return;
+        TryDelete(inHome);
+        _crashReporter.Log($"[HsfService.RemoveHomeLatewarp] Removed '{inHome}'");
     }
 
     /// <summary>The game's NGX folder has a Latewarp (any build).</summary>
