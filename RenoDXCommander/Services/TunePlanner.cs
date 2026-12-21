@@ -45,7 +45,7 @@ public static class TuneComponentIds
 
     /// <summary>Every extra a preset can install, in install order (ASI Loader before the mods that can load through it).</summary>
     public static readonly IReadOnlyList<string> ExtraOrder = new[]
-        { "DXVK", "dgVoodoo2", "AsiLoader", "HSF", "RtxEncore", "DlssEnabler", "UniversalMfg", "MfgUnlock", "Dlssg2030", "BfiPresenter", "HdrBridge" };
+        { "DXVK", "dgVoodoo2", "AsiLoader", "HSF", "RtxEncore", "DlssEnabler", "UniversalMfg", "MfgUnlock", "Dlssg2030", "BfiPresenter", "HdrBridge", "UnityUpscalerBridge" };
 }
 
 /// <summary>One DLSS / Streamline file as the game has it now.</summary>

@@ -7,6 +7,12 @@
 
 ## v2.9.7.2 Beta
 
+### New
+- **DLSS, FSR, and XeSS in more Unity games.** [Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge) by cdozdil is now in **Extras**, under OptiScaler, for Unity games that only have TAA or no TAA at all. Install OptiScaler, then Unity Bridge, and pick the upscaler in OptiScaler's menu.
+  - Many games get DLAA (better anti-aliasing at native resolution) rather than more FPS. Click **Info** on its row for the list of tested games.
+  - Force TAA, render scale, Reflex, and more are in its ⚙. RHI keeps it updated and keeps your settings, also when you switch OptiScaler versions.
+  - RHI.Cli and the MCP tools can install, remove, and configure it (`unity-upscaler-bridge`), and Tune presets can include it.
+
 ### Bug Fixes
 - **Dropping a file from Downloads onto RHI could delete it.** In Admin Mode, dragging a mod onto RHI from your Downloads folder (or your chosen watch folder) deleted the file instead of installing it. Dropped files are now always kept, and a drop never replaces another file with the same name.
 - **Uninstalling OptiScaler could remove a game's own files.** When RHI had no record of which files OptiScaler added (for example after an install that failed part-way), it could delete the game's own copy of a file with the same name, such as `libxess.dll`. RHI now only deletes files it knows it added.

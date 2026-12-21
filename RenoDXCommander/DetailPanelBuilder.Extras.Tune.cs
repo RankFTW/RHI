@@ -30,12 +30,13 @@ internal static class TuneExtraIds
     public const string Dlssg2030    = "Dlssg2030";
     public const string BfiPresenter = "BfiPresenter";
     public const string HdrBridge    = "HdrBridge";
+    public const string UnityBridge  = "UnityUpscalerBridge";
     public const string Dxvk         = "DXVK";
     public const string DgVoodoo     = "dgVoodoo2";
 
     public static readonly IReadOnlyList<string> All = new[]
     {
-        AsiLoader, Hsf, RtxEncore, DlssEnabler, UniversalMfg, MfgUnlock, Dlssg2030, BfiPresenter, HdrBridge, Dxvk, DgVoodoo,
+        AsiLoader, Hsf, RtxEncore, DlssEnabler, UniversalMfg, MfgUnlock, Dlssg2030, BfiPresenter, HdrBridge, Dxvk, DgVoodoo, UnityBridge,
     };
 }
 
@@ -57,6 +58,7 @@ public partial class DetailPanelBuilder
         TuneExtraIds.Dlssg2030    => "20/30 FG Unlock",
         TuneExtraIds.BfiPresenter => "BFI Presenter",
         TuneExtraIds.HdrBridge    => "HDR Bridge",
+        TuneExtraIds.UnityBridge  => UnityBridgeService.DisplayName,
         TuneExtraIds.Dxvk         => "DXVK",
         TuneExtraIds.DgVoodoo     => "dgVoodoo2",
         _                         => id,
@@ -126,6 +128,8 @@ public partial class DetailPanelBuilder
             case TuneExtraIds.HdrBridge:
                 return HdrBridgeService.IsInstalledIn(installPath, _window.ViewModel.GetHdrBridgeInstalledAs(card.GameName, card.Source ?? ""))
                     ? null : HdrBridgeBlocked(card);
+            case TuneExtraIds.UnityBridge:
+                return UnityBridgeService.IsInstalledIn(installPath) ? null : UnityBridgeBlocked(card);
             case TuneExtraIds.Dxvk:
                 if (!card.IsDxvkToggleVisible) return L("DXVK isn't offered for this game (DirectX 8 to 11 games only).");
                 if (!card.IsDxvkToggleEnabled) return card.DxvkToggleTooltip ?? L("DXVK can't be installed in this game.");
@@ -179,6 +183,8 @@ public partial class DetailPanelBuilder
                 return BfiPresenterService.IsInstalledIn(installPath, vm.GetBfiPresenterInstalledAs(gn, gs));
             case TuneExtraIds.HdrBridge:
                 return HdrBridgeService.IsInstalledIn(installPath, vm.GetHdrBridgeInstalledAs(gn, gs));
+            case TuneExtraIds.UnityBridge:
+                return UnityBridgeService.IsInstalledIn(installPath);
             case TuneExtraIds.Dxvk:
                 return card.IsDxvkInstalled;
             case TuneExtraIds.DgVoodoo:
@@ -437,6 +443,8 @@ public partial class DetailPanelBuilder
             }
             case TuneExtraIds.HdrBridge:
                 return await InstallHdrBridgeCoreAsync(card, null);
+            case TuneExtraIds.UnityBridge:
+                return await InstallUnityBridgeCoreAsync(card, null, xamlRoot);
             case TuneExtraIds.Dxvk:
                 return await InstallDxvkForTuneAsync(card, option, xamlRoot);
             case TuneExtraIds.DgVoodoo:
@@ -532,6 +540,9 @@ public partial class DetailPanelBuilder
                     if (!string.IsNullOrEmpty(installedAs)) result = UninstallHdrBridgeCore(card, installedAs);
                     break;
                 }
+                case TuneExtraIds.UnityBridge:
+                    result = UninstallUnityBridgeCore(card);
+                    break;
                 case TuneExtraIds.Dxvk:
                     if (!await vm.UninstallDxvkAsync(card))
                         result = string.IsNullOrEmpty(card.DxvkActionMessage) ? L("DXVK couldn't be removed. Close the game and try again.") : card.DxvkActionMessage;

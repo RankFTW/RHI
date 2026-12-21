@@ -300,6 +300,11 @@ public sealed partial class MainWindow
             _ = _detailPanelBuilder.ShowUrtiSettingsAsync(urtiCard);
             waitMs = Math.Max(waitMs, 3000);
         }
+        if (string.Equals(Opt("open"), "unitybridgecog", StringComparison.OrdinalIgnoreCase) && ViewModel.SelectedGame is { } ubCard)
+        {
+            _ = _detailPanelBuilder.ShowUnityBridgeSettingsAsync(ubCard);
+            waitMs = Math.Max(waitMs, 3000);
+        }
         if (string.Equals(Opt("open"), "framewarpcog", StringComparison.OrdinalIgnoreCase) && ViewModel.SelectedGame is { } fwCard)
         {
             _ = _detailPanelBuilder.ShowFrameWarpSettingsAsync(fwCard);

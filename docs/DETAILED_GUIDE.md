@@ -31,7 +31,7 @@ Also available in [Français](guide/fr.md) (translated by Ilithy).
 - [DLSS / Streamline](#dlss--streamline) · [Neural Rendering (DLSS 5)](#neural-rendering-dlss-5) · [Driver Settings](#driver-settings) · [Driver updates](#nvidia-driver-updates) · [Multi Frame Generation](#multi-frame-generation-rtx-50-series)
 
 **[Part 7: Extras](#part-7-extras)**
-- [What's in Extras](#whats-in-extras) · [OptiScaler](#optiscaler) · [Frame generation tools](#frame-generation-tools) · [BFI Presenter](#bfi-presenter) · [HDR Bridge](#hdr-bridge) · [DXVK and dgVoodoo2](#dxvk-and-dgvoodoo2) · [Custom DLLs](#custom-dlls) · [Gyro4All](#gyro4all-controller-gyro-aiming)
+- [What's in Extras](#whats-in-extras) · [OptiScaler](#optiscaler) · [Unity Upscaler Bridge](#unity-upscaler-bridge) · [Frame generation tools](#frame-generation-tools) · [BFI Presenter](#bfi-presenter) · [HDR Bridge](#hdr-bridge) · [DXVK and dgVoodoo2](#dxvk-and-dgvoodoo2) · [Custom DLLs](#custom-dlls) · [Gyro4All](#gyro4all-controller-gyro-aiming)
 
 **[Part 8: Experimental](#part-8-experimental)**
 - [URTI](#urti-ray-traced-reflections) · [FrameWarp](#framewarp-reprojection) · [Reflex2Warp](#reflex2warp-nvidia-reflex-2-frame-warp) · [CRCGI](#crcgi-global-illumination)
@@ -1116,7 +1116,7 @@ For RTX 20, 30 and 40 Series cards, see the [frame generation tools](#frame-gene
 
 | Group | Tools |
 |---|---|
-| (top) | **ASI Loader**, **OptiScaler** |
+| (top) | **ASI Loader**, **OptiScaler**, **Unity Bridge** (Unity games) |
 | **Frame Gen for Any Game** | **HSF**, **RTX Encore** |
 | **Games With DLSS Frame Gen** | **DLSS Enabler**, **Universal MFG Unlocker**, **MFG Unlock**, **20/30 FG Unlock** |
 | **Motion Clarity** | **BFI Presenter** |
@@ -1232,6 +1232,22 @@ RHI never updates custom builds. When a new version comes out, use **Replace** o
 RHI ships 12 ini templates (NVIDIA, AMD/Intel with DLSS inputs, and AMD/Intel without, for Stable, Nightly, DLSS NR and F5) in `%LOCALAPPDATA%\RHI\inis\`. Edit them freely; RHI never overwrites them.
 
 Uninstalling removes everything OptiScaler installed and restores the originals, including DLSS files. Other mods' files in its `plugins` folder are left alone.
+
+## Unity Upscaler Bridge
+
+[Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge) by cdozdil is a plugin for OptiScaler. OptiScaler can only swap an upscaler a game already has, and many Unity games only have TAA, or no TAA at all. The bridge hands the game's anti-aliasing to OptiScaler, so you can use DLSS, FSR or XeSS there. Its row, **Unity Bridge**, is under OptiScaler in Extras and only shows in Unity games.
+
+- **Needs**: a 64-bit game made with Unity 2019 or newer, with OptiScaler installed. DirectX 11, DirectX 12 and Vulkan.
+- **What to expect**: many games get DLAA (better anti-aliasing at native resolution) rather than more FPS. Click **Info** for the list of tested games and the setting each one needs.
+- **Online games**: don't use it in games with anti-cheat.
+
+1. Install **OptiScaler**, then click **Install** on **Unity Bridge**.
+2. Start the game and choose **TAA** in its graphics settings (or DLSS / FSR if it has them). If it has no TAA, set **Force TAA** to **On** in the **⚙**.
+3. Open OptiScaler's menu and pick the upscaler. The **Unity Bridge** tab there shows what it found and whether it's running. OptiScaler Stable 0.9.5 and older don't have that tab: use the ⚙ instead.
+
+**Unity Bridge ⚙**: **Force TAA**, **Render scale** (more FPS, some games only), **Object motion** (for smearing), **Smooth transparents**, **Reflex** and **Hudless**. **Auto** uses what the author set up for the game. Settings are saved in `UnityUpscalerBridge.ini` beside the plugin.
+
+RHI keeps the plugin updated and never replaces your settings. They're also kept when you switch OptiScaler versions. Removing OptiScaler removes the bridge too.
 
 ## Frame generation tools
 
@@ -1809,7 +1825,7 @@ Good to know:
 ## Automatic and background checks
 
 - With **Background checks** on, RHI checks a few minutes after startup and then every hour with a GitHub token (every 4 hours without one).
-- Shader packs, addons, and the Extras and Experimental tools (HSF, GITC Uplift, the MFG unlockers, RTX Encore, BFI Presenter, HDR Bridge, URTI, CRCGI, FrameWarp, Reflex2Warp) aren't part of Update All. RHI downloads their new versions at startup and at each check, and puts them into your games when **Automatic updates → Components** is on. With it off, RHI doesn't change files in your games on its own.
+- Shader packs, addons, and the Extras and Experimental tools (HSF, GITC Uplift, the MFG unlockers, RTX Encore, BFI Presenter, HDR Bridge, Unity Upscaler Bridge, URTI, CRCGI, FrameWarp, Reflex2Warp) aren't part of Update All. RHI downloads their new versions at startup and at each check, and puts them into your games when **Automatic updates → Components** is on. With it off, RHI doesn't change files in your games on its own.
 - With **Automatic updates → Components** on, component updates are installed without asking. Games that are running are updated after they close.
 - Every component update is listed in the **Updates** window (status bar, or Help → Update log).
 
@@ -2079,6 +2095,7 @@ RHI downloads these from their official sources. All credit goes to their author
 | [20/30 FG Unlock](https://github.com/sdli1995/dlssg_for_sm86) | sdli1995 | Closed source |
 | [BFI Presenter](https://github.com/artzox/BFI-Presenter) | artzox | See repository |
 | [HDR Bridge](https://github.com/danyalziakhan/hdrbridge) | Danyal Zia Khan | MIT |
+| [Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge) | cdozdil | GPL-3.0 |
 | [URTI](https://github.com/Skynizz/URTI) | Skynizz | See repository |
 | [CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) | FlibbertigibbetLollygagger | See repository |
 | [FrameWarp (XPAR)](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection) | xPoiler | See repository |

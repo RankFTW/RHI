@@ -145,7 +145,7 @@ public sealed partial class MainWindow
     private static readonly string[] ControlConfigIds =
     {
         BackupComponents.ReLimiter, BackupComponents.DisplayCommander, BackupComponents.OptiScaler,
-        TuneExtraIds.BfiPresenter, TuneExtraIds.HdrBridge, TuneExtraIds.Dlssg2030, TuneExtraIds.Hsf, ControlTargets.Reflex2WarpId,
+        TuneExtraIds.BfiPresenter, TuneExtraIds.HdrBridge, TuneExtraIds.UnityBridge, TuneExtraIds.Dlssg2030, TuneExtraIds.Hsf, ControlTargets.Reflex2WarpId,
     };
 
     private string? ControlConfigPath(GameCardViewModel card, string id)
@@ -156,6 +156,7 @@ public sealed partial class MainWindow
         if (id == BackupComponents.OptiScaler) return Path.Combine(dir, OptiScalerService.IniFileName);
         if (id == TuneExtraIds.BfiPresenter) return BfiPresenterService.IniPathOf(dir, ViewModel.GetBfiPresenterInstalledAs(card.GameName, card.Source ?? ""));
         if (id == TuneExtraIds.HdrBridge) return HdrBridgeService.CfgPathOf(dir, ViewModel.GetHdrBridgeInstalledAs(card.GameName, card.Source ?? ""));
+        if (id == TuneExtraIds.UnityBridge) return UnityBridgeService.IniPathOf(dir);
         if (id == TuneExtraIds.Dlssg2030) return Path.Combine(dir, Dlssg20_30Service.IniFileName);
         if (id == ControlTargets.Reflex2WarpId) return Reflex2WarpService.IniPath(dir);
         return HsfService.IniPath(dir);

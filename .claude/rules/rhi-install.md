@@ -368,6 +368,12 @@ Any future per-game toggle fields must also be preserved here.
 - **Needs `hdrbridge.addon64` in reshade.ini `[ADDON] LoadFromDllMain`** (`ReShadeEarlyLoad`). Anything that replaces a game's reshade.ini must call `HdrBridgeService.KeepEarlyLoad(gameDir)` afterwards (done in `MergeRsIni`, `CopyRsIni`, `ReShadeIniLibrary` deploy); it re-adds the entry when the add-on is in the game's add-on folder.
 - Settings: `hdrbridge.cfg` next to the add-on (no sections, `Name=value`; `Preset=` must match a preset name exactly, no spaces), `[HDRBRIDGE]` in reshade.ini (`BorderlessFullscreen`). `component-config hdr-bridge` uses the pseudo-section `cfg.<Name>`.
 
+## Unity Upscaler Bridge (21 Dec 2026)
+- `Services/UnityBridgeService.cs`, row and ⚙ `DetailPanelBuilder.Extras.UnityBridge.cs`, updates `MainViewModel.UnityBridge.cs`. An OptiScaler plugin (`UnityUpscalerBridge.asi` + `.ini`) in `OptiScalerService.GetPluginsDir`. **The file is the install record**: no setting, no rename migration, and copies put in by hand count as installed (a newer one than RHI's is left alone).
+- The .ini is the user's: copied only when missing. Known games' defaults are inside the plugin (`auto`), so RHI keeps no list of games; Info opens the author's COMPATIBILITY.md.
+- **Changing OptiScaler's version uninstalls OptiScaler and its plugins folder**: `OptiScalerService.Uninstall` calls `TakeOut` (set aside in `unity-upscaler-bridge\kept\<hash of the folder>`), `InstallAsync` calls `PutBack`; the user's own remove (`InstallEventHandler.UninstallOptiScaler`) calls `ForgetKept`. A new OptiScaler plugin needs the same.
+- The plugin's menu tab needs an OptiScaler DLL with `OptiPluginInit` (DLSS NR and F5 have it, stable 0.9.5 doesn't).
+
 ## State files and OptiScaler uninstall (Dec 2026 code review)
 - Small state files (`safe_mode.json`, `launch_sessions.json`, `display_layouts.json`) use `SafeJsonFile`; an unreadable file must not be cached as an empty list, and clearing one uses `SafeJsonFile.Delete` (it removes the .bak too, which would bring it back).
 - OptiScaler uninstall trusts names only from rhi_install.txt's own file list (`HasOptiScalerFileList`); names guessed from staging need a `.original` beside the file. A manifest can exist without that list (other components write it too).

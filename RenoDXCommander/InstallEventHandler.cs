@@ -515,6 +515,7 @@ public class InstallEventHandler
             }
 
             _optiScalerService.Uninstall(card);
+            UnityBridgeService.ForgetKept(card.InstallPath); // removed by the user, not a version change
 
             // Clear all per-game OptiScaler cog settings so they reset to defaults on next open
             try

@@ -79,6 +79,7 @@ public partial class DetailPanelBuilder
         var installedExtras = GetInstalledExtras(card);
         bool hsfInstalled = installedExtras.Contains(ExtraKind.Hsf);
         bool encoreInstalled = installedExtras.Contains(ExtraKind.RtxEncore);
+        bool unityBridgeInstalled = UnityBridgeService.IsInstalledIn(installPath);
         var dgSvc = App.Services.GetRequiredService<DgVoodooService>();
         bool dgvInstalled = !string.IsNullOrEmpty(installPath) && dgSvc.IsDeployed(installPath);
         var exSummaryEntries = new List<(string, string?)>();
@@ -92,6 +93,7 @@ public partial class DetailPanelBuilder
         if (card.IsOsInstalled)
             exSummaryEntries.Add(("OptiScaler", ComponentOverrideNotes.Line(vm, card, "Os") is { } osNotes
                 ? $"{card.OsInstalledVersion} ({osNotes.Replace(" · ", ", ")})" : card.OsInstalledVersion));
+        if (unityBridgeInstalled)                                                          exSummaryEntries.Add(("Unity Bridge", L("On")));
         if (hsfInstalled)                                                                  exSummaryEntries.Add(("HSF", L("On")));
         var encoreSvc = App.Services.GetRequiredService<RtxEncoreService>();
         if (encoreInstalled)                                                               exSummaryEntries.Add(("RTX Encore", encoreSvc.StagedVersion ?? L("On")));
@@ -124,6 +126,8 @@ public partial class DetailPanelBuilder
         BeginExtraRows(exBody);
         AddExtraRow(card, ExtraIds.AsiLoader, true, !string.IsNullOrEmpty(ualAs), BuildUalRow);
         AddExtraRow(card, ExtraIds.OptiScaler, card.OsRowVisibility == Visibility.Visible, card.IsOsInstalled, BuildOsRow);
+        // Unity Upscaler Bridge: an OptiScaler plugin, Unity games only
+        AddExtraRow(card, ExtraIds.UnityBridge, IsUnityGame(card) || unityBridgeInstalled, unityBridgeInstalled, BuildUnityBridgeRow);
 
         // Frame gen for any game: adds frame generation itself (no DLSS-G of its own needed)
         BeginExtraGroup(L("Frame Gen for Any Game"));

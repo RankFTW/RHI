@@ -366,9 +366,10 @@ public sealed partial class MainWindow
         {
             try
             {
-                // "Needs ReShade" doesn't count when the preset installs ReShade first (checked again just before the install)
+                // "Needs ReShade" / "needs OptiScaler" doesn't count when the preset installs it first (checked again just before the install)
                 if (_detailPanelBuilder.TuneExtraBlocked(card, id) is { } why
-                    && !(preset.ReShade && !card.IsRsInstalled && why.Contains("ReShade", StringComparison.OrdinalIgnoreCase)))
+                    && !(preset.ReShade && !card.IsRsInstalled && why.Contains("ReShade", StringComparison.OrdinalIgnoreCase))
+                    && !(id == TuneExtraIds.UnityBridge && preset.OptiScaler && !card.IsOsInstalled && why.Contains("OptiScaler", StringComparison.OrdinalIgnoreCase)))
                     facts.ExtrasBlocked[id] = why;
                 facts.ExtrasOption[id] = _detailPanelBuilder.TuneExtraResolveOption(card, id, preset.Extras[id] ?? "");
             }

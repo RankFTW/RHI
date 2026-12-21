@@ -113,6 +113,12 @@ public partial class MainViewModel
         catch (Exception ex) { _crashReporter.Log($"[{caller}] HDR Bridge update failed — {ex.Message}"); }
     }
 
+    private async Task UpdateUnityBridgeAsync(string caller)
+    {
+        try { await UpdateUnityBridgeInstallsAsync(); }
+        catch (Exception ex) { _crashReporter.Log($"[{caller}] Unity Upscaler Bridge update failed — {ex.Message}"); }
+    }
+
     private async Task StageDlssg2030Async(string caller)
     {
         try

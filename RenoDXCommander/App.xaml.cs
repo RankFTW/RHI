@@ -132,6 +132,7 @@ public partial class App : Application
         services.AddSingleton<Dlssg20_30Service>();
         services.AddSingleton<BfiPresenterService>();
         services.AddSingleton<HdrBridgeService>();
+        services.AddSingleton<UnityBridgeService>();
         services.AddSingleton<AutoUpdateService>();
         services.AddSingleton<DlssEnablerService>();
         services.AddSingleton<DgVoodooService>();

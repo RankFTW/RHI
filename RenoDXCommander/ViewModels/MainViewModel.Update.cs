@@ -509,6 +509,9 @@ public partial class MainViewModel
                 try { await UpdateHdrBridgeInstallsAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel] Periodic HDR Bridge check failed — {ex.Message}"); }
 
+                try { await UpdateUnityBridgeInstallsAsync(); }
+                catch (Exception ex) { _crashReporter.Log($"[MainViewModel] Periodic Unity Upscaler Bridge check failed — {ex.Message}"); }
+
                 try { await listsTask; }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel] Periodic list refresh failed — {ex.Message}"); }
 

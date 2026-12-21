@@ -695,6 +695,11 @@ public partial class OptiScalerService
                 }
             }
 
+            // Unity Upscaler Bridge set aside by an OptiScaler version change
+            try { UnityBridgeService.PutBack(card.InstallPath); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { CrashReporter.Log($"[OptiScalerService.InstallAsync] Unity Upscaler Bridge not put back — {ex.Message}"); }
+
             // ── 8. Update card VM properties ─────────────────────────────────
             card.OsInstalledFile = effectiveDllName;
             card.OsInstalledVersion = isPinned ? nightlyBuildHint! : customBuild != null ? customBuild.Name : fork != null ? (fork.StagedTag ?? fork.Label) : isF5 ? StagedVersionF5 : isDlssNr ? StagedVersionDlssNr : isNightly ? StagedVersionNightly : StagedVersion;
@@ -1115,6 +1120,11 @@ public partial class OptiScalerService
                 _auxInstaller.RemoveRecord(existingRecord);
                 CrashReporter.Log($"[OptiScalerService.Uninstall] Removed tracking record for {card.GameName}");
             }
+
+            // Unity Upscaler Bridge: set aside for the next OptiScaler install (its plugins folder goes in step 4d)
+            try { UnityBridgeService.TakeOut(gameDir); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { CrashReporter.Log($"[OptiScalerService.Uninstall] Unity Upscaler Bridge not set aside — {ex.Message}"); }
 
             // ── 4b. Clean up OptiPatcher ─────────────────────────────────────
             try

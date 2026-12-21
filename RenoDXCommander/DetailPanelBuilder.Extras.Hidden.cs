@@ -17,6 +17,7 @@ internal static class ExtraIds
 {
     public const string AsiLoader = TuneExtraIds.AsiLoader;
     public const string OptiScaler = "OptiScaler";
+    public const string UnityBridge = TuneExtraIds.UnityBridge;
     public const string Hsf = TuneExtraIds.Hsf;
     public const string RtxEncore = TuneExtraIds.RtxEncore;
     public const string DlssEnabler = TuneExtraIds.DlssEnabler;

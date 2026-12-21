@@ -2,14 +2,14 @@
 
 Written by `python tools/i18n.py extract` (CI runs it on every push to main). See [docs/translating.md](../../docs/translating.md) to help.
 
-English strings: 5899
+English strings: 5931
 
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
-| de | Deutsch | 100% (5899 of 5899) | 0 | 176 |
-| fr | Français | 100% (5897 of 5899) | 2 | 0 |
-| mt | Malti | 100% (5899 of 5899) | 0 | 39 |
-| pt-BR | Português (Brasil) | 86% (5087 of 5899) | 812 | 145 |
-| ru | Русский | 97% (5724 of 5899) | 175 | 9 |
-| sco | Scots | 100% (5899 of 5899) | 0 | 144 |
-| zh-CN | 简体中文 | 100% (5897 of 5899) | 2 | 0 |
+| de | Deutsch | 100% (5931 of 5931) | 0 | 176 |
+| fr | Français | 99% (5897 of 5931) | 34 | 0 |
+| mt | Malti | 100% (5931 of 5931) | 0 | 39 |
+| pt-BR | Português (Brasil) | 86% (5087 of 5931) | 844 | 145 |
+| ru | Русский | 97% (5724 of 5931) | 207 | 9 |
+| sco | Scots | 100% (5931 of 5931) | 0 | 144 |
+| zh-CN | 简体中文 | 99% (5897 of 5931) | 34 | 0 |
