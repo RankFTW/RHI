@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Dispatching;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
@@ -188,6 +189,7 @@ public sealed partial class MainWindow
         EnsureGameSortButton();
         SetUpChromeSizing();
         SetUpSectionScales();
+        ApplyTitleBarMode(); // Settings.TopBarInTitleBar (MainWindow.TitleBarMode.cs)
         _tabsChromeBuilt = true;
     }
 
@@ -285,8 +287,9 @@ public sealed partial class MainWindow
         TabsTheme.Apply(help, TabsTheme.IconButton, height: 38, fontSize: 14);
         help.Click += (s, e) => ShowHelpMenu(help);
 
-        // Layout switch: Classic+ / Tabs / Spotlight without going into Settings (filled in RefreshTabsChrome)
-        _layoutSwitchHost = new Border { Width = 250, VerticalAlignment = VerticalAlignment.Center };
+        // Layout switch: one "Spotlight ▾" button with Classic+ / Tabs / Spotlight in a menu (issue #246: the three
+        // segments took 250 px of the bar for a choice that's rarely changed). Filled in RefreshTabsChrome.
+        _layoutSwitchHost = new Border { VerticalAlignment = VerticalAlignment.Center };
         ToolTipService.SetToolTip(_layoutSwitchHost, string.Join("\n", TopBarLayouts.Select(x => $"{x.Label}: {L(x.Tip)}")));
 
         var settings = TabsTheme.MakeIconButton(TabsTheme.GlyphSettings, TabsTheme.IconButton, 16);
@@ -390,8 +393,32 @@ public sealed partial class MainWindow
         int sel = Math.Max(0, Array.FindIndex(TopBarLayouts, x => x.Layout == CurrentMainLayout));
         if (_layoutSwitchHost.Tag is int shown && shown == sel) return;
         _layoutSwitchHost.Tag = sel;
-        _layoutSwitchHost.Child = TabsTheme.MakeSegmented(TopBarLayouts.Select(x => x.Label).ToList(), sel,
-            i => SetMainLayout(TopBarLayouts[i].Layout), track: TabsTheme.Card);
+        // A new button each time (TabsTheme: a button whose look changes is replaced, not restyled)
+        var button = new Button { Padding = new Thickness(12, 0, 12, 0) };
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        content.Children.Add(new TextBlock { Text = TopBarLayouts[sel].Label, VerticalAlignment = VerticalAlignment.Center });
+        content.Children.Add(TabsTheme.Icon("\uE70D", 11)); // chevron down, as on Help
+        button.Content = content;
+        TabsTheme.Apply(button, TabsTheme.IconButton, height: 38, fontSize: 14);
+        AutomationProperties.SetName(button, L("Layout: {0}", TopBarLayouts[sel].Label));
+        button.Click += (s, e) => ShowLayoutMenu(button);
+        _layoutSwitchHost.Child = button;
+    }
+
+    /// <summary>The layout switch's menu: the three layouts, the current one ticked, each with its one-line description.</summary>
+    private void ShowLayoutMenu(FrameworkElement anchor)
+    {
+        var menu = new MenuFlyout();
+        var current = CurrentMainLayout;
+        foreach (var (layout, label, tip) in TopBarLayouts)
+        {
+            var item = new RadioMenuFlyoutItem { Text = label, GroupName = "RhiLayout", IsChecked = layout == current };
+            ToolTipService.SetToolTip(item, L(tip));
+            var chosen = layout;
+            item.Click += (s, e) => SetMainLayout(chosen);
+            menu.Items.Add(item);
+        }
+        menu.ShowAt(anchor, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
     }
 
     /// <summary>Saves and applies a layout (the top bar switch).</summary>

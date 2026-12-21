@@ -5932,5 +5932,8 @@
   "NVIDIA's Latewarp file is in place: {0}": "Il-fajl Latewarp ta' NVIDIA qiegħed f'postu: {0}",
   "NVIDIA's Latewarp file isn't in place yet. RHI adds it at the next update check, or reinstall HSF to add it now.": "Il-fajl Latewarp ta' NVIDIA għadu mhux f'postu. RHI iżidu fil-kontroll tal-aġġornamenti li jmiss, jew installa mill-ġdid HSF biex iżżidu issa.",
   "Reflex 2 needs a DirectX 12 game with DLSS and an RTX card, so RHI didn't add NVIDIA's Latewarp file here.": "Reflex 2 teħtieġ logħba DirectX 12 b'DLSS u karta RTX, għalhekk RHI ma żiedx il-fajl Latewarp ta' NVIDIA hawn.",
-  "ReLimiter isn't supported with Reflex 2 yet: with both on, FPS can drop very low. Keep REFLEX 2 off while you use ReLimiter.": "ReLimiter għadu mhux appoġġjat ma' Reflex 2: bit-tnejn mixgħula, l-FPS jista' jinżel ħafna. Żomm REFLEX 2 mitfi waqt li tuża ReLimiter."
+  "ReLimiter isn't supported with Reflex 2 yet: with both on, FPS can drop very low. Keep REFLEX 2 off while you use ReLimiter.": "ReLimiter għadu mhux appoġġjat ma' Reflex 2: bit-tnejn mixgħula, l-FPS jista' jinżel ħafna. Żomm REFLEX 2 mitfi waqt li tuża ReLimiter.",
+  "Layout: {0}": "Layout: {0}",
+  "Puts RHI's top bar in place of the Windows title bar, so the window gains a row of height. Windows' minimise, maximise and close buttons stay at the top right, and dragging the bar's empty space moves the window.": "Ipoġġi l-bar ta' fuq ta' RHI minflok il-bar tat-titlu ta' Windows, biex it-tieqa tikseb ringiela oħra ta' għoli. Il-buttuni ta' Windows biex iċċekken, tkabbar u tagħlaq jibqgħu fuq il-lemin, u tkaxkar l-ispazju vojt tal-bar iċċaqlaq it-tieqa.",
+  "Top bar in title bar": "Il-bar ta' fuq fil-bar tat-titlu"
 }

@@ -6037,5 +6037,8 @@
   "NVIDIA's Latewarp file is in place: {0}": "NVIDIA's Latewarp file is in place: {0}",
   "NVIDIA's Latewarp file isn't in place yet. RHI adds it at the next update check, or reinstall HSF to add it now.": "NVIDIA's Latewarp file isnae in place yet. RHI adds it at the next update check, or reinstall HSF tae add it noo.",
   "Reflex 2 needs a DirectX 12 game with DLSS and an RTX card, so RHI didn't add NVIDIA's Latewarp file here.": "Reflex 2 needs a DirectX 12 game wi' DLSS an' an RTX caird, sae RHI didnae add NVIDIA's Latewarp file here.",
-  "ReLimiter isn't supported with Reflex 2 yet: with both on, FPS can drop very low. Keep REFLEX 2 off while you use ReLimiter.": "ReLimiter isnae supported wi' Reflex 2 yet: wi' baith on, FPS can drap awfy low. Keep REFLEX 2 aff while ye use ReLimiter."
+  "ReLimiter isn't supported with Reflex 2 yet: with both on, FPS can drop very low. Keep REFLEX 2 off while you use ReLimiter.": "ReLimiter isnae supported wi' Reflex 2 yet: wi' baith on, FPS can drap awfy low. Keep REFLEX 2 aff while ye use ReLimiter.",
+  "Layout: {0}": "Layout: {0}",
+  "Puts RHI's top bar in place of the Windows title bar, so the window gains a row of height. Windows' minimise, maximise and close buttons stay at the top right, and dragging the bar's empty space moves the window.": "Pits RHI's top bar in place o' the Windows title bar, sae the windae gains a row o' height. Windows' minimise, maximise an' close buttons bide at the tap richt, an' draggin' the bar's empty space moves the windae.",
+  "Top bar in title bar": "Top bar in title bar"
 }

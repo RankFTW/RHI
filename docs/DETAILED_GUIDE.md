@@ -122,7 +122,7 @@ Things to know:
 
 ## Layouts
 
-RHI has three layouts. Switch with **Classic+ | Tabs | Spotlight** on the top bar. Every setting is available in every layout, and RHI remembers the one you used last.
+RHI has three layouts. Switch with the layout button on the top bar (it shows the current one, for example **Spotlight ▾**). Every setting is available in every layout, and RHI remembers the one you used last.
 
 | Layout | What it looks like |
 |---|---|
@@ -374,6 +374,7 @@ Each from 50% to 200% in 5% steps:
 
 - **Interface size**: makes everything in RHI smaller or larger without changing Windows' scaling, for TVs and high-DPI screens. You can also hold **Ctrl + Shift** and turn the mouse wheel.
 - **Top bar size**: the top bar on its own. You can also drag its bottom edge.
+- **Top bar in title bar**: puts the top bar where the Windows title bar was, so the window gains a row of height. Windows' minimise, maximise and close buttons stay at the top right; drag the bar's empty space to move the window. Off by default.
 - **Game list size** (Classic+ and Tabs): the list's text, rows and width together. You can also drag its right edge.
 
 Double-click an edge to reset its size.

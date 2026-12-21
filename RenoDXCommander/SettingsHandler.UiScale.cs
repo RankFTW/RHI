@@ -70,12 +70,13 @@ public partial class SettingsHandler
                     L("Makes the top bar smaller or larger, on top of the interface size, in every layout. " +
                     "You can also drag the top bar's bottom edge. Double-click the edge to reset it."),
                     pct => { ViewModel.Settings.TopBarScale = pct; _window.ApplyTopBarScale(); });
-                _gameListScaleCombo = AddSizeRow(list, list.Children.IndexOf(row) + 2, L("Game list size"),
+                AddTitleBarModeRow(list, list.Children.IndexOf(row) + 2);
+                _gameListScaleCombo = AddSizeRow(list, list.Children.IndexOf(row) + 3, L("Game list size"),
                     L("Makes the game list smaller or larger, on top of the interface size (Classic+ and Tabs; " +
                     "in Spotlight, hold Ctrl and turn the mouse wheel over the covers). " +
                     "You can also drag the list's right edge. Double-click the edge to reset it."),
                     pct => { ViewModel.Settings.GameListScale = pct; _window.ApplyGameListScale(); });
-                AddSectionSizesHelp(list, list.Children.IndexOf(row) + 3);
+                AddSectionSizesHelp(list, list.Children.IndexOf(row) + 4);
             }
             SelectUiScale();
             SelectChromeSizes();
@@ -116,6 +117,39 @@ public partial class SettingsHandler
         {
             CrashReporter.Log($"[SettingsHandler.UiScaleCombo_SelectionChanged] {ex.Message}");
         }
+    }
+
+    /// <summary>"Top bar in title bar": Off / On (issue #246; MainWindow.TitleBarMode.cs). Applies at once.</summary>
+    private void AddTitleBarModeRow(Panel list, int index)
+    {
+        var row = new Grid { ColumnSpacing = 10 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
+        var label = new TextBlock { Text = L("Top bar in title bar") };
+        if (Application.Current.Resources.TryGetValue("SettingsLabelStyle", out var ls) && ls is Style labelStyle)
+            label.Style = labelStyle;
+        row.Children.Add(label);
+
+        var combo = new ComboBox();
+        if (Application.Current.Resources.TryGetValue("SettingsComboStyle", out var cs) && cs is Style comboStyle)
+            combo.Style = comboStyle;
+        combo.Items.Add(L("Off"));
+        combo.Items.Add(L("On"));
+        combo.SelectedIndex = ViewModel.Settings.TopBarInTitleBar ? 1 : 0;
+        ToolTipService.SetToolTip(combo,
+            L("Puts RHI's top bar in place of the Windows title bar, so the window gains a row of height. " +
+            "Windows' minimise, maximise and close buttons stay at the top right, and dragging the bar's empty space moves the window."));
+        combo.SelectionChanged += (s, e) =>
+        {
+            bool on = combo.SelectedIndex == 1;
+            if (on == ViewModel.Settings.TopBarInTitleBar) return;
+            ViewModel.Settings.TopBarInTitleBar = on;
+            ViewModel.SaveSettingsPublic();
+            _window.ApplyTitleBarMode();
+        };
+        Grid.SetColumn(combo, 1);
+        row.Children.Add(combo);
+        list.Children.Insert(Math.Min(index, list.Children.Count), row);
     }
 
     /// <summary>What Ctrl + mouse wheel does, and the button that puts every size back.</summary>

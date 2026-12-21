@@ -31,6 +31,12 @@ public sealed partial class MainWindow
             titleBar.ButtonPressedForegroundColor  = (Windows.UI.Color)res["TitleBarButtonPressedForeground"];
             titleBar.ButtonInactiveBackgroundColor = (Windows.UI.Color)res["TitleBarButtonInactiveBackground"];
             titleBar.ButtonInactiveForegroundColor = (Windows.UI.Color)res["TitleBarButtonInactiveForeground"];
+            // Top bar in the title bar: the buttons sit on RHI's top bar, so let it show through
+            if (titleBar.ExtendsContentIntoTitleBar)
+            {
+                titleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
+                titleBar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
+            }
         }
         catch (Exception ex) when (ex is InvalidCastException or System.Runtime.InteropServices.COMException or KeyNotFoundException)
         {

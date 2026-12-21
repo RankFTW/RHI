@@ -170,7 +170,8 @@ public sealed partial class MainWindow
         double s = Math.Clamp(ViewModel.Settings.TopBarScale, ChromeScaleMin, ChromeScaleMax) / 100.0;
         _topBarScaleBox.Factor = s;
         var p = _topBarBasePad;
-        _xamlTopBar.Padding = new Thickness(p.Left * s, p.Top * s, p.Right * s, p.Bottom * s);
+        // In title bar mode the caption buttons sit over the bar's right end (MainWindow.TitleBarMode.cs)
+        _xamlTopBar.Padding = new Thickness(p.Left * s, p.Top * s, p.Right * s + TitleBarRightInset, p.Bottom * s);
     }
 
     /// <summary>Sets the top bar's padding at 100% (the layouts restyle it); the top bar size scales it.</summary>
