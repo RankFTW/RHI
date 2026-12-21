@@ -1,6 +1,8 @@
 # RHI — Guide détaillé
 
-Ce guide couvre toutes les fonctionnalités de RHI (ReShade HDR Installer) à partir de la version 2.9.6.10. Pour un aperçu rapide, consultez le [README](../../README.md). Pour de l’aide, rejoignez le [Discord](https://discord.gg/ultraplace).
+Ce guide couvre toutes les fonctionnalités de RHI (ReShade HDR Installer) à partir de la version 2.9.7.1. Pour un aperçu rapide, consultez le [README](../../README.md). Pour de l’aide, rejoignez le [Discord](https://discord.gg/ultraplace).
+
+Aussi disponible en [Anglais](/docs/DETAILED_GUIDE.md)
 
 > **Uniquement en solo.** ReShade avec support des extensions, OptiScaler, les mods de génération d’images et les modifications DLSS/Streamline peuvent déclencher l’anti-cheat dans les jeux en ligne. Désinstallez-les avant de jouer en multijoueur.
 
@@ -29,13 +31,13 @@ Ce guide couvre toutes les fonctionnalités de RHI (ReShade HDR Installer) à pa
 - [DLSS / Streamline](#dlss--streamline) · [Rendu Neural (DLSS 5)](#rendu-neural-dlss-5) · [Paramètres du pilote](#paramètres-du-pilote) · [Mises à jour du pilote NVIDIA](#mises-à-jour-du-pilote-nvidia) · [Génération multi-images](#génération-multi-images-rtx-série-50)
 
 **[Partie 7 : Extras](#partie-7--extras)**
-- [Contenu des Extras](#contenu-des-extras) · [OptiScaler](#optiscaler) · [Outils de génération d’images](#outils-de-génération-dimages) · [BFI Presenter](#bfi-presenter) · [DXVK et dgVoodoo2](#dxvk-et-dgvoodoo2) · [DLL personnalisées](#dll-personnalisées) · [Gyro4All](#gyro4all-visée-gyroscopique-à-la-manette)
+- [Contenu des Extras](#contenu-des-extras) · [OptiScaler](#optiscaler) · [Outils de génération d’images](#outils-de-génération-dimages) · [BFI Presenter](#bfi-presenter) · [HDR Bridge](#hdr-bridge) · [DXVK et dgVoodoo2](#dxvk-et-dgvoodoo2) · [DLL personnalisées](#dll-personnalisées) · [Gyro4All](#gyro4all-visée-gyroscopique-à-la-manette)
 
 **[Partie 8 : Expérimental](#partie-8--expérimental)**
-- [URTI](#urti-réflexions-tracées-par-rayons) · [FrameWarp](#framewarp-reprojection) · [CRCGI](#crcgi-illumination-globale)
+- [URTI](#urti-réflexions-tracées-par-rayons) · [FrameWarp](#framewarp-reprojection) · [Reflex2Warp](#reflex2warp-nvidia-reflex-2-frame-warp) · [CRCGI](#crcgi-illumination-globale)
 
 **[Partie 9 : Jouer à vos jeux](#partie-9--jouer-à-vos-jeux)**
-- [Lancement](#lancer-les-jeux) · [Mode sans échec](#mode-sans-échec-sans-mods) · [Commutation HDR et résolution](#commutation-automatique-hdr) · [Disposition d’affichage au lancement](#disposition-daffichage-au-lancement) · [Modes d’affichage](#modes-daffichage-moniteur--tv) · [Superposition de RHI](#superposition-de-rhi) · [Captures d’écran](#captures-décran) · [Succès](#succès) · [Barre système et jump list](#barre-système-et-jump-list)
+- [Lancement](#lancer-les-jeux) · [Mode sans échec](#mode-sans-échec-sans-mods) · [Commutation HDR et résolution](#commutation-automatique-hdr) · [Disposition d’affichage au lancement](#disposition-daffichage-au-lancement) · [Modes d’affichage](#modes-daffichage-moniteur--tv) · [Superposition de RHI](#superposition-de-rhi) · [Suspension et reprise (Permutation Rapide)](#suspension-et-reprise-permutation-rapide) · [Captures d’écran](#captures-décran) · [Succès](#succès) · [Barre système et jump list](#barre-système-et-jump-list)
 
 **[Partie 10 : La page Paramètres](#partie-10--la-page-paramètres)**
 
@@ -120,7 +122,7 @@ Ceci configure le HDR dans un jeu. Cela prend environ une minute.
 
 ## Présentations
 
-RHI propose trois présentations. Basculez avec **Classic+ | Tabs | Spotlight** dans la barre supérieure. Tous les paramètres sont disponibles dans chaque présentation, et RHI se souvient de celle que vous avez utilisée en dernier.
+RHI propose trois présentations. Basculez avec le bouton de présentation de la barre supérieure (il affiche celle en cours, par exemple **Spotlight ▾**). Tous les paramètres sont disponibles dans chaque présentation, et RHI se souvient de celle que vous avez utilisée en dernier.
 
 | Présentation | Aspect |
 |---|---|
@@ -160,7 +162,7 @@ La liste de gauche est utilisée par Classic+ et Tabs. Spotlight affiche les mê
   - Initiales : `gta`, `rdr2`, `ff7`, `hl2` ; `mw3` trouve Call of Duty: Modern Warfare III.
   - Chiffres romains comme nombres : `gta 3` trouve Grand Theft Auto III.
   - Les petites fautes de frappe passent : `resident eviaa` trouve encore Resident Evil.
-  - Les boutiques, moteurs et API ne correspondent qu’aux mots entiers : tapez `steam`, `unreal`, `dx12` ou `vulkan` pour lister ces jeux. Des mots-clés comme `DLSS`, `Génération d’Images`, `32-bit`, `UW Fix` et `Ultra+` fonctionnent aussi.
+  - Les boutiques, moteurs et API ne correspondent qu’aux mots entiers : tapez `steam`, `unreal`, `dx12` ou `vulkan` pour lister ces jeux. Des mots-clés comme `DLSS`, `Génération d’Images`, `32-bit`, `UW Fix` et `Ultra+` fonctionnent aussi. Si RHI est dans une autre langue, les fonctionnalités sont aussi trouvées par leurs noms traduits.
   - **Composants et extras installés** : tapez `OptiScaler`, `ReLimiter`, `RenoDX`, `Luma`, `DOF Fix`, `ReShade`, `Display Commander`, `RE Framework`, `DXVK`, `Gyro4All`, `Rendu Neural` (ou `DLSS 5`), `MFG Unlock`, `Universal MFG`, `BFI`, `RTX Encore`, `DLSS Enabler`, `dgVoodoo2`, `20/30 FG`, `ASI Loader` ou `Optimisé` pour lister les jeux qui l’ont installé. Enregistrez-le comme filtre (ci-dessous) si vous l’utilisez souvent.
 - **Trier** (le bouton à côté de la zone de recherche, dans toutes les présentations) : **A-Z**, **Dernière partie** (quand vous avez joué au jeu pour la dernière fois depuis Steam, l’avez lancé depuis RHI, ou que RHI a compté son temps de jeu) ou **Plateforme** (groupé par boutique). Une recherche affiche toujours la meilleure correspondance en premier. Dans Spotlight, **Dernière partie** ajoute des en-têtes : **Joué aujourd’hui**, **cette semaine** (les 7 derniers jours), **ce mois-ci** (les 30 derniers jours), **plus tôt** et **Jamais joué**. Les jeux d’autres boutiques que vous n’avez pas lancés depuis RHI peuvent apparaître comme jamais joués, car seul Steam indique à RHI quand vous avez joué.
 - Boutons **+** à côté de la zone de recherche :
@@ -249,17 +251,18 @@ Spotlight est construite autour du jeu que vous avez sélectionné.
 - **Bannière** : l’illustration du jeu en haut, avec son nom, tags, liens, bouton Lancer et les bascules HDR / Résolution. Avec les [succès](#succès) activés, votre progression et vos déblocages récents s’affichent sous le bouton Lancer. L’épingle à cet endroit les déplace dans une [carte propre](#succès).
 - **Boutons à côté du nom du jeu** : le bouton image ouvre les [captures d’écran](#captures-décran) du jeu, et l’engrenage ouvre les [Paramètres du jeu](#paramètres-du-jeu-).
 - **Étagère de couvertures** : vos jeux sous forme de rangée de couvertures (ou d’une grille, avec la liste sur le côté), avec la zone de recherche, vos collections, le bouton de filtres et le sélecteur Tous / Installés / Favoris / Masqués. Faites défiler avec la molette de la souris, ou maintenez le bouton gauche et faites glisser. Cliquez sur une couverture pour sélectionner le jeu, double-cliquez pour le lancer, faites un clic droit pour le menu du jeu. Un jeu avec une mise à jour affiche une étiquette violette **Mettre à jour**.
-- **Filtres** : le bouton à côté du sélecteur de vue ouvre les filtres moteur, mod et recherches enregistrées dans une petite fenêtre contextuelle.
+- **Filtres** : le bouton à côté du sélecteur de vue ouvre les filtres moteur, mod et recherches enregistrées dans une petite fenêtre contextuelle. Cochez **Toujours afficher les filtres** pour garder les puces de filtres sur la page à la place.
 - **Options de la liste de jeux** (l’engrenage près des compteurs de jeux) :
-  - **Liste des jeux** : au-dessus, en dessous, à gauche ou à droite de la page du jeu. La zone de recherche, les filtres et les collections se déplacent avec.
+  - **Liste des jeux** : au-dessus, en dessous, à gauche ou à droite de la page du jeu. La zone de recherche, les filtres et les collections se déplacent avec. **Sur la page (déplaçable)** transforme la liste en boîte sur la page comme les cartes : déplacez-la et dimensionnez-la dans [Modifier la mise en page](#modifier-la-mise-en-page), par exemple sous une bannière qui s’étend sur toute la fenêtre.
   - **Page du jeu** : centrée, à gauche ou à droite. Affichée lorsque la liste est à gauche ou à droite.
   - **Taille des couvertures** : Petite, Moyenne ou Grande.
   - **Panneau coulissant** : arrive de la gauche ou de la droite.
   - **Cartes** : garder quelque chose d’affiché en permanence sur la page du jeu (Durée de vie, Activité de jeu, Captures d’écran, Actualités, Notes, Changements récents, À propos du jeu, Succès).
   - **Modifier la mise en page** : déplacer, redimensionner et masquer les sections de la page. Voir [Modifier la mise en page](#modifier-la-mise-en-page).
   - **Pas d’arrière-plan** : donne à la liste la couleur de la page au lieu de son propre panneau.
-- **Ce qui est installé** : une tuile pour ReShade, le mod HDR, RE Framework, DOF Fix et le limiteur de frames, avec leurs versions. Cliquez sur n’importe quelle tuile pour ouvrir les cartes de composants.
-- **Régler ce jeu** : six tuiles, trois par rangée (Extras, DLSS / Streamline et Paramètres du pilote, puis Rendu Neural, Expérimental et Gestion), chacune avec son résumé. Cliquez sur l’une d’elles et elle glisse depuis le côté.
+  - **Mises en page enregistrées** : **Enregistrer la mise en page actuelle...** conserve l’ensemble de la disposition sous un nom. Choisissez une mise en page enregistrée pour y revenir, ou supprimez-en une avec **Supprimer la mise en page**.
+- **Ce qui est installé** : une tuile pour ReShade, le mod HDR, RE Framework, DOF Fix et le limiteur de frames, avec leurs versions. Cliquez sur n’importe quelle tuile pour ouvrir les cartes de composants. Cochez **Afficher les boutons sur la page** en haut de ce panneau coulissant pour afficher les cartes complètes, avec leurs boutons Installer, Info et ⚙, sur la page au lieu des tuiles.
+- **Optimiser ce jeu** : six tuiles, trois par rangée (Extras, DLSS / Streamline et Paramètres du pilote, puis Rendu Neural, Expérimental et Gestion), chacune avec son résumé. Cliquez sur l’une d’elles et elle glisse depuis le côté.
 - **Panneau latéral** : les flèches en haut (ou les touches **Gauche** / **Droite**) passent à la section précédente ou suivante sans le fermer. **Échap** en sort. Faites glisser le bord du panneau pour l’élargir ou le rétrécir (double-clic pour réinitialiser). Le ⚙ d’un composant s’ouvre dans le même panneau, avec un bouton Retour. Cliquez à l’extérieur ou sur ✕ pour fermer.
 - **Redimensionnement** : faites glisser le bord inférieur de la bannière, ou le bord de la bande de couvertures, pour changer leur taille. Avec la liste à gauche ou à droite, faire glisser son bord affiche plus ou moins de jeux côte à côte, et les couvertures gardent leur taille. Dans une fenêtre étroite, RHI en affiche moins pour que la page du jeu garde assez de place. Double-cliquez sur un bord pour le réinitialiser. **Ctrl** + molette de la souris agrandit ou réduit la partie sous la souris : voir [Tailles](#tailles).
 - **Cartes** : une carte reste ouverte sur la page du jeu, avec son propre défilement et sa taille. Les nouvelles commencent dans une colonne à droite ; avec [Modifier la mise en page](#modifier-la-mise-en-page), vous pouvez les placer n’importe où et changer leur largeur et hauteur. Dans une fenêtre étroite, elles passent sous les tuiles Optimiser.
@@ -273,7 +276,7 @@ Spotlight est construite autour du jeu que vous avez sélectionné.
 
 ### Modifier la mise en page
 
-Choisissez **Modifier la mise en page** dans l’engrenage de la liste des jeux. Chaque section de la page reçoit un contour : la bannière, **Ce qui est installé**, **Régler ce jeu** et les cartes que vous avez activées.
+Choisissez **Modifier la mise en page** dans l’engrenage de la liste des jeux. Chaque section de la page reçoit un contour : la bannière, **Ce qui est installé**, **Optimiser ce jeu** et les cartes que vous avez activées.
 
 - **Déplacer** : faites glisser une section n’importe où sur son contour, bannière comprise. Une ligne ou une zone ombrée montre où elle ira.
   - **Au-dessus ou en dessous** d’une autre section : déposez-la sur la moitié supérieure ou inférieure de celle-ci. Elle prend la même largeur.
@@ -371,6 +374,7 @@ Chacune de 50 % à 200 % par pas de 5 % :
 
 - **Taille de l’interface** : rend tout dans RHI plus petit ou plus grand sans changer la mise à l’échelle de Windows, pour les TV et les écrans haute densité. Vous pouvez aussi maintenir **Ctrl + Maj** et tourner la molette de la souris.
 - **Taille de la barre supérieure** : la barre supérieure seule. Vous pouvez aussi faire glisser son bord inférieur.
+- **Barre supérieure dans la barre de titre** : place la barre supérieure là où se trouvait la barre de titre de Windows, si bien que la fenêtre gagne une rangée de hauteur. Les boutons Réduire, Agrandir et Fermer de Windows restent en haut à droite ; faites glisser l’espace vide de la barre pour déplacer la fenêtre. Désactivé par défaut.
 - **Taille de la liste des jeux** (Classic+ et Tabs) : le texte, les lignes et la largeur de la liste ensemble. Vous pouvez aussi faire glisser son bord droit.
 
 Double-cliquez sur un bord pour réinitialiser sa taille.
@@ -384,6 +388,7 @@ RHI peut s’afficher en **English**, **Deutsch** (allemand), **Français** (fra
 - Changer de langue ne modifie jamais la configuration de vos jeux.
 - Les noms de jeux et de mods, la FAQ, les journaux, Copier le rapport et les textes issus des données en ligne de RHI restent en anglais, et tout ce qui n’est pas encore traduit s’affiche en anglais.
 - Les langues se mettent à jour d’elles-mêmes : les nouvelles langues et les correctifs sont téléchargés depuis GitHub sans mise à jour de RHI. Une nouvelle langue apparaît immédiatement dans la liste ; les modifications apportées à celle que vous utilisez s’affichent dès le démarrage suivant.
+- **Aide → Guide** ouvre ce guide en français lorsque RHI est en français, et en anglais sinon.
 - **Traduire RHI** : une langue est un seul fichier texte, créé dans votre navigateur web sur GitHub. Placez votre fichier dans le dossier `Languages` de RHI (`%LOCALAPPDATA%\RHI\Languages`) pour l’essayer d’abord. Voir [docs/translating.md](../translating.md). Les traducteurs sont crédités sur la page À propos.
 
 ## Barre d’état
@@ -419,6 +424,8 @@ RHI peut s’afficher en **English**, **Deutsch** (allemand), **Français** (fra
 | Battle.net | Enregistrements d’installation |
 | Rockstar | Enregistrements d’installation |
 
+Les outils, bandes originales et DLC Steam, ainsi que les packages Xbox optionnels, ne sont pas listés comme des jeux.
+
 Chaque lancement affiche d’abord votre bibliothèque enregistrée, puis rescanne les boutiques et fusionne les nouveaux jeux. Les jeux qui disparaissent d’un scan (par exemple sur un lecteur déconnecté) restent dans la liste. Si une boutique échoue, les autres sont tout de même scannées.
 
 ## Détection du moteur
@@ -432,7 +439,7 @@ RHI identifie le moteur à partir des fichiers du jeu :
 
 ## Détection de l’API graphique
 
-RHI lit l’exécutable de chaque jeu pour trouver son API graphique et sa bitness. Tags : **DX8**, **DX9**, **DX10**, **DX11**, **DX12**, **VLK** (Vulkan) et **OGL** (OpenGL), combinés lorsqu’un jeu en utilise plusieurs (`DX11/12`). Les jeux Unity sont lus depuis leur fichier `boot.config`. Lorsque l’exécutable ne peut pas être lu, RHI utilise les données PCGamingWiki.
+RHI lit l’exécutable de chaque jeu pour trouver son API graphique et sa bitness. Tags : **DX8**, **DX9**, **DX10**, **DX11**, **DX12**, **VLK** (Vulkan) et **OGL** (OpenGL), combinés lorsqu’un jeu en utilise plusieurs (`DX11/12`). Les jeux Unity sont lus depuis leur fichier `boot.config`. Lorsque l’exécutable ne peut pas être lu, RHI utilise les données PCGamingWiki, et lorsque PCGamingWiki ne liste que Vulkan ou uniquement OpenGL pour un jeu, cela l’emporte sur ce que disent les fichiers (un programme auxiliaire peut faire paraître un jeu Vulkan comme DirectX 12).
 
 L’API détermine le nom de fichier ReShade, si DXVK et Luma générique sont proposés, et quelles méthodes de Rendu Neural conviennent au jeu. Si elle est incorrecte, définissez **API graphique** dans les [Paramètres du jeu ⚙](#paramètres-du-jeu-).
 
@@ -514,7 +521,9 @@ Rien n’est désinstallé, les paramètres et mods du jeu sont conservés, et v
 2. RHI montre ce que le préréglage va faire dans ce jeu, et ce qu’il ignore et pourquoi (aucun mod RenoDX pour le jeu, aucun fichier DLSS, déjà installé...).
 3. Confirmez, et RHI installe et applique tout ce qui figure dans le préréglage. Le bouton affiche maintenant **Optimisé**.
 
-**L’annuler** : cliquez sur **Optimisé**. RHI retire uniquement ce qu’Optimiser a ajouté et remet en place les fichiers DLSS et les paramètres NVIDIA qu’il a modifiés. Tout ce que vous avez installé vous-même reste en place.
+**Le mettre à jour** : après avoir modifié un préréglage, cliquez sur **Optimisé** sur un jeu optimisé avec celui-ci. Lorsque le jeu ne correspond plus au préréglage, RHI liste les différences et propose **Mettre à jour**, qui ne s’applique qu’à celles-ci. Il propose également des fichiers DLSS plus récents lorsque le préréglage utilise Dernière.
+
+**L’annuler** : cliquez sur **Optimisé** et choisissez **Retirer l’optimisation**. RHI retire uniquement ce qu’Optimiser a ajouté et remet en place les fichiers DLSS et les paramètres NVIDIA qu’il a modifiés. Tout ce que vous avez installé vous-même reste en place.
 
 **RHI Tuned**, le préréglage fourni avec RHI : ReShade, RenoDX, ReLimiter, les fichiers DLSS (Super Resolution, Ray Reconstruction, Génération d’images) et Streamline les plus récents, les préréglages DLSS M (Super Resolution), F (Ray Reconstruction) et B (Génération d’images), et DOF Fix sur les jeux Unreal Engine éligibles.
 
@@ -525,7 +534,7 @@ Rien n’est désinstallé, les paramètres et mods du jeu sont conservés, et v
 - n’importe lequel des Extras, avec le nom de DLL, la variante DXVK ou la version de dgVoodoo2 à utiliser ;
 - une méthode de Rendu Neural, ou **Auto** (GITC Uplift) ;
 - les versions DLSS et Streamline (ou vos propres fichiers depuis le dossier Custom de RHI, ou le Remplacement NVIDIA pour DLSS), les préréglages DLSS et l’échelle de rendu ;
-- chaque paramètre du pilote issu de la section Paramètres du pilote d’un jeu, y compris la **Génération multi-images (RTX 50)** : Mode Gén. d’images, Nombre d’images (Fixe), Nombre max. d’images dynamique et IPS cible dynamique.
+- chaque paramètre du pilote issu de la section Paramètres du pilote d’un jeu, y compris la **Génération multi-images (RTX 50)** : Mode Gén. d’images, Nombre d’images (Fixe), Nombre max. d’images dynamique et IPS cible dynamique. La Limite d’IPS et l’IPS cible dynamique ont les mêmes plafonds VRR que la page du jeu, plus **Personnalisé...** (20-1000).
 
 Les préréglages se modifient avec **Modifier...**, et le menu **⋯** permet de les renommer, déplacer, masquer et supprimer (RHI Tuned peut être réinitialisé à la place). La même carte permet de désactiver le bouton Optimiser. Tapez `Optimisé` dans la zone de recherche pour lister les jeux que vous avez optimisés.
 
@@ -646,7 +655,8 @@ Lorsqu’un jeu n’a pas de mod dédié :
 | Unity | **Generic Unity** (l’extension de NotVoosh). RHI écrit également les paramètres par jeu depuis la base de données. |
 | Moteur Source (jeux de la liste Source) | **Generic Source Engine**. Voir [Jeux sous moteur Source](#jeux-sous-moteur-source). |
 
-- Certains mods sont hébergés hors de GitHub. Pour ceux-ci, le bouton affiche **Télécharger depuis Nexus** (ou Discord) et ouvre la page. Après téléchargement, déposez le fichier sur RHI.
+- Certains mods sont hébergés hors de GitHub. Pour ceux-ci, le bouton affiche **Télécharger depuis Nexus Mods** (ou **Télécharger depuis Discord**) et ouvre la page. Après téléchargement, déposez le fichier sur RHI.
+- **Avec une clé d’API Nexus Mods** (Paramètres → Comptes & Données → [Nexus Mods](#comptes--données)) : un compte Premium télécharge et installe le mod directement dans RHI. Un compte gratuit ouvre la page de téléchargement du fichier exact, de sorte que vous n’avez qu’à cliquer une fois sur Télécharger.
 - Le ✓ ou 🔨 à côté du nom de l’extension installée indique si le mod est complet ou encore en cours de développement.
 - **Mauvais mod, ou aucun ?** Ouvrez RenoDX ⚙ → **Correspondance de mod** et tapez le nom exact du mod dans **Nom du mod Wiki**. Pour empêcher toute correspondance pour un jeu, réglez **Recherche Wiki** sur **Ignorer le wiki**.
 
@@ -725,9 +735,9 @@ Les mods [Luma](https://github.com/Filoppi/Luma-Framework) reconstruisent le ren
 
 **Quels jeux reçoivent Luma**
 
-- **Mods nommés** provenant du wiki Luma, des publications GitHub et de Nexus Mods. Les mods disponibles uniquement sur Nexus affichent **Obtenir sur Nexus Mods**. Les mods partagés sur Discord (tels que *Resident Evil 4 (2005)*) affichent **Obtenir sur Discord**, qui ouvre l’application Discord si elle est installée, ou votre navigateur sinon.
+- **Mods nommés** provenant du wiki Luma, des publications GitHub et de Nexus Mods. Les mods disponibles uniquement sur Nexus affichent **Obtenir sur Nexus Mods** ; avec une [clé d’API Nexus Mods](#comptes--données), les comptes Premium les téléchargent et les installent dans RHI, et RHI compare les fichiers sur Nexus avec celui que vous avez, si bien qu’une modification de la page du mod n’apparaît pas comme une mise à jour. Les mods partagés sur Discord (tels que *Resident Evil 4 (2005)*) affichent **Obtenir sur Discord**, qui ouvre l’application Discord si elle est installée, ou votre navigateur sinon.
 - Une entrée du wiki comportant une année dans son nom ne correspond qu’au jeu de cette année-là, donc *Resident Evil 4 (2005)* ne correspond pas à *Resident Evil 4 (2023)*.
-- **Luma générique** pour les jeux Unreal Engine DX11 (y compris Legacy Unreal). Les jeux UE5 ne le reçoivent que si vous réglez leur API graphique sur DirectX11. Les jeux marqués comme incompatibles sur le wiki Luma sont ignorés.
+- **Luma générique** pour tous les jeux Unreal Engine 4 (ils incluent tous un moteur de rendu DirectX 11) et les autres jeux Unreal Engine DX11, y compris Legacy Unreal. Les jeux UE5 ne le reçoivent que si vous réglez leur API graphique sur DirectX11. Les jeux marqués comme incompatibles sur le wiki Luma sont ignorés.
 
 **Installation** : cliquez sur **Installer Luma**. ReShade n’a pas besoin d’être installé au préalable. RHI :
 
@@ -992,6 +1002,7 @@ La section **Rendu Neural** installe les outils de rendu neural DLSS 5. Installe
 | Méthode | Pour | Ce qu’elle installe |
 |---|---|---|
 | **[GITC Uplift](https://github.com/ghostinthecamera/GITC-Uplift)** | Presque n’importe quel jeu sur carte RTX, avec ou sans DLSS : DX9 à DX12, Vulkan et OpenGL, 64 bits et 32 bits | L’extension Uplift, son utilitaire 64 bits, la DLL NR (dans son propre dossier `GITC-Uplift`) et ses shaders |
+| **[NR Nexus](https://github.com/williamstosh/DLSS5-NR-Nexus)** | Jeux DirectX 11, DirectX 12 et Vulkan 64 bits sur carte RTX, avec ou sans DLSS natif | `renodx-dlss5.addon64` et son dossier d’accompagnement `NR-Nexus\` (bibliothèque d’exécution NR RTX 20–50 intégrée, DLSS SR / Optical-flow DLAA, NR fovéé, et Génération multi-images : NVIDIA VFG, XeSS-FG, DLSS-G, FSR FG) |
 | **ShortFuse DLSS Tool** | La plupart des jeux avec DLSS natif (DX9, DX11, DX12, Vulkan ; 64 bits) | L’extension DLSS de ShortFuse ainsi que l’ensemble complet DLSS et Streamline |
 | **DLSS5 Tool** | Jeux DX12 avec DLSS natif (64 bits) | L’extension DLSS5 Tool ; met à niveau DLSS vers la version la plus récente et ajoute la DLL NR |
 | **DLSS5 Feeder** | Jeux sans DLSS, y compris OpenGL, DX9 et jeux 32 bits | L’extension Feeder (et son hôte 64 bits pour les jeux 32 bits), DLSS5 Tool, les DLL NR et DLSS et le shader de Feeder. Feeder est ajouté au préréglage ReShade du jeu aux côtés de vos autres effets. Les jeux DX9 reçoivent aussi dgVoodoo2 |
@@ -1009,6 +1020,13 @@ La section **Rendu Neural** installe les outils de rendu neural DLSS 5. Installe
 
 Dans les jeux sans DLSS, Uplift obtient ses vecteurs de mouvement depuis iMMERSE LaunchPad, que RHI installe et active. Dans les jeux avec DLSS, il utilise ceux du jeu ; activez le bouton **iMMERSE LaunchPad** dans la section Rendu Neural si ceux-ci semblent incorrects.
 
+### Utiliser NR Nexus
+
+NR Nexus se télécharge à la demande (~445 Mo) la première fois que vous l’installez, suit tous les fichiers d’accompagnement pour une suppression propre, prend en charge l’épinglage de version et se met à jour tout seul lorsqu’il est réglé sur **Dernière**.
+
+- Cliquez sur le bouton **⚙** à côté de **Installer** pour préconfigurer les paramètres de Génération d’images de NR Nexus dans `reshade.ini` avant le lancement (pratique, car changer de mode de gén. d’images nécessite un redémarrage du jeu).
+- Également disponible dans les préréglages Optimiser, RHI.Cli et MCP sous le nom `nr-nexus`.
+
 ### Utiliser DLSS5 Feeder
 
 Appuyez sur **Alt+C** dans le jeu pour ouvrir le menu de Feeder. Les nouvelles installations utilisent les vecteurs de mouvement intégrés à Feeder ; un jeu qui utilisait déjà LumeniteFX le conserve.
@@ -1017,14 +1035,14 @@ Appuyez sur **Alt+C** dans le jeu pour ouvrir le menu de Feeder. Les nouvelles i
 
 [DLSS 5 Neural Sliders](https://github.com/speedlemur/dlss5-neural-sliders) par speedlemur (`renodx-dlss5sliders.addon64`) ajoute six curseurs DLSS 5 en direct et des préréglages rapides à la superposition de ReShade, sans coût GPU supplémentaire.
 
-1. Installez une méthode de Rendu Neural 64 bits (GITC Uplift, ShortFuse DLSS Tool, DLSS5 Tool ou DLSS5 Feeder).
+1. Installez une méthode de Rendu Neural 64 bits (GITC Uplift, NR Nexus, ShortFuse DLSS Tool, DLSS5 Tool ou DLSS5 Feeder).
 2. Activez **Neural Sliders** dans la section Rendu Neural (la carte **Extensions et options** dans Tabs et Spotlight).
 
 RHI le maintient à jour, et le retire lorsque vous le désactivez ou retirez la méthode.
 
 ### Versions
 
-- **Version Uplift**, **Version SF**, **Version DLSS5 Tool** et **Version Feeder** (selon le cas) : **Dernière** (maintenue à jour) ou une version épinglée.
+- **Version Uplift**, **Version NR Nexus**, **Version SF**, **Version DLSS5 Tool** et **Version Feeder** (selon le cas) : **Dernière** (maintenue à jour) ou une version épinglée.
 - **Version DLL NR** : Dernière ou une compilation spécifique de `nvngx_dlssnr.dll`. La liste contient la 310.9.16 d’origine de NVIDIA et la compilation modifiée « 310.9.16 (20/30/40/50) », qui est celle par défaut.
 
 Changer une version alors qu’elle est installée ne remplace que ce fichier.
@@ -1102,6 +1120,7 @@ Pour les cartes RTX séries 20, 30 et 40, voir les [outils de génération d’i
 | **Gén. d’images pour tout jeu** | **HSF**, **RTX Encore** |
 | **Jeux avec DLSS Gén. d’images** | **DLSS Enabler**, **Universal MFG Unlocker**, **MFG Unlock**, **20/30 FG Unlock** |
 | **Netteté du mouvement** | **BFI Presenter** |
+| **HDR sur écrans SDR** | **HDR Bridge** |
 | **Mises à niveau d’API** | **DXVK**, **dgVoodoo2** |
 | | **DLL personnalisées** : vos propres DLL. Voir [DLL personnalisées](#dll-personnalisées) |
 
@@ -1242,6 +1261,8 @@ La désinstallation supprime tout ce qu’OptiScaler a installé et restaure les
 
 **HSF Monitor** : la fenêtre de statistiques de HSF, ouverte depuis le menu de HSF dans le jeu. RHI ne peut pas retirer HSF d’un jeu tant que la fenêtre associée à ce jeu est ouverte ; fermez-la d’abord. Vos sessions enregistrées sont conservées lorsque HSF est retiré.
 
+**Reflex 2** (HSF 0.13, bêta) : dans les jeux DirectX 12 avec DLSS, HSF peut tourner chaque image selon vos entrées de souris ou de manette les plus récentes juste avant son affichage. Il a besoin du `nvngx_latewarp.dll` de NVIDIA, que HSF n’inclut pas ; RHI le place donc là où le jeu le lit (le dossier Streamline du jeu s’il contient DLSS, sinon le dossier DLSS du jeu). Une copie déjà présente dans le jeu n’est jamais remplacée. Activez **REFLEX 2 BETA** dans le menu de HSF. Le ⚙ de HSF indique où se trouve le fichier. ReLimiter n’est pas encore pris en charge avec Reflex 2 : gardez l’un des deux désactivé.
+
 **Compilations de test** : déposez le zip d’une compilation HSF sur RHI et choisissez le jeu. RHI l’installe comme une version officielle, conserve vos paramètres et la laisse en place jusqu’à la prochaine version de HSF.
 
 RHI maintient HSF à jour dans les jeux où il l’a installé, en reportant vos paramètres.
@@ -1300,6 +1321,20 @@ Génération multi-images (2x à 6x) sur n’importe quelle carte graphique Dire
 3. Réglez **Strobe** et les autres options dans le ⚙.
 
 **Priorité GPU** : donner au présentateur une priorité GPU temps réel évite le scintillement lors des moments lourds pour le GPU. Cliquez sur **Autoriser pour mon compte** (une invite administrateur, puis déconnectez-vous de Windows et reconnectez-vous), puis réglez **Priorité GPU du présentateur**.
+
+## HDR Bridge
+
+[HDR Bridge](https://github.com/danyalziakhan/hdrbridge) par Danyal Zia Khan est destiné aux **écrans SDR**. Il indique au jeu qu’un écran HDR est connecté, si bien que le jeu active sa sortie HDR, puis remappe le ton de l’image vers le SDR avec sa propre courbe réglable. Il s’installe par jeu, depuis **Extras → HDR sur écrans SDR**. Il n’est pas conçu pour les écrans qui affichent eux-mêmes le HDR.
+
+- **Nécessite** : un jeu DirectX 11 ou 12 en 64 bits avec ReShade (pas le canal **Sans extensions**). Pas pour les jeux Vulkan, OpenGL ou DXVK.
+
+1. Cliquez sur **Installer**. RHI place l’extension à côté de ReShade et l’ajoute à `LoadFromDllMain` dans le `ReShade.ini` du jeu, ce dont HDR Bridge a besoin.
+2. Démarrez le jeu, utilisez le plein écran et activez le HDR dans les paramètres d’affichage du jeu.
+3. Choisissez un rendu dans le **⚙** (**Préréglage**), ou dans l’onglet **HDR Bridge** de la superposition de ReShade, qui contient tous les paramètres.
+
+**HDR Bridge ⚙** : **Mappage tonal** (activé ou désactivé), **Préréglage** (Standard, Vivid, Contrast, Cinematic, Bright, Soft, Reference) et **Plein écran sans bordures**. Les paramètres sont enregistrés dans `hdrbridge.cfg` à côté de l’extension. Dans les jeux qui utilisent une chaîne d’échange HDR10, la superposition de ReShade semble délavée : dans l’onglet Paramètres de ReShade, réglez **Overlay color space** sur **SDR**.
+
+RHI compile HDR Bridge depuis son code source et le maintient à jour. **✕** retire l’extension, son `hdrbridge.cfg` et son entrée `ReShade.ini`.
 
 ## DXVK et dgVoodoo2
 
@@ -1379,6 +1414,20 @@ La section **Expérimental** regroupe des fonctionnalités récentes qui ne sont
 
 Sur les cartes NVIDIA, son ⚙ peut aussi ajouter **NVIDIA Latewarp** (Reflex 2 Frame Warp).
 
+## Reflex2Warp (NVIDIA Reflex 2 Frame Warp)
+
+[Reflex2Warp](https://github.com/JeanueOW/reflex2warp) par JeanueOW apporte le NVIDIA Reflex 2 Frame Warp aux jeux qui utilisent DLSS mais qui n’ont jamais été livrés avec. Entre les images du jeu, la caméra suit votre souris, votre manette et vos déplacements au taux de rafraîchissement de votre écran, si bien que tourner reste fluide même à 30 IPS. Il fonctionne avec le DLSS Génération d’images et garde le HUD immobile là où il le peut.
+
+- **Nécessite** : un jeu DirectX 12 en 64 bits avec DLSS, une carte GeForce RTX, et ReShade 6.8 ou ultérieur avec support des extensions.
+- **Uniquement en solo.** Il intercepte les bibliothèques NVIDIA du jeu, ce qui peut entraîner un bannissement d’un compte en ligne.
+- **FrameWarp ou Reflex2Warp, pas les deux** : ils font le même travail. RHI vous avertit si l’autre est installé.
+
+1. Ouvrez **Expérimental → Reprojection** et cliquez sur **Installer** sur Reflex2Warp. RHI ajoute l’extension, son utilitaire de souris et le fichier Frame Warp de NVIDIA (`nvngx_latewarp.dll`), qui est placé à côté du DLSS du jeu.
+2. Dans le jeu, activez **DLSS** et utilisez une **fenêtre sans bordures**.
+3. Faites tourner la caméra avec la souris quelques fois pour qu’il puisse mesurer votre sensibilité. Si la rotation semble incorrecte, appuyez sur **F9**, tournez exactement à 360 degrés et appuyez de nouveau sur **F9**.
+
+**F8** l’active et le désactive. Le **⚙** contient les paramètres principaux ; les autres se trouvent dans la superposition de ReShade sous **Extensions → Reflex2Warp**. Avec le DLSS Génération d’images, essayez **Presentation → In the game's frames**.
+
 ## CRCGI (illumination globale)
 
 > **N’est plus proposé pour les nouvelles installations.** Les jeux qui ont déjà CRCGI le conservent et peuvent toujours le retirer.
@@ -1453,8 +1502,8 @@ Vous n’utilisez pas ces boutons ? Masquez-les avec **Bouton HDR sur les pages 
 RHI peut modifier quels écrans sont allumés lorsqu’il lance un jeu, et rétablir votre disposition lorsque le jeu se ferme. Par exemple, Windows ne peut pas activer le HDR lorsque les écrans sont dupliqués ; vous pouvez donc passer de Dupliquer à votre seul écran HDR pour un jeu.
 
 1. Ouvrez Paramètres → Lancement & préréglages → Lorsqu’un jeu démarre → **Disposition d’affichage**.
-2. Choisissez **Étendre tous les affichages**, **Dupliquer tous les affichages**, **Un seul affichage**, ou une disposition personnelle. Pour en enregistrer une, configurez Windows comme vous le souhaitez (Win+P ou paramètres d’affichage Windows), puis cliquez sur **Enregistrer la disposition actuelle**.
-3. C’est le défaut pour tous les jeux. Un jeu peut avoir son propre choix dans ses paramètres (⚙ à côté de son nom) → Lancement → **Disposition d’affichage au lancement**, et les [modes d’affichage](#modes-daffichage-moniteur--tv) peuvent le définir aussi (par exemple, uniquement la TV en mode TV).
+2. Choisissez **Étendre tous les affichages**, **Dupliquer tous les affichages**, **Un seul affichage**, **Écran principal** (tous les écrans restent allumés et celui que vous choisissez devient l’écran principal de Windows, pour les jeux qui s’ouvrent toujours sur l’écran principal), ou une disposition personnelle. Pour en enregistrer une, configurez Windows comme vous le souhaitez (Win+P ou paramètres d’affichage Windows), puis cliquez sur **Enregistrer la disposition actuelle**.
+3. C’est le défaut pour tous les jeux. Un jeu peut avoir son propre choix dans ses paramètres (⚙ à côté de son nom) → Lancement → **Disposition d’affichage au lancement**, et les [modes d’affichage](#modes-daffichage-moniteur--tv) peuvent le définir aussi (par exemple, la TV comme écran principal en mode TV).
 
 La disposition change avant le HDR et la résolution au lancement, et revient après eux. Elle ne s’applique que lorsque vous lancez le jeu depuis RHI.
 
@@ -1495,7 +1544,7 @@ La superposition de RHI est une page RHI plein écran que vous ouvrez par-dessus
 
 ### L’activer
 
-Il est désactivé par défaut. Ouvrez Paramètres → **Superposition & Succès** → **Superposition de RHI** et réglez **Superposition de RHI** sur **Activé**. La même carte modifie le raccourci clavier et le raccourci manette.
+Il est désactivé par défaut. Ouvrez Paramètres → **Superposition, Permutation Rapide & Succès** → **Superposition de RHI** et réglez **Superposition de RHI** sur **Activé**. La même carte modifie le raccourci clavier et le raccourci manette.
 
 ### Ouvrir et fermer
 
@@ -1509,6 +1558,7 @@ Il est désactivé par défaut. Ouvrez Paramètres → **Superposition & Succès
 
 | Section | Ce qu’elle affiche |
 |---|---|
+| **Permutation rapide et parties récentes** | Lorsque Permutation Rapide est activé, suspendez le jeu en cours juste à côté de **Revenir au jeu**, passez directement à un jeu suspendu en un clic depuis **Permutation rapide**, ou lancez l’un de vos 5 **Parties récentes** derrière un écran de chargement plein écran avec l’illustration du jeu, pour ne jamais retomber sur le bureau. |
 | **Session et temps de jeu** | Depuis combien de temps vous jouez, votre temps de jeu total, si Windows HDR est activé pour le moniteur du jeu (avec sa luminosité maximale) et, sur consoles portables et ordinateurs portables, la batterie. Le temps de jeu total est celui de Steam pour les jeux Steam ; pour les autres jeux, RHI compte le temps pendant lequel le jeu est au premier plan. |
 | **Succès** | Vos succès Steam ou Xbox pour le jeu, avec recherche, dates de déblocage et rareté. Les succès verrouillés sont triés des plus obtenus aux moins obtenus. |
 | **Captures d’écran** | Les captures d’écran du jeu, les plus récentes en premier. Cliquez sur l’une d’elles pour l’afficher en grand avec **Précédent** / **Suivant**, **Copier**, **Supprimer** (vers la Corbeille), **Ouvrir** et **Afficher dans le dossier**. Les nouvelles captures apparaissent pendant que la page est ouverte. |
@@ -1522,6 +1572,36 @@ Sur les écrans larges, il y a trois colonnes (infos du jeu, captures d’écran
 **Mettre le jeu en pause pendant l’ouverture** (Paramètres, désactivé par défaut, expérimental) : Windows ne peut pas empêcher un jeu de lire la manette en arrière-plan, le jeu réagit donc aussi aux boutons que vous pressez dans la superposition. Cette option fige le jeu jusqu’à ce que vous reveniez. Utilisez-la uniquement avec des jeux solo.
 
 Les **Notes du jeu** peuvent aussi être modifiées dans RHI : clic droit sur un jeu → **Notes du jeu…**.
+
+## Suspension et reprise (Permutation Rapide)
+
+Suspendez un jeu solo en cours d’exécution à 0 % de CPU et de GPU, libérez sa mémoire, et reprenez directement quand vous êtes prêt, jusqu’à **2 jeux suspendus et 1 actif** (3 jeux au total).
+
+> **Idéalement avec la superposition de RHI.** Activez la [superposition de RHI](#superposition-de-rhi) pour la meilleure expérience de reprise rapide : suspendez votre jeu en cours juste à côté de **Revenir au jeu**, passez directement à n’importe quel jeu suspendu en un clic depuis **Permutation rapide**, ou lancez l’un de vos 5 **Parties récentes** derrière un écran de chargement plein écran avec l’illustration du jeu, pour ne jamais retomber sur le bureau.
+
+### L’activer
+
+**Permutation Rapide** est désactivé par défaut.
+
+- **Globalement** : ouvrez Paramètres → **Superposition, Permutation Rapide & Succès** → **Permutation Rapide** et activez **Permutation Rapide**.
+- **Par jeu** : activez ou désactivez des jeux individuellement sous le **ReShade ⚙** de chaque jeu → **Shaders et extensions**.
+
+Lorsque Permutation Rapide est activé pour un jeu, RHI installe son extension ReShade Permutation Rapide intégrée (`RHI.QuickSwitch.addon64` / `.addon32`, y compris dans `C:\ProgramData\ReShade\` pour les jeux Vulkan). Cela permet aux jeux DirectX 12 de libérer leur VRAM en suspension et de la restaurer à la reprise, aux jeux DirectX 10/11 de libérer de la mémoire GPU, et aux jeux DirectX 9, OpenGL et Vulkan de se mettre en pause proprement.
+
+### Façons de suspendre et de basculer
+
+- **Superposition de RHI** : cliquez sur **Suspendre le jeu** à côté de **Revenir au jeu**, ou choisissez un jeu suspendu dans la carte **Permutation rapide**.
+- **Raccourci Permutation Rapide global** : appuyez sur `Ctrl` + votre raccourci de superposition (par défaut `Ctrl + Alt + \``, configurable dans Paramètres → **Superposition, Permutation Rapide & Succès** → **Permutation Rapide**) dans un jeu pour faire défiler directement vos jeux suspendus derrière une transition plein écran fluide avec l’illustration du jeu.
+- **Depuis RHI** : utilisez le menu du bouton **Lancer** ou le menu clic droit (**Suspendre** / **Reprendre**). Lancer un nouveau jeu alors qu’un autre tourne propose aussi de suspendre le jeu en cours.
+- **RHI.Cli et MCP** : `game suspend` / `game resume` et `rhi_suspend_game` / `rhi_resume_game`.
+
+### Bon à savoir
+
+- **Reprise automatique à la fermeture** : fermer un jeu en cours d’exécution alors qu’un autre est suspendu reprend automatiquement le jeu suspendu au lieu de vous ramener au bureau, et RHI ne vole pas le focus tant qu’un jeu tourne ou est suspendu.
+- **Paramètres d’affichage** : suspendre vers le bureau restaure votre disposition d’affichage, le HDR et la résolution ; la reprise les réapplique.
+- **Statut Spotlight** : les jeux suspendus affichent un badge ambre **Suspendu** sur leurs couvertures Spotlight avec leur utilisation VRAM en pause.
+- **Sûr entre les redémarrages** : les jeux suspendus restent en pause sans risque si vous redémarrez ou mettez à jour RHI, et se rattachent automatiquement à la réouverture de RHI.
+- **Uniquement en solo** : n’utilisez pas Permutation Rapide avec des jeux en ligne ou à anti-cheat.
 
 ## Captures d’écran
 
@@ -1547,6 +1627,7 @@ Spotlight et la superposition de RHI peuvent afficher vos succès Steam et Xbox 
 - **Afficher masqués** à côté de la recherche affiche le nom et la description des succès cachés que vous n’avez pas encore débloqués (ils peuvent révéler l’histoire).
 - **Steam** : lus depuis les fichiers de Steam sur votre PC, aucune connexion, clé d’API ni profil public n’est donc nécessaire. Un jeu affiche ses succès dès que vous l’avez lancé sur ce PC.
 - **Xbox et Game Pass** : lus depuis les données de l’application Xbox sur votre PC. Si un jeu n’affiche rien, ouvrez sa page une fois dans l’application Xbox.
+- **Jeux Xbox plus récents** : l’application Xbox ne conserve plus leurs succès sur votre PC. Ajoutez votre propre **clé d’API OpenXBL** gratuite (sous le commutateur Xbox dans Paramètres → Superposition & Succès → Succès ; **Obtenir une clé d’API gratuite** ouvre xbl.io, où vous vous connectez avec votre compte Xbox et copiez votre clé ; collez-la et cliquez sur **Enregistrer**) et RHI lit plutôt vos succès depuis votre compte Xbox, avec dates de déblocage, rareté et Gamerscore. Gardez la clé pour vous.
 
 ## Barre système et jump list
 
@@ -1562,7 +1643,7 @@ Relancer RHI alors qu’il est déjà en cours d’exécution ramène la fenêtr
 
 # Partie 10 : La page Paramètres
 
-La page Paramètres est une page unique à défilement comportant dix sections : Général, Comptes & Données, ReShade, RenoDX & Luma, Affichage, Lancement & préréglages, Paramètres DLSS / Streamline, Paramètres du pilote, Composants, Superposition & Succès, et Outils & Maintenance.
+La page Paramètres est une page unique à défilement comportant dix sections : Général, Comptes & Données, ReShade, RenoDX & Luma, Affichage, Lancement & préréglages, Paramètres DLSS / Streamline, Paramètres du pilote, Composants, Superposition, Permutation Rapide & Succès, et Outils & Maintenance.
 
 - **Rechercher un paramètre** (en haut à gauche) cherche dans chaque libellé, bouton et infobulle au fur et à mesure de la saisie, par exemple `raccourci`, `HDR` ou `ReBAR`. Cliquez sur un résultat pour y accéder.
 - Cliquez sur un nom de section à gauche pour y accéder. Les Paramètres se rouvrent sur la section que vous avez utilisée en dernier.
@@ -1600,6 +1681,7 @@ Les propres mises à jour de RHI ne sont jamais installées sans demander.
 
 - **Jeton GitHub** : voir [Ajouter un jeton GitHub](#ajouter-un-jeton-github-recommandé).
 - **Source des données de mods** : **Base de données RHI** (par défaut) ou **Wiki RenoDX**. Le changer actualise la bibliothèque.
+- **Nexus Mods** : **Ajouter une clé** demande votre clé d’API personnelle (en bas de votre page Nexus Mods API Keys ; le lien est dans la boîte de dialogue). Le statut affiche votre nom et si le compte est Premium ou Gratuit. Avec une clé, les comptes Premium téléchargent les mods RenoDX et Luma depuis Nexus Mods dans RHI, et les comptes gratuits vont directement à la page de téléchargement du fichier. **Déconnecter** retire la clé. Voir [RenoDX](#comment-un-jeu-obtient-son-mod) et [Luma Framework](#luma-framework).
 - **Illustrations** : **Utiliser les illustrations de ma bibliothèque Steam**, **Compléter les illustrations manquantes depuis SteamGridDB** et votre **Clé d’API SteamGridDB** (avec un lien pour en obtenir une gratuite). Voir [Illustrations](#illustrations).
 
 ## ReShade, RenoDX & Luma
@@ -1683,10 +1765,11 @@ Défauts pour chaque composant. Le ⚙ de chaque jeu prime sur ceux-ci.
 - **OptiScaler** : voir [Avant votre première installation](#avant-votre-première-installation), avec **Compilations OptiScaler personnalisées** en dessous (voir [Compilations OptiScaler personnalisées](#compilations-optiscaler-personnalisées)).
 - **Touches GITC Uplift et HSF** (une seule carte) : la **Touche marche/arrêt NR** d’Uplift avec **Écrire la touche dans tous les jeux Uplift**, et les touches en jeu de HSF (y compris **Coin de la superposition**) avec **Écrire les touches dans tous les jeux HSF**.
 
-## Superposition & Succès
+## Superposition, Permutation Rapide & Succès
 
 - **Superposition de RHI** : **Superposition de RHI** (désactivé par défaut), **Manette (maintenir View + Menu)**, **Raccourci** (cliquez sur le champ et appuyez sur une touche avec Ctrl ou Alt ; Retour arrière remet Alt + `) et **Mettre le jeu en pause pendant l’ouverture**. La ligne sous la carte indique lorsqu’un autre programme utilise déjà la touche. Voir [Superposition de RHI](#superposition-de-rhi).
-- **Succès** : **Steam** et **Xbox**, tous deux désactivés par défaut. Voir [Succès](#succès).
+- **Permutation Rapide** : **Permutation Rapide** (désactivé par défaut, jusqu’à 2 jeux suspendus / 3 jeux au total ; activation/désactivation par jeu sous le ReShade ⚙ de chaque jeu) et **Raccourci Permutation Rapide** (par défaut `Ctrl + Alt + \``). Voir [Suspension et reprise (Permutation Rapide)](#suspension-et-reprise-permutation-rapide).
+- **Succès** : **Steam** et **Xbox**, tous deux désactivés par défaut, et une **clé d’API OpenXBL** optionnelle sous le commutateur Xbox pour les jeux Xbox plus récents. Voir [Succès](#succès).
 
 ## Outils & Maintenance
 
@@ -1726,7 +1809,7 @@ Bon à savoir :
 ## Vérifications automatiques et en arrière-plan
 
 - Avec **Vérifications en arrière-plan** activées, RHI vérifie quelques minutes après le démarrage puis toutes les heures avec un jeton GitHub (toutes les 4 heures sans).
-- Les packs de shaders, extensions, et les outils Extras et Expérimental (HSF, GITC Uplift, les débloqueurs MFG, RTX Encore, BFI Presenter, URTI, CRCGI, FrameWarp) ne font pas partie de Tout mettre à jour. RHI les maintient à jour lui-même, au démarrage et à chaque vérification.
+- Les packs de shaders, extensions, et les outils Extras et Expérimental (HSF, GITC Uplift, les débloqueurs MFG, RTX Encore, BFI Presenter, HDR Bridge, URTI, CRCGI, FrameWarp, Reflex2Warp) ne font pas partie de Tout mettre à jour. RHI télécharge leurs nouvelles versions au démarrage et à chaque vérification, et les place dans vos jeux lorsque **Mises à jour automatiques → Composants** est activé. S’il est désactivé, RHI ne modifie pas les fichiers de vos jeux de lui-même.
 - Avec **Mises à jour automatiques → Composants** activé, les mises à jour de composants sont installées sans demander. Les jeux qui tournent sont mis à jour après leur fermeture.
 - Chaque mise à jour de composant est listée dans la fenêtre **Mises à jour** (barre d’état, ou Aide → Journal des mises à jour).
 
@@ -1983,6 +2066,7 @@ RHI les télécharge depuis leurs sources officielles. Tout le crédit revient �
 | [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2) | Dege | Freeware |
 | [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) | ThirteenAG | Voir le dépôt |
 | [GITC Uplift](https://github.com/ghostinthecamera/GITC-Uplift) | ghostinthecamera | Voir le dépôt |
+| [NR Nexus](https://github.com/williamstosh/DLSS5-NR-Nexus) | williamstosh | Voir le dépôt |
 | [DLSS5 Feeder](https://github.com/jlrouzies-fr/DLSS5-Feeder) | jlrouzies-fr | Voir le dépôt |
 | [DLSS5 DX11 Bridge](https://github.com/NIGos/dlss5-bridge) | NIGos | Voir le dépôt |
 | [DLSS 5 Neural Sliders](https://github.com/speedlemur/dlss5-neural-sliders) | speedlemur | Voir le dépôt |
@@ -1994,9 +2078,11 @@ RHI les télécharge depuis leurs sources officielles. Tout le crédit revient �
 | [MFG Unlock](https://github.com/mavismmg/MFGAdaUnlock-RenoDx) | mavismmg | Voir le dépôt |
 | [20/30 FG Unlock](https://github.com/sdli1995/dlssg_for_sm86) | sdli1995 | Code source fermé |
 | [BFI Presenter](https://github.com/artzox/BFI-Presenter) | artzox | Voir le dépôt |
+| [HDR Bridge](https://github.com/danyalziakhan/hdrbridge) | Danyal Zia Khan | MIT |
 | [URTI](https://github.com/Skynizz/URTI) | Skynizz | Voir le dépôt |
 | [CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) | FlibbertigibbetLollygagger | Voir le dépôt |
 | [FrameWarp (XPAR)](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection) | xPoiler | Voir le dépôt |
+| [Reflex2Warp](https://github.com/JeanueOW/reflex2warp) | JeanueOW | MIT |
 | [Gyro4All](https://github.com/gfgerard/Gyro4All) | gfgerard | Voir le dépôt |
 | [ZeroHook](https://github.com/GS-ZeroHook/ZeroHook) | GS | Voir le dépôt |
 | Ultra+ Mod Manager | L’équipe Ultra+ | Voir le site |
