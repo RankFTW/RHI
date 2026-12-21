@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56360,
-  "generated": "2026-12-20T18:30:14Z",
+  "game_count": 56362,
+  "generated": "2026-12-21T00:50:37Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -3555,7 +3555,8 @@
       "engine": "Gamestudio"
     },
     "AaaaaAAaaaAAAaaAAAAaAAAAA!!! Remastered": {
-      "steam_appid": 1372460
+      "steam_appid": 1372460,
+      "config_path": "HKEY_CURRENT_USER\\Software\\Dejobaan Games\\Aaaaa!\\"
     },
     "AaaaaAAaaaAAAaaAAAAaAAAAA!!! for the Awesome": {
       "steam_appid": 15560,
@@ -43544,6 +43545,9 @@
     "Deficis": {
       "steam_appid": 377220
     },
+    "Defilade": {
+      "steam_appid": 5246700
+    },
     "Definitely Sneaky but Not Sneaky": {
       "steam_appid": 954010
     },
@@ -51543,10 +51547,10 @@
       "engine": "XNA"
     },
     "Dustborn": {
-      "steam_appid": 721180,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Red Thread Games\\Dustborn",
-      "engine": "Unity"
+      "steam_appid": 721180,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Red Thread Games\\Dustborn"
     },
     "Dustbowl": {
       "steam_appid": 367110
@@ -58704,9 +58708,10 @@
       "engine": "ICE"
     },
     "Fahrenheit: Indigo Prophecy Remastered": {
-      "steam_appid": 312840,
       "dx9": true,
       "opengl": true,
+      "steam_appid": 312840,
+      "engine": "ICE",
       "config_path": "<path-to-game>\\fahrenheit.ini"
     },
     "Fail to Win": {
@@ -61824,8 +61829,8 @@
       "steam_appid": 535160
     },
     "FireStarter": {
-      "config_path": "<path-to-game>\\BASE\\*.cfg",
-      "engine": "FireStarter Engine"
+      "engine": "FireStarter Engine",
+      "config_path": "<path-to-game>\\BASE\\*.cfg"
     },
     "FireTeam": {},
     "FireTry": {
@@ -73159,10 +73164,10 @@
       "steam_appid": 686240
     },
     "Gunfire Reborn": {
-      "steam_appid": 1217060,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\duoyi\\Gunfire Reborn\\",
-      "engine": "Unity"
+      "steam_appid": 1217060,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\duoyi\\Gunfire Reborn\\"
     },
     "Gungrave G.O.R.E": {
       "steam_appid": 1630110,
@@ -76210,11 +76215,11 @@
       "engine": "Unity"
     },
     "Hela: Of Mice & Magic": {
-      "steam_appid": 3161310,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Hela\\Saved\\Config\\Windows",
+      "steam_appid": 3161310,
+      "engine": "Unreal Engine 5",
       "config_path_xbox": "%LOCALAPPDATA%\\Hela\\Saved\\Config\\WinGDK",
-      "engine": "Unreal Engine 5"
+      "config_path": "%LOCALAPPDATA%\\Hela\\Saved\\Config\\Windows"
     },
     "Heldric - The legend of the shoemaker": {
       "steam_appid": 293420
@@ -83549,8 +83554,8 @@
       "engine": "Unity"
     },
     "Inazuma Eleven: Victory Road": {
-      "steam_appid": 2799860,
-      "dx11": true
+      "dx11": true,
+      "steam_appid": 2799860
     },
     "Inbento": {
       "steam_appid": 1567440,
@@ -100875,8 +100880,8 @@
     },
     "Manhunt 2": {
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\Rockstar Games\\Manhunt 2\\settings",
-      "engine": "Rockstar Leeds 3D Engine"
+      "engine": "Rockstar Leeds 3D Engine",
+      "config_path": "%LOCALAPPDATA%\\Rockstar Games\\Manhunt 2\\settings"
     },
     "Manhunter": {
       "steam_appid": 302250,
@@ -147319,6 +147324,11 @@
     "Silver Knight": {
       "steam_appid": 432170
     },
+    "Silver Palace": {
+      "dx12": true,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\SilverPalace\\Saved\\Config\\Windows\\Engine.ini"
+    },
     "Silver Pines": {
       "steam_appid": 2333000,
       "engine": "Unity"
@@ -166545,10 +166555,10 @@
       "engine": "Unity"
     },
     "The Beast Inside": {
-      "steam_appid": 792300,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\TheBeastInside\\Saved\\Config\\WindowsNoEditor",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 792300,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\TheBeastInside\\Saved\\Config\\WindowsNoEditor"
     },
     "The Beast Within: A Gabriel Knight Mystery": {
       "steam_appid": 496760,
@@ -196519,8 +196529,8 @@
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\SEGAofAmericaInc.Yakuza0PC_s751p9cej88mt\\LocalCache\\Local\\Sega\\Yakuza0"
     },
     "Yakuza 0 Director's Cut": {
-      "steam_appid": 2988580,
       "dx12": true,
+      "steam_appid": 2988580,
       "config_path": "%APPDATA%\\Sega\\Yakuza0_DirectorsCut\\Steam\\*.ini"
     },
     "Yakuza 3 Remastered": {
