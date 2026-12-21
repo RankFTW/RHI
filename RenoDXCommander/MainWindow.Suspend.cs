@@ -231,8 +231,8 @@ public sealed partial class MainWindow
             await ApplyDisplaySettingsForResumeAsync(card);
 
             var result = await Task.Run(() => GameSuspend.Resume(key));
-            card.IsSuspended = false;
-            card.SuspendedVramBytes = 0;
+            card.IsSuspended = GameSuspend.IsSuspended(key); // still suspended when RHI wasn't allowed to resume it
+            if (!card.IsSuspended) card.SuspendedVramBytes = 0;
             _detailPanelBuilder?.Layout.RefreshHeader();
 
             if (result.Success)

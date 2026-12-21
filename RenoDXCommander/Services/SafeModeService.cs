@@ -2,7 +2,6 @@
 // <name>.safemode, puts the game's own files back in their place, and undoes both once the game has closed.
 // What was moved is saved before the first rename (safe_mode.json), so it's also undone after a crash or restart.
 using System.Diagnostics;
-using System.Text.Json;
 using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
@@ -32,8 +31,6 @@ public sealed class SafeModeService
     internal const string NewcomerSuffix = ".during-safemode";
 
     public static SafeModeService Default { get; } = new(RhiPaths.Combine("safe_mode.json"));
-
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     private readonly string _path;
     private readonly object _lock = new();
@@ -310,37 +307,21 @@ public sealed class SafeModeService
 
     // ── Saved state ───────────────────────────────────────────────────────────
 
+    /// <summary>The saved list. While the file can't be read it's empty and not remembered, so the next call tries again.</summary>
     private List<SafeModeGame> Load()
     {
         if (_games != null) return _games;
-        _games = new();
-        try
-        {
-            if (File.Exists(_path))
-                _games = JsonSerializer.Deserialize<List<SafeModeGame>>(File.ReadAllText(_path)) ?? new();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            CrashReporter.Log($"[SafeModeService.Load] Couldn't read '{_path}' — {ex.Message}");
-        }
-        return _games;
+        var list = SafeJsonFile.ReadList<SafeModeGame>(_path, out var status);
+        if (status != SafeJsonFile.LoadStatus.Unreadable) _games = list;
+        return list;
     }
 
     private string? Save()
     {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            if (_games == null || _games.Count == 0) { File.Delete(_path); return null; }
-            var tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(_games, JsonOptions));
-            File.Move(tmp, _path, overwrite: true);
-            return null;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            CrashReporter.Log($"[SafeModeService.Save] Couldn't write '{_path}' — {ex.Message}");
-            return ex.Message;
-        }
+        // _games is null when the file couldn't be read: SafeJsonFile refuses to overwrite it then
+        bool saved = _games is { Count: 0 }
+            ? SafeJsonFile.Delete(_path, "SafeModeService.Save")
+            : _games != null && SafeJsonFile.Write(_path, _games, "SafeModeService.Save", SafeJsonFile.Indented);
+        return saved ? null : L("RHI couldn't save its list of set-aside mods, so nothing was changed. Try again.");
     }
 }

@@ -510,7 +510,12 @@ public partial class AuxInstallService : IAuxInstallService, IAuxFileService
                 CrashReporter.Log("[AuxInstallService.DownloadLegacyReShadeAsync] Failed to start 7z.exe");
                 return false;
             }
-            await proc.WaitForExitAsync();
+            var (exited, _, _) = await ProcessOutput.WaitAsync(proc, TimeSpan.FromSeconds(120));
+            if (!exited)
+            {
+                CrashReporter.Log("[AuxInstallService.DownloadLegacyReShadeAsync] 7z timed out");
+                return false;
+            }
 
             if (!File.Exists(dest64) || !File.Exists(dest32))
             {
@@ -696,8 +701,11 @@ public partial class AuxInstallService : IAuxInstallService, IAuxFileService
                 CreateNoWindow = true,
                 WindowStyle = ProcessWindowStyle.Hidden,
             };
+            // Held open so another program can't swap the file while the UAC prompt is up
+            using var hold = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
             using var proc = Process.Start(psi);
-            proc?.WaitForExit(10_000);
+            if (proc != null && !proc.WaitForExit(10_000))
+                throw new IOException("The elevated copy didn't finish in time");
             if (proc != null && proc.ExitCode != 0)
                 throw new IOException($"Elevated copy exited with code {proc.ExitCode}");
         }

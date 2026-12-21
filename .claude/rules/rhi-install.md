@@ -367,3 +367,8 @@ Any future per-game toggle fields must also be preserved here.
 - `Services/HdrBridgeService.cs`, row `DetailPanelBuilder.Extras.HdrBridge.cs`, ⚙ `.HdrBridgeSettings.cs`, record `HdrBridgeInstalledAs` (`GameName|Store` → path relative to the install folder). Release = highest `hdrbridge-v*` tag in rhi-repo's release list (not "latest"; built by rhi-repo's `hdrbridge.yml`). The DLL's version resource is wrong (0.4 says 0.3): version = tag, installs compared by file contents.
 - **Needs `hdrbridge.addon64` in reshade.ini `[ADDON] LoadFromDllMain`** (`ReShadeEarlyLoad`). Anything that replaces a game's reshade.ini must call `HdrBridgeService.KeepEarlyLoad(gameDir)` afterwards (done in `MergeRsIni`, `CopyRsIni`, `ReShadeIniLibrary` deploy); it re-adds the entry when the add-on is in the game's add-on folder.
 - Settings: `hdrbridge.cfg` next to the add-on (no sections, `Name=value`; `Preset=` must match a preset name exactly, no spaces), `[HDRBRIDGE]` in reshade.ini (`BorderlessFullscreen`). `component-config hdr-bridge` uses the pseudo-section `cfg.<Name>`.
+
+## State files and OptiScaler uninstall (Dec 2026 code review)
+- Small state files (`safe_mode.json`, `launch_sessions.json`, `display_layouts.json`) use `SafeJsonFile`; an unreadable file must not be cached as an empty list, and clearing one uses `SafeJsonFile.Delete` (it removes the .bak too, which would bring it back).
+- OptiScaler uninstall trusts names only from rhi_install.txt's own file list (`HasOptiScalerFileList`); names guessed from staging need a `.original` beside the file. A manifest can exist without that list (other components write it too).
+- Redirected output of a child process must be read (`ProcessOutput.WaitAsync`), or a full pipe hangs it.

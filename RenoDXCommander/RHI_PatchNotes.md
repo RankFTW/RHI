@@ -5,6 +5,24 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.2 Beta
+
+### Bug Fixes
+- **Dropping a file from Downloads onto RHI could delete it.** In Admin Mode, dragging a mod onto RHI from your Downloads folder (or your chosen watch folder) deleted the file instead of installing it. Dropped files are now always kept, and a drop never replaces another file with the same name.
+- **Uninstalling OptiScaler could remove a game's own files.** When RHI had no record of which files OptiScaler added (for example after an install that failed part-way), it could delete the game's own copy of a file with the same name, such as `libxess.dll`. RHI now only deletes files it knows it added.
+- **Failed DXVK installs leaving a game half-changed.** If installing DXVK in a DirectX 10 or 11 game fails, RHI now puts the game's files and ReShade back as they were. Files backed up by an earlier failed install are restored on uninstall again.
+- **DXVK replacing an existing `dxvk.conf`.** RHI now backs up a `dxvk.conf` that was already in the game folder and restores it when you uninstall DXVK.
+- **HDR, resolution, and display layout staying changed after a failed launch.** If a game doesn't start, for example because you cancel its administrator prompt, RHI now switches your display settings back.
+- **NVIDIA settings not saving for some games.** ReBAR, Low Latency, and RTX HDR changes that need administrator rights now work for games with characters such as ™, ®, or ö in their name, and for Windows user names with an apostrophe.
+- **ReBAR changes shown as saved when they weren't.** RHI now checks whether the NVIDIA driver accepted the change.
+- **Suspended games getting stuck.** If RHI isn't allowed to resume a game that runs as administrator, the game now stays in the suspended list so you can turn on Admin Mode and try again.
+- **Safe mode losing track of your mods.** If RHI's list of set-aside mods can't be read for a moment or gets damaged, RHI no longer overwrites it and can restore it from a backup. Saved display layouts are protected in the same way.
+- **Settings changes occasionally not being saved** when several things changed at once.
+- **Downloads that could hang while unpacking** ReShade, Lilium's DXVK, or OptiScaler nightly builds.
+
+### Maintenance
+- **Safer Admin Mode.** Other programs can no longer swap the files RHI runs as administrator while the Windows prompt is open, and RHI only accepts requests from your own Windows session.
+
 ## v2.9.7.1
 
 ### New

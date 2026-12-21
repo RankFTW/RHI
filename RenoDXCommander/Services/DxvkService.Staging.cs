@@ -414,10 +414,14 @@ public partial class DxvkService
                 CrashReporter.Log("[DxvkService.ExtractLilium7zToStagingAsync] Failed to start 7z.exe");
                 return false;
             }
-            await proc.WaitForExitAsync().ConfigureAwait(false);
+            var (exited, _, stderr) = await ProcessOutput.WaitAsync(proc, TimeSpan.FromSeconds(120)).ConfigureAwait(false);
+            if (!exited)
+            {
+                CrashReporter.Log("[DxvkService.ExtractLilium7zToStagingAsync] 7z.exe timed out");
+                return false;
+            }
             if (proc.ExitCode != 0)
             {
-                var stderr = await proc.StandardError.ReadToEndAsync().ConfigureAwait(false);
                 CrashReporter.Log($"[DxvkService.ExtractLilium7zToStagingAsync] 7z.exe exited with code {proc.ExitCode}: {stderr}");
                 return false;
             }

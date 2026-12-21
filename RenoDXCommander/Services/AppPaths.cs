@@ -68,6 +68,7 @@ public static class AppPaths
             });
             if (proc != null)
             {
+                _ = proc.StandardOutput.ReadToEndAsync(); // unread output could block it
                 if (!proc.WaitForExit(5000))
                 {
                     try { proc.Kill(); }

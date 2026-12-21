@@ -11,8 +11,11 @@ namespace RenoDXCommander.Services;
 /// </summary>
 internal static class AdminTaskXml
 {
-    /// <summary>Writes the task XML to a temp file and returns the schtasks arguments that register it.</summary>
-    public static string WriteAndGetCreateArgs(string taskName, string exePath)
+    /// <summary>
+    /// Writes the task XML for <see cref="CreateArgs"/>. Keep it until schtasks has finished: it's held open, so
+    /// another program can't swap the exe the admin task will run.
+    /// </summary>
+    public static GuardedTempFile WriteDefinition(string exePath)
     {
         var xml = $@"<?xml version='1.0' encoding='UTF-16'?>
 <Task version='1.2' xmlns='http://schemas.microsoft.com/windows/2004/02/mit/task'>
@@ -48,8 +51,10 @@ internal static class AdminTaskXml
   </Actions>
 </Task>
 ";
-        var path = Path.Combine(Path.GetTempPath(), "RHI_AdminTask.xml");
-        File.WriteAllText(path, xml, Encoding.Unicode);
-        return $"/Create /TN \"{taskName}\" /XML \"{path}\" /F";
+        return new GuardedTempFile("RHI_AdminTask.xml", [.. Encoding.Unicode.GetPreamble(), .. Encoding.Unicode.GetBytes(xml)]);
     }
+
+    /// <summary>The schtasks arguments that register the task from <paramref name="definition"/>.</summary>
+    public static string CreateArgs(string taskName, GuardedTempFile definition) =>
+        $"/Create /TN \"{taskName}\" /XML \"{definition.Path}\" /F";
 }

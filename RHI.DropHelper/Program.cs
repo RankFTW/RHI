@@ -191,10 +191,7 @@ class DropOverlayForm : Form
                 {
                     try
                     {
-                        var dest = Path.Combine(_downloadDir, Path.GetFileName(f));
-                        if (File.Exists(dest)) File.Delete(dest);
-                        NoteSaved(dest);
-                        File.Copy(f, dest);
+                        DropFiles.Save(f, _downloadDir, NoteSaved);
                     }
                     catch (Exception ex)
                     {
@@ -219,13 +216,10 @@ class DropOverlayForm : Form
                 var fileName = Path.GetFileName(uri.AbsolutePath);
                 if (string.IsNullOrEmpty(fileName)) fileName = "download";
                 foreach (var c in Path.GetInvalidFileNameChars()) fileName = fileName.Replace(c, '_');
-                var dest = Path.Combine(_downloadDir, fileName);
-                if (File.Exists(dest)) File.Delete(dest);
                 using var resp = await _http.GetAsync(uri);
                 resp.EnsureSuccessStatusCode();
                 var bytes = await resp.Content.ReadAsByteArrayAsync();
-                NoteSaved(dest);
-                await File.WriteAllBytesAsync(dest, bytes);
+                DropFiles.Save(bytes, fileName, _downloadDir, NoteSaved);
             }
             catch (Exception ex)
             {

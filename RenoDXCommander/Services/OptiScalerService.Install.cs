@@ -837,7 +837,8 @@ public partial class OptiScalerService
 
             // A manifest without OptiScaler's file list (only shared-file owners, e.g. an install that failed
             // before writing it) would delete nothing: use the staging scan instead.
-            if (gameManifest != null && gameManifest.Files.Count > 0)
+            bool hasFileList = HasOptiScalerFileList(gameManifest);
+            if (gameManifest != null && hasFileList)
             {
                 // ── Manifest path (preferred) ────────────────────────────────
                 // Remove the main DLL and INI from the file list — they are handled
@@ -1028,11 +1029,11 @@ public partial class OptiScalerService
             }
 
             // ── 3. Delete all other deployed files ───────────────────────────
-            // When using the manifest file list (gameManifest != null), trust it — those files
-            // were recorded at install time. When falling back to staging scan, only delete
+            // When using the manifest's file list, trust it — those files were recorded at install time. When falling back to staging scan, only delete
             // files that have a .original sentinel (i.e. RHI placed them), to avoid deleting
             // game-original files that happen to share a name with a staging file.
-            bool requireSentinelForDelete = gameManifest == null;
+            // A manifest without a file list (it only names other components) is a staging scan too.
+            bool requireSentinelForDelete = !hasFileList;
             // If NR section owns nvngx_dlssnr.dll (nrMethod is set), skip it here — step 2e
             // already handles the DlssNr case, and non-DlssNr variants must never touch it.
             bool nrOwnesDlssNr = !string.IsNullOrEmpty(gameManifest?.NrMethod);
@@ -1956,6 +1957,12 @@ public partial class OptiScalerService
             return owners.All(o => o.Equals(AddonType, StringComparison.OrdinalIgnoreCase));
         return manifest.Files.Contains(fileName, StringComparer.OrdinalIgnoreCase);
     }
+
+    /// <summary>
+    /// True when rhi_install.txt lists the files OptiScaler deployed. Otherwise uninstall guesses them from the
+    /// staging folder, and may only delete those with a <c>.original</c> beside them: the rest are the game's own.
+    /// </summary>
+    internal static bool HasOptiScalerFileList(RhiInstallManifest? manifest) => manifest is { Files.Count: > 0 };
 
     /// <summary>
     /// The root files OptiScaler deployed by its last install / update: rhi_install.txt's file list plus

@@ -565,8 +565,8 @@ public partial class SettingsHandler
         // Create a scheduled task that runs RHI with highest privileges — no auto-start trigger,
         // and battery conditions disabled so Admin Mode works on handhelds and laptops.
         // RHI launches itself through the task via "schtasks /Run" for UAC-free elevation.
-        var args = Services.AdminTaskXml.WriteAndGetCreateArgs(AdminTaskName, exePath);
-        var result = RunSchtasksElevatedSync(args);
+        using var definition = Services.AdminTaskXml.WriteDefinition(exePath);
+        var result = RunSchtasksElevatedSync(Services.AdminTaskXml.CreateArgs(AdminTaskName, definition));
         if (result != 0)
             throw new InvalidOperationException($"schtasks /Create failed (exit {result})");
     }

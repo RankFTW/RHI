@@ -942,7 +942,8 @@ public partial class DialogService
         var taskName = "RHI Admin Mode";
 
         // Create the task (triggers UAC)
-        var createArgs = Services.AdminTaskXml.WriteAndGetCreateArgs(taskName, exePath);
+        using var definition = Services.AdminTaskXml.WriteDefinition(exePath);
+        var createArgs = Services.AdminTaskXml.CreateArgs(taskName, definition);
         var psi = new System.Diagnostics.ProcessStartInfo("schtasks.exe", createArgs)
         {
             UseShellExecute = true,
@@ -954,6 +955,7 @@ public partial class DialogService
         if (createProc?.ExitCode != 0)
             throw new InvalidOperationException($"schtasks /Create failed (exit {createProc?.ExitCode})");
 
+        definition.Dispose(); // Environment.Exit below skips the using
         CrashReporter.Log("[DialogService.CreateAdminTaskAndRestart] Admin task created, restarting via task...");
 
         // Run the task to relaunch elevated (no UAC this time)

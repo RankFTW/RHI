@@ -179,6 +179,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
             catch (Exception ex)
             {
                 card.ActionMessage = L("❌ Failed: {0}", ex.Message);
+                _crashReporter.Log($"[UpdateOrchestrationService.UpdateAllRenoDxAsync] '{card.GameName}' failed — {ex.GetType().Name}: {ex.Message}");
             }
             finally
             {

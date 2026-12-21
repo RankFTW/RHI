@@ -695,6 +695,13 @@ public partial class App : Application
                 mwNxm.DispatcherQueue.TryEnqueue(() => mwNxm.HandleNxmUrl(path));
             return;
         }
+        // Everything else must be an add-on file; the user still picks the game and confirms
+        if (Path.GetExtension(path).ToLowerInvariant() is not (".addon64" or ".addon32")
+            || !Path.IsPathFullyQualified(path) || !File.Exists(path))
+        {
+            CrashReporter.Log("[App.OnFileReceived] Ignored a message that isn't an add-on file");
+            return;
+        }
         if (_window is MainWindow mw2)
             mw2.DispatcherQueue.TryEnqueue(() => mw2.HandleAddonFileAsync(path).SafeFireAndForget("App.HandleAddonFile"));
     }

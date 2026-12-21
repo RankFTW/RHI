@@ -1278,10 +1278,8 @@ public partial class OptiScalerService
                 using var proc = Process.Start(psi);
                 if (proc == null) { CrashReporter.Log("[OptiScalerService.DownloadNightlyBuild] Failed to start 7z"); return; }
 
-                var stderrTask = proc.StandardError.ReadToEndAsync();
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(120));
-                try { await proc.WaitForExitAsync(cts.Token); }
-                catch (OperationCanceledException) { proc.Kill(); CrashReporter.Log("[OptiScalerService.DownloadNightlyBuild] 7z timed out"); return; }
+                var (exited, _, _) = await ProcessOutput.WaitAsync(proc, TimeSpan.FromSeconds(120));
+                if (!exited) { CrashReporter.Log("[OptiScalerService.DownloadNightlyBuild] 7z timed out"); return; }
 
                 if (proc.ExitCode != 0)
                 {

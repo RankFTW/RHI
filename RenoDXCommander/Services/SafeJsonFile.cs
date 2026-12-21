@@ -123,8 +123,11 @@ public static class SafeJsonFile
     }
 
     /// <summary>Reads a list file; returns an empty list when missing or unusable.</summary>
-    public static List<T> ReadList<T>(string path, JsonSerializerOptions? options = null) =>
-        Read<List<T>>(path, out _, options) ?? new List<T>();
+    public static List<T> ReadList<T>(string path, JsonSerializerOptions? options = null) => ReadList<T>(path, out _, options);
+
+    /// <summary><see cref="ReadList{T}(string, JsonSerializerOptions?)"/>, telling an empty list from an unreadable file.</summary>
+    public static List<T> ReadList<T>(string path, out LoadStatus status, JsonSerializerOptions? options = null) =>
+        Read<List<T>>(path, out status, options) ?? new List<T>();
 
     /// <summary>
     /// Writes <paramref name="value"/> atomically, keeping the previous good file as .bak.
@@ -189,6 +192,36 @@ public static class SafeJsonFile
                     }
                     return false;
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Deletes the file and its .bak (which would bring it back). Returns false (and logs) when that failed, or when
+    /// the file couldn't be read earlier: its content is unknown then, so it stays.
+    /// </summary>
+    public static bool Delete(string path, string callerTag)
+    {
+        var st = StateFor(path);
+        lock (st.Lock)
+        {
+            var name = Path.GetFileName(path);
+            if (st.ReadFailed)
+            {
+                CrashReporter.Log($"[{callerTag}] {name} couldn't be read earlier — not deleted");
+                return false;
+            }
+            try
+            {
+                if (File.Exists(path + ".bak")) File.Delete(path + ".bak");
+                if (File.Exists(path)) File.Delete(path);
+                st.DiskValid = false;
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[{callerTag}] {name} delete failed — {ex.Message}");
+                return false;
             }
         }
     }

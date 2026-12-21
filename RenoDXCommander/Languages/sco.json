@@ -6043,5 +6043,7 @@
   "Top bar in title bar": "Top bar in title bar",
   "Main display: a display that isn't connected": "Main display: a display that isnae connected",
   "Main display: {0}": "Main display: {0}",
-  "Windows didn't turn that display on": "Windows didnae turn that display on"
+  "Windows didn't turn that display on": "Windows didnae turn that display on",
+  "Access denied — this game may be running as administrator. Turn on Admin Mode in RHI and try again.": "Access denied — this game micht be rinnin as administrator. Turn on Admin Mode in RHI an try again.",
+  "RHI couldn't save its list of set-aside mods, so nothing was changed. Try again.": "RHI cuidnae save its list o' mods pit by, sae naethin wis changed. Try again."
 }

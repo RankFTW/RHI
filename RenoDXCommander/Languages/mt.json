@@ -5938,5 +5938,7 @@
   "Top bar in title bar": "Il-bar ta' fuq fil-bar tat-titlu",
   "Main display: a display that isn't connected": "Skrin ewlieni: skrin li mhux konness",
   "Main display: {0}": "Skrin ewlieni: {0}",
-  "Windows didn't turn that display on": "Windows ma xegħelx dak l-iskrin"
+  "Windows didn't turn that display on": "Windows ma xegħelx dak l-iskrin",
+  "Access denied — this game may be running as administrator. Turn on Admin Mode in RHI and try again.": "Aċċess miċħud — din il-logħba tista' tkun qed taħdem bħala amministratur. Ixgħel l-Admin Mode f'RHI u erġa' pprova.",
+  "RHI couldn't save its list of set-aside mods, so nothing was changed. Try again.": "RHI ma setax jissejvja l-lista tal-mods imwarrba, għalhekk ma nbidel xejn. Erġa' pprova."
 }

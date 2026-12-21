@@ -745,6 +745,7 @@ public sealed partial class MainWindow
     /// <summary>Launches the game; false when nothing was started.</summary>
     private async Task<bool> LaunchGameCoreAsync(GameCardViewModel card)
     {
+        LaunchSession? notStarted = null; // the display changes made so far, until the game has been started
         try
         {
             var gameName = card.GameName;
@@ -763,9 +764,19 @@ public sealed partial class MainWindow
                 launchArgs = modeArgs.Length > 0 ? modeArgs : null;
             }
 
+            // Saved while the game runs, so a Refresh or restart of RHI still reverts these on exit.
+            // Each change is noted before it's made: a launch that fails part-way puts it back (catch below).
+            var session = new LaunchSession { GameName = gameName, Store = card.Source ?? "", InstallPath = card.InstallPath };
+            notStarted = session;
+            bool Started(System.Diagnostics.Process? proc)
+            {
+                notStarted = null;
+                MonitorLaunch(proc, session);
+                return true;
+            }
+
             // ── Display layout (first: HDR can only be turned on once the display is on its own) ──
             bool layoutToggled = false;
-            DisplayLayoutSnapshot? layoutToRestore = null;
             var (layoutValue, layoutSource) = ViewModel.ResolveDisplayLayout(card);
             if (DisplayLayoutService.IsActive(layoutValue))
             {
@@ -779,7 +790,8 @@ public sealed partial class MainWindow
                 if (result.Changed && snap != null)
                 {
                     layoutToggled = true;
-                    layoutToRestore = snap;
+                    session.LayoutToggled = true;
+                    session.LayoutToRestore = snap;
                     await Task.Delay(2000); // let Windows settle before HDR / resolution changes
                 }
                 if (result.Error != null)
@@ -806,6 +818,8 @@ public sealed partial class MainWindow
                 _crashReporter.Log($"[MainWindow.LaunchGameAsync] HDR toggle: shouldToggle={shouldToggleHdr}, wasAlreadyOn={hdrWasAlreadyOn}, override='{hdrOverride}'");
                 // Always attempt to enable — IsHdrEnabled can report false positives on some configs
                 hdrTargets = ViewModel.DisplayModeHdrTargets(card) ?? ViewModel.Settings.HdrTargetDisplays;
+                session.HdrToggled = true;
+                session.HdrTargets = hdrTargets.Count > 0 ? hdrTargets.ToList() : null;
                 HdrToggleService.EnableHdr(hdrTargets.Count > 0 ? hdrTargets : null);
                 if (layoutToggled)
                     _crashReporter.Log($"[MainWindow.LaunchGameAsync] Layout after HDR on: '{await Task.Run(() => DisplayLayoutService.Capture()?.Summary)}'");
@@ -842,6 +856,8 @@ public sealed partial class MainWindow
                     {
                         resolutionToRestore = ResolutionToggleService.GetCurrentResolution();
                         _crashReporter.Log($"[MainWindow.LaunchGameAsync] Resolution toggle: switching to {targetRes.Label}, was {resolutionToRestore?.Label}");
+                        session.ResToggled = true;
+                        session.ResolutionToRestore = resolutionToRestore?.Key;
                         ResolutionToggleService.SetResolution(targetRes);
                     }
                 }
@@ -851,20 +867,6 @@ public sealed partial class MainWindow
                     shouldToggleRes = false;
                 }
             }
-
-            // Saved while the game runs, so a Refresh or restart of RHI still reverts these on exit
-            var session = new LaunchSession
-            {
-                GameName = gameName,
-                Store = card.Source ?? "",
-                InstallPath = card.InstallPath,
-                HdrToggled = shouldToggleHdr,
-                HdrTargets = hdrTargets is { Count: > 0 } ? hdrTargets.ToList() : null,
-                ResToggled = shouldToggleRes,
-                ResolutionToRestore = resolutionToRestore?.Key,
-                LayoutToggled = layoutToggled,
-                LayoutToRestore = layoutToRestore,
-            };
 
             // Epic games launched from their exe need the Epic launcher running first
             bool isEpicGame = string.Equals(card.Source, "Epic", StringComparison.OrdinalIgnoreCase)
@@ -888,8 +890,7 @@ public sealed partial class MainWindow
                     UseShellExecute = true,
                     WorkingDirectory = System.IO.Path.GetDirectoryName(userExe) ?? "",
                 });
-                MonitorLaunch(proc, session);
-                return true;
+                return Started(proc);
             }
 
             // 2. Manifest override (relative path from InstallPath)
@@ -897,8 +898,8 @@ public sealed partial class MainWindow
                 && ViewModel.Manifest.LaunchExeOverrides.TryGetValue(gameName, out var manifestExe)
                 && !string.IsNullOrEmpty(manifestExe) && !string.IsNullOrEmpty(card.InstallPath))
             {
-                var fullPath = Path.Combine(card.InstallPath, manifestExe);
-                if (File.Exists(fullPath))
+                var fullPath = FileHelper.SafeCombine(card.InstallPath, manifestExe);
+                if (fullPath != null && File.Exists(fullPath))
                 {
                     await EnsureEpicLauncherAsync();
                     _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via manifest override: {fullPath} {launchArgs}");
@@ -908,8 +909,7 @@ public sealed partial class MainWindow
                         UseShellExecute = true,
                         WorkingDirectory = card.InstallPath ?? "",
                     });
-                    MonitorLaunch(proc, session);
-                    return true;
+                    return Started(proc);
                 }
             }
 
@@ -943,8 +943,7 @@ public sealed partial class MainWindow
                     _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via Steam: {steamUri}");
                     Services.StoreLinkLauncher.Open(steamUri, "MainWindow.LaunchGameAsync");
                 }
-                MonitorLaunch(null, session);
-                return true;
+                return Started(null);
             }
 
             // 4. Epic Games Store protocol (skip if args set — protocol doesn't support game args)
@@ -954,8 +953,7 @@ public sealed partial class MainWindow
                 var epicUri = Services.GameDetectionService.EpicLaunchUri(dg.EpicCatalogNamespace, dg.EpicCatalogItemId, dg.EpicAppName!);
                 _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via Epic protocol: {epicUri}");
                 Services.StoreLinkLauncher.Open(epicUri, "MainWindow.LaunchGameAsync");
-                MonitorLaunch(null, session);
-                return true;
+                return Started(null);
             }
 
             // 5. Xbox / Game Pass — launch via shell:AppsFolder using AUMID
@@ -966,8 +964,7 @@ public sealed partial class MainWindow
                 var uri = $"shell:AppsFolder\\{card.DetectedGame.XboxAumid}";
                 _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via Xbox AUMID: {card.DetectedGame.XboxAumid}");
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true });
-                MonitorLaunch(null, session);
-                return true;
+                return Started(null);
             }
 
             // 6. Direct exe — find the game exe in InstallPath
@@ -988,25 +985,28 @@ public sealed partial class MainWindow
                         UseShellExecute = true,
                         WorkingDirectory = installPath,
                     });
-                    MonitorLaunch(proc, session);
-                    return true;
+                    return Started(proc);
                 }
             }
 
             _crashReporter.Log($"[MainWindow.LaunchGameAsync] No launch method found for '{gameName}'");
-            // Nothing was started: undo the display changes made above
-            if (shouldToggleHdr || shouldToggleRes || layoutToggled)
-            {
-                LaunchSessionStore.Default.Add(session);
-                RevertLaunchChanges(session);
-            }
+            UndoFailedLaunch(session);
             return false;
         }
         catch (Exception ex)
         {
             _crashReporter.Log($"[MainWindow.LaunchGameAsync] Failed to launch '{card.GameName}' — {ex.Message}");
+            if (notStarted != null) UndoFailedLaunch(notStarted); // e.g. the game's UAC prompt was cancelled
             return false;
         }
+    }
+
+    /// <summary>Nothing was started: puts back the display changes made for the launch.</summary>
+    private void UndoFailedLaunch(LaunchSession session)
+    {
+        if (!session.HdrToggled && !session.ResToggled && !session.LayoutToggled) return;
+        LaunchSessionStore.Default.Add(session);
+        RevertLaunchChanges(session);
     }
 
     private void TrackRecentLaunch(string gameName)

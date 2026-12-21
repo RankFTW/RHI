@@ -266,6 +266,8 @@ public partial class SettingsHandler
             CreateNoWindow = true,
             WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
         };
+        // Held open so another program can't swap the file while the UAC prompt is up
+        using var hold = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
         using var proc = System.Diagnostics.Process.Start(psi);
         if (proc == null) throw new IOException("Failed to start elevated copy process");
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));

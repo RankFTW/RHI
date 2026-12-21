@@ -61,11 +61,19 @@ public partial class DlssPresetService
             return false;
         }
 
-        var stamp = Guid.NewGuid().ToString("N")[..8];
-        var scriptPath = Path.Combine(Path.GetTempPath(), $"rhi_drs_set_{stamp}.ps1");
-        var logPath = Path.Combine(Path.GetTempPath(), $"rhi_drs_set_{stamp}.txt");
+        bool succeeded = ElevatedScript.Run(BuildDwordScript(profileName, settings), $"DlssPresetService.{caller}");
+
+        SwapSession(DriverSettingsSession.CreateAndLoad());
+        PopulateProfileCachesFromSession();
+        CrashReporter.Log($"[DlssPresetService.{caller}] Elevated write {(succeeded ? "saved" : "FAILED")} for '{gameName}' (profile '{profileName}')");
+        return succeeded;
+    }
+
+    /// <summary>The elevated script: sets the DWORDs in the named profile through raw NVAPI and saves (exit codes: ElevatedScript).</summary>
+    internal static string BuildDwordScript(string profileName, params (uint Id, uint Value)[] settings)
+    {
         var writes = string.Join("\n", settings.Select(s => $"Set-DwordSetting $hSession $hProfile {s.Id} {s.Value}"));
-        var script = $@"
+        return $@"
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -90,8 +98,8 @@ $hSession = [IntPtr]::Zero
 (Fn 0x0694D52E ([NvApi+DRS_CreateSession])).Invoke([ref]$hSession) | Out-Null
 (Fn 0x375DBD6B ([NvApi+DRS_LoadSettings])).Invoke($hSession) | Out-Null
 $hProfile = [IntPtr]::Zero
-$find = (Fn 0x7E4A9A0B ([NvApi+DRS_FindProfileByName])).Invoke($hSession, '{profileName.Replace("'", "''")}', [ref]$hProfile)
-if ($find -ne 0) {{ Write-Host ""PROFILE_NOT_FOUND:$find""; exit 1 }}
+$find = (Fn 0x7E4A9A0B ([NvApi+DRS_FindProfileByName])).Invoke($hSession, {ElevatedScript.Quote(profileName)}, [ref]$hProfile)
+if ($find -ne 0) {{ exit {ElevatedScript.ProfileNotFound} }}
 function Set-DwordSetting($session, $profile, $settingId, $value) {{
     $size = 12320
     $ptr = [System.Runtime.InteropServices.Marshal]::AllocHGlobal($size)
@@ -102,52 +110,13 @@ function Set-DwordSetting($session, $profile, $settingId, $value) {{
         [System.Runtime.InteropServices.Marshal]::WriteInt32($ptr, 4104, 0)
         [System.Runtime.InteropServices.Marshal]::WriteInt32($ptr, 8220, [int][uint32]$value)
         $r = $setDel.Invoke($session, $profile, $ptr, [uint32]0, [uint32]0)
-        Write-Host ""SetSetting $settingId=$value result=$r""
+        if ($r -ne 0) {{ exit {ElevatedScript.SetFailed} }}
     }} finally {{ [System.Runtime.InteropServices.Marshal]::FreeHGlobal($ptr) }}
 }}
 {writes}
 $save = (Fn 4240211476 ([NvApi+DRS_SaveSettings])).Invoke($hSession)
-Write-Host ""SaveSettings result=$save""
+if ($save -ne 0) {{ exit {ElevatedScript.SaveFailed} }}
 (Fn 3671707640 ([NvApi+DRS_DestroySession])).Invoke($hSession) | Out-Null
 ";
-        bool succeeded = false;
-        try
-        {
-            File.WriteAllText(scriptPath, script);
-            var psi = new ProcessStartInfo
-            {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -Command \"& '{scriptPath}' *> '{logPath}'\"",
-                Verb = "runas",
-                UseShellExecute = true,
-                CreateNoWindow = true,
-                WindowStyle = ProcessWindowStyle.Hidden,
-            };
-            using var process = Process.Start(psi);
-            if (process == null) return false;
-            process.WaitForExit(20000);
-            if (File.Exists(logPath))
-            {
-                var output = File.ReadAllText(logPath).Trim();
-                CrashReporter.Log($"[DlssPresetService.{caller}] Elevated output: {output}");
-                succeeded = output.Contains("SaveSettings result=0", StringComparison.Ordinal)
-                    && System.Text.RegularExpressions.Regex.Matches(output, @"SetSetting \d+=\d+ result=0\b").Count == settings.Length;
-            }
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
-        {
-            CrashReporter.Log($"[DlssPresetService.{caller}] Elevated helper not run — {ex.Message}");
-            return false;
-        }
-        finally
-        {
-            try { File.Delete(scriptPath); } catch (IOException) { /* temp file; a leftover is harmless */ }
-            try { File.Delete(logPath); } catch (IOException) { /* temp file; a leftover is harmless */ }
-        }
-
-        SwapSession(DriverSettingsSession.CreateAndLoad());
-        PopulateProfileCachesFromSession();
-        CrashReporter.Log($"[DlssPresetService.{caller}] Elevated write {(succeeded ? "saved" : "FAILED")} for '{gameName}' (profile '{profileName}')");
-        return succeeded;
     }
 }

@@ -358,27 +358,17 @@ public static class VulkanLayerService
     public static void EnsureOffSwitchRenamed()
     {
         if (!File.Exists(LayerManifestPath)) return;
-        string? tmp = null;
         try
         {
             var updated = RenameOffSwitch(File.ReadAllText(LayerManifestPath));
             if (updated == null) return;
-            tmp = Path.Combine(Path.GetTempPath(), $"rhi_{LayerManifestName}");
-            File.WriteAllText(tmp, updated);
-            AuxInstallService.CopyFileWithElevation(tmp, LayerManifestPath);
+            using var tmp = new GuardedTempFile(LayerManifestName, System.Text.Encoding.UTF8.GetBytes(updated));
+            AuxInstallService.CopyFileWithElevation(tmp.Path, LayerManifestPath);
             CrashReporter.Log($"[VulkanLayerService.EnsureOffSwitchRenamed] {StockOffSwitch} -> {OffSwitch} in {LayerManifestPath}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             CrashReporter.Log($"[VulkanLayerService.EnsureOffSwitchRenamed] Failed — {ex.Message}");
-        }
-        finally
-        {
-            if (tmp != null)
-            {
-                try { File.Delete(tmp); }
-                catch (IOException ex) { CrashReporter.Log($"[VulkanLayerService.EnsureOffSwitchRenamed] Temp file left — {ex.Message}"); }
-            }
         }
     }
 

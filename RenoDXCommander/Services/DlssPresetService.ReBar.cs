@@ -174,44 +174,27 @@ public partial class DlssPresetService
             // Off=0, Auto=1 (driver default), On=2
             var sessionHandle = GetHandlePtr(_session.Handle);
             var baseHandle   = GetHandlePtr(_session.BaseProfile.Handle);
-            if (sessionHandle != IntPtr.Zero && baseHandle != IntPtr.Zero)
-                SetSettingRawNvApi(sessionHandle, baseHandle, REBAR_ENABLE_ID, mode);
+            bool enableSaved = sessionHandle != IntPtr.Zero && baseHandle != IntPtr.Zero
+                && SetSettingRawNvApi(sessionHandle, baseHandle, REBAR_ENABLE_ID, mode);
 
             // Sync legacy REBAR_FEATURE_ID + REBAR_EXPR_MODES_ID + REBAR_SIZE_LIMIT_ID via PS helper
             // (base profile writes for these require elevation on most systems)
-            var nvApiPath  = AppPaths.InExeDir("NvAPIWrapper.dll");
-            var scriptPath = Path.Combine(Path.GetTempPath(), "rhi_global_rebar_enable_mode.ps1");
-
             string featureBlock = mode == 2
                 ? "$base.SetSetting([uint32]0x000F00BA, [uint32]1)"
                 : "try { $base.DeleteSetting([uint32]0x000F00BA) } catch {}";
             string exprBlock = mode == 2
                 ? "$base.SetSetting([uint32]0x00C09D09, [uint32]0)"
                 : "try { $base.DeleteSetting([uint32]0x00C09D09) } catch {}";
-            string sizeLimitBlock = "# size limit written by C# after session reload";
-
-            string scriptBody = $@"
-Add-Type -Path '{nvApiPath.Replace("'", "''")}'
+            var nvApi = ElevatedScript.Quote(AppPaths.InExeDir("NvAPIWrapper.dll"));
+            bool helperSaved = ElevatedScript.Run($@"
+Add-Type -Path {nvApi}
 [NvAPIWrapper.NVIDIA]::Initialize()
 $session = [NvAPIWrapper.DRS.DriverSettingsSession]::CreateAndLoad()
 $base = $session.BaseProfile
 {featureBlock}
 {exprBlock}
-{sizeLimitBlock}
 $session.Save()
-";
-            File.WriteAllText(scriptPath, scriptBody);
-            var psi = new System.Diagnostics.ProcessStartInfo
-            {
-                FileName  = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\"",
-                Verb = "runas",
-                UseShellExecute = true,
-                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
-            };
-            var proc = System.Diagnostics.Process.Start(psi);
-            proc?.WaitForExit(10000);
-            try { File.Delete(scriptPath); } catch (Exception) { /* temp file in %TEMP%; a leftover is harmless */ }
+", "DlssPresetService.SetGlobalReBarEnableMode");
             // Reload session
             try
             {
@@ -219,8 +202,8 @@ $session.Save()
                 PopulateProfileCachesFromSession();
             }
             catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnableMode] Driver session reload failed — {ex.Message}"); }
-            CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnableMode] Set mode={mode}");
-            return true;
+            CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnableMode] mode={mode}: enable {(enableSaved ? "saved" : "FAILED")}, legacy settings {(helperSaved ? "saved" : "FAILED")}");
+            return enableSaved && helperSaved;
         }
         catch (Exception ex)
         {
@@ -398,53 +381,15 @@ $session.Save()
             var featureVal = enabled ? 1u : 0u;
             var modeVal = enabled ? mode : 0u;
 
-            // Write a temporary script that sets the NVAPI values
-            var scriptPath = Path.Combine(Path.GetTempPath(), "rhi_rebar_set.ps1");
-            var exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName ?? "";
-            var nvApiPath = AppPaths.InExeDir("NvAPIWrapper.dll");
-
-            var script = $@"
-Add-Type -Path '{nvApiPath.Replace("'", "''")}'
-[NvAPIWrapper.NVIDIA]::Initialize()
-$session = [NvAPIWrapper.DRS.DriverSettingsSession]::CreateAndLoad()
-$profile = $null
-foreach ($p in $session.Profiles) {{
-    if ($p.Name -eq '{profileName.Replace("'", "''")}') {{ $profile = $p; break }}
-}}
-if ($null -ne $profile) {{
-    $profile.SetSetting([uint32]0x000F00BA, [uint32]{featureVal})
-    $profile.SetSetting([uint32]0x00C09D09, [uint32]{modeVal})
-    $session.Save()
-    Write-Host 'OK'
-}} else {{
-    Write-Host 'PROFILE_NOT_FOUND'
-}}
-";
-            File.WriteAllText(scriptPath, script);
-
-            var psi = new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\"",
-                Verb = "runas",
-                UseShellExecute = true,
-                CreateNoWindow = true,
-                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
-            };
-
-            var process = System.Diagnostics.Process.Start(psi);
-            if (process == null) return false;
-            process.WaitForExit(10000);
-
-            // Clean up
-            try { File.Delete(scriptPath); } catch (Exception) { /* temp file in %TEMP%; a leftover is harmless */ }
+            bool saved = ElevatedScript.Run(BuildReBarScript(AppPaths.InExeDir("NvAPIWrapper.dll"), profileName, featureVal, modeVal),
+                "DlssPresetService.SetReBarElevated");
 
             // Reload session to reflect changes made by the elevated process
             SwapSession(DriverSettingsSession.CreateAndLoad());
             PopulateProfileCachesFromSession();
 
             // After session reload, set Size Limit to 1GB default via raw binary if enabling and not already set
-            if (enabled)
+            if (saved && enabled)
             {
                 var existingSize = GetReBarSizeLimit(gameName, installPath);
                 if (existingSize == 0)
@@ -460,8 +405,8 @@ if ($null -ne $profile) {{
                 }
             }
 
-            CrashReporter.Log($"[DlssPresetService.SetReBarElevated] Elevated process completed for '{gameName}'");
-            return true;
+            CrashReporter.Log($"[DlssPresetService.SetReBarElevated] '{gameName}' (profile '{profileName}'): {(saved ? "saved" : "FAILED")}");
+            return saved;
         }
         catch (Exception ex)
         {
@@ -469,6 +414,20 @@ if ($null -ne $profile) {{
             return false;
         }
     }
+
+    internal static string BuildReBarScript(string nvApiPath, string profileName, uint featureVal, uint modeVal) => $@"
+Add-Type -Path {ElevatedScript.Quote(nvApiPath)}
+[NvAPIWrapper.NVIDIA]::Initialize()
+$session = [NvAPIWrapper.DRS.DriverSettingsSession]::CreateAndLoad()
+$profile = $null
+foreach ($p in $session.Profiles) {{
+if ($p.Name -eq {ElevatedScript.Quote(profileName)}) {{ $profile = $p; break }}
+}}
+if ($null -eq $profile) {{ exit {ElevatedScript.ProfileNotFound} }}
+$profile.SetSetting([uint32]0x000F00BA, [uint32]{featureVal})
+$profile.SetSetting([uint32]0x00C09D09, [uint32]{modeVal})
+$session.Save()
+";
 
     /// <summary>Sets the ReBAR Expr Mode (0 = Standard, 2 = Optimized). Only meaningful when ReBAR is enabled.</summary>
     public bool SetReBarMode(string gameName, string installPath, uint mode)

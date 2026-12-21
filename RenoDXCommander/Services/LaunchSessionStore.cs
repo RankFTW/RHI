@@ -1,6 +1,5 @@
 // LaunchSessionStore.cs -- remembers games started from RHI and the display changes made for them,
 // so HDR / resolution / display layout are still put back when the game exits after RHI was refreshed or restarted.
-using System.Text.Json;
 
 namespace RenoDXCommander.Services;
 
@@ -44,8 +43,6 @@ public readonly record struct LaunchRevert(
 public sealed class LaunchSessionStore
 {
     public static LaunchSessionStore Default { get; } = new(RhiPaths.Combine("launch_sessions.json"));
-
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     private readonly string _path;
     private readonly object _lock = new();
@@ -122,36 +119,20 @@ public sealed class LaunchSessionStore
         }
     }
 
+    /// <summary>The saved list. While the file can't be read it's empty and not remembered, so the next call tries again.</summary>
     private List<LaunchSession> Load()
     {
         if (_sessions != null) return _sessions;
-        _sessions = new();
-        try
-        {
-            if (File.Exists(_path))
-                _sessions = JsonSerializer.Deserialize<List<LaunchSession>>(File.ReadAllText(_path)) ?? new();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            CrashReporter.Log($"[LaunchSessionStore.Load] Couldn't read '{_path}' — {ex.Message}");
-        }
-        return _sessions;
+        var list = SafeJsonFile.ReadList<LaunchSession>(_path, out var status);
+        if (status != SafeJsonFile.LoadStatus.Unreadable) _sessions = list;
+        return list;
     }
 
     private void Save()
     {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            if (_sessions == null || _sessions.Count == 0) { File.Delete(_path); return; }
-            var tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(_sessions, JsonOptions));
-            File.Move(tmp, _path, overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            CrashReporter.Log($"[LaunchSessionStore.Save] Couldn't write '{_path}' — {ex.Message}");
-        }
+        if (_sessions == null) return; // the file couldn't be read: leave it alone
+        if (_sessions.Count == 0) SafeJsonFile.Delete(_path, "LaunchSessionStore.Save");
+        else SafeJsonFile.Write(_path, _sessions, "LaunchSessionStore.Save", SafeJsonFile.Indented);
     }
 
     private static LaunchSession Clone(LaunchSession s) => new()

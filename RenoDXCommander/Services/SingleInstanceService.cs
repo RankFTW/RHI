@@ -1,5 +1,7 @@
 using System.IO;
 using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Threading;
 
 namespace RenoDXCommander.Services;
@@ -122,29 +124,68 @@ public static class SingleInstanceService
         _listenerTask = Task.Run(() => ListenLoop(token));
     }
 
+    /// <summary>
+    /// Someone at this PC (not only this account: with Admin Mode on a standard account RHI runs as the administrator)
+    /// and never over the network. <see cref="IsSameSession"/> then leaves out other signed-in users.
+    /// </summary>
+    internal static PipeSecurity BuildSecurity()
+    {
+        var security = new PipeSecurity();
+        security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null),
+            PipeAccessRights.FullControl, AccessControlType.Deny));
+        security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.InteractiveSid, null),
+            PipeAccessRights.ReadWrite, AccessControlType.Allow));
+        // RHI itself may open more instances of the pipe while one is busy (CreateNewInstance):
+        // without this the second instance failed with "Access to the path is denied"
+        using var me = WindowsIdentity.GetCurrent();
+        if (me.User != null)
+            security.AddAccessRule(new PipeAccessRule(me.User, PipeAccessRights.FullControl, AccessControlType.Allow));
+        return security;
+    }
+
+    private static bool IsSameSession(NamedPipeServerStream server)
+    {
+        using var me = System.Diagnostics.Process.GetCurrentProcess();
+        return NativeInterop.GetNamedPipeClientSessionId(server.SafePipeHandle, out var session) && session == (uint)me.SessionId;
+    }
+
+    /// <summary>Longest message accepted: a full-length path or link with room to spare.</summary>
+    internal const int MaxMessageBytes = 128 * 1024;
+    private static readonly TimeSpan MessageTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// One line from the pipe, or null when it's empty or longer than <see cref="MaxMessageBytes"/>. Throws
+    /// <see cref="OperationCanceledException"/> when it doesn't arrive in time, so a silent client can't hold an instance.
+    /// </summary>
+    internal static async Task<string?> ReadMessageAsync(Stream pipe, TimeSpan timeout, CancellationToken ct)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(timeout);
+        var buffer = new byte[4096];
+        using var line = new MemoryStream();
+        while (line.Length <= MaxMessageBytes)
+        {
+            var read = await pipe.ReadAsync(buffer, limit.Token).ConfigureAwait(false);
+            if (read == 0) break;
+            var newline = Array.IndexOf(buffer, (byte)'\n', 0, read);
+            line.Write(buffer, 0, newline >= 0 ? newline : read);
+            if (newline >= 0) break;
+        }
+        if (line.Length == 0 || line.Length > MaxMessageBytes) return null;
+        var text = System.Text.Encoding.UTF8.GetString(line.GetBuffer(), 0, (int)line.Length).Trim().TrimStart('\uFEFF');
+        return text.Length == 0 ? null : text;
+    }
+
     private static async Task ListenLoop(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
         {
             try
             {
-                var pipeSecurity = new System.IO.Pipes.PipeSecurity();
-                pipeSecurity.AddAccessRule(new System.IO.Pipes.PipeAccessRule(
-                    new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.WorldSid, null),
-                    System.IO.Pipes.PipeAccessRights.ReadWrite,
-                    System.Security.AccessControl.AccessControlType.Allow));
-                // RHI itself may open more instances of the pipe while one is busy (CreateNewInstance):
-                // without this the second instance failed with "Access to the path is denied"
-                using (var me = System.Security.Principal.WindowsIdentity.GetCurrent())
-                    if (me.User != null)
-                        pipeSecurity.AddAccessRule(new System.IO.Pipes.PipeAccessRule(me.User,
-                            System.IO.Pipes.PipeAccessRights.FullControl,
-                            System.Security.AccessControl.AccessControlType.Allow));
-
                 // InOut so a request (--display-mode) gets its reply on the same connection. Several
                 // instances: a request can take a while to answer, and other forwards mustn't wait for it.
                 var server = NamedPipeServerStreamAcl.Create(PipeName, PipeDirection.InOut, 4,
-                    PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, pipeSecurity);
+                    PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, BuildSecurity());
                 try { await server.WaitForConnectionAsync(ct); }
                 catch { server.Dispose(); throw; }
                 _ = Task.Run(() => HandleConnectionAsync(server, ct));
@@ -166,9 +207,13 @@ public static class SingleInstanceService
         {
             using (server)
             {
-                using var reader = new StreamReader(server, leaveOpen: true);
-                var line = await reader.ReadLineAsync(ct).ConfigureAwait(false);
-                if (string.IsNullOrWhiteSpace(line)) return;
+                if (!IsSameSession(server))
+                {
+                    CrashReporter.Log("[SingleInstance] Refused a message from another Windows session");
+                    return;
+                }
+                var line = await ReadMessageAsync(server, MessageTimeout, ct).ConfigureAwait(false);
+                if (line == null) return;
                 if (!line.StartsWith(RequestPrefix, StringComparison.Ordinal))
                 {
                     FileReceived?.Invoke(line);

@@ -6075,5 +6075,7 @@
   "Top bar in title bar": "Obere Leiste in der Titelleiste",
   "Main display: a display that isn't connected": "Hauptanzeige: ein nicht angeschlossenes Display",
   "Main display: {0}": "Hauptanzeige: {0}",
-  "Windows didn't turn that display on": "Windows hat diesen Bildschirm nicht eingeschaltet"
+  "Windows didn't turn that display on": "Windows hat diesen Bildschirm nicht eingeschaltet",
+  "Access denied — this game may be running as administrator. Turn on Admin Mode in RHI and try again.": "Zugriff verweigert – dieses Spiel läuft möglicherweise als Administrator. Schalte den Admin-Modus in RHI ein und versuche es erneut.",
+  "RHI couldn't save its list of set-aside mods, so nothing was changed. Try again.": "RHI konnte die Liste der beiseitegelegten Mods nicht speichern, daher wurde nichts geändert. Versuche es erneut."
 }

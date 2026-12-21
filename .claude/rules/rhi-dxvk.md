@@ -109,3 +109,7 @@ Most Lilium HDR shaders don't work on DX9 (require SM4+, DX9 ReShade compiles SM
 
 ## OptiScaler Coexistence (DX10/DX11)
 - When OptiScaler uses one of DXVK's names (usually `dxgi.dll`), that DLL goes in OptiScaler's plugins folder, which OptiScaler then loads: `OptiScaler\plugins` on OptiScaler 10 builds, `<game>\plugins` on 0.9 Stable (`OptiScalerService.GetPluginsDir`; never create `OptiScaler\` for 0.9). Listed in `DxvkInstalledRecord.PluginFolderDlls`; found with `DxvkService.FindPluginCopy` (installed build's folder first, then the other; a root `plugins\` copy only counts when it's a DXVK file, because that folder can be the game's). Install refuses, and update skips, when a same-name file there isn't DXVK (`CanWritePluginCopy`). Install, update, uninstall, preflight (checks both folders), detection and the folder mover (Inventory: root copy only; `OptiScaler\` moves whole) all go through these helpers. Details: OptiScaler "DXVK coexistence" in `rhi-install.md`.
+
+## Failed installs and dxvk.conf (Dec 2026)
+- A first DX10/DX11 install that fails before its record is saved is undone (`StandardInstallUndo`, `UndoStandardFiles`): only files whose name was free are deleted, backups go back, ReShade returns to the local DLL. A reinstall isn't undone (its record still stands). DX9 has its own undo (`UndoDx9Target`).
+- A `dxvk.conf` RHI didn't write goes to `dxvk.conf.original` and into `BackedUpFiles`; uninstall deletes RHI's conf **before** restoring backups.

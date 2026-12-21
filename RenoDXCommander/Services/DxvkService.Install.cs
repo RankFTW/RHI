@@ -39,6 +39,7 @@ public partial class DxvkService
         string? overlayHotkey = null,
         string? screenshotHotkey = null)
     {
+        StandardInstallUndo? undo = null; // set while a first DX10/DX11 install is under way, cleared once its record is saved
         try
         {
             progress?.Report((L("Preparing DXVK install..."), 5));
@@ -150,6 +151,7 @@ public partial class DxvkService
                 }
                 bool reshadeMovedAside = !foreignBackedUp && !rsBackupExisted && File.Exists(localReshade + ".reshade_backup");
                 bool dx9RecordSaved = false;
+                bool dx9ConfBackedUp = false;
                 DxvkInstalledRecord dx9Record;
                 try
                 {
@@ -167,6 +169,7 @@ public partial class DxvkService
                         var confContent = variant == DxvkVariant.LiliumHdr
                             ? GetLiliumD3d9ConfContent(liliumPreset)
                             : DefaultDxvkConfContent;
+                        dx9ConfBackedUp = BackupForeignConf(dx9ConfPath, FindRecord(card.GameName, card.InstallPath));
                         File.WriteAllText(dx9ConfPath, confContent);
                         dx9DeployedConf = true;
                         CrashReporter.Log($"[DxvkService.InstallAsync] Direct DX9: deployed dxvk.conf (variant={variant})");
@@ -200,8 +203,10 @@ public partial class DxvkService
 
                     // Step 6: Save tracking record (a reinstall keeps the earlier install's backups)
                     progress?.Report((L("Saving install record..."),85));
-                    var dx9BackedUp = MergeBackedUpFiles(
-                        foreignBackedUp ? new List<string> { "d3d9.dll" } : new List<string>(),
+                    var dx9New = new List<string>();
+                    if (foreignBackedUp) dx9New.Add("d3d9.dll");
+                    if (dx9ConfBackedUp) dx9New.Add(ConfFileName);
+                    var dx9BackedUp = MergeBackedUpFiles(dx9New,
                         FindRecord(card.GameName, card.InstallPath)?.BackedUpFiles);
                     dx9Record = new DxvkInstalledRecord
                     {
@@ -225,7 +230,11 @@ public partial class DxvkService
                 {
                     // Failed before the record was saved: put back what step 2 moved aside, so the game's d3d9.dll
                     // (or ReShade) isn't left in an untracked .original / .reshade_backup
-                    if (!dx9RecordSaved) UndoDx9Target(localReshade, foreignBackedUp, reshadeMovedAside);
+                    if (!dx9RecordSaved)
+                    {
+                        UndoDx9Target(localReshade, foreignBackedUp, reshadeMovedAside);
+                        if (dx9ConfBackedUp) RestoreOriginals(card.InstallPath, [ConfFileName]);
+                    }
                 }
 
                 card.DxvkInstalledVersion = dx9Record.DxvkVersion;
@@ -283,11 +292,15 @@ public partial class DxvkService
             // - If we deploy DXVK's dxgi.dll first, then the ReShade uninstall
             //   deletes it thinking it's removing the old ReShade DLL
             progress?.Report((L("Switching ReShade mode..."), 25));
+            var backedUpFiles = new List<string>();
+            var priorRecord = FindRecord(card.GameName, card.InstallPath);
+            bool hadLocalReShade = card.RsRecord != null;
+            // A reinstall isn't undone: its files replace an install that's still recorded
+            if (priorRecord == null) undo = new StandardInstallUndo([], backedUpFiles);
             await SwitchReShadeForDxvkAsync(card, dxvkEnabled: true, screenshotSavePath, overlayHotkey, screenshotHotkey);
+            if (undo != null) undo.ReShadeSwitched = hadLocalReShade && card.RsRecord == null;
 
             progress?.Report((L("Deploying DXVK DLLs..."), 35));
-
-            var backedUpFiles = new List<string>();
 
             // ── 7. Deploy DLLs to game root ──────────────────────────────
             foreach (var dll in rootDlls)
@@ -296,6 +309,7 @@ public partial class DxvkService
                 var destPath = Path.Combine(card.InstallPath, dll);
 
                 BackupIfNeeded(destPath, backedUpFiles);
+                undo?.NoteDeploying(destPath);
                 CopyFileWithLockHandling(srcPath, destPath, dll, card.GameName);
                 CrashReporter.Log($"[DxvkService.InstallAsync] Deployed {dll} to game root");
             }
@@ -311,6 +325,7 @@ public partial class DxvkService
                     var destPath = Path.Combine(pluginsFolder, dll);
 
                     // No backup: checked above that nothing but an earlier DXVK copy is there
+                    undo?.NoteDeploying(destPath);
                     CopyFileWithLockHandling(srcPath, destPath, dll, card.GameName);
                     CrashReporter.Log($"[DxvkService.InstallAsync] Deployed {dll} to {Path.GetRelativePath(card.InstallPath, pluginsFolder)}");
                 }
@@ -318,11 +333,11 @@ public partial class DxvkService
 
             progress?.Report((L("Configuring dxvk.conf..."),65));
 
-            // ── 9. Deploy default dxvk.conf if none exists ───────────────
+            // ── 9. Deploy dxvk.conf ──────────────────────────────────────
             var confPath = Path.Combine(card.InstallPath, "dxvk.conf");
             bool deployedConf = false;
 
-            // Always (re)write dxvk.conf to match the current variant
+            // Always (re)write dxvk.conf to match the current variant; one RHI didn't write is backed up first
             try
             {
                 var confContent = DefaultDxvkConfContent;
@@ -343,6 +358,8 @@ public partial class DxvkService
                     CrashReporter.Log($"[DxvkService.InstallAsync] Using Lilium HDR conf (confApi={confApi})");
                 }
 
+                if (BackupForeignConf(confPath, priorRecord)) backedUpFiles.Add(ConfFileName);
+                undo?.NoteDeploying(confPath);
                 File.WriteAllText(confPath, confContent);
                 deployedConf = true;
                 CrashReporter.Log($"[DxvkService.InstallAsync] Deployed dxvk.conf ({confContent.Length} chars, variant={variant}, api={card.GraphicsApi})");
@@ -357,7 +374,7 @@ public partial class DxvkService
             // ── 10. Create and persist DxvkInstalledRecord ───────────────
             // A reinstall finds its own DLLs (no new backup), so keep the backups the first install
             // made, or uninstall would leave the game's own DLL as .original.
-            backedUpFiles = MergeBackedUpFiles(backedUpFiles, FindRecord(card.GameName, card.InstallPath)?.BackedUpFiles);
+            backedUpFiles = MergeBackedUpFiles(backedUpFiles, priorRecord?.BackedUpFiles);
             var record = new DxvkInstalledRecord
             {
                 GameName = card.GameName,
@@ -372,6 +389,7 @@ public partial class DxvkService
                 InstalledAt = DateTime.UtcNow,
             };
             SaveRecord(record);
+            undo = null;
             CrashReporter.Log($"[DxvkService.InstallAsync] Saved tracking record for {card.GameName}");
 
             // ── 11. Update card properties ───────────────────────────────
@@ -427,6 +445,16 @@ public partial class DxvkService
                 note: $"Game: {card.GameName}, Path: {card.InstallPath}");
             progress?.Report(("❌ " + L("Install failed: {0}", ex.Message), 0));
             return false;
+        }
+        finally
+        {
+            // Failed before the record was saved: without one, uninstall wouldn't know about any of this
+            if (undo != null)
+            {
+                CrashReporter.Log($"[DxvkService.InstallAsync] {card.GameName}: undoing the unfinished install");
+                UndoStandardFiles(card.InstallPath, undo);
+                if (undo.ReShadeSwitched) await SwitchReShadeForDxvkAsync(card, dxvkEnabled: false);
+            }
         }
     }
 
@@ -499,7 +527,25 @@ public partial class DxvkService
                 }
             }
 
-            // ── 3. Restore .original backups ─────────────────────────────
+            // ── 3. Delete dxvk.conf if we deployed it (before step 4 puts the game's own back) ──
+            if (record.DeployedConf)
+            {
+                var confPath = Path.Combine(gameDir, "dxvk.conf");
+                try
+                {
+                    if (File.Exists(confPath))
+                    {
+                        File.Delete(confPath);
+                        CrashReporter.Log("[DxvkService.Uninstall] Deleted dxvk.conf");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[DxvkService.Uninstall] Failed to delete dxvk.conf — {ex.Message}");
+                }
+            }
+
+            // ── 4. Restore .original backups ─────────────────────────────
             foreach (var backedUp in record.BackedUpFiles)
             {
                 var originalPath = FileHelper.SafeCombine(gameDir, backedUp);
@@ -527,24 +573,6 @@ public partial class DxvkService
                 catch (Exception ex)
                 {
                     CrashReporter.Log($"[DxvkService.Uninstall] Failed to restore '{backedUp}' — {ex.Message}");
-                }
-            }
-
-            // ── 4. Delete dxvk.conf if we deployed it ────────────────────
-            if (record.DeployedConf)
-            {
-                var confPath = Path.Combine(gameDir, "dxvk.conf");
-                try
-                {
-                    if (File.Exists(confPath))
-                    {
-                        File.Delete(confPath);
-                        CrashReporter.Log("[DxvkService.Uninstall] Deleted dxvk.conf");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    CrashReporter.Log($"[DxvkService.Uninstall] Failed to delete dxvk.conf — {ex.Message}");
                 }
             }
 
@@ -1078,6 +1106,66 @@ public partial class DxvkService
         }
     }
 
+    private const string ConfFileName = "dxvk.conf";
+
+    /// <summary>What a DX10/DX11 install has done so far, so a failure can take it back.</summary>
+    internal sealed record StandardInstallUndo(List<string> Deployed, List<string> BackedUp)
+    {
+        /// <summary>The game's local ReShade was swapped for the Vulkan layer.</summary>
+        public bool ReShadeSwitched { get; set; }
+
+        /// <summary>
+        /// Call right before writing <paramref name="path"/>. Only a free name counts as this install's file: one that's
+        /// still there after the backup step is someone else's copy (e.g. DXVK installed by hand), never deleted.
+        /// </summary>
+        public void NoteDeploying(string path) { if (!File.Exists(path)) Deployed.Add(path); }
+    }
+
+    /// <summary>
+    /// Moves a dxvk.conf RHI didn't write (the user's or another mod's) to <c>.original</c>. True when it did.
+    /// An existing <c>.original</c> is never replaced.
+    /// </summary>
+    internal static bool BackupForeignConf(string confPath, DxvkInstalledRecord? priorRecord)
+    {
+        if (priorRecord?.DeployedConf == true || !File.Exists(confPath) || File.Exists(confPath + ".original")) return false;
+        File.Move(confPath, confPath + ".original");
+        CrashReporter.Log("[DxvkService.BackupForeignConf] Backed up the existing dxvk.conf");
+        return true;
+    }
+
+    /// <summary>Deletes what an unfinished install deployed and puts the backed-up files back. Never throws.</summary>
+    internal static void UndoStandardFiles(string gameDir, StandardInstallUndo undo)
+    {
+        foreach (var path in undo.Deployed)
+        {
+            if (!File.Exists(path)) continue;
+            try { File.Delete(path); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[DxvkService.UndoStandardFiles] Couldn't delete '{Path.GetFileName(path)}' — {ex.Message}");
+            }
+        }
+        RestoreOriginals(gameDir, undo.BackedUp);
+    }
+
+    private static void RestoreOriginals(string gameDir, IEnumerable<string> names)
+    {
+        foreach (var name in names)
+        {
+            var path = Path.Combine(gameDir, name);
+            if (!File.Exists(path + ".original")) continue;
+            try
+            {
+                File.Move(path + ".original", path, overwrite: true);
+                CrashReporter.Log($"[DxvkService.RestoreOriginals] Put '{name}' back");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[DxvkService.RestoreOriginals] Couldn't put '{name}' back — {ex.Message}");
+            }
+        }
+    }
+
     /// <summary>
     /// Backs up an existing file at <paramref name="destPath"/> with a .original
     /// extension. Always backs up game-original files. For RHI-managed DLLs
@@ -1095,6 +1183,10 @@ public partial class DxvkService
         // Don't create a second backup — just overwrite.
         if (File.Exists(backupPath))
         {
+            // DXVK over a real backup: an earlier install that failed before it was recorded. Record the backup now,
+            // or uninstall would never put the game's file back.
+            if (new FileInfo(backupPath).Length > 0 && IsDxvkFile(destPath))
+                backedUpFiles.Add(Path.GetFileName(destPath));
             CrashReporter.Log($"[DxvkService.BackupIfNeeded] Backup already exists for {Path.GetFileName(destPath)} — will overwrite current file");
             return;
         }
@@ -1129,6 +1221,7 @@ public partial class DxvkService
         catch (Exception ex)
         {
             CrashReporter.Log($"[DxvkService.BackupIfNeeded] Failed to back up '{Path.GetFileName(destPath)}' — {ex.Message}");
+            throw; // never overwrite a game file that has no backup
         }
     }
 

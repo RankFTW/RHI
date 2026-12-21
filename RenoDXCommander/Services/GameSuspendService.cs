@@ -6,6 +6,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -460,12 +461,27 @@ public sealed class GameSuspendService : IGameSuspendService
 
         long vramBeforeResume = ReadDedicatedVramBytes(entry.Processes.Select(p => p.Pid));
         int resumed = ResumeEntryCore(entry, focusWindow: true);
+        if (StillFrozen(entry, resumed))
+        {
+            // Running but out of reach (usually RHI without Admin Mode): keep it, or nothing could resume it again
+            lock (_gate)
+            {
+                _entries[gameKey] = entry;
+                SaveStateLocked();
+            }
+            CrashReporter.Log($"[GameSuspendService.Resume] '{entry.GameName}' couldn't be resumed — kept as suspended");
+            return new SuspendOpResult(false, L("Access denied — this game may be running as administrator. Turn on Admin Mode in RHI and try again."));
+        }
         CrashReporter.Log($"[GameSuspendService.Resume] Resumed '{entry.GameName}' ({resumed}/{entry.Processes.Count} proc(s), VRAM {vramBeforeResume / (1024 * 1024)} MB)");
         SuspendedStateChanged?.Invoke(gameKey, false);
         return resumed > 0
             ? new SuspendOpResult(true, ProcessCount: resumed, VramBeforeBytes: vramBeforeResume)
             : new SuspendOpResult(false, "The suspended game process is no longer running.");
     }
+
+    /// <summary>True when nothing was resumed although one of the game's processes is still there.</summary>
+    internal static bool StillFrozen(SuspendedGameEntry entry, int resumed) =>
+        resumed == 0 && entry.Processes.Any(p => IsSameProcess(p.Pid, p.StartTimeTicks));
 
     public void ClearIfExited(string gameKey)
     {
@@ -528,6 +544,16 @@ public sealed class GameSuspendService : IGameSuspendService
             var entry = snapshot[i];
             int n = ResumeEntryCore(entry, focusWindow: false);
             CrashReporter.Log($"[GameSuspendService.ResumeAllOnExit] Resumed '{entry.GameName}' ({n} proc(s)) on RHI exit");
+            if (StillFrozen(entry, n))
+            {
+                // Saved again, so the next start of RHI (with Admin Mode) can still resume it
+                CrashReporter.Log($"[GameSuspendService.ResumeAllOnExit] '{entry.GameName}' couldn't be resumed — kept for the next start");
+                lock (_gate)
+                {
+                    _entries[entry.GameKey] = entry;
+                    SaveStateLocked();
+                }
+            }
             // Stagger multiple resumes so several heavy DX12 games don't slam the GPU simultaneously
             if (i + 1 < snapshot.Count && n > 0)
                 Thread.Sleep(1500);

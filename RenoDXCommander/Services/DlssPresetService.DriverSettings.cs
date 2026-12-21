@@ -474,151 +474,10 @@ public partial class DlssPresetService
         return SetLowLatencyElevated(gameName, installPath, ullEnable, ullMode);
     }
 
-    /// <summary>Sets ULL Enable and Mode via an elevated PowerShell process (these settings require admin).</summary>
-    private bool SetLowLatencyElevated(string gameName, string installPath, uint ullEnable, uint ullMode)
-    {
-        try
-        {
-            var scriptPath = Path.Combine(Path.GetTempPath(), "rhi_latency_set.ps1");
-
-            // Use raw NVAPI P/Invoke from PowerShell — NvAPIWrapper can't write these settings
-            var script = $@"
-Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-
-public static class NvApi {{
-    [DllImport(""nvapi64.dll"", EntryPoint = ""nvapi_QueryInterface"", CallingConvention = CallingConvention.Cdecl)]
-    public static extern IntPtr QueryInterface(uint id);
-
-    public delegate int NvAPI_Initialize();
-    public delegate int DRS_CreateSession(out IntPtr hSession);
-    public delegate int DRS_LoadSettings(IntPtr hSession);
-    public delegate int DRS_FindProfileByName(IntPtr hSession, [MarshalAs(UnmanagedType.LPWStr)] string profileName, out IntPtr hProfile);
-    public delegate int DRS_SetSetting(IntPtr hSession, IntPtr hProfile, IntPtr pSetting, uint x, uint y);
-    public delegate int DRS_SaveSettings(IntPtr hSession);
-    public delegate int DRS_DestroySession(IntPtr hSession);
-}}
-'@ -Language CSharp
-
-# Initialize NVAPI first (required before resolving newer function pointers)
-$pInit = [NvApi]::QueryInterface([uint32]0x0150E828)
-$initDel = [System.Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer($pInit, [NvApi+NvAPI_Initialize])
-$initDel.Invoke() | Out-Null
-
-# Resolve function pointers (AFTER Initialize — newer IDs like SetSetting require init first)
-$pCreateSession = [NvApi]::QueryInterface([uint32]0x0694D52E)
-$pLoadSettings  = [NvApi]::QueryInterface([uint32]0x375DBD6B)
-$pFindProfile   = [NvApi]::QueryInterface([uint32]0x7E4A9A0B)
-# Newer SetSetting (0x8A2CF5F5) first: the legacy one (0x577DD202) returns SETTING_NOT_FOUND for the ULL settings
-$pSetSetting    = [NvApi]::QueryInterface([uint32]2318202357)
-if ($pSetSetting -eq [IntPtr]::Zero) {{
-    $pSetSetting = [NvApi]::QueryInterface([uint32]0x577DD202)
-}}
-$pSaveSettings  = [NvApi]::QueryInterface([uint32]4240211476)   # 0xFCBC7E14
-$pDestroy       = [NvApi]::QueryInterface([uint32]3671707640)   # 0xDAD9CFF8
-
-# Create session
-$createDel = [System.Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer($pCreateSession, [NvApi+DRS_CreateSession])
-$hSession = [IntPtr]::Zero
-$createDel.Invoke([ref]$hSession) | Out-Null
-
-# Load settings
-$loadDel = [System.Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer($pLoadSettings, [NvApi+DRS_LoadSettings])
-$loadDel.Invoke($hSession) | Out-Null
-
-# Find profile
-$findDel = [System.Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer($pFindProfile, [NvApi+DRS_FindProfileByName])
-$hProfile = [IntPtr]::Zero
-$findResult = $findDel.Invoke($hSession, '{gameName.Replace("'", "''")}', [ref]$hProfile)
-if ($findResult -ne 0) {{
-    Write-Host ""PROFILE_NOT_FOUND:$findResult""
-    exit 1
-}}
-
-# Set ULL Mode (0x0005F543)
-$setDel = [System.Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer($pSetSetting, [NvApi+DRS_SetSetting])
-
-function Set-DwordSetting($session, $profile, $settingId, $value) {{
-    $structSize = 12320
-    $ptr = [System.Runtime.InteropServices.Marshal]::AllocHGlobal($structSize)
-    try {{
-        # Zero fill
-        $zeros = New-Object byte[] $structSize
-        [System.Runtime.InteropServices.Marshal]::Copy($zeros, 0, $ptr, $structSize)
-        # version
-        [System.Runtime.InteropServices.Marshal]::WriteInt32($ptr, 0, ($structSize -bor (1 -shl 16)))
-        # settingId at offset 4100
-        [System.Runtime.InteropServices.Marshal]::WriteInt32($ptr, 4100, $settingId)
-        # settingType at offset 4104 = 0 (DWORD)
-        [System.Runtime.InteropServices.Marshal]::WriteInt32($ptr, 4104, 0)
-        # currentValue dword at offset 8220
-        [System.Runtime.InteropServices.Marshal]::WriteInt32($ptr, 8220, $value)
-
-        $result = $setDel.Invoke($session, $profile, $ptr, [uint32]0, [uint32]0)
-        Write-Host ""SetSetting 0x$($settingId.ToString('X8'))=$value result=$result""
-        return $result
-    }} finally {{
-        [System.Runtime.InteropServices.Marshal]::FreeHGlobal($ptr)
-    }}
-}}
-
-Set-DwordSetting $hSession $hProfile 0x0005F543 {ullMode}
-Set-DwordSetting $hSession $hProfile 0x10835000 {ullEnable}
-
-# Save
-$saveDel = [System.Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer($pSaveSettings, [NvApi+DRS_SaveSettings])
-$saveResult = $saveDel.Invoke($hSession)
-Write-Host ""SaveSettings result=$saveResult""
-
-# Destroy session
-$destroyDel = [System.Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer($pDestroy, [NvApi+DRS_DestroySession])
-$destroyDel.Invoke($hSession) | Out-Null
-";
-            File.WriteAllText(scriptPath, script);
-
-            var logPath = Path.Combine(Path.GetTempPath(), "rhi_latency_log.txt");
-
-            var psi = new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -Command \"& '{scriptPath}' *> '{logPath}'\"",
-                Verb = "runas",
-                UseShellExecute = true,
-                CreateNoWindow = true,
-                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
-            };
-
-            var process = System.Diagnostics.Process.Start(psi);
-            if (process == null) return false;
-            process.WaitForExit(15000);
-
-            // Read script output from log file: success only when both settings were set and saved
-            bool succeeded = false;
-            if (File.Exists(logPath))
-            {
-                var output = File.ReadAllText(logPath).Trim();
-                CrashReporter.Log($"[DlssPresetService.SetLowLatencyElevated] Script output: {output}");
-                succeeded = output.Contains("SaveSettings result=0", StringComparison.Ordinal)
-                    && System.Text.RegularExpressions.Regex.Matches(output, @"SetSetting 0x[0-9A-F]+=\d+ result=0\b").Count == 2;
-                try { File.Delete(logPath); } catch (Exception) { /* temp file in %TEMP%; a leftover is harmless */ }
-            }
-
-            try { File.Delete(scriptPath); } catch (Exception) { /* temp file in %TEMP%; a leftover is harmless */ }
-
-            // Reload session to reflect changes
-            SwapSession(DriverSettingsSession.CreateAndLoad());
-            PopulateProfileCachesFromSession();
-
-            CrashReporter.Log($"[DlssPresetService.SetLowLatencyElevated] Elevated process {(succeeded ? "saved" : "FAILED")} for '{gameName}'");
-            return succeeded;
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[DlssPresetService.SetLowLatencyElevated] Failed — {ex.Message}");
-            return false;
-        }
-    }
+    /// <summary>Sets ULL Enable and Mode via the elevated helper (these settings require admin).</summary>
+    private bool SetLowLatencyElevated(string gameName, string installPath, uint ullEnable, uint ullMode) =>
+        SetDwordsElevated(gameName, installPath, "SetLowLatencyElevated",
+            (LATENCY_ULL_MODE_ID, ullMode), (LATENCY_ULL_ENABLE_ID, ullEnable));
 
     // ── Smooth Motion get/set ─────────────────────────────────────────────────
 
@@ -1216,56 +1075,25 @@ $destroyDel.Invoke($hSession) | Out-Null
             if (!needsElevation) return false;
 
             // Elevation required — use elevated PowerShell helper
-            var scriptPath = Path.Combine(Path.GetTempPath(), "rhi_global_rebar_enable.ps1");
-            var nvApiPath = AppPaths.InExeDir("NvAPIWrapper.dll");
-
-            string scriptBody;
-            if (enabled)
-            {
-                scriptBody = $@"
-Add-Type -Path '{nvApiPath.Replace("'", "''")}'
-[NvAPIWrapper.NVIDIA]::Initialize()
-$session = [NvAPIWrapper.DRS.DriverSettingsSession]::CreateAndLoad()
-$baseProfile = $session.BaseProfile
+            var changes = enabled
+                ? @"
 $baseProfile.SetSetting([uint32]0x000F00BA, [uint32]1)
 $baseProfile.SetSetting([uint32]0x00C09D09, [uint32]0)
-$session.Save()
+"
+                : @"
+try { $baseProfile.DeleteSetting([uint32]0x000F00BA) } catch {}
+try { $baseProfile.DeleteSetting([uint32]0x00C09D09) } catch {}
+try { $baseProfile.DeleteSetting([uint32]0x000F00FF) } catch {}
 ";
-            }
-            else
-            {
-                scriptBody = $@"
-Add-Type -Path '{nvApiPath.Replace("'", "''")}'
+            var nvApi = ElevatedScript.Quote(AppPaths.InExeDir("NvAPIWrapper.dll"));
+            bool saved = ElevatedScript.Run($@"
+Add-Type -Path {nvApi}
 [NvAPIWrapper.NVIDIA]::Initialize()
 $session = [NvAPIWrapper.DRS.DriverSettingsSession]::CreateAndLoad()
 $baseProfile = $session.BaseProfile
-try {{ $baseProfile.DeleteSetting([uint32]0x000F00BA) }} catch {{}}
-try {{ $baseProfile.DeleteSetting([uint32]0x00C09D09) }} catch {{}}
-try {{ $baseProfile.DeleteSetting([uint32]0x000F00FF) }} catch {{}}
+{changes}
 $session.Save()
-";
-            }
-
-            File.WriteAllText(scriptPath, scriptBody);
-            var psi = new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\"",
-                Verb = "runas",
-                UseShellExecute = true,
-                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
-            };
-            var process = System.Diagnostics.Process.Start(psi);
-            if (process == null) return false;
-            process.WaitForExit(10000);
-            try { File.Delete(scriptPath); } catch (Exception) { /* temp file in %TEMP%; a leftover is harmless */ }
-
-            if (enabled)
-            {
-                var currentSize = GetGlobalReBarSizeLimit();
-                if (currentSize == 0)
-                    SetGlobalReBarSizeLimit(0x0000000040000000); // 1GB default
-            }
+", "DlssPresetService.SetGlobalReBarEnabled");
 
             // Reload session
             try
@@ -1275,8 +1103,12 @@ $session.Save()
             }
             catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnabled] Driver session reload failed — {ex.Message}"); }
 
-            CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnabled] Set to {enabled} (elevated)");
-            return true;
+            // After the reload, so an old session isn't saved over what the helper wrote
+            if (saved && enabled && GetGlobalReBarSizeLimit() == 0)
+                SetGlobalReBarSizeLimit(0x0000000040000000); // 1GB default
+
+            CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnabled] Set to {enabled} (elevated): {(saved ? "saved" : "FAILED")}");
+            return saved;
         }
         catch (Exception ex)
         {

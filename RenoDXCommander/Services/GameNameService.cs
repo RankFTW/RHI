@@ -357,6 +357,7 @@ public partial class GameNameService : IGameNameService
 
     // ── Debounce infrastructure for SaveNameMappings ─────────────────────────
     private Timer? _saveDebounceTimer;
+    private int _failedSaves;
     private readonly object _saveLock = new();
 
     // Set when settings.json existed but couldn't be read at startup; blocks saves for the session.
@@ -957,7 +958,8 @@ public partial class GameNameService : IGameNameService
         // The timer runs on a pool thread while the UI may still be changing these collections,
         // so serializing can hit "collection was modified". Retry; the next pass sees a stable copy.
         // File locking, .bak and partial-write protection are handled by SettingsFile.Update.
-        for (int attempt = 0; attempt < 3; attempt++)
+        const int attempts = 5;
+        for (int attempt = 0; attempt < attempts; attempt++)
         {
             try
             {
@@ -1101,11 +1103,21 @@ public partial class GameNameService : IGameNameService
                 s["FilterMode"]          = filterMode;
                 s["CustomFilters"]       = JsonSerializer.Serialize(customFilters);
                 }, "GameNameService.SaveNameMappings");
+                _failedSaves = 0;
                 return;
             }
-            catch (InvalidOperationException ex) when (attempt < 2)
+            catch (InvalidOperationException ex) when (attempt < attempts - 1)
             {
                 CrashReporter.Log($"[GameNameService.SaveNameMappings] Retry {attempt + 1} — {ex.Message}");
+                Thread.Sleep(20 * (attempt + 1)); // let the change that got in the way finish
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Still changing: try again shortly instead of losing the change (a few times at most)
+                CrashReporter.Log($"[GameNameService.SaveNameMappings] Not saved yet — {ex.Message}");
+                if (++_failedSaves <= 5)
+                    lock (_saveLock) _saveDebounceTimer?.Change(1000, Timeout.Infinite);
+                return;
             }
             catch (Exception ex)
             {

@@ -358,6 +358,11 @@ internal static class NativeInterop
     internal static extern bool GetNamedPipeServerProcessId(
         Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint serverProcessId);
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool GetNamedPipeClientSessionId(
+        Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint clientSessionId);
+
     [DllImport("user32.dll")]
     internal static extern IntPtr GetForegroundWindow();
 
