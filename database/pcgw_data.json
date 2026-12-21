@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56362,
-  "generated": "2026-12-21T06:44:03Z",
+  "game_count": 56364,
+  "generated": "2026-12-21T12:33:11Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -12466,10 +12466,10 @@
       "steam_appid": 307130
     },
     "Asterigos: Curse of the Stars": {
-      "steam_appid": 1731070,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\AcmeGS\\Asterigos\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1731070,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Saved Games\\AcmeGS\\Asterigos\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Asterion": {
       "steam_appid": 955940
@@ -48623,9 +48623,9 @@
       "engine": "Phoenix VR"
     },
     "Dracula 3: The Path of the Dragon": {
-      "steam_appid": 289840,
       "dx9": true,
       "opengl": true,
+      "steam_appid": 289840,
       "config_path": "%USERPROFILE%\\Documents\\Dracula 3\\options.xml"
     },
     "Dracula 4: The Shadow of the Dragon": {
@@ -55041,10 +55041,10 @@
       "steam_appid": 312310
     },
     "Enslaved: Odyssey to the West": {
-      "steam_appid": 245280,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\UnrealEngine3\\MonkeyGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 245280,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\UnrealEngine3\\MonkeyGame\\Config\\"
     },
     "Entangle": {
       "steam_appid": 533580
@@ -64571,8 +64571,8 @@
       "steam_appid": 644130
     },
     "Foxy Dumplings": {
-      "steam_appid": 4184130,
       "dx11": true,
+      "steam_appid": 4184130,
       "engine": "Unity"
     },
     "FoxyLand": {
@@ -72881,10 +72881,10 @@
       "config_path": "%APPDATA%\\ZOO Digital Publishing\\GuiltyGearIsuka"
     },
     "Guilty Gear Strive": {
-      "steam_appid": 1384160,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\GGST\\Saved\\Config\\WindowsNoEditor",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1384160,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\GGST\\Saved\\Config\\WindowsNoEditor"
     },
     "Guilty Gear X": {},
     "Guilty Gear X2 Reload": {
@@ -77711,10 +77711,10 @@
       "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\New World Computing\\Heroes of Might and Magic IV, HKEY_LOCAL_MACHINE\\Wow6432Node\\New World Computing\\Heroes of Might and Magic IV\\1.0"
     },
     "Heroes of Might and Magic V": {
-      "steam_appid": 15170,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Heroes of Might and Magic V\\Profiles\\<user-id>",
-      "engine": "Silent Storm Engine"
+      "steam_appid": 15170,
+      "engine": "Silent Storm Engine",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Heroes of Might and Magic V\\Profiles\\<user-id>"
     },
     "Heroes of Might and Magic V: Tribes of the East": {
       "steam_appid": 15370,
@@ -95434,10 +95434,10 @@
       "engine": "Dragon Engine"
     },
     "Like a Dragon: Ishin!": {
-      "steam_appid": 1805480,
       "dx12": true,
-      "config_path": "%APPDATA%\\SEGA\\LikeADragonIshin\\<user-id>\\system\\, %LOCALAPPDATA%\\LikeaDragonIshin\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1805480,
+      "engine": "Unreal Engine 4",
+      "config_path": "%APPDATA%\\SEGA\\LikeADragonIshin\\<user-id>\\system\\, %LOCALAPPDATA%\\LikeaDragonIshin\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Like a Dragon: Pirate Yakuza in Hawaii": {
       "steam_appid": 3061810,
@@ -140090,6 +140090,8 @@
       "dx11": true
     },
     "Ryzom": {
+      "dx9": true,
+      "opengl": true,
       "steam_appid": 373720
     },
     "Réussir : Code de la Route": {
@@ -142716,6 +142718,7 @@
       "steam_appid": 747970
     },
     "Scooby Doo! & Looney Tunes Cartoon Universe: Adventure": {
+      "dx11": true,
       "steam_appid": 294280,
       "engine": "EngineBlack"
     },
@@ -143261,6 +143264,9 @@
     "Search & Rescue: Vietnam Med Evac": {
       "config_path": "<path-to-game>\\Config.dat",
       "engine": "RenderWare"
+    },
+    "Search Party": {
+      "steam_appid": 1418540
     },
     "Search and Rescue": {
       "engine": "Blazing Renderer"
@@ -146905,11 +146911,11 @@
       "steam_appid": 327380
     },
     "Sid Meier's Pirates! (2004)": {
-      "steam_appid": 3920,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Sid Meier's Pirates!\\Config.ini",
-      "engine": "Gamebryo"
+      "steam_appid": 3920,
+      "engine": "Gamebryo",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Sid Meier's Pirates!\\Config.ini"
     },
     "Sid Meier's Railroad Tycoon": {},
     "Sid Meier's Railroads!": {
@@ -149872,6 +149878,10 @@
     },
     "Sniper Hunter Adventure 3D": {
       "steam_appid": 723190
+    },
+    "Sniper Killer": {
+      "steam_appid": 2389570,
+      "engine": "Unity"
     },
     "Sniper Rust VR": {
       "steam_appid": 710740
@@ -171528,8 +171538,8 @@
     "The Legend of Zelda: Ocarina of Time (Ship of Harkinian)": {
       "dx11": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\Save\\global.sav, <path-to-game>\\shipofharkinian.json",
-      "engine": "libultraship"
+      "engine": "libultraship",
+      "config_path": "<path-to-game>\\Save\\global.sav, <path-to-game>\\shipofharkinian.json"
     },
     "The Legend of Zelda: Twilight Princess (Dusklight)": {
       "dx11": true,
@@ -179067,8 +179077,8 @@
     "Tom Clancy's SSN": {},
     "Tom Clancy's Splinter Cell": {
       "steam_appid": 13560,
-      "config_path": "<path-to-game>\\system\\*.ini",
-      "engine": "Unreal Engine 2"
+      "engine": "Unreal Engine 2",
+      "config_path": "<path-to-game>\\system\\*.ini"
     },
     "Tom Clancy's Splinter Cell: Blacklist": {
       "steam_appid": 235600,
@@ -188751,10 +188761,10 @@
       "steam_appid": 928300
     },
     "Visions of Mana": {
-      "steam_appid": 2490990,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\VisionsofMana\\Steam\\<user-id>\\Saved\\SaveGames\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 2490990,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\VisionsofMana\\Steam\\<user-id>\\Saved\\SaveGames\\, %LOCALAPPDATA%\\VisionsofMana\\Saved\\Config\\WindowsNoEditor"
     },
     "Visions of Zosimos": {
       "steam_appid": 602600
