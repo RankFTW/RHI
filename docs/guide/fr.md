@@ -2,7 +2,7 @@
 
 Ce guide couvre toutes les fonctionnalités de RHI (ReShade HDR Installer) à partir de la version 2.9.7.1. Pour un aperçu rapide, consultez le [README](../../README.md). Pour de l’aide, rejoignez le [Discord](https://discord.gg/ultraplace).
 
-Aussi disponible en [Anglais](doc/DETAILED_GUIDE.md)
+Aussi disponible en [Anglais](/doc/DETAILED_GUIDE.md)
 
 > **Uniquement en solo.** ReShade avec support des extensions, OptiScaler, les mods de génération d’images et les modifications DLSS/Streamline peuvent déclencher l’anti-cheat dans les jeux en ligne. Désinstallez-les avant de jouer en multijoueur.
 
