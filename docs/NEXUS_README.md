@@ -55,7 +55,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [*]Swap [b]Super Resolution, Ray Reconstruction, Frame Generation and Streamline[/b] versions per game. Originals are always restorable
 [*]Set [b]presets[/b] (including the DLSS 4.5 presets L and M) and [b]render scale[/b] straight in the driver profile
 [*][b]Quick Apply[/b] your favourite setup to a game in one click, or [b]Batch deploy[/b] it to many
-[*][b]Neural Rendering (DLSS 5)[/b] on almost any game, with four methods: GITC Uplift (the default for every game), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder
+[*][b]Neural Rendering (DLSS 5)[/b] on almost any game, with five methods: GITC Uplift (the default for every game), NR Nexus (multi-pass DLSS 5 and multi-frame generation with no native DLSS required), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder
 [*][b]DLSS 5 Neural Sliders[/b]: six live in-game DLSS 5 sliders and quick presets, on top of any 64-bit Neural Rendering method
 [/list]
 
@@ -111,9 +111,10 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [list]
 [*][b]Three layouts[/b]: Tabs (the default), Classic+, and Spotlight with cover art, banners and full controller support (Xbox, PlayStation and Steam controllers)
 [*][b]Make Spotlight yours[/b]: drag the sections of the game page where you want them, put your games on any side or in a box you can move and resize, save layouts to switch between, and keep cards on show for achievements, play activity, time to beat, news, recent changes, screenshots and notes
-[*][b]RHI overlay[/b]: press Alt + ` in a game for your achievements, screenshots, playtime, notes and mod setup. Nothing is installed into the game
+[*][b]Suspend & Resume (Quick Switch)[/b]: pause a running single-player game at 0% CPU and GPU, free its VRAM with RHI's bundled Quick Switch ReShade add-on, and jump straight back in — up to 2 suspended games and 1 active (3 total). Switch with a global hotkey or right from the [b]RHI Overlay[/b] (which makes Suspend & Resume a much smoother, console-like experience)
+[*][b]RHI overlay[/b]: press Alt + ` in a game for your achievements, screenshots, playtime, notes, mod setup, one-click [b]Quick switch[/b], and your 5 [b]Recently played[/b] games (with a full-screen artwork loading splash so you never drop back to the desktop)
 [*][b]Display modes[/b]: save a Monitor setup and a TV setup, and switch a game (or every game) between them in one click
-[*][b]HDR, resolution and display layout switching[/b] when a game starts (for example from Duplicate to just your HDR display), and back when it closes
+[*][b]HDR, resolution and display layout switching[/b] when a game starts (for example from Duplicate to just your HDR display, or temporarily making a specific monitor the Windows [b]Main display[/b]), and back when it closes
 [*][b]Collections[/b], Steam-style search (type OptiScaler or ReLimiter to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements (newer Xbox games through your own free OpenXBL key), saved colour themes, and sizes from 50% to 200% for all of RHI or each part of it
 [*][b]Uninstall games from RHI[/b]: RHI takes its mods out and moves what's left of the game folder to the Recycle Bin
 [*][b]Update All[/b] (point at it to see what it will update), optional automatic updates, and [b]backup and restore[/b] that carries your whole setup to a new PC

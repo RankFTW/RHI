@@ -1,6 +1,6 @@
 # RHI — Detailed Guide
 
-This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.7. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
+This guide covers every feature in RHI (ReShade HDR Installer) as of version 2.9.7.1. For a short overview, see the [README](../README.md). For help, join the [Discord](https://discord.gg/ultraplace).
 
 Also available in [Français](guide/fr.md) (translated by Ilithy).
 
@@ -37,7 +37,7 @@ Also available in [Français](guide/fr.md) (translated by Ilithy).
 - [URTI](#urti-ray-traced-reflections) · [FrameWarp](#framewarp-reprojection) · [Reflex2Warp](#reflex2warp-nvidia-reflex-2-frame-warp) · [CRCGI](#crcgi-global-illumination)
 
 **[Part 9: Playing your games](#part-9-playing-your-games)**
-- [Launching](#launching-games) · [Safe mode](#safe-mode-no-mods) · [HDR and resolution switching](#hdr-auto-toggle) · [Display layout](#display-layout-on-launch) · [Display modes](#display-modes-monitor--tv) · [RHI overlay](#rhi-overlay) · [Screenshots](#screenshots) · [Achievements](#achievements) · [Tray and jump list](#system-tray-and-jump-list)
+- [Launching](#launching-games) · [Safe mode](#safe-mode-no-mods) · [HDR and resolution switching](#hdr-auto-toggle) · [Display layout](#display-layout-on-launch) · [Display modes](#display-modes-monitor--tv) · [RHI overlay](#rhi-overlay) · [Suspend & Resume (Quick Switch)](#suspend--resume-quick-switch) · [Screenshots](#screenshots) · [Achievements](#achievements) · [Tray and jump list](#system-tray-and-jump-list)
 
 **[Part 10: The Settings page](#part-10-the-settings-page)**
 
@@ -1002,6 +1002,7 @@ The **Neural Rendering** section installs DLSS 5 neural rendering tools. Install
 | Method | For | What it installs |
 |---|---|---|
 | **[GITC Uplift](https://github.com/ghostinthecamera/GITC-Uplift)** | Almost any game on an RTX card, with or without DLSS: DX9 to DX12, Vulkan and OpenGL, 64-bit and 32-bit | The Uplift addon, its 64-bit helper, the NR DLL (in its own `GITC-Uplift` folder) and its shaders |
+| **[NR Nexus](https://github.com/williamstosh/DLSS5-NR-Nexus)** | 64-bit DirectX 11, DirectX 12 and Vulkan games on an RTX card, with or without native DLSS | `renodx-dlss5.addon64` and its `NR-Nexus\` companion folder (bundled RTX 20–50 NR runtime, DLSS SR / Optical-flow DLAA, Foveated NR, and Multi-Frame Generation: NVIDIA VFG, XeSS-FG, DLSS-G, FSR FG) |
 | **ShortFuse DLSS Tool** | Most games with native DLSS (DX9, DX11, DX12, Vulkan; 64-bit) | ShortFuse's DLSS addon plus the full DLSS and Streamline set |
 | **DLSS5 Tool** | DX12 games with native DLSS (64-bit) | The DLSS5 Tool addon; upgrades DLSS to the newest version and adds the NR DLL |
 | **DLSS5 Feeder** | Games without DLSS, including OpenGL, DX9 and 32-bit games | The Feeder addon (and its 64-bit host for 32-bit games), DLSS5 Tool, the NR and DLSS DLLs and Feeder's shader. Feeder is added to the game's ReShade preset alongside your other effects. DX9 games also get dgVoodoo2 |
@@ -1019,6 +1020,13 @@ The **Neural Rendering** section installs DLSS 5 neural rendering tools. Install
 
 In games without DLSS, Uplift gets its motion vectors from iMMERSE Launchpad, which RHI installs and turns on. In games with DLSS it uses the game's own; turn on the **iMMERSE Launchpad** toggle in the Neural Rendering section if those look wrong.
 
+### Using NR Nexus
+
+NR Nexus downloads on demand (~445 MB) the first time you install it, tracks all companion files for clean removal, supports version pinning, and auto-updates when set to **Latest**.
+
+- Click the **⚙** button beside **Install** to pre-configure NR Nexus's Frame Generation settings in `reshade.ini` before launching (handy since changing FG mode requires a game restart).
+- Also available in Tune presets, `RHI.Cli`, and MCP as `nr-nexus`.
+
 ### Using DLSS5 Feeder
 
 Press **Alt+C** in the game for Feeder's menu. New installs use the motion vectors built into Feeder; a game that already used LumeniteFX keeps it.
@@ -1027,14 +1035,14 @@ Press **Alt+C** in the game for Feeder's menu. New installs use the motion vecto
 
 [DLSS 5 Neural Sliders](https://github.com/speedlemur/dlss5-neural-sliders) by speedlemur (`renodx-dlss5sliders.addon64`) adds six live DLSS 5 sliders and quick presets to ReShade's overlay, at no extra GPU cost.
 
-1. Install a 64-bit Neural Rendering method (GITC Uplift, ShortFuse DLSS Tool, DLSS5 Tool or DLSS5 Feeder).
+1. Install a 64-bit Neural Rendering method (GITC Uplift, NR Nexus, ShortFuse DLSS Tool, DLSS5 Tool or DLSS5 Feeder).
 2. Turn **Neural Sliders** on in the Neural Rendering section (the **Add-ons & Options** card in Tabs and Spotlight).
 
 RHI keeps it updated, and removes it when you turn it off or remove the method.
 
 ### Versions
 
-- **Uplift Version**, **SF Version**, **DLSS5 Tool Version** and **Feeder Version** (as relevant): **Latest** (kept updated) or a pinned release.
+- **Uplift Version**, **NR Nexus Version**, **SF Version**, **DLSS5 Tool Version** and **Feeder Version** (as relevant): **Latest** (kept updated) or a pinned release.
 - **NR DLL Version**: Latest or a specific `nvngx_dlssnr.dll` build. The list has NVIDIA's original 310.9.16 and the modified "310.9.16 (20/30/40/50)" build, which is the default.
 
 Changing a version while installed swaps just that file.
@@ -1536,7 +1544,7 @@ The RHI overlay is a full-screen RHI page you open over a game, like the Steam o
 
 ### Turn it on
 
-It's off by default. Open Settings → **Overlay & Achievements** → **RHI overlay** and set **RHI overlay** to **On**. The same card changes the hotkey and the controller shortcut.
+It's off by default. Open Settings → **Overlay, Quick Switch & Achievements** → **RHI overlay** and set **RHI overlay** to **On**. The same card changes the hotkey and the controller shortcut.
 
 ### Open and close
 
@@ -1550,6 +1558,7 @@ It's off by default. Open Settings → **Overlay & Achievements** → **RHI over
 
 | Section | What it shows |
 |---|---|
+| **Quick switch & Recently played** | When Quick Switch is enabled, suspend the current game right beside **Back to game**, swap straight to a suspended game in one click from **Quick switch**, or launch one of your 5 **Recently played** games behind a full-screen artwork loading splash so you never drop back to the desktop. |
 | **Session and playtime** | How long you've been playing, your total playtime, whether Windows HDR is on for the game's monitor (with its peak brightness) and, on handhelds and laptops, the battery. Total playtime is Steam's own count for Steam games; for other games RHI counts the time the game is in front. |
 | **Achievements** | Your Steam or Xbox achievements for the game, with search, unlock dates and rarity. Locked ones are sorted most-earned first. |
 | **Screenshots** | The game's screenshots, newest first. Click one for a large view with **Previous** / **Next**, **Copy**, **Delete** (to the Recycle Bin), **Open** and **Show in folder**. New screenshots appear while the page is open. |
@@ -1563,6 +1572,36 @@ On wide screens there are three columns (game info, screenshots, achievements); 
 **Pause the game while open** (Settings, off by default, experimental): Windows can't stop a game reading the controller in the background, so the game also reacts to the buttons you press in the overlay. This option freezes the game until you go back. Use it with single-player games only.
 
 **Game notes** can also be edited in RHI: right-click a game → **Game notes…**.
+
+## Suspend & Resume (Quick Switch)
+
+Pause a running single-player game at 0% CPU and GPU, free its memory, and jump straight back in whenever you're ready — up to **2 suspended games and 1 active** (3 games total).
+
+> **Best experienced with the RHI Overlay.** Turn on the [RHI overlay](#rhi-overlay) for the smoothest Quick Resume experience: suspend your current game right beside **Back to game**, switch straight to any suspended game in one click from **Quick switch**, or launch one of your 5 **Recently played** games behind a full-screen artwork loading splash so you never drop back to the desktop.
+
+### Turn it on
+
+**Quick Switch** is off by default.
+
+- **Globally**: open Settings → **Overlay, Quick Switch & Achievements** → **Quick Switch** and turn **Quick Switch** on.
+- **Per game**: opt individual games in or out under each game's **ReShade ⚙ → Shaders and addons**.
+
+When Quick Switch is enabled for a game, RHI installs its bundled Quick Switch ReShade add-on (`RHI.QuickSwitch.addon64` / `.addon32`, including `C:\ProgramData\ReShade\` for Vulkan games). This lets DirectX 12 games release their VRAM when suspended and restore residency on resume, DirectX 10/11 games trim GPU memory, and DirectX 9, OpenGL, and Vulkan games park cleanly.
+
+### Ways to suspend and switch
+
+- **RHI Overlay**: click **Suspend game** beside **Back to game**, or pick a suspended game from the **Quick switch** card.
+- **Global Quick Switch hotkey**: press `Ctrl` + your overlay hotkey (default `Ctrl + Alt + \``, configurable under Settings → **Overlay, Quick Switch & Achievements** → **Quick Switch**) in a game to cycle straight through your suspended games behind a smooth full-screen artwork transition.
+- **From RHI**: use the **Launch** button menu or right-click menu (**Suspend** / **Resume**). Launching a new game while one is running also offers to suspend the running game.
+- **RHI.Cli and MCP**: `game suspend` / `game resume` and `rhi_suspend_game` / `rhi_resume_game`.
+
+### Good to know
+
+- **Auto-resume on exit**: closing a running game while another is suspended automatically resumes the suspended game instead of dropping you back to the desktop, and RHI won't steal focus while a game is running or suspended.
+- **Display settings**: suspending back to the desktop restores your display layout, HDR, and resolution; resuming re-applies them.
+- **Spotlight status**: suspended games show an amber **Suspended** badge on Spotlight covers along with their parked VRAM usage.
+- **Safe across restarts**: suspended games stay safely parked if you restart or update RHI, and re-attach automatically when RHI opens again.
+- **Single-player only**: don't use Quick Switch with online or anti-cheat games.
 
 ## Screenshots
 
@@ -1726,9 +1765,10 @@ Defaults for each component. Each game's ⚙ overrides these.
 - **OptiScaler**: see [Before your first install](#before-your-first-install), with **Custom OptiScaler builds** under it (see [Custom OptiScaler builds](#custom-optiscaler-builds)).
 - **GITC Uplift and HSF keys** (one card): Uplift's **NR on/off key** with **Write key to all Uplift games**, and HSF's in-game keys (including **Overlay corner**) with **Write keys to all HSF games**.
 
-## Overlay & Achievements
+## Overlay, Quick Switch & Achievements
 
 - **RHI overlay**: **RHI overlay** (off by default), **Controller (hold View + Menu)**, **Hotkey** (click the box and press a key with Ctrl or Alt; Backspace puts back Alt + `) and **Pause the game while open**. The line under the card says when another program already uses the key. See [RHI overlay](#rhi-overlay).
+- **Quick Switch**: **Quick Switch** (off by default, up to 2 suspended / 3 games total; per-game opt-in/out under each game's ReShade ⚙) and **Quick switch hotkey** (default `Ctrl + Alt + \``). See [Suspend & Resume (Quick Switch)](#suspend--resume-quick-switch).
 - **Achievements**: **Steam** and **Xbox**, both off by default, and an optional **OpenXBL API key** under the Xbox switch for newer Xbox games. See [Achievements](#achievements).
 
 ## Tools & Maintenance
@@ -2026,6 +2066,7 @@ RHI downloads these from their official sources. All credit goes to their author
 | [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2) | Dege | Freeware |
 | [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) | ThirteenAG | See repository |
 | [GITC Uplift](https://github.com/ghostinthecamera/GITC-Uplift) | ghostinthecamera | See repository |
+| [NR Nexus](https://github.com/williamstosh/DLSS5-NR-Nexus) | williamstosh | See repository |
 | [DLSS5 Feeder](https://github.com/jlrouzies-fr/DLSS5-Feeder) | jlrouzies-fr | See repository |
 | [DLSS5 DX11 Bridge](https://github.com/NIGos/dlss5-bridge) | NIGos | See repository |
 | [DLSS 5 Neural Sliders](https://github.com/speedlemur/dlss5-neural-sliders) | speedlemur | See repository |

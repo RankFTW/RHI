@@ -44,7 +44,7 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 - Swap **Super Resolution, Ray Reconstruction, Frame Generation and Streamline** versions per game. Originals are always restorable.
 - Set **presets** (including the DLSS 4.5 presets L and M) and **render scale** straight in the driver profile.
 - **Quick Apply** your favourite setup to a game in one click, or **Batch deploy** it to many.
-- **Neural Rendering (DLSS 5)** on almost any game, with four methods: GITC Uplift (the default for every game), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder.
+- **Neural Rendering (DLSS 5)** on almost any game, with five methods: GITC Uplift (the default for every game), NR Nexus (multi-pass DLSS 5 and multi-frame generation with no native DLSS required), ShortFuse DLSS Tool, DLSS5 Tool (with optional foveated rendering) and DLSS5 Feeder.
 - **[DLSS 5 Neural Sliders](https://github.com/speedlemur/dlss5-neural-sliders)**: six live in-game DLSS 5 sliders and quick presets, on top of any 64-bit Neural Rendering method.
 
 ### Frame generation for any card
@@ -80,9 +80,10 @@ RHI finds your games on eight storefronts, then installs, updates and removes th
 
 - **Three layouts**: **Tabs** (the default), Classic+, and **Spotlight** with cover art, banners and full controller support (Xbox, PlayStation and Steam controllers).
 - **Make Spotlight yours**: drag the sections of the game page where you want them, put your games on any side or in a box you can move and resize, save layouts to switch between, and keep cards on show for achievements, play activity, time to beat, news, recent changes, screenshots and notes.
-- **RHI overlay**: press Alt + ` in a game for your achievements, screenshots, playtime, notes and mod setup. Nothing is installed into the game.
+- **Suspend & Resume (Quick Switch)**: pause a running single-player game at 0% CPU and GPU, free its VRAM with RHI's bundled Quick Switch ReShade add-on, and jump straight back in — up to 2 suspended games and 1 active (3 total). Switch with a global hotkey or right from the **RHI Overlay** (which makes Suspend & Resume a much smoother, console-like experience).
+- **RHI overlay**: press Alt + ` in a game for your achievements, screenshots, playtime, notes, mod setup, one-click **Quick switch**, and your 5 **Recently played** games (with a full-screen artwork loading splash so you never drop back to the desktop).
 - **Display modes**: save a Monitor setup and a TV setup, and switch a game (or every game) between them in one click.
-- **HDR, resolution and display layout switching** when a game starts (for example from Duplicate to just your HDR display), and back when it closes.
+- **HDR, resolution and display layout switching** when a game starts (for example from Duplicate to just your HDR display, or temporarily making a specific monitor the Windows **Main display**), and back when it closes.
 - **Collections**, Steam-style search (type `OptiScaler` or `ReLimiter` to list the games that have it), sorting by name, last played or store, mouse Back / Forward navigation, Steam and Xbox achievements (newer Xbox games through your own free OpenXBL key), saved colour themes, and sizes from 50% to 200% for all of RHI or each part of it.
 - **Uninstall games from RHI**: RHI takes its mods out and moves what's left of the game folder to the Recycle Bin.
 - **Update All** (point at it to see what it will update), optional automatic updates, and **backup and restore** that carries your whole setup to a new PC.
@@ -174,6 +175,7 @@ RHI installs other people's work. All credit goes to their authors.
 | [dgVoodoo2](https://github.com/dege-diosg/dgVoodoo2) | Dege |
 | [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) | ThirteenAG |
 | [GITC Uplift](https://github.com/ghostinthecamera/GITC-Uplift) | ghostinthecamera |
+| [NR Nexus](https://github.com/williamstosh/DLSS5-NR-Nexus) | williamstosh |
 | [DLSS5 Feeder](https://github.com/jlrouzies-fr/DLSS5-Feeder) | jlrouzies-fr |
 | [DLSS5 DX11 Bridge](https://github.com/NIGos/dlss5-bridge) | NIGos |
 | [DLSS 5 Neural Sliders](https://github.com/speedlemur/dlss5-neural-sliders) | speedlemur |
