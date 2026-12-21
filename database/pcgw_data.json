@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56364,
-  "generated": "2026-12-21T12:33:11Z",
+  "generated": "2026-12-21T18:30:24Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -27543,10 +27543,10 @@
       "config_path": "<path-to-game>\\settings.json"
     },
     "Car Parking Multiplayer 2": {
-      "steam_appid": 4252340,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Olzhas\\Car Parking 2\\GraphicsSettings.json",
-      "engine": "Unity"
+      "steam_appid": 4252340,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Olzhas\\Car Parking 2\\GraphicsSettings.json"
     },
     "Car Puzzler": {
       "steam_appid": 774191
@@ -28514,10 +28514,10 @@
       "steam_appid": 722810
     },
     "Casualties: Unknown": {
-      "steam_appid": 4576490,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Orsoniks\\CasualtiesUnknown, %USERPROFILE%\\AppData\\LocalLow\\Orsoniks\\CasualtiesUnknown\\settings.json",
-      "engine": "Unity"
+      "steam_appid": 4576490,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Orsoniks\\CasualtiesUnknown, %USERPROFILE%\\AppData\\LocalLow\\Orsoniks\\CasualtiesUnknown\\settings.json"
     },
     "Casus Belli: Battle of Annihilation": {
       "steam_appid": 667000
@@ -30125,8 +30125,8 @@
       "config_path": "%APPDATA%\\Chessmaster Challenge\\"
     },
     "Chessmaster: Grandmaster Edition": {
-      "steam_appid": 15260,
       "dx9": true,
+      "steam_appid": 15260,
       "config_path": "<path-to-game>\\Data\\Users\\<user-id>\\"
     },
     "Chesster": {
@@ -43769,8 +43769,8 @@
     },
     "Delta Force 2": {
       "steam_appid": 32630,
-      "config_path": "<path-to-game>\\df2.cfg",
-      "engine": "Voxel Space 32"
+      "engine": "Voxel Space 32",
+      "config_path": "<path-to-game>\\df2.cfg"
     },
     "Delta Force: Black Hawk Down": {
       "steam_appid": 32670,
@@ -48629,13 +48629,13 @@
       "config_path": "%USERPROFILE%\\Documents\\Dracula 3\\options.xml"
     },
     "Dracula 4: The Shadow of the Dragon": {
-      "steam_appid": 279560,
       "opengl": true,
+      "steam_appid": 279560,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Dracula 4 Special Steam Edition\\Profile*\\options.xml"
     },
     "Dracula 5: The Blood Legacy": {
-      "steam_appid": 279560,
       "opengl": true,
+      "steam_appid": 279560,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Dracula 5 Special Steam Edition\\Profile*\\options.xml"
     },
     "Dracula Awakens": {
@@ -61377,8 +61377,8 @@
       "engine": "Unreal Engine 5"
     },
     "Final Fantasy Tactics - The Ivalice Chronicles": {
-      "steam_appid": 1004640,
       "dx12": true,
+      "steam_appid": 1004640,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY TACTICS - The Ivalice Chronicles\\Steam\\<user-id>\\"
     },
     "Final Fantasy Type-0 HD": {
@@ -68631,6 +68631,7 @@
       "engine": "Gex Engine"
     },
     "Gex Trilogy": {
+      "opengl": true,
       "steam_appid": 3183970,
       "engine": "Carbon Engine"
     },
@@ -79140,20 +79141,20 @@
       "steam_appid": 1185820
     },
     "Hollow Knight": {
-      "steam_appid": 367520,
       "dx11": true,
       "vulkan": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Team Cherry\\Hollow Knight\\, <path-to-game>\\hollow_knight_Data\\Config.ini",
+      "steam_appid": 367520,
+      "engine": "Unity",
       "config_path_xbox": "%PROGRAMDATA%\\Packages\\TeamCherry.15373CD61C66B_y4jvztpgccj42\\SystemAppData\\wgs",
-      "engine": "Unity"
+      "config_path": "HKEY_CURRENT_USER\\Software\\Team Cherry\\Hollow Knight\\, <path-to-game>\\hollow_knight_Data\\Config.ini"
     },
     "Hollow Knight: Silksong": {
-      "steam_appid": 1030300,
       "dx11": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Team Cherry\\Hollow Knight Silksong\\",
-      "engine": "Unity"
+      "steam_appid": 1030300,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Team Cherry\\Hollow Knight Silksong\\"
     },
     "Hollow Song of Birds": {
       "dx9": true,
@@ -79661,7 +79662,8 @@
       "steam_appid": 487770
     },
     "Hooters: Road Trip": {
-      "engine": "Vicarious Visions Alchemy"
+      "engine": "Vicarious Visions Alchemy",
+      "config_path": "<path-to-game>\\VIDEO.CFG"
     },
     "Hop Step Sing! Astral Piece": {
       "steam_appid": 1204930,
@@ -92904,10 +92906,10 @@
       "engine": "Unity"
     },
     "Last Epoch": {
-      "steam_appid": 899770,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Eleventh Hour Games\\Last Epoch",
-      "engine": "Unity"
+      "steam_appid": 899770,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Eleventh Hour Games\\Last Epoch"
     },
     "Last Evil": {
       "steam_appid": 823910,
@@ -94088,10 +94090,10 @@
       "config_path": "<path-to-game>\\profiles\\prof1.lcp"
     },
     "Lego City Undercover": {
-      "steam_appid": 578330,
       "dx11": true,
-      "config_path": "%APPDATA%\\Warner Bros. Interactive Entertainment\\LEGO City Undercover\\",
-      "engine": "Nu2"
+      "steam_appid": 578330,
+      "engine": "Nu2",
+      "config_path": "%APPDATA%\\Warner Bros. Interactive Entertainment\\LEGO City Undercover\\"
     },
     "Lego Creator": {
       "engine": "Superscape Virtual Reality toolkit"
@@ -102241,10 +102243,10 @@
       "steam_appid": 922490
     },
     "Max Payne": {
-      "steam_appid": 12140,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Remedy Entertainment\\Max Payne\\",
-      "engine": "MAX-FX"
+      "steam_appid": 12140,
+      "engine": "MAX-FX",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Remedy Entertainment\\Max Payne\\"
     },
     "Max Payne 1&2 Remake": {
       "engine": "Northlight"
@@ -133388,12 +133390,12 @@
       "steam_appid": 979080
     },
     "Rebel Galaxy": {
-      "steam_appid": 290300,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Double Damage Games\\RebelGalaxy\\",
-      "engine": "OGRE"
+      "steam_appid": 290300,
+      "engine": "OGRE",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Double Damage Games\\RebelGalaxy\\"
     },
     "Rebel Galaxy Outlaw": {
       "steam_appid": 910830,
@@ -141925,8 +141927,8 @@
       "steam_appid": 1125450
     },
     "Sanity: Aiken's Artifact": {
-      "config_path": "<path-to-game>\\LITHTECH\\autoexec.cfg",
-      "engine": "LithTech"
+      "engine": "LithTech",
+      "config_path": "<path-to-game>\\LITHTECH\\autoexec.cfg"
     },
     "Sankaku Renai: Love Triangle Trouble": {
       "steam_appid": 1009450,
@@ -151197,10 +151199,10 @@
     },
     "Sonic Racing": {},
     "Sonic Racing: CrossWorlds": {
-      "steam_appid": 2486820,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\UNION\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2486820,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\UNION\\Saved\\Config\\Windows\\"
     },
     "Sonic Riders": {
       "dx9": true,
@@ -166914,8 +166916,8 @@
       "engine": "Unreal Engine 4"
     },
     "The Bridge Curse: Road to Salvation": {
-      "steam_appid": 1611430,
       "dx11": true,
+      "steam_appid": 1611430,
       "engine": "Unreal Engine 4"
     },
     "The Bright Path": {
@@ -178293,8 +178295,10 @@
       "steam_appid": 688620
     },
     "Tiny Fortress": {
+      "vulkan": true,
       "steam_appid": 4352900,
-      "engine": "Godot"
+      "engine": "Godot",
+      "config_path": "%APPDATA%\\Godot\\app_userdata\\Tiny Fortress\\Tiny Fortress v1.0.save"
     },
     "Tiny Garden": {
       "steam_appid": 2812450,
@@ -189015,6 +189019,7 @@
       "steam_appid": 611770
     },
     "Void Stranger": {
+      "dx11": true,
       "steam_appid": 2121980,
       "config_path": "%LOCALAPPDATA%\\void_stranger\\settings.vs"
     },
@@ -190613,8 +190618,8 @@
     "Warframe": {
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Warframe\\EE.cfg, %LOCALAPPDATA%\\Warframe\\Editor.cfg, %LOCALAPPDATA%\\Warframe\\<user-id>\\settings",
-      "engine": "Evolution (Digital Extremes)"
+      "engine": "Evolution (Digital Extremes)",
+      "config_path": "%LOCALAPPDATA%\\Warframe\\EE.cfg, %LOCALAPPDATA%\\Warframe\\Editor.cfg, %LOCALAPPDATA%\\Warframe\\<user-id>\\settings"
     },
     "Warfront Defenders: Westerplatte": {
       "steam_appid": 412210
@@ -192978,8 +192983,8 @@
     },
     "White Knuckle": {
       "steam_appid": 3195790,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Dark Machine\\White Knuckle",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Dark Machine\\White Knuckle"
     },
     "White Line Fever": {
       "steam_appid": 3386030
@@ -196559,11 +196564,11 @@
       "config_path": "%APPDATA%\\Sega\\Yakuza5\\"
     },
     "Yakuza 6: The Song of Life": {
-      "steam_appid": 1388590,
       "dx11": true,
-      "config_path": "%APPDATA%\\Sega\\Yakuza6\\",
+      "steam_appid": 1388590,
+      "engine": "Dragon Engine",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\SEGAofAmericaInc.Yakuza6PC_s751p9cej88mt\\LocalCache\\Local\\SEGA\\Yakuza6\\",
-      "engine": "Dragon Engine"
+      "config_path": "%APPDATA%\\Sega\\Yakuza6\\"
     },
     "Yakuza Empire": {
       "steam_appid": 1349300
