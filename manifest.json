@@ -1574,6 +1574,7 @@
     "nr-presr-mfg": {
       "label": "NR PreSR MFG",
       "repo": "ShyVortex/OptiScaler-NR-PreSR-MFG",
+      "assetPattern": "^OptiScaler-NR-v[0-9.]+(-pre[0-9]+)?\\.zip$",
       "needsNrDll": true,
       "description": "ShyVortex's Neural Rendering fork with pre-upscale NR, multi frame generation and an RTX 30 DLSS-FG backend."
     },
