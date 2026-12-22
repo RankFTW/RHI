@@ -24,7 +24,7 @@ Topic files in `.claude/rules/`:
 | `rhi-reshade.md` | ReShade, AuxInstall, Vulkan layer, shaders, add-ons |
 | `rhi-dlss-nvidia.md` | DLSS, Streamline, DLSS presets, NVIDIA profiles |
 | `rhi-dxvk.md` | DXVK variants and installs |
-| `rhi-manifest.md` | `manifest.json` / `manifest-v2.json` |
+| `rhi-manifest.md` | `manifest-v2.json` (live) / `manifest.json` (frozen) |
 | `rhi-control.md` | Control pipe, RHI.Cli, MCP tools |
 
 When you learn something durable (a pitfall, a pattern, a root cause), add it to the matching topic file or the knowledge doc; a user decision goes in `docs/agents/decisions.md`; a new core rule goes here. Keep CRLF line endings in all of these.
@@ -73,7 +73,8 @@ The running app fetches these from GitHub `main` for every user:
 
 | File | Purpose |
 |---|---|
-| `manifest.json` | Blacklist, name mappings, per-game overrides, install warnings, addon packs, feature flags. Field reference: `docs/manifest-field-reference.md` and `.claude/rules/rhi-manifest.md` |
+| `manifest-v2.json` | **The one RHI 2.9.7+ reads; every manifest fix goes here.** Blacklist, name mappings, per-game overrides, install warnings, addon packs, feature flags. Field reference: `docs/manifest-field-reference.md` and `.claude/rules/rhi-manifest.md` |
+| `manifest.json` | The same for 2.9.6 and older. Frozen: no new entries (a fix put only here never reaches current users, issue #251) |
 | `dlss_manifest.json` | DLSS / DLSSD / DLSSG / Streamline / NR versions and download URLs |
 | `optiscaler_presets.json` | Recommended presets in the OptiScaler cog. Built-in copies in `OsPresetService.BuiltInPresets`: keep them in sync |
 | `motd.md` | Message of the day |
@@ -84,7 +85,7 @@ The running app fetches these from GitHub `main` for every user:
 - No duplicate keys, and **no keys that differ only by case in the fields `ManifestService.Normalize()` makes case-insensitive**: it throws and the app silently falls back to the stale cached manifest. Other fields (e.g. `engineHintOverrides`, `pdUpscalerGames`) are looked up exactly, so they may need both spellings of a name.
 - Game names must match the detected name exactly (Ubisoft uses folder names, e.g. `Watch_Dogs2`).
 
-**"Push manifest" workflow**: (0) `python tools/check-manifest.py`; (1) `git diff manifest.json`; (2) pick out user-facing changes; (3) add them to the current version's `### Manifest Updates` in `RHI_PatchNotes.md` (skip housekeeping like re-ordering or trailing commas); (4) commit and push `manifest.json` and `RHI_PatchNotes.md` together (still ask first).
+**"Push manifest" workflow**: (0) `python tools/check-manifest.py`; (1) `git diff manifest-v2.json`; (2) pick out user-facing changes; (3) add them to the current version's `### Manifest Updates` in `RHI_PatchNotes.md` (skip housekeeping like re-ordering or trailing commas); (4) commit and push `manifest-v2.json` and `RHI_PatchNotes.md` together (still ask first).
 
 Other databases (`RenoDXdb*.json`, `engine-files/`) live in the separate `RankFTW/rhi-repo` repository.
 
