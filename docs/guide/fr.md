@@ -1150,7 +1150,7 @@ Dans **Cyberpunk 2077**, `version.dll` et `winmm.dll` sont toujours gardés libr
 
 ## OptiScaler
 
-[OptiScaler](https://github.com/optiscaler/OptiScaler) permet aux entrées DLSS, FSR ou XeSS d’un jeu de piloter un autre upscaler (FSR 3/4, XeSS, DLSS), et peut ajouter ou remplacer la génération d’images. Uniquement pour les jeux 64 bits.
+[OptiScaler](https://github.com/optiscaler/OptiScaler) permet aux entrées DLSS, FSR ou XeSS d’un jeu de piloter un autre moteur de mise à l'échelle (FSR 3/4, XeSS, DLSS), et peut ajouter ou remplacer la génération d’images. Uniquement pour les jeux 64 bits.
 
 ### Avant votre première installation
 
@@ -1172,7 +1172,7 @@ Le type de GPU et les entrées DLSS déterminent quel modèle d’ini reçoivent
    - écrit `OptiScaler.ini` depuis votre modèle, avec le chargement de ReShade et des modules ASI activé et votre touche de superposition ;
    - copie les DLL DLSS, Ray Reconstruction et Génération d’images les plus récentes de RHI dans le jeu (originaux sauvegardés) ;
    - installe **OptiPatcher**, qui est maintenu à jour.
-4. Ouvrez à nouveau le ⚙ pour régler l’upscaler et la génération d’images, ou choisir un préréglage.
+4. Ouvrez à nouveau le ⚙ pour régler la mise à l'échelle et la génération d’images, ou choisir un préréglage.
 
 Le ⚙ d’OptiScaler dispose aussi des boutons **Installer** (**Réinstaller** lorsqu’il est installé) et **Désinstaller** en haut, à côté de **Vérifier maintenant**, afin que vous puissiez choisir une version et l’installer sans quitter le ⚙. Il se rouvre une fois terminé.
 
@@ -1201,11 +1201,11 @@ Les paramètres sont écrits directement dans le fichier `OptiScaler.ini` du jeu
 | Partie | Contenu |
 |---|---|
 | **Préréglages** | Configurations prêtes à l’emploi : **Real DLSS FG**, **DLSS Enabler FG**, **UMFG XeFG** (génération d’images XeSS jusqu’à 6x via Universal MFG Unlocker ; DirectX 12, pas sur Stable) et **ANR FG** (génération d’images Apex Neural Rendering, bêta ; nécessite Nightly ou une compilation basée dessus, et un jeu avec DLSS génération d’images). Plus quatre emplacements personnels : **Enregistrer** stocke les paramètres actuels, et un emplacement les applique à n’importe quel jeu. |
-| Paramètres principaux | **Version d’OptiScaler**, **API d’upscaler**, **Upscaler**, **Limite de fréquence d’images**, **Usurpation DXGI** (Auto, Vrai ou Faux ; essayez Faux si un jeu se comporte mal) et **Nom de la DLL**. |
+| Paramètres principaux | **Version d’OptiScaler**, **API de mise à l'échelle**, **Mise à l'échelle**, **Limite de fréquence d’images**, **Usurpation DXGI** (Auto, true ou false ; essayez false si un jeu se comporte mal) et **Nom de la DLL**. |
 | **Charger en tant qu’ASI** | Renomme OptiScaler en `OptiScaler.asi` afin qu’un chargeur ASI (tel qu’ASI Loader dans Extras) le charge, laissant des noms comme `dxgi.dll` libres pour ReShade ou d’autres mods. Les installations et mises à jour conservent ce nom, et le nom de la DLL est grisé tant que c’est activé. RHI vous avertit lorsque le jeu n’a pas encore de chargeur ASI. |
 | **Génération d’images** | Gén. d’images activée, Streamline/DLSS Enabler et sa version, Entrée Gén. d’images, Sortie Gén. d’images, Remplacement Nvngx Gén. d’images (liste aussi des fournisseurs personnalisés tels qu’ANR FG), Correctif HUD et options Reflex. Nightly, DLSS NR, F5 et compilations basées dessus. |
 | **Paramètres supplémentaires** | Préréglage DLSS SR, Préréglage DLSS RR, Échelle de rendu, Désactiver Flip Metering. |
-| **Engine.ini** (jeux Unreal) | Dilated Motion Vectors, FSR Crash Fix, FSR-FG Swapchain, Upscaler Plugin. |
+| **Engine.ini** (jeux Unreal) | Dilated Motion Vectors, FSR Crash Fix, FSR-FG Swapchain, Module de Mise à l'échelle. |
 | **Rendu Neural** (compilations NR) | Version de la bibliothèque d’exécution RN, RN activé, Exécuter avant SR, Passes, Échelle de travail, Appliquer à l’image finale. |
 | **Tout mettre à jour** | Inclure ou Exclure. |
 | **Tous les paramètres** | Chaque paramètre du fichier `OptiScaler.ini` du jeu, avec les options listées par cette compilation. Choisissez une section ou recherchez ; survolez un paramètre pour sa description. Rien n’est écrit tant que vous n’appuyez pas sur **Appliquer**, et l’ancien ini est d’abord sauvegardé. |
@@ -1275,9 +1275,9 @@ RHI maintient HSF à jour dans les jeux où il l’a installé, en reportant vos
 2. Dans les jeux sans DLSS, RHI ajoute les fichiers NVIDIA dont RTX Encore a besoin (jamais par-dessus ceux du jeu), et les supprime avec lui.
 3. Configurez-le dans son ⚙ avant le lancement, ou dans son menu en jeu (Inser).
 
-**RTX Encore ⚙** : six emplacements nommés de **préréglages** partagés par tous les jeux (**Enregistrer actuel**, **Appliquer**), puis Génération d’images, XeFG, **Jeux sans DLSS**, Upscaling, Smooth Motion, Rendu Neural et Compatibilité. Les paramètres sont enregistrés dans le fichier `rtx-encore.jsonc` du jeu.
+**RTX Encore ⚙** : six emplacements nommés de **préréglages** partagés par tous les jeux (**Enregistrer actuel**, **Appliquer**), puis Génération d’images, XeFG, **Jeux sans DLSS**, Mise à l'échelle, Smooth Motion, Rendu Neural et Compatibilité. Les paramètres sont enregistrés dans le fichier `rtx-encore.jsonc` du jeu.
 
-**Fichiers Intel du jeu** (dans le ⚙) : **Remplacer** place les fichiers XeSS plus récents d’Intel (`libxess.dll`, `libxess_fg.dll`, `libxell.dll`) dans le jeu, dont l’upscaler XeSS et XeFG de RTX Encore ont besoin. **Conserver** remet les fichiers propres au jeu et n’y touche pas, pour les jeux dont le lanceur vérifie ses fichiers. Wuthering Waves utilise Conserver par défaut.
+**Fichiers Intel du jeu** (dans le ⚙) : **Remplacer** place les fichiers XeSS plus récents d’Intel (`libxess.dll`, `libxess_fg.dll`, `libxell.dll`) dans le jeu, dont la mise à l'échelle XeSS et XeFG de RTX Encore ont besoin. **Conserver** remet les fichiers propres au jeu et n’y touche pas, pour les jeux dont le lanceur vérifie ses fichiers. Wuthering Waves utilise Conserver par défaut.
 
 RTX Encore avertit lorsque ReShade est installé en tant que `dxgi.dll`, cas où son menu en jeu peut ne pas s’ouvrir.
 
@@ -1300,7 +1300,7 @@ Génération multi-images (2x à 6x) sur n’importe quelle carte graphique Dire
 
 [MFG Unlock](https://github.com/mavismmg/MFGAdaUnlock-RenoDx) (anciennement MFG Ada Unlock) est une extension ReShade : génération multi-images DLSS (3x à 6x) sur RTX 40, génération d’images DLSS sur RTX 20 et 30 (expérimental), et génération multi-images XeSS sur RTX 20 à 50. Jeux DirectX 12 en 64 bits (Vulkan expérimental). Nécessite ReShade avec support des extensions.
 
-- **⚙ → Génération d’images** : la méthode (DLSS-G ou les modes XeMFG) et **Ajouter la génération d’images** (expérimental), qui ajoute la génération d’images aux jeux ayant l’upscaling DLSS mais aucune génération d’images propre.
+- **⚙ → Génération d’images** : la méthode (DLSS-G ou les modes XeMFG) et **Ajouter la génération d’images** (expérimental), qui ajoute la génération d’images aux jeux ayant la mise à l'échelle DLSS mais aucune génération d’images propre.
 - **⚙ → DLSS 5** : exécute le rendu neural DLSS 5 de NVIDIA dans les jeux DirectX 12 et Vulkan. RHI place `nvngx_dlssnr.dll` à côté de l’exe du jeu pour cela. Redémarrez le jeu une fois après l’avoir activé ; **Ctrl+F8** l’active et le désactive ensuite en jeu.
 
 ### 20/30 FG Unlock
