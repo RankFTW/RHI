@@ -1025,7 +1025,7 @@ Dans les jeux sans DLSS, Uplift obtient ses vecteurs de mouvement depuis iMMERSE
 NR Nexus se télécharge à la demande (~445 Mo) la première fois que vous l’installez, suit tous les fichiers d’accompagnement pour une suppression propre, prend en charge l’épinglage de version et se met à jour tout seul lorsqu’il est réglé sur **Dernière**.
 
 - Cliquez sur le bouton **⚙** à côté de **Installer** pour préconfigurer les paramètres de Génération d’images de NR Nexus dans `reshade.ini` avant le lancement (pratique, car changer de mode de gén. d’images nécessite un redémarrage du jeu).
-- Également disponible dans les préréglages Optimiser, RHI.Cli et MCP sous le nom `nr-nexus`.
+- Également disponible dans les préréglages Optimiser, `RHI.Cli` et MCP sous le nom `nr-nexus`.
 
 ### Utiliser DLSS5 Feeder
 
@@ -1277,9 +1277,9 @@ RHI maintient le module à jour et ne remplace jamais vos paramètres. Ils sont 
 
 **HSF Monitor** : la fenêtre de statistiques de HSF, ouverte depuis le menu de HSF dans le jeu. RHI ne peut pas retirer HSF d’un jeu tant que la fenêtre associée à ce jeu est ouverte ; fermez-la d’abord. Vos sessions enregistrées sont conservées lorsque HSF est retiré.
 
-**Reflex 2** (HSF 0.13, bêta) : dans les jeux DirectX 12 avec DLSS, HSF peut tourner chaque image selon vos entrées de souris ou de manette les plus récentes juste avant son affichage. Il a besoin du `nvngx_latewarp.dll` de NVIDIA, que HSF n’inclut pas ; RHI le place donc là où le jeu le lit (le dossier Streamline du jeu s’il contient DLSS, sinon le dossier DLSS du jeu). Une copie déjà présente dans le jeu n’est jamais remplacée. Activez **REFLEX 2 BETA** dans le menu de HSF. Le ⚙ de HSF indique où se trouve le fichier. ReLimiter n’est pas encore pris en charge avec Reflex 2 : gardez l’un des deux désactivé.
-
 **Compilations de test** : déposez le zip d’une compilation HSF sur RHI et choisissez le jeu. RHI l’installe comme une version officielle, conserve vos paramètres et la laisse en place jusqu’à la prochaine version de HSF.
+
+**Reflex 2** (HSF 0.13, bêta) : dans les jeux DirectX 12 avec DLSS, HSF peut tourner chaque image selon vos entrées de souris ou de manette les plus récentes juste avant son affichage. Il a besoin du `nvngx_latewarp.dll` de NVIDIA, que HSF n’inclut pas ; RHI le place donc là où le jeu le lit (le dossier Streamline du jeu s’il contient DLSS, sinon le dossier DLSS du jeu). Une copie déjà présente dans le jeu n’est jamais remplacée. Activez **REFLEX 2 BETA** dans le menu de HSF. Le ⚙ de HSF indique où se trouve le fichier. ReLimiter n’est pas encore pris en charge avec Reflex 2 : gardez l’un des deux désactivé.
 
 RHI maintient HSF à jour dans les jeux où il l’a installé, en reportant vos paramètres.
 
