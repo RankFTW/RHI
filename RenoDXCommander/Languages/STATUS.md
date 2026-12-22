@@ -7,7 +7,7 @@ English strings: 5975
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
 | de | Deutsch | 100% (5975 of 5975) | 0 | 195 |
-| fr | Français | 99% (5912 of 5975) | 63 | 19 |
+| fr | Français | 100% (5975 of 5975) | 0 | 0 |
 | mt | Malti | 100% (5975 of 5975) | 0 | 58 |
 | pt-BR | Português (Brasil) | 85% (5074 of 5975) | 901 | 158 |
 | ru | Русский | 95% (5705 of 5975) | 270 | 28 |

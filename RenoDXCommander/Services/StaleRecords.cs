@@ -55,6 +55,7 @@ public static class StaleRecords
     public static void CleanAll()
     {
         ModInstallService.RemoveStaleDuplicateRecords();
+        ModInstallService.RemoveHelperRecords();
         AuxInstallService.RemoveStaleDuplicateRecords();
     }
 }

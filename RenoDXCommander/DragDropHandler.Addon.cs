@@ -439,7 +439,9 @@ public partial class DragDropHandler
         var addonDeployPath = ModInstallService.GetAddonDeployPath(installPath);
 
         // Another add-on dropped on a game that has a RenoDX mod: the file is copied, and the mod stays the one RHI tracks
-        bool keepsRenodxMod = !incomingIsRenodx && HasRenodxMod(targetCard, installPath, addonDeployPath);
+        // (a helper add-on such as MFG Unlock never becomes the game's mod, also when it has none)
+        bool keepsRenodxMod = AddonFileNames.IsHelper(addonFileName)
+                           || (!incomingIsRenodx && HasRenodxMod(targetCard, installPath, addonDeployPath));
 
         // Remove existing RenoDX addon files — only when the incoming file is itself renodx-*.
         // Non-renodx addons coexist with renodx mods and must not trigger removal.
@@ -500,7 +502,7 @@ public partial class DragDropHandler
             }
             _crashReporter.Log($"[DragDropHandler.ProcessDroppedAddon] Installed '{effectiveAddonFileName}' to '{addonDeployPath}'");
             if (keepsRenodxMod)
-                _crashReporter.Log($"[DragDropHandler.ProcessDroppedAddon] '{gameName}' keeps '{targetCard.InstalledAddonFileName}' as its RenoDX mod");
+                _crashReporter.Log($"[DragDropHandler.ProcessDroppedAddon] '{gameName}' keeps '{targetCard.InstalledAddonFileName ?? "none"}' as its RenoDX mod");
 
             // Determine if this is a named mod (not UE-Extended or generic UE)
             bool isNamedMod = !keepsRenodxMod

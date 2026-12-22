@@ -895,6 +895,24 @@ public class ModInstallService : IModInstallService
         }
     }
 
+    /// <summary>
+    /// Drops records that name a helper add-on (MFG Unlock, DLSS 5…) as a game's HDR mod: RHI 2.9.7.2 beta 3 and
+    /// older saved those. The files stay.
+    /// </summary>
+    public static void RemoveHelperRecords()
+    {
+        lock (SafeJsonFile.LockFor(DbPath))
+        {
+            if (!File.Exists(DbPath)) return;
+            var db = SafeJsonFile.ReadList<InstalledModRecord>(DbPath);
+            var kept = db.Where(r => !AddonFileNames.IsHelper(r.AddonFileName ?? "")).ToList();
+            if (kept.Count == db.Count) return;
+            foreach (var r in db.Except(kept))
+                CrashReporter.Log($"[ModInstallService.RemoveHelperRecords] '{r.GameName}': '{r.AddonFileName}' isn't an HDR mod, dropped its record");
+            SafeJsonFile.Write(DbPath, kept, "ModInstallService.RemoveHelperRecords", SafeJsonFile.Indented);
+        }
+    }
+
     // SafeJsonFile: atomic write + .bak, corrupt-file recovery, no save over an unreadable file.
     private List<InstalledModRecord> LoadDb() => SafeJsonFile.ReadList<InstalledModRecord>(DbPath);
 

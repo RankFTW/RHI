@@ -98,7 +98,7 @@ public partial class MainViewModel
     /// </summary>
     private static bool IsGameSpecificRenodxAddon(string fileName) => AddonFileNames.IsGameMod(fileName);
 
-    private static string? ScanForInstalledAddon(string installPath, GameMod? mod)
+    internal static string? ScanForInstalledAddon(string installPath, GameMod? mod)
     {
         if (!Directory.Exists(installPath)) return null;
         // Skip WindowsApps paths — always access-denied for file scanning
@@ -170,7 +170,7 @@ public partial class MainViewModel
         try
         {
             var found = Directory.GetFiles(dir, pattern)
-                .FirstOrDefault(f => Path.GetFileName(f).StartsWith("renodx", StringComparison.OrdinalIgnoreCase));
+                .FirstOrDefault(f => IsGameSpecificRenodxAddon(Path.GetFileName(f)));
             if (found != null) return Path.GetFileName(found);
             if (depth > 0)
             {

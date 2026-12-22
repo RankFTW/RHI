@@ -317,6 +317,7 @@ When adding a new downloadable component variant:
 - Global exclusion list for non-game-specific RenoDX addons: `renodx-upgrade`, `renodx-devkit`, `renodx-dlssfix`, `renodx-dlss5`, `renodx-universal_ue`
 - Use `IsGameSpecificRenodxAddon()` helper to filter — checks that mod name isn't in global exclusions
 - Applies to scan methods and drag-drop handler
+- The one list is `AddonFileNames.HelperPrefixes` (`IsGameMod` / `IsHelper`). Every scan must use it: `ScanAddonShallow` once took any `renodx*` file, so MFG Unlock and DLSS 5 showed as the game's HDR mod and were saved in `installed.json`. `RemoveHelperRecords` drops those records at startup.
 
 ### Ryubing Emulator Bundle
 - Ryubing addon names in `emulatorGames.Ryubing.addons` are wiki game names used for display and wiki lookup
