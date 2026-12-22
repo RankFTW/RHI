@@ -16,6 +16,7 @@
 ### Bug Fixes
 - **Dropping a file from Downloads onto RHI could delete it.** In Admin Mode, dragging a mod onto RHI from your Downloads folder (or your chosen watch folder) deleted the file instead of installing it. Dropped files are now always kept, and a drop never replaces another file with the same name.
 - **Uninstalling OptiScaler could remove a game's own files.** When RHI had no record of which files OptiScaler added (for example after an install that failed part-way), it could delete the game's own copy of a file with the same name, such as `libxess.dll`. RHI now only deletes files it knows it added.
+- **OptiScaler NR PreSR MFG not updating past v0.10.0.** RHI downloaded the optional RTX 20/30 add-on instead of OptiScaler itself, so newer versions failed to install.
 - **Failed DXVK installs leaving a game half-changed.** If installing DXVK in a DirectX 10 or 11 game fails, RHI now puts the game's files and ReShade back as they were. Files backed up by an earlier failed install are restored on uninstall again.
 - **DXVK replacing an existing `dxvk.conf`.** RHI now backs up a `dxvk.conf` that was already in the game folder and restores it when you uninstall DXVK.
 - **HDR, resolution, and display layout staying changed after a failed launch.** If a game doesn't start, for example because you cancel its administrator prompt, RHI now switches your display settings back.

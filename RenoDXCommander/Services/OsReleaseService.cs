@@ -113,6 +113,7 @@ internal static class OsReleaseService
         var n = name.ToLowerInvariant();
         if (!(n.EndsWith(".7z") || n.EndsWith(".zip"))) return 0;
         if (n.StartsWith("optional") || n.Contains("forwarder") || n.Contains("troubleshoot")
+            || n.Contains("addon") || n.Contains("add-on") // extra files for an installed build (ShyVortex's SR-RR-Addon)
             || n.Contains("source") || n.Contains("symbols") || n.Contains("pdb")) return 0;
         int score = 10;
         if (n.Contains("optiscaler")) score += 20;

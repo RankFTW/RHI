@@ -22,6 +22,7 @@ public class OsForkTests
     [InlineData("OptiScaler-Venom_nightly-20261107.7z.sha256", false)]
     [InlineData("OptiScaler-DLSSNR-Troubleshooting.md", false)]
     [InlineData("Source code.zip", false)]
+    [InlineData("OptiScaler-NR-v0.10.17-SR-RR-Addon.zip", false)]
     public void ScoreAsset_KeepsBuildsAndSkipsCompanions(string name, bool usable) =>
         Assert.Equal(usable, OsForkService.ScoreAsset(name) > 0);
 
@@ -36,6 +37,18 @@ public class OsForkTests
         var r = OsForkService.PickRelease(json, new ManifestOsFork { Repo = "x/y" })!;
         Assert.Equal("v0.8.10", r.Tag);
         Assert.Equal("OptiScaler-v0.8.10.zip", r.AssetName);
+    }
+
+    /// <summary>Issue #251: the add-on zip is uploaded after the build and has no OptiScaler.dll.</summary>
+    [Fact]
+    public void PickRelease_TakesTheBuild_NotItsLaterAddon()
+    {
+        var json = "[" + Rel("v0.10.17", "2026-12-21T15:53:15Z", assets: new[]
+        {
+            ("OptiScaler-NR-v0.10.17-SR-RR-Addon.zip", "2026-12-21T15:51:56Z"),
+            ("OptiScaler-NR-v0.10.17.zip", "2026-12-21T15:51:39Z"),
+        }) + "]";
+        Assert.Equal("OptiScaler-NR-v0.10.17.zip", OsForkService.PickRelease(json, new ManifestOsFork { Repo = "x/y" })!.AssetName);
     }
 
     [Fact]
