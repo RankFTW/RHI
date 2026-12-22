@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56365,
-  "generated": "2026-12-22T06:35:43Z",
+  "game_count": 56366,
+  "generated": "2026-12-22T18:30:21Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -27523,10 +27523,10 @@
       "engine": "Unity"
     },
     "Car Mechanic Simulator 2021": {
-      "steam_appid": 1190000,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Red Dot Games\\Car Mechanic Simulator 2021",
-      "engine": "Unity"
+      "steam_appid": 1190000,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Red Dot Games\\Car Mechanic Simulator 2021"
     },
     "Car Mechanic Simulator 2026": {
       "steam_appid": 2692660
@@ -27792,8 +27792,9 @@
       "config_path": "%APPDATA%\\Ice-pick Lodge\\Cargo\\rcfg.xml"
     },
     "Caribbean Legend": {
-      "steam_appid": 2230980,
       "dx9": true,
+      "vulkan": true,
+      "steam_appid": 2230980,
       "engine": "Storm"
     },
     "Caribbean Legend: Age of Pirates": {
@@ -29613,8 +29614,8 @@
     },
     "Chants of Sennaar": {
       "steam_appid": 1931770,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Rundisc\\Chants Of Sennaar\\",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Rundisc\\Chants Of Sennaar\\"
     },
     "Chaordic": {
       "steam_appid": 968570
@@ -50883,8 +50884,8 @@
       "steam_appid": 1161550
     },
     "Dungeon Clawler": {
-      "steam_appid": 2356780,
       "dx11": true,
+      "steam_appid": 2356780,
       "engine": "Unity"
     },
     "Dungeon Cleaning Express": {
@@ -54633,10 +54634,10 @@
       "steam_appid": 760300
     },
     "Enderal: Forgotten Stories": {
-      "steam_appid": 933480,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Enderal\\",
-      "engine": "Creation Engine"
+      "steam_appid": 933480,
+      "engine": "Creation Engine",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Enderal\\"
     },
     "Enderal: Forgotten Stories (Special Edition)": {
       "steam_appid": 976620,
@@ -90160,10 +90161,10 @@
       "engine": "Unreal Engine 4"
     },
     "King's Bounty: Armored Princess": {
-      "steam_appid": 3170,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Kings Bounty Princess\\game.ini",
-      "engine": "TheEngine"
+      "steam_appid": 3170,
+      "engine": "TheEngine",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Kings Bounty Princess\\game.ini"
     },
     "King's Bounty: Crossworlds": {
       "steam_appid": 63910,
@@ -93646,8 +93647,8 @@
     },
     "Legacy of Kain: Soul Reaver 2": {
       "steam_appid": 224940,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Soul Reaver 2\\1.00.000",
-      "engine": "Crystal Engine"
+      "engine": "Crystal Engine",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Soul Reaver 2\\1.00.000"
     },
     "Legacy of Lina": {
       "steam_appid": 940830
@@ -108609,9 +108610,12 @@
     "Moysenland": {
       "steam_appid": 1148110
     },
+    "Mozart Requiem": {
+      "dx9": true,
+      "steam_appid": 2116930
+    },
     "Mozart: The Conspirators of Prague": {
       "dx9": true,
-      "steam_appid": 2116930,
       "config_path": "<path-to-game>\\EXTDataSave"
     },
     "Moékuri: Adorable + Tactical SRPG": {
@@ -112384,8 +112388,8 @@
       "engine": "Ren'Py"
     },
     "Nehrim: At Fate's Edge": {
-      "steam_appid": 1014940,
       "dx9": true,
+      "steam_appid": 1014940,
       "engine": "Gamebryo (TES Engine)"
     },
     "Neighbor": {
@@ -121893,10 +121897,10 @@
       "engine": "Unity"
     },
     "Pathologic 3": {
-      "steam_appid": 3199650,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Ice-Pick Lodge\\Pathologic 3\\Settings\\",
-      "engine": "Unity"
+      "steam_appid": 3199650,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Ice-Pick Lodge\\Pathologic 3\\Settings\\"
     },
     "Pathologic 3: Quarantine": {
       "steam_appid": 3389330,
@@ -123081,10 +123085,10 @@
       "steam_appid": 1146810
     },
     "Phantom Blade Zero": {
-      "steam_appid": 4115450,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\ProjectPBZ\\Saved\\Config\\Windows\\, <path-to-game>\\ProjectPBZ\\Saved\\*.sav",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 4115450,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\ProjectPBZ\\Saved\\Config\\Windows\\, <path-to-game>\\ProjectPBZ\\Saved\\*.sav"
     },
     "Phantom Brave PC": {
       "steam_appid": 409870,
@@ -172484,8 +172488,8 @@
       "engine": "SR Engine"
     },
     "The Mummy (2004)": {
-      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Asobo Studio\\The Mummy",
-      "engine": "Zouna"
+      "engine": "Zouna",
+      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Asobo Studio\\The Mummy"
     },
     "The Mummy Demastered": {
       "steam_appid": 630310,
@@ -193865,10 +193869,10 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Wings of Prey\\"
     },
     "Wings of Vi": {
-      "steam_appid": 318530,
       "dx9": true,
-      "config_path": "<path-to-game>\\Data\\Options.ini",
-      "engine": "Clickteam Fusion"
+      "steam_appid": 318530,
+      "engine": "Clickteam Fusion",
+      "config_path": "<path-to-game>\\Data\\Options.ini"
     },
     "Wings of Virtus": {
       "steam_appid": 978920
@@ -195826,9 +195830,9 @@
       "steam_appid": 921390
     },
     "Wuthering Waves": {
-      "steam_appid": 3513350,
       "dx11": true,
       "dx12": true,
+      "steam_appid": 3513350,
       "engine": "Unreal Engine 4"
     },
     "Wuxia Archive: Crisis Escape": {
