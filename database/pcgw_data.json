@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56364,
-  "generated": "2026-12-21T18:30:24Z",
+  "generated": "2026-12-22T00:41:46Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -2162,10 +2162,10 @@
       "engine": "Unreal Engine 4"
     },
     "A Hat in Time": {
-      "steam_appid": 253230,
       "dx9": true,
-      "config_path": "<path-to-game>\\HatinTimeGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 253230,
+      "engine": "Unreal Engine 3",
+      "config_path": "<path-to-game>\\HatinTimeGame\\Config\\"
     },
     "A Haunting: Witching Hour": {
       "steam_appid": 554550
@@ -18375,10 +18375,10 @@
       "engine": "Unity"
     },
     "Bendy and the Ink Machine": {
-      "steam_appid": 622650,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Joey Drew Studios\\Bendy and the Ink Machine\\",
-      "engine": "Unity"
+      "steam_appid": 622650,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Joey Drew Studios\\Bendy and the Ink Machine\\"
     },
     "Bendy: Lone Wolf": {
       "steam_appid": 3232610,
@@ -19323,8 +19323,8 @@
       "steam_appid": 435800
     },
     "Binary Domain": {
-      "steam_appid": 203750,
       "dx9": true,
+      "steam_appid": 203750,
       "config_path": "<path-to-game>\\savedata\\UserCFG.txt"
     },
     "Binary Smoke": {},
@@ -72615,8 +72615,8 @@
       "engine": "Unity"
     },
     "Growtopia": {
-      "steam_appid": 866020,
-      "opengl": true
+      "opengl": true,
+      "steam_appid": 866020
     },
     "Grudge TV": {
       "steam_appid": 1182790
@@ -74026,12 +74026,12 @@
       "engine": "GoldSrc"
     },
     "Half-Life 2": {
-      "steam_appid": 220,
       "dx9": true,
       "vulkan": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Valve\\Source\\hl2_complete\\Settings, HKEY_CURRENT_USER\\SOFTWARE\\Valve\\Source\\hl2\\Settings",
-      "engine": "Source"
+      "steam_appid": 220,
+      "engine": "Source",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Valve\\Source\\hl2_complete\\Settings, HKEY_CURRENT_USER\\SOFTWARE\\Valve\\Source\\hl2\\Settings"
     },
     "Half-Life 2 MMod": {
       "engine": "Source"
@@ -94203,8 +94203,8 @@
     },
     "Lego Pirates of the Caribbean: The Video Game": {
       "steam_appid": 311770,
-      "config_path": "%APPDATA%\\DisneyInteractiveStudios\\LEGOPirates\\mappings.dat, %APPDATA%\\DisneyInteractiveStudios\\LEGOPirates\\pcconfig.txt",
-      "engine": "Nu2"
+      "engine": "Nu2",
+      "config_path": "%APPDATA%\\DisneyInteractiveStudios\\LEGOPirates\\mappings.dat, %APPDATA%\\DisneyInteractiveStudios\\LEGOPirates\\pcconfig.txt"
     },
     "Lego Portal Racers": {},
     "Lego Racers": {
@@ -97483,10 +97483,10 @@
       "steam_appid": 688600
     },
     "Lost in Random": {
-      "steam_appid": 1462570,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Zoink Games\\Lost In Random\\, HKEY_CURRENT_USER\\SOFTWARE\\Zoink Games\\Lost In Random\\",
-      "engine": "Unity"
+      "steam_appid": 1462570,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Zoink Games\\Lost In Random\\, HKEY_CURRENT_USER\\SOFTWARE\\Zoink Games\\Lost In Random\\"
     },
     "Lost in Random: The Eternal Die": {
       "dx11": true,
@@ -119262,8 +119262,8 @@
       "steam_appid": 786840
     },
     "OutRun 2006: Coast 2 Coast": {
-      "steam_appid": 4730,
       "dx9": true,
+      "steam_appid": 4730,
       "config_path": "<path-to-game>\\outrun2006.ini"
     },
     "OutSplit": {
@@ -151119,10 +151119,10 @@
       "engine": "Hedgehog Engine 2"
     },
     "Sonic Frontiers": {
-      "steam_appid": 1237320,
       "dx11": true,
-      "config_path": "%APPDATA%\\SEGA\\SonicFrontiers\\steam\\x64\\screen_setting.xml, %APPDATA%\\SEGA\\SonicFrontiers\\steam\\<user-id>\\option\\optiondata",
-      "engine": "Hedgehog Engine 2"
+      "steam_appid": 1237320,
+      "engine": "Hedgehog Engine 2",
+      "config_path": "%APPDATA%\\SEGA\\SonicFrontiers\\steam\\x64\\screen_setting.xml, %APPDATA%\\SEGA\\SonicFrontiers\\steam\\<user-id>\\option\\optiondata"
     },
     "Sonic GT": {
       "engine": "Unity"
@@ -151252,10 +151252,10 @@
       "engine": "Unity"
     },
     "Sonic X Shadow Generations": {
-      "steam_appid": 2513280,
       "dx11": true,
-      "config_path": "%APPDATA%\\SEGA\\SONIC_X_SHADOW_GENERATIONS\\steam\\x64\\screen_setting.xml, %APPDATA%\\SEGA\\SONIC_X_SHADOW_GENERATIONS\\steam\\<user-id>\\system\\systemdata.sav",
-      "engine": "Hedgehog Engine"
+      "steam_appid": 2513280,
+      "engine": "Hedgehog Engine",
+      "config_path": "%APPDATA%\\SEGA\\SONIC_X_SHADOW_GENERATIONS\\steam\\x64\\screen_setting.xml, %APPDATA%\\SEGA\\SONIC_X_SHADOW_GENERATIONS\\steam\\<user-id>\\system\\systemdata.sav"
     },
     "Sonic the Hedgehog": {
       "steam_appid": 71113,
@@ -165566,12 +165566,12 @@
     "Tetris 2 + Bombliss LT": {},
     "Tetris Beat": {},
     "Tetris Effect: Connected": {
-      "steam_appid": 1003590,
       "dx11": true,
       "dx12": true,
-      "config_path": "<path-to-game>\\TetrisEffect\\Saved\\Config\\",
+      "steam_appid": 1003590,
+      "engine": "Unreal Engine 4",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\48710EnhanceIncorporated.TRIP2.0_63vy8jfbpt4dt\\LocalCache\\LocalSaveGames\\CONF.json",
-      "engine": "Unreal Engine 4"
+      "config_path": "<path-to-game>\\TetrisEffect\\Saved\\Config\\"
     },
     "Tetris Elements": {},
     "Tetris Forever": {
@@ -190534,9 +190534,11 @@
       "engine": "Magic Composer"
     },
     "Warcraft I Remastered": {
+      "opengl": true,
       "config_path": "%USERPROFILE%\\Saved Games\\WarcraftRemastered\\PREFS.WAR"
     },
     "Warcraft II Remastered": {
+      "opengl": true,
       "config_path": "%USERPROFILE%\\Saved Games\\Warcraft2Remastered\\Warcraft2.ini"
     },
     "Warcraft II: Battle.net Edition": {
