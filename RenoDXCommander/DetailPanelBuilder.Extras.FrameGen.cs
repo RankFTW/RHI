@@ -454,9 +454,9 @@ public partial class DetailPanelBuilder
         };
         ToolTipService.SetToolTip(label, L("Universal MFG Unlocker (formerly RTX 40 MFG Unlock) — DLSS Multi Frame Generation (up to 6x) on RTX 20, 30 and 40, plus XeSS frame generation (XeMFG) on any GPU.") + "\n"
             + L("GPU") + ": " + L("RTX 20, 30 and 40 for DLSS MFG (RTX 50 has it natively). XeMFG on NVIDIA and AMD, Intel Arc experimental.") + "\n"
-            + L("Game") + ": " + L("DLSS MFG needs the game's own DLSS Frame Generation. XeMFG standalone (experimental) also works with the game's DLSS, XeSS or FSR 3.1 upscaling. Not for games with anti-cheat.") + "\n"
-            + L("API") + ": " + L("DirectX 12 and Vulkan (DLSS MFG in Vulkan is experimental, without Dynamic MFG). In DirectX 11 games only its menu and DLSS 5 run.") + "\n"
-            + L("No ReShade or ASI Loader needed. RHI also installs the XeSS files XeMFG needs."));
+            + L("Game") + ": " + L("Games with DLSS Frame Generation, and 64-bit DirectX 11 and 12 games without it, where the mod adds DLSS and frame generation itself. Not for games with anti-cheat.") + "\n"
+            + L("API") + ": " + L("DirectX 11, DirectX 12 and Vulkan (Vulkan only in games with DLSS; DLSS MFG there is experimental, without Dynamic MFG).") + "\n"
+            + L("No ReShade or ASI Loader needed. RHI also installs the extra NVIDIA and Intel files the mod needs."));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -552,6 +552,8 @@ public partial class DetailPanelBuilder
         {
             try
             {
+                // Off the UI thread: it searches the game folder when RHI has no DLSS result for the game
+                bool fitsWithoutDlss = await Task.Run(() => _window.ViewModel.UmfgFitsWithoutDlss(card));
                 var cog = new CogDialog("Universal MFG Unlocker", _window.Content.XamlRoot);
                 cog.AddIntro(L("Press Backspace in-game to open the Universal MFG Unlocker menu. It offers these modes:"));
                 cog.AddNote(L("• Follow game: uses the game's own MFG setting"));
@@ -578,9 +580,9 @@ public partial class DetailPanelBuilder
                     cog.AddNote(L("With a recent OptiScaler nightly (4 November 2026 or newer) the DLSS presets and DLSS 5 are in an \"MFG Unlocker\" tab of OptiScaler's menu; "
                         + "older builds show the mod's menu beside OptiScaler's. If OptiScaler is removed, RHI moves the mod back next to the game's exe."));
                     cog.AddNote(L("On RTX 30, DLSS multi frame generation through OptiScaler is experimental; if it doesn't start, use XeFG."));
-                    cog.AddNote(L("Through OptiScaler, XeFG works in DirectX 12 games. Vulkan games need the mod author's own OptiScaler build."));
+                    cog.AddNote(L("Through OptiScaler, XeFG works in DirectX 12 games. In Vulkan games, set FGOutput to DLSSG and FGNvngxReplacement to MFGUnlocker instead, with an OptiScaler nightly from 22 November 2026 or newer."));
                     cog.AddNote(L("OptiScaler's frame limit counts generated frames, so raise or remove it at high multipliers."));
-                    cog.AddNote(L("XeMFG can also run as OptiScaler's DLSS frame generation, but only with the mod author's OptiScaler build. RHI doesn't install that build."));
+                    cog.AddNote(L("Only adding DLSS to games without it needs the mod author's own OptiScaler build. RHI doesn't install that build."));
                     cog.AddButtons(cog.MakeButton(L("Author's OptiScaler build"), CogButtonKind.Secondary,
                         async () => { await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/dashdogy/OptiScaler/releases")); },
                         L("Open the releases page of the mod author's OptiScaler build")));
@@ -625,6 +627,7 @@ public partial class DetailPanelBuilder
                     cog.AddWarning(L("ReShade is installed as dxgi.dll in this game. With XeMFG at 5x and 6x, some generated frames may not reach the screen. "
                         + "If that happens, give ReShade a different DLL name in the ReShade ⚙ › ReShade DLL name."));
 
+                AddUmfgNoDlssSection(cog, isInstalled, isPluginInstall, isHsfMods || hasHsf, installPath, fitsWithoutDlss);
                 AddUmfgRtxHairSection(cog, card, mfgSvc, isInstalled, isHsfMods);
                 AddUmfgDlss5Section(cog, card, mfgSvc, isInstalled, isHsfMods);
 
@@ -656,7 +659,8 @@ public partial class DetailPanelBuilder
             Opacity = isInstalled ? 1.0 : 0,
             IsHitTestVisible = isInstalled,
         };
-        ToolTipService.SetToolTip(removeBtn, L("Remove Universal MFG Unlocker from this game"));
+        ToolTipService.SetToolTip(removeBtn, L("Remove Universal MFG Unlocker from this game")
+            + (isInstalled && Rtx40MfgService.HasStreamlineFiles(installPath) ? "\n" + UmfgDlaaFirstText : ""));
         removeBtn.Click += (s, e) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
             if (await UninstallUmfgCoreAsync(card, currentDllName, removeBtn) is { } error)
@@ -758,6 +762,8 @@ public partial class DetailPanelBuilder
                     await mfgSvc.EnsureXessStagingAsync().ConfigureAwait(false);
                 // dxcompiler.dll / dxil.dll for RTX Hair (DirectX 12 games on RTX 30 / 40)
                 await mfgSvc.PrepareRtxHairStagingAsync(installPath, chosen).ConfigureAwait(false);
+                // DLSS files for games without DLSS (RTX cards)
+                await mfgSvc.PrepareStreamlineFilesAsync(installPath, chosen).ConfigureAwait(false);
                 return mfgSvc.Install(installPath, chosen);
             });
 

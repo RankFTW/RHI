@@ -33,7 +33,7 @@ public class Rtx40MfgBinkRtxHairTests : IDisposable
         Directory.CreateDirectory(_dxc);
         Directory.CreateDirectory(Path.Combine(_game, "OptiScaler"));
         File.WriteAllBytes(Path.Combine(_staging, Rtx40MfgService.StagedDllName), ModBytes);
-        File.WriteAllText(Path.Combine(_staging, "staging_format.txt"), "2");
+        File.WriteAllText(Path.Combine(_staging, "staging_format.txt"), "3");
         // Staged XeSS files so nothing downloads in the background
         Directory.CreateDirectory(Path.Combine(_staging, "xess"));
         File.WriteAllBytes(Path.Combine(_staging, "xess", "libxess_fg.dll"), new byte[] { 7 });

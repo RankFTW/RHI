@@ -30,6 +30,7 @@ public partial class DetailPanelBuilder
         bool isInstalled = UrtiService.IsInstalledIn(installPath);
         bool isOurs      = isInstalled && UrtiService.IsRhiInstalled(installPath);
         bool hsfHere     = !string.IsNullOrEmpty(installPath) && HsfService.IsInstalledIn(installPath, card.Is32Bit);
+        bool unreal      = vm.UrtiVariantOf(card) == UrtiService.Unreal;
         bool pulled      = FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalUrti);
         // Taken out by the manifest: only shown where it's installed, and only to be removed
         var block = pulled
@@ -56,9 +57,12 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        var tip = L("URTI by Skynizz adds ray-traced reflections to DirectX 12 games that don't have them, as a ReShade add-on: "
-            + "puddles, wet streets, windows and polished floors. Only tested in Red Dead Redemption 2 so far.") + "\n"
-            + L("GPU") + ": " + L("DirectX 12 ray tracing (DXR 1.1): NVIDIA RTX 20 or newer, AMD RX 6000 or newer.") + "\n"
+        var tip = (unreal
+            ? L("URTI by Skynizz adds ambient occlusion and reflections to DirectX 12 Unreal Engine games, as a ReShade add-on. "
+                + "Its author tested Stellar Blade and The Blood of Dawnwalker; other games may partly work or show nothing. Works best with DLSS on.") + "\n"
+            : L("URTI by Skynizz adds ray-traced reflections to DirectX 12 games that don't have them, as a ReShade add-on: "
+                + "puddles, wet streets, windows and polished floors. Only tested in Red Dead Redemption 2 so far.") + "\n"
+                + L("GPU") + ": " + L("DirectX 12 ray tracing (DXR 1.1): NVIDIA RTX 20 or newer, AMD RX 6000 or newer.") + "\n")
             + L("Game") + ": " + L("single player only; never use it online.") + "\n"
             + (hsfHere ? UrtiHsfClashLine + "\n" : "")
             + L("API") + ": " + L("DirectX 12, 64-bit, with ReShade 6.8 or newer (with add-on support).");
@@ -118,8 +122,10 @@ public partial class DetailPanelBuilder
             ToolTipService.SetToolTip(label, $"{tip}\n\n{block.Value.Item2}");
         }
         else
-            ToolTipService.SetToolTip(installBtn, L("Install URTI in this game: the add-on and urti.ini next to ReShade, its effects in reshade-shaders, "
-                + "and the URTI effect turned on in the game's ReShade preset. F7 turns it on and off in the game.")
+            ToolTipService.SetToolTip(installBtn, (unreal
+                ? L("Install URTI for Unreal Engine games: the add-on and urti.ini next to ReShade. Ctrl+F7 turns it on and off in the game.")
+                : L("Install URTI in this game: the add-on and urti.ini next to ReShade, its effects in reshade-shaders, "
+                + "and the URTI effect turned on in the game's ReShade preset. F7 turns it on and off in the game."))
                 + (hsfHere ? "\n\n" + UrtiHsfClashText : ""));
 
         installBtn.Click += (_, _) => UIFactory.Safe(async () => {
@@ -420,18 +426,65 @@ public partial class DetailPanelBuilder
         bool isInstalled = UrtiService.IsInstalledIn(installPath);
         bool reopen = false;
         var cog = new CogDialog("URTI", _window.Content.XamlRoot);
-        cog.AddIntro(L("URTI adds ray-traced reflections to DirectX 12 games: puddles, wet streets, windows and polished floors. "
-            + "It rebuilds the scene from the game's draws and casts real rays into it, so it costs GPU time."));
+        var vm = _window.ViewModel;
+        bool unreal = vm.UrtiVariantOf(card) == UrtiService.Unreal;
+        cog.AddIntro(unreal
+            ? L("URTI adds ambient occlusion, coloured occlusion and reflections to DirectX 12 Unreal Engine games. "
+                + "It draws them in the game's own frame, just before the upscaler, so DLSS smooths them and the interface stays untouched.")
+            : L("URTI adds ray-traced reflections to DirectX 12 games: puddles, wet streets, windows and polished floors. "
+                + "It rebuilds the scene from the game's draws and casts real rays into it, so it costs GPU time."));
         cog.AddWarning(L("Single player only: URTI hooks the game's rendering. Never use it online."));
         if (!string.IsNullOrEmpty(installPath) && HsfService.IsInstalledIn(installPath, card.Is32Bit)) cog.AddWarning(UrtiHsfClashText);
-        cog.AddNote(L("Experimental: only tested in Red Dead Redemption 2 so far. In other games it may show nothing, show wrong reflections or crash."));
+        cog.AddNote(unreal
+            ? L("Experimental: its author tested Stellar Blade and The Blood of Dawnwalker. In other Unreal Engine games it may work, partly work or show nothing. Turn DLSS on for the best results.")
+            : L("Experimental: only tested in Red Dead Redemption 2 so far. In other games it may show nothing, show wrong reflections or crash."));
         if (MainViewModel.UrtiReShadeVersionNote(card) is { } rsNote) cog.AddWarning(rsNote);
 
+        if (UrtiService.InstalledVariant(installPath) != null)
+        {
+            string[] choices = { UrtiService.ChoiceAuto, UrtiService.Unreal.Id, UrtiService.General.Id };
+            var autoName = vm.UrtiVariantFor(card, UrtiService.ChoiceAuto) == UrtiService.Unreal ? L("Unreal Engine") : L("Other games");
+            cog.AddSection(L("Version"));
+            cog.AddCompactGrid(cog.CompactCombo(L("Version"),
+                L("URTI comes in two versions. Unreal Engine: ambient occlusion and reflections for Unreal Engine games. "
+                + "Other games: the ray-traced reflections made for Red Dead Redemption 2. Auto picks the one for this game's engine. Each keeps its own urti.ini."),
+                new[] { L("Auto ({0})", autoName), L("Unreal Engine"), L("Other games") },
+                Math.Max(0, Array.IndexOf(choices, UrtiService.InstalledChoice(installPath))), i =>
+                {
+                    if (card.IsRunning) { cog.SetError(L("Close the game first: its files are in use.")); return false; }
+                    _ = SwitchVersionAsync(choices[i]);
+                    return true;
+                }));
+        }
+
+        async Task SwitchVersionAsync(string picked)
+        {
+            try
+            {
+                cog.SetStatus(L("Changing the version..."));
+                var error = await vm.InstallUrtiAsync(card, picked);
+                if (error != null) { cog.SetError(error); return; }
+                reopen = true;
+                cog.Hide();
+                RequestExperimentalRebuild(card);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+                                          or System.Runtime.InteropServices.COMException)
+            {
+                CrashReporter.Log($"[ShowUrtiSettings] Version switch to {picked} failed — {ex.Message}");
+                cog.SetError(L("Couldn't install URTI: {0}", ex.Message));
+            }
+        }
+
         cog.AddSection(L("Using it"));
-        cog.AddNote(L("RHI turns on the URTI effect (ReShade's Home tab) and ReShade's Generic Depth add-on, which URTI reads the game's depth through. "
+        if (unreal)
+            cog.AddNote(L("Ctrl+F7 turns URTI on and off in the game. Its settings are in its own window in ReShade's menu (Home): "
+                + "presets from Performance to Cinematic, each effect's strength and the keys. Save into urti.ini there keeps them for the next session."));
+        else cog.AddNote(L("RHI turns on the URTI effect (ReShade's Home tab) and ReShade's Generic Depth add-on, which URTI reads the game's depth through. "
             + "F7 turns URTI on and off in the game, F4 shows before / after full screen, F5 shows a split screen without and with URTI, F8 saves a measurement burst."));
 
-        if (isInstalled && File.Exists(UrtiService.IniPath(installPath)))
+        if (unreal && isInstalled) { } // its own window in ReShade's menu has the settings
+        else if (isInstalled && File.Exists(UrtiService.IniPath(installPath)))
             AddUrtiSettings(cog, installPath, () => { reopen = true; cog.Hide(); });
         else
         {
@@ -440,7 +493,8 @@ public partial class DetailPanelBuilder
         }
 
         cog.AddSection(L("Files"));
-        cog.AddNote(L("RHI never replaces urti.ini once it's there. URTI's other settings (reflection time budget, glossy floors and more) are listed in its README."));
+        if (unreal) cog.AddNote(L("RHI never replaces urti.ini once it's there."));
+        else cog.AddNote(L("RHI never replaces urti.ini once it's there. URTI's other settings (reflection time budget, glossy floors and more) are listed in its README."));
         var addonDir = UrtiService.AddonDir(installPath);
         cog.AddButtons(
             cog.MakeButton(L("Open GitHub page"), CogButtonKind.Secondary,

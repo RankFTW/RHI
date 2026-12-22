@@ -14,7 +14,12 @@
   - RHI.Cli and the MCP tools can install, remove, and configure it (`unity-upscaler-bridge`), and Tune presets can include it.
 
 ### Changes
-- **Clearer anti-cheat warning at the bottom of the window.** It now covers every kind of mod, and tells you when the game you have open uses Valve Anti-Cheat (VAC) or is on RHI's anti-cheat list.
+- **Universal MFG Unlocker 1.8: DLSS and frame generation in games without DLSS.** The mod can now add both itself in 64-bit DirectX 11 and 12 games. RHI adds the NVIDIA files it needs on RTX cards (including the newest DLSS and DLSS Frame Generation), removes them with the mod, and explains the feature in the mod's ⚙.
+- **Clearer anti-cheat warning at the bottom of the window.** It now covers every kind of mod, and tells you when the game you have open uses Valve Anti-Cheat (VAC), comes with Easy Anti-Cheat or BattlEye, or is on RHI's anti-cheat list. RHI.Cli and the MCP tools show it in a game's status.
+- **URTI for Unreal Engine games (Experimental).** URTI now comes in two versions, and RHI picks the right one: v109 for Unreal Engine games, with ambient occlusion and reflections that work with DLSS, and v108 for Red Dead Redemption 2 and other games. You can switch in its ⚙.
+- **MFG Unlock: Frame Warp.** A new switch in MFG Unlock's ⚙ turns on NVIDIA Reflex 2 Frame Warp for quicker-feeling aim, and adds the NVIDIA file it needs. For DirectX 12 games with DLSS on RTX cards. The mod's author calls it a work in progress. In RHI.Cli and the MCP tools, `component-config mfg-unlock` covers it and the mod's other settings.
+- **CRCGI 4 settings (Experimental).** CRCGI's ⚙ now matches version 4: Shadow Amount is now Occlusion Amount, and the defaults are the author's new ones. The pixel shader build also gets CRCGI's add-on for keeping the effect off the game's interface.
+- **RTX Encore: RR Performance.** Its ⚙ has a new switch for faster Ray Reconstruction on RTX 30 cards.
 
 ### Bug Fixes
 A full check of RHI turned up around 90 bugs, most of them small or rare. These are the fixes you may notice.
@@ -71,6 +76,10 @@ A full check of RHI turned up around 90 bugs, most of them small or rare. These 
 - **Nexus downloads failing quietly.** Mod Manager links for Luma mods now open the normal download page, and RHI tells you if it can't install a link or if ReShade is missing.
 
 #### DXVK and Extras
+- **CRCGI 4 not working with the pixel shader build.** RHI left out most of the effect's files, so ReShade couldn't load it. Games that have it are repaired at the next update check.
+- **CRCGI 4 in games with an older ReShade.** CRCGI 4 needs ReShade 6.9 and can crash the game without it. RHI now asks you to update ReShade first, and games with an older ReShade keep the CRCGI they have.
+- **URTI not installing.** Since its new version for Unreal Engine games came out, RHI couldn't find URTI's download any more.
+- **RTX Hair setting ignored by Universal MFG Unlocker 1.8.** The mod moved its settings into a folder of its own; RHI now reads and writes them there.
 - **Failed DXVK installs leaving a game half-changed.** If installing DXVK in a DirectX 10 or 11 game fails, RHI now puts the game's files and ReShade back as they were. Files backed up by an earlier failed install are restored on uninstall again.
 - **DXVK replacing an existing `dxvk.conf`.** RHI now backs up a `dxvk.conf` that was already in the game folder and restores it when you uninstall DXVK.
 - **Reinstalling DXVK always failing** in DirectX 8 and 9 games.

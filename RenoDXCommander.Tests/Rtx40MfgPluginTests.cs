@@ -29,7 +29,7 @@ public class Rtx40MfgPluginTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_staging, "xess"));
         Directory.CreateDirectory(Path.Combine(_game, "OptiScaler"));
         File.WriteAllBytes(Path.Combine(_staging, Rtx40MfgService.StagedDllName), ModBytes);
-        File.WriteAllText(Path.Combine(_staging, "staging_format.txt"), "2");
+        File.WriteAllText(Path.Combine(_staging, "staging_format.txt"), "3");
         File.WriteAllBytes(Path.Combine(_staging, "xess", "libxess_fg.dll"), new byte[] { 7 });
         File.WriteAllBytes(Path.Combine(_staging, "xess", "libxell.dll"), new byte[] { 8 });
         _svc = new Rtx40MfgService(new HttpClient(), new NullReporter(), RenoDXCommander.Tests.TestEnvironment.NewReleaseClient(), _staging);

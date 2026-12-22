@@ -294,6 +294,18 @@ public partial class MainViewModel
             }
         }
 
+        // MFG Unlock's Frame Warp file goes with it (its marker says it's RHI's; no other component is asked: they moved too)
+        try
+        {
+            MfgUnlockLatewarp.Remove(oldDir, _ => false);
+            if (MfgAdaAddonPresent(newDir) && MfgUnlockLatewarp.IsEnabled(newDir))
+                MfgUnlockLatewarp.Place(newDir, Reflex2WarpService.LatewarpStaged);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _crashReporter.Log($"[MainViewModel.AfterFolderMigration] '{gameName}' MFG Unlock Frame Warp file — {ex.Message}");
+        }
+
         ForgetGameApi(oldDir);
         ForgetGameApi(newDir);
         // New folder: scans of the old one mustn't keep it on the DLSS skip list.

@@ -331,6 +331,8 @@ public class ControlCommandsTests
 
         Assert.Equal("available", (string?)status["renodxMod"]);
         Assert.True((bool?)status["folderFound"]);
+        Assert.Empty(status["antiCheat"]!.AsArray());
+        Assert.Equal("BattlEye", (string?)ControlCommands.StatusResult(card, folderFound: true, Installed, antiCheat: ["BattlEye"])["antiCheat"]![0]);
         var components = status["components"]!.AsArray();
         Assert.Equal(ControlCommands.StatusComponents.Count(), components.Count);
         Assert.DoesNotContain(components, c => (string?)c!["id"] == "dxvk"); // reported under extras

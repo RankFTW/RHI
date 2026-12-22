@@ -76,6 +76,20 @@ public partial class HsfService
     }
 
     /// <summary>
+    /// A Latewarp RHI put in this NGX folder for MFG Unlock's Frame Warp becomes HSF's (it stays when MFG Unlock goes, and
+    /// goes with HSF). False when HSF isn't in the game.
+    /// </summary>
+    public bool TakeOverLatewarp(string installPath, string ngxFolder)
+    {
+        var home = Path.Combine(AddonDir(installPath), StreamlineFolder);
+        if (!Directory.Exists(home) || !File.Exists(Path.Combine(ngxFolder, LatewarpDll))) return false;
+        var list = ReadLatewarpList(installPath);
+        if (!list.Contains(ngxFolder, StringComparer.OrdinalIgnoreCase))
+            File.WriteAllLines(Path.Combine(home, LatewarpListName), list.Append(ngxFolder));
+        return true;
+    }
+
+    /// <summary>
     /// Removes a Latewarp an earlier RHI build put in HSF_streamline\ (RHI's build only: one the player put there
     /// stays). It doesn't belong there for an installer, and HSF would copy it on to wherever it finds DLSS.
     /// </summary>

@@ -447,6 +447,7 @@ public static class GameReportEncoder
             ["nativeHdr"] = card.IsNativeHdrGame,
             ["isREEngine"] = card.IsREEngineGame,
             ["isVacProtected"] = card.IsVacProtected,
+            ["antiCheatFiles"] = string.Join(", ", AntiCheatDetector.Find(card.InstallPath, vm.StoreFolderOf(card))),
             ["frameWarpInstalled"] = !string.IsNullOrEmpty(card.InstallPath) && FrameWarpService.IsInstalledIn(card.InstallPath),
             ["reflex2WarpInstalled"] = !string.IsNullOrEmpty(card.InstallPath) && Reflex2WarpService.IsInstalledIn(card.InstallPath),
             ["isBlacklisted"] = false,

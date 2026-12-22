@@ -235,7 +235,8 @@ add-ons). Several options in one command are all checked before any is applied.
   version; add `--reinstall` to put the new one in.
 - **Settings files**: `component-config` covers `relimiter`,
   `display-commander` (also `--dll-name`), `optiscaler`, `bfi-presenter`,
-  `hdr-bridge` (hdrbridge.cfg has no sections: use `cfg.Enabled=0`, `cfg.Preset=Vivid`), `unity-upscaler-bridge` (`Plugin.UnityUpscalerBridge.ForceTaa=true`), `20-30-fg-unlock`, `hsf` and `reflex2warp`. `--filter` narrows the list, and for `optiscaler`
+  `hdr-bridge` (hdrbridge.cfg has no sections: use `cfg.Enabled=0`, `cfg.Preset=Vivid`), `unity-upscaler-bridge` (`Plugin.UnityUpscalerBridge.ForceTaa=true`), `20-30-fg-unlock`, `mfg-unlock` (`FrameWarp.Enabled=1` also adds NVIDIA's
+  `nvngx_latewarp.dll`), `hsf` and `reflex2warp`. `--filter` narrows the list, and for `optiscaler`
   adds each setting's options, default and help: look a setting up there before
   changing it. A name the file doesn't have is `needs_confirmation`, usually a
   typo.
@@ -272,6 +273,9 @@ repeat with the option the `hint` names only after they agree.
 - `list`: `games[]` with `name`, `store`, `installPath`, `hidden` and
   `installed` (names of installed components and extras).
 - `status`: `folderFound`, `bitness`, `graphicsApi`, `engine`, `running`,
+  `antiCheat[]` (VAC, Easy Anti-Cheat, BattlEye found for the game) and
+  `antiCheatListed` (on RHI's anti-cheat list): warn the user before
+  installing mods when either says so,
   `renodxMod` (`available`; `external`, a manual download RHI can't install; or
   `none`), `components[]` with `id`, `installed`, `updateAvailable`, `version`
   and `file` (`changeable: false` on the ones RHI.Cli can only report), and

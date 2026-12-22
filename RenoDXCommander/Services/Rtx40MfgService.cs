@@ -31,7 +31,7 @@ public partial class Rtx40MfgService
     /// record a new version without extracting the DLL (MFGUnlocker.dll rename), so it is re-downloaded once.
     /// </summary>
     private const string StagingFormatFile = "staging_format.txt";
-    private const string StagingFormat     = "2";
+    private const string StagingFormat     = "3"; // 3: also has the RTXMFG-Streamline files (1.8.0)
 
     /// <summary>All valid proxy DLL names that RTXMFG.dll may be deployed as.</summary>
     public static readonly string[] KnownProxyNames =
@@ -79,12 +79,15 @@ public partial class Rtx40MfgService
         // One-time migration: older builds wrote version.txt even when the release zip had no
         // RTXMFG.dll (upstream renamed it to MFGUnlocker.dll), so the staged DLL can be older than
         // version.txt claims. Drop version.txt (keep the DLL so installs still work) to force one re-download.
-        if (File.Exists(_versionFile) && !File.Exists(Path.Combine(_stagingDir, StagingFormatFile)))
+        // Format 3 (Dec 2026): the zip's RTXMFG-Streamline folder is staged too.
+        if (File.Exists(_versionFile))
         {
             try
             {
+                var formatFile = Path.Combine(_stagingDir, StagingFormatFile);
+                if (File.Exists(formatFile) && File.ReadAllText(formatFile).Trim() == StagingFormat) return;
                 File.Delete(_versionFile);
-                _crashReporter.Log("[Rtx40MfgService] Staging predates format 2 — version cleared to force a fresh download");
+                _crashReporter.Log($"[Rtx40MfgService] Staging predates format {StagingFormat} — version cleared to force a fresh download");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -157,6 +160,7 @@ public partial class Rtx40MfgService
             if (File.Exists(src) && FilesEqual(src, dest)) File.Delete(src);
 
             RemoveXessFiles(installPath);
+            RemoveStreamlineFiles(installPath);
             _crashReporter.Log($"[Rtx40MfgService.MoveToOptiScalerPlugin] '{proxyName}' → '{PluginRelPath}' in '{installPath}'");
             return PluginRelPath;
         }
@@ -221,6 +225,9 @@ public partial class Rtx40MfgService
                     catch (Exception ex) { _crashReporter.Log($"[Rtx40MfgService.MoveOutOfOptiScalerPlugin] XeSS redeploy failed — {ex.Message}"); }
                 });
 
+            // The files for games without DLSS too (background: it may search the game folder)
+            ReconcileStreamlineFiles(new[] { (installPath, name) });
+
             _crashReporter.Log($"[Rtx40MfgService.MoveOutOfOptiScalerPlugin] '{PluginRelPath}' → '{name}' in '{installPath}'");
             return name;
         }
@@ -259,7 +266,7 @@ public partial class Rtx40MfgService
     private static bool FilesEqual(string a, string b) => FileHelper.FilesAreEqual(a, b);
 
     // ── Intel XeSS frame generation runtime (for the mod's standalone XeMFG) ──
-    // The mod's zip has only MFGUnlocker.dll. Standalone XeMFG also needs Intel's libxess_fg.dll and
+    // The mod's zip has no Intel files. Standalone XeMFG also needs Intel's libxess_fg.dll and
     // libxell.dll in a folder named RTXMFG-XeSS beside the mod's DLL. Intel publishes them in its XeSS
     // repo; the mod's author tested SDK 3.0.2, so the download is pinned to that tag.
 
@@ -617,6 +624,7 @@ public partial class Rtx40MfgService
             using (var dst = File.Create(temp))
                 await src.CopyToAsync(dst).ConfigureAwait(false);
             File.Move(temp, dest, overwrite: true);
+            await StageStreamlineFilesAsync(zip).ConfigureAwait(false);
 
             var previousVersion = StagedVersion;
             File.WriteAllText(_versionFile, version);
@@ -771,6 +779,8 @@ public partial class Rtx40MfgService
 
         // RTX Hair files (dxcompiler.dll / dxil.dll): existing installs get them, games that no longer qualify lose RHI's copies
         ReconcileDxcFiles(list);
+        // RTXMFG-Streamline: only games without DLSS Frame Generation, on RTX cards
+        ReconcileStreamlineFiles(list);
         return updated;
     }
 
@@ -808,6 +818,8 @@ public partial class Rtx40MfgService
             else _crashReporter.Log("[Rtx40MfgService.Install] XeSS runtime not staged — RTXMFG-XeSS skipped");
             // RTX Hair files beside the exe (DirectX 12 games on RTX 30 / 40), for plugin installs too
             DeployDxcAfterInstall(installPath, dllName, recreateRemoved: explicitInstall);
+            // Games without DLSS (RTX cards). Automatic updates leave it to ReconcileStreamlineFiles.
+            if (explicitInstall && WantsStreamlineFiles(installPath, dllName)) DeployStreamlineFiles(installPath, recreateRemoved: true);
             return true;
         }
         catch (Exception ex)
@@ -838,6 +850,7 @@ public partial class Rtx40MfgService
             {
                 RestoreProxySlot(Path.Combine(installPath, installedAs), installedAs);
                 RemoveXessFiles(installPath);
+                RemoveStreamlineFiles(installPath);
                 // HSF's helper copy never got them; anything else (proxy or plugin) did
                 if (!IsHsfModsInstall(installedAs)) RemoveDxcFiles(installPath);
                 if (IsPluginInstall(installedAs))

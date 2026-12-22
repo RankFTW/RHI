@@ -146,6 +146,7 @@ public sealed partial class MainWindow
     {
         BackupComponents.ReLimiter, BackupComponents.DisplayCommander, BackupComponents.OptiScaler,
         TuneExtraIds.BfiPresenter, TuneExtraIds.HdrBridge, TuneExtraIds.UnityBridge, TuneExtraIds.Dlssg2030, TuneExtraIds.Hsf, ControlTargets.Reflex2WarpId,
+        TuneExtraIds.MfgUnlock,
     };
 
     private string? ControlConfigPath(GameCardViewModel card, string id)
@@ -158,6 +159,7 @@ public sealed partial class MainWindow
         if (id == TuneExtraIds.HdrBridge) return HdrBridgeService.CfgPathOf(dir, ViewModel.GetHdrBridgeInstalledAs(card.GameName, card.Source ?? ""));
         if (id == TuneExtraIds.UnityBridge) return UnityBridgeService.IniPathOf(dir);
         if (id == TuneExtraIds.Dlssg2030) return Path.Combine(dir, Dlssg20_30Service.IniFileName);
+        if (id == TuneExtraIds.MfgUnlock) return Path.Combine(dir, MfgUnlockLatewarp.IniName);
         if (id == ControlTargets.Reflex2WarpId) return Reflex2WarpService.IniPath(dir);
         return HsfService.IniPath(dir);
     }
@@ -229,6 +231,7 @@ public sealed partial class MainWindow
         }
         if (ControlGameBusy(card) is { } busy) return busy;
 
+        string? frameWarpNote = null;
         return await RunGatedControlChangeAsync($"component-config {component.Name} {card.GameName}", async () =>
         {
             if (dcName != null)
@@ -244,14 +247,32 @@ public sealed partial class MainWindow
                 var writeError = await Task.Run(() => WriteControlConfig(card.InstallPath!, id, path!, values));
                 if (writeError != null) return ControlErrors.Failed($"The settings file couldn't be written: {writeError}");
                 if (id == BackupComponents.OptiScaler) KeepOptiScalerEdits(card, values);
+                if (id == TuneExtraIds.MfgUnlock && values.Any(v => v.Section.Equals(MfgUnlockLatewarp.IniSection, StringComparison.OrdinalIgnoreCase)
+                        && v.Key.Equals("Enabled", StringComparison.OrdinalIgnoreCase)))
+                    frameWarpNote = await SyncMfgFrameWarpForControlAsync(card);
                 _detailPanelBuilder.RequestExtrasRebuild(card);
             }
             path = ControlConfigPath(card, id);
             (entries, documented, _) = await ReadControlConfigAsync(card, id, path);
             var result = ConfigResult(card, id, installed, path, true, entries, documented, filter, values);
             if (card.IsRunning && values.Count > 0) result["note"] = "The game is running: it may need a restart, and it may overwrite the file when it closes.";
+            if (frameWarpNote != null) result["note"] = frameWarpNote;
             return ControlReply.Success(result);
         });
+    }
+
+    /// <summary>After FrameWarp.Enabled was written: nvngx_latewarp.dll comes or goes with it, as in the ⚙. Returns a note, or null.</summary>
+    private async Task<string?> SyncMfgFrameWarpForControlAsync(GameCardViewModel card)
+    {
+        if (!await Task.Run(() => MfgUnlockLatewarp.IsEnabled(card.InstallPath!)))
+        {
+            if (!card.IsRunning) await Task.Run(() => ViewModel.RemoveMfgLatewarp(card));
+            return null;
+        }
+        if (ViewModel.MfgFrameWarpBlock(card) is { } block) return $"Frame Warp won't run here: {block}";
+        if (card.IsRunning) return "The game is running: RHI adds nvngx_latewarp.dll at its next check after the game is closed.";
+        return await Task.Run(() => ViewModel.ReconcileMfgLatewarpAsync(card)) is { } error
+            ? $"nvngx_latewarp.dll couldn't be added, so Frame Warp can't run yet: {error}" : null;
     }
 
     /// <summary>The file's settings (null = no file yet), and for OptiScaler the documented ones with their help.</summary>

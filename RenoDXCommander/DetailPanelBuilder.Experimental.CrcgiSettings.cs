@@ -21,29 +21,29 @@ public partial class DetailPanelBuilder
     private static readonly string[] CrcgiOffOn = { N("Off"), N("On") }; // English; translated where shown (Cell)
     private static readonly string[] CrcgiZeroOne = { "0", "1" };
 
-    /// <summary>Defaults and ranges from CRCGI_v3.fx (README: every setting at 1 or half its range). Labels, help and
+    /// <summary>Defaults and ranges from CRCGI_v4_0.fx (Rev 3; the same in both builds). Labels, help and
     /// displays are English (N()), translated where shown (Cell).</summary>
     private static readonly CrcgiSetting[] CrcgiSettings =
     {
-        new(N("GI Intensity"), N("How strong the bounced light is. 1 is CRCGI's default; above 2 is very strong."),
-            "Intensity", false, new[] { "0.5", "0.75", N("1 (default)"), "1.25", "1.5", "2", "3" },
-            new[] { F(0.5), F(0.75), F(1), F(1.25), F(1.5), F(2), F(3) }, F(1)),
-        new(N("Shadow Amount"), N("Soft contact shadows in crevices and corners. Below 0 lights them instead of darkening them."),
-            "ShadowAmount", false, new[] { N("-0.5 (lighter)"), N("0 (off)"), "0.5", N("1 (default)") },
-            new[] { F(-0.5), F(0), F(0.5), F(1) }, F(1)),
+        new(N("GI Intensity"), N("How strong the bounced light is. 1.2 is CRCGI's default; above 2 is very strong."),
+            "Intensity", false, new[] { "0.5", "0.75", "1", N("1.2 (default)"), "1.5", "2", "3" },
+            new[] { F(0.5), F(0.75), F(1), F(1.2), F(1.5), F(2), F(3) }, F(1.2)),
+        new(N("Occlusion Amount"), N("Soft contact shadows in crevices, corners and under overhangs. Above 1 is darker still; below 0 lights them instead of darkening them."),
+            "OcclusionAmount", false, new[] { N("-0.5 (lighter)"), N("0 (off)"), "0.5", N("1 (default)"), "1.5", "2" },
+            new[] { F(-0.5), F(0), F(0.5), F(1), F(1.5), F(2) }, F(1)),
         new(N("Multibounce"), N("Light keeps bouncing from surface to surface over a few frames, filling rooms more evenly."),
             "Multibounce", false, CrcgiOffOn, CrcgiZeroOne, "1"),
         new(N("Multibounce strength"), N("How much light each extra bounce passes on."),
             "MultibounceAmount", false, new[] { "0.5", N("1 (default)"), "1.5", "2" },
             new[] { F(0.5), F(1), F(1.5), F(2) }, F(1)),
         new(N("Sky Light"), N("Adds ambient light from the sky to open areas (its strength and colour are in the Sky settings in the overlay)."),
-            "ProcessSkyColor", false, CrcgiOffOn, CrcgiZeroOne, "0"),
+            "ProcessSkyColor", false, CrcgiOffOn, CrcgiZeroOne, "1"),
         new(N("Dark Area Boost"), N("Lifts the bounced light in dark scenes."),
             "DarkAreaBoost", false, new[] { N("0 (default)"), "0.5", "1", "2" },
             new[] { F(0), F(0.5), F(1), F(2) }, F(0)),
         new(N("Frames Accumulated"), N("How many frames the light is averaged over: more is smoother and less noisy, fewer reacts faster with less trailing."),
-            "TemporalFrames", false, new[] { "8", N("16 (default)"), "32", "64" },
-            new[] { F(8), F(16), F(32), F(64) }, F(16)),
+            "TemporalFrames", false, new[] { "8", N("12 (default)"), "16", "32", "64" },
+            new[] { F(8), F(12), F(16), F(32), F(64) }, F(12)),
         new(N("Effect resolution"), N("The resolution the light is worked out at (the biggest performance lever). Higher costs much more GPU time."),
             "CRCGI_RESOLUTION_DIVISOR", true, new[] { N("Full"), N("Half"), N("Quarter (default)") },
             new[] { "1", "2", "4" }, "4"),
@@ -95,7 +95,7 @@ public partial class DetailPanelBuilder
                 + "RHI turned the effect on in the game's ReShade preset and turned on ReShade's Generic Depth add-on, which it reads depth through.",
                   CrcgiService.InstalledVersion(installPath) ?? "?", section ?? "", card.Is32Bit ? "32" : "64")
             : build == CrcgiService.BuildPixel
-              ? L("Installed: v{0}, pixel shader build ({1}, no add-on). "
+              ? L("Installed: v{0}, pixel shader build ({1}). "
                 + "RHI turned the effect on in the game's ReShade preset and turned on ReShade's Generic Depth add-on, which it reads depth through.",
                   CrcgiService.InstalledVersion(installPath) ?? "?", section ?? "")
             : L("Installed: v{0}, an older CRCGI. RHI updates it to the latest release at the next check.", CrcgiService.InstalledVersion(installPath) ?? "?"));
@@ -109,9 +109,9 @@ public partial class DetailPanelBuilder
             var autoName = vm.ResolveCrcgiBuild(card, CrcgiService.ChoiceAuto).Build == CrcgiService.BuildCompute ? L("Compute") : L("Pixel shader");
             cog.AddSection(L("Build"));
             cog.AddCompactGrid(cog.CompactCombo(L("Build"),
-                L("Compute: CRCGI's Compute Offload add-on runs the effect as compute shaders (faster; DirectX 11, 12 and Vulkan, 64-bit). "
-                + "Pixel shader: one plain ReShade effect with no add-on (works everywhere, slower). "
-                + "Auto picks compute for 64-bit DirectX 11, 12, Vulkan and DXVK games."),
+                L("Compute: CRCGI's Compute Offload add-on runs the effect as compute shaders (faster; DirectX 11, 12, Vulkan and OpenGL 4.3 or newer). "
+                + "Pixel shader: a plain ReShade effect that works everywhere but is slower. With add-on support it also gets CRCGI's small add-on for keeping the effect off the game's interface. "
+                + "Auto picks compute for DirectX 11, 12, Vulkan and DXVK games."),
                 new[] { L("Auto ({0})", autoName), L("Compute"), L("Pixel shader") }, Math.Max(0, Array.IndexOf(choices, choice)), i =>
                 {
                     if (card.IsRunning) { cog.SetError(L("Close the game first: its files are in use.")); return false; }
@@ -180,7 +180,7 @@ public partial class DetailPanelBuilder
         // ── Files / reset ─────────────────────────────────────────────────────
         cog.AddSection(L("More"));
         cog.AddNote(L("The other settings are in ReShade's overlay under CRCGI (set CRCGI_ADVANCED_SETTINGS=1 or CRCGI_EXPERT_MODE=1 in ReShade's preprocessor definitions to see them all); "
-            + "the compute add-on's own options are under ReShade › Add-ons. "
+            + "CRCGI's add-on has its own options under ReShade › Add-ons, such as quality presets and keeping the effect off the game's interface. "
             + "Reset puts every value RHI can change back to CRCGI's defaults; values you set in the overlay that RHI doesn't show are kept."));
         var resetBtn = cog.MakeButton(L("Reset to CRCGI's defaults"), CogButtonKind.Secondary, () =>
         {

@@ -470,6 +470,7 @@ public partial class MainViewModel
                     {
                         _rtx40MfgService.UpdateInstalledGames(GetRtx40MfgInstalls());
                         ReconcileMfgAdaXessFiles();
+                        await ReconcileMfgLatewarpForAllGamesAsync();
                         ReconcileRtxEncoreFiles();
                     }
                 }

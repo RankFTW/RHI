@@ -50,7 +50,7 @@ public partial class DetailPanelBuilder
             + "as a ReShade effect, built on radiance cascades. Two builds: compute (faster, through its Compute Offload add-on) "
             + "and pixel shader (a plain effect that works everywhere). RHI picks one per game; change it in the ⚙.") + "\n"
             + L("Game") + ": " + L("single player only; never use it online.") + "\n"
-            + L("API") + ": " + L("compute build: DirectX 11, 12 or Vulkan, 64-bit (older DirectX through DXVK). Pixel shader build: DirectX 10 or newer, Vulkan or OpenGL, 32 or 64-bit.");
+            + L("API") + ": " + L("compute build: DirectX 11, 12 or Vulkan (older DirectX through DXVK). Pixel shader build: DirectX 10 or newer, Vulkan or OpenGL. ReShade 6.9 or newer.");
         if (isInstalled && !isOurs) tip += "\n\n" + L("A CRCGI add-on is in this game's add-on folder, but RHI didn't install it. Install replaces it with the latest release (the file there is kept as a backup).");
         ToolTipService.SetToolTip(label, tip);
         Grid.SetColumn(label, 0);
@@ -107,7 +107,7 @@ public partial class DetailPanelBuilder
             ToolTipService.SetToolTip(label, $"{tip}\n\n{block.Value.Item2}");
         }
         else
-            ToolTipService.SetToolTip(installBtn, L("Install CRCGI in this game: the effect in reshade-shaders (with the compute build, also its Compute Offload add-on next to ReShade), "
+            ToolTipService.SetToolTip(installBtn, L("Install CRCGI in this game: the effect in reshade-shaders (and CRCGI's add-on next to ReShade, if the game's ReShade supports add-ons), "
                 + "ReShade's Generic Depth add-on on, and the effect turned on in the game's ReShade preset."));
 
         installBtn.Click += (_, _) => UIFactory.Safe(async () => {

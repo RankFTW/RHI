@@ -212,8 +212,11 @@ public static partial class ControlCommands
 
     public static JsonObject StatusResult(GameCardViewModel card, bool folderFound, Func<GameCardViewModel, string, bool> isInstalled,
                                           IReadOnlyList<ExtraState>? extras = null, NrState? neuralRendering = null,
-                                          IReadOnlyList<ExtraState>? experimental = null)
+                                          IReadOnlyList<ExtraState>? experimental = null, IReadOnlyList<string>? antiCheat = null)
     {
+        var antiCheats = new List<string>();
+        if (card.IsVacProtected) antiCheats.Add("Valve Anti-Cheat (VAC)");
+        antiCheats.AddRange(antiCheat ?? []);
         var components = StatusComponents.Select(id => (JsonNode)ComponentResult(card, id, isInstalled));
         var extraNodes = (extras ?? Array.Empty<ExtraState>()).Select(x => (JsonNode)ExtraResult(x));
         return new JsonObject
@@ -226,6 +229,8 @@ public static partial class ControlCommands
             ["graphicsApi"] = card.GraphicsApi.ToString(),
             ["engine"] = NullIfBlank(card.EngineHint),
             ["running"] = card.IsRunning,
+            ["antiCheat"] = new JsonArray(antiCheats.Select(a => (JsonNode)a).ToArray()),
+            ["antiCheatListed"] = card.IsDxvkBlacklisted,
             ["safeMode"] = SafeModeService.Default.IsActive(card.InstallPath),
             ["hidden"] = card.IsHidden,
             ["renodxMod"] = RenoDxModState(card),

@@ -19,10 +19,44 @@ public partial class MainViewModel
         OptiScalerService.V10InstallFailedHook              = card => MoveMfgOutOfOptiScaler(card);
         OptiScalerService.BeforeOptiScalerFolderRemovedHook = card => MoveMfgOutOfOptiScaler(card);
         // RTX Hair files (dxcompiler.dll / dxil.dll) are only for DirectX 12 games
-        _rtx40MfgService.RunsDx12Provider = installPath =>
-            _allCards.ToList().Any(c => !string.IsNullOrEmpty(c.InstallPath)
-                && string.Equals(c.InstallPath.Replace('/', '\\').TrimEnd('\\'), installPath.Replace('/', '\\').TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
-                && UmfgRunsDx12(c));
+        _rtx40MfgService.RunsDx12Provider = installPath => CardsIn(installPath).Any(UmfgRunsDx12);
+        // RTXMFG-Streamline is only for games without DLSS Frame Generation
+        _rtx40MfgService.FitsGamesWithoutDlssProvider = installPath => CardsIn(installPath).Any(UmfgFitsWithoutDlss);
+        // ... and gets RHI's newest DLSS and DLSS Frame Generation files
+        _rtx40MfgService.DlssFilesProvider = async () =>
+        {
+            if (_dlssStreamlineService.DlssVersions.Count == 0) await _dlssStreamlineService.FetchManifestAsync().ConfigureAwait(false);
+            var files = await Task.WhenAll(_dlssStreamlineService.EnsureNewestDlssCachedAsync(),
+                _dlssStreamlineService.EnsureNewestDlssgCachedAsync()).ConfigureAwait(false);
+            return files.OfType<string>().ToList();
+        };
+
+        IEnumerable<GameCardViewModel> CardsIn(string installPath) => _allCards.ToList().Where(c => !string.IsNullOrEmpty(c.InstallPath)
+            && string.Equals(c.InstallPath.Replace('/', '\\').TrimEnd('\\'), installPath.Replace('/', '\\').TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Universal MFG Unlocker (1.8.0+) adds DLSS and frame generation itself in this game: 64-bit, DirectX 11 or 12, and
+    /// no DLSS Frame Generation of its own. A game with no DLSS result on its card (nothing found, or not scanned yet)
+    /// is searched here, so don't call it on the UI thread.
+    /// </summary>
+    public bool UmfgFitsWithoutDlss(GameCardViewModel card)
+    {
+        if (string.IsNullOrEmpty(card.InstallPath) || card.HasDlssg) return false;
+        if (!UmfgSceneFeedApi(card.Is32Bit, card.RequiresVulkanInstall,
+                GetApiOverride(card.GameName, card.Source ?? ""), card.GraphicsApi, card.DetectedApis)) return false;
+        return card.DlssDetection != null || _dlssStreamlineService.Detect(card.InstallPath).DlssgPath == null;
+    }
+
+    /// <summary>64-bit DirectX 11 / 12, by the user's Rendering API override when set, else the detected APIs. Not Vulkan.</summary>
+    internal static bool UmfgSceneFeedApi(bool is32Bit, bool vulkan, IReadOnlyCollection<string>? apiOverride,
+        Models.GraphicsApiType api, IEnumerable<Models.GraphicsApiType> detected)
+    {
+        if (is32Bit || vulkan) return false;
+        if (apiOverride is { Count: > 0 })
+            return apiOverride.Contains(nameof(Models.GraphicsApiType.DirectX11), StringComparer.OrdinalIgnoreCase)
+                || apiOverride.Contains(nameof(Models.GraphicsApiType.DirectX12), StringComparer.OrdinalIgnoreCase);
+        return detected.Append(api).Any(a => a is Models.GraphicsApiType.DirectX11 or Models.GraphicsApiType.DirectX12);
     }
 
     /// <summary>
@@ -113,6 +147,7 @@ public partial class MainViewModel
                 if (!asPlugin)
                     await _rtx40MfgService.EnsureXessStagingAsync().ConfigureAwait(false);
                 await _rtx40MfgService.PrepareRtxHairStagingAsync(installPath, target).ConfigureAwait(false);
+                await _rtx40MfgService.PrepareStreamlineFilesAsync(installPath, target).ConfigureAwait(false);
                 return _rtx40MfgService.Install(installPath, target);
             });
             if (!ok) return L("Couldn't download Universal MFG Unlocker. Try again, or install it from Extras.");

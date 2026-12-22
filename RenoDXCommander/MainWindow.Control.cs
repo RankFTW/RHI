@@ -97,7 +97,8 @@ public sealed partial class MainWindow
         bool folderFound = await Task.Run(() => ControlCommands.FolderExists(path)); // a sleeping drive must not freeze the window
         if (command == "status")
             return ControlReply.Success(ControlCommands.StatusResult(card, folderFound, IsComponentInstalled, await ExtraStatesAsync(card),
-                                                                     await NrStateAsync(card), new[] { await Reflex2WarpStateAsync(card) }));
+                                                                     await NrStateAsync(card), new[] { await Reflex2WarpStateAsync(card) },
+                                                                     await FindAntiCheatFilesAsync(card)));
 
         if (ControlTargets.Find(request.Component) is not { } target)
             return ControlErrors.BadComponent(command, request.Component);

@@ -11,6 +11,11 @@
 //                                                              manifests in ReShade's effect search paths)
 //   Pixel Shaders (Use one at a time)/CRCGI_v3_PixelShader.fx → reshade-shaders\Shaders\CRCGI_v3.fx (the README's name)
 //   (CTAO.fx / CRCGI_Tonemapper.fx are parts of CRCGI on their own: not installed.)
+// v4 (Dec 2026, needs ReShade 6.9) splits the pixel build into a small CRCGI_v4_0_PixelShader.fx that includes six
+// CRCGI_v4_0_0N_*.fxh modules (all must sit beside it), and adds an optional add-on for it (Pixel Shaders/Optional
+// Add-on/CRCGI_v4_0_Pixel.addon64/32: UI exclusion). That add-on finds the effect by its own file name, so from v4 the
+// pixel effect keeps it (v3's is still renamed) and each build has its own preset section. The compute add-on has a
+// 32-bit build too.
 // Shader files go in through the shader sync hook (ShaderFilesFor); they include ReShade.fxh, which the sync adds when no
 // pack gives the game one. The effect reads depth through ReShade's Generic Depth add-on (RHI's reshade.ini turns it off
 // by default), and the technique is ticked in the game's preset at install, as for URTI.
@@ -76,7 +81,7 @@ public partial class CrcgiService
 
     private static string VersionFile => Path.Combine(StagingDir, "version.txt");
 
-    /// <summary>The staged effect's file name ("CRCGI_v3.fx", the same for both builds), or null when nothing usable is staged.</summary>
+    /// <summary>The staged pixel effect's file name ("CRCGI_v4_0_PixelShader.fx"), or null when nothing usable is staged.</summary>
     public static string? StagedEffect
     {
         get
@@ -85,37 +90,70 @@ public partial class CrcgiService
             {
                 var list = Path.Combine(StagingDir, EffectListName);
                 var name = File.Exists(list) ? File.ReadAllText(list).Trim() : null;
-                return !string.IsNullOrEmpty(name) && File.Exists(Path.Combine(PixelDir, name)) ? name : null;
+                return !string.IsNullOrEmpty(name) && IsPixelBuildWhole(PixelDir, name) ? name : null;
             }
             catch (IOException) { return null; }
         }
+    }
+
+    /// <summary>
+    /// The pixel effect is in <paramref name="dir"/> with every CRCGI module it includes. RHI builds before 2.9.7.2 beta 3
+    /// staged v4's effect without its modules: not whole, so it's downloaded again.
+    /// </summary>
+    internal static bool IsPixelBuildWhole(string dir, string effect)
+    {
+        var fx = Path.Combine(dir, effect);
+        return File.Exists(fx) && IncludedModules(File.ReadAllText(fx)).All(m => File.Exists(Path.Combine(dir, m)));
+    }
+
+    /// <summary>CRCGI's own headers an effect includes ("CRCGI_v4_0_01_Setup.fxh"); ReShade.fxh comes from elsewhere. Pure.</summary>
+    internal static List<string> IncludedModules(string fxSource) =>
+        Regex.Matches(fxSource, @"^\s*#include\s+""(CRCGI[^""\\/:]*)""", RegexOptions.Multiline | RegexOptions.IgnoreCase)
+            .Select(m => m.Groups[1].Value).ToList();
+
+    /// <summary>The effect a build puts in the game: the compute build's own, or the pixel one. Null when not staged.</summary>
+    public static string? StagedEffectFor(string build)
+    {
+        if (build != BuildCompute) return StagedEffect;
+        try
+        {
+            return Directory.Exists(ComputeDir)
+                ? Directory.EnumerateFiles(ComputeDir, "*.fx").Select(f => Path.GetFileName(f)).FirstOrDefault(n => n!.EndsWith(".fx", StringComparison.OrdinalIgnoreCase))
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>The pixel build is staged (the compute build is optional: without it every game gets the pixel build).</summary>
     public static bool IsStagingReady => StagedEffect != null;
 
     /// <summary>The staged compute add-on for this bitness ("CRCGI_v3_Compute.addon64"), or null (not staged, or no build for it).</summary>
-    public static string? StagedComputeAddon(bool is32Bit)
+    public static string? StagedComputeAddon(bool is32Bit) =>
+        IsStagingReady && StagedEffectFor(BuildCompute) != null ? StagedAddonIn(ComputeDir, is32Bit) : null;
+
+    /// <summary>The staged pixel build's optional add-on for this bitness (UI exclusion, v4+), or null.</summary>
+    public static string? StagedPixelAddon(bool is32Bit) => IsStagingReady ? StagedAddonIn(PixelDir, is32Bit) : null;
+
+    private static string? StagedAddonIn(string dir, bool is32Bit)
     {
-        if (StagedEffect is not { } fx || !File.Exists(Path.Combine(ComputeDir, fx))) return null;
         try
         {
-            if (!Directory.Exists(ComputeDir)) return null;
+            if (!Directory.Exists(dir)) return null;
             var ext = is32Bit ? ".addon32" : ".addon64";
-            return Directory.EnumerateFiles(ComputeDir)
+            return Directory.EnumerateFiles(dir)
                 .Select(Path.GetFileName)
                 .FirstOrDefault(n => n != null && n.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    /// <summary>The compute build's files for reshade-shaders\Shaders (the effect, its .hlsl and .compute.ini).</summary>
-    private static List<string> StagedComputeShaderFiles()
+    /// <summary>A build's files for reshade-shaders\Shaders (compute: the effect, its .hlsl and .compute.ini; pixel: the effect and its modules).</summary>
+    private static List<string> StagedShaderFiles(string dir)
     {
         try
         {
-            return Directory.Exists(ComputeDir)
-                ? Directory.EnumerateFiles(ComputeDir).Select(f => Path.GetFileName(f)!).Where(n => !IsAddonFile(n)).ToList()
+            return Directory.Exists(dir)
+                ? Directory.EnumerateFiles(dir).Select(f => Path.GetFileName(f)!).Where(n => !IsAddonFile(n)).ToList()
                 : new List<string>();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return new List<string>(); }
@@ -131,16 +169,20 @@ public partial class CrcgiService
         }
     }
 
-    /// <summary>The staged effect's technique as a preset token ("CRCGI_v3@CRCGI_v3.fx"), or null.</summary>
-    public static string? StagedTechniqueToken
+    /// <summary>A staged build's technique as a preset token ("CRCGI_v4_0@CRCGI_v4_0_PixelShader.fx"), or null.</summary>
+    public static string? StagedTechniqueToken(string build)
     {
-        get
+        if (StagedEffectFor(build) is not { } fx) return null;
+        var dir = build == BuildCompute ? ComputeDir : PixelDir;
+        try
         {
-            var fx = StagedEffect;
-            if (fx == null) return null;
-            try { return TechniqueToken(File.ReadAllText(Path.Combine(PixelDir, fx)), fx); }
-            catch (IOException) { return null; }
+            // v4's pixel effect only includes its modules: the technique is in one of them
+            var source = File.ReadAllText(Path.Combine(dir, fx));
+            foreach (var module in IncludedModules(source))
+                if (File.Exists(Path.Combine(dir, module))) source += "\n" + File.ReadAllText(Path.Combine(dir, module));
+            return TechniqueToken(source, fx);
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>The first technique declared in an effect's source as "Name@file.fx" (falls back to the file name). Pure.</summary>
@@ -205,8 +247,10 @@ public partial class CrcgiService
         var name = parts[^1];
         if (!name.StartsWith("CRCGI", StringComparison.OrdinalIgnoreCase)) return null; // CTAO.fx and anything else
         if (top.StartsWith("Pixel", StringComparison.OrdinalIgnoreCase))
-            return name.EndsWith(".fx", StringComparison.OrdinalIgnoreCase)
-                && !name.Contains("Tonemapper", StringComparison.OrdinalIgnoreCase) ? (BuildPixel, name) : null;
+            return !name.Contains("Tonemapper", StringComparison.OrdinalIgnoreCase)
+                && (IsAddonFile(name)
+                    || name.EndsWith(".fx", StringComparison.OrdinalIgnoreCase)
+                    || name.EndsWith(".fxh", StringComparison.OrdinalIgnoreCase)) ? (BuildPixel, name) : null;
         if (top.StartsWith("Compute", StringComparison.OrdinalIgnoreCase))
             return IsAddonFile(name)
                 || name.EndsWith(".fx", StringComparison.OrdinalIgnoreCase)
@@ -215,7 +259,7 @@ public partial class CrcgiService
         return null;
     }
 
-    /// <summary>The name both builds share: the compute effect's ("CRCGI_v3.fx"), else the pixel file without "_PixelShader". Pure.</summary>
+    /// <summary>v3 only: the name both builds share: the compute effect's ("CRCGI_v3.fx"), else the pixel file without "_PixelShader". Pure.</summary>
     internal static string SharedEffectName(string pixelFx, string? computeFx) =>
         computeFx ?? Regex.Replace(pixelFx, @"_?PixelShaders?(?=\.fx$)", "", RegexOptions.IgnoreCase);
 
@@ -283,7 +327,15 @@ public partial class CrcgiService
                     if (!IsStagingReady) LastError = L("CRCGI's download is missing files. Try again later.");
                     return IsStagingReady;
                 }
-                var effect = SharedEffectName(pixelFx, computeFx);
+                // From v4 the pixel effect keeps its own name: its modules and add-on go by it
+                bool ownName = Directory.EnumerateFiles(newPixel).Any(f => IsAddonFile(f) || f.EndsWith(".fxh", StringComparison.OrdinalIgnoreCase));
+                if (!IsPixelBuildWhole(newPixel, pixelFx))
+                {
+                    _crashReporter.Log($"[CrcgiService.EnsureStaging] {version}: {pixelFx} includes modules the zip doesn't have — keeping the current copy");
+                    if (!IsStagingReady) LastError = L("CRCGI's download is missing files. Try again later.");
+                    return IsStagingReady;
+                }
+                var effect = ownName ? pixelFx : SharedEffectName(pixelFx, computeFx);
                 if (!pixelFx.Equals(effect, StringComparison.OrdinalIgnoreCase))
                     File.Move(Path.Combine(newPixel, pixelFx), Path.Combine(newPixel, effect));
                 // The compute build only when it's whole (add-on, effect, kernels, manifest); otherwise every game gets the pixel build
@@ -301,7 +353,7 @@ public partial class CrcgiService
                 File.WriteAllText(Path.Combine(newDir, "version.txt"), version);
                 if (Directory.Exists(StagingDir)) Directory.Delete(StagingDir, recursive: true);
                 Directory.Move(newDir, StagingDir);
-                _crashReporter.Log($"[CrcgiService.EnsureStaging] Staged {version} ({effect}; compute: {(computeWhole ? string.Join(", ", computeFiles) : "none")}) (was {previous ?? "none"})");
+                _crashReporter.Log($"[CrcgiService.EnsureStaging] Staged {version} ({effect}, {Directory.GetFiles(PixelDir).Length} pixel files; compute: {(computeWhole ? string.Join(", ", computeFiles) : "none")}) (was {previous ?? "none"})");
                 UpdateHistory.Record("Experimental", "CRCGI", previous, version); // Component Updates window (skipped on first download)
                 return true;
             }
@@ -375,20 +427,21 @@ public partial class CrcgiService
 
     private static void WriteMarker(string installPath, string build, string choice) =>
         File.WriteAllText(MarkerPath(installPath),
-            $"version={StagedVersion}\r\neffect={StagedEffect}\r\ntechnique={StagedTechniqueToken}\r\nbuild={build}\r\nchoice={choice}\r\n");
+            $"version={StagedVersion}\r\neffect={StagedEffectFor(build)}\r\ntechnique={StagedTechniqueToken(build)}\r\nbuild={build}\r\nchoice={choice}\r\n");
 
     /// <summary>
     /// Puts the staged release's <paramref name="build"/> into the game: for Compute the add-on of the game's bitness
-    /// (backing up a file of that name RHI didn't put there), for Pixel no add-on. Add-ons RHI placed earlier that the
+    /// (backing up a file of that name RHI didn't put there), for Pixel its optional add-on when the release has one and
+    /// <paramref name="addonSupport"/> says the game's ReShade loads add-ons. Add-ons RHI placed earlier that the
     /// build doesn't use (the other build's, or v2's CRCGI Injector) are removed, restoring what they replaced. The
     /// shader files go in through the shader sync (the caller runs DeployShadersForCardAsync). True when a file changed.
     /// </summary>
-    public bool Apply(string installPath, bool is32Bit, string build, string choice)
+    public bool Apply(string installPath, bool is32Bit, string build, string choice, bool addonSupport)
     {
         if (!IsStagingReady) throw new InvalidOperationException("CRCGI isn't downloaded");
         var addonDir = AddonDir(installPath);
         Directory.CreateDirectory(addonDir);
-        string? addon = build == BuildCompute ? StagedComputeAddon(is32Bit) : null;
+        string? addon = build == BuildCompute ? StagedComputeAddon(is32Bit) : addonSupport ? StagedPixelAddon(is32Bit) : null;
         if (build == BuildCompute && addon == null)
             throw new InvalidOperationException($"CRCGI's compute build has no {(is32Bit ? 32 : 64)}-bit add-on");
         var recorded = RhiInstallManifest.GetComponentFiles(installPath, Component);
@@ -406,7 +459,7 @@ public partial class CrcgiService
         if (addon != null)
         {
             var dest = Path.Combine(addonDir, addon);
-            var src  = Path.Combine(ComputeDir, addon);
+            var src  = Path.Combine(build == BuildCompute ? ComputeDir : PixelDir, addon);
             bool ours = recorded.Contains(addon, StringComparer.OrdinalIgnoreCase);
             if (!ours) AuxInstallService.SentinelBackupReplacingOwn(dest, existingIsRhiCopy: false);
             if (!ours || !File.Exists(dest) || !VulkanLayerService.FilesIdentical(src, dest))
@@ -418,12 +471,13 @@ public partial class CrcgiService
 
         if (!string.Equals(InstalledVersion(installPath), StagedVersion, StringComparison.OrdinalIgnoreCase)
             || InstalledBuild(installPath) != build || InstalledChoice(installPath) != choice
-            || MarkerValue(installPath, "technique") != StagedTechniqueToken)
+            || MarkerValue(installPath, "effect") != StagedEffectFor(build)
+            || MarkerValue(installPath, "technique") != StagedTechniqueToken(build))
             WriteMarker(installPath, build, choice);
         var files = addon != null ? new[] { addon, MarkerName } : new[] { MarkerName };
         if (!files.SequenceEqual(recorded, StringComparer.OrdinalIgnoreCase))
             RhiInstallManifest.SetComponent(installPath, Component, files);
-        _crashReporter.Log($"[CrcgiService.Apply] {StagedVersion} {build} (choice {choice}{(addon != null ? ", " + addon : "")}, {StagedEffect}) → '{addonDir}'{(changed ? "" : " (no file changes)")}");
+        _crashReporter.Log($"[CrcgiService.Apply] {StagedVersion} {build} (choice {choice}{(addon != null ? ", " + addon : "")}, {StagedEffectFor(build)}) → '{addonDir}'{(changed ? "" : " (no file changes)")}");
         return changed;
     }
 
@@ -453,20 +507,40 @@ public partial class CrcgiService
 
     /// <summary>
     /// The files the game's reshade-shaders folder keeps while RHI's CRCGI is installed there: the installed build's
-    /// staged files. An install from before v3, or one whose build isn't staged, keeps the effect the marker names (a
-    /// missing source makes the sync keep the game's own copy instead of deleting it) until it's updated.
+    /// staged files. An install of another version than the staged one (not updated yet: automatic updates off, the game
+    /// running, or its ReShade too old for the new one), or whose build isn't staged, keeps the files it has: a missing
+    /// source makes the sync keep the game's own copy instead of deleting it. Mixing versions would break it.
     /// </summary>
     public static IReadOnlyList<(string Rel, string Source)> ShaderFilesFor(string gameDir)
     {
         if (!IsRhiInstalled(gameDir)) return Array.Empty<(string, string)>();
         var build = InstalledBuild(gameDir);
-        if (build == BuildPixel && StagedEffect is { } fx)
-            return new[] { (Path.Combine("Shaders", fx), Path.Combine(PixelDir, fx)) };
-        if (build == BuildCompute && StagedComputeShaderFiles() is { Count: > 0 } files)
-            return files.Select(f => (Path.Combine("Shaders", f), Path.Combine(ComputeDir, f))).ToList();
         var marked = MarkerValue(gameDir, "effect");
+        if (build != null && StagedEffectFor(build) is { } fx && (marked == null || marked.Equals(fx, StringComparison.OrdinalIgnoreCase)))
+        {
+            var dir = build == BuildCompute ? ComputeDir : PixelDir;
+            return StagedShaderFiles(dir).Select(f => (Path.Combine("Shaders", f), Path.Combine(dir, f))).ToList();
+        }
         return string.IsNullOrEmpty(marked)
             ? Array.Empty<(string, string)>()
-            : new[] { (Path.Combine("Shaders", marked), Path.Combine(StagingDir, "kept", marked)) };
+            : KeptShaderFiles(gameDir, marked).Select(f => (Path.Combine("Shaders", f), Path.Combine(StagingDir, "kept", f))).ToList();
+    }
+
+    /// <summary>The marked effect and the files that go with it (.hlsl, .compute.ini, modules) in the game's Shaders folder.</summary>
+    private static List<string> KeptShaderFiles(string gameDir, string effect)
+    {
+        var files = new List<string> { effect };
+        var stem = SharedEffectName(effect, null);
+        stem = stem[..^Path.GetExtension(stem).Length];
+        try
+        {
+            var shaders = Path.Combine(gameDir, "reshade-shaders", "Shaders");
+            if (Directory.Exists(shaders))
+                files.AddRange(Directory.EnumerateFiles(shaders, stem + "*").Select(f => Path.GetFileName(f))
+                    .Where(n => !n.Equals(effect, StringComparison.OrdinalIgnoreCase)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { CrashReporter.Log($"[CrcgiService.KeptShaderFiles] '{gameDir}' — {ex.Message}"); }
+        return files;
     }
 }

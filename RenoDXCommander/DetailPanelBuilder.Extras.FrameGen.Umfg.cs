@@ -15,6 +15,42 @@ namespace RenoDXCommander;
 
 public partial class DetailPanelBuilder
 {
+    /// <summary>Shown in the ⚙ and on the Remove button: the mod can leave a game at the lower resolution it set.</summary>
+    private static string UmfgDlaaFirstText => L("Before you remove the mod, pick DLAA in its menu. Some games otherwise stay at the lower resolution it set.");
+
+    /// <summary>Games without DLSS (the mod's "scene feed", 1.8.0+): what it does here and whether NVIDIA's file is there.</summary>
+    private static void AddUmfgNoDlssSection(CogDialog cog, bool isInstalled, bool isPlugin, bool hsf,
+        string installPath, bool fits)
+    {
+        cog.AddSection(L("Games without DLSS"));
+        if (!fits)
+        {
+            cog.AddIntro(L("The mod can also add DLSS and frame generation to 64-bit DirectX 11 and 12 games without DLSS Frame Generation. This isn't one of them."));
+            return;
+        }
+        if (hsf)
+        {
+            cog.AddIntro(L("Not used here: HSF adds the frame generation in this game."));
+            return;
+        }
+        cog.AddIntro(L("This game has no DLSS Frame Generation, so the mod adds DLSS upscaling, DLAA and frame generation itself (RTX cards; other cards get XeMFG). "
+            + "Press Backspace in the game, then pick an MFG mode and a DLSS quality. If the menu doesn't open, try winmm.dll or dinput8.dll as the DLL name."));
+        if (isPlugin)
+        {
+            cog.AddNote(L("Through OptiScaler this needs the mod author's own OptiScaler build, with FGInput set to Plugin. "
+                + "On an RTX card, also set Streamline/DLSS Enabler to Yes in OptiScaler's ⚙."));
+        }
+        else if (isInstalled && Rtx40MfgService.HasRtxCard)
+        {
+            var missing = Rtx40MfgService.MissingStreamlineFiles(installPath);
+            if (missing.Count == 0)
+                cog.AddNote(L("NVIDIA's {0} (needed on RTX cards): installed.", string.Join(", ", Rtx40MfgService.StreamlineDlssFiles.Prepend(Rtx40MfgService.StreamlineInterposerName))));
+            else
+                cog.AddWarning(L("NVIDIA's {0} (needed on RTX cards): missing. Reinstall the mod to add it.", string.Join(", ", missing)));
+        }
+        cog.AddNote(UmfgDlaaFirstText);
+    }
+
     private void AddUmfgRtxHairSection(CogDialog cog, GameCardViewModel card, Rtx40MfgService mfgSvc, bool isInstalled, bool isHsfMods)
     {
         var installPath = card.InstallPath ?? "";
@@ -52,7 +88,7 @@ public partial class DetailPanelBuilder
 
         bool on = Rtx40MfgService.IsRtxHairOn(installPath);
         cog.AddCombo(L("RTX Hair"),
-            L("Off writes Universal=0 under [RtxHair] in {0} beside the game's exe. Restart the game after changing it.", Rtx40MfgService.RtxHairIniName),
+            L("Off writes Universal=0 under [RtxHair] in the mod's {0}. Restart the game after changing it.", Rtx40MfgService.RtxHairIniName),
             new[] { L("On"), L("Off") }, on ? 0 : 1,
             idx =>
             {

@@ -130,7 +130,7 @@ public partial class Rtx40MfgService
     /// <summary>Beside the game's exe: lists the DXC files RHI copied (name|sha256).</summary>
     public const string DxcMarkerFile = "RTXMFG.rhi-dxc.txt";
 
-    /// <summary>The mod's RTX Hair settings file beside the game's exe ([RtxHair] Universal=0 turns it off).</summary>
+    /// <summary>The mod's RTX Hair settings file, in MFG-Unlocker beside the game's exe (beside the exe before 1.8.0) ([RtxHair] Universal=0 turns it off).</summary>
     public const string RtxHairIniName = "RTXMFG.RtxHair.ini";
 
     /// <summary>%LocalAppData%\RHI\dxc (beside the mod's own rtx40mfg staging folder).</summary>
@@ -466,18 +466,28 @@ public partial class Rtx40MfgService
 
     // ── RTXMFG.RtxHair.ini ────────────────────────────────────────────────────
 
-    /// <summary>True unless RTXMFG.RtxHair.ini beside the exe has Universal=0 under [RtxHair].</summary>
+    // The mod's 1.8.0 keeps its settings in MFG-Unlocker\ beside the exe. At launch it writes every key of a file still
+    // beside the exe into the folder's copy and deletes the file, so a key beside the exe wins over the folder's.
+
+    /// <summary>The settings file beside the exe: what mods before 1.8.0 read, and what 1.8.0 takes over at its next launch.</summary>
+    private static string RtxHairIniBesideExe(string installPath) => Path.Combine(installPath, RtxHairIniName);
+
+    /// <summary>The settings file 1.8.0+ reads. Its folder is there once the game has run with that version.</summary>
+    private static string RtxHairIniInFolder(string installPath) => Path.Combine(installPath, SettingsFolderName, RtxHairIniName);
+
+    private static string? ReadRtxHairValue(string path) =>
+        File.Exists(path) ? GetIniValue(File.ReadAllLines(path), "RtxHair", "Universal")?.Trim() : null;
+
+    /// <summary>True unless RTXMFG.RtxHair.ini has Universal=0 under [RtxHair].</summary>
     public static bool IsRtxHairOn(string installPath)
     {
-        var p = Path.Combine(installPath, RtxHairIniName);
         try
         {
-            if (!File.Exists(p)) return true;
-            return GetIniValue(File.ReadAllLines(p), "RtxHair", "Universal")?.Trim() != "0";
+            return (ReadRtxHairValue(RtxHairIniBesideExe(installPath)) ?? ReadRtxHairValue(RtxHairIniInFolder(installPath))) != "0";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            CrashReporter.Log($"[Rtx40MfgService.IsRtxHairOn] '{p}' — {ex.Message}");
+            CrashReporter.Log($"[Rtx40MfgService.IsRtxHairOn] '{installPath}' — {ex.Message}");
             return true;
         }
     }
@@ -485,25 +495,36 @@ public partial class Rtx40MfgService
     /// <summary>On = removes Universal from [RtxHair] (the mod's default is on); Off = Universal=0. Other keys are kept.</summary>
     public static bool SetRtxHairOn(string installPath, bool on)
     {
-        var p = Path.Combine(installPath, RtxHairIniName);
         try
         {
-            var lines = File.Exists(p) ? File.ReadAllLines(p) : Array.Empty<string>();
-            var result = SetIniValue(lines, "RtxHair", "Universal", on ? null : "0");
-            // Nothing left but section headers / blank lines: drop the file
-            if (result.All(l => l.Trim().Length == 0 || l.Trim().StartsWith('[')))
+            string? value = on ? null : "0";
+            if (Directory.Exists(Path.Combine(installPath, SettingsFolderName)))
             {
-                if (File.Exists(p)) File.Delete(p);
+                WriteRtxHairValue(RtxHairIniInFolder(installPath), value);
+                // A key left beside the exe would win at the next launch
+                if (File.Exists(RtxHairIniBesideExe(installPath))) WriteRtxHairValue(RtxHairIniBesideExe(installPath), null);
             }
-            else File.WriteAllLines(p, result);
+            else WriteRtxHairValue(RtxHairIniBesideExe(installPath), value);
             CrashReporter.Log($"[Rtx40MfgService.SetRtxHairOn] RTX Hair {(on ? "on" : "off")} in '{installPath}'");
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            CrashReporter.Log($"[Rtx40MfgService.SetRtxHairOn] '{p}' — {ex.Message}");
+            CrashReporter.Log($"[Rtx40MfgService.SetRtxHairOn] '{installPath}' — {ex.Message}");
             return false;
         }
+    }
+
+    private static void WriteRtxHairValue(string p, string? value)
+    {
+        var lines = File.Exists(p) ? File.ReadAllLines(p) : Array.Empty<string>();
+        var result = SetIniValue(lines, "RtxHair", "Universal", value);
+        // Nothing left but section headers / blank lines: drop the file
+        if (result.All(l => l.Trim().Length == 0 || l.Trim().StartsWith('[')))
+        {
+            if (File.Exists(p)) File.Delete(p);
+        }
+        else File.WriteAllLines(p, result);
     }
 
     /// <summary>The value of <paramref name="key"/> in <paramref name="section"/>, or null.</summary>

@@ -222,7 +222,7 @@ public class BugHuntDxvkExtrasTests : IDisposable
         Directory.CreateDirectory(Path.Combine(staging, "xess"));
         Directory.CreateDirectory(Path.Combine(_root, "dxc"));
         File.WriteAllBytes(Path.Combine(staging, Rtx40MfgService.StagedDllName), new byte[] { 1, 2, 3 });
-        File.WriteAllText(Path.Combine(staging, "staging_format.txt"), "2");
+        File.WriteAllText(Path.Combine(staging, "staging_format.txt"), "3");
         // Staged so nothing downloads in the background
         File.WriteAllBytes(Path.Combine(staging, "xess", "libxess_fg.dll"), new byte[] { 7 });
         File.WriteAllBytes(Path.Combine(staging, "xess", "libxell.dll"), new byte[] { 8 });

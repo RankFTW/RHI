@@ -217,6 +217,7 @@ public partial class InstallFolderMigrationService
             var g = b.Group("Universal MFG Unlocker", newHas);
             b.File(g, name, hooked: bink, requireBackup: false);
             b.Dir(g, Rtx40MfgService.XessFolderName);
+            b.Dir(g, Rtx40MfgService.StreamlineFolderName);
         }
 
         // ── Universal MFG Unlocker RTX Hair files beside the exe (proxy and OptiScaler plugin installs) ──
@@ -229,6 +230,10 @@ public partial class InstallFolderMigrationService
         }
         else if (!string.IsNullOrEmpty(req.Rtx40MfgInstalledAs))
             b.File(b.Group("Universal MFG Unlocker RTX Hair settings"), Rtx40MfgService.RtxHairIniName, suffix: null);
+
+        // The mod's own settings and logs folder (1.8.0+), for proxy and OptiScaler plugin installs
+        if (!string.IsNullOrEmpty(req.Rtx40MfgInstalledAs))
+            b.Dir(b.Group("Universal MFG Unlocker settings"), Rtx40MfgService.SettingsFolderName);
 
         // ── 20/30 FG Unlock ──────────────────────────────────────────────────
         if (!string.IsNullOrEmpty(req.Dlssg2030InstalledAs) && req.Dlssg2030InstalledAs.IndexOfAny(new[] { '\\', '/' }) < 0)

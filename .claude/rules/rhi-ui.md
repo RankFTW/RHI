@@ -108,7 +108,7 @@ There is only one layout (Detail). `DetailPanel` StackPanel = 2 header Grids (ga
 - Not themed: WinUI's own control resources (ToggleSwitch / CheckBox accent follow Windows), SetupWindow.
 
 ## Anti-cheat line (footer centre)
-- `MainWindow.FooterWarning.cs`: general text, or the open game's own (VAC flag, then the manifest's anti-cheat list `IsDxvkBlacklisted`) in brighter amber. The controller hints hide it.
+- `MainWindow.FooterWarning.cs`: general text, or the open game's own (VAC flag, Easy Anti-Cheat / BattlEye files, then the manifest's anti-cheat list `IsDxvkBlacklisted`) in brighter amber. Files = `Services/AntiCheatDetector.cs` (tests `AntiCheatDetectorTests`): a few folders only, off the UI thread, remembered per install folder. Many offline games ship EAC, so what it finds only warns; it must not block installs like the list does. RHI.Cli `status`: `antiCheat`, `antiCheatListed`. The controller hints hide it.
 
 ## Status bar (bottom left)
 - `MainWindow.StatusBar.cs` owns `StatusBarText`; never set its Text directly. Priority: `ShowStatusBarMessage(msg, duration)` (one-off notices) > loading/Refresh progress (`StatusText` + `SubStatusText`) > `ViewModel.CurrentActivityText` > offline/error `StatusText` > idle "Last checked: … · Next check in …" (refreshed every 15 s, Minimal mode wording matches the Settings countdown).

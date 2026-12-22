@@ -21,8 +21,17 @@ public partial class MainViewModel
         if (CrcgiIsNativeDx9(card))
             return (L("Needs DirectX 10 or newer"), L("CRCGI needs DirectX 10 or newer, Vulkan or OpenGL. DirectX 9 games work through DXVK (install DXVK from Extras first)."));
         if (!card.IsRsInstalled) return (L("Install ReShade first"), L("Install ReShade first: CRCGI is a ReShade effect."));
+        if (CrcgiReShadeTooOld(card))
+            return (L("Update ReShade first"), L("CRCGI needs ReShade 6.9 or newer and this game has {0}: with an older one the game can crash. Update ReShade first.", card.RsInstalledVersion ?? ""));
         return null;
     }
+
+    /// <summary>CRCGI v4 needs ReShade 6.9 (its release notes: the game crashes or the add-on doesn't load otherwise). An unknown version is let through.</summary>
+    private static bool CrcgiReShadeTooOld(GameCardViewModel card) => ReShadeOlderThan(card, new Version(6, 9));
+
+    /// <summary>The game's ReShade version is known and older than <paramref name="needed"/>.</summary>
+    internal static bool ReShadeOlderThan(GameCardViewModel card, Version needed) =>
+        Version.TryParse(new string((card.RsInstalledVersion ?? "").TakeWhile(c => char.IsDigit(c) || c == '.').ToArray()), out var v) && v < needed;
 
     /// <summary>A DirectX 9 game not running through DXVK (as far as RHI knows: its Graphics API override, else the detected APIs).</summary>
     private bool CrcgiIsNativeDx9(GameCardViewModel card)
@@ -49,14 +58,14 @@ public partial class MainViewModel
 
     /// <summary>
     /// The build this game gets for a choice ("Auto" / "Compute" / "Pixel") with what's staged, and why when it isn't
-    /// the one asked for (null otherwise). Compute needs the add-on for the game's bitness (v3 ships 64-bit only) and
+    /// the one asked for (null otherwise). Compute needs the add-on for the game's bitness (v3 shipped 64-bit only, v4 both) and
     /// ReShade with add-ons; Auto also needs a compute-capable API.
     /// </summary>
     public (string Build, string? Note) ResolveCrcgiBuild(GameCardViewModel card, string choice)
     {
         if (choice == CrcgiService.BuildPixel) return (CrcgiService.BuildPixel, null);
         string? why = CrcgiService.StagedComputeAddon(card.Is32Bit) == null
-                ? (CrcgiService.IsStagingReady && card.Is32Bit ? L("CRCGI's compute add-on is 64-bit only, so this 32-bit game uses the pixel shader build.")
+                ? (CrcgiService.IsStagingReady && card.Is32Bit ? L("This CRCGI release has no 32-bit compute add-on, so this game uses the pixel shader build.")
                    : L("The compute build isn't downloaded, so this game uses the pixel shader build."))
             : card.UseNormalReShade ? L("The compute build needs ReShade with add-on support (this game uses the No Addons channel), so it uses the pixel shader build.")
             : choice == CrcgiService.ChoiceAuto && !CrcgiComputeApi(card) ? L("The compute build runs on DirectX 11, 12 and Vulkan (and through DXVK), so this game uses the pixel shader build.")
@@ -78,13 +87,15 @@ public partial class MainViewModel
                     return svc.LastError ?? L("Couldn't download CRCGI. Try again later.");
                 var choice = CrcgiService.IsRhiInstalled(installPath) ? CrcgiService.InstalledChoice(installPath) : CrcgiService.ChoiceAuto;
                 var oldTechnique = CrcgiService.MarkerValue(installPath, "technique");
-                svc.Apply(installPath, card.Is32Bit, ResolveCrcgiBuild(card, choice).Build, choice);
+                var build = ResolveCrcgiBuild(card, choice).Build;
+                svc.Apply(installPath, card.Is32Bit, build, choice, !card.UseNormalReShade);
                 // The effect reads the game's depth through Generic Depth (RHI's reshade.ini disables it by default)
                 AuxInstallService.WriteShippedAddonsSetting(installPath, enabled: true, [AuxInstallService.GenericDepth]);
                 // Tick the effect in the game's preset (the game is closed), so it works straight away
                 var uplift = App.Services.GetRequiredService<UpliftService>();
-                if (oldTechnique != null && oldTechnique != CrcgiService.StagedTechniqueToken) uplift.DisableTechnique(installPath, oldTechnique);
-                if (CrcgiService.StagedTechniqueToken is { } token) uplift.EnableTechnique(installPath, token);
+                var token = CrcgiService.StagedTechniqueToken(build);
+                if (oldTechnique != null && oldTechnique != token) uplift.DisableTechnique(installPath, oldTechnique);
+                if (token != null) uplift.EnableTechnique(installPath, token);
                 return null;
             });
             if (error != null) return error;
@@ -114,7 +125,19 @@ public partial class MainViewModel
             {
                 if (!await svc.EnsureStagingAsync().ConfigureAwait(false))
                     return svc.LastError ?? L("Couldn't download CRCGI. Try again later.");
-                svc.Apply(installPath, card.Is32Bit, ResolveCrcgiBuild(card, choice).Build, choice);
+                var build = ResolveCrcgiBuild(card, choice).Build;
+                var (oldVersion, oldEffect, oldTechnique) = (CrcgiService.InstalledVersion(installPath),
+                    CrcgiService.MarkerValue(installPath, "effect"), CrcgiService.MarkerValue(installPath, "technique"));
+                svc.Apply(installPath, card.Is32Bit, build, choice, !card.UseNormalReShade);
+                // From v4 each build has its own effect file: the switch and the settings move to it
+                var effect = CrcgiService.StagedEffectFor(build);
+                if (effect != null && oldEffect != null && effect != oldEffect)
+                {
+                    if (oldVersion == CrcgiService.StagedVersion
+                        && CrcgiPreset.GetSection(CrcgiService.ReadPreset(installPath), oldEffect) is { } values)
+                        svc.EditPreset(installPath, t => CrcgiPreset.ReplaceSection(t, effect, values), $"[{oldEffect}] → [{effect}]");
+                    SwapCrcgiTechnique(installPath, oldTechnique, CrcgiService.StagedTechniqueToken(build));
+                }
                 return null;
             });
             if (error != null) return error;
@@ -130,6 +153,15 @@ public partial class MainViewModel
         }
     }
 
+    /// <summary>Ticks the new technique in the game's preset in place of the old one, when it changed.</summary>
+    private static void SwapCrcgiTechnique(string installPath, string? oldTechnique, string? token)
+    {
+        if (oldTechnique == null || token == null || oldTechnique == token) return;
+        var uplift = App.Services.GetRequiredService<UpliftService>();
+        uplift.DisableTechnique(installPath, oldTechnique);
+        uplift.EnableTechnique(installPath, token);
+    }
+
     /// <summary>Removes CRCGI from the game, then syncs its shaders so the effect leaves too.</summary>
     public async Task UninstallCrcgiAsync(GameCardViewModel card)
     {
@@ -138,7 +170,8 @@ public partial class MainViewModel
         var svc = App.Services.GetRequiredService<CrcgiService>();
         await Task.Run(() =>
         {
-            var technique = CrcgiService.MarkerValue(installPath, "technique") ?? CrcgiService.StagedTechniqueToken;
+            var technique = CrcgiService.MarkerValue(installPath, "technique")
+                ?? CrcgiService.StagedTechniqueToken(CrcgiService.InstalledBuild(installPath) ?? CrcgiService.BuildPixel);
             svc.Uninstall(installPath);
             AuxInstallService.RestoreGenericDepthDefault(installPath); // RHI's default (off) again, unless URTI / FrameWarp need it
             if (technique != null) App.Services.GetRequiredService<UpliftService>().DisableTechnique(installPath, technique);
@@ -170,21 +203,22 @@ public partial class MainViewModel
             if (!CrcgiService.IsStagingReady || !_settingsViewModel.AutoUpdateComponents) return;
 
             int updated = 0;
-            var uplift = App.Services.GetRequiredService<UpliftService>();
             foreach (var c in cards)
             {
                 if (c.IsRunning) continue;
                 var path = c.InstallPath!;
+                if (CrcgiReShadeTooOld(c) && CrcgiService.InstalledVersion(path) != CrcgiService.StagedVersion)
+                {
+                    _crashReporter.Log($"[{caller}] CRCGI {CrcgiService.StagedVersion} not put into '{path}': it needs ReShade 6.9, the game has {c.RsInstalledVersion}");
+                    continue;
+                }
                 try
                 {
                     var oldTechnique = CrcgiService.MarkerValue(path, "technique");
                     var choice = CrcgiService.InstalledChoice(path);
-                    if (svc.Apply(path, c.Is32Bit, ResolveCrcgiBuild(c, choice).Build, choice)) updated++;
-                    if (oldTechnique != null && CrcgiService.StagedTechniqueToken is { } token && oldTechnique != token)
-                    {
-                        uplift.DisableTechnique(path, oldTechnique);
-                        uplift.EnableTechnique(path, token);
-                    }
+                    var build = ResolveCrcgiBuild(c, choice).Build;
+                    if (svc.Apply(path, c.Is32Bit, build, choice, !c.UseNormalReShade)) updated++;
+                    SwapCrcgiTechnique(path, oldTechnique, CrcgiService.StagedTechniqueToken(build));
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
                 {

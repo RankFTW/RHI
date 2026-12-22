@@ -82,7 +82,11 @@ public partial class MainViewModel
     {
         if (string.IsNullOrEmpty(card.InstallPath)) return;
         var svc = App.Services.GetRequiredService<Reflex2WarpService>();
-        await Task.Run(() => svc.Uninstall(card.InstallPath, Reflex2WarpDlssFolders(card)));
+        await Task.Run(async () =>
+        {
+            svc.Uninstall(card.InstallPath, Reflex2WarpDlssFolders(card));
+            await ReconcileMfgLatewarpAsync(card).ConfigureAwait(false); // MFG Unlock's Frame Warp may have used the same file
+        });
     }
 
     /// <summary>Updates Reflex2Warp in the games RHI installed it in. A game that's running keeps its files until the next check.</summary>

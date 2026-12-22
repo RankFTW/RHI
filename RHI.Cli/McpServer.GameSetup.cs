@@ -208,7 +208,7 @@ public static partial class McpServer
         AddListProperty(addons, "select", "Names of the add-ons this game gets; without mode it switches to select mode");
         yield return Tool("rhi_addons", "Read or set which ReShade add-ons (.addon64 / .addon32) a game gets. Without options it lists them.", addons);
         var config = Schema(
-            ("component", "string", "relimiter, display-commander, optiscaler, bfi-presenter, hdr-bridge, unity-upscaler-bridge, 20-30-fg-unlock, hsf or reflex2warp", true),
+            ("component", "string", "relimiter, display-commander, optiscaler, bfi-presenter, hdr-bridge, unity-upscaler-bridge, 20-30-fg-unlock, mfg-unlock, hsf or reflex2warp", true),
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("filter", "string", "Only settings whose Section.Key contains this; for optiscaler also shows options, default and help", false),

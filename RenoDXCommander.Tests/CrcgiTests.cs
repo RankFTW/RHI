@@ -83,6 +83,9 @@ public class CrcgiTests
     [InlineData("Pixel Shaders (Use one at a time)/CRCGI_v3_PixelShader.fx", "Pixel", "CRCGI_v3_PixelShader.fx")]
     [InlineData("Pixel Shaders (Use one at a time)/CRCGI_Tonemapper.fx", null, null)]
     [InlineData("Pixel Shaders (Use one at a time)/CTAO.fx", null, null)]
+    [InlineData("Pixel Shaders/Effects/CRCGI_v4_0_01_Setup.fxh", "Pixel", "CRCGI_v4_0_01_Setup.fxh")]
+    [InlineData("Pixel Shaders/Optional Add-on/CRCGI_v4_0_Pixel.addon32", "Pixel", "CRCGI_v4_0_Pixel.addon32")]
+    [InlineData("Standalone Shaders/CRCGI_Tonemapper.fx", null, null)]
     [InlineData("DONATIONS.txt", null, null)]
     [InlineData("Compute Shader/", null, null)]
     public void StagingTarget_SortsTheReleaseZip(string entry, string? build, string? name)

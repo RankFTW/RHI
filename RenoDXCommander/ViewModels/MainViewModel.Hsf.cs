@@ -270,6 +270,7 @@ public partial class MainViewModel
             return true;
         });
         if (!removed) return L("Close the game first: its files are in use.");
+        await Task.Run(() => ReconcileMfgLatewarpAsync(card)); // MFG Unlock's Frame Warp may have used the same Latewarp
         if (mfgInMods)
         {
             SetRtx40MfgInstalledAs(card.GameName, null, store);

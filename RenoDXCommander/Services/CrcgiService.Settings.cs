@@ -1,5 +1,5 @@
 // CrcgiService.Settings.cs -- CRCGI's settings for the ⚙: the effect's values and compile-time switches in the game's
-// ReShade preset ([CRCGI_v3.fx] section, CrcgiPreset; both builds read the same section). ReShade reads the preset at
+// ReShade preset (the installed effect's section, CrcgiPreset; from v4 each build has its own: [CRCGI_v4_0.fx] / [CRCGI_v4_0_PixelShader.fx]). ReShade reads the preset at
 // game start (or on reload); saving in the overlay while the game runs writes over these values. The compute add-on's
 // own settings (UI exclusion, optimisation) live in ReShade.ini and its overlay tab. The repo's per-game presets folder
 // and the Injector's crcgi_injector.ini (Level) went away in v3, so RHI no longer offers them.

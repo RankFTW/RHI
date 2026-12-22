@@ -124,6 +124,7 @@ public partial class MainViewModel
             if (string.IsNullOrEmpty(p)) continue;
             ForgetGameApi(p);
             GraphicsApiDetector.ForgetFolder(p);
+            AntiCheatDetector.Forget(p);
         }
         _gameDetectionService.ClearEngineCache(); // memory only, quick to fill again
         _dlssPresetService.ForgetProfileName(card.GameName);

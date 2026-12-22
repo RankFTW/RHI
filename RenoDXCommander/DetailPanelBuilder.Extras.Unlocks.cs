@@ -266,6 +266,7 @@ public partial class DetailPanelBuilder
             await mfgSvc.EnsureXessStagingAsync().ConfigureAwait(false);
             if (!mfgSvc.DeployAdaXessFiles(installPath))
                 CrashReporter.Log($"[BuildMfgAdaUnlockRow] XeSS files not deployed to '{installPath}' (download failed or folder not writable)");
+            await _window.ViewModel.ReconcileMfgLatewarpAsync(card).ConfigureAwait(false); // Frame Warp left on from before
             _window.DispatcherQueue?.TryEnqueue(() =>
             {
                 card.SetMfgState(mfgAdaInstalled: true, mfgAdaRtx40Conflict: card.Rtx40MfgInstalled, rtx40MfgInstalled: card.Rtx40MfgInstalled);
@@ -304,6 +305,7 @@ public partial class DetailPanelBuilder
             {
                 mfgSvc.RemoveAdaXessFiles(installPath);
                 mfgSvc.RemoveNrDll(installPath, Rtx40MfgService.MfgUnlockNrOwnerName); // DLSS 5's NR DLL, if RHI installed it for the mod
+                _window.ViewModel.RemoveMfgLatewarp(card); // Frame Warp's nvngx_latewarp.dll, likewise
             });
 
             // Also remove from addon selections so SyncGameFolder doesn't redeploy it.
@@ -383,7 +385,7 @@ public partial class DetailPanelBuilder
     // their names. A missing ini or unknown value means DLSS-G, as in the mod.
     // Add frame generation (1.10.0) = [DLSSG] AddFrameGeneration=0/1 in the same ini.
 
-    private const string MfgAdaIniName = "MFGAdaUnlock.ini";
+    private const string MfgAdaIniName = MfgUnlockLatewarp.IniName;
     private static readonly string[] MfgAdaFgMethods = { "DLSS-G", "XeMFG", "XeMFG DLSS-G" };
 
     private static int ReadMfgAdaFgMethod(string iniPath)
@@ -516,6 +518,9 @@ public partial class DetailPanelBuilder
 
         // [DLSS5] (1.12.0): NVIDIA's DLSS 5 neural rendering, plus the NR DLL it needs
         AddMfgUnlockDlss5Section(cog, card, iniPath, apis);
+
+        // [FrameWarp] (1.13.0): NVIDIA Reflex 2 Frame Warp, plus the Latewarp DLL it needs
+        AddMfgUnlockFrameWarpSection(cog, card);
 
         cog.AddSection(L("Files"));
         cog.AddNote(L("Other settings are in the mod's panel in the ReShade overlay."));

@@ -1310,6 +1310,7 @@ Multi frame generation (2x to 6x) on any DirectX 12 graphics card (NVIDIA GTX an
 
 - With OptiScaler Nightly, F5 or DLSS NR installed, it goes in as an OptiScaler plugin with no name to pick. Stable OptiScaler isn't supported by the mod.
 - Press **Backspace** in the game for its menu.
+- **Games without DLSS**: in 64-bit DirectX 11 and 12 games without DLSS Frame Generation, the mod adds DLSS upscaling, DLAA and frame generation itself (RTX cards; other cards get XeMFG). RHI adds the NVIDIA files it needs, including the newest DLSS and DLSS Frame Generation. Pick **DLAA** in the mod's menu before you remove it, as some games otherwise stay at the lower resolution.
 - **⚙**: XeSS frame generation, **RTX Hair** (RTX 30 and 40) and **DLSS 5**.
 
 ### MFG Unlock
@@ -1318,6 +1319,7 @@ Multi frame generation (2x to 6x) on any DirectX 12 graphics card (NVIDIA GTX an
 
 - **⚙ → Frame generation**: the method (DLSS-G or the XeMFG modes) and **Add frame generation** (experimental), which adds frame generation to games that have DLSS upscaling but none of their own.
 - **⚙ → DLSS 5**: runs NVIDIA's DLSS 5 neural rendering in DirectX 12 and Vulkan games. RHI puts `nvngx_dlssnr.dll` beside the game's exe for it. Restart the game once after turning it on; **Ctrl+F8** then turns it on and off in the game.
+- **⚙ → Frame Warp** (experimental): NVIDIA Reflex 2 Frame Warp turns each frame to your latest mouse movement just before it's shown. For DirectX 12 games with DLSS on RTX cards. RHI puts `nvngx_latewarp.dll` next to the mod for it. Edges can smear in quick turns, and not every game works.
 
 ### 20/30 FG Unlock
 
@@ -1407,14 +1409,19 @@ The **Experimental** section holds features that are new and not fully tested. E
 
 ## URTI (ray-traced reflections)
 
-[URTI](https://github.com/Skynizz/URTI) by Skynizz adds ray-traced reflections to DirectX 12 games that don't have them: puddles, wet streets, windows and polished floors.
+[URTI](https://github.com/Skynizz/URTI) by Skynizz adds reflections to DirectX 12 games that don't have them: puddles, wet streets, windows and polished floors. It comes in two versions, and RHI picks the one for the game (change it in the **⚙** under **Version**):
 
-- **Needs**: a 64-bit DirectX 12 game, ReShade 6.8 or newer with addon support, and a ray tracing card (NVIDIA RTX 20 or newer, AMD RX 6000 or newer).
-- **Only tested in Red Dead Redemption 2 so far.** It doesn't draw while HSF is in the same game; RHI warns you.
+- **Unreal Engine** (v109): ambient occlusion and reflections, drawn just before the game's upscaler. Works best with DLSS on. Its author tested Stellar Blade and The Blood of Dawnwalker.
+- **Other games** (v108): ray-traced reflections, made for Red Dead Redemption 2.
+
+What to know:
+
+- **Needs**: a 64-bit DirectX 12 game and ReShade 6.8 or newer with addon support. The version for other games also needs a ray tracing card (NVIDIA RTX 20 or newer, AMD RX 6000 or newer).
+- **It's a work in progress**: in other games it may only partly work or show nothing. It doesn't draw while HSF is in the same game; RHI warns you.
 
 1. Open **Experimental → Ray Tracing** and click **Install** on URTI. RHI installs it and switches it on.
-2. Start the game. **F7** turns the reflections on and off.
-3. Its **⚙** has URTI's settings, with **Use RHI's profile** to go back to the recommended values.
+2. Start the game. **Ctrl+F7** (Unreal Engine) or **F7** (other games) turns it on and off.
+3. In Unreal Engine games, URTI's settings are in its own window in ReShade's menu. In other games they're in the **⚙**, with **Use RHI's profile** to go back to the recommended values.
 
 ## FrameWarp (reprojection)
 
@@ -1446,15 +1453,13 @@ On NVIDIA cards its ⚙ can also add **NVIDIA Latewarp** (Reflex 2 Frame Warp).
 
 ## CRCGI (global illumination)
 
-> **No longer offered for new installs.** Games that already have CRCGI keep it and can still remove it.
+[CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) by FlibbertigibbetLollygagger adds bounced light and soft contact shadows: light from lit surfaces spills onto everything around them. It's a ReShade effect in two builds: **compute** (faster) and **pixel shader** (works everywhere). RHI picks one per game; change it in the **⚙**.
 
-[CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) by FlibbertigibbetLollygagger adds bounced light and soft contact shadows: light from lit surfaces spills onto everything around them. It's a ReShade effect with an addon that hands it the game's own buffers, so it leaves the UI and fog alone.
-
-- **Needs**: ReShade with addon support, and a DirectX 10, 11 or 12, Vulkan or OpenGL game, 32 or 64-bit. DirectX 9 games need DXVK installed first.
+- **Needs**: ReShade 6.9 or newer, and a DirectX 10, 11 or 12, Vulkan or OpenGL game, 32 or 64-bit. DirectX 9 games need DXVK installed first.
 
 1. Open **Experimental → Global Illumination** and click **Install** on CRCGI. RHI sets it up and turns it on.
-2. Its **⚙** has the main settings: **Light** (strength, shadows, bounce, sky light) and **Quality and speed**. For games the author has a preset for (Batman: Arkham Knight, The Witcher 3), **Use the author's preset** applies it. **Reset to CRCGI's defaults** undoes your changes.
-3. Everything else is in ReShade's overlay, under **CRCGI v2**.
+2. Its **⚙** has the main settings: **Light** (strength, occlusion, bounce, sky light) and **Quality and speed**. **Reset to CRCGI's defaults** undoes your changes.
+3. Everything else is in ReShade's overlay, under **CRCGI**. With addon support, its addon is under **Add-ons**, where you can also keep the effect off the game's interface.
 
 ---
 

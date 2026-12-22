@@ -320,6 +320,7 @@ public partial class MainViewModel
                 ReconcileMfgPlacementForAllGames();              // mod as OptiScaler plugin where OptiScaler 10 is installed
                 _rtx40MfgService.UpdateInstalledGames(GetRtx40MfgInstalls());
                 ReconcileMfgAdaXessFiles();
+                await ReconcileMfgLatewarpForAllGamesAsync().ConfigureAwait(false);
                 ReconcileRtxEncoreFiles();
                 UpdateDlssg2030Installs();
             }
