@@ -1858,7 +1858,7 @@ Reformatting or moving to a new PC? RHI can bring everything with it.
 
 1. Open Settings → Tools & Maintenance → **Backup and restore**.
 2. Click **Choose folder...** and pick a folder that survives a reformat: another drive, OneDrive or a USB stick.
-3. Set **Automatic backups** to **On**. RHI then backs up at most once a day, only when something changed, and keeps the newest 5. **Back up now** makes one straight away.
+3. Set **Automatic backups** to **On**. RHI then backs up at most once a day, only when something changed, and keeps the newest 5. **Back up now** makes one straight away; RHI never deletes backups you make yourself.
 
 ### Restore
 

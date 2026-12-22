@@ -132,7 +132,7 @@ vngx_dlssnr.dll`) match by relative path. Treating every bare name as "any folde
 ### ReBAR
 - Feature+Mode use `SetReBarElevated` fallback. Size Limit is BINARY type — use PS helper.
 - `NvAPIWrapper` crashes on BINARY settings during enumeration. Never enumerate `profile.Settings` on profiles with binary settings.
-- In-memory `_rebarSizeLimitCache` for reads (newer drivers throw on GetSetting for BINARY).
+- Size limit reads go through raw NVAPI (`DlssPresetService.ReBar.cs`; newer drivers throw on GetSetting for BINARY). The old in-memory `_rebarSizeLimitCache` is gone.
 - Global+Per-Game pattern: "Global (On/Off)" only on Enable dropdown.
 
 ### Low Latency
@@ -239,3 +239,9 @@ vngx_dlssnr.dll`) match by relative path. Treating every bare name as "any folde
 - Run elevated PowerShell only through `ElevatedScript.Run` (body in, true only when it really succeeded): it writes UTF-8 **with a BOM** (Windows PowerShell 5.1 reads a file without one as ANSI, so ™ / ö names never matched), turns errors into exit codes, and holds the script open so nothing can swap it during the UAC prompt. Quote names with `ElevatedScript.Quote`. Return its result; never report success without it.
 - DWORD profile writes: `SetDwordsElevated` (raw NVAPI). Any other file an elevated program reads (task XML, a file to copy) goes through `GuardedTempFile`, or is held open with `FileShare.Read`; never a fixed name in %TEMP%.
 - `tools/i18n.py` can't parse `$"""` raw strings; use `$@"` in files that also hold UI text.
+
+## Automatic DLSS / Streamline updates that failed (Dec 2026)
+- `Services/DlssPendingUpdates.cs`, setting `DlssPendingAutoUpdates` (`Game|Store|Slot` = version it was left on): a swap that failed is tried again at the next start. The `Swap*Async` methods return whether files were replaced; never compare versions for that (repackaged builds report the same one). Renames and removed games are handled.
+- `RestoreStreamline(..., out bool failed)`: use it wherever the result is shown.
+- NR Nexus updates keep the NR DLL version the user picked; only a version no longer offered falls back to the release's own DLL (`ResolveNrDllForUpdateAsync`).
+- VSync "App Controlled" and power "Optimal" are written as the game's own value, so they win over a forced global setting; "Global" removes the value.

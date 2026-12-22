@@ -119,7 +119,7 @@ public sealed partial class MainWindow
         {
             static string Name(GameCardViewModel c) => $"{c.GameName} ({c.Source})";
             var before = ViewModel.AllCards.Select(Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var selected = (GameList.SelectedItem as GameCardViewModel)?.GameName;
+            var selected = GameList.SelectedItem as GameCardViewModel;
             SaveSpotlightShelfScroll();
             if (full) await ViewModel.FullRefreshAsync(null); // without the button's progress dialog
             else await ViewModel.RefreshAsync(rescan);
@@ -183,7 +183,7 @@ public sealed partial class MainWindow
 
             if (uninstall && installed.Count > 0)
             {
-                UninstallAllForRemoval(card);
+                await UninstallAllForRemovalAsync(card);
                 await FlushDispatcherAsync();
                 // What the dialog's tick covers; anything of it still here means a file was locked
                 var kept = ControlCommands.StatusComponents.Where(id => IsComponentInstalled(card, id)).Select(ControlTargets.NameOf).ToList();
@@ -478,7 +478,14 @@ public sealed partial class MainWindow
                 toggle();
                 changed = true;
             }
-            if (bitness != null) { _detailPanelBuilder.ApplyBitnessOverride(card, card.GameName, bitness, rebuildNow: false); changed = true; }
+            if (bitness != null)
+            {
+                _detailPanelBuilder.ApplyBitnessOverride(card, card.GameName, bitness, rebuildNow: false, out var bitnessError);
+                if (bitnessError != null)
+                    return ControlErrors.Failed($"OptiScaler couldn't be removed from {card.GameName} (its files are in use), so the bitness wasn't changed."
+                                                + (changed ? " The launch exe and update settings were saved." : ""));
+                changed = true;
+            }
             if (api != null) { _detailPanelBuilder.ApplyApiOverride(card, card.GameName, api, rebuildNow: false); changed = true; }
             if (changed)
             {

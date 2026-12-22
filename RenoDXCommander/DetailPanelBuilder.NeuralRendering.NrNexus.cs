@@ -58,13 +58,19 @@ public partial class DetailPanelBuilder
     private async Task SwapNrNexusVersionAsync(GameCardViewModel card, string? wanted, NrNexusService nrNexusSvc)
     {
         var installPath = card.InstallPath!;
+        var savedNr = _window.ViewModel.GetNrDllVersion(card.GameName, card.Source ?? "");
         var (sourceDir, pinned) = await nrNexusSvc.EnsureSourceAsync(wanted).ConfigureAwait(false);
         if (sourceDir == null)
         {
             CrashReporter.Log($"[NeuralRendering.NrNexus] v{wanted ?? "latest"} not available — swap skipped");
             return;
         }
-        await Task.Run(() => nrNexusSvc.Install(installPath, nrDllSource: null, sourceDir, pinned)).ConfigureAwait(false);
+        // The release brings its own NR DLL: put the version picked in NR DLL Version back over it
+        string? nrSrc = null;
+        if (!string.IsNullOrEmpty(savedNr))
+            nrSrc = await NrNexusService.ResolveSavedNrDllAsync(savedNr, _dlssStreamlineService).ConfigureAwait(false)
+                ?? await ResolveNrDllSourceAsync(savedNr, _dlssStreamlineService).ConfigureAwait(false);
+        await Task.Run(() => nrNexusSvc.Install(installPath, nrSrc, sourceDir, pinned)).ConfigureAwait(false);
         CrashReporter.Log($"[NeuralRendering.NrNexus] Swapped to {(pinned != null ? $"v{pinned} (pinned)" : "latest")} for '{card.GameName}'");
     }
 

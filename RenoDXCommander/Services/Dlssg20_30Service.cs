@@ -38,6 +38,8 @@ public class Dlssg20_30Service
     public const string ModFolderName  = "dlssg_sm86";
     public const string LogRelPath     = @"dlssg_sm86\logs\dlssg_sm86.log";
     private const string TrackingFile  = "rhi_install.txt";
+    /// <summary>In dlssg_sm86: SHA-256 of the proxy RHI deployed. The proxies have no version info, so this tells them from another mod's DLL.</summary>
+    private const string ProxyHashFile = "rhi_proxy.sha256";
 
     /// <summary>
     /// Proxy names in the order the mod's README says to try them. version.dll ships at the
@@ -289,6 +291,7 @@ public class Dlssg20_30Service
             // Installs from before RHI wrote sentinels have none; the mod itself must not become the "original".
             AuxInstallService.SentinelBackupReplacingOwn(dllDest, replacesOwnCopy || FilesIdentical(source, dllDest));
             File.Copy(source, dllDest, overwrite: true);
+            WriteProxyHash(installPath, dllDest);
 
             DeployIni(installPath);
             DeployModFolder(installPath);
@@ -325,6 +328,7 @@ public class Dlssg20_30Service
                     _crashReporter.Log($"[Dlssg20_30Service.Update] '{installedAs}' is no longer supported and {string.Join(", ", AutoProxyNames)} are all in use in '{installPath}' — left as it is");
                     return null;
                 }
+                if (InstallFolderMover.IsLocked(Path.Combine(installPath, installedAs))) return null; // game running: next time
                 AuxInstallService.SentinelRestore(Path.Combine(installPath, installedAs));
                 name = free;
                 _crashReporter.Log($"[Dlssg20_30Service.Update] '{installedAs}' is no longer supported — switching to {name}");
@@ -332,7 +336,13 @@ public class Dlssg20_30Service
             }
 
             var dllDest = Path.Combine(installPath, name);
+            if (!IsOwnProxy(installPath, dllDest, StagedProxyPath(name)!))
+            {
+                _crashReporter.Log($"[Dlssg20_30Service.Update] '{name}' in '{installPath}' isn't the file RHI installed (replaced since) — left alone");
+                return null;
+            }
             File.Copy(StagedProxyPath(name)!, dllDest, overwrite: true);
+            WriteProxyHash(installPath, dllDest);
             DeployIni(installPath);
             DeployModFolder(installPath);
             _crashReporter.Log($"[Dlssg20_30Service.Update] Updated '{name}' in '{installPath}' to {StagedVersion}");
@@ -361,7 +371,8 @@ public class Dlssg20_30Service
             var gameMod   = Path.Combine(installPath, ModFolderName);
             foreach (var src in Directory.EnumerateFiles(stagedMod, "*", SearchOption.AllDirectories))
                 if (!SameFile(src, Path.Combine(gameMod, Path.GetRelativePath(stagedMod, src)))) return true;
-            return !File.Exists(Path.Combine(gameMod, TrackingFile));
+            // No hash yet (installed before RHI kept one): one more pass writes it
+            return !File.Exists(Path.Combine(gameMod, TrackingFile)) || !File.Exists(Path.Combine(gameMod, ProxyHashFile));
         }
         catch (Exception ex)
         {
@@ -390,6 +401,31 @@ public class Dlssg20_30Service
             _crashReporter.Log($"[Dlssg20_30Service.FilesIdentical] Could not compare '{b}' — {ex.Message}");
             return false;
         }
+    }
+
+    private static string HashOf(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
+    }
+
+    private static void WriteProxyHash(string installPath, string proxyPath)
+    {
+        var modDir = Path.Combine(installPath, ModFolderName);
+        Directory.CreateDirectory(modDir);
+        File.WriteAllText(Path.Combine(modDir, ProxyHashFile), HashOf(proxyPath));
+    }
+
+    /// <summary>
+    /// False when the file at the proxy's name is known to be something else: it matches neither the hash saved at the
+    /// last deploy nor the staged build. No file, or an install with no saved hash yet, counts as RHI's.
+    /// </summary>
+    internal static bool IsOwnProxy(string installPath, string proxyPath, string stagedProxy)
+    {
+        var hashFile = Path.Combine(installPath, ModFolderName, ProxyHashFile);
+        if (!File.Exists(proxyPath) || !File.Exists(hashFile)) return true;
+        return HashOf(proxyPath).Equals(File.ReadAllText(hashFile).Trim(), StringComparison.OrdinalIgnoreCase)
+            || FileHelper.FilesAreEqual(proxyPath, stagedProxy);
     }
 
     private static bool SameFile(string a, string b)
@@ -466,9 +502,15 @@ public class Dlssg20_30Service
 
     // ── Uninstall ─────────────────────────────────────────────────────────────
 
-    public void Uninstall(string installPath, string? installedAs)
+    /// <summary>Removes the mod. False when nothing was changed because its DLL is in use (the game is running).</summary>
+    public bool Uninstall(string installPath, string? installedAs)
     {
-        if (string.IsNullOrEmpty(installPath)) return;
+        if (string.IsNullOrEmpty(installPath)) return true;
+        if (!string.IsNullOrEmpty(installedAs) && InstallFolderMover.IsLocked(Path.Combine(installPath, installedAs)))
+        {
+            _crashReporter.Log($"[Dlssg20_30Service.Uninstall] '{installedAs}' in '{installPath}' is in use — nothing changed");
+            return false;
+        }
         try
         {
             if (!string.IsNullOrEmpty(installedAs))
@@ -486,10 +528,12 @@ public class Dlssg20_30Service
             { _crashReporter.Log($"[Dlssg20_30Service.Uninstall] Failed to delete '{ModFolderName}' — {ex.Message}"); }
 
             _crashReporter.Log($"[Dlssg20_30Service.Uninstall] Removed from '{installPath}'");
+            return true;
         }
         catch (Exception ex)
         {
             _crashReporter.Log($"[Dlssg20_30Service.Uninstall] Failed — {ex.Message}");
+            return false;
         }
     }
 

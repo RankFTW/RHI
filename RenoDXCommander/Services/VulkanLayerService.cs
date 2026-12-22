@@ -1,5 +1,6 @@
 using System.Security.Principal;
 using Microsoft.Win32;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -238,6 +239,74 @@ public static class VulkanLayerService
             }
         }
         return changed;
+    }
+
+    /// <summary>Shown when the layer still holds the old build after RHI tried to replace it.</summary>
+    internal static readonly string LayerNotReplacedMessage =
+        N("ReShade's Vulkan layer wasn't replaced: a Vulkan game is running, or the administrator prompt was declined.");
+
+    /// <summary>
+    /// Copies the user's Custom ReShade DLL over the 64-bit layer when it differs. Elevates if needed (run off the UI
+    /// thread). False when either file is missing or they're the same. A failed copy throws (IOException,
+    /// UnauthorizedAccessException, Win32Exception when the administrator prompt was declined).
+    /// </summary>
+    public static bool CopyCustomToLayer(string customDll) => CopyCustomToLayer(customDll, LayerDllPath);
+
+    /// <summary>True when the layer is installed and holds another build than the user's Custom DLL.</summary>
+    internal static bool CustomLayerDiffers(string customDll) =>
+        File.Exists(customDll) && File.Exists(LayerDllPath) && !FilesIdentical(customDll, LayerDllPath);
+
+    /// <summary>Shown when RHI didn't put a changed Custom DLL into the layer (it needs administrator rights).</summary>
+    internal static string CustomDllWaitingMessage =>
+        L("Your Custom ReShade DLL changed. Reinstall ReShade here to update the Vulkan layer.");
+
+    internal static bool CopyCustomToLayer(string customDll, string layerDll)
+    {
+        if (!File.Exists(customDll) || !File.Exists(layerDll) || FilesIdentical(customDll, layerDll)) return false;
+        AuxInstallService.CopyFileWithElevation(customDll, layerDll);
+        CrashReporter.Log($"[VulkanLayerService.CopyCustomToLayer] Layer → Custom '{Path.GetFileName(customDll)}'");
+        return true;
+    }
+
+    /// <summary>
+    /// What <see cref="SyncLayerToChannel"/> would write for the channel: one entry per layer DLL that differs (with the
+    /// staged build's hash) and one for the off-switch. Empty when it would write nothing. Run off the UI thread.
+    /// </summary>
+    internal static List<string> PendingLayerWrites(string channel)
+    {
+        var writes = new List<string>();
+        try
+        {
+            if (File.Exists(LayerManifestPath) && RenameOffSwitch(File.ReadAllText(LayerManifestPath)) != null) writes.Add("off-switch");
+            if (string.Equals(channel, AuxInstallService.ChannelCustom, StringComparison.OrdinalIgnoreCase)) return writes;
+            foreach (var (staged, layer) in LayerPairs(channel))
+            {
+                if (!IsValidStaged(staged) || !File.Exists(layer) || FilesIdentical(staged, layer)) continue;
+                using var build = File.OpenRead(staged);
+                writes.Add($"{Path.GetFileName(layer)}|{Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(build))}");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[VulkanLayerService.PendingLayerWrites] Couldn't read the layer or the staged build — {ex.Message}");
+            writes.Add("unreadable"); // unknown counts as a write: the caller must not ask for administrator rights over it twice
+        }
+        return writes;
+    }
+
+    /// <summary>
+    /// Automatic updates ask for administrator rights once per build, also across restarts: a declined prompt must not come
+    /// back at every start. True when <paramref name="writes"/> has something that wasn't tried yet; it is then saved as
+    /// tried in <paramref name="triedFile"/>. False too when that can't be saved.
+    /// </summary>
+    internal static bool ClaimAutomaticAttempt(IReadOnlyCollection<string> writes, string triedFile)
+    {
+        lock (SafeJsonFile.LockFor(triedFile))
+        {
+            var tried = SafeJsonFile.ReadList<string>(triedFile);
+            return !writes.All(tried.Contains)
+                && SafeJsonFile.Write(triedFile, writes.ToList(), "VulkanLayerService.ClaimAutomaticAttempt");
+        }
     }
 
     private static IEnumerable<(string staged, string layer)> LayerPairs(string channel)

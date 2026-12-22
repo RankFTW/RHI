@@ -142,6 +142,8 @@ public partial class Rtx40MfgService
         var src  = Path.Combine(installPath, proxyName);
         var dest = Path.Combine(installPath, PluginRelPath);
         if (!File.Exists(src)) return null;
+        // Game running: the proxy couldn't be removed and the mod would load twice
+        if (InstallFolderMover.IsLocked(src)) return null;
         try
         {
             var pluginsDir = Path.GetDirectoryName(dest)!;
@@ -691,6 +693,31 @@ public partial class Rtx40MfgService
         }
     }
 
+    private static readonly byte[] s_modMarker = System.Text.Encoding.ASCII.GetBytes("RTX40MFG");
+
+    /// <summary>
+    /// True when the DLL is recognisably not this mod: another product name in its version info, or none and no
+    /// "RTX40MFG" text inside while the staged build has a name. Older builds had other names, all with "MFG" in them.
+    /// </summary>
+    private bool IsAnotherMod(string path)
+    {
+        try
+        {
+            var name = System.Diagnostics.FileVersionInfo.GetVersionInfo(path).ProductName?.Trim();
+            var staged = System.Diagnostics.FileVersionInfo.GetVersionInfo(Path.Combine(_stagingDir, StagedDllName)).ProductName?.Trim();
+            if (!string.IsNullOrEmpty(name))
+                return !name.Contains("MFG", StringComparison.OrdinalIgnoreCase)
+                    && !name.Equals(staged, StringComparison.OrdinalIgnoreCase);
+            return !string.IsNullOrEmpty(staged)
+                && !FileHelper.FileContainsAsciiMarkers(path, s_modMarker, Array.Empty<byte[]>());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _crashReporter.Log($"[Rtx40MfgService.IsAnotherMod] Could not read '{path}' — {ex.Message}");
+            return true; // can't tell: don't overwrite it
+        }
+    }
+
     /// <summary>
     /// Copies the staged DLL into every listed game whose copy is outdated. Returns how many were updated.
     /// </summary>
@@ -704,6 +731,15 @@ public partial class Rtx40MfgService
             // Installs from before the Bink fix: the game's Bink DLL sat in .original with no <name>Hooked.dll
             RepairBinkInstall(installPath, installedAs);
             if (!IsOutdatedIn(installPath, installedAs)) continue;
+            // The user put another mod's DLL there, and the backup slot is already used (0-byte sentinel from the first
+            // install, or the game's own file), so installing would lose it. With a free slot Install backs it up.
+            var current = Path.Combine(installPath, installedAs);
+            bool noBackupMade = File.Exists(current + ".original") || (IsBinkName(installedAs) && File.Exists(BinkHookedPath(current)));
+            if (noBackupMade && IsAnotherMod(current))
+            {
+                _crashReporter.Log($"[Rtx40MfgService.UpdateInstalledGames] '{installedAs}' in '{installPath}' isn't Universal MFG Unlocker any more (replaced since) — left alone");
+                continue;
+            }
             // IsOutdatedIn is true for any file that differs from staging, so it can't tell RHI's copy from
             // another mod's: Install treats it as RHI's only when its version info matches (SameProductName).
             if (InstallCore(installPath, installedAs, replacesOwnCopy: false, explicitInstall: false))
@@ -786,10 +822,16 @@ public partial class Rtx40MfgService
     /// <summary>
     /// Removes the installed DLL using sentinel restore.
     /// Falls back to deleting legacy ASI files if <paramref name="installedAs"/> is null.
+    /// False when it isn't removed: its DLL is in use (nothing changed), or removing it failed.
     /// </summary>
-    public void Uninstall(string installPath, string? installedAs)
+    public bool Uninstall(string installPath, string? installedAs)
     {
-        if (string.IsNullOrEmpty(installPath)) return;
+        if (string.IsNullOrEmpty(installPath)) return true;
+        if (!string.IsNullOrEmpty(installedAs) && InstallFolderMover.IsLocked(Path.Combine(installPath, installedAs)))
+        {
+            _crashReporter.Log($"[Rtx40MfgService.Uninstall] '{installedAs}' in '{installPath}' is in use — nothing changed");
+            return false;
+        }
         try
         {
             if (!string.IsNullOrEmpty(installedAs))
@@ -814,10 +856,12 @@ public partial class Rtx40MfgService
                 }
             }
             _crashReporter.Log($"[Rtx40MfgService.Uninstall] Removed from '{installPath}'");
+            return true;
         }
         catch (Exception ex)
         {
             _crashReporter.Log($"[Rtx40MfgService.Uninstall] Failed — {ex.Message}");
+            return false;
         }
     }
 }

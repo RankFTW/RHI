@@ -157,6 +157,18 @@ public static class InstallFolderMover
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ex; }
     }
 
+    /// <summary>
+    /// True when <paramref name="path"/> exists and can't be changed: a running game has it loaded, or access is denied.
+    /// Ask before removing a mod's DLL, so nothing is half removed.
+    /// </summary>
+    internal static bool IsLocked(string path)
+    {
+        if (!File.Exists(path)) return false;
+        var err = TryOpenExclusiveError(path);
+        if (err != null) CrashReporter.Log($"[InstallFolderMover.IsLocked] '{path}' — {err.Message}");
+        return err != null;
+    }
+
     private static bool IsReadOnly(string path)
     {
         try { return File.Exists(path) && new FileInfo(path).IsReadOnly; }

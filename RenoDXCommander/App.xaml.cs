@@ -212,18 +212,7 @@ public partial class App : Application
         // Single-instance check: if another instance is already running,
         // forward the addon file path and exit immediately.
         var cmdArgs = Environment.GetCommandLineArgs();
-        string? addonArg = null;
-        if (cmdArgs.Length > 1)
-        {
-            var ext = Path.GetExtension(cmdArgs[1]);
-            var fileName = Path.GetFileName(cmdArgs[1]);
-            if ((string.Equals(ext, ".addon64", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(ext, ".addon32", StringComparison.OrdinalIgnoreCase))
-                && fileName.StartsWith("renodx-", StringComparison.OrdinalIgnoreCase)
-                && !fileName.StartsWith("renodx-dlss5", StringComparison.OrdinalIgnoreCase)
-                && !fileName.StartsWith("renodx-dlss.", StringComparison.OrdinalIgnoreCase))
-                addonArg = cmdArgs[1];
-        }
+        string? addonArg = cmdArgs.Length > 1 && PendingOpenHandOff.IsAddonArg(cmdArgs[1]) ? cmdArgs[1] : null;
 
         // Handle --nxm argument (from nxm:// protocol handler, dev-unlocked only)
         string? nxmArg = null;
@@ -326,6 +315,15 @@ public partial class App : Application
             }
             catch (IOException ex) { CrashReporter.Log($"[App.OnLaunched] Couldn't read the pending launch file — {ex.Message}"); }
             catch (UnauthorizedAccessException ex) { CrashReporter.Log($"[App.OnLaunched] Couldn't read the pending launch file — {ex.Message}"); }
+        }
+
+        // The same for a double-clicked add-on file or an nxm:// link
+        foreach (var pendingOpenPath in GetHandOffPaths(PendingOpenHandOff.FileName))
+        {
+            if (PendingOpenHandOff.Take(pendingOpenPath) is not { } target || addonArg != null || nxmArg != null) continue;
+            CrashReporter.Log($"[App.OnLaunched] Handed over from the non-elevated instance: '{target}'");
+            if (PendingOpenHandOff.IsNxmUrl(target)) nxmArg = target;
+            else addonArg = target;
         }
 
         CrashReporter.Log($"[App.OnLaunched] Args: [{string.Join(", ", cmdArgs)}], startMinimized={startMinimized}");
@@ -457,6 +455,9 @@ public partial class App : Application
                     File.WriteAllLines(Path.Combine(signalDir, "rhi_pending_launch"),
                         new[] { DateTime.UtcNow.ToString("O"), launchGameArg });
                 }
+                // And for a double-clicked add-on file or an nxm:// link
+                if ((addonArg ?? nxmArg) is { } pendingOpen)
+                    PendingOpenHandOff.Write(RhiPaths.DataDir, pendingOpen);
 
                 var psi = new System.Diagnostics.ProcessStartInfo("schtasks.exe", "/Run /TN \"RHI Admin Mode\"")
                 {
@@ -477,7 +478,7 @@ public partial class App : Application
                 CrashReporter.Log("[App.OnLaunched] The Admin Mode task didn't start RHI within 8 s — continuing without admin rights");
                 StartupNotice = "Admin Mode couldn't start RHI as administrator, so it's running without admin rights. Turn Admin Mode off and on again in Settings › General.";
                 // Clear the hand-off files the elevated copy would have read
-                foreach (var f in new[] { "rhi_start_minimized", "rhi_pending_launch", RestartToSettingsFile })
+                foreach (var f in new[] { "rhi_start_minimized", "rhi_pending_launch", PendingOpenHandOff.FileName, RestartToSettingsFile })
                 {
                     try { File.Delete(RhiPaths.Combine(f)); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { CrashReporter.Log($"[App.OnLaunched] Couldn't delete '{f}' — {ex.Message}"); }
@@ -683,9 +684,7 @@ public partial class App : Application
                 mw.DispatcherQueue.TryEnqueue(() =>
                 {
                     mw.BringToFront();
-                    var card = mw.ViewModel.AllCards.FirstOrDefault(c =>
-                        c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
-                    if (card != null) _ = mw.LaunchGameAsync(card);
+                    mw.LaunchByNameWhenLoaded(gameName);
                 });
             return;
         }

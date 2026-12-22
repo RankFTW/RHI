@@ -446,14 +446,20 @@ public sealed partial class MainWindow
                 int idx = variantCombo.SelectedIndex;
                 var internalValue = idx >= 0 && idx < variantList.Count ? variantList[idx].Value : OsVariants.Stable;
                 if (internalValue == variant) return;
+                if (card.IsOsInstalled && !string.IsNullOrEmpty(card.InstallPath))
+                {
+                    if (!_optiScalerService.Uninstall(card))
+                    {
+                        // The old version is still there: keep its settings
+                        variantCombo.SelectedIndex = variantList.FindIndex(v => v.Value == variant);
+                        cog.SetError(L("Couldn't remove {0} (is the game running?). Nothing was changed.", "OptiScaler"));
+                        return;
+                    }
+                    card.NotifyAll();
+                }
                 // A pinned build / release belongs to the old version
                 ViewModel.SetOsNightlyBuild(card.GameName, null, store);
                 ViewModel.SetOsVariant(card.GameName, internalValue, store);
-                if (card.IsOsInstalled && !string.IsNullOrEmpty(card.InstallPath))
-                {
-                    try { _optiScalerService.Uninstall(card); card.NotifyAll(); }
-                    catch (Exception ex) { CrashReporter.Log($"[OsCog] Uninstall on channel switch — {ex.Message}"); }
-                }
                 ReopenOsCog(ctx);
             };
 
@@ -536,13 +542,13 @@ public sealed partial class MainWindow
                     _ => false,
                     sel =>
                     {
-                        bool ok = dp.ApplyOsDllName(card, capturedName, sel);
+                        bool ok = dp.ApplyOsDllName(card, capturedName, sel, out var nameError);
                         if (ok)
                         {
                             dp.UpdateDetailComponentRows(card);
                             dp.QueueOverridesRebuild(capturedName);
                         }
-                        else cog.SetError(L("That name is used by ReShade or Display Commander in this game."));
+                        else cog.SetError(nameError);
                         return Task.FromResult(ok);
                     },
                     reopens: null,
@@ -682,6 +688,8 @@ public sealed partial class MainWindow
                 {
                     CrashReporter.Log($"[OsCog] Build {buildDate} not staged — downloading on demand");
                     await _optiScalerService.EnsureNightlyBuildStagingAsync(buildDate);
+                    if (!_optiScalerService.IsNightlyBuildStaged(buildDate))
+                        ctx.Cog.SetError(L("Couldn't download {0}. It will be tried again when you install.", sel));
                 }
             }
             catch (Exception ex)

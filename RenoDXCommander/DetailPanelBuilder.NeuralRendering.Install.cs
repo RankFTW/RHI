@@ -272,29 +272,15 @@ public partial class DetailPanelBuilder
     /// Restores or deletes DLSS SR/RR/FG/NR DLLs deployed by UpgradeDlssDllsAsync,
     /// using the sentinel pattern: 0-byte sentinel = delete entirely, non-zero = restore original.
     /// </summary>
-    private static void RestoreWithSentinel(string dest, string logCtx)
+    internal static void RestoreWithSentinel(string dest, string logCtx)
     {
-        try
-        {
-            var sentinel = dest + ".original";
-            if (!File.Exists(sentinel)) return; // not placed by RHI — leave untouched
-            var info = new FileInfo(sentinel);
-            if (info.Length == 0)
-            {
-                // RHI placed this from scratch — delete both
-                try { if (File.Exists(dest)) File.Delete(dest); } catch (Exception ex) { CrashReporter.Log($"[DetailPanelBuilder.RestoreWithSentinel] Failed to delete '{dest}' — {ex.Message}"); }
-                try { File.Delete(sentinel); } catch (Exception ex) { CrashReporter.Log($"[DetailPanelBuilder.RestoreWithSentinel] Failed to delete sentinel '{sentinel}' — {ex.Message}"); }
-                CrashReporter.Log($"[{logCtx}] Deleted '{dest}' (RHI-placed)");
-            }
-            else
-            {
-                // Restore game original
-                File.Copy(sentinel, dest, overwrite: true);
-                File.Delete(sentinel);
-                CrashReporter.Log($"[{logCtx}] Restored '{dest}' from backup");
-            }
-        }
-        catch (Exception ex) { CrashReporter.Log($"[{logCtx}] Restore failed '{dest}' — {ex.Message}"); }
+        var sentinel = dest + ".original";
+        if (!File.Exists(sentinel)) return; // not placed by RHI — leave untouched
+        // Keeps the sentinel when the DLL is locked (game running), so a later remove still knows it's RHI's
+        AuxInstallService.SentinelRestore(dest);
+        CrashReporter.Log(File.Exists(sentinel)
+            ? $"[{logCtx}] '{dest}' couldn't be put back yet (is the game running?)"
+            : $"[{logCtx}] Restored or removed '{dest}'");
     }
 
     /// <summary>Restores all DLSS DLLs (SR/RR/FG/NR) deployed by UpgradeDlssDllsAsync using their sentinels.</summary>
@@ -493,12 +479,16 @@ public partial class DetailPanelBuilder
 
             if (cachedNr != null)
             {
-                var backup = nrDestPath + ".original";
-                if (File.Exists(nrDestPath) && !File.Exists(backup))
-                    File.Copy(nrDestPath, backup);   // back up pre-existing game file
-                else if (!File.Exists(nrDestPath) && !File.Exists(backup))
-                    File.WriteAllBytes(backup, Array.Empty<byte>()); // 0-byte sentinel — RHI placed this from scratch
-                File.Copy(cachedNr, nrDestPath, overwrite: true);
+                // With the Cost Scaler installed the real DLL is behind its proxy
+                if (!DlssNrCostScalerService.ReplaceRealNrDll(nrDestPath, cachedNr))
+                {
+                    var backup = nrDestPath + ".original";
+                    if (File.Exists(nrDestPath) && !File.Exists(backup))
+                        File.Copy(nrDestPath, backup);   // back up pre-existing game file
+                    else if (!File.Exists(nrDestPath) && !File.Exists(backup))
+                        File.WriteAllBytes(backup, Array.Empty<byte>()); // 0-byte sentinel — RHI placed this from scratch
+                    File.Copy(cachedNr, nrDestPath, overwrite: true);
+                }
                 CrashReporter.Log($"[NeuralRendering] Deployed nvngx_dlssnr.dll (v{(nrUseLatest ? "latest" : nrSelectedVersion)}) to '{installPath}'");
             }
             else

@@ -363,16 +363,7 @@ public sealed partial class MainWindow : Window
         {
             var name = App._pendingLaunchGame;
             App._pendingLaunchGame = null;
-            // Use a DispatcherTimer to wait for cards to be built (avoids TryEnqueue + async + Task.Delay deadlock risk)
-            var launchTimer = _launchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-            launchTimer.Tick += (_, _) =>
-            {
-                launchTimer.Stop();
-                var card = ViewModel.AllCards.FirstOrDefault(c =>
-                    c.GameName.Equals(name, StringComparison.OrdinalIgnoreCase));
-                if (card != null) _ = LaunchGameAsync(card);
-            };
-            launchTimer.Start();
+            LaunchByNameWhenLoaded(name); // waits for the library
         }
 
         // Installer shutdown signal & dev screenshot hook: FileSystemWatcher on RhiPaths.DataDir
@@ -685,6 +676,8 @@ public sealed partial class MainWindow : Window
                 {
                     if (IsShuttingDown) return;
                     BringToFront();
+                    if (ViewModel.FindNxmCard(link) == null)
+                        ShowStatusBarMessage(Localization.L("No RenoDX mod in RHI matches this Nexus link. Use the manual download on Nexus, then drop the file on RHI."), TimeSpan.FromSeconds(12));
                     _ = ViewModel.HandleNxmLinkAsync(link);
                 });
             }
@@ -729,7 +722,7 @@ public sealed partial class MainWindow : Window
                 // Always show picker — pre-select the matched game if found
                 var combo = new ComboBox
                 {
-                    ItemsSource = gameNames,
+                    ItemsSource = DragDropHandler.PickerNames(lumaGames),
                     SelectedIndex = autoMatchIndex >= 0 ? autoMatchIndex : 0,
                     FontSize = 12,
                     HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch,
@@ -753,16 +746,11 @@ public sealed partial class MainWindow : Window
                 };
                 var result = await DialogService.ShowSafeAsync(pickerDialog);
                 if (result != ContentDialogResult.Primary) return;
-                var selectedName = combo.SelectedItem as string;
-                var selectedCard = lumaGames.FirstOrDefault(c => c.GameName == selectedName);
+                var selectedCard = DragDropHandler.PickedGame(lumaGames, combo.SelectedIndex);
 
-                if (selectedCard != null)
-                {
-                    await _dragDropHandler.ProcessDroppedLumaArchiveAsync(filePath, selectedCard);
-                }
-
-                // Delete source from watch folder
-                DeleteFromWatchFolder(filePath);
+                // Delete the source from the watch folder only once it's installed (not when cancelled, refused or failed)
+                if (selectedCard != null && await _dragDropHandler.ProcessDroppedLumaArchiveAsync(filePath, selectedCard))
+                    DeleteFromWatchFolder(filePath);
                 return;
             }
 

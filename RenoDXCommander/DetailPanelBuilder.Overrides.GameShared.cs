@@ -26,10 +26,13 @@ public partial class DetailPanelBuilder
     /// Saves the bitness override ("Auto" clears it). When the game's effective bitness changes, every component is
     /// uninstalled first (their files are named by bitness), except in Vulkan games (the global layer has both).
     /// <paramref name="rebuildNow"/>: rebuild the detail panel straight away. Returns true when components were removed.
+    /// <paramref name="error"/> is set, and the bitness stays as it was, when OptiScaler couldn't be removed.
     /// </summary>
-    internal bool ApplyBitnessOverride(GameCardViewModel card, string capturedName, string selected, bool rebuildNow)
+    internal bool ApplyBitnessOverride(GameCardViewModel card, string capturedName, string selected, bool rebuildNow, out string? error)
     {
+        error = null;
         string? overrideValue = selected switch { "32-bit" => "32", "64-bit" => "64", _ => null };
+        var previousOverride = _window.ViewModel.GetBitnessOverride(capturedName, card.Source);
         _window.ViewModel.SetBitnessOverride(capturedName, overrideValue, card.Source);
 
         var targetCard = FindCard(card, capturedName);
@@ -49,15 +52,23 @@ public partial class DetailPanelBuilder
         bool removed = false;
         if (previousIs32Bit != newIs32Bit && !targetCard.RequiresVulkanInstall)
         {
+            // OptiScaler first: it's the one that can refuse (game running), and then nothing else may change
+            if (targetCard.IsOsInstalled && !_optiScalerService.Uninstall(targetCard))
+            {
+                _window.ViewModel.SetBitnessOverride(capturedName, previousOverride, card.Source);
+                error = L("Couldn't remove {0} (is the game running?). Nothing was changed.", "OptiScaler");
+                targetCard.OsActionMessage = L("❌ Uninstall failed: {0}", error);
+                CrashReporter.Log($"[BitnessOverride] '{capturedName}': not set to {selected}, OptiScaler couldn't be removed");
+                return false;
+            }
             removed = true;
             if (targetCard.IsRsInstalled) _window.ViewModel.UninstallReShade(targetCard);
-            if (targetCard.DcStatus == Models.GameStatus.Installed) _window.ViewModel.UninstallDc(targetCard);
+            if (targetCard.IsDcInstalled) _window.ViewModel.UninstallDc(targetCard);
             if (targetCard.InstalledRecord != null) _window.ViewModel.UninstallMod(targetCard);
-            if (targetCard.UlStatus == Models.GameStatus.Installed) _window.ViewModel.UninstallUl(targetCard);
-            if (targetCard.OsStatus == Models.GameStatus.Installed) _optiScalerService.Uninstall(targetCard);
-            if (targetCard.DxvkStatus == Models.GameStatus.Installed) _window.ViewModel.UninstallDxvk(targetCard);
-            if (targetCard.RefStatus == Models.GameStatus.Installed) _window.ViewModel.UninstallREFramework(targetCard);
-            if (targetCard.LumaStatus == Models.GameStatus.Installed) _window.ViewModel.UninstallLuma(targetCard);
+            if (targetCard.IsUlInstalled) _window.ViewModel.UninstallUl(targetCard);
+            if (targetCard.IsDxvkInstalled) _window.ViewModel.UninstallDxvk(targetCard);
+            if (targetCard.IsRefInstalled) _window.ViewModel.UninstallREFramework(targetCard);
+            if (targetCard.IsLumaInstalled) _window.ViewModel.UninstallLuma(targetCard);
         }
 
         targetCard.Is32Bit = newIs32Bit;
@@ -157,7 +168,8 @@ public partial class DetailPanelBuilder
 
         // Bitness and Graphics API go through the shared methods first when they are overridden: a change of
         // bitness uninstalls the components, and a switch between DirectX and Vulkan removes the other ReShade.
-        if (GetBitnessDisplay(card) != "Auto") ApplyBitnessOverride(card, name, "Auto", rebuildNow: true);
+        string? bitnessError = null;
+        if (GetBitnessDisplay(card) != "Auto") ApplyBitnessOverride(card, name, "Auto", rebuildNow: true, out bitnessError);
         if (GetApiDisplay(card) != "Auto") ApplyApiOverride(card, name, "Auto", rebuildNow: true);
 
         // Wiki mod name and lookup
@@ -186,7 +198,7 @@ public partial class DetailPanelBuilder
         if (vm.GetPerGameAddonMode(name, store) != "Global")
         {
             vm.SetPerGameAddonMode(name, "Global", store);
-            vm.DeployAddonsForCard(name);
+            _ = vm.DeployAddonsForCardAsync(card);
         }
 
         // DLL names back to the defaults (Load OptiScaler as ASI off first, so an installed OptiScaler.asi is renamed back)
@@ -222,7 +234,8 @@ public partial class DetailPanelBuilder
         if (card.UseNormalReShade) vm.SetUseNormalReShade(card, false);
 
         // Bitness and Graphics API overrides (cleared above when they were set; this covers every stored form)
-        vm.SetBitnessOverride(name, null, store);
+        bool hadApiOverride = vm.HasApiOverride(name, store);
+        if (bitnessError == null) vm.SetBitnessOverride(name, null, store);
         vm.SetApiOverride(name, null, store);
 
         // Custom ReShade DLL selection (composite key + legacy fallback)
@@ -249,9 +262,7 @@ public partial class DetailPanelBuilder
 
         // Card back to the auto-detected bitness and APIs (the overrides are cleared now)
         card.Is32Bit = vm.ResolveIs32Bit(name, _peHeaderService.DetectGameArchitecture(card.InstallPath), card.Source ?? "");
-        card.DetectedApis = vm._DetectAllApisForCard(card.InstallPath, name, card.Source, card.DetectedGame?.SteamAppId);
-        card.IsDualApiGame = GraphicsApiDetector.IsDualApi(card.DetectedApis);
-        card.GraphicsApi = vm.DetectGraphicsApi(card.InstallPath, EngineType.Unknown, name, card.Source, card.DetectedGame?.SteamAppId);
+        if (hadApiOverride) vm.RedetectGameApis(card); // without one the card already has what was detected
         card.NotifyAll();
 
         // DLSS presets → Default

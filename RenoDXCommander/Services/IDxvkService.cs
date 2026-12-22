@@ -4,6 +4,13 @@ using RenoDXCommander.ViewModels;
 namespace RenoDXCommander.Services;
 
 /// <summary>
+/// How a DX10/DX11 game's own ReShade is put back when DXVK leaves it: the game's build, DLL name,
+/// screenshot folder and hotkeys, as a normal ReShade install would use them.
+/// </summary>
+public sealed record DxvkReShadeRestore(string? Channel, bool UseNormalReShade, string? FileName,
+    string? ScreenshotSavePath, string? OverlayHotkey, string? ScreenshotHotkey);
+
+/// <summary>
 /// Manages DXVK lifecycle: download, staging, install, uninstall,
 /// update detection, dxvk.conf management, binary signature detection,
 /// OptiScaler coexistence, and variant selection.
@@ -43,6 +50,7 @@ public interface IDxvkService
     /// backup of existing files, dxvk.conf deployment, and ReShade mode switching.
     /// Returns false when DXVK wasn't installed (the reason is reported through <paramref name="progress"/>).
     /// <paramref name="liliumPreset"/> is the dxvk.conf preset Lilium HDR uses (0 = Safest).
+    /// <paramref name="reShadeRestore"/> is used when a failed install puts the game's local ReShade back.
     /// </summary>
     Task<bool> InstallAsync(
         GameCardViewModel card,
@@ -51,15 +59,17 @@ public interface IDxvkService
         IProgress<(string message, double percent)>? progress = null,
         string? screenshotSavePath = null,
         string? overlayHotkey = null,
-        string? screenshotHotkey = null);
+        string? screenshotHotkey = null,
+        DxvkReShadeRestore? reShadeRestore = null);
 
     /// <summary>
     /// Uninstalls DXVK from the specified game folder.
     /// Removes deployed DLLs, restores backups, deletes dxvk.conf if deployed,
     /// and removes the tracking record. Returns null when done, else why nothing was changed
     /// (a running game holding DXVK's files): the record is then kept.
+    /// <paramref name="reShadeRestore"/> says which ReShade a DX10/DX11 game that uses it gets back (null = the default build).
     /// </summary>
-    Task<string?> UninstallAsync(GameCardViewModel card);
+    Task<string?> UninstallAsync(GameCardViewModel card, DxvkReShadeRestore? reShadeRestore = null);
 
     /// <summary>
     /// Updates DXVK in a game folder: re-stages if needed, replaces DLLs,
@@ -110,6 +120,12 @@ public interface IDxvkService
     /// Finds the DXVK tracking record for a specific game.
     /// </summary>
     DxvkInstalledRecord? FindRecord(string gameName, string installPath);
+
+    /// <summary>
+    /// Adds <paramref name="dllName"/> to the record's backups when DXVK holds that name and a real
+    /// <c>.original</c> is beside it, so uninstalling DXVK puts that file back. True when the record changed.
+    /// </summary>
+    bool TrackBackup(string gameName, string installPath, string dllName);
 
     /// <summary>
     /// Install folder migration: points every record of <paramref name="gameName"/> at

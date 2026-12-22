@@ -398,7 +398,7 @@ public partial class RtxEncoreService
         {
             bool nrMoves = !NrRelPath(installPath, existingInstalledAs).Equals(
                 IsAsi(dllName) ? Path.Combine("plugins", NrDllName) : NrDllName, StringComparison.OrdinalIgnoreCase);
-            Uninstall(installPath, existingInstalledAs, removeNrDll: nrMoves);
+            if (!Uninstall(installPath, existingInstalledAs, removeNrDll: nrMoves)) return false; // game running: two copies would load
         }
 
         var src  = Path.Combine(_stagingDir, StagedDllName);
@@ -443,9 +443,14 @@ public partial class RtxEncoreService
     /// Removes RTX Encore from the game folder using sentinel restore.
     /// Optionally removes nvngx_dlssnr.dll if no other component owns it.
     /// </summary>
-    public void Uninstall(string installPath, string? installedAs, bool removeNrDll = true)
+    public bool Uninstall(string installPath, string? installedAs, bool removeNrDll = true)
     {
-        if (string.IsNullOrEmpty(installPath)) return;
+        if (string.IsNullOrEmpty(installPath)) return true;
+        if (!string.IsNullOrEmpty(installedAs) && InstallFolderMover.IsLocked(ResolveInstalledPath(installPath, installedAs)))
+        {
+            _crashReporter.Log($"[RtxEncoreService.Uninstall] '{installedAs}' in '{installPath}' is in use — nothing changed");
+            return false;
+        }
 
         if (!string.IsNullOrEmpty(installedAs))
         {
@@ -472,6 +477,7 @@ public partial class RtxEncoreService
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 _crashReporter.Log($"[RtxEncoreService.Uninstall] Restore failed — {ex.Message}");
+                return false;
             }
         }
         else if (removeNrDll)
@@ -480,6 +486,7 @@ public partial class RtxEncoreService
         }
 
         RhiInstallManifest.RemoveComponent(installPath, ComponentName);
+        return true;
     }
 
     // ── Update ────────────────────────────────────────────────────────────────

@@ -232,7 +232,7 @@ public partial class UltimateAsiLoaderService
             return (false, null);
         }
         var fixedOwner = FixedRhiDllOwner(card, dllName);
-        if (!reinstallSameName && fixedOwner != null)
+        if (fixedOwner != null) // also for a reinstall: the component took the name after ASI Loader was installed
         {
             _crashReporter.Log($"[UltimateAsiLoaderService.InstallAsync] '{dllName}' is used by {fixedOwner} in '{card.InstallPath}' — not installing over it");
             return (false, null);
@@ -255,10 +255,16 @@ public partial class UltimateAsiLoaderService
 
             try
             {
-                if (File.Exists(oldPath)) File.Delete(oldPath);
-                // Restore hooked backup if present
-                if (File.Exists(oldHooked))
-                    File.Move(oldHooked, oldPath, overwrite: false);
+                var oldOwner = FixedRhiDllOwner(card, existingRecord.InstalledAs);
+                if (oldOwner != null)
+                    ReleaseNameHeldByOther(existingRecord, oldPath, oldOwner, card.Is32Bit);
+                else
+                {
+                    if (File.Exists(oldPath)) File.Delete(oldPath);
+                    // Restore hooked backup if present
+                    if (File.Exists(oldHooked))
+                        File.Move(oldHooked, oldPath, overwrite: false);
+                }
                 _crashReporter.Log($"[UltimateAsiLoaderService.InstallAsync] Removed old install '{existingRecord.InstalledAs}' for '{card.GameName}'");
                 // A mod's loader RHI took over stays as its .original (putting it back would load two ASI Loaders)
                 if (existingRecord.AdoptedFromMod && File.Exists(oldPath + ".original"))
@@ -360,6 +366,31 @@ public partial class UltimateAsiLoaderService
     }
 
     /// <summary>
+    /// ASI Loader leaves a name whose file now belongs to another RHI component (DXVK installed over it): that file
+    /// stays. RHI's own loader kept as &lt;name&gt;.original is deleted, or removing the other component would put it
+    /// back untracked; a mod's own loader stays there. The game's chained &lt;name&gt;Hooked.dll becomes the .original,
+    /// unless it's an RHI extra (it has its own sentinel). Throws when a file can't be moved or deleted.
+    /// </summary>
+    private void ReleaseNameHeldByOther(AuxInstalledRecord record, string dllPath, string owner, bool is32Bit)
+    {
+        _crashReporter.Log($"[UltimateAsiLoaderService.ReleaseNameHeldByOther] '{record.InstalledAs}' in '{record.InstallPath}' is {owner}'s file now — left alone");
+        var backup = dllPath + ".original";
+        var staged = Path.Combine(is32Bit ? _stagingDir32 : _stagingDir64, DefaultDllName);
+        if (!record.AdoptedFromMod && File.Exists(backup)
+            && (IsUltimateAsiLoaderFile(backup) || (File.Exists(staged) && FileHelper.FilesAreEqual(backup, staged))))
+        {
+            File.Delete(backup);
+            _crashReporter.Log($"[UltimateAsiLoaderService.ReleaseNameHeldByOther] Deleted ASI Loader's copy '{record.InstalledAs}.original'");
+        }
+        var hooked = Path.Combine(record.InstallPath, HookedDllNames.ToHooked(record.InstalledAs));
+        if (File.Exists(hooked) && !File.Exists(backup) && !File.Exists(hooked + ".original"))
+        {
+            File.Move(hooked, backup);
+            _crashReporter.Log($"[UltimateAsiLoaderService.ReleaseNameHeldByOther] '{Path.GetFileName(hooked)}' → '{Path.GetFileName(backup)}'");
+        }
+    }
+
+    /// <summary>
     /// Uninstalls UAL from a game folder. Restores Hooked backup if present.
     /// </summary>
     public bool Uninstall(GameCardViewModel card)
@@ -374,6 +405,15 @@ public partial class UltimateAsiLoaderService
         var dllPath = Path.Combine(record.InstallPath, record.InstalledAs);
         try
         {
+            // Another component's file has the name since: only ASI Loader's own traces go
+            var fixedOwner = FixedRhiDllOwner(card, record.InstalledAs);
+            if (fixedOwner != null)
+            {
+                ReleaseNameHeldByOther(record, dllPath, fixedOwner, card.Is32Bit);
+                _auxInstaller.RemoveRecord(record);
+                return true;
+            }
+
             // Taken over from a mod: put the mod's own copy back, keep its ini
             if (record.AdoptedFromMod && TryRestoreAdopted(record, dllPath))
             {

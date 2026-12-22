@@ -160,10 +160,11 @@ public partial class GameCardViewModel
         _dlssgHasBackup = DlssDetection?.DlssgPath != null && File.Exists(DlssDetection.DlssgPath + ".original");
         _dlssnrHasBackup = DlssDetection?.DlssnrPath != null && File.Exists(DlssDetection.DlssnrPath + ".original");
 
-        // Streamline backup check
+        // Streamline backup check (a version swap's only backup is the AppData zip)
         _streamlineHasBackup = DlssDetection?.StreamlineFolder != null
             && Directory.Exists(DlssDetection.StreamlineFolder)
-            && Directory.EnumerateFiles(DlssDetection.StreamlineFolder, "*.original").Any();
+            && (Directory.EnumerateFiles(DlssDetection.StreamlineFolder, "*.original").Any()
+                || DlssStreamlineService.HasStreamlineAppDataBackup(DlssDetection.StreamlineFolder));
 
         // Custom marker checks (used by BuildNvidiaProfileBody on UI thread — must be cached)
         _dlssnrIsCustom = DlssDetection?.DlssnrPath != null

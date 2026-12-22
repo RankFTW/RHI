@@ -235,8 +235,8 @@ public partial class AuxInstallService
     // ── Update detection ──────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Checks if an installed ReShade file is outdated by comparing its size
-    /// against the staged (bundled) DLL. Returns true if an update is available.
+    /// Checks if an installed ReShade file is outdated by comparing it (size, then contents)
+    /// with the staged DLLs. Reads files: call it off the UI thread. Returns true if an update is available.
     /// </summary>
     public static bool CheckReShadeUpdateLocal(AuxInstalledRecord record)
     {
@@ -297,9 +297,9 @@ public partial class AuxInstallService
         var staged32Size = File.Exists(staged32) ? new FileInfo(staged32).Length : -1;
 
         // Check against the primary staged DLLs for this record's channel
-        if (File.Exists(staged64) && localSize == staged64Size)
+        if (IsSameReShadeBuild(staged64, localFile))
             return false; // matches current 64-bit — no update
-        if (File.Exists(staged32) && localSize == staged32Size)
+        if (IsSameReShadeBuild(staged32, localFile))
             return false; // matches current 32-bit — no update
 
         // Also check against ALL other variant staging DLLs to avoid false update badges
@@ -321,13 +321,25 @@ public partial class AuxInstallService
 
         foreach (var altPath in altPaths)
         {
-            if (File.Exists(altPath) && localSize == new FileInfo(altPath).Length)
+            if (IsSameReShadeBuild(altPath, localFile))
                 return false; // matches an alternate variant — no update
         }
 
-        // Size doesn't match any staged DLL — update available
-        CrashReporter.Log($"[AuxInstallService.CheckReShadeUpdateLocal] [{record.AddonType}] {record.GameName}: size mismatch — local={localSize}, staged64={staged64Size}, staged32={staged32Size} → update flagged");
+        // No staged DLL is the same build — update available
+        CrashReporter.Log($"[AuxInstallService.CheckReShadeUpdateLocal] [{record.AddonType}] {record.GameName}: differs from every staged build — local={localSize}, staged64={staged64Size}, staged32={staged32Size} → update flagged");
         return true;
+    }
+
+    /// <summary>
+    /// True when the installed ReShade is the staged build. Different builds can have the same size (Stable and
+    /// Nightly 6.8.0 did). A copy RHI made keeps the staged file's date, so contents are only read when the date differs.
+    /// </summary>
+    internal static bool IsSameReShadeBuild(string staged, string installed)
+    {
+        var s = new FileInfo(staged);
+        var i = new FileInfo(installed);
+        return s.Exists && i.Exists && s.Length == i.Length
+            && (s.LastWriteTimeUtc == i.LastWriteTimeUtc || VulkanLayerService.FilesIdentical(staged, installed));
     }
 
     public async Task<bool> CheckForUpdateAsync(AuxInstalledRecord record)

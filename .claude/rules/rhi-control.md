@@ -95,9 +95,13 @@ vngx_dlssnr.dll` version, `NrMethodBlocked`
   `ControlCommands.Presets.cs`; RHI.Cli in `PipeCommand.Tools.cs` /
   `McpServer.Tools.cs`. Purging files = `Services/StagingCleanup.cs`, shared
   with the Settings buttons.
-- **OptiScaler's rename deletes a file that already has the new name**
-  (`ApplyOsDllName`), and ReShade's / Display Commander's prompt or overwrite:
-  the control code refuses a name that's already in the folder.
+- **DLL renames** (OptiScaler `ApplyOsDllName`, ReShade `ApplyRsDllName`): since
+  2.9.7.2 a file at the new name is backed up as `.original` and a name another
+  RHI component uses is refused with a message. The control code still refuses
+  any name that's already in the folder, because it can't ask.
+- **`check-updates` always checks** (no cooldown), so a script polling it can use
+  up GitHub's 60 requests an hour without a token. `update` for one Vulkan game
+  follows every Vulkan game's exclusions and channel (shared layer).
 - **Per-game changes act on the request's card**: `FindCard(card, name)` in the
   `*Shared.cs` partials, never a lookup by name alone (with the same game in two
   stores it changed the other copy; fixed Dec 2026).

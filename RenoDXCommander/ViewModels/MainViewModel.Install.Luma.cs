@@ -220,7 +220,7 @@ public partial class MainViewModel
                 RefreshStatusBarText();
 
                 // Deploy managed addons now that ReShade is present
-                DeployAddonsForCard(card.GameName);
+                _ = DeployAddonsForCardAsync(card);
                 // Sync bundled Quick Switch add-on (for Game Suspend) according to global + per-game setting
                 VramEvictClient.SyncSingleFolder(card.InstallPath,
                     !card.UseNormalReShade && ResolveVramEvictAddon(card.GameName, card.Source ?? ""),
@@ -259,8 +259,9 @@ public partial class MainViewModel
             try
             {
                 // The layer is shared: make sure it holds the chosen channel's build, not whatever was there before
-                await SyncVulkanLayerAsync(card);
-                AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, BuildScreenshotSavePath(card.GameName), _settingsViewModel.OverlayHotkey, _settingsViewModel.ScreenshotHotkey);
+                bool layerCurrent = await SyncVulkanLayerAsync(card);
+                if (!AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, card.InstallPath))
+                    AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, BuildScreenshotSavePath(card.GameName), _settingsViewModel.OverlayHotkey, _settingsViewModel.ScreenshotHotkey);
                 VulkanFootprintService.Create(card.InstallPath);
                 var selVk1 = ResolveShaderSelection(card.GameName, card.ShaderModeOverride, card.Source ?? "");
                 var exclVk1 = selVk1 == null ? null : await Task.Run(() =>
@@ -272,15 +273,16 @@ public partial class MainViewModel
                 Action updateCard = () =>
                 {
                     card.RsInstalledVersion = vulkanVersion;
-                    card.RsStatus        = GameStatus.Installed;
-                    card.RsActionMessage = L("✅ Vulkan ReShade installed!");
+                    // The old layer is still there: a waiting update stays marked
+                    if (layerCurrent || card.RsStatus != GameStatus.UpdateAvailable) card.RsStatus = GameStatus.Installed;
+                    card.RsActionMessage = layerCurrent ? L("✅ Vulkan ReShade installed!") : L(VulkanLayerService.LayerNotReplacedMessage);
                     card.NotifyAll();
-                    card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
+                    if (layerCurrent) card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
                     _filterViewModel.UpdateCounts();
                     RefreshStatusBarText();
 
                     // Deploy managed addons now that ReShade is present
-                    DeployAddonsForCard(card.GameName);
+                    _ = DeployAddonsForCardAsync(card);
                 };
                 // Refresh cached VulkanRsIniExists before notifying UI — panel reads this directly
                 await Task.Run(() => card.RefreshBackupState());
@@ -333,10 +335,11 @@ public partial class MainViewModel
             // 3. Install the global Vulkan layer (copies DLL, writes manifest, registers in registry)
             await Task.Run(() => InstallLayerAction());
             // InstallLayer copies Stable; switch it to the chosen channel (Nightly / legacy)
-            await SyncVulkanLayerAsync(card);
+            bool layerCurrent = await SyncVulkanLayerAsync(card);
 
             // 4. Deploy reshade.vulkan.ini (as reshade.ini) to game directory
-            AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, BuildScreenshotSavePath(card.GameName), _settingsViewModel.OverlayHotkey, _settingsViewModel.ScreenshotHotkey);
+            if (!AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, card.InstallPath))
+                AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, BuildScreenshotSavePath(card.GameName), _settingsViewModel.OverlayHotkey, _settingsViewModel.ScreenshotHotkey);
 
             // 5b. Create Vulkan footprint file so RDXC can detect this game later
             VulkanFootprintService.Create(card.InstallPath);
@@ -356,15 +359,15 @@ public partial class MainViewModel
             Action updateCard = () =>
             {
                 card.RsInstalledVersion = vulkanVersion;
-                card.RsStatus        = GameStatus.Installed;
-                card.RsActionMessage = L("✅ ReShade installed (Vulkan Layer)!");
+                if (layerCurrent || card.RsStatus != GameStatus.UpdateAvailable) card.RsStatus = GameStatus.Installed;
+                card.RsActionMessage = layerCurrent ? L("✅ ReShade installed (Vulkan Layer)!") : L(VulkanLayerService.LayerNotReplacedMessage);
                 card.NotifyAll();
-                card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
+                if (layerCurrent) card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
                 _filterViewModel.UpdateCounts();
                 RefreshStatusBarText();
 
                 // Deploy managed addons now that ReShade is present
-                DeployAddonsForCard(card.GameName);
+                _ = DeployAddonsForCardAsync(card);
                 // Sync bundled Quick Switch add-on (for Game Suspend) according to global + per-game setting
                 VramEvictClient.SyncSingleFolder(card.InstallPath,
                     !card.UseNormalReShade && ResolveVramEvictAddon(card.GameName, card.Source ?? ""),
@@ -426,7 +429,8 @@ public partial class MainViewModel
                     dllFileName,
                     use32Bit: card.Is32Bit,
                     screenshotSavePath: BuildScreenshotSavePath(card.GameName),
-                    overlayHotkey: _settingsViewModel.OverlayHotkey);
+                    overlayHotkey: _settingsViewModel.OverlayHotkey,
+                    mergeIni: !AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, card.InstallPath));
             });
 
             // Deploy shaders to the game folder
@@ -448,7 +452,7 @@ public partial class MainViewModel
                 card.RsActionMessage = L("✅ ReShade installed (GAC symlink)!");
                 card.NotifyAll();
                 card.FadeMessage(m => card.RsActionMessage = m, card.RsActionMessage);
-                DeployAddonsForCard(card.GameName);
+                _ = DeployAddonsForCardAsync(card);
             };
             if (DispatchUiAction != null) DispatchUiAction(updateCard);
             else DispatcherQueue?.TryEnqueue(() => updateCard());
@@ -1098,7 +1102,8 @@ public partial class MainViewModel
         if (string.IsNullOrEmpty(card.InstallPath)) return;
 
         // Captured before install so a newer build can be logged to Update History
-        var previousRecord = card.LumaRecord;
+        // (and an update doesn't write the first-install settings again)
+        var previousRecord = card.LumaRecord ?? LumaService.GetRecordByPath(card.InstallPath);
 
         // Nexus-only mod (no GitHub download URL) — either open browser or use premium CDN
         if (mod.DownloadUrl == null && mod.NexusUrl != null)
@@ -1119,7 +1124,7 @@ public partial class MainViewModel
                         if (latestFile != null)
                             targetUrl = NexusDownloadService.BuildDirectFilePageUrl(
                                 parsed.Value.Domain, parsed.Value.ModId, latestFile.FileId,
-                                NxmProtocolHandler.IsRegistered());
+                                useNxm: false); // RHI installs only RenoDX mods from nxm links: offer the normal download
                         else if (!targetUrl.Contains("?tab=", StringComparison.OrdinalIgnoreCase))
                             targetUrl = targetUrl.TrimEnd('/') + "?tab=files";
                     }
@@ -1187,7 +1192,7 @@ public partial class MainViewModel
                     _crashReporter.Log($"[InstallLumaAsync] Nexus — could not resolve CDN URI for '{card.GameName}', falling back to browser");
                     var fallbackUrl = NexusDownloadService.BuildDirectFilePageUrl(
                         parsed.Value.Domain, parsed.Value.ModId, latestFile.FileId,
-                        NxmProtocolHandler.IsRegistered());
+                        useNxm: false);
                     DispatcherQueue?.TryEnqueue(() =>
                     {
                         card.LumaActionMessage = "";
@@ -1220,7 +1225,8 @@ public partial class MainViewModel
                         card.GameName,
                         null,
                         card.Source,
-                        LumaBeforeExtract(card)).ConfigureAwait(false);
+                        LumaBeforeExtract(card),
+                        mergeIni: GetKeepRsIniUpdated(card.GameName, card.Source ?? "")).ConfigureAwait(false);
                     record.NexusFileId = latestFile.FileId;
                     _lumaService.SaveLumaRecord(record);
                     _nexusUpdateService.ResetBaseline(card.GameName);
@@ -1257,7 +1263,8 @@ public partial class MainViewModel
                         });
                     }),
                     card.Source,
-                    LumaBeforeExtract(card));
+                    LumaBeforeExtract(card),
+                    mergeIni: GetKeepRsIniUpdated(card.GameName, card.Source ?? ""));
             }
 
             RecordLumaUpdate(card.GameName, previousRecord, record);
@@ -1273,7 +1280,7 @@ public partial class MainViewModel
                 RequestDetailPanelRebuild?.Invoke(card);
             });
 
-            await ApplyLumaPostInstallAsync(card, record);
+            await ApplyLumaPostInstallAsync(card, record, LumaService.NeedsFirstSettings(previousRecord, record));
         }
         catch (LumaInstallRefusedException ex)
         {
@@ -1302,8 +1309,10 @@ public partial class MainViewModel
     /// Called by InstallLumaAsync, DragDropHandler.ProcessDroppedLumaArchiveAsync, and the Nexus premium path.
     /// Steps: DLSS deploy, [Luma] reshade.ini writes, ReShade install, dgVoodoo2 (conditional),
     /// Engine.ini keys (generic Luma), LumaTaaEnabled persistence, launch args auto-set.
+    /// <paramref name="freshSettings"/> (<see cref="LumaService.NeedsFirstSettings"/>): also turns HDR on and writes the
+    /// peak brightness; false on updates and reinstalls, which keep the game's own values unless the settings file is gone.
     /// </summary>
-    public async Task ApplyLumaPostInstallAsync(GameCardViewModel card, LumaInstalledRecord record)
+    public async Task ApplyLumaPostInstallAsync(GameCardViewModel card, LumaInstalledRecord record, bool freshSettings)
     {
         // A fresh install answers any Nexus update the page-date check had flagged
         ResetLumaNexusBaseline(card.GameName);
@@ -1341,24 +1350,39 @@ public partial class MainViewModel
         {
             // Standalone Luma keeps its settings in Luma.toml. ReShade was already moved / installed beside it
             // (ReShade64.dll / ReShade32.dll) before the files were copied: PrepareStandaloneLumaAsync.
-            ApplyStandaloneLumaSettings(card);
+            ApplyStandaloneLumaSettings(card, freshSettings);
         }
         else
         {
-            // Write EnableHDR=1 and DisplayMode=1 to reshade.ini [Luma] section — default On, user can disable via cog
-            AuxInstallService.SetLumaReshadeIniValue(card.InstallPath, "EnableHDR", "1");
-            AuxInstallService.SetLumaReshadeIniValue(card.InstallPath, "DisplayMode", "1");
-            // Peak brightness from Settings (shared with RenoDX); unset = Luma uses the display's own
-            if (GlobalLumaPeakNits > 0)
-                AuxInstallService.SetLumaReshadeIniValue(card.InstallPath, LumaToml.ScenePeakWhiteKey,
-                    GlobalLumaPeakNits.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            // A game that keeps its own reshade.ini only gets the keys it doesn't have yet
+            bool rsIniLocked = !GetKeepRsIniUpdated(card.GameName, card.Source ?? "");
+            void SetFirst(string key, string value)
+            {
+                if (rsIniLocked && AuxInstallService.GetLumaReshadeIniValue(card.InstallPath, key) != null) return;
+                AuxInstallService.SetLumaReshadeIniValue(card.InstallPath, key, value);
+            }
+            // Also when the ini was deleted or reset since (e.g. DXVK's removal deletes it): there are no choices to keep
+            if (freshSettings || AuxInstallService.LumaSettingsWereReset(card.InstallPath))
+            {
+                // Write EnableHDR=1 and DisplayMode=1 to reshade.ini [Luma] section — default On, user can disable via cog
+                SetFirst("EnableHDR", "1");
+                SetFirst("DisplayMode", "1");
+                // Peak brightness from Settings (shared with RenoDX); unset = Luma uses the display's own
+                if (GlobalLumaPeakNits > 0)
+                    SetFirst(LumaToml.ScenePeakWhiteKey, GlobalLumaPeakNits.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
 
             // Now install RHI's own ReShade (respects user's channel — Stable/Nightly)
             // Luma's bundled ReShade DLL was excluded from the zip — RHI manages ReShade.
             // When dgVoodoo2 is present (bundled or deployed): force ReShade to dxgi.dll so it hooks
             // dgVoodoo's DX11 output rather than competing with dgVoodoo2 for the d3d9.dll slot.
             DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = L("Installing ReShade..."));
-            await InstallReShadeInternalAsync(card, usesDgVoodoo ? "dxgi.dll" : null);
+            // On the UI thread: it may ask about a DLL that isn't RHI's (the Nexus path gets here on a pool thread).
+            await OnUiThreadAsync(async () =>
+            {
+                await InstallReShadeInternalAsync(card, usesDgVoodoo ? "dxgi.dll" : null);
+                return true;
+            });
         }
 
         // ── dgVoodoo2 (DX9→DX11 translation layer — required for some legacy games) ────
@@ -1468,7 +1492,13 @@ public partial class MainViewModel
     }
 
     [RelayCommand]
-    public void UninstallLuma(GameCardViewModel? card)
+    public void UninstallLuma(GameCardViewModel? card) => UninstallLuma(card, restoreReShade: true);
+
+    /// <summary>
+    /// <paramref name="restoreReShade"/> false = every component is being removed: nothing sets ReShade or its shaders up
+    /// again in the background, which would put files back after ReShade is gone.
+    /// </summary>
+    internal void UninstallLuma(GameCardViewModel? card, bool restoreReShade)
     {
         if (card?.LumaRecord == null) return;
         try
@@ -1503,7 +1533,9 @@ public partial class MainViewModel
             // Clean up nvngx_dlss.dll deployed by ApplyLumaPostInstallAsync.
             // It's not in InstalledFiles (deployed after record was saved), so handle it here.
             // Use sentinel: 0-byte = RHI placed it (delete both), non-zero = restore original.
-            if (!string.IsNullOrEmpty(card.InstallPath))
+            // Not when OptiScaler uses it too: its next update would then overwrite the game's file without a backup.
+            if (!string.IsNullOrEmpty(card.InstallPath)
+                && !OptiScalerService.FilesListedIn(card.InstallPath).Contains("nvngx_dlss.dll"))
             {
                 var dlssPath = Path.Combine(card.InstallPath, "nvngx_dlss.dll");
                 var sentinelPath = dlssPath + ".original";
@@ -1529,7 +1561,9 @@ public partial class MainViewModel
             // correct auto-detected filename (d3d9.dll for DX9 games).
             // InstallReShadeInternalAsync also redeploys reshade.ini with all RHI settings.
             bool wasDgVoodooGame = wasDgVoodoo;
-            if ((wasDgVoodooGame || wasStandalone) && card.IsRsInstalled)
+            if (!restoreReShade)
+                _crashReporter.Log($"[UninstallLuma] ReShade left as it is for '{card.GameName}' — it's being removed too");
+            else if ((wasDgVoodooGame || wasStandalone) && card.IsRsInstalled)
             {
                 card.LumaActionMessage = L("Restoring ReShade...");
                 _ = InstallReShadeInternalAsync(card, forceFilename: null);

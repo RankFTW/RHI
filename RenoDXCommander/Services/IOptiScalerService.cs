@@ -175,8 +175,16 @@ public interface IOptiScalerService
     /// <summary>
     /// Uninstalls OptiScaler from the specified game folder.
     /// Removes DLL, INI, companion files, restores ReShade filename, removes tracking record.
+    /// Returns false when it couldn't be removed (its DLL is in use, usually because the game is running):
+    /// OptiScaler is then still installed, so the caller must keep the game's OptiScaler settings.
     /// </summary>
-    void Uninstall(GameCardViewModel card);
+    bool Uninstall(GameCardViewModel card);
+
+    /// <summary>
+    /// The same; <paramref name="leftBehind"/> = file names that were in use and stay in the game folder although
+    /// OptiScaler was removed. Installing and removing OptiScaler again takes them out.
+    /// </summary>
+    bool Uninstall(GameCardViewModel card, out IReadOnlyList<string> leftBehind);
 
     /// <summary>
     /// Updates OptiScaler in a game folder: replaces DLL and companions, preserves INI.

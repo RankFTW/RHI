@@ -510,7 +510,7 @@ public partial class DetailPanelBuilder
                 {
                     var current = vm.GetRtxEncoreInstalledAs(gn, gs);
                     if (!string.IsNullOrEmpty(current))
-                        UninstallRtxEncoreCore(card, current, vm.GetRtxEncoreNrDllDeployed(gn, gs));
+                        result = UninstallRtxEncoreCore(card, current, vm.GetRtxEncoreNrDllDeployed(gn, gs));
                     break;
                 }
                 case TuneExtraIds.DlssEnabler:
@@ -526,7 +526,7 @@ public partial class DetailPanelBuilder
                     result = UninstallMfgAdaCore(card);
                     break;
                 case TuneExtraIds.Dlssg2030:
-                    UninstallDlssg2030Core(card, vm.GetDlssg2030InstalledAs(gn, gs));
+                    result = UninstallDlssg2030Core(card, vm.GetDlssg2030InstalledAs(gn, gs));
                     break;
                 case TuneExtraIds.BfiPresenter:
                 {

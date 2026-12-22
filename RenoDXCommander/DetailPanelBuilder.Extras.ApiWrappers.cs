@@ -406,26 +406,25 @@ public partial class DetailPanelBuilder
             _window.ViewModel.SetDgVoodooStandalone(gameName, false, store);
             CrashReporter.Log($"[BuildDgVoodooRow] dgVoodoo2 removed for '{gameName}'");
 
-            // If ReShade was coexisting as dxgi.dll, dgVoodoo2's SentinelRestore already put
-            // ReShade back at D3D9.dll (from D3D9.dll.original). Just delete the dxgi.dll copy
-            // and update the tracking record — no full reinstall needed.
+            // ReShade ran as dxgi.dll beside dgVoodoo2: back to the game's own name and update the record, no reinstall.
+            // It stays dxgi.dll when another file has that name (dgVoodoo2's backup was the game's own d3d9.dll).
             if (card.IsRsInstalled
                 && card.RsInstalledFile?.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase) == true)
             {
                 try
                 {
-                    var dxgiPath = Path.Combine(installPath, "dxgi.dll");
-                    if (File.Exists(dxgiPath)) File.Delete(dxgiPath);
-                    // Also clean up any stale dxgi.dll.original left from a previous failed attempt
-                    var dxgiOrigPath = Path.Combine(installPath, "dxgi.dll.original");
-                    if (File.Exists(dxgiOrigPath)) File.Delete(dxgiOrigPath);
-                    if (card.RsRecord != null)
+                    var newName = DgVoodooReShade.ReturnToNativeName(installPath,
+                        _window.ViewModel.ResolveRsDllNameForAsiOff(card), AuxInstallService.IsReShadeFileStrict);
+                    if (newName != null)
                     {
-                        card.RsRecord.InstalledAs = "d3d9.dll";
-                        _auxInstallService.SaveAuxRecord(card.RsRecord);
+                        if (card.RsRecord != null)
+                        {
+                            card.RsRecord.InstalledAs = newName;
+                            _auxInstallService.SaveAuxRecord(card.RsRecord);
+                        }
+                        card.RsInstalledFile = newName;
                     }
-                    card.RsInstalledFile = "d3d9.dll";
-                    CrashReporter.Log($"[BuildDgVoodooRow] Cleaned up coexistence dxgi.dll, updated ReShade record to d3d9.dll for '{gameName}'");
+                    CrashReporter.Log($"[BuildDgVoodooRow] ReShade is {newName ?? "still dxgi.dll"} after removing dgVoodoo2 for '{gameName}'");
                 }
                 catch (Exception rsEx)
                 {
@@ -469,6 +468,25 @@ public partial class DetailPanelBuilder
             installBtn.IsEnabled = false;
             installBtn.Content   = L("Installing...");
         }
+
+        // ReShade at d3d9.dll moves to dxgi.dll (dgVoodoo2's DirectX 11 output). Its file normally ends up in
+        // d3d9.dll.original; when that slot is taken it's copied to a temp file first, or it would be lost.
+        var d3d9Path  = Path.Combine(installPath, DgVoodooService.D3D9Dll);
+        var dxgiPath  = Path.Combine(installPath, "dxgi.dll");
+        string? rsTempCopy = null;
+        bool dxgiBackedUp = false, rsCopied = false;
+        string Refuse(string why)
+        {
+            CrashReporter.Log($"[BuildDgVoodooRow] '{gameName}': not installing dgVoodoo2 — {why}");
+            if (installBtn != null)
+            {
+                installBtn.Content   = "❌ " + L("Deploy failed");
+                installBtn.IsEnabled = true;
+                ToolTipService.SetToolTip(installBtn, why);
+                _window.ShowStatusBarMessage(why, TimeSpan.FromSeconds(10));
+            }
+            return why;
+        }
         try
         {
             // Pick version: prefer stored per-game override, else latest live GitHub release (manifest fallback)
@@ -479,6 +497,54 @@ public partial class DetailPanelBuilder
             var (resolvedVersion, resolvedUrl) = resolved.Value;
 
             await dgSvc.EnsureStagedAsync(resolvedVersion, resolvedUrl); // stay on the UI thread: card and button updates follow
+
+            bool moveReShade = card.IsRsInstalled
+                && card.RsInstalledFile?.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase) == true;
+            bool d3d9SlotTaken = File.Exists(d3d9Path + ".original");
+            if (moveReShade)
+            {
+                bool wouldLose = await Task.Run(() => DgVoodooReShade.WouldBeLost(d3d9Path, AuxInstallService.IsReShadeFileStrict));
+                // Another RHI component's dxgi.dll (a custom DLL, OptiScaler, an Extras mod, ...) is never replaced
+                string? dxgiOwner = null;
+                if (File.Exists(dxgiPath))
+                {
+                    if (_window.ViewModel.GetRhiDllOwners(card).TryGetValue("dxgi.dll", out var owner) && owner != "ReShade")
+                        dxgiOwner = owner;
+                    else
+                        dxgiOwner = await Task.Run(() => AuxInstallService.IdentifyDxgiFile(dxgiPath)) switch
+                        {
+                            AuxInstallService.DxgiFileType.OptiScaler => "OptiScaler",
+                            AuxInstallService.DxgiFileType.Dxvk       => "DXVK",
+                            _                                         => null,
+                        };
+                }
+                if (dxgiOwner != null)
+                {
+                    if (wouldLose) return Refuse(L("{0} is used by {1} in this game. Remove {1} first.", "dxgi.dll", dxgiOwner));
+                    CrashReporter.Log($"[BuildDgVoodooRow] dxgi.dll is used by {dxgiOwner} — ReShade stays in d3d9.dll.original for '{gameName}'");
+                    moveReShade = false;
+                }
+                else
+                {
+                    switch (await Task.Run(() => AuxInstallService.BackupForeignDllChecked(dxgiPath)))
+                    {
+                        case AuxInstallService.ForeignBackupResult.Blocked:
+                            return Refuse(L("{0} in the game folder isn't ReShade, and {0}.original already holds a backup of an earlier file. " +
+                                "RHI won't overwrite either. Move one of them out of the game folder and try again.", "dxgi.dll"));
+                        case AuxInstallService.ForeignBackupResult.Failed:
+                            return Refuse(L("Couldn't back up the existing {0} in the game folder (is the game running?). Nothing was changed.", "dxgi.dll"));
+                        case AuxInstallService.ForeignBackupResult.BackedUp:
+                            dxgiBackedUp = true;
+                            break;
+                    }
+                    if (wouldLose)
+                    {
+                        rsTempCopy = Path.Combine(Path.GetTempPath(), $"rhi-reshade-{Guid.NewGuid():N}.dll");
+                        File.Copy(d3d9Path, rsTempCopy);
+                    }
+                }
+            }
+
             var deployed = await Task.Run(() =>
                 dgSvc.DeployToGame(installPath, resolvedVersion, is64Bit: !card.Is32Bit));
 
@@ -488,23 +554,24 @@ public partial class DetailPanelBuilder
                 CrashReporter.Log($"[BuildDgVoodooRow] dgVoodoo2 v{resolvedVersion} deployed standalone for '{gameName}'");
 
                 // If ReShade was at d3d9.dll, dgVoodoo2's SentinelBackup has already saved it
-                // as d3d9.dll.original. Copy it to dxgi.dll so ReShade hooks dgVoodoo2's DX11 output.
+                // as d3d9.dll.original (or it's the temp copy, when that slot held another file).
+                // Copy it to dxgi.dll so ReShade hooks dgVoodoo2's DX11 output.
                 // Do NOT move d3d9.dll (that's now dgVoodoo2).
-                if (card.IsRsInstalled
-                    && card.RsInstalledFile?.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase) == true
-                    && !CustomDllService.IsCustomDllFile(installPath, "dxgi.dll")) // never over a custom DLL
+                if (moveReShade)
                 {
-                    CrashReporter.Log($"[BuildDgVoodooRow] Copying ReShade from D3D9.dll.original → dxgi.dll for dgVoodoo2 coexistence on '{gameName}'");
+                    CrashReporter.Log($"[BuildDgVoodooRow] Copying ReShade from {(rsTempCopy != null ? "the temp copy" : "D3D9.dll.original")} → dxgi.dll for dgVoodoo2 coexistence on '{gameName}'");
                     try
                     {
-                        // D3D9.dll.original is the ReShade DLL backed up by SentinelBackup during deploy.
-                        // Copy it to dxgi.dll so ReShade hooks dgVoodoo2's DX11 output.
                         // No sentinel needed on dxgi.dll — this is our file, not a foreign DLL.
-                        var sentinelPath = Path.Combine(installPath, "d3d9.dll.original");
-                        var dxgiPath     = Path.Combine(installPath, "dxgi.dll");
-                        if (File.Exists(sentinelPath) && new FileInfo(sentinelPath).Length > 0)
+                        var sentinelPath = d3d9Path + ".original";
+                        // A slot that was already taken holds ReShade only when it says so: never copy the game's own d3d9.dll
+                        var rsSource = rsTempCopy
+                            ?? (AuxInstallService.HasRealBackup(d3d9Path)
+                                && (!d3d9SlotTaken || AuxInstallService.IsReShadeFileStrict(sentinelPath)) ? sentinelPath : null);
+                        if (rsSource != null)
                         {
-                            File.Copy(sentinelPath, dxgiPath, overwrite: true);
+                            File.Copy(rsSource, dxgiPath, overwrite: true);
+                            rsCopied = true;
                             // Update ReShade tracking record
                             if (card.RsRecord != null)
                             {
@@ -516,7 +583,7 @@ public partial class DetailPanelBuilder
                         }
                         else
                         {
-                            CrashReporter.Log($"[BuildDgVoodooRow] D3D9.dll.original not found or is empty sentinel — skipping coexistence copy for '{gameName}'");
+                            CrashReporter.Log($"[BuildDgVoodooRow] D3D9.dll.original isn't ReShade — skipping coexistence copy for '{gameName}'");
                         }
                     }
                     catch (Exception rsEx)
@@ -545,6 +612,17 @@ public partial class DetailPanelBuilder
                 installBtn.IsEnabled = true;
             }
             return L("dgVoodoo2 couldn't be installed: {0}", ex.Message);
+        }
+        finally
+        {
+            // ReShade didn't take dxgi.dll after all: the file that was there goes back
+            if (dxgiBackedUp && !rsCopied) AuxInstallService.RestoreForeignDll(dxgiPath);
+            if (rsTempCopy != null && File.Exists(rsTempCopy))
+            {
+                try { File.Delete(rsTempCopy); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { CrashReporter.Log($"[BuildDgVoodooRow] Couldn't delete the temp ReShade copy — {ex.Message}"); }
+            }
         }
     }
 }

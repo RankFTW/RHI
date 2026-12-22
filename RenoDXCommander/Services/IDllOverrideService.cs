@@ -73,20 +73,28 @@ public interface IDllOverrideService
     /// <summary>
     /// Called when DLL override is toggled ON — renames existing ReShade and DC
     /// files in the game folder to the custom filenames so they stay installed.
+    /// Returns why ReShade couldn't be renamed (nothing is changed then), or null.
     /// </summary>
-    void EnableDllOverride(GameCardViewModel card, string reshadeFileName, string dcFileName);
+    string? EnableDllOverride(GameCardViewModel card, string reshadeFileName, string dcFileName);
 
     /// <summary>
     /// Called when DLL override is already ON and the filenames are updated —
     /// renames existing files on disk to the new custom names.
+    /// Returns why ReShade couldn't be renamed (nothing is changed then), or null.
     /// </summary>
-    void UpdateDllOverrideNames(GameCardViewModel card, string newRsName, string newDcName);
+    string? UpdateDllOverrideNames(GameCardViewModel card, string newRsName, string newDcName);
+
+    /// <summary>
+    /// Puts the installed ReShade back under <paramref name="defaultRsName"/>, or the name an install would use instead.
+    /// Returns why it couldn't (nothing is changed then), or null.
+    /// </summary>
+    string? RevertReShadeName(GameCardViewModel card, string defaultRsName);
 
     /// <summary>
     /// Called when DLL override is toggled OFF — removes the custom-named DLL files
     /// from the game folder. Returns a result indicating whether RS and DC reverts succeeded.
     /// </summary>
-    DllDisableResult DisableDllOverride(GameCardViewModel card);
+    DllDisableResult DisableDllOverride(GameCardViewModel card, string defaultRsName);
 
     /// <summary>
     /// Puts back a ReShade / Display Commander DLL that was renamed to the dropdown

@@ -284,6 +284,8 @@ public class ModInstallService : IModInstallService
             SnapshotUrl    = resolvedUrl,
             RemoteFileSize = remoteSize,
             PreviousVersion = previousVersion,
+            LeftoverAddon  = RemoveReplacedAddon(gameInstallPath, FindRecord(gameName ?? mod.Name, gameInstallPath), fileName, out var keptAddon),
+            KeptAddon      = keptAddon,
         };
         SaveRecord(record);
         try { InstallCompleted?.Invoke(record); } catch (Exception ex) { CrashReporter.Log($"[ModInstallService.InstallAsync] InstallCompleted event handler failed — {ex.Message}"); }
@@ -352,11 +354,43 @@ public class ModInstallService : IModInstallService
             SnapshotUrl     = url,
             RemoteFileSize  = new FileInfo(cachePath).Length,
             PreviousVersion = previousVersion,
+            LeftoverAddon   = RemoveReplacedAddon(gameInstallPath, FindRecord(gameName ?? mod.Name, gameInstallPath), installedAddon, out var keptAddon),
+            KeptAddon       = keptAddon,
         };
         SaveRecord(record);
         try { InstallCompleted?.Invoke(record); } catch (Exception ex) { CrashReporter.Log($"[ModInstallService.InstallZipPackageAsync] InstallCompleted event handler failed — {ex.Message}"); }
         progress?.Report((L("Installed!"), 100));
         return record;
+    }
+
+    /// <summary>
+    /// After a RenoDX mod with another file name is in place: deletes the game's previous one (from its install
+    /// record), so ReShade doesn't load both. One RHI didn't download is renamed instead
+    /// (<paramref name="keptAs"/> = its new name): it may be the user's only copy. Helper add-ons and non-RenoDX files
+    /// are left alone. Returns the old file name when it couldn't be removed (in use), else null.
+    /// </summary>
+    internal static string? RemoveReplacedAddon(string gameInstallPath, InstalledModRecord? previous, string newAddon, out string? keptAs)
+    {
+        keptAs = null;
+        var oldAddon = previous?.AddonFileName;
+        if (string.IsNullOrEmpty(oldAddon) || oldAddon != Path.GetFileName(oldAddon)) return null;
+        if (!AddonFileNames.IsGameMod(oldAddon) || AddonFileNames.SameAddon(oldAddon, newAddon)) return null;
+
+        var realName = AddonFileNames.Canonical(oldAddon);
+        var dirs = new[] { GetAddonDeployPath(gameInstallPath), gameInstallPath };
+        if (!previous!.DownloadedByRhi)
+            return AddonFileNames.MoveAside(dirs, oldAddon, out keptAs) == null ? null : oldAddon;
+        if (AddonFileNames.DeleteAll(dirs, oldAddon, realName) is { } error)
+        {
+            CrashReporter.Log($"[ModInstallService.RemoveReplacedAddon] '{oldAddon}' was replaced by '{newAddon}' but couldn't be deleted — {error.Message}");
+            return oldAddon;
+        }
+        foreach (var dir in dirs.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            AddonFileNames.RemoveDuplicates(dir, realName);
+            RenoDxZipPackage.RemoveFiles(dir, realName, keepFor: newAddon);
+        }
+        return null;
     }
 
     /// <summary>Zip packages: downloads the zip and compares its SHA-256 with the installed one's.</summary>

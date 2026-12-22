@@ -18,8 +18,14 @@ public class CustomReShadeHashService
     private static readonly string HashFilePath = Path.Combine(
         DlssStreamlineService.RsCustomDir, "custom_reshade_hashes.json");
 
+    /// <summary>Entries in the hash file for builds not yet in the Vulkan layer ('|' can't be in a file name).</summary>
+    private const string LayerPendingPrefix = "layer|";
+
     private readonly IGameNameService _gameNameService;
     private readonly ICrashReporter _crashReporter;
+
+    /// <summary>DLL + hash already tried for the Vulkan layer in this session (see CheckAndRedeploy).</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _layerAttempts = new(StringComparer.OrdinalIgnoreCase);
 
     public CustomReShadeHashService(IGameNameService gameNameService, ICrashReporter crashReporter)
     {
@@ -54,9 +60,11 @@ public class CustomReShadeHashService
 
     /// <summary>
     /// Checks all DLLs in the Custom\ReShade folder for changes and redeploys where needed.
-    /// Returns the number of games redeployed to.
+    /// Returns the number of games redeployed to. Only a check the user started (<paramref name="userStarted"/>: Refresh)
+    /// may ask for administrator rights, which the shared Vulkan layer needs. <paramref name="layerWaiting"/> gets the
+    /// Vulkan games whose layer wasn't replaced because RHI has no administrator rights.
     /// </summary>
-    public int CheckAndRedeploy(IReadOnlyList<GameCardViewModel> allCards)
+    public int CheckAndRedeploy(IReadOnlyList<GameCardViewModel> allCards, bool userStarted, Action<IReadOnlyList<GameCardViewModel>>? layerWaiting = null)
     {
         var customDir = DlssStreamlineService.RsCustomDir;
         if (!Directory.Exists(customDir)) return 0;
@@ -85,9 +93,13 @@ public class CustomReShadeHashService
             }
         }
 
-        if (changedFiles.Count == 0) return 0;
+        // DLLs already copied to the DirectX games whose Vulkan layer copy is still to be done
+        var layerPending = currentHashes.Keys.Where(f => storedHashes.ContainsKey(LayerPendingPrefix + f))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        _crashReporter.Log($"[CustomReShadeHashService] {changedFiles.Count} custom DLL(s) changed: {string.Join(", ", changedFiles)}");
+        if (changedFiles.Count == 0 && layerPending.Count == 0) return 0;
+
+        if (changedFiles.Count > 0) _crashReporter.Log($"[CustomReShadeHashService] {changedFiles.Count} custom DLL(s) changed: {string.Join(", ", changedFiles)}");
 
         int redeployCount = 0;
         // DLLs whose copy failed somewhere (game running): their old hash is kept so the next check retries
@@ -96,9 +108,10 @@ public class CustomReShadeHashService
         // Find all games using Custom channel and determine which custom DLL they use
         var customGames = GetCustomChannelGames(allCards);
 
+        bool layerDone = false; // one layer for every Vulkan game
         foreach (var (card, selectedDll) in customGames)
         {
-            if (!changedFiles.Contains(selectedDll)) continue;
+            if (!changedFiles.Contains(selectedDll) && !(card.RequiresVulkanInstall && layerPending.Contains(selectedDll))) continue;
             if (string.IsNullOrEmpty(card.InstallPath)) continue;
 
             var sourcePath = AuxInstallService.GetCustomReShadePathForFile(selectedDll);
@@ -107,21 +120,30 @@ public class CustomReShadeHashService
             if (card.RequiresVulkanInstall)
             {
                 // Vulkan: update the global layer
-                try
+                if (layerDone) continue;
+                layerDone = true;
+                if (!VulkanLayerService.CustomLayerDiffers(sourcePath)) continue; // no layer, or it has this build
+                bool isAdmin = VulkanLayerService.IsRunningAsAdmin();
+                bool gameRunning = allCards.Any(c => c.RequiresVulkanInstall && c.IsRunning);
+                // Without admin rights each build is tried once per session: a declined prompt must not come back at every Refresh
+                if (MayReplaceLayer(isAdmin, userStarted, gameRunning)
+                    && (isAdmin || _layerAttempts.TryAdd($"{selectedDll}|{currentHashes[selectedDll]}", true)))
                 {
-                    var layerDll = Path.Combine(VulkanLayerService.LayerDirectory, VulkanLayerService.LayerDllName);
-                    if (File.Exists(layerDll))
+                    try
                     {
-                        AuxInstallService.CopyFileWithElevation(sourcePath, layerDll);
-                        redeployCount++;
+                        if (VulkanLayerService.CopyCustomToLayer(sourcePath)) redeployCount++;
                         _crashReporter.Log($"[CustomReShadeHashService] Redeployed '{selectedDll}' to Vulkan layer");
+                        continue;
+                    }
+                    catch (Exception ex)
+                    {
+                        _crashReporter.Log($"[CustomReShadeHashService] Failed to redeploy Vulkan layer — {ex.Message}");
                     }
                 }
-                catch (Exception ex)
-                {
-                    failed.Add(selectedDll);
-                    _crashReporter.Log($"[CustomReShadeHashService] Failed to redeploy Vulkan layer — {ex.Message}");
-                }
+                // Remembered apart from the DLL's own hash, so the DirectX games aren't copied to again
+                currentHashes[LayerPendingPrefix + selectedDll] = currentHashes[selectedDll];
+                _crashReporter.Log($"[CustomReShadeHashService] '{selectedDll}' still has to go into the Vulkan layer (admin={isAdmin}, Refresh={userStarted}, Vulkan game running={gameRunning})");
+                if (!isAdmin) layerWaiting?.Invoke(customGames.Where(g => g.card.RequiresVulkanInstall).Select(g => g.card).ToList());
             }
             else
             {
@@ -159,6 +181,13 @@ public class CustomReShadeHashService
     }
 
     /// <summary>
+    /// The layer needs administrator rights: without them only a check the user started may ask. A running Vulkan game
+    /// holds the layer DLL open, so the copy would fail.
+    /// </summary>
+    internal static bool MayReplaceLayer(bool isAdmin, bool userStarted, bool vulkanGameRunning) =>
+        !vulkanGameRunning && (isAdmin || userStarted);
+
+    /// <summary>
     /// Returns all games on Custom channel paired with the DLL filename they use.
     /// </summary>
     private List<(GameCardViewModel card, string dllFilename)> GetCustomChannelGames(IReadOnlyList<GameCardViewModel> allCards)
@@ -171,9 +200,7 @@ public class CustomReShadeHashService
             if (card.RsStatus == GameStatus.NotInstalled) continue;
             if (card.IsHidden) continue; // hidden games are left alone
 
-            var channel = card.RsRecord?.Channel;
-            if (!string.Equals(channel, AuxInstallService.ChannelCustom, StringComparison.OrdinalIgnoreCase))
-                continue;
+            if (!IsOnCustomChannel(card, _gameNameService.ReShadeChannelOverrides)) continue;
 
             // Determine which DLL this game uses — try composite key first, fall back to name-only
             string dllFilename;
@@ -196,6 +223,19 @@ public class CustomReShadeHashService
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// True when the game runs the user's own ReShade DLL. A Vulkan game has no install record (the layer is shared),
+    /// so its saved channel decides.
+    /// </summary>
+    internal static bool IsOnCustomChannel(GameCardViewModel card, IReadOnlyDictionary<string, string> channelOverrides)
+    {
+        string? channel = card.RsRecord?.Channel;
+        if (card.RequiresVulkanInstall
+            && !channelOverrides.TryGetValue(GameKey.FromCard(card.GameName, card.Source ?? "").ToKey(), out channel))
+            channelOverrides.TryGetValue(card.GameName, out channel); // older settings
+        return string.Equals(channel, AuxInstallService.ChannelCustom, StringComparison.OrdinalIgnoreCase);
     }
 
     private static Dictionary<string, string> LoadHashes()

@@ -20,6 +20,20 @@ public partial class GameNameService : IGameNameService
     /// <summary>Tracks which name mappings were injected by the remote manifest (not user-set).</summary>
     private readonly HashSet<string> _manifestNameMappingKeys = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _gameRenames = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// What each renamed game was called by its store, so the rename is found again when the store moves the game to
+    /// another folder (_gameRenames is keyed by folder). Older renames have none until the game is renamed again.
+    /// </summary>
+    internal sealed class RenameOrigin
+    {
+        public string StoreName { get; set; } = "";
+        public string Store { get; set; } = "";
+        public string NewName { get; set; } = "";
+        public List<string> Folders { get; set; } = new();
+    }
+
+    private List<RenameOrigin> _renameOrigins = new();
     private HashSet<string> _wikiExclusions = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> _hiddenGames = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> _favouriteGames = new(StringComparer.OrdinalIgnoreCase);
@@ -407,6 +421,7 @@ public partial class GameNameService : IGameNameService
         _perGameAddonMode          = new(StringComparer.OrdinalIgnoreCase);
         _perGameAddonSelection     = new(StringComparer.OrdinalIgnoreCase);
         _gameRenames            = new(StringComparer.OrdinalIgnoreCase);
+        _renameOrigins          = new();
         _folderOverrides        = new(StringComparer.OrdinalIgnoreCase);
         _vulkanRenderingPaths   = new(StringComparer.OrdinalIgnoreCase);
         _bitnessOverrides       = new(StringComparer.OrdinalIgnoreCase);
@@ -574,6 +589,8 @@ public partial class GameNameService : IGameNameService
 
         _gameRenames = new(Load<Dictionary<string, string>>("GameRenames",
             new(StringComparer.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
+        _renameOrigins = Load<List<RenameOrigin>>("GameRenameOrigins", new())
+            .Where(o => o is { StoreName.Length: > 0, NewName.Length: > 0, Folders.Count: > 0 }).ToList();
 
         var dllOverrides = new Dictionary<string, DllOverrideConfig>(Load<Dictionary<string, DllOverrideConfig>>("DllOverrides",
             new(StringComparer.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
@@ -997,6 +1014,7 @@ public partial class GameNameService : IGameNameService
                 s["RsIniLockedGames"]   = JsonSerializer.Serialize(_rsIniLockedGames.ToList());
                 s["RsAsiGames"]         = JsonSerializer.Serialize(_rsAsiGames.ToList());
                 s["GameRenames"]         = JsonSerializer.Serialize(_gameRenames);
+                s["GameRenameOrigins"]   = JsonSerializer.Serialize(_renameOrigins);
                 s["DllOverrides"]        = JsonSerializer.Serialize(dllOverrideService.GetUserOverridesForSave());
                 s["ManifestDllOptOuts"]  = JsonSerializer.Serialize(dllOverrideService.ManifestDllOverrideOptOuts.ToList());
                 s["FolderOverrides"]     = JsonSerializer.Serialize(_folderOverrides);
@@ -1354,9 +1372,16 @@ public partial class GameNameService : IGameNameService
     /// </summary>
     internal void SaveGameRename(GameCardViewModel card, string oldName, string newName)
     {
+        var folders = new List<string>();
+        bool renamedBefore = false;
         void Save(string? folder)
         {
-            if (!string.IsNullOrEmpty(folder)) _gameRenames[folder.TrimEnd(Path.DirectorySeparatorChar)] = newName;
+            if (string.IsNullOrEmpty(folder)) return;
+            var key = folder.TrimEnd(Path.DirectorySeparatorChar);
+            if (folders.Contains(key, StringComparer.OrdinalIgnoreCase)) return; // this rename just saved it
+            renamedBefore |= _gameRenames.ContainsKey(key);
+            _gameRenames[key] = newName;
+            folders.Add(key);
         }
         Save(card.InstallPath);
         Save(card.DetectedGame?.InstallPath);
@@ -1366,6 +1391,25 @@ public partial class GameNameService : IGameNameService
             var parts = stored.Split('|');
             Save(parts.Length > 1 ? parts[1] : null);
         }
+        if (!card.IsManuallyAdded) SaveRenameOrigin(card.Source ?? "", oldName, newName, folders, renamedBefore);
+    }
+
+    private void SaveRenameOrigin(string store, string oldName, string newName, List<string> folders, bool renamedBefore)
+    {
+        if (folders.Count == 0) return;
+        var known = _renameOrigins.FirstOrDefault(o => o.Store.Equals(store, StringComparison.OrdinalIgnoreCase)
+            && o.Folders.Any(f => folders.Any(x => SameFolder(x, f))));
+        if (known != null)
+        {
+            // Renamed again, or back to the store's name
+            known.NewName = newName;
+            known.Folders = folders;
+            return;
+        }
+        // Renamed earlier without the store's name being saved: the last scan may have seen it, else it isn't known
+        var storeName = _originalDetectedNames.TryGetValue(oldName, out var detected) ? detected : renamedBefore ? null : oldName;
+        if (!string.IsNullOrEmpty(storeName))
+            _renameOrigins.Add(new RenameOrigin { StoreName = storeName, Store = store, NewName = newName, Folders = folders });
     }
 
     /// <summary>The card a rename is about: the copy from <paramref name="store"/>, or the first with the name when no store is given.</summary>
@@ -1391,13 +1435,15 @@ public partial class GameNameService : IGameNameService
             .Select(kv => kv.Key).ToList();
         foreach (var k in keysToRemove)
             _gameRenames.Remove(k);
+        _renameOrigins.RemoveAll(o => o.NewName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
     }
 
     // ── Apply methods ─────────────────────────────────────────────────────────
 
-    public void ApplyGameRenames(List<DetectedGame> games)
+    public int ApplyGameRenames(List<DetectedGame> games, bool fromStoreScan = false)
     {
-        if (_gameRenames.Count == 0) return;
+        if (_gameRenames.Count == 0) return 0;
+        int moved = fromStoreScan ? FollowMovedRenames(games) : 0;
         foreach (var g in games)
         {
             var key = g.InstallPath.TrimEnd(Path.DirectorySeparatorChar);
@@ -1407,6 +1453,56 @@ public partial class GameNameService : IGameNameService
                     _originalDetectedNames[newName] = g.Name;
                 g.Name = newName;
             }
+        }
+        return moved;
+    }
+
+    /// <summary>
+    /// A renamed game whose store moved it (Steam: Move install folder) is reported under its store name in a folder
+    /// without a rename: the rename is saved for the new folder too. Only when exactly one rename fits, and its old
+    /// folders are gone from the scan and hold no game any more (mod files can stay behind). Returns how many moved.
+    /// </summary>
+    private int FollowMovedRenames(List<DetectedGame> scanned)
+    {
+        int moved = 0;
+        foreach (var g in scanned)
+        {
+            if (string.IsNullOrEmpty(g.InstallPath)) continue;
+            var key = g.InstallPath.TrimEnd(Path.DirectorySeparatorChar);
+            if (_gameRenames.ContainsKey(key)) continue;
+            var fits = _renameOrigins.Where(o => o.StoreName.Equals(g.Name, StringComparison.OrdinalIgnoreCase)
+                && o.Store.Equals(g.Source ?? "", StringComparison.OrdinalIgnoreCase)).ToList();
+            if (fits.Count != 1 || fits[0].NewName.Equals(g.Name, StringComparison.OrdinalIgnoreCase)) continue;
+            var origin = fits[0];
+            if (origin.Folders.Any(f => scanned.Any(s => SameFolder(s.InstallPath ?? "", f)) || StillHoldsGame(f))) continue;
+
+            CrashReporter.Log($"[GameNameService.FollowMovedRenames] '{g.Name}' ({g.Source}) moved from '{string.Join("', '", origin.Folders)}' to '{key}' — still named '{origin.NewName}'");
+            _gameRenames[key] = origin.NewName;
+            origin.Folders = new List<string> { key };
+            moved++;
+        }
+        return moved;
+    }
+
+    /// <summary>
+    /// True when a game exe is left anywhere in the folder, or it can't be read. A store leaves files it didn't install
+    /// (ReShade, add-ons, ini files) behind when it moves a game.
+    /// </summary>
+    internal static bool StillHoldsGame(string folder)
+    {
+        if (!Directory.Exists(folder)) return false;
+        try
+        {
+            var everywhere = new EnumerationOptions
+            {
+                RecurseSubdirectories = true, IgnoreInaccessible = false, AttributesToSkip = FileAttributes.ReparsePoint,
+            };
+            return Directory.EnumerateFiles(folder, "*.exe", everywhere).Any(f => !CustomGameExeScorer.IsNeverGameExe(f));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[GameNameService.StillHoldsGame] Couldn't read '{folder}' — {ex.Message}");
+            return true;
         }
     }
 

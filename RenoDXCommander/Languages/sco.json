@@ -6077,5 +6077,15 @@
   "Unity Upscaler Bridge settings": "Unity Upscaler Bridge settins",
   "Unity Upscaler Bridge wasn't installed": "Unity Upscaler Bridge wisnae installed",
   "Unity Upscaler Bridge wasn't removed": "Unity Upscaler Bridge wisnae removed",
-  "Unity Upscaler Bridge works in 64-bit games only.": "Unity Upscaler Bridge works in 64-bit games only."
+  "Unity Upscaler Bridge works in 64-bit games only.": "Unity Upscaler Bridge works in 64-bit games only.",
+  "Couldn't start {0}: its store is running as administrator, so RHI can't reach it. Close the store completely or turn on Admin Mode in RHI, then try again.": "Cuidnae start {0}: its store is runnin as administrator, sae RHI cannae reach it. Close the store completely or turn on Admin Mode in RHI, then try again.",
+  "Installed, but the old {0} is in use and couldn't be deleted. Close the game and delete it from the game folder, or ReShade loads both.": "Installed, but the auld {0} is in use an cuidnae be deleted. Close the game an delete it fae the game folder, or ReShade loads baith.",
+  "Luma loads ReShade in this game, so ReShade has to keep the name Luma looks for.": "Luma loads ReShade in this game, sae ReShade haes tae keep the name Luma looks for.",
+  "Nightly build {0} couldn't be downloaded. Pick another in the OptiScaler settings (Nightly Build), or Latest.": "Nightly build {0} cuidnae be doonloaded. Pick anither in the OptiScaler settins (Nightly Build), or Latest.",
+  "No RenoDX mod in RHI matches this Nexus link. Use the manual download on Nexus, then drop the file on RHI.": "Nae RenoDX mod in RHI matches this Nexus link. Use the manual doonload on Nexus, then drop the file on RHI.",
+  "Not installed: the mod needs ReShade, which wasn't installed.": "No installed: the mod needs ReShade, which wisnae installed.",
+  "ReShade's Vulkan layer wasn't replaced: a Vulkan game is running, or the administrator prompt was declined.": "ReShade's Vulkan layer wisnae replaced: a Vulkan game is runnin, or the administrator prompt wis declined.",
+  "Installed. RHI didn't download the add-on it replaced, so that file was kept as {0}. ReShade doesn't load it.": "Installed. RHI didnae doonload the add-on it replaced, sae that file wis kept as {0}. ReShade disnae load it.",
+  "OptiScaler removed, but {0} is in use and is still in the game folder. Close the game and any program using it, then install OptiScaler and remove it again to finish.": "OptiScaler removed, but {0} is in use an' is still in the game folder. Close the game an' ony program usin it, then install OptiScaler an' remove it again tae finish.",
+  "Your Custom ReShade DLL changed. Reinstall ReShade here to update the Vulkan layer.": "Yer Custom ReShade DLL chynged. Reinstall ReShade here tae update the Vulkan layer."
 }

@@ -456,6 +456,9 @@ public partial class MainViewModel
                 // Display modes: the frame rate cap / OSD key this game swaps keep its current mode's values
                 var keepModes = AuxInstallService.KeepDisplayModeValues(card.InstallPath, DisplayModeItemKeys.ReLimiterItems);
 
+                // Settings' values only go into a new relimiter.ini: an update or reinstall keeps the game's own
+                bool newIni = iniReset || !File.Exists(Path.Combine(deployPath, UlV4Rules.IniName));
+
                 // relimiter.ini from the template when the game has none, without the other major version's keys
                 WriteUlIniIfAbsent(card.InstallPath, newVer?.Major ?? 3);
 
@@ -482,7 +485,7 @@ public partial class MainViewModel
                 DriverProfileChanged?.Invoke(card); // Driver Settings re-reads the FPS limit and Low Latency
 
                 // Apply shared presets setting to the newly deployed INI if enabled
-                if (_settingsViewModel.UlSharedPresets)
+                if (newIni && _settingsViewModel.UlSharedPresets)
                 {
                     var deployPath2 = ModInstallService.GetAddonDeployPath(card.InstallPath);
                     var iniFile = Path.Combine(deployPath2, "relimiter.ini");
@@ -495,7 +498,7 @@ public partial class MainViewModel
                 }
 
                 // Apply target FPS setting to the newly deployed INI
-                if (_settingsViewModel.UlTargetFps > 0)
+                if (newIni && _settingsViewModel.UlTargetFps > 0)
                 {
                     var deployPath3 = ModInstallService.GetAddonDeployPath(card.InstallPath);
                     var iniFile3 = Path.Combine(deployPath3, "relimiter.ini");

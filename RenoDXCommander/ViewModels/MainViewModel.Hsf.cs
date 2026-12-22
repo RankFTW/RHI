@@ -262,12 +262,14 @@ public partial class MainViewModel
         var svc = App.Services.GetRequiredService<HsfService>();
         var mfg = GetRtx40MfgInstalledAs(card.GameName, store);
         bool mfgInMods = Rtx40MfgService.IsHsfModsInstall(mfg);
-        await Task.Run(() =>
+        bool removed = await Task.Run(() =>
         {
-            if (mfgInMods) _rtx40MfgService.Uninstall(installPath, mfg);
+            if (mfgInMods && !_rtx40MfgService.Uninstall(installPath, mfg)) return false; // HSF's helper is running
             svc.Uninstall(installPath);
             AuxInstallService.RestoreGenericDepthDefault(installPath); // RHI's default (off) again, unless URTI / CRCGI / FrameWarp need it
+            return true;
         });
+        if (!removed) return L("Close the game first: its files are in use.");
         if (mfgInMods)
         {
             SetRtx40MfgInstalledAs(card.GameName, null, store);

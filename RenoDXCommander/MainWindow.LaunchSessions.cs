@@ -11,10 +11,10 @@ public sealed partial class MainWindow
     // Without this, a game closed while RHI wasn't running for longer than this is just forgotten:
     // the user may have changed HDR / resolution themselves since.
     private static readonly TimeSpan StaleSessionAge = TimeSpan.FromHours(24);
-    private static readonly TimeSpan GameStartTimeout = TimeSpan.FromSeconds(120);
+    private static readonly TimeSpan GameStartTimeout = LaunchSessionStore.StartTimeout;
 
     /// <summary>
-    /// Saves the launch and watches the game. <paramref name="proc"/> is the started process for
+    /// Watches the started game (its launch is already saved). <paramref name="proc"/> is the started process for
     /// direct exe launches, null for store launches (the game process is searched for in its folder).
     /// </summary>
     private void MonitorLaunch(System.Diagnostics.Process? proc, LaunchSession session)
@@ -22,10 +22,12 @@ public sealed partial class MainWindow
         if (proc == null && string.IsNullOrEmpty(session.InstallPath))
         {
             _crashReporter.Log($"[MainWindow.MonitorLaunch] '{session.GameName}' has no install folder to watch — display changes won't be reverted on exit");
+            LaunchSessionStore.Default.Remove(session.Id);
             return;
         }
         session.GameSeen = proc != null;
-        LaunchSessionStore.Default.Add(session);
+        LaunchSessionStore.Default.Add(session); // only when it couldn't be saved earlier
+        if (proc != null) LaunchSessionStore.Default.MarkSeen(session.Id);
         bool minimised = MinimiseForGameLaunch(session.GameName);
         _ = Task.Run(() => WatchLaunchAsync(session, proc, resumed: false, minimised));
     }
@@ -41,6 +43,60 @@ public sealed partial class MainWindow
         _crashReporter.Log($"[MainWindow.ResumeLaunchSessions] {sessions.Count} saved launch(es): {string.Join(", ", sessions.Select(s => $"'{s.GameName}'"))}");
         foreach (var s in sessions)
             _ = Task.Run(() => WatchLaunchAsync(s, null, resumed: true));
+    }
+
+    /// <summary>
+    /// UI thread: watches a suspended game that wasn't launched from RHI, so its card doesn't stay Running / Suspended
+    /// after it closes. RHI changed no display settings for it, so nothing is put back then.
+    /// </summary>
+    private void WatchSuspendedGameWithoutLaunch(ViewModels.GameCardViewModel card)
+    {
+        if (string.IsNullOrEmpty(card.InstallPath)
+            || LaunchSessionStore.Default.GetAll().Any(s => s.Matches(card.GameName, card.Source))) return;
+        var session = new LaunchSession
+        {
+            GameName = card.GameName, Store = card.Source ?? "", InstallPath = card.InstallPath, GameSeen = true,
+            StartedUtc = DateTime.UtcNow - StartupHandoffWindow, // already running: no wait for a launcher's hand-over
+        };
+        LaunchSessionStore.Default.Add(session);
+        _crashReporter.Log($"[MainWindow.WatchSuspendedGameWithoutLaunch] '{card.GameName}' wasn't launched from RHI — watching it until it closes");
+        _ = Task.Run(() => WatchLaunchAsync(session, null, resumed: true));
+    }
+
+    /// <summary>
+    /// UI thread: launches a game by name (desktop shortcut, jump list). While the library is still loading, for example
+    /// on a start without a cached library, it waits for the game to appear, at most two minutes.
+    /// </summary>
+    internal void LaunchByNameWhenLoaded(string name)
+    {
+        ViewModels.GameCardViewModel? Find() => ViewModel.AllCards.FirstOrDefault(c =>
+            c.GameName.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+        _launchTimer?.Stop(); // the newest request wins
+        if (Find() is { } loaded)
+        {
+            LaunchGameAsync(loaded).SafeFireAndForget("MainWindow.LaunchByName");
+            return;
+        }
+        var giveUpAt = Environment.TickCount64 + 120_000;
+        // A DispatcherTimer to wait for cards to be built (avoids TryEnqueue + async + Task.Delay deadlock risk)
+        var launchTimer = _launchTimer = new Microsoft.UI.Xaml.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        launchTimer.Tick += (_, _) =>
+        {
+            var card = Find();
+            if (card == null && !IsShuttingDown && Environment.TickCount64 < giveUpAt
+                && (ViewModel.IsLoading || ViewModel.IsBackgroundScanning)) return;
+            launchTimer.Stop();
+            if (IsShuttingDown) return;
+            if (card != null)
+            {
+                LaunchGameAsync(card).SafeFireAndForget("MainWindow.LaunchByName");
+                return;
+            }
+            _crashReporter.Log($"[MainWindow.LaunchByNameWhenLoaded] '{name}' isn't in the library — not launched");
+            ShowStatusBarMessage(L("{0} wasn't found.", name), TimeSpan.FromSeconds(15));
+        };
+        launchTimer.Start();
     }
 
     /// <param name="minimised">RHI was minimised for this launch: put it back when watching ends.</param>
@@ -86,16 +142,17 @@ public sealed partial class MainWindow
 
                 if (procs.Count == 0)
                 {
-                    if (resumed && session.GameSeen && DateTime.UtcNow - session.StartedUtc < StaleSessionAge)
+                    if (DateTime.UtcNow - session.StartedUtc >= StaleSessionAge)
                     {
-                        // The game was closed while RHI wasn't running.
-                        _crashReporter.Log($"[MainWindow.MonitorProcess] '{gameName}' was closed while RHI wasn't running — reverting display changes");
-                        RevertLaunchChanges(session);
+                        _crashReporter.Log($"[MainWindow.MonitorProcess] '{gameName}' — game process not found (old saved launch dropped)");
+                        LaunchSessionStore.Default.Remove(session.Id);
+                        SetLaunchRunning(session, false);
                     }
                     else
                     {
-                        _crashReporter.Log($"[MainWindow.MonitorProcess] '{gameName}' — game process not found{(resumed ? " (saved launch dropped)" : $" after {GameStartTimeout.TotalSeconds:0}s")}");
-                        LaunchSessionStore.Default.Remove(session.Id);
+                        // Closed while RHI wasn't running, or it never started (cancelled in the store's window).
+                        _crashReporter.Log($"[MainWindow.MonitorProcess] '{gameName}' {(session.GameSeen ? "was closed while RHI wasn't running" : $"— game process not found after {GameStartTimeout.TotalSeconds:0}s")} — reverting display changes");
+                        RevertLaunchChanges(session, neverStarted: !session.GameSeen);
                     }
                     return;
                 }
@@ -116,7 +173,8 @@ public sealed partial class MainWindow
                 .FirstOrDefault(e => !session.Matches(e.GameName, e.Store));
             if (nextSuspended != null)
             {
-                minimised = false; // don't restore/foreground RHI over the game we're about to resume
+                // RestoreAfterGameLaunch (below) still runs, to count this launch down. It leaves RHI minimised
+                // while a game is suspended or running, so RHI doesn't come up over the resumed game.
                 var targetKey = nextSuspended.GameKey;
                 DispatcherQueue?.TryEnqueue(() => AutoResumeSuspendedAfterExitAsync(targetKey, gameName)
                     .SafeFireAndForget("MainWindow.AutoResumeAfterExit"));
@@ -162,9 +220,13 @@ public sealed partial class MainWindow
     /// Puts HDR, resolution and display layout back (unless another game launched from RHI still needs them), in the
     /// reverse order of the launch: HDR off, resolution, then the layout from before.
     /// </summary>
-    private void RevertLaunchChanges(LaunchSession session)
+    /// <param name="neverStarted">
+    /// The game didn't start, so no suspended game is resumed after this: one doesn't keep the changes on the desktop.
+    /// </param>
+    private void RevertLaunchChanges(LaunchSession session, bool neverStarted = false)
     {
-        var r = LaunchSessionStore.Default.Finish(session.Id);
+        var suspended = neverStarted ? GameSuspend.GetAll() : Array.Empty<SuspendedGameEntry>();
+        var r = LaunchSessionStore.Default.Finish(session.Id, x => suspended.Any(e => x.Matches(e.GameName, e.Store)));
         if (r.RevertHdr) HdrToggleService.DisableHdr(session.HdrTargets);
         if (r.RevertResolution)
         {

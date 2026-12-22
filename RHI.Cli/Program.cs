@@ -81,7 +81,7 @@ public static class Program
                                                 Gyro aiming: install, or take over a copy installed by hand
           report <game>                         Return RHI's full diagnostic report JSON
           driver status | driver check          Show (or refresh) installed vs. latest NVIDIA driver
-          driver-settings <game> [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--fg-count 2x..6x|app] [--fg-max 3x..6x|global] [--fg-target max|120|global] [--bg-fps global|off|30]
+          driver-settings <game> [--fps 120|off] [--vsync ...|global] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--fg-count 2x..6x|app] [--fg-max 3x..6x|global] [--fg-target max|120|global] [--bg-fps global|off|30]
                                                 Read or set per-game NVIDIA Driver Settings & Multi Frame Gen
           driver-settings <game> --reset [--force]
                                                 Reset a game's NVIDIA profile to defaults (needs Admin Mode)

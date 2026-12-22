@@ -151,3 +151,11 @@ paths:
 ## Shader / add-on modes have one resolver (Dec 2026)
 - `Services/ReShadeModes.cs` (pure, tests `ReShadeModesTests`) decides what a game gets from its mode: Global, Custom (shaders), Select, `GlobalSelect` (shown "Global + Select": the global set plus the game's own), Off. Everything that deploys goes through `MainViewModel.ResolveShaderSelection` / `ResolveAddonSelection(card)`; never work the mode out again. The start / Refresh sync once did, and gave games with add-ons Off the global ones back.
 - In Global + Select the pickers show the global items locked (dimmed, left out of the result), so only the extra ones are saved and later changes to the global set reach the game. `GlobalAddonsBeside`: DLSS5 Tool and DLSS Tool (ShortFuse) can't be together, the game's own pick wins.
+
+## Vulkan layer without administrator rights (Dec 2026)
+- **A timer never shows an administrator prompt.** `AutoUpdateService.MayUpdateVulkanLayer`: the periodic and retry passes leave the layer alone; start and Refresh ask once per staged build (`vulkan_layer_tried.json`). The update mark stays and Update All still asks. `CustomReShadeHashService.CheckAndRedeploy(userStarted:)` follows the same rule for a changed Custom DLL.
+- `SyncVulkanLayerAsync` returns whether the layer matches now; a false must not end as "Up to date".
+
+## Luma and ReShade
+- Luma's first settings (HDR on, peak brightness) are written on the first install, a change of format, or when reshade.ini / its `[Luma]` section / Luma.toml is gone. Updates and reinstalls keep the user's.
+- One Luma record per game folder. Files of the game's own at a Luma path are kept as `.original`.

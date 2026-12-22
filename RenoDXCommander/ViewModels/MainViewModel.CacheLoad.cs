@@ -96,26 +96,7 @@ public partial class MainViewModel
     /// Global addons like renodx-devkit, renodx-dlssfix, renodx-upgrade, renodx-universal_ue_dof_fix
     /// are excluded — they're managed by the addon system, not game-specific mods.
     /// </summary>
-    private static bool IsGameSpecificRenodxAddon(string fileName)
-    {
-        if (!fileName.StartsWith("renodx", StringComparison.OrdinalIgnoreCase))
-            return false;
-        if (fileName.StartsWith("renodx-devkit", StringComparison.OrdinalIgnoreCase))
-            return false;
-        if (fileName.StartsWith("renodx-dlssfix", StringComparison.OrdinalIgnoreCase))
-            return false;
-        if (fileName.StartsWith("renodx-upgrade", StringComparison.OrdinalIgnoreCase))
-            return false;
-        if (fileName.StartsWith("renodx-dlss5", StringComparison.OrdinalIgnoreCase))
-            return false;
-        if (fileName.StartsWith("renodx-mfgunlock", StringComparison.OrdinalIgnoreCase))
-            return false;
-        if (fileName.StartsWith("renodx-dlss.", StringComparison.OrdinalIgnoreCase))
-            return false;
-        if (fileName.StartsWith("renodx-universal_ue", StringComparison.OrdinalIgnoreCase))
-            return false;
-        return true;
-    }
+    private static bool IsGameSpecificRenodxAddon(string fileName) => AddonFileNames.IsGameMod(fileName);
 
     private static string? ScanForInstalledAddon(string installPath, GameMod? mod)
     {

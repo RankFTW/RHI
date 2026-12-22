@@ -171,9 +171,10 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                     card.InstalledAddonFileName = record.AddonFileName;
                     card.RdxInstalledVersion    = AuxInstallService.ReadInstalledVersion(record.InstallPath, record.AddonFileName);
                     card.Status                 = GameStatus.Installed;
-                    card.ActionMessage          = L("✅ Updated!");
+                    var replacedNote = MainViewModel.ReplacedAddonMessage(record);
+                    card.ActionMessage          = replacedNote ?? L("✅ Updated!");
                     card.NotifyAll();
-                    card.FadeMessage(m => card.ActionMessage = m, card.ActionMessage);
+                    card.FadeMessage(m => card.ActionMessage = m, card.ActionMessage, replacedNote != null ? 12000 : 4000);
                 });
             }
             catch (Exception ex)
@@ -324,6 +325,8 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
             // (Stable and Nightly can be the same size, so size alone isn't enough).
             _crashReporter.Log($"[UpdateOrchestrationService.UpdateAllReShade] Vulkan layer channel: {effectiveVulkanChannel}");
             bool layerUpdated = await Task.Run(() => VulkanLayerService.SyncLayerToChannel(effectiveVulkanChannel)).ConfigureAwait(false);
+            // Still the old build: a Vulkan game has it open, or the administrator prompt was declined
+            bool layerStuck = await Task.Run(() => VulkanLayerService.IsLayerOutdated(effectiveVulkanChannel)).ConfigureAwait(false);
 
             // Update each Vulkan game's reshade.ini and status
             foreach (var vCard in vulkanTargets)
@@ -341,10 +344,11 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                     {
                         vCard.RsInstalledVersion = vulkanVersion;
                         vCard.SetVulkanLayerInstalledVersion(vulkanVersion);
-                        vCard.RsStatus = GameStatus.Installed;
-                        vCard.RsActionMessage = layerUpdated ? L("✅ Updated!") : L("✅ Up to date");
+                        if (!layerStuck) vCard.RsStatus = GameStatus.Installed; // else the update stays marked
+                        vCard.RsActionMessage = layerStuck ? L(VulkanLayerService.LayerNotReplacedMessage)
+                            : layerUpdated ? L("✅ Updated!") : L("✅ Up to date");
                         vCard.NotifyAll();
-                        vCard.FadeMessage(m => vCard.RsActionMessage = m, vCard.RsActionMessage);
+                        if (!layerStuck) vCard.FadeMessage(m => vCard.RsActionMessage = m, vCard.RsActionMessage);
                     });
                 }
                 catch (Exception ex)

@@ -77,7 +77,7 @@ public sealed partial class MainWindow
                 return ControlErrors.Usage($"OptiScaler can't use the DLL name '{dllOpt}' in {card.GameName}.",
                     "Use one of: default, " + string.Join(", ", items.Where(i => i != DllOverrideService.PlaceholderName)) + ".");
             if (dllName == selected) dllName = null;
-            // Renaming an installed OptiScaler deletes a file that already has the name
+            // The app backs up a file that already has the name; a script gets a refusal instead
             else if (card.IsOsInstalled && dllName != DllOverrideService.PlaceholderName && !dllName.Equals(card.OsInstalledFile, StringComparison.OrdinalIgnoreCase)
                      && await Task.Run(() => File.Exists(Path.Combine(card.InstallPath!, dllName))))
                 return ControlErrors.Refused($"{dllName} is already in {card.GameName}'s folder and isn't OptiScaler's.", "Use another name, or uninstall OptiScaler first.");
@@ -115,18 +115,20 @@ public sealed partial class MainWindow
             }
             if (versionChanges)
             {
+                // As the ⚙ does: another version's files would stay behind. First, so a failure changes nothing
+                if (wasInstalled && !_optiScalerService.Uninstall(card))
+                    return ControlErrors.Failed($"OptiScaler couldn't be removed from {card.GameName} (its files are in use), so nothing was changed.");
                 ViewModel.SetOsNightlyBuild(card.GameName, null, store);
                 ViewModel.SetOsVariant(card.GameName, newVariant, store);
                 if (newPin.Length > 0) ViewModel.SetOsNightlyBuild(card.GameName, newPin, store);
                 if (wasInstalled)
                 {
-                    _optiScalerService.Uninstall(card); // as the ⚙ does: another version's files would stay behind
                     card.NotifyAll();
                     await FlushDispatcherAsync();
                 }
             }
-            if (dllName != null && !_detailPanelBuilder.ApplyOsDllName(card, card.GameName, dllName))
-                return ControlErrors.Refused($"OptiScaler can't use {dllName} in {card.GameName}: another component has that name, or the game needs it."
+            if (dllName != null && !_detailPanelBuilder.ApplyOsDllName(card, card.GameName, dllName, out var nameError))
+                return ControlErrors.Refused($"OptiScaler's DLL name wasn't changed in {card.GameName}: {nameError}"
                                              + (versionChanges ? " The version was changed." : ""));
             if (reinstall)
             {

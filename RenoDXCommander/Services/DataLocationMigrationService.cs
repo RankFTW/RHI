@@ -24,6 +24,7 @@ public static class DataLocationMigrationService
         "rhi_shutdown_requested",
         "rhi_start_minimized",
         "rhi_pending_launch",
+        PendingOpenHandOff.FileName,
         "rhi_restart_open_settings",
         DeferredCleanupFile,
     };

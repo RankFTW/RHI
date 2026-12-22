@@ -29,7 +29,7 @@ public partial class DetailPanelBuilder
     /// ("310.8.2 (20\30\40\50)\"). Never matches by prefix: "310.9.16" (NVIDIA's) and
     /// "310.9.16 (20/30/40/50)" are different DLLs, and a prefix match returned one for the other.
     /// </summary>
-    private static string? ResolveCachedNrDllPath(string versionString)
+    internal static string? ResolveCachedNrDllPath(string versionString)
     {
         var nrBase = RhiPaths.Combine("DLSS-NR");
         if (!Directory.Exists(nrBase)) return null;
@@ -43,6 +43,34 @@ public partial class DetailPanelBuilder
             if (File.Exists(dll)) return dll;
         }
         return null;
+    }
+
+    /// <summary>
+    /// Replaces the game folder's nvngx_dlssnr.dll with <paramref name="src"/>. With the NR Cost Scaler installed the
+    /// real DLL behind its proxy is replaced. Otherwise a DLL with no <c>.original</c> is backed up first.
+    /// Throws when it can't be written; the DLL that was there is then put back.
+    /// </summary>
+    internal static void ReplaceInstalledNrDll(string src, string dest)
+    {
+        if (DlssNrCostScalerService.ReplaceRealNrDll(dest, src)) return;
+
+        var backup = dest + ".original";
+        bool madeBackup = !File.Exists(backup) && File.Exists(dest);
+        if (madeBackup) AuxInstallService.SentinelBackup(dest); // moves it; throws when it can't
+        try
+        {
+            File.Copy(src, dest, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (madeBackup)
+            {
+                try { File.Move(backup, dest, overwrite: true); }
+                catch (Exception ex2) when (ex2 is IOException or UnauthorizedAccessException)
+                { CrashReporter.Log($"[DetailPanelBuilder.ReplaceInstalledNrDll] Couldn't put '{dest}' back — {ex2.Message}"); }
+            }
+            throw;
+        }
     }
 
     // ── Method constants ──────────────────────────────────────────────────────

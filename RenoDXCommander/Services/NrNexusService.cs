@@ -394,19 +394,64 @@ public class NrNexusService
         _crashReporter.Log($"[NrNexusService.Install] Installed v{version} ({tracked.Count} files) in '{addonDir}'");
     }
 
-    /// <summary>Updates an unpinned RHI-installed NR Nexus in place from <see cref="StagingDir"/>.</summary>
-    public bool UpdateInstalled(string installPath)
+    /// <summary>True when an unpinned RHI-installed NR Nexus is older or newer than <see cref="StagingDir"/>.</summary>
+    public bool NeedsUpdate(string installPath)
     {
         if (!IsStagingReady || !IsRhiInstalled(installPath)) return false;
         var (installed, pinned) = ReadMarker(installPath);
         if (!string.IsNullOrEmpty(pinned)) return false; // pinned — leave alone
         var stagedVer = StagedVersion;
-        if (string.IsNullOrEmpty(stagedVer) || string.Equals(installed, stagedVer, StringComparison.OrdinalIgnoreCase))
-            return false;
+        return !string.IsNullOrEmpty(stagedVer) && !string.Equals(installed, stagedVer, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The nvngx_dlssnr.dll for the NR DLL version saved for a game ("Custom" = the one in RHI's Custom folder),
+    /// downloading it if needed. Null when it can't be had.
+    /// </summary>
+    internal static async Task<string?> ResolveSavedNrDllAsync(string savedVersion, IDlssStreamlineService dlssSvc)
+    {
+        if (!savedVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
+            return await dlssSvc.EnsureSpecificDlssnrCachedAsync(savedVersion).ConfigureAwait(false);
+        var custom = Path.Combine(RhiDir, "Custom", "DLSS", NrDllName);
+        return File.Exists(custom) ? custom : null;
+    }
+
+    /// <summary>
+    /// The NR DLL an automatic update puts in for the version saved for a game. Postpone = it's still offered but can't
+    /// be had now, so the update waits. A version no longer in the DLSS manifest and not cached (or a removed Custom file)
+    /// gives a null source: the release's own DLL, as the picker then shows "Latest".
+    /// </summary>
+    internal static async Task<(bool Postpone, string? Source)> ResolveNrDllForUpdateAsync(string savedVersion,
+        IDlssStreamlineService dlssSvc, Func<string, string?> findCached)
+    {
+        var source = await ResolveSavedNrDllAsync(savedVersion, dlssSvc).ConfigureAwait(false);
+        if (source != null) return (false, source);
+        if (savedVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase)) return (false, null);
+        source = findCached(savedVersion);
+        return (source == null && IsNrVersionStillOffered(savedVersion, dlssSvc.DlssnrVersions), source);
+    }
+
+    /// <summary>True when the manifest still lists the version (a dropped "-suffix" counts), or no list has been loaded.</summary>
+    internal static bool IsNrVersionStillOffered(string savedVersion, IReadOnlyList<string> versions)
+    {
+        if (versions.Count == 0) return true;
+        var dash = savedVersion.IndexOf('-');
+        var baseVersion = dash > 0 ? DlssStreamlineService.FormatVersion(savedVersion[..dash]) : savedVersion;
+        return versions.Contains(savedVersion, StringComparer.OrdinalIgnoreCase)
+            || versions.Contains(baseVersion, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Updates an unpinned RHI-installed NR Nexus in place from <see cref="StagingDir"/>. <paramref name="nrDllSource"/>
+    /// is the NR DLL the user picked for the game; null = the one bundled in the release.
+    /// </summary>
+    public bool UpdateInstalled(string installPath, string? nrDllSource = null)
+    {
+        if (!NeedsUpdate(installPath)) return false;
 
         try
         {
-            Install(installPath, nrDllSource: null, StagingDir, pinned: null);
+            Install(installPath, nrDllSource, StagingDir, pinned: null);
             return true;
         }
         catch (Exception ex)

@@ -25,6 +25,77 @@ internal static class AddonFileNames
     internal static bool SameAddon(string a, string b) =>
         Canonical(a).Equals(Canonical(b), StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>True for a game's RenoDX mod (renodx-*), false for the global helper add-ons that share the prefix.</summary>
+    internal static bool IsGameMod(string fileName) =>
+        fileName.StartsWith("renodx", StringComparison.OrdinalIgnoreCase)
+        && !HelperPrefixes.Any(p => fileName.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+
+    private static readonly string[] HelperPrefixes =
+    {
+        "renodx-devkit", "renodx-dlssfix", "renodx-upgrade", "renodx-dlss5", "renodx-mfgunlock", "renodx-dlss.", "renodx-universal_ue",
+    };
+
+    /// <summary>
+    /// Deletes the named add-ons from every folder in <paramref name="dirs"/>. Checks first that each file can be
+    /// opened for writing, so nothing is deleted when one is in use. Returns the error, or null when none is left.
+    /// </summary>
+    internal static Exception? DeleteAll(IEnumerable<string> dirs, params string?[] names)
+    {
+        var files = dirs.SelectMany(dir => names.Where(n => !string.IsNullOrEmpty(n)).Select(n => Path.Combine(dir, n!)))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists).ToList();
+        try
+        {
+            foreach (var file in files)
+                using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+            foreach (var file in files)
+            {
+                File.Delete(file);
+                CrashReporter.Log($"[AddonFileNames.DeleteAll] Deleted '{file}'");
+            }
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[AddonFileNames.DeleteAll] {ex.Message}");
+            return ex;
+        }
+    }
+
+    /// <summary>Added to a replaced add-on's name so ReShade no longer loads it (it loads *.addon / .addon64 / .addon32).</summary>
+    internal const string KeptSuffix = ".rhi-backup";
+
+    /// <summary>
+    /// Renames every copy of <paramref name="addon"/> in <paramref name="dirs"/> so ReShade doesn't load it, never over
+    /// an earlier backup. Checks first that none is in use. Returns the error, or null; <paramref name="keptAs"/> is
+    /// the new name (null when there was no such file).
+    /// </summary>
+    internal static Exception? MoveAside(IEnumerable<string> dirs, string addon, out string? keptAs)
+    {
+        keptAs = null;
+        try
+        {
+            var files = dirs.Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists)
+                .SelectMany(dir => Directory.GetFiles(dir, "*" + Path.GetExtension(addon)))
+                .Where(f => SameAddon(Path.GetFileName(f), addon)).ToList();
+            foreach (var file in files)
+                using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+            foreach (var file in files)
+            {
+                var target = file + KeptSuffix;
+                for (int i = 2; File.Exists(target); i++) target = file + KeptSuffix + i;
+                File.Move(file, target);
+                keptAs ??= Path.GetFileName(target);
+                CrashReporter.Log($"[AddonFileNames.MoveAside] '{file}' is now '{Path.GetFileName(target)}'");
+            }
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[AddonFileNames.MoveAside] '{addon}' — {ex.Message}");
+            return ex;
+        }
+    }
+
     /// <summary>
     /// Deletes duplicate copies of <paramref name="keepFileName"/> in <paramref name="dir"/> (same addon, other name),
     /// so ReShade doesn't load it twice. Returns the names deleted. Never throws.

@@ -1,4 +1,6 @@
 // AuxInstallService.DllIdentification.cs — DLL type identification, foreign DLL backup/restore, ReShade detection
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander.Services;
 
 public partial class AuxInstallService
@@ -148,6 +150,57 @@ public partial class AuxInstallService
         catch (Exception ex)
         {
             CrashReporter.Log($"[AuxInstallService.RestoreForeignDll] Failed for '{dllPath}' — {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Renames the installed ReShade DLL from <paramref name="current"/> to <paramref name="target"/>. A game or
+    /// mod file at the target is kept as .original, and a backup at the old name goes back. Refused, with nothing
+    /// changed, when another RHI component holds the target name or its file can't be backed up. Doesn't touch records.
+    /// Renamed = false with no error: same name, or no file at the old one.
+    /// </summary>
+    public static (bool Renamed, string? Error) RenameReShadeDll(string gameName, string installPath, string? current, string target)
+    {
+        if (string.IsNullOrEmpty(current) || current.Equals(target, StringComparison.OrdinalIgnoreCase))
+            return (false, null);
+
+        // Another RHI component's proxy (ASI Loader, RE Framework, 20/30 FG, Universal MFG Unlocker,
+        // RTX Encore, ...): moving it aside would break that component and delete its sentinel.
+        var owner = OtherDllOwnerResolver?.Invoke(gameName, installPath, target);
+        if (owner != null)
+        {
+            CrashReporter.Log($"[AuxInstallService.RenameReShadeDll] '{target}' is used by {owner} in '{installPath}' — not renaming ReShade");
+            return (false, L("{0} is used by {1} in this game. Choose another DLL name for ReShade, or remove {1} first.", target, owner));
+        }
+
+        var src  = Path.Combine(installPath, current);
+        var dest = Path.Combine(installPath, target);
+        if (!File.Exists(src))
+        {
+            // Nothing on disk to rename; the next install or update uses the new name
+            CrashReporter.Log($"[AuxInstallService.RenameReShadeDll] '{current}' not found in '{installPath}' — nothing to rename");
+            return (false, null);
+        }
+
+        bool backedUp = false;
+        try
+        {
+            if (File.Exists(dest))
+            {
+                backedUp = BackupForeignDll(dest); // only moves recognised game/foreign DLLs aside
+                if (File.Exists(dest))
+                    return (false, L("{0} already exists in the game folder. Remove it or choose another DLL name, then try again.", target));
+            }
+            File.Move(src, dest);
+            RestoreForeignDll(src);
+            CrashReporter.Log($"[AuxInstallService.RenameReShadeDll] '{current}' → '{target}' in '{installPath}'");
+            return (true, null);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[AuxInstallService.RenameReShadeDll] Failed '{current}' → '{target}' — {ex.Message}");
+            if (backedUp) RestoreForeignDll(dest); // the other file goes back where it was
+            return (false, L("Couldn't rename ReShade: {0}", ex.Message));
         }
     }
 

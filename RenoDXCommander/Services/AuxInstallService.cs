@@ -66,6 +66,13 @@ public partial class AuxInstallService : IAuxInstallService, IAuxFileService
     /// </summary>
     public static Func<string, string, bool>? RsIniLockedResolver { get; set; }
 
+    /// <summary>
+    /// True when an install or API switch must leave this game's reshade.ini as it is: "Keep reshade.ini updated" is
+    /// off and there is one. The buttons that write the template on purpose don't ask this.
+    /// </summary>
+    public static bool IsRsIniMergeLocked(string gameName, string? store, string gameDir)
+        => RsIniLockedResolver?.Invoke(gameName, store ?? "") == true && File.Exists(Path.Combine(gameDir, "reshade.ini"));
+
     /// <summary>ReShade's file name when loaded by an ASI loader.</summary>
     public static string RsAsiName(bool use32Bit) => use32Bit ? "ReShade32.asi" : "ReShade64.asi";
 

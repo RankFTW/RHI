@@ -79,6 +79,13 @@ public partial class MainViewModel
     public void OnUalReleasedName(GameCardViewModel card, string? ualName)
     {
         if (string.IsNullOrEmpty(card.InstallPath) || string.IsNullOrEmpty(ualName)) return;
+        // DXVK holds that name: what ASI Loader left as X.dll.original goes back when DXVK is removed. A mod's own
+        // ASI Loader only when RHI's is gone too (with it under another name the game would load two).
+        if (card.DxvkRecord?.InstalledDlls.Contains(ualName, StringComparer.OrdinalIgnoreCase) == true
+            && (_auxInstaller.FindRecord(card.GameName, card.InstallPath, UltimateAsiLoaderService.AddonType) == null
+                || !UltimateAsiLoaderService.IsUltimateAsiLoaderFile(Path.Combine(card.InstallPath, ualName + ".original")))
+            && _dxvkService.TrackBackup(card.GameName, card.InstallPath, ualName))
+            card.DxvkRecord = _dxvkService.FindRecord(card.GameName, card.InstallPath);
         var hooked = HookedDllNames.ToHooked(ualName);
         foreach (var e in ExtraDllRecords(card))
         {

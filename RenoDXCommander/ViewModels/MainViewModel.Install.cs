@@ -239,6 +239,24 @@ public partial class MainViewModel
 
         bool nowExtended = !card.UseUeExtended;
 
+        // Delete the opposing addon first, from the add-on folder and the game folder: ON = the installed mod and the
+        // generic UE file, OFF = the UE-Extended file. When it's in use nothing is switched, or both would load later.
+        if (!string.IsNullOrEmpty(card.InstallPath) && Directory.Exists(card.InstallPath))
+        {
+            var dirs = new[] { ModInstallService.GetAddonDeployPath(card.InstallPath), card.InstallPath };
+            var error = nowExtended
+                ? AddonFileNames.DeleteAll(dirs, card.InstalledAddonFileName, GenericUnrealFile)
+                : AddonFileNames.DeleteAll(dirs, UeExtendedFile);
+            if (error != null)
+            {
+                _crashReporter.Log($"[MainViewModel.ToggleUeExtended] '{card.GameName}': not switched, the old add-on couldn't be deleted — {error.Message}");
+                card.FadeMessage(m => card.ActionMessage = m, error is UnauthorizedAccessException
+                    ? L("Couldn't write into the game folder (access denied). Close the game, or try Admin Mode.")
+                    : L("Close the game first: its files are in use."), 8000);
+                return;
+            }
+        }
+
         if (nowExtended)
         {
             _ueExtendedGames.Add(card.GameName);
@@ -302,46 +320,6 @@ public partial class MainViewModel
                         card.Mod.IsGenericUnreal = true;
                     }
                 }
-            }
-        }
-
-        // Delete the opposing addon file from disk (if present)
-        if (!string.IsNullOrEmpty(card.InstallPath) && Directory.Exists(card.InstallPath))
-        {
-            try
-            {
-                // When toggling ON: delete the named mod file or generic UE file
-                // When toggling OFF: delete the UE-Extended file
-                if (nowExtended)
-                {
-                    // Delete whatever addon is currently installed (named mod or generic)
-                    if (card.InstalledAddonFileName != null)
-                    {
-                        var deletePath = Path.Combine(card.InstallPath, card.InstalledAddonFileName);
-                        if (File.Exists(deletePath))
-                        {
-                            File.Delete(deletePath);
-                            _crashReporter.Log($"[MainViewModel.ToggleUeExtended] Deleted {card.InstalledAddonFileName} from {card.InstallPath}");
-                        }
-                    }
-                    // Also try deleting the generic UE file
-                    var genericPath = Path.Combine(card.InstallPath, GenericUnrealFile);
-                    if (File.Exists(genericPath)) File.Delete(genericPath);
-                }
-                else
-                {
-                    // Delete UE-Extended file
-                    var extPath = Path.Combine(card.InstallPath, UeExtendedFile);
-                    if (File.Exists(extPath))
-                    {
-                        File.Delete(extPath);
-                        _crashReporter.Log($"[MainViewModel.ToggleUeExtended] Deleted {UeExtendedFile} from {card.InstallPath}");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _crashReporter.Log($"[MainViewModel.ToggleUeExtended] Failed to delete file — {ex.Message}");
             }
         }
 
@@ -1188,7 +1166,9 @@ public partial class MainViewModel
                 card.InstalledAddonFileName = record.AddonFileName;
                 card.RdxInstalledVersion    = AuxInstallService.ReadInstalledVersion(record.InstallPath, record.AddonFileName);
                 card.Status                 = GameStatus.Installed;
-                card.FadeMessage(m => card.ActionMessage = m, isSourceInstall
+                if (ReplacedAddonMessage(record) is { } replacedNote)
+                    card.FadeMessage(m => card.ActionMessage = m, replacedNote, 12000);
+                else card.FadeMessage(m => card.ActionMessage = m, isSourceInstall
                     ? L("✅ Installed! Set High Dynamic Range to Full in the game's video settings.")
                     : L("✅ Installed! Press Home in-game to open ReShade."));
                 _crashReporter.Log($"[MainViewModel.InstallModAsync] Install complete: {card.GameName} — {record.AddonFileName}");

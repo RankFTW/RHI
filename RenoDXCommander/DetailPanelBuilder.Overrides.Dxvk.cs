@@ -115,8 +115,7 @@ public partial class DetailPanelBuilder
         };
         async Task CopyReportAsync()
         {
-            var targetCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
-                c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+            var targetCard = FindCard(card, capturedName);
             if (targetCard != null)
                 await GameReportEncoder.ShowAndCopyAsync(_window.Content.XamlRoot, targetCard, _window.ViewModel);
         }

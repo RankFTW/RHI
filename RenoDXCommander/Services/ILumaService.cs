@@ -19,6 +19,10 @@ public interface ILumaService
     /// </summary>
     Task<Dictionary<string, LumaGenericGameEntry>> FetchGenericUeTableAsync(IProgress<string>? progress = null);
 
+    /// <summary>
+    /// Downloads and installs a Luma mod. <paramref name="mergeIni"/> false (the game keeps its own reshade.ini):
+    /// RHI's template is only written when the game has no reshade.ini.
+    /// </summary>
     Task<LumaInstalledRecord> InstallAsync(
         LumaMod mod,
         string gameInstallPath,
@@ -29,7 +33,8 @@ public interface ILumaService
         string? gameName = null,
         IProgress<(string message, double percent)>? progress = null,
         string? store = null,
-        Func<LumaFormat, Task<string?>>? beforeExtract = null);
+        Func<LumaFormat, Task<string?>>? beforeExtract = null,
+        bool mergeIni = true);
 
     void Uninstall(LumaInstalledRecord record);
 
@@ -50,7 +55,8 @@ public interface ILumaService
         string? gameName = null,
         Func<List<string>, Task<string?>>? folderPicker = null,
         string? store = null,
-        Func<LumaFormat, Task<string?>>? beforeExtract = null);
+        Func<LumaFormat, Task<string?>>? beforeExtract = null,
+        bool mergeIni = true);
 
     void SaveLumaRecord(LumaInstalledRecord record);
 

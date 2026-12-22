@@ -378,3 +378,13 @@ Any future per-game toggle fields must also be preserved here.
 - Small state files (`safe_mode.json`, `launch_sessions.json`, `display_layouts.json`) use `SafeJsonFile`; an unreadable file must not be cached as an empty list, and clearing one uses `SafeJsonFile.Delete` (it removes the .bak too, which would bring it back).
 - OptiScaler uninstall trusts names only from rhi_install.txt's own file list (`HasOptiScalerFileList`); names guessed from staging need a `.original` beside the file. A manifest can exist without that list (other components write it too).
 - Redirected output of a child process must be read (`ProcessOutput.WaitAsync`), or a full pipe hangs it.
+
+## File safety rules from the Dec 2026 bug hunt (2.9.7.2, tests `BugHunt*Tests.cs`)
+- **OptiScaler `Uninstall` returns false when its DLL is in use, and nothing has changed then**: callers must keep the record, the DLL name and the bitness override. `Uninstall(card, out leftBehind)` = removed, but these companion files were in use and stay (rhi_install.txt still lists them).
+- A failed OptiScaler or Luma install is undone (`DeployFile`): new files deleted, `.original`s put back, Luma's own overwritten DLLs restored from a temp copy. New deploy code goes through the same methods.
+- **Files Luma and OptiScaler share** (libxess, FidelityFX, `nvngx_dlss.dll`): the first one removed leaves the file and its `.original`, the last one restores the game's (`LumaService.FilesListedIn`, `OptiScalerService.FilesListedIn`; the latter is empty when OptiScaler's DLL is gone). `LumaInstalledRecord.FileHashes` tells Luma's copy from the game's.
+- **DLL renames** (`ApplyRsDllName`, `ApplyOsDllName`, `EnableDllOverride` / `UpdateDllOverrideNames`) return an error text instead of overwriting: a foreign file at the new name becomes `.original`, a name another RHI component holds is refused, a failed move is undone. Show the error; don't save the new name then.
+- An update that brings a RenoDX add-on under another name removes the old one (`RemoveReplacedAddon`), but only a file RHI downloaded; the user's own becomes `<name>.rhi-backup`. A replaced add-on in use is reported (`ReplacedAddonMessage`).
+- Dropped archives are deleted only after a successful install. Dropping a file that's already in the game folder must not delete it.
+- "Uninstall everything" paths call `UninstallLuma(card, restoreReShade: false)` and `UninstallDxvkAsync(card, deployShaders: false)`: otherwise ReShade or its shaders are put back in the background after they were removed.
+- Automatic backups are named `RHI-backup-auto-...`, and only those are pruned (user decision, Dec 2026: never delete a backup the user made).

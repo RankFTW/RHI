@@ -236,11 +236,9 @@ public class DldsrService : IDldsrService
                 var values = new Dictionary<string, string>();
                 foreach (var valueName in monKey.GetValueNames())
                 {
-                    var val = monKey.GetValue(valueName);
-                    if (val is byte[] bytes)
+                    // Binary values only: a number saved as text ("65") can't be told from a byte in hex later
+                    if (monKey.GetValue(valueName) is byte[] bytes)
                         values[valueName] = BytesToHex(bytes);
-                    else if (val != null)
-                        values[valueName] = val.ToString() ?? "";
                 }
 
                 if (values.Count > 0)
@@ -329,6 +327,15 @@ public class DldsrService : IDldsrService
             // Continue anyway — the user can recapture if needed
         }
 
+        // Only the DLDSR blobs go back. Captures also hold the monitor's other values (saturation, audio data), and
+        // older ones hold numbers as plain text, which the script wrote back as a wrong one-byte binary.
+        capture = DldsrValuesOnly(capture);
+        if (capture.Monitors.Count == 0)
+        {
+            CrashReporter.Log($"[DldsrService.ApplyStateAsync] Capture '{label}' has no DLDSR data — nothing applied");
+            return false;
+        }
+
         // Write capture to ProgramData for SYSTEM-accessible path (user temp is inaccessible to SYSTEM)
         progress?.Report(L("Preparing DLDSR configuration..."));
         Directory.CreateDirectory(ProgramDataDir);
@@ -400,6 +407,15 @@ public class DldsrService : IDldsrService
         CrashReporter.Log($"[DldsrService.ApplyStateAsync] Successfully applied '{label}'");
         return true;
     }
+
+    /// <summary>The capture reduced to the two DLDSR scaling values; monitors without them are left out.</summary>
+    internal static DldsrCapture DldsrValuesOnly(DldsrCapture capture) =>
+        new(capture.Label, capture.Time, capture.Driver, capture.Monitors
+            .Select(m => new DldsrMonitorCapture(m.MonitorId, m.Values
+                .Where(kv => kv.Key is SmoothScalingDataName or SmoothScalingMultiplierDataName)
+                .ToDictionary(kv => kv.Key, kv => kv.Value)))
+            .Where(m => m.Values.Count > 0)
+            .ToList());
 
     private async Task<bool> ExecuteAsSystemAsync(string stateFile)
     {

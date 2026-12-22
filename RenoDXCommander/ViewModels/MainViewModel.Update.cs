@@ -523,7 +523,7 @@ public partial class MainViewModel
                 // Check for custom ReShade DLL changes and redeploy
                 try
                 {
-                    var redeployed = _customReShadeHashService.CheckAndRedeploy(_allCards);
+                    var redeployed = _customReShadeHashService.CheckAndRedeploy(_allCards, userStarted: false, ShowCustomLayerWaiting);
                     if (redeployed > 0)
                         _crashReporter.Log($"[MainViewModel] Periodic custom ReShade redeploy — {redeployed} game(s) updated");
                 }
@@ -533,7 +533,7 @@ public partial class MainViewModel
                 RedeployCustomDlls("MainViewModel.Periodic");
 
                 // Silent component auto-update (runs after update check flags pending updates)
-                try { _autoUpdateService.TriggerAsync(); }
+                try { _autoUpdateService.TriggerAsync(fromTimer: true); }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel] Periodic component auto-update trigger failed — {ex.Message}"); }
             }
             catch (Exception ex)

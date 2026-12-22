@@ -25,8 +25,10 @@ public partial class DetailPanelBuilder
     /// </summary>
     internal void QueueOverridesRebuild(string gameName)
     {
-        var refreshCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
-            c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
+        // The game on the page first: another store's copy can have the same name
+        var refreshCard = _window.ViewModel.SelectedGame is { } selected && selected.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)
+            ? selected
+            : _window.ViewModel.AllCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
         if (refreshCard != null)
             _window.DispatcherQueue?.TryEnqueue(
                 Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
@@ -254,14 +256,16 @@ public partial class DetailPanelBuilder
             }
 
             // Put the chosen channel's build into the shared layer (logs what it did)
-            await _window.ViewModel.SyncVulkanLayerAsync(targetCard);
-
-            // Mark all Vulkan games as installed (layer updated in-place)
-            foreach (var vCard in _window.ViewModel.AllCards.Where(c => c.RequiresVulkanInstall && c.IsRsInstalled))
+            if (await _window.ViewModel.SyncVulkanLayerAsync(targetCard))
             {
-                vCard.RsStatus = GameStatus.Installed;
-                vCard.NotifyAll();
+                // Mark all Vulkan games as installed (layer updated in-place)
+                foreach (var vCard in _window.ViewModel.AllCards.Where(c => c.RequiresVulkanInstall && c.IsRsInstalled))
+                {
+                    vCard.RsStatus = GameStatus.Installed;
+                    vCard.NotifyAll();
+                }
             }
+            else targetCard.RsActionMessage = L(VulkanLayerService.LayerNotReplacedMessage);
         }
         else
         {
@@ -654,9 +658,9 @@ public partial class DetailPanelBuilder
 
     /// <summary>
     /// Saves a ReShade DLL name and renames the installed DLL ("--------" = back to the default name).
-    /// Returns false when the name is OptiScaler's (nothing changed).
+    /// Returns why the name can't be used (nothing changed), or null.
     /// </summary>
-    internal bool ApplyRsDllName(GameCardViewModel card, string capturedName, string rsName)
+    internal string? ApplyRsDllName(GameCardViewModel card, string capturedName, string rsName)
     {
         var cfg = _window.ViewModel.GetDllOverride(capturedName);
         var dcName = cfg?.DcFileName ?? "";
@@ -664,53 +668,13 @@ public partial class DetailPanelBuilder
         // -------- = clear RS override, revert DLL to default name
         if (rsName == DllOverrideService.PlaceholderName)
         {
-            // Use live card state: the name may have changed since any panel was built
-            var currentRsInstalled = card.RsInstalledFile ?? card.RsRecord?.InstalledAs;
-            var defName = AuxInstallService.RsNormalName;
-            if (!string.IsNullOrEmpty(currentRsInstalled) && card.RsRecord != null
-                && !string.IsNullOrEmpty(card.InstallPath)
-                && !currentRsInstalled.Equals(defName, StringComparison.OrdinalIgnoreCase))
-            {
-                var oldP = Path.Combine(card.InstallPath, currentRsInstalled);
-                var newP = Path.Combine(card.InstallPath, defName);
-                try
-                {
-                    if (File.Exists(oldP))
-                    {
-                        // If the default name (dxgi.dll) is occupied by OptiScaler, fall back to ReShade64/32.dll
-                        if (File.Exists(newP) && !newP.Equals(oldP, StringComparison.OrdinalIgnoreCase))
-                        {
-                            var coexistName = card.Is32Bit ? AuxInstallService.RsStaged32 : AuxInstallService.RsStaged64;
-                            var coexistP = Path.Combine(card.InstallPath, coexistName);
-                            if (!File.Exists(coexistP))
-                            {
-                                File.Move(oldP, coexistP);
-                                card.RsRecord.InstalledAs = coexistName;
-                                _auxInstallService.SaveAuxRecord(card.RsRecord);
-                                card.RsInstalledFile = coexistName;
-                                CrashReporter.Log($"[DetailPanelBuilder] Reverted RS DLL '{currentRsInstalled}' → '{coexistName}' (dxgi.dll occupied by OS) for '{capturedName}'");
-                            }
-                        }
-                        else if (!File.Exists(newP))
-                        {
-                            File.Move(oldP, newP);
-                            card.RsRecord.InstalledAs = defName;
-                            _auxInstallService.SaveAuxRecord(card.RsRecord);
-                            card.RsInstalledFile = defName;
-                            CrashReporter.Log($"[DetailPanelBuilder] Reverted RS DLL '{currentRsInstalled}' → '{defName}' for '{capturedName}'");
-                        }
-                    }
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    CrashReporter.Log($"[DetailPanelBuilder] RS revert failed — {ex.Message}");
-                }
-            }
+            // Nothing is saved when ReShade can't take its default name: it stays installed under the name it has
+            if (_window.ViewModel.RevertReShadeName(card) is { } revertError) return revertError;
             // Clear RS from config — keep DC/OS if set
             _window.ViewModel.SetDllOverrideNames(card.GameName, "", dcName);
             if (!_window.ViewModel.HasDllOverride(capturedName))
                 card.DllOverrideEnabled = false;
-            return true;
+            return null;
         }
 
         CrashReporter.Log($"[DetailPanelBuilder] RS DLL name changed → '{rsName}' for '{capturedName}'");
@@ -720,30 +684,30 @@ public partial class DetailPanelBuilder
         if (!string.IsNullOrEmpty(osInstalledName) && rsName.Equals(osInstalledName, StringComparison.OrdinalIgnoreCase))
         {
             CrashReporter.Log($"[DetailPanelBuilder] Blocking RS DLL selection '{rsName}' — collides with OS name for '{capturedName}'.");
-            return false;
+            return L("That name is used by OptiScaler in this game.");
         }
         if (CustomDllService.IsCustomDllFile(card.InstallPath, rsName))
         {
             CrashReporter.Log($"[DetailPanelBuilder] Blocking RS DLL selection '{rsName}' — a custom DLL uses it in '{capturedName}'.");
-            return false;
+            return L("{0} is used by {1} in this game. Choose another DLL name for ReShade, or remove {1} first.", rsName, L("Custom DLLs"));
         }
         if (LumaService.HasStandaloneLuma(card.InstallPath))
         {
             // Standalone Luma loads ReShade from ReShade64.dll / ReShade32.dll; any other name wouldn't load
             CrashReporter.Log($"[DetailPanelBuilder] Blocking RS DLL selection '{rsName}' — standalone Luma loads ReShade in '{capturedName}'.");
-            return false;
+            return L("Luma loads ReShade in this game, so ReShade has to keep the name Luma looks for.");
         }
         if (ReservedDllNames.IsReserved(card.GameName, rsName))
         {
             CrashReporter.Log($"[DetailPanelBuilder] Blocking RS DLL selection — {ReservedDllNames.Explain(card.GameName, rsName)}");
-            return false;
+            return ReservedDllNames.Explain(card.GameName, rsName);
         }
 
-        if (_window.ViewModel.HasDllOverride(capturedName))
-            _window.ViewModel.UpdateDllOverrideNames(card, rsName, dcName);
-        else
-            _window.ViewModel.EnableDllOverride(card, rsName, dcName);
+        var error = _window.ViewModel.HasDllOverride(capturedName)
+            ? _window.ViewModel.UpdateDllOverrideNames(card, rsName, dcName)
+            : _window.ViewModel.EnableDllOverride(card, rsName, dcName);
+        if (error != null) return error;
         card.NotifyAll();
-        return true;
+        return null;
     }
 }

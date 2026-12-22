@@ -502,6 +502,19 @@ public class InstallEventHandler
     {
         try
         {
+            if (!_optiScalerService.Uninstall(card, out var leftBehind))
+            {
+                // Still installed: the game's OptiScaler settings and the plugin set aside for it stay
+                card.OsActionMessage = L("❌ Uninstall failed: {0}", L("Couldn't remove {0} (is the game running?). Nothing was changed.", "OptiScaler"));
+                _window.DispatcherQueue?.TryEnqueue(() =>
+                {
+                    card.NotifyAll();
+                    _window.PopulateDetailPanel(card);
+                });
+                return;
+            }
+            UnityBridgeService.ForgetKept(card.InstallPath); // removed by the user, not a version change
+
             // ── Restore standard REFramework if pd-upscaler was swapped in ──
             if (ViewModel.Manifest?.PdUpscalerGames != null
                 && ViewModel.Manifest.PdUpscalerGames.ContainsKey(card.GameName))
@@ -513,9 +526,6 @@ public class InstallEventHandler
                     card.RefInstalledVersion = card.RefRecord.InstalledVersion;
                 card.NotifyAll();
             }
-
-            _optiScalerService.Uninstall(card);
-            UnityBridgeService.ForgetKept(card.InstallPath); // removed by the user, not a version change
 
             // Clear all per-game OptiScaler cog settings so they reset to defaults on next open
             try
@@ -550,10 +560,12 @@ public class InstallEventHandler
             }
             catch (Exception cleanEx) { CrashReporter.Log($"[InstallEventHandler.UninstallOptiScaler] Settings cleanup failed — {cleanEx.Message}"); }
 
-            card.OsActionMessage = L("✖ OptiScaler removed.");
+            card.OsActionMessage = leftBehind.Count > 0
+                ? L("OptiScaler removed, but {0} is in use and is still in the game folder. Close the game and any program using it, then install OptiScaler and remove it again to finish.", string.Join(", ", leftBehind))
+                : L("✖ OptiScaler removed.");
             card.OsStatus = GameStatus.Available;
             card.NotifyAll();
-            card.FadeMessage(m => card.OsActionMessage = m, card.OsActionMessage);
+            card.FadeMessage(m => card.OsActionMessage = m, card.OsActionMessage, leftBehind.Count > 0 ? 15000 : 4000);
         }
         catch (Exception ex)
         {

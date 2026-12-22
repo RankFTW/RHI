@@ -46,8 +46,8 @@ Component and Extra names come from the running RHI (`.\RHI.Cli describe`). Matc
 | `.\RHI.Cli custom-dll uninstall <dll>\|all <game>` | Remove a custom DLL and put the game's own file back |
 | `.\RHI.Cli bulk-install <component> (--all \| --games "A;B") [--store <store>] [--force] [--reinstall]` | Install, update, or reinstall a component/Extra across multiple or all games in one batch |
 | `.\RHI.Cli bulk-uninstall <component> (--all \| --games "A;B") [--store <store>]` | Uninstall a component/Extra across multiple or all games in one batch |
-| `.\RHI.Cli check-updates` | Check for component and mod updates across the library |
-| `.\RHI.Cli update <game>` | Update all outdated components on one game |
+| `.\RHI.Cli check-updates` | Check for component and mod updates across the library. Always does a real check, so don't run it in a tight loop (GitHub's hourly limit) |
+| `.\RHI.Cli update <game>` | Update all outdated components on one game. Vulkan games share one ReShade, so it is only updated when none of them is excluded from ReShade updates |
 | `.\RHI.Cli update --all` | Update all outdated components across the entire library |
 
 ### DLSS & NVIDIA Driver
@@ -194,7 +194,7 @@ Configure your MCP client with `"command": "<path-to>\\RHI.Cli.exe"` and `"args"
 | `rhi_addons` | Read or set which ReShade add-ons a game gets |
 | `rhi_optiscaler_settings` | Read or set a game's OptiScaler channel, release and DLL name |
 | `rhi_component_config` | Read or change a component's settings file in a game (ReLimiter, Display Commander, OptiScaler, BFI Presenter, 20/30 FG Unlock, HSF, Reflex2Warp) |
-| `rhi_check_updates` | Check for component and mod updates across the library |
+| `rhi_check_updates` | Check for component and mod updates across the library. Always does a real check, so don't run it in a tight loop (GitHub's hourly limit) |
 | `rhi_update` | Update outdated components on one game or the entire library |
 | `rhi_dlss_versions` | List available DLSS SR/RR/FG/NR and Streamline versions in RHI's manifest |
 | `rhi_dlss_status` | Show detected DLSS DLL versions, NVAPI presets, and FG Mode for a game |

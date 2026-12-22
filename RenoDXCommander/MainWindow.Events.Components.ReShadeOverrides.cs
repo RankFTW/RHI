@@ -74,14 +74,14 @@ public sealed partial class MainWindow
                 _ => false,
                 sel =>
                 {
-                    bool ok = dp.ApplyRsDllName(card, gameName, sel);
-                    if (ok)
+                    var error = dp.ApplyRsDllName(card, gameName, sel);
+                    if (error == null)
                     {
                         _detailPanelBuilder?.UpdateDetailComponentRows(card);
                         dp.QueueOverridesRebuild(gameName);
                     }
-                    else cog.SetError(L("That name is used by OptiScaler in this game."));
-                    return Task.FromResult(ok);
+                    else cog.SetError(error);
+                    return Task.FromResult(error == null);
                 },
                 reopens: null, closeThenRun: closeThenRun,
                 enabled: () => !ViewModel.GetRsAsiMode(gameName, card.Source ?? ""));

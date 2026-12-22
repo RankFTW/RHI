@@ -295,24 +295,11 @@ public partial class MainViewModel
             }
 
             // Merge fresh games with cached games (same logic as InitializeAsync)
-            ApplyGameRenames(freshGames);
+            ApplyGameRenames(freshGames, fromStoreScan: true);
             var cachedGames = _gameLibraryService.ToDetectedGames(savedLib);
-            var freshKeys = freshGames
-                .Where(g => !string.IsNullOrEmpty(g.InstallPath))
-                .Select(g => (
-                    Name: _gameDetectionService.NormalizeName(g.Name),
-                    Source: (g.Source ?? "").ToLowerInvariant()))
-                .ToHashSet();
-            var detectedGames = freshGames
-                .Concat(cachedGames.Where(g =>
-                {
-                    if (string.IsNullOrEmpty(g.InstallPath)) return true;
-                    var key = (
-                        Name: _gameDetectionService.NormalizeName(g.Name),
-                        Source: (g.Source ?? "").ToLowerInvariant());
-                    return !freshKeys.Contains(key);
-                }))
-                .ToList();
+            var splitNames = (_manifest?.SplitGames?.Values.SelectMany(v => v).Select(v => v.Name) ?? Enumerable.Empty<string>())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var detectedGames = GameInitializationService.MergeSavedGames(freshGames, cachedGames, _gameDetectionService.NormalizeName, splitNames);
             _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Merged library: {freshGames.Count} detected + {cachedGames.Count} cached → {detectedGames.Count} total");
 
             // Apply persisted renames and folder overrides
@@ -556,7 +543,7 @@ public partial class MainViewModel
                 {
                     using var addonSyncGate = new SemaphoreSlim(4, 4);
                     var addonTasks = _allCards
-                        .Where(card => !string.IsNullOrEmpty(card.InstallPath))
+                        .Where(card => !card.IsHidden && !string.IsNullOrEmpty(card.InstallPath)) // hidden games are left alone
                         .Where(card => card.RequiresVulkanInstall
                             ? VulkanFootprintService.Exists(card.InstallPath)
                             : card.RsStatus == GameStatus.Installed || card.RsStatus == GameStatus.UpdateAvailable)

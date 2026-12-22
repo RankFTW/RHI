@@ -61,6 +61,24 @@ public partial class MainViewModel
     }
 
     /// <summary>
+    /// The card whose RenoDX mod an nxm link is for (NexusUrl with the same domain and mod ID), or null. A game owned in
+    /// several stores has one card per copy: the selected one, else the first.
+    /// </summary>
+    internal GameCardViewModel? FindNxmCard(NxmLink link) => FindNxmCard(AllCards, SelectedGame, link);
+
+    internal static GameCardViewModel? FindNxmCard(IEnumerable<GameCardViewModel> cards, GameCardViewModel? selected, NxmLink link)
+    {
+        var matches = cards.Where(c =>
+        {
+            var parsed = NexusUpdateService.ParseNexusUrl(c.NexusUrl);
+            return parsed.HasValue
+                && string.Equals(parsed.Value.Domain, link.Domain, StringComparison.OrdinalIgnoreCase)
+                && parsed.Value.ModId == link.ModId;
+        }).ToList();
+        return matches.FirstOrDefault(c => ReferenceEquals(c, selected)) ?? matches.FirstOrDefault();
+    }
+
+    /// <summary>
     /// Handles an incoming NXM link — finds the matching card by domain+modId and installs.
     /// Works for both premium (CDN) and free (NXM key) users.
     /// </summary>
@@ -70,14 +88,7 @@ public partial class MainViewModel
 
         _crashReporter.Log($"[MainViewModel.HandleNxmLinkAsync] NXM: {link.Domain}/mods/{link.ModId}/files/{link.FileId}");
 
-        // Find the card whose NexusUrl matches this domain+modId
-        var card = AllCards.FirstOrDefault(c =>
-        {
-            var parsed = NexusUpdateService.ParseNexusUrl(c.NexusUrl);
-            return parsed.HasValue
-                && string.Equals(parsed.Value.Domain, link.Domain, StringComparison.OrdinalIgnoreCase)
-                && parsed.Value.ModId == link.ModId;
-        });
+        var card = FindNxmCard(link);
 
         if (card == null)
         {
@@ -181,6 +192,17 @@ public partial class MainViewModel
         await DownloadAndDeployNexusFileAsync(card, uri, file).ConfigureAwait(false);
         return true;
     }
+
+    /// <summary>
+    /// Shown after an install or update whose previous add-on is still there or was kept as a backup
+    /// (ModInstallService.RemoveReplacedAddon). Null when there's nothing to say.
+    /// </summary>
+    internal static string? ReplacedAddonMessage(InstalledModRecord record) =>
+        record.LeftoverAddon != null
+            ? L("Installed, but the old {0} is in use and couldn't be deleted. Close the game and delete it from the game folder, or ReShade loads both.", record.LeftoverAddon)
+        : record.KeptAddon != null
+            ? L("Installed. RHI didn't download the add-on it replaced, so that file was kept as {0}. ReShade doesn't load it.", record.KeptAddon)
+        : null;
 
     /// <summary>
     /// Picks the best RenoDX addon file from an extracted Nexus archive, matching the game's
@@ -308,8 +330,17 @@ public partial class MainViewModel
                 var addonFileName = Path.GetFileName(addonPath);
 
                 // Ensure ReShade is installed first (unless excluded), mirroring InstallModAsync
-                await EnsureReShadePrerequisiteAsync(card, msg =>
-                    DispatcherQueue?.TryEnqueue(() => card.ActionMessage = msg)).ConfigureAwait(false);
+                // On the UI thread: it may ask about a DLL that isn't RHI's.
+                if (!await OnUiThreadAsync(() => EnsureReShadePrerequisiteAsync(card, m => card.ActionMessage = m)).ConfigureAwait(false))
+                {
+                    _crashReporter.Log($"[MainViewModel.DownloadAndDeployNexusFileAsync] '{card.GameName}': ReShade wasn't installed ({card.RsActionMessage}) — not deploying '{addonFileName}'");
+                    DispatcherQueue?.TryEnqueue(() =>
+                    {
+                        card.ActionMessage = L("Not installed: the mod needs ReShade, which wasn't installed.");
+                        card.IsInstalling = false;
+                    });
+                    return;
+                }
 
                 DispatcherQueue?.TryEnqueue(() => { card.ActionMessage = L("Deploying..."); card.InstallProgress = 75; });
 
@@ -322,6 +353,8 @@ public partial class MainViewModel
                     ? AuxInstallService.ReadInstalledVersion(deployDir, oldAddonName)
                     : null;
                 File.Copy(addonPath, Path.Combine(deployDir, addonFileName), overwrite: true);
+                // The mod's author renamed the add-on (or it replaces another mod): ReShade would load both
+                var leftoverAddon = ModInstallService.RemoveReplacedAddon(card.InstallPath, card.InstalledRecord, addonFileName, out var keptAddon);
                 UpdateHistory.Record("Nexus", card.GameName, oldAddonVersion,
                     AuxInstallService.ReadInstalledVersion(deployDir, addonFileName));
 
@@ -336,6 +369,8 @@ public partial class MainViewModel
                     AddonFileName = addonFileName,
                     InstalledAt   = DateTime.UtcNow,
                     NexusFileId   = file.FileId,
+                    LeftoverAddon = leftoverAddon,
+                    KeptAddon     = keptAddon,
                 };
 
                 // Preserve Engine.ini toggle state from existing record
@@ -397,7 +432,10 @@ public partial class MainViewModel
                     card.Status                 = GameStatus.Installed;
                     card.IsInstalling           = false;
                     card.InstallProgress        = 0;
-                    card.FadeMessage(m => card.ActionMessage = m, L("✅ Installed!"));
+                    if (ReplacedAddonMessage(record) is { } replacedNote)
+                        card.FadeMessage(m => card.ActionMessage = m, replacedNote, 12000);
+                    else
+                        card.FadeMessage(m => card.ActionMessage = m, L("✅ Installed!"));
                     _crashReporter.Log($"[MainViewModel.DownloadAndDeployNexusFileAsync] Complete: '{card.GameName}' — {addonFileName}");
 
                     if (!string.IsNullOrEmpty(card.InstallPath))

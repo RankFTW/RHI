@@ -885,46 +885,10 @@ public partial class MainViewModel
                 }
             }
 
-            // Strip DX11 from UE5+ games — they default to DX12; DX11 is a legacy import shim
-            // Skip if user or manifest explicitly overrode the API
-            var ue5ApiKey = GameKey.FromCard(game.Name, game.Source).ToKey();
-            bool hasUserApiOverride = _apiOverrides.ContainsKey(ue5ApiKey) || _apiOverrides.ContainsKey(game.Name);
-            if (engine == EngineType.Unreal
-                && newCard.EngineHint.Contains("Unreal Engine 5.", StringComparison.OrdinalIgnoreCase)
-                && !hasUserApiOverride
-                && (_manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true))
-            {
-                newCard.DetectedApis.Remove(GraphicsApiType.DirectX11);
-                if (newCard.GraphicsApi == GraphicsApiType.DirectX11)
-                    newCard.GraphicsApi = GraphicsApiType.DirectX12;
-            }
-
-            // Unreal Legacy (UE1/2/3) games ran DX9. If PE scan picked up a DX11 shim
-            // (common in older UE titles that added partial DX11 support), cap back to DX9.
-            if (newCard.EngineHint == "Unreal (Legacy)"
-                && !hasUserApiOverride
-                && (_manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true)
-                && newCard.DetectedApis.Contains(GraphicsApiType.DirectX9))
-            {
-                newCard.DetectedApis.Remove(GraphicsApiType.DirectX11);
-                if (newCard.GraphicsApi == GraphicsApiType.DirectX11)
-                    newCard.GraphicsApi = GraphicsApiType.DirectX9;
-                if (!string.IsNullOrEmpty(installPath))
-                    CacheGameApi(installPath, newCard.GraphicsApi, newCard.DetectedApis);
-            }
-
-            // Source engine mod: the game runs its default DirectX 9 renderer (ReShade d3d9.dll loading DXVK).
-            // Valve's optional Vulkan renderer (bin\shaderapivk.dll, e.g. Portal 2) mustn't make RHI install
-            // the Vulkan ReShade layer instead.
-            if (newCard.Mod?.IsGenericSource == true
-                && !hasUserApiOverride
-                && (_manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true)
-                && (newCard.DetectedApis.Contains(GraphicsApiType.Vulkan) || newCard.GraphicsApi == GraphicsApiType.Vulkan))
-            {
-                newCard.DetectedApis = new HashSet<GraphicsApiType>(newCard.DetectedApis.Where(a => a != GraphicsApiType.Vulkan))
-                    { GraphicsApiType.DirectX9 };
-                newCard.GraphicsApi = GraphicsApiType.DirectX9;
-            }
+            // Corrections to the scanned API; skipped when the user or the manifest set it
+            bool hasUserApiOverride = HasApiOverride(game.Name, game.Source);
+            bool apiIsDetected = !hasUserApiOverride && _manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true;
+            if (apiIsDetected) CorrectApisForEngine(newCard, engine);
 
             newCard.IsDualApiGame = GraphicsApiDetector.IsDualApi(newCard.DetectedApis);
 
@@ -936,68 +900,11 @@ public partial class MainViewModel
             // promote the primary API — only when no user/manifest override exists.
             // Also: when PE scan returned Unknown (e.g. Unity games that only import UnityPlayer.dll),
             // trust PCGW for any API it reports — not just DX12.
-            if (!hasUserApiOverride && _manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true)
+            if (apiIsDetected)
             {
                 var pcgwInfo = _pcgwService.GetCachedApiInfo(game.Name, game.SteamAppId);
-                if (pcgwInfo != null && pcgwInfo.HasDirectX12
-                    && (newCard.GraphicsApi == GraphicsApiType.DirectX11
-                        || newCard.GraphicsApi == GraphicsApiType.Unknown))
-                {
-                    newCard.GraphicsApi = GraphicsApiType.DirectX12;
-                    newCard.DetectedApis.Add(GraphicsApiType.DirectX12);
-                    // For non-UE games: remove DX11 from DetectedApis (it was a false PE scan artefact)
-                    // For UE games: keep DX11 so Luma eligibility is preserved (UE supports -dx11 launch arg)
-                    bool isUnreal = engine == EngineType.Unreal
-                        || (newCard.EngineHint?.Contains("Unreal", StringComparison.OrdinalIgnoreCase) == true);
-                    if (!isUnreal)
-                        newCard.DetectedApis.Remove(GraphicsApiType.DirectX11);
-                    if (!string.IsNullOrEmpty(installPath))
-                        CacheGameApi(installPath, newCard.GraphicsApi, newCard.DetectedApis);
-                }
-                else if (pcgwInfo != null && newCard.GraphicsApi == GraphicsApiType.Unknown)
-                {
-                    // PE scan returned Unknown (e.g. Unity games that only import UnityPlayer.dll) —
-                    // use PCGW's highest-priority API as the primary, since it reflects actual runtime behaviour.
-                    var pcgwApi =
-                        pcgwInfo.HasDirectX12 ? GraphicsApiType.DirectX12 :
-                        pcgwInfo.HasVulkan    ? GraphicsApiType.Vulkan    :
-                        pcgwInfo.HasDirectX11 ? GraphicsApiType.DirectX11 :
-                        pcgwInfo.HasDirectX10 ? GraphicsApiType.DirectX10 :
-                        pcgwInfo.HasDirectX9  ? GraphicsApiType.DirectX9  :
-                        pcgwInfo.HasOpenGL    ? GraphicsApiType.OpenGL    :
-                        GraphicsApiType.Unknown;
-                    if (pcgwApi != GraphicsApiType.Unknown)
-                    {
-                        newCard.GraphicsApi = pcgwApi;
-                        newCard.DetectedApis.Add(pcgwApi);
-                        if (!string.IsNullOrEmpty(installPath))
-                            CacheGameApi(installPath, newCard.GraphicsApi, newCard.DetectedApis);
-                        _crashReporter.Log($"[BuildCards] '{game.Name}': PE scan returned Unknown, PCGW set API to {pcgwApi}");
-                    }
-                }
-                else if (pcgwInfo != null
-                    && newCard.GraphicsApi == GraphicsApiType.DirectX9
-                    && !pcgwInfo.HasDirectX9
-                    && (pcgwInfo.HasDirectX11 || pcgwInfo.HasDirectX12 || pcgwInfo.HasVulkan))
-                {
-                    // PE scan returned DX9 but PCGW says the game doesn't support DX9 at all.
-                    // Common for NW.js/Electron games whose runtime DLLs import legacy D3D shims
-                    // but the game itself runs on DX11/DX12. Trust PCGW.
-                    var pcgwApi =
-                        pcgwInfo.HasDirectX12 ? GraphicsApiType.DirectX12 :
-                        pcgwInfo.HasVulkan    ? GraphicsApiType.Vulkan    :
-                        pcgwInfo.HasDirectX11 ? GraphicsApiType.DirectX11 :
-                        GraphicsApiType.Unknown;
-                    if (pcgwApi != GraphicsApiType.Unknown)
-                    {
-                        newCard.GraphicsApi = pcgwApi;
-                        newCard.DetectedApis.Remove(GraphicsApiType.DirectX9);
-                        newCard.DetectedApis.Add(pcgwApi);
-                        if (!string.IsNullOrEmpty(installPath))
-                            CacheGameApi(installPath, newCard.GraphicsApi, newCard.DetectedApis);
-                        _crashReporter.Log($"[BuildCards] '{game.Name}': PE scan returned DX9 but PCGW says {pcgwApi} — corrected");
-                    }
-                }
+                if (CorrectApisFromPcgw(newCard, engine, pcgwInfo) && !string.IsNullOrEmpty(installPath))
+                    CacheGameApi(installPath, newCard.GraphicsApi, newCard.DetectedApis);
 
                 // Apply scraped config file path to EngineIniProjectOverride for UE games —
                 // only when manifest hasn't already set one. Allows correct Engine.ini placement
@@ -1646,6 +1553,15 @@ public partial class MainViewModel
                     newCard.LumaRecord = bespokeLumaRec;
                     newCard.LumaStatus = GameStatus.Installed;
                 }
+            }
+
+            // Records saved under the wiki's name for the game (older GitHub installs) take RHI's name, so folder
+            // moves and game removal find them
+            if (newCard.LumaRecord is { } namedLuma && !namedLuma.GameName.Equals(game.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                _crashReporter.Log($"[BuildCards] Luma record '{namedLuma.GameName}' → '{game.Name}'");
+                namedLuma.GameName = game.Name;
+                _lumaService.SaveLumaRecord(namedLuma);
             }
 
             // ── Nexus Mods & PCGW link resolution ──────────────────────────────

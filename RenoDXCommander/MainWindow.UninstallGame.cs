@@ -366,7 +366,7 @@ public sealed partial class MainWindow
             else await Now("ReShade", () => ViewModel.UninstallReShade(card));
             card.RsStatus = Models.GameStatus.NotInstalled;
         }
-        if (card.LumaRecord != null) await Now("Luma", () => ViewModel.UninstallLuma(card));
+        if (card.LumaRecord != null) await Now("Luma", () => ViewModel.UninstallLuma(card, restoreReShade: false));
         if (card.InstalledRecord != null) await Now("RenoDX", () => ViewModel.UninstallMod(card));
 
         if (path.Length > 0 && await Task.Run(() => Directory.Exists(path)))

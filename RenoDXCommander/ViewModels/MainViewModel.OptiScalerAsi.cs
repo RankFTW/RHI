@@ -85,6 +85,22 @@ public partial class MainViewModel
     }
 
     /// <summary>
+    /// Renames this game's installed OptiScaler to <paramref name="target"/> (the DLL name setting), on the calling
+    /// thread. A no-op when it isn't installed. Returns why it couldn't be renamed (nothing changed), or null.
+    /// </summary>
+    internal string? RenameInstalledOptiScaler(GameCardViewModel card, string target)
+    {
+        if (!card.IsOsInstalled || string.IsNullOrEmpty(card.InstallPath)) return null;
+        var osRecord = _auxInstaller.FindRecord(card.GameName, card.InstallPath, OptiScalerService.AddonType);
+        var current = !string.IsNullOrEmpty(card.OsInstalledFile) ? card.OsInstalledFile : osRecord?.InstalledAs;
+        // Not on disk (removed by hand, or set aside by safe mode): the record keeps its name
+        if (string.IsNullOrEmpty(current) || !File.Exists(Path.Combine(card.InstallPath, current))) return null;
+        var error = RenameInstalledOptiScaler(card, card.InstallPath, current, target, osRecord);
+        if (error == null) card.OsInstalledFile = target;
+        return error;
+    }
+
+    /// <summary>
     /// Renames the installed OptiScaler from <paramref name="current"/> to <paramref name="target"/>.
     /// A game file at the target is backed up as .original (absent = 0-byte sentinel); the game's file
     /// at the old name comes back from its .original. Updates the record and rhi_install.txt.
@@ -107,11 +123,8 @@ public partial class MainViewModel
         {
             if (File.Exists(src))
             {
-                AuxInstallService.SentinelBackup(dest); // moves a game file aside, or writes a 0-byte sentinel
-                if (File.Exists(dest))
+                if (!OptiScalerService.RenameDeployedDll(src, dest))
                     return L("{0} already exists in the game folder and couldn't be backed up. Remove it, then try again.", target);
-                File.Move(src, dest);
-                AuxInstallService.SentinelRestore(src); // the game's own file at the old name comes back
                 CrashReporter.Log($"[MainViewModel.RenameInstalledOptiScaler] '{current}' → '{target}' in '{installPath}'");
             }
             else

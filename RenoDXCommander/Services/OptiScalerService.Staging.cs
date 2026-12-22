@@ -802,7 +802,15 @@ public partial class OptiScalerService
             }
 
             CrashReporter.Log($"[OptiScalerService.EnsureNightlyStagingAsync] Downloading {assetName}");
-            await DownloadAndExtractNightlyBuildAsync(tagName, assetName, downloadUrl, progress).ConfigureAwait(false);
+            var gate = NightlyBuildLock(tagName);
+            await gate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (!IsNightlyBuildStaged(tagName)) // another download of it may have just finished
+                    await DownloadAndExtractNightlyBuildAsync(tagName, assetName, downloadUrl, progress).ConfigureAwait(false);
+                RemoveEmptyNightlyBuildDir(tagName);
+            }
+            finally { gate.Release(); }
 
             if (IsNightlyBuildStaged(tagName))
             {
@@ -1112,8 +1120,39 @@ public partial class OptiScalerService
 
     // ── Task 6: On-demand specific build staging ──────────────────────────────
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> NightlyBuildLocks = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>One download per nightly build at a time: the ⚙ starts one when a build is picked, and Install waits for it.</summary>
+    private static SemaphoreSlim NightlyBuildLock(string buildDate) => NightlyBuildLocks.GetOrAdd(buildDate, _ => new SemaphoreSlim(1, 1));
+
+    /// <summary>A failed download leaves the build's folder empty: an empty newest folder would count as the latest staged build.</summary>
+    private static void RemoveEmptyNightlyBuildDir(string buildDate)
+    {
+        try
+        {
+            var dir = GetNightlyBuildDir(buildDate);
+            if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[OptiScalerService.RemoveEmptyNightlyBuildDir] {buildDate} — {ex.Message}");
+        }
+    }
+
     /// <inheritdoc />
     public async Task EnsureNightlyBuildStagingAsync(string buildDate, IProgress<(string message, double percent)>? progress = null)
+    {
+        var gate = NightlyBuildLock(buildDate);
+        await gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await EnsureNightlyBuildStagingCoreAsync(buildDate, progress).ConfigureAwait(false);
+            RemoveEmptyNightlyBuildDir(buildDate);
+        }
+        finally { gate.Release(); }
+    }
+
+    private async Task EnsureNightlyBuildStagingCoreAsync(string buildDate, IProgress<(string message, double percent)>? progress)
     {
         try
         {

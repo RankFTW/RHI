@@ -135,6 +135,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _autoUpdateStreamline;
     [ObservableProperty] private string _lastKnownNewestDlss = "";
     [ObservableProperty] private string _lastKnownNewestStreamline = "";
+    /// <summary>Games whose automatic DLSS / Streamline update failed (DlssPendingUpdates key → version they were on),
+    /// tried again at the next start. Replaced as a whole, never changed in place.</summary>
+    public IReadOnlyDictionary<string, string> DlssPendingAutoUpdates { get; set; } = new Dictionary<string, string>();
     [ObservableProperty] private bool _hdrAutoToggle;
     [ObservableProperty] private List<uint> _hdrTargetDisplays = new();
     /// <summary>Display modes (Monitor / TV / ...): shows the mode switch on game pages. Modes and per-game state: GameNameService.DisplayModes.</summary>
@@ -595,6 +598,7 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("AutoUpdateStreamline", out var ausVal)) AutoUpdateStreamline = ausVal == "true";
         if (s.TryGetValue("LastKnownNewestDlss", out var lkndVal)) LastKnownNewestDlss = lkndVal ?? "";
         if (s.TryGetValue("LastKnownNewestStreamline", out var lknsVal)) LastKnownNewestStreamline = lknsVal ?? "";
+        if (s.TryGetValue("DlssPendingAutoUpdates", out var dpauVal)) DlssPendingAutoUpdates = DlssPendingUpdates.Parse(dpauVal);
         if (s.TryGetValue("HdrAutoToggle", out var hatVal)) HdrAutoToggle = hatVal == "true";
         if (s.TryGetValue("DisplayModesEnabled", out var dmeVal)) DisplayModesEnabled = dmeVal == "true";
         TunePresetsEnabled = !s.TryGetValue("TunePresetsEnabled", out var tpeVal) || tpeVal != "false";
@@ -803,6 +807,7 @@ public partial class SettingsViewModel : ObservableObject
         s["GlobalShadersOff"]  = GlobalShadersOff ? "true" : "false";
         if (!string.IsNullOrWhiteSpace(AddonWatchFolder))
             s["AddonWatchFolder"] = AddonWatchFolder;
+        else s.Remove("AddonWatchFolder");
         s["ScreenshotPath"] = ScreenshotPath;
         s["OverlayHotkey"] = OverlayHotkey;
         s["ScreenshotHotkey"] = ScreenshotHotkey;
@@ -881,6 +886,8 @@ public partial class SettingsViewModel : ObservableObject
         if (AutoUpdateStreamline) s["AutoUpdateStreamline"] = "true"; else s.Remove("AutoUpdateStreamline");
         if (!string.IsNullOrEmpty(LastKnownNewestDlss)) s["LastKnownNewestDlss"] = LastKnownNewestDlss;
         if (!string.IsNullOrEmpty(LastKnownNewestStreamline)) s["LastKnownNewestStreamline"] = LastKnownNewestStreamline;
+        if (DlssPendingAutoUpdates.Count > 0) s["DlssPendingAutoUpdates"] = System.Text.Json.JsonSerializer.Serialize(DlssPendingAutoUpdates);
+        else s.Remove("DlssPendingAutoUpdates");
         s["HdrAutoToggle"] = HdrAutoToggle ? "true" : "false";
         s["DisplayModesEnabled"] = DisplayModesEnabled ? "true" : "false";
         s["TunePresetsEnabled"] = TunePresetsEnabled ? "true" : "false";
@@ -893,11 +900,11 @@ public partial class SettingsViewModel : ObservableObject
         s["LastSeenDriverVersion"] = LastSeenDriverVersion;
         s["ShowHdrLaunchButton"] = ShowHdrLaunchButton ? "true" : "false";
         s["ShowResLaunchButton"] = ShowResLaunchButton ? "true" : "false";
-        if (HdrTargetDisplays.Count > 0) s["HdrTargetDisplays"] = System.Text.Json.JsonSerializer.Serialize(HdrTargetDisplays);
+        if (HdrTargetDisplays.Count > 0) s["HdrTargetDisplays"] = System.Text.Json.JsonSerializer.Serialize(HdrTargetDisplays); else s.Remove("HdrTargetDisplays");
         s["ResolutionAutoToggle"] = ResolutionAutoToggle ? "true" : "false";
-        if (!string.IsNullOrEmpty(ResolutionTarget)) s["ResolutionTarget"] = ResolutionTarget;
+        if (!string.IsNullOrEmpty(ResolutionTarget)) s["ResolutionTarget"] = ResolutionTarget; else s.Remove("ResolutionTarget");
         s["DisplayLayoutDefault"] = string.IsNullOrWhiteSpace(DisplayLayoutDefault) ? "Off" : DisplayLayoutDefault;
-        if (ResTargetDisplays.Count > 0) s["ResTargetDisplays"] = System.Text.Json.JsonSerializer.Serialize(ResTargetDisplays);
+        if (ResTargetDisplays.Count > 0) s["ResTargetDisplays"] = System.Text.Json.JsonSerializer.Serialize(ResTargetDisplays); else s.Remove("ResTargetDisplays");
         if (RenoDxDbSource != "DbOnly") s["RenoDxDbSource"] = RenoDxDbSource;
         else s.Remove("RenoDxDbSource"); // "DbOnly" is the new default — don't persist it
         s["DbSourceMigrated"] = "1"; // persists the one-time migration marker
@@ -955,7 +962,7 @@ public partial class SettingsViewModel : ObservableObject
         s["CloseToTray"] = CloseToTray ? "true" : "false";
         s["RecentGamesMenu"] = RecentGamesMenu ? "true" : "false";
         s["StartWithWindows"] = StartWithWindows ? "true" : "false";
-        if (RecentLaunches.Count > 0) s["RecentLaunches"] = System.Text.Json.JsonSerializer.Serialize(RecentLaunches);
+        if (RecentLaunches.Count > 0) s["RecentLaunches"] = System.Text.Json.JsonSerializer.Serialize(RecentLaunches); else s.Remove("RecentLaunches");
         // Nexus Mods — key encrypted at rest via Windows DPAPI (CurrentUser scope); removed on Disconnect
         if (!string.IsNullOrEmpty(NexusApiKey))    s["NexusApiKey"]    = SecretProtector.Protect(NexusApiKey); else s.Remove("NexusApiKey");
         if (NexusIsPremium)                        s["NexusIsPremium"] = "true";                                else s.Remove("NexusIsPremium");
@@ -965,16 +972,16 @@ public partial class SettingsViewModel : ObservableObject
         if (!string.IsNullOrEmpty(GitHubOAuthToken)) s["GitHubOAuthToken"] = GitHubOAuthToken; else s.Remove("GitHubOAuthToken");
         if (!string.IsNullOrEmpty(GitHubUsername))   s["GitHubUsername"]   = GitHubUsername;   else s.Remove("GitHubUsername");
 
-        // DLSS/Streamline defaults
-        if (!string.IsNullOrEmpty(DefaultDlssVersion)) s["DefaultDlssVersion"] = DefaultDlssVersion;
-        if (!string.IsNullOrEmpty(DefaultDlssdVersion)) s["DefaultDlssdVersion"] = DefaultDlssdVersion;
-        if (!string.IsNullOrEmpty(DefaultDlssgVersion)) s["DefaultDlssgVersion"] = DefaultDlssgVersion;
-        if (!string.IsNullOrEmpty(DefaultDlssnrVersion)) s["DefaultDlssnrVersion"] = DefaultDlssnrVersion;
-        if (!string.IsNullOrEmpty(DefaultStreamlineVersion)) s["DefaultStreamlineVersion"] = DefaultStreamlineVersion;
-        if (DefaultSrPreset != 0) s["DefaultSrPreset"] = DefaultSrPreset.ToString();
-        if (DefaultRrPreset != 0) s["DefaultRrPreset"] = DefaultRrPreset.ToString();
-        if (DefaultFgPreset != 0) s["DefaultFgPreset"] = DefaultFgPreset.ToString();
-        if (DefaultNrPreset != 0) s["DefaultNrPreset"] = DefaultNrPreset.ToString();
+        // DLSS/Streamline defaults. SaveSettingsToDict edits the saved dictionary, so a cleared value must be removed.
+        if (!string.IsNullOrEmpty(DefaultDlssVersion)) s["DefaultDlssVersion"] = DefaultDlssVersion; else s.Remove("DefaultDlssVersion");
+        if (!string.IsNullOrEmpty(DefaultDlssdVersion)) s["DefaultDlssdVersion"] = DefaultDlssdVersion; else s.Remove("DefaultDlssdVersion");
+        if (!string.IsNullOrEmpty(DefaultDlssgVersion)) s["DefaultDlssgVersion"] = DefaultDlssgVersion; else s.Remove("DefaultDlssgVersion");
+        if (!string.IsNullOrEmpty(DefaultDlssnrVersion)) s["DefaultDlssnrVersion"] = DefaultDlssnrVersion; else s.Remove("DefaultDlssnrVersion");
+        if (!string.IsNullOrEmpty(DefaultStreamlineVersion)) s["DefaultStreamlineVersion"] = DefaultStreamlineVersion; else s.Remove("DefaultStreamlineVersion");
+        if (DefaultSrPreset != 0) s["DefaultSrPreset"] = DefaultSrPreset.ToString(); else s.Remove("DefaultSrPreset");
+        if (DefaultRrPreset != 0) s["DefaultRrPreset"] = DefaultRrPreset.ToString(); else s.Remove("DefaultRrPreset");
+        if (DefaultFgPreset != 0) s["DefaultFgPreset"] = DefaultFgPreset.ToString(); else s.Remove("DefaultFgPreset");
+        if (DefaultNrPreset != 0) s["DefaultNrPreset"] = DefaultNrPreset.ToString(); else s.Remove("DefaultNrPreset");
         if (DefaultSrRenderScale != 0) s["DefaultSrRenderScale"] = DefaultSrRenderScale.ToString();
         else s.Remove("DefaultSrRenderScale");
         if (DefaultRrRenderScale != 0) s["DefaultRrRenderScale"] = DefaultRrRenderScale.ToString();
@@ -986,6 +993,7 @@ public partial class SettingsViewModel : ObservableObject
         // Digital Vibrance per-display settings
         if (DigitalVibranceSettings.Count > 0)
             s["DigitalVibrance"] = System.Text.Json.JsonSerializer.Serialize(DigitalVibranceSettings);
+        else s.Remove("DigitalVibrance");
 
         // Detail panel section collapse state — only save when any section is collapsed
         if (CollapsedDetailSections.Count > 0)

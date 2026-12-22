@@ -4,6 +4,38 @@ using RenoDXCommander.Services;
 
 namespace RenoDXCommander;
 
+/// <summary>Works out which folders above an exe folder belong to the game. Apart from MainWindow so tests can use it.</summary>
+internal static class GameProcessFolders
+{
+    // The overlay asks this for every game in the library, so the disk is only checked once per folder
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> HasEngine = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The folders above Binaries of an Unreal game. UE3 (&lt;Root&gt;\Binaries\Win64): &lt;Root&gt; only, because the folder above it
+    /// is the user's library with other programs in it (D:\Epic, EA Games). UE4/5 (&lt;Root&gt;\&lt;Project&gt;\Binaries\Win64 with
+    /// &lt;Root&gt;\Engine): the project folder and &lt;Root&gt;.
+    /// </summary>
+    internal static List<string> UnrealRoots(string installPath)
+    {
+        var roots = new List<string>();
+        var bin = installPath.LastIndexOf(@"\Binaries\", StringComparison.OrdinalIgnoreCase);
+        if (bin <= 2) return roots; // no such folder, or it's right under the drive
+        var project = installPath.Substring(0, bin);
+        roots.Add(project);
+        if (Path.GetDirectoryName(project) is { Length: > 0 } parent && EngineFolderIn(parent, project)) roots.Add(parent);
+        return roots;
+    }
+
+    private static bool EngineFolderIn(string parent, string project)
+    {
+        if (HasEngine.TryGetValue(parent, out var known)) return known;
+        bool found = Directory.Exists(Path.Combine(parent, "Engine"));
+        // Not remembered while the game's folder can't be reached (its drive isn't connected yet)
+        if (found || Directory.Exists(project)) HasEngine[parent] = found;
+        return found;
+    }
+}
+
 public sealed partial class MainWindow
 {
     // Helper processes that run from a game's folder but aren't the game: crash reporters,
@@ -32,7 +64,7 @@ public sealed partial class MainWindow
         {
             var n = Path.GetFullPath(p).TrimEnd('\\').ToLowerInvariant() + "\\";
             // Never a bare drive root or a store library folder: UE3 games (Remember Me:
-            // ...\common\Remember Me\Binaries\Win32, no project folder) made the Unreal rule below
+            // ...\common\Remember Me\Binaries\Win32, no project folder) once made the Unreal rule
             // add steamapps\common itself, so every Steam app running counted as the game.
             if (n.Length > 3 && !IsLibraryRoot(n) && !roots.Contains(n)) roots.Add(n);
         }
@@ -47,9 +79,7 @@ public sealed partial class MainWindow
         Add(installPath);
 
         var full = Path.GetFullPath(installPath).TrimEnd('\\');
-        // Unreal: <Root>\<Project>\Binaries\Win64 → <Root>
-        var bin = full.LastIndexOf(@"\Binaries\", StringComparison.OrdinalIgnoreCase);
-        if (bin > 0) Add(Path.GetDirectoryName(full.Substring(0, bin)));
+        foreach (var root in GameProcessFolders.UnrealRoots(full)) Add(root);
         // Store library roots: ...\steamapps\common\<Game>, ...\Epic Games\<Game> etc.
         foreach (var marker in new[] { @"\steamapps\common\", @"\Epic Games\", @"\GOG Games\" })
         {

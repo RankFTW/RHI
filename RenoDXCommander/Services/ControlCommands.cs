@@ -11,6 +11,23 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public static partial class ControlCommands
 {
+    /// <summary>
+    /// The cards an update of <paramref name="targets"/> passes to the ReShade update. Vulkan games share one ReShade layer,
+    /// so when a target uses it, every Vulkan game goes along: their update exclusions and channels decide about the layer.
+    /// While one of them runs, no Vulkan game is updated and <c>Running</c> is its name.
+    /// </summary>
+    internal static (List<GameCardViewModel> Cards, string? Running) ReShadeUpdateCards(
+        IReadOnlyList<GameCardViewModel> targets, IReadOnlyList<GameCardViewModel> allCards)
+    {
+        var cards = targets.Where(c => !c.RequiresVulkanInstall).ToList();
+        if (!targets.Any(c => c.RequiresVulkanInstall && !c.IsLumaMode && c.RsStatus is GameStatus.Installed or GameStatus.UpdateAvailable))
+            return (cards, null);
+        var vulkan = allCards.Where(c => c.RequiresVulkanInstall && !c.IsHidden).ToList();
+        if (vulkan.FirstOrDefault(c => c.IsRunning) is { } running) return (cards, running.GameName);
+        cards.AddRange(vulkan);
+        return (cards, null);
+    }
+
     /// <summary>The game a request names, or the error to send back instead.</summary>
     public static ControlReply? FindGame(IEnumerable<GameCardViewModel> cards, ControlRequest request, out GameCardViewModel card)
     {

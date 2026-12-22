@@ -37,7 +37,8 @@ public partial class DxvkService
         IProgress<(string message, double percent)>? progress = null,
         string? screenshotSavePath = null,
         string? overlayHotkey = null,
-        string? screenshotHotkey = null)
+        string? screenshotHotkey = null,
+        DxvkReShadeRestore? reShadeRestore = null)
     {
         StandardInstallUndo? undo = null; // set while a first DX10/DX11 install is under way, cleared once its record is saved
         try
@@ -63,8 +64,10 @@ public partial class DxvkService
             var stagingDir = GetStagingDirForVariant(variant);
 
             // ── 2. Determine required DLLs ───────────────────────────────
-            var (archFolder, dllNames) = DetermineRequiredDlls(card.GraphicsApi, card.Is32Bit);
-            CrashReporter.Log($"[DxvkService.InstallAsync] {card.GameName}: API={card.GraphicsApi}, Is32Bit={card.Is32Bit}, arch={archFolder}, DLLs=[{string.Join(", ", dllNames)}]");
+            // A DX8/DX9 install shows the card as Vulkan, so a reinstall goes by the record (as UpdateAsync does)
+            var api = InstallApi(card.GraphicsApi, FindRecord(card.GameName, card.InstallPath));
+            var (archFolder, dllNames) = DetermineRequiredDlls(api, card.Is32Bit);
+            CrashReporter.Log($"[DxvkService.InstallAsync] {card.GameName}: API={api}, Is32Bit={card.Is32Bit}, arch={archFolder}, DLLs=[{string.Join(", ", dllNames)}]");
 
             // ── 3. Validate deployment path ──────────────────────────────
             if (!IsValidDeploymentPath(card.InstallPath))
@@ -86,7 +89,7 @@ public partial class DxvkService
             // A custom DLL the user installed through RHI holds one of DXVK's names: never overwrite it
             var customHeld = CustomDllService.OwnersInFolder(card.InstallPath);
             if (LumaService.HasStandaloneLuma(card.InstallPath)) customHeld[LumaPackage.StandaloneDll] = "Luma"; // standalone Luma is dxgi.dll
-            var heldName = (IsProxyModeApi(card.GraphicsApi) ? dllNames.Append("d3d9.dll") : dllNames).FirstOrDefault(customHeld.ContainsKey);
+            var heldName = (IsProxyModeApi(api) ? dllNames.Append("d3d9.dll") : dllNames).FirstOrDefault(customHeld.ContainsKey);
             if (heldName != null)
             {
                 var msg = $"{heldName} is used by {customHeld[heldName]} in this game. Remove it first, then install DXVK.";
@@ -113,7 +116,7 @@ public partial class DxvkService
             // All variants deploy DXVK as d3d9.dll directly for DX8/DX9 games.
             // ReShade switches to the global Vulkan implicit layer (same as DX10/DX11).
             // Lilium HDR additionally sets NVIDIA profile present method for HDR routing.
-            bool isDx9DirectMode = IsProxyModeApi(card.GraphicsApi);
+            bool isDx9DirectMode = IsProxyModeApi(api);
 
             if (isDx9DirectMode)
             {
@@ -181,7 +184,8 @@ public partial class DxvkService
 
                     // Step 5: Deploy Vulkan reshade.ini + footprint (no [PROXY] section)
                     progress?.Report((L("Configuring Vulkan ReShade..."), 70));
-                    AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, screenshotSavePath, overlayHotkey, screenshotHotkey);
+                    if (!AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, card.InstallPath))
+                        AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, screenshotSavePath, overlayHotkey, screenshotHotkey);
                     VulkanFootprintService.Create(card.InstallPath);
                     CrashReporter.Log("[DxvkService.InstallAsync] Direct DX9: deployed Vulkan reshade.ini + footprint");
 
@@ -295,6 +299,7 @@ public partial class DxvkService
             var backedUpFiles = new List<string>();
             var priorRecord = FindRecord(card.GameName, card.InstallPath);
             bool hadLocalReShade = card.RsRecord != null;
+            bool hadReShade = card.RsStatus != GameStatus.NotInstalled;
             // A reinstall isn't undone: its files replace an install that's still recorded
             if (priorRecord == null) undo = new StandardInstallUndo([], backedUpFiles);
             await SwitchReShadeForDxvkAsync(card, dxvkEnabled: true, screenshotSavePath, overlayHotkey, screenshotHotkey);
@@ -418,11 +423,15 @@ public partial class DxvkService
                     card.RsInstalledFile = null;
                 }
 
-                // Update RS status to reflect the Vulkan layer now in use
-                var vulkanVersion = AuxInstallService.ReadInstalledVersion(
-                    VulkanLayerService.LayerDirectory, VulkanLayerService.LayerDllName);
-                card.RsInstalledVersion = vulkanVersion;
-                card.RsStatus = GameStatus.Installed;
+                // Update RS status to reflect the Vulkan layer now in use. Only when the game had ReShade: marking it
+                // installed otherwise made the DXVK uninstall add a ReShade the user never asked for.
+                if (hadReShade)
+                {
+                    var vulkanVersion = AuxInstallService.ReadInstalledVersion(
+                        VulkanLayerService.LayerDirectory, VulkanLayerService.LayerDllName);
+                    card.RsInstalledVersion = vulkanVersion;
+                    card.RsStatus = GameStatus.Installed;
+                }
                 card.RefreshBackupState();
             }
             card.NotifyAll();
@@ -453,7 +462,7 @@ public partial class DxvkService
             {
                 CrashReporter.Log($"[DxvkService.InstallAsync] {card.GameName}: undoing the unfinished install");
                 UndoStandardFiles(card.InstallPath, undo);
-                if (undo.ReShadeSwitched) await SwitchReShadeForDxvkAsync(card, dxvkEnabled: false);
+                if (undo.ReShadeSwitched) await SwitchReShadeForDxvkAsync(card, dxvkEnabled: false, restore: reShadeRestore);
             }
         }
     }
@@ -461,7 +470,7 @@ public partial class DxvkService
     // ── Uninstall ─────────────────────────────────────────────────────
 
     /// <inheritdoc />
-    public async Task<string?> UninstallAsync(GameCardViewModel card)
+    public async Task<string?> UninstallAsync(GameCardViewModel card, DxvkReShadeRestore? reShadeRestore = null)
     {
         try
         {
@@ -620,10 +629,12 @@ public partial class DxvkService
                 VulkanFootprintService.Delete(gameDir);
                 // d3d9.dll can be the game's own file that step 3 just put back (no ReShade then)
                 bool localRs = File.Exists(d3d9Path) && AuxInstallService.IsReShadeFile(d3d9Path);
-                // Delete the Vulkan reshade.ini; a fresh standard DX one only when ReShade is there to use it
+                // Delete the Vulkan reshade.ini; a fresh standard DX one only when ReShade is there to use it.
+                // A locked one is the user's own and stays.
+                bool iniLocked = AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, gameDir);
                 var iniPath = Path.Combine(gameDir, "reshade.ini");
-                if (File.Exists(iniPath)) try { File.Delete(iniPath); } catch (Exception ex) { CrashReporter.Log($"[DxvkService.UninstallAsync] Failed to delete Vulkan reshade.ini — {ex.Message}"); }
-                if (localRs) AuxInstallService.MergeRsIni(gameDir, gameName: card.GameName);
+                if (!iniLocked && File.Exists(iniPath)) try { File.Delete(iniPath); } catch (Exception ex) { CrashReporter.Log($"[DxvkService.UninstallAsync] Failed to delete Vulkan reshade.ini — {ex.Message}"); }
+                if (localRs && !iniLocked) AuxInstallService.MergeRsIni(gameDir, gameName: card.GameName);
                 // Reset card to non-Vulkan — re-apply API from detection/override
                 card.VulkanRenderingPath = "DirectX";
                 card.GraphicsApi = GraphicsApiType.DirectX9; // Safe default for DX8/DX9 games
@@ -701,7 +712,7 @@ public partial class DxvkService
                 CrashReporter.Log($"[DxvkService.Uninstall] Deleted Vulkan footprint");
                 try
                 {
-                    await SwitchReShadeForDxvkAsync(card, dxvkEnabled: false);
+                    await SwitchReShadeForDxvkAsync(card, dxvkEnabled: false, restore: reShadeRestore);
                 }
                 catch (Exception ex)
                 {
@@ -1078,6 +1089,37 @@ public partial class DxvkService
     }
 
     /// <summary>
+    /// The API an install works with. After a DX8/DX9 install the card says Vulkan, so a record that lists
+    /// <c>d3d9.dll</c> means DirectX 9; otherwise it's the card's own API.
+    /// </summary>
+    internal static GraphicsApiType InstallApi(GraphicsApiType cardApi, DxvkInstalledRecord? record)
+        => RecordOwnsD3d9(record) ? GraphicsApiType.DirectX9 : cardApi;
+
+    /// <summary>
+    /// The first DLL name an install would write in the game folder that another RHI component's file already uses
+    /// (an Extras mod, ASI Loader, dgVoodoo2, Display Commander, ...), or null. Not counted: ReShade (switched to the
+    /// Vulkan layer first), OptiScaler (DXVK goes in its plugins folder), names DXVK's record already lists (a
+    /// reinstall), and names with no file (a record left over from a file the user deleted).
+    /// </summary>
+    internal static (string Name, string Owner)? FindHeldName(GameCardViewModel card, DxvkInstalledRecord? record,
+        IReadOnlyDictionary<string, string> owners)
+    {
+        if (string.IsNullOrEmpty(card.InstallPath)) return null;
+        var api = InstallApi(card.GraphicsApi, record);
+        List<string> names;
+        if (IsProxyModeApi(api)) names = new List<string> { "d3d9.dll" };
+        else if (api is GraphicsApiType.DirectX10 or GraphicsApiType.DirectX11) names = DetermineRequiredDlls(api, card.Is32Bit).dllNames;
+        else return null;
+        foreach (var name in names)
+        {
+            if (record?.InstalledDlls.Contains(name, StringComparer.OrdinalIgnoreCase) == true) continue;
+            if (!owners.TryGetValue(name, out var owner) || owner is "ReShade" or "OptiScaler" or "DXVK") continue;
+            if (File.Exists(Path.Combine(card.InstallPath, name))) return (name, owner);
+        }
+        return null;
+    }
+
+    /// <summary>
     /// True when RHI's DXVK record says it put <c>d3d9.dll</c> in the game (DX9 direct mode). Only then is a
     /// DXVK <c>d3d9.dll</c> there RHI's own copy; without it the file is a hand-installed or another mod's DXVK.
     /// </summary>
@@ -1259,8 +1301,10 @@ public partial class DxvkService
     /// Vulkan implicit layer (no per-game DLL — the layer is system-wide).
     /// When DXVK is disabled, ReShade switches back from Vulkan layer to DX proxy.
     /// </summary>
+    /// <param name="restore">Disabling: the game's own ReShade build, DLL name, screenshot folder and hotkeys.</param>
     private async Task SwitchReShadeForDxvkAsync(GameCardViewModel card, bool dxvkEnabled,
-        string? screenshotSavePath = null, string? overlayHotkey = null, string? screenshotHotkey = null)
+        string? screenshotSavePath = null, string? overlayHotkey = null, string? screenshotHotkey = null,
+        DxvkReShadeRestore? restore = null)
     {
         try
         {
@@ -1294,7 +1338,8 @@ public partial class DxvkService
                 }
 
                 // 2. Deploy reshade.vulkan.ini (as reshade.ini) to the game folder
-                AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, screenshotSavePath, overlayHotkey, screenshotHotkey);
+                if (!AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, card.InstallPath))
+                    AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, screenshotSavePath, overlayHotkey, screenshotHotkey);
                 CrashReporter.Log($"[DxvkService.SwitchReShadeForDxvk] {card.GameName}: deployed Vulkan reshade.ini");
 
                 // 3. Create the Vulkan footprint marker
@@ -1323,11 +1368,12 @@ public partial class DxvkService
                 VulkanFootprintService.Delete(card.InstallPath);
                 CrashReporter.Log($"[DxvkService.SwitchReShadeForDxvk] {card.GameName}: deleted Vulkan footprint");
 
-                // 2. Delete reshade.vulkan.ini (deployed as reshade.ini) from the game folder
+                // 2. Delete reshade.vulkan.ini (deployed as reshade.ini) from the game folder; a locked one is the user's own and stays
+                bool rsIniLocked = AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, card.InstallPath);
                 var vulkanIniPath = Path.Combine(card.InstallPath, "reshade.ini");
                 try
                 {
-                    if (File.Exists(vulkanIniPath))
+                    if (!rsIniLocked && File.Exists(vulkanIniPath))
                     {
                         File.Delete(vulkanIniPath);
                         CrashReporter.Log($"[DxvkService.SwitchReShadeForDxvk] {card.GameName}: deleted Vulkan reshade.ini");
@@ -1340,7 +1386,8 @@ public partial class DxvkService
 
                 // 3. Reinstall ReShade as DX proxy DLL with the correct API-specific filename.
                 // DX9 games need d3d9.dll, OpenGL needs opengl32.dll, DX11/DX12 use dxgi.dll.
-                var rsFilename = card.GraphicsApi switch
+                // The caller's restore values are the game's own choices (build and name).
+                var rsFilename = restore?.FileName ?? card.GraphicsApi switch
                 {
                     GraphicsApiType.DirectX9  => "d3d9.dll",
                     GraphicsApiType.DirectX8  => "d3d9.dll",  // DX8 games use d3d9 proxy
@@ -1353,9 +1400,16 @@ public partial class DxvkService
                     shaderModeOverride: card.ShaderModeOverride,
                     use32Bit: card.Is32Bit,
                     filenameOverride: rsFilename,
-                    store: card.Source);
+                    screenshotSavePath: restore?.ScreenshotSavePath,
+                    useNormalReShade: restore?.UseNormalReShade ?? false,
+                    overlayHotkey: restore?.OverlayHotkey,
+                    screenshotHotkey: restore?.ScreenshotHotkey,
+                    channel: restore?.Channel,
+                    store: card.Source,
+                    mergeIni: !rsIniLocked);
                 card.RsRecord = record;
                 card.RsInstalledFile = record.InstalledAs;
+                card.RsInstalledVersion = AuxInstallService.ReadInstalledVersion(record.InstallPath, record.InstalledAs);
                 card.RsStatus = GameStatus.Installed;
                 CrashReporter.Log($"[DxvkService.SwitchReShadeForDxvk] {card.GameName}: reinstalled ReShade as DX proxy");
             }
@@ -1363,6 +1417,13 @@ public partial class DxvkService
         catch (Exception ex)
         {
             CrashReporter.Log($"[DxvkService.SwitchReShadeForDxvk] {card.GameName}: ReShade mode switch failed — {ex.Message}");
+            if (!dxvkEnabled && card.RsRecord == null)
+            {
+                // The Vulkan setup is gone and the local ReShade didn't go in: don't show it as installed
+                card.RsStatus = GameStatus.NotInstalled;
+                card.RsInstalledFile = null;
+                card.RsInstalledVersion = null;
+            }
         }
     }
 

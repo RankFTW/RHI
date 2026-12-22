@@ -104,19 +104,24 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>Luma.toml settings for a fresh standalone install: HDR on, and the menu key from Settings when set.</summary>
-    private void ApplyStandaloneLumaSettings(GameCardViewModel card)
+    /// <summary>
+    /// Luma.toml settings of a standalone install: the menu key from Settings when set, and on a first install
+    /// (<paramref name="freshSettings"/>) HDR on and Settings' peak brightness. An update keeps the user's own.
+    /// </summary>
+    private void ApplyStandaloneLumaSettings(GameCardViewModel card, bool freshSettings)
     {
-        LumaToml.Set(card.InstallPath, LumaToml.LumaSection, LumaToml.DisplayModeKey, "1");
+        // Luma.toml deleted since the install: there are no choices to keep
+        freshSettings |= !File.Exists(LumaToml.PathFor(card.InstallPath));
+        if (freshSettings) LumaToml.Set(card.InstallPath, LumaToml.LumaSection, LumaToml.DisplayModeKey, "1");
         int key = _settingsViewModel.LumaMenuKey;
         if (key > 0)
             LumaToml.Set(card.InstallPath, LumaToml.LumaSection, LumaToml.OverlayKeyKey,
                 key.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        int nits = GlobalLumaPeakNits;
+        int nits = freshSettings ? GlobalLumaPeakNits : 0;
         if (nits > 0)
             LumaToml.Set(card.InstallPath, LumaToml.LumaSection, LumaToml.ScenePeakWhiteKey,
                 nits.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        _crashReporter.Log($"[MainViewModel.ApplyStandaloneLumaSettings] '{card.GameName}': Luma.toml DisplayMode=1"
+        _crashReporter.Log($"[MainViewModel.ApplyStandaloneLumaSettings] '{card.GameName}': Luma.toml {(freshSettings ? "DisplayMode=1" : "display settings kept")}"
             + (key > 0 ? $", OverlayKey={key}" : "") + (nits > 0 ? $", ScenePeakWhite={nits}" : ""));
     }
 

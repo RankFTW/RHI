@@ -37,11 +37,14 @@ public readonly record struct LaunchRevert(
     bool RevertHdr, bool RevertResolution, string? ResolutionToRestore, bool RevertLayout, DisplayLayoutSnapshot? LayoutToRestore);
 
 /// <summary>
-/// Launch sessions saved in <c>%LocalAppData%\RHI\launch_sessions.json</c>. Written on launch,
-/// removed once the game has exited and the display changes were reverted. Thread-safe.
+/// Launch sessions saved in <c>%LocalAppData%\RHI\launch_sessions.json</c>. Written before
+/// a launch changes the display, removed once the game has exited and the display changes were reverted. Thread-safe.
 /// </summary>
 public sealed class LaunchSessionStore
 {
+    /// <summary>How long a store launch may take until the game's process shows up (update, cloud saves, sign-in).</summary>
+    internal static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(5);
+
     public static LaunchSessionStore Default { get; } = new(RhiPaths.Combine("launch_sessions.json"));
 
     private readonly string _path;
@@ -55,9 +58,49 @@ public sealed class LaunchSessionStore
         lock (_lock) return Load().Select(Clone).ToList();
     }
 
+    /// <summary>Saves a launch. One that is already saved is left as it is: it may hold values handed on by another game.</summary>
     public void Add(LaunchSession session)
     {
-        lock (_lock) { Load().Add(Clone(session)); Save(); }
+        lock (_lock)
+        {
+            var list = Load();
+            if (list.Any(x => x.Id == session.Id)) return;
+            list.Add(Clone(session));
+            Save();
+        }
+    }
+
+    /// <summary>Notes something on a saved launch, such as a display change that is about to be made.</summary>
+    public void Update(string id, Action<LaunchSession> change)
+    {
+        lock (_lock)
+        {
+            var s = Load().FirstOrDefault(x => x.Id == id);
+            if (s == null) return;
+            change(s);
+            Save();
+        }
+    }
+
+    /// <summary>
+    /// The launch noted <paramref name="noted"/> as the layout to go back to, but switching changed nothing. The note
+    /// stays (true) when this launch still has to put a layout back: another launched game uses this layout too
+    /// (<paramref name="inUse"/>), or one that closed meanwhile handed its own on. Otherwise it's dropped (false).
+    /// </summary>
+    public bool KeepUnchangedLayout(string id, DisplayLayoutSnapshot noted, bool inUse)
+    {
+        lock (_lock)
+        {
+            var list = Load();
+            var s = list.FirstOrDefault(x => x.Id == id);
+            if (s == null) return false;
+            if (!ReferenceEquals(s.LayoutToRestore, noted)) return true; // replaced by Finish: handed on
+            if (inUse && list.Any(x => x.Id != id && x.LayoutToggled)) return true;
+            s.LayoutToggled = false;
+            s.LayoutToRestore = null;
+            Save();
+            return false;
+        }
     }
 
     public void MarkSeen(string id)
@@ -85,10 +128,11 @@ public sealed class LaunchSessionStore
     /// <summary>
     /// Removes a finished session and says what to put back. HDR / resolution / display layout are left alone while
     /// another game launched from RHI is still running and needs them; the resolution and layout from before the first
-    /// of those launches are handed on to the session still running, so the last one to exit restores them. The values
+    /// of those launches are handed on to the next one, so the last game to exit restores them. The values
     /// to restore come from the store (not the caller's copy of the session), so a handed-on value is used.
     /// </summary>
-    public LaunchRevert Finish(string id)
+    /// <param name="ignore">Launches that don't need their display settings now (suspended games, which set them again on resume).</param>
+    public LaunchRevert Finish(string id, Func<LaunchSession, bool>? ignore = null)
     {
         lock (_lock)
         {
@@ -97,22 +141,26 @@ public sealed class LaunchSessionStore
             if (s == null) return default;
             list.Remove(s);
 
-            // Only games actually seen running count: a launch whose game never appeared (still starting,
-            // or a store launch RHI couldn't track) must not keep HDR on after this game closes.
-            bool revertHdr = s.HdrToggled && !list.Any(x => x.HdrToggled && x.GameSeen);
+            // Games seen running count, and one launched after this game that is still starting (its own watch reverts
+            // when it never appears). An older launch that wasn't seen must not keep HDR on after this game closes.
+            var now = DateTime.UtcNow;
+            bool Needs(LaunchSession x) => ignore?.Invoke(x) != true
+                && (x.GameSeen || (x.StartedUtc > s.StartedUtc && now - x.StartedUtc < StartTimeout));
+            bool revertHdr = s.HdrToggled && !list.Any(x => x.HdrToggled && Needs(x));
             bool revertRes = false;
             if (s.ResToggled)
             {
-                var other = list.Where(x => x.ResToggled && x.GameSeen).OrderBy(x => x.StartedUtc).FirstOrDefault();
-                if (other == null) revertRes = true;
-                else if (s.StartedUtc < other.StartedUtc) other.ResolutionToRestore = s.ResolutionToRestore;
+                revertRes = !list.Any(x => x.ResToggled && Needs(x));
+                // The next launch noted this game's resolution as the one to go back to, seen running yet or not
+                var next = list.Where(x => x.ResToggled && x.StartedUtc > s.StartedUtc).OrderBy(x => x.StartedUtc).FirstOrDefault();
+                if (next != null) next.ResolutionToRestore = s.ResolutionToRestore;
             }
             bool revertLayout = false;
             if (s.LayoutToggled)
             {
-                var other = list.Where(x => x.LayoutToggled && x.GameSeen).OrderBy(x => x.StartedUtc).FirstOrDefault();
-                if (other == null) revertLayout = true;
-                else if (s.StartedUtc < other.StartedUtc) other.LayoutToRestore = s.LayoutToRestore;
+                revertLayout = !list.Any(x => x.LayoutToggled && Needs(x));
+                var next = list.Where(x => x.LayoutToggled && x.StartedUtc > s.StartedUtc).OrderBy(x => x.StartedUtc).FirstOrDefault();
+                if (next != null) next.LayoutToRestore = s.LayoutToRestore;
             }
             Save();
             return new LaunchRevert(revertHdr, revertRes, s.ResolutionToRestore, revertLayout, s.LayoutToRestore);

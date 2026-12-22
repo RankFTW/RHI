@@ -5,7 +5,6 @@ using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using static RenoDXCommander.Services.Localization;
 using File = System.IO.File;
-using IOException = System.IO.IOException;
 using Path = System.IO.Path;
 
 namespace RenoDXCommander.ViewModels;
@@ -55,7 +54,7 @@ public partial class MainViewModel
     /// (user DLL override, manifest name, or the name for the game's graphics API), moved aside
     /// to ReShade64.dll when OptiScaler already uses that name.
     /// </summary>
-    private string ResolveRsDllNameForAsiOff(GameCardViewModel card)
+    internal string ResolveRsDllNameForAsiOff(GameCardViewModel card)
     {
         var name = (card.DllOverrideEnabled
                 ? GetDllOverride(card.GameName)?.ReShadeFileName
@@ -78,47 +77,32 @@ public partial class MainViewModel
     /// </summary>
     private string? RenameInstalledReShade(string installPath, AuxInstalledRecord rsRecord, string target)
     {
-        var current = rsRecord.InstalledAs;
-        if (string.IsNullOrEmpty(current) || current.Equals(target, StringComparison.OrdinalIgnoreCase))
-            return null;
-
-        // Another RHI component's proxy (ASI Loader, RE Framework, 20/30 FG, Universal MFG Unlocker,
-        // RTX Encore, ...): moving it aside would break that component and delete its sentinel.
-        var owner = OtherReShadeDllOwner(rsRecord.GameName, installPath, target);
-        if (owner != null)
+        var (renamed, error) = AuxInstallService.RenameReShadeDll(rsRecord.GameName, installPath, rsRecord.InstalledAs, target);
+        if (renamed)
         {
-            CrashReporter.Log($"[MainViewModel.RenameInstalledReShade] '{target}' is used by {owner} in '{installPath}' — not renaming ReShade");
-            return L("{0} is used by {1} in this game. Choose another DLL name for ReShade, or remove {1} first.", target, owner);
-        }
-
-        var src  = Path.Combine(installPath, current);
-        var dest = Path.Combine(installPath, target);
-        if (!File.Exists(src))
-        {
-            // Nothing on disk to rename; the next install or update uses the new name
-            CrashReporter.Log($"[MainViewModel.RenameInstalledReShade] '{current}' not found in '{installPath}' — record only");
-            return null;
-        }
-
-        try
-        {
-            if (File.Exists(dest))
-            {
-                AuxInstallService.BackupForeignDll(dest); // only moves recognised game/foreign DLLs aside
-                if (File.Exists(dest))
-                    return L("{0} already exists in the game folder. Remove it or choose another DLL name, then try again.", target);
-            }
-            File.Move(src, dest);
-            AuxInstallService.RestoreForeignDll(src);
             rsRecord.InstalledAs = target;
             _auxInstaller.SaveAuxRecord(rsRecord);
-            CrashReporter.Log($"[MainViewModel.RenameInstalledReShade] '{current}' → '{target}' in '{installPath}'");
-            return null;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            CrashReporter.Log($"[MainViewModel.RenameInstalledReShade] Failed '{current}' → '{target}' — {ex.Message}");
-            return L("Couldn't rename ReShade: {0}", ex.Message);
-        }
+        return error;
+    }
+
+    /// <summary>ReShade's DLL name in this game when none is picked. Reset also drops a manifest name that is in use.</summary>
+    private string DefaultRsDllNameFor(GameCardViewModel card, bool resetting)
+    {
+        bool manifestDropped = _manifestDllOverrideOptOuts.Contains(card.GameName)
+            || (resetting && _manifestDllOverrideGames.Contains(card.GameName));
+        return DefaultRsDllName(manifestDropped ? null : GetManifestDllNames(card.GameName)?.ReShade, card.DetectedApis,
+            card.Mod?.IsGenericSource == true, File.Exists(Path.Combine(card.InstallPath ?? "", "dgVoodoo.conf")));
+    }
+
+    /// <summary>The name a fresh ReShade install picks: the manifest's, else the one for the game's API, and dxgi.dll beside dgVoodoo2.</summary>
+    internal static string DefaultRsDllName(string? manifestName, HashSet<GraphicsApiType> detectedApis, bool genericSource, bool hasDgVoodoo)
+    {
+        var name = !string.IsNullOrEmpty(manifestName) ? manifestName
+            : genericSource ? SourceEngineSetup.ReShadeDll
+            : DefaultReShadeNameFor(detectedApis) ?? AuxInstallService.RsNormalName;
+        // dgVoodoo2 holds d3d9.dll / d3d8.dll
+        return hasDgVoodoo && (name.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase) || name.Equals("d3d8.dll", StringComparison.OrdinalIgnoreCase))
+            ? AuxInstallService.RsNormalName : name;
     }
 }

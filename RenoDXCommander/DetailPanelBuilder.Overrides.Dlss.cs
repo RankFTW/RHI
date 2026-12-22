@@ -288,6 +288,7 @@ public partial class DetailPanelBuilder
                     // Show a TextBox inline — replace the combo temporarily
                     var parent = rsCombo.Parent as StackPanel;
                     if (parent == null) return;
+                    uint applied = currentRenderScale; // the last scale applied: Esc goes back to it
                     var comboIdx = parent.Children.IndexOf(rsCombo);
                     var inputBox = new TextBox
                     {
@@ -303,36 +304,30 @@ public partial class DetailPanelBuilder
                         if (ke.Key == Windows.System.VirtualKey.Enter)
                         {
                             ke.Handled = true;
+                            // Invalid = Off. Set before the box loses focus, so LostFocus applies the same value.
+                            applied = ParseCustomRenderScale(inputBox.Text) ?? 0;
                             // Defocus the TextBox by briefly disabling it — WinUI 3 has no
                             // direct "clear focus" API, and FocusManager.TryMoveFocus is
                             // unreliable in imperative panel contexts.
                             inputBox.IsEnabled = false;
                             inputBox.IsEnabled = true;
-                            if (uint.TryParse(inputBox.Text, out var val) && val >= 33 && val <= 100)
-                            {
-                                onRenderScaleSelected(val);
-                            }
-                            else
-                            {
-                                // Invalid — revert to Off
-                                onRenderScaleSelected(0);
-                            }
+                            onRenderScaleSelected(applied);
                         }
                         else if (ke.Key == Windows.System.VirtualKey.Escape)
                         {
                             ke.Handled = true;
+                            // Cancel: put the last applied value back before the box loses focus,
+                            // or LostFocus would apply what was typed
+                            inputBox.Text = applied == 0 ? "" : applied.ToString();
                             inputBox.IsEnabled = false;
                             inputBox.IsEnabled = true;
-                            // Cancel — revert
-                            onRenderScaleSelected(currentRenderScale);
+                            onRenderScaleSelected(applied);
                         }
                     };
                     inputBox.LostFocus += (ls, le) =>
                     {
-                        if (uint.TryParse(inputBox.Text, out var val) && val >= 33 && val <= 100)
-                            onRenderScaleSelected(val);
-                        else
-                            onRenderScaleSelected(currentRenderScale); // revert
+                        applied = ParseCustomRenderScale(inputBox.Text) ?? applied; // invalid: keep the last one
+                        onRenderScaleSelected(applied);
                     };
                     parent.Children[comboIdx] = inputBox;
                     inputBox.Focus(FocusState.Programmatic);
@@ -348,6 +343,10 @@ public partial class DetailPanelBuilder
 
         return col;
     }
+
+    /// <summary>A typed custom render scale (33 to 100 percent), or null when it isn't one.</summary>
+    internal static uint? ParseCustomRenderScale(string? text) =>
+        uint.TryParse(text, out var val) && val is >= 33 and <= 100 ? val : null;
 
     private static Border MakeDlssDivider(int column)
     {

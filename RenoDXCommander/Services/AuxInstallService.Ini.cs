@@ -1757,6 +1757,25 @@ public partial class AuxInstallService
     }
 
     /// <summary>
+    /// True when the game's reshade.ini is gone or has no [Luma] section (deleted or reset since Luma was installed).
+    /// Keys the user cleared in Luma's ⚙ leave the section, so they don't count. False when the file can't be read.
+    /// </summary>
+    internal static bool LumaSettingsWereReset(string gameDir)
+    {
+        try
+        {
+            var iniPath = Path.Combine(gameDir, "reshade.ini");
+            return !File.Exists(iniPath)
+                || !File.ReadAllLines(iniPath).Any(l => l.Trim().Equals("[Luma]", StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[AuxInstallService.LumaSettingsWereReset] Failed to read reshade.ini in '{gameDir}' — {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Removes a key from the [Luma] section of the game's reshade.ini.
     /// No-op if the file or key doesn't exist.
     /// </summary>

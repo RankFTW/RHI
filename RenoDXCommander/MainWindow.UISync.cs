@@ -213,10 +213,7 @@ public sealed partial class MainWindow
         {
             var name = _pendingReselect;
             var card = _pendingReselectCard;
-            var match = card != null && ViewModel.DisplayedGames.Contains(card)
-                ? card
-                : ViewModel.DisplayedGames.FirstOrDefault(c =>
-                    c.GameName.Equals(name, StringComparison.OrdinalIgnoreCase));
+            var match = MainViewModel.FindReselect(ViewModel.DisplayedGames, name, card);
             if (match != null)
             {
                 bool preserveShelf = _savedShelfOffset.HasValue;

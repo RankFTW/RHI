@@ -5,6 +5,7 @@
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander;
 
@@ -100,39 +101,24 @@ public partial class DetailPanelBuilder
 
     /// <summary>
     /// Saves an OptiScaler DLL name and renames the installed DLL ("--------" = back to the default name).
-    /// False = not changed (the name is ReShade's or Display Commander's).
+    /// The game's own file at the new name is backed up and comes back when OptiScaler leaves that name.
+    /// False = not changed, with the reason in <paramref name="error"/> (another component has the name, or the DLL is in use).
     /// </summary>
-    internal bool ApplyOsDllName(GameCardViewModel card, string capturedName, string osName)
+    internal bool ApplyOsDllName(GameCardViewModel card, string capturedName, string osName, out string error)
     {
+        error = "";
         // -------- = clear OS override, revert DLL to default name
         if (osName == DllOverrideService.PlaceholderName)
         {
+            if (_window.ViewModel.RenameInstalledOptiScaler(card, OptiScalerService.GetDefaultDllName(card.GraphicsApi)) is { } revertError)
+            {
+                error = revertError;
+                return false;
+            }
             _dllOverrideService.SetOsDllOverride(capturedName, "");
             if (!_window.ViewModel.HasDllOverride(capturedName))
                 card.DllOverrideEnabled = false;
-            var currentOsInstalled = card.OsInstalledFile;
-            if (card.IsOsInstalled && !string.IsNullOrEmpty(currentOsInstalled) && !string.IsNullOrEmpty(card.InstallPath))
-            {
-                var defName = OptiScalerService.GetDefaultDllName(card.GraphicsApi);
-                var oldP = Path.Combine(card.InstallPath, currentOsInstalled);
-                var newP = Path.Combine(card.InstallPath, defName);
-                try
-                {
-                    if (File.Exists(oldP) && !oldP.Equals(newP, StringComparison.OrdinalIgnoreCase) && !File.Exists(newP))
-                    {
-                        File.Move(oldP, newP);
-                        card.OsInstalledFile = defName;
-                        var rec = _auxInstallService.FindRecord(capturedName, card.InstallPath, "OptiScaler");
-                        if (rec != null) { rec.InstalledAs = defName; _auxInstallService.SaveAuxRecord(rec); }
-                        RhiInstallManifest.UpdateInstalledAs(card.InstallPath, currentOsInstalled, defName);
-                        CrashReporter.Log($"[DetailPanelBuilder] Reverted OS DLL '{currentOsInstalled}' → '{defName}' for '{capturedName}'");
-                    }
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    CrashReporter.Log($"[DetailPanelBuilder] OS revert failed — {ex.Message}");
-                }
-            }
+            CrashReporter.Log($"[DetailPanelBuilder] OptiScaler DLL name back to default for '{capturedName}'");
             return true;
         }
 
@@ -144,16 +130,26 @@ public partial class DetailPanelBuilder
          || (!string.IsNullOrEmpty(effectiveDcName) && osName.Equals(effectiveDcName, StringComparison.OrdinalIgnoreCase)))
         {
             CrashReporter.Log($"[DetailPanelBuilder] Blocking OS DLL selection '{osName}' — collides with RS/DC name for '{capturedName}'.");
+            error = L("That name is used by ReShade or Display Commander in this game.");
             return false;
         }
         if (ReservedDllNames.IsReserved(card.GameName, osName))
         {
-            CrashReporter.Log($"[DetailPanelBuilder] Blocking OS DLL selection — {ReservedDllNames.Explain(card.GameName, osName)}");
+            error = ReservedDllNames.Explain(card.GameName, osName);
+            CrashReporter.Log($"[DetailPanelBuilder] Blocking OS DLL selection — {error}");
             return false;
         }
         if (CustomDllService.IsCustomDllFile(card.InstallPath, osName))
         {
             CrashReporter.Log($"[DetailPanelBuilder] Blocking OS DLL selection '{osName}' — a custom DLL uses it in '{capturedName}'.");
+            error = L("{0} is used by {1} in this game. Remove {1} first.", osName, CustomDllService.OwnersInFolder(card.InstallPath)[osName]);
+            return false;
+        }
+
+        // An installed OptiScaler is renamed first: when that fails, the setting stays as it was
+        if (_window.ViewModel.RenameInstalledOptiScaler(card, osName) is { } renameError)
+        {
+            error = renameError;
             return false;
         }
 
@@ -161,37 +157,6 @@ public partial class DetailPanelBuilder
         // Mark the card as having a user DLL override so the background scan's
         // ApplyManifestDllRenames doesn't re-apply a manifest rename over this.
         card.DllOverrideEnabled = true;
-
-        // If OptiScaler is installed, rename the DLL in the game folder
-        if (card.IsOsInstalled && !string.IsNullOrEmpty(card.OsInstalledFile) && !string.IsNullOrEmpty(card.InstallPath))
-        {
-            var oldPath = Path.Combine(card.InstallPath, card.OsInstalledFile);
-            var newPath = Path.Combine(card.InstallPath, osName);
-            try
-            {
-                if (File.Exists(oldPath) && !oldPath.Equals(newPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    if (File.Exists(newPath)) File.Delete(newPath);
-                    File.Move(oldPath, newPath);
-                    CrashReporter.Log($"[DetailPanelBuilder] Renamed OptiScaler DLL '{card.OsInstalledFile}' → '{osName}' for '{capturedName}'");
-                    var prevOsName = card.OsInstalledFile;
-                    card.OsInstalledFile = osName;
-
-                    var osRecord = _auxInstallService.FindRecord(capturedName, card.InstallPath, "OptiScaler");
-                    if (osRecord != null)
-                    {
-                        osRecord.InstalledAs = osName;
-                        _auxInstallService.SaveAuxRecord(osRecord);
-                    }
-                    // Update rhi_install.txt and rename the .original sentinel
-                    RhiInstallManifest.UpdateInstalledAs(card.InstallPath, prevOsName, osName);
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                CrashReporter.Log($"[DetailPanelBuilder.ApplyOsDllName] Failed to rename OS DLL for '{capturedName}' — {ex.Message}");
-            }
-        }
         return true;
     }
 }

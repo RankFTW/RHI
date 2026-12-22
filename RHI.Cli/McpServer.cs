@@ -408,7 +408,7 @@ public static partial class McpServer
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("fps", "string", "Per-game FPS limit ('off'/'0', or 20-1000)", false),
-            ("vsync", "string", "VSync mode ('App Controlled', 'Force Off', 'Force On', 'Fast Sync')", false),
+            ("vsync", "string", "VSync mode ('App Controlled', 'Force Off', 'Force On', 'Fast Sync', or 'global' to follow the global setting)", false),
             ("low-latency", "string", "Low Latency Mode ('Off', 'On', 'Ultra')", false),
             ("power", "string", "Power Management ('Optimal Performance', 'Adaptive', 'Maximum Performance')", false),
             ("smooth-motion", "string", "Smooth Motion ('Off', 'On')", false),

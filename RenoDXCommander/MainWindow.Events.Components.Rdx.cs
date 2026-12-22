@@ -207,6 +207,9 @@ public sealed partial class MainWindow
                 bool enable = idx == 1;
                 if (enable != card.UseUeExtended)
                     ViewModel.ToggleUeExtended(card);
+                if (enable == card.UseUeExtended) return true;
+                cog.SetError(card.ActionMessage); // not switched (the old add-on is in use)
+                return false;
             });
         }
 

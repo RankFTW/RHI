@@ -209,7 +209,7 @@ public partial class DragDropHandler
                                     var preSelectIndex = FuzzyMatchGameIndex(gameNames, Path.GetFileName(file.Path));
                                     var combo = new Microsoft.UI.Xaml.Controls.ComboBox
                                     {
-                                        ItemsSource = gameNames,
+                                        ItemsSource = PickerNames(lumaGames),
                                         SelectedIndex = preSelectIndex,
                                         FontSize = 12,
                                         HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch,
@@ -234,8 +234,7 @@ public partial class DragDropHandler
                                     var result = await DialogService.ShowSafeAsync(pickerDialog);
                                     if (result == Microsoft.UI.Xaml.Controls.ContentDialogResult.Primary)
                                     {
-                                        var selectedName = combo.SelectedItem as string;
-                                        var card = lumaGames.FirstOrDefault(c => c.GameName == selectedName);
+                                        var card = PickedGame(lumaGames, combo.SelectedIndex);
                                         if (card != null)
                                             await ProcessDroppedLumaAddonAsync(file.Path, card);
                                     }
@@ -279,7 +278,7 @@ public partial class DragDropHandler
 
                                     var combo = new Microsoft.UI.Xaml.Controls.ComboBox
                                     {
-                                        ItemsSource = gameNames,
+                                        ItemsSource = PickerNames(lumaGames),
                                         SelectedIndex = preSelectIndex,
                                         FontSize = 12,
                                         HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch,
@@ -304,8 +303,7 @@ public partial class DragDropHandler
                                     var result = await DialogService.ShowSafeAsync(pickerDialog);
                                     if (result == Microsoft.UI.Xaml.Controls.ContentDialogResult.Primary)
                                     {
-                                        var selectedName = combo.SelectedItem as string;
-                                        var card = lumaGames.FirstOrDefault(c => c.GameName == selectedName);
+                                        var card = PickedGame(lumaGames, combo.SelectedIndex);
                                         if (card != null)
                                             await ProcessDroppedLumaArchiveAsync(file.Path, card);
                                     }

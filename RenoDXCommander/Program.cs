@@ -74,8 +74,11 @@ public static class Program
             {
                 var launchIdx = Array.IndexOf(args, "--launch");
                 var launchArg = launchIdx >= 0 && launchIdx < args.Length - 1 ? args[launchIdx + 1] : null;
+                var openArg = Services.PendingOpenHandOff.FromArgs(args);
                 Services.SingleInstanceService.SendToRunningInstance(
-                    launchArg != null ? $"--launch:{launchArg}" : "--activate");
+                    launchArg != null ? $"--launch:{launchArg}"
+                    : openArg == null ? "--activate"
+                    : Services.PendingOpenHandOff.IsNxmUrl(openArg) ? $"nxm:{openArg}" : openArg);
                 return true;
             }
 
@@ -115,6 +118,8 @@ public static class Program
                 File.WriteAllLines(p, new[] { DateTime.UtcNow.ToString("O"), args[lIdx + 1] });
                 writtenFiles.Add(p);
             }
+            if (Services.PendingOpenHandOff.FromArgs(args) is { } pendingOpen)
+                writtenFiles.Add(Services.PendingOpenHandOff.Write(handoffDir, pendingOpen));
 
             var psi = new ProcessStartInfo("schtasks.exe", "/Run /TN \"RHI Admin Mode\"")
             {

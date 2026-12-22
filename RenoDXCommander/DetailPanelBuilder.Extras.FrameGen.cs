@@ -217,7 +217,8 @@ public partial class DetailPanelBuilder
         removeBtn.Click += (s, e) =>
         {
             if (string.IsNullOrEmpty(installPath)) return;
-            UninstallDlssg2030Core(card, currentDllName);
+            if (UninstallDlssg2030Core(card, currentDllName) is { } error)
+                _window.ShowStatusBarMessage(error, TimeSpan.FromSeconds(8));
         };
         Grid.SetColumn(removeBtn, 5);
         row.Children.Add(removeBtn);
@@ -252,6 +253,15 @@ public partial class DetailPanelBuilder
 
             var chosen = fixedName ?? await ShowDlssg2030DllPickerAsync(card, currentDllName);
             if (chosen == null) return TuneCancelled;
+
+            // Moving to another name: with the game running the old DLL can't be removed and both would load
+            if (isInstalled && !string.IsNullOrEmpty(currentDllName)
+                && !currentDllName.Equals(chosen, StringComparison.OrdinalIgnoreCase)
+                && InstallFolderMover.IsLocked(Path.Combine(installPath, currentDllName)))
+            {
+                if (installBtn != null) _window.ShowStatusBarMessage(BfiGameRunningText, TimeSpan.FromSeconds(8));
+                return BfiGameRunningText;
+            }
 
             if (installBtn != null)
             {
@@ -302,13 +312,14 @@ public partial class DetailPanelBuilder
         }
     }
 
-    /// <summary>The 20/30 FG Unlock remove button's work (shared with Tune presets).</summary>
-    private void UninstallDlssg2030Core(GameCardViewModel card, string? currentDllName)
+    /// <summary>The 20/30 FG Unlock remove button's work (shared with Tune presets). Returns null, or why it wasn't removed.</summary>
+    private string? UninstallDlssg2030Core(GameCardViewModel card, string? currentDllName)
     {
         var svc = App.Services.GetRequiredService<Dlssg20_30Service>();
-        svc.Uninstall(card.InstallPath ?? "", currentDllName);
+        if (!svc.Uninstall(card.InstallPath ?? "", currentDllName)) return BfiGameRunningText;
         _window.ViewModel.SetDlssg2030InstalledAs(card.GameName, null, card.Source ?? "");
         RequestExtrasRebuild(card);
+        return null;
     }
 
     private async Task<string?> ShowDlssg2030DllPickerAsync(GameCardViewModel card, string? currentDllName)
@@ -648,7 +659,8 @@ public partial class DetailPanelBuilder
         ToolTipService.SetToolTip(removeBtn, L("Remove Universal MFG Unlocker from this game"));
         removeBtn.Click += (s, e) => UIFactory.Safe(async () => {
             if (string.IsNullOrEmpty(installPath)) return;
-            await UninstallUmfgCoreAsync(card, currentDllName, removeBtn);
+            if (await UninstallUmfgCoreAsync(card, currentDllName, removeBtn) is { } error)
+                _window.ShowStatusBarMessage(error, TimeSpan.FromSeconds(8));
         });
         Grid.SetColumn(removeBtn, 5);
         row.Children.Add(removeBtn);
@@ -726,7 +738,16 @@ public partial class DetailPanelBuilder
                 && !liveDllName.Equals(chosen, StringComparison.OrdinalIgnoreCase))
             {
                 var oldName = liveDllName;
-                await Task.Run(() => mfgSvc.Uninstall(installPath, oldName)); // hashes RHI's RTX Hair files
+                if (!await Task.Run(() => mfgSvc.Uninstall(installPath, oldName))) // hashes RHI's RTX Hair files
+                {
+                    if (installBtn != null)
+                    {
+                        installBtn.Content   = L("Install failed");
+                        installBtn.IsEnabled = true;
+                        _window.ShowStatusBarMessage(BfiGameRunningText, TimeSpan.FromSeconds(8));
+                    }
+                    return BfiGameRunningText;
+                }
             }
 
             bool ok = await Task.Run(async () =>
@@ -778,11 +799,17 @@ public partial class DetailPanelBuilder
             if (removeBtn != null) removeBtn.IsEnabled = false;
             // Live location: it may have moved in or out of OptiScaler\plugins since the panel was built
             var liveName = _window.ViewModel.GetRtx40MfgInstalledAs(gameName, store) ?? fallbackDllName;
-            await Task.Run(() =>
+            bool removed = await Task.Run(() =>
             {
-                mfgSvc.Uninstall(installPath, liveName); // hashes RHI's RTX Hair files
+                if (!mfgSvc.Uninstall(installPath, liveName)) return false; // hashes RHI's RTX Hair files
                 mfgSvc.RemoveNrDll(installPath);          // the DLSS 5 NR DLL, if the mod installed it
+                return true;
             });
+            if (!removed)
+            {
+                if (removeBtn != null) removeBtn.IsEnabled = true;
+                return BfiGameRunningText;
+            }
             _window.ViewModel.SetRtx40MfgInstalledAs(gameName, null, store);
             card.SetMfgState(mfgAdaInstalled: card.MfgAdaInstalled, mfgAdaRtx40Conflict: false, rtx40MfgInstalled: false);
             RequestExtrasRebuild(card);

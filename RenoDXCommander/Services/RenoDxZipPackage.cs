@@ -95,11 +95,12 @@ internal static class RenoDxZipPackage
     /// Removes the files a package installed (its list), restoring any .original backups RHI made, then the list
     /// itself. The addon is removed by the caller. Never throws.
     /// </summary>
-    internal static void RemoveFiles(string addonDir, string addonFileName)
+    internal static void RemoveFiles(string addonDir, string addonFileName, string? keepFor = null)
     {
         var list = ListPath(addonDir, addonFileName);
         foreach (var rel in ReadList(list))
         {
+            if (keepFor != null && IsListed(addonDir, keepFor, rel)) continue; // the package that replaced it has the file too
             var path = FileHelper.SafeCombine(addonDir, rel);
             if (path == null) continue;
             try

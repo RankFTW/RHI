@@ -325,8 +325,11 @@ public interface IGameNameService
 
     // ── Apply methods ─────────────────────────────────────────────────────────
 
-    /// <summary>Applies persisted game renames to a list of detected games.</summary>
-    void ApplyGameRenames(List<DetectedGame> games);
+    /// <summary>
+    /// Applies persisted game renames to a list of detected games. With <paramref name="fromStoreScan"/>, a renamed game
+    /// its store moved to another folder keeps its name. Returns how many moved (the settings need saving then).
+    /// </summary>
+    int ApplyGameRenames(List<DetectedGame> games, bool fromStoreScan = false);
 
     /// <summary>
     /// Applies persisted folder overrides to a list of detected games. With <paramref name="fromStoreScan"/>,

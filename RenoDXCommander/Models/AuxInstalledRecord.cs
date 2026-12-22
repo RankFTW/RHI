@@ -21,4 +21,6 @@ public class AuxInstalledRecord
     public string? OsNightlyBuild { get; set; }
     /// <summary>ASI Loader: RHI took over a copy a mod shipped; the mod's copy is kept as &lt;InstalledAs&gt;.original and put back on uninstall.</summary>
     public bool AdoptedFromMod   { get; set; }
+    /// <summary>ASI Loader: the ShortFuse auto-config installed it, so removing ShortFuse removes it. A reinstall by the user writes a new record without this.</summary>
+    public bool AutoInstalled    { get; set; }
 }

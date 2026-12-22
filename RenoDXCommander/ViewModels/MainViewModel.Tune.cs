@@ -276,7 +276,9 @@ public partial class MainViewModel
         var record = new TunedDll
         {
             Path = target,
-            HadBackup = probe != null && _dlssStreamlineService.HasBackup(probe),
+            // A Streamline swap leaves no .original: its backup is the AppData zip
+            HadBackup = (probe != null && _dlssStreamlineService.HasBackup(probe))
+                || (slot == TuneDllSlots.Sl && DlssStreamlineService.HasStreamlineAppDataBackup(target)),
             PreviousVersion = current,
             NewVersion = version,
         };

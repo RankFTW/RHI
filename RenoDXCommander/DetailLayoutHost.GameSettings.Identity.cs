@@ -75,7 +75,13 @@ internal sealed partial class DetailLayoutHost
             {
                 if (bitness.SelectedIndex < 0 || DetailPanelBuilder.BitnessItems[bitness.SelectedIndex] is not { } sel
                     || sel == dp.GetBitnessDisplay(card)) return;
-                bool removed = dp.ApplyBitnessOverride(card, name, sel, rebuildNow: false);
+                bool removed = dp.ApplyBitnessOverride(card, name, sel, rebuildNow: false, out var error);
+                if (error != null)
+                {
+                    bitness.SelectedIndex = Array.IndexOf(DetailPanelBuilder.BitnessItems, dp.GetBitnessDisplay(card));
+                    Status(error);
+                    return;
+                }
                 Status(removed
                     ? L("Bitness set to {0}. The game's bitness changed, so its components were uninstalled: install them again.", L(sel))
                     : L("Bitness set to {0}.", L(sel)));

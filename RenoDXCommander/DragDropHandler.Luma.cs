@@ -11,6 +11,22 @@ namespace RenoDXCommander;
 public partial class DragDropHandler
 {
     /// <summary>
+    /// What a game picker lists for <paramref name="cards"/>, in the same order: the game's name, with the store when
+    /// the name is there more than once (one card per store copy).
+    /// </summary>
+    internal static List<string> PickerNames(IReadOnlyList<GameCardViewModel> cards)
+    {
+        var repeated = cards.GroupBy(c => c.GameName, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return cards.Select(c => repeated.Contains(c.GameName) && !string.IsNullOrEmpty(c.Source)
+            ? $"{c.GameName} ({c.Source})" : c.GameName).ToList();
+    }
+
+    /// <summary>The game picked in a list made with <see cref="PickerNames"/> (by position: names can repeat), or null.</summary>
+    internal static GameCardViewModel? PickedGame(IReadOnlyList<GameCardViewModel> cards, int index) =>
+        index >= 0 && index < cards.Count ? cards[index] : null;
+
+    /// <summary>
     /// Checks if an archive file is a Luma mod by looking for the Luma/d3dcompiler_47*.dll marker.
     /// Supports both zip and 7z formats.
     /// </summary>
@@ -119,10 +135,11 @@ public partial class DragDropHandler
 
     /// <summary>
     /// Handles a dropped Luma archive — installs it to the specified game.
+    /// True only when it was installed (false: cancelled, refused or failed).
     /// </summary>
-    public async Task ProcessDroppedLumaArchiveAsync(string archivePath, GameCardViewModel card)
+    public async Task<bool> ProcessDroppedLumaArchiveAsync(string archivePath, GameCardViewModel card)
     {
-        if (card == null || string.IsNullOrEmpty(card.InstallPath)) return;
+        if (card == null || string.IsNullOrEmpty(card.InstallPath)) return false;
 
         var gameName = card.GameName;
         _crashReporter.Log($"[DragDropHandler.ProcessDroppedLumaArchive] Installing Luma from '{Path.GetFileName(archivePath)}' to '{gameName}'");
@@ -209,6 +226,7 @@ public partial class DragDropHandler
                 }
             }
 
+            var previousRecord = card.LumaRecord ?? LumaService.GetRecordByPath(card.InstallPath);
             var record = await _lumaService.InstallFromArchiveAsync(
                 archivePath,
                 card.InstallPath,
@@ -220,13 +238,14 @@ public partial class DragDropHandler
                 gameName,
                 FolderPicker,
                 card.Source,
-                _window.ViewModel.LumaBeforeExtract(card));
+                _window.ViewModel.LumaBeforeExtract(card),
+                mergeIni: _window.ViewModel.GetKeepRsIniUpdated(gameName, card.Source ?? ""));
 
             // If the record has no installed files, the user cancelled the folder picker
             if (record.InstalledFiles.Count == 0)
             {
                 _crashReporter.Log($"[DragDropHandler.ProcessDroppedLumaArchive] Install cancelled for '{gameName}'");
-                return;
+                return false;
             }
 
             // Enable Luma mode if not already
@@ -259,7 +278,7 @@ public partial class DragDropHandler
 
             // Apply the same post-install steps as InstallLumaAsync:
             // DLSS deploy, [Luma] reshade.ini writes, ReShade install, dgVoodoo2, Engine.ini keys, launch args
-            await _window.ViewModel.ApplyLumaPostInstallAsync(card, record);
+            await _window.ViewModel.ApplyLumaPostInstallAsync(card, record, LumaService.NeedsFirstSettings(previousRecord, record));
 
             card.NotifyAll();
             _window.ViewModel.SaveSettingsPublic();
@@ -268,17 +287,20 @@ public partial class DragDropHandler
             _window.DispatcherQueue?.TryEnqueue(() => _window.PopulateDetailPanel(card));
 
             _crashReporter.Log($"[DragDropHandler.ProcessDroppedLumaArchive] Luma install complete for '{gameName}'");
+            return true;
         }
         catch (Services.LumaInstallRefusedException ex)
         {
             // Nothing was changed; not a crash
             _crashReporter.Log($"[DragDropHandler.ProcessDroppedLumaArchive] Refused for '{gameName}' — {ex.Message}");
             _window.DispatcherQueue?.TryEnqueue(() => card.LumaActionMessage = ex.Message);
+            return false;
         }
         catch (Exception ex)
         {
             _crashReporter.Log($"[DragDropHandler.ProcessDroppedLumaArchive] Failed for '{gameName}' — {ex.Message}");
             CrashReporter.WriteCrashReport("DragDropHandler.ProcessDroppedLumaArchive", ex, note: $"Game: {gameName}");
+            return false;
         }
         finally
         {
@@ -300,20 +322,17 @@ public partial class DragDropHandler
 
         try
         {
-            // Copy the addon file to the game folder
-            var destPath = Path.Combine(card.InstallPath, addonFileName);
-            File.Copy(addonPath, destPath, overwrite: true);
-            _crashReporter.Log($"[DragDropHandler.ProcessDroppedLumaAddon] Copied '{addonFileName}' to '{card.InstallPath}'");
+            // Copy the addon file to the game's add-on folder (reshade.ini's AddonPath, else the game folder)
+            var addonDir = ModInstallService.GetAddonDeployPath(card.InstallPath);
+            Directory.CreateDirectory(addonDir);
+            var destPath = Path.Combine(addonDir, addonFileName);
+            if (!RecordRename.SamePath(Path.GetFullPath(addonPath), Path.GetFullPath(destPath)))
+                File.Copy(addonPath, destPath, overwrite: true);
+            _crashReporter.Log($"[DragDropHandler.ProcessDroppedLumaAddon] Copied '{addonFileName}' to '{addonDir}'");
 
-            // Build a LumaInstalledRecord tracking the deployed file
-            var record = new Models.LumaInstalledRecord
-            {
-                GameName       = gameName,
-                InstallPath    = card.InstallPath,
-                Store          = card.Source ?? "",
-                InstalledFiles = new List<string> { addonFileName },
-                InstalledAt    = DateTime.UtcNow,
-            };
+            // Track the file: added to the existing install's record, whose other files stay tracked for uninstall
+            var existingRecord = LumaService.GetRecordByPath(card.InstallPath);
+            var record = LumaService.RecordForDroppedAddon(existingRecord, gameName, card.InstallPath, card.Source ?? "", addonFileName);
             _lumaService.SaveLumaRecord(record);
 
             // Ensure card has a LumaMod so the Luma row becomes visible
@@ -331,7 +350,7 @@ public partial class DragDropHandler
             card.LumaStatus = GameStatus.Installed;
 
             // Run the same post-install steps as a full Luma install
-            await _window.ViewModel.ApplyLumaPostInstallAsync(card, record);
+            await _window.ViewModel.ApplyLumaPostInstallAsync(card, record, freshSettings: existingRecord == null);
 
             card.NotifyAll();
             _window.ViewModel.SaveSettingsPublic();

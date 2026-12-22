@@ -434,9 +434,9 @@ public partial class DetailPanelBuilder
                     if (i < 0 || i >= items.Length) return;
                     if (globalVSync.HasValue && i == 0) // the "Global (...)" item
                     {
-                        // Inherit from global — write the global value
+                        // Inherit from global — remove the game's own value
                         var valueToWrite = globalVSync ?? options[0].Value;
-                        _ = Task.Run(() => nvidiaPresetService.SetVSyncMode(capturedName, installPathSafe, valueToWrite));
+                        _ = Task.Run(() => nvidiaPresetService.ClearOwnSettings(capturedName, installPathSafe, DlssPresetService.OwnSettingIds.VSync));
                         PatchDriverSummary(d => d with { VSyncMode = valueToWrite });
                     }
                     else
@@ -956,8 +956,7 @@ public partial class DetailPanelBuilder
                 var success = nvidiaPresetService.RestoreProfileDefaults(capturedName, installPathSafe);
                 if (success)
                 {
-                    var refreshCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
-                        c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+                    var refreshCard = FindCard(card, capturedName);
                     if (refreshCard != null)
                     {
                         // Also restore DLSS/Streamline DLLs to originals

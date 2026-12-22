@@ -51,28 +51,28 @@ public interface IDlssStreamlineService
     /// Swaps the DLSS SR DLL to the specified version. Downloads on-demand if not cached.
     /// Backs up the original with .original extension if no backup exists.
     /// </summary>
-    Task SwapDlssAsync(string dllPath, string version);
+    Task<bool> SwapDlssAsync(string dllPath, string version);
 
     /// <summary>
     /// Swaps the DLSS RR DLL to the specified version.
     /// </summary>
-    Task SwapDlssdAsync(string dllPath, string version);
+    Task<bool> SwapDlssdAsync(string dllPath, string version);
 
     /// <summary>
     /// Swaps the DLSS FG DLL to the specified version.
     /// </summary>
-    Task SwapDlssgAsync(string dllPath, string version);
+    Task<bool> SwapDlssgAsync(string dllPath, string version);
 
     /// <summary>
     /// Swaps the DLSS NR DLL to the specified version.
     /// </summary>
-    Task SwapDlssnrAsync(string dllPath, string version);
+    Task<bool> SwapDlssnrAsync(string dllPath, string version);
 
     /// <summary>
-    /// Swaps Streamline DLLs to the specified version.
+    /// Swaps Streamline DLLs to the specified version. False when nothing was replaced (e.g. the download failed).
     /// Only replaces files that already exist in the game folder.
     /// </summary>
-    Task SwapStreamlineAsync(string gameFolder, string version);
+    Task<bool> SwapStreamlineAsync(string gameFolder, string version);
 
     /// <summary>
     /// Swaps the DLSS SR DLL using the custom file from the custom folder.
@@ -105,6 +105,9 @@ public interface IDlssStreamlineService
     /// sl.*.dll files were left alone because another RHI component placed or owns them.
     /// </summary>
     int RestoreStreamline(string gameFolder, string? installPath = null);
+
+    /// <summary>Same; <paramref name="failed"/> is true when a file couldn't be put back (e.g. the game is running).</summary>
+    int RestoreStreamline(string gameFolder, string? installPath, out bool failed);
 
     /// <summary>
     /// Restores all DLSS and Streamline .original backups for a game. Returns how many files were

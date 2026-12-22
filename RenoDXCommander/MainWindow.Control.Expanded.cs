@@ -92,7 +92,7 @@ public sealed partial class MainWindow
         }
 
         CrashReporter.Log($"[MainWindow.Control] launch '{card.GameName}' ({card.Source})");
-        await LaunchGameAsync(card);
+        if (await LaunchGameAsync(card) is { } notStarted) return ControlErrors.Refused(notStarted);
         return ControlReply.Success(new JsonObject
         {
             ["game"] = card.GameName,
@@ -153,7 +153,9 @@ public sealed partial class MainWindow
                     || c.UlStatus == GameStatus.UpdateAvailable
                     || c.DcStatus == GameStatus.UpdateAvailable
                     || c.OsStatus == GameStatus.UpdateAvailable
-                    || c.DxvkStatus == GameStatus.UpdateAvailable))
+                    || c.DxvkStatus == GameStatus.UpdateAvailable
+                    || c.RefStatus == GameStatus.UpdateAvailable
+                    || c.DofFixStatus == GameStatus.UpdateAvailable))
                 .Select(c => (JsonNode)new JsonObject
                 {
                     ["name"] = c.GameName,
@@ -165,6 +167,8 @@ public sealed partial class MainWindow
                     ["displayCommander"] = c.DcStatus == GameStatus.UpdateAvailable,
                     ["optiscaler"] = c.OsStatus == GameStatus.UpdateAvailable,
                     ["dxvk"] = c.DxvkStatus == GameStatus.UpdateAvailable,
+                    ["reFramework"] = c.RefStatus == GameStatus.UpdateAvailable,
+                    ["dofFix"] = c.DofFixStatus == GameStatus.UpdateAvailable,
                 })
                 .ToArray();
             return ControlReply.Success(new JsonObject
@@ -203,7 +207,13 @@ public sealed partial class MainWindow
             CrashReporter.Log($"[MainWindow.Control] {label} ({targets.Count} game(s))");
             // Like the Update All button: not what's off under Settings > Components to check
             var s = ViewModel.Settings;
-            if (!s.GlobalSkipRsUpdates) await ViewModel.UpdateAllReShadeAsync(targets);
+            string? vulkanRunning = null;
+            if (!s.GlobalSkipRsUpdates)
+            {
+                var (rsCards, running) = ControlCommands.ReShadeUpdateCards(targets, ViewModel.AllCards);
+                vulkanRunning = running;
+                await ViewModel.UpdateAllReShadeAsync(rsCards);
+            }
             if (!s.GlobalSkipRdxUpdates) await ViewModel.UpdateAllRenoDxAsync(targets);
             if (!s.GlobalSkipLumaUpdates) await ViewModel.UpdateAllLumaAsync(targets);
             if (!s.GlobalSkipUlUpdates) await ViewModel.UpdateAllUlAsync(targets);
@@ -217,7 +227,7 @@ public sealed partial class MainWindow
 
             // Same list as the Update All button: what's left, and why when the component says so
             var left = ViewModel.UpdateAllItems().Where(i => targets.Contains(i.Card)).ToList();
-            return ControlReply.Success(new JsonObject
+            var reply = new JsonObject
             {
                 ["scope"] = all ? "all" : targets[0].GameName,
                 ["gamesChecked"] = targets.Count,
@@ -229,7 +239,10 @@ public sealed partial class MainWindow
                     ["component"] = i.Component,
                     ["reason"] = i.Message,
                 }).ToArray()),
-            });
+            };
+            if (vulkanRunning != null)
+                reply["note"] = $"ReShade wasn't updated for Vulkan games: they share one ReShade, and {vulkanRunning} is running. Close it and run the update again.";
+            return ControlReply.Success(reply);
         }
         finally { _controlBusyWith = null; _controlGate.Release(); }
     }
@@ -881,6 +894,7 @@ public sealed partial class MainWindow
                 }
 
                 var applied = new JsonArray();
+                string? restoreError = null;
                 try
                 {
                     // DLSS SR (skip v1.x)
@@ -933,7 +947,17 @@ public sealed partial class MainWindow
                     // Streamline
                     if (slVer != null && !string.IsNullOrEmpty(det.StreamlineFolder))
                     {
-                        if (slVer == "__restore__") { if (svc.RestoreStreamline(det.StreamlineFolder, card.InstallPath) > 0) applied.Add("streamline=restored"); }
+                        if (slVer == "__restore__")
+                        {
+                            if (DlssStreamlineService.HasStreamlineBackup(det.StreamlineFolder))
+                            {
+                                // Returns how many files were left alone for another component
+                                int kept = svc.RestoreStreamline(det.StreamlineFolder, card.InstallPath, out bool restoreFailed);
+                                if (restoreFailed)
+                                    restoreError = "Not all of the game's Streamline files could be put back. Is the game running, or its folder write-protected?";
+                                else applied.Add(kept == 0 ? "streamline=restored" : $"streamline=kept {kept} file(s) another component uses");
+                            }
+                        }
                         else if (slVer == "__custom__") { await svc.SwapStreamlineCustomAsync(det.StreamlineFolder); applied.Add("streamline=custom"); }
                         else
                         {
@@ -958,10 +982,18 @@ public sealed partial class MainWindow
                         });
                     }
 
-                    if (applied.Count > 0)
+                    if (applied.Count > 0 || restoreError != null)
                     {
                         card.RefreshDlssVersions(svc);
                         if (ReferenceEquals(ViewModel.SelectedGame, card)) selectedTouched = true;
+                    }
+                    if (restoreError != null)
+                    {
+                        failed++;
+                        results.Add(new JsonObject { ["game"] = card.GameName, ["store"] = card.Source, ["status"] = "failed", ["error"] = restoreError, ["applied"] = applied });
+                    }
+                    else if (applied.Count > 0)
+                    {
                         updated++;
                         results.Add(new JsonObject { ["game"] = card.GameName, ["store"] = card.Source, ["status"] = "updated", ["applied"] = applied });
                     }
@@ -1065,6 +1097,7 @@ public sealed partial class MainWindow
             uint? fps = null, vsync = null, lowLatency = null, power = null, smoothMotion = null, fgMode = null;
             string? vsyncName = null, llName = null, powerName = null, smName = null, fgModeName = null;
             bool setBgFps = false; uint? bgFps = null;
+            bool vsyncFollowGlobal = false;
 
             if (opts.TryGetValue("fps", out var fpsRaw))
             {
@@ -1080,10 +1113,14 @@ public sealed partial class MainWindow
             }
             if (opts.TryGetValue("vsync", out var vsRaw))
             {
-                var r = ControlCommands.ResolvePreset(DlssPresetService.VSyncModeOptions, vsRaw);
-                if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --vsync '{vsRaw}'.",
-                    "Valid: " + string.Join(", ", DlssPresetService.VSyncModeOptions.Select(o => o.Name)));
-                vsync = r.Value.Value; vsyncName = r.Value.Name;
+                if (vsRaw.Trim().Equals("global", StringComparison.OrdinalIgnoreCase)) vsyncFollowGlobal = true;
+                else
+                {
+                    var r = ControlCommands.ResolvePreset(DlssPresetService.VSyncModeOptions, vsRaw);
+                    if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --vsync '{vsRaw}'.",
+                        "Valid: global, " + string.Join(", ", DlssPresetService.VSyncModeOptions.Select(o => o.Name)));
+                    vsync = r.Value.Value; vsyncName = r.Value.Name;
+                }
             }
             if (opts.TryGetValue("low-latency", out var llRaw))
             {
@@ -1124,6 +1161,8 @@ public sealed partial class MainWindow
             {
                 if (fps is { } f) { pSvc.SetPerGameFpsLimit(card.GameName, installPath, f); updated["fpsLimit"] = f; }
                 if (vsync is { } v) { pSvc.SetVSyncMode(card.GameName, installPath, v); updated["vsync"] = vsyncName; }
+                if (vsyncFollowGlobal)
+                    updated["vsync"] = pSvc.ClearOwnSettings(card.GameName, installPath, DlssPresetService.OwnSettingIds.VSync) ? "global" : "failed";
                 if (lowLatency is { } l) { pSvc.SetLowLatencyMode(card.GameName, installPath, l); updated["lowLatency"] = llName; }
                 if (power is { } p) { pSvc.SetPowerManagementMode(card.GameName, installPath, p); updated["powerManagement"] = powerName; }
                 if (smoothMotion is { } s) { pSvc.SetSmoothMotionEnable(card.GameName, installPath, s); updated["smoothMotion"] = smName; }

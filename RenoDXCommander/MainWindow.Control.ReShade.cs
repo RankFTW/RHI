@@ -192,8 +192,8 @@ public sealed partial class MainWindow
             }
             if (dllName != null)
             {
-                if (!_detailPanelBuilder.ApplyRsDllName(card, card.GameName, dllName))
-                    return ControlErrors.Refused($"ReShade can't use {dllName} in {card.GameName}: another component has that name, or the game needs it."
+                if (_detailPanelBuilder.ApplyRsDllName(card, card.GameName, dllName) is { } nameError)
+                    return ControlErrors.Refused($"ReShade's DLL name wasn't changed in {card.GameName}. {nameError}"
                                                  + (changed ? " The channel was changed." : ""));
                 changed = true;
             }

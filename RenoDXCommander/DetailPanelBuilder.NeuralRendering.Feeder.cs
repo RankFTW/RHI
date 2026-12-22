@@ -132,11 +132,15 @@ public partial class DetailPanelBuilder
             }
             if (cachedNrFeeder != null)
             {
-                if (File.Exists(nrDestPathFeeder) && !File.Exists(nrBackup))
-                    File.Copy(nrDestPathFeeder, nrBackup);
-                else if (!File.Exists(nrDestPathFeeder) && !File.Exists(nrBackup))
-                    File.WriteAllBytes(nrBackup, Array.Empty<byte>());
-                File.Copy(cachedNrFeeder, nrDestPathFeeder, overwrite: true);
+                // With the Cost Scaler installed the real DLL is behind its proxy
+                if (!DlssNrCostScalerService.ReplaceRealNrDll(nrDestPathFeeder, cachedNrFeeder))
+                {
+                    if (File.Exists(nrDestPathFeeder) && !File.Exists(nrBackup))
+                        File.Copy(nrDestPathFeeder, nrBackup);
+                    else if (!File.Exists(nrDestPathFeeder) && !File.Exists(nrBackup))
+                        File.WriteAllBytes(nrBackup, Array.Empty<byte>());
+                    File.Copy(cachedNrFeeder, nrDestPathFeeder, overwrite: true);
+                }
                 RhiInstallManifest.AddSharedFileOwner(installPath, "nvngx_dlssnr.dll", "Feeder");
                 CrashReporter.Log($"[NeuralRendering.Feeder] Deployed nvngx_dlssnr.dll v{(nrUseLatestFeeder ? "latest" : nrSelVer)} to '{installPath}'");
             }
@@ -199,6 +203,8 @@ public partial class DetailPanelBuilder
                 else if (!File.Exists(dlssDest))
                     File.WriteAllBytes(dlssSentinel, Array.Empty<byte>()); // sentinel — game had none
                 File.Copy(cachedDlss, dlssDest, overwrite: true);
+                // Shared with OptiScaler: neither removes the file while the other still uses it
+                RhiInstallManifest.AddSharedFileOwner(installPath, "nvngx_dlss.dll", "Feeder");
                 CrashReporter.Log($"[NeuralRendering] Deployed newest nvngx_dlss.dll to '{installPath}' (Feeder root)");
             }).ConfigureAwait(false);
         }

@@ -65,6 +65,9 @@ public partial class MainViewModel
                 _deferredFolderMigrations.UnionWith(postponed.Where(k => !k.StartsWith($"{old.GameName}|{old.Source ?? ""}|", StringComparison.OrdinalIgnoreCase)));
         }
 
+        // Startup releases the PCGamingWiki data when it's done; card building reads it only while it's loaded
+        await Task.Run(() => _pcgwService.IsInCentralData(game.Name, game.SteamAppId));
+
         GameCardViewModel? Build() =>
             BuildCards(new List<DetectedGame> { game }, _installer.LoadAll(), _auxInstaller.LoadAll(),
                     new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase), _genericNotes, keepOtherGames: true)
@@ -143,7 +146,7 @@ public partial class MainViewModel
             _crashReporter.Log($"[MainViewModel.FindGameAgainAsync] Store scan failed — {ex.Message}");
             return current;
         }
-        ApplyGameRenames(found);
+        ApplyGameRenames(found, fromStoreScan: true);
 
         // A game the manifest splits (one install, several games) is listed by its store under the first name
         var splitFrom = _manifest?.SplitGames?.FirstOrDefault(s => s.Value.Any(x => x.Name.Equals(card.GameName, StringComparison.OrdinalIgnoreCase))).Key;

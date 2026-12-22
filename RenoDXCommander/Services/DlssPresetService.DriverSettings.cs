@@ -278,11 +278,12 @@ public partial class DlssPresetService
     public uint GetVSyncMode(string gameName, string installPath)
         => GetPreset(gameName, installPath, VSYNC_MODE_ID);
 
+    /// <summary>
+    /// Sets the game's own VSync mode. App Controlled is written too, so it wins over a global Force On / Off;
+    /// ClearOwnSettings(OwnSettingIds.VSync) makes the game follow the global setting again.
+    /// </summary>
     public bool SetVSyncMode(string gameName, string installPath, uint value)
-    {
-        if (value == VSyncModeOptions[0].Value) return DeletePreset(gameName, installPath, VSYNC_MODE_ID);
-        return SetPreset(gameName, installPath, VSYNC_MODE_ID, value);
-    }
+        => SetPreset(gameName, installPath, VSYNC_MODE_ID, value);
 
     public uint GetVSyncTearControl(string gameName, string installPath)
         => GetPreset(gameName, installPath, VSYNC_TEAR_CONTROL_ID);
@@ -430,7 +431,12 @@ public partial class DlssPresetService
 
     public bool SetPowerManagementMode(string gameName, string installPath, uint value)
     {
-        if (value == PowerManagementOptions[0].Value) return DeletePreset(gameName, installPath, POWER_MANAGEMENT_MODE_ID);
+        // Optimal is NVIDIA's default, so the game's own value is removed. When the game would then get another mode
+        // (a global Maximum Performance), Optimal is written instead.
+        if (value == PowerManagementOptions[0].Value
+            && DeletePreset(gameName, installPath, POWER_MANAGEMENT_MODE_ID)
+            && (GetOwnPreset(gameName, installPath, POWER_MANAGEMENT_MODE_ID) ?? GetGlobalPowerMode() ?? value) == value)
+            return true;
         return SetPreset(gameName, installPath, POWER_MANAGEMENT_MODE_ID, value);
     }
 

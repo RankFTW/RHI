@@ -23,7 +23,10 @@ public partial class MainViewModel
 
     /// <summary>Runs a user/CLI-initiated update check across all loaded cards.</summary>
     internal Task CheckForUpdatesNowAsync()
-        => CheckForUpdatesAsync(_allCards.ToList(), _installer.LoadAll(), _auxInstaller.LoadAll(), userInitiated: true);
+    {
+        ForceNextUpdateCheck(); // like the Check for updates button: the cooldown is for background checks
+        return CheckForUpdatesAsync(_allCards.ToList(), _installer.LoadAll(), _auxInstaller.LoadAll(), userInitiated: true);
+    }
 
     internal void SaveNameMappingsPublic() => SaveNameMappings();
 

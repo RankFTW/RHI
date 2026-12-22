@@ -130,7 +130,9 @@ public partial class DetailPanelBuilder
         RemoveNrConflictingAddonsFromPerGameSelection(gameName, store, conflicting);
 
         // Re-deploy addons for this game so stale NR addon files are removed immediately
-        _window.ViewModel.DeployAddonsForCard(gameName);
+        var nrCard = _window.ViewModel.AllCards.FirstOrDefault(c => c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(c.Source ?? "", store ?? "", StringComparison.OrdinalIgnoreCase));
+        if (nrCard != null) _ = _window.ViewModel.DeployAddonsForCardAsync(nrCard);
     }
 
     /// <summary>
@@ -183,15 +185,8 @@ public partial class DetailPanelBuilder
                 // Remove DLSS5 Tool neural consumer
                 rdx5Svc.Uninstall(installPath);
 
-                // Remove nvngx_dlss.dll if we placed it (sentinel)
-                var dlssDest = Path.Combine(installPath, "nvngx_dlss.dll");
-                var dlssSentinel = dlssDest + ".original";
-                if (File.Exists(dlssSentinel))
-                {
-                    var info = new FileInfo(dlssSentinel);
-                    if (info.Length == 0) { try { File.Delete(dlssDest); File.Delete(dlssSentinel); } catch (Exception ex) { CrashReporter.Log($"[DetailPanelBuilder.BuildNeuralRenderingSectionWithData] Failed to remove RHI-placed nvngx_dlss.dll — {ex.Message}"); } }
-                    else { try { File.Copy(dlssSentinel, dlssDest, overwrite: true); File.Delete(dlssSentinel); } catch (Exception ex) { CrashReporter.Log($"[DetailPanelBuilder.BuildNeuralRenderingSectionWithData] Failed to restore original nvngx_dlss.dll — {ex.Message}"); } }
-                }
+                // Remove nvngx_dlss.dll if we placed it and no other component uses it
+                ReleaseFeederDlssDll(installPath);
 
                 // Remove NR dll
                 rdx5Svc.RemoveNrDll(installPath, "Feeder");
@@ -208,11 +203,13 @@ public partial class DetailPanelBuilder
                 }
 
                 // Remove dgVoodoo2 if it was deployed by RHI (sentinel present)
-                // Only remove if Luma isn't also installed (Luma needs D3D9.dll too)
-                if (card.LumaStatus != GameStatus.Installed)
+                // Only remove if neither Luma (needs D3D9.dll too) nor the standalone dgVoodoo2 from Extras is installed
+                bool dgvPreserve = card.LumaStatus == GameStatus.Installed
+                               || _window.ViewModel.GetDgVoodooStandalone(gameName, store);
+                if (!dgvPreserve)
                     App.Services.GetRequiredService<DgVoodooService>().RemoveFromGame(installPath);
                 else
-                    CrashReporter.Log($"[NeuralRendering] Luma still installed — preserving dgVoodoo2 for '{gameName}'");
+                    CrashReporter.Log($"[NeuralRendering] {(card.LumaStatus == GameStatus.Installed ? "Luma" : "Standalone")} still installed — preserving dgVoodoo2 for '{gameName}'");
 
                 Models.RhiInstallManifest.RemoveComponent(installPath, "Feeder");
                 break;
@@ -242,6 +239,16 @@ public partial class DetailPanelBuilder
                 removedGlobal = true;
         if (removedGlobal) _window.ViewModel.SaveSettingsPublic();
         RemoveNrConflictingAddonsFromPerGameSelection(gameName, store, conflictingRemove);
+    }
+
+    /// <summary>
+    /// Feeder's root nvngx_dlss.dll on removal: put back or deleted through its <c>.original</c>, unless another
+    /// component (OptiScaler) still uses the file.
+    /// </summary>
+    internal static void ReleaseFeederDlssDll(string installPath)
+    {
+        if (Models.RhiInstallManifest.RemoveSharedFileOwner(installPath, "nvngx_dlss.dll", "Feeder"))
+            AuxInstallService.SentinelRestore(Path.Combine(installPath, "nvngx_dlss.dll"));
     }
 
     // ── Tune presets ──────────────────────────────────────────────────────────

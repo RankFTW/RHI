@@ -1,5 +1,6 @@
 using RenoDXCommander.Models;
 using RenoDXCommander.ViewModels;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -117,8 +118,9 @@ public class DllOverrideService : IDllOverrideService
     /// <summary>
     /// Called when DLL override is toggled ON — renames existing ReShade and DC
     /// files in the game folder to the custom filenames so they stay installed.
+    /// Returns why ReShade couldn't be renamed (nothing is changed then), or null.
     /// </summary>
-    public void EnableDllOverride(GameCardViewModel card, string reshadeFileName, string dcFileName)
+    public string? EnableDllOverride(GameCardViewModel card, string reshadeFileName, string dcFileName)
     {
         var name = card.GameName;
         // A dropdown left on "--------" means "keep the default name", never rename to it.
@@ -133,41 +135,8 @@ public class DllOverrideService : IDllOverrideService
         // Rename existing ReShade to the custom filename
         if (!skipRsRename && card.RsRecord != null && !string.IsNullOrEmpty(card.InstallPath))
         {
-            var oldPath = Path.Combine(card.InstallPath, card.RsRecord.InstalledAs);
-            var newPath = Path.Combine(card.InstallPath, reshadeFileName);
-            CrashReporter.Log($"[DllOverrideService.EnableDllOverride] RS rename check: InstalledAs='{card.RsRecord.InstalledAs}', targetName='{reshadeFileName}', sameFile={oldPath.Equals(newPath, StringComparison.OrdinalIgnoreCase)}");
-            try
-            {
-                if (File.Exists(oldPath) && !oldPath.Equals(newPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    // Delete target if it exists — use overwrite-safe pattern
-                    if (File.Exists(newPath))
-                    {
-                        CrashReporter.Log($"[DllOverrideService.EnableDllOverride] Target '{reshadeFileName}' exists — deleting before rename");
-                        try { File.Delete(newPath); }
-                        catch (Exception delEx)
-                        {
-                            CrashReporter.Log($"[DllOverrideService.EnableDllOverride] Cannot delete existing '{newPath}' — {delEx.Message}. Trying overwrite via temp file.");
-                            // Fallback: copy source to temp, delete source, rename temp
-                            var tempPath = newPath + ".tmp";
-                            File.Copy(oldPath, tempPath, overwrite: true);
-                            File.Delete(oldPath);
-                            if (File.Exists(newPath)) File.Delete(newPath);
-                            File.Move(tempPath, newPath);
-                            card.RsRecord.InstalledAs = reshadeFileName;
-                            _auxInstaller.SaveAuxRecord(card.RsRecord);
-                            card.RsInstalledFile = reshadeFileName;
-                            goto rsRenameDone;
-                        }
-                    }
-                    File.Move(oldPath, newPath);
-                    card.RsRecord.InstalledAs = reshadeFileName;
-                    _auxInstaller.SaveAuxRecord(card.RsRecord);
-                    card.RsInstalledFile = reshadeFileName;
-                }
-                rsRenameDone:;
-            }
-            catch (Exception ex) { CrashReporter.Log($"[DllOverrideService.EnableDllOverride] Failed to rename RS file for '{name}' — {ex.Message}"); }
+            CrashReporter.Log($"[DllOverrideService.EnableDllOverride] RS rename check: InstalledAs='{card.RsRecord.InstalledAs}', targetName='{reshadeFileName}'");
+            if (RenameReShade(card, reshadeFileName) is { } error) return error;
         }
 
         // Rename existing DC to the custom filename if DC is installed
@@ -186,13 +155,48 @@ public class DllOverrideService : IDllOverrideService
         card.ExcludeFromUpdateAllReShade = true;
         card.ExcludeFromUpdateAllRenoDx = true;
         card.NotifyAll();
+        return null;
     }
+
+    /// <summary>
+    /// Renames the installed ReShade and its record. Returns why it couldn't (nothing is changed then), or null.
+    /// </summary>
+    private string? RenameReShade(GameCardViewModel card, string target)
+    {
+        var record = card.RsRecord;
+        if (record == null || string.IsNullOrEmpty(card.InstallPath)
+            || target.Equals(record.InstalledAs, StringComparison.OrdinalIgnoreCase)) return null;
+
+        // OptiScaler and Display Commander aren't in OtherDllOwnerResolver, and only OptiScaler's dxgi.dll is recognised
+        var holder = target.Equals(card.OsInstalledFile, StringComparison.OrdinalIgnoreCase) ? "OptiScaler"
+            : target.Equals(card.DcInstalledFile, StringComparison.OrdinalIgnoreCase) ? "Display Commander" : null;
+        if (holder != null && File.Exists(Path.Combine(card.InstallPath, target)))
+            return L("{0} is used by {1} in this game. Choose another DLL name for ReShade, or remove {1} first.", target, holder);
+
+        var (renamed, error) = AuxInstallService.RenameReShadeDll(card.GameName, card.InstallPath, record.InstalledAs, target);
+        if (renamed)
+        {
+            record.InstalledAs = target;
+            _auxInstaller.SaveAuxRecord(record);
+            card.RsInstalledFile = target;
+        }
+        return error;
+    }
+
+    /// <summary>
+    /// Puts the installed ReShade back under <paramref name="defaultRsName"/>, or the name an install would use instead
+    /// (ReShade64.dll beside OptiScaler, the .asi name...). Returns why it couldn't (nothing is changed then), or null.
+    /// </summary>
+    public string? RevertReShadeName(GameCardViewModel card, string defaultRsName)
+        => card.RsRecord == null || string.IsNullOrEmpty(card.InstallPath) ? null
+            : RenameReShade(card, _auxInstaller.ResolveReShadeDestName(card.GameName, card.InstallPath, defaultRsName, card.Is32Bit, card.Source));
 
     /// <summary>
     /// Called when DLL override is already ON and the filenames are updated —
     /// renames existing files on disk to the new custom names.
+    /// Returns why ReShade couldn't be renamed (nothing is changed then), or null.
     /// </summary>
-    public void UpdateDllOverrideNames(GameCardViewModel card, string newRsName, string newDcName)
+    public string? UpdateDllOverrideNames(GameCardViewModel card, string newRsName, string newDcName)
     {
         var name = card.GameName;
         var installPath = card.InstallPath;
@@ -203,7 +207,7 @@ public class DllOverrideService : IDllOverrideService
         if (oldCfg == null || string.IsNullOrEmpty(installPath))
         {
             SetDllOverride(name, newRsName, newDcName);
-            return;
+            return null;
         }
 
         // Determine current RS source name: use saved config value, fall back to what's actually on disk.
@@ -217,34 +221,15 @@ public class DllOverrideService : IDllOverrideService
         if (!string.IsNullOrEmpty(currentRsFileName) && !string.IsNullOrEmpty(newRsName)
             && !currentRsFileName.Equals(newRsName, StringComparison.OrdinalIgnoreCase))
         {
-            var oldPath = Path.Combine(installPath, currentRsFileName);
-            var newPath = Path.Combine(installPath, newRsName);
-            try
-            {
-                if (File.Exists(oldPath) && !File.Exists(newPath))
-                {
-                    // Collision guard: skip RS rename if the target name is occupied by OptiScaler.
-                    // Only when OptiScaler is installed: its default name (dxgi.dll) blocked renaming
-                    // ReShade to dxgi.dll in games without OptiScaler.
-                    var osEffectiveName = !string.IsNullOrEmpty(card.OsInstalledFile) ? card.OsInstalledFile
-                        : card.OsStatus != GameStatus.NotInstalled ? GetEffectiveOsName(name) : null;
-                    if (osEffectiveName != null && newRsName.Equals(osEffectiveName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        CrashReporter.Log($"[DllOverrideService.UpdateDllOverrideNames] Skipping RS rename — '{newRsName}' collides with OptiScaler name for '{name}'.");
-                    }
-                    else
-                    {
-                        File.Move(oldPath, newPath);
-                        if (card.RsRecord != null)
-                        {
-                            card.RsRecord.InstalledAs = newRsName;
-                            _auxInstaller.SaveAuxRecord(card.RsRecord);
-                            card.RsInstalledFile = newRsName;
-                        }
-                    }
-                }
-            }
-            catch (Exception ex) { CrashReporter.Log($"[DllOverrideService.UpdateDllOverrideNames] Failed to rename RS file for '{name}' — {ex.Message}"); }
+            // Collision guard: skip RS rename if the target name is occupied by OptiScaler.
+            // Only when OptiScaler is installed: its default name (dxgi.dll) blocked renaming
+            // ReShade to dxgi.dll in games without OptiScaler.
+            var osEffectiveName = !string.IsNullOrEmpty(card.OsInstalledFile) ? card.OsInstalledFile
+                : card.OsStatus != GameStatus.NotInstalled ? GetEffectiveOsName(name) : null;
+            if (osEffectiveName != null && newRsName.Equals(osEffectiveName, StringComparison.OrdinalIgnoreCase))
+                CrashReporter.Log($"[DllOverrideService.UpdateDllOverrideNames] Skipping RS rename — '{newRsName}' collides with OptiScaler name for '{name}'.");
+            else if (RenameReShade(card, newRsName) is { } error)
+                return error;
         }
 
         // Rename DC if filename changed and DC is installed
@@ -267,13 +252,14 @@ public class DllOverrideService : IDllOverrideService
         // NotifyAll intentionally NOT called here — callers are on the UI thread and
         // call it themselves (or rely on BuildOverridesPanel). Calling it from a
         // background thread causes a COMException in XAML bindings.
+        return null;
     }
 
     /// <summary>
     /// Called when DLL override is toggled OFF — removes the custom-named DLL files from the game folder.
-    /// Checks for collisions before reverting to default names.
+    /// Checks for collisions before reverting to default names. <paramref name="defaultRsName"/> is ReShade's name for this game.
     /// </summary>
-    public DllDisableResult DisableDllOverride(GameCardViewModel card)
+    public DllDisableResult DisableDllOverride(GameCardViewModel card, string defaultRsName)
     {
         var name = card.GameName;
         var cfg = GetDllOverride(name);
@@ -327,61 +313,14 @@ public class DllOverrideService : IDllOverrideService
             // (done after DC revert so dxgi.dll is likely free now)
             if (!string.IsNullOrWhiteSpace(cfg.ReShadeFileName) && card.RsRecord != null)
             {
-                var defaultRsName = AuxInstallService.RsNormalName;
-                var rsOldPath = Path.Combine(card.InstallPath, cfg.ReShadeFileName);
-                var rsNewPath = Path.Combine(card.InstallPath, defaultRsName);
-
-                // Already at default name — nothing to do
-                if (rsOldPath.Equals(rsNewPath, StringComparison.OrdinalIgnoreCase))
+                if (RevertReShadeName(card, defaultRsName) is { } error)
                 {
-                    // No rename needed, already default
-                }
-                else if (!File.Exists(rsOldPath))
-                {
-                    // Source file doesn't exist — nothing to rename
-                }
-                else
-                {
-                    // Check if the default name is occupied by another file (DC or foreign)
-                    bool defaultOccupied = File.Exists(rsNewPath);
-                    if (defaultOccupied)
-                    {
-                        // Default name is occupied — fall back to ReShade64/32.dll based on bitness
-                        var fallbackName = card.Is32Bit ? AuxInstallService.RsStaged32 : AuxInstallService.RsStaged64;
-                        var fallbackPath = Path.Combine(card.InstallPath, fallbackName);
-                        try
-                        {
-                            if (!rsOldPath.Equals(fallbackPath, StringComparison.OrdinalIgnoreCase))
-                            {
-                                if (File.Exists(fallbackPath)) File.Delete(fallbackPath);
-                                File.Move(rsOldPath, fallbackPath);
-                                card.RsRecord.InstalledAs = fallbackName;
-                                _auxInstaller.SaveAuxRecord(card.RsRecord);
-                                card.RsInstalledFile = fallbackName;
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            CrashReporter.Log($"[DllOverrideService.DisableDllOverride] Failed to rename RS file to fallback '{fallbackName}' — {ex.Message}");
-                        }
-                        rsReverted = false;
-                    }
-                    else
-                    {
-                        // Default name is free — rename normally
-                        try
-                        {
-                            File.Move(rsOldPath, rsNewPath);
-                            card.RsRecord.InstalledAs = defaultRsName;
-                            _auxInstaller.SaveAuxRecord(card.RsRecord);
-                            card.RsInstalledFile = defaultRsName;
-                        }
-                        catch (Exception ex)
-                        {
-                            CrashReporter.Log($"[DllOverrideService.DisableDllOverride] Failed to rename RS file back to default — {ex.Message}");
-                            rsReverted = false;
-                        }
-                    }
+                    rsReverted = false;
+                    // The default name is taken: fall back to ReShade64/32.dll based on bitness
+                    var fallbackName = card.Is32Bit ? AuxInstallService.RsStaged32 : AuxInstallService.RsStaged64;
+                    CrashReporter.Log($"[DllOverrideService.DisableDllOverride] '{name}': {error} Trying '{fallbackName}'");
+                    if (RenameReShade(card, fallbackName) is { } fallbackError)
+                        CrashReporter.Log($"[DllOverrideService.DisableDllOverride] '{name}': ReShade stays '{card.RsRecord.InstalledAs}' — {fallbackError}");
                 }
             }
         }

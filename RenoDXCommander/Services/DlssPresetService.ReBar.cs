@@ -218,10 +218,6 @@ $session.Save()
         if (!_isSupported || _session == null || _cachedProfiles == null)
             return 0;
 
-        // Check local cache first (populated when RHI writes the value)
-        if (_rebarSizeLimitCache.TryGetValue(gameName, out var cached))
-            return cached;
-
         try
         {
             var profile = FindProfile(gameName, installPath);
@@ -304,9 +300,6 @@ $session.Save()
             return 0;
         }
     }
-
-    // Local cache for ReBAR size limits written during this session
-    private readonly Dictionary<string, ulong> _rebarSizeLimitCache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Enables or disables ReBAR for a game. When enabling, also sets Mode to the specified value.</summary>
     public bool SetReBarEnabled(string gameName, string installPath, bool enabled, uint mode = 0x00000000)
@@ -466,9 +459,7 @@ $session.Save()
             CrashReporter.Log($"[DlssPresetService.SetReBarSizeLimit] Failed to get handles for '{gameName}'");
             return false;
         }
-        var success = SetQwordSettingRawNvApi(sessionH, profileH, REBAR_SIZE_LIMIT_ID, sizeBytes);
-        if (success) _rebarSizeLimitCache[gameName] = sizeBytes;
-        return success;
+        return SetQwordSettingRawNvApi(sessionH, profileH, REBAR_SIZE_LIMIT_ID, sizeBytes);
     }
 
 }

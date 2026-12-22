@@ -13,6 +13,9 @@ public partial class DetailPanelBuilder
 {
     internal void BuildNvidiaProfileSection(GameCardViewModel card, string capturedName)
     {
+        // A swap that finishes after another game was selected must not clear that game's section
+        if (!IsSelectedGame(card)) return;
+
         // ══════════════════════════════════════════════════════════════════════
         // DLSS / Streamline — independent collapsible section
         // ══════════════════════════════════════════════════════════════════════
@@ -245,7 +248,7 @@ public partial class DetailPanelBuilder
                 presetService.IsSupported && srEnabled ? (dlssData?.SrPreset ?? 0u) : 0u,
                 async (version) =>
                 {
-                    var tc = _window.ViewModel.AllCards.FirstOrDefault(c => c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+                    var tc = FindCard(card, capturedName);
                     if (tc?.DlssDetection?.DlssPath == null) return;
                     if (version.StartsWith("Default", StringComparison.OrdinalIgnoreCase))
                     {
@@ -276,7 +279,7 @@ public partial class DetailPanelBuilder
                 presetService.IsSupported && hasDlssd ? (dlssData?.RrPreset ?? 0u) : 0u,
                 async (version) =>
                 {
-                    var tc = _window.ViewModel.AllCards.FirstOrDefault(c => c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+                    var tc = FindCard(card, capturedName);
                     if (tc?.DlssDetection?.DlssdPath == null) return;
                     if (version.StartsWith("Default", StringComparison.OrdinalIgnoreCase))
                     {
@@ -308,7 +311,7 @@ public partial class DetailPanelBuilder
                 presetService.IsSupported && fgEnabled ? (dlssData?.FgPreset ?? 0u) : 0u,
                 async (version) =>
                 {
-                    var tc = _window.ViewModel.AllCards.FirstOrDefault(c => c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+                    var tc = FindCard(card, capturedName);
                     if (tc?.DlssDetection?.DlssgPath == null) return;
                     if (version.StartsWith("Default", StringComparison.OrdinalIgnoreCase))
                     {
@@ -361,8 +364,7 @@ public partial class DetailPanelBuilder
                     xamlRoot,
                     () => _window.ViewModel.SaveSettingsPublic());
                 // Rebuild panel so Restore All button reflects MFG changes
-                var refreshCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
-                    c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+                var refreshCard = FindCard(card, capturedName);
                 if (refreshCard != null)
                     _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(refreshCard));
             });
@@ -409,7 +411,7 @@ public partial class DetailPanelBuilder
                     presetService.IsSupported && hasDlssnr ? (dlssData?.NrPreset ?? 0u) : 0u,
                     async (version) =>
                     {
-                        var tc = _window.ViewModel.AllCards.FirstOrDefault(c => c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+                        var tc = FindCard(card, capturedName);
                         if (tc?.DlssDetection?.DlssnrPath == null) return; // no NR DLL in the game: the Neural Rendering section deploys it
                         if (version.StartsWith("Default", StringComparison.OrdinalIgnoreCase))
                         {
@@ -466,7 +468,7 @@ public partial class DetailPanelBuilder
                 slInstalledVersion, null, 0,
                 async (version) =>
                 {
-                    var tc = _window.ViewModel.AllCards.FirstOrDefault(c => c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+                    var tc = FindCard(card, capturedName);
                     if (tc?.DlssDetection?.StreamlineFolder == null) return;
                     if (version.StartsWith("Default", StringComparison.OrdinalIgnoreCase))
                     {
@@ -509,8 +511,7 @@ public partial class DetailPanelBuilder
             };
             dlssRestoreBtn.Click += (s, ev) =>
             {
-                var targetCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
-                    c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+                var targetCard = FindCard(card, capturedName);
                 if (targetCard?.DlssDetection != null)
                 {
                     var tc = targetCard;
@@ -572,8 +573,7 @@ public partial class DetailPanelBuilder
             };
             ToolTipService.SetToolTip(applyBtn, L("Apply your configured DLSS/Streamline default versions, presets, and render scales to this game. Downloads versions on-demand if not cached."));
             applyBtn.Click += (s, ev) => UIFactory.Safe(async () => {
-                var targetCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
-                    c.GameName.Equals(capturedName, StringComparison.OrdinalIgnoreCase));
+                var targetCard = FindCard(card, capturedName);
                 if (targetCard?.DlssDetection == null) return;
 
                 var settings = _window.ViewModel.Settings;

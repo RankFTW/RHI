@@ -481,7 +481,8 @@ public partial class DetailPanelBuilder
         removeBtn2.Click += (s, e) =>
         {
             if (string.IsNullOrEmpty(installPath) || string.IsNullOrEmpty(currentDllName)) return;
-            UninstallRtxEncoreCore(card, currentDllName, nrDeployed);
+            if (UninstallRtxEncoreCore(card, currentDllName, nrDeployed) is { } error)
+                _window.ShowStatusBarMessage(error, TimeSpan.FromSeconds(8));
         };
         Grid.SetColumn(removeBtn2, 5); row.Children.Add(removeBtn2);
 
@@ -502,6 +503,14 @@ public partial class DetailPanelBuilder
         var installPath = card.InstallPath ?? "";
         void Show(string text) { if (installBtn != null) installBtn.Content = text; }
         void Failed() { if (installBtn != null) { installBtn.Content = L("Install failed"); installBtn.IsEnabled = true; } }
+
+        // Moving to another name: with the game running the old DLL can't be removed and both would load
+        if (!string.IsNullOrEmpty(currentDllName) && !currentDllName.Equals(chosen, StringComparison.OrdinalIgnoreCase)
+            && InstallFolderMover.IsLocked(svc.ResolveInstalledPath(installPath, currentDllName)))
+        {
+            if (installBtn != null) _window.ShowStatusBarMessage(BfiGameRunningText, TimeSpan.FromSeconds(8));
+            return BfiGameRunningText;
+        }
 
         if (installBtn != null) installBtn.IsEnabled = false;
         Show(L("Installing..."));
@@ -568,21 +577,22 @@ public partial class DetailPanelBuilder
         }
     }
 
-    /// <summary>The RTX Encore remove button's work (shared with Tune presets).</summary>
-    private void UninstallRtxEncoreCore(GameCardViewModel card, string currentDllName, bool nrDeployed)
+    /// <summary>The RTX Encore remove button's work (shared with Tune presets). Returns null, or why it wasn't removed.</summary>
+    private string? UninstallRtxEncoreCore(GameCardViewModel card, string currentDllName, bool nrDeployed)
     {
         var svc         = App.Services.GetRequiredService<RtxEncoreService>();
         var gameName    = card.GameName;
         var store       = card.Source ?? "";
         var installPath = card.InstallPath ?? "";
         var modDir = svc.ModDir(installPath, currentDllName); // before the DLL is gone
-        svc.Uninstall(installPath, currentDllName, removeNrDll: nrDeployed);
+        if (!svc.Uninstall(installPath, currentDllName, removeNrDll: nrDeployed)) return BfiGameRunningText;
         var mfgSvc = App.Services.GetRequiredService<Rtx40MfgService>();
         _ = Task.Run(() => mfgSvc.RemoveEncoreIntelFiles(installPath, modDir));
         _ = Task.Run(() => svc.RemoveNoDlssRuntimes(installPath));
         _window.ViewModel.SetRtxEncoreInstalledAs(gameName, null, store);
         if (nrDeployed) _window.ViewModel.SetRtxEncoreNrDllDeployed(gameName, false, store);
         RequestExtrasRebuild(card);
+        return null;
     }
 
     private async Task<string?> ShowRtxEncoreDllPickerAsync(GameCardViewModel card, string? currentDllName)

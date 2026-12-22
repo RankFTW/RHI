@@ -170,7 +170,9 @@ public partial class MainViewModel
         // Check for custom ReShade DLL changes and redeploy
         try
         {
-            var redeployed = _customReShadeHashService.CheckAndRedeploy(_allCards);
+            // Off the UI thread: it hashes DLLs and may wait for the administrator prompt (Vulkan layer)
+            var hashCards = _allCards.ToArray();
+            var redeployed = await Task.Run(() => _customReShadeHashService.CheckAndRedeploy(hashCards, userStarted: true, ShowCustomLayerWaiting));
             if (redeployed > 0)
                 _crashReporter.Log($"[MainViewModel.RefreshAsync] Custom ReShade redeploy — {redeployed} game(s) updated");
         }
@@ -351,12 +353,17 @@ public partial class MainViewModel
             // skip expensive filesystem traversals for games seen on a previous run.
             if (savedLib != null)
             {
-                _engineTypeCache   = savedLib.EngineTypeCache   ?? new(StringComparer.OrdinalIgnoreCase);
-                _resolvedPathCache = savedLib.ResolvedPathCache ?? new(StringComparer.OrdinalIgnoreCase);
+                // A Refresh keeps the caches in memory: they're as new as the file, and the entries that Refresh
+                // (selected game) and Full Refresh (every game) just dropped would come straight back from it
+                if (!forceRescan || !_hasInitialized)
+                {
+                    _engineTypeCache   = savedLib.EngineTypeCache   ?? new(StringComparer.OrdinalIgnoreCase);
+                    _resolvedPathCache = savedLib.ResolvedPathCache ?? new(StringComparer.OrdinalIgnoreCase);
+                    _addonFileCache    = savedLib.AddonFileCache    ?? new(StringComparer.OrdinalIgnoreCase);
+                    _bitnessCache      = savedLib.BitnessCache      ?? new(StringComparer.OrdinalIgnoreCase);
+                    _engineFolderStamps = savedLib.EngineFolderStamps ?? new(StringComparer.OrdinalIgnoreCase);
+                }
                 _needsResolvedPathRefresh = savedLib.ResolvedPathCacheVersion < SavedGameLibrary.CurrentResolvedPathCacheVersion;
-                _addonFileCache    = savedLib.AddonFileCache    ?? new(StringComparer.OrdinalIgnoreCase);
-                _bitnessCache      = savedLib.BitnessCache      ?? new(StringComparer.OrdinalIgnoreCase);
-                _engineFolderStamps = savedLib.EngineFolderStamps ?? new(StringComparer.OrdinalIgnoreCase);
                 LastSelectedGameName = savedLib.LastSelectedGame;
 
                 // Restore DXVK per-game overrides from saved library
@@ -637,7 +644,7 @@ public partial class MainViewModel
                     DispatcherQueue?.TryEnqueue(() => NewLumaMods = newLumaMods);
                 }
             }
-            ApplyGameRenames(freshGames);
+            ApplyGameRenames(freshGames, fromStoreScan: true);
             if (hasCachedLibrary)
             {
                 var cachedGames = _gameLibraryService.ToDetectedGames(savedLib!);
@@ -903,7 +910,7 @@ public partial class MainViewModel
                 try
                 {
                     var addonTasks = _allCards
-                        .Where(card => !string.IsNullOrEmpty(card.InstallPath))
+                        .Where(card => !card.IsHidden && !string.IsNullOrEmpty(card.InstallPath)) // hidden games are left alone
                         .Where(card => card.RequiresVulkanInstall
                             ? VulkanFootprintService.Exists(card.InstallPath)
                             : card.RsStatus == GameStatus.Installed || card.RsStatus == GameStatus.UpdateAvailable)

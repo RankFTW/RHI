@@ -74,7 +74,8 @@ public partial class MainViewModel
                 if (hasInterposer) ReadVersion(interposer);
             }
             bool dirExists = Directory.Exists(folder);
-            _streamlineHasBackup[folder] = dirExists && Directory.EnumerateFiles(folder, "*.original").Any();
+            _streamlineHasBackup[folder] = dirExists
+                && (Directory.EnumerateFiles(folder, "*.original").Any() || DlssStreamlineService.HasStreamlineAppDataBackup(folder));
             _streamlineIsCustom[folder] = dirExists && DlssStreamlineService.IsCustomStreamlineActive(folder);
         }
 

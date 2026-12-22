@@ -62,10 +62,11 @@ public sealed partial class MainWindow
         if (problem != null) return (problem, others);
 
         if (files > 0) WatchSafeMode(path);
-        if (!await LaunchGameCoreAsync(card))
+        string? refused = null; // why the launch was refused, when RHI knows
+        if (!await LaunchGameCoreAsync(card, problemText => refused = problemText))
         {
             if (files > 0) await Task.Run(() => SafeModeService.Default.TurnOff(path));
-            return (L("RHI didn't find a way to start this game. Set its Launch executable in the game settings."), others);
+            return (refused ?? L("RHI didn't find a way to start this game. Set its Launch executable in the game settings."), others);
         }
         var message = files == 0
             ? L("RHI has nothing installed in {0}, so it starts as it is.", card.GameName)

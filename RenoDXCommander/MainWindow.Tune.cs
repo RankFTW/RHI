@@ -423,9 +423,9 @@ public sealed partial class MainWindow
         if (string.IsNullOrEmpty(name)) return true;
         var current = ViewModel.GetDllOverride(card.GameName)?.OsFileName ?? "";
         if (current.Equals(name, StringComparison.OrdinalIgnoreCase)) return true;
-        if (!_detailPanelBuilder.ApplyOsDllName(card, card.GameName, name))
+        if (!_detailPanelBuilder.ApplyOsDllName(card, card.GameName, name, out var nameError))
         {
-            failed.Add(L("OptiScaler: {0} is used by ReShade or Display Commander in this game", name));
+            failed.Add($"OptiScaler: {nameError}");
             return false;
         }
         state.SettingsBefore[TuneSettingKeys.OsDllName] = current;
@@ -630,7 +630,7 @@ public sealed partial class MainWindow
             {
                 case TuneSettingKeys.OsDllName:
                     if (!card.IsOsInstalled)
-                        _detailPanelBuilder.ApplyOsDllName(card, card.GameName, string.IsNullOrEmpty(value) ? DllOverrideService.PlaceholderName : value);
+                        _detailPanelBuilder.ApplyOsDllName(card, card.GameName, string.IsNullOrEmpty(value) ? DllOverrideService.PlaceholderName : value, out _);
                     break;
                 case TuneSettingKeys.NrAddonVersion: ViewModel.SetNrAddonVersion(card.GameName, Null(value), store); break;
                 case TuneSettingKeys.NrDllVersion: ViewModel.SetNrDllVersion(card.GameName, Null(value), store); break;

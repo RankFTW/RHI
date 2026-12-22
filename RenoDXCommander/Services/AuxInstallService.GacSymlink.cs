@@ -20,7 +20,8 @@ public partial class AuxInstallService
         bool use32Bit,
         string? screenshotSavePath = null,
         string? overlayHotkey = null,
-        string? screenshotHotkey = null)
+        string? screenshotHotkey = null,
+        bool mergeIni = true)
     {
         if (!Directory.Exists(gacDirectory))
             throw new DirectoryNotFoundException($"GAC directory not found: {gacDirectory}");
@@ -35,8 +36,8 @@ public partial class AuxInstallService
 
         File.Copy(rsStagedPath, stagedDllPath, overwrite: true);
 
-        // ── Merge reshade.ini in the game folder with BasePath ────────────────
-        if (File.Exists(RsIniPath))
+        // ── Merge reshade.ini in the game folder with BasePath (mergeIni off = locked: only BasePath) ──
+        if (mergeIni && File.Exists(RsIniPath))
             MergeRsIni(gameInstallPath, screenshotSavePath, overlayHotkey, screenshotHotkey);
 
         var stagedIniPath = Path.Combine(gameInstallPath, "ReShade.ini");

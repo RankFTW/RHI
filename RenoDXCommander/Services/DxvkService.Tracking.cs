@@ -78,6 +78,20 @@ public partial class DxvkService
         }
     }
 
+    /// <inheritdoc />
+    public bool TrackBackup(string gameName, string installPath, string dllName)
+    {
+        var record = FindRecord(gameName, installPath);
+        if (record == null || !record.InstalledDlls.Contains(dllName, StringComparer.OrdinalIgnoreCase)
+            || record.BackedUpFiles.Contains(dllName, StringComparer.OrdinalIgnoreCase)) return false;
+        var path = FileHelper.SafeCombine(installPath, dllName);
+        if (path == null || !AuxInstallService.HasRealBackup(path)) return false;
+        record.BackedUpFiles.Add(dllName);
+        SaveRecord(record);
+        CrashReporter.Log($"[DxvkService.TrackBackup] '{gameName}': '{dllName}.original' goes back when DXVK is removed");
+        return true;
+    }
+
     /// <summary>
     /// Persists a <see cref="DxvkInstalledRecord"/> to the tracking file.
     /// If a record with the same game name and install path already exists,

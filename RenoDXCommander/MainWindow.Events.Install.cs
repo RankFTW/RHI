@@ -725,25 +725,41 @@ public sealed partial class MainWindow
         }
     }
 
-    internal async Task LaunchGameAsync(GameCardViewModel card)
+    /// <summary>
+    /// Launches the game, resumes it when it's suspended, or brings it to the front when it's running.
+    /// Returns the reason when nothing was started (also shown in the status bar when RHI knows why), else null.
+    /// </summary>
+    internal async Task<string?> LaunchGameAsync(GameCardViewModel card)
     {
         if (card.IsSuspended)
         {
-            await ResumeGameAsync(card);
-            return;
+            var resumed = await ResumeGameAsync(card);
+            return resumed.Success ? null : string.IsNullOrEmpty(resumed.Error) ? "Could not resume the game." : resumed.Error;
         }
         if (card.IsRunning && await FocusRunningGameAsync(card))
-            return;
+            return null;
         if (!await ConfirmSwitchRunningGameBeforeLaunchAsync(card))
-            return;
+            return L("Cancelled.");
         // Mods still set aside by an earlier safe mode launch come back first
         if (await PutModsBackForLaunchAsync(card) is { } problem)
+        {
             ShowStatusBarMessage(problem, TimeSpan.FromSeconds(20));
-        else await LaunchGameCoreAsync(card);
+            return problem;
+        }
+        string? reason = null;
+        bool started = await LaunchGameCoreAsync(card, r =>
+        {
+            reason = r;
+            ShowStatusBarMessage(r, TimeSpan.FromSeconds(20));
+        });
+        return started ? null : reason ?? L("RHI didn't find a way to start this game. Set its Launch executable in the game settings.");
     }
 
-    /// <summary>Launches the game; false when nothing was started.</summary>
-    private async Task<bool> LaunchGameCoreAsync(GameCardViewModel card)
+    /// <summary>
+    /// Launches the game; false when nothing was started. <paramref name="onRefused"/> gets the reason when the store
+    /// can't take the launch or starting it failed; it isn't called when RHI found no way to start the game.
+    /// </summary>
+    private async Task<bool> LaunchGameCoreAsync(GameCardViewModel card, Action<string> onRefused)
     {
         LaunchSession? notStarted = null; // the display changes made so far, until the game has been started
         try
@@ -764,15 +780,31 @@ public sealed partial class MainWindow
                 launchArgs = modeArgs.Length > 0 ? modeArgs : null;
             }
 
-            // Saved while the game runs, so a Refresh or restart of RHI still reverts these on exit.
-            // Each change is noted before it's made: a launch that fails part-way puts it back (catch below).
+            // Saved until the game exits, so a Refresh or restart of RHI still reverts these.
+            // Each change is noted before it's made: a launch that fails part-way puts it back (catch below), and a game
+            // that closes while this one is being prepared leaves these on and hands on what to go back to.
             var session = new LaunchSession { GameName = gameName, Store = card.Source ?? "", InstallPath = card.InstallPath };
             notStarted = session;
+            LaunchSessionStore.Default.Add(session);
+            void Note(Action<LaunchSession> change)
+            {
+                change(session);
+                LaunchSessionStore.Default.Update(session.Id, change);
+            }
             bool Started(System.Diagnostics.Process? proc)
             {
                 notStarted = null;
                 MonitorLaunch(proc, session);
                 return true;
+            }
+            // The store runs as administrator and RHI doesn't: the link never reaches it (StoreLinkLauncher.Open = false)
+            bool Refused()
+            {
+                notStarted = null;
+                UndoFailedLaunch(session);
+                var reason = L("Couldn't start {0}: its store is running as administrator, so RHI can't reach it. Close the store completely or turn on Admin Mode in RHI, then try again.", gameName);
+                onRefused(reason);
+                return false;
             }
 
             // ── Display layout (first: HDR can only be turned on once the display is on its own) ──
@@ -784,15 +816,21 @@ public sealed partial class MainWindow
                 var (snap, result) = await Task.Run(() =>
                 {
                     var before = DisplayLayoutService.Capture();
-                    return (before, before == null ? new DisplayLayoutResult(false, "couldn't read the current layout") : DisplayLayoutService.Apply(layoutValue!));
+                    if (before == null) return (before, new DisplayLayoutResult(false, "couldn't read the current layout"));
+                    Note(s => { s.LayoutToggled = true; s.LayoutToRestore = before; });
+                    return (before, DisplayLayoutService.Apply(layoutValue!));
                 });
                 _crashReporter.Log($"[MainWindow.LaunchGameAsync] Display layout '{layoutValue}' ({layoutSource}): was '{snap?.Summary}' → changed={result.Changed}{(result.Error != null ? $", error: {result.Error}" : "")}");
                 if (result.Changed && snap != null)
                 {
                     layoutToggled = true;
-                    session.LayoutToggled = true;
-                    session.LayoutToRestore = snap;
                     await Task.Delay(2000); // let Windows settle before HDR / resolution changes
+                }
+                else if (snap != null)
+                {
+                    // Already in this layout because of another game launched from RHI: this game needs it too, so it stays
+                    // when that one closes, which then hands on the layout from before (LaunchSessionStore.Finish).
+                    session.LayoutToggled = LaunchSessionStore.Default.KeepUnchangedLayout(session.Id, snap, inUse: result.Error == null);
                 }
                 if (result.Error != null)
                     ShowStatusBarMessage(L("Display layout not changed: {0}", result.Error), TimeSpan.FromSeconds(15));
@@ -818,8 +856,8 @@ public sealed partial class MainWindow
                 _crashReporter.Log($"[MainWindow.LaunchGameAsync] HDR toggle: shouldToggle={shouldToggleHdr}, wasAlreadyOn={hdrWasAlreadyOn}, override='{hdrOverride}'");
                 // Always attempt to enable — IsHdrEnabled can report false positives on some configs
                 hdrTargets = ViewModel.DisplayModeHdrTargets(card) ?? ViewModel.Settings.HdrTargetDisplays;
-                session.HdrToggled = true;
-                session.HdrTargets = hdrTargets.Count > 0 ? hdrTargets.ToList() : null;
+                var noteTargets = hdrTargets.Count > 0 ? hdrTargets.ToList() : null;
+                Note(s => { s.HdrToggled = true; s.HdrTargets = noteTargets; });
                 HdrToggleService.EnableHdr(hdrTargets.Count > 0 ? hdrTargets : null);
                 if (layoutToggled)
                     _crashReporter.Log($"[MainWindow.LaunchGameAsync] Layout after HDR on: '{await Task.Run(() => DisplayLayoutService.Capture()?.Summary)}'");
@@ -856,8 +894,8 @@ public sealed partial class MainWindow
                     {
                         resolutionToRestore = ResolutionToggleService.GetCurrentResolution();
                         _crashReporter.Log($"[MainWindow.LaunchGameAsync] Resolution toggle: switching to {targetRes.Label}, was {resolutionToRestore?.Label}");
-                        session.ResToggled = true;
-                        session.ResolutionToRestore = resolutionToRestore?.Key;
+                        var noteResolution = resolutionToRestore?.Key;
+                        Note(s => { s.ResToggled = true; s.ResolutionToRestore = noteResolution; });
                         ResolutionToggleService.SetResolution(targetRes);
                     }
                 }
@@ -934,14 +972,14 @@ public sealed partial class MainWindow
                         // Fallback: use URL protocol (args may not pass reliably)
                         var steamUri = $"steam://rungameid/{steamAppId}";
                         _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via Steam URL (args may not apply): {steamUri}");
-                        Services.StoreLinkLauncher.Open(steamUri, "MainWindow.LaunchGameAsync");
+                        if (!Services.StoreLinkLauncher.Open(steamUri, "MainWindow.LaunchGameAsync")) return Refused();
                     }
                 }
                 else
                 {
                     var steamUri = $"steam://rungameid/{steamAppId}";
                     _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via Steam: {steamUri}");
-                    Services.StoreLinkLauncher.Open(steamUri, "MainWindow.LaunchGameAsync");
+                    if (!Services.StoreLinkLauncher.Open(steamUri, "MainWindow.LaunchGameAsync")) return Refused();
                 }
                 return Started(null);
             }
@@ -952,7 +990,7 @@ public sealed partial class MainWindow
                 var dg = card.DetectedGame;
                 var epicUri = Services.GameDetectionService.EpicLaunchUri(dg.EpicCatalogNamespace, dg.EpicCatalogItemId, dg.EpicAppName!);
                 _crashReporter.Log($"[MainWindow.LaunchGameAsync] Launching '{gameName}' via Epic protocol: {epicUri}");
-                Services.StoreLinkLauncher.Open(epicUri, "MainWindow.LaunchGameAsync");
+                if (!Services.StoreLinkLauncher.Open(epicUri, "MainWindow.LaunchGameAsync")) return Refused();
                 return Started(null);
             }
 
@@ -990,23 +1028,30 @@ public sealed partial class MainWindow
             }
 
             _crashReporter.Log($"[MainWindow.LaunchGameAsync] No launch method found for '{gameName}'");
+            notStarted = null;
             UndoFailedLaunch(session);
             return false;
         }
         catch (Exception ex)
         {
             _crashReporter.Log($"[MainWindow.LaunchGameAsync] Failed to launch '{card.GameName}' — {ex.Message}");
-            if (notStarted != null) UndoFailedLaunch(notStarted); // e.g. the game's UAC prompt was cancelled
+            if (notStarted == null) return false;
+            UndoFailedLaunch(notStarted); // e.g. the game's UAC prompt was cancelled
+            onRefused(ex.Message);
             return false;
         }
     }
 
-    /// <summary>Nothing was started: puts back the display changes made for the launch.</summary>
+    /// <summary>Nothing was started: puts back the display changes made for the launch and drops it.</summary>
     private void UndoFailedLaunch(LaunchSession session)
     {
-        if (!session.HdrToggled && !session.ResToggled && !session.LayoutToggled) return;
-        LaunchSessionStore.Default.Add(session);
-        RevertLaunchChanges(session);
+        if (!session.HdrToggled && !session.ResToggled && !session.LayoutToggled)
+        {
+            LaunchSessionStore.Default.Remove(session.Id);
+            return;
+        }
+        LaunchSessionStore.Default.Add(session); // only when it couldn't be saved earlier
+        RevertLaunchChanges(session, neverStarted: true);
     }
 
     private void TrackRecentLaunch(string gameName)
@@ -1101,7 +1146,7 @@ public sealed partial class MainWindow
                 if (card.LumaRecord != null) installed.Add("Luma");
                 if (card.IsRefInstalled) installed.Add("RE Framework");
                 if (card.IsOsInstalled) installed.Add("OptiScaler");
-                if (card.DxvkStatus == Models.GameStatus.Installed) installed.Add("DXVK");
+                if (card.IsDxvkInstalled) installed.Add("DXVK"); // also with an update waiting
 
                 ContentDialogResult result;
                 bool uninstallComponents = false;
@@ -1178,7 +1223,7 @@ public sealed partial class MainWindow
                 // Uninstall components if requested
                 if (uninstallComponents)
                 {
-                    UninstallAllForRemoval(card);
+                    await UninstallAllForRemovalAsync(card);
                 }
 
                 RemoveCardFromRhi(card);
@@ -1191,13 +1236,15 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Uninstalls every component before a game is removed from RHI (the dialog's tick, and RHI.Cli).</summary>
-    private void UninstallAllForRemoval(GameCardViewModel card)
+    private async Task UninstallAllForRemovalAsync(GameCardViewModel card)
     {
         try
         {
-            if (card.LumaRecord != null) ViewModel.UninstallLuma(card);
+            if (card.LumaRecord != null) ViewModel.UninstallLuma(card, restoreReShade: false);
             if (card.IsOsInstalled) _installEventHandler.UninstallOptiScaler(card);
-            if (card.DxvkStatus == Models.GameStatus.Installed) ViewModel.UninstallDxvk(card);
+            // Awaited: it can put the game's local ReShade back, which goes further down. No shaders: they would still
+            // be copied in the background while ReShade is removed
+            if (card.IsDxvkInstalled) await ViewModel.UninstallDxvkAsync(card, deployShaders: false);
             if (card.IsUlInstalled) ViewModel.UninstallUl(card);
             if (card.IsDcInstalled) ViewModel.UninstallDc(card);
             if (card.IsRefInstalled) ViewModel.UninstallREFramework(card);
@@ -1225,13 +1272,12 @@ public sealed partial class MainWindow
     internal async Task RefreshWithScrollRestore()
     {
         var selected = GameList.SelectedItem as GameCardViewModel;
-        var selectedName = selected?.GameName;
         SaveSpotlightShelfScroll();
 
         // The selected game also gets a full rescan (its DLSS state etc.), like Full Refresh but for one game
         await ViewModel.RefreshAsync(selected);
 
-        RestoreScrollAndSelection(selectedName);
+        RestoreScrollAndSelection(selected);
 
         // If Settings page is visible, refresh the global NVIDIA driver settings
         if (ViewModel.CurrentPage == AppPage.Settings)
@@ -1240,7 +1286,7 @@ public sealed partial class MainWindow
 
     private async Task FullRefreshWithScrollRestore()
     {
-        var selectedName = (GameList.SelectedItem as GameCardViewModel)?.GameName;
+        var selected = GameList.SelectedItem as GameCardViewModel;
         SaveSpotlightShelfScroll();
 
         // Show progress dialog
@@ -1267,16 +1313,17 @@ public sealed partial class MainWindow
         await ViewModel.FullRefreshAsync(uiProgress);
 
         await progressSession.DisposeAsync();
-        RestoreScrollAndSelection(selectedName);
+        RestoreScrollAndSelection(selected);
     }
 
-    private void RestoreScrollAndSelection(string? selectedName)
+    /// <param name="selected">The card selected before the refresh (its store tells two copies of a game apart).</param>
+    private void RestoreScrollAndSelection(GameCardViewModel? selected)
     {
         // Restore game list selection
-        if (!string.IsNullOrEmpty(selectedName))
+        if (!string.IsNullOrEmpty(selected?.GameName))
         {
-            _pendingReselect = selectedName;
-            _pendingReselectCard = null;
+            _pendingReselect = selected.GameName;
+            _pendingReselectCard = selected;
             DispatcherQueue.TryEnqueue(TryRestoreSelection);
         }
     }

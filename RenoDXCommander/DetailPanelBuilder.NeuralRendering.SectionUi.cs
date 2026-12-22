@@ -837,7 +837,7 @@ public partial class DetailPanelBuilder
                         if (cachedNr == null) { CrashReporter.Log($"[NeuralRendering.NrDllSwap] Version '{sel ?? "Latest"}' not available — swap aborted"); return; }
 
                         var destPath = Path.Combine(installPath, "nvngx_dlssnr.dll");
-                        File.Copy(cachedNr, destPath, overwrite: true);
+                        ReplaceInstalledNrDll(cachedNr, destPath);
                         CrashReporter.Log($"[NeuralRendering.NrDllSwap] Swapped nvngx_dlssnr.dll to v{(useLatest ? "latest" : sel)} at '{destPath}'");
                     }).ConfigureAwait(false);
                 }
@@ -1509,14 +1509,7 @@ public partial class DetailPanelBuilder
                             var file = card.Is32Bit ? FeederDeployFile32 : FeederDeployFile64;
                             RemoveAddonFile(installPath, file, "NeuralRendering.MethodSwitch.Feeder");
                             rdx5Svc.Uninstall(installPath);
-                            var dlssDest     = Path.Combine(installPath, "nvngx_dlss.dll");
-                            var dlssSentinel = dlssDest + ".original";
-                            if (File.Exists(dlssSentinel))
-                            {
-                                var info = new FileInfo(dlssSentinel);
-                                if (info.Length == 0) { try { File.Delete(dlssDest); File.Delete(dlssSentinel); } catch (Exception ex) { CrashReporter.Log($"[DetailPanelBuilder.BuildNeuralRenderingSectionWithData] Failed to remove RHI-placed nvngx_dlss.dll on method switch — {ex.Message}"); } }
-                                else { try { File.Copy(dlssSentinel, dlssDest, overwrite: true); File.Delete(dlssSentinel); } catch (Exception ex) { CrashReporter.Log($"[DetailPanelBuilder.BuildNeuralRenderingSectionWithData] Failed to restore original nvngx_dlss.dll on method switch — {ex.Message}"); } }
-                            }
+                            ReleaseFeederDlssDll(installPath);
                             rdx5Svc.RemoveNrDll(installPath, "Feeder");
                             RemoveFeederShaders(installPath, gameName, store, card);
                             // Remove host64\ and dgVoodoo2 on method switch too

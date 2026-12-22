@@ -254,9 +254,9 @@ public partial class DlssPresetService
                     continue;
                 }
 
-                // Find or create profile
-                DriverSettingsProfile? profile = null;
-                if (!_cachedProfiles.TryGetValue(profileName, out profile))
+                // Find or create profile (exact case first: NVIDIA ships some names twice, differing only in case)
+                var profile = ProfileByName(profileName);
+                if (profile == null)
                 {
                     // Create profile
                     profile = DriverSettingsProfile.CreateProfile(_session, profileName, null);

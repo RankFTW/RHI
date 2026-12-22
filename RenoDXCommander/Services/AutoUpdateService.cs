@@ -61,19 +61,20 @@ public class AutoUpdateService
     /// <summary>
     /// Runs a full silent update pass if AutoUpdateComponents is enabled.
     /// Safe to call from any thread; returns immediately (fire-and-forget internally).
+    /// <paramref name="fromTimer"/>: nobody is waiting for it, so nothing may ask for administrator rights.
     /// </summary>
-    public void TriggerAsync()
+    public void TriggerAsync(bool fromTimer = false)
     {
         if (_stopped) return;
         if (!_settings.AutoUpdateComponents) return;
         if (_viewModel == null) return;
 
-        _ = Task.Run(RunPassAsync);
+        _ = Task.Run(() => RunPassAsync(fromTimer));
     }
 
     // ── Main pass ─────────────────────────────────────────────────────────────────
 
-    private async Task RunPassAsync()
+    private async Task RunPassAsync(bool fromTimer)
     {
         if (_stopped) return;
         if (System.Threading.Interlocked.CompareExchange(ref _running, 1, 0) != 0)
@@ -88,7 +89,7 @@ public class AutoUpdateService
             _updatedAny = false;
             // Run on background thread — the UpdateAll* methods internally dispatch
             // property changes to the UI thread via DispatcherQueue.TryEnqueue().
-            await RunUpdatePassAsync().ConfigureAwait(false);
+            await RunUpdatePassAsync(fromTimer).ConfigureAwait(false);
             // If anything was deferred, start the retry watcher.
             if (!_retryQueue.IsEmpty) EnsureRetryTimerRunning();
             SaveLibraryIfUpdated();
@@ -104,7 +105,7 @@ public class AutoUpdateService
         }
     }
 
-    private async Task RunUpdatePassAsync()
+    private async Task RunUpdatePassAsync(bool fromTimer)
     {
         if (_stopped || _viewModel == null) return;
         var vm = _viewModel;
@@ -130,11 +131,11 @@ public class AutoUpdateService
         if (vulkanOutdated.Count > 0)
         {
             var vulkanGroup = VulkanGroup(cards);
-            if (vulkanGroup.Any(c => c.IsRunning))
+            if (vulkanGroup.Any(MustWait))
             {
                 foreach (var vc in vulkanOutdated) EnqueueRetry(vc, "ReShade");
             }
-            else
+            else if (MayUpdateVulkanLayer(vm, vulkanGroup, fromTimer))
             {
                 await TryUpdateAsync("ReShade", vulkanOutdated,
                     () => vm.UpdateAllReShadeAsync(vulkanGroup)).ConfigureAwait(false);
@@ -184,7 +185,7 @@ public class AutoUpdateService
 
                 foreach (var card in nexusCards)
                 {
-                    if (card.IsRunning) { EnqueueRetry(card, "Nexus"); continue; }
+                    if (MustWait(card)) { EnqueueRetry(card, "Nexus"); continue; }
                     await TryUpdateAsync("Nexus", new[] { card },
                         () => vm.UpdateNexusModAsync(card)).ConfigureAwait(false);
                     await Pause().ConfigureAwait(false);
@@ -192,6 +193,13 @@ public class AutoUpdateService
             }
         }
     }
+
+    /// <summary>
+    /// The game is running, or its mods are set aside for safe mode: an update now would put a mod back into the folder.
+    /// </summary>
+    private static bool MustWait(GameCardViewModel c) => MustWait(c, SafeModeService.Default);
+
+    internal static bool MustWait(GameCardViewModel c, SafeModeService safeMode) => c.IsRunning || safeMode.IsActive(c.InstallPath);
 
     /// <summary><see cref="IsWanted"/>, and the component is on in Settings (Components to check).</summary>
     private bool IsWantedNow(GameCardViewModel c, string component) => !IsOffForEveryGame(_settings, component) && IsWanted(c, component);
@@ -241,7 +249,7 @@ public class AutoUpdateService
         var batch = new List<GameCardViewModel>();
         foreach (var card in outdated)
         {
-            if (card.IsRunning) EnqueueRetry(card, component);
+            if (MustWait(card)) EnqueueRetry(card, component);
             else batch.Add(card);
         }
         if (batch.Count == 0) return;
@@ -262,7 +270,7 @@ public class AutoUpdateService
     /// </summary>
     private async Task TryUpdateAsync(string component, IReadOnlyList<GameCardViewModel> games, Func<Task> update)
     {
-        if (_stopped) return;
+        if (_stopped || !_settings.AutoUpdateComponents) return; // turned off while the pass was running
         var names = string.Join(", ", games.Select(g => "'" + g.GameName + "'"));
         try
         {
@@ -300,7 +308,7 @@ public class AutoUpdateService
         var entry = new RetryEntry(Models.GameKey.FromCard(card.GameName, card.Source), component);
         if (_retryQueue.Contains(entry)) return;
         _retryQueue.Enqueue(entry);
-        _crashReporter.Log($"[AutoUpdateService] {component} for '{card.GameName}' queued for retry (running={card.IsRunning})");
+        _crashReporter.Log($"[AutoUpdateService] {component} for '{card.GameName}' queued for retry (running={card.IsRunning}, safe mode={SafeModeService.Default.IsActive(card.InstallPath)})");
     }
 
     private void EnsureRetryTimerRunning()
@@ -329,6 +337,7 @@ public class AutoUpdateService
     private async Task RetryPassCoreAsync()
     {
         if (_stopped || _viewModel == null) return;
+        if (DropQueueWhenTurnedOff()) return;
         if (_retryQueue.IsEmpty)
         {
             StopRetryTimer();
@@ -346,16 +355,16 @@ public class AutoUpdateService
 
         foreach (var entry in snapshot)
         {
-            if (_stopped) return;
+            if (_stopped || DropQueueWhenTurnedOff()) return;
             var card = IsOffForEveryGame(_settings, entry.Component) ? null : FindWanted(_viewModel.AllCards, entry);
             if (card == null)
             {
                 _crashReporter.Log($"[AutoUpdateService] Retry: {entry.Component} for '{entry.Game}' — no longer needed, dropping");
                 continue;
             }
-            if (card.IsRunning || card.InstallingParts != CardParts.None)
+            if (MustWait(card) || card.InstallingParts != CardParts.None)
             {
-                // Still running, or something is being installed in it — re-queue.
+                // Still running, in safe mode, or something is being installed in it — re-queue.
                 stillPending.Add(entry);
                 continue;
             }
@@ -391,6 +400,19 @@ public class AutoUpdateService
         }
     }
 
+    /// <summary>
+    /// Automatic component updates were turned off after something was queued: nothing may be written any more. The games
+    /// stay marked as having an update, so turning it back on queues them again at the next check.
+    /// </summary>
+    internal bool DropQueueWhenTurnedOff()
+    {
+        if (_settings.AutoUpdateComponents) return false;
+        _retryQueue.Clear();
+        StopRetryTimer();
+        _crashReporter.Log("[AutoUpdateService] Automatic component updates are off — queued updates dropped");
+        return true;
+    }
+
     /// <summary>The game's card as it is now, or null when the game is gone or the update isn't wanted any more.</summary>
     internal static GameCardViewModel? FindWanted(IReadOnlyList<GameCardViewModel> cards, RetryEntry entry) =>
         cards.FirstOrDefault(c => entry.Game.Matches(c.GameName, c.Source ?? "")) is { } card && IsWanted(card, entry.Component) ? card : null;
@@ -421,10 +443,32 @@ public class AutoUpdateService
     private Task RetryVulkanAsync(MainViewModel vm)
     {
         var group = VulkanGroup(vm.AllCards.ToList());
-        // A Vulkan game is still running: throw IOException so the retry loop re-queues it.
-        if (group.Any(c => c.IsRunning))
-            throw new IOException("A Vulkan game is still running");
-        return vm.UpdateAllReShadeAsync(group);
+        // A Vulkan game is still running or in safe mode: throw IOException so the retry loop re-queues it.
+        if (group.Any(MustWait))
+            throw new IOException("A Vulkan game is still running or in safe mode");
+        // Dropped from the queue without administrator rights: the games keep their update mark
+        return MayUpdateVulkanLayer(vm, group, fromTimer: true) ? vm.UpdateAllReShadeAsync(group) : Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// False when updating the shared Vulkan layer would show an administrator prompt that must not appear: from a timer,
+    /// or for a build RHI already asked about at an earlier start. The games stay marked; Update All still asks.
+    /// </summary>
+    private bool MayUpdateVulkanLayer(MainViewModel vm, IReadOnlyList<GameCardViewModel> group, bool fromTimer)
+    {
+        if (VulkanLayerService.IsRunningAsAdmin()) return true;
+        // UpdateAllReShadeAsync leaves the layer alone then: don't use up the one attempt
+        if (group.Any(c => c.ExcludeFromUpdateAllReShade && !c.IsLumaMode
+            && c.RsStatus is Models.GameStatus.Installed or Models.GameStatus.UpdateAvailable)) return false;
+        // The same games as UpdateAllReShadeAsync, so it's the same channel
+        var channel = VulkanLayerService.ResolveLayerChannel(group
+            .Where(c => c.RsStatus is Models.GameStatus.Installed or Models.GameStatus.UpdateAvailable && !c.IsLumaMode)
+            .Select(c => vm.ResolveReShadeChannel(c.GameName, c.Source ?? "")));
+        var writes = VulkanLayerService.PendingLayerWrites(channel);
+        if (writes.Count == 0) return true; // nothing to write: no prompt
+        if (!fromTimer && VulkanLayerService.ClaimAutomaticAttempt(writes, RhiPaths.Combine("vulkan_layer_tried.json"))) return true;
+        _crashReporter.Log($"[AutoUpdateService] Vulkan ReShade layer left for Update All — it needs administrator rights ({(fromTimer ? "background check" : "already asked for this build")})");
+        return false;
     }
 
     private void StopRetryTimer()

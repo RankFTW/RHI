@@ -8,6 +8,12 @@ public class LumaInstalledRecord
     public string Store { get; set; } = "";
     public string? DownloadUrl { get; set; }
     public List<string> InstalledFiles { get; set; } = new();
+    /// <summary>
+    /// SHA-256 of each DLL Luma put beside the game (key = path as in <see cref="InstalledFiles"/>, with backslashes).
+    /// Tells Luma's copy from the game's own file or another mod's at the same name. Null in records from before
+    /// 2.9.7.2 and for files not listed.
+    /// </summary>
+    public Dictionary<string, string>? FileHashes { get; set; }
     public DateTime InstalledAt { get; set; }
     /// <summary>
     /// Luma-Framework release build number at the time of install (e.g. 428).

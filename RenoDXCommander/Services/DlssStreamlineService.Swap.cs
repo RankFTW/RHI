@@ -47,13 +47,13 @@ public partial class DlssStreamlineService
 
     // ── Swap operations ───────────────────────────────────────────────────────
 
-    public async Task SwapDlssAsync(string dllPath, string version)
+    public async Task<bool> SwapDlssAsync(string dllPath, string version)
     {
         var entry = FindDlssEntry(version);
         if (entry == null)
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssAsync] Version '{version}' not found in manifest");
-            return;
+            return false;
         }
 
         // The version comes from the remote DLSS manifest: keep it inside the cache folder
@@ -61,7 +61,7 @@ public partial class DlssStreamlineService
         if (cachedDir == null)
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssAsync] Unsafe version '{version}' — skipped");
-            return;
+            return false;
         }
         var cachedDll = Path.Combine(cachedDir, DlssDllName);
 
@@ -71,20 +71,21 @@ public partial class DlssStreamlineService
         if (!File.Exists(cachedDll))
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssAsync] Failed to cache DLSS {version}");
-            return;
+            return false;
         }
 
         BackupAndReplace(dllPath, cachedDll);
         CrashReporter.Log($"[DlssStreamlineService.SwapDlssAsync] Swapped '{dllPath}' to {version}");
+        return true;
     }
 
-    public async Task SwapDlssdAsync(string dllPath, string version)
+    public async Task<bool> SwapDlssdAsync(string dllPath, string version)
     {
         var entry = FindDlssdEntry(version);
         if (entry == null)
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssdAsync] Version '{version}' not found in manifest");
-            return;
+            return false;
         }
 
         // The version comes from the remote DLSS manifest: keep it inside the cache folder
@@ -92,7 +93,7 @@ public partial class DlssStreamlineService
         if (cachedDir == null)
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssdAsync] Unsafe version '{version}' — skipped");
-            return;
+            return false;
         }
         var cachedDll = Path.Combine(cachedDir, DlssdDllName);
 
@@ -102,20 +103,21 @@ public partial class DlssStreamlineService
         if (!File.Exists(cachedDll))
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssdAsync] Failed to cache DLSS-D {version}");
-            return;
+            return false;
         }
 
         BackupAndReplace(dllPath, cachedDll);
         CrashReporter.Log($"[DlssStreamlineService.SwapDlssdAsync] Swapped '{dllPath}' to {version}");
+        return true;
     }
 
-    public async Task SwapDlssgAsync(string dllPath, string version)
+    public async Task<bool> SwapDlssgAsync(string dllPath, string version)
     {
         var entry = FindDlssgEntry(version);
         if (entry == null)
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssgAsync] Version '{version}' not found in manifest");
-            return;
+            return false;
         }
 
         // The version comes from the remote DLSS manifest: keep it inside the cache folder
@@ -123,7 +125,7 @@ public partial class DlssStreamlineService
         if (cachedDir == null)
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssgAsync] Unsafe version '{version}' — skipped");
-            return;
+            return false;
         }
         var cachedDll = Path.Combine(cachedDir, DlssgDllName);
 
@@ -133,20 +135,21 @@ public partial class DlssStreamlineService
         if (!File.Exists(cachedDll))
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssgAsync] Failed to cache DLSS-G {version}");
-            return;
+            return false;
         }
 
         BackupAndReplace(dllPath, cachedDll);
         CrashReporter.Log($"[DlssStreamlineService.SwapDlssgAsync] Swapped '{dllPath}' to {version}");
+        return true;
     }
 
-    public async Task SwapDlssnrAsync(string dllPath, string version)
+    public async Task<bool> SwapDlssnrAsync(string dllPath, string version)
     {
         var entry = FindDlssnrEntry(version);
         if (entry == null)
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssnrAsync] Version '{version}' not found in manifest");
-            return;
+            return false;
         }
 
         // The version comes from the remote DLSS manifest: keep it inside the cache folder
@@ -154,7 +157,7 @@ public partial class DlssStreamlineService
         if (cachedDir == null)
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssnrAsync] Unsafe version '{version}' — skipped");
-            return;
+            return false;
         }
         var cachedDll = Path.Combine(cachedDir, DlssnrDllName);
 
@@ -164,20 +167,21 @@ public partial class DlssStreamlineService
         if (!File.Exists(cachedDll))
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapDlssnrAsync] Failed to cache DLSS-NR {version}");
-            return;
+            return false;
         }
 
         ReplaceNrDll(dllPath, cachedDll);
         CrashReporter.Log($"[DlssStreamlineService.SwapDlssnrAsync] Swapped '{dllPath}' to {version}");
+        return true;
     }
 
-    public async Task SwapStreamlineAsync(string gameFolder, string version)
+    public async Task<bool> SwapStreamlineAsync(string gameFolder, string version)
     {
         var entry = FindStreamlineEntry(version);
         if (entry == null)
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineAsync] Version '{version}' not found in manifest");
-            return;
+            return false;
         }
 
         // The version comes from the remote DLSS manifest: keep it inside the cache folder
@@ -185,7 +189,7 @@ public partial class DlssStreamlineService
         if (cachedDir == null)
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineAsync] Unsafe version '{version}' — skipped");
-            return;
+            return false;
         }
 
         // Check if staging is ready (sl.interposer.dll exists)
@@ -196,7 +200,7 @@ public partial class DlssStreamlineService
             !File.Exists(Path.Combine(cachedDir, "sl.common.dll")))
         {
             CrashReporter.Log($"[DlssStreamlineService.SwapStreamlineAsync] Failed to cache Streamline {version}");
-            return;
+            return false;
         }
 
         if (!Directory.Exists(gameFolder))
@@ -255,6 +259,7 @@ public partial class DlssStreamlineService
 
         // Remove custom marker since a versioned Streamline is now active
         RemoveCustomStreamlineMarker(gameFolder);
+        return replaced > 0;
     }
 
     public async Task SwapDlssCustomAsync(string dllPath)
@@ -465,7 +470,11 @@ public partial class DlssStreamlineService
     }
 
     public int RestoreStreamline(string gameFolder, string? installPath = null)
+        => RestoreStreamline(gameFolder, installPath, out _);
+
+    public int RestoreStreamline(string gameFolder, string? installPath, out bool failed)
     {
+        failed = false;
         int restored = 0;
         bool restoredFromZip = false;
         var owned = ComponentOwnedStreamlineFiles(installPath);
@@ -509,6 +518,7 @@ public partial class DlssStreamlineService
                 }
                 catch (Exception ex)
                 {
+                    failed = true;
                     CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Failed to restore '{dllPath}' — {ex.Message}");
                 }
             }
@@ -554,11 +564,18 @@ public partial class DlssStreamlineService
                 }
                 catch (Exception ex)
                 {
+                    failed = true;
                     CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] AppData zip restore failed — {ex.Message}");
                 }
             }
         }
 
+        if (failed)
+        {
+            // The backups that weren't used are still there, so it can be tried again
+            CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Streamline in '{gameFolder}' was not fully restored ({restored} file(s) put back)");
+            return keptNames.Count;
+        }
         CrashReporter.Log($"[DlssStreamlineService.RestoreStreamline] Restored Streamline in '{gameFolder}'");
 
         // The game's own files are back: drop the AppData copy so the next swap backs up what the game
@@ -725,6 +742,17 @@ public partial class DlssStreamlineService
         var hash = Convert.ToHexString(hashBytes)[..8];
         return Path.Combine(StreamlineBackupsDir, hash + ".zip");
     }
+
+    /// <summary>True when RHI has the game's own Streamline files saved (a version swap's only backup).</summary>
+    internal static bool HasStreamlineAppDataBackup(string? gameFolder)
+        => !string.IsNullOrEmpty(gameFolder)
+           && GetStreamlineAppDataBackupPath(gameFolder) is { } zip && File.Exists(zip);
+
+    /// <summary>True when <c>RestoreStreamline</c> has something to put back in <paramref name="gameFolder"/>.</summary>
+    internal static bool HasStreamlineBackup(string? gameFolder)
+        => HasStreamlineAppDataBackup(gameFolder)
+           || (!string.IsNullOrEmpty(gameFolder)
+               && KnownStreamlineDlls.Any(dll => File.Exists(Path.Combine(gameFolder, dll + BackupExtension))));
 
     public int RestoreAll(DlssDetectionResult detection, string? installPath = null)
     {

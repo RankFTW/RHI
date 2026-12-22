@@ -10,6 +10,18 @@ namespace RenoDXCommander.ViewModels;
 
 public partial class MainViewModel
 {
+    /// <summary>
+    /// The card to select again: <paramref name="previous"/> itself, else (a refresh replaced every card) the one with the
+    /// name from the same store, else the first with the name.
+    /// </summary>
+    internal static GameCardViewModel? FindReselect(IReadOnlyCollection<GameCardViewModel> cards, string name, GameCardViewModel? previous)
+    {
+        if (previous != null && cards.Contains(previous)) return previous;
+        var sameName = cards.Where(c => c.GameName.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
+        return sameName.FirstOrDefault(c => previous != null && string.Equals(c.Source ?? "", previous.Source ?? "", StringComparison.OrdinalIgnoreCase))
+            ?? sameName.FirstOrDefault();
+    }
+
     // ── Game-level graphics API cache ──────────────────────────────────────────
     private static readonly ConcurrentDictionary<string, (GraphicsApiType Primary, HashSet<GraphicsApiType> All)> _gameApiCache = new(StringComparer.OrdinalIgnoreCase);
 
@@ -95,30 +107,25 @@ public partial class MainViewModel
                 && !LumaService.HasStandaloneLuma(card.InstallPath) // standalone Luma (dxgi.dll) loads ReShade64.dll / ReShade32.dll
                 && !card.RsRecord.InstalledAs.Equals(effectiveRs, StringComparison.OrdinalIgnoreCase))
             {
-                var oldPath = Path.Combine(card.InstallPath, card.RsRecord.InstalledAs);
-                var newPath = Path.Combine(card.InstallPath, effectiveRs);
                 // Never delete a custom DLL the user installed under that name
                 if (CustomDllService.IsCustomDllFile(card.InstallPath, effectiveRs))
                 {
                     _crashReporter.Log($"[MainViewModel.ApplyManifestDllRenames] RS {card.GameName}: '{effectiveRs}' is a custom DLL — ReShade not renamed");
                     continue;
                 }
-                try
+                // The name an install would use: ReShade64.dll when OptiScaler / Display Commander has the manifest's name
+                var target = _auxInstaller.ResolveReShadeDestName(card.GameName, card.InstallPath, effectiveRs, card.Is32Bit, card.Source);
+                if (target.Equals(card.RsRecord.InstalledAs, StringComparison.OrdinalIgnoreCase)) continue;
+                if (GetRhiDllOwners(card).TryGetValue(target, out var owner) && owner != "ReShade")
                 {
-                    if (File.Exists(oldPath))
-                    {
-                        if (File.Exists(newPath)) File.Delete(newPath);
-                        File.Move(oldPath, newPath);
-                        card.RsRecord.InstalledAs = effectiveRs;
-                        _auxInstaller.SaveAuxRecord(card.RsRecord);
-                        card.RsInstalledFile = effectiveRs;
-                        _crashReporter.Log($"[MainViewModel.ApplyManifestDllRenames] RS {card.GameName}: {Path.GetFileName(oldPath)} → {effectiveRs}");
-                    }
+                    _crashReporter.Log($"[MainViewModel.ApplyManifestDllRenames] RS {card.GameName}: '{target}' is used by {owner} — ReShade not renamed");
+                    continue;
                 }
-                catch (Exception ex)
-                {
-                    _crashReporter.Log($"[MainViewModel.ApplyManifestDllRenames] RS rename failed for '{card.GameName}' — {ex.Message}");
-                }
+                // Another file with that name is kept as .original, never deleted
+                if (RenameInstalledReShade(card.InstallPath, card.RsRecord, target) is { } renameError)
+                    _crashReporter.Log($"[MainViewModel.ApplyManifestDllRenames] RS {card.GameName}: not renamed — {renameError}");
+                else
+                    card.RsInstalledFile = card.RsRecord.InstalledAs;
             }
         }
     }
@@ -191,8 +198,10 @@ public partial class MainViewModel
                         {
                             if (!rsOldPath.Equals(fallbackPath, StringComparison.OrdinalIgnoreCase))
                             {
-                                if (File.Exists(fallbackPath)) File.Delete(fallbackPath);
+                                // Only an old copy of ReShade is replaced; the move below fails on any other file
+                                if (AuxInstallService.IsReShadeFileStrict(fallbackPath)) File.Delete(fallbackPath);
                                 File.Move(rsOldPath, fallbackPath);
+                                AuxInstallService.RestoreForeignDll(rsOldPath);
                                 _crashReporter.Log($"[MainViewModel.ReconcileDefaultNaming] RS {card.GameName}: {card.RsRecord.InstalledAs} → {fallbackName} (default occupied)");
                                 card.RsRecord.InstalledAs = fallbackName;
                                 _auxInstaller.SaveAuxRecord(card.RsRecord);
@@ -210,6 +219,7 @@ public partial class MainViewModel
                         try
                         {
                             File.Move(rsOldPath, rsDefaultPath);
+                            AuxInstallService.RestoreForeignDll(rsOldPath);
                             card.RsRecord.InstalledAs = rsDefaultName;
                             _auxInstaller.SaveAuxRecord(card.RsRecord);
                             card.RsInstalledFile = rsDefaultName;
@@ -693,11 +703,137 @@ public partial class MainViewModel
 
     /// <summary>
     /// Stores the detected graphics API results in the game-level cache.
-    /// Called after card building to persist results for subsequent launches.
+    /// Called after card building to persist results for subsequent launches. Keeps a copy: DXVK adds Vulkan to the
+    /// card's own set, which must not end up among the game's native APIs.
     /// </summary>
     internal static void CacheGameApi(string installPath, GraphicsApiType primary, HashSet<GraphicsApiType> all)
     {
-        _gameApiCache[installPath] = (primary, all);
+        _gameApiCache[installPath] = (primary, new HashSet<GraphicsApiType>(all));
+    }
+
+    /// <summary>True when the user set this game's Graphics API (per store, or the older entry by name).</summary>
+    internal bool HasApiOverride(string gameName, string? store) =>
+        _apiOverrides.ContainsKey(GameKey.FromCard(gameName, store).ToKey()) || _apiOverrides.ContainsKey(gameName);
+
+    /// <summary>
+    /// What the engine or the mod says about a scanned API. Not for games with a user or manifest API.
+    /// </summary>
+    internal static void CorrectApisForEngine(GameCardViewModel card, EngineType engine)
+    {
+        // Strip DX11 from UE5+ games — they default to DX12; DX11 is a legacy import shim
+        if (engine == EngineType.Unreal
+            && card.EngineHint?.Contains("Unreal Engine 5.", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            card.DetectedApis.Remove(GraphicsApiType.DirectX11);
+            if (card.GraphicsApi == GraphicsApiType.DirectX11)
+                card.GraphicsApi = GraphicsApiType.DirectX12;
+        }
+
+        // Unreal Legacy (UE1/2/3) games ran DX9. If PE scan picked up a DX11 shim
+        // (common in older UE titles that added partial DX11 support), cap back to DX9.
+        if (card.EngineHint == "Unreal (Legacy)" && card.DetectedApis.Contains(GraphicsApiType.DirectX9))
+        {
+            card.DetectedApis.Remove(GraphicsApiType.DirectX11);
+            if (card.GraphicsApi == GraphicsApiType.DirectX11)
+                card.GraphicsApi = GraphicsApiType.DirectX9;
+        }
+
+        // Source engine mod: the game runs its default DirectX 9 renderer (ReShade d3d9.dll loading DXVK).
+        // Valve's optional Vulkan renderer (bin\shaderapivk.dll, e.g. Portal 2) mustn't make RHI install
+        // the Vulkan ReShade layer instead.
+        if (card.Mod?.IsGenericSource == true
+            && (card.DetectedApis.Contains(GraphicsApiType.Vulkan) || card.GraphicsApi == GraphicsApiType.Vulkan))
+        {
+            card.DetectedApis = new HashSet<GraphicsApiType>(card.DetectedApis.Where(a => a != GraphicsApiType.Vulkan))
+                { GraphicsApiType.DirectX9 };
+            card.GraphicsApi = GraphicsApiType.DirectX9;
+        }
+    }
+
+    /// <summary>
+    /// What PCGamingWiki corrects in a scanned API: DX11 or Unknown becomes DX12 when it lists DX12, Unknown becomes its
+    /// highest API, and DX9 becomes the listed one when it has no DX9. Not for games with a user or manifest API.
+    /// True when the card changed.
+    /// </summary>
+    internal static bool CorrectApisFromPcgw(GameCardViewModel card, EngineType engine, PcgwApiInfo? pcgwInfo)
+    {
+        if (pcgwInfo == null) return false;
+        if (pcgwInfo.HasDirectX12 && card.GraphicsApi is GraphicsApiType.DirectX11 or GraphicsApiType.Unknown)
+        {
+            card.GraphicsApi = GraphicsApiType.DirectX12;
+            card.DetectedApis.Add(GraphicsApiType.DirectX12);
+            // For non-UE games: remove DX11 from DetectedApis (it was a false PE scan artefact)
+            // For UE games: keep DX11 so Luma eligibility is preserved (UE supports -dx11 launch arg)
+            bool isUnreal = engine == EngineType.Unreal
+                || (card.EngineHint?.Contains("Unreal", StringComparison.OrdinalIgnoreCase) == true);
+            if (!isUnreal)
+                card.DetectedApis.Remove(GraphicsApiType.DirectX11);
+            return true;
+        }
+        if (card.GraphicsApi == GraphicsApiType.Unknown)
+        {
+            // PE scan returned Unknown (e.g. Unity games that only import UnityPlayer.dll) —
+            // use PCGW's highest-priority API as the primary, since it reflects actual runtime behaviour.
+            var pcgwApi =
+                pcgwInfo.HasVulkan    ? GraphicsApiType.Vulkan    :
+                pcgwInfo.HasDirectX11 ? GraphicsApiType.DirectX11 :
+                pcgwInfo.HasDirectX10 ? GraphicsApiType.DirectX10 :
+                pcgwInfo.HasDirectX9  ? GraphicsApiType.DirectX9  :
+                pcgwInfo.HasOpenGL    ? GraphicsApiType.OpenGL    :
+                GraphicsApiType.Unknown;
+            if (pcgwApi == GraphicsApiType.Unknown) return false;
+            card.GraphicsApi = pcgwApi;
+            card.DetectedApis.Add(pcgwApi);
+            CrashReporter.Log($"[MainViewModel.CorrectApisFromPcgw] '{card.GameName}': PE scan returned Unknown, PCGW set API to {pcgwApi}");
+            return true;
+        }
+        if (card.GraphicsApi == GraphicsApiType.DirectX9 && !pcgwInfo.HasDirectX9
+            && (pcgwInfo.HasDirectX11 || pcgwInfo.HasDirectX12 || pcgwInfo.HasVulkan))
+        {
+            // PE scan returned DX9 but PCGW says the game doesn't support DX9 at all.
+            // Common for NW.js/Electron games whose runtime DLLs import legacy D3D shims
+            // but the game itself runs on DX11/DX12. Trust PCGW.
+            var pcgwApi =
+                pcgwInfo.HasDirectX12 ? GraphicsApiType.DirectX12 :
+                pcgwInfo.HasVulkan    ? GraphicsApiType.Vulkan    :
+                GraphicsApiType.DirectX11;
+            card.GraphicsApi = pcgwApi;
+            card.DetectedApis.Remove(GraphicsApiType.DirectX9);
+            card.DetectedApis.Add(pcgwApi);
+            CrashReporter.Log($"[MainViewModel.CorrectApisFromPcgw] '{card.GameName}': PE scan returned DX9 but PCGW says {pcgwApi} — corrected");
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Graphics API back to Auto: detects the card's APIs again. The cached result is the override's own value when the
+    /// card was built with it, so it is dropped first and the new one is saved, with the same corrections as BuildCards.
+    /// </summary>
+    internal void RedetectGameApis(GameCardViewModel card)
+    {
+        var installPath = card.InstallPath ?? "";
+        if (installPath.Length > 0) ForgetGameApi(installPath);
+
+        var rootKey = (card.DetectedGame?.InstallPath ?? installPath).TrimEnd('\\', '/').ToLowerInvariant();
+        var engine = _engineTypeCache.TryGetValue(rootKey, out var known) && Enum.TryParse<EngineType>(known, out var parsed)
+            ? parsed : EngineType.Unknown;
+        // The cache holds the plain scan result; same correction as BuildCards
+        if (engine is EngineType.Unknown or EngineType.UnrealLegacy
+            && ResolveEngineOverride(card.GameName, out _) == null && KnownUnrealFromData(card.GameName, _manifest))
+            engine = EngineType.Unreal;
+        card.DetectedApis = _DetectAllApisForCard(installPath, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
+        card.GraphicsApi = DetectGraphicsApi(installPath, engine, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
+        if (!HasApiOverride(card.GameName, card.Source) && _manifest?.GraphicsApiOverrides?.ContainsKey(card.GameName) != true)
+        {
+            CorrectApisForEngine(card, engine);
+            CorrectApisFromPcgw(card, engine, _pcgwService.GetCachedApiInfo(card.GameName, card.DetectedGame?.SteamAppId));
+        }
+        card.IsDualApiGame = GraphicsApiDetector.IsDualApi(card.DetectedApis);
+
+        if (installPath.Length == 0) return;
+        if (card.GraphicsApi != GraphicsApiType.Unknown) CacheGameApi(installPath, card.GraphicsApi, card.DetectedApis);
+        SaveGameApiCache();
     }
 
     /// <summary>Drops a game's cached API result so the next detection scans its folder again.</summary>

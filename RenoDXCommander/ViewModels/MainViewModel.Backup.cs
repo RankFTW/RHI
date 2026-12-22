@@ -137,7 +137,7 @@ public partial class MainViewModel
                 catch (Exception ex) { CrashReporter.Log($"[MainViewModel.CreateBackupAsync] NVIDIA profile export skipped — {ex.Message}"); }
 
                 Directory.CreateDirectory(folder);
-                var file = Path.Combine(folder, $"RHI-backup-{DateTime.Now:yyyyMMdd-HHmm}{BackupArchive.Extension}");
+                var file = Path.Combine(folder, $"{(reason == "auto" ? AutoBackupPrefix : "RHI-backup-")}{DateTime.Now:yyyyMMdd-HHmm}{BackupArchive.Extension}");
                 BackupArchive.Write(file, manifest, RhiDataDir, paths, nvidia);
                 return (Path: (string?)file, Hash: hash, Skipped: false);
             });
@@ -188,12 +188,18 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>Keeps the newest automatic backups (RHI-backup-*.rhibackup) in the folder.</summary>
-    private static void PruneOldBackups(string folder)
+    /// <summary>Automatic backups have their own name, so cleaning them up never touches a backup the user made.</summary>
+    private const string AutoBackupPrefix = "RHI-backup-auto-";
+
+    /// <summary>
+    /// Keeps the newest automatic backups in the folder. Older RHI versions gave both kinds the same name; those
+    /// are left alone because there's no telling which the user made.
+    /// </summary>
+    internal static void PruneOldBackups(string folder)
     {
         try
         {
-            var old = new DirectoryInfo(folder).GetFiles("RHI-backup-*" + BackupArchive.Extension)
+            var old = new DirectoryInfo(folder).GetFiles(AutoBackupPrefix + "*" + BackupArchive.Extension)
                 .OrderByDescending(f => f.LastWriteTimeUtc)
                 .Skip(AutoBackupsKept);
             foreach (var f in old)

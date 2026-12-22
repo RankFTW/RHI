@@ -89,7 +89,7 @@ RHI.Cli launch "<game>" --safe-mode          # without the mods RHI installed; t
 RHI.Cli game mods-back "<game>"              # end safe mode by hand, e.g. when the game never started
 RHI.Cli game suspend "<game>"                # freeze a running single-player game (0% CPU/GPU, flush RAM to pagefile, hide window)
 RHI.Cli game resume "<game>"                 # unfreeze a suspended game and restore its window
-RHI.Cli check-updates                        # check for updates across the library
+RHI.Cli check-updates                        # check for updates across the library (always a real check: not in a tight loop, GitHub limits requests per hour)
 RHI.Cli update "<game>"                      # update all outdated components on one game
 RHI.Cli update --all                         # update all outdated components across the library; "notUpdated" lists what's left and why. Components turned off in Settings (Components to check) are skipped
 RHI.Cli dlss versions                        # list available DLSS/Streamline versions in manifest
@@ -119,7 +119,7 @@ RHI.Cli gyro4all status|install|adopt|uninstall|fix-runtimes "<game>" [--dll-nam
 RHI.Cli shaders remove "<game>"              # take RHI's shader packs out, Shaders = Off
 RHI.Cli report "<game>"                      # full diagnostic support report JSON
 RHI.Cli driver status | driver check         # installed vs. latest NVIDIA driver
-RHI.Cli driver-settings "<game>" [--fps 120|off] [--vsync ...] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--fg-count 3x] [--fg-max 4x] [--fg-target max|120] [--bg-fps global|off|30]
+RHI.Cli driver-settings "<game>" [--fps 120|off] [--vsync ...|global] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--fg-count 3x] [--fg-max 4x] [--fg-target max|120] [--bg-fps global|off|30]
 RHI.Cli driver-settings "<game>" --reset     # the game's NVIDIA profile back to defaults (needs Admin Mode)
 RHI.Cli settings                             # show RHI's global settings snapshot
 RHI.Cli settings set --language fr --restart # change global settings (--language/--beta/--driver-branch/--default-*/--global-bg-fps/--reshade-banner/--check-dxvk/--check-luma/--restart)

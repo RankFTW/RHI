@@ -139,6 +139,10 @@ public partial class DlssPresetService
             if (profile == null) return false;
 
             try { profile.DeleteSetting(settingId); }
+            catch (Exception) when (IsNotSetOnProfile(profile, settingId))
+            {
+                // Nothing to delete: the game already follows the global profile. Writing the default would block it.
+            }
             catch (Exception delEx)
             {
                 CrashReporter.Log($"[DlssPresetService.DeletePreset] DeleteSetting 0x{settingId:X8} failed for '{gameName}' — {delEx.Message}");
@@ -267,6 +271,10 @@ public partial class DlssPresetService
             {
                 var settingId = settingIds[i];
                 try { profile.DeleteSetting(settingId); }
+                catch (Exception) when (IsNotSetOnProfile(profile, settingId))
+                {
+                    // Nothing to delete (see DeletePreset)
+                }
                 catch (Exception delEx)
                 {
                     CrashReporter.Log($"[DlssPresetService.DeletePresetsBatch] DeleteSetting 0x{settingId:X8} failed for '{gameName}' — {delEx.Message}");
@@ -287,6 +295,20 @@ public partial class DlssPresetService
         {
             _sessionLock.Release();
         }
+    }
+
+    /// <summary>
+    /// True when the driver could be asked and this profile has no value of its own for the setting (deleting then
+    /// throws SETTING_NOT_FOUND). False when it has one, or when the profile can't be read. Caller holds _sessionLock.
+    /// </summary>
+    private bool IsNotSetOnProfile(DriverSettingsProfile profile, uint settingId)
+    {
+        EnsureNativeFunctions();
+        if (_nativeGetSettingPtr == null || _session == null) return false;
+        var sH = GetHandlePtr(_session.Handle);
+        var pH = GetHandlePtr(profile.Handle);
+        if (sH == IntPtr.Zero || pH == IntPtr.Zero) return false;
+        return GetOwnSettingRawNvApi(sH, pH, settingId) == null;
     }
 
     /// <summary>

@@ -15,8 +15,8 @@ public partial class MainViewModel
         {
             var games = _allCards
                 .Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath) && NrNexusService.IsRhiInstalled(c.InstallPath!))
-                .Select(c => c.InstallPath!)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .DistinctBy(c => c.InstallPath!, StringComparer.OrdinalIgnoreCase)
+                .Select(c => (Path: c.InstallPath!, c.GameName, NrDll: GetNrDllVersion(c.GameName, c.Source ?? "")))
                 .ToList();
             if (games.Count == 0) return;
 
@@ -27,9 +27,24 @@ public partial class MainViewModel
             if (!svc.IsStagingReady || !_settingsViewModel.AutoUpdateComponents) return;
 
             int updated = 0;
-            foreach (var path in games)
+            foreach (var (path, gameName, nrDll) in games)
             {
-                if (svc.UpdateInstalled(path)) updated++;
+                if (!svc.NeedsUpdate(path)) continue;
+                // The release brings its own NR DLL: keep the version the user picked for this game
+                string? nrSource = null;
+                if (!string.IsNullOrEmpty(nrDll))
+                {
+                    (bool postpone, nrSource) = await NrNexusService.ResolveNrDllForUpdateAsync(
+                        nrDll, _dlssStreamlineService, DetailPanelBuilder.ResolveCachedNrDllPath).ConfigureAwait(false);
+                    if (postpone)
+                    {
+                        _crashReporter.Log($"[{caller}] NR Nexus update for '{gameName}' put off: its NR DLL version '{nrDll}' couldn't be downloaded");
+                        continue;
+                    }
+                    if (nrSource == null)
+                        _crashReporter.Log($"[{caller}] NR Nexus for '{gameName}': NR DLL version '{nrDll}' no longer exists, using the one in the release");
+                }
+                if (svc.UpdateInstalled(path, nrSource)) updated++;
             }
             _crashReporter.Log($"[{caller}] NR Nexus v{svc.StagedVersion}: {games.Count} game(s), {updated} updated");
         }

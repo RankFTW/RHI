@@ -87,6 +87,18 @@ public partial class MainViewModel
         card.DxvkProgress = 0;
         try
         {
+            // A name another component's file uses (an Extras mod, ASI Loader, ...): DXVK would replace that file,
+            // and removing the other component would then delete DXVK's
+            var held = DxvkService.FindHeldName(card, card.DxvkRecord ?? _dxvkService.FindRecord(card.GameName, card.InstallPath), GetRhiDllOwners(card));
+            if (held is { } h)
+            {
+                card.DxvkActionMessage = L("{0} is used by {1} in this game. Remove it first, then install DXVK.", h.Name, h.Owner);
+                _crashReporter.Log($"[MainViewModel.InstallDxvkAsync] '{card.GameName}': {h.Name} is used by {h.Owner} — not installing DXVK");
+                card.NotifyAll();
+                RequestDetailPanelRebuild?.Invoke(card);
+                return;
+            }
+
             bool installed = await _dxvkService.InstallAsync(card, resolvedVariant,
                 GetLiliumPreset(card.GameName, card.Source ?? ""),
                 new Progress<(string message, double percent)>(p =>
@@ -96,7 +108,8 @@ public partial class MainViewModel
                 }),
                 screenshotSavePath: BuildScreenshotSavePath(card.GameName),
                 overlayHotkey: _settingsViewModel.OverlayHotkey,
-                screenshotHotkey: _settingsViewModel.ScreenshotHotkey);
+                screenshotHotkey: _settingsViewModel.ScreenshotHotkey,
+                reShadeRestore: ReShadeRestoreForDxvk(card));
             if (!installed)
             {
                 // The service reported why through progress. Don't mark the card as DXVK / Vulkan
@@ -147,6 +160,15 @@ public partial class MainViewModel
         }
     }
 
+    /// <summary>The ReShade a DX10/DX11 game gets back when DXVK leaves it: what a normal install in this game would use.</summary>
+    private DxvkReShadeRestore ReShadeRestoreForDxvk(GameCardViewModel card) => new(
+        Channel: ReShadeInstallChannel(card),
+        UseNormalReShade: card.UseNormalReShade,
+        FileName: ResolveRsDllNameForAsiOff(card),
+        ScreenshotSavePath: BuildScreenshotSavePath(card.GameName),
+        OverlayHotkey: _settingsViewModel.OverlayHotkey,
+        ScreenshotHotkey: _settingsViewModel.ScreenshotHotkey);
+
     // ── DXVK Uninstall ────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -155,7 +177,8 @@ public partial class MainViewModel
     /// Returns false when nothing was removed (game running, or the uninstall failed); true when it was
     /// removed or there was nothing to remove.
     /// </summary>
-    public async Task<bool> UninstallDxvkAsync(GameCardViewModel card)
+    /// <param name="deployShaders">False when ReShade is removed next: the shaders are copied in the background.</param>
+    public async Task<bool> UninstallDxvkAsync(GameCardViewModel card, bool deployShaders = true)
     {
         if (string.IsNullOrEmpty(card.InstallPath)) return true; // no folder = nothing of DXVK's to remove
 
@@ -163,7 +186,7 @@ public partial class MainViewModel
         card.DxvkActionMessage = L("Removing DXVK...");
         try
         {
-            var failed = await _dxvkService.UninstallAsync(card);
+            var failed = await _dxvkService.UninstallAsync(card, ReShadeRestoreForDxvk(card));
             if (failed != null)
             {
                 // Record and files kept: the card stays as installed
@@ -197,7 +220,7 @@ public partial class MainViewModel
             SaveLibrary();
 
             // Deploy shaders now that ReShade is back as DX proxy
-            if (card.RsStatus == GameStatus.Installed && !string.IsNullOrEmpty(card.InstallPath))
+            if (deployShaders && card.RsStatus == GameStatus.Installed && !string.IsNullOrEmpty(card.InstallPath))
                 DeployShadersForCard(card.GameName);
 
             // Rebuild the detail panel — uninstall reverts GraphicsApi and RS state.

@@ -193,7 +193,7 @@ public partial class DragDropHandler
                     var preSelectIndex = FuzzyMatchGameIndex(gameNames, archiveName);
                     var lumaCombo = new ComboBox
                     {
-                        ItemsSource = gameNames,
+                        ItemsSource = PickerNames(lumaGames),
                         SelectedIndex = preSelectIndex,
                         FontSize = 12,
                         HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -218,8 +218,7 @@ public partial class DragDropHandler
                     var lumaResult = await DialogService.ShowSafeAsync(lumaPickDialog);
                     if (lumaResult == ContentDialogResult.Primary)
                     {
-                        var selectedName = lumaCombo.SelectedItem as string;
-                        var card = lumaGames.FirstOrDefault(c => c.GameName == selectedName);
+                        var card = PickedGame(lumaGames, lumaCombo.SelectedIndex);
                         if (card != null)
                             await ProcessDroppedLumaArchiveAsync(archivePath, card);
                     }
@@ -276,8 +275,9 @@ public partial class DragDropHandler
 
         // Sort alphabetically and populate
         var sortedCards = cards.OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase).ToList();
-        foreach (var card in sortedCards)
-            combo.Items.Add(new ComboBoxItem { Content = card.GameName, Tag = card });
+        var pickerNames = PickerNames(sortedCards);
+        for (int i = 0; i < sortedCards.Count; i++)
+            combo.Items.Add(new ComboBoxItem { Content = pickerNames[i], Tag = sortedCards[i] });
 
         // Try to auto-select a game by matching addon filename to game names
         var addonNameLower = Path.GetFileNameWithoutExtension(addonFileName).ToLowerInvariant();
@@ -370,7 +370,8 @@ public partial class DragDropHandler
         // Only conflict-check and remove existing renodx-* addons when the dropped file is itself
         // a renodx-* addon (i.e. a direct replacement). Community addons with other naming
         // conventions (e.g. tw3-darkernights-remastered) coexist alongside renodx mods.
-        bool incomingIsRenodx = addonFileName.StartsWith("renodx", StringComparison.OrdinalIgnoreCase);
+        bool incomingIsRenodx = AddonFileNames.IsGameMod(addonFileName);
+        var sourcePath = Path.GetFullPath(addonPath);
         if (incomingIsRenodx)
         try
         {
@@ -384,7 +385,8 @@ public partial class DragDropHandler
                          && !Path.GetFileName(f).StartsWith("renodx-mfgunlock", StringComparison.OrdinalIgnoreCase)
                          && !Path.GetFileName(f).StartsWith("renodx-dlss5", StringComparison.OrdinalIgnoreCase)
                          && !Path.GetFileName(f).StartsWith("renodx-dlss.", StringComparison.OrdinalIgnoreCase)
-                         && !Path.GetFileName(f).StartsWith("renodx-universal_ue", StringComparison.OrdinalIgnoreCase))
+                         && !Path.GetFileName(f).StartsWith("renodx-universal_ue", StringComparison.OrdinalIgnoreCase)
+                         && !RecordRename.SamePath(f, sourcePath))
                 .ToList();
             if (existing.Count > 0)
                 existingAddon = string.Join(", ", existing.Select(Path.GetFileName));
@@ -436,6 +438,9 @@ public partial class DragDropHandler
         // Copy the addon file to the resolved addon folder
         var addonDeployPath = ModInstallService.GetAddonDeployPath(installPath);
 
+        // Another add-on dropped on a game that has a RenoDX mod: the file is copied, and the mod stays the one RHI tracks
+        bool keepsRenodxMod = !incomingIsRenodx && HasRenodxMod(targetCard, installPath, addonDeployPath);
+
         // Remove existing RenoDX addon files — only when the incoming file is itself renodx-*.
         // Non-renodx addons coexist with renodx mods and must not trigger removal.
         if (incomingIsRenodx)
@@ -463,6 +468,7 @@ public partial class DragDropHandler
                     .ToList();
                 foreach (var f in toRemove)
                 {
+                    if (RecordRename.SamePath(f, sourcePath)) continue; // the dropped file itself, still to be copied
                     _crashReporter.Log($"[DragDropHandler.ProcessDroppedAddon] Removing existing '{Path.GetFileName(f)}' from '{searchDir}'");
                     File.Delete(f);
                 }
@@ -483,27 +489,45 @@ public partial class DragDropHandler
             string? previousVersion = null;
             try { previousVersion = AuxInstallService.ReadInstalledVersion(addonDeployPath, effectiveAddonFileName); } catch (Exception ex) { CrashReporter.Log($"[DragDropHandler.ProcessDroppedAddon] Failed to read previous addon version — {ex.Message}"); }
 
-            File.Copy(addonPath, destPath, overwrite: true);
+            bool sourceIsDest = RecordRename.SamePath(sourcePath, Path.GetFullPath(destPath));
+            if (!sourceIsDest)
+            {
+                File.Copy(addonPath, destPath, overwrite: true);
+                // Dropped from the game's own folder under another name or place: moved, or ReShade could load both
+                var sourceDir = Path.GetDirectoryName(sourcePath);
+                if (incomingIsRenodx && (RecordRename.SamePath(sourceDir, installPath) || RecordRename.SamePath(sourceDir, addonDeployPath)))
+                    AddonFileNames.DeleteAll(new[] { sourceDir! }, Path.GetFileName(sourcePath));
+            }
             _crashReporter.Log($"[DragDropHandler.ProcessDroppedAddon] Installed '{effectiveAddonFileName}' to '{addonDeployPath}'");
+            if (keepsRenodxMod)
+                _crashReporter.Log($"[DragDropHandler.ProcessDroppedAddon] '{gameName}' keeps '{targetCard.InstalledAddonFileName}' as its RenoDX mod");
 
             // Determine if this is a named mod (not UE-Extended or generic UE)
-            bool isNamedMod = !effectiveAddonFileName.Equals("renodx-ue-extended.addon64", StringComparison.OrdinalIgnoreCase)
+            bool isNamedMod = !keepsRenodxMod
+                           && !effectiveAddonFileName.Equals("renodx-ue-extended.addon64", StringComparison.OrdinalIgnoreCase)
                            && !effectiveAddonFileName.Equals("renodx-unrealengine.addon64", StringComparison.OrdinalIgnoreCase);
 
             // Save an InstalledModRecord so the addon survives refresh/restart
             var installRecord = new InstalledModRecord
             {
                 GameName      = gameName,
-                InstallPath   = addonDeployPath,
+                InstallPath   = installPath, // the game folder, like every other install (the add-on folder is worked out from it)
                 Store         = targetCard.Source ?? "",
                 AddonFileName = effectiveAddonFileName,
                 InstalledAt   = DateTime.UtcNow,
                 // For named mods from Discord, don't use the card's existing SnapshotUrl (could be UE-Extended)
                 SnapshotUrl   = isNamedMod ? null : targetCard.Mod?.SnapshotUrl,
             };
-            _modInstallService.SaveRecordPublic(installRecord);
+            if (!keepsRenodxMod)
+            {
+                // Older versions saved the add-on folder here: drop that record, or the game would have two
+                if (!RecordRename.SamePath(addonDeployPath, installPath))
+                    _modInstallService.RemoveRecord(new InstalledModRecord { GameName = gameName, InstallPath = addonDeployPath });
+                _modInstallService.SaveRecordPublic(installRecord);
+            }
 
             // Record in update log
+            if (!keepsRenodxMod)
             try
             {
                 var newVersion = AuxInstallService.ReadInstalledVersion(addonDeployPath, effectiveAddonFileName);
@@ -522,7 +546,7 @@ public partial class DragDropHandler
             catch (Exception ex) { CrashReporter.Log($"[DragDropHandler.ProcessDroppedAddon] Failed to record update log entry — {ex.Message}"); }
 
             // Deploy Engine.ini LUT setting for Unreal Engine games (same as normal install flow)
-            if (targetCard.EngineHint?.Contains("Unreal") == true)
+            if (!keepsRenodxMod && targetCard.EngineHint?.Contains("Unreal") == true)
             {
                 try
                 {
@@ -617,15 +641,18 @@ public partial class DragDropHandler
             }
 
             // Update card status
-            targetCard.InstalledRecord = installRecord;
-            targetCard.Status = GameStatus.Installed;
-            targetCard.InstalledAddonFileName = effectiveAddonFileName;
-            targetCard.RdxInstalledVersion = AuxInstallService.ReadInstalledVersion(addonDeployPath, effectiveAddonFileName);
+            if (!keepsRenodxMod)
+            {
+                targetCard.InstalledRecord = installRecord;
+                targetCard.Status = GameStatus.Installed;
+                targetCard.InstalledAddonFileName = effectiveAddonFileName;
+                targetCard.RdxInstalledVersion = AuxInstallService.ReadInstalledVersion(addonDeployPath, effectiveAddonFileName);
+            }
             targetCard.NotifyAll();
             _window.ViewModel.SaveLibraryPublic();
 
             // Delete the source file from Downloads if requested (file watcher flow)
-            if (deleteSourceAfterInstall)
+            if (deleteSourceAfterInstall && !sourceIsDest)
             {
                 try
                 {
@@ -660,6 +687,22 @@ public partial class DragDropHandler
                 RequestedTheme = ElementTheme.Dark,
             };
             await DialogService.ShowSafeAsync(errDialog);
+        }
+    }
+
+    /// <summary>Whether the game has a RenoDX mod: the one RHI tracks, or a renodx-* file in its folders (helper add-ons don't count).</summary>
+    private static bool HasRenodxMod(GameCardViewModel card, params string[] dirs)
+    {
+        if (card.InstalledRecord != null && AddonFileNames.IsGameMod(card.InstalledRecord.AddonFileName)) return true;
+        try
+        {
+            return dirs.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "renodx*.addon*"))
+                .Any(f => LumaPackage.IsAddonFile(f) && AddonFileNames.IsGameMod(Path.GetFileName(f)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[DragDropHandler.HasRenodxMod] '{card.GameName}' — {ex.Message}");
+            return false;
         }
     }
 
@@ -787,7 +830,7 @@ public partial class DragDropHandler
 
                         var combo = new ComboBox
                         {
-                            ItemsSource = gameNames,
+                            ItemsSource = PickerNames(lumaGames),
                             SelectedIndex = preSelectIndex,
                             FontSize = 12,
                             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -812,8 +855,7 @@ public partial class DragDropHandler
                         var result = await DialogService.ShowSafeAsync(pickerDialog);
                         if (result == ContentDialogResult.Primary)
                         {
-                            var selectedName = combo.SelectedItem as string;
-                            var card = lumaGames.FirstOrDefault(c => c.GameName == selectedName);
+                            var card = PickedGame(lumaGames, combo.SelectedIndex);
                             if (card != null)
                                 await ProcessDroppedLumaArchiveAsync(lumaTemp, card);
                         }

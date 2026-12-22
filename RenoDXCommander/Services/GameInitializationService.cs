@@ -64,23 +64,9 @@ public class GameInitializationService : IGameInitializationService
         // DLC and expansions (e.g. X4 DLC, DOOM DLC) share the base game's install
         // folder but have different names. Collapse them to the shortest name, which
         // is typically the base game. Cross-platform installs survive because they
-        // have different paths.
-        var byPath = deduped
-            .GroupBy(g => g.InstallPath.TrimEnd('\\', '/').ToLowerInvariant())
-            .Select(grp => grp.OrderBy(g => g.Name.Length).First())
-            .ToList();
-
-        // Step 3: correct Source for games in Steam folders detected by other stores.
-        // Some EA/Ubisoft-published games have registry entries that cause them to be
-        // detected by those stores even when installed via Steam.
-        foreach (var game in byPath)
-        {
-            if (!string.Equals(game.Source, "Steam", StringComparison.OrdinalIgnoreCase)
-                && game.InstallPath.Contains(@"steamapps\common", StringComparison.OrdinalIgnoreCase))
-            {
-                game.Source = "Steam";
-            }
-        }
+        // have different paths. Step 3, in the same pass: games in Steam folders
+        // detected by other stores count as Steam's.
+        var byPath = CollapseByFolder(deduped);
 
         // Permanently exclude specific non-game entries
         var permanentExclusions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -108,6 +94,70 @@ public class GameInitializationService : IGameInitializationService
         }).ToList();
 
         return byPath;
+    }
+
+    /// <summary>A folder as a comparison key: Ubisoft's registry has forward slashes ("C:/Games/X").</summary>
+    private static string FolderKey(string? path) => (path ?? "").Replace('/', '\\').TrimEnd('\\').ToLowerInvariant();
+
+    private static bool IsSteamFolder(string folderKey) => folderKey.Contains(@"steamapps\common", StringComparison.Ordinal);
+
+    private static bool IsSteamGame(DetectedGame g) => string.Equals(g.Source, "Steam", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// One game per install folder (the shortest name). Some EA/Ubisoft-published games have registry entries that
+    /// cause them to be detected by those stores even when installed via Steam: a game in a Steam folder counts as
+    /// Steam's, and takes the AppID and VAC flag from Steam's own entry when the other store's name won. An entry written
+    /// with forward slashes never wins from Steam's: it used to be a game of its own, so the settings are saved under
+    /// Steam's name.
+    /// </summary>
+    internal static List<DetectedGame> CollapseByFolder(IEnumerable<DetectedGame> games)
+    {
+        var result = new List<DetectedGame>();
+        foreach (var grp in games.GroupBy(g => FolderKey(g.InstallPath)))
+        {
+            bool steamFolder = IsSteamFolder(grp.Key);
+            bool hasSteamEntry = steamFolder && grp.Any(IsSteamGame);
+            var winner = grp.Where(g => !hasSteamEntry || IsSteamGame(g) || !g.InstallPath.Contains('/'))
+                .OrderBy(g => g.Name.Length).First();
+            // Without an entry from Steam itself a forward-slash one keeps its store, and with it its settings
+            if (steamFolder && !IsSteamGame(winner) && (hasSteamEntry || !winner.InstallPath.Contains('/')))
+            {
+                winner.Source = "Steam";
+                var steam = grp.Where(g => g.SteamAppId != null).OrderBy(g => g.Name.Length).FirstOrDefault();
+                if (winner.SteamAppId == null && steam != null)
+                {
+                    winner.SteamAppId = steam.SteamAppId;
+                    winner.IsVacProtected = steam.IsVacProtected;
+                }
+            }
+            result.Add(winner);
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// The startup merge: the store scan's games plus the saved ones it didn't find (a disconnected drive). A saved
+    /// game is dropped when the scan has the same name from the same store, or the same folder from the same store
+    /// (the store renamed it). Another store's saved entry for a game Steam lists in its own folder is dropped too:
+    /// RHI used to list those twice. <paramref name="splitNames"/>: games the manifest makes out of one install, which share its folder.
+    /// </summary>
+    internal static List<DetectedGame> MergeSavedGames(List<DetectedGame> fresh, List<DetectedGame> saved,
+        Func<string, string> normalizeName, IReadOnlySet<string> splitNames)
+    {
+        var found = fresh.Where(g => !string.IsNullOrEmpty(g.InstallPath)).ToList();
+        var names = found.Select(g => (normalizeName(g.Name), (g.Source ?? "").ToLowerInvariant())).ToHashSet();
+        var folders = found.Select(g => (FolderKey(g.InstallPath), (g.Source ?? "").ToLowerInvariant())).ToHashSet();
+        return fresh.Concat(saved.Where(g =>
+        {
+            if (string.IsNullOrEmpty(g.InstallPath)) return true;
+            var store = (g.Source ?? "").ToLowerInvariant();
+            if (names.Contains((normalizeName(g.Name), store))) return false;
+            var folder = FolderKey(g.InstallPath);
+            bool listed = folders.Contains((folder, store)) || (IsSteamFolder(folder) && folders.Contains((folder, "steam")));
+            if (splitNames.Contains(g.Name) || !listed) return true;
+            CrashReporter.Log($"[GameInitializationService.MergeSavedGames] Saved game '{g.Name}' ({g.Source}) dropped: its folder is listed under another name or store now");
+            return false;
+        })).ToList();
     }
 
     // ── Manifest application ──────────────────────────────────────────────────

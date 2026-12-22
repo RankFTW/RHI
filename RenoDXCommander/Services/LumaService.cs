@@ -582,7 +582,8 @@ public class LumaService : ILumaService
         string? gameName = null,
         IProgress<(string message, double percent)>? progress = null,
         string? store = null,
-        Func<LumaFormat, Task<string?>>? beforeExtract = null)
+        Func<LumaFormat, Task<string?>>? beforeExtract = null,
+        bool mergeIni = true)
     {
         if (mod.DownloadUrl == null)
             throw new InvalidOperationException($"{mod.Name} has no download URL.");
@@ -683,7 +684,9 @@ public class LumaService : ILumaService
         try
         {
             _auxFileService.EnsureInisDir();
-            if (File.Exists(AuxInstallService.RsIniPath))
+            // mergeIni false = the game keeps its own reshade.ini: only written when there is none
+            if (File.Exists(AuxInstallService.RsIniPath)
+                && (mergeIni || !File.Exists(Path.Combine(gameInstallPath, "reshade.ini"))))
             {
                 _auxFileService.MergeRsIni(gameInstallPath, screenshotSavePath, overlayHotkey, screenshotHotkey, gameName);
                 installedFiles.Add("reshade.ini");
@@ -696,6 +699,7 @@ public class LumaService : ILumaService
 
         var format = LumaFormat.ReShadeAddon;
         var previous = GetRecordByPath(gameInstallPath);
+        using var deployed = new DeployLog();
         if (cachePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {
             // Resolve the addon deploy path once — this respects the AddonPath
@@ -725,10 +729,8 @@ public class LumaService : ILumaService
                     continue;
                 }
 
-                Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-                if (IsStandaloneDll(entry.FullName, format)) BackUpBeforeStandaloneDll(destPath, previous);
-                else if (hasBundledDgVoodoo && IsDgVoodooWrapperDll(entry.Name)) AuxInstallService.SentinelBackup(destPath);
-                entry.ExtractToFile(destPath, overwrite: true);
+                DeployFile(destPath, entry.FullName, format, hasBundledDgVoodoo, gameInstallPath, previous, deployed,
+                    () => entry.ExtractToFile(destPath, overwrite: true));
                 installedFiles.Add(entry.FullName);
             }
             RemoveFilesOfOtherFormat(previous, installedFiles, format, gameInstallPath, addonDeployPath);
@@ -773,11 +775,12 @@ public class LumaService : ILumaService
 
         var record = new LumaInstalledRecord
         {
-            GameName = mod.Name,
+            GameName = gameName ?? mod.Name, // RHI's name for the game: a wiki name wouldn't be found by renames and folder moves
             InstallPath = gameInstallPath,
             Store = store ?? "",
             DownloadUrl = mod.DownloadUrl,
             InstalledFiles = installedFiles,
+            FileHashes = deployed.Hashes,
             InstalledAt = DateTime.UtcNow,
             InstalledBuildNumber = await GetLatestBuildNumberAsync().ConfigureAwait(false),
             Standalone = format == LumaFormat.Standalone,
@@ -824,6 +827,7 @@ public class LumaService : ILumaService
         }
         catch (Exception ex) { CrashReporter.Log($"[LumaService.Uninstall] ShaderPackService cleanup failed — {ex.Message}"); }
 
+        var optiScalerFiles = OptiScalerService.FilesListedIn(record.InstallPath);
         foreach (var relPath in record.InstalledFiles)
         {
             // Skip ReShade DLLs — RHI now manages ReShade independently for Luma games.
@@ -892,6 +896,19 @@ public class LumaService : ILumaService
             {
                 if (File.Exists(fullPath))
                 {
+                    // OptiScaler installed this file too: it still needs it, and its uninstall puts the game's own back
+                    if (optiScalerFiles.Contains(NormRel(relPath)))
+                    {
+                        CrashReporter.Log($"[LumaService.Uninstall] Keeping '{relPath}' — OptiScaler uses it too");
+                        continue;
+                    }
+                    // No backup and not the file Luma put there: the game's own (restored since), or another mod's
+                    if (!File.Exists(fullPath + ".original") && RecordedHash(record, relPath) is { } lumaHash
+                        && !lumaHash.Equals(CustomDllService.Sha256Of(fullPath), StringComparison.OrdinalIgnoreCase))
+                    {
+                        CrashReporter.Log($"[LumaService.Uninstall] Keeping '{relPath}' — it isn't Luma's file any more");
+                        continue;
+                    }
                     File.Delete(fullPath);
                     // Restore game-original if a sentinel exists (e.g. dgVoodoo D3D9.dll)
                     AuxInstallService.SentinelRestore(fullPath);
@@ -1027,6 +1044,159 @@ public class LumaService : ILumaService
     }
 
     /// <summary>
+    /// Writes one file of the package. A file of the game's own (or another mod's) at that path is kept as .original
+    /// first, which <see cref="Uninstall"/> puts back. If the write fails, the files this install added are removed and
+    /// the kept ones put back before the error goes on to the caller (or a retry would take them for the game's own).
+    /// </summary>
+    private void DeployFile(string destPath, string relativePath, LumaFormat format, bool hasBundledDgVoodoo,
+        string gameInstallPath, LumaInstalledRecord? previous, DeployLog log, Action write)
+    {
+        bool existed = File.Exists(destPath);
+        bool hadOriginal = File.Exists(destPath + ".original");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+            if (IsStandaloneDll(relativePath, format)) BackUpBeforeStandaloneDll(destPath, previous);
+            else if (hasBundledDgVoodoo && IsDgVoodooWrapperDll(Path.GetFileName(relativePath))) AuxInstallService.SentinelBackup(destPath);
+            else if (existed && !hadOriginal
+                && (NeedsBackup(relativePath, previous, _shaderPackService.IsManagedByRdxc(gameInstallPath))
+                    // Listed as Luma's, but the game's own file has come back since (or another mod's)
+                    || (RecordedHash(previous, relativePath) is { } oldHash
+                        && !oldHash.Equals(CustomDllService.Sha256Of(destPath), StringComparison.OrdinalIgnoreCase))))
+                AuxInstallService.SentinelBackup(destPath);
+
+            // What a failure below has to undo. Not Luma's own dxgi.dll getting a new sentinel: that file stays.
+            if (!hadOriginal && !File.Exists(destPath) && File.Exists(destPath + ".original")) log.BackedUp.Add(destPath);
+            else if (!existed) log.Created.Add(destPath);
+            else if (HasHash(relativePath) && File.Exists(destPath)) log.KeepCopy(destPath);
+            write();
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[LumaService.DeployFile] '{relativePath}' failed — {ex.Message}; removing {log.Created.Count} new file(s), putting back {log.BackedUp.Count}");
+            foreach (var path in log.Created)
+            {
+                try { File.Delete(path); }
+                catch (Exception delEx) when (delEx is IOException or UnauthorizedAccessException)
+                { CrashReporter.Log($"[LumaService.DeployFile] Couldn't remove '{path}' — {delEx.Message}"); }
+            }
+            foreach (var path in log.BackedUp) AuxInstallService.SentinelRestore(path);
+            // Luma's own DLLs back to the version the record knows, or a retry would take the new one for the game's
+            foreach (var (path, copy) in log.Replaced)
+            {
+                try { File.Copy(copy, path, overwrite: true); }
+                catch (Exception copyEx) when (copyEx is IOException or UnauthorizedAccessException)
+                { CrashReporter.Log($"[LumaService.DeployFile] Couldn't put back '{path}' — {copyEx.Message}"); }
+            }
+            throw;
+        }
+
+        if (!HasHash(relativePath)) return;
+        try { log.Hashes[NormRel(relativePath)] = CustomDllService.Sha256Of(destPath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { CrashReporter.Log($"[LumaService.DeployFile] No hash for '{relativePath}' — {ex.Message}"); }
+    }
+
+    /// <summary>What one install did so far: files kept as .original, files that weren't there before, copies of Luma's own replaced DLLs, hashes for the record.</summary>
+    private sealed class DeployLog : IDisposable
+    {
+        public List<string> BackedUp { get; } = new();
+        public List<string> Created { get; } = new();
+        public Dictionary<string, string> Hashes { get; } = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Luma's DLLs this install overwrites, with a temporary copy of the earlier version.</summary>
+        public List<(string Path, string Copy)> Replaced { get; } = new();
+
+        public void KeepCopy(string path)
+        {
+            var copy = Path.Combine(Path.GetTempPath(), $"RHI_LumaOld_{Guid.NewGuid():N}.tmp");
+            Replaced.Add((path, copy));
+            File.Copy(path, copy);
+        }
+
+        public void Dispose()
+        {
+            foreach (var (_, copy) in Replaced)
+            {
+                try { File.Delete(copy); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { CrashReporter.Log($"[LumaService.DeployLog] Temp cleanup failed — {ex.Message}"); }
+            }
+        }
+    }
+
+    private static string NormRel(string relativePath) => relativePath.Replace('/', '\\').TrimStart('\\');
+
+    /// <summary>The DLLs beside the game (libxess.dll, FidelityFX...), which the game or OptiScaler can have too.</summary>
+    private static bool HasHash(string relativePath) =>
+        relativePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+        && !NormRel(relativePath).StartsWith("Luma\\", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The hash of Luma's copy of a file, or null when the record doesn't have it (older installs).</summary>
+    private static string? RecordedHash(LumaInstalledRecord? record, string relativePath)
+    {
+        if (record?.FileHashes == null) return null;
+        var rel = NormRel(relativePath);
+        return record.FileHashes.FirstOrDefault(h => h.Key.Equals(rel, StringComparison.OrdinalIgnoreCase)).Value;
+    }
+
+    /// <summary>The files (paths with backslashes) RHI's Luma install in this folder lists; empty without Luma.</summary>
+    internal static HashSet<string> FilesListedIn(string gameDir) =>
+        new(LoadAllRecords().FirstOrDefault(r => RecordRename.SamePath(r.InstallPath, gameDir))?.InstalledFiles.Select(NormRel)
+            ?? [], StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>True when the file there is the copy Luma's install put there, unchanged (never the game's own).</summary>
+    internal static bool IsLumaCopy(string gameDir, string fileName)
+    {
+        var record = LoadAllRecords().FirstOrDefault(r => RecordRename.SamePath(r.InstallPath, gameDir));
+        if (RecordedHash(record, fileName) is not { } hash) return false;
+        try
+        {
+            var path = Path.Combine(gameDir, fileName);
+            return File.Exists(path) && hash.Equals(CustomDllService.Sha256Of(path), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[LumaService.IsLumaCopy] '{fileName}' in '{gameDir}' — {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Whether an existing file at a package path isn't Luma's: not listed in the previous install's record, not in the
+    /// Luma folder (removed whole on uninstall), not a Luma add-on, and not in a reshade-shaders folder RHI manages.
+    /// </summary>
+    internal static bool NeedsBackup(string relativePath, LumaInstalledRecord? previous, bool shadersManaged)
+    {
+        var rel = relativePath.Replace('/', '\\').TrimStart('\\');
+        if (rel.StartsWith("Luma\\", StringComparison.OrdinalIgnoreCase)) return false;
+        if (LumaPackage.IsAddonFile(rel)) return false;
+        if (shadersManaged && rel.StartsWith(ShaderPackService.GameReShadeShaders + "\\", StringComparison.OrdinalIgnoreCase)) return false;
+        return previous == null || !previous.InstalledFiles.Any(f =>
+            f.Replace('/', '\\').TrimStart('\\').Equals(rel, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Whether an install gets Luma's first-install settings (HDR on, peak brightness): there was no Luma in the folder,
+    /// or it was the other format, which keeps its settings in another file. Updates and reinstalls keep the user's.
+    /// </summary>
+    internal static bool NeedsFirstSettings(LumaInstalledRecord? previous, LumaInstalledRecord current) =>
+        previous == null || previous.Standalone != current.Standalone;
+
+    /// <summary>
+    /// The record after a single Luma add-on was dropped on a game: the existing install's record with the file added
+    /// (so its other files stay tracked), or a new one.
+    /// </summary>
+    internal static LumaInstalledRecord RecordForDroppedAddon(LumaInstalledRecord? existing, string gameName,
+        string installPath, string store, string addonFileName)
+    {
+        var record = existing ?? new LumaInstalledRecord { GameName = gameName, InstallPath = installPath, Store = store };
+        if (!record.InstalledFiles.Contains(addonFileName, StringComparer.OrdinalIgnoreCase))
+            record.InstalledFiles.Add(addonFileName);
+        record.InstalledAt = DateTime.UtcNow;
+        return record;
+    }
+
+    /// <summary>
     /// After a reinstall or update in the other format: the old add-on format's Luma-*.addon files (going standalone),
     /// or the standalone dxgi.dll (going back), which the new package doesn't have.
     /// </summary>
@@ -1125,7 +1295,27 @@ public class LumaService : ILumaService
     // ── Record persistence ────────────────────────────────────────────────────────
 
     // SafeJsonFile: atomic write + .bak, corrupt-file recovery, no save over an unreadable file.
-    private static List<LumaInstalledRecord> LoadAllRecords() => SafeJsonFile.ReadList<LumaInstalledRecord>(DbPath);
+    private static List<LumaInstalledRecord> LoadAllRecords() => OnePerFolder(SafeJsonFile.ReadList<LumaInstalledRecord>(DbPath));
+
+    /// <summary>
+    /// A folder holds one Luma install. Older versions could save two records for it (the wiki's name and RHI's name for
+    /// the game): the newest is kept, with the files of the others added so uninstall removes them all.
+    /// </summary>
+    internal static List<LumaInstalledRecord> OnePerFolder(List<LumaInstalledRecord> records)
+    {
+        var result = new List<LumaInstalledRecord>(records.Count);
+        foreach (var r in records)
+        {
+            int i = result.FindIndex(o => RecordRename.SamePath(o.InstallPath, r.InstallPath));
+            if (i < 0) { result.Add(r); continue; }
+            var (keep, drop) = r.InstalledAt >= result[i].InstalledAt ? (r, result[i]) : (result[i], r);
+            foreach (var (file, hash) in drop.FileHashes ?? new())
+                if (!keep.InstalledFiles.Contains(file, StringComparer.OrdinalIgnoreCase)) (keep.FileHashes ??= new())[file] = hash;
+            keep.InstalledFiles.AddRange(drop.InstalledFiles.Where(f => !keep.InstalledFiles.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList());
+            result[i] = keep;
+        }
+        return result;
+    }
 
     private static void SaveAllRecords(List<LumaInstalledRecord> records) =>
         SafeJsonFile.Write(DbPath, records, "LumaService.SaveAllRecords", SafeJsonFile.Indented);
@@ -1135,8 +1325,7 @@ public class LumaService : ILumaService
         lock (SafeJsonFile.LockFor(DbPath))
         {
             var records = LoadAllRecords();
-            records.RemoveAll(r => r.GameName == record.GameName
-                                && r.InstallPath.Equals(record.InstallPath, StringComparison.OrdinalIgnoreCase));
+            records.RemoveAll(r => RecordRename.SamePath(r.InstallPath, record.InstallPath));
             records.Add(record);
             SaveAllRecords(records);
         }
@@ -1151,8 +1340,9 @@ public class LumaService : ILumaService
         lock (SafeJsonFile.LockFor(DbPath))
         {
             var records = LoadAllRecords();
-            records.RemoveAll(r => r.GameName == gameName
-                                && r.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase));
+            // By folder only (it holds one Luma install): the record may still have the wiki's name for the game
+            var count = records.RemoveAll(r => RecordRename.SamePath(r.InstallPath, installPath));
+            if (count > 0) CrashReporter.Log($"[LumaService.RemoveRecord] '{gameName}': removed the record for '{installPath}'");
             SaveAllRecords(records);
         }
     }
@@ -1445,17 +1635,21 @@ public class LumaService : ILumaService
         string? gameName = null,
         Func<List<string>, Task<string?>>? folderPicker = null,
         string? store = null,
-        Func<LumaFormat, Task<string?>>? beforeExtract = null)
+        Func<LumaFormat, Task<string?>>? beforeExtract = null,
+        bool mergeIni = true)
     {
         var installedFiles = new List<string>();
         var format = LumaFormat.ReShadeAddon;
         var previous = GetRecordByPath(gameInstallPath);
+        using var deployed = new DeployLog();
 
         // ── 1. Deploy reshade.ini FIRST (for AddonPath routing) ──
         try
         {
             _auxFileService.EnsureInisDir();
-            if (File.Exists(AuxInstallService.RsIniPath))
+            // mergeIni false = the game keeps its own reshade.ini: only written when there is none
+            if (File.Exists(AuxInstallService.RsIniPath)
+                && (mergeIni || !File.Exists(Path.Combine(gameInstallPath, "reshade.ini"))))
             {
                 _auxFileService.MergeRsIni(gameInstallPath, screenshotSavePath, overlayHotkey, screenshotHotkey, gameName);
                 installedFiles.Add("reshade.ini");
@@ -1508,7 +1702,7 @@ public class LumaService : ILumaService
                             InstalledBuildNumber = 0,
                         };
                     }
-                    prefix = chosen + "/";
+                    prefix = validFolders.FirstOrDefault(f => f!.TrimEnd('/', '\\').Equals(chosen, StringComparison.OrdinalIgnoreCase)) ?? chosen + "/";
                 }
             }
 
@@ -1524,6 +1718,10 @@ public class LumaService : ILumaService
             foreach (var entry in archive.Entries)
             {
                 if (string.IsNullOrEmpty(entry.Name)) continue;
+
+                // Files in the archive's other folders (other games) aren't part of the chosen one
+                if (!string.IsNullOrEmpty(prefix) && !entry.FullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                    && entry.FullName.IndexOfAny(new[] { '/', '\\' }) >= 0) continue;
 
                 // Strip prefix
                 var relativePath = entry.FullName;
@@ -1554,10 +1752,8 @@ public class LumaService : ILumaService
                     continue;
                 }
 
-                Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-                if (IsStandaloneDll(relativePath, format)) BackUpBeforeStandaloneDll(destPath, previous);
-                else if (hasBundledDgVoodoo && IsDgVoodooWrapperDll(entry.Name)) AuxInstallService.SentinelBackup(destPath);
-                entry.ExtractToFile(destPath, overwrite: true);
+                DeployFile(destPath, relativePath, format, hasBundledDgVoodoo, gameInstallPath, previous, deployed,
+                    () => entry.ExtractToFile(destPath, overwrite: true));
                 installedFiles.Add(relativePath);
             }
             RemoveFilesOfOtherFormat(previous, installedFiles, format, gameInstallPath, addonDeployPath);
@@ -1669,10 +1865,8 @@ public class LumaService : ILumaService
                         continue;
                     }
 
-                    Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-                    if (IsStandaloneDll(relativePath, format)) BackUpBeforeStandaloneDll(destPath, previous);
-                    else if (hasBundledDgVoodoo && IsDgVoodooWrapperDll(fileName)) AuxInstallService.SentinelBackup(destPath);
-                    File.Copy(file, destPath, overwrite: true);
+                    DeployFile(destPath, relativePath, format, hasBundledDgVoodoo, gameInstallPath, previous, deployed,
+                        () => File.Copy(file, destPath, overwrite: true));
                     installedFiles.Add(relativePath);
                 }
                 RemoveFilesOfOtherFormat(previous, installedFiles, format, gameInstallPath, addonDeployPath);
@@ -1715,6 +1909,7 @@ public class LumaService : ILumaService
             Store = store ?? "",
             DownloadUrl = $"local:{Path.GetFileName(archivePath)}",
             InstalledFiles = installedFiles,
+            FileHashes = deployed.Hashes,
             InstalledAt = DateTime.UtcNow,
             InstalledBuildNumber = 0,
             Standalone = format == LumaFormat.Standalone,
