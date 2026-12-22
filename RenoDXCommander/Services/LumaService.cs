@@ -1148,10 +1148,16 @@ public class LumaService : ILumaService
     internal static bool IsLumaCopy(string gameDir, string fileName)
     {
         var record = LoadAllRecords().FirstOrDefault(r => RecordRename.SamePath(r.InstallPath, gameDir));
-        if (RecordedHash(record, fileName) is not { } hash) return false;
+        if (record == null) return false;
         try
         {
             var path = Path.Combine(gameDir, fileName);
+            if (RecordedHash(record, fileName) is not { } hash)
+                // Installed by 2.9.7.1 or older: compare with the download it came from
+                return record.FileHashes == null && !string.IsNullOrEmpty(record.DownloadUrl)
+                    && record.InstalledFiles.Any(f => NormRel(f).Equals(NormRel(fileName), StringComparison.OrdinalIgnoreCase))
+                    && Uri.TryCreate(record.DownloadUrl, UriKind.Absolute, out var url)
+                    && ArchiveHasCopyOf(Path.Combine(DownloadPaths.Luma, "luma_" + Path.GetFileName(url.LocalPath)), path);
             return File.Exists(path) && hash.Equals(CustomDllService.Sha256Of(path), StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -1159,6 +1165,29 @@ public class LumaService : ILumaService
             CrashReporter.Log($"[LumaService.IsLumaCopy] '{fileName}' in '{gameDir}' — {ex.Message}");
             return false;
         }
+    }
+
+    /// <summary>True when the zip holds a file of the same name and content.</summary>
+    internal static bool ArchiveHasCopyOf(string archivePath, string filePath)
+    {
+        if (!File.Exists(archivePath) || !File.Exists(filePath)) return false;
+        try
+        {
+            var size = new FileInfo(filePath).Length;
+            using var zip = System.IO.Compression.ZipFile.OpenRead(archivePath);
+            string? hash = null;
+            foreach (var entry in zip.Entries.Where(e => e.Length == size && e.Name.Equals(Path.GetFileName(filePath), StringComparison.OrdinalIgnoreCase)))
+            {
+                hash ??= CustomDllService.Sha256Of(filePath);
+                using var stream = entry.Open();
+                if (hash.Equals(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)), StringComparison.OrdinalIgnoreCase)) return true;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) // not a zip, or damaged
+        {
+            CrashReporter.Log($"[LumaService.ArchiveHasCopyOf] '{Path.GetFileName(archivePath)}' — {ex.Message}");
+        }
+        return false;
     }
 
     /// <summary>

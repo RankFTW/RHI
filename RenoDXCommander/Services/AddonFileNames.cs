@@ -76,7 +76,8 @@ internal static class AddonFileNames
         {
             var files = dirs.Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists)
                 .SelectMany(dir => Directory.GetFiles(dir, "*" + Path.GetExtension(addon)))
-                .Where(f => SameAddon(Path.GetFileName(f), addon)).ToList();
+                .Where(f => SameAddon(Path.GetFileName(f), addon))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList(); // "G:\\Game" and "G:\\Game\\" list the same file
             foreach (var file in files)
                 using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
             foreach (var file in files)

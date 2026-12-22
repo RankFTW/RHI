@@ -116,6 +116,9 @@ public partial class MainViewModel
                 // or save the variant: nothing new was installed.
                 _crashReporter.Log($"[MainViewModel.InstallDxvkAsync] DXVK install failed for '{card.GameName}' — card left as it was");
                 card.NotifyAll();
+                // Putting ReShade back after a failure leaves its shaders out: same as after an uninstall
+                if (card.RsStatus == GameStatus.Installed && !string.IsNullOrEmpty(card.InstallPath))
+                    DeployShadersForCard(card.GameName);
                 // A standard-mode install may have switched ReShade before it failed; the panel is imperative
                 RequestDetailPanelRebuild?.Invoke(card);
                 return;

@@ -184,6 +184,27 @@ public class BugHuntReShadeTests : IDisposable
     }
 
     [Fact]
+    public void CustomDll_32Bit_NeverReplacesTheLayer()
+    {
+        static byte[] Pe(ushort machine)
+        {
+            var b = new byte[512];
+            b[0] = (byte)'M'; b[1] = (byte)'Z'; b[0x3C] = 0x80;
+            b[0x80] = (byte)'P'; b[0x81] = (byte)'E';
+            BitConverter.GetBytes(machine).CopyTo(b, 0x84);
+            return b;
+        }
+        var layer = Write("layer.dll", "64-bit build");
+        File.WriteAllBytes(At("ReShade32.dll"), Pe(0x014C));
+        File.WriteAllBytes(At("ReShade64.dll"), Pe(0x8664));
+
+        Assert.True(VulkanLayerService.Is32BitDll(At("ReShade32.dll")));
+        Assert.False(VulkanLayerService.CopyCustomToLayer(At("ReShade32.dll"), layer));
+        Assert.Equal("64-bit build", File.ReadAllText(layer));
+        Assert.True(VulkanLayerService.CopyCustomToLayer(At("ReShade64.dll"), layer));
+    }
+
+    [Fact]
     public void CustomDll_ReachesAnInstalledLayerOnly()
     {
         var custom = Write("custom.dll", "custom build");

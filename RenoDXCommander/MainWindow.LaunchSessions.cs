@@ -12,6 +12,7 @@ public sealed partial class MainWindow
     // the user may have changed HDR / resolution themselves since.
     private static readonly TimeSpan StaleSessionAge = TimeSpan.FromHours(24);
     private static readonly TimeSpan GameStartTimeout = LaunchSessionStore.StartTimeout;
+    private static readonly TimeSpan LateStartWindow = TimeSpan.FromMinutes(45);
 
     /// <summary>
     /// Watches the started game (its launch is already saved). <paramref name="proc"/> is the started process for
@@ -153,6 +154,7 @@ public sealed partial class MainWindow
                         // Closed while RHI wasn't running, or it never started (cancelled in the store's window).
                         _crashReporter.Log($"[MainWindow.MonitorProcess] '{gameName}' {(session.GameSeen ? "was closed while RHI wasn't running" : $"— game process not found after {GameStartTimeout.TotalSeconds:0}s")} — reverting display changes");
                         RevertLaunchChanges(session, neverStarted: !session.GameSeen);
+                        if (!session.GameSeen) _ = Task.Run(() => WatchForLateStartAsync(session, roots));
                     }
                     return;
                 }
@@ -196,6 +198,85 @@ public sealed partial class MainWindow
             if (counted) ViewModel.NoteGameRunning(false);
             if (minimised) DispatcherQueue?.TryEnqueue(() => RestoreAfterGameLaunch(gameName));
         }
+    }
+
+    /// <summary>
+    /// After a launch was given up and the display put back: a big store update or a sign-in can take longer than
+    /// <see cref="GameStartTimeout"/>, so RHI keeps looking and treats the game as launched when it does appear.
+    /// </summary>
+    private async Task WatchForLateStartAsync(LaunchSession missed, List<string> roots)
+    {
+        var giveUpAt = DateTime.UtcNow + LateStartWindow;
+        while (DateTime.UtcNow < giveUpAt && !IsShuttingDown)
+        {
+            await Task.Delay(5000);
+            // Launched again, or suspended and watched by now
+            if (LaunchSessionStore.Default.GetAll().Any(s => s.Matches(missed.GameName, missed.Store))) return;
+            try
+            {
+                var procs = FindGameProcesses(roots);
+                if (procs.Count == 0) continue;
+                _crashReporter.Log($"[MainWindow.WatchForLateStartAsync] '{missed.GameName}' started after all — found {DescribeProcesses(procs)}");
+                foreach (var p in procs) p.Dispose();
+                DispatcherQueue?.TryEnqueue(() => AdoptLateStartAsync(missed).SafeFireAndForget("MainWindow.AdoptLateStart"));
+                return;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                CrashReporter.Log($"[MainWindow.WatchForLateStartAsync] Process scan failed — {ex.Message}");
+            }
+        }
+    }
+
+    /// <summary>UI thread: sets the display again for a game that started late (only what its launch had changed) and watches it.</summary>
+    private async Task AdoptLateStartAsync(LaunchSession missed)
+    {
+        var card = ViewModel.AllCards.FirstOrDefault(c => missed.Matches(c.GameName, c.Source));
+        if (card == null) return;
+        var session = new LaunchSession
+        {
+            GameName = missed.GameName, Store = missed.Store, InstallPath = missed.InstallPath,
+            StartedUtc = DateTime.UtcNow, GameSeen = true,
+        };
+        LaunchSessionStore.Default.Add(session);
+        void Note(Action<LaunchSession> change) // before the change is made, as in a launch
+        {
+            change(session);
+            LaunchSessionStore.Default.Update(session.Id, change);
+        }
+        try
+        {
+            var plan = ResolveDisplayPlan(card);
+            if (missed.LayoutToggled && plan.Layout is { } layout)
+            {
+                var (snap, result) = await Task.Run(() =>
+                {
+                    var before = DisplayLayoutService.Capture();
+                    if (before == null) return (before, new DisplayLayoutResult(false, "couldn't read the current layout"));
+                    Note(s => { s.LayoutToggled = true; s.LayoutToRestore = before; });
+                    return (before, DisplayLayoutService.Apply(layout));
+                });
+                if (result.Changed) await Task.Delay(1500); // let Windows settle before HDR / resolution changes
+                else if (snap != null)
+                    session.LayoutToggled = LaunchSessionStore.Default.KeepUnchangedLayout(session.Id, snap, inUse: result.Error == null);
+            }
+            if (missed.HdrToggled && plan.Hdr)
+            {
+                Note(s => { s.HdrToggled = true; s.HdrTargets = plan.HdrTargets; });
+                await Task.Run(() => HdrToggleService.EnableHdr(plan.HdrTargets));
+            }
+            if (missed.ResToggled && plan.Resolution is { } target)
+            {
+                var current = ResolutionToggleService.GetCurrentResolution()?.Key;
+                Note(s => { s.ResToggled = true; s.ResolutionToRestore = current; });
+                await Task.Run(() => ResolutionToggleService.SetResolution(target));
+            }
+        }
+        catch (Exception ex)
+        {
+            _crashReporter.Log($"[MainWindow.AdoptLateStartAsync] Display settings for '{missed.GameName}' failed — {ex.Message}");
+        }
+        _ = Task.Run(() => WatchLaunchAsync(session, null, resumed: true)); // puts back whatever was noted
     }
 
     /// <summary>Looks for the game's processes once a second until found or <paramref name="timeout"/> passes.</summary>

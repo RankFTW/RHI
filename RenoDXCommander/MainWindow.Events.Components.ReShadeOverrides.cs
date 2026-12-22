@@ -37,13 +37,13 @@ public sealed partial class MainWindow
             + "removes the ReShade install of the other kind (install ReShade again afterwards). Reset in the game's ⚙ goes back to Auto."),
             () => (DetailPanelBuilder.ApiItems, dp.GetApiDisplay(card)),
             _ => false,
-            sel =>
+            async sel =>
             {
-                bool removed = dp.ApplyApiOverride(card, gameName, sel, rebuildNow: false);
+                bool removed = await dp.ApplyApiOverrideAsync(card, gameName, sel, rebuildNow: false);
                 cog.SetSuccess(removed
                     ? L("Graphics API set to {0}. ReShade was removed because the game moved between DirectX and Vulkan: install it again.", sel)
                     : L("Graphics API set to {0}.", sel));
-                return Task.FromResult(true);
+                return true;
             },
             reopens: null, closeThenRun: closeThenRun);
 

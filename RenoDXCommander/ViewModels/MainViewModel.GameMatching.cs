@@ -443,11 +443,7 @@ public partial class MainViewModel
         // that load D3D12 dynamically via LoadLibrary).
         try
         {
-            foreach (var dir in Directory.GetDirectories(installPath))
-            {
-                if (File.Exists(Path.Combine(dir, "D3D12Core.dll")))
-                    return GraphicsApiType.DirectX12;
-            }
+            if (ShipsD3D12Core(installPath)) return GraphicsApiType.DirectX12;
         }
         catch (Exception ex) { _crashReporter.Log($"[DetectGraphicsApi] D3D12Core pre-scan failed for '{installPath}' — {ex.Message}"); }
 
@@ -513,11 +509,7 @@ public partial class MainViewModel
         // folder next to the exe, which is a strong DX12 signal.
         try
         {
-            foreach (var dir in Directory.GetDirectories(installPath))
-            {
-                if (File.Exists(Path.Combine(dir, "D3D12Core.dll")))
-                    return GraphicsApiType.DirectX12;
-            }
+            if (ShipsD3D12Core(installPath)) return GraphicsApiType.DirectX12;
         }
         catch (Exception ex) { _crashReporter.Log($"[MainViewModel.DetectGraphicsApi] D3D12Core scan failed for '{installPath}' — {ex.Message}"); }
 
@@ -651,11 +643,7 @@ public partial class MainViewModel
         // Check for D3D12Core.dll (Agility SDK) — definitive DX12 signal
         try
         {
-            foreach (var dir in Directory.GetDirectories(installPath))
-            {
-                if (File.Exists(Path.Combine(dir, "D3D12Core.dll")))
-                    return new HashSet<GraphicsApiType> { GraphicsApiType.DirectX12 };
-            }
+            if (ShipsD3D12Core(installPath)) return new HashSet<GraphicsApiType> { GraphicsApiType.DirectX12 };
         }
         catch (Exception) { /* probe, runs per game each scan; inaccessible folder falls through to exe scan */ }
 
@@ -810,9 +798,10 @@ public partial class MainViewModel
     /// Graphics API back to Auto: detects the card's APIs again. The cached result is the override's own value when the
     /// card was built with it, so it is dropped first and the new one is saved, with the same corrections as BuildCards.
     /// </summary>
-    internal void RedetectGameApis(GameCardViewModel card)
+    internal async Task RedetectGameApisAsync(GameCardViewModel card)
     {
         var installPath = card.InstallPath ?? "";
+        var (name, store, appId) = (card.GameName, card.Source, card.DetectedGame?.SteamAppId);
         if (installPath.Length > 0) ForgetGameApi(installPath);
 
         var rootKey = (card.DetectedGame?.InstallPath ?? installPath).TrimEnd('\\', '/').ToLowerInvariant();
@@ -820,21 +809,41 @@ public partial class MainViewModel
             ? parsed : EngineType.Unknown;
         // The cache holds the plain scan result; same correction as BuildCards
         if (engine is EngineType.Unknown or EngineType.UnrealLegacy
-            && ResolveEngineOverride(card.GameName, out _) == null && KnownUnrealFromData(card.GameName, _manifest))
+            && ResolveEngineOverride(name, out _) == null && KnownUnrealFromData(name, _manifest))
             engine = EngineType.Unreal;
-        card.DetectedApis = _DetectAllApisForCard(installPath, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
-        card.GraphicsApi = DetectGraphicsApi(installPath, engine, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
-        if (!HasApiOverride(card.GameName, card.Source) && _manifest?.GraphicsApiOverrides?.ContainsKey(card.GameName) != true)
+
+        // Reads the exes and may load the PCGamingWiki data (startup releases it when it's done): not on the UI thread.
+        // Primary API first, as in BuildCards: for Unity games it caches the boot.config result the second call uses.
+        var (primary, all, pcgwInfo) = await Task.Run(() =>
+        {
+            _pcgwService.IsInCentralData(name, appId);
+            var api = DetectGraphicsApi(installPath, engine, name, store, appId);
+            return (api, _DetectAllApisForCard(installPath, name, store, appId), _pcgwService.GetCachedApiInfo(name, appId));
+        });
+        if (HasApiOverride(name, store)) return; // another API was picked meanwhile
+
+        card.DetectedApis = all;
+        card.GraphicsApi = primary;
+        if (_manifest?.GraphicsApiOverrides?.ContainsKey(name) != true)
         {
             CorrectApisForEngine(card, engine);
-            CorrectApisFromPcgw(card, engine, _pcgwService.GetCachedApiInfo(card.GameName, card.DetectedGame?.SteamAppId));
+            CorrectApisFromPcgw(card, engine, pcgwInfo);
         }
         card.IsDualApiGame = GraphicsApiDetector.IsDualApi(card.DetectedApis);
 
         if (installPath.Length == 0) return;
         if (card.GraphicsApi != GraphicsApiType.Unknown) CacheGameApi(installPath, card.GraphicsApi, card.DetectedApis);
-        SaveGameApiCache();
+        await Task.Run(SaveGameApiCache);
     }
+
+    /// <summary>
+    /// True when a folder beside the exe holds D3D12Core.dll (the DirectX 12 Agility SDK): a DX12 game.
+    /// OptiScaler's own D3D12_Optiscaler folder says nothing about the game.
+    /// </summary>
+    internal static bool ShipsD3D12Core(string installPath) =>
+        Directory.GetDirectories(installPath).Any(dir =>
+            !Path.GetFileName(dir).Equals("D3D12_Optiscaler", StringComparison.OrdinalIgnoreCase)
+            && File.Exists(Path.Combine(dir, "D3D12Core.dll")));
 
     /// <summary>Drops a game's cached API result so the next detection scans its folder again.</summary>
     internal static void ForgetGameApi(string installPath) => _gameApiCache.TryRemove(installPath, out _);

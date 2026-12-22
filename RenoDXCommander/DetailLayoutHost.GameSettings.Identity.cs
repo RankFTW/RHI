@@ -100,13 +100,13 @@ internal sealed partial class DetailLayoutHost
             MinWidth = 140,
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(api, L("Graphics API"));
-        api.SelectionChanged += (s, e) =>
+        api.SelectionChanged += async (s, e) =>
         {
             try
             {
                 if (api.SelectedIndex < 0 || DetailPanelBuilder.ApiItems[api.SelectedIndex] is not { } sel
                     || sel == dp.GetApiDisplay(card)) return;
-                bool removed = dp.ApplyApiOverride(card, name, sel, rebuildNow: false);
+                bool removed = await dp.ApplyApiOverrideAsync(card, name, sel, rebuildNow: false);
                 Status(removed
                     ? L("Graphics API set to {0}. ReShade was removed because the game moved between DirectX and Vulkan: install it again.", L(sel))
                     : L("Graphics API set to {0}.", L(sel)));

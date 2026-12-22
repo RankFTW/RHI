@@ -136,6 +136,14 @@ public sealed class BugHuntModsTests : IDisposable
     }
 
     [Fact]
+    public void MoveAside_SameFolderTwice_IsNoError()
+    {
+        InGame("renodx-old.addon64", "mine");
+        Assert.Null(AddonFileNames.MoveAside(new[] { _game, _game + "\\" }, "renodx-old.addon64", out var keptAs));
+        Assert.Equal("renodx-old.addon64.rhi-backup", keptAs);
+    }
+
+    [Fact]
     public void ReplacedAddonMessage_OnlyWhenThereIsSomethingToSay()
     {
         Assert.Null(MainViewModel.ReplacedAddonMessage(new InstalledModRecord()));

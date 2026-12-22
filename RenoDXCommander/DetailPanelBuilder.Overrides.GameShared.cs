@@ -170,7 +170,7 @@ public partial class DetailPanelBuilder
         // bitness uninstalls the components, and a switch between DirectX and Vulkan removes the other ReShade.
         string? bitnessError = null;
         if (GetBitnessDisplay(card) != "Auto") ApplyBitnessOverride(card, name, "Auto", rebuildNow: true, out bitnessError);
-        if (GetApiDisplay(card) != "Auto") ApplyApiOverride(card, name, "Auto", rebuildNow: true);
+        if (GetApiDisplay(card) != "Auto") await ApplyApiOverrideAsync(card, name, "Auto", rebuildNow: true);
 
         // Wiki mod name and lookup
         if (vm.GetNameMapping(name) != null) vm.RemoveNameMapping(name);
@@ -262,7 +262,7 @@ public partial class DetailPanelBuilder
 
         // Card back to the auto-detected bitness and APIs (the overrides are cleared now)
         card.Is32Bit = vm.ResolveIs32Bit(name, _peHeaderService.DetectGameArchitecture(card.InstallPath), card.Source ?? "");
-        if (hadApiOverride) vm.RedetectGameApis(card); // without one the card already has what was detected
+        if (hadApiOverride) await vm.RedetectGameApisAsync(card); // without one the card already has what was detected
         card.NotifyAll();
 
         // DLSS presets → Default

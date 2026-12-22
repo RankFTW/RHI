@@ -46,6 +46,7 @@ paths:
 - Per-game selection: `GameNameService.CustomReShadeSelection` dictionary
 - RS Channel "Custom": picker dialog with radio-button checkboxes, then deploys selected DLL
 - `IsLegacyVersion()` excludes "Custom" (returns false)
+- **The Vulkan layer is 64-bit: a 32-bit Custom DLL never goes into it** (Dec 2026; `VulkanLayerService.Is32BitDll`, checked in `CopyCustomToLayer`, `CustomLayerDiffers`, `VulkanCustomDllPath` and the picker). A 32-bit DirectX game keeps its Custom pick when DXVK makes it a Vulkan game, and that DLL replaced the shared layer, so ReShade stopped loading in every Vulkan game. A layer that is already 32-bit goes back to Stable at the next sync.
 - Vulkan: shows "Apply to All Vulkan Games", propagates to all, copies to ProgramData with elevation
 
 ## INI Template Selection

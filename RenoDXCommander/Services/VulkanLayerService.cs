@@ -254,7 +254,18 @@ public static class VulkanLayerService
 
     /// <summary>True when the layer is installed and holds another build than the user's Custom DLL.</summary>
     internal static bool CustomLayerDiffers(string customDll) =>
-        File.Exists(customDll) && File.Exists(LayerDllPath) && !FilesIdentical(customDll, LayerDllPath);
+        File.Exists(customDll) && File.Exists(LayerDllPath) && !Is32BitDll(customDll) && !FilesIdentical(customDll, LayerDllPath);
+
+    /// <summary>True for a 32-bit DLL, which must never go into the 64-bit layer (no Vulkan game would load ReShade).</summary>
+    internal static bool Is32BitDll(string path) =>
+        File.Exists(path) && new PeHeaderService().DetectArchitecture(path) == MachineType.I386;
+
+    /// <summary>True when the installed layer DLL is a 32-bit build (2.9.7.2 beta 1 could put one there).</summary>
+    internal static bool LayerIs32Bit => Is32BitDll(LayerDllPath);
+
+    /// <summary>Shown when a 32-bit DLL is picked for a Vulkan game.</summary>
+    internal static string Custom32BitMessage(string file) =>
+        L("{0} is a 32-bit DLL. Vulkan games need a 64-bit ReShade DLL.", file);
 
     /// <summary>Shown when RHI didn't put a changed Custom DLL into the layer (it needs administrator rights).</summary>
     internal static string CustomDllWaitingMessage =>
@@ -263,6 +274,11 @@ public static class VulkanLayerService
     internal static bool CopyCustomToLayer(string customDll, string layerDll)
     {
         if (!File.Exists(customDll) || !File.Exists(layerDll) || FilesIdentical(customDll, layerDll)) return false;
+        if (Is32BitDll(customDll))
+        {
+            CrashReporter.Log($"[VulkanLayerService.CopyCustomToLayer] '{Path.GetFileName(customDll)}' is 32-bit — layer left unchanged");
+            return false;
+        }
         AuxInstallService.CopyFileWithElevation(customDll, layerDll);
         CrashReporter.Log($"[VulkanLayerService.CopyCustomToLayer] Layer → Custom '{Path.GetFileName(customDll)}'");
         return true;

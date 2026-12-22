@@ -5622,6 +5622,7 @@
   "{0} installed": "{0} installed",
   "{0} installed: {1}": "{0} installed: {1}",
   "{0} installs": "{0} installs",
+  "{0} is a 32-bit DLL. Vulkan games need a 64-bit ReShade DLL.": "{0} is a 32-bit DLL. Vulkan games need a 64-bit ReShade DLL.",
   "{0} is a {1}-bit DLL and {2} is a {3}-bit game.": "{0} is a {1}-bit DLL and {2} is a {3}-bit game.",
   "{0} is already installed in this game as {1}.": "{0} is already installed in this game as {1}.",
   "{0} is already running": "{0} is already running",

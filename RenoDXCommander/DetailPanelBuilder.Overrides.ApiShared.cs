@@ -30,7 +30,7 @@ public partial class DetailPanelBuilder
     /// straight away (Reset); the cogs pass false and refreshes its rows instead, so the open ⚙ stays.
     /// Returns true when ReShade was removed because of the switch.
     /// </summary>
-    internal bool ApplyApiOverride(GameCardViewModel card, string capturedName, string selected, bool rebuildNow)
+    internal async Task<bool> ApplyApiOverrideAsync(GameCardViewModel card, string capturedName, string selected, bool rebuildNow)
     {
         List<string>? apiEnumNames = selected is "DirectX8" or "DirectX9" or "DirectX10" or "DirectX11" or "DirectX12" or "Vulkan" or "OpenGL"
             ? new() { selected }
@@ -55,7 +55,8 @@ public partial class DetailPanelBuilder
         else
         {
             // "Auto": re-detect from scanning
-            _window.ViewModel.RedetectGameApis(targetCard);
+            await _window.ViewModel.RedetectGameApisAsync(targetCard);
+            if (_window.ViewModel.HasApiOverride(capturedName, targetCard.Source)) return false; // another API was picked meanwhile
         }
 
         // Now that GraphicsApi is resolved, check if Vulkan state changed
@@ -82,6 +83,7 @@ public partial class DetailPanelBuilder
         targetCard.NotifyAll();
         CrashReporter.Log($"[ApiOverride] '{capturedName}' Graphics API = {selected}");
 
+        if (!ReferenceEquals(_window.ViewModel.SelectedGame, targetCard)) return removedReShade; // another game is shown by now
         if (rebuildNow)
         {
             // RequestReselect is a no-op when the game is already selected: rebuild directly

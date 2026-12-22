@@ -158,6 +158,29 @@ public sealed class BugHuntOptiScalerTests : IDisposable
         Assert.Null(OsRecord);
     }
 
+    [Fact]
+    public void Uninstall_ListedFileWithoutMarker_IsTheGamesOwn_AndStays()
+    {
+        PutInstalled("dxgi.dll");
+        // Luma's uninstall (2.9.7.1, or with OptiScaler's DLL gone) already put the game's libxess.dll back
+        File.Delete(At("libxess.dll"));
+        File.Move(At("libxess.dll.original"), At("libxess.dll"));
+        Put("fakenvapi.dll", "opti");
+        Put("fakenvapi.dll.original", "");
+        RhiInstallManifest.Write(_game, new RhiInstallManifest
+        {
+            Component = OptiScalerService.AddonType, InstalledAs = "dxgi.dll", Version = "1",
+            Files = ["dxgi.dll", "libxess.dll", "fakenvapi.dll", "OptiScaler.ini"],
+        });
+        Assert.Equal(new[] { "libxess.dll" }, OptiScalerService.UnmarkedFiles(_game, new[] { "libxess.dll", "fakenvapi.dll", "gone.dll" }));
+        Assert.Empty(OptiScalerService.UnmarkedFiles(_game, new[] { "libxess.dll" })); // no markers at all: an old install
+
+        Assert.True(_svc.Uninstall(_card));
+        Assert.Equal("game xess", Text("libxess.dll"));
+        Assert.False(File.Exists(At("fakenvapi.dll")));
+        Assert.Equal("game's dxgi.dll", Text("dxgi.dll"));
+    }
+
     // ── With Luma in the same game (both ship libxess.dll) ──────────────────
 
     [Fact]
@@ -182,6 +205,23 @@ public sealed class BugHuntOptiScalerTests : IDisposable
             return (luma, await luma.InstallFromArchiveAsync(zipPath, _game, is32Bit: false, gameName: _name));
         }
         finally { File.Delete(zipPath); }
+    }
+
+    [Fact]
+    public void LumaInstalledByAnOlderRhi_IsToldByItsDownload()
+    {
+        var zipPath = At("luma_download.zip");
+        using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+        using (var writer = new StreamWriter(zip.CreateEntry("Luma-Game/libxess.dll").Open()))
+            writer.Write("luma's xess");
+        Put("libxess.dll", "luma's xess");
+        Assert.True(LumaService.ArchiveHasCopyOf(zipPath, At("libxess.dll")));
+        Put("libxess.dll", "games's xess"); // the game's own (another size), then same size but other content
+        Assert.False(LumaService.ArchiveHasCopyOf(zipPath, At("libxess.dll")));
+        Put("libxess.dll", "game's xess");
+        Assert.False(LumaService.ArchiveHasCopyOf(zipPath, At("libxess.dll")));
+        Put("notazip.zip", "x");
+        Assert.False(LumaService.ArchiveHasCopyOf(At("notazip.zip"), At("libxess.dll")));
     }
 
     [Theory]

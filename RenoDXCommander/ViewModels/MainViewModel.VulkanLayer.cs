@@ -45,7 +45,9 @@ public partial class MainViewModel
             var customDll = isCustom ? VulkanCustomDllPath(preferred) : null;
             var (changed, current) = await Task.Run(() =>
             {
-                bool copied = VulkanLayerService.SyncLayerToChannel(channel);
+                // No 64-bit Custom DLL to use, and the layer holds a 32-bit one: only Stable makes it work again
+                bool repair = isCustom && customDll == null && VulkanLayerService.LayerIs32Bit;
+                bool copied = VulkanLayerService.SyncLayerToChannel(repair ? "Stable" : channel);
                 if (customDll == null) return (copied, !VulkanLayerService.IsLayerOutdated(channel));
                 // A fresh layer holds Stable: put the picked DLL there
                 try { return (VulkanLayerService.CopyCustomToLayer(customDll), true); }
@@ -93,15 +95,19 @@ public partial class MainViewModel
         else DispatcherQueue?.TryEnqueue(Apply);
     }
 
-    /// <summary>The Custom ReShade DLL picked for the Vulkan games (<paramref name="preferred"/>'s pick first), or null.</summary>
+    /// <summary>
+    /// The Custom ReShade DLL picked for the Vulkan games (<paramref name="preferred"/>'s pick first), or null. 32-bit picks
+    /// don't count: a 32-bit DirectX game keeps its own when DXVK makes it a Vulkan game, and the layer is 64-bit.
+    /// </summary>
     private string? VulkanCustomDllPath(GameCardViewModel? preferred)
     {
         var cards = _allCards.Where(c => c.RequiresVulkanInstall).ToList();
         if (preferred != null) cards.Insert(0, preferred);
-        var picked = cards
+        return cards
             .Where(c => string.Equals(GetReShadeChannelOverride(c.GameName, c.Source ?? ""), AuxInstallService.ChannelCustom, StringComparison.OrdinalIgnoreCase))
             .Select(c => AuxInstallService.CustomReShadeSelectionResolver?.Invoke(c.GameName, c.Source ?? ""))
-            .FirstOrDefault(f => !string.IsNullOrEmpty(f));
-        return picked == null ? null : AuxInstallService.GetCustomReShadePathForFile(picked);
+            .Where(f => !string.IsNullOrEmpty(f))
+            .Select(f => AuxInstallService.GetCustomReShadePathForFile(f!))
+            .FirstOrDefault(p => !VulkanLayerService.Is32BitDll(p));
     }
 }

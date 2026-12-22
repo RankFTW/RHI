@@ -457,6 +457,13 @@ public partial class DetailPanelBuilder
 
         if (targetCardCustom?.RequiresVulkanInstall == true)
         {
+            // The layer is 64-bit
+            if (VulkanLayerService.Is32BitDll(AuxInstallService.GetCustomReShadePathForFile(selectedFilename)))
+            {
+                CrashReporter.Log($"[DetailPanelBuilder.RSChannel] '{capturedName}': '{selectedFilename}' is 32-bit — not used for the Vulkan layer");
+                _window.ShowStatusBarMessage(VulkanLayerService.Custom32BitMessage(selectedFilename), TimeSpan.FromSeconds(15));
+                return false;
+            }
             // Vulkan game: affects ALL Vulkan games
             if (pick == null && !await ConfirmVulkanChannelAsync(L("Changing the channel for this game will change it for ALL Vulkan games.")))
                 return false;

@@ -72,6 +72,32 @@ public sealed class BugHuntDetectionUpdatesTests : IDisposable
 
     // ── Graphics API back to Auto ─────────────────────────────────────────────
 
+    [Fact]
+    public void D3D12Core_InOptiScalersFolder_DoesntMakeItADx12Game()
+    {
+        void Put(string folder) => File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(_dir, folder)).FullName, "D3D12Core.dll"), "x");
+        Put("D3D12_OptiScaler");
+        Assert.False(MainViewModel.ShipsD3D12Core(_dir));
+        Put("D3D12");
+        Assert.True(MainViewModel.ShipsD3D12Core(_dir));
+    }
+
+    [Fact]
+    public void GameProcessFolders_IncludeTheRealFolderBehindALink()
+    {
+        var real = Directory.CreateDirectory(Path.Combine(_dir, "real", "Game")).FullName;
+        var link = Path.Combine(_dir, "link");
+        var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{real}\"") { CreateNoWindow = true, UseShellExecute = false };
+        using (var p = System.Diagnostics.Process.Start(psi)!) p.WaitForExit();
+        try
+        {
+            var roots = MainWindow.GameProcessSearchRoots(link);
+            Assert.Contains(link.ToLowerInvariant() + "\\", roots);
+            Assert.Contains(roots, r => r.EndsWith("\\real\\game\\", StringComparison.Ordinal));
+        }
+        finally { Directory.Delete(link); } // the link only
+    }
+
     private static GameCardViewModel ApiCard(GraphicsApiType api, string engineHint = "") => new()
     {
         GameName = "Api", Source = "Steam", EngineHint = engineHint, GraphicsApi = api,

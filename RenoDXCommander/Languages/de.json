@@ -6119,5 +6119,6 @@
   "ReShade's Vulkan layer wasn't replaced: a Vulkan game is running, or the administrator prompt was declined.": "Der Vulkan-Layer von ReShade wurde nicht ersetzt: Ein Vulkan-Spiel läuft oder die Administrator-Abfrage wurde abgelehnt.",
   "Installed. RHI didn't download the add-on it replaced, so that file was kept as {0}. ReShade doesn't load it.": "Installiert. Das ersetzte Add-on wurde nicht von RHI heruntergeladen, daher wurde die Datei als {0} behalten. ReShade lädt sie nicht.",
   "OptiScaler removed, but {0} is in use and is still in the game folder. Close the game and any program using it, then install OptiScaler and remove it again to finish.": "OptiScaler entfernt, aber {0} wird verwendet und liegt noch im Spielordner. Schließe das Spiel und alle Programme, die die Datei verwenden, installiere dann OptiScaler und entferne es erneut, um den Vorgang abzuschließen.",
-  "Your Custom ReShade DLL changed. Reinstall ReShade here to update the Vulkan layer.": "Deine Custom-ReShade-DLL hat sich geändert. Installiere ReShade hier neu, um den Vulkan-Layer zu aktualisieren."
+  "Your Custom ReShade DLL changed. Reinstall ReShade here to update the Vulkan layer.": "Deine Custom-ReShade-DLL hat sich geändert. Installiere ReShade hier neu, um den Vulkan-Layer zu aktualisieren.",
+  "{0} is a 32-bit DLL. Vulkan games need a 64-bit ReShade DLL.": "{0} ist eine 32-Bit-DLL. Vulkan-Spiele brauchen eine 64-Bit-ReShade-DLL."
 }

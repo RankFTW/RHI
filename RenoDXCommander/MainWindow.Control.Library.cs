@@ -486,7 +486,7 @@ public sealed partial class MainWindow
                                                 + (changed ? " The launch exe and update settings were saved." : ""));
                 changed = true;
             }
-            if (api != null) { _detailPanelBuilder.ApplyApiOverride(card, card.GameName, api, rebuildNow: false); changed = true; }
+            if (api != null) { await _detailPanelBuilder.ApplyApiOverrideAsync(card, card.GameName, api, rebuildNow: false); changed = true; }
             if (changed)
             {
                 await FlushDispatcherAsync();

@@ -120,7 +120,7 @@ public class CustomReShadeHashService
             if (card.RequiresVulkanInstall)
             {
                 // Vulkan: update the global layer
-                if (layerDone) continue;
+                if (layerDone || VulkanLayerService.Is32BitDll(sourcePath)) continue;
                 layerDone = true;
                 if (!VulkanLayerService.CustomLayerDiffers(sourcePath)) continue; // no layer, or it has this build
                 bool isAdmin = VulkanLayerService.IsRunningAsAdmin();

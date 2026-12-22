@@ -71,10 +71,11 @@ public sealed partial class MainWindow
         void Add(string? p)
         {
             if (string.IsNullOrEmpty(p)) return;
+            int before = roots.Count;
             AddOne(p);
-            // Running processes report their real folder. Game Pass games on another drive live in
-            // e.g. D:\xbox\<Game>\Content behind a WindowsApps junction, so add that folder too.
-            if (XboxPaths.IsWindowsApps(p) && XboxPaths.ResolveRealFolder(p) is { } real) AddOne(real);
+            // Running processes report their real folder, not a junction to it (Game Pass games on another drive, a
+            // Steam game moved with a link), so add that folder too. Not for a library folder AddOne left out.
+            if (roots.Count > before && RealFolderOf(p) is { } real) AddOne(real);
         }
         Add(installPath);
 
@@ -90,6 +91,17 @@ public sealed partial class MainWindow
             Add(end < 0 ? full : full.Substring(0, end));
         }
         return roots;
+    }
+
+    // The overlay asks for every game's folders, so each folder is looked at once (null = no link)
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string?> _realFolders = new(StringComparer.OrdinalIgnoreCase);
+
+    private static string? RealFolderOf(string folder)
+    {
+        if (_realFolders.TryGetValue(folder, out var known)) return known;
+        var real = XboxPaths.ResolveRealFolder(folder);
+        if (real != null || Directory.Exists(folder)) _realFolders[folder] = real; // not while the drive is away
+        return real;
     }
 
     /// <summary>True for a folder that holds many games (steamapps\common, Epic Games, GOG Games …), given lower case with a trailing backslash.</summary>

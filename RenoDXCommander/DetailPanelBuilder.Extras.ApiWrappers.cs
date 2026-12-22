@@ -518,13 +518,9 @@ public partial class DetailPanelBuilder
                             _                                         => null,
                         };
                 }
+                // Without that name ReShade would stop loading, and its record would point at dgVoodoo2's d3d9.dll
                 if (dxgiOwner != null)
-                {
-                    if (wouldLose) return Refuse(L("{0} is used by {1} in this game. Remove {1} first.", "dxgi.dll", dxgiOwner));
-                    CrashReporter.Log($"[BuildDgVoodooRow] dxgi.dll is used by {dxgiOwner} — ReShade stays in d3d9.dll.original for '{gameName}'");
-                    moveReShade = false;
-                }
-                else
+                    return Refuse(L("{0} is used by {1} in this game. Remove {1} first.", "dxgi.dll", dxgiOwner));
                 {
                     switch (await Task.Run(() => AuxInstallService.BackupForeignDllChecked(dxgiPath)))
                     {

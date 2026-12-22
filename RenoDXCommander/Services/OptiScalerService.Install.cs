@@ -1166,6 +1166,7 @@ public partial class OptiScalerService
                 "nvngx_dlssnr.dll" // step 2e or NR-owned
             };
             var lumaFiles = LumaService.FilesListedIn(gameDir);
+            var notOurs = UnmarkedFiles(gameDir, deployedFileNames.Where(f => !explicitlyHandled.Contains(f)));
             foreach (var fileName in deployedFileNames)
             {
                 // Skip files handled by dedicated steps above
@@ -1179,6 +1180,11 @@ public partial class OptiScalerService
 
                 var filePath = Path.Combine(gameDir, fileName);
                 if (!File.Exists(filePath)) continue;
+                if (notOurs.Contains(fileName))
+                {
+                    CrashReporter.Log($"[OptiScalerService.Uninstall] Keeping {fileName} — it has no .original, so it isn't OptiScaler's any more");
+                    continue;
+                }
 
                 // Staging-scan fallback: only delete if RHI placed it (sentinel exists)
                 if (requireSentinelForDelete && !File.Exists(filePath + ".original"))
@@ -2177,7 +2183,31 @@ public partial class OptiScalerService
         var set = new HashSet<string>(m.Files, StringComparer.OrdinalIgnoreCase);
         foreach (var (file, owners) in m.SharedFiles)
             if (owners.Contains(AddonType, StringComparer.OrdinalIgnoreCase)) set.Add(file);
+        // The game's own file came back at one of these names: back it up again instead of overwriting it
+        set.ExceptWith(UnmarkedFiles(gameDir, set.Where(f => !f.Equals(m.InstalledAs, StringComparison.OrdinalIgnoreCase)
+                                                             && !f.Equals(IniFileName, StringComparison.OrdinalIgnoreCase)).ToList()));
         return set;
+    }
+
+    /// <summary>
+    /// The files among <paramref name="listed"/> (OptiScaler's list in rhi_install.txt) that are in the folder without a
+    /// <c>.original</c>, while others have one. RHI marks every root file it deploys, so such a file is the game's own,
+    /// put back by another component's uninstall (Luma ships some of the same DLLs), or one that was never replaced.
+    /// Empty when none has one: an install from before the markers (Sept 2026), where nothing can be told. The companions
+    /// only OptiScaler ships are never the game's.
+    /// </summary>
+    internal static HashSet<string> UnmarkedFiles(string gameDir, IEnumerable<string> listed)
+    {
+        var unmarked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool anyMarked = false;
+        foreach (var name in listed)
+        {
+            if (FileHelper.SafeCombine(gameDir, name) is not { } path) continue;
+            if (File.Exists(path + ".original")) anyMarked = true;
+            else if (File.Exists(path) && !CompanionFiles.Contains(name, StringComparer.OrdinalIgnoreCase)) unmarked.Add(name);
+        }
+        if (!anyMarked) unmarked.Clear();
+        return unmarked;
     }
 
     /// <summary>
