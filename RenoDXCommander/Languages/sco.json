@@ -6088,5 +6088,9 @@
   "Installed. RHI didn't download the add-on it replaced, so that file was kept as {0}. ReShade doesn't load it.": "Installed. RHI didnae doonload the add-on it replaced, sae that file wis kept as {0}. ReShade disnae load it.",
   "OptiScaler removed, but {0} is in use and is still in the game folder. Close the game and any program using it, then install OptiScaler and remove it again to finish.": "OptiScaler removed, but {0} is in use an' is still in the game folder. Close the game an' ony program usin it, then install OptiScaler an' remove it again tae finish.",
   "Your Custom ReShade DLL changed. Reinstall ReShade here to update the Vulkan layer.": "Yer Custom ReShade DLL chynged. Reinstall ReShade here tae update the Vulkan layer.",
-  "{0} is a 32-bit DLL. Vulkan games need a 64-bit ReShade DLL.": "{0} is a 32-bit DLL. Vulkan games need a 64-bit ReShade DLL."
+  "{0} is a 32-bit DLL. Vulkan games need a 64-bit ReShade DLL.": "{0} is a 32-bit DLL. Vulkan games need a 64-bit ReShade DLL.",
+  "⚠ Mods can trigger anti-cheat and get you banned. Remove them before you play online.": "⚠ Mods can trigger anti-cheat an' get ye banned. Remove them afore ye play online.",
+  "Anti-cheat can flag anything that loads into a game or changes its files: ReShade and its add-ons, HDR mods, OptiScaler, frame generation mods, swapped DLSS and Streamline files, and more.": "Anti-cheat can flag onything that loads intae a game or chynges its files: ReShade an' its add-ons, HDR mods, OptiScaler, frame generation mods, swapped DLSS an' Streamline files, an' mair.",
+  "⚠ This game uses Valve Anti-Cheat (VAC). Mods can get you permanently banned.": "⚠ This game uses Valve Anti-Cheat (VAC). Mods can get ye permanently banned.",
+  "⚠ This game is on RHI's anti-cheat list. Mods can get you banned.": "⚠ This game is on RHI's anti-cheat list. Mods can get ye banned."
 }

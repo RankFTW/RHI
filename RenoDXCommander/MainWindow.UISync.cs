@@ -164,6 +164,7 @@ public sealed partial class MainWindow
         SettingsPanel.Visibility = ViewModel.CurrentPage == AppPage.Settings ? Visibility.Visible : Visibility.Collapsed;
         AboutPanel.Visibility    = ViewModel.CurrentPage == AppPage.About    ? Visibility.Visible : Visibility.Collapsed;
         FaqPanel.Visibility      = ViewModel.CurrentPage == AppPage.Faq      ? Visibility.Visible : Visibility.Collapsed;
+        UpdateFooterWarning();
 
         // Defer translator credits card until the About page is actually opened (avoids startup language-file reads)
         if (ViewModel.CurrentPage == AppPage.About && !_aboutCreditsBuilt)
@@ -270,6 +271,7 @@ public sealed partial class MainWindow
     {
         ViewModel.SetLastUiAction($"PopulateDetailPanel({card.GameName})");
         _detailPanelBuilder.PopulateDetailPanel(card);
+        UpdateFooterWarning();
     }
 
     private void DetailCard_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _detailPanelBuilder.DetailCard_PropertyChanged(sender, e);

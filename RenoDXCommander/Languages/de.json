@@ -6120,5 +6120,9 @@
   "Installed. RHI didn't download the add-on it replaced, so that file was kept as {0}. ReShade doesn't load it.": "Installiert. Das ersetzte Add-on wurde nicht von RHI heruntergeladen, daher wurde die Datei als {0} behalten. ReShade lädt sie nicht.",
   "OptiScaler removed, but {0} is in use and is still in the game folder. Close the game and any program using it, then install OptiScaler and remove it again to finish.": "OptiScaler entfernt, aber {0} wird verwendet und liegt noch im Spielordner. Schließe das Spiel und alle Programme, die die Datei verwenden, installiere dann OptiScaler und entferne es erneut, um den Vorgang abzuschließen.",
   "Your Custom ReShade DLL changed. Reinstall ReShade here to update the Vulkan layer.": "Deine Custom-ReShade-DLL hat sich geändert. Installiere ReShade hier neu, um den Vulkan-Layer zu aktualisieren.",
-  "{0} is a 32-bit DLL. Vulkan games need a 64-bit ReShade DLL.": "{0} ist eine 32-Bit-DLL. Vulkan-Spiele brauchen eine 64-Bit-ReShade-DLL."
+  "{0} is a 32-bit DLL. Vulkan games need a 64-bit ReShade DLL.": "{0} ist eine 32-Bit-DLL. Vulkan-Spiele brauchen eine 64-Bit-ReShade-DLL.",
+  "⚠ Mods can trigger anti-cheat and get you banned. Remove them before you play online.": "⚠ Mods können den Anti-Cheat auslösen und zu einem Bann führen. Entferne sie, bevor du online spielst.",
+  "Anti-cheat can flag anything that loads into a game or changes its files: ReShade and its add-ons, HDR mods, OptiScaler, frame generation mods, swapped DLSS and Streamline files, and more.": "Anti-Cheat kann alles melden, was in ein Spiel geladen wird oder seine Dateien ändert: ReShade und seine Add-ons, HDR-Mods, OptiScaler, Frame-Generation-Mods, ausgetauschte DLSS- und Streamline-Dateien und mehr.",
+  "⚠ This game uses Valve Anti-Cheat (VAC). Mods can get you permanently banned.": "⚠ Dieses Spiel nutzt Valve Anti-Cheat (VAC). Mods können zu einem dauerhaften Bann führen.",
+  "⚠ This game is on RHI's anti-cheat list. Mods can get you banned.": "⚠ Dieses Spiel steht auf RHIs Anti-Cheat-Liste. Mods können zu einem Bann führen."
 }

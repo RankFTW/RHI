@@ -3203,11 +3203,11 @@
                            FontSize="11" Foreground="{StaticResource FooterTextBrush}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" MaxLines="1"/>
-                <TextBlock Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center"
+                <TextBlock Grid.Column="1" x:Name="FooterWarningText" VerticalAlignment="Center" HorizontalAlignment="Center"
                            FontSize="10" Foreground="{StaticResource AccentAmberDimBrush}"
                            TextTrimming="CharacterEllipsis" MaxLines="1"
-                           ToolTipService.ToolTip="ReShade, OptiScaler and DLSS/Streamline changes may be flagged by anti-cheat in online or multiplayer games. Remove them before playing online."
-                           Text="⚠ ReShade, OptiScaler, and DLSS/Streamline modifications may trigger anti-cheat in online/multiplayer games"/>
+                           ToolTipService.ToolTip="Anti-cheat can flag anything that loads into a game or changes its files: ReShade and its add-ons, HDR mods, OptiScaler, frame generation mods, swapped DLSS and Streamline files, and more."
+                           Text="⚠ Mods can trigger anti-cheat and get you banned. Remove them before you play online."/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right"
                             VerticalAlignment="Center" Spacing="8">
                     <Button x:Name="StatusBarVersionText" x:FieldModifier="internal"

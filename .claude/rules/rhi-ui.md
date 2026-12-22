@@ -107,6 +107,9 @@ There is only one layout (Detail). `DetailPanel` StackPanel = 2 header Grids (ga
 - A second window needs its own `SurfaceBaseBrush` background on its root (a Window is black without one) and `MainWindow.ApplyTitleBarColors(AppWindow)`, again on `ThemeService.ThemeChanged` (`UpdateLogWindow`).
 - Not themed: WinUI's own control resources (ToggleSwitch / CheckBox accent follow Windows), SetupWindow.
 
+## Anti-cheat line (footer centre)
+- `MainWindow.FooterWarning.cs`: general text, or the open game's own (VAC flag, then the manifest's anti-cheat list `IsDxvkBlacklisted`) in brighter amber. The controller hints hide it.
+
 ## Status bar (bottom left)
 - `MainWindow.StatusBar.cs` owns `StatusBarText`; never set its Text directly. Priority: `ShowStatusBarMessage(msg, duration)` (one-off notices) > loading/Refresh progress (`StatusText` + `SubStatusText`) > `ViewModel.CurrentActivityText` > offline/error `StatusText` > idle "Last checked: … · Next check in …" (refreshed every 15 s, Minimal mode wording matches the Settings countdown).
 - Background work reports itself with `using var activity = BeginActivity("Checking for updates...");` (`MainViewModel.Activity.cs`, thread-safe, overlapping activities show the newest). Used by the background scan, `CheckForUpdatesAsync`, the 4 h periodic refresh and DLSS/Streamline auto-update. New long-running background work should do the same.

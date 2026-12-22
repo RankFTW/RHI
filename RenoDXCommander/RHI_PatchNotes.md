@@ -13,6 +13,9 @@
   - Force TAA, render scale, Reflex, and more are in its ⚙. RHI keeps it updated and keeps your settings, also when you switch OptiScaler versions.
   - RHI.Cli and the MCP tools can install, remove, and configure it (`unity-upscaler-bridge`), and Tune presets can include it.
 
+### Changes
+- **Clearer anti-cheat warning at the bottom of the window.** It now covers every kind of mod, and tells you when the game you have open uses Valve Anti-Cheat (VAC) or is on RHI's anti-cheat list.
+
 ### Bug Fixes
 A full check of RHI turned up around 90 bugs, most of them small or rare. These are the fixes you may notice.
 
