@@ -67,6 +67,20 @@ public sealed class BugHuntModsTests : IDisposable
     public void IsGameMod_TellsModsFromHelpers(string name, bool expected) =>
         Assert.Equal(expected, AddonFileNames.IsGameMod(name));
 
+    [Theory]
+    [InlineData("renodx-mfgunlock.addon64")]
+    [InlineData("renodx-dlss5.addon64")]
+    [InlineData("renodx-dlss (1).addon64")]
+    public void ScanForInstalledAddon_HelperIsNotTheHdrMod(string helper)
+    {
+        InGame(helper);
+        InGame(@"mods\deep\" + helper);
+        Assert.Null(RenoDXCommander.ViewModels.MainViewModel.ScanForInstalledAddon(_game, null));
+
+        InGame(@"mods\deep\renodx-real.addon64");
+        Assert.Equal("renodx-real.addon64", RenoDXCommander.ViewModels.MainViewModel.ScanForInstalledAddon(_game, null));
+    }
+
     [Fact]
     public void DeleteAll_OneFileInUse_DeletesNothing()
     {

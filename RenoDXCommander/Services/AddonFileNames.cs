@@ -28,7 +28,14 @@ internal static class AddonFileNames
     /// <summary>True for a game's RenoDX mod (renodx-*), false for the global helper add-ons that share the prefix.</summary>
     internal static bool IsGameMod(string fileName) =>
         fileName.StartsWith("renodx", StringComparison.OrdinalIgnoreCase)
-        && !HelperPrefixes.Any(p => fileName.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+        && !IsHelper(fileName);
+
+    /// <summary>True for a global helper add-on (MFG Unlock, DLSS 5, DevKit, DOF Fix…): never a game's HDR mod.</summary>
+    internal static bool IsHelper(string fileName)
+    {
+        var name = Canonical(fileName);
+        return HelperPrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+    }
 
     private static readonly string[] HelperPrefixes =
     {

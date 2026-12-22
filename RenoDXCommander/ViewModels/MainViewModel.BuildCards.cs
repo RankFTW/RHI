@@ -436,6 +436,7 @@ public partial class MainViewModel
             else if (_addonFileCache.TryGetValue(cacheKey, out var cachedAddonFile))
             {
                 if (!string.IsNullOrEmpty(cachedAddonFile)
+                    && !AddonFileNames.IsHelper(cachedAddonFile) // cached by RHI 2.9.7.2 beta 3 and older
                     && File.Exists(Path.Combine(installPath, cachedAddonFile)))
                 {
                     addonOnDisk = cachedAddonFile;
