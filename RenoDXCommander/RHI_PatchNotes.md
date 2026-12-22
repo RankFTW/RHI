@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.2 Beta 3
+## v2.9.7.2 Beta 4
 
 ### New
 - **DLSS, FSR, and XeSS in more Unity games.** [Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge) by cdozdil is now in **Extras**, under OptiScaler, for Unity games that only have TAA or no TAA at all. Install OptiScaler, then Unity Bridge, and pick the upscaler in OptiScaler's menu.
@@ -20,6 +20,7 @@
 - **MFG Unlock: Frame Warp.** A new switch in MFG Unlock's ⚙ turns on NVIDIA Reflex 2 Frame Warp for quicker-feeling aim, and adds the NVIDIA file it needs. For DirectX 12 games with DLSS on RTX cards. The mod's author calls it a work in progress. In RHI.Cli and the MCP tools, `component-config mfg-unlock` covers it and the mod's other settings.
 - **CRCGI 4 settings (Experimental).** CRCGI's ⚙ now matches version 4: Shadow Amount is now Occlusion Amount, and the defaults are the author's new ones. The pixel shader build also gets CRCGI's add-on for keeping the effect off the game's interface.
 - **RTX Encore: RR Performance.** Its ⚙ has a new switch for faster Ray Reconstruction on RTX 30 cards.
+- **French translation** brought up to date (thanks to Ilithy).
 
 ### Bug Fixes
 A full check of RHI turned up around 90 bugs, most of them small or rare. These are the fixes you may notice.
