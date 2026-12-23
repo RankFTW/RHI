@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56369,
-  "generated": "2026-12-23T12:33:40Z",
+  "game_count": 56371,
+  "generated": "2026-12-23T18:30:39Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -8452,10 +8452,10 @@
     },
     "Amnesia": {},
     "Amnesia: A Machine for Pigs": {
-      "steam_appid": 239200,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\Amnesia\\Pig\\",
-      "engine": "HPL Engine"
+      "steam_appid": 239200,
+      "engine": "HPL Engine",
+      "config_path": "%USERPROFILE%\\Documents\\Amnesia\\Pig\\"
     },
     "Amnesia: Memories": {
       "steam_appid": 359390,
@@ -8476,10 +8476,10 @@
       "engine": "HPL Engine"
     },
     "Amnesia: The Dark Descent": {
-      "steam_appid": 57300,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\Amnesia\\Main\\",
-      "engine": "HPL Engine"
+      "steam_appid": 57300,
+      "engine": "HPL Engine",
+      "config_path": "%USERPROFILE%\\Documents\\Amnesia\\Main\\"
     },
     "Amok": {
       "steam_appid": 446780
@@ -12170,12 +12170,12 @@
       "config_path": "%WINDIR%\\AsphaltDuell.ini, %WINDIR%\\MiniCarRacing.ini"
     },
     "Asphalt Legends": {
-      "steam_appid": 1815780,
       "dx12": true,
       "vulkan": true,
-      "config_path": "%USERPROFILE%\\Documents\\Gameloft\\Asphalt 9 Legends",
+      "steam_appid": 1815780,
+      "engine": "Jet Engine",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\A278AB0D.Asphalt9_h6adky7gbf63m\\Settings",
-      "engine": "Jet Engine"
+      "config_path": "%USERPROFILE%\\Documents\\Gameloft\\Asphalt 9 Legends"
     },
     "Asphalt Overdrive": {
       "dx9": true
@@ -14256,8 +14256,12 @@
       "engine": "FNA"
     },
     "Axiom Verge 2": {
+      "dx11": true,
+      "vulkan": true,
+      "opengl": true,
       "steam_appid": 946030,
-      "engine": "FNA"
+      "engine": "FNA",
+      "config_path": "%USERPROFILE%\\Documents\\SavedGames\\AxiomVerge2\\"
     },
     "Axion": {
       "steam_appid": 380570
@@ -23769,8 +23773,8 @@
       "steam_appid": 342660
     },
     "Brawlhalla": {
-      "steam_appid": 291550,
       "dx11": true,
+      "steam_appid": 291550,
       "engine": "Adobe AIR"
     },
     "Brawlout": {
@@ -37478,8 +37482,8 @@
     },
     "Crush Zone: Demolition Derby": {
       "steam_appid": 1249820,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Desert Beagle\\Crush Zone: Demolition Derby",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Desert Beagle\\Crush Zone: Demolition Derby"
     },
     "Crush the Berries": {
       "steam_appid": 677140
@@ -46446,8 +46450,8 @@
       "config_path": "%APPDATA%\\Nippon Ichi Software, Inc\\Disgaea Mayhem\\<user-id>\\"
     },
     "Disgaea PC": {
-      "steam_appid": 405900,
       "opengl": true,
+      "steam_appid": 405900,
       "config_path": "<path-to-game>\\*.cfg"
     },
     "Disgaea RPG": {
@@ -46596,7 +46600,9 @@
       "steam_appid": 2439220,
       "engine": "Unity"
     },
+    "Disney's Active Play: A Bug's Life": {},
     "Disney's Activity Center: Aladdin": {},
+    "Disney's Activity Center: The Lion King": {},
     "Disney's Activity Center: Toy Story": {},
     "Disney's Adventures in Typing with Timon and Pumbaa": {},
     "Disney's Aladdin": {
@@ -55805,10 +55811,10 @@
       "config_path": "%APPDATA%\\SpinTop Games\\Escape Rosecliff Island\\options.mso"
     },
     "Escape Simulator": {
-      "steam_appid": 1435790,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Pine Studio\\Escape Simulator\\",
-      "engine": "Unity"
+      "steam_appid": 1435790,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Pine Studio\\Escape Simulator\\EscapeSimulatorSettings-*.bin, HKEY_CURRENT_USER\\Software\\Pine Studio\\Escape Simulator\\"
     },
     "Escape Simulator 2": {
       "steam_appid": 2879840,
@@ -61389,8 +61395,8 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY TACTICS - The Ivalice Chronicles\\Steam\\<user-id>\\"
     },
     "Final Fantasy Type-0 HD": {
-      "steam_appid": 340170,
       "dx11": true,
+      "steam_appid": 340170,
       "config_path": "%LOCALAPPDATA%\\SquareEnix\\FinalFantasyType-0HD\\save\\SYSTEMDATA\\TYPE0SYS.BIN"
     },
     "Final Fantasy V": {
@@ -61505,11 +61511,11 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY XIV - A Realm Reborn\\"
     },
     "Final Fantasy XV": {
-      "steam_appid": 637650,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY XV\\Steam\\<user-id>\\savestorage\\",
+      "steam_appid": 637650,
+      "engine": "Luminous Engine",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\39EA002F.FINALFANTASYXVforPC_n746a19ndrrjg\\LocalState",
-      "engine": "Luminous Engine"
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY XV\\Steam\\<user-id>\\savestorage\\"
     },
     "Final Fantasy XV Pocket Edition": {
       "dx11": true,
@@ -77978,28 +77984,28 @@
       "engine": "Unity"
     },
     "Hexcells": {
-      "steam_appid": 265890,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\saves\\options.txt, HKEY_CURRENT_USER\\SOFTWARE\\Matthew Brown\\Hexcells",
-      "engine": "Unity"
+      "steam_appid": 265890,
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\saves\\options.txt, HKEY_CURRENT_USER\\SOFTWARE\\Matthew Brown\\Hexcells"
     },
     "Hexcells Infinite": {
-      "steam_appid": 304410,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Matthew Brown\\Hexcells Infinite\\, <path-to-game>\\saves\\options.txt",
-      "engine": "Unity"
+      "steam_appid": 304410,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Matthew Brown\\Hexcells Infinite\\, <path-to-game>\\saves\\options.txt"
     },
     "Hexcells Plus": {
-      "steam_appid": 271900,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\saves\\options.txt, HKEY_CURRENT_USER\\SOFTWARE\\Matthew Brown\\Hexcells Plus",
-      "engine": "Unity"
+      "steam_appid": 271900,
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\saves\\options.txt, HKEY_CURRENT_USER\\SOFTWARE\\Matthew Brown\\Hexcells Plus"
     },
     "Hexcross": {
       "steam_appid": 1148230
@@ -79265,7 +79271,8 @@
     },
     "Hololive Treasure Mountain": {
       "steam_appid": 2972990,
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\BeXide Inc.\\TreasureMountain\\"
     },
     "Holomento": {
       "steam_appid": 721700,
@@ -81025,11 +81032,11 @@
       "engine": "Unity"
     },
     "HuniePop": {
-      "steam_appid": 339800,
       "dx9": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\HuniePot\\HuniePop\\",
-      "engine": "Unity"
+      "steam_appid": 339800,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\HuniePot\\HuniePop\\, <path-to-game>\\huniepop_uncensored_patch.game"
     },
     "HuniePop 2: Double Date": {
       "steam_appid": 930210,
@@ -102523,9 +102530,9 @@
       "engine": "Adobe AIR"
     },
     "McPixel 3": {
-      "steam_appid": 1338580,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\McPixel3\\progress.json, <path-to-game>\\progress.json ''(itch.io Windows 95 and Windows NT versions)''"
+      "steam_appid": 1338580,
+      "config_path": "%USERPROFILE%\\Documents\\McPixel3\\progress.json, %USERPROFILE%\\Documents\\McPixel3\\backup.json, <path-to-game>\\progress.json ''(itch.io Windows 95 and Windows NT versions)''"
     },
     "McRogue": {
       "steam_appid": 758150
@@ -105821,10 +105828,10 @@
       "steam_appid": 767340
     },
     "Minion Masters": {
-      "steam_appid": 489520,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\BetaDwarf ApS\\Minion Masters\\",
-      "engine": "Unity"
+      "steam_appid": 489520,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\BetaDwarf ApS\\Minion Masters\\"
     },
     "Minions Battle": {
       "steam_appid": 1055620
@@ -176840,10 +176847,10 @@
       "steam_appid": 993970
     },
     "Thick as Thieves": {
-      "steam_appid": 3341000,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\TAT\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3341000,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\TAT\\Saved\\Config\\Windows"
     },
     "Thief": {
       "steam_appid": 239160,
