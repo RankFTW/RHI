@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56365,
-  "generated": "2026-12-22T06:35:43Z",
+  "game_count": 56366,
+  "generated": "2026-12-23T00:42:49Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -6574,11 +6574,11 @@
       "steam_appid": 919360
     },
     "Alan Wake": {
-      "steam_appid": 108710,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWake\\",
+      "steam_appid": 108710,
+      "engine": "MAX-FX",
       "config_path_xbox": "%USERPROFILE%\\Documents\\Remedy\\AlanWake_MS_Version\\",
-      "engine": "MAX-FX"
+      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWake\\"
     },
     "Alan Wake II": {
       "dx12": true,
@@ -6587,15 +6587,15 @@
     },
     "Alan Wake Remastered": {
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWakeRemastered\\",
-      "engine": "MAX-FX"
+      "engine": "MAX-FX",
+      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWakeRemastered\\"
     },
     "Alan Wake's American Nightmare": {
-      "steam_appid": 202750,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AmericanNightmare\\",
+      "steam_appid": 202750,
+      "engine": "MAX-FX",
       "config_path_xbox": "%USERPROFILE%\\Documents\\Remedy\\AmericanNightmare_MS_Version\\",
-      "engine": "MAX-FX"
+      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AmericanNightmare\\"
     },
     "Alan's Attitude": {
       "steam_appid": 1158990
@@ -21689,8 +21689,8 @@
       "engine": "Autodesk Stingray Engine"
     },
     "Bloodstained: Curse of the Moon": {
-      "steam_appid": 838310,
       "dx9": true,
+      "steam_appid": 838310,
       "config_path": "<path-to-game>\\exe\\SystemData.bin"
     },
     "Bloodstained: Curse of the Moon 2": {
@@ -27523,10 +27523,10 @@
       "engine": "Unity"
     },
     "Car Mechanic Simulator 2021": {
-      "steam_appid": 1190000,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Red Dot Games\\Car Mechanic Simulator 2021",
-      "engine": "Unity"
+      "steam_appid": 1190000,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Red Dot Games\\Car Mechanic Simulator 2021"
     },
     "Car Mechanic Simulator 2026": {
       "steam_appid": 2692660
@@ -27792,8 +27792,9 @@
       "config_path": "%APPDATA%\\Ice-pick Lodge\\Cargo\\rcfg.xml"
     },
     "Caribbean Legend": {
-      "steam_appid": 2230980,
       "dx9": true,
+      "vulkan": true,
+      "steam_appid": 2230980,
       "engine": "Storm"
     },
     "Caribbean Legend: Age of Pirates": {
@@ -29613,8 +29614,8 @@
     },
     "Chants of Sennaar": {
       "steam_appid": 1931770,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Rundisc\\Chants Of Sennaar\\",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Rundisc\\Chants Of Sennaar\\"
     },
     "Chaordic": {
       "steam_appid": 968570
@@ -39721,11 +39722,11 @@
       "steam_appid": 381610
     },
     "Danganronpa 2: Goodbye Despair": {
-      "steam_appid": 413420,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Danganronpa2\\",
-      "engine": "SilverWare"
+      "steam_appid": 413420,
+      "engine": "SilverWare",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Danganronpa2\\"
     },
     "Danganronpa 2x2": {
       "steam_appid": 3751230,
@@ -39733,8 +39734,8 @@
       "engine": "Unreal Engine 5"
     },
     "Danganronpa Another Episode: Ultra Despair Girls": {
-      "steam_appid": 555950,
       "dx11": true,
+      "steam_appid": 555950,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\DanganAnother\\stting.ini"
     },
     "Danganronpa S: Ultimate Summer Camp": {
@@ -39747,12 +39748,12 @@
       "config_path": "<path-to-game>\\config.txt"
     },
     "Danganronpa: Trigger Happy Havoc": {
-      "steam_appid": 413410,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Danganronpa\\",
-      "engine": "SilverWare"
+      "steam_appid": 413410,
+      "engine": "SilverWare",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Danganronpa\\"
     },
     "Danger City": {
       "steam_appid": 1198240
@@ -44472,6 +44473,7 @@
     },
     "Desert Bus VR": {
       "steam_appid": 638110,
+      "engine": "Unreal Engine 4",
       "config_path": "%LOCALAPPDATA%\\DesertBusVR\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Desert Child": {
@@ -50883,8 +50885,8 @@
       "steam_appid": 1161550
     },
     "Dungeon Clawler": {
-      "steam_appid": 2356780,
       "dx11": true,
+      "steam_appid": 2356780,
       "engine": "Unity"
     },
     "Dungeon Cleaning Express": {
@@ -54633,10 +54635,10 @@
       "steam_appid": 760300
     },
     "Enderal: Forgotten Stories": {
-      "steam_appid": 933480,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Enderal\\",
-      "engine": "Creation Engine"
+      "steam_appid": 933480,
+      "engine": "Creation Engine",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Enderal\\"
     },
     "Enderal: Forgotten Stories (Special Edition)": {
       "steam_appid": 976620,
@@ -76134,11 +76136,11 @@
       "steam_appid": 1006430
     },
     "Hector: Badge of Carnage!": {
-      "steam_appid": 94600,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\Telltale Games\\Hector Episode 1\\prefs.prop, %USERPROFILE%\\Documents\\Telltale Games\\Hector Ep 2\\prefs.prop, %USERPROFILE%\\Documents\\Telltale Games\\Hector Ep 3\\prefs.prop",
-      "engine": "Telltale Tool"
+      "steam_appid": 94600,
+      "engine": "Telltale Tool",
+      "config_path": "%USERPROFILE%\\Documents\\Telltale Games\\Hector Episode 1\\prefs.prop, %USERPROFILE%\\Documents\\Telltale Games\\Hector Ep 2\\prefs.prop, %USERPROFILE%\\Documents\\Telltale Games\\Hector Ep 3\\prefs.prop"
     },
     "Hedgewars": {
       "steam_appid": 2223810
@@ -78879,10 +78881,10 @@
       "engine": "Glacier 2"
     },
     "Hitman: World of Assassination": {
-      "steam_appid": 1659040,
       "dx12": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\IO Interactive\\HITMAN3",
-      "engine": "Glacier 2"
+      "steam_appid": 1659040,
+      "engine": "Glacier 2",
+      "config_path": "HKEY_CURRENT_USER\\Software\\IO Interactive\\HITMAN3"
     },
     "Hitogata Happa": {
       "steam_appid": 92210,
@@ -90160,10 +90162,10 @@
       "engine": "Unreal Engine 4"
     },
     "King's Bounty: Armored Princess": {
-      "steam_appid": 3170,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Kings Bounty Princess\\game.ini",
-      "engine": "TheEngine"
+      "steam_appid": 3170,
+      "engine": "TheEngine",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Kings Bounty Princess\\game.ini"
     },
     "King's Bounty: Crossworlds": {
       "steam_appid": 63910,
@@ -91003,10 +91005,10 @@
       "config_path": "%APPDATA%\\Black Sea Studios\\Knights of Honor"
     },
     "Knights of Honor II: Sovereign": {
-      "steam_appid": 736820,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\BlackSeaGames\\Sovereign",
-      "engine": "Unity"
+      "steam_appid": 736820,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\BlackSeaGames\\Sovereign"
     },
     "Knights of Legend": {},
     "Knights of Light: The Prologue": {
@@ -93646,8 +93648,8 @@
     },
     "Legacy of Kain: Soul Reaver 2": {
       "steam_appid": 224940,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Soul Reaver 2\\1.00.000",
-      "engine": "Crystal Engine"
+      "engine": "Crystal Engine",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Soul Reaver 2\\1.00.000"
     },
     "Legacy of Lina": {
       "steam_appid": 940830
@@ -94036,11 +94038,11 @@
       "engine": "RPG Maker"
     },
     "Lego 2K Drive": {
-      "steam_appid": 1451810,
       "dx11": true,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Artemis\\Saved\\Config\\WindowsClient\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1451810,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Artemis\\Saved\\Config\\WindowsClient"
     },
     "Lego Alpha Team": {
       "config_path": "<path-to-game>\\Game.txt",
@@ -94078,13 +94080,15 @@
     },
     "Lego Bricktales": {
       "steam_appid": 1898290,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\ClockStone Software GmbH\\LEGO Bricktales",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\ClockStone Software GmbH\\LEGO Bricktales"
     },
     "Lego Builder's Journey": {
+      "dx11": true,
+      "dx12": true,
       "steam_appid": 1544360,
-      "config_path": "HKEY_CURRENT_USER\\Software\\LEGO System A/S\\Builder's Journey\\",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\LEGO System A/S\\Builder's Journey\\"
     },
     "Lego Chess": {
       "config_path": "<path-to-game>\\profiles\\prof1.lcp"
@@ -94196,10 +94200,10 @@
     "Lego My Style: Kindergarten": {},
     "Lego My Style: Preschool": {},
     "Lego Party": {
-      "steam_appid": 1969370,
       "dx11": true,
-      "config_path": "%APPDATA%\\LocalLow\\SMG\\Steam\\LEGO® Party!\\<user-id>\\",
-      "engine": "Unity"
+      "steam_appid": 1969370,
+      "engine": "Unity",
+      "config_path": "%APPDATA%\\LocalLow\\SMG\\Steam\\LEGO® Party!\\<user-id>\\"
     },
     "Lego Pirates of the Caribbean: The Video Game": {
       "steam_appid": 311770,
@@ -104216,10 +104220,10 @@
       "engine": "4A Engine"
     },
     "Metro Awakening": {
-      "steam_appid": 2669410,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Impact\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2669410,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Impact\\Saved\\Config\\Windows\\"
     },
     "Metro Conflict: The Origin": {
       "steam_appid": 662320
@@ -108609,9 +108613,12 @@
     "Moysenland": {
       "steam_appid": 1148110
     },
+    "Mozart Requiem": {
+      "dx9": true,
+      "steam_appid": 2116930
+    },
     "Mozart: The Conspirators of Prague": {
       "dx9": true,
-      "steam_appid": 2116930,
       "config_path": "<path-to-game>\\EXTDataSave"
     },
     "Moékuri: Adorable + Tactical SRPG": {
@@ -112384,8 +112391,8 @@
       "engine": "Ren'Py"
     },
     "Nehrim: At Fate's Edge": {
-      "steam_appid": 1014940,
       "dx9": true,
+      "steam_appid": 1014940,
       "engine": "Gamebryo (TES Engine)"
     },
     "Neighbor": {
@@ -121893,10 +121900,10 @@
       "engine": "Unity"
     },
     "Pathologic 3": {
-      "steam_appid": 3199650,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Ice-Pick Lodge\\Pathologic 3\\Settings\\",
-      "engine": "Unity"
+      "steam_appid": 3199650,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Ice-Pick Lodge\\Pathologic 3\\Settings\\"
     },
     "Pathologic 3: Quarantine": {
       "steam_appid": 3389330,
@@ -123081,10 +123088,10 @@
       "steam_appid": 1146810
     },
     "Phantom Blade Zero": {
-      "steam_appid": 4115450,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\ProjectPBZ\\Saved\\Config\\Windows\\, <path-to-game>\\ProjectPBZ\\Saved\\*.sav",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 4115450,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\ProjectPBZ\\Saved\\Config\\Windows\\, <path-to-game>\\ProjectPBZ\\Saved\\*.sav"
     },
     "Phantom Brave PC": {
       "steam_appid": 409870,
@@ -126911,10 +126918,10 @@
       "engine": "Unity"
     },
     "Pragmata": {
-      "steam_appid": 3357650,
       "dx12": true,
-      "config_path": "<path-to-game>\\config.ini",
-      "engine": "RE Engine"
+      "steam_appid": 3357650,
+      "engine": "RE Engine",
+      "config_path": "<path-to-game>\\config.ini"
     },
     "Prana": {
       "steam_appid": 599150
@@ -130881,10 +130888,10 @@
       "steam_appid": 552380
     },
     "R.U.S.E.": {
-      "steam_appid": 21970,
       "dx9": true,
-      "config_path": "<Steam-folder>\\userData\\<user-id>\\21970\\Local\\",
-      "engine": "IRISZOOM"
+      "steam_appid": 21970,
+      "engine": "IRISZOOM",
+      "config_path": "<Steam-folder>\\userData\\<user-id>\\21970\\Local\\"
     },
     "R42": {
       "steam_appid": 1127120
@@ -155607,10 +155614,10 @@
       "engine": "Genie"
     },
     "Star Wars: Galactic Racer": {
-      "steam_appid": 4078430,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\StarWarsGalacticRacer\\Saved\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 4078430,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\StarWarsGalacticRacer\\Saved\\"
     },
     "Star Wars: Galaxy of Heroes": {
       "dx11": true,
@@ -172484,8 +172491,8 @@
       "engine": "SR Engine"
     },
     "The Mummy (2004)": {
-      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Asobo Studio\\The Mummy",
-      "engine": "Zouna"
+      "engine": "Zouna",
+      "config_path": "HKEY_LOCAL_MACHINE\\Software\\Asobo Studio\\The Mummy"
     },
     "The Mummy Demastered": {
       "steam_appid": 630310,
@@ -193865,10 +193872,10 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Wings of Prey\\"
     },
     "Wings of Vi": {
-      "steam_appid": 318530,
       "dx9": true,
-      "config_path": "<path-to-game>\\Data\\Options.ini",
-      "engine": "Clickteam Fusion"
+      "steam_appid": 318530,
+      "engine": "Clickteam Fusion",
+      "config_path": "<path-to-game>\\Data\\Options.ini"
     },
     "Wings of Virtus": {
       "steam_appid": 978920
@@ -195826,9 +195833,9 @@
       "steam_appid": 921390
     },
     "Wuthering Waves": {
-      "steam_appid": 3513350,
       "dx11": true,
       "dx12": true,
+      "steam_appid": 3513350,
       "engine": "Unreal Engine 4"
     },
     "Wuxia Archive: Crisis Escape": {

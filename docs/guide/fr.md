@@ -31,7 +31,7 @@ Aussi disponible en [Anglais](/docs/DETAILED_GUIDE.md)
 - [DLSS / Streamline](#dlss--streamline) · [Rendu Neural (DLSS 5)](#rendu-neural-dlss-5) · [Paramètres du pilote](#paramètres-du-pilote) · [Mises à jour du pilote NVIDIA](#mises-à-jour-du-pilote-nvidia) · [Génération multi-images](#génération-multi-images-rtx-série-50)
 
 **[Partie 7 : Extras](#partie-7--extras)**
-- [Contenu des Extras](#contenu-des-extras) · [OptiScaler](#optiscaler) · [Outils de génération d’images](#outils-de-génération-dimages) · [BFI Presenter](#bfi-presenter) · [HDR Bridge](#hdr-bridge) · [DXVK et dgVoodoo2](#dxvk-et-dgvoodoo2) · [DLL personnalisées](#dll-personnalisées) · [Gyro4All](#gyro4all-visée-gyroscopique-à-la-manette)
+- [Contenu des Extras](#contenu-des-extras) · [OptiScaler](#optiscaler) · [Unity Upscaler Bridge](#unity-upscaler-bridge) · [Outils de génération d’images](#outils-de-génération-dimages) · [BFI Presenter](#bfi-presenter) · [HDR Bridge](#hdr-bridge) · [DXVK et dgVoodoo2](#dxvk-et-dgvoodoo2) · [DLL personnalisées](#dll-personnalisées) · [Gyro4All](#gyro4all-visée-gyroscopique-à-la-manette)
 
 **[Partie 8 : Expérimental](#partie-8--expérimental)**
 - [URTI](#urti-réflexions-tracées-par-rayons) · [FrameWarp](#framewarp-reprojection) · [Reflex2Warp](#reflex2warp-nvidia-reflex-2-frame-warp) · [CRCGI](#crcgi-illumination-globale)
@@ -211,7 +211,7 @@ En Classic+, la page comporte sept sections :
 | **Paramètres du pilote** | Paramètres du pilote NVIDIA par jeu | [Partie 6](#paramètres-du-pilote) |
 | **Expérimental** | Nouvelles fonctionnalités encore en test | [Partie 8](#partie-8--expérimental) |
 | **Gestion** | Outils de suppression et de rapport | [Partie 11](#gestion) |
-| **Extras** | ASI Loader, OptiScaler, outils de génération d’images, BFI Presenter, DXVK et dgVoodoo2 | [Partie 7](#partie-7--extras) |
+| **Extras** | ASI Loader, OptiScaler, outils de génération d’images, BFI Presenter, HDR Bridge, DXVK et dgVoodoo2 | [Partie 7](#partie-7--extras) |
 
 - Cliquez sur un titre pour replier ou déplier sa section.
 - Faites glisser la poignée **≡** pour réordonner les sections.
@@ -1025,7 +1025,7 @@ Dans les jeux sans DLSS, Uplift obtient ses vecteurs de mouvement depuis iMMERSE
 NR Nexus se télécharge à la demande (~445 Mo) la première fois que vous l’installez, suit tous les fichiers d’accompagnement pour une suppression propre, prend en charge l’épinglage de version et se met à jour tout seul lorsqu’il est réglé sur **Dernière**.
 
 - Cliquez sur le bouton **⚙** à côté de **Installer** pour préconfigurer les paramètres de Génération d’images de NR Nexus dans `reshade.ini` avant le lancement (pratique, car changer de mode de gén. d’images nécessite un redémarrage du jeu).
-- Également disponible dans les préréglages Optimiser, RHI.Cli et MCP sous le nom `nr-nexus`.
+- Également disponible dans les préréglages Optimiser, `RHI.Cli` et MCP sous le nom `nr-nexus`.
 
 ### Utiliser DLSS5 Feeder
 
@@ -1116,7 +1116,7 @@ Pour les cartes RTX séries 20, 30 et 40, voir les [outils de génération d’i
 
 | Groupe | Outils |
 |---|---|
-| (haut) | **ASI Loader**, **OptiScaler** |
+| (haut) | **ASI Loader**, **OptiScaler**, **Unity Bridge** (jeux Unity) |
 | **Gén. d’images pour tout jeu** | **HSF**, **RTX Encore** |
 | **Jeux avec DLSS Gén. d’images** | **DLSS Enabler**, **Universal MFG Unlocker**, **MFG Unlock**, **20/30 FG Unlock** |
 | **Netteté du mouvement** | **BFI Presenter** |
@@ -1233,6 +1233,22 @@ RHI fournit 12 modèles d’ini (NVIDIA, AMD/Intel avec entrées DLSS, et AMD/In
 
 La désinstallation supprime tout ce qu’OptiScaler a installé et restaure les originaux, y compris les fichiers DLSS. Les fichiers d’autres mods dans son dossier `plugins` restent intacts.
 
+## Unity Upscaler Bridge
+
+[Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge) par cdozdil est un module pour OptiScaler. OptiScaler peut seulement remplacer une mise à l'échelle que le jeu possède déjà, et de nombreux jeux Unity n’ont que le TAA, voire aucun TAA. La passerelle confie l’anticrénelage du jeu à OptiScaler, ce qui permet d’y utiliser DLSS, FSR ou XeSS. Sa ligne, **Unity Bridge**, se trouve sous OptiScaler dans les Extras et n’apparaît que dans les jeux Unity.
+
+- **Nécessite** : un jeu 64 bits créé avec Unity 2019 ou plus récent, avec OptiScaler installé. DirectX 11, DirectX 12 et Vulkan.
+- **À quoi s’attendre** : de nombreux jeux obtiennent le DLAA (un meilleur anticrénelage à la résolution native) plutôt que davantage d’IPS. Cliquez sur **Info** pour voir la liste des jeux testés et le réglage que chacun nécessite.
+- **Jeux en ligne** : ne l’utilisez pas dans les jeux avec anti-cheat.
+
+1. Installez **OptiScaler**, puis cliquez sur **Installer** sur **Unity Bridge**.
+2. Lancez le jeu et choisissez **TAA** dans ses paramètres graphiques (ou DLSS / FSR s’il les propose). S’il n’a pas de TAA, réglez **Forcer le TAA** sur **Activé** dans le **⚙**.
+3. Ouvrez le menu d’OptiScaler et choisissez la mise à l'échelle. L’onglet **Unity Bridge** y indique ce qu’il a trouvé et s’il fonctionne. OptiScaler Stable 0.9.5 et les versions antérieures n’ont pas cet onglet : utilisez plutôt le ⚙.
+
+**Unity Bridge ⚙** : **Forcer le TAA**, **Échelle de rendu** (plus d’IPS, certains jeux seulement), **Mouvement des objets** (en cas de traînées), **Lisser les transparences**, **Reflex** et **Hudless**. **Auto** utilise les réglages prévus par l’auteur pour le jeu. Les paramètres sont enregistrés dans `UnityUpscalerBridge.ini` à côté du module.
+
+RHI maintient le module à jour et ne remplace jamais vos paramètres. Ils sont également conservés lorsque vous changez de version d’OptiScaler. Retirer OptiScaler retire aussi la passerelle.
+
 ## Outils de génération d’images
 
 ### De quel outil ai-je besoin ?
@@ -1261,9 +1277,9 @@ La désinstallation supprime tout ce qu’OptiScaler a installé et restaure les
 
 **HSF Monitor** : la fenêtre de statistiques de HSF, ouverte depuis le menu de HSF dans le jeu. RHI ne peut pas retirer HSF d’un jeu tant que la fenêtre associée à ce jeu est ouverte ; fermez-la d’abord. Vos sessions enregistrées sont conservées lorsque HSF est retiré.
 
-**Reflex 2** (HSF 0.13, bêta) : dans les jeux DirectX 12 avec DLSS, HSF peut tourner chaque image selon vos entrées de souris ou de manette les plus récentes juste avant son affichage. Il a besoin du `nvngx_latewarp.dll` de NVIDIA, que HSF n’inclut pas ; RHI le place donc là où le jeu le lit (le dossier Streamline du jeu s’il contient DLSS, sinon le dossier DLSS du jeu). Une copie déjà présente dans le jeu n’est jamais remplacée. Activez **REFLEX 2 BETA** dans le menu de HSF. Le ⚙ de HSF indique où se trouve le fichier. ReLimiter n’est pas encore pris en charge avec Reflex 2 : gardez l’un des deux désactivé.
-
 **Compilations de test** : déposez le zip d’une compilation HSF sur RHI et choisissez le jeu. RHI l’installe comme une version officielle, conserve vos paramètres et la laisse en place jusqu’à la prochaine version de HSF.
+
+**Reflex 2** (HSF 0.13, bêta) : dans les jeux DirectX 12 avec DLSS, HSF peut tourner chaque image selon vos entrées de souris ou de manette les plus récentes juste avant son affichage. Il a besoin du `nvngx_latewarp.dll` de NVIDIA, que HSF n’inclut pas ; RHI le place donc là où le jeu le lit (le dossier Streamline du jeu s’il contient DLSS, sinon le dossier DLSS du jeu). Une copie déjà présente dans le jeu n’est jamais remplacée. Activez **REFLEX 2 BETA** dans le menu de HSF. Le ⚙ de HSF indique où se trouve le fichier. ReLimiter n’est pas encore pris en charge avec Reflex 2 : gardez l’un des deux désactivé.
 
 RHI maintient HSF à jour dans les jeux où il l’a installé, en reportant vos paramètres.
 
@@ -1294,6 +1310,7 @@ Génération multi-images (2x à 6x) sur n’importe quelle carte graphique Dire
 
 - Avec OptiScaler Nightly, F5 ou DLSS NR installé, il s’installe en tant que module OptiScaler sans nom à choisir. OptiScaler Stable n’est pas pris en charge par le mod.
 - Appuyez sur **Retour arrière** (Backspace) dans le jeu pour ouvrir son menu.
+- **Jeux sans DLSS** : dans les jeux DirectX 11 et 12 en 64 bits sans DLSS Génération d’images, le mod ajoute lui-même la mise à l'échelle DLSS, le DLAA et la génération d’images (cartes RTX ; les autres cartes obtiennent XeMFG). RHI ajoute les fichiers NVIDIA nécessaires, y compris les versions les plus récentes de DLSS et de DLSS Génération d’images. Choisissez **DLAA** dans le menu du mod avant de le retirer, sinon certains jeux restent à la résolution inférieure.
 - **⚙** : génération d’images XeSS, **RTX Hair** (RTX 30 et 40) et **DLSS 5**.
 
 ### MFG Unlock
@@ -1302,6 +1319,7 @@ Génération multi-images (2x à 6x) sur n’importe quelle carte graphique Dire
 
 - **⚙ → Génération d’images** : la méthode (DLSS-G ou les modes XeMFG) et **Ajouter la génération d’images** (expérimental), qui ajoute la génération d’images aux jeux ayant la mise à l'échelle DLSS mais aucune génération d’images propre.
 - **⚙ → DLSS 5** : exécute le rendu neural DLSS 5 de NVIDIA dans les jeux DirectX 12 et Vulkan. RHI place `nvngx_dlssnr.dll` à côté de l’exe du jeu pour cela. Redémarrez le jeu une fois après l’avoir activé ; **Ctrl+F8** l’active et le désactive ensuite en jeu.
+- **⚙ → Frame Warp** (expérimental) : NVIDIA Reflex 2 Frame Warp tourne chaque image selon votre dernier mouvement de souris juste avant son affichage. Pour les jeux DirectX 12 avec DLSS sur les cartes RTX. RHI place pour cela `nvngx_latewarp.dll` à côté du mod. Les bords peuvent baver lors des rotations rapides, et tous les jeux ne fonctionnent pas.
 
 ### 20/30 FG Unlock
 
@@ -1391,14 +1409,18 @@ La section **Expérimental** regroupe des fonctionnalités récentes qui ne sont
 
 ## URTI (réflexions tracées par rayons)
 
-[URTI](https://github.com/Skynizz/URTI) par Skynizz ajoute des réflexions tracées par rayons aux jeux DirectX 12 qui n’en ont pas : flaques, rues mouillées, fenêtres et sols polis.
+[URTI](https://github.com/Skynizz/URTI) par Skynizz ajoute des réflexions aux jeux DirectX 12 qui n’en ont pas : flaques, rues mouillées, fenêtres et sols polis. Il existe en deux versions, et RHI choisit celle qui convient au jeu (vous pouvez la changer dans le **⚙**, sous **Version**) :
 
-- **Nécessite** : un jeu DirectX 12 en 64 bits, ReShade 6.8 ou ultérieur avec support des extensions, et une carte ray tracing (NVIDIA RTX 20 ou plus récente, AMD RX 6000 ou plus récente).
-- **Testé uniquement dans Red Dead Redemption 2 pour l’instant.** Il ne s’affiche pas tant que HSF est présent dans le même jeu ; RHI vous avertit.
+- **Unreal Engine** (v109) : occlusion ambiante et réflexions, dessinées juste avant la mise à l'échelle du jeu. Fonctionne mieux avec DLSS activé. Son auteur a testé Stellar Blade et The Blood of Dawnwalker.
+- **Autres jeux** (v108) : réflexions tracées par rayons, conçues pour Red Dead Redemption 2.
 
+À savoir :
+
+- **Nécessite** : un jeu DirectX 12 en 64 bits et ReShade 6.8 ou ultérieur avec support des extensions. La version pour les autres jeux nécessite aussi une carte ray tracing (NVIDIA RTX 20 ou plus récente, AMD RX 6000 ou plus récente).
+- **C’est un travail en cours** : dans les autres jeux, il peut ne fonctionner qu’en partie ou ne rien afficher. Il ne s’affiche pas tant que HSF est présent dans le même jeu ; RHI vous avertit.
 1. Ouvrez **Expérimental → Ray Tracing** et cliquez sur **Installer** sur URTI. RHI l’installe et l’active.
-2. Lancez le jeu. **F7** active et désactive les réflexions.
-3. Son **⚙** contient les paramètres d’URTI, avec **Utiliser le profil de RHI** pour revenir aux valeurs recommandées.
+2. Lancez le jeu. **Ctrl+F7** (Unreal Engine) ou **F7** (autres jeux) l’active et le désactive.
+3. Dans les jeux Unreal Engine, les paramètres d’URTI se trouvent dans sa propre fenêtre, dans le menu de ReShade. Dans les autres jeux, ils sont dans le **⚙**, avec **Utiliser le profil de RHI** pour revenir aux valeurs recommandées.
 
 ## FrameWarp (reprojection)
 
@@ -1430,15 +1452,12 @@ Sur les cartes NVIDIA, son ⚙ peut aussi ajouter **NVIDIA Latewarp** (Reflex 2 
 
 ## CRCGI (illumination globale)
 
-> **N’est plus proposé pour les nouvelles installations.** Les jeux qui ont déjà CRCGI le conservent et peuvent toujours le retirer.
+[CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) par FlibbertigibbetLollygagger ajoute de la lumière indirecte et des ombres de contact douces : la lumière des surfaces éclairées se reflète sur tout ce qui les entoure. C’est un effet ReShade disponible en deux versions : **compute** (plus rapide) et **pixel shader** (fonctionne partout). RHI en choisit une par jeu ; vous pouvez la changer dans le **⚙**.
 
-[CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) par FlibbertigibbetLollygagger ajoute de la lumière indirecte et des ombres de contact douces : la lumière des surfaces éclairées se reflète sur tout ce qui les entoure. C’est un effet ReShade doté d’une extension qui lui transmet les tampons propres du jeu, afin de ne pas toucher à l’interface ni au brouillard.
-
-- **Nécessite** : ReShade avec support des extensions, et un jeu DirectX 10, 11 ou 12, Vulkan ou OpenGL, en 32 ou 64 bits. Les jeux DirectX 9 nécessitent DXVK installé au préalable.
-
+- **Nécessite** : ReShade 6.9 ou ultérieur, et un jeu DirectX 10, 11 ou 12, Vulkan ou OpenGL, en 32 ou 64 bits. Les jeux DirectX 9 nécessitent d’abord l’installation de DXVK.
 1. Ouvrez **Expérimental → Illumination globale** et cliquez sur **Installer** sur CRCGI. RHI le configure et l’active.
-2. Son **⚙** contient les paramètres principaux : **Lumière** (intensité, ombres, rebond, lumière du ciel) et **Qualité et vitesse**. Pour les jeux pour lesquels l’auteur a un préréglage (Batman: Arkham Knight, The Witcher 3), **Utiliser le préréglage de l’auteur** l’applique. **Réinitialiser aux valeurs par défaut de CRCGI** annule vos modifications.
-3. Tout le reste se trouve dans la superposition de ReShade, sous **CRCGI v2**.
+2. Son **⚙** contient les paramètres principaux : **Lumière** (intensité, occlusion, rebond, lumière du ciel) et **Qualité et vitesse**. **Réinitialiser aux valeurs par défaut de CRCGI** annule vos modifications.
+3. Tout le reste se trouve dans la superposition de ReShade, sous **CRCGI**. Avec le support des extensions, son extension se trouve sous **Extensions**, où vous pouvez aussi empêcher l’effet de toucher à l’interface du jeu.
 
 ---
 
@@ -1809,7 +1828,7 @@ Bon à savoir :
 ## Vérifications automatiques et en arrière-plan
 
 - Avec **Vérifications en arrière-plan** activées, RHI vérifie quelques minutes après le démarrage puis toutes les heures avec un jeton GitHub (toutes les 4 heures sans).
-- Les packs de shaders, extensions, et les outils Extras et Expérimental (HSF, GITC Uplift, les débloqueurs MFG, RTX Encore, BFI Presenter, HDR Bridge, URTI, CRCGI, FrameWarp, Reflex2Warp) ne font pas partie de Tout mettre à jour. RHI télécharge leurs nouvelles versions au démarrage et à chaque vérification, et les place dans vos jeux lorsque **Mises à jour automatiques → Composants** est activé. S’il est désactivé, RHI ne modifie pas les fichiers de vos jeux de lui-même.
+- Les packs de shaders, extensions, et les outils Extras et Expérimental (HSF, GITC Uplift, les débloqueurs MFG, RTX Encore, BFI Presenter, HDR Bridge, Unity Upscaler Bridge, URTI, CRCGI, FrameWarp, Reflex2Warp) ne font pas partie de Tout mettre à jour. RHI télécharge leurs nouvelles versions au démarrage et à chaque vérification, et les place dans vos jeux lorsque **Mises à jour automatiques → Composants** est activé. S’il est désactivé, RHI ne modifie pas les fichiers de vos jeux de lui-même.
 - Avec **Mises à jour automatiques → Composants** activé, les mises à jour de composants sont installées sans demander. Les jeux qui tournent sont mis à jour après leur fermeture.
 - Chaque mise à jour de composant est listée dans la fenêtre **Mises à jour** (barre d’état, ou Aide → Journal des mises à jour).
 
@@ -2079,6 +2098,7 @@ RHI les télécharge depuis leurs sources officielles. Tout le crédit revient �
 | [20/30 FG Unlock](https://github.com/sdli1995/dlssg_for_sm86) | sdli1995 | Code source fermé |
 | [BFI Presenter](https://github.com/artzox/BFI-Presenter) | artzox | Voir le dépôt |
 | [HDR Bridge](https://github.com/danyalziakhan/hdrbridge) | Danyal Zia Khan | MIT |
+| [Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge) | cdozdil | GPL-3.0 |
 | [URTI](https://github.com/Skynizz/URTI) | Skynizz | Voir le dépôt |
 | [CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) | FlibbertigibbetLollygagger | Voir le dépôt |
 | [FrameWarp (XPAR)](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection) | xPoiler | Voir le dépôt |
