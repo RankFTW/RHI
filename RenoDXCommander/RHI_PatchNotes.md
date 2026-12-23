@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.2 Beta 4
+## v2.9.7.2 Beta 5
 
 ### New
 - **DLSS, FSR, and XeSS in more Unity games.** [Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge) by cdozdil is now in **Extras**, under OptiScaler, for Unity games that only have TAA or no TAA at all. Install OptiScaler, then Unity Bridge, and pick the upscaler in OptiScaler's menu.
@@ -22,6 +22,7 @@
 - **CRCGI 4 settings (Experimental).** CRCGI's ⚙ now matches version 4: Shadow Amount is now Occlusion Amount, and the defaults are the author's new ones. The pixel shader build also gets CRCGI's add-on for keeping the effect off the game's interface.
 - **RTX Encore: RR Performance.** Its ⚙ has a new switch for faster Ray Reconstruction on RTX 30 cards.
 - **French translation** brought up to date (thanks to Ilithy).
+- **Russian translation** brought up to date (thanks to evstouq).
 
 ### Bug Fixes
 A full check of RHI turned up around 90 bugs, most of them small or rare. These are the fixes you may notice.
