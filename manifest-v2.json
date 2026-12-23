@@ -96,7 +96,6 @@
     "Death's Door",
     "Denshattack!",
     "Descenders",
-    "Doom Eternal",
     "Dying Light 2",
     "Dying Light 2: Reloaded Edition",
     "Dying Light 2 Stay Human",
@@ -697,7 +696,8 @@
     "Outer Wilds": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
     "Spark the Electric Jester 3": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
     "XF Extreme Formula": "https://notvoosh.github.io/renodx/renodx-unityengine.addon64",
-    "The Witcher 3: Wild Hunt - Game of the Year Edition": "https://oopydoopy.github.io/renodx/renodx-thewitcher3remastered.addon64"
+    "The Witcher 3: Wild Hunt - Game of the Year Edition": "https://oopydoopy.github.io/renodx/renodx-thewitcher3remastered.addon64",
+    "DOOM Eternal": "https://github.com/legoliamneeson/renodx/releases/download/snapshot-20261221/renodx-doom-eternal.addon64"
   },
   "dllNameOverrides": {
     "Aliens: Dark Descent": {
