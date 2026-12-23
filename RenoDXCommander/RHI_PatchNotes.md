@@ -14,6 +14,7 @@
   - RHI.Cli and the MCP tools can install, remove, and configure it (`unity-upscaler-bridge`), and Tune presets can include it.
 
 ### Changes
+- **Big Picture-style controller navigation in Spotlight.** Navigating custom Spotlight layouts with a controller now works smoothly across any arrangement, including the movable Games list box: **LB / RB** hops directly between visible sections in reading order with a section name pill, D-pad crosses cleanly between staggered sections with no dead ends, and the active section is highlighted with an accent border glow and a bolder focus ring.
 - **Universal MFG Unlocker 1.8: DLSS and frame generation in games without DLSS.** The mod can now add both itself in 64-bit DirectX 11 and 12 games. RHI adds the NVIDIA files it needs on RTX cards (including the newest DLSS and DLSS Frame Generation), removes them with the mod, and explains the feature in the mod's ⚙.
 - **Clearer anti-cheat warning at the bottom of the window.** It now covers every kind of mod, and tells you when the game you have open uses Valve Anti-Cheat (VAC), comes with Easy Anti-Cheat or BattlEye, or is on RHI's anti-cheat list. RHI.Cli and the MCP tools show it in a game's status.
 - **URTI for Unreal Engine games (Experimental).** URTI now comes in two versions, and RHI picks the right one: v109 for Unreal Engine games, with ambient occlusion and reflections that work with DLSS, and v108 for Red Dead Redemption 2 and other games. You can switch in its ⚙.
@@ -57,6 +58,7 @@ A full check of RHI turned up around 90 bugs, most of them small or rare. These 
 - **Games stuck on Running or Suspended.** This happened with games started outside RHI once they'd been suspended, and with some older Unreal games in a custom library folder.
 - **A suspended game coming back over the one you're playing.** It now waits until no other game is running.
 - **Suspended games getting stuck.** If RHI isn't allowed to resume a game that runs as administrator, the game now stays in the suspended list so you can turn on Admin Mode and try again.
+- **2026 Steam Controller over Bluetooth** not responding cleanly or fighting the mouse cursor. RHI now suppresses hardware Lizard Mode while in focus (automatically restored when you switch away) and detects Bluetooth connections even when a wireless dongle is also plugged in.
 - **Shortcuts and jump list entries doing nothing** when your library took more than two seconds to load.
 - **"Minimise while a game runs" no longer working** after a game closed while another was suspended.
 - **Safe mode losing track of your mods.** If RHI's list of set-aside mods can't be read for a moment or gets damaged, RHI no longer overwrites it and can restore it from a backup. Saved display layouts are protected in the same way. Automatic updates also wait until safe mode ends.

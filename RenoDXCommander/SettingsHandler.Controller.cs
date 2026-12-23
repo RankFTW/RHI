@@ -49,7 +49,7 @@ public partial class SettingsHandler
             ToolTipService.SetToolTip(combo,
                 L("Use an Xbox or PlayStation controller in the Spotlight layout, only while RHI is the active window.\n"
               + "D-pad or left stick: move   A: select   B: back   Y: Launch   X: game menu\n"
-              + "LB / RB: previous / next game (in the side panel and Settings: section)\n"
+              + "LB / RB: previous / next section (on the page, in the side panel, and in Settings)\n"
               + "LT / RT: 10 games back / on (hold to keep going)   View: Filters   Menu: Settings\n"
               + "Right stick: scroll   Click left stick: All / Installed / Favourites   Click right stick: back to the game's cover\n"
               + "PlayStation controllers (DualShock 4, DualSense, DualSense Edge) work directly over USB or Bluetooth."));

@@ -25,6 +25,7 @@ public sealed class BlockPanel : Panel
     private IReadOnlyList<Item> _items = Array.Empty<Item>();
     private Func<double, IReadOnlyList<SpotlightPageLayout.Block>> _places = _ => Array.Empty<SpotlightPageLayout.Block>();
     private IReadOnlyList<(FrameworkElement Element, Func<Rect> Place)> _extras = Array.Empty<(FrameworkElement, Func<Rect>)>();
+    private (FrameworkElement Element, Func<Rect?> Place)? _highlight;
     private readonly List<SpotlightBlockMath.Block> _shown = new();
     private double _viewport;
 
@@ -70,6 +71,7 @@ public sealed class BlockPanel : Panel
         _places = places;
         var wanted = items.Select(i => i.Root).ToHashSet();
         var extras = _extras.Select(e => e.Element).ToHashSet();
+        if (_highlight is { } hl) extras.Add(hl.Element);
         for (int i = Children.Count - 1; i >= 0; i--)
             if (Children[i] is FrameworkElement e && !wanted.Contains(e) && !extras.Contains(e)) Children.RemoveAt(i);
         foreach (var root in wanted)
@@ -83,6 +85,29 @@ public sealed class BlockPanel : Panel
         foreach (var (element, _) in _extras) Children.Remove(element);
         _extras = extras;
         foreach (var (element, _) in extras) Children.Add(element);
+        InvalidateMeasure();
+    }
+
+    /// <summary>
+    /// Controller active-section highlight overlay drawn above sections (and below layout-editor extras)
+    /// without shifting any section's layout.
+    /// </summary>
+    public void SetActiveHighlight(FrameworkElement? element, Func<Rect?>? place)
+    {
+        if (_highlight is { } old && !ReferenceEquals(old.Element, element))
+            Children.Remove(old.Element);
+        if (element == null || place == null)
+        {
+            _highlight = null;
+            InvalidateArrange();
+            return;
+        }
+        _highlight = (element, place);
+        if (!Children.Contains(element))
+        {
+            int insertAt = Math.Max(0, Children.Count - _extras.Count);
+            Children.Insert(insertAt, element);
+        }
         InvalidateMeasure();
     }
 
@@ -124,6 +149,19 @@ public sealed class BlockPanel : Panel
             var r = place();
             element.Measure(new Size(r.Width, r.Height));
         }
+        if (_highlight is { } hl)
+        {
+            if (hl.Place() is { } hr)
+            {
+                hl.Element.Visibility = Visibility.Visible;
+                hl.Element.Measure(new Size(Math.Max(0, hr.Width), Math.Max(0, hr.Height)));
+            }
+            else
+            {
+                hl.Element.Visibility = Visibility.Collapsed;
+                hl.Element.Measure(new Size(0, 0));
+            }
+        }
         return new Size(width, ContentSize.Height + (ContentSize.Height > _viewport + 1 ? _endRoom : 0));
     }
 
@@ -131,6 +169,8 @@ public sealed class BlockPanel : Panel
     {
         foreach (var item in _items)
             if (PlaceOf(item.Key) is { } r) item.Root.Arrange(r);
+        if (_highlight is { } hl && hl.Place() is { } hr)
+            hl.Element.Arrange(hr);
         foreach (var (element, place) in _extras) element.Arrange(place());
         return finalSize;
     }

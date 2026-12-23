@@ -7,9 +7,9 @@ English strings: 5975
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
 | de | Deutsch | 100% (5975 of 5975) | 0 | 195 |
-| fr | Français | 100% (5975 of 5975) | 0 | 0 |
+| fr | Français | 100% (5974 of 5975) | 1 | 1 |
 | mt | Malti | 100% (5975 of 5975) | 0 | 58 |
-| pt-BR | Português (Brasil) | 85% (5074 of 5975) | 901 | 158 |
-| ru | Русский | 100% (5975 of 5975) | 0 | 0 |
+| pt-BR | Português (Brasil) | 85% (5073 of 5975) | 902 | 159 |
+| ru | Русский | 100% (5974 of 5975) | 1 | 1 |
 | sco | Scots | 100% (5975 of 5975) | 0 | 163 |
-| zh-CN | 简体中文 | 98% (5878 of 5975) | 97 | 19 |
+| zh-CN | 简体中文 | 98% (5877 of 5975) | 98 | 20 |

@@ -235,4 +235,58 @@ public static class SpotlightBlockMath
         }
         return best;
     }
+
+    /// <summary>
+    /// Steam Big Picture-style two-pass section jump for bespoke Spotlight layouts:
+    /// pass 1 prefers sections that overlap on the perpendicular axis (clean aligned move);
+    /// pass 2 falls back to any section ahead in that direction so staggered bespoke blocks never dead-end.
+    /// </summary>
+    public static int NextSection(IReadOnlyList<Rect> places, Rect from, int dx, int dy)
+    {
+        bool across = dx != 0;
+        var aligned = new List<int>();
+        for (int i = 0; i < places.Count; i++)
+        {
+            var r = places[i];
+            bool overlaps = across
+                ? r.Top < from.Bottom - 1 && from.Top < r.Bottom - 1
+                : r.Left < from.Right - 1 && from.Left < r.Right - 1;
+            if (overlaps) aligned.Add(i);
+        }
+        if (aligned.Count > 0)
+        {
+            int hit = Next(aligned.Select(i => places[i]).ToList(), from, dx, dy);
+            if (hit >= 0) return aligned[hit];
+        }
+        // Fallback: any section ahead in the requested direction (handles staggered columns/rows)
+        return Next(places, from, dx, dy);
+    }
+
+    /// <summary>
+    /// Visual reading order (top-to-bottom bands, left-to-right within each band) for LB / RB section hopping.
+    /// </summary>
+    public static List<string> ReadingOrder(IReadOnlyList<Block> shown, double bandHeight = 120)
+    {
+        if (shown.Count == 0) return new List<string>();
+        var ordered = shown.OrderBy(b => b.Bounds.Top).ThenBy(b => b.Bounds.Left).ToList();
+        var bands = new List<List<Block>>();
+        double bandTop = 0;
+        foreach (var b in ordered)
+        {
+            if (bands.Count > 0 && b.Bounds.Top - bandTop <= bandHeight)
+                bands[^1].Add(b);
+            else
+            {
+                bands.Add(new List<Block> { b });
+                bandTop = b.Bounds.Top;
+            }
+        }
+        var result = new List<string>(shown.Count);
+        foreach (var band in bands)
+        {
+            band.Sort((a, b) => a.Bounds.Left.CompareTo(b.Bounds.Left));
+            foreach (var b in band) result.Add(b.Key);
+        }
+        return result;
+    }
 }

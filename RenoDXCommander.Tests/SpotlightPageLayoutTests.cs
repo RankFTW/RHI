@@ -422,4 +422,35 @@ public class SpotlightPageLayoutTests
         Assert.True(SavedSpotlightLayouts.Remove(reloaded, "FULL BANNER"));
         Assert.Empty(reloaded);
     }
+
+    [Fact]
+    public void NextSection_PrefersAlignedNeighbour_AndFallsBackToStaggeredBespokeBlock()
+    {
+        // Column 1 has top block (0..200). Column 2 only has a staggered block lower down (260..460).
+        var from = new Windows.Foundation.Rect(0, 0, 300, 200);
+        var staggeredRight = new Windows.Foundation.Rect(320, 260, 300, 200);
+        var alignedRight = new Windows.Foundation.Rect(640, 40, 300, 200);
+
+        // When only a staggered block exists to the right, pass 2 still reaches it (no dead end)
+        Assert.Equal(0, SpotlightBlockMath.NextSection(new[] { staggeredRight }, from, dx: 1, dy: 0));
+
+        // When an aligned block also exists to the right, pass 1 prefers the aligned one
+        Assert.Equal(1, SpotlightBlockMath.NextSection(new[] { staggeredRight, alignedRight }, from, dx: 1, dy: 0));
+    }
+
+    [Fact]
+    public void ReadingOrder_OrdersTopToBottomBands_LeftToRight()
+    {
+        var shown = new List<SpotlightBlockMath.Block>
+        {
+            new("News", new Windows.Foundation.Rect(700, 20, 300, 300), 68, 28),
+            new("Tune", new Windows.Foundation.Rect(0, 420, 680, 200), 0, 68),
+            new("Hero", new Windows.Foundation.Rect(0, 0, 680, 220), 0, 68),
+            new("Installed", new Windows.Foundation.Rect(0, 240, 680, 160), 0, 68),
+            new("Notes", new Windows.Foundation.Rect(700, 340, 300, 260), 68, 28),
+        };
+
+        var order = SpotlightBlockMath.ReadingOrder(shown);
+        Assert.Equal(new[] { "Hero", "News", "Installed", "Notes", "Tune" }, order);
+    }
 }

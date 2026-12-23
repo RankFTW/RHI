@@ -33,13 +33,14 @@ public sealed partial class MainWindow
             {
                 if (_padHints != null) _padHints.Visibility = Visibility.Collapsed;
                 if (_footerWarning != null) _footerWarning.Visibility = Visibility.Visible;
+                ClearActiveSectionGlow();
                 RestorePadPointer();
                 return;
             }
             if (!EnsurePadOverlay()) return;
-            UpdatePadHints();
             _padHints!.Visibility = Visibility.Visible;
             if (_footerWarning != null) _footerWarning.Visibility = Visibility.Collapsed;
+            UpdatePadHints();
             HidePadPointer();
         }
         catch (Exception ex)
@@ -48,10 +49,11 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Rebuilds the hint bar for the current place (only when it changed).</summary>
+    /// <summary>Rebuilds the hint bar for the current place (only when it changed) and refreshes the active-section glow.</summary>
     private void UpdatePadHints()
     {
         if (_padHintRow == null || Content?.XamlRoot is not { } xamlRoot) return;
+        UpdateActiveSectionGlow(FocusManager.GetFocusedElement(xamlRoot) as DependencyObject);
         var hints = CurrentPadHints(xamlRoot).Select(h => (Key: PadButtonName(h.Key), h.Label)).ToList();
         var key = string.Join("|", hints.Select(h => h.Key + h.Label));
         if (key == _padHintKey) return;
@@ -148,7 +150,7 @@ public sealed partial class MainWindow
         if (!onShelf) hints.Add(("B", L("Covers")));
         hints.Add(("Y", L("Launch")));
         hints.Add(("X", IsCollectionChip(focused, out _) ? L("Collection menu") : L("Game menu")));
-        hints.Add(("LB / RB", L("Game")));
+        hints.Add(("LB / RB", L("Section")));
         hints.Add(("LT / RT", L("Skip 10")));
         hints.Add(("LS", L("Filter")));
         hints.Add(("RS", ViewModel.CollectionNames.Count > 0 ? L("Collection") : L("Covers")));

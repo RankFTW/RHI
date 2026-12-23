@@ -506,23 +506,47 @@ public sealed partial class MainWindow
 
     // ── Controller ────────────────────────────────────────────────────────────
 
+    /// <summary>Columns currently shown in the cover grid (works for both docked side list and movable in-page box).</summary>
+    private int GridColumns()
+    {
+        if (SideList && _sideColumns > 0) return _sideColumns;
+        if (_shelf != null && CoverSlot > 0)
+        {
+            double inner = Math.Max(0, _shelf.ActualWidth - _shelf.Padding.Left - _shelf.Padding.Right);
+            int cols = (int)Math.Floor(inner / CoverSlot);
+            if (cols > 0) return cols;
+        }
+        return Math.Max(1, _sideColumns);
+    }
+
     /// <summary>
     /// Controller movement with the list at the side: the list (search, filters, covers) and the page are two
     /// columns. Up / Down stay in the column; going past the edge that faces the other one crosses over: from the
-    /// list to Launch, from the page to the selected cover.
+    /// list to Launch (or the nearest page section), from the page to the selected cover.
     /// </summary>
     private bool PadSideListMove(FocusNavigationDirection dir, DependencyObject focused, UIElement root)
     {
         var towardsPage = SideListRight ? FocusNavigationDirection.Left : FocusNavigationDirection.Right;
-        var towardsList = SideListRight ? FocusNavigationDirection.Right : FocusNavigationDirection.Left;
-        void ToPage() { if (_detailPanelBuilder.Layout.LaunchButton is { IsLoaded: true } launch) PadFocus(launch); }
+        void ToPage()
+        {
+            var layout = _detailPanelBuilder.Layout;
+            if (layout.LaunchButton is { IsLoaded: true } launch)
+            {
+                layout.ScrollSectionIntoView(SpotlightPageLayout.Hero);
+                PadFocus(launch);
+            }
+            else if (layout.OrderedSectionKeys().FirstOrDefault() is { } firstKey)
+            {
+                FocusSpotlightSection(firstKey);
+            }
+        }
 
         if (_shelf != null && IsWithin(focused, _shelf))
         {
             int dx = dir == FocusNavigationDirection.Left ? -1 : dir == FocusNavigationDirection.Right ? 1 : 0;
             int dy = dir == FocusNavigationDirection.Up ? -1 : dir == FocusNavigationDirection.Down ? 1 : 0;
             int at = _shelf.SelectedIndex;
-            if (SpotlightListLayout.Step(at, ShelfGroupSizes, Math.Max(1, _sideColumns), dx, dy) is { } next)
+            if (SpotlightListLayout.Step(at, ShelfGroupSizes, GridColumns(), dx, dy) is { } next)
                 StepGame(next - at, focused);
             else if (dir == towardsPage) ToPage();
             else if (dir == FocusNavigationDirection.Up)
@@ -537,35 +561,98 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Controller with focus in one of the page's sections: by rows inside it, and past its edge to the section on that side.
-    /// With none there: the games list when it's on that side, else by rows over the window, the other sections left out
-    /// (they can be anywhere, so their rows don't line up).
+    /// Moves focus into a destination Spotlight section from the edge where focus came from,
+    /// landing on the selected cover (for Games), Launch (for Hero), or the nearest edge control,
+    /// and smoothly scrolling the destination section into view.
+    /// </summary>
+    private void FocusSectionFromEdge(FrameworkElement next, DependencyObject focused, FocusNavigationDirection dir, UIElement root)
+    {
+        var layout = _detailPanelBuilder.Layout;
+        if (layout.SectionKeyOf(next) is { } nextKey)
+            layout.ScrollSectionIntoView(nextKey);
+
+        if (ReferenceEquals(next, _pageGamesBox))
+        {
+            FocusShelf();
+            return;
+        }
+
+        var targets = CollectPadTargets(next, includeShelf: false, null);
+        if (targets.Count == 0) return;
+
+        var launch = targets.FirstOrDefault(t => ReferenceEquals(t.Element, layout.LaunchButton));
+        if (launch != null)
+        {
+            PadFocus(launch.Element);
+            return;
+        }
+
+        var from = focused is FrameworkElement fe && BoundsIn(root, fe) is { } f
+            ? new Windows.Foundation.Point(f.X + f.Width / 2, f.Y + f.Height / 2)
+            : default;
+        double Away(PadTarget t)
+        {
+            if (BoundsIn(root, t.Element) is not { } b) return double.MaxValue;
+            double x = Math.Max(0, Math.Max(b.Left - from.X, from.X - b.Right));
+            double y = Math.Max(0, Math.Max(b.Top - from.Y, from.Y - b.Bottom));
+            return dir is FocusNavigationDirection.Left or FocusNavigationDirection.Right ? y * 4 + x : x + y * 4;
+        }
+        PadFocus(targets.MinBy(Away)!.Element);
+    }
+
+    /// <summary>
+    /// Controller with focus in one of the page's bespoke sections: moves inside it (including the cover grid
+    /// when Games is placed on the page), and past any edge crosses cleanly into the nearest section in that
+    /// direction with zero dead ends.
     /// </summary>
     private bool PadBlockMove(FocusNavigationDirection dir, DependencyObject focused, UIElement root)
     {
         var layout = _detailPanelBuilder.Layout;
         if (layout.SectionOf(focused) is not { } section) return false;
-        bool moved = PadRowMove(dir, focused, section, includeShelf: false, null, atEdge: d =>
+
+        // Movable Games list box on the page: step covers in the grid, and cross out at any grid edge
+        if (ReferenceEquals(section, _pageGamesBox) && _shelf != null && IsWithin(focused, _shelf))
         {
-            if (layout.SectionBeside(section, d) is { } next && CollectPadTargets(next, includeShelf: false, null) is { Count: > 0 } targets)
+            int dx = dir == FocusNavigationDirection.Left ? -1 : dir == FocusNavigationDirection.Right ? 1 : 0;
+            int dy = dir == FocusNavigationDirection.Up ? -1 : dir == FocusNavigationDirection.Down ? 1 : 0;
+            int at = _shelf.SelectedIndex;
+            if (SpotlightListLayout.Step(at, ShelfGroupSizes, GridColumns(), dx, dy) is { } nextCover)
             {
-                // Launch, else the control nearest to where focus comes from
-                var launch = targets.FirstOrDefault(t => ReferenceEquals(t.Element, layout.LaunchButton));
-                var from = BoundsIn(root, (FrameworkElement)focused) is { } f ? new Windows.Foundation.Point(f.X + f.Width / 2, f.Y + f.Height / 2) : default;
-                double Away(PadTarget t)
-                {
-                    if (BoundsIn(root, t.Element) is not { } b) return double.MaxValue;
-                    double x = Math.Max(0, Math.Max(b.Left - from.X, from.X - b.Right)), y = Math.Max(0, Math.Max(b.Top - from.Y, from.Y - b.Bottom));
-                    return d is FocusNavigationDirection.Left or FocusNavigationDirection.Right ? y * 4 + x : x + y * 4;
-                }
-                PadFocus((launch ?? targets.MinBy(Away)!).Element);
+                StepGame(nextCover - at, focused);
+                return true;
+            }
+            if (dir == FocusNavigationDirection.Up)
+            {
+                if (_filtersBtn is { IsLoaded: true } filters) { PadFocus(filters); return true; }
+            }
+            if (layout.SectionBeside(section, dir) is { } nextBlock)
+            {
+                FocusSectionFromEdge(nextBlock, focused, dir, root);
+                return true;
+            }
+            if (dir is FocusNavigationDirection.Up or FocusNavigationDirection.Down)
+                PadRowMove(dir, focused, root, includeShelf: false, DetailScrollViewer,
+                    skip: layout.Sections.Where(s => !ReferenceEquals(s, section)).ToList());
+            return true;
+        }
+
+        bool isGamesBox = ReferenceEquals(section, _pageGamesBox);
+        bool moved = PadRowMove(dir, focused, section, includeShelf: isGamesBox, null, atEdge: d =>
+        {
+            if (layout.SectionBeside(section, d) is { } next)
+            {
+                FocusSectionFromEdge(next, focused, d, root);
             }
             else if (d is FocusNavigationDirection.Left or FocusNavigationDirection.Right)
             {
-                if (SideList && d == (SideListRight ? FocusNavigationDirection.Right : FocusNavigationDirection.Left)) FocusShelf();
+                if (SideList && d == (SideListRight ? FocusNavigationDirection.Right : FocusNavigationDirection.Left))
+                    FocusShelf();
             }
-            else PadRowMove(d, focused, root, includeShelf: !SideList, DetailScrollViewer,
-                skip: layout.Sections.Where(s => !ReferenceEquals(s, section)).Append(SideList ? _sidebar : null).ToList());
+            else
+            {
+                PadRowMove(d, focused, root, includeShelf: !SideList && !PageList, DetailScrollViewer,
+                    skip: layout.Sections.Where(s => !ReferenceEquals(s, section)).Append(SideList ? _sidebar : null).ToList());
+            }
         }, edgeUpDown: true);
         return moved;
     }

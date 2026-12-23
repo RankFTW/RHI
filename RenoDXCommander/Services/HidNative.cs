@@ -10,7 +10,7 @@ namespace RenoDXCommander.Services;
 internal static class HidNative
 {
     private const uint DigcfPresent = 0x02, DigcfDeviceInterface = 0x10;
-    private const uint GenericRead = 0x80000000, FileShareRead = 1, FileShareWrite = 2, OpenExisting = 3;
+    private const uint GenericRead = 0x80000000, GenericWrite = 0x40000000, FileShareRead = 1, FileShareWrite = 2, OpenExisting = 3;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct DeviceInterfaceData
@@ -45,6 +45,7 @@ internal static class HidNative
     [DllImport("hid.dll")] private static extern bool HidD_GetPreparsedData(SafeFileHandle device, out IntPtr data);
     [DllImport("hid.dll")] private static extern bool HidD_FreePreparsedData(IntPtr data);
     [DllImport("hid.dll")] private static extern int HidP_GetCaps(IntPtr data, ref Caps caps);
+    [DllImport("hid.dll", SetLastError = true)] internal static extern bool HidD_SetFeature(SafeFileHandle device, byte[] reportBuffer, int reportBufferLength);
 
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr SetupDiGetClassDevs(ref Guid classGuid, IntPtr enumerator, IntPtr parent, uint flags);
@@ -133,10 +134,11 @@ internal static class HidNative
         return paths;
     }
 
-    /// <summary>Opens a device shared with everything else (to read, or only to query); null when that's refused (e.g. exclusive use).</summary>
-    internal static SafeFileHandle? Open(string path, bool read)
+    /// <summary>Opens a device shared with everything else (to read, read+write, or only to query); null when refused.</summary>
+    internal static SafeFileHandle? Open(string path, bool read, bool write = false)
     {
-        var h = CreateFile(path, read ? GenericRead : 0, FileShareRead | FileShareWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
+        uint access = (read ? GenericRead : 0) | (write ? GenericWrite : 0);
+        var h = CreateFile(path, access, FileShareRead | FileShareWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
         if (!h.IsInvalid) return h;
         h.Dispose();
         return null;
@@ -151,10 +153,14 @@ internal static class HidNative
         return ok;
     }
 
-    /// <summary>The input report length and usage page (0xFF00 and up = vendor-defined); false when they can't be read.</summary>
-    internal static bool TryGetCaps(SafeFileHandle h, out int inputReportLength, out ushort usagePage)
+    /// <summary>The input/feature report lengths and usage page (0xFF00 and up = vendor-defined); false when they can't be read.</summary>
+    internal static bool TryGetCaps(SafeFileHandle h, out int inputReportLength, out ushort usagePage) =>
+        TryGetCaps(h, out inputReportLength, out _, out usagePage);
+
+    internal static bool TryGetCaps(SafeFileHandle h, out int inputReportLength, out int featureReportLength, out ushort usagePage)
     {
         inputReportLength = 0;
+        featureReportLength = 0;
         usagePage = 0;
         if (!HidD_GetPreparsedData(h, out var data)) return false;
         try
@@ -162,6 +168,7 @@ internal static class HidNative
             var caps = new Caps { Reserved = new ushort[17] };
             if (HidP_GetCaps(data, ref caps) != 0x00110000 /* HIDP_STATUS_SUCCESS */) return false;
             inputReportLength = caps.InputReportByteLength;
+            featureReportLength = caps.FeatureReportByteLength;
             usagePage = caps.UsagePage;
             return true;
         }

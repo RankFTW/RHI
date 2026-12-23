@@ -22,6 +22,26 @@ public static class SteamControllerReport
     // Triton report ids (byte 0)
     internal const byte TritonState = 0x42, TritonStateBle = 0x45, TritonStateTimestamp = 0x47;
     internal const byte TritonWirelessX = 0x46, TritonWireless = 0x79;
+    // Triton feature report: ID_SET_SETTINGS_VALUES (0x87), SETTING_LIZARD_MODE (9) = LIZARD_MODE_OFF (0).
+    // Hardware watchdog re-enables lizard mode automatically ~3 s after RHI stops sending it (focus loss / exit).
+    internal const byte TritonFeatureReportId = 0x01;
+    internal const byte TritonSetSettingsValues = 0x87;
+    internal const byte TritonSettingLizardMode = 9;
+    internal const ushort TritonLizardModeOff = 0;
+
+    /// <summary>Builds the Triton feature report that keeps hardware Lizard Mode (mouse/keyboard emulation) off while RHI is active.</summary>
+    public static byte[] BuildTritonKeepAlive(int featureReportLength)
+    {
+        int len = Math.Max(64, featureReportLength);
+        var buf = new byte[len];
+        buf[0] = TritonFeatureReportId;
+        buf[1] = TritonSetSettingsValues;
+        buf[2] = 3; // 1 * sizeof(ControllerSetting): 1 byte settingNum + 2 bytes settingValue (packed)
+        buf[3] = TritonSettingLizardMode;
+        buf[4] = (byte)(TritonLizardModeOff & 0xFF);
+        buf[5] = (byte)(TritonLizardModeOff >> 8);
+        return buf;
+    }
 
     // Triton button bits (SDL's TritonButtons)
     internal const uint TA = 0x1, TB = 0x2, TX = 0x4, TY = 0x8, TR3 = 0x20, TView = 0x40, TR = 0x200,
@@ -166,17 +186,25 @@ internal sealed class SteamControllerReader : IDisposable
 
     private sealed class Source
     {
+        public required string Path;
         public required SafeFileHandle Handle;
         public required SteamControllerModel Model;
         public required ushort Product;
+        public int FeatureReportLength;
+        public bool CanWrite;
         public PadState? State;
         public bool Reported;
+        public bool LoggedFirstReport;
     }
 
     private readonly object _lock = new();
     private readonly List<Source> _sources = new();
+    private readonly HashSet<string> _openedPaths = new(StringComparer.OrdinalIgnoreCase);
     private Source? _active;
     private bool _loggedRefused;
+    private long _nextKeepAliveAt;
+    private volatile bool _keepAliveInFlight;
+    private const long KeepAliveIntervalMs = 2500; // SDL sends every 3000 ms; hardware watchdog restores lizard mode on focus loss
 
     public bool Connected { get { lock (_lock) return _sources.Count > 0; } }
 
@@ -191,36 +219,89 @@ internal sealed class SteamControllerReader : IDisposable
         }
     }
 
-    /// <summary>Looks for a Steam Controller and starts reading it. Slow (device enumeration): call off the UI thread.</summary>
+    /// <summary>
+    /// While RHI is the foreground window and a Triton (2026) Steam Controller is connected, periodically
+    /// suppresses hardware Lizard Mode so mouse/keyboard emulation doesn't fight RHI's controller input.
+    /// Stops automatically when RHI loses focus so Triton's watchdog restores Lizard Mode for the desktop.
+    /// </summary>
+    public void MaintainForeground(long nowMs)
+    {
+        if (_keepAliveInFlight || nowMs < _nextKeepAliveAt) return;
+        List<Source> tritons;
+        lock (_lock)
+        {
+            tritons = _sources.Where(s => s.Model == SteamControllerModel.Triton && s.CanWrite && s.FeatureReportLength > 0).ToList();
+        }
+        if (tritons.Count == 0) return;
+        _nextKeepAliveAt = nowMs + KeepAliveIntervalMs;
+        _keepAliveInFlight = true;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                foreach (var src in tritons)
+                {
+                    if (src.Handle.IsInvalid || src.Handle.IsClosed) continue;
+                    var report = SteamControllerReport.BuildTritonKeepAlive(src.FeatureReportLength);
+                    HidNative.HidD_SetFeature(src.Handle, report, report.Length);
+                }
+            }
+            catch (ObjectDisposedException) { /* closed during send */ }
+            catch (Exception ex) { CrashReporter.Log($"[SteamControllerReader.MaintainForeground] {ex.Message}"); }
+            finally { _keepAliveInFlight = false; }
+        });
+    }
+
+    /// <summary>Looks for any newly connected Steam Controller interfaces and starts reading them. Slow (device enumeration): call off the UI thread.</summary>
     public bool TryConnect()
     {
-        if (Connected) return true;
         foreach (var path in HidNative.DevicePaths())
         {
+            lock (_lock) { if (_openedPaths.Contains(path)) continue; }
             if (!HidNative.TryGetIds(path, out var vendor, out var product)) continue;
             if (vendor != ValveVendor || !Products.ContainsKey(product)) continue;
-            int length;
+            int length, featureLength;
             ushort usagePage;
             using (var query = HidNative.Open(path, read: false))
             {
                 // Only the controller interface (vendor-defined page); its keyboard and mouse ones belong to Windows
-                if (query == null || !HidNative.TryGetCaps(query, out length, out usagePage) || usagePage < 0xFF00 || length <= 0) continue;
+                if (query == null || !HidNative.TryGetCaps(query, out length, out featureLength, out usagePage) || usagePage < 0xFF00 || length <= 0) continue;
             }
             var model = Products[product];
 
-            var handle = HidNative.Open(path, read: true);
+            // Open read+write for Triton so we can send LIZARD_MODE_OFF while RHI is foreground; fall back to read-only if refused
+            bool canWrite = false;
+            SafeFileHandle? handle = null;
+            if (model == SteamControllerModel.Triton)
+            {
+                handle = HidNative.Open(path, read: true, write: true);
+                if (handle != null) canWrite = true;
+            }
+            handle ??= HidNative.Open(path, read: true);
             if (handle == null)
             {
                 if (!_loggedRefused) // once: scans repeat
-                    CrashReporter.Log($"[SteamControllerReader] Steam Controller ({model}) found but couldn't be opened (another program may be using it exclusively)");
+                    CrashReporter.Log($"[SteamControllerReader] Steam Controller ({model}, product 0x{product:X4}) found but couldn't be opened (another program may be using it exclusively)");
                 _loggedRefused = true;
                 continue;
             }
-            var source = new Source { Handle = handle, Model = model, Product = product };
-            lock (_lock) _sources.Add(source);
+            var source = new Source
+            {
+                Path = path,
+                Handle = handle,
+                Model = model,
+                Product = product,
+                FeatureReportLength = featureLength,
+                CanWrite = canWrite,
+            };
+            lock (_lock)
+            {
+                _sources.Add(source);
+                _openedPaths.Add(path);
+            }
             var thread = new Thread(() => ReadLoop(source, length)) { IsBackground = true, Name = "RHI Steam Controller" };
             thread.Start();
-            CrashReporter.Log($"[SteamControllerReader] Steam Controller ({model}, product 0x{product:X4}) interface opened");
+            CrashReporter.Log($"[SteamControllerReader] Steam Controller ({model}, product 0x{product:X4}, usagePage 0x{usagePage:X4}, in={length}, feat={featureLength}, rw={canWrite}) interface opened");
         }
         return Connected;
     }
@@ -235,6 +316,11 @@ internal sealed class SteamControllerReader : IDisposable
                 if (!HidNative.ReadFile(source.Handle, buffer, (uint)buffer.Length, out var read, IntPtr.Zero) || read == 0)
                     break; // unplugged, Bluetooth dropped, or Dispose cancelled the read
                 var span = buffer.AsSpan(0, (int)read);
+                if (!source.LoggedFirstReport)
+                {
+                    source.LoggedFirstReport = true;
+                    CrashReporter.Log($"[SteamControllerReader] First report from {source.Model} (0x{source.Product:X4}): id=0x{span[0]:X2}, len={span.Length}");
+                }
                 if (SteamControllerReport.IsDisconnect(source.Model, span))
                 {
                     lock (_lock)
@@ -257,7 +343,7 @@ internal sealed class SteamControllerReader : IDisposable
                 if (!source.Reported)
                 {
                     source.Reported = true;
-                    CrashReporter.Log($"[SteamControllerReader] Steam Controller ({source.Model}) connected");
+                    CrashReporter.Log($"[SteamControllerReader] Steam Controller ({source.Model}, 0x{source.Product:X4}) connected");
                 }
             }
         }
@@ -271,6 +357,7 @@ internal sealed class SteamControllerReader : IDisposable
         lock (_lock)
         {
             removed = _sources.Remove(source);
+            _openedPaths.Remove(source.Path);
             if (_active == source) _active = null;
             none = _sources.Count == 0;
         }
@@ -291,6 +378,7 @@ internal sealed class SteamControllerReader : IDisposable
         {
             all = new List<Source>(_sources);
             _sources.Clear();
+            _openedPaths.Clear();
             _active = null;
         }
         foreach (var s in all) CloseHandle(s.Handle);

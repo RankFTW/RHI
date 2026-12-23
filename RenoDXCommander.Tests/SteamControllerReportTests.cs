@@ -63,6 +63,19 @@ public class SteamControllerReportTests
         Assert.False(SteamControllerReport.IsDisconnect(SteamControllerModel.Triton, new byte[] { SteamControllerReport.TritonWireless, 2 }));
     }
 
+    [Fact]
+    public void Triton_KeepAliveDisablesLizardMode()
+    {
+        var buf = SteamControllerReport.BuildTritonKeepAlive(65);
+        Assert.Equal(65, buf.Length);
+        Assert.Equal(SteamControllerReport.TritonFeatureReportId, buf[0]);
+        Assert.Equal(SteamControllerReport.TritonSetSettingsValues, buf[1]);
+        Assert.Equal(3, buf[2]);
+        Assert.Equal(SteamControllerReport.TritonSettingLizardMode, buf[3]);
+        Assert.Equal(0, buf[4]);
+        Assert.Equal(0, buf[5]);
+    }
+
     // ── Original Steam Controller (2015) ──
 
     /// <summary>A state report as Windows reads it: report id 0, then version 1, type, length, payload.</summary>

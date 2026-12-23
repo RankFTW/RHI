@@ -5,13 +5,17 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using RenoDXCommander.Services;
+using Windows.Foundation;
 
 namespace RenoDXCommander;
 
 internal sealed partial class DetailLayoutHost
 {
     private Button? _hLaunchBtn;
+    private Border? _activeSectionGlow;
+    private string? _activeSectionKey;
 
     internal bool IsPanelOpen => _panelOverlay?.Visibility == Visibility.Visible;
     internal string? PanelKey => _panelKey;
@@ -32,24 +36,95 @@ internal sealed partial class DetailLayoutHost
     internal FrameworkElement? SectionOf(DependencyObject element)
     {
         if (!IsSpotlight || _pagePanel == null) return null;
-        for (DependencyObject? d = element; d != null; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
+        for (DependencyObject? d = element; d != null; d = VisualTreeHelper.GetParent(d))
             if (d is FrameworkElement e && ReferenceEquals(e.Parent, _pagePanel)) return e;
         return null;
     }
 
-    /// <summary>The nearest section in a direction from another one, with something to focus.</summary>
+    /// <summary>The Spotlight section key containing <paramref name="element"/>, if any.</summary>
+    internal string? SectionKeyOf(DependencyObject element)
+    {
+        if (SectionOf(element) is not { } root) return null;
+        return SpotlightPageLayout.Keys.FirstOrDefault(k => ReferenceEquals(BlockRoot(k), root));
+    }
+
+    internal FrameworkElement? BlockRootFor(string key) => BlockRoot(key);
+    internal string SectionTitle(string key) => BlockTitle(key);
+
+    /// <summary>Whether a section in BlockPanel can receive controller focus (Games always can via the cover shelf).</summary>
+    private bool IsSectionFocusable(string key)
+    {
+        if (BlockRoot(key) is not { Visibility: Visibility.Visible } root) return false;
+        if (key == SpotlightPageLayout.Games) return true;
+        return FocusManager.FindFirstFocusableElement(root) != null;
+    }
+
+    /// <summary>Visible, focusable Spotlight sections in visual reading order (top-to-bottom bands, left-to-right) for LB / RB hopping.</summary>
+    internal List<string> OrderedSectionKeys()
+    {
+        if (!IsSpotlight || _pagePanel == null) return new List<string>();
+        return SpotlightBlockMath.ReadingOrder(_pagePanel.Shown).Where(IsSectionFocusable).ToList();
+    }
+
+    /// <summary>The nearest section in a direction from another one, with something to focus (two-pass so staggered bespoke layouts never dead-end).</summary>
     internal FrameworkElement? SectionBeside(FrameworkElement section, FocusNavigationDirection dir)
     {
         if (_pagePanel == null || SpotlightPageLayout.Keys.FirstOrDefault(k => ReferenceEquals(BlockRoot(k), section)) is not { } key
             || _pagePanel.PlaceOf(key) is not { } from) return null;
-        var others = _pagePanel.Shown.Where(b => b.Key != key && BlockRoot(b.Key) is { } e && FocusManager.FindFirstFocusableElement(e) != null).ToList();
-        // Up and Down only count what's really above or below, Left and Right what's level with it
-        bool across = dir is FocusNavigationDirection.Left or FocusNavigationDirection.Right;
-        others = others.Where(b => across ? b.Bounds.Top < from.Bottom && from.Top < b.Bounds.Bottom : b.Bounds.Left < from.Right && from.Left < b.Bounds.Right).ToList();
-        int next = SpotlightBlockMath.Next(others.Select(b => b.Bounds).ToList(), from,
+        var others = _pagePanel.Shown.Where(b => b.Key != key && IsSectionFocusable(b.Key)).ToList();
+        if (others.Count == 0) return null;
+        int next = SpotlightBlockMath.NextSection(others.Select(b => b.Bounds).ToList(), from,
             dir == FocusNavigationDirection.Left ? -1 : dir == FocusNavigationDirection.Right ? 1 : 0,
             dir == FocusNavigationDirection.Up ? -1 : dir == FocusNavigationDirection.Down ? 1 : 0);
         return next < 0 ? null : BlockRoot(others[next].Key);
+    }
+
+    /// <summary>Highlights the active Spotlight section with a Steam Big Picture accent border glow (zero layout shift).</summary>
+    internal void HighlightActiveSection(string? key)
+    {
+        if (!IsSpotlight || _pagePanel == null || IsEditing || IsPanelOpen) key = null;
+        if (key == _activeSectionKey) return;
+        _activeSectionKey = key;
+        if (key == null)
+        {
+            _pagePanel?.SetActiveHighlight(null, null);
+            return;
+        }
+        _activeSectionGlow ??= new Border
+        {
+            CornerRadius = new CornerRadius(18),
+            BorderBrush = TabsTheme.B(TabsTheme.Accent),
+            BorderThickness = new Thickness(2.5),
+            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(14, 0x4F, 0x8C, 0xFF)),
+            IsHitTestVisible = false,
+        };
+        if (_pagePanel is not { } panel) return;
+        const double pad = 4;
+        panel.SetActiveHighlight(_activeSectionGlow, () =>
+            _activeSectionKey != null && panel.PlaceOf(_activeSectionKey) is { } r
+                ? new Rect(r.X - pad, r.Y - pad, r.Width + pad * 2, r.Height + pad * 2)
+                : null);
+    }
+
+    internal void ClearActiveSectionHighlight() => HighlightActiveSection(null);
+
+    /// <summary>Smoothly scrolls the Spotlight page so <paramref name="key"/> is comfortably framed in view.</summary>
+    internal void ScrollSectionIntoView(string key)
+    {
+        if (!IsSpotlight || _pagePanel == null || _pagePanel.PlaceOf(key) is not { } r) return;
+        var sv = _window.DetailScrollViewer;
+        if (sv == null || sv.ScrollableHeight <= 0) return;
+        double scale = _window.PageScale;
+        double top = (r.Top + PagePadding) * scale;
+        double bottom = (r.Bottom + PagePadding) * scale;
+        double viewTop = sv.VerticalOffset;
+        double viewBottom = viewTop + sv.ViewportHeight;
+        // Already comfortably visible: don't jump the scroll
+        if (top >= viewTop + 16 && bottom <= viewBottom - 16) return;
+        double target = r.Height * scale <= sv.ViewportHeight - 48
+            ? top - (sv.ViewportHeight - r.Height * scale) / 2
+            : top - 24;
+        sv.ChangeView(null, Math.Clamp(target, 0, sv.ScrollableHeight), null, disableAnimation: false);
     }
 
     /// <summary>The first control in the panel: the cog's settings when one is open, else the section.</summary>

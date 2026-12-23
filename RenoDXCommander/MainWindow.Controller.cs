@@ -60,9 +60,10 @@ public sealed partial class MainWindow
 
     // Created on first use (UI thread). A static initializer would run on whichever thread first touches
     // MainWindow (e.g. a launch watcher calling GameProcessSearchRoots) and WinUI brushes throw off the UI thread.
-    private static SolidColorBrush? _padFocusBrush, _padClearBrush;
+    private static SolidColorBrush? _padFocusBrush, _padFocusOuterBrush;
     private static SolidColorBrush PadFocusBrush => _padFocusBrush ??= TabsTheme.B(TabsTheme.Accent);
-    private static SolidColorBrush PadClearBrush => _padClearBrush ??= new(Microsoft.UI.Colors.Transparent);
+    private static SolidColorBrush PadFocusOuterBrush => _padFocusOuterBrush ??= new(Windows.UI.Color.FromArgb(216, 11, 16, 27));
+    private bool _sidebarGlowActive;
 
     /// <summary>Starts or stops reading the controller: Spotlight layout and the setting on.</summary>
     internal void UpdateControllerTimer()
@@ -193,9 +194,15 @@ public sealed partial class MainWindow
         }
 
         if (_psPad.TryGetState(out var ps)) return UsePadSource(PadSource.PlayStation, ps);
-        if (_steamPad.TryGetState(out var sc)) return UsePadSource(PadSource.Steam, sc);
-        // A Steam dongle stays open with its controller off, so each kind is looked for on its own
-        if (!_psPad.Connected || !_steamPad.Connected) StartNativePadScan(now);
+        if (_steamPad.TryGetState(out var sc))
+        {
+            _steamPad.MaintainForeground(now);
+            return UsePadSource(PadSource.Steam, sc);
+        }
+        // Keep Triton out of Lizard Mode while RHI is foreground even before the first state packet arrives (BLE)
+        if (_steamPad.Connected) _steamPad.MaintainForeground(now);
+        // Always allow scanning for newly connected Steam Controller interfaces (e.g. Bluetooth paired while a dongle is plugged in)
+        StartNativePadScan(now);
         _padActive = false;
         return null;
     }
@@ -237,7 +244,7 @@ public sealed partial class MainWindow
             try
             {
                 if (!_psPad.Connected) _psPad.TryConnect();
-                if (!_steamPad.Connected) _steamPad.TryConnect();
+                _steamPad.TryConnect();
             }
             catch (Exception ex) { CrashReporter.Log($"[MainWindow.StartNativePadScan] {ex.GetType().Name}: {ex.Message}"); }
             finally { _psScanRunning = false; }
@@ -308,7 +315,7 @@ public sealed partial class MainWindow
                     if (layout.StepPanel(step))
                         AfterLayout(() => { if (layout.FirstInPanel() is { } first) PadFocus(first); });
                 }
-                else if (onGames) StepGame(step, focused);
+                else if (onGames) StepSpotlightSection(step, focused);
                 break;
 
             case PadAction.PageBack:
@@ -761,7 +768,7 @@ public sealed partial class MainWindow
         {
             double rowHeight = CoverHeight + GridTileExtra;
             double middle = _shelf.Padding.Top + rowHeight / 2
-                + SpotlightListLayout.RowTop(_shelf.SelectedIndex, ShelfGroupSizes, Math.Max(1, _sideColumns), rowHeight, ShelfHeadingHeight);
+                + SpotlightListLayout.RowTop(_shelf.SelectedIndex, ShelfGroupSizes, GridColumns(), rowHeight, ShelfHeadingHeight);
             _shelfPadFocusUntil = Environment.TickCount64 + 400;
             sv.ChangeView(null, Math.Clamp(middle - sv.ViewportHeight / 2, 0, sv.ScrollableHeight), null, disableAnimation: !animate);
             return;
@@ -891,8 +898,110 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Keyboard focus, so the focus outline shows (and scroll areas bring it into view). The outline is
-    /// RHI's blue, matching the selected cover's ring, instead of Windows' white and black one.
+    /// Steam Big Picture-style LB / RB section hopping: cycles through every visible Spotlight section
+    /// (Games list + Banner + What's installed + Tune + visible cards) in clean visual reading order.
+    /// </summary>
+    private void StepSpotlightSection(int delta, DependencyObject? focused)
+    {
+        var layout = _detailPanelBuilder.Layout;
+        var keys = layout.OrderedSectionKeys();
+        // When the Games list is docked outside BlockPanel, include it at its visual position in the cycle
+        if (!PageList && _shelf != null && _shelf.Visibility == Visibility.Visible)
+        {
+            keys.Remove(SpotlightPageLayout.Games);
+            bool listLast = ViewModel.Settings.SpotlightListPosition is SpotlightListPosition.Bottom or SpotlightListPosition.Right;
+            if (listLast) keys.Add(SpotlightPageLayout.Games);
+            else keys.Insert(0, SpotlightPageLayout.Games);
+        }
+        if (keys.Count == 0) return;
+
+        string? current = CurrentSpotlightSectionKey(focused);
+        int idx = current != null ? keys.IndexOf(current) : -1;
+        int nextIdx = idx < 0
+            ? (delta > 0 ? 0 : keys.Count - 1)
+            : ((idx + delta) % keys.Count + keys.Count) % keys.Count;
+        var nextKey = keys[nextIdx];
+        FocusSpotlightSection(nextKey);
+        ShowPadToast(layout.SectionTitle(nextKey), 1400);
+    }
+
+    /// <summary>The Spotlight section key that currently holds focus (including a docked Games list).</summary>
+    private string? CurrentSpotlightSectionKey(DependencyObject? focused)
+    {
+        if (focused == null) return null;
+        if (!PageList && _sidebar != null && IsWithin(focused, _sidebar))
+            return SpotlightPageLayout.Games;
+        return _detailPanelBuilder.Layout.SectionKeyOf(focused);
+    }
+
+    /// <summary>Focuses a Spotlight section's primary control, scrolls it smoothly into view, and highlights it.</summary>
+    private void FocusSpotlightSection(string key)
+    {
+        var layout = _detailPanelBuilder.Layout;
+        if (key == SpotlightPageLayout.Games)
+        {
+            if (PageList) layout.ScrollSectionIntoView(key);
+            FocusShelf();
+            UpdateActiveSectionGlowForKey(key);
+            return;
+        }
+        layout.ScrollSectionIntoView(key);
+        if (key == SpotlightPageLayout.Hero && layout.LaunchButton is { IsLoaded: true } launch)
+        {
+            PadFocus(launch);
+        }
+        else if (layout.BlockRootFor(key) is { } root)
+        {
+            if (CollectPadTargets(root, includeShelf: false, null).FirstOrDefault() is { } first)
+                PadFocus(first.Element);
+            else if (FocusManager.FindFirstFocusableElement(root) is { } fallback)
+                PadFocus(fallback);
+        }
+        UpdateActiveSectionGlowForKey(key);
+    }
+
+    /// <summary>Updates the Big Picture active-section accent glow based on the currently focused control.</summary>
+    private void UpdateActiveSectionGlow(DependencyObject? focused)
+    {
+        if (_padHints?.Visibility != Visibility.Visible || ViewModel.CurrentPage != AppPage.GameView
+            || _detailPanelBuilder?.Layout is not { IsSpotlight: true, IsPanelOpen: false, IsEditing: false })
+        {
+            ClearActiveSectionGlow();
+            return;
+        }
+        if (Content?.XamlRoot is { } root && TopPopup(root, focused) != null)
+        {
+            ClearActiveSectionGlow();
+            return;
+        }
+        UpdateActiveSectionGlowForKey(CurrentSpotlightSectionKey(focused));
+    }
+
+    private void UpdateActiveSectionGlowForKey(string? key)
+    {
+        var layout = _detailPanelBuilder?.Layout;
+        bool dockedGames = !PageList && key == SpotlightPageLayout.Games;
+        if (_sidebar != null && dockedGames != _sidebarGlowActive)
+        {
+            _sidebarGlowActive = dockedGames;
+            _sidebar.BorderBrush = TabsTheme.B(dockedGames ? TabsTheme.Accent : TabsTheme.CardBorder);
+        }
+        layout?.HighlightActiveSection(dockedGames ? null : key);
+    }
+
+    private void ClearActiveSectionGlow()
+    {
+        if (_sidebar != null && _sidebarGlowActive)
+        {
+            _sidebarGlowActive = false;
+            _sidebar.BorderBrush = TabsTheme.B(TabsTheme.CardBorder);
+        }
+        _detailPanelBuilder?.Layout.ClearActiveSectionHighlight();
+    }
+
+    /// <summary>
+    /// Keyboard focus, so the focus outline shows (and scroll areas bring it into view). Big Picture
+    /// high-contrast ring: 3 px accent inner + 1 px dark outer halo so it stays crisp over bright artwork.
     /// </summary>
     private static void PadFocus(DependencyObject target)
     {
@@ -901,9 +1010,9 @@ public sealed partial class MainWindow
             if (target is FrameworkElement fe && !ReferenceEquals(fe.FocusVisualPrimaryBrush, PadFocusBrush))
             {
                 fe.FocusVisualPrimaryBrush = PadFocusBrush;
-                fe.FocusVisualPrimaryThickness = new Thickness(2);
-                fe.FocusVisualSecondaryBrush = PadClearBrush;
-                fe.FocusVisualSecondaryThickness = new Thickness(0);
+                fe.FocusVisualPrimaryThickness = new Thickness(3);
+                fe.FocusVisualSecondaryBrush = PadFocusOuterBrush;
+                fe.FocusVisualSecondaryThickness = new Thickness(1);
             }
             _ = FocusManager.TryFocusAsync(target, FocusState.Keyboard);
         }
