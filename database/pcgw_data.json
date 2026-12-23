@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56366,
-  "generated": "2026-12-22T18:30:21Z",
+  "generated": "2026-12-23T00:42:49Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -6574,11 +6574,11 @@
       "steam_appid": 919360
     },
     "Alan Wake": {
-      "steam_appid": 108710,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWake\\",
+      "steam_appid": 108710,
+      "engine": "MAX-FX",
       "config_path_xbox": "%USERPROFILE%\\Documents\\Remedy\\AlanWake_MS_Version\\",
-      "engine": "MAX-FX"
+      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWake\\"
     },
     "Alan Wake II": {
       "dx12": true,
@@ -6587,15 +6587,15 @@
     },
     "Alan Wake Remastered": {
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWakeRemastered\\",
-      "engine": "MAX-FX"
+      "engine": "MAX-FX",
+      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AlanWakeRemastered\\"
     },
     "Alan Wake's American Nightmare": {
-      "steam_appid": 202750,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AmericanNightmare\\",
+      "steam_appid": 202750,
+      "engine": "MAX-FX",
       "config_path_xbox": "%USERPROFILE%\\Documents\\Remedy\\AmericanNightmare_MS_Version\\",
-      "engine": "MAX-FX"
+      "config_path": "%USERPROFILE%\\Documents\\Remedy\\AmericanNightmare\\"
     },
     "Alan's Attitude": {
       "steam_appid": 1158990
@@ -21689,8 +21689,8 @@
       "engine": "Autodesk Stingray Engine"
     },
     "Bloodstained: Curse of the Moon": {
-      "steam_appid": 838310,
       "dx9": true,
+      "steam_appid": 838310,
       "config_path": "<path-to-game>\\exe\\SystemData.bin"
     },
     "Bloodstained: Curse of the Moon 2": {
@@ -39722,11 +39722,11 @@
       "steam_appid": 381610
     },
     "Danganronpa 2: Goodbye Despair": {
-      "steam_appid": 413420,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Danganronpa2\\",
-      "engine": "SilverWare"
+      "steam_appid": 413420,
+      "engine": "SilverWare",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Danganronpa2\\"
     },
     "Danganronpa 2x2": {
       "steam_appid": 3751230,
@@ -39734,8 +39734,8 @@
       "engine": "Unreal Engine 5"
     },
     "Danganronpa Another Episode: Ultra Despair Girls": {
-      "steam_appid": 555950,
       "dx11": true,
+      "steam_appid": 555950,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\DanganAnother\\stting.ini"
     },
     "Danganronpa S: Ultimate Summer Camp": {
@@ -39748,12 +39748,12 @@
       "config_path": "<path-to-game>\\config.txt"
     },
     "Danganronpa: Trigger Happy Havoc": {
-      "steam_appid": 413410,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Danganronpa\\",
-      "engine": "SilverWare"
+      "steam_appid": 413410,
+      "engine": "SilverWare",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Danganronpa\\"
     },
     "Danger City": {
       "steam_appid": 1198240
@@ -44473,6 +44473,7 @@
     },
     "Desert Bus VR": {
       "steam_appid": 638110,
+      "engine": "Unreal Engine 4",
       "config_path": "%LOCALAPPDATA%\\DesertBusVR\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Desert Child": {
@@ -76135,11 +76136,11 @@
       "steam_appid": 1006430
     },
     "Hector: Badge of Carnage!": {
-      "steam_appid": 94600,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\Telltale Games\\Hector Episode 1\\prefs.prop, %USERPROFILE%\\Documents\\Telltale Games\\Hector Ep 2\\prefs.prop, %USERPROFILE%\\Documents\\Telltale Games\\Hector Ep 3\\prefs.prop",
-      "engine": "Telltale Tool"
+      "steam_appid": 94600,
+      "engine": "Telltale Tool",
+      "config_path": "%USERPROFILE%\\Documents\\Telltale Games\\Hector Episode 1\\prefs.prop, %USERPROFILE%\\Documents\\Telltale Games\\Hector Ep 2\\prefs.prop, %USERPROFILE%\\Documents\\Telltale Games\\Hector Ep 3\\prefs.prop"
     },
     "Hedgewars": {
       "steam_appid": 2223810
@@ -78880,10 +78881,10 @@
       "engine": "Glacier 2"
     },
     "Hitman: World of Assassination": {
-      "steam_appid": 1659040,
       "dx12": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\IO Interactive\\HITMAN3",
-      "engine": "Glacier 2"
+      "steam_appid": 1659040,
+      "engine": "Glacier 2",
+      "config_path": "HKEY_CURRENT_USER\\Software\\IO Interactive\\HITMAN3"
     },
     "Hitogata Happa": {
       "steam_appid": 92210,
@@ -91004,10 +91005,10 @@
       "config_path": "%APPDATA%\\Black Sea Studios\\Knights of Honor"
     },
     "Knights of Honor II: Sovereign": {
-      "steam_appid": 736820,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\BlackSeaGames\\Sovereign",
-      "engine": "Unity"
+      "steam_appid": 736820,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\BlackSeaGames\\Sovereign"
     },
     "Knights of Legend": {},
     "Knights of Light: The Prologue": {
@@ -94037,11 +94038,11 @@
       "engine": "RPG Maker"
     },
     "Lego 2K Drive": {
-      "steam_appid": 1451810,
       "dx11": true,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Artemis\\Saved\\Config\\WindowsClient\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1451810,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Artemis\\Saved\\Config\\WindowsClient"
     },
     "Lego Alpha Team": {
       "config_path": "<path-to-game>\\Game.txt",
@@ -94079,13 +94080,15 @@
     },
     "Lego Bricktales": {
       "steam_appid": 1898290,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\ClockStone Software GmbH\\LEGO Bricktales",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\ClockStone Software GmbH\\LEGO Bricktales"
     },
     "Lego Builder's Journey": {
+      "dx11": true,
+      "dx12": true,
       "steam_appid": 1544360,
-      "config_path": "HKEY_CURRENT_USER\\Software\\LEGO System A/S\\Builder's Journey\\",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\LEGO System A/S\\Builder's Journey\\"
     },
     "Lego Chess": {
       "config_path": "<path-to-game>\\profiles\\prof1.lcp"
@@ -94197,10 +94200,10 @@
     "Lego My Style: Kindergarten": {},
     "Lego My Style: Preschool": {},
     "Lego Party": {
-      "steam_appid": 1969370,
       "dx11": true,
-      "config_path": "%APPDATA%\\LocalLow\\SMG\\Steam\\LEGO® Party!\\<user-id>\\",
-      "engine": "Unity"
+      "steam_appid": 1969370,
+      "engine": "Unity",
+      "config_path": "%APPDATA%\\LocalLow\\SMG\\Steam\\LEGO® Party!\\<user-id>\\"
     },
     "Lego Pirates of the Caribbean: The Video Game": {
       "steam_appid": 311770,
@@ -104217,10 +104220,10 @@
       "engine": "4A Engine"
     },
     "Metro Awakening": {
-      "steam_appid": 2669410,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Impact\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2669410,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Impact\\Saved\\Config\\Windows\\"
     },
     "Metro Conflict: The Origin": {
       "steam_appid": 662320
@@ -126915,10 +126918,10 @@
       "engine": "Unity"
     },
     "Pragmata": {
-      "steam_appid": 3357650,
       "dx12": true,
-      "config_path": "<path-to-game>\\config.ini",
-      "engine": "RE Engine"
+      "steam_appid": 3357650,
+      "engine": "RE Engine",
+      "config_path": "<path-to-game>\\config.ini"
     },
     "Prana": {
       "steam_appid": 599150
@@ -130885,10 +130888,10 @@
       "steam_appid": 552380
     },
     "R.U.S.E.": {
-      "steam_appid": 21970,
       "dx9": true,
-      "config_path": "<Steam-folder>\\userData\\<user-id>\\21970\\Local\\",
-      "engine": "IRISZOOM"
+      "steam_appid": 21970,
+      "engine": "IRISZOOM",
+      "config_path": "<Steam-folder>\\userData\\<user-id>\\21970\\Local\\"
     },
     "R42": {
       "steam_appid": 1127120
@@ -155611,10 +155614,10 @@
       "engine": "Genie"
     },
     "Star Wars: Galactic Racer": {
-      "steam_appid": 4078430,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\StarWarsGalacticRacer\\Saved\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 4078430,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\StarWarsGalacticRacer\\Saved\\"
     },
     "Star Wars: Galaxy of Heroes": {
       "dx11": true,
