@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56368,
-  "generated": "2026-12-23T06:36:10Z",
+  "game_count": 56369,
+  "generated": "2026-12-23T12:33:40Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -107,8 +107,8 @@
       "engine": "werkkzeug3"
     },
     "0 A.D.": {
-      "config_path": "%APPDATA%\\0ad",
-      "engine": "Pyrogenesis"
+      "engine": "Pyrogenesis",
+      "config_path": "%APPDATA%\\0ad"
     },
     "0 Day": {
       "steam_appid": 554920,
@@ -16981,6 +16981,10 @@
     },
     "Battle of Kings VR": {
       "steam_appid": 778250
+    },
+    "Battle of Rebels": {
+      "steam_appid": 2593810,
+      "engine": "Unreal Engine 4"
     },
     "Battle of Red Cliffs VR": {
       "steam_appid": 716400
@@ -60293,7 +60297,8 @@
     },
     "Fate/Extra Record": {
       "steam_appid": 2155070,
-      "engine": "Unreal Engine 4"
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\typemoon\\Fate EXTRA Record\\Saved\\Config\\WindowsNoEditor"
     },
     "Fate/Hollow Ataraxia": {
       "engine": "KiriKiri"
@@ -83304,8 +83309,8 @@
       "steam_appid": 509570
     },
     "In Cold Blood": {
-      "config_path": "<path-to-game>\\engine\\icb.ini",
-      "engine": "ICB"
+      "engine": "ICB",
+      "config_path": "<path-to-game>\\engine\\icb.ini"
     },
     "In Darkness": {
       "steam_appid": 781680
@@ -127782,8 +127787,8 @@
       "dx9": true
     },
     "Pro Evolution Soccer 2013": {
-      "steam_appid": 221430,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 221430
     },
     "Pro Evolution Soccer 2014": {
       "steam_appid": 250870,
@@ -131480,11 +131485,11 @@
       "steam_appid": 355010
     },
     "Race Driver: Grid": {
-      "steam_appid": 12750,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\Codemasters\\GRID\\hardwaresettings\\",
-      "engine": "EGO"
+      "steam_appid": 12750,
+      "engine": "EGO",
+      "config_path": "%USERPROFILE%\\Documents\\Codemasters\\GRID\\hardwaresettings\\"
     },
     "Race Drivin'": {},
     "Race Mania": {},
@@ -135128,7 +135133,6 @@
       "config_path": "<path-to-game>\\re7_config.ini"
     },
     "Resident Evil Code: Veronica X": {
-      "dx11": true,
       "dx12": true
     },
     "Resident Evil HD Remaster": {
@@ -175712,11 +175716,11 @@
       "steam_appid": 1097420
     },
     "The Vanishing of Ethan Carter": {
-      "steam_appid": 258520,
       "dx9": true,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\The Vanishing of Ethan Carter\\AstronautsGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 258520,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\The Vanishing of Ethan Carter\\AstronautsGame\\Config\\"
     },
     "The Vanishing of Ethan Carter Redux": {
       "steam_appid": 400430,
@@ -180731,7 +180735,7 @@
     },
     "Toy Story 2 Activity Center": {},
     "Toy Story 2: Buzz Lightyear to the Rescue": {
-      "config_path": "<path-to-game>\\"
+      "config_path": "<path-to-game>\\toy2.cfg, <path-to-game>\\Toy200.sav, <path-to-game>\\Toy299.sav, <path-to-game>\\scripts\\ToyStory2Fix.ini"
     },
     "Toy Story 3: Complete Edition": {
       "steam_appid": 4049180,
