@@ -586,14 +586,8 @@ public class MassDlssDeployDialog
                 card.NotifyAll();
             }
 
-            // Reset presets to Default (0x0) and clear driver overrides
-            bool presetReset = false;
-            if (presetService.SetSrPreset(card.GameName, card.InstallPath, 0)) presetReset = true;
-            if (presetService.SetRrPreset(card.GameName, card.InstallPath, 0)) presetReset = true;
-            if (presetService.SetFgPreset(card.GameName, card.InstallPath, 0)) presetReset = true;
-            if (presetService.IsSupported)
-                presetService.ClearAllDriverOverrides(card.GameName, card.InstallPath ?? "");
-            if (presetReset) presetsResetCount++;
+            // Put presets, render scale, frame generation and driver overrides back to global
+            if (presetService.ResetDlssOverrides(card.GameName, card.InstallPath ?? "")) presetsResetCount++;
         }
 
         await progressSession.DisposeAsync();

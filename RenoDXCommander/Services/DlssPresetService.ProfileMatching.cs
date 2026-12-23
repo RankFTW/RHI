@@ -143,6 +143,10 @@ public partial class DlssPresetService
             {
                 // Nothing to delete: the game already follows the global profile. Writing the default would block it.
             }
+            catch (Exception) when (DeleteHiddenSetting(profile, settingId))
+            {
+                // NvAPIWrapper can't delete settings the driver hides; the raw call did
+            }
             catch (Exception delEx)
             {
                 CrashReporter.Log($"[DlssPresetService.DeletePreset] DeleteSetting 0x{settingId:X8} failed for '{gameName}' — {delEx.Message}");
@@ -275,6 +279,10 @@ public partial class DlssPresetService
                 {
                     // Nothing to delete (see DeletePreset)
                 }
+                catch (Exception) when (DeleteHiddenSetting(profile, settingId))
+                {
+                    // See DeletePreset
+                }
                 catch (Exception delEx)
                 {
                     CrashReporter.Log($"[DlssPresetService.DeletePresetsBatch] DeleteSetting 0x{settingId:X8} failed for '{gameName}' — {delEx.Message}");
@@ -309,6 +317,15 @@ public partial class DlssPresetService
         var pH = GetHandlePtr(profile.Handle);
         if (sH == IntPtr.Zero || pH == IntPtr.Zero) return false;
         return GetOwnSettingRawNvApi(sH, pH, settingId) == null;
+    }
+
+    /// <summary>Deletes a setting through the raw call that also reaches hidden ones. Doesn't save. Caller holds _sessionLock.</summary>
+    private bool DeleteHiddenSetting(DriverSettingsProfile profile, uint settingId)
+    {
+        if (_session == null) return false;
+        var sH = GetHandlePtr(_session.Handle);
+        var pH = GetHandlePtr(profile.Handle);
+        return sH != IntPtr.Zero && pH != IntPtr.Zero && DeleteSettingRawNvApi(sH, pH, settingId, save: false);
     }
 
     /// <summary>

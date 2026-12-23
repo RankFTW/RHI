@@ -42,7 +42,7 @@ public static class Program
           dlss batch-deploy (--all | --games "A;B") [--sr latest] [--rr ...] [--fg ...] [--nr ...] [--streamline latest] [--sr-preset K] [--defaults]
                                                 Batch deploy DLSS/Streamline DLLs and presets across multiple or all games
           dlss quick-apply <game>               Apply RHI's default DLSS DLLs, presets, and render scales
-          dlss restore <game>                   Restore backed-up DLSS DLLs and reset NVAPI presets
+          dlss restore <game>                   Restore backed-up DLSS DLLs and reset DLSS driver settings to global
           dlss preset <game> [--sr K] [--rr E] [--fg ...] [--nr ...] [--sr-scale 67] [--rr-scale 67]
                                                 Set per-game NVIDIA DLSS presets / render scales
           shaders list                          List all ReShade shader packs (cached, selected, repo URL)

@@ -378,7 +378,7 @@ public static partial class McpServer
         Tool("rhi_dlss_quick_apply", "Apply RHI's configured default DLSS versions, presets, and render scales to a game.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false))),
-        Tool("rhi_dlss_restore", "Restore backed-up DLSS DLLs and reset NVAPI presets to Default for a game.", Schema(
+        Tool("rhi_dlss_restore", "Restore backed-up DLSS DLLs and put the game's DLSS presets, render scale, frame generation and driver overrides back to global.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false))),
         Tool("rhi_dlss_preset", "Set per-game NVIDIA DLSS presets (sr, rr, fg, nr) or render scales (sr-scale, rr-scale).", Schema(

@@ -64,7 +64,8 @@ vngx_dlssnr.dll`) match by relative path. Treating every bare name as "any folde
 - **Values**: 0x00=Default, 0x06=F, 0x0A=J, 0x0B=K, 0x0C=L, 0x0D=M, 0x00FFFFFF=Latest Recommended
 - SR Preset Override companion (`0x00634291`): N/A=0x00, Latest=0x01, Custom=0x02. Only for SR.
 - "Default" must DELETE settings, not write zero (blocks inheritance). Use `DeletePreset`.
-- **`DeleteSetting` fails for non-standard IDs**: catches exception, falls back to writing 0 via raw NVAPI.
+- **`profile.DeleteSetting` can't delete settings the driver hides** (`0x00634291`, Smooth Motion, RTX HDR `0x00DD48F*`): NvAPIWrapper calls the public DeleteProfileSetting (`0xE4A26362`), which answers -160 and leaves the value. `DeleteSettingRawNvApi` uses the newer one (`0xD20D29DF`), which deletes both kinds (measured on driver 621.47, Dec 2026); `DeletePreset` / `DeletePresetsBatch` fall back to it and only write a default if that fails too. EnumSettings doesn't list hidden settings either.
+- **Restore / reset delete `DlssOverrideSettingIds`** (`ResetDlssOverrides`, `RestoreProfileDefaults`, `ResetGlobalProfile`): add every new DLSS / Streamline / MFG setting ID there, including ones only the NVIDIA App sets (Streamline override `0x10E41E06`, NR `0x10E41E05`).
 
 - **Session reloads go through `SwapSession`** (Dec 2026): each `DriverSettingsSession` holds a copy of the whole profile database (~16 MB native, measured) until disposed; reloads used to drop the old one for the finalizer. `SwapSession` disposes it a minute later under `_sessionLock` (a caller may still hold one of its profiles). Never assign `_session` directly.
 
@@ -161,7 +162,8 @@ vngx_dlssnr.dll`) match by relative path. Treating every bare name as "any folde
 
 ### Profile Restore to Defaults
 - `profile.DeleteSetting(settingId)` per setting — removes user overrides while keeping profile intact.
-- Invisible settings (written via newer API) need `SetSettingRawNvApi(id, 0)` + raw save.
+- Hidden settings need `DeleteSettingRawNvApi`. Never write 0: that stops the game following the global profile.
+- `NvAPI_DRS_RestoreProfileDefault` is not used. RHI used to look it up with a wrong ID (`0xFA5B6166`; the real one is `0xFA5F6134`), so it never ran and the per-setting delete has always been the real path.
 - Warning before restore (irreversible).
 
 ### Shader Cache Global Settings

@@ -11,8 +11,7 @@ public partial class DlssPresetService
 
     /// <summary>
     /// Restores a game's NVIDIA driver profile to factory defaults.
-    /// All user-modified settings are removed. If the profile was user-created (not predefined by NVIDIA),
-    /// the profile is deleted entirely. Reloads the session afterward to update cached profiles.
+    /// All user-modified settings are removed; the profile and its applications are kept. Reloads the session afterward to update cached profiles.
     /// </summary>
     /// <returns>True if restore succeeded, false on failure or if no profile found.</returns>
     public bool RestoreProfileDefaults(string gameName, string installPath)
@@ -40,29 +39,7 @@ public partial class DlssPresetService
                 return false;
             }
 
-            // Try raw NvAPI_DRS_RestoreProfileDefault first
-            if (_nativeRestoreProfileDefault != null)
-            {
-                int result = _nativeRestoreProfileDefault(sessionHandle, profileHandle);
-                CrashReporter.Log($"[DlssPresetService.RestoreProfileDefaults] NvAPI_DRS_RestoreProfileDefault returned {result} for '{gameName}'");
-
-                if (result == 0 || result == -183) // 0 = success, -183 = PROFILE_REMOVED (user-created)
-                {
-                    if (_nativeSaveSettings != null)
-                        _nativeSaveSettings(sessionHandle);
-
-                    ReloadSession();
-                    CrashReporter.Log($"[DlssPresetService.RestoreProfileDefaults] Restored defaults for '{gameName}'");
-                    return true;
-                }
-            }
-            else
-            {
-                CrashReporter.Log("[DlssPresetService.RestoreProfileDefaults] _nativeRestoreProfileDefault is null, trying DeleteProfile...");
-            }
-
-            // Fallback: delete all user-modified settings on the profile individually
-            // This preserves the profile and its applications but removes user overrides
+            // Delete the settings one by one: keeps the profile and the exes registered in it, removes the overrides
             try
             {
                 var settingsToDelete = new List<uint>();
@@ -78,7 +55,7 @@ public partial class DlssPresetService
                     CrashReporter.Log($"[DlssPresetService.RestoreProfileDefaults] Settings enumeration failed (binary settings?) — {enumEx.Message}");
                     // If enumeration fails, delete all our managed setting IDs as a best effort
                     settingsToDelete.AddRange(ManagedSettingIds);
-                    settingsToDelete.AddRange(new uint[] { MFG_MODE_OVERRIDE_ID, MFG_GENERATION_FACTOR_ID, MFG_DYNAMIC_MAX_COUNT_ID, MFG_DYNAMIC_TARGET_FPS_ID });
+                    settingsToDelete.AddRange(DlssOverrideSettingIds);
                 }
 
                 int deleted = 0;
@@ -87,32 +64,12 @@ public partial class DlssPresetService
                     try { profile.DeleteSetting(settingId); deleted++; } catch (Exception) { /* DeleteSetting throws when the setting isn't in the profile; nothing to reset */ }
                 }
 
-                // Also explicitly reset settings that are invisible to NvAPIWrapper's enumeration
-                // (newer settings written via raw NVAPI — Smooth Motion, ULL, MFG)
-                // These can't be deleted via profile.DeleteSetting — use SetSettingRawNvApi to set them to 0
-                var invisibleSettings = new uint[]
+                // Settings the driver hides aren't enumerated and NvAPIWrapper can't delete them (Smooth Motion, ULL,
+                // 0x00634291). Delete them raw; writing 0 instead would stop the game following the global profile.
+                foreach (var settingId in ManagedSettingIds.Union(DlssOverrideSettingIds))
                 {
-                    SMOOTH_MOTION_ENABLE_ID, SMOOTH_MOTION_APIS_ID,
-                    SMOOTH_MOTION_FLIP_PACING_FS_ID, SMOOTH_MOTION_FLIP_PACING_WIN_ID,
-                    LATENCY_ULL_ENABLE_ID, LATENCY_ULL_MODE_ID,
-                    MFG_MODE_OVERRIDE_ID, MFG_GENERATION_FACTOR_ID,
-                    MFG_DYNAMIC_MAX_COUNT_ID, MFG_DYNAMIC_TARGET_FPS_ID,
-                };
-                var sessionH = GetHandlePtr(_session.Handle);
-                // Re-find the profile after potential reload — handles may have changed
-                var freshProfile = FindProfile(gameName, installPath);
-                if (freshProfile != null && sessionH != IntPtr.Zero)
-                {
-                    var profileH = GetHandlePtr(freshProfile.Handle);
-                    if (profileH != IntPtr.Zero)
-                    {
-                        foreach (var settingId in invisibleSettings)
-                        {
-                            try { SetSettingRawNvApi(sessionH, profileH, settingId, 0, save: false); } catch (Exception) { /* setting unsupported on this driver; nothing to reset */ }
-                        }
-                        if (_nativeSaveSettings != null)
-                            _nativeSaveSettings(sessionH);
-                    }
+                    if (GetOwnSettingRawNvApi(sessionHandle, profileHandle, settingId) == null) continue;
+                    if (DeleteSettingRawNvApi(sessionHandle, profileHandle, settingId, save: false)) deleted++;
                 }
 
                 _session.Save();
@@ -171,23 +128,9 @@ public partial class DlssPresetService
         {
             var baseProfile = _session.BaseProfile;
             // Delete all known managed global settings from the base profile
-            var globalSettingIds = new uint[]
-            {
-                // DLSS Latest DLL + presets (global overrides from NVIDIA App)
-                DLSS_SR_LATEST_DLL_ID,     // 0x10E41E01
-                DLSS_RR_LATEST_DLL_ID,     // 0x10E41E02
-                DLSS_FG_LATEST_DLL_ID,     // 0x10E41E03
-                NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION_ID, // 0x10E41DF3
-                NGX_DLSS_RR_OVERRIDE_RENDER_PRESET_SELECTION_ID, // 0x10E41DF7
-                NGX_DLSS_FG_OVERRIDE_RENDER_PRESET_SELECTION_ID, // 0x10E41DF1
-                NGX_DLSS_SR_RENDER_SCALE_ID,    // 0x10AFB768
-                NGX_DLSS_SR_RENDER_SCALE_CUSTOM_ID, // 0x10E41DF5
-                NGX_DLSS_RR_RENDER_SCALE_ID,    // 0x10BD9423
-                NGX_DLSS_RR_RENDER_SCALE_CUSTOM_ID, // 0x10C7D4A2
-                MFG_MODE_OVERRIDE_ID,           // 0x10308298
-                MFG_GENERATION_FACTOR_ID,       // 0x104D6667
-                MFG_DYNAMIC_MAX_COUNT_ID,       // 0x10562D0F
-                MFG_DYNAMIC_TARGET_FPS_ID,      // 0x10CF4125
+            uint[] globalSettingIds =
+            [
+                .. DlssOverrideSettingIds, // global overrides from the NVIDIA App
                 // Global settings (Shader Cache, G-Sync, Refresh Rate, ReBAR)
                 SHADER_CACHE_SIZE_ID,           // 0x00AC8497
                 GSYNC_APP_MODE_ID,              // 0x1194F158
@@ -197,11 +140,16 @@ public partial class DlssPresetService
                 REBAR_FEATURE_ID,               // 0x000F00BA
                 REBAR_EXPR_MODES_ID,            // 0x00C09D09
                 REBAR_SIZE_LIMIT_ID,            // 0x000F00FF
-            };
+            ];
             int globalDeleted = 0;
             foreach (var id in globalSettingIds)
             {
-                try { baseProfile.DeleteSetting(id); globalDeleted++; } catch (Exception) { /* DeleteSetting throws when the setting isn't in the base profile; nothing to reset */ }
+                try { baseProfile.DeleteSetting(id); globalDeleted++; }
+                catch (Exception)
+                {
+                    // Not in the base profile (nothing to reset), or hidden from NvAPIWrapper
+                    if (!IsNotSetOnProfile(baseProfile, id) && DeleteHiddenSetting(baseProfile, id)) globalDeleted++;
+                }
             }
 
             // Shader Pre-Compile needs raw API (DeleteSetting can't reach it on the base profile)

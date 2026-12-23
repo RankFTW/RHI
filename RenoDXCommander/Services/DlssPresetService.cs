@@ -32,8 +32,10 @@ public partial class DlssPresetService
     private const uint NVAPI_DRS_SET_SETTING_ID = 0x8A2CF5F5;
     private const uint NVAPI_DRS_GET_SETTING_ID = 0xEA99498D;
     private const uint NVAPI_DRS_SAVE_SETTINGS_ID = 0xFCBC7E14;
-    private const uint NVAPI_DRS_RESTORE_PROFILE_DEFAULT_ID = 0xFA5B6166;
-    private const uint NVAPI_DRS_DELETE_PROFILE_SETTING_ID = 0xE4A26362;
+    // The newer DeleteProfileSetting. The public one (0xE4A26362, also what NvAPIWrapper calls) answers SETTING_NOT_FOUND
+    // for settings the driver hides, such as 0x00634291 and Smooth Motion, and leaves them in the profile.
+    private const uint NVAPI_DRS_DELETE_PROFILE_SETTING_ID = 0xD20D29DF;
+    private const uint NVAPI_DRS_DELETE_PROFILE_SETTING_LEGACY_ID = 0xE4A26362;
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int NvAPI_DRS_SetSettingPtr_t(IntPtr hSession, IntPtr hProfile, IntPtr pSetting, uint x, uint y);
@@ -45,15 +47,11 @@ public partial class DlssPresetService
     private delegate int NvAPI_DRS_SaveSettings_t(IntPtr hSession);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate int NvAPI_DRS_RestoreProfileDefault_t(IntPtr hSession, IntPtr hProfile);
-
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int NvAPI_DRS_DeleteProfileSetting_t(IntPtr hSession, IntPtr hProfile, uint settingId);
 
     private static NvAPI_DRS_SetSettingPtr_t? _nativeSetSettingPtr;
     private static NvAPI_DRS_GetSettingPtr_t? _nativeGetSettingPtr;
     private static NvAPI_DRS_SaveSettings_t? _nativeSaveSettings;
-    private static NvAPI_DRS_RestoreProfileDefault_t? _nativeRestoreProfileDefault;
     private static NvAPI_DRS_DeleteProfileSetting_t? _nativeDeleteProfileSetting;
 
     private static void EnsureNativeFunctions()
@@ -62,16 +60,15 @@ public partial class DlssPresetService
         var setPtr = NvAPI_QueryInterface(NVAPI_DRS_SET_SETTING_ID);
         var getPtr = NvAPI_QueryInterface(NVAPI_DRS_GET_SETTING_ID);
         var savePtr = NvAPI_QueryInterface(NVAPI_DRS_SAVE_SETTINGS_ID);
-        var restorePtr = NvAPI_QueryInterface(NVAPI_DRS_RESTORE_PROFILE_DEFAULT_ID);
         var deletePtr = NvAPI_QueryInterface(NVAPI_DRS_DELETE_PROFILE_SETTING_ID);
+        if (deletePtr == IntPtr.Zero)
+            deletePtr = NvAPI_QueryInterface(NVAPI_DRS_DELETE_PROFILE_SETTING_LEGACY_ID);
         if (setPtr != IntPtr.Zero)
             _nativeSetSettingPtr = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_SetSettingPtr_t>(setPtr);
         if (getPtr != IntPtr.Zero)
             _nativeGetSettingPtr = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_GetSettingPtr_t>(getPtr);
         if (savePtr != IntPtr.Zero)
             _nativeSaveSettings = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_SaveSettings_t>(savePtr);
-        if (restorePtr != IntPtr.Zero)
-            _nativeRestoreProfileDefault = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_RestoreProfileDefault_t>(restorePtr);
         if (deletePtr != IntPtr.Zero)
             _nativeDeleteProfileSetting = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_DeleteProfileSetting_t>(deletePtr);
     }
@@ -183,10 +180,10 @@ public partial class DlssPresetService
     /// Deletes a setting from a profile via raw NVAPI (NvAPI_DRS_DeleteProfileSetting).
     /// Used when NvAPIWrapper's profile.DeleteSetting() silently fails for newer setting IDs.
     /// </summary>
-    private bool DeleteSettingRawNvApi(IntPtr sessionHandle, IntPtr profileHandle, uint settingId)
+    private bool DeleteSettingRawNvApi(IntPtr sessionHandle, IntPtr profileHandle, uint settingId, bool save = true)
     {
         EnsureNativeFunctions();
-        if (_nativeDeleteProfileSetting == null || _nativeSaveSettings == null) return false;
+        if (_nativeDeleteProfileSetting == null || (save && _nativeSaveSettings == null)) return false;
 
         try
         {
@@ -197,11 +194,14 @@ public partial class DlssPresetService
                 return false;
             }
 
-            int saveResult = _nativeSaveSettings(sessionHandle);
-            if (saveResult != 0)
+            if (save)
             {
-                CrashReporter.Log($"[DlssPresetService.DeleteSettingRawNvApi] NvAPI_DRS_SaveSettings returned {saveResult}");
-                return false;
+                int saveResult = _nativeSaveSettings!(sessionHandle);
+                if (saveResult != 0)
+                {
+                    CrashReporter.Log($"[DlssPresetService.DeleteSettingRawNvApi] NvAPI_DRS_SaveSettings returned {saveResult}");
+                    return false;
+                }
             }
 
             CrashReporter.Log($"[DlssPresetService.DeleteSettingRawNvApi] Deleted 0x{settingId:X8} via raw NVAPI");
@@ -333,12 +333,28 @@ public partial class DlssPresetService
     private const uint DLSS_FG_LATEST_DLL_ID = 0x10E41E03;
     private const uint NGX_DLSS_NR_OVERRIDE_RENDER_PRESET_SELECTION_ID = 0x10E41DF8;
     private const uint DLSS_NR_LATEST_DLL_ID = 0x10E41E04;
+    // Driver's own Streamline (set by the NVIDIA App or Profile Inspector; RHI never sets these, only clears them)
+    private const uint DLSS_NR_STREAMLINE_OVERRIDE_ID = 0x10E41E05;
+    private const uint DLSS_STREAMLINE_OVERRIDE_ID = 0x10E41E06;
 
     // Multi Frame Generation (MFG) settings
     private const uint MFG_MODE_OVERRIDE_ID = 0x10308298;       // Off=0, Fixed=2, Dynamic=4
     private const uint MFG_GENERATION_FACTOR_ID = 0x104D6667;   // App-controlled=0, 2x=1, 3x=2, 4x=3, 5x=4, 6x=5
     private const uint MFG_DYNAMIC_MAX_COUNT_ID = 0x10562D0F;   // Off=0, 3x=2, 4x=3, 5x=4, 6x=5
     private const uint MFG_DYNAMIC_TARGET_FPS_ID = 0x10CF4125;  // Off=0, MaxRefresh=0x01000000, or FPS value directly
+
+    /// <summary>Every DLSS / Streamline / frame generation override. Restore and reset delete them all, so the game follows the global profile.</summary>
+    internal static readonly uint[] DlssOverrideSettingIds =
+    [
+        NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION_ID, NGX_DLSS_RR_OVERRIDE_RENDER_PRESET_SELECTION_ID,
+        NGX_DLSS_FG_OVERRIDE_RENDER_PRESET_SELECTION_ID, NGX_DLSS_NR_OVERRIDE_RENDER_PRESET_SELECTION_ID,
+        DLSS_SR_PRESET_OVERRIDE_ID,
+        NGX_DLSS_SR_RENDER_SCALE_ID, NGX_DLSS_SR_RENDER_SCALE_CUSTOM_ID,
+        NGX_DLSS_RR_RENDER_SCALE_ID, NGX_DLSS_RR_RENDER_SCALE_CUSTOM_ID,
+        DLSS_SR_LATEST_DLL_ID, DLSS_RR_LATEST_DLL_ID, DLSS_FG_LATEST_DLL_ID, DLSS_NR_LATEST_DLL_ID,
+        DLSS_STREAMLINE_OVERRIDE_ID, DLSS_NR_STREAMLINE_OVERRIDE_ID,
+        MFG_MODE_OVERRIDE_ID, MFG_GENERATION_FACTOR_ID, MFG_DYNAMIC_MAX_COUNT_ID, MFG_DYNAMIC_TARGET_FPS_ID,
+    ];
 
     private const uint RENDER_SCALE_CUSTOM = 0x06;
 
@@ -671,11 +687,12 @@ public partial class DlssPresetService
         return SetPreset(gameName, installPath, DLSS_FG_LATEST_DLL_ID, 1u);
     }
 
-    /// <summary>Clears all three Latest DLL driver overrides for a game in a single session save.</summary>
-    public void ClearAllDriverOverrides(string gameName, string installPath)
+    /// <summary>Removes every DLSS / Streamline / frame generation override from a game's profile, so it follows the global one.</summary>
+    public bool ResetDlssOverrides(string gameName, string installPath)
     {
-        DeletePresetsBatch(gameName, installPath,
-            stackalloc uint[] { DLSS_SR_LATEST_DLL_ID, DLSS_RR_LATEST_DLL_ID, DLSS_FG_LATEST_DLL_ID });
+        bool ok = DeletePresetsBatch(gameName, installPath, DlssOverrideSettingIds);
+        CrashReporter.Log($"[DlssPresetService.ResetDlssOverrides] '{gameName}' → global ({(ok ? "ok" : "no profile or failed")})");
+        return ok;
     }
 
     // ── Set presets ───────────────────────────────────────────────────────────
@@ -741,8 +758,11 @@ public partial class DlssPresetService
     public uint GetMfgGenerationFactor(string gameName, string installPath)
         => GetPreset(gameName, installPath, MFG_GENERATION_FACTOR_ID);
 
+    /// <summary>Sets the fixed multiplier. 0 (app-controlled) removes the game's own value: a written 0 would block the global one.</summary>
     public bool SetMfgGenerationFactor(string gameName, string installPath, uint value)
-        => SetPreset(gameName, installPath, MFG_GENERATION_FACTOR_ID, value);
+        => value == 0
+            ? ClearOwnSettings(gameName, installPath, [MFG_GENERATION_FACTOR_ID])
+            : SetPreset(gameName, installPath, MFG_GENERATION_FACTOR_ID, value);
 
     public uint GetMfgDynamicMaxCount(string gameName, string installPath)
         => GetPreset(gameName, installPath, MFG_DYNAMIC_MAX_COUNT_ID);

@@ -515,26 +515,8 @@ public partial class DetailPanelBuilder
                 if (targetCard?.DlssDetection != null)
                 {
                     var tc = targetCard;
-                    var hasDlssnrForReset = FeatureFlags.DlssNr && tc.HasDlssnr;
                     dlssService.RestoreAll(tc.DlssDetection, tc.InstallPath);
-                    _ = Task.Run(() =>
-                    {
-                        presetService.SetSrPreset(tc.GameName, tc.InstallPath, 0);
-                        presetService.SetRrPreset(tc.GameName, tc.InstallPath, 0);
-                        presetService.SetFgPreset(tc.GameName, tc.InstallPath, 0);
-                        if (hasDlssnrForReset)
-                            presetService.SetNrPreset(tc.GameName, tc.InstallPath, 0);
-                        presetService.SetSrRenderScale(tc.GameName, tc.InstallPath, 0);
-                        presetService.SetRrRenderScale(tc.GameName, tc.InstallPath, 0);
-                        // Reset MFG settings
-                        presetService.SetMfgMode(tc.GameName, tc.InstallPath, 0);
-                        presetService.SetMfgGenerationFactor(tc.GameName, tc.InstallPath, 0);
-                        presetService.DeleteMfgDynamicMaxCount(tc.GameName, tc.InstallPath);
-                        presetService.DeleteMfgDynamicTargetFps(tc.GameName, tc.InstallPath);
-                        // Clear any NVIDIA driver DLL override selections
-                        if (presetService.IsSupported)
-                            presetService.ClearAllDriverOverrides(tc.GameName, tc.InstallPath ?? "");
-                    });
+                    _ = Task.Run(() => presetService.ResetDlssOverrides(tc.GameName, tc.InstallPath ?? ""));
                     tc.RefreshDlssVersions(dlssService);
                     _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(tc));
                 }

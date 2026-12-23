@@ -371,15 +371,7 @@ public sealed partial class MainWindow
             {
                 if (card.DlssDetection != null)
                     restored = svc.RestoreAll(card.DlssDetection, installPath);
-                if (pSvc.IsSupported)
-                {
-                    pSvc.SetSrPreset(card.GameName, installPath, 0);
-                    pSvc.SetRrPreset(card.GameName, installPath, 0);
-                    pSvc.SetFgPreset(card.GameName, installPath, 0);
-                    pSvc.SetNrPreset(card.GameName, installPath, 0);
-                    pSvc.SetSrRenderScale(card.GameName, installPath, 0);
-                    pSvc.SetRrRenderScale(card.GameName, installPath, 0);
-                }
+                if (pSvc.IsSupported) pSvc.ResetDlssOverrides(card.GameName, installPath);
             });
             card.RefreshDlssVersions(svc);
             if (ReferenceEquals(ViewModel.SelectedGame, card)) BuildOverridesPanel(card);
