@@ -34,6 +34,7 @@ vngx_dlssnr.dll`) match by relative path. Treating every bare name as "any folde
 - WindowsApps: manual per-directory walk with try/catch (AllDirectories throws on first restricted folder).
 - `ResolveSearchRoot()`: `Binaries` → grandparent (UE), `Bin` → parent (CryEngine). Guard: don't go to grandparent if parent is known store folder.
 - No `Binaries`/`Bin` in the path → `FindUnrealGameRootAbove` climbs up to 2 levels to a folder with `Engine\Plugins` or `Engine\Binaries` (PBZ manual/override at `platform\steam`, DLLs in `{root}\Engine\Plugins`). Never climbs into a store library folder or a drive root.
+- **Folder limit** (`MaxVisitedDirs` = 1500 per search, since 2.9.7): the search is depth-first and alphabetical, so a huge folder can use it up before the exe's folder is reached (DCS World: `Bazar` before `bin`, issue #257). `Detect` then searches the install folder separately and logs "search stopped early". DLLs outside the install folder can still be missed that way: use `dlssPathOverrides`.
 - OptiScaler detection: skip DLLs in directories containing `OptiScaler.ini`.
 
 ### Mod-owned DLSS copies
@@ -41,7 +42,7 @@ vngx_dlssnr.dll`) match by relative path. Treating every bare name as "any folde
 - `SearchDirectory` skips folders in `DlssStreamlineService.ModOwnedFolderNames` (`HSF_streamline`): HSF's bundled Streamline 2.14 / DLSS-G aren't the game's. Counting them showed DLSS-G for games without it and let swaps / auto-update replace HSF's files. `PathsAreWithin` rejects trusted-cache entries inside such a folder (forces a rescan). Add other mods' private DLSS folders to that list.
 
 ### Caching
-- **Scan skip cache** (`dlss_scan_cache.json`): Games scanned 3× with no DLSS → auto-exempted.
+- **Scan skip cache** (`dlss_scan_cache_v2.json`): Games scanned 3× with no DLSS → auto-exempted. A detection bug that misses DLLs also skip-lists the game, and startup doesn't recheck it (only Refresh does): rename the file when fixing one, so users recover without a Refresh.
 - **Trusted path cache** (`dlss_trusted_paths.json`): Games found at same paths 3× → fast `File.Exists` + `FileVersionInfo` (~1ms).
 - `TryFastDetect` validates paths within resolved search root via `PathsAreWithin`.
 - Full Refresh selectively invalidates trusted entries with null components.

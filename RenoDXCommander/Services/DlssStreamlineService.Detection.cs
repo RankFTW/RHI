@@ -65,6 +65,21 @@ public partial class DlssStreamlineService
             // This is critical for WindowsApps and other restricted folders.
             int visitedDirs = 0;
             SearchDirectory(searchRoot, result, ref visitedDirs);
+
+            // The folder limit ran out before the whole game was searched (DCS World: the huge Bazar folder
+            // comes before bin, issue #257). Search the install folder itself with its own limit; it only
+            // fills in what the first pass didn't find.
+            if (visitedDirs > MaxVisitedDirs)
+            {
+                bool sameFolder = SearchRootKey(searchRoot).Equals(SearchRootKey(installPath), StringComparison.OrdinalIgnoreCase);
+                CrashReporter.Log($"[DlssStreamlineService.Detect] '{searchRoot}' has over {MaxVisitedDirs} folders, search stopped early"
+                    + (sameFolder ? "" : $"; searching '{installPath}' too"));
+                if (!sameFolder)
+                {
+                    int installDirs = 0;
+                    SearchDirectory(installPath, result, ref installDirs);
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -361,12 +376,13 @@ public partial class DlssStreamlineService
     private static readonly HashSet<string> KnownStreamlineDllsSet =
         new(KnownStreamlineDlls, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Most folders one search visits. Detect searches the install folder separately when it runs out.</summary>
+    internal const int MaxVisitedDirs = 1500;
+
     /// <summary>
     /// Non-DLL asset/redist/cache directories that never contain a game's DLSS or Streamline DLLs.
     /// Deliberately excludes "Content" (Xbox/Game Pass root) and "Data" (some games put binaries inside).
     /// </summary>
-    private const int MaxVisitedDirs = 1500;
-
     private static readonly HashSet<string> SkipAssetFolderNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "Paks", "Textures", "Audio", "Sounds", "Sound", "Movies", "Videos", "Video",

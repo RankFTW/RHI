@@ -304,7 +304,9 @@ public partial class DlssStreamlineService : IDlssStreamlineService
         }
     }
 
-    private static readonly string ScanSkipCachePath = Path.Combine(BaseStagingDir, "dlss_scan_cache.json");
+    // "_v2": 2.9.7 and 2.9.7.1 could skip-list games that do have DLSS (issue #257), so the old
+    // dlss_scan_cache.json is no longer read and every game is scanned again.
+    private static readonly string ScanSkipCachePath = Path.Combine(BaseStagingDir, "dlss_scan_cache_v2.json");
     private Dictionary<string, int>? _scanSkipCache;
     private static readonly object _scanSkipCacheLock = new();
     private const int SkipThreshold = 3;

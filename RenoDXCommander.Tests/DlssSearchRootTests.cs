@@ -37,6 +37,23 @@ public class DlssSearchRootTests : IDisposable
         Assert.Equal(game, DlssStreamlineService.ResolveSearchRoot(game));
     }
 
+    /// <summary>DCS World (issue #257): Bazar has thousands of folders and is searched before bin.</summary>
+    [Fact]
+    public void Dll_in_the_install_folder_is_found_when_the_folder_limit_runs_out()
+    {
+        var game = Path.Combine(_root, "DCS World");
+        for (int i = 0; i <= DlssStreamlineService.MaxVisitedDirs; i++)
+            Directory.CreateDirectory(Path.Combine(game, "Bazar", "d" + i));
+        var bin = Path.Combine(game, "bin");
+        Directory.CreateDirectory(bin);
+        var dll = Path.Combine(bin, "nvngx_dlss.dll");
+        File.WriteAllBytes(dll, new byte[] { 1 });
+
+        var result = new DlssStreamlineService(new HttpClient()).Detect(bin);
+
+        Assert.Equal(dll, result.DlssPath);
+    }
+
     [Fact]
     public void Game_root_with_its_own_engine_folder_stays_itself()
     {
