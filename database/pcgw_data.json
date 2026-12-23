@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56366,
-  "generated": "2026-12-23T00:42:49Z",
+  "game_count": 56368,
+  "generated": "2026-12-23T06:36:10Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -39729,8 +39729,8 @@
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Danganronpa2\\"
     },
     "Danganronpa 2x2": {
-      "steam_appid": 3751230,
       "dx12": true,
+      "steam_appid": 3751230,
       "engine": "Unreal Engine 5"
     },
     "Danganronpa Another Episode: Ultra Despair Girls": {
@@ -39743,8 +39743,8 @@
       "engine": "Unity"
     },
     "Danganronpa V3: Killing Harmony": {
-      "steam_appid": 567640,
       "dx11": true,
+      "steam_appid": 567640,
       "config_path": "<path-to-game>\\config.txt"
     },
     "Danganronpa: Trigger Happy Havoc": {
@@ -54196,10 +54196,10 @@
       "engine": "Vision"
     },
     "Emergency 4: Global Fighters for Life": {
-      "steam_appid": 323610,
       "opengl": true,
-      "config_path": "<path-to-game>\\em4.cfg, <path-to-game>\\Data\\Specs\\keys.xml",
-      "engine": "Vision"
+      "steam_appid": 323610,
+      "engine": "Vision",
+      "config_path": "<path-to-game>\\em4.cfg, <path-to-game>\\Data\\Specs\\keys.xml"
     },
     "Emergency 5": {
       "steam_appid": 328140,
@@ -70969,8 +70969,8 @@
     },
     "Gotcha! Extreme Paintball": {
       "opengl": true,
-      "config_path": "<path-to-game>\\Gotcha.cfg",
-      "engine": "Vision"
+      "engine": "Vision",
+      "config_path": "<path-to-game>\\Gotcha.cfg"
     },
     "Goth Girlfriend": {
       "steam_appid": 1084690
@@ -76076,6 +76076,7 @@
     "Heavy Memories": {
       "steam_appid": 980690
     },
+    "Heavy Metal": {},
     "Heavy Metal Babes": {
       "steam_appid": 1386950,
       "engine": "Unity"
@@ -78839,8 +78840,8 @@
     },
     "Hitman 2: Silent Assassin": {
       "steam_appid": 6850,
-      "config_path": "<path-to-game>\\Hitman2.ini",
-      "engine": "Glacier"
+      "engine": "Glacier",
+      "config_path": "<path-to-game>\\Hitman2.ini"
     },
     "Hitman GO": {
       "steam_appid": 427820,
@@ -78872,8 +78873,8 @@
     },
     "Hitman: Contracts": {
       "steam_appid": 247430,
-      "config_path": "<path-to-game>\\HitmanContracts.ini",
-      "engine": "Glacier"
+      "engine": "Glacier",
+      "config_path": "<path-to-game>\\HitmanContracts.ini"
     },
     "Hitman: Sniper Challenge": {
       "steam_appid": 205930,
@@ -85426,8 +85427,8 @@
       "engine": "Unity"
     },
     "Ire: A Prologue": {
-      "steam_appid": 3547420,
       "dx12": true,
+      "steam_appid": 3547420,
       "engine": "Unreal Engine 5"
     },
     "Iridescence": {
@@ -135075,11 +135076,11 @@
       "engine": "RE Engine"
     },
     "Resident Evil 3 (2020)": {
-      "steam_appid": 952060,
       "dx11": true,
       "dx12": true,
-      "config_path": "<Steam-folder>\\steamapps\\common\\RE3\\re3_config.ini",
-      "engine": "RE Engine"
+      "steam_appid": 952060,
+      "engine": "RE Engine",
+      "config_path": "<Steam-folder>\\steamapps\\common\\RE3\\re3_config.ini"
     },
     "Resident Evil 3: Nemesis": {
       "steam_appid": 4249120,
@@ -135090,29 +135091,29 @@
       "config_path": "<path-to-game>/SetupTool.ini"
     },
     "Resident Evil 4 (2023)": {
-      "steam_appid": 2050650,
       "dx12": true,
-      "config_path": "<path-to-game>\\local_config.ini",
-      "engine": "RE Engine"
+      "steam_appid": 2050650,
+      "engine": "RE Engine",
+      "config_path": "<path-to-game>\\local_config.ini"
     },
     "Resident Evil 4 Ultimate HD Edition": {
-      "steam_appid": 254700,
       "dx9": true,
       "vulkan": true,
+      "steam_appid": 254700,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Capcom\\RE4\\, <path-to-game>\\BIO4\\input.ini"
     },
     "Resident Evil 5": {
-      "steam_appid": 21690,
       "dx9": true,
       "dx10": true,
-      "config_path": "%USERPROFILE%\\Documents\\capcom\\RESIDENT EVIL 5\\config.ini",
-      "engine": "MT Framework"
+      "steam_appid": 21690,
+      "engine": "MT Framework",
+      "config_path": "%USERPROFILE%\\Documents\\capcom\\RESIDENT EVIL 5\\config.ini"
     },
     "Resident Evil 6": {
-      "steam_appid": 221040,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\capcom\\RESIDENT EVIL 6\\",
-      "engine": "MT Framework"
+      "steam_appid": 221040,
+      "engine": "MT Framework",
+      "config_path": "%USERPROFILE%\\Documents\\capcom\\RESIDENT EVIL 6\\"
     },
     "Resident Evil 7 Teaser: Beginning Hour": {
       "steam_appid": 530620,
@@ -135120,21 +135121,21 @@
       "engine": "RE Engine"
     },
     "Resident Evil 7: Biohazard": {
-      "steam_appid": 418370,
       "dx11": true,
       "dx12": true,
-      "config_path": "<path-to-game>\\re7_config.ini",
-      "engine": "RE Engine"
+      "steam_appid": 418370,
+      "engine": "RE Engine",
+      "config_path": "<path-to-game>\\re7_config.ini"
     },
     "Resident Evil Code: Veronica X": {
       "dx11": true,
       "dx12": true
     },
     "Resident Evil HD Remaster": {
-      "steam_appid": 304240,
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\CAPCOM\\Resident Evil - biohazard@HD REMASTER\\",
-      "engine": "MT Framework"
+      "steam_appid": 304240,
+      "engine": "MT Framework",
+      "config_path": "%LOCALAPPDATA%\\CAPCOM\\Resident Evil - biohazard@HD REMASTER\\"
     },
     "Resident Evil Outbreak": {
       "dx11": true,
@@ -135146,10 +135147,10 @@
       "engine": "RE Engine"
     },
     "Resident Evil Requiem": {
-      "steam_appid": 3764200,
       "dx12": true,
-      "config_path": "<path-to-game>\\config.ini",
-      "engine": "RE Engine"
+      "steam_appid": 3764200,
+      "engine": "RE Engine",
+      "config_path": "<path-to-game>\\config.ini"
     },
     "Resident Evil Resistance": {
       "steam_appid": 952070,
@@ -135165,10 +135166,10 @@
       "engine": "RE Engine"
     },
     "Resident Evil Village": {
-      "steam_appid": 1196590,
       "dx12": true,
-      "config_path": "<path-to-game>\\config.ini",
-      "engine": "RE Engine"
+      "steam_appid": 1196590,
+      "engine": "RE Engine",
+      "config_path": "<path-to-game>\\config.ini"
     },
     "Resident Evil Zero HD Remaster": {
       "steam_appid": 339340,
@@ -135177,22 +135178,22 @@
       "engine": "MT Framework"
     },
     "Resident Evil: Operation Raccoon City": {
-      "steam_appid": 209100,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\CAPCOM\\RERC\\settings.dat",
-      "engine": "Hexane Engine"
+      "steam_appid": 209100,
+      "engine": "Hexane Engine",
+      "config_path": "%USERPROFILE%\\Documents\\CAPCOM\\RERC\\settings.dat"
     },
     "Resident Evil: Revelations": {
-      "steam_appid": 222480,
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\CAPCOM\\RESIDENT EVIL REVELATIONS\\config.ini",
-      "engine": "MT Framework"
+      "steam_appid": 222480,
+      "engine": "MT Framework",
+      "config_path": "%LOCALAPPDATA%\\CAPCOM\\RESIDENT EVIL REVELATIONS\\config.ini"
     },
     "Resident Evil: Revelations 2": {
-      "steam_appid": 287290,
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\capcom\\RESIDENT EVIL REVELATIONS2\\config.ini",
-      "engine": "MT Framework"
+      "steam_appid": 287290,
+      "engine": "MT Framework",
+      "config_path": "%LOCALAPPDATA%\\capcom\\RESIDENT EVIL REVELATIONS2\\config.ini"
     },
     "Resident Evil: The Umbrella Chronicles": {
       "dx11": true,
@@ -158525,11 +158526,11 @@
     "Stuart Little 2": {},
     "Stuart Little: Big City Adventures": {},
     "Stubbs the Zombie in Rebel Without a Pulse": {
-      "steam_appid": 7800,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Stubbs the Zombie\\",
-      "engine": "Halo Engine"
+      "steam_appid": 7800,
+      "engine": "Halo Engine",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Stubbs the Zombie\\"
     },
     "Stuck In Time": {
       "steam_appid": 1814010,
@@ -167792,8 +167793,8 @@
       "steam_appid": 674200
     },
     "The Da Vinci Code": {
-      "config_path": "<path-to-game>\\engine\\",
-      "engine": "Slayer"
+      "engine": "Slayer",
+      "config_path": "<path-to-game>\\engine\\"
     },
     "The Daedalus Encounter": {
       "engine": "Director"
@@ -178235,6 +178236,7 @@
       "engine": "Unreal Engine 4"
     },
     "Tintin in Tibet": {},
+    "Tintin on the Moon": {},
     "Tintin: Destination Adventure": {},
     "Tintin: Prisoners of the Sun": {},
     "Tiny": {
@@ -184450,11 +184452,11 @@
       "steam_appid": 1019170
     },
     "Umbrella Corps": {
-      "steam_appid": 390340,
       "dx9": true,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\CAPCOM\\UMBRELLA CORPS\\",
-      "engine": "Unity"
+      "steam_appid": 390340,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\CAPCOM\\UMBRELLA CORPS\\"
     },
     "Umfend": {
       "steam_appid": 779090,
