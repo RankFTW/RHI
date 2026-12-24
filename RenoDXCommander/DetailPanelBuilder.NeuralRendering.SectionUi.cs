@@ -803,24 +803,20 @@ public partial class DetailPanelBuilder
                     installBtn.Content = L("Swapping NR DLL...");
                     try
                     {
-                        string? src;
-                        if (!useLatest)
-                            src = await GetSelectedNexusNrAsync(sel!, dlssSvc).ConfigureAwait(false);
+                        // "Latest" for RHI-managed Nexus means the DLL bundled with
+                        // its installed release, the same choice used by install/update.
+                        var installed = useLatest ? NrNexusService.ReadMarker(installPath).Installed : null;
+                        if (installed != null)
+                            await nrNexusSvc.ReplaceWithInstalledBundledNrDllAsync(installPath, installed).ConfigureAwait(false);
                         else
                         {
-                            // "Latest" for RHI-managed Nexus means the DLL bundled with
-                            // its installed release, the same choice used by install/update.
-                            var (installed, _) = NrNexusService.ReadMarker(installPath);
-                            if (installed != null)
-                            {
-                                src = await nrNexusSvc.ResolveInstalledBundledNrDllAsync(installed).ConfigureAwait(false);
-                            }
-                            else
-                                src = await dlssSvc.EnsureNewestDlssnrCachedAsync().ConfigureAwait(false);
+                            var src = useLatest
+                                ? await dlssSvc.EnsureNewestDlssnrCachedAsync().ConfigureAwait(false)
+                                : await GetSelectedNexusNrAsync(sel!, dlssSvc).ConfigureAwait(false);
+                            if (src == null) throw new FileNotFoundException("Selected NR Nexus DLL not available.");
+                            await Task.Run(() => NrNexusInstallTransaction.ReplaceFile(src,
+                                NrNexusService.NrDllPath(installPath), message => CrashReporter.Log(message))).ConfigureAwait(false);
                         }
-                        if (src == null) throw new FileNotFoundException("Selected NR Nexus DLL not available.");
-                        await Task.Run(() => NrNexusInstallTransaction.ReplaceFile(src,
-                            NrNexusService.NrDllPath(installPath), message => CrashReporter.Log(message))).ConfigureAwait(false);
                         _window.ViewModel.SetNrDllVersion(gameName, useLatest ? null : sel, store);
                         swapped = true;
                         CrashReporter.Log($"[NeuralRendering.NrDllSwap] NR Nexus NR DLL → v{(useLatest ? "latest" : sel)} for '{gameName}'");
