@@ -1277,7 +1277,7 @@ public partial class DetailPanelBuilder
                         + "Deploys renodx-dlss5.addon64 and the NR-Nexus companion folder (~470 MB first download; includes the RTX 20–50 NR runtime). "
                         + "Open ReShade (Home) → Add-ons → NR Nexus; press F6 to toggle NR and F10 for the runtime monitor (F11 if you installed it before v2.0).");
                     descLink.Content = L("NR Nexus guide →");
-                    descLink.NavigateUri = new Uri(NrNexusService.ReleasesPage);
+                    descLink.NavigateUri = new Uri(NrNexusService.GuidePage);
                     break;
             }
         }

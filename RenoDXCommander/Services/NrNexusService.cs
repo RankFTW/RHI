@@ -27,6 +27,7 @@ public class NrNexusService
     private const string ReleasesApiUrl = "https://api.github.com/repos/williamstosh/DLSS5-NR-Nexus/releases?per_page=15";
     private const string EffectRawUrl   = "https://raw.githubusercontent.com/williamstosh/DLSS5-NR-Nexus/v";
     public const string ReleasesPage    = "https://github.com/williamstosh/DLSS5-NR-Nexus";
+    public const string GuidePage       = "https://github.com/williamstosh/DLSS5-NR-Nexus/wiki";
 
     public const string Component       = "NrNexus";
     public const string Addon64         = "renodx-dlss5.addon64";
