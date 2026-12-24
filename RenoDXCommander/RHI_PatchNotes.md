@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.2 Beta 5
+## v2.9.7.2
 
 ### New
 - **DLSS, FSR, and XeSS in more Unity games.** [Unity Upscaler Bridge](https://github.com/cdozdil/UnityUpscalerBridge) by cdozdil is now in **Extras**, under OptiScaler, for Unity games that only have TAA or no TAA at all. Install OptiScaler, then Unity Bridge, and pick the upscaler in OptiScaler's menu.
