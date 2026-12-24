@@ -382,6 +382,83 @@ public sealed class NrNexusPackageTests : IDisposable
         Assert.Equal("player config", File.ReadAllText(Path.Combine(game, "reshade.ini")));
     }
 
+    [Theory]
+    [InlineData(true, false, false)] // all games current
+    [InlineData(true, true, true)] // only pinned game behind
+    [InlineData(false, false, true)] // updates turned off
+    [InlineData(true, false, true)] // an actual automatic update
+    public async Task AutoRefreshOnlyStagesWhenAnUnpinnedGameNeedsARelease(
+        bool enabled, bool pinned, bool newerRelease)
+    {
+        var version = $"94.{(enabled ? 1 : 2)}.{(pinned ? 1 : 2)}{(newerRelease ? 1 : 2)}";
+        var first = Make(version, legacy: true, isolation: version);
+        var next = newerRelease ? Make(version + ".1", isolation: version) : first;
+        var releases = new[] { next, first }.Distinct().Select(f => new GitHubRelease(
+            "v" + f.Release.Version, null, null, false, false, null, null,
+            new[] { f.Release.FullAsset, f.Release.CoreAsset, f.Release.ManifestAsset }.OfType<GitHubAsset>().ToArray())).ToArray();
+        using var client = new HttpClient(_transport, disposeHandler: false);
+        // Distinct versions isolate this test from the shared test data/cache.
+        var firstOnly = new NrNexusService(client, new NullReporter(), new Releases(releases[^1]));
+        await firstOnly.FetchAvailableVersionsAsync(forceRefresh: true);
+        var source = await firstOnly.EnsureSourceAsync(pinned ? version : null);
+        Assert.NotNull(source.SourceDir);
+        Traffic(first.Release.FullAsset!);
+        var game = Directory.CreateDirectory(Path.Combine(_root, "game")).FullName;
+        firstOnly.Install(game, null, source.SourceDir!, pinned ? version : null);
+        // This is exactly the stage produced by old RHI: valid files, no integrity receipt.
+        File.Delete(Path.Combine(source.SourceDir!, "rhi-payload.json"));
+
+        var service = new NrNexusService(client, new NullReporter(), new Releases(releases));
+        var ready = await service.PrepareAutomaticUpdateAsync([game], enabled);
+        Assert.Equal(enabled && !pinned && newerRelease, ready);
+        if (ready)
+        {
+            Traffic(next.Release.ManifestAsset!, next.Release.CoreAsset!);
+            Assert.True(service.UpdateInstalled(game));
+            Assert.Equal(next.Release.Version, NrNexusService.ReadMarker(game).Installed);
+        }
+        else
+        {
+            Assert.Empty(_transport.Downloads);
+            Assert.Equal(version, NrNexusService.ReadMarker(game).Installed);
+            Assert.False(File.Exists(Path.Combine(source.SourceDir!, "rhi-payload.json")));
+        }
+    }
+
+    [Fact]
+    public async Task AutoRefreshCanFillMissingFxWithoutDownloadingPackage()
+    {
+        var fixture = Make("93.1.0", legacy: true, isolation: "fx-only");
+        var r = fixture.Release;
+        var gh = new GitHubRelease("v" + r.Version, null, null, false, false, null, null, [r.FullAsset!]);
+        using var client = new HttpClient(_transport, disposeHandler: false);
+        var service = new NrNexusService(client, new NullReporter(), new Releases(gh));
+        await service.FetchAvailableVersionsAsync(forceRefresh: true);
+        var source = await service.EnsureSourceAsync(null);
+        Assert.NotNull(source.SourceDir);
+        Traffic(r.FullAsset!);
+        var game = Directory.CreateDirectory(Path.Combine(_root, "game")).FullName;
+        service.Install(game, null, source.SourceDir!, null);
+        File.Delete(Path.Combine(source.SourceDir!, "rhi-payload.json"));
+        File.Delete(Path.Combine(source.SourceDir!, Fx));
+        var raw = Path.Combine(_root, "effect");
+        Write(raw, "effect");
+        var fxAsset = Register(raw, $"https://raw.githubusercontent.com/williamstosh/DLSS5-NR-Nexus/v{r.Version}/distribution/NR%20Nexus.fx");
+
+        Assert.False(await service.PrepareAutomaticUpdateAsync([game], enabled: true));
+        Assert.Empty(_transport.Downloads);
+        Assert.True(await service.EnsureEffectAsync(game));
+        Assert.True(NrNexusService.EffectMissing(game));
+        Traffic(fxAsset);
+        Assert.False(File.Exists(Path.Combine(source.SourceDir!, "rhi-payload.json")));
+
+        // Explicit reinstall still verifies the legacy archive.
+        source = await service.EnsureSourceAsync(null);
+        Assert.NotNull(source.SourceDir);
+        CheckPayload(source.SourceDir!, fixture, legacy: true);
+        Traffic(r.FullAsset!);
+    }
+
     [Fact]
     public async Task RestoreInstalledBundledNr_UsesVerifiedVersionWithoutDowngradingLatest()
     {

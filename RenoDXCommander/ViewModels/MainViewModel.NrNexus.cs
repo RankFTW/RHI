@@ -21,14 +21,13 @@ public partial class MainViewModel
             if (games.Count == 0) return;
 
             var svc = App.Services.GetRequiredService<NrNexusService>();
-            await svc.CheckForUpdateAsync().ConfigureAwait(false);
-            // Even the same version can have a missing or damaged staged file.
-            if (!await svc.EnsureStagingAsync().ConfigureAwait(false) || !_settingsViewModel.AutoUpdateComponents) return;
+            var updateReady = await svc.PrepareAutomaticUpdateAsync(
+                games.Select(g => g.Path), _settingsViewModel.AutoUpdateComponents).ConfigureAwait(false);
 
             int updated = 0;
             foreach (var (path, gameName, nrDll) in games)
             {
-                if (!svc.NeedsUpdate(path))
+                if (!updateReady || !svc.NeedsUpdate(path))
                 {
                     // Installed before RHI placed NR Nexus.fx
                     if (await svc.EnsureEffectAsync(path).ConfigureAwait(false) || NrNexusService.EffectMissing(path))

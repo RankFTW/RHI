@@ -224,6 +224,14 @@ public class NrNexusService
         catch (Exception ex) { _crashReporter.Log($"[NrNexusService.CheckForUpdateAsync] {ex.Message}"); }
     }
 
+    /// <summary>Stage only when the automatic update pass will actually deploy a release to a game.</summary>
+    internal async Task<bool> PrepareAutomaticUpdateAsync(IEnumerable<string> installPaths, bool enabled)
+    {
+        await CheckForUpdateAsync().ConfigureAwait(false);
+        if (!enabled || !installPaths.Any(path => WantsVersion(path, LatestVersion))) return false;
+        return await EnsureStagingAsync().ConfigureAwait(false);
+    }
+
     // ── Staging (on demand) ───────────────────────────────────────────────────
 
     public async Task<(string? SourceDir, string? Pinned)> EnsureSourceAsync(string? wantedVersion)
@@ -338,9 +346,16 @@ public class NrNexusService
         finally { _stagingLock.Release(); }
     }
 
-    /// <summary>The staged version a game's install came from.</summary>
+    /// <summary>The effect source for the game's installed release, even if no full stage is needed.</summary>
     private static string SourceDirOf(string installPath)
-        => ReadMarker(installPath).Pinned is { Length: > 0 } pinned ? VersionDir(pinned) : StagingDir;
+    {
+        var (version, pinned) = ReadMarker(installPath);
+        if (pinned is { Length: > 0 } && IsVersionFolder(pinned)) return VersionDir(pinned);
+        if (version is { Length: > 0 } && IsVersionFolder(version) &&
+            !string.Equals(ReadVersion(StagingDir), version, StringComparison.OrdinalIgnoreCase))
+            return VersionDir(version);
+        return StagingDir;
+    }
 
     /// <summary>
     /// NR Nexus.fx for the shader sync of a game with RHI's NR Nexus (path inside reshade-shaders, staged source).
@@ -366,10 +381,11 @@ public class NrNexusService
     /// </summary>
     public async Task<bool> EnsureEffectAsync(string installPath)
     {
+        var version = ReadMarker(installPath).Installed;
+        if (!HasEffect(version) || !IsVersionFolder(version!)) return false;
         var dir = SourceDirOf(installPath);
-        var version = ReadVersion(dir);
         var dest = Path.Combine(dir, EffectRel);
-        if (!HasEffect(version) || File.Exists(dest)) return false;
+        if (File.Exists(dest)) return false;
         try
         {
             var bytes = await _http.GetByteArrayAsync($"{EffectRawUrl}{version}/distribution/{Uri.EscapeDataString(EffectName)}").ConfigureAwait(false);
@@ -481,13 +497,13 @@ public class NrNexusService
     }
 
     /// <summary>True when an unpinned RHI-installed NR Nexus is older or newer than <see cref="StagingDir"/>.</summary>
-    public bool NeedsUpdate(string installPath)
+    public bool NeedsUpdate(string installPath) => !HasUpdate && WantsVersion(installPath, StagedVersion);
+
+    private static bool WantsVersion(string installPath, string? version)
     {
-        if (HasUpdate || !IsRhiInstalled(installPath)) return false;
+        if (string.IsNullOrEmpty(version) || !IsRhiInstalled(installPath)) return false;
         var (installed, pinned) = ReadMarker(installPath);
-        if (!string.IsNullOrEmpty(pinned)) return false; // pinned — leave alone
-        var stagedVer = StagedVersion;
-        return !string.IsNullOrEmpty(stagedVer) && !string.Equals(installed, stagedVer, StringComparison.OrdinalIgnoreCase);
+        return string.IsNullOrEmpty(pinned) && !string.Equals(installed, version, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
