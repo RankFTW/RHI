@@ -189,7 +189,8 @@ public sealed partial class MainWindow
                 () => GameSuspend.GetGpuTotalVramBytes(),
                 SwitchToSuspendedGameFromOverlay,
                 GetRecentlyPlayedGamesForOverlay,
-                LaunchRecentGameFromOverlay);
+                LaunchRecentGameFromOverlay,
+                () => GamepadBatteryService.Read(_psPad));
             _overlayWindow.Open(game);
         }
         catch (Exception ex)

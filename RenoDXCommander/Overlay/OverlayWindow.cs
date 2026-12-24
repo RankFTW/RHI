@@ -32,10 +32,14 @@ internal sealed partial class OverlayWindow : Window
     private readonly Action<RenoDXCommander.ViewModels.GameCardViewModel, int, string>? _onSwitchToSuspendedGame;
     private readonly Func<RenoDXCommander.ViewModels.GameCardViewModel?, IReadOnlyList<RenoDXCommander.ViewModels.GameCardViewModel>>? _getRecentGames;
     private readonly Action<RenoDXCommander.ViewModels.GameCardViewModel, int, RenoDXCommander.ViewModels.GameCardViewModel>? _onLaunchRecentGame;
+    private readonly Func<GamepadBatteryInfo?>? _getGamepadBattery;
     private readonly IntPtr _hwnd;
     private readonly TextBlock _title = new();
     private readonly TextBlock _subtitle = new();
     private readonly TextBlock _clock = new();
+    private readonly Border _batteryPill = new();
+    private readonly Border _batteryFill = new();
+    private readonly TextBlock _batteryText = new();
     private readonly TextBlock _hint = new();
     private readonly Button _suspendButton;
     private readonly Button _backButton;
@@ -43,6 +47,8 @@ internal sealed partial class OverlayWindow : Window
     private ForegroundGame? _game;
     private DateTime? _gameStart;
     private int _openCount;     // bumped on every open: background reads drop results meant for an earlier one
+    private int _batteryTick;
+    private bool _batteryReading;
     private bool _closing;      // our own Close(): ignore the deactivation it causes
     private bool _allowDestroy; // only RHI shutting down really closes the window
 
@@ -57,7 +63,8 @@ internal sealed partial class OverlayWindow : Window
         Func<long>? getGpuTotalVramBytes = null,
         Action<RenoDXCommander.ViewModels.GameCardViewModel, int, string>? onSwitchToSuspendedGame = null,
         Func<RenoDXCommander.ViewModels.GameCardViewModel?, IReadOnlyList<RenoDXCommander.ViewModels.GameCardViewModel>>? getRecentGames = null,
-        Action<RenoDXCommander.ViewModels.GameCardViewModel, int, RenoDXCommander.ViewModels.GameCardViewModel>? onLaunchRecentGame = null)
+        Action<RenoDXCommander.ViewModels.GameCardViewModel, int, RenoDXCommander.ViewModels.GameCardViewModel>? onLaunchRecentGame = null,
+        Func<GamepadBatteryInfo?>? getGamepadBattery = null)
     {
         _hotkeyText = hotkeyText;
         _manifest = manifest;
@@ -71,6 +78,7 @@ internal sealed partial class OverlayWindow : Window
         _onSwitchToSuspendedGame = onSwitchToSuspendedGame;
         _getRecentGames = getRecentGames;
         _onLaunchRecentGame = onLaunchRecentGame;
+        _getGamepadBattery = getGamepadBattery;
         Title = "RHI Overlay";
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
 
@@ -158,7 +166,9 @@ internal sealed partial class OverlayWindow : Window
         titles.Children.Add(_subtitle);
         top.Children.Add(titles);
 
-        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 24, VerticalAlignment = VerticalAlignment.Top };
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20, VerticalAlignment = VerticalAlignment.Top };
+        BuildBatteryPill();
+        right.Children.Add(_batteryPill);
         _clock.FontSize = 30;
         _clock.Foreground = TabsTheme.B(TabsTheme.TextPrimary);
         _clock.VerticalAlignment = VerticalAlignment.Center;
@@ -259,6 +269,8 @@ internal sealed partial class OverlayWindow : Window
             DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (IsOpen && !_upMode) _backButton.Focus(FocusState.Programmatic); });
 
         int openSeq = _openCount;
+        _batteryTick = 0;
+        RefreshBatteryAsync(openSeq);
         DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
             if (openSeq != _openCount || !IsOpen) return;
@@ -320,6 +332,100 @@ internal sealed partial class OverlayWindow : Window
             return;
         }
         UpdateSessionText();
+        if (++_batteryTick >= 10)
+        {
+            _batteryTick = 0;
+            RefreshBatteryAsync(_openCount);
+        }
+    }
+
+    private void BuildBatteryPill()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+
+        // Minimal drawn battery shell (20x11) + 2x5 terminal nub — no emojis
+        var meter = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        _batteryFill.Height = 7;
+        _batteryFill.Width = 16;
+        _batteryFill.HorizontalAlignment = HorizontalAlignment.Left;
+        _batteryFill.CornerRadius = new CornerRadius(1);
+        var shell = new Border
+        {
+            Width = 20,
+            Height = 11,
+            Padding = new Thickness(1),
+            CornerRadius = new CornerRadius(2),
+            BorderThickness = new Thickness(1),
+            BorderBrush = TabsTheme.B(TabsTheme.TextSecondary),
+            Child = _batteryFill,
+        };
+        var nub = new Border
+        {
+            Width = 2,
+            Height = 5,
+            Margin = new Thickness(1, 0, 0, 0),
+            CornerRadius = new CornerRadius(0, 1, 1, 0),
+            Background = TabsTheme.B(TabsTheme.TextSecondary),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        meter.Children.Add(shell);
+        meter.Children.Add(nub);
+        row.Children.Add(meter);
+
+        _batteryText.FontSize = 13;
+        _batteryText.Foreground = TabsTheme.B(TabsTheme.TextPrimary);
+        _batteryText.VerticalAlignment = VerticalAlignment.Center;
+        row.Children.Add(_batteryText);
+
+        _batteryPill.Child = row;
+        _batteryPill.Background = UIFactory.ThemedBrush(Windows.UI.Color.FromArgb(0xE6, 0x12, 0x18, 0x24));
+        _batteryPill.BorderBrush = TabsTheme.B(TabsTheme.CardBorder);
+        _batteryPill.BorderThickness = new Thickness(1);
+        _batteryPill.CornerRadius = new CornerRadius(8);
+        _batteryPill.Padding = new Thickness(10, 6, 10, 6);
+        _batteryPill.VerticalAlignment = VerticalAlignment.Center;
+        _batteryPill.Visibility = Visibility.Collapsed;
+    }
+
+    private void RefreshBatteryAsync(int openSeq)
+    {
+        if (_getGamepadBattery == null || _batteryReading) return;
+        _batteryReading = true;
+        _ = Task.Run(() =>
+        {
+            GamepadBatteryInfo? info = null;
+            try { info = _getGamepadBattery(); }
+            catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.RefreshBattery] {ex.Message}"); }
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                _batteryReading = false;
+                if (openSeq != _openCount || !IsOpen) return;
+                ApplyBatteryUi(info);
+            });
+        });
+    }
+
+    private void ApplyBatteryUi(GamepadBatteryInfo? info)
+    {
+        if (info is not { } b)
+        {
+            _batteryPill.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        _batteryText.Text = GamepadBatteryService.FormatLabel(b);
+        _batteryFill.Width = Math.Max(2, Math.Round(16.0 * GamepadBatteryService.FillFraction(b)));
+
+        Brush accent = b.Status == GamepadBatteryStatus.Wired
+            ? TabsTheme.B(TabsTheme.TextSecondary)
+            : GamepadBatteryService.IsLow(b)
+                ? UIFactory.GetBrush("#E86868")
+                : GamepadBatteryService.IsMedium(b)
+                    ? UIFactory.GetBrush("#E8B84A")
+                    : UIFactory.GetBrush("#5ECB7D");
+        _batteryFill.Background = accent;
+        _batteryText.Foreground = GamepadBatteryService.IsLow(b) ? accent : TabsTheme.B(TabsTheme.TextPrimary);
+        _batteryPill.Visibility = Visibility.Visible;
     }
 
     /// <summary>The game the overlay is open over (null when closed).</summary>

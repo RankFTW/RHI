@@ -81,6 +81,49 @@ public static class PlayStationReport
 
     /// <summary>0…255 (128 = centre) to XInput's −32768…32767.</summary>
     private static short Axis(byte v) => (short)Math.Clamp((v - 128) * 256, short.MinValue + 1, short.MaxValue);
+
+    /// <summary>
+    /// Extracts battery percentage and charging state from a PlayStation HID input report, or null if the report
+    /// doesn't carry battery data (e.g. short Bluetooth basic report 0x01). Follows Linux hid-playstation / SDL.
+    /// </summary>
+    public static GamepadBatteryInfo? ParseBattery(PlayStationModel model, bool usb, ReadOnlySpan<byte> report)
+    {
+        if (report.Length < 10) return null;
+        byte id = report[0];
+
+        if (model == PlayStationModel.DualShock4)
+        {
+            int idx = (id == 0x01 && usb) ? 30 : (id == 0x11) ? 32 : -1;
+            if (idx < 0 || report.Length <= idx) return null;
+            byte status = report[idx];
+            int level = status & 0x0F;
+            bool cable = (status & 0x10) != 0;
+            if (cable)
+            {
+                if (level >= 10)
+                    return new GamepadBatteryInfo("DualShock 4", 100, GamepadBatteryTier.Full, GamepadBatteryStatus.Full);
+                int pct = Math.Clamp(level * 10, 0, 100);
+                return new GamepadBatteryInfo("DualShock 4", pct, GamepadBatteryService.TierFromPercent(pct), GamepadBatteryStatus.Charging);
+            }
+            int battPct = Math.Clamp(level * 10, 0, 100);
+            return new GamepadBatteryInfo("DualShock 4", battPct, GamepadBatteryService.TierFromPercent(battPct), GamepadBatteryStatus.Discharging);
+        }
+
+        // DualSense / DualSense Edge: USB report 0x01 byte 53, Bluetooth extended report 0x31 byte 54.
+        int dsIdx = (id == 0x01 && usb) ? 53 : (id == 0x31) ? 54 : -1;
+        if (dsIdx < 0 || report.Length <= dsIdx) return null;
+        byte dsStatus = report[dsIdx];
+        int dsLevel = dsStatus & 0x0F;
+        int dsState = (dsStatus >> 4) & 0x0F;
+        int dsPct = Math.Min(dsLevel * 10 + 5, 100);
+        return dsState switch
+        {
+            0x0 => new GamepadBatteryInfo("DualSense", dsPct, GamepadBatteryService.TierFromPercent(dsPct), GamepadBatteryStatus.Discharging),
+            0x1 => new GamepadBatteryInfo("DualSense", dsPct, GamepadBatteryService.TierFromPercent(dsPct), GamepadBatteryStatus.Charging),
+            0x2 => new GamepadBatteryInfo("DualSense", 100, GamepadBatteryTier.Full, GamepadBatteryStatus.Full),
+            _   => null, // error / temperature / unknown state
+        };
+    }
 }
 
 /// <summary>
@@ -103,6 +146,7 @@ internal sealed class PlayStationPadReader : IDisposable
     private SafeFileHandle? _handle;
     private Thread? _thread;
     private PadState? _state;
+    private GamepadBatteryInfo? _battery;
     private volatile bool _connected;
     private bool _loggedRefused;
 
@@ -116,6 +160,16 @@ internal sealed class PlayStationPadReader : IDisposable
         {
             state = _state ?? default;
             return _connected && _state != null;
+        }
+    }
+
+    /// <summary>The latest battery telemetry parsed from the pad's HID input reports, if available.</summary>
+    public bool TryGetBattery(out GamepadBatteryInfo battery)
+    {
+        lock (_lock)
+        {
+            battery = _battery ?? default;
+            return _connected && _battery != null;
         }
     }
 
@@ -153,6 +207,7 @@ internal sealed class PlayStationPadReader : IDisposable
         _handle = handle;
         Model = model;
         _state = null;
+        _battery = null;
         _connected = true;
         bool usb = reportLength == 64;
         _thread = new Thread(() => ReadLoop(handle, model, usb, reportLength)) { IsBackground = true, Name = "RHI PlayStation pad" };
@@ -168,8 +223,15 @@ internal sealed class PlayStationPadReader : IDisposable
             {
                 if (!HidNative.ReadFile(handle, buffer, (uint)buffer.Length, out var read, IntPtr.Zero) || read == 0)
                     break; // unplugged, Bluetooth dropped, or Dispose cancelled the read
-                if (PlayStationReport.Parse(model, usb, buffer.AsSpan(0, (int)read)) is { } s)
-                    lock (_lock) _state = s;
+                var span = buffer.AsSpan(0, (int)read);
+                var parsedState = PlayStationReport.Parse(model, usb, span);
+                var parsedBatt = PlayStationReport.ParseBattery(model, usb, span);
+                if (parsedState is { } s || parsedBatt is { })
+                    lock (_lock)
+                    {
+                        if (parsedState is { } st) _state = st;
+                        if (parsedBatt is { } bt) _battery = bt;
+                    }
             }
         }
         catch (ObjectDisposedException) { /* closed by Dispose */ }
@@ -183,6 +245,7 @@ internal sealed class PlayStationPadReader : IDisposable
         {
             _connected = false;
             _state = null;
+            _battery = null;
         }
         var h = _handle;
         _handle = null;

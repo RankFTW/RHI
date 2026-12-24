@@ -5,6 +5,11 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.4 Beta
+
+### Changes
+- **Gamepad battery indicator in the RHI Overlay.** The RHI Overlay top bar now shows your connected controller's battery level and charging status beside the clock (exact percentage on PlayStation DualShock 4 / DualSense / DualSense Edge and supported Xbox Bluetooth/wireless controllers, or level/wired status via XInput), colour-coded when running low and hidden when no controller is connected.
+
 ## v2.9.7.3
 
 ### Bug Fixes

@@ -6212,5 +6212,13 @@
   "NVIDIA OpenGL/DX present method flags for DXVK games (used alongside Prefer layered on DXGI Swapchain). Standard treats DXVK as native; Alternative allows DXVK promotion and DirectFlip. Off is the driver default.": "NVIDIA-OpenGL/DX-Präsentationsmethoden-Flags für DXVK-Spiele (zusammen mit „DXGI-Swapchain-Layering bevorzugen“). Standard behandelt DXVK als nativ; Alternative erlaubt DXVK-Promotion und DirectFlip. Aus ist die Treibervorgabe.",
   "Install an OptiScaler Nightly build first: Unity Upscaler Bridge is a plugin for OptiScaler 0.10 / Nightly.": "Installiere zuerst einen OptiScaler-Nightly-Build: Unity Upscaler Bridge ist ein Plugin für OptiScaler 0.10 / Nightly.",
   "Unity 2019 or newer, 64-bit, with an OptiScaler Nightly build installed. Click Info for the list of tested games.": "Unity 2019 oder neuer, 64-Bit, mit installiertem OptiScaler-Nightly-Build. Klicke auf Info für die Liste getesteter Spiele.",
-  "Unity Upscaler Bridge requires an OptiScaler Nightly build — it doesn't work with OptiScaler 0.9 Stable. Switch OptiScaler's channel to Nightly in its ⚙.": "Unity Upscaler Bridge benötigt einen OptiScaler-Nightly-Build — mit OptiScaler 0.9 Stable funktioniert es nicht. Wechsle im ⚙ von OptiScaler den Kanal auf Nightly."
+  "Unity Upscaler Bridge requires an OptiScaler Nightly build — it doesn't work with OptiScaler 0.9 Stable. Switch OptiScaler's channel to Nightly in its ⚙.": "Unity Upscaler Bridge benötigt einen OptiScaler-Nightly-Build — mit OptiScaler 0.9 Stable funktioniert es nicht. Wechsle im ⚙ von OptiScaler den Kanal auf Nightly.",
+  "Gamepad": "Controller",
+  "Gamepad {0}%": "Controller {0}%",
+  "Gamepad {0}% (Charging)": "Controller {0}% (Lädt)",
+  "Gamepad: Empty": "Controller: Leer",
+  "Gamepad: Full": "Controller: Voll",
+  "Gamepad: Low": "Controller: Niedrig",
+  "Gamepad: Medium": "Controller: Mittel",
+  "Gamepad: Wired": "Controller: Kabel"
 }
