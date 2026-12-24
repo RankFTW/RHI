@@ -4,7 +4,7 @@
 
 RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game Pass, Battle.net and Rockstar, then installs, updates and removes the mods that make them look and run better. One click per game, with everything backed up and reversible.
 
-[center][img]https://raw.githubusercontent.com/RankFTW/RHI/main/docs/images/game_view.png[/img][/center]
+[center][img]https://raw.githubusercontent.com/RankFTW/RHI/main/docs/images/rhi_showcase.gif[/img][/center]
 
 [color=#FF6600][b]Single-player only.[/b][/color] ReShade with addon support, OptiScaler, frame generation mods and DLSS/Streamline changes can trigger anti-cheat in online games. Uninstall them before playing multiplayer.
 
