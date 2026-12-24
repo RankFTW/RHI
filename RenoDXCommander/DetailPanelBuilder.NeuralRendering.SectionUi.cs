@@ -817,8 +817,11 @@ public partial class DetailPanelBuilder
                             await Task.Run(() => NrNexusInstallTransaction.ReplaceFile(src,
                                 NrNexusService.NrDllPath(installPath), message => CrashReporter.Log(message))).ConfigureAwait(false);
                         }
-                        _window.ViewModel.SetNrDllVersion(gameName, useLatest ? null : sel, store);
-                        swapped = true;
+                        swapped = await DispatchAsync(_window.DispatcherQueue!, () =>
+                        {
+                            _window.ViewModel.SetNrDllVersion(gameName, useLatest ? null : sel, store);
+                            return true;
+                        }).ConfigureAwait(false);
                         CrashReporter.Log($"[NeuralRendering.NrDllSwap] NR Nexus NR DLL → v{(useLatest ? "latest" : sel)} for '{gameName}'");
                     }
                     catch (Exception ex)
@@ -836,9 +839,19 @@ public partial class DetailPanelBuilder
                                     nrComboInit = true;
                                     try
                                     {
-                                        if (previous != null && !nrVersionCombo.Items.Contains(previous))
-                                            nrVersionCombo.Items.Add(previous);
-                                        nrVersionCombo.SelectedItem = previous ?? nrVersionCombo.Items[0];
+                                        if (string.IsNullOrEmpty(previous))
+                                            nrVersionCombo.SelectedIndex = 0;
+                                        else
+                                        {
+                                            var priorItem = nrVersionCombo.Items.OfType<string>()
+                                                .FirstOrDefault(v => v.Equals(previous, StringComparison.OrdinalIgnoreCase));
+                                            if (priorItem == null)
+                                            {
+                                                nrVersionCombo.Items.Add(previous);
+                                                priorItem = previous;
+                                            }
+                                            nrVersionCombo.SelectedItem = priorItem;
+                                        }
                                     }
                                     finally { nrComboInit = false; }
                                 }
