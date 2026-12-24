@@ -205,6 +205,12 @@ public static class CrashReporter
 
     private static readonly ConcurrentQueue<string> _breadcrumbs = new();
 
+    /// <summary>Raised on the calling thread whenever <see cref="Log"/> records a new entry (used by the in-app Console).</summary>
+    public static event Action<string>? LogAdded;
+
+    /// <summary>Snapshot of the most recent in-memory log entries (up to <see cref="MaxBreadcrumbs"/>).</summary>
+    public static string[] GetRecentLogs() => _breadcrumbs.ToArray();
+
     // ── UIAction ring buffer — fed only by SetLastUiAction ───────────────────────
     // Kept separate from the main breadcrumb buffer so diagnostic output can never
     // be read back into a later diagnostic (the feedback loop that caused the 1.7 GB log).
@@ -272,6 +278,10 @@ public static class CrashReporter
         // Keep the buffer bounded
         while (_breadcrumbs.Count > MaxBreadcrumbs)
             _breadcrumbs.TryDequeue(out _);
+
+        // Notify in-app Console listeners (never let a listener break logging)
+        try { LogAdded?.Invoke(entry); }
+        catch (Exception) { /* Console listener failure must not disrupt logging */ }
 
         // Always write to the session log file
         AppendSessionLog(entry);

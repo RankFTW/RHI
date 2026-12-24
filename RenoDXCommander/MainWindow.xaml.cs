@@ -373,6 +373,9 @@ public sealed partial class MainWindow : Window
         // RHI overlay hotkey (works in the tray too)
         DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, InitRhiOverlay);
 
+        // In-app Console button in the bottom status bar + Ctrl+` toggle (MainWindow.Console.cs)
+        DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, InitConsoleDrawer);
+
         // Tabs layout: mockup top bar, sidebar and footer (no-op in Classic)
         DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ApplyTabsChrome);
 
