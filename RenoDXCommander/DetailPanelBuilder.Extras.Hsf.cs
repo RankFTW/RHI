@@ -16,10 +16,10 @@ namespace RenoDXCommander;
 public partial class DetailPanelBuilder
 {
     private static string HsfTooltip =>
-        L("HSF (Hunter's Sloppy Frames) — DLSS Frame Generation (up to 6x) in games that don't have it, as a ReShade add-on.") + "\n"
-        + L("GPU") + ": " + L("RTX 20 or newer, up to 6x. On RTX 20, 30 and 40 HSF unlocks this by itself (experimental).") + "\n"
-        + L("Game") + ": " + L("needs no frame generation of its own. Uses the game's DLSS data in DirectX 12 games that run DLSS, optical flow from iMMERSE LaunchPad everywhere else. Single-player games only.") + "\n"
-        + L("API") + ": " + L("DirectX 9, 11, 12 and Vulkan. Needs ReShade with add-on support.");
+        L("HSF (Hunter's Sloppy Frames) — RHI's recommended frame generation mod: DLSS Frame Generation and Intel XeMFG (up to 6x), plus optional NVIDIA Reflex 2 Frame Warp (beta, DirectX 12), as a ReShade add-on.") + "\n"
+        + L("GPU") + ": " + L("RTX 20 or newer, up to 6x with DLSS-G or XeMFG on tensor cores (HSF unlocks 2x to 6x on RTX 20, 30 and 40 by itself).") + "\n"
+        + L("Game") + ": " + L("Needs no frame generation of its own. Uses the game's DLSS data in DirectX 12 games with DLSS, and optical flow from iMMERSE LaunchPad everywhere else. Includes HSF Monitor. Single-player games only.") + "\n"
+        + L("API") + ": " + L("DirectX 9, 11, 12, Vulkan, and OpenGL (experimental), 32-bit and 64-bit. Needs ReShade with add-on support.");
 
     private void BuildHsfRow(GameCardViewModel card, StackPanel body)
     {

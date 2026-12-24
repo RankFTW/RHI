@@ -264,7 +264,7 @@ public static partial class McpServer
                 if (Str("game") is not { Length: > 0 } gDrv)
                     return (null, shortT, "Missing required argument 'game'.");
                 var drvOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var key in new[] { "fps", "vsync", "low-latency", "power", "smooth-motion", "fg-mode", "fg-count", "fg-max", "fg-target", "bg-fps" })
+                foreach (var key in new[] { "fps", "vsync", "low-latency", "power", "present-method", "smooth-motion", "fg-mode", "fg-count", "fg-max", "fg-target", "bg-fps" })
                     if (args[key] != null) drvOpts[key] = args[key]!.ToString();
                 foreach (var key in new[] { "reset", "force" })
                     if (Bool(key)) drvOpts[key] = "true";
@@ -278,12 +278,12 @@ public static partial class McpServer
                     "language", "beta", "driver-branch",
                     "default-dlss-sr", "default-dlss-rr", "default-dlss-fg",
                     "default-sr-preset", "default-rr-preset", "default-fg-preset",
-                    "default-sr-scale", "default-rr-scale", "global-bg-fps", "reshade-banner", "check-dxvk", "check-luma",
+                    "default-sr-scale", "default-rr-scale", "global-bg-fps", "global-present-method", "global-dxvk-as-native", "reshade-banner", "check-dxvk", "check-luma",
                 })
                     if (args[key] != null) setOpts[key] = args[key]!.ToString();
                 if (Bool("restart")) setOpts["restart"] = "true";
                 if (setOpts.Count == 0)
-                    return (null, shortT, "Provide at least one setting to change (language, beta, driver-branch, default-*, global-bg-fps, reshade-banner, check-dxvk, check-luma, restart).");
+                    return (null, shortT, "Provide at least one setting to change (language, beta, driver-branch, default-*, global-bg-fps, global-present-method, global-dxvk-as-native, reshade-banner, check-dxvk, check-luma, restart).");
                 return (new(v, "settings-set", Options: setOpts), shortT, null);
             case "rhi_shaders_deploy":
                 return Str("game") is { Length: > 0 } g10
@@ -404,13 +404,14 @@ public static partial class McpServer
         Tool("rhi_shaders_select", "Enable or disable global ReShade shader packs by pack ID (comma-separated).", Schema(
             ("add", "string", "Comma-separated shader pack IDs to select", false),
             ("remove", "string", "Comma-separated shader pack IDs to deselect", false))),
-        Tool("rhi_driver_settings", "Read or set per-game NVIDIA Driver Settings (FPS limit, Background FPS limit, VSync, Low Latency Mode, Power Management, Smooth Motion, Multi Frame Gen FG Mode, frame count and dynamic target), or reset the game's NVIDIA profile to defaults. The global Background FPS limit is in rhi_settings_set.", Schema(
+        Tool("rhi_driver_settings", "Read or set per-game NVIDIA Driver Settings (FPS limit, Background FPS limit, VSync, Low Latency Mode, Power Management, Vulkan/OpenGL Present Method, Smooth Motion, Multi Frame Gen FG Mode, frame count and dynamic target), or reset the game's NVIDIA profile to defaults. The global Background FPS limit and global Vulkan/OpenGL Present Method are in rhi_settings_set.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("fps", "string", "Per-game FPS limit ('off'/'0', or 20-1000)", false),
             ("vsync", "string", "VSync mode ('App Controlled', 'Force Off', 'Force On', 'Fast Sync', or 'global' to follow the global setting)", false),
             ("low-latency", "string", "Low Latency Mode ('Off', 'On', 'Ultra')", false),
             ("power", "string", "Power Management ('Optimal Performance', 'Adaptive', 'Maximum Performance')", false),
+            ("present-method", "string", "Per-game Vulkan/OpenGL Present Method ('global' to follow the global setting, 'Auto', 'Prefer native'/'native', or 'Prefer layered on DXGI Swapchain'/'dxgi')", false),
             ("smooth-motion", "string", "Smooth Motion ('Off', 'On')", false),
             ("fg-mode", "string", "Multi Frame Generation FG Mode ('Default'/'Off', 'Fixed', 'Dynamic')", false),
             ("fg-count", "string", "FG Mode Fixed: frame count ('2x' to '6x', or 'app' for app-controlled)", false),
@@ -420,7 +421,7 @@ public static partial class McpServer
             ("reset", "boolean", "Reset the game's NVIDIA profile to NVIDIA's defaults (needs RHI in Admin Mode; not with other settings)", false),
             ("force", "boolean", "Confirm the reset", false))),
         Tool("rhi_settings_get", "Return RHI's current global settings snapshot (data dir, default DLSS versions/presets, beta channel, language, etc.).", Schema()),
-        Tool("rhi_settings_set", "Change global RHI settings (language, beta updates, NVIDIA driver branch, default DLSS versions/presets/scales, global NVIDIA Background FPS limit, ReShade startup banner) and optionally restart RHI.", Schema(
+        Tool("rhi_settings_set", "Change global RHI settings (language, beta updates, NVIDIA driver branch, default DLSS versions/presets/scales, global NVIDIA Background FPS limit, global NVIDIA Vulkan/OpenGL Present Method, ReShade startup banner) and optionally restart RHI.", Schema(
             ("language", "string", "UI language ('en', 'de', 'fr', 'mt', 'pt-BR', 'ru', 'sco', 'zh-CN'; requires restart)", false),
             ("beta", "string", "Beta updates ('on' or 'off')", false),
             ("driver-branch", "string", "NVIDIA driver branch ('GameReady' or 'Studio')", false),
@@ -433,6 +434,8 @@ public static partial class McpServer
             ("default-sr-scale", "integer", "Default SR render scale (0 or 33-100)", false),
             ("default-rr-scale", "integer", "Default RR render scale (0 or 33-100)", false),
             ("global-bg-fps", "string", "Global NVIDIA Background FPS limit for games not in the foreground ('off'/'0', or 5-1000)", false),
+            ("global-present-method", "string", "Global NVIDIA Vulkan/OpenGL Present Method ('Auto', 'Prefer native'/'native', or 'Prefer layered on DXGI Swapchain'/'dxgi')", false),
+            ("global-dxvk-as-native", "string", "Global NVIDIA DXVK as Native flags ('Off', 'Standard', or 'Alternative')", false),
             ("reshade-banner", "string", "ReShade's startup banner in every game: 'shown' or 'hidden' (needs ReShade 6.9+). Use rhi_reshade_write_all afterwards to apply it to installed games now", false),
             ("check-dxvk", "string", "Include DXVK in update checks, Update All and automatic updates, for every game: 'on' or 'off'", false),
             ("check-luma", "string", "Include Luma in update checks, Update All and automatic updates, for every game: 'on' or 'off'", false),

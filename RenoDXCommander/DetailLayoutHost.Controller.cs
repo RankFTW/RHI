@@ -188,7 +188,10 @@ internal sealed partial class DetailLayoutHost
             if (status != null) return status;
         }
         foreach (var child in TuneTiles)
+        {
             if (child is Control c && Equals(c.Tag, key)) return c;
+            if (child is Grid g && Equals(g.Tag, key) && g.Children.OfType<Control>().FirstOrDefault() is { } inner) return inner;
+        }
         return _hLaunchBtn;
     }
 }

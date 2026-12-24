@@ -36,7 +36,8 @@ public partial class DetailPanelBuilder
         bool IsAdmin,
         int? LodBias = null, uint AnisoLevel = 0, uint? TextureQuality = null,
         int? GlobalLodBias = null, uint GlobalAnisoLevel = 0, uint? GlobalTextureQuality = null,
-        uint? PerGameBackgroundFpsLimit = null, uint GlobalBackgroundFpsLimit = 0);
+        uint? PerGameBackgroundFpsLimit = null, uint GlobalBackgroundFpsLimit = 0,
+        uint? PerGameVulkanPresentMethod = null, uint GlobalVulkanPresentMethod = 0x00000002);
 
     private const string DriverSummaryTag = "DriverSummary";   // collapsed-only header summary
 
@@ -210,7 +211,9 @@ public partial class DetailPanelBuilder
                         GlobalAnisoLevel:         svc.GetGlobalAnisoLevel(),
                         GlobalTextureQuality:     svc.GetGlobalTextureQuality(),
                         PerGameBackgroundFpsLimit: svc.GetPerGameBackgroundFpsLimit(gameName, installPath),
-                        GlobalBackgroundFpsLimit:  svc.GetGlobalBackgroundFpsLimit());
+                        GlobalBackgroundFpsLimit:  svc.GetGlobalBackgroundFpsLimit(),
+                        PerGameVulkanPresentMethod: svc.GetPerGameVulkanPresentMethod(gameName, installPath),
+                        GlobalVulkanPresentMethod:  svc.GetGlobalVulkanPresentMethod() ?? 0x00000002);
                 }, scanCt);
                 using var delayCts = new CancellationTokenSource();
                 var delayTask = Task.Delay(5000, delayCts.Token);
@@ -915,6 +918,49 @@ public partial class DetailPanelBuilder
                 fpsRow.Children.Add(bgFpsCog);
                 powerCol.Children.Add(fpsRow);
                 fpsInit = false;
+            }
+
+            // Vulkan/OpenGL Present Method (per-game override or follow Global)
+            {
+                powerCol.Children.Add(new TextBlock { Text = L("Vulkan/OpenGL Present Method"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
+                var pmOpts = DlssPresetService.VulkanPresentMethodOptions;
+                var globalPmName = pmOpts.FirstOrDefault(o => o.Value == d.GlobalVulkanPresentMethod).Name ?? "Auto";
+                var pmItems = new List<string> { L("Global ({0})", L(globalPmName)) };
+                pmItems.AddRange(pmOpts.Select(o => L(o.Name)));
+                int pmIdx = d.PerGameVulkanPresentMethod is { } ownPm
+                    ? Array.FindIndex(pmOpts, o => o.Value == ownPm) + 1
+                    : 0;
+                if (pmIdx < 0) pmIdx = 0;
+
+                var pmCombo = new ComboBox
+                {
+                    ItemsSource = pmItems,
+                    SelectedIndex = pmIdx,
+                    FontSize = 11,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    CornerRadius = new CornerRadius(6),
+                    MaxDropDownHeight = 300,
+                };
+                ToolTipService.SetToolTip(pmCombo, L("Controls how Vulkan and OpenGL games present frames on NVIDIA GPUs. Prefer layered on DXGI Swapchain lets fullscreen Vulkan/OpenGL games run borderless with Windows HDR and overlays without exclusive fullscreen issues. Auto is the driver default."));
+                var pmInit = true;
+                pmCombo.SelectionChanged += (s, ev) =>
+                {
+                    if (pmInit) return;
+                    int i = pmCombo.SelectedIndex;
+                    if (i == 0)
+                    {
+                        _ = Task.Run(() => nvidiaPresetService.ClearPerGameVulkanPresentMethod(capturedName, installPathSafe));
+                        PatchDriverSummary(snap => snap with { PerGameVulkanPresentMethod = null });
+                    }
+                    else if (i >= 1 && i <= pmOpts.Length)
+                    {
+                        uint val = pmOpts[i - 1].Value;
+                        _ = Task.Run(() => nvidiaPresetService.SetVulkanPresentMethod(capturedName, installPathSafe, val));
+                        PatchDriverSummary(snap => snap with { PerGameVulkanPresentMethod = val });
+                    }
+                };
+                powerCol.Children.Add(pmCombo);
+                pmInit = false;
             }
 
             // Restore Profile Defaults button — sits in the footer row under this column

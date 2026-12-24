@@ -81,12 +81,12 @@ public static class Program
                                                 Gyro aiming: install, or take over a copy installed by hand
           report <game>                         Return RHI's full diagnostic report JSON
           driver status | driver check          Show (or refresh) installed vs. latest NVIDIA driver
-          driver-settings <game> [--fps 120|off] [--vsync ...|global] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--fg-count 2x..6x|app] [--fg-max 3x..6x|global] [--fg-target max|120|global] [--bg-fps global|off|30]
+          driver-settings <game> [--fps 120|off] [--vsync ...|global] [--low-latency Ultra] [--power ...] [--smooth-motion On|Off] [--fg-mode Default|Fixed|Dynamic] [--fg-count 2x..6x|app] [--fg-max 3x..6x|global] [--fg-target max|120|global] [--bg-fps global|off|30] [--present-method auto|native|dxgi|global]
                                                 Read or set per-game NVIDIA Driver Settings & Multi Frame Gen
           driver-settings <game> --reset [--force]
                                                 Reset a game's NVIDIA profile to defaults (needs Admin Mode)
           settings                              Show RHI's current global settings snapshot
-          settings set [--language en|de|fr|mt|pt-BR|ru|sco|zh-CN] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--global-bg-fps off|30] [--reshade-banner shown|hidden] [--check-dxvk on|off] [--check-luma on|off] [--restart]
+          settings set [--language en|de|fr|mt|pt-BR|ru|sco|zh-CN] [--beta on|off] [--driver-branch GameReady|Studio] [--default-* ...] [--global-bg-fps off|30] [--global-present-method auto|native|dxgi] [--global-dxvk-as-native off|standard|alternative] [--reshade-banner shown|hidden] [--check-dxvk on|off] [--check-luma on|off] [--restart]
                                                 Change global RHI settings (pass --restart to apply language)
           game hide|unhide|pin|unpin <game>     Hide/unhide or pin/unpin a game
           game mods-back <game>                 End safe mode by hand (they come back on their own when the game closes)

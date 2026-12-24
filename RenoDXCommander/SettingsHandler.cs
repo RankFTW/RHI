@@ -396,6 +396,9 @@ public partial class SettingsHandler
             : 0; // Default: Optimal Performance
         _window.GlobalPowerModeCombo.SelectedIndex = powerIdx >= 0 ? powerIdx : 0;
 
+        // Global Vulkan/OpenGL Present Method (C#-built row under Global Power Mode)
+        ApplyGlobalPresentMethodSnapshot(snapshot);
+
         // All NVAPI combos are now populated — safe to let SelectionChanged handlers fire.
         _window._dlssIndicatorInitializing = false;
     }

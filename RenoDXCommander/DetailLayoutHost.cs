@@ -48,6 +48,12 @@ internal sealed partial class DetailLayoutHost
     /// <summary>Lightweight summary text for a section that has not built its WinUI tree yet.</summary>
     internal Func<string, string?>? GetLazySummary { get; set; }
 
+    /// <summary>True when at least one DLSS/Streamline default is configured in Settings for Quick Apply.</summary>
+    internal Func<bool>? HasDlssQuickApplyDefaults { get; set; }
+
+    /// <summary>Runs the DLSS/Streamline Quick Apply action on the given game (shared with the DLSS section button).</summary>
+    internal Func<GameCardViewModel, Task>? QuickApplyDlssAsync { get; set; }
+
     /// <summary>Key of the Overview tab (Tabs only; not a section).</summary>
     internal const string OverviewKey = "Overview";
 

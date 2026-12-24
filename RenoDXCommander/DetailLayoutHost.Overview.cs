@@ -161,7 +161,7 @@ internal sealed partial class DetailLayoutHost
         }
     }
 
-    internal Button MakeGlanceTile(string key)
+    internal FrameworkElement MakeGlanceTile(string key, bool allowQuickActions = false)
     {
         var summary = new TextBlock
         {
@@ -174,6 +174,9 @@ internal sealed partial class DetailLayoutHost
         if (!CopySummary(key, summary))
             summary.Text = GetLazySummary?.Invoke(key) ?? GlanceFallback(key);
 
+        var selectedCard = allowQuickActions && key == "NvidiaProfileDlss" ? _window.ViewModel.SelectedGame : null;
+        bool showQuickApply = selectedCard is { HasAnyDlssStreamline: true } && QuickApplyDlssAsync != null;
+
         var body = new StackPanel { Spacing = 6 };
         body.Children.Add(new TextBlock
         {
@@ -181,6 +184,7 @@ internal sealed partial class DetailLayoutHost
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = TabsTheme.B(TabsTheme.TextPrimary),
+            Margin = showQuickApply ? new Thickness(0, 0, 104, 0) : default,
         });
         body.Children.Add(summary);
 
@@ -197,7 +201,50 @@ internal sealed partial class DetailLayoutHost
         TabsTheme.UseHandCursor(tile);
         var button = TabsTheme.WrapTile(tile, () => SelectTab(key));
         button.Tag = key; // controller support returns to the tile by its section key
-        return button;
+        if (!showQuickApply) return button;
+
+        // Sibling inside a Grid (never nest a Button inside a Button in WinUI 3): sits on the top line, right-aligned
+        bool hasDefaults = HasDlssQuickApplyDefaults?.Invoke() == true;
+        var quickBtn = new Button
+        {
+            Content = L("Quick Apply"),
+            Padding = new Thickness(10, 0, 10, 0),
+            IsEnabled = hasDefaults,
+            Opacity = hasDefaults ? 1.0 : 0.45,
+        };
+        ApplyActionLook(quickBtn, hasDefaults ? MainWindow.TuneLook : TabsTheme.IconButton with { Bg = "#141A26" });
+        quickBtn.Click += (s, e) => UIFactory.Safe(async () =>
+        {
+            var card = _window.ViewModel.SelectedGame;
+            if (card == null || QuickApplyDlssAsync == null) return;
+            quickBtn.IsEnabled = false;
+            quickBtn.Content = L("Applying...");
+            try
+            {
+                await QuickApplyDlssAsync(card);
+            }
+            finally
+            {
+                quickBtn.Content = L("Quick Apply");
+                quickBtn.IsEnabled = HasDlssQuickApplyDefaults?.Invoke() == true;
+            }
+        });
+        var quickWrap = new Border
+        {
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 10, 14, 0),
+            Child = quickBtn,
+        };
+        ToolTipService.SetToolTip(quickWrap, hasDefaults
+            ? L("Apply your configured DLSS/Streamline default versions, presets, and render scales to this game. Downloads versions on-demand if not cached.")
+            : L("Set DLSS defaults in Settings › DLSS / Streamline to use Quick Apply."));
+
+        var host = new Grid { Tag = key };
+        host.Children.Add(button);
+        host.Children.Add(quickWrap);
+        return host;
     }
 
     /// <summary>

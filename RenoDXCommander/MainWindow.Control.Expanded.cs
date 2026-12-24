@@ -1086,10 +1086,10 @@ public sealed partial class MainWindow
 
         if (opts is { Count: > 0 })
         {
-            uint? fps = null, vsync = null, lowLatency = null, power = null, smoothMotion = null, fgMode = null;
-            string? vsyncName = null, llName = null, powerName = null, smName = null, fgModeName = null;
+            uint? fps = null, vsync = null, lowLatency = null, power = null, smoothMotion = null, fgMode = null, presentMethod = null;
+            string? vsyncName = null, llName = null, powerName = null, smName = null, fgModeName = null, presentMethodName = null;
             bool setBgFps = false; uint? bgFps = null;
-            bool vsyncFollowGlobal = false;
+            bool vsyncFollowGlobal = false, presentMethodFollowGlobal = false;
 
             if (opts.TryGetValue("fps", out var fpsRaw))
             {
@@ -1143,6 +1143,23 @@ public sealed partial class MainWindow
                     "Valid: " + string.Join(", ", DlssPresetService.MfgModeOptions.Select(o => o.Name)));
                 fgMode = r.Value.Value; fgModeName = r.Value.Name;
             }
+            if (opts.TryGetValue("present-method", out var pmRaw))
+            {
+                if (pmRaw.Trim().Equals("global", StringComparison.OrdinalIgnoreCase)) presentMethodFollowGlobal = true;
+                else
+                {
+                    var normalizedPm = pmRaw.Trim().ToLowerInvariant() switch
+                    {
+                        "native" => "Prefer native",
+                        "dxgi" or "layered" => "Prefer layered on DXGI Swapchain",
+                        _ => pmRaw,
+                    };
+                    var r = ControlCommands.ResolvePreset(DlssPresetService.VulkanPresentMethodOptions, normalizedPm);
+                    if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --present-method '{pmRaw}'.",
+                        "Valid: global, auto, native, dxgi, " + string.Join(", ", DlssPresetService.VulkanPresentMethodOptions.Select(o => o.Name)));
+                    presentMethod = r.Value.Value; presentMethodName = r.Value.Name;
+                }
+            }
 
             var currentMode = await Task.Run(() => pSvc.GetMfgMode(card.GameName, installPath));
             var (mfg, mfgError) = ControlCommands.ParseMfg(opts, fgMode, currentMode);
@@ -1175,13 +1192,20 @@ public sealed partial class MainWindow
                     CrashReporter.Log($"[MainWindow.Control.DriverSettings] '{card.GameName}' background FPS → {(bgFps?.ToString() ?? "global")} ({(ok ? "ok" : "failed")})");
                     updated["backgroundFpsLimit"] = ok ? (bgFps is { } u ? JsonValue.Create(u) : JsonValue.Create("global")) : JsonValue.Create("failed");
                 }
+                if (presentMethod is { } pm)
+                {
+                    bool ok = pSvc.SetVulkanPresentMethod(card.GameName, installPath, pm);
+                    updated["presentMethod"] = ok ? presentMethodName : "failed";
+                }
+                if (presentMethodFollowGlobal)
+                    updated["presentMethod"] = pSvc.ClearPerGameVulkanPresentMethod(card.GameName, installPath) ? "global" : "failed";
             });
             if (ReferenceEquals(ViewModel.SelectedGame, card)) BuildOverridesPanel(card);
             if (mfgFailed.Count > 0)
                 return ControlErrors.Failed($"The driver didn't take {string.Join(", ", mfgFailed)}. Anything else asked for was set.", "RHI's log shows why.");
         }
 
-        var (curFps, curVsync, curLl, curPower, curSm, curFgMode, curBgFps, globalBgFps) = await Task.Run(() => (
+        var (curFps, curVsync, curLl, curPower, curSm, curFgMode, curBgFps, globalBgFps, curPm, globalPm) = await Task.Run(() => (
             pSvc.GetPerGameFpsLimit(card.GameName, installPath),
             pSvc.GetVSyncMode(card.GameName, installPath),
             pSvc.GetLowLatencyMode(card.GameName, installPath),
@@ -1189,7 +1213,9 @@ public sealed partial class MainWindow
             pSvc.GetSmoothMotionEnable(card.GameName, installPath),
             pSvc.GetMfgMode(card.GameName, installPath),
             pSvc.GetPerGameBackgroundFpsLimit(card.GameName, installPath),
-            pSvc.GetGlobalBackgroundFpsLimit()));
+            pSvc.GetGlobalBackgroundFpsLimit(),
+            pSvc.GetPerGameVulkanPresentMethod(card.GameName, installPath),
+            pSvc.GetGlobalVulkanPresentMethod() ?? 0x00000002u));
 
         var result = new JsonObject
         {
@@ -1205,6 +1231,9 @@ public sealed partial class MainWindow
             ["backgroundFpsLimit"] = curBgFps ?? globalBgFps,
             ["backgroundFpsFollowsGlobal"] = curBgFps == null,
             ["globalBackgroundFpsLimit"] = globalBgFps,
+            ["presentMethod"] = ControlCommands.FormatPresetName(DlssPresetService.VulkanPresentMethodOptions, curPm ?? globalPm),
+            ["presentMethodFollowsGlobal"] = curPm == null,
+            ["globalPresentMethod"] = ControlCommands.FormatPresetName(DlssPresetService.VulkanPresentMethodOptions, globalPm),
         };
         await Task.Run(() => AddMfgResult(result, pSvc, card.GameName, installPath));
         if (updated.Count > 0) result["updated"] = updated;
@@ -1218,6 +1247,14 @@ public sealed partial class MainWindow
         var s = ViewModel.Settings;
         var pSvc = _dlssPresetService;
         uint? globalBgFps = pSvc.IsSupported ? await Task.Run(() => pSvc.GetGlobalBackgroundFpsLimit()) : null;
+        string? globalPresentMethod = pSvc.IsSupported
+            ? ControlCommands.FormatPresetName(DlssPresetService.VulkanPresentMethodOptions,
+                await Task.Run(() => pSvc.GetGlobalVulkanPresentMethod() ?? 0x00000002u))
+            : null;
+        string? globalDxvkAsNative = pSvc.IsSupported
+            ? ControlCommands.FormatPresetName(DlssPresetService.DxvkAsNativeOptions,
+                await Task.Run(() => pSvc.GetGlobalVulkanPresentMethodFlags() ?? 0u))
+            : null;
         return ControlReply.Success(new JsonObject
         {
             ["dataDir"] = RhiPaths.DataDir,
@@ -1245,6 +1282,8 @@ public sealed partial class MainWindow
             ["checkLumaUpdates"] = !s.GlobalSkipLumaUpdates,
             // NVIDIA global Background Application Max Frame Rate (0 = Off); null when NVAPI isn't available.
             ["globalBackgroundFpsLimit"] = globalBgFps,
+            ["globalPresentMethod"] = globalPresentMethod,
+            ["globalDxvkAsNative"] = globalDxvkAsNative,
             ["quickSwitchHotkey"] = HotkeyManager.FormatHotkeyDisplay(s.EffectiveQuickSwitchHotkey),
             ["quickSwitchVramAddon"] = s.QuickSwitchVramAddon,
         });
@@ -1392,6 +1431,36 @@ public sealed partial class MainWindow
             if (!uint.TryParse(sRr, out var v) || (v != 0 && v is < 33 or > 100))
                 return ControlReply.Fail(ControlErrorCodes.Usage, $"Invalid --default-rr-scale '{sRr}'. Use 0 or 33-100.");
             s.DefaultRrRenderScale = v; updated["defaultRrScale"] = v;
+        }
+
+        if (opts.TryGetValue("global-present-method", out var gpmRaw))
+        {
+            var pSvc = _dlssPresetService;
+            if (!pSvc.IsSupported)
+                return ControlReply.Fail(ControlErrorCodes.Refused, "NVIDIA NVAPI is not available on this system.");
+            var normalizedGpm = gpmRaw.Trim().ToLowerInvariant() switch
+            {
+                "native" => "Prefer native",
+                "dxgi" or "layered" => "Prefer layered on DXGI Swapchain",
+                _ => gpmRaw,
+            };
+            var r = ControlCommands.ResolvePreset(DlssPresetService.VulkanPresentMethodOptions, normalizedGpm);
+            if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --global-present-method '{gpmRaw}'.",
+                "Valid: auto, native, dxgi, " + string.Join(", ", DlssPresetService.VulkanPresentMethodOptions.Select(o => o.Name)));
+            bool ok = await Task.Run(() => pSvc.SetGlobalVulkanPresentMethod(r.Value.Value));
+            updated["globalPresentMethod"] = ok ? r.Value.Name : "failed";
+        }
+
+        if (opts.TryGetValue("global-dxvk-as-native", out var gdnRaw))
+        {
+            var pSvc = _dlssPresetService;
+            if (!pSvc.IsSupported)
+                return ControlReply.Fail(ControlErrorCodes.Refused, "NVIDIA NVAPI is not available on this system.");
+            var r = ControlCommands.ResolvePreset(DlssPresetService.DxvkAsNativeOptions, gdnRaw);
+            if (r == null) return ControlReply.Fail(ControlErrorCodes.Usage, $"Unknown --global-dxvk-as-native '{gdnRaw}'.",
+                "Valid: " + string.Join(", ", DlssPresetService.DxvkAsNativeOptions.Select(o => o.Name)));
+            bool ok = await Task.Run(() => pSvc.SetGlobalVulkanPresentMethodFlags(r.Value.Value));
+            updated["globalDxvkAsNative"] = ok ? r.Value.Name : "failed";
         }
 
         if (hideBanner is { } hidden)

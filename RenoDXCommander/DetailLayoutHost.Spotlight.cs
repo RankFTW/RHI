@@ -346,8 +346,8 @@ internal sealed partial class DetailLayoutHost
         foreach (var key in TabKeys)
         {
             if (key == OverviewKey) continue;
-            // a tap opens the panel (SelectTab)
-            (n++ < TuneFirstRow ? _tuneGrid : _tuneGrid2).Children.Add(MakeGlanceTile(key));
+            // a tap opens the panel (SelectTab); Spotlight DLSS tile also offers a Quick Apply chip button
+            (n++ < TuneFirstRow ? _tuneGrid : _tuneGrid2).Children.Add(MakeGlanceTile(key, allowQuickActions: true));
         }
     }
 

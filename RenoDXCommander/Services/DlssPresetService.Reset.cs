@@ -140,6 +140,8 @@ public partial class DlssPresetService
                 REBAR_FEATURE_ID,               // 0x000F00BA
                 REBAR_EXPR_MODES_ID,            // 0x00C09D09
                 REBAR_SIZE_LIMIT_ID,            // 0x000F00FF
+                VULKAN_PRESENT_METHOD_ID,       // 0x20D690F8
+                VULKAN_PRESENT_FLAGS_ID,        // 0x20324987
             ];
             int globalDeleted = 0;
             foreach (var id in globalSettingIds)

@@ -31,6 +31,8 @@ public record NvApiSettingsSnapshot
     // VSync & Power
     public uint? VSyncMode { get; init; }
     public uint? PowerMode { get; init; }
+    public uint? VulkanPresentMethod { get; init; }
+    public uint? VulkanPresentMethodFlags { get; init; }
 
     /// <summary>
     /// Creates a snapshot with safe default values (used when fetch times out or fails).
@@ -49,6 +51,8 @@ public record NvApiSettingsSnapshot
         ReBarEnableMode = 1, // Auto
         ReBarSizeLimit = 0x40000000, // 1GB
         VSyncMode = null,
-        PowerMode = null
+        PowerMode = null,
+        VulkanPresentMethod = null,
+        VulkanPresentMethodFlags = null
     };
 }

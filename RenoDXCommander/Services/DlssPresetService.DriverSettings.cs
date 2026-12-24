@@ -74,6 +74,21 @@ public partial class DlssPresetService
         (N("Maximum Performance"), 0x00000001),
     ];
 
+    public static readonly (string Name, uint Value)[] VulkanPresentMethodOptions =
+    [
+        (N("Auto"), 0x00000002),
+        (N("Prefer native"), 0x00000000),
+        (N("Prefer layered on DXGI Swapchain"), 0x00000001),
+    ];
+
+    /// <summary>Global/per-game Present Method (OpenGL/DX) DXVK flags (0x20324987).</summary>
+    public static readonly (string Name, uint Value)[] DxvkAsNativeOptions =
+    [
+        (N("Off"), 0x00000000),
+        (N("Standard"), 0x000802A5),
+        (N("Alternative"), 0x00080004),
+    ];
+
     // ── Latency option arrays ─────────────────────────────────────────────────
 
     /// <summary>Combined Low Latency Mode options matching NVIDIA App behavior.</summary>
@@ -258,6 +273,7 @@ public partial class DlssPresetService
         public static readonly uint[] SmoothMotionApis = [SMOOTH_MOTION_APIS_ID];
         public static readonly uint[] FlipPacing = [SMOOTH_MOTION_FLIP_PACING_FS_ID, SMOOTH_MOTION_FLIP_PACING_WIN_ID];
         public static readonly uint[] PowerMode = [POWER_MANAGEMENT_MODE_ID];
+        public static readonly uint[] VulkanPresentMethod = [VULKAN_PRESENT_METHOD_ID];
     }
 
     /// <summary>True when the game's own profile has a value for the setting (false = it inherits the global one).</summary>
@@ -1197,20 +1213,157 @@ $session.Save()
     private const uint VULKAN_PRESENT_METHOD_ID = 0x20D690F8;
 
     public uint GetVulkanPresentMethod(string gameName, string installPath)
-        => GetPreset(gameName, installPath, VULKAN_PRESENT_METHOD_ID);
+        => GetPerGameVulkanPresentMethod(gameName, installPath) ?? GetGlobalVulkanPresentMethod() ?? 0x00000002;
+
+    /// <summary>Per-game Vulkan/OpenGL present method override, or null when the game inherits the global setting.</summary>
+    public uint? GetPerGameVulkanPresentMethod(string gameName, string installPath)
+        => GetOwnPreset(gameName, installPath, VULKAN_PRESENT_METHOD_ID);
 
     public bool SetVulkanPresentMethod(string gameName, string installPath, uint value)
         => SetRtxHdrRaw(gameName, installPath, VULKAN_PRESENT_METHOD_ID, value);
+
+    public bool ClearPerGameVulkanPresentMethod(string gameName, string installPath)
+        => ClearOwnSettings(gameName, installPath, OwnSettingIds.VulkanPresentMethod);
+
+    /// <summary>Gets the global Vulkan/OpenGL present method from the base profile. Null = not explicitly set (Auto, 0x02).</summary>
+    public uint? GetGlobalVulkanPresentMethod()
+    {
+        if (!_isSupported || _session == null) return null;
+        try
+        {
+            var baseProfile = _session.BaseProfile;
+            var sessionHandle = GetHandlePtr(_session.Handle);
+            var profileHandle = GetHandlePtr(baseProfile.Handle);
+            if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
+                return GetSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_METHOD_ID);
+            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == VULKAN_PRESENT_METHOD_ID);
+            return setting?.CurrentValue is uint v ? v : null;
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.GetGlobalVulkanPresentMethod] Error — {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Sets the global Vulkan/OpenGL present method on the base profile (0=Native, 1=DXGI Swapchain, 2=Auto deletes the override).</summary>
+    public bool SetGlobalVulkanPresentMethod(uint value)
+    {
+        if (!_isSupported || _session == null) return false;
+        try
+        {
+            var baseProfile = _session.BaseProfile;
+            var sessionHandle = GetHandlePtr(_session.Handle);
+            var profileHandle = GetHandlePtr(baseProfile.Handle);
+            if (value == 0x00000002)
+            {
+                if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
+                {
+                    if (GetOwnSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_METHOD_ID) == null)
+                        return true;
+                    if (DeleteSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_METHOD_ID))
+                    {
+                        CrashReporter.Log("[DlssPresetService.SetGlobalVulkanPresentMethod] Deleted override (Auto)");
+                        return true;
+                    }
+                }
+                try { baseProfile.DeleteSetting(VULKAN_PRESENT_METHOD_ID); _session.Save(); }
+                catch (Exception) { /* Already absent */ }
+                CrashReporter.Log("[DlssPresetService.SetGlobalVulkanPresentMethod] Deleted override (Auto)");
+                return true;
+            }
+            if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero
+                && SetSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_METHOD_ID, value))
+            {
+                CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethod] Set to 0x{value:X8} (raw)");
+                return true;
+            }
+            baseProfile.SetSetting(VULKAN_PRESENT_METHOD_ID, value);
+            _session.Save();
+            CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethod] Set to 0x{value:X8}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethod] Failed — {ex.Message}");
+            return false;
+        }
+    }
 
     // ── Vulkan/OpenGL Present Method — Flags (companion setting) ─────────────
     // ID 0x20324987 — controls DXVK promotion and present behaviour flags
     private const uint VULKAN_PRESENT_FLAGS_ID = 0x20324987;
 
     public uint GetVulkanPresentMethodFlags(string gameName, string installPath)
-        => GetPreset(gameName, installPath, VULKAN_PRESENT_FLAGS_ID);
+        => GetOwnPreset(gameName, installPath, VULKAN_PRESENT_FLAGS_ID) ?? GetGlobalVulkanPresentMethodFlags() ?? 0;
 
     public bool SetVulkanPresentMethodFlags(string gameName, string installPath, uint value)
         => SetRtxHdrRaw(gameName, installPath, VULKAN_PRESENT_FLAGS_ID, value);
+
+    /// <summary>Gets the global Present Method (OpenGL/DX) DXVK flags from the base profile. Null = not set (Off, 0x00).</summary>
+    public uint? GetGlobalVulkanPresentMethodFlags()
+    {
+        if (!_isSupported || _session == null) return null;
+        try
+        {
+            var baseProfile = _session.BaseProfile;
+            var sessionHandle = GetHandlePtr(_session.Handle);
+            var profileHandle = GetHandlePtr(baseProfile.Handle);
+            if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
+                return GetSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_FLAGS_ID);
+            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == VULKAN_PRESENT_FLAGS_ID);
+            return setting?.CurrentValue is uint v ? v : null;
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.GetGlobalVulkanPresentMethodFlags] Error — {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Sets the global Present Method (OpenGL/DX) DXVK flags on the base profile (0=Off deletes the override, 0x000802A5=Standard, 0x00080004=Alternative).</summary>
+    public bool SetGlobalVulkanPresentMethodFlags(uint value)
+    {
+        if (!_isSupported || _session == null) return false;
+        try
+        {
+            var baseProfile = _session.BaseProfile;
+            var sessionHandle = GetHandlePtr(_session.Handle);
+            var profileHandle = GetHandlePtr(baseProfile.Handle);
+            if (value == 0)
+            {
+                if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
+                {
+                    if (GetOwnSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_FLAGS_ID) == null)
+                        return true;
+                    if (DeleteSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_FLAGS_ID))
+                    {
+                        CrashReporter.Log("[DlssPresetService.SetGlobalVulkanPresentMethodFlags] Deleted override (Off)");
+                        return true;
+                    }
+                }
+                try { baseProfile.DeleteSetting(VULKAN_PRESENT_FLAGS_ID); _session.Save(); }
+                catch (Exception) { /* Already absent */ }
+                CrashReporter.Log("[DlssPresetService.SetGlobalVulkanPresentMethodFlags] Deleted override (Off)");
+                return true;
+            }
+            if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero
+                && SetSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_FLAGS_ID, value))
+            {
+                CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethodFlags] Set to 0x{value:X8} (raw)");
+                return true;
+            }
+            baseProfile.SetSetting(VULKAN_PRESENT_FLAGS_ID, value);
+            _session.Save();
+            CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethodFlags] Set to 0x{value:X8}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethodFlags] Failed — {ex.Message}");
+            return false;
+        }
+    }
     private const uint RTX_HDR_DEBANDING_ID = 0x00432F84;        // No=0x06, Low=0x0A, High=0x02
 
     // ── RTX HDR get/set ───────────────────────────────────────────────────────
@@ -1321,7 +1474,9 @@ $session.Save()
                         ReBarEnableMode = GetGlobalReBarEnableMode(),
                         ReBarSizeLimit = GetGlobalReBarSizeLimit(),
                         VSyncMode = GetGlobalVSyncMode(),
-                        PowerMode = GetGlobalPowerMode()
+                        PowerMode = GetGlobalPowerMode(),
+                        VulkanPresentMethod = GetGlobalVulkanPresentMethod(),
+                        VulkanPresentMethodFlags = GetGlobalVulkanPresentMethodFlags()
                     };
 
                     sw.Stop();
