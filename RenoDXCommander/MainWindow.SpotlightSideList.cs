@@ -322,6 +322,32 @@ public sealed partial class MainWindow
             cards.Items.Add(item);
         }
         items.Add(cards);
+        // Spotlight window background (Off / Background bleed / Fullscreen background)
+        var bgMenu = new MenuFlyoutSubItem { Text = L("Background") };
+        void AddBgOption(string label, string modeValue)
+        {
+            var opt = new ToggleMenuFlyoutItem
+            {
+                Text = label,
+                IsChecked = string.Equals(settings.SpotlightBackdropMode, modeValue, StringComparison.OrdinalIgnoreCase),
+            };
+            opt.Click += (s, e) =>
+            {
+                ViewModel.Settings.SpotlightBackdropMode = modeValue;
+                ViewModel.SaveSettingsPublic();
+                ApplySpotlightBackdrop();
+            };
+            bgMenu.Items.Add(opt);
+        }
+        AddBgOption(L("Off"), "Off");
+        AddBgOption(L("Background bleed"), "Bleed");
+        AddBgOption(L("Fullscreen background"), "Fullscreen");
+        bgMenu.Items.Add(new MenuFlyoutSeparator());
+        var bgCustom = new MenuFlyoutItem { Text = L("Brightness & card opacity...") };
+        bgCustom.Click += (s, e) => _ = ShowSpotlightBackdropDialogAsync();
+        bgMenu.Items.Add(bgCustom);
+        items.Add(bgMenu);
+
         if (ViewModel.SelectedGame != null)
         {
             var edit = new MenuFlyoutItem { Text = L("Edit layout") };

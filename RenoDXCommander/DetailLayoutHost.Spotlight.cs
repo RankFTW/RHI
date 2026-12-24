@@ -24,6 +24,8 @@ internal sealed partial class DetailLayoutHost
     // The artwork is an ImageBrush on a Border, not an Image: an Image that crops (UniformToFill) keeps its
     // left side when the banner is tall, while the brush can be centred (AlignmentX).
     private Border? _heroImage;
+    private Border? _heroBottomFade;
+    private Border? _heroSideFade;
     private ImageBrush? _heroBrush;
     private Border? _heroContent;
     private string? _heroGame;
@@ -129,8 +131,8 @@ internal sealed partial class DetailLayoutHost
             OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(250) },
         };
         // Dark fades so the title and buttons stay readable on any artwork
-        var bottomFade = new Border { Background = Fade(vertical: true, ("#260B0F17", 0), ("#990B0F17", 0.45), ("#F20B0F17", 1)) };
-        var sideFade = new Border { Background = Fade(vertical: false, ("#B30B0F17", 0), ("#400B0F17", 0.65), ("#000B0F17", 1)) };
+        _heroBottomFade = new Border { Background = Fade(vertical: true, ("#260B0F17", 0), ("#990B0F17", 0.45), ("#F20B0F17", 1)) };
+        _heroSideFade = new Border { Background = Fade(vertical: false, ("#B30B0F17", 0), ("#400B0F17", 0.65), ("#000B0F17", 1)) };
         _heroContent = new Border { Padding = new Thickness(28), VerticalAlignment = VerticalAlignment.Bottom };
         // The artwork fills the banner and is cropped to it; it never sets the banner's height
         var layers = new Grid { MinHeight = HeroMinHeight };
@@ -178,8 +180,8 @@ internal sealed partial class DetailLayoutHost
         };
 
         layers.Children.Add(_heroImage);
-        layers.Children.Add(bottomFade);
-        layers.Children.Add(sideFade);
+        layers.Children.Add(_heroBottomFade);
+        layers.Children.Add(_heroSideFade);
         layers.Children.Add(_heroContent);
         layers.Children.Add(grip);
         _hero = new Border
@@ -330,6 +332,8 @@ internal sealed partial class DetailLayoutHost
             _inlineComponentsHost.Visibility = Visibility.Collapsed;
             _statusGrid.Visibility = Visibility.Visible;
         }
+        if (_window.ViewModel.Settings.SpotlightBackdropMode is "Bleed" or "Fullscreen")
+            _window.ApplySpotlightBackdrop();
     }
 
     internal void RefreshSpotStatus()
@@ -349,6 +353,8 @@ internal sealed partial class DetailLayoutHost
             // a tap opens the panel (SelectTab); Spotlight DLSS tile also offers a Quick Apply chip button
             (n++ < TuneFirstRow ? _tuneGrid : _tuneGrid2).Children.Add(MakeGlanceTile(key, allowQuickActions: true));
         }
+        if (_window.ViewModel.Settings.SpotlightBackdropMode is "Bleed" or "Fullscreen")
+            _window.ApplySpotlightBackdrop();
     }
 
     // ── Hero artwork ──────────────────────────────────────────────────────────
@@ -363,6 +369,7 @@ internal sealed partial class DetailLayoutHost
         _heroGame = name;
         _heroImage.Opacity = 0;
         _heroBrush!.ImageSource = null;
+        _window.SetSpotlightBackdropArt(null);
         if (card == null) return;
 
         var source = _window.ArtSourceFor(card, DetailPanelBuilder.ResolveCommunityAppId(card, _window.ViewModel.Manifest));
@@ -415,10 +422,67 @@ internal sealed partial class DetailLayoutHost
         if (_heroImage == null) return;
         try
         {
-            _heroBrush!.ImageSource = new BitmapImage(new Uri(path)) { DecodePixelWidth = 1920 };
+            var bmp = new BitmapImage(new Uri(path)) { DecodePixelWidth = 1920 };
+            _heroBrush!.ImageSource = bmp;
             _heroImage.Opacity = 1;
+            _window.SetSpotlightBackdropArt(bmp);
         }
         catch (UriFormatException ex) { CrashReporter.Log($"[DetailLayoutHost.SetHero] {ex.Message}"); }
+    }
+
+    /// <summary>Updates Spotlight hero and card surfaces when Background bleed or Fullscreen background mode is active.</summary>
+    internal void ApplySpotlightCardTranslucency(bool bleedActive, bool fullscreenReplace, double cardAlpha)
+    {
+        if (!IsSpotlight) return;
+
+        // In Fullscreen background mode, hide the duplicate framed hero artwork so one continuous image fills the window
+        // while keeping the subtle outline around the hero card. In Background bleed mode, keep the hero banner as-is.
+        var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        if (_hero != null)
+        {
+            _hero.Background = fullscreenReplace ? transparent : TabsTheme.B("#10161F");
+            _hero.BorderBrush = TabsTheme.B(TabsTheme.CardBorder);
+        }
+        if (_heroImage != null)
+            _heroImage.Visibility = fullscreenReplace ? Visibility.Collapsed : Visibility.Visible;
+        if (_heroBottomFade != null)
+            _heroBottomFade.Visibility = fullscreenReplace ? Visibility.Collapsed : Visibility.Visible;
+        if (_heroSideFade != null)
+            _heroSideFade.Visibility = fullscreenReplace ? Visibility.Collapsed : Visibility.Visible;
+
+        Brush cardBrush = bleedActive
+            ? MainWindow.MakeTranslucentSurfaceBrush(0x12, 0x18, 0x24, cardAlpha)
+            : TabsTheme.B(TabsTheme.Card);
+
+        if (_pagePanel != null)
+        {
+            foreach (var key in SpotlightPageLayout.Keys)
+            {
+                if (key == SpotlightPageLayout.Hero || key == SpotlightPageLayout.Games) continue;
+                if (BlockRoot(key) is Border b && b.Background != null)
+                    b.Background = cardBrush;
+                else if (BlockRoot(key) is Panel p)
+                {
+                    foreach (var child in p.Children)
+                        if (child is Border cb && cb.Background != null)
+                            cb.Background = cardBrush;
+                }
+            }
+        }
+        foreach (var tile in _statusTiles)
+            if (tile.Root.Content is Border tb) tb.Background = cardBrush;
+        foreach (var tile in TuneTiles)
+        {
+            if (tile is Border tb) tb.Background = cardBrush;
+            else if (tile is Button btn && btn.Content is Border btb) btb.Background = cardBrush;
+            else if (tile is Grid g && g.Children.FirstOrDefault() is Button gbtn && gbtn.Content is Border gtb) gtb.Background = cardBrush;
+        }
+        if (_inlineComponentsHost != null)
+            _inlineComponentsHost.Background = null;
+        bool inlineCardsOnPage = bleedActive && _inlineComponentsHost?.Visibility == Visibility.Visible && !IsInPanel(OverviewKey);
+        Brush overviewCardBrush = inlineCardsOnPage ? cardBrush : TabsTheme.B(TabsTheme.Card);
+        foreach (var card in _cards)
+            card.Root.Background = overviewCardBrush;
     }
 
     // ── Slide-in panel ────────────────────────────────────────────────────────
@@ -625,7 +689,11 @@ internal sealed partial class DetailLayoutHost
             _panelInlineCheck.IsChecked = _window.ViewModel.Settings.SpotlightInlineComponents;
         }
         RefreshPanelSteps();
-        if (key == OverviewKey) RefreshOverviewCards();
+        if (key == OverviewKey)
+        {
+            RefreshOverviewCards();
+            foreach (var card in _cards) card.Root.Background = TabsTheme.B(TabsTheme.Card);
+        }
 
         // Re-adding the sheet replays its slide-in transition
         if (_panelOverlay!.Visibility != Visibility.Visible)

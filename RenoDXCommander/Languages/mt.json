@@ -6107,5 +6107,19 @@
   "From...": "Minn...",
   "To...": "Għal...",
   "Sub-action...": "Sotto-azzjoni...",
-  "Option...": "Għażla..."
+  "Option...": "Għażla...",
+  "Background Bleed": "Sfond sħiħ tal-banner",
+  "Full-window banner background": "Sfond tal-banner fuq it-tieqa kollha",
+  "Background bleed": "Sfond sħiħ tal-banner",
+  "Extends the selected game's banner artwork behind the entire Spotlight window (preserving aspect ratio) with translucent cards.": "Jestendi l-istampa tal-banner tal-logħba magħżula wara t-tieqa kollha ta' Spotlight (mingħajr ma jgħawweġ il-proporzjon) b'kards trasluċidi.",
+  "Artwork brightness": "Luminożità tal-istampa",
+  "How brightly the game's banner shows behind the interface. Lower values keep text and controls easier to read.": "Kemm tidher ċara l-istampa tal-banner wara l-interface. Valuri aktar baxxi jżommu t-test u l-kontrolli aktar faċli biex jinqraw.",
+  "Card opacity": "Opaċità tal-kards",
+  "Transparency of Spotlight cards and panels while background bleed is on. Lower values let more artwork show through.": "Trasparenza tal-kards u l-pannelli ta' Spotlight waqt li l-isfond sħiħ huwa mixgħul. Valuri aktar baxxi jħallu aktar mill-istampa tidher.",
+  "Full-window background bleed": "Sfond sħiħ tal-banner",
+  "Brightness & card opacity...": "Luminożità u opaċità tal-kards...",
+  "Spotlight window background": "Sfond tat-tieqa ta' Spotlight",
+  "Background mode": "Modalità tal-isfond",
+  "Fullscreen background": "Sfond fullscreen",
+  "Background bleed keeps the top hero banner and softly extends the artwork behind the window. Fullscreen background replaces the entire window background with one continuous image (preserving aspect ratio).": "Sfond sħiħ tal-banner iżomm il-banner ta' fuq u jestendi l-istampa b'mod artab wara t-tieqa. Sfond fullscreen jissostitwixxi l-isfond kollu tat-tieqa b'stampa waħda kontinwa (mingħajr ma jgħawweġ il-proporzjon)."
 }

@@ -6212,5 +6212,19 @@
   "From...": "Fae...",
   "To...": "Tae...",
   "Sub-action...": "Sub-action...",
-  "Option...": "Option..."
+  "Option...": "Option...",
+  "Background Bleed": "Background Bleed",
+  "Full-window banner background": "Fu'-window banner background",
+  "Background bleed": "Background bleed",
+  "Extends the selected game's banner artwork behind the entire Spotlight window (preserving aspect ratio) with translucent cards.": "Extends the selected game's banner artwork ahint the hail Spotlight window (keepin aspect ratio) wi' translucent cards.",
+  "Artwork brightness": "Artwork brichtness",
+  "How brightly the game's banner shows behind the interface. Lower values keep text and controls easier to read.": "Hoo brichtly the game's banner shows ahint the interface. Lawer values keep text an controls easier tae read.",
+  "Card opacity": "Card opacity",
+  "Transparency of Spotlight cards and panels while background bleed is on. Lower values let more artwork show through.": "Transparency o' Spotlight cards an panels while background bleed is on. Lawer values let mair artwork show through.",
+  "Full-window background bleed": "Fu'-window background bleed",
+  "Brightness & card opacity...": "Brichtness & card opacity...",
+  "Spotlight window background": "Spotlight window background",
+  "Background mode": "Background mode",
+  "Fullscreen background": "Fullscreen background",
+  "Background bleed keeps the top hero banner and softly extends the artwork behind the window. Fullscreen background replaces the entire window background with one continuous image (preserving aspect ratio).": "Background bleed keeps the tap hero banner an saftly extends the artwork ahint the window. Fullscreen background replaces the hail window background wi' ane continuous image (keepin aspect ratio)."
 }

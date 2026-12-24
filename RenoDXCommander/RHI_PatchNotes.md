@@ -11,6 +11,7 @@
 - **In-app Console drawer.** Click **Console** in the bottom status bar (or press **`Ctrl + \``**) to open an IDE-style bottom drawer that streams RHI's live session log (with text filtering, an **Errors & warnings** filter, Clear, Copy, Open log, and Expand/Compact height) and includes a **cascading click-to-build command bar** plus an interactive **`rhi>`** prompt to run `RHI.Cli` commands (including bulk install/uninstall and `replace <from> <to>`) directly inside RHI with Up/Down command history.
 
 ### Changes
+- **Spotlight: optional Background bleed & Fullscreen background.** Open Spotlight's layout ⚙ → **Background** to choose **Background bleed** (keeps the top hero banner and softly extends the artwork behind the window) or **Fullscreen background** (replaces the entire Spotlight background with one continuous aspect-ratio-safe image), with live sliders for **Artwork brightness** and **Card opacity** (off by default, thanks to Ilithy).
 - **Gamepad battery indicator in the RHI Overlay.** The RHI Overlay top bar now shows your connected controller's battery level and charging status beside the clock (exact percentage on PlayStation DualShock 4 / DualSense / DualSense Edge and supported Xbox Bluetooth/wireless controllers, or level/wired status via XInput), colour-coded when running low and hidden when no controller is connected.
 - **NR Nexus guide link updated.** The **NR Nexus guide →** link now opens the dedicated NR Nexus player wiki (guide, GPU/game compatibility tables, and troubleshooting) (thanks to williamstosh).
 

@@ -6244,5 +6244,19 @@
   "From...": "Von...",
   "To...": "Zu...",
   "Sub-action...": "Unteraktion...",
-  "Option...": "Option..."
+  "Option...": "Option...",
+  "Background Bleed": "Hintergrund-Überlauf",
+  "Full-window banner background": "Vollfenster-Bannerhintergrund",
+  "Background bleed": "Hintergrund-Überlauf",
+  "Extends the selected game's banner artwork behind the entire Spotlight window (preserving aspect ratio) with translucent cards.": "Erweitert das Bannerbild des ausgewählten Spiels hinter dem gesamten Spotlight-Fenster (bei unverändertem Seitenverhältnis) mit halbtransparenten Karten.",
+  "Artwork brightness": "Bildhelligkeit",
+  "How brightly the game's banner shows behind the interface. Lower values keep text and controls easier to read.": "Wie hell das Banner des Spiels hinter der Oberfläche erscheint. Niedrigere Werte halten Text und Steuerelemente besser lesbar.",
+  "Card opacity": "Karten-Deckkraft",
+  "Transparency of Spotlight cards and panels while background bleed is on. Lower values let more artwork show through.": "Transparenz der Spotlight-Karten und -Bereiche bei aktivem Hintergrund-Überlauf. Niedrigere Werte lassen mehr vom Bild durchscheinen.",
+  "Full-window background bleed": "Vollfenster-Hintergrund-Überlauf",
+  "Brightness & card opacity...": "Helligkeit & Karten-Deckkraft...",
+  "Spotlight window background": "Spotlight-Fensterhintergrund",
+  "Background mode": "Hintergrundmodus",
+  "Fullscreen background": "Vollbild-Hintergrund",
+  "Background bleed keeps the top hero banner and softly extends the artwork behind the window. Fullscreen background replaces the entire window background with one continuous image (preserving aspect ratio).": "Hintergrund-Überlauf behält das obere Hero-Banner und erweitert das Bild sanft hinter dem Fenster. Vollbild-Hintergrund ersetzt den gesamten Fensterhintergrund durch ein durchgehendes Bild (bei unverändertem Seitenverhältnis)."
 }

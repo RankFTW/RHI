@@ -139,9 +139,11 @@ public sealed partial class MainWindow
                 if (_shelf != null) _shelf.Visibility = Visibility.Visible;
                 if (list != null) HookSpotlightStripFit(list);
                 SyncShelfFromList();
+                ApplySpotlightBackdrop();
             }
             else
             {
+                ApplySpotlightBackdrop();
                 // Back to the normal sidebar: detach from Spotlight page box and undo bottom placement
                 DetachSidebarFromPageBox();
                 if (gv.RowDefinitions.Count == 2)
