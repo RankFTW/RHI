@@ -14,22 +14,31 @@
   - RHI.Cli and the MCP tools can install, remove, and configure it (`unity-upscaler-bridge`), and Tune presets can include it.
 
 ### Changes
-- **NVIDIA Vulkan/OpenGL Present Method & DXVK as Native.** Added **Vulkan/OpenGL Present Method** (Auto, Prefer native, Prefer layered on DXGI Swapchain) globally in **Settings → Driver Settings** and per-game in **Driver Settings**, plus **DXVK as Native** (Off, Standard, Alternative) globally in **Settings → Driver Settings**, so you can enable DXGI swapchain layering for HDR and overlay compatibility without opening NVIDIA Control Panel. Also available in RHI.Cli and the MCP tools (`driver-settings --present-method`, `settings set --global-present-method`, `--global-dxvk-as-native`).
-- **Spotlight: Quick Apply on the DLSS / Streamline tile.** Games with DLSS or Streamline now show a compact **Quick Apply** button right on the top line of the **DLSS / Streamline** tile in Spotlight so you can apply your defaults in one click without opening the panel.
-- **Big Picture-style controller navigation in Spotlight.** Navigating custom Spotlight layouts with a controller now works smoothly across any arrangement, including the movable Games list box: **LB / RB** hops directly between visible sections in reading order with a section name pill, D-pad crosses cleanly between staggered sections with no dead ends, and the active section is highlighted with an accent border glow and a bolder focus ring.
-- **Universal MFG Unlocker 1.8.1 & MFG Unlock 2.0: DLSS and frame generation in games without DLSS.** Both mods now add DLSS/DLAA and frame generation in 64-bit DirectX 11, DirectX 12, and Vulkan games without DLSS (including 2D games) and have moved under **Frame Gen for Any Game** in Extras. RHI installs Universal MFG Unlocker's NVIDIA Streamline files for Vulkan games without DLSS too, and updates MFG Unlock's ⚙ for DirectX 11 and 2.0's Add frame generation.
-- **Clearer anti-cheat warning at the bottom of the window.** It now covers every kind of mod, and tells you when the game you have open uses Valve Anti-Cheat (VAC), comes with Easy Anti-Cheat or BattlEye, or is on RHI's anti-cheat list. RHI.Cli and the MCP tools show it in a game's status.
-- **URTI for Unreal Engine games (Experimental).** URTI now comes in two versions, and RHI picks the right one: v109 for Unreal Engine games, with ambient occlusion and reflections that work with DLSS, and v108 for Red Dead Redemption 2 and other games. You can switch in its ⚙.
-- **NR Nexus 2.0.** NR Nexus's ⚙ now matches the new version. You pick the frame generation algorithm first, then how the frames are shown.
-  - **Dynamic** is a new choice for the Streamline multiplier, with its own maximum and target frame rate. It needs NR Nexus 2.0 or newer, and a graphics card and driver that support it.
-  - Multipliers go higher: NVIDIA VFG up to 8x with Nexus output, and XeSS-FG up to 6x with Intel SDK or Nexus output.
-  - RHI also adds NR Nexus's ReShade effect. Drag it in ReShade's effect list and tick it to choose where Neural Rendering runs among your other effects.
-  - RHI.Cli and the MCP tools can read and change these settings (`component-config nr-nexus`).
-- **MFG Unlock: Frame Warp.** A new switch in MFG Unlock's ⚙ turns on NVIDIA Reflex 2 Frame Warp for quicker-feeling aim, and adds the NVIDIA file it needs. For DirectX 12 games with DLSS on RTX cards. The mod's author calls it a work in progress. In RHI.Cli and the MCP tools, `component-config mfg-unlock` covers it and the mod's other settings.
-- **CRCGI 4 settings (Experimental).** CRCGI's ⚙ now matches version 4: Shadow Amount is now Occlusion Amount, and the defaults are the author's new ones. The pixel shader build also gets CRCGI's add-on for keeping the effect off the game's interface.
-- **RTX Encore: RR Performance.** Its ⚙ has a new switch for faster Ray Reconstruction on RTX 30 cards.
-- **French translation** brought up to date (thanks to Ilithy).
-- **Russian translation** brought up to date (thanks to evstouq).
+
+#### Spotlight & Controller
+- **Big Picture-style controller navigation in Spotlight.** Navigating custom Spotlight layouts with a controller now works smoothly across any arrangement, including the movable Games list box. Press **LB / RB** to jump straight between visible sections (with a section name pill), move cleanly across staggered sections with the D-pad with no dead ends, and easily spot where you are with an accent border glow and a bolder focus ring.
+- **Quick Apply right on the DLSS / Streamline tile.** Games with DLSS or Streamline now show a compact **Quick Apply** button on the top line of the **DLSS / Streamline** tile in Spotlight, so you can apply your defaults in one click without opening the panel.
+
+#### Frame Generation & Neural Rendering
+- **Universal MFG Unlocker 1.8.1 & MFG Unlock 2.0: DLSS and frame generation in games without DLSS.** Both mods can now add DLSS/DLAA and frame generation to 64-bit DirectX 11, DirectX 12, and Vulkan games that don't have DLSS (including 2D games), and now sit under **Frame Gen for Any Game** in Extras alongside HSF and RTX Encore. RHI installs Universal MFG Unlocker's NVIDIA Streamline files for Vulkan games without DLSS, and updates MFG Unlock's ⚙ for DirectX 11 and 2.0's Add frame generation.
+- **NR Nexus 2.0.** NR Nexus's ⚙ now matches the new version: pick the frame generation algorithm first, then how frames are output.
+  - **Dynamic** is a new choice for the Streamline multiplier, with its own maximum and target frame rate (requires NR Nexus 2.0+ and a supported GPU and driver).
+  - Higher multipliers: NVIDIA VFG up to 8x with Nexus output, and XeSS-FG up to 6x with Intel SDK or Nexus output.
+  - RHI also installs NR Nexus's ReShade effect so you can drag and tick it in ReShade's effect list to choose where Neural Rendering runs.
+  - Also supported in RHI.Cli and the MCP tools (`component-config nr-nexus`).
+- **MFG Unlock: NVIDIA Reflex 2 Frame Warp.** A new switch in MFG Unlock's ⚙ turns on NVIDIA Reflex 2 Frame Warp for quicker-feeling aim and adds the NVIDIA file it needs (64-bit DirectX 12 games with DLSS on RTX cards; marked work-in-progress by the author). Also available in RHI.Cli and the MCP tools (`component-config mfg-unlock`).
+- **RTX Encore: faster Ray Reconstruction on RTX 30.** Its ⚙ now has an **RR Performance** switch for faster Ray Reconstruction on RTX 30 cards.
+
+#### Driver Settings & Safety
+- **NVIDIA Vulkan/OpenGL Present Method & DXVK as Native.** Set **Vulkan/OpenGL Present Method** (Auto, Prefer native, Prefer layered on DXGI Swapchain) globally in **Settings → Driver Settings** or per game in **Driver Settings** (shown on Vulkan, OpenGL, and DXVK games), plus global **DXVK as Native** (Off, Standard, Alternative) in **Settings → Driver Settings**. Lets you enable DXGI swapchain layering for Windows HDR and overlays without opening NVIDIA Control Panel, and cleanly removes the override when set back to default. Also available in RHI.Cli and the MCP tools (`driver-settings --present-method`, `settings set --global-present-method`, `--global-dxvk-as-native`).
+- **Clearer anti-cheat warning at the bottom of the window.** Now covers every kind of mod and tells you when the open game uses Valve Anti-Cheat (VAC), ships with Easy Anti-Cheat or BattlEye, or is on RHI's anti-cheat list. Also shown in game status in RHI.Cli and the MCP tools.
+
+#### Experimental Mods
+- **URTI for Unreal Engine games.** URTI now comes in two builds and RHI picks the right one automatically: v109 for Unreal Engine games (ambient occlusion and reflections that work with DLSS) and v108 for Red Dead Redemption 2 and other games. You can switch builds in its ⚙.
+- **CRCGI 4 settings.** CRCGI's ⚙ now matches version 4 (Shadow Amount is now Occlusion Amount, with updated defaults), and the pixel shader build also gets CRCGI's add-on for keeping the effect off the game's interface.
+
+#### Translations
+- **French and Russian translations** brought up to date (thanks to Ilithy and evstouq).
 
 ### Bug Fixes
 A full check of RHI turned up around 90 bugs, most of them small or rare. These are the fixes you may notice.
@@ -39,10 +48,7 @@ A full check of RHI turned up around 90 bugs, most of them small or rare. These 
 - **Changing a DLL name could delete another file.** Giving ReShade or OptiScaler a DLL name that was already in use deleted that file, even if it belonged to the game or another mod. RHI now backs it up and puts it back later, or tells you which component is using the name.
 - **Components overwriting or deleting each other's DLLs.** Installing or removing DXVK, dgVoodoo2, ASI Loader, or the ShortFuse Neural Rendering method could replace or delete a DLL that belonged to another mod. RHI now leaves those files alone and tells you if something has to be removed first.
 - **Luma replacing a game's own files.** Installing a Luma mod could overwrite files such as the game's XeSS or FSR DLLs, and uninstalling Luma then deleted them. RHI now backs them up and puts them back, also when OptiScaler is installed in the same game.
-- **Uninstalling OptiScaler could remove a game's own files.** When RHI had no record of which files OptiScaler added (for example after an install that failed part-way), it could delete the game's own copy of a file with the same name, such as `libxess.dll`. RHI now only deletes files it knows it added. It also keeps the game's file if removing Luma had already put it back.
-- **Restore leaving some NVIDIA driver settings behind.** **Restore DLSS/SL**, restoring driver settings, and resetting all profiles now also put Enable Streamline Override, Forced Model Preset Profile, and Fixed Frame Generation Count back to your global settings. `dlss restore` in RHI.Cli and the MCP tools now also resets frame generation and driver overrides.
-- **NR Nexus: XeSS-FG Tensor Core turning itself back on.** NR Nexus 2.0 turned it on again the first time a game started, even if you had set it to Off in the ⚙. Your choice now stays.
-- **DLSS not found in games with very many folders**, such as DCS World. Since v2.9.7, RHI could stop searching before it reached the folder with the game's DLSS files. Affected games are scanned again automatically.
+- **Uninstalling OptiScaler could remove a game's own files.** When RHI had no record of which files OptiScaler added (for example after an install that failed part-way), it could delete the game's own copy of a file with the same name, such as `libxess.dll`. RHI now only deletes files it knows it added, and keeps the game's file if removing Luma had already put it back.
 - **MFG Unlock or DLSS 5 shown as the RenoDX HDR mod.** Games with only one of these add-ons could show RenoDX HDR as installed, and removing it there deleted the add-on. RHI now tells them apart and corrects affected games when it starts.
 - **Dropped add-ons getting deleted or mixed up.** Dropping an add-on that was already in the game folder deleted it, and dropping any other add-on on a game made RHI treat it as the game's RenoDX mod. Both now work as you'd expect.
 - **Luma downloads deleted before they were installed.** A Luma archive in your watch folder was deleted even if you cancelled the install or it failed. It's now only deleted once it's installed.
@@ -58,20 +64,19 @@ A full check of RHI turned up around 90 bugs, most of them small or rare. These 
 - **Renamed games losing their name and settings** when the store moved them to another folder or drive. Games you renamed before this version need renaming once more for this to work.
 - **Settings changes occasionally not being saved** when several things changed at once.
 
-#### The same game from two stores
-- **Changes going to the wrong copy.** If you own a game in two stores, DLSS and Streamline changes, ReShade add-ons, and dropped mods could go to the other copy, and Refresh could switch pages. Everything now applies to the copy you have open, and the list for dropped mods shows each copy's store.
-
-#### Launching, display settings, and suspended games
-- **HDR, resolution, and display layout staying changed after a failed launch.** If a game doesn't start, for example because you cancel its administrator prompt, RHI now switches your display settings back. The same goes for launches you cancel in Steam, Epic, or Xbox.
-- **Launch doing nothing when the store runs as administrator.** RHI now tells you why the game can't start.
-- **Display settings wrong after switching games.** Quick switching, resuming a game that wasn't started from RHI, or starting a game just after closing another could leave the wrong HDR, resolution, or display layout on.
-- **Games stuck on Running or Suspended.** This happened with games started outside RHI once they'd been suspended, and with some older Unreal games in a custom library folder.
-- **A suspended game coming back over the one you're playing.** It now waits until no other game is running.
-- **Suspended games getting stuck.** If RHI isn't allowed to resume a game that runs as administrator, the game now stays in the suspended list so you can turn on Admin Mode and try again.
-- **2026 Steam Controller over Bluetooth** not responding cleanly or fighting the mouse cursor. RHI now suppresses hardware Lizard Mode while in focus (automatically restored when you switch away) and detects Bluetooth connections even when a wireless dongle is also plugged in.
-- **Shortcuts and jump list entries doing nothing** when your library took more than two seconds to load.
-- **"Minimise while a game runs" no longer working** after a game closed while another was suspended.
-- **Safe mode losing track of your mods.** If RHI's list of set-aside mods can't be read for a moment or gets damaged, RHI no longer overwrites it and can restore it from a backup. Saved display layouts are protected in the same way. Automatic updates also wait until safe mode ends.
+#### DLSS, Neural Rendering, and NVIDIA
+- **Restore leaving some NVIDIA driver settings behind.** **Restore DLSS/SL**, restoring driver settings, and resetting all profiles now also put Enable Streamline Override, Forced Model Preset Profile, and Fixed Frame Generation Count back to your global settings. `dlss restore` in RHI.Cli and the MCP tools now also resets frame generation and driver overrides.
+- **DLSS not found in games with very many folders**, such as DCS World. Since v2.9.7, RHI could stop searching before it reached the folder with the game's DLSS files. Affected games are scanned again automatically.
+- **NR Nexus: XeSS-FG Tensor Core turning itself back on.** NR Nexus 2.0 turned it on again the first time a game started, even if you had set it to Off in the ⚙. Your choice now stays.
+- **Automatic DLSS updates giving up on a game** after one failed update, for example because the game was running. RHI now tries again at the next start.
+- **Restore not available when only Streamline was changed**, and undoing Tune bringing back the wrong Streamline version.
+- **Resets blocking your global NVIDIA settings.** Restoring a game's DLSS settings could write "off" into its NVIDIA profile, so your global setting no longer applied.
+- **VSync "App Controlled" and power mode "Optimal Performance" having no effect** when a global setting was forced.
+- **Saved DLDSR states changing other monitor settings**, such as digital vibrance.
+- **Neural Rendering DLL versions.** NR Nexus updates no longer replace the version you picked, and changing the version no longer breaks the NR Cost Scaler.
+- **Removing DLSS5 Feeder or DLSS5 Tool.** Removing Feeder no longer deletes the DLSS file OptiScaler uses or a dgVoodoo2 you installed yourself, and DLSS5 Tool no longer leaves its DLLs behind.
+- **NVIDIA settings not saving for some games.** ReBAR, Low Latency, and RTX HDR changes that need administrator rights now work for games with characters such as ™, ®, or ö in their name, and for Windows user names with an apostrophe.
+- **ReBAR changes shown as saved when they weren't.** RHI now checks whether the NVIDIA driver accepted the change.
 
 #### OptiScaler
 - **OptiScaler NR PreSR MFG not updating past v0.10.0.** RHI downloaded the optional RTX 20/30 add-on instead of OptiScaler itself, so newer versions failed to install.
@@ -102,16 +107,20 @@ A full check of RHI turned up around 90 bugs, most of them small or rare. These 
 - **Frame generation mods and RTX Encore shown as removed** when the game was running and their DLL was still there.
 - **Downloads that could hang while unpacking** ReShade, Lilium's DXVK, or OptiScaler nightly builds.
 
-#### DLSS, Neural Rendering, and NVIDIA
-- **Automatic DLSS updates giving up on a game** after one failed update, for example because the game was running. RHI now tries again at the next start.
-- **Restore not available when only Streamline was changed**, and undoing Tune bringing back the wrong Streamline version.
-- **Resets blocking your global NVIDIA settings.** Restoring a game's DLSS settings could write "off" into its NVIDIA profile, so your global setting no longer applied.
-- **VSync "App Controlled" and power mode "Optimal Performance" having no effect** when a global setting was forced.
-- **Saved DLDSR states changing other monitor settings**, such as digital vibrance.
-- **Neural Rendering DLL versions.** NR Nexus updates no longer replace the version you picked, and changing the version no longer breaks the NR Cost Scaler.
-- **Removing DLSS5 Feeder or DLSS5 Tool.** Removing Feeder no longer deletes the DLSS file OptiScaler uses or a dgVoodoo2 you installed yourself, and DLSS5 Tool no longer leaves its DLLs behind.
-- **NVIDIA settings not saving for some games.** ReBAR, Low Latency, and RTX HDR changes that need administrator rights now work for games with characters such as ™, ®, or ö in their name, and for Windows user names with an apostrophe.
-- **ReBAR changes shown as saved when they weren't.** RHI now checks whether the NVIDIA driver accepted the change.
+#### Launching, controller, and display settings
+- **2026 Steam Controller over Bluetooth** not responding cleanly or fighting the mouse cursor. RHI now suppresses hardware Lizard Mode while in focus (automatically restored when you switch away) and detects Bluetooth connections even when a wireless dongle is also plugged in.
+- **HDR, resolution, and display layout staying changed after a failed launch.** If a game doesn't start, for example because you cancel its administrator prompt, RHI now switches your display settings back. The same goes for launches you cancel in Steam, Epic, or Xbox.
+- **Launch doing nothing when the store runs as administrator.** RHI now tells you why the game can't start.
+- **Display settings wrong after switching games.** Quick switching, resuming a game that wasn't started from RHI, or starting a game just after closing another could leave the wrong HDR, resolution, or display layout on.
+- **Games stuck on Running or Suspended.** This happened with games started outside RHI once they'd been suspended, and with some older Unreal games in a custom library folder.
+- **A suspended game coming back over the one you're playing.** It now waits until no other game is running.
+- **Suspended games getting stuck.** If RHI isn't allowed to resume a game that runs as administrator, the game now stays in the suspended list so you can turn on Admin Mode and try again.
+- **Shortcuts and jump list entries doing nothing** when your library took more than two seconds to load.
+- **"Minimise while a game runs" no longer working** after a game closed while another was suspended.
+- **Safe mode losing track of your mods.** If RHI's list of set-aside mods can't be read for a moment or gets damaged, RHI no longer overwrites it and can restore it from a backup. Saved display layouts are protected in the same way. Automatic updates also wait until safe mode ends.
+
+#### The same game from two stores
+- **Changes going to the wrong copy.** If you own a game in two stores, DLSS and Streamline changes, ReShade add-ons, and dropped mods could go to the other copy, and Refresh could switch pages. Everything now applies to the copy you have open, and the list for dropped mods shows each copy's store.
 
 #### Game library
 - **Refresh not really rescanning a game.** A wrong folder, engine, or 32/64-bit result could stay. Full Refresh now takes a little longer because it checks every game properly.

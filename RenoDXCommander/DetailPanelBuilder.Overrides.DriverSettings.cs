@@ -920,9 +920,21 @@ public partial class DetailPanelBuilder
                 fpsInit = false;
             }
 
-            // Vulkan/OpenGL Present Method (per-game override or follow Global)
+            // Vulkan/OpenGL Present Method (per-game override or follow Global) — only shown on Vulkan/OpenGL/DXVK games
+            bool showPresentMethod = card.DxvkEnabled
+                || card.GraphicsApi is GraphicsApiType.Vulkan or GraphicsApiType.OpenGL
+                || card.DetectedApis.Contains(GraphicsApiType.Vulkan)
+                || card.DetectedApis.Contains(GraphicsApiType.OpenGL);
+            if (showPresentMethod)
             {
-                powerCol.Children.Add(new TextBlock { Text = L("Vulkan/OpenGL Present Method"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) });
+                powerCol.Children.Add(new TextBlock
+                {
+                    Text = L("Vulkan/OpenGL Present Method"),
+                    FontSize = 10,
+                    Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush),
+                    Margin = new Thickness(0, 2, 0, 0),
+                    TextWrapping = TextWrapping.Wrap,
+                });
                 var pmOpts = DlssPresetService.VulkanPresentMethodOptions;
                 var globalPmName = pmOpts.FirstOrDefault(o => o.Value == d.GlobalVulkanPresentMethod).Name ?? "Auto";
                 var pmItems = new List<string> { L("Global ({0})", L(globalPmName)) };
