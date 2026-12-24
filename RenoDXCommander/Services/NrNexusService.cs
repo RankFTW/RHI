@@ -15,7 +15,6 @@
 // a pinned version is staged in nr-nexus-versions\{ver}\ and never changes.
 // Nothing is downloaded at startup unless at least one game actually uses NR Nexus.
 
-using System.IO.Compression;
 using System.Net.Http;
 using System.Text.Json;
 using RenoDXCommander.Models;
@@ -41,6 +40,7 @@ public class NrNexusService
     private readonly HttpClient _http;
     private readonly ICrashReporter _crashReporter;
     private readonly IGitHubReleaseClient _releaseClient;
+    private readonly NrNexusPackage _package;
     private readonly SemaphoreSlim _stagingLock = new(1, 1);
 
     private static readonly string RhiDir = RhiPaths.DataDir;
@@ -48,14 +48,17 @@ public class NrNexusService
     private static readonly string VersionsDir = Path.Combine(RhiDir, "nr-nexus-versions");
     private static readonly string ReleasesCacheFile = Path.Combine(RhiDir, "nr_nexus_releases.json");
 
-    internal sealed record Release(string Version, string? ZipUrl);
+    internal sealed record Release(string Version, string? ZipUrl, GitHubAsset? FullAsset = null,
+        GitHubAsset? CoreAsset = null, GitHubAsset? ManifestAsset = null);
     private List<Release> _releases = new();
 
-    public NrNexusService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releaseClient)
+    public NrNexusService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releaseClient,
+        IDlssStreamlineService? dlss = null)
     {
         _http = http;
         _crashReporter = crashReporter;
         _releaseClient = releaseClient;
+        _package = new(http, RhiDir, message => crashReporter.Log(message), dlss);
         LoadReleasesCache();
     }
 
@@ -153,12 +156,22 @@ public class NrNexusService
         catch (Exception ex) { _crashReporter.Log($"[NrNexusService.SaveReleasesCache] {ex.Message}"); }
     }
 
+    private static bool IsVersionFolder(string version) => version.Length != 0 && char.IsAsciiDigit(version[0])
+        && version.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '+');
+
     private static string CleanTag(string tag) => tag.Trim().TrimStart('v', 'V');
 
-    private static string? PickZipUrl(GitHubRelease r) =>
-        r.FindAsset(a =>
-            a.Name.StartsWith("NR-Nexus-", StringComparison.OrdinalIgnoreCase)
-            && a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))?.Url;
+    internal static Release? ToRelease(GitHubRelease r)
+    {
+        var version = CleanTag(r.Tag);
+        if (!IsVersionFolder(version)) return null;
+        var full = r.FindAsset(a => a.Name.StartsWith($"NR-Nexus-v{version}-", StringComparison.OrdinalIgnoreCase)
+            && a.Name.EndsWith("-windows-x64.zip", StringComparison.OrdinalIgnoreCase))
+            ?? r.FindAsset(a => a.Name.StartsWith("NR-Nexus-", StringComparison.OrdinalIgnoreCase)
+                && a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+        return full == null ? null : new(version, full.Url, full,
+            r.AssetNamed($"RHI-Nexus-v{version}-core.zip"), r.AssetNamed($"RHI-Nexus-v{version}-manifest.json"));
+    }
 
     public async Task FetchAvailableVersionsAsync(bool forceRefresh = false)
     {
@@ -167,7 +180,7 @@ public class NrNexusService
             if (!forceRefresh && _releases.Count > 0 && File.Exists(ReleasesCacheFile))
             {
                 var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(ReleasesCacheFile);
-                if (age < TimeSpan.FromHours(1)) return;
+                if (age < TimeSpan.FromHours(1) && _releases.All(r => r.FullAsset != null)) return;
             }
 
             var ghReleases = await _releaseClient.GetReleasesAsync(ReleasesApiUrl).ConfigureAwait(false);
@@ -177,11 +190,9 @@ public class NrNexusService
             foreach (var r in ghReleases)
             {
                 if (r.Draft || r.Prerelease || string.IsNullOrWhiteSpace(r.Tag)) continue;
-                var zipUrl = PickZipUrl(r);
-                if (string.IsNullOrEmpty(zipUrl)) continue;
-                var ver = CleanTag(r.Tag);
-                if (!string.IsNullOrEmpty(ver) && parsed.All(x => !x.Version.Equals(ver, StringComparison.OrdinalIgnoreCase)))
-                    parsed.Add(new Release(ver, zipUrl));
+                var release = ToRelease(r);
+                if (release != null && parsed.All(x => !x.Version.Equals(release.Version, StringComparison.OrdinalIgnoreCase)))
+                    parsed.Add(release);
             }
             if (parsed.Count > 0)
             {
@@ -215,9 +226,10 @@ public class NrNexusService
         if (string.IsNullOrEmpty(wantedVersion))
         {
             await EnsureStagingAsync().ConfigureAwait(false);
-            return IsStagingReady ? (StagingDir, null) : (null, null);
+            return IsStagingReady && !HasUpdate ? (StagingDir, null) : (null, null);
         }
 
+        if (!IsVersionFolder(wantedVersion)) return (null, null);
         var vDir = VersionDir(wantedVersion);
         if (IsReady(vDir)) return (vDir, wantedVersion);
 
@@ -233,7 +245,7 @@ public class NrNexusService
         try
         {
             if (IsReady(vDir)) return (vDir, wantedVersion);
-            bool ok = await DownloadAndExtractAsync(rel.Version, rel.ZipUrl, vDir).ConfigureAwait(false);
+            bool ok = await DownloadAndExtractAsync(rel, vDir).ConfigureAwait(false);
             return ok ? (vDir, wantedVersion) : (null, null);
         }
         finally { _stagingLock.Release(); }
@@ -246,18 +258,14 @@ public class NrNexusService
         {
             if (IsStagingReady && !HasUpdate) return;
 
-            string? ver = LatestVersion;
-            string? url = _releases.FirstOrDefault(r => r.Version.Equals(ver, StringComparison.OrdinalIgnoreCase))?.ZipUrl;
-
-            if (string.IsNullOrEmpty(url))
+            var release = _releases.FirstOrDefault(r => r.Version.Equals(LatestVersion, StringComparison.OrdinalIgnoreCase));
+            if (release?.FullAsset == null)
             {
                 var latest = await _releaseClient.GetReleaseAsync(LatestApiUrl).ConfigureAwait(false);
-                if (latest == null || string.IsNullOrWhiteSpace(latest.Tag)) return;
-                ver = CleanTag(latest.Tag);
-                url = PickZipUrl(latest);
-                LatestVersion = ver;
+                if (latest != null) release = ToRelease(latest);
             }
-            if (string.IsNullOrEmpty(ver) || string.IsNullOrEmpty(url)) return;
+            if (release?.ZipUrl == null) return;
+            var ver = LatestVersion = release.Version;
 
             if (IsReady(StagingDir) && string.Equals(ReadVersion(StagingDir), ver, StringComparison.OrdinalIgnoreCase))
             {
@@ -265,77 +273,23 @@ public class NrNexusService
                 return;
             }
 
-            if (await DownloadAndExtractAsync(ver, url, StagingDir).ConfigureAwait(false))
+            if (await DownloadAndExtractAsync(release, StagingDir).ConfigureAwait(false))
                 HasUpdate = false;
         }
         finally { _stagingLock.Release(); }
     }
 
-    private async Task<bool> DownloadAndExtractAsync(string version, string url, string targetDir)
+    private async Task<bool> DownloadAndExtractAsync(Release release, string targetDir)
     {
-        var tmpZip = Path.Combine(RhiDir, $"nr-nexus-{version}.tmp.zip");
-        var tmpExtract = targetDir + ".staging";
         try
         {
-            Directory.CreateDirectory(RhiDir);
-            _crashReporter.Log($"[NrNexusService] Downloading NR Nexus v{version} from {url}");
-            using (var resp = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
-            {
-                resp.EnsureSuccessStatusCode();
-                await using var net = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false);
-                await using var fs = new FileStream(tmpZip, FileMode.Create, FileAccess.Write, FileShare.None, 256 * 1024, useAsync: true);
-                await net.CopyToAsync(fs).ConfigureAwait(false);
-            }
-
-            if (Directory.Exists(tmpExtract)) Directory.Delete(tmpExtract, recursive: true);
-            Directory.CreateDirectory(tmpExtract);
-
-            int extractedCount = 0;
-            using (var zip = ZipFile.OpenRead(tmpZip))
-            {
-                foreach (var entry in zip.Entries)
-                {
-                    if (string.IsNullOrEmpty(entry.Name)) continue; // directory entry
-                    var norm = entry.FullName.Replace('/', '\\').TrimStart('\\');
-
-                    // Keep renodx-dlss5.addon64 at root AND every runtime file inside NR-Nexus\
-                    // and the ordering effect. Skip bundled ReShade dxgi.dll, Vulkan scripts, licenses/ and guides.
-                    bool isAddon = norm.Equals(Addon64, StringComparison.OrdinalIgnoreCase);
-                    bool isCompanion = norm.StartsWith(CompanionFolder + @"\", StringComparison.OrdinalIgnoreCase);
-                    bool isEffect = norm.Equals(EffectRel, StringComparison.OrdinalIgnoreCase);
-                    if (!isAddon && !isCompanion && !isEffect) continue;
-
-                    var dst = FileHelper.SafeCombine(tmpExtract, norm);
-                    if (dst == null) continue;
-                    Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
-                    entry.ExtractToFile(dst, overwrite: true);
-                    extractedCount++;
-                }
-            }
-
-            if (!File.Exists(Path.Combine(tmpExtract, Addon64))
-                || !Directory.Exists(Path.Combine(tmpExtract, CompanionFolder)))
-            {
-                _crashReporter.Log($"[NrNexusService] Archive v{version} missing expected {Addon64} or {CompanionFolder}\\");
-                return false;
-            }
-
-            File.WriteAllText(Path.Combine(tmpExtract, "version.txt"), version);
-
-            if (Directory.Exists(targetDir)) Directory.Delete(targetDir, recursive: true);
-            Directory.Move(tmpExtract, targetDir);
-            _crashReporter.Log($"[NrNexusService] Staged NR Nexus v{version} ({extractedCount} runtime file(s))");
+            await _package.Stage(release, targetDir).ConfigureAwait(false);
             return true;
         }
         catch (Exception ex)
         {
-            _crashReporter.Log($"[NrNexusService] Download/extract v{version} failed — {ex.Message}");
+            _crashReporter.Log($"[NrNexusService] Staging v{release.Version} failed: {ex.Message}");
             return false;
-        }
-        finally
-        {
-            try { if (File.Exists(tmpZip)) File.Delete(tmpZip); } catch (IOException) { }
-            try { if (Directory.Exists(tmpExtract)) Directory.Delete(tmpExtract, recursive: true); } catch (IOException) { }
         }
     }
 
