@@ -36,9 +36,9 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// Universal MFG Unlocker (1.8.0+) adds DLSS and frame generation itself in this game: 64-bit, DirectX 11 or 12, and
-    /// no DLSS Frame Generation of its own. A game with no DLSS result on its card (nothing found, or not scanned yet)
-    /// is searched here, so don't call it on the UI thread.
+    /// Universal MFG Unlocker (1.8.1+) adds DLSS and frame generation itself in this game: 64-bit, DirectX 11, DirectX 12
+    /// or Vulkan, and no DLSS Frame Generation of its own. A game with no DLSS result on its card (nothing found, or not
+    /// scanned yet) is searched here, so don't call it on the UI thread.
     /// </summary>
     public bool UmfgFitsWithoutDlss(GameCardViewModel card)
     {
@@ -48,15 +48,17 @@ public partial class MainViewModel
         return card.DlssDetection != null || _dlssStreamlineService.Detect(card.InstallPath).DlssgPath == null;
     }
 
-    /// <summary>64-bit DirectX 11 / 12, by the user's Rendering API override when set, else the detected APIs. Not Vulkan.</summary>
+    /// <summary>64-bit DirectX 11, DirectX 12 or Vulkan, by the user's Rendering API override when set, else the detected APIs (1.8.1+).</summary>
     internal static bool UmfgSceneFeedApi(bool is32Bit, bool vulkan, IReadOnlyCollection<string>? apiOverride,
         Models.GraphicsApiType api, IEnumerable<Models.GraphicsApiType> detected)
     {
-        if (is32Bit || vulkan) return false;
+        if (is32Bit) return false;
         if (apiOverride is { Count: > 0 })
             return apiOverride.Contains(nameof(Models.GraphicsApiType.DirectX11), StringComparer.OrdinalIgnoreCase)
-                || apiOverride.Contains(nameof(Models.GraphicsApiType.DirectX12), StringComparer.OrdinalIgnoreCase);
-        return detected.Append(api).Any(a => a is Models.GraphicsApiType.DirectX11 or Models.GraphicsApiType.DirectX12);
+                || apiOverride.Contains(nameof(Models.GraphicsApiType.DirectX12), StringComparer.OrdinalIgnoreCase)
+                || apiOverride.Contains(nameof(Models.GraphicsApiType.Vulkan), StringComparer.OrdinalIgnoreCase);
+        if (vulkan) return true;
+        return detected.Append(api).Any(a => a is Models.GraphicsApiType.DirectX11 or Models.GraphicsApiType.DirectX12 or Models.GraphicsApiType.Vulkan);
     }
 
     /// <summary>

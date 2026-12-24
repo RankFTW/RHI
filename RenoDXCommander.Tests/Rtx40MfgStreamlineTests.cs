@@ -108,13 +108,16 @@ public class Rtx40MfgStreamlineTests : IDisposable
     [Theory]
     [InlineData(false, false, GraphicsApiType.DirectX11, null, true)]
     [InlineData(false, false, GraphicsApiType.DirectX12, null, true)]
+    [InlineData(false, false, GraphicsApiType.Vulkan,    null, true)]  // 1.8.1: Vulkan without DLSS
     [InlineData(true,  false, GraphicsApiType.DirectX11, null, false)] // 32-bit
-    [InlineData(false, true,  GraphicsApiType.DirectX12, null, false)] // runs Vulkan
+    [InlineData(true,  true,  GraphicsApiType.Vulkan,    null, false)] // 32-bit Vulkan
+    [InlineData(false, true,  GraphicsApiType.DirectX12, null, true)]  // runs Vulkan (1.8.1+)
     [InlineData(false, false, GraphicsApiType.DirectX9,  null, false)]
     [InlineData(false, false, GraphicsApiType.Unknown,   null, false)]
     [InlineData(false, false, GraphicsApiType.DirectX11, "DirectX9", false)] // the user's override wins
     [InlineData(false, false, GraphicsApiType.Unknown,   "DirectX12", true)]
-    public void SceneFeedApi_Is64BitDx11AndDx12(bool is32, bool vulkan, GraphicsApiType api, string? over, bool expected) =>
+    [InlineData(false, false, GraphicsApiType.Unknown,   "Vulkan", true)]
+    public void SceneFeedApi_Is64BitDx11Dx12AndVulkan(bool is32, bool vulkan, GraphicsApiType api, string? over, bool expected) =>
         Assert.Equal(expected, MainViewModel.UmfgSceneFeedApi(is32, vulkan, over == null ? null : new[] { over }, api, Array.Empty<GraphicsApiType>()));
 
     [Fact]

@@ -129,18 +129,19 @@ public partial class DetailPanelBuilder
         // Unity Upscaler Bridge: an OptiScaler plugin, Unity games only
         AddExtraRow(card, ExtraIds.UnityBridge, IsUnityGame(card) || unityBridgeInstalled, unityBridgeInstalled, BuildUnityBridgeRow);
 
-        // Frame gen for any game: adds frame generation itself (no DLSS-G of its own needed)
+        // Frame gen for any game: adds frame generation itself (no DLSS-G of its own needed).
+        // Universal MFG Unlocker (1.8+) and MFG Unlock (2.0+) also unlock/enhance games that ship DLSS-G.
         BeginExtraGroup(L("Frame Gen for Any Game"));
         // HSF: manifest flag "hsf"; always shown where HSF is already installed, so it can be removed
         AddExtraRow(card, ExtraIds.Hsf, FeatureFlags.Hsf || hsfInstalled, hsfInstalled, BuildHsfRow);
         AddExtraRow(card, ExtraIds.RtxEncore, true, encoreInstalled, BuildRtxEncoreRow);
+        AddExtraRow(card, ExtraIds.UniversalMfg, true, vm.GetRtx40MfgInstalled(gn, gs), BuildRtx40MfgRow);
+        AddExtraRow(card, ExtraIds.MfgUnlock, true, card.MfgAdaInstalled, BuildMfgAdaUnlockRow);
 
         // Games with DLSS frame gen: unlock more multipliers / older RTX cards / other GPUs in the game's own DLSS-G.
         // DLSS Enabler standalone belongs here: it answers the game's DLSS Frame Generation calls (Nexus page, 4.x).
         BeginExtraGroup(L("Games With DLSS Frame Gen"));
         AddExtraRow(card, ExtraIds.DlssEnabler, true, !string.IsNullOrEmpty(vm.GetDeInstalledAs(gn, gs)), BuildDlssEnablerRow);
-        AddExtraRow(card, ExtraIds.UniversalMfg, true, vm.GetRtx40MfgInstalled(gn, gs), BuildRtx40MfgRow);
-        AddExtraRow(card, ExtraIds.MfgUnlock, true, card.MfgAdaInstalled, BuildMfgAdaUnlockRow);
         AddExtraRow(card, ExtraIds.Dlssg2030, true, vm.GetDlssg2030Installed(gn, gs), BuildDlssg2030Row);
 
         // Motion clarity: BFI Presenter (per game; DX add-on or Vulkan layer)

@@ -52,11 +52,11 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        ToolTipService.SetToolTip(label, L("MFG Unlock — DLSS multi frame generation (3x to 6x) on RTX 40, DLSS frame generation on RTX 20 and 30 (experimental), and Intel XeSS multi frame generation (XeMFG, 2x to 6x) on RTX 20 to 50, and NVIDIA's DLSS 5 neural rendering on the game's frames, as a ReShade add-on.") + "\n"
+        ToolTipService.SetToolTip(label, L("MFG Unlock — DLSS multi frame generation (3x to 6x) on RTX 40, DLSS frame generation on RTX 20 and 30 (experimental), Intel XeSS multi frame generation (XeMFG, 2x to 6x) on RTX 20 to 50, and NVIDIA's DLSS 5 neural rendering on the game's frames, as a ReShade add-on.") + "\n"
             + L("DLSS 5: off by default; turn it on in the ⚙, which also installs NVIDIA's nvngx_dlssnr.dll beside the game's exe. Works in DirectX 12 and Vulkan games on RTX cards, best in games with DLSS Super Resolution or Ray Reconstruction.") + "\n"
             + L("Methods: DLSS-G (NVIDIA's generator), XeMFG DLSS-G (Intel's model inside the game's DLSS frame generation) and XeMFG (Intel's model with its own presentation).") + "\n"
-            + L("Game") + ": " + L("DLSS-G and XeMFG DLSS-G need the game's DLSS Frame Generation, or Add frame generation (experimental) in games with DLSS Super Resolution only. XeMFG can also use the game's XeSS or FSR 3.1 frame generation, or DLSS upscaling. DLSS 5 works in any DirectX 12 or Vulkan game.") + "\n"
-            + L("API") + ": " + L("DirectX 12, Vulkan experimental (DLSS 5: DirectX 12 and Vulkan, no DirectX 11). 64-bit games only. Needs ReShade with add-on support. Not for games with anti-cheat."));
+            + L("Game") + ": " + L("Games with DLSS Frame Generation, or 64-bit DirectX 11, DirectX 12 and Vulkan games without DLSS (including 2D games) with Add frame generation turned on (experimental), where the mod adds DLSS/DLAA and frame generation itself. DLSS 5 works in any DirectX 12 or Vulkan game.") + "\n"
+            + L("API") + ": " + L("DirectX 11, DirectX 12 and Vulkan (DirectX 11 and Vulkan experimental; DLSS 5: DirectX 12 and Vulkan only). 64-bit games only. Needs ReShade with add-on support. Not for games with anti-cheat."));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -425,18 +425,18 @@ public partial class DetailPanelBuilder
                      "runs Intel XeSS multi frame generation (XeMFG, 2x to 6x) on RTX 20 to RTX 50 Series GPUs, " +
                      "and can run NVIDIA's DLSS 5 neural rendering on the game's frames (DLSS 5 below)."));
 
-        // Graphics API support, from the mod's README (1.10.1). Dual-API games with
-        // DirectX 12 get no warning: the user can run the DX12 version.
+        // Graphics API support (2.0.0: DirectX 12, plus experimental DirectX 11 and Vulkan).
+        // Dual-API games with DirectX 12 get no warning: the user can run the DX12 version.
         var apis = new HashSet<GraphicsApiType>(card.DetectedApis ?? new HashSet<GraphicsApiType>()) { card.GraphicsApi };
         if (apis.Contains(GraphicsApiType.DirectX12)) { }
+        else if (apis.Contains(GraphicsApiType.DirectX11))
+            cog.AddNote(L("This is a DirectX 11 game. In MFG Unlock 2.0+, turn on Add frame generation below (experimental) to add DLSS/DLAA and frame generation. DLSS 5 is DirectX 12 and Vulkan only."));
         else if (apis.Contains(GraphicsApiType.Vulkan))
-            cog.AddWarning(L("This is a Vulkan game. Vulkan support in MFG Unlock is experimental: DLSS-G and XeMFG DLSS-G need the game's own " +
-                           "DLSS frame generation (or Add frame generation), and XeMFG needs the game to use DLSS Super Resolution or Ray Reconstruction. " +
+            cog.AddWarning(L("This is a Vulkan game. Vulkan support in MFG Unlock is experimental: works with the game's own DLSS, or in games without DLSS when Add frame generation is turned on. " +
                            "Some Vulkan games also need a launch option before ReShade loads (for example +r_allowBlackListedLayers 1)."));
         else if (apis.Overlaps(new[] { GraphicsApiType.DirectX8, GraphicsApiType.DirectX9, GraphicsApiType.DirectX10,
-                                       GraphicsApiType.DirectX11, GraphicsApiType.OpenGL }))
-            cog.AddWarning(L("This game uses {0}. MFG Unlock only works in DirectX 12 games " +
-                           "(and experimentally in Vulkan games), so it won't work here.", ApiDisplayName(card.GraphicsApi, apis)));
+                                       GraphicsApiType.OpenGL }))
+            cog.AddWarning(L("This game uses {0}. MFG Unlock only works in 64-bit DirectX 11, DirectX 12 and Vulkan games, so it won't work here.", ApiDisplayName(card.GraphicsApi, apis)));
 
         cog.AddSection(L("Frame generation"));
         Button? openIniBtn = null;
@@ -461,13 +461,12 @@ public partial class DetailPanelBuilder
             },
             isEnabled: !string.IsNullOrEmpty(iniPath));
 
-        // [DLSSG] AddFrameGeneration (1.10.0): DLSS-G / XeMFG DLSS-G in games with DLSS Super Resolution only.
-        // Needs the add-on in ReShade's [ADDON] LoadFromDllMain, which the mod adds itself.
+        // [DLSSG] AddFrameGeneration (2.0.0): DLSS/DLAA and frame generation in games without DLSS Frame Generation
+        // (DLSS SR only, FSR 2+/XeSS, or no upscaler at all; DX11/DX12/Vulkan, plus 2D games).
         bool addFgOn = !string.IsNullOrEmpty(iniPath) && Dlssg20_30Service.ReadIniValue(iniPath, "DLSSG", "AddFrameGeneration") == "1";
         cog.AddCombo(L("Add frame generation"),
-            L("Adds DLSS frame generation (DLSS-G or XeMFG DLSS-G) to games that have DLSS Super Resolution but no frame generation of their own. " +
-            "Games without Streamline also need NVIDIA's Streamline files: install them with Install / update Streamline files in the mod's panel. " +
-            "It doesn't work with HDR that uses a 16-bit (scRGB) swap chain: turn the game's HDR off or use XeMFG. Restart the game after changing it."),
+            L("Adds frame generation (and DLSS or DLAA where supported) to 64-bit DirectX 11, DirectX 12 and Vulkan games without DLSS Frame Generation — including games with FSR 2+, XeSS, DLSS Super Resolution only, or no upscaler at all. " +
+            "For DLSS-G or XeMFG DLSS-G, open the mod's panel in game and click Install / update Streamline files (required again after updating to 2.0.0), then restart the game. XeMFG (CUDA) needs no Streamline files."),
             new[] { L("Off"), L("On (experimental)") }, addFgOn ? 1 : 0,
             i =>
             {

@@ -25,7 +25,7 @@ public partial class DetailPanelBuilder
         cog.AddSection(L("Games without DLSS"));
         if (!fits)
         {
-            cog.AddIntro(L("The mod can also add DLSS and frame generation to 64-bit DirectX 11 and 12 games without DLSS Frame Generation. This isn't one of them."));
+            cog.AddIntro(L("The mod can also add DLSS and frame generation to 64-bit DirectX 11, DirectX 12 and Vulkan games without DLSS Frame Generation. This isn't one of them."));
             return;
         }
         if (hsf)

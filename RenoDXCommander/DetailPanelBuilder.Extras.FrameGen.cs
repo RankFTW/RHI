@@ -454,8 +454,8 @@ public partial class DetailPanelBuilder
         };
         ToolTipService.SetToolTip(label, L("Universal MFG Unlocker (formerly RTX 40 MFG Unlock) — DLSS Multi Frame Generation (up to 6x) on RTX 20, 30 and 40, plus XeSS frame generation (XeMFG) on any GPU.") + "\n"
             + L("GPU") + ": " + L("RTX 20, 30 and 40 for DLSS MFG (RTX 50 has it natively). XeMFG on NVIDIA and AMD, Intel Arc experimental.") + "\n"
-            + L("Game") + ": " + L("Games with DLSS Frame Generation, and 64-bit DirectX 11 and 12 games without it, where the mod adds DLSS and frame generation itself. Not for games with anti-cheat.") + "\n"
-            + L("API") + ": " + L("DirectX 11, DirectX 12 and Vulkan (Vulkan only in games with DLSS; DLSS MFG there is experimental, without Dynamic MFG).") + "\n"
+            + L("Game") + ": " + L("Games with DLSS Frame Generation, and 64-bit DirectX 11, DirectX 12 and Vulkan games without it (including 2D games), where the mod adds DLSS and frame generation itself. Not for games with anti-cheat.") + "\n"
+            + L("API") + ": " + L("DirectX 11, DirectX 12 and Vulkan (DLSS MFG in Vulkan is experimental, without Dynamic MFG). 64-bit games only.") + "\n"
             + L("No ReShade or ASI Loader needed. RHI also installs the extra NVIDIA and Intel files the mod needs."));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
