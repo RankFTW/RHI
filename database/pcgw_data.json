@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56377,
-  "generated": "2026-12-24T06:36:23Z",
+  "game_count": 56379,
+  "generated": "2026-12-24T12:32:32Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -7665,10 +7665,10 @@
       "engine": "Unreal Engine 4"
     },
     "Alone in the Dark: The New Nightmare": {
-      "steam_appid": 259190,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Spiral House\\launch\\Data",
-      "engine": "Shadow Engine"
+      "steam_appid": 259190,
+      "engine": "Shadow Engine",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Spiral House\\launch\\Data"
     },
     "Alone in the Forest VR": {
       "steam_appid": 852590
@@ -18454,8 +18454,8 @@
     },
     "Beowulf": {
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Ubisoft\\Beowulf\\",
-      "engine": "YETI"
+      "engine": "YETI",
+      "config_path": "%USERPROFILE%\\Documents\\Ubisoft\\Beowulf\\"
     },
     "Bepuzzled Jigsaw Puzzle: Animals 103 Puzzles": {
       "steam_appid": 1103050
@@ -26452,8 +26452,8 @@
       "config_path": "<path-to-game>\\"
     },
     "Caesar IV": {
-      "steam_appid": 517810,
       "dx9": true,
+      "steam_appid": 517810,
       "config_path": "<path-to-game>\\CaesarIV.ini"
     },
     "Caesar's Revenge": {
@@ -30071,6 +30071,7 @@
     "Chess Puzzles": {
       "steam_appid": 874380
     },
+    "Chess Rituel Élégance": {},
     "Chess Sphere": {
       "steam_appid": 984570
     },
@@ -35989,8 +35990,8 @@
       "steam_appid": 676550
     },
     "Crash Time": {
-      "config_path": "<path-to-game>\\Config.ini, <path-to-game>\\CtrlMappings.ini",
-      "engine": "3D Landscape Engine"
+      "engine": "3D Landscape Engine",
+      "config_path": "<path-to-game>\\Config.ini, <path-to-game>\\CtrlMappings.ini"
     },
     "Crash Time 2": {
       "steam_appid": 11390,
@@ -43043,10 +43044,10 @@
       "steam_appid": 526470
     },
     "Deep Black: Reloaded": {
-      "steam_appid": 204760,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\DeepBlackReloaded\\",
-      "engine": "biEngine"
+      "steam_appid": 204760,
+      "engine": "biEngine",
+      "config_path": "%USERPROFILE%\\Documents\\DeepBlackReloaded\\"
     },
     "Deep Blue": {
       "steam_appid": 484830
@@ -45352,11 +45353,11 @@
       "engine": "EGO"
     },
     "DiRT Showdown": {
-      "steam_appid": 201700,
       "dx11": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Dirt Showdown\\",
-      "engine": "EGO"
+      "steam_appid": 201700,
+      "engine": "EGO",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Dirt Showdown\\"
     },
     "Diablo": {
       "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Blizzard Entertainment\\Diablo\\"
@@ -49011,10 +49012,10 @@
       "engine": "Unreal Engine 4"
     },
     "Dragon Quest VII Reimagined": {
-      "steam_appid": 2499860,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\DRAGON QUEST VII\\Steam\\<user-id>\\release\\Saved\\SaveGames\\LanguageSaveData998.sav, %USERPROFILE%\\Documents\\My Games\\DRAGON QUEST VII\\Steam\\<user-id>\\release\\Saved\\SaveGames\\SystemSaveData999.sav",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 2499860,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\DRAGON QUEST VII\\Steam\\<user-id>\\release\\Saved\\SaveGames\\LanguageSaveData998.sav, %USERPROFILE%\\Documents\\My Games\\DRAGON QUEST VII\\Steam\\<user-id>\\release\\Saved\\SaveGames\\SystemSaveData999.sav"
     },
     "Dragon Quest X": {
       "dx9": true,
@@ -54334,8 +54335,8 @@
     },
     "Empire Earth II": {
       "steam_appid": 254780,
-      "config_path": "%APPDATA%\\Sierra\\Empire Earth II\\",
-      "engine": "Storm3D"
+      "engine": "Storm3D",
+      "config_path": "%APPDATA%\\Sierra\\Empire Earth II\\"
     },
     "Empire Earth III": {
       "steam_appid": 254800,
@@ -75261,6 +75262,11 @@
     "Hat Trick Header": {
       "steam_appid": 487730
     },
+    "Hatarake!: Working Hard! Even though I getting isekai'd!": {
+      "dx9": true,
+      "steam_appid": 4484350,
+      "config_path": "<path-to-game>\\www\\save\\config.rgpsave"
+    },
     "Hatch": {
       "steam_appid": 871190
     },
@@ -90197,10 +90203,10 @@
       "engine": "TheEngine"
     },
     "King's Bounty: Dark Side": {
-      "steam_appid": 289520,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Kings Bounty The Dark Side\\config.ini",
-      "engine": "TheEngine"
+      "steam_appid": 289520,
+      "engine": "TheEngine",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Kings Bounty The Dark Side\\config.ini"
     },
     "King's Bounty: Legions": {
       "steam_appid": 235400,
@@ -103501,10 +103507,10 @@
       "engine": "GEM 2"
     },
     "Men of War: Assault Squad": {
-      "steam_appid": 64000,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\men of war - assault squad\\profiles\\<user-id>",
-      "engine": "GEM 2"
+      "steam_appid": 64000,
+      "engine": "GEM 2",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\men of war - assault squad\\profiles\\<user-id>"
     },
     "Men of War: Assault Squad 2": {
       "steam_appid": 244450,
@@ -120575,10 +120581,10 @@
       "engine": "Unreal Engine 3"
     },
     "Painkiller: Overdose": {
-      "steam_appid": 3270,
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\Painkiller Overdose",
-      "engine": "Pain Engine"
+      "steam_appid": 3270,
+      "engine": "Pain Engine",
+      "config_path": "%LOCALAPPDATA%\\Painkiller Overdose"
     },
     "Painkiller: Recurring Evil": {
       "steam_appid": 206760,
@@ -133827,10 +133833,10 @@
       "engine": "Ren'Py"
     },
     "Red Faction": {
-      "steam_appid": 20530,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Volition\\Red Faction, <path-to-game>\\players.cfg",
-      "engine": "Geo-Mod"
+      "steam_appid": 20530,
+      "engine": "Geo-Mod",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Volition\\Red Faction, <path-to-game>\\players.cfg"
     },
     "Red Faction Guerrilla Re-Mars-tered": {
       "steam_appid": 667720,
@@ -144986,8 +144992,8 @@
       "config_path": "<path-to-game>\\Config\\"
     },
     "Shadowgrounds: Survivor": {
-      "steam_appid": 11200,
       "dx9": true,
+      "steam_appid": 11200,
       "config_path": "<path-to-game>\\Config\\"
     },
     "Shadowhand": {
@@ -162774,8 +162780,8 @@
       "config_path": "<path-to-game>\\pchardwareconfig.ini"
     },
     "TOCA Race Driver 3": {
-      "steam_appid": 11500,
       "dx9": true,
+      "steam_appid": 11500,
       "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Codemasters\\Race Driver 3\\, <path-to-game>\\savedata\\pchardwareconfig.ini"
     },
     "TOCA Touring Car Championship": {},
@@ -167360,8 +167366,8 @@
     },
     "The Chronicles of Riddick: Escape from Butcher Bay": {
       "opengl": true,
-      "config_path": "<path-to-game>\\Environment.cfg, <path-to-game>\\Content\\User.cfg, <path-to-game>\\Content\\Save\\<user-id>\\_profile",
-      "engine": "Starbreeze Engine"
+      "engine": "Starbreeze Engine",
+      "config_path": "<path-to-game>\\Environment.cfg, <path-to-game>\\Content\\User.cfg, <path-to-game>\\Content\\Save\\<user-id>\\_profile"
     },
     "The Chronicles of Spellborn": {
       "dx9": true,
@@ -171391,8 +171397,8 @@
       "engine": "Falcom Developer Kit"
     },
     "The Legend of Heroes: Trails from Zero": {
-      "steam_appid": 1668510,
       "dx11": true,
+      "steam_appid": 1668510,
       "config_path": "%LOCALAPPDATA%\\Falcom\\Zero\\"
     },
     "The Legend of Heroes: Trails in the Sky": {
@@ -171447,10 +171453,10 @@
       "engine": "Falcom Developer Kit"
     },
     "The Legend of Heroes: Trails through Daybreak II": {
-      "steam_appid": 2113920,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Falcom\\Kuro2\\, %USERPROFILE%\\Saved Games\\CLE\\Kuro_no_Kiseki2\\",
-      "engine": "Falcom Developer Kit"
+      "steam_appid": 2113920,
+      "engine": "Falcom Developer Kit",
+      "config_path": "%LOCALAPPDATA%\\Falcom\\Kuro2\\, %USERPROFILE%\\Saved Games\\CLE\\Kuro_no_Kiseki2\\"
     },
     "The Legend of Heroes: Trails to Azure": {
       "steam_appid": 1668520,
@@ -181016,8 +181022,8 @@
     },
     "Trails in the Sky 1st Chapter": {
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\FALCOM\\Trails in the Sky 1st Chapter\\setting.json, %USERPROFILE%\\Saved Games\\CLE\\Sora_no_Kiseki_the_1st\\setting.json",
-      "engine": "Falcom Developer Kit"
+      "engine": "Falcom Developer Kit",
+      "config_path": "%USERPROFILE%\\Saved Games\\FALCOM\\Trails in the Sky 1st Chapter\\setting.json, %USERPROFILE%\\Saved Games\\CLE\\Sora_no_Kiseki_the_1st\\setting.json"
     },
     "Trails in the Sky 2nd Chapter": {
       "steam_appid": 4225980,
@@ -182199,10 +182205,10 @@
       "steam_appid": 505750
     },
     "Trine": {
-      "steam_appid": 35700,
       "dx9": true,
-      "config_path": "<path-to-game>\\config",
-      "engine": "Storm3D (Frozenbyte)"
+      "steam_appid": 35700,
+      "engine": "Storm3D (Frozenbyte)",
+      "config_path": "<path-to-game>\\config"
     },
     "Trine 2": {
       "steam_appid": 35720,
@@ -192667,10 +192673,10 @@
       "steam_appid": 1079420
     },
     "Wheelman": {
-      "steam_appid": 21920,
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\Wheelman",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 21920,
+      "engine": "Unreal Engine 3",
+      "config_path": "%LOCALAPPDATA%\\Wheelman"
     },
     "Wheels of Aurelia": {
       "steam_appid": 508740,
@@ -196823,8 +196829,8 @@
       "engine": "Unity"
     },
     "Yesterday": {
-      "steam_appid": 205840,
       "dx9": true,
+      "steam_appid": 205840,
       "config_path": "%PROGRAMDATA%\\Pendulo Studios\\Yesterday\\ps.config"
     },
     "Yesterday (Triple Tree Studio)": {
