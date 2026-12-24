@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56371,
-  "generated": "2026-12-23T18:30:39Z",
+  "game_count": 56372,
+  "generated": "2026-12-24T00:42:16Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -14071,10 +14071,10 @@
       "engine": "Unity"
     },
     "Awaken: Astral Blade": {
-      "steam_appid": 1716310,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\DarkPigeonGames\\AWAKEN - Astral Blade\\GameSave\\",
-      "engine": "Unity"
+      "steam_appid": 1716310,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\DarkPigeonGames\\AWAKEN - Astral Blade\\GameSave\\"
     },
     "Awaken: Gunpowder Adventurer Day.Dream": {
       "steam_appid": 760000,
@@ -17365,6 +17365,7 @@
       "dx9": true,
       "config_path": "%USERPROFILE%\\Documents\\Battlestations-Pacific\\options.txt\\"
     },
+    "Battlestorm (1991)": {},
     "Battlestrike: Force of Resistance": {
       "config_path": "<path-to-game>\\Data\\AdditionalOptions.scr, <path-to-game>\\Data\\AudioSettings.scr, <path-to-game>\\Data\\UserControls.scr, <path-to-game>\\Data\\VideoSettings.scr",
       "engine": "Chrome Engine"
@@ -21444,8 +21445,8 @@
     },
     "Blood II: The Chosen": {
       "steam_appid": 299050,
-      "config_path": "<path-to-game>",
-      "engine": "LithTech"
+      "engine": "LithTech",
+      "config_path": "<path-to-game>"
     },
     "Blood Island": {
       "steam_appid": 1009810
@@ -22844,10 +22845,10 @@
       "engine": "Unity"
     },
     "Boomeroad": {
-      "steam_appid": 2512820,
       "dx11": true,
-      "config_path": "<path-to-game>\\BOOMEROAD_Data\\SaveData",
-      "engine": "Unity"
+      "steam_appid": 2512820,
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\BOOMEROAD_Data\\SaveData\\, HKEY_CURRENT_USER\\Software\\Bandai Namco Studios Inc_\\BOOMEROAD\\"
     },
     "Boon Boon": {
       "steam_appid": 1092750
@@ -24633,10 +24634,10 @@
       "engine": "Unreal Engine 4"
     },
     "Brotato": {
-      "steam_appid": 1942280,
       "opengl": true,
-      "config_path": "%APPDATA%\\Brotato\\<user-id>\\settings.json",
-      "engine": "Godot"
+      "steam_appid": 1942280,
+      "engine": "Godot",
+      "config_path": "%APPDATA%\\Brotato\\<user-id>\\settings.json"
     },
     "Brothel Master": {
       "steam_appid": 3892630,
@@ -28042,8 +28043,8 @@
     },
     "Cars 2": {
       "steam_appid": 301760,
-      "config_path": "%USERPROFILE%\\Documents\\Disney Interactive Studios\\Cars2",
-      "engine": "Octane (Avalanche Software)"
+      "engine": "Octane (Avalanche Software)",
+      "config_path": "%USERPROFILE%\\Documents\\Disney Interactive Studios\\Cars2"
     },
     "Cars Arena": {
       "steam_appid": 873810
@@ -40756,10 +40757,10 @@
       "steam_appid": 653920
     },
     "Darkest of Days": {
-      "steam_appid": 37700,
       "opengl": true,
-      "config_path": "<path-to-game>\\base\\interface\\controls.cfg, <path-to-game>\\base\\interface\\user.cfg",
-      "engine": "Marmoset"
+      "steam_appid": 37700,
+      "engine": "Marmoset",
+      "config_path": "<path-to-game>\\base\\interface\\controls.cfg, <path-to-game>\\base\\interface\\user.cfg"
     },
     "Darkestville Castle": {
       "steam_appid": 689900,
@@ -42125,11 +42126,11 @@
       "engine": "Unreal Engine 4"
     },
     "Deadlock": {
-      "steam_appid": 1422450,
       "dx11": true,
       "vulkan": true,
-      "config_path": "<path-to-game>\\game\\citadel\\cfg",
-      "engine": "Source 2"
+      "steam_appid": 1422450,
+      "engine": "Source 2",
+      "config_path": "<path-to-game>\\game\\citadel\\cfg\\, <Steam-folder>\\userdata\\<user-id>\\1422450\\remote\\"
     },
     "Deadlock (2016)": {
       "steam_appid": 513790,
@@ -45555,8 +45556,8 @@
       "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\n-Space\\DHT2\\"
     },
     "Die Hard: Nakatomi Plaza": {
-      "config_path": "<path-to-game>\\autoexec.cfg",
-      "engine": "LithTech"
+      "engine": "LithTech",
+      "config_path": "<path-to-game>\\autoexec.cfg"
     },
     "Die In The Dark": {
       "steam_appid": 847860
@@ -48260,10 +48261,10 @@
       "steam_appid": 954420
     },
     "Dota 2": {
-      "steam_appid": 570,
       "dx11": true,
-      "config_path": "<path-to-game>/dota/cfg/",
-      "engine": "Source"
+      "steam_appid": 570,
+      "engine": "Source",
+      "config_path": "<Steam-folder>\\userdata\\<user-id>\\570\\remote\\, <path-to-game>/dota/cfg/"
     },
     "Dota Underlords": {
       "steam_appid": 1046930,
@@ -60026,7 +60027,8 @@
       "steam_appid": 1153720
     },
     "Fart Simulator 2018": {
-      "steam_appid": 719080
+      "steam_appid": 719080,
+      "config_path": "HKEY_CURRENT_USER\\Software\\SacriFACEStudio\\Fart Simulator 2018\\"
     },
     "Farthest Frontier": {
       "steam_appid": 1044720,
@@ -68310,8 +68312,8 @@
     },
     "Genital Jousting": {
       "steam_appid": 469820,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Free Lives\\Genital Jousting\\Config.butthole",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Free Lives\\Genital Jousting\\Config.butthole, HKEY_CURRENT_USER\\Software\\Free Lives\\Genital Jousting\\"
     },
     "Genius Calculator": {
       "steam_appid": 812860
@@ -74148,11 +74150,11 @@
       "engine": "GoldSrc"
     },
     "Half-Life: Alyx": {
-      "steam_appid": 546560,
       "dx11": true,
       "vulkan": true,
-      "config_path": "<path-to-game>\\game\\hlvr\\cfg\\, <path-to-game>\\game\\hlvr\\SAVE\\S*\\personal.cfg, <path-to-game>\\game\\hlvr\\SAVE\\s*\\personal.cfg",
-      "engine": "Source 2"
+      "steam_appid": 546560,
+      "engine": "Source 2",
+      "config_path": "<path-to-game>\\game\\hlvr\\cfg\\, <path-to-game>\\game\\hlvr\\SAVE\\S*\\personal.cfg, <path-to-game>\\game\\hlvr\\SAVE\\s*\\personal.cfg, <Steam-folder>\\userdata\\<user-id>\\546560\\remote\\"
     },
     "Half-Life: Before": {
       "steam_appid": 261980,
@@ -74305,11 +74307,11 @@
       "steam_appid": 697820
     },
     "Halls of Torment": {
-      "steam_appid": 2218750,
       "vulkan": true,
       "opengl": true,
-      "config_path": "%APPDATA%\\HallsOfTorment\\settings.json",
-      "engine": "Godot"
+      "steam_appid": 2218750,
+      "engine": "Godot",
+      "config_path": "%APPDATA%\\HallsOfTorment\\settings.json"
     },
     "Halls of the Dead: Faery Tale Adventure II": {
       "config_path": "%WINDIR%\\FTA2.INI",
@@ -76516,10 +76518,10 @@
       "engine": "Bitsquid"
     },
     "Helldivers 2": {
-      "steam_appid": 553850,
       "dx12": true,
-      "config_path": "%APPDATA%\\Arrowhead\\Helldivers2\\user_settings.config, <Steam-folder>/userdata/<user-id>/553850/remote/input_settings.config",
-      "engine": "Autodesk Stingray Engine"
+      "steam_appid": 553850,
+      "engine": "Autodesk Stingray Engine",
+      "config_path": "%APPDATA%\\Arrowhead\\Helldivers2\\user_settings.config, <Steam-folder>/userdata/<user-id>/553850/remote/input_settings.config"
     },
     "Helldorado": {
       "steam_appid": 18470,
@@ -78021,15 +78023,15 @@
       "steam_appid": 940630
     },
     "Hexen II": {
-      "steam_appid": 9060,
       "opengl": true,
-      "config_path": "<path-to-game>\\data1\\*.cfg",
-      "engine": "Quake engine"
+      "steam_appid": 9060,
+      "engine": "Quake engine",
+      "config_path": "<path-to-game>\\data1\\*.cfg"
     },
     "Hexen: Beyond Heretic": {
       "steam_appid": 2360,
-      "config_path": "<path-to-game>\\base\\*.conf, <path-to-game>\\base\\*.CFG",
-      "engine": "id Tech 1"
+      "engine": "id Tech 1",
+      "config_path": "<path-to-game>\\base\\*.conf, <path-to-game>\\base\\*.CFG"
     },
     "Hexic": {},
     "Hexic Deluxe": {
@@ -88448,8 +88450,8 @@
       "steam_appid": 879200
     },
     "KISS Psycho Circus: The Nightmare Child": {
-      "config_path": "<path-to-game>\\autoexec.cfg, <path-to-game>\\default.cfg, <path-to-game>\\server.cfg, <path-to-game>\\server_bighead.cfg, <path-to-game>\\profiles\\<user-id>.cfg",
-      "engine": "LithTech"
+      "engine": "LithTech",
+      "config_path": "<path-to-game>\\autoexec.cfg, <path-to-game>\\default.cfg, <path-to-game>\\server.cfg, <path-to-game>\\server_bighead.cfg, <path-to-game>\\profiles\\<user-id>.cfg"
     },
     "KLAC": {
       "steam_appid": 1102030
@@ -94280,11 +94282,11 @@
       "engine": "Nu2"
     },
     "Lego The Incredibles": {
-      "steam_appid": 818320,
       "dx9": true,
       "dx11": true,
-      "config_path": "%APPDATA%\\Warner Bros. Interactive Entertainment\\LEGO The Incredibles\\",
-      "engine": "Nu2"
+      "steam_appid": 818320,
+      "engine": "Nu2",
+      "config_path": "%APPDATA%\\Warner Bros. Interactive Entertainment\\LEGO The Incredibles\\"
     },
     "Lego The Lord of the Rings": {
       "steam_appid": 214510,
@@ -101301,8 +101303,8 @@
       "engine": "Unreal Engine 2"
     },
     "Marine Park Empire": {
-      "steam_appid": 294730,
       "dx9": true,
+      "steam_appid": 294730,
       "config_path": "<path-to-game>\\CONFIG.DAT, <path-to-game>\\VIDEO.DAT"
     },
     "Marine Sharpshooter 3": {
@@ -113704,9 +113706,10 @@
       "dx9": true
     },
     "Nicktoons & The Dice of Destiny": {
-      "steam_appid": 3051490,
       "dx12": true,
-      "engine": "Unreal Engine 5"
+      "steam_appid": 3051490,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\Dice\\Saved\\Config\\Windows\\GameUserSettings.ini"
     },
     "Nicktoons Basketball": {},
     "Nicktoons Challenge!": {},
@@ -131774,10 +131777,10 @@
       "steam_appid": 404820
     },
     "Rage": {
-      "steam_appid": 9200,
       "opengl": true,
-      "config_path": "<path-to-game>\\SAVES\\base\\",
-      "engine": "id Tech 5"
+      "steam_appid": 9200,
+      "engine": "id Tech 5",
+      "config_path": "<path-to-game>\\SAVES\\base\\"
     },
     "Rage 2": {
       "steam_appid": 548570,
@@ -144598,7 +144601,8 @@
       "engine": "Unity"
     },
     "Sex with Stalin": {
-      "steam_appid": 1085750
+      "steam_appid": 1085750,
+      "config_path": "%LOCALAPPDATA%\\SexWithStalin\\Saved\\Config\\WindowsNoEditor\\GameUserSettings.ini"
     },
     "Sexbot Quality Assurance Simulator": {
       "steam_appid": 868380,
@@ -144968,10 +144972,10 @@
       "engine": "Unity"
     },
     "Shadowgrounds": {
-      "steam_appid": 2500,
       "dx9": true,
-      "config_path": "<path-to-game>\\Config\\",
-      "engine": "Storm3D (Frozenbyte)"
+      "steam_appid": 2500,
+      "engine": "Storm3D (Frozenbyte)",
+      "config_path": "<path-to-game>\\Config\\"
     },
     "Shadowgrounds: Survivor": {
       "steam_appid": 11200,
@@ -146265,8 +146269,8 @@
     },
     "Shogo: Mobile Armor Division": {
       "steam_appid": 610860,
-      "config_path": "<path-to-game>\\autoexec.cfg",
-      "engine": "LithTech"
+      "engine": "LithTech",
+      "config_path": "<path-to-game>\\autoexec.cfg"
     },
     "Shogun Showdown": {
       "steam_appid": 2084000,
@@ -157884,8 +157888,8 @@
     },
     "Stranglehold": {
       "dx9": true,
-      "config_path": "<path-to-game>\\StrangleholdGame\\Config\\PC\\Cooked",
-      "engine": "Unreal Engine 3"
+      "engine": "Unreal Engine 3",
+      "config_path": "<path-to-game>\\StrangleholdGame\\Config\\PC\\Cooked"
     },
     "Strania - The Stella Machina -": {
       "steam_appid": 407380,
@@ -158378,6 +158382,7 @@
       "steam_appid": 588480
     },
     "Strikers 1945": {
+      "dx11": true,
       "steam_appid": 4123570
     },
     "Strikers 1945 II": {
@@ -161291,7 +161296,10 @@
       "steam_appid": 859170
     },
     "Survival Ball": {
-      "steam_appid": 918690
+      "dx10": true,
+      "steam_appid": 918690,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Rockbyte\\Survival Ball\\"
     },
     "Survival Camp": {
       "steam_appid": 1028800
@@ -172874,8 +172882,8 @@
       "steam_appid": 792660
     },
     "The Operative: No One Lives Forever": {
-      "config_path": "<path-to-game>\\autoexec.cfg",
-      "engine": "LithTech"
+      "engine": "LithTech",
+      "config_path": "<path-to-game>\\autoexec.cfg"
     },
     "The Operator": {
       "steam_appid": 1771980,
@@ -173925,8 +173933,8 @@
     },
     "The Roottrees are Dead": {
       "steam_appid": 2754380,
-      "config_path": "%APPDATA%\\Godot\\app_userdata\\The Roottrees are Dead\\config.json",
-      "engine": "Godot"
+      "engine": "Godot",
+      "config_path": "%APPDATA%\\Godot\\app_userdata\\The Roottrees are Dead\\config.json"
     },
     "The Rose and I": {
       "steam_appid": 396060
@@ -179064,10 +179072,10 @@
       "engine": "AnvilNext"
     },
     "Tom Clancy's Rainbow Six Siege": {
-      "steam_appid": 359550,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Rainbow Six - Siege\\<user-id>\\GameSettings.ini, HKEY_CURRENT_USER\\Software\\Ubisoft\\Rainbow Six - Siege\\",
-      "engine": "AnvilNext"
+      "steam_appid": 359550,
+      "engine": "AnvilNext",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Rainbow Six - Siege\\<user-id>\\GameSettings.ini, HKEY_CURRENT_USER\\Software\\Ubisoft\\Rainbow Six - Siege\\"
     },
     "Tom Clancy's Rainbow Six: Covert Ops Essentials": {
       "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Red Storm Entertainment\\Rogue Spear"
@@ -180757,8 +180765,8 @@
     },
     "Toy Story Drop!": {},
     "Toy Story Mania!": {
-      "steam_appid": 317580,
-      "opengl": true
+      "opengl": true,
+      "steam_appid": 317580
     },
     "Toy Story: Retro Roundup!": {
       "steam_appid": 4049170,
@@ -187085,10 +187093,10 @@
       "engine": "Ren'Py"
     },
     "Vampire Survivors": {
-      "steam_appid": 1794680,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\poncle\\Vampire Survivors",
-      "engine": "Unity"
+      "steam_appid": 1794680,
+      "engine": "Phaser",
+      "config_path": "HKEY_CURRENT_USER\\Software\\poncle\\Vampire Survivors"
     },
     "Vampire Therapist": {
       "steam_appid": 2481020,
@@ -196583,8 +196591,8 @@
       "config_path": "%APPDATA%\\Sega\\Yakuza4\\"
     },
     "Yakuza 5 Remastered": {
-      "steam_appid": 1105510,
       "dx11": true,
+      "steam_appid": 1105510,
       "config_path": "%APPDATA%\\Sega\\Yakuza5\\"
     },
     "Yakuza 6: The Song of Life": {
@@ -198887,8 +198895,8 @@
       "steam_appid": 868260
     },
     "Zoo Empire": {
-      "steam_appid": 286750,
       "dx9": true,
+      "steam_appid": 286750,
       "config_path": "<path-to-game>\\CONFIG.DAT"
     },
     "Zoo Packs": {
