@@ -5,11 +5,6 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.2 Beta 6
-
-### Changes
-- **Smaller NR Nexus updates.** For releases that offer a Core package, RHI reuses matching runtime files across games and versions. A first install can use the full package once. If an update fails, the previous game install and its selected NR DLL stay in place.
-
 ## v2.9.7.2 Beta 5
 
 ### New
@@ -28,6 +23,7 @@
   - Multipliers go higher: NVIDIA VFG up to 8x with Nexus output, and XeSS-FG up to 6x with Intel SDK or Nexus output.
   - RHI also adds NR Nexus's ReShade effect. Drag it in ReShade's effect list and tick it to choose where Neural Rendering runs among your other effects.
   - RHI.Cli and the MCP tools can read and change these settings (`component-config nr-nexus`).
+- **Smaller NR Nexus updates.** For releases that offer a Core package, RHI reuses matching runtime files across games and versions. A first install can use the full package once. If an update fails, the previous game install and its selected NR DLL stay in place.
 - **MFG Unlock: Frame Warp.** A new switch in MFG Unlock's ⚙ turns on NVIDIA Reflex 2 Frame Warp for quicker-feeling aim, and adds the NVIDIA file it needs. For DirectX 12 games with DLSS on RTX cards. The mod's author calls it a work in progress. In RHI.Cli and the MCP tools, `component-config mfg-unlock` covers it and the mod's other settings.
 - **CRCGI 4 settings (Experimental).** CRCGI's ⚙ now matches version 4: Shadow Amount is now Occlusion Amount, and the defaults are the author's new ones. The pixel shader build also gets CRCGI's add-on for keeping the effect off the game's interface.
 - **RTX Encore: RR Performance.** Its ⚙ has a new switch for faster Ray Reconstruction on RTX 30 cards.
