@@ -23,6 +23,21 @@ internal sealed class NrNexusInstallTransaction(Action<string> log)
         _directories.Add(path);
     }
 
+
+    internal static void ReplaceFile(string source, string destination, Action<string> log)
+    {
+        var tx = new NrNexusInstallTransaction(log);
+        try { tx.Copy(source, destination); }
+        catch (Exception installFailure)
+        {
+            try { tx.Rollback(); }
+            catch (Exception rollbackFailure)
+            { throw new AggregateException("NR Nexus DLL replacement and rollback failed.", installFailure, rollbackFailure); }
+            throw;
+        }
+        tx.Commit();
+    }
+
     public void Copy(string source, string destination)
         => Replace(destination, temporary => File.Copy(source, temporary));
 
