@@ -26,6 +26,7 @@
   - Higher multipliers: NVIDIA VFG up to 8x with Nexus output, and XeSS-FG up to 6x with Intel SDK or Nexus output.
   - RHI also installs NR Nexus's ReShade effect so you can drag and tick it in ReShade's effect list to choose where Neural Rendering runs.
   - Also supported in RHI.Cli and the MCP tools (`component-config nr-nexus`).
+- **Smaller, safer NR Nexus updates.** For releases that offer a Core package, RHI reuses matching runtime files across games and versions instead of re-downloading the full package every time (a first install still uses the full package once). If an update fails, the previous game install and its selected NR DLL stay safely in place (thanks to williamstosh).
 - **MFG Unlock: NVIDIA Reflex 2 Frame Warp.** A new switch in MFG Unlock's ⚙ turns on NVIDIA Reflex 2 Frame Warp for quicker-feeling aim and adds the NVIDIA file it needs (64-bit DirectX 12 games with DLSS on RTX cards; marked work-in-progress by the author). Also available in RHI.Cli and the MCP tools (`component-config mfg-unlock`).
 - **RTX Encore: faster Ray Reconstruction on RTX 30.** Its ⚙ now has an **RR Performance** switch for faster Ray Reconstruction on RTX 30 cards.
 

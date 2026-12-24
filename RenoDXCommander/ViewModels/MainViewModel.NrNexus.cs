@@ -21,15 +21,13 @@ public partial class MainViewModel
             if (games.Count == 0) return;
 
             var svc = App.Services.GetRequiredService<NrNexusService>();
-            await svc.CheckForUpdateAsync().ConfigureAwait(false);
-            if (!svc.IsStagingReady || svc.HasUpdate)
-                await svc.EnsureStagingAsync().ConfigureAwait(false);
-            if (!svc.IsStagingReady || !_settingsViewModel.AutoUpdateComponents) return;
+            var updateReady = await svc.PrepareAutomaticUpdateAsync(
+                games.Select(g => g.Path), _settingsViewModel.AutoUpdateComponents).ConfigureAwait(false);
 
             int updated = 0;
             foreach (var (path, gameName, nrDll) in games)
             {
-                if (!svc.NeedsUpdate(path))
+                if (!updateReady || !svc.NeedsUpdate(path))
                 {
                     // Installed before RHI placed NR Nexus.fx
                     if (await svc.EnsureEffectAsync(path).ConfigureAwait(false) || NrNexusService.EffectMissing(path))
@@ -48,7 +46,10 @@ public partial class MainViewModel
                         continue;
                     }
                     if (nrSource == null)
-                        _crashReporter.Log($"[{caller}] NR Nexus for '{gameName}': NR DLL version '{nrDll}' no longer exists, using the one in the release");
+                    {
+                        _crashReporter.Log($"[{caller}] NR Nexus for '{gameName}': selected NR DLL '{nrDll}' no longer available; keeping installed version");
+                        continue;
+                    }
                 }
                 if (!svc.UpdateInstalled(path, nrSource)) continue;
                 updated++;

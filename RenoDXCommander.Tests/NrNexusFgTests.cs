@@ -102,6 +102,14 @@ public class NrNexusFgTests : IDisposable
         File.WriteAllText(Path.Combine(dir, "version.txt"), version);
         File.WriteAllText(Path.Combine(dir, "renodx-dlss5.addon64"), version);
         foreach (var f in companionFiles) File.WriteAllText(Path.Combine(dir, "NR-Nexus", f), version);
+        var payload = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
+            .Where(p => !Path.GetFileName(p).Equals("version.txt", StringComparison.OrdinalIgnoreCase) &&
+                !Path.GetFileName(p).Equals("rhi-payload.json", StringComparison.OrdinalIgnoreCase))
+            .Select(p => new NrNexusPackage.PayloadFile(Path.GetRelativePath(dir, p).Replace('\\', '/'),
+                new FileInfo(p).Length, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(p)))))
+            .ToArray();
+        File.WriteAllText(Path.Combine(dir, "rhi-payload.json"), System.Text.Json.JsonSerializer.Serialize(
+            new NrNexusPackage.PayloadReceipt(version, payload), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
         return dir;
     }
 
@@ -143,6 +151,72 @@ public class NrNexusFgTests : IDisposable
         Assert.Empty(NrNexusService.ShaderFilesFor(game));
         File.WriteAllText(Path.Combine(shaders, ShaderPackService.ManagedMarkerFileName), "");
         Assert.Single(NrNexusService.ShaderFilesFor(game));
+    }
+
+    [Fact]
+    public void Install_ManifestWriteFails_RestoresPreviousPayloadAndExplicitNr()
+    {
+        var game = Directory.CreateDirectory(Path.Combine(_dir, "game")).FullName;
+        var svc = new NrNexusService(new HttpClient(), new NullReporter(), null!);
+        var custom = Path.Combine(_dir, "custom-nr.dll");
+        File.WriteAllText(custom, "custom");
+        var nr = NrNexusService.NrDllName;
+        var companion = Path.Combine(game, NrNexusService.CompanionFolder);
+        svc.Install(game, custom, Source("2.0.0", nr, "obsolete.dll"), "2.0.0");
+        RenoDXCommander.Models.RhiInstallManifest.SetComponent(game, "Other", ["other.dll"]);
+        File.WriteAllText(Path.Combine(game, "other.dll"), "untouched");
+        File.WriteAllText(Path.Combine(companion, "mine.ini"), "player config");
+        var manifestPath = Path.Combine(game, RenoDXCommander.Models.RhiInstallManifest.FileName);
+        var manifestBefore = File.ReadAllBytes(manifestPath);
+        var markerBefore = NrNexusService.ReadMarker(game);
+
+        // The existing manifest itself remains readable; block only the write's
+        // temporary file, so this failure happens after all payload mutation.
+        var lockPath = manifestPath + ".tmp";
+        using (var blocker = File.Open(lockPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.ThrowsAny<IOException>(() =>
+                svc.Install(game, null, Source("2.1.0", nr, "new.dll"), pinned: "2.1.0"));
+        }
+
+        Assert.Equal("2.0.0", File.ReadAllText(Path.Combine(game, NrNexusService.Addon64)));
+        Assert.Equal("custom", File.ReadAllText(Path.Combine(companion, nr)));
+        Assert.Equal("2.0.0", File.ReadAllText(Path.Combine(companion, "obsolete.dll")));
+        Assert.False(File.Exists(Path.Combine(companion, "new.dll")));
+        Assert.Equal("player config", File.ReadAllText(Path.Combine(companion, "mine.ini")));
+        Assert.Equal("untouched", File.ReadAllText(Path.Combine(game, "other.dll")));
+        Assert.Equal(markerBefore, NrNexusService.ReadMarker(game));
+        Assert.Equal(manifestBefore, File.ReadAllBytes(manifestPath));
+        Assert.Empty(Directory.EnumerateFiles(game, "*.rhi-nexus-*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void Install_LockedRuntime_RollsBackEarlierChanges()
+    {
+        var game = Directory.CreateDirectory(Path.Combine(_dir, "game")).FullName;
+        var svc = new NrNexusService(new HttpClient(), new NullReporter(), null!);
+        svc.Install(game, null, Source("2.0.0", "locked.dll"), null);
+        using (var locked = File.Open(Path.Combine(game, "NR-Nexus", "locked.dll"),
+                   FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<IOException>(() =>
+                svc.Install(game, null, Source("2.1.0", "locked.dll"), null));
+        Assert.Equal("2.0.0", File.ReadAllText(Path.Combine(game, NrNexusService.Addon64)));
+        Assert.Equal("2.0.0", File.ReadAllText(Path.Combine(game, "NR-Nexus", "locked.dll")));
+        Assert.Equal("2.0.0", NrNexusService.ReadMarker(game).Installed);
+        Assert.Empty(Directory.EnumerateFiles(game, "*.rhi-nexus-*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void Install_MissingExplicitNr_LeavesOldInstallIntact()
+    {
+        var game = Directory.CreateDirectory(Path.Combine(_dir, "game")).FullName;
+        var svc = new NrNexusService(new HttpClient(), new NullReporter(), null!);
+        var nr = NrNexusService.NrDllName;
+        svc.Install(game, null, Source("2.0.0", nr), null);
+        Assert.Throws<FileNotFoundException>(() => svc.Install(game, Path.Combine(_dir, "missing.dll"),
+            Source("2.1.0", nr), "2.1.0"));
+        Assert.Equal("2.0.0", File.ReadAllText(NrNexusService.NrDllPath(game)));
+        Assert.Equal("2.0.0", NrNexusService.ReadMarker(game).Installed);
     }
 
     private sealed class NullReporter : ICrashReporter

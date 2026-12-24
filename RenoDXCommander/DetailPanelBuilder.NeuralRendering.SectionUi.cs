@@ -507,11 +507,10 @@ public partial class DetailPanelBuilder
                     var sel = addonVersionCombo.SelectedItem as string;
                     bool useLatest = string.IsNullOrEmpty(sel) || sel.StartsWith("Latest");
 
-                    // Persist the selection first (same as before)
-                    _window.ViewModel.SetNrAddonVersion(gameName, useLatest ? null : sel, store);
-
-                    // If installed, swap the addon file in-place — no full uninstall needed
                     var selKey = (methodCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? effectiveMethod;
+                    // An installed Nexus commits the new pin only after replacing the files.
+                    if (selKey != NrMethodNrNexus || !_nrNexusPresent)
+                        _window.ViewModel.SetNrAddonVersion(gameName, useLatest ? null : sel, store);
 
                     // GITC Uplift: swap addon + helper + shaders to the picked version (Latest = auto-update)
                     if (selKey == NrMethodUplift)
@@ -542,7 +541,16 @@ public partial class DetailPanelBuilder
                         installBtn.Content   = L("Swapping NR Nexus...");
                         try { await SwapNrNexusVersionAsync(card, useLatest ? null : sel, nrNexusSvc).ConfigureAwait(false); }
                         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
-                        { CrashReporter.Log($"[NeuralRendering.AddonSwap] NR Nexus swap failed — {ex.Message}"); }
+                        {
+                            CrashReporter.Log($"[NeuralRendering.AddonSwap] NR Nexus swap failed — {ex.Message}");
+                            _window.DispatcherQueue?.TryEnqueue(() =>
+                            {
+                                var previous = _window.ViewModel.GetNrAddonVersion(gameName, store);
+                                addonComboInit = true;
+                                try { addonVersionCombo.SelectedItem = previous ?? addonVersionCombo.Items[0]; }
+                                finally { addonComboInit = false; }
+                            });
+                        }
                         finally
                         {
                             addonSwapInProgress = false;
@@ -727,6 +735,13 @@ public partial class DetailPanelBuilder
                     { selIdx = i; break; }
                 }
             }
+            if (selIdx == 0 && !string.IsNullOrEmpty(savedNrDllVer) &&
+                ((methodCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? effectiveMethod) == NrMethodNrNexus)
+            {
+                // Preserve the exact selected variant even if the online list no longer offers it.
+                nrVersionCombo.Items.Add(savedNrDllVer);
+                selIdx = nrVersionCombo.Items.Count - 1;
+            }
             nrVersionCombo.SelectedIndex = selIdx;
             nrComboInit = false;
         }
@@ -744,11 +759,11 @@ public partial class DetailPanelBuilder
                 var sel = nrVersionCombo.SelectedItem as string;
                 bool useLatest = string.IsNullOrEmpty(sel) || sel.StartsWith("Latest");
 
-                // Persist selection
-                _window.ViewModel.SetNrDllVersion(gameName, useLatest ? null : sel, store);
-
-                // GITC Uplift keeps its NR DLL in GITC-Uplift\ beside its addon
+                // An installed Nexus selection is committed only after the DLL replacement succeeds.
                 var nrSelKey = (methodCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? effectiveMethod;
+                if (nrSelKey != NrMethodNrNexus || !_nrNexusPresent)
+                    _window.ViewModel.SetNrDllVersion(gameName, useLatest ? null : sel, store);
+
                 if (nrSelKey == NrMethodUplift)
                 {
                     if (!_upliftPresent) return;
@@ -777,31 +792,75 @@ public partial class DetailPanelBuilder
 
                 if (nrSelKey == NrMethodNrNexus)
                 {
+
                     if (!_nrNexusPresent) return;
                     addonSwapInProgress = true;
                     var prevNx = installBtn.Content;
+                    var previous = _window.ViewModel.GetNrDllVersion(gameName, store);
+                    bool swapped = false;
                     installBtn.IsEnabled = false;
-                    installBtn.Content   = L("Swapping NR DLL...");
+                    nrVersionCombo.IsEnabled = false;
+                    installBtn.Content = L("Swapping NR DLL...");
                     try
                     {
-                        var src = await ResolveNrDllSourceAsync(sel, dlssSvc).ConfigureAwait(false);
-                        if (src != null)
+                        // "Latest" for RHI-managed Nexus means the DLL bundled with
+                        // its installed release, the same choice used by install/update.
+                        var installed = useLatest ? NrNexusService.ReadMarker(installPath).Installed : null;
+                        if (installed != null)
+                            await nrNexusSvc.ReplaceWithInstalledBundledNrDllAsync(installPath, installed).ConfigureAwait(false);
+                        else
                         {
-                            await Task.Run(() =>
-                            {
-                                var dst = NrNexusService.NrDllPath(installPath);
-                                Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
-                                File.Copy(src, dst, overwrite: true);
-                            }).ConfigureAwait(false);
-                            CrashReporter.Log($"[NeuralRendering.NrDllSwap] NR Nexus NR DLL → v{(useLatest ? "latest" : sel)} for '{gameName}'");
+                            var src = useLatest
+                                ? await dlssSvc.EnsureNewestDlssnrCachedAsync().ConfigureAwait(false)
+                                : await GetSelectedNexusNrAsync(sel!, dlssSvc).ConfigureAwait(false);
+                            if (src == null) throw new FileNotFoundException("Selected NR Nexus DLL not available.");
+                            await Task.Run(() => NrNexusInstallTransaction.ReplaceFile(src,
+                                NrNexusService.NrDllPath(installPath), message => CrashReporter.Log(message))).ConfigureAwait(false);
                         }
+                        swapped = await DispatchAsync(_window.DispatcherQueue!, () =>
+                        {
+                            _window.ViewModel.SetNrDllVersion(gameName, useLatest ? null : sel, store);
+                            return true;
+                        }).ConfigureAwait(false);
+                        CrashReporter.Log($"[NeuralRendering.NrDllSwap] NR Nexus NR DLL → v{(useLatest ? "latest" : sel)} for '{gameName}'");
                     }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    { CrashReporter.Log($"[NeuralRendering.NrDllSwap] NR Nexus swap failed — {ex.Message}"); }
+                    catch (Exception ex)
+                    {
+                        CrashReporter.Log($"[NeuralRendering.NrDllSwap] NR Nexus swap failed — {ex.Message}");
+                    }
                     finally
                     {
-                        addonSwapInProgress = false;
-                        _window.DispatcherQueue?.TryEnqueue(() => { installBtn.IsEnabled = true; installBtn.Content = prevNx; });
+                        _window.DispatcherQueue?.TryEnqueue(() =>
+                        {
+                            try
+                            {
+                                if (!swapped)
+                                {
+                                    nrComboInit = true;
+                                    try
+                                    {
+                                        if (string.IsNullOrEmpty(previous))
+                                            nrVersionCombo.SelectedIndex = 0;
+                                        else
+                                        {
+                                            var priorItem = nrVersionCombo.Items.OfType<string>()
+                                                .FirstOrDefault(v => v.Equals(previous, StringComparison.OrdinalIgnoreCase));
+                                            if (priorItem == null)
+                                            {
+                                                nrVersionCombo.Items.Add(previous);
+                                                priorItem = previous;
+                                            }
+                                            nrVersionCombo.SelectedItem = priorItem;
+                                        }
+                                    }
+                                    finally { nrComboInit = false; }
+                                }
+                                nrVersionCombo.IsEnabled = true;
+                                installBtn.IsEnabled = true;
+                                installBtn.Content = swapped ? prevNx : L("Switch failed");
+                            }
+                            finally { addonSwapInProgress = false; }
+                        });
                         RefreshStatus();
                     }
                     return;
