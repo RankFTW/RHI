@@ -16,6 +16,51 @@ internal sealed class NrNexusPackage(HttpClient http, string data, Action<string
     internal sealed record Index(int Schema, string Version, Asset Full, Asset Core, Dictionary<string, Source> Sources, Row[] Files);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private const string Fx = "reshade-shaders/Shaders/NR Nexus.fx";
+    private const string ReceiptName = "rhi-payload.json";
+    internal sealed record PayloadFile(string Path, long Bytes, string Sha256);
+    internal sealed record PayloadReceipt(string Version, PayloadFile[] Files);
+
+    // Older releases have no upstream dependency index. Record the exact extracted
+    // payload once, from the verified full ZIP, so their later installs are checked too.
+    private static PayloadFile Describe(string dir, string path)
+    {
+        var info = new FileInfo(path);
+        using var stream = info.OpenRead();
+        return new(Path.GetRelativePath(dir, path).Replace('\\', '/'),
+            info.Length, Convert.ToHexString(SHA256.HashData(stream)));
+    }
+
+    private static void SaveReceipt(string dir, string version, Index? index)
+    {
+        var files = index != null
+            ? index.Files.Select(f => new PayloadFile(f.Destination, f.Bytes, f.Sha256)).ToArray()
+            : Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
+                .Select(path => Describe(dir, path)).ToArray();
+        File.WriteAllText(Path.Combine(dir, ReceiptName), JsonSerializer.Serialize(new PayloadReceipt(version, files), Json));
+    }
+
+    internal static PayloadReceipt ReadVerifiedReceipt(string dir, string? expectedVersion)
+    {
+        var receipt = JsonSerializer.Deserialize<PayloadReceipt>(
+            File.ReadAllText(Path.Combine(dir, ReceiptName)), Json)
+            ?? throw new InvalidDataException("Missing NR Nexus staging receipt.");
+        var version = File.ReadAllText(Path.Combine(dir, "version.txt")).Trim();
+        if (string.IsNullOrWhiteSpace(version) || !Same(receipt.Version, version) ||
+            (expectedVersion != null && !Same(receipt.Version, expectedVersion)) ||
+            receipt.Files is not { Length: > 0 })
+            throw new InvalidDataException("Incorrect NR Nexus staging version.");
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in receipt.Files)
+        {
+            if (file == null || !SafeRelative(file.Path) || !IsPayload(file.Path) || !paths.Add(file.Path) ||
+                file.Bytes < 0 || !IsDigest(file.Sha256) || !Matches(Inside(dir, file.Path), file.Bytes, file.Sha256))
+                throw new InvalidDataException("Incomplete or damaged NR Nexus staged payload.");
+        }
+        if (!paths.Contains(NrNexusService.Addon64) ||
+            !paths.Any(path => path.StartsWith("NR-Nexus/", StringComparison.Ordinal)))
+            throw new InvalidDataException("Incomplete NR Nexus staged payload.");
+        return receipt;
+    }
     private string Cache => Path.Combine(data, "nr-nexus-runtime-cache");
     private string ObjectPath(Row f) => Path.Combine(Cache, f.Sha256.ToUpperInvariant());
     private static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
@@ -218,6 +263,7 @@ internal sealed class NrNexusPackage(HttpClient http, string data, Action<string
                 await Download(r.ZipUrl!, archive, index?.Full.Bytes ?? r.FullAsset?.Size, index?.Full.Sha256 ?? r.FullAsset?.Sha256).ConfigureAwait(false);
                 Extract(archive, output, index, false);
             }
+            SaveReceipt(output, r.Version, index);
             File.WriteAllText(Path.Combine(output, "version.txt"), r.Version);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             if (Directory.Exists(target)) { backup = Path.Combine(work, "previous"); Directory.Move(target, backup); }

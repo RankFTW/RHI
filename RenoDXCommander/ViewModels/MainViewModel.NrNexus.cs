@@ -22,9 +22,8 @@ public partial class MainViewModel
 
             var svc = App.Services.GetRequiredService<NrNexusService>();
             await svc.CheckForUpdateAsync().ConfigureAwait(false);
-            if (!svc.IsStagingReady || svc.HasUpdate)
-                await svc.EnsureStagingAsync().ConfigureAwait(false);
-            if (!svc.IsStagingReady || svc.HasUpdate || !_settingsViewModel.AutoUpdateComponents) return;
+            // Even the same version can have a missing or damaged staged file.
+            if (!await svc.EnsureStagingAsync().ConfigureAwait(false) || !_settingsViewModel.AutoUpdateComponents) return;
 
             int updated = 0;
             foreach (var (path, gameName, nrDll) in games)

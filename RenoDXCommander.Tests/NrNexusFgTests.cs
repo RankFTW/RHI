@@ -102,6 +102,14 @@ public class NrNexusFgTests : IDisposable
         File.WriteAllText(Path.Combine(dir, "version.txt"), version);
         File.WriteAllText(Path.Combine(dir, "renodx-dlss5.addon64"), version);
         foreach (var f in companionFiles) File.WriteAllText(Path.Combine(dir, "NR-Nexus", f), version);
+        var payload = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
+            .Where(p => !Path.GetFileName(p).Equals("version.txt", StringComparison.OrdinalIgnoreCase) &&
+                !Path.GetFileName(p).Equals("rhi-payload.json", StringComparison.OrdinalIgnoreCase))
+            .Select(p => new NrNexusPackage.PayloadFile(Path.GetRelativePath(dir, p).Replace('\\', '/'),
+                new FileInfo(p).Length, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(p)))))
+            .ToArray();
+        File.WriteAllText(Path.Combine(dir, "rhi-payload.json"), System.Text.Json.JsonSerializer.Serialize(
+            new NrNexusPackage.PayloadReceipt(version, payload), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
         return dir;
     }
 

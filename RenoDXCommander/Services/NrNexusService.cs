@@ -68,15 +68,23 @@ public class NrNexusService
         try { return File.Exists(f) ? File.ReadAllText(f).Trim() : null; } catch (IOException) { return null; }
     }
 
-    private static bool IsReady(string dir) =>
-        File.Exists(Path.Combine(dir, Addon64))
-        && Directory.Exists(Path.Combine(dir, CompanionFolder))
-        && ReadVersion(dir) != null;
+    private bool IsReady(string dir, string? expectedVersion)
+    {
+        try
+        {
+            NrNexusPackage.ReadVerifiedReceipt(dir, expectedVersion);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException)
+        {
+            _crashReporter.Log($"[NrNexusService] Staged payload needs repair: {ex.Message}");
+            return false;
+        }
+    }
 
     private static string VersionDir(string version) => Path.Combine(VersionsDir, version);
 
     public string? StagedVersion => ReadVersion(StagingDir);
-    public bool IsStagingReady => IsReady(StagingDir);
     public string? LatestVersion { get; private set; }
     public bool HasUpdate { get; private set; }
 
@@ -222,38 +230,44 @@ public class NrNexusService
     {
         if (string.IsNullOrEmpty(wantedVersion))
         {
-            await EnsureStagingAsync().ConfigureAwait(false);
-            return IsStagingReady && !HasUpdate ? (StagingDir, null) : (null, null);
+            return await EnsureStagingAsync().ConfigureAwait(false) ? (StagingDir, null) : (null, null);
         }
 
         if (!IsVersionFolder(wantedVersion)) return (null, null);
         var vDir = VersionDir(wantedVersion);
-        if (IsReady(vDir)) return (vDir, wantedVersion);
-
-        await FetchAvailableVersionsAsync(forceRefresh: _releases.Count == 0).ConfigureAwait(false);
-        var rel = _releases.FirstOrDefault(r => r.Version.Equals(wantedVersion, StringComparison.OrdinalIgnoreCase));
-        if (rel == null || string.IsNullOrEmpty(rel.ZipUrl))
-        {
-            _crashReporter.Log($"[NrNexusService.EnsureSourceAsync] Version '{wantedVersion}' not found in releases");
-            return (null, null);
-        }
-
         await _stagingLock.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (IsReady(vDir)) return (vDir, wantedVersion);
+            if (IsReady(vDir, wantedVersion)) return (vDir, wantedVersion);
+            await FetchAvailableVersionsAsync(forceRefresh: _releases.Count == 0).ConfigureAwait(false);
+            var rel = _releases.FirstOrDefault(r => r.Version.Equals(wantedVersion, StringComparison.OrdinalIgnoreCase));
+            // A previously pinned version can be older than the paged release picker.
+            if (rel == null)
+            {
+                var historical = await _releaseClient.GetReleaseAsync(
+                    $"https://api.github.com/repos/williamstosh/DLSS5-NR-Nexus/releases/tags/v{wantedVersion}").ConfigureAwait(false);
+                if (historical != null) rel = ToRelease(historical);
+            }
+            if (rel == null || !rel.Version.Equals(wantedVersion, StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(rel.ZipUrl))
+            {
+                _crashReporter.Log($"[NrNexusService.EnsureSourceAsync] Version '{wantedVersion}' not found in releases");
+                return (null, null);
+            }
             bool ok = await DownloadAndExtractAsync(rel, vDir).ConfigureAwait(false);
             return ok ? (vDir, wantedVersion) : (null, null);
         }
         finally { _stagingLock.Release(); }
     }
 
-    public async Task EnsureStagingAsync()
+    public async Task<bool> EnsureStagingAsync()
     {
         await _stagingLock.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (IsStagingReady && !HasUpdate) return;
+            if (!HasUpdate && IsReady(StagingDir, LatestVersion)) return true;
+            // Do not return the previous or damaged stage as the requested release
+            // if fetching or repairing this version fails.
+            HasUpdate = true;
 
             var release = _releases.FirstOrDefault(r => r.Version.Equals(LatestVersion, StringComparison.OrdinalIgnoreCase));
             if (release?.FullAsset == null)
@@ -261,17 +275,18 @@ public class NrNexusService
                 var latest = await _releaseClient.GetReleaseAsync(LatestApiUrl).ConfigureAwait(false);
                 if (latest != null) release = ToRelease(latest);
             }
-            if (release?.ZipUrl == null) return;
+            if (release?.ZipUrl == null) return false;
             var ver = LatestVersion = release.Version;
 
-            if (IsReady(StagingDir) && string.Equals(ReadVersion(StagingDir), ver, StringComparison.OrdinalIgnoreCase))
+            if (IsReady(StagingDir, ver))
             {
                 HasUpdate = false;
-                return;
+                return true;
             }
 
-            if (await DownloadAndExtractAsync(release, StagingDir).ConfigureAwait(false))
-                HasUpdate = false;
+            if (!await DownloadAndExtractAsync(release, StagingDir).ConfigureAwait(false)) return false;
+            HasUpdate = false;
+            return true;
         }
         finally { _stagingLock.Release(); }
     }
@@ -295,6 +310,33 @@ public class NrNexusService
     /// <summary>True for the releases that come with NR Nexus.fx (1.9 and newer).</summary>
     internal static bool HasEffect(string? version)
         => Version.TryParse(version?.Split('-', '+')[0], out var v) && v >= new Version(1, 9);
+
+    /// <summary>Restore the NR DLL bundled with an installed release, never another release or variant.</summary>
+    internal async Task ReplaceWithInstalledBundledNrDllAsync(string installPath, string installedVersion)
+    {
+        await _stagingLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (IsReady(StagingDir, installedVersion))
+            {
+                NrNexusInstallTransaction.ReplaceFile(Path.Combine(StagingDir, CompanionFolder, NrDllName),
+                    NrDllPath(installPath), message => _crashReporter.Log(message));
+                return;
+            }
+        }
+        finally { _stagingLock.Release(); }
+
+        var (source, _) = await EnsureSourceAsync(installedVersion).ConfigureAwait(false);
+        if (source == null) throw new FileNotFoundException("Bundled NR DLL not available for the installed Nexus release.");
+        await _stagingLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            NrNexusPackage.ReadVerifiedReceipt(source, installedVersion);
+            NrNexusInstallTransaction.ReplaceFile(Path.Combine(source, CompanionFolder, NrDllName),
+                NrDllPath(installPath), message => _crashReporter.Log(message));
+        }
+        finally { _stagingLock.Release(); }
+    }
 
     /// <summary>The staged version a game's install came from.</summary>
     private static string SourceDirOf(string installPath)
@@ -353,13 +395,25 @@ public class NrNexusService
     /// </summary>
     public void Install(string installPath, string? nrDllSource, string sourceDir, string? pinned)
     {
+        // The stage must not be replaced by a simultaneous background update
+        // while a game transaction is copying its verified files.
+        _stagingLock.Wait();
+        try { InstallVerified(installPath, nrDllSource, sourceDir, pinned); }
+        finally { _stagingLock.Release(); }
+    }
+
+    private void InstallVerified(string installPath, string? nrDllSource, string sourceDir, string? pinned)
+    {
         if (string.IsNullOrEmpty(installPath) || !Directory.Exists(installPath))
             throw new DirectoryNotFoundException($"Game folder not found: {installPath}");
         if (installPath.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase))
             throw new UnauthorizedAccessException("Cannot write into a protected WindowsApps folder.");
 
         var addonDir = AddonDir(installPath);
-        var version = ReadVersion(sourceDir) ?? pinned ?? LatestVersion ?? "unknown";
+        // Verify again at deployment: files may have changed since the async resolver
+        // returned (for example while fetching the player's chosen NR DLL).
+        var receipt = NrNexusPackage.ReadVerifiedReceipt(sourceDir, pinned);
+        var version = receipt.Version;
         var manifest = RhiInstallManifest.Read(installPath, out var status);
         if (status is RhiInstallManifest.ReadStatus.Unreadable or RhiInstallManifest.ReadStatus.Corrupt)
             throw new IOException("The existing RHI install manifest cannot be read.");
@@ -369,11 +423,11 @@ public class NrNexusService
             [Addon64] = Path.Combine(sourceDir, Addon64)
         };
         var relMarker = Path.Combine(CompanionFolder, MarkerName);
-        foreach (var src in Directory.EnumerateFiles(Path.Combine(sourceDir, CompanionFolder), "*", SearchOption.AllDirectories))
+        foreach (var file in receipt.Files.Where(f => f.Path.StartsWith(CompanionFolder + "/", StringComparison.Ordinal)))
         {
-            var rel = Path.GetRelativePath(sourceDir, src);
+            var rel = file.Path.Replace('/', Path.DirectorySeparatorChar);
             if (!rel.Equals(relMarker, StringComparison.OrdinalIgnoreCase))
-                files.Add(rel, src);
+                files.Add(rel, Path.Combine(sourceDir, rel));
         }
         // Choose the explicit override before writing any files; a missing override is
         // an installation failure, never a request to replace it with the bundled NR DLL.
@@ -429,7 +483,7 @@ public class NrNexusService
     /// <summary>True when an unpinned RHI-installed NR Nexus is older or newer than <see cref="StagingDir"/>.</summary>
     public bool NeedsUpdate(string installPath)
     {
-        if (!IsStagingReady || !IsRhiInstalled(installPath)) return false;
+        if (HasUpdate || !IsRhiInstalled(installPath)) return false;
         var (installed, pinned) = ReadMarker(installPath);
         if (!string.IsNullOrEmpty(pinned)) return false; // pinned — leave alone
         var stagedVer = StagedVersion;
@@ -443,7 +497,13 @@ public class NrNexusService
     internal static async Task<string?> ResolveSavedNrDllAsync(string savedVersion, IDlssStreamlineService dlssSvc)
     {
         if (!savedVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
-            return await dlssSvc.EnsureSpecificDlssnrCachedAsync(savedVersion).ConfigureAwait(false);
+        {
+            // The shared resolver accepts a dropped suffix for other components.
+            // For Nexus, an explicit variant must match the advertised name exactly.
+            var advertised = dlssSvc.DlssnrVersions.FirstOrDefault(v =>
+                v.Equals(DlssStreamlineService.FormatVersion(savedVersion), StringComparison.OrdinalIgnoreCase));
+            return advertised == null ? null : await dlssSvc.EnsureSpecificDlssnrCachedAsync(advertised).ConfigureAwait(false);
+        }
         var custom = Path.Combine(RhiDir, "Custom", "DLSS", NrDllName);
         return File.Exists(custom) ? custom : null;
     }

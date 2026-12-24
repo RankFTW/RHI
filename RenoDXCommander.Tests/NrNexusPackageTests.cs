@@ -89,7 +89,7 @@ public sealed class NrNexusPackageTests : IDisposable
 
     private sealed record Fixture(NrNexusService.Release Release, NrNexusPackage.Row[] Rows);
 
-    private Fixture Make(string version, string intelVersion = "intel", bool legacy = false)
+    private Fixture Make(string version, string intelVersion = "intel", bool legacy = false, string isolation = "")
     {
         var dir = Directory.CreateDirectory(Path.Combine(_root, version)).FullName;
         var data = new (string Path, string Content, string? Source, string? Entry)[]
@@ -98,11 +98,11 @@ public sealed class NrNexusPackageTests : IDisposable
             ("NR-Nexus/nexus-temporal.dll", version + "-temporal", null, null),
             (Fx, "effect", null, null),
             (Notice, "license", null, null),
-            (Nr, "nr", "dlssnr", "nr.dll"),
-            (Sr, "sr", "dlss", "sr.dll"),
-            (Sl, "sl", "streamline", "sl.dll"),
-            (Intel, intelVersion, "intel", "lib/libxess_fg.dll"),
-            (Maxine, "maxine", "maxine", "model.dll"),
+            (Nr, "nr" + isolation, "dlssnr", "nr.dll"),
+            (Sr, "sr" + isolation, "dlss", "sr.dll"),
+            (Sl, "sl" + isolation, "streamline", "sl.dll"),
+            (Intel, intelVersion + isolation, "intel", "lib/libxess_fg.dll"),
+            (Maxine, "maxine" + isolation, "maxine", "model.dll"),
         };
         var files = data.Select(x => (x.Path, Bytes: Encoding.UTF8.GetBytes(x.Content))).ToArray();
         var rows = data.Select((x, i) => new NrNexusPackage.Row(x.Path,
@@ -277,7 +277,7 @@ public sealed class NrNexusPackageTests : IDisposable
     public async Task PublicInstallEntryForSecondGameUsesAlreadyStagedPayload()
     {
         // A version unique to this test avoids sharing the static RHI stage with other test classes.
-        var fixture = Make("99.123.456");
+        var fixture = Make("99.123.456", isolation: "second-game");
         var r = fixture.Release;
         var gh = new GitHubRelease("v" + r.Version, null, null, false, false, null, null,
             [r.CoreAsset!, r.ManifestAsset!, r.FullAsset!]);
@@ -297,6 +297,142 @@ public sealed class NrNexusPackageTests : IDisposable
         foreach (var row in fixture.Rows.Where(r => r.Path != Fx))
             Assert.Equal(Hash(Path.Combine(game1, row.Destination)), Hash(Path.Combine(game2, row.Destination)));
         Assert.Equal(r.Version, NrNexusService.ReadMarker(game2).Installed);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task PublicEntryRepairsWarmStagingBeforeItCanChangeTheGame(bool pinned, bool delete)
+    {
+        var version = $"98.{(pinned ? 1 : 2)}.{(delete ? 1 : 2)}";
+        var fixture = Make(version, isolation: version);
+        var r = fixture.Release;
+        var gh = new GitHubRelease("v" + r.Version, null, null, false, false, null, null,
+            [r.CoreAsset!, r.ManifestAsset!, r.FullAsset!]);
+        using var client = new HttpClient(_transport, disposeHandler: false);
+        var service = new NrNexusService(client, new NullReporter(), new Releases(gh));
+        await service.FetchAvailableVersionsAsync(forceRefresh: true);
+        var wanted = pinned ? version : null;
+        var source = await service.EnsureSourceAsync(wanted);
+        Assert.NotNull(source.SourceDir);
+        Traffic(r.ManifestAsset!, r.FullAsset!);
+
+        var game = Directory.CreateDirectory(Path.Combine(_root, "game")).FullName;
+        var selected = Path.Combine(_root, "selected.dll");
+        Write(selected, "player selected NR");
+        service.Install(game, selected, source.SourceDir!, wanted);
+        var installedBefore = NrNexusService.ReadMarker(game);
+        var stagedDll = Path.Combine(source.SourceDir!, Maxine);
+        if (delete) File.Delete(stagedDll);
+        else File.WriteAllBytes(stagedDll, new byte[new FileInfo(stagedDll).Length]); // same length, wrong hash
+
+        Assert.Throws<InvalidDataException>(() => service.Install(game, selected, source.SourceDir!, wanted));
+        Assert.Equal(fixture.Rows.Single(f => f.Path == Maxine).Sha256, Hash(Path.Combine(game, Maxine)));
+        Assert.Equal(installedBefore, NrNexusService.ReadMarker(game));
+        Assert.Equal("player selected NR", File.ReadAllText(NrNexusService.NrDllPath(game)));
+
+        source = await service.EnsureSourceAsync(wanted);
+        Assert.NotNull(source.SourceDir);
+        CheckPayload(source.SourceDir!, fixture);
+        Traffic(r.ManifestAsset!, r.CoreAsset!);
+        service.Install(game, selected, source.SourceDir!, wanted);
+        Assert.Equal(installedBefore, NrNexusService.ReadMarker(game));
+        Assert.Equal("player selected NR", File.ReadAllText(NrNexusService.NrDllPath(game)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PublicEntryFailedWarmRepairKeepsOldInstall(bool pinned)
+    {
+        var version = $"97.{(pinned ? 1 : 2)}.0";
+        var fixture = Make(version, isolation: version);
+        var r = fixture.Release;
+        var gh = new GitHubRelease("v" + r.Version, null, null, false, false, null, null,
+            [r.CoreAsset!, r.ManifestAsset!, r.FullAsset!]);
+        using var client = new HttpClient(_transport, disposeHandler: false);
+        var service = new NrNexusService(client, new NullReporter(), new Releases(gh));
+        await service.FetchAvailableVersionsAsync(forceRefresh: true);
+        var wanted = pinned ? version : null;
+        var source = await service.EnsureSourceAsync(wanted);
+        Assert.NotNull(source.SourceDir);
+        Traffic(r.ManifestAsset!, r.FullAsset!);
+        var game = Directory.CreateDirectory(Path.Combine(_root, "game")).FullName;
+        var selected = Path.Combine(_root, "selected.dll");
+        Write(selected, "player selected NR");
+        service.Install(game, selected, source.SourceDir!, wanted);
+        var marker = NrNexusService.ReadMarker(game);
+        var ownership = File.ReadAllBytes(Path.Combine(game, RenoDXCommander.Models.RhiInstallManifest.FileName));
+        Write(Path.Combine(game, "reshade.ini"), "player config");
+        var stagedDll = Path.Combine(source.SourceDir!, Maxine);
+        File.Delete(stagedDll);
+        var hash = fixture.Rows.Single(row => row.Path == Maxine).Sha256;
+        File.Delete(Path.Combine(TestEnvironment.DataDir, "nr-nexus-runtime-cache", hash));
+        File.WriteAllText(_transport.Paths[r.FullAsset!.Url], "broken archive");
+
+        var unavailable = await service.EnsureSourceAsync(wanted);
+        Assert.Null(unavailable.SourceDir);
+        Assert.Equal(new[] { r.ManifestAsset!.Url, r.FullAsset.Url }, _transport.Downloads.Select(d => d.Url));
+        Assert.Equal(hash, Hash(Path.Combine(game, Maxine)));
+        Assert.Equal(ownership, File.ReadAllBytes(Path.Combine(game, RenoDXCommander.Models.RhiInstallManifest.FileName)));
+        Assert.Equal(marker, NrNexusService.ReadMarker(game));
+        Assert.Equal("player selected NR", File.ReadAllText(NrNexusService.NrDllPath(game)));
+        Assert.Equal("player config", File.ReadAllText(Path.Combine(game, "reshade.ini")));
+    }
+
+    [Fact]
+    public async Task RestoreInstalledBundledNr_UsesVerifiedVersionWithoutDowngradingLatest()
+    {
+        var fixture = Make("95.1.0", isolation: "bundled-nr");
+        var r = fixture.Release;
+        var gh = new GitHubRelease("v" + r.Version, null, null, false, false, null, null,
+            [r.CoreAsset!, r.ManifestAsset!, r.FullAsset!]);
+        using var client = new HttpClient(_transport, disposeHandler: false);
+        var service = new NrNexusService(client, new NullReporter(), new Releases(gh));
+        await service.FetchAvailableVersionsAsync(forceRefresh: true);
+        var source = await service.EnsureSourceAsync(null);
+        Assert.NotNull(source.SourceDir);
+        Traffic(r.ManifestAsset!, r.FullAsset!);
+        var game = Directory.CreateDirectory(Path.Combine(_root, "game")).FullName;
+        var selected = Path.Combine(_root, "selected.dll");
+        Write(selected, "player selected NR");
+        service.Install(game, selected, source.SourceDir!, null);
+        await service.ReplaceWithInstalledBundledNrDllAsync(game, r.Version);
+        var nrHash = fixture.Rows.Single(f => f.Path == Nr).Sha256;
+        Assert.Equal(nrHash, Hash(NrNexusService.NrDllPath(game)));
+        Assert.Empty(_transport.Downloads);
+
+        // The latest staged version is still correct by its label, but its bundled
+        // NR DLL is now damaged. Never restore those bytes to the game.
+        service.Install(game, selected, source.SourceDir!, null);
+        File.WriteAllText(Path.Combine(source.SourceDir!, Nr), "damaged");
+        await service.ReplaceWithInstalledBundledNrDllAsync(game, r.Version);
+        Assert.Equal(nrHash, Hash(NrNexusService.NrDllPath(game)));
+        Traffic(r.ManifestAsset!, r.CoreAsset!);
+        Assert.Equal((r.Version, (string?)null), NrNexusService.ReadMarker(game));
+    }
+
+    [Fact]
+    public async Task OldReleaseWithoutDependencyManifest_GainsReceiptAndChecksLaterInstalls()
+    {
+        var fixture = Make("96.1.0", legacy: true, isolation: "historical");
+        var r = fixture.Release;
+        var gh = new GitHubRelease("v" + r.Version, null, null, false, false, null, null, [r.FullAsset!]);
+        using var client = new HttpClient(_transport, disposeHandler: false);
+        var service = new NrNexusService(client, new NullReporter(), new Releases(gh));
+        var source = await service.EnsureSourceAsync(r.Version);
+        Assert.NotNull(source.SourceDir);
+        Traffic(r.FullAsset!);
+        // No manifest/receipt from a previous RHI: verify the same legacy full release once.
+        File.Delete(Path.Combine(source.SourceDir!, "rhi-payload.json"));
+        source = await service.EnsureSourceAsync(r.Version);
+        Assert.NotNull(source.SourceDir);
+        CheckPayload(source.SourceDir!, fixture, legacy: true);
+        Traffic(r.FullAsset!);
+        Assert.Equal(source, await service.EnsureSourceAsync(r.Version));
+        Assert.Empty(_transport.Downloads);
     }
 
     [Fact]
