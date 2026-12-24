@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.3 Beta
+## v2.9.7.3
 
 ### Bug Fixes
 - **Unity Upscaler Bridge allowed on OptiScaler 0.9 Stable.** Unity Upscaler Bridge now requires an OptiScaler Nightly (0.10) build and is blocked with a clear message when OptiScaler 0.9 Stable is installed. Switching OptiScaler from Nightly back to 0.9 Stable also no longer copies Unity Bridge back into the game.
