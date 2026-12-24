@@ -1022,9 +1022,10 @@ In games without DLSS, Uplift gets its motion vectors from iMMERSE Launchpad, wh
 
 ### Using NR Nexus
 
-NR Nexus downloads on demand (~445 MB) the first time you install it, tracks all companion files for clean removal, supports version pinning, and auto-updates when set to **Latest**.
+NR Nexus downloads on demand (~470 MB) the first time you install it, tracks all companion files for clean removal, supports version pinning, and auto-updates when set to **Latest**.
 
-- Click the **⚙** button beside **Install** to pre-configure NR Nexus's Frame Generation settings in `reshade.ini` before launching (handy since changing FG mode requires a game restart).
+- Click the **⚙** button beside **Install** to pre-configure NR Nexus's Frame Generation settings in `reshade.ini` before launching (handy since changing FG mode requires a game restart): the algorithm, the output, and the multiplier, including **Dynamic** with NVIDIA Streamline output in NR Nexus 2.0 and newer.
+- To choose where NR runs among your ReShade effects, drag **NR Nexus (Drag to Set NR Position)** to that place in ReShade's list and tick it. RHI adds it to the game's shaders with NR Nexus 1.9 and newer, unless the game has a `reshade-shaders` folder of its own.
 - Also available in Tune presets, `RHI.Cli`, and MCP as `nr-nexus`.
 
 ### Using DLSS5 Feeder

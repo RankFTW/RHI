@@ -236,7 +236,9 @@ add-ons). Several options in one command are all checked before any is applied.
 - **Settings files**: `component-config` covers `relimiter`,
   `display-commander` (also `--dll-name`), `optiscaler`, `bfi-presenter`,
   `hdr-bridge` (hdrbridge.cfg has no sections: use `cfg.Enabled=0`, `cfg.Preset=Vivid`), `unity-upscaler-bridge` (`Plugin.UnityUpscalerBridge.ForceTaa=true`), `20-30-fg-unlock`, `mfg-unlock` (`FrameWarp.Enabled=1` also adds NVIDIA's
-  `nvngx_latewarp.dll`), `hsf` and `reflex2warp`. `--filter` narrows the list, and for `optiscaler`
+  `nvngx_latewarp.dll`), `hsf`, `reflex2warp` and `nr-nexus`
+  (its frame generation settings: `RenoDX.DLSS5.NRIndependentFG=1` turns it on;
+  `RenoDX.DLSS5.NRDLSSMFGDynamic=1` is Dynamic with NVIDIA Streamline output, NR Nexus 2.0 and newer). `--filter` narrows the list, and for `optiscaler`
   adds each setting's options, default and help: look a setting up there before
   changing it. A name the file doesn't have is `needs_confirmation`, usually a
   typo.

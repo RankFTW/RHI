@@ -142,16 +142,20 @@ public sealed partial class MainWindow
 
     // ── A component's settings file ───────────────────────────────────────────
 
+    /// <summary>NR Nexus is a Neural Rendering method, not a target of its own; only its settings are reached by name.</summary>
+    private static readonly ControlTargets.Target NrNexusTarget = new(NrNexusService.Component, "NR Nexus", ControlTargets.Kind.NeuralRendering);
+
     private static readonly string[] ControlConfigIds =
     {
         BackupComponents.ReLimiter, BackupComponents.DisplayCommander, BackupComponents.OptiScaler,
         TuneExtraIds.BfiPresenter, TuneExtraIds.HdrBridge, TuneExtraIds.UnityBridge, TuneExtraIds.Dlssg2030, TuneExtraIds.Hsf, ControlTargets.Reflex2WarpId,
-        TuneExtraIds.MfgUnlock,
+        TuneExtraIds.MfgUnlock, NrNexusTarget.AppId,
     };
 
     private string? ControlConfigPath(GameCardViewModel card, string id)
     {
         var dir = card.InstallPath!;
+        if (id == NrNexusTarget.AppId) return Path.Combine(dir, "reshade.ini");
         if (id == BackupComponents.ReLimiter) return Path.Combine(ModInstallService.GetAddonDeployPath(dir), "relimiter.ini");
         if (id == BackupComponents.DisplayCommander) return Path.Combine(ModInstallService.GetAddonDeployPath(dir), "DisplayCommander.ini");
         if (id == BackupComponents.OptiScaler) return Path.Combine(dir, OptiScalerService.IniFileName);
@@ -166,9 +170,10 @@ public sealed partial class MainWindow
 
     private async Task<ControlReply> RunComponentConfigForControlAsync(ControlRequest request)
     {
-        if (ControlTargets.Find(request.Component) is not { } component || !ControlConfigIds.Contains(component.AppId))
+        var named = NrNexusTarget.Aliases.Contains(ControlTargets.Normalize(request.Component ?? "")) ? NrNexusTarget : ControlTargets.Find(request.Component);
+        if (named is not { } component || !ControlConfigIds.Contains(component.AppId))
             return ControlErrors.Usage($"'{request.Component}' has no settings file RHI can change.",
-                "Use one of: " + string.Join(", ", ControlConfigIds.Select(ControlTargets.NameOf)) + ".");
+                "Use one of: " + string.Join(", ", ControlConfigIds.Select(ConfigNameOf)) + ".");
         var id = component.AppId;
         var (card, error) = await FindControlGameAsync(request);
         if (error != null) return error;
@@ -197,7 +202,8 @@ public sealed partial class MainWindow
                 return ControlErrors.Refused($"{dcName} is already in {card.GameName}'s folder and isn't Display Commander's.", "Use another name.");
         }
 
-        bool installed = component.Kind == ControlTargets.Kind.Extra
+        bool installed = id == NrNexusTarget.AppId ? await Task.Run(() => NrNexusService.IsInstalledIn(card.InstallPath ?? ""))
+            : component.Kind == ControlTargets.Kind.Extra
             ? await Task.Run(() => _detailPanelBuilder.TuneExtraInstalled(card, id))
             : component.Kind == ControlTargets.Kind.Experimental ? await Task.Run(() => Reflex2WarpService.IsInstalledIn(card.InstallPath ?? ""))
             : IsComponentInstalled(card, id);
@@ -215,11 +221,16 @@ public sealed partial class MainWindow
                 return ControlErrors.Refused($"{component.Name} has no settings file in {card.GameName} yet.", "Start the game once, or reinstall it.");
             // OptiScaler's settings include the ones its build knows but the file doesn't list yet
             var known = documented?.Select(s => new ControlCommands.IniEntry(s.Section, s.Key, s.Value)).ToList() ?? entries ?? new();
+            if (id == NrNexusTarget.AppId) known.AddRange(NrNexusFg.KnownKeys(NrNexusIsV2(card)).Where(k => known.All(e => !e.Key.Equals(k, StringComparison.OrdinalIgnoreCase)))
+                .Select(k => new ControlCommands.IniEntry(NrNexusService.IniSection, k, "")));
             var unknown = new List<string>();
             foreach (var w in wanted)
             {
                 var (section, key, isKnown) = ControlCommands.ResolveSetting(w.Name, known);
                 if (section.Length == 0 || key.Length == 0) return ControlErrors.Usage($"'{w.Name}' isn't Section.Key.");
+                // reshade.ini is ReShade's: only NR Nexus's own section is changed here
+                if (id == NrNexusTarget.AppId && !section.Equals(NrNexusService.IniSection, StringComparison.OrdinalIgnoreCase))
+                    return ControlErrors.Usage($"'{w.Name}' isn't an NR Nexus setting.", $"Use {NrNexusService.IniSection}.<Name>, for example {NrNexusService.IniSection}.{NrNexusFg.Enabled}=1.");
                 if (!isKnown) unknown.Add(w.Name);
                 values.Add((section, key, w.Value));
             }
@@ -286,6 +297,8 @@ public sealed partial class MainWindow
             {
                 if (path == null || !File.Exists(path)) return (null, null, null);
                 var read = ControlCommands.ReadIni(File.ReadAllLines(path));
+                if (id == NrNexusTarget.AppId)
+                    read = read.Where(e => e.Section.Equals(NrNexusService.IniSection, StringComparison.OrdinalIgnoreCase)).ToList();
                 // hdrbridge.cfg has no sections: its lines are listed as "cfg.<Name>" so --set cfg.Enabled=0 works
                 if (id == TuneExtraIds.HdrBridge)
                     read = read.Select(e => e.Section.Length == 0 ? e with { Section = HdrBridgeCfgSection } : e).ToList();
@@ -302,9 +315,21 @@ public sealed partial class MainWindow
     /// <summary>The pseudo-section that stands for hdrbridge.cfg's section-less lines in component-config.</summary>
     private const string HdrBridgeCfgSection = "cfg";
 
+    private static string ConfigNameOf(string id) => id == NrNexusTarget.AppId ? NrNexusTarget.Name : ControlTargets.NameOf(id);
+
+    private static bool NrNexusIsV2(GameCardViewModel card) => NrNexusFg.IsV2(NrNexusService.ReadMarker(card.InstallPath!).Installed);
+
     private static string? WriteControlConfig(string gameDir, string id, string path, List<(string Section, string Key, string Value)> values)
     {
         if (id == BackupComponents.OptiScaler) return OsIniEditor.WriteValues(gameDir, values); // backs the file up first
+        if (id == NrNexusTarget.AppId)
+        {
+            // As the ⚙: with the keys that belong to the change
+            var changes = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (_, key, value) in values) changes[key] = value;
+            var all = NrNexusFg.Complete(NrNexusService.ReadIniSection(gameDir), changes, NrNexusFg.IsV2(NrNexusService.ReadMarker(gameDir).Installed));
+            return NrNexusService.WriteIniValues(gameDir, all) ? null : "reshade.ini is in use or read-only; close the game.";
+        }
         try
         {
             foreach (var (section, key, value) in values)
@@ -350,7 +375,7 @@ public sealed partial class MainWindow
         {
             ["game"] = card.GameName,
             ["store"] = card.Source,
-            ["component"] = ControlTargets.NameOf(id),
+            ["component"] = ConfigNameOf(id),
             ["installed"] = installed,
             ["changed"] = changed,
             ["file"] = entries == null ? null : path,

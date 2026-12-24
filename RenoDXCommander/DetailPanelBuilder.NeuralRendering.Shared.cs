@@ -222,6 +222,7 @@ public partial class DetailPanelBuilder
 
             case NrMethodNrNexus:
                 nrNexusSvc.Uninstall(installPath);
+                _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName)); // drops NR Nexus.fx
                 break;
         }
 

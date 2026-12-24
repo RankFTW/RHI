@@ -127,7 +127,7 @@ public static class Program
           component-config <component> <game> [--filter <text>] [--set Section.Key=Value]... [--dll-name <dll>] [--force]
                                                 Read or change the settings file of relimiter, display-commander, optiscaler,
                                                 bfi-presenter, hdr-bridge, unity-upscaler-bridge, 20-30-fg-unlock,
-                                                mfg-unlock, hsf or reflex2warp
+                                                mfg-unlock, hsf, reflex2warp or nr-nexus
                                                 (--dll-name: display-commander only)
           app-update [check|install|stable] [--force]
                                                 Update RHI itself, or go from a beta back to the stable version

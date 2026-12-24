@@ -29,7 +29,13 @@ public partial class MainViewModel
             int updated = 0;
             foreach (var (path, gameName, nrDll) in games)
             {
-                if (!svc.NeedsUpdate(path)) continue;
+                if (!svc.NeedsUpdate(path))
+                {
+                    // Installed before RHI placed NR Nexus.fx
+                    if (await svc.EnsureEffectAsync(path).ConfigureAwait(false) || NrNexusService.EffectMissing(path))
+                        await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
+                    continue;
+                }
                 // The release brings its own NR DLL: keep the version the user picked for this game
                 string? nrSource = null;
                 if (!string.IsNullOrEmpty(nrDll))
@@ -44,7 +50,10 @@ public partial class MainViewModel
                     if (nrSource == null)
                         _crashReporter.Log($"[{caller}] NR Nexus for '{gameName}': NR DLL version '{nrDll}' no longer exists, using the one in the release");
                 }
-                if (svc.UpdateInstalled(path, nrSource)) updated++;
+                if (!svc.UpdateInstalled(path, nrSource)) continue;
+                updated++;
+                await svc.EnsureEffectAsync(path).ConfigureAwait(false);
+                await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
             }
             _crashReporter.Log($"[{caller}] NR Nexus v{svc.StagedVersion}: {games.Count} game(s), {updated} updated");
         }

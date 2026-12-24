@@ -1215,8 +1215,8 @@ public partial class DetailPanelBuilder
                 case NrMethodNrNexus:
                     descText.Text = L("All-in-one ReShade add-on (by williamstosh) for 64-bit DX11, DX12 and Vulkan games — no native DLSS required. "
                         + "Supports multi-pass DLSS 5 Neural Rendering (RTX 20–50), Foveated NR, DLSS SR / Optical-flow DLAA, and Multi-Frame Generation (NVIDIA VFG, XeSS-FG, DLSS-G, FSR FG). "
-                        + "Deploys renodx-dlss5.addon64 and the NR-Nexus companion folder (~445 MB first download; includes the RTX 20–50 NR runtime). "
-                        + "Open ReShade (Home) → Add-ons → NR Nexus; press F6 to toggle NR and F11 for the runtime monitor.");
+                        + "Deploys renodx-dlss5.addon64 and the NR-Nexus companion folder (~470 MB first download; includes the RTX 20–50 NR runtime). "
+                        + "Open ReShade (Home) → Add-ons → NR Nexus; press F6 to toggle NR and F10 for the runtime monitor (F11 if you installed it before v2.0).");
                     descLink.Content = L("NR Nexus guide →");
                     descLink.NavigateUri = new Uri(NrNexusService.ReleasesPage);
                     break;
@@ -1533,6 +1533,7 @@ public partial class DetailPanelBuilder
 
                         case NrMethodNrNexus:
                             nrNexusSvc.Uninstall(installPath);
+                            _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName)); // drops NR Nexus.fx
                             break;
                     }
                     CrashReporter.Log($"[NeuralRendering.MethodSwitch] Removed '{previousKey}', switching to '{selKey}' for '{gameName}'");

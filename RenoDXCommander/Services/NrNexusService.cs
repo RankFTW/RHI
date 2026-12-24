@@ -6,8 +6,10 @@
 //   renodx-dlss5.addon64  → ReShade addon folder (ModInstallService.GetAddonDeployPath)
 //   NR-Nexus/...          → companion runtime folder (nvngx_dlssnr.dll, nvngx_dlss.dll,
 //                           nexus-temporal.dll, Streamline, XeSS-FG, FidelityFX, VFG models)
-//   dxgi.dll              → SKIPPED (bundled ReShade 6.8.0; RHI manages ReShade itself)
-//   licenses/, *.html     → SKIPPED (docs / guides)
+//   reshade-shaders/Shaders/NR Nexus.fx → 1.9 and newer: an empty technique that only marks where NR runs among the
+//                           game's effects. Goes into the game through the shader sync (ShaderFilesFor)
+//   dxgi.dll, Vulkan/     → SKIPPED (bundled ReShade and its Vulkan scripts; RHI manages ReShade itself)
+//   licenses/, images/, *.html → SKIPPED (docs / guides)
 //
 // Versions: "Latest" is staged on demand in %LocalAppData%\RHI\nr-nexus\ and auto-updates;
 // a pinned version is staged in nr-nexus-versions\{ver}\ and never changes.
@@ -24,6 +26,7 @@ public class NrNexusService
 {
     private const string LatestApiUrl   = "https://api.github.com/repos/williamstosh/DLSS5-NR-Nexus/releases/latest";
     private const string ReleasesApiUrl = "https://api.github.com/repos/williamstosh/DLSS5-NR-Nexus/releases?per_page=15";
+    private const string EffectRawUrl   = "https://raw.githubusercontent.com/williamstosh/DLSS5-NR-Nexus/v";
     public const string ReleasesPage    = "https://github.com/williamstosh/DLSS5-NR-Nexus";
 
     public const string Component       = "NrNexus";
@@ -32,6 +35,8 @@ public class NrNexusService
     public const string CompanionDll    = "nexus-temporal.dll";
     public const string NrDllName       = "nvngx_dlssnr.dll";
     private const string MarkerName     = "rhi-nr-nexus.txt";
+    public const string EffectName      = "NR Nexus.fx";
+    private static readonly string EffectRel = Path.Combine("reshade-shaders", "Shaders", EffectName);
 
     private readonly HttpClient _http;
     private readonly ICrashReporter _crashReporter;
@@ -294,10 +299,11 @@ public class NrNexusService
                     var norm = entry.FullName.Replace('/', '\\').TrimStart('\\');
 
                     // Keep renodx-dlss5.addon64 at root AND every runtime file inside NR-Nexus\
-                    // Skip bundled ReShade dxgi.dll, licenses/, and HTML/Markdown guides.
+                    // and the ordering effect. Skip bundled ReShade dxgi.dll, Vulkan scripts, licenses/ and guides.
                     bool isAddon = norm.Equals(Addon64, StringComparison.OrdinalIgnoreCase);
                     bool isCompanion = norm.StartsWith(CompanionFolder + @"\", StringComparison.OrdinalIgnoreCase);
-                    if (!isAddon && !isCompanion) continue;
+                    bool isEffect = norm.Equals(EffectRel, StringComparison.OrdinalIgnoreCase);
+                    if (!isAddon && !isCompanion && !isEffect) continue;
 
                     var dst = FileHelper.SafeCombine(tmpExtract, norm);
                     if (dst == null) continue;
@@ -333,6 +339,59 @@ public class NrNexusService
         }
     }
 
+    // ── NR Nexus.fx (where NR runs among the game's effects) ──────────────────
+
+    /// <summary>True for the releases that come with NR Nexus.fx (1.9 and newer).</summary>
+    internal static bool HasEffect(string? version)
+        => Version.TryParse(version?.Split('-', '+')[0], out var v) && v >= new Version(1, 9);
+
+    /// <summary>The staged version a game's install came from.</summary>
+    private static string SourceDirOf(string installPath)
+        => ReadMarker(installPath).Pinned is { Length: > 0 } pinned ? VersionDir(pinned) : StagingDir;
+
+    /// <summary>
+    /// NR Nexus.fx for the shader sync of a game with RHI's NR Nexus (path inside reshade-shaders, staged source).
+    /// Left out when the game has a reshade-shaders folder of its own: an optional effect isn't worth moving that aside.
+    /// </summary>
+    internal static IReadOnlyList<(string Rel, string Source)> ShaderFilesFor(string gameDir)
+    {
+        if (!IsRhiInstalled(gameDir) || !HasEffect(ReadMarker(gameDir).Installed)) return Array.Empty<(string, string)>();
+        var shaders = Path.Combine(gameDir, ShaderPackService.GameReShadeShaders);
+        if (Directory.Exists(shaders) && !File.Exists(Path.Combine(shaders, ShaderPackService.ManagedMarkerFileName)))
+            return Array.Empty<(string, string)>();
+        return [(Path.Combine("Shaders", EffectName), Path.Combine(SourceDirOf(gameDir), EffectRel))];
+    }
+
+    /// <summary>True when the staged effect is there but the game doesn't have it yet.</summary>
+    internal static bool EffectMissing(string installPath)
+        => ShaderFilesFor(installPath) is [var file] && File.Exists(file.Source)
+           && !File.Exists(Path.Combine(installPath, ShaderPackService.GameReShadeShaders, file.Rel));
+
+    /// <summary>
+    /// Versions staged before RHI kept NR Nexus.fx don't have it: fetches just that file from the release's tag, so the
+    /// ~470 MB zip isn't downloaded again. True when the effect was added now.
+    /// </summary>
+    public async Task<bool> EnsureEffectAsync(string installPath)
+    {
+        var dir = SourceDirOf(installPath);
+        var version = ReadVersion(dir);
+        var dest = Path.Combine(dir, EffectRel);
+        if (!HasEffect(version) || File.Exists(dest)) return false;
+        try
+        {
+            var bytes = await _http.GetByteArrayAsync($"{EffectRawUrl}{version}/distribution/{Uri.EscapeDataString(EffectName)}").ConfigureAwait(false);
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            await File.WriteAllBytesAsync(dest, bytes).ConfigureAwait(false);
+            _crashReporter.Log($"[NrNexusService.EnsureEffectAsync] Added {EffectName} to the staged v{version}");
+            return true;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException)
+        {
+            _crashReporter.Log($"[NrNexusService.EnsureEffectAsync] {EffectName} v{version} — {ex.Message}");
+            return false;
+        }
+    }
+
     // ── Install / Update / Uninstall ──────────────────────────────────────────
 
     /// <summary>
@@ -353,6 +412,7 @@ public class NrNexusService
 
         var version = ReadVersion(sourceDir) ?? pinned ?? LatestVersion ?? "unknown";
         var tracked = new List<string>();
+        var before = RhiInstallManifest.GetComponentFiles(installPath, Component);
 
         // 1. Copy renodx-dlss5.addon64
         var srcAddon = Path.Combine(sourceDir, Addon64);
@@ -389,6 +449,18 @@ public class NrNexusService
         var relMarker = Path.Combine(CompanionFolder, MarkerName);
         if (!tracked.Contains(relMarker, StringComparer.OrdinalIgnoreCase))
             tracked.Add(relMarker);
+
+        // 5. Files only the replaced version had (a switch to an older one): nothing would track them any more
+        foreach (var rel in before.Where(r => !tracked.Contains(r, StringComparer.OrdinalIgnoreCase)))
+        {
+            if (FileHelper.SafeCombine(addonDir, rel) is not { } old) continue;
+            try { if (File.Exists(old)) File.Delete(old); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                tracked.Add(rel); // still ours: the uninstall tries again
+                _crashReporter.Log($"[NrNexusService.Install] Couldn't delete the old '{rel}' — {ex.Message}");
+            }
+        }
 
         RhiInstallManifest.SetComponent(installPath, Component, tracked);
         _crashReporter.Log($"[NrNexusService.Install] Installed v{version} ({tracked.Count} files) in '{addonDir}'");
@@ -548,67 +620,56 @@ public class NrNexusService
     }
 
     /// <summary>
-    /// Writes a single key in <c>[RenoDX.DLSS5]</c> inside <c>reshade.ini</c> (creating the file
-    /// or section if absent) so Frame Generation settings can be pre-configured before launch.
+    /// Writes keys in <c>[RenoDX.DLSS5]</c> inside <c>reshade.ini</c> in one go (null removes a key), creating the file or
+    /// section if absent, so Frame Generation settings can be set before launch.
     /// </summary>
-    public static bool WriteIniValue(string installPath, string key, string value)
+    public static bool WriteIniValues(string installPath, IReadOnlyDictionary<string, string?> values)
     {
         var iniPath = Path.Combine(installPath, "reshade.ini");
         try
         {
             var lines = File.Exists(iniPath) ? File.ReadAllLines(iniPath).ToList() : new List<string>();
-            int secStart = -1, secEnd = lines.Count;
-            for (int i = 0; i < lines.Count; i++)
-            {
-                var t = lines[i].Trim();
-                if (t.StartsWith('[') && t.EndsWith(']'))
-                {
-                    if (secStart >= 0) { secEnd = i; break; }
-                    if (t[1..^1].Trim().Equals(IniSection, StringComparison.OrdinalIgnoreCase))
-                        secStart = i;
-                }
-            }
-
-            if (secStart < 0)
-            {
-                if (lines.Count > 0 && !string.IsNullOrWhiteSpace(lines[^1]))
-                    lines.Add("");
-                lines.Add($"[{IniSection}]");
-                lines.Add($"{key}={value}");
-            }
-            else
-            {
-                int found = -1;
-                for (int i = secStart + 1; i < secEnd; i++)
-                {
-                    var t = lines[i].Trim();
-                    int eq = t.IndexOf('=');
-                    if (eq > 0 && t[..eq].Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
-                    {
-                        found = i;
-                        break;
-                    }
-                }
-                if (found >= 0)
-                {
-                    lines[found] = $"{key}={value}";
-                }
-                else
-                {
-                    int insertAt = secEnd;
-                    while (insertAt > secStart + 1 && string.IsNullOrWhiteSpace(lines[insertAt - 1]))
-                        insertAt--;
-                    lines.Insert(insertAt, $"{key}={value}");
-                }
-            }
-
-            FileHelper.WriteAllTextAtomic(iniPath, string.Join("\r\n", lines) + "\r\n", "NrNexusService.WriteIniValue");
+            foreach (var (key, value) in values) EditSection(lines, key, value);
+            FileHelper.WriteAllTextAtomic(iniPath, string.Join("\r\n", lines) + "\r\n", "NrNexusService.WriteIniValues");
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            CrashReporter.Log($"[NrNexusService.WriteIniValue] Failed writing {key}={value} to '{iniPath}' — {ex.Message}");
+            CrashReporter.Log($"[NrNexusService.WriteIniValues] Failed writing {string.Join(", ", values.Keys)} to '{iniPath}' — {ex.Message}");
             return false;
         }
+    }
+
+    /// <summary>Sets one key of the <c>[RenoDX.DLSS5]</c> section in the file's lines, or removes it (null).</summary>
+    internal static void EditSection(List<string> lines, string key, string? value)
+    {
+        int secStart = -1, secEnd = lines.Count;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            var t = lines[i].Trim();
+            if (!t.StartsWith('[') || !t.EndsWith(']')) continue;
+            if (secStart >= 0) { secEnd = i; break; }
+            if (t[1..^1].Trim().Equals(IniSection, StringComparison.OrdinalIgnoreCase)) secStart = i;
+        }
+
+        if (secStart < 0)
+        {
+            if (value == null) return;
+            if (lines.Count > 0 && !string.IsNullOrWhiteSpace(lines[^1])) lines.Add("");
+            lines.Add($"[{IniSection}]");
+            lines.Add($"{key}={value}");
+            return;
+        }
+
+        int found = lines.FindIndex(secStart + 1, secEnd - secStart - 1, l =>
+            l.IndexOf('=') is > 0 and var eq && l[..eq].Trim().Equals(key, StringComparison.OrdinalIgnoreCase));
+        if (value == null)
+        {
+            if (found >= 0) lines.RemoveAt(found);
+            return;
+        }
+        if (found >= 0) { lines[found] = $"{key}={value}"; return; }
+        while (secEnd > secStart + 1 && string.IsNullOrWhiteSpace(lines[secEnd - 1])) secEnd--;
+        lines.Insert(secEnd, $"{key}={value}");
     }
 }
