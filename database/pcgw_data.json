@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56372,
-  "generated": "2026-12-24T00:42:16Z",
+  "game_count": 56377,
+  "generated": "2026-12-24T06:36:23Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -12304,11 +12304,11 @@
       "engine": "Ubisoft Anvil"
     },
     "Assassin's Creed: Brotherhood": {
-      "steam_appid": 48190,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Assassin's Creed Brotherhood\\",
-      "engine": "Anvil"
+      "steam_appid": 48190,
+      "engine": "Anvil",
+      "config_path": "%USERPROFILE%\\Saved Games\\Assassin's Creed Brotherhood\\"
     },
     "Assassin's Creed: Freedom Cry": {
       "steam_appid": 277590,
@@ -38763,6 +38763,9 @@
       "steam_appid": 1117000
     },
     "CyberSpeed": {},
+    "CyberSprawl: Survivors": {
+      "steam_appid": 5197750
+    },
     "CyberTaxi": {
       "steam_appid": 1420850,
       "dx11": true,
@@ -57746,6 +57749,7 @@
     "Extreme Skiing VR": {
       "steam_appid": 542670
     },
+    "Extreme Snowboarding": {},
     "Extreme Sports": {
       "config_path": "<path-to-game>\\pc\\gamedata.dat, <path-to-game>\\pc\\InputConfig.dat",
       "engine": "Terraform"
@@ -70805,6 +70809,7 @@
       "steam_appid": 2416100,
       "engine": "Unity"
     },
+    "Goofy Go-Karts": {},
     "Google Earth VR": {
       "steam_appid": 348250
     },
@@ -88503,6 +88508,9 @@
     "Kaboom Monsters": {
       "steam_appid": 461490
     },
+    "Kaboomania": {
+      "steam_appid": 4355080
+    },
     "Kabounce": {
       "steam_appid": 431930,
       "dx11": true,
@@ -93581,12 +93589,12 @@
       "engine": "Source"
     },
     "Left 4 Dead 2": {
-      "steam_appid": 550,
       "dx9": true,
       "vulkan": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\left4dead2\\cfg\\config.cfg",
-      "engine": "Source"
+      "steam_appid": 550,
+      "engine": "Source",
+      "config_path": "<path-to-game>\\left4dead2\\cfg\\config.cfg"
     },
     "Left Alive": {
       "steam_appid": 714370,
@@ -161296,7 +161304,6 @@
       "steam_appid": 859170
     },
     "Survival Ball": {
-      "dx10": true,
       "steam_appid": 918690,
       "engine": "Unity",
       "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Rockbyte\\Survival Ball\\"
@@ -182111,6 +182118,7 @@
     "Tricone Lab": {
       "steam_appid": 392610
     },
+    "Tricycle Racers": {},
     "Trident's Wake": {
       "steam_appid": 704880,
       "engine": "Unity"
