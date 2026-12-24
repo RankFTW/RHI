@@ -847,6 +847,10 @@ public partial class MainViewModel
 
         ApplyGyro4AllRecord(card, Gyro4AllSvc.GetRecords());
 
+        // The ReShade, ReLimiter and Display Commander ⚙ buttons are greyed out until this ran. As in BuildCards: games
+        // without DLSS never get it from ApplyDlssDetection. A few file checks, done before the game's page opens.
+        card.RefreshBackupState();
+
         card.DispatcherQueue = DispatcherQueue;  // Set dispatcher for newly added card
         _allCards = _allCards.Append(card).OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase).ToList();
         SaveLibrary();

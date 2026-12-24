@@ -10,6 +10,9 @@
 ### Changes
 - **Gamepad battery indicator in the RHI Overlay.** The RHI Overlay top bar now shows your connected controller's battery level and charging status beside the clock (exact percentage on PlayStation DualShock 4 / DualSense / DualSense Edge and supported Xbox Bluetooth/wireless controllers, or level/wired status via XInput), colour-coded when running low and hidden when no controller is connected.
 
+### Bug Fixes
+- **⚙ buttons greyed out on games you add yourself.** After adding a game without DLSS by hand, the ⚙ buttons for ReShade, ReLimiter, and Display Commander couldn't be clicked until you restarted RHI. They now work right away.
+
 ## v2.9.7.3
 
 ### Bug Fixes
