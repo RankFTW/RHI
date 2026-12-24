@@ -813,10 +813,7 @@ public partial class DetailPanelBuilder
                             var (installed, _) = NrNexusService.ReadMarker(installPath);
                             if (installed != null)
                             {
-                                var staged = installed.Equals(nrNexusSvc.StagedVersion, StringComparison.OrdinalIgnoreCase)
-                                    ? NrNexusService.StagingDir
-                                    : (await nrNexusSvc.EnsureSourceAsync(installed).ConfigureAwait(false)).SourceDir;
-                                src = staged == null ? null : Path.Combine(staged, NrNexusService.CompanionFolder, NrNexusService.NrDllName);
+                                src = await nrNexusSvc.ResolveInstalledBundledNrDllAsync(installed).ConfigureAwait(false);
                             }
                             else
                                 src = await dlssSvc.EnsureNewestDlssnrCachedAsync().ConfigureAwait(false);
