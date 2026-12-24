@@ -26,7 +26,9 @@ public partial class DetailPanelBuilder
         if (!IsUnityGame(card)) return L("Unity Upscaler Bridge is for Unity games only.");
         if (card.Is32Bit) return L("Unity Upscaler Bridge works in 64-bit games only.");
         // Tune looks for OptiScaler's name in this one: a preset that installs OptiScaler first can still use the bridge
-        if (!card.IsOsInstalled) return L("Install OptiScaler first: Unity Upscaler Bridge is a plugin for it.");
+        if (!card.IsOsInstalled) return L("Install an OptiScaler Nightly build first: Unity Upscaler Bridge is a plugin for OptiScaler 0.10 / Nightly.");
+        if (!Directory.Exists(Path.Combine(installPath, "OptiScaler")))
+            return L("Unity Upscaler Bridge requires an OptiScaler Nightly build — it doesn't work with OptiScaler 0.9 Stable. Switch OptiScaler's channel to Nightly in its ⚙.");
         return null;
     }
 
@@ -60,7 +62,7 @@ public partial class DetailPanelBuilder
         // "Game: " / "API: " prefixes are read back by DetailLayoutHost.RequirementLines (English or L("Game") + ": ")
         var tip = L("Unity Upscaler Bridge by cdozdil: lets Unity games that only have TAA, or no TAA at all, use DLSS, FSR or XeSS through OptiScaler. "
             + "Many games get better anti-aliasing at native resolution (DLAA) rather than more FPS.") + "\n"
-            + L("Game") + ": " + L("Unity 2019 or newer, 64-bit, with OptiScaler installed. Click Info for the list of tested games.") + "\n"
+            + L("Game") + ": " + L("Unity 2019 or newer, 64-bit, with an OptiScaler Nightly build installed. Click Info for the list of tested games.") + "\n"
             + L("API") + ": " + L("DirectX 11, DirectX 12 and Vulkan.");
         ToolTipService.SetToolTip(label, tip);
         Grid.SetColumn(label, 0);

@@ -755,8 +755,12 @@ public partial class OptiScalerService
                 }
             }
 
-            // Unity Upscaler Bridge set aside by an OptiScaler version change
-            try { UnityBridgeService.PutBack(card.InstallPath); }
+            // Unity Upscaler Bridge set aside by an OptiScaler version change — only put back on OptiScaler 10/Nightly builds
+            try
+            {
+                if (isOs10Build) UnityBridgeService.PutBack(card.InstallPath);
+                else UnityBridgeService.ForgetKept(card.InstallPath);
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             { CrashReporter.Log($"[OptiScalerService.InstallAsync] Unity Upscaler Bridge not put back — {ex.Message}"); }
 
