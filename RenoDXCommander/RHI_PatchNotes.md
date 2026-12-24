@@ -5,6 +5,11 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.2 Beta 6
+
+### Changes
+- **Smaller NR Nexus updates.** For releases that offer a Core package, RHI reuses matching runtime files across games and versions. A first install can use the full package once. If an update fails, the previous game install and its selected NR DLL stay in place.
+
 ## v2.9.7.2 Beta 5
 
 ### New

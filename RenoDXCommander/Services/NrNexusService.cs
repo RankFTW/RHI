@@ -126,9 +126,6 @@ public class NrNexusService
         return (installed, pinned);
     }
 
-    private static void WriteMarker(string installPath, string? version, string? pinned) =>
-        File.WriteAllLines(MarkerPath(installPath), new[] { $"version={version}", $"pinned={pinned}" });
-
     // ── Releases cache & GitHub API ───────────────────────────────────────────
 
     private void LoadReleasesCache()
@@ -362,61 +359,70 @@ public class NrNexusService
             throw new UnauthorizedAccessException("Cannot write into a protected WindowsApps folder.");
 
         var addonDir = AddonDir(installPath);
-        Directory.CreateDirectory(addonDir);
-
         var version = ReadVersion(sourceDir) ?? pinned ?? LatestVersion ?? "unknown";
-        var tracked = new List<string>();
+        var manifest = RhiInstallManifest.Read(installPath, out var status);
+        if (status is RhiInstallManifest.ReadStatus.Unreadable or RhiInstallManifest.ReadStatus.Corrupt)
+            throw new IOException("The existing RHI install manifest cannot be read.");
         var before = RhiInstallManifest.GetComponentFiles(installPath, Component);
-
-        // 1. Copy renodx-dlss5.addon64
-        var srcAddon = Path.Combine(sourceDir, Addon64);
-        var dstAddon = Path.Combine(addonDir, Addon64);
-        File.Copy(srcAddon, dstAddon, overwrite: true);
-        tracked.Add(Addon64);
-
-        // 2. Copy every runtime file inside NR-Nexus\
-        var srcCompanionDir = Path.Combine(sourceDir, CompanionFolder);
-        foreach (var srcFile in Directory.EnumerateFiles(srcCompanionDir, "*", SearchOption.AllDirectories))
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            var relFromSource = Path.GetRelativePath(sourceDir, srcFile);
-            var dstFile = FileHelper.SafeCombine(addonDir, relFromSource);
-            if (dstFile == null) continue;
-            Directory.CreateDirectory(Path.GetDirectoryName(dstFile)!);
-            File.Copy(srcFile, dstFile, overwrite: true);
-            tracked.Add(relFromSource);
-        }
-
-        // 3. Optional NR DLL override (user picked a specific version in the NR DLL dropdown;
-        //    if null, keep the RTX 20–50 nvngx_dlssnr.dll bundled inside NR-Nexus\)
-        if (!string.IsNullOrEmpty(nrDllSource) && File.Exists(nrDllSource))
-        {
-            var dstNr = NrDllPath(installPath);
-            Directory.CreateDirectory(Path.GetDirectoryName(dstNr)!);
-            File.Copy(nrDllSource, dstNr, overwrite: true);
-            var relNr = Path.Combine(CompanionFolder, NrDllName);
-            if (!tracked.Contains(relNr, StringComparer.OrdinalIgnoreCase))
-                tracked.Add(relNr);
-        }
-
-        // 4. Write marker and record in rhi_install.txt
-        WriteMarker(installPath, version, pinned);
+            [Addon64] = Path.Combine(sourceDir, Addon64)
+        };
         var relMarker = Path.Combine(CompanionFolder, MarkerName);
-        if (!tracked.Contains(relMarker, StringComparer.OrdinalIgnoreCase))
-            tracked.Add(relMarker);
-
-        // 5. Files only the replaced version had (a switch to an older one): nothing would track them any more
-        foreach (var rel in before.Where(r => !tracked.Contains(r, StringComparer.OrdinalIgnoreCase)))
+        foreach (var src in Directory.EnumerateFiles(Path.Combine(sourceDir, CompanionFolder), "*", SearchOption.AllDirectories))
         {
-            if (FileHelper.SafeCombine(addonDir, rel) is not { } old) continue;
-            try { if (File.Exists(old)) File.Delete(old); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                tracked.Add(rel); // still ours: the uninstall tries again
-                _crashReporter.Log($"[NrNexusService.Install] Couldn't delete the old '{rel}' — {ex.Message}");
-            }
+            var rel = Path.GetRelativePath(sourceDir, src);
+            if (!rel.Equals(relMarker, StringComparison.OrdinalIgnoreCase))
+                files.Add(rel, src);
         }
+        // Choose the explicit override before writing any files; a missing override is
+        // an installation failure, never a request to replace it with the bundled NR DLL.
+        if (!string.IsNullOrEmpty(nrDllSource))
+            files[Path.Combine(CompanionFolder, NrDllName)] = nrDllSource;
+        foreach (var src in files.Values)
+            if (!File.Exists(src)) throw new FileNotFoundException("NR Nexus install payload missing.", src);
 
-        RhiInstallManifest.SetComponent(installPath, Component, tracked);
+        var tracked = files.Keys.Append(relMarker).ToList();
+        var otherOwners = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (manifest != null)
+            foreach (var component in manifest.Components.Where(c => !c.Key.Equals(Component, StringComparison.OrdinalIgnoreCase)))
+                foreach (var rel in component.Value.Files) otherOwners.Add(rel.Replace('/', '\\'));
+
+        var tx = new NrNexusInstallTransaction(message => _crashReporter.Log(message));
+        try
+        {
+            foreach (var (rel, src) in files)
+            {
+                var dst = FileHelper.SafeCombine(addonDir, rel)
+                    ?? throw new IOException($"Invalid NR Nexus payload path '{rel}'.");
+                // Another component's files are not disposable Nexus dependencies.
+                if (otherOwners.Contains(rel.Replace('/', '\\')))
+                    throw new IOException($"NR Nexus payload conflicts with another RHI component: '{rel}'.");
+                tx.Copy(src, dst);
+            }
+            tx.WriteMarker(MarkerPath(installPath), version, pinned);
+
+            // Retire only paths recorded as Nexus-owned and within its payload.
+            foreach (var rel in before.Where(r => !tracked.Contains(r.Replace('/', '\\'), StringComparer.OrdinalIgnoreCase)))
+            {
+                var normalized = rel.Replace('/', '\\');
+                if (!normalized.StartsWith(CompanionFolder + @"\", StringComparison.OrdinalIgnoreCase)
+                    || otherOwners.Contains(normalized)) continue;
+                if (FileHelper.SafeCombine(addonDir, normalized) is { } old)
+                    tx.Remove(old);
+            }
+
+            // Publish the shared manifest last, keeping other components' records in place.
+            if (!RhiInstallManifest.TrySetComponent(installPath, Component, tracked))
+                throw new IOException("Couldn't record NR Nexus in the RHI install manifest.");
+        }
+        catch (Exception installFailure)
+        {
+            try { tx.Rollback(); }
+            catch (Exception rollbackFailure) { throw new AggregateException("NR Nexus install and rollback failed.", installFailure, rollbackFailure); }
+            throw;
+        }
+        tx.Commit();
         _crashReporter.Log($"[NrNexusService.Install] Installed v{version} ({tracked.Count} files) in '{addonDir}'");
     }
 
@@ -445,7 +451,7 @@ public class NrNexusService
     /// <summary>
     /// The NR DLL an automatic update puts in for the version saved for a game. Postpone = it's still offered but can't
     /// be had now, so the update waits. A version no longer in the DLSS manifest and not cached (or a removed Custom file)
-    /// gives a null source: the release's own DLL, as the picker then shows "Latest".
+    /// gives a null source: keep the installed files until the player selects a different NR DLL.
     /// </summary>
     internal static async Task<(bool Postpone, string? Source)> ResolveNrDllForUpdateAsync(string savedVersion,
         IDlssStreamlineService dlssSvc, Func<string, string?> findCached)

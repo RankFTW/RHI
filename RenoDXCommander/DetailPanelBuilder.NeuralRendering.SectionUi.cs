@@ -507,11 +507,10 @@ public partial class DetailPanelBuilder
                     var sel = addonVersionCombo.SelectedItem as string;
                     bool useLatest = string.IsNullOrEmpty(sel) || sel.StartsWith("Latest");
 
-                    // Persist the selection first (same as before)
-                    _window.ViewModel.SetNrAddonVersion(gameName, useLatest ? null : sel, store);
-
-                    // If installed, swap the addon file in-place — no full uninstall needed
                     var selKey = (methodCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? effectiveMethod;
+                    // An installed Nexus commits the new pin only after replacing the files.
+                    if (selKey != NrMethodNrNexus || !_nrNexusPresent)
+                        _window.ViewModel.SetNrAddonVersion(gameName, useLatest ? null : sel, store);
 
                     // GITC Uplift: swap addon + helper + shaders to the picked version (Latest = auto-update)
                     if (selKey == NrMethodUplift)
@@ -542,7 +541,16 @@ public partial class DetailPanelBuilder
                         installBtn.Content   = L("Swapping NR Nexus...");
                         try { await SwapNrNexusVersionAsync(card, useLatest ? null : sel, nrNexusSvc).ConfigureAwait(false); }
                         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
-                        { CrashReporter.Log($"[NeuralRendering.AddonSwap] NR Nexus swap failed — {ex.Message}"); }
+                        {
+                            CrashReporter.Log($"[NeuralRendering.AddonSwap] NR Nexus swap failed — {ex.Message}");
+                            _window.DispatcherQueue?.TryEnqueue(() =>
+                            {
+                                var previous = _window.ViewModel.GetNrAddonVersion(gameName, store);
+                                addonComboInit = true;
+                                try { addonVersionCombo.SelectedItem = previous ?? addonVersionCombo.Items[0]; }
+                                finally { addonComboInit = false; }
+                            });
+                        }
                         finally
                         {
                             addonSwapInProgress = false;

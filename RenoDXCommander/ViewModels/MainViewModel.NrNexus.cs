@@ -24,7 +24,7 @@ public partial class MainViewModel
             await svc.CheckForUpdateAsync().ConfigureAwait(false);
             if (!svc.IsStagingReady || svc.HasUpdate)
                 await svc.EnsureStagingAsync().ConfigureAwait(false);
-            if (!svc.IsStagingReady || !_settingsViewModel.AutoUpdateComponents) return;
+            if (!svc.IsStagingReady || svc.HasUpdate || !_settingsViewModel.AutoUpdateComponents) return;
 
             int updated = 0;
             foreach (var (path, gameName, nrDll) in games)
@@ -48,7 +48,10 @@ public partial class MainViewModel
                         continue;
                     }
                     if (nrSource == null)
-                        _crashReporter.Log($"[{caller}] NR Nexus for '{gameName}': NR DLL version '{nrDll}' no longer exists, using the one in the release");
+                    {
+                        _crashReporter.Log($"[{caller}] NR Nexus for '{gameName}': selected NR DLL '{nrDll}' no longer available; keeping installed version");
+                        continue;
+                    }
                 }
                 if (!svc.UpdateInstalled(path, nrSource)) continue;
                 updated++;

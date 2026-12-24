@@ -343,16 +343,20 @@ public class RhiInstallManifest
     /// Records the file list for a component in <c>rhi_install.txt</c>.
     /// Creates a minimal manifest if none exists. Updates an existing one.
     /// </summary>
-    public static void SetComponent(string gameDir, string component, IEnumerable<string> files)
+    public static void SetComponent(string gameDir, string component, IEnumerable<string> files) => TrySetComponent(gameDir, component, files);
+
+    internal static bool TrySetComponent(string gameDir, string component, IEnumerable<string> files)
     {
         var list = files.ToList();
-        if (Update(gameDir, m =>
+        bool success = Update(gameDir, m =>
             {
                 m ??= new RhiInstallManifest { Component = "RHI" };
                 m.Components[component] = new RhiComponentRecord { Files = list };
                 return m;
-            }, "RhiInstallManifest.SetComponent"))
+            }, "RhiInstallManifest.SetComponent");
+        if (success)
             CrashReporter.Log($"[RhiInstallManifest.SetComponent] Recorded {list.Count} file(s) for {component} in {gameDir}");
+        return success;
     }
 
     /// <summary>
