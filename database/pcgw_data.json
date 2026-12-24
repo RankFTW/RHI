@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56379,
-  "generated": "2026-12-24T12:32:32Z",
+  "generated": "2026-12-24T18:29:40Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -53442,8 +53442,8 @@
       "steam_appid": 757860
     },
     "Elden Ring": {
-      "steam_appid": 1245620,
       "dx12": true,
+      "steam_appid": 1245620,
       "config_path": "%APPDATA%\\EldenRing\\GraphicsConfig.xml"
     },
     "Elden Ring Nightreign": {
@@ -54524,11 +54524,11 @@
       "steam_appid": 1004160
     },
     "Encased": {
-      "steam_appid": 921800,
       "dx11": true,
       "vulkan": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Dark Crystal Games\\Encased\\",
-      "engine": "Unity"
+      "steam_appid": 921800,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Dark Crystal Games\\Encased\\"
     },
     "Enceladus": {
       "steam_appid": 710960
@@ -93588,11 +93588,11 @@
       "steam_appid": 1170110
     },
     "Left 4 Dead": {
-      "steam_appid": 500,
       "dx9": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\left4dead\\cfg\\config.cfg, <path-to-game>\\left4dead\\cfg\\video.txt",
-      "engine": "Source"
+      "steam_appid": 500,
+      "engine": "Source",
+      "config_path": "<path-to-game>\\left4dead\\cfg\\config.cfg, <path-to-game>\\left4dead\\cfg\\video.txt"
     },
     "Left 4 Dead 2": {
       "dx9": true,
@@ -96034,9 +96034,9 @@
       "steam_appid": 883970
     },
     "Little Inferno": {
-      "steam_appid": 221260,
       "dx9": true,
       "opengl": true,
+      "steam_appid": 221260,
       "config_path": "%APPDATA%\\Little Inferno\\settings.txt"
     },
     "Little Jack's Adventures": {
@@ -100481,10 +100481,10 @@
       "config_path": "%USERPROFILE%\\Documents\\Maia\\config.xml"
     },
     "Maid of Sker": {
-      "steam_appid": 826940,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Wales Interactive\\Maid of Sker",
-      "engine": "Unity"
+      "steam_appid": 826940,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Wales Interactive\\Maid of Sker"
     },
     "Maid of Sker VR": {
       "steam_appid": 4005370,
@@ -143235,8 +143235,8 @@
       "engine": "Unity"
     },
     "Sea of Stars": {
-      "steam_appid": 1244090,
       "dx11": true,
+      "steam_appid": 1244090,
       "engine": "Unity"
     },
     "Sea of Thieves": {
@@ -146284,7 +146284,7 @@
     "Shogo: Mobile Armor Division": {
       "steam_appid": 610860,
       "engine": "LithTech",
-      "config_path": "<path-to-game>\\autoexec.cfg"
+      "config_path": "<path-to-game>"
     },
     "Shogun Showdown": {
       "steam_appid": 2084000,
@@ -171423,28 +171423,28 @@
       "engine": "PhyreEngine"
     },
     "The Legend of Heroes: Trails of Cold Steel": {
-      "steam_appid": 538680,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\TrailsOfColdSteel1\\settings",
-      "engine": "PhyreEngine"
+      "steam_appid": 538680,
+      "engine": "PhyreEngine",
+      "config_path": "%LOCALAPPDATA%\\TrailsOfColdSteel1\\settings"
     },
     "The Legend of Heroes: Trails of Cold Steel II": {
-      "steam_appid": 748490,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\TrailsOfColdSteel2\\settings.xml",
-      "engine": "PhyreEngine"
+      "steam_appid": 748490,
+      "engine": "PhyreEngine",
+      "config_path": "%LOCALAPPDATA%\\TrailsOfColdSteel2\\settings.xml"
     },
     "The Legend of Heroes: Trails of Cold Steel III": {
-      "steam_appid": 991270,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\TrailsOfColdSteel3\\settings.xml",
-      "engine": "PhyreEngine"
+      "steam_appid": 991270,
+      "engine": "PhyreEngine",
+      "config_path": "%LOCALAPPDATA%\\TrailsOfColdSteel3\\settings.xml"
     },
     "The Legend of Heroes: Trails of Cold Steel IV": {
-      "steam_appid": 1198090,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\TrailsOfColdSteel4\\settings.xml",
-      "engine": "PhyreEngine"
+      "steam_appid": 1198090,
+      "engine": "PhyreEngine",
+      "config_path": "%LOCALAPPDATA%\\TrailsOfColdSteel4\\settings.xml"
     },
     "The Legend of Heroes: Trails through Daybreak": {
       "steam_appid": 2138610,
@@ -179868,8 +179868,8 @@
     },
     "Total Carnage": {},
     "Total Chaos": {
-      "steam_appid": 2208350,
       "dx11": true,
+      "steam_appid": 2208350,
       "engine": "Unity"
     },
     "Total Club Manager 2003": {
@@ -186113,8 +186113,8 @@
       "steam_appid": 1151440
     },
     "Utawarerumono: Prelude to the Fallen": {
-      "steam_appid": 1151450,
-      "dx11": true
+      "dx11": true,
+      "steam_appid": 1151450
     },
     "Utawarerumono: ZAN 2": {
       "steam_appid": 3074850
@@ -196600,8 +196600,8 @@
       "config_path": "%APPDATA%\\Sega\\Yakuza3\\"
     },
     "Yakuza 4 Remastered": {
-      "steam_appid": 1105500,
       "dx11": true,
+      "steam_appid": 1105500,
       "config_path": "%APPDATA%\\Sega\\Yakuza4\\"
     },
     "Yakuza 5 Remastered": {
