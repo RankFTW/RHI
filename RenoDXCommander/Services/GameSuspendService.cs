@@ -45,6 +45,63 @@ public sealed class GameSuspendService : IGameSuspendService
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr OpenProcess(uint desiredAccess, bool inheritHandle, int processId);
 
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool QueryFullProcessImageNameW(IntPtr hProcess, uint flags, System.Text.StringBuilder exeName, ref uint size);
+
+    /// <summary>Returns the directory containing the process's executable, or null if inaccessible.</summary>
+    internal static string? TryGetProcessDirectory(int pid)
+    {
+        if (pid <= 0) return null;
+        var h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (h == IntPtr.Zero) return null;
+        try
+        {
+            var sb = new System.Text.StringBuilder(1024);
+            uint size = (uint)sb.Capacity;
+            if (!QueryFullProcessImageNameW(h, 0, sb, ref size)) return null;
+            return Path.GetDirectoryName(sb.ToString());
+        }
+        finally
+        {
+            NativeInterop.CloseHandle(h);
+        }
+    }
+
+    /// <summary>Returns a comma-separated anti-cheat label if detected in <paramref name="dir"/>, else null.</summary>
+    internal static string? DetectAntiCheatForDirectory(string? dir)
+    {
+        if (string.IsNullOrEmpty(dir)) return null;
+        var found = AntiCheatDetector.Find(dir, null);
+        return found.Count > 0 ? string.Join(", ", found) : null;
+    }
+
+    /// <summary>
+    /// Sends Quick Switch RESUME to every PID for which eviction was attempted and that did not end up frozen.
+    /// Prevents leaving OnPresent() parked indefinitely on total or partial suspend failure.
+    /// </summary>
+    internal static IReadOnlyList<int> RollbackEvictedPids(
+        IEnumerable<int> evictAttemptedPids,
+        IReadOnlySet<int> frozenPids,
+        Func<int, string?> makeResident)
+    {
+        var rolledBack = new List<int>();
+        foreach (var pid in evictAttemptedPids.Distinct())
+        {
+            if (frozenPids.Contains(pid)) continue;
+            try
+            {
+                var reply = makeResident(pid);
+                CrashReporter.Log($"[GameSuspendService.RollbackEvictedPids] RESUME sent to PID {pid} → {reply ?? "(no reply)"}");
+                rolledBack.Add(pid);
+            }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[GameSuspendService.RollbackEvictedPids] Failed to send RESUME to PID {pid} — {ex.Message}");
+            }
+        }
+        return rolledBack;
+    }
+
     [DllImport("ntdll.dll")]
     private static extern int NtSuspendProcess(IntPtr processHandle);
 
@@ -274,6 +331,17 @@ public sealed class GameSuspendService : IGameSuspendService
         if (targetProcs.Count == 0)
             return new SuspendOpResult(false, "No suspendable game processes were found.");
 
+        foreach (var (pid, _, _) in targetProcs)
+        {
+            var antiCheat = DetectAntiCheatForDirectory(TryGetProcessDirectory(pid));
+            if (antiCheat != null)
+            {
+                CrashReporter.Log($"[GameSuspendService.Suspend] Refused '{gameName}' (PID {pid}) — anti-cheat detected: {antiCheat}");
+                return new SuspendOpResult(false,
+                    $"Cannot suspend {gameName}: {antiCheat} detected. Suspending an anti-cheat game can trigger bans or disconnects.");
+            }
+        }
+
         var pidSet = targetProcs.Select(t => (uint)t.Pid).ToHashSet();
         long vramBefore = ReadDedicatedVramBytes(targetProcs.Select(t => t.Pid));
 
@@ -321,15 +389,19 @@ public sealed class GameSuspendService : IGameSuspendService
         }
 
         // 2. Evict DX12/DX11/DX10 VRAM via RHI.QuickSwitch before NtSuspendProcess.
+        var evictAttemptedPids = new List<int>();
         bool evictedAny = false;
         foreach (var (pid, _, _) in targetProcs)
         {
+            evictAttemptedPids.Add(pid);
             var reply = VramEvictClient.TryEvict(pid);
             if (!string.IsNullOrEmpty(reply) && reply.StartsWith("OK", StringComparison.OrdinalIgnoreCase))
                 evictedAny = true;
         }
         if (RequireVramEvictAddon && !evictedAny)
         {
+            // Unpark any PID whose TryEvict timed out after parking OnPresent()
+            RollbackEvictedPids(evictAttemptedPids, new HashSet<int>(), pid => VramEvictClient.TryMakeResident(pid));
             foreach (var hwnd in hiddenHwnds)
             {
                 var ptr = new IntPtr(hwnd);
@@ -397,6 +469,11 @@ public sealed class GameSuspendService : IGameSuspendService
             }
             catch (Exception) { /* best-effort metric */ }
         }
+
+        // Roll back Quick Switch eviction for any PID that wasn't kept frozen (total or partial failure)
+        var frozenPids = frozen.Select(f => f.Pid).ToHashSet();
+        if (evictAttemptedPids.Count > 0 && evictAttemptedPids.Any(p => !frozenPids.Contains(p)))
+            RollbackEvictedPids(evictAttemptedPids, frozenPids, pid => VramEvictClient.TryMakeResident(pid));
 
         if (frozen.Count == 0)
         {

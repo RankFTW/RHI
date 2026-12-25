@@ -28,9 +28,19 @@ internal static class GamePauser
     private static int _pid;
     private static bool _hooked;
 
-    /// <summary>Freezes the process. False when it couldn't (already paused, access denied, …).</summary>
-    internal static bool Pause(int pid)
+    /// <summary>Returns true when anti-cheat signals forbid suspending or pausing the game.</summary>
+    internal static bool IsBlockedByAntiCheat(bool isVacProtected, bool isDxvkBlacklisted, string? installPath, string? storeFolder = null)
+        => isVacProtected || isDxvkBlacklisted || AntiCheatDetector.Find(installPath, storeFolder).Count > 0;
+
+    /// <summary>Freezes the process. False when it couldn't (already paused, anti-cheat detected, access denied, …).</summary>
+    internal static bool Pause(int pid, string? installPath = null, bool isVacProtected = false, bool isDxvkBlacklisted = false)
     {
+        if (IsBlockedByAntiCheat(isVacProtected, isDxvkBlacklisted, installPath)
+            || (installPath == null && GameSuspendService.DetectAntiCheatForDirectory(GameSuspendService.TryGetProcessDirectory(pid)) != null))
+        {
+            CrashReporter.Log($"[GamePauser.Pause] Refused to pause PID {pid} — anti-cheat detected");
+            return false;
+        }
         lock (Gate)
         {
             if (_handle != IntPtr.Zero) return false;
