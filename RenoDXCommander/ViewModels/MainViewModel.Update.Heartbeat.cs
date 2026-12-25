@@ -94,6 +94,8 @@ public partial class MainViewModel
             // ── Main heartbeat — 1s tick, High-priority probe, 1s timeout ────────
             _heartbeatTimer = new System.Threading.Timer(async _ =>
             {
+                try
+                {
                 if (_backgroundStopped) return;
 
                 // ── Sleep-resume grace: skip freeze detection for 30s after wake ──
@@ -510,7 +512,11 @@ public partial class MainViewModel
                         if (!exiting) System.Threading.Interlocked.Exchange(ref _restartPending, 0);
                     }
                 });
-
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[Heartbeat] Unhandled timer error — {ex.GetType().Name}: {ex.Message}");
+                }
             }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         }
     }

@@ -1065,7 +1065,10 @@ public sealed partial class MainWindow
 
         TrayIconService.UpdateRecentGames(ViewModel.Settings.RecentGamesMenu ? recent : new List<string>());
         if (ViewModel.Settings.RecentGamesMenu)
-            _ = Task.Run(() => TrayIconService.UpdateJumpList(recent));
+        {
+            var recentSnapshot = recent.ToList();
+            _ = Task.Run(() => TrayIconService.UpdateJumpList(recentSnapshot));
+        }
     }
 
     private static string? GetSteamExePath()

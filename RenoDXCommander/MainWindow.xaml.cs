@@ -178,8 +178,8 @@ public sealed partial class MainWindow : Window
         {
             TrayIconService.Initialize(
                 _windowStateManager.Hwnd,
-                onShowWindow: () => { BringToFront(); },
-                onExit: () => { _forceClose = true; this.Close(); },
+                onShowWindow: () => DispatcherQueue.TryEnqueue(BringToFront),
+                onExit: () => DispatcherQueue.TryEnqueue(() => { _forceClose = true; this.Close(); }),
                 onLaunchGame: (name) =>
                 {
                     var card = ViewModel.AllCards.FirstOrDefault(c =>
@@ -195,8 +195,9 @@ public sealed partial class MainWindow : Window
         // Jump list (taskbar right-click) — independent of tray icon
         if (ViewModel.Settings.RecentGamesMenu && ViewModel.Settings.RecentLaunches.Count > 0)
         {
-            _crashReporter.Log($"[MainWindow] Updating jump list with {ViewModel.Settings.RecentLaunches.Count} games");
-            _ = Task.Run(() => TrayIconService.UpdateJumpList(ViewModel.Settings.RecentLaunches));
+            var recentSnapshot = ViewModel.Settings.RecentLaunches.ToList();
+            _crashReporter.Log($"[MainWindow] Updating jump list with {recentSnapshot.Count} games");
+            _ = Task.Run(() => TrayIconService.UpdateJumpList(recentSnapshot));
         }
         else
         {
@@ -412,8 +413,8 @@ public sealed partial class MainWindow : Window
         // Force tray icon initialization regardless of setting (user explicitly wants to start minimized)
         TrayIconService.Initialize(
             _windowStateManager.Hwnd,
-            onShowWindow: () => { BringToFront(); },
-            onExit: () => { _forceClose = true; this.Close(); },
+            onShowWindow: () => DispatcherQueue.TryEnqueue(BringToFront),
+            onExit: () => DispatcherQueue.TryEnqueue(() => { _forceClose = true; this.Close(); }),
             onLaunchGame: (name) =>
             {
                 var card = ViewModel.AllCards.FirstOrDefault(c =>
@@ -427,7 +428,10 @@ public sealed partial class MainWindow : Window
         
         // Update jump list if enabled
         if (ViewModel.Settings.RecentGamesMenu && ViewModel.Settings.RecentLaunches.Count > 0)
-            _ = Task.Run(() => TrayIconService.UpdateJumpList(ViewModel.Settings.RecentLaunches));
+        {
+            var recentSnapshot = ViewModel.Settings.RecentLaunches.ToList();
+            _ = Task.Run(() => TrayIconService.UpdateJumpList(recentSnapshot));
+        }
     }
 
     private void MainWindow_Activated(object? sender, WindowActivatedEventArgs e)

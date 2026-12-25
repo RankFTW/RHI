@@ -1418,8 +1418,8 @@ public sealed partial class MainWindow
         {
             TrayIconService.Initialize(
                 _windowStateManager.Hwnd,
-                onShowWindow: () => { BringToFront(); },
-                onExit: () => { _forceClose = true; this.Close(); },
+                onShowWindow: () => DispatcherQueue.TryEnqueue(BringToFront),
+                onExit: () => DispatcherQueue.TryEnqueue(() => { _forceClose = true; this.Close(); }),
                 onLaunchGame: (name) =>
                 {
                     var card = ViewModel.AllCards.FirstOrDefault(c =>
@@ -1440,7 +1440,10 @@ public sealed partial class MainWindow
         ViewModel.SaveSettingsPublic();
         // Update jump list immediately
         if (ViewModel.Settings.RecentGamesMenu)
-            _ = Task.Run(() => TrayIconService.UpdateJumpList(ViewModel.Settings.RecentLaunches));
+        {
+            var recentSnapshot = ViewModel.Settings.RecentLaunches.ToList();
+            _ = Task.Run(() => TrayIconService.UpdateJumpList(recentSnapshot));
+        }
         else
             _ = Task.Run(() => TrayIconService.ClearJumpList());
     }
