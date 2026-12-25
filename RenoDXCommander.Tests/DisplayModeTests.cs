@@ -329,6 +329,18 @@ public class DisplayModeTests : IDisposable
     }
 
     [Fact]
+    public void NexusPeak_ReportsFailedAtomicWrite()
+    {
+        var addonDir = NrNexusService.AddonDir(_dir);
+        Directory.CreateDirectory(Path.Combine(addonDir, "NR-Nexus"));
+        File.WriteAllText(Path.Combine(addonDir, NrNexusService.Addon64), "");
+        Assert.True(NrNexusService.WriteRhiPeakNits(_dir, 850));
+        using var shared = File.Open(ReShadeIni, FileMode.Open, FileAccess.Read, FileShare.Read);
+        Assert.False(NrNexusService.WriteRhiPeakNits(_dir, 1200));
+        Assert.Equal("850", NrNexusService.ReadRhiPeakNits(_dir));
+    }
+
+    [Fact]
     public void Switch_InGameChange_GetsTheModesValueBack()
     {
         // Set in Settings: an in-game change isn't kept, the mode's value comes back

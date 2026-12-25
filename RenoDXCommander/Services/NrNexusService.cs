@@ -663,7 +663,8 @@ public class NrNexusService
         // Compare what is really on disk, not a clamped reading. Missing + zero
         // is already automatic; a present invalid value must be repaired.
         if (current == value || (!hasCurrent && value == "0")) return true;
-        return WriteIniValues(installPath, new Dictionary<string, string?> { [RhiPeakNitsKey] = value });
+        return WriteIniValues(installPath, new Dictionary<string, string?> { [RhiPeakNitsKey] = value })
+            && ReadRhiPeakNits(installPath) == value;
     }
 
     /// <summary>Reads key=value pairs from the <c>[RenoDX.DLSS5]</c> section of <c>reshade.ini</c>.</summary>
