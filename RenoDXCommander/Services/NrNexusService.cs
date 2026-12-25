@@ -623,6 +623,14 @@ public class NrNexusService
     /// <summary>Change only the installed private SR DLL; restore Bundled from its own release.</summary>
     internal async Task ReplaceSrDllAsync(string installPath, string selection, IDlssStreamlineService dlssSvc)
     {
+        // A manually installed addon has no verified Nexus release marker to restore Bundled from.
+        // Let the player manage it through RHI first instead of losing its original private DLL.
+        if (!IsRhiInstalled(installPath) || string.IsNullOrEmpty(ReadMarker(installPath).Installed))
+            throw new IOException("Install NR Nexus through RHI before changing its private SR DLL version.");
+        var srRel = Path.Combine(CompanionFolder, SrDllName);
+        if (!RhiInstallManifest.GetComponentFiles(installPath, Component)
+            .Any(path => path.Replace('/', '\').Equals(srRel, StringComparison.OrdinalIgnoreCase)))
+            throw new IOException("The installed NR Nexus release has no managed private SR DLL. Install a Nexus release with SR first.");
         if (string.IsNullOrEmpty(selection))
         {
             var installed = ReadMarker(installPath).Installed
@@ -646,6 +654,13 @@ public class NrNexusService
     }
 
     /// <summary>Removes all RHI-tracked NR Nexus files and cleans up empty <c>NR-Nexus\</c> folders.</summary>
+    internal async Task UninstallAsync(string installPath)
+    {
+        await SelectionLock.WaitAsync().ConfigureAwait(false);
+        try { Uninstall(installPath); }
+        finally { SelectionLock.Release(); }
+    }
+
     public void Uninstall(string installPath)
     {
         if (string.IsNullOrEmpty(installPath)) return;

@@ -8,7 +8,7 @@
 ## v2.9.7.4 Beta 1
 
 ### New
-- **NR Nexus: choose the DLSS Super Resolution DLL.** The new **SR DLL Version** selector under Neural Rendering uses the DLL bundled with the selected Nexus release by default. Choose **Latest** to follow stable DLSS SR releases, or a specific version to pin it for the game. Changing the selection while installed swaps only the private SR DLL, without reinstalling Nexus or changing the game's own DLL.
+- **NR Nexus: choose the DLSS Super Resolution DLL.** The new **SR DLL Version** selector under Neural Rendering uses the DLL bundled with the selected Nexus release by default. Choose **Latest** to follow stable DLSS SR releases, or a specific version to pin it for the game. Changing the selection while installed swaps only the private SR DLL, without reinstalling Nexus or changing the game's own DLL. Also available in RHI.Cli and MCP (component-config nr-nexus).
 - **In-app Console drawer.** Click **Console** in the bottom status bar (or press **`Ctrl + \``**) to open an IDE-style bottom drawer that streams RHI's live session log (with text filtering, an **Errors & warnings** filter, Clear, Copy, Open log, and Expand/Compact height) and includes a **cascading click-to-build command bar** plus an interactive **`rhi>`** prompt to run `RHI.Cli` commands (including bulk install/uninstall and `replace <from> <to>`) directly inside RHI with Up/Down command history.
 
 ### Changes

@@ -81,6 +81,7 @@ public partial class DetailPanelBuilder
         string? pinned;
         try
         {
+            if (!NrNexusService.IsInstalledIn(installPath)) throw new IOException("NR Nexus is no longer installed.");
             var savedNr = _window.ViewModel.GetNrDllVersion(card.GameName, card.Source ?? "");
             var source = await nrNexusSvc.EnsureSourceAsync(wanted).ConfigureAwait(false);
             var sourceDir = source.SourceDir;

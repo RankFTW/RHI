@@ -6228,7 +6228,7 @@
   "Fullscreen background": "Fullscreen background",
   "Background bleed keeps the top hero banner and softly extends the artwork behind the window. Fullscreen background replaces the entire window background with one continuous image (preserving aspect ratio).": "Background bleed keeps the tap hero banner an saftly extends the artwork ahint the window. Fullscreen background replaces the hail window background wi' ane continuous image (keepin aspect ratio).",
   "Bundled": "Bundled",
-  "Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL.": "Bundled uses the SR DLL frae the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changin while installed swaps only the NR Nexus SR DLL.",
+  "Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL. Install NR Nexus with SR through RHI first if it was installed manually or has no managed SR DLL.": "Bundled uses the SR DLL frae the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changin while installed swaps only the NR Nexus SR DLL. Install NR Nexus wi' SR through RHI first if it wis installed manually or has nae managed SR DLL.",
   "SR DLL Version": "SR DLL Version",
   "Swapping SR DLL...": "Swappin SR DLL..."
 }

@@ -230,6 +230,14 @@ public partial class DetailPanelBuilder
             }
         }
 
+        // NR Nexus private SR: reset the actual DLL to the bundled version before clearing the choice.
+        if (!string.IsNullOrEmpty(vm.GetNrNexusSrVersion(name, store ?? "")))
+        {
+            try { await vm.ApplyNrNexusSrSelectionAsync(card, ""); }
+            catch (Exception ex)
+            { CrashReporter.Log($"[DetailPanelBuilder.ResetGameSettings] '{name}': NR Nexus SR reset failed — {ex.Message}"); }
+        }
+
         // ReShade without add-ons → with add-ons
         if (card.UseNormalReShade) vm.SetUseNormalReShade(card, false);
 

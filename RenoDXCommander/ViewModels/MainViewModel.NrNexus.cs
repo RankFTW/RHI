@@ -9,6 +9,20 @@ namespace RenoDXCommander.ViewModels;
 
 public partial class MainViewModel
 {
+    /// <summary>Shared SR selection transaction for the UI, control pipe and reset.</summary>
+    internal async Task ApplyNrNexusSrSelectionAsync(GameCardViewModel card, string selection)
+    {
+        var svc = App.Services.GetRequiredService<NrNexusService>();
+        await svc.SelectionLock.WaitAsync();
+        try
+        {
+            if (await Task.Run(() => NrNexusService.IsInstalledIn(card.InstallPath!)))
+                await Task.Run(() => svc.ReplaceSrDllAsync(card.InstallPath!, selection, _dlssStreamlineService));
+            SetNrNexusSrVersion(card.GameName, selection, card.Source ?? "");
+        }
+        finally { svc.SelectionLock.Release(); }
+    }
+
     private async Task RefreshNrNexusInstallsAsync(string caller)
     {
         try
@@ -34,19 +48,15 @@ public partial class MainViewModel
             foreach (var (path, gameName, store) in games)
             {
                 await svc.SelectionLock.WaitAsync().ConfigureAwait(false);
+                bool nexusUpdated = false;
+                var srDll = GetNrNexusSrVersion(gameName, store);
                 try
                 {
                     var nrDll = GetNrDllVersion(gameName, store);
-                    var srDll = GetNrNexusSrVersion(gameName, store);
                     if (!NrNexusService.IsRhiInstalled(path)) continue;
                     if (!updateReady || !svc.NeedsUpdate(path))
                     {
-                        // Latest SR follows the stable DLSS list even when the Nexus release is pinned.
-                        if (_settingsViewModel.AutoUpdateComponents && srDll.Equals(NrNexusService.LatestSr, StringComparison.OrdinalIgnoreCase))
-                        {
-                            try { await svc.RefreshLatestSrAsync(path, _dlssStreamlineService).ConfigureAwait(false); }
-                            catch (Exception ex) { _crashReporter.Log($"[{caller}] NR Nexus SR update for '{gameName}' postponed — {ex.Message}"); }
-                        }
+
                         // Installed before RHI placed NR Nexus.fx
                         if (await svc.EnsureEffectAsync(path).ConfigureAwait(false) || NrNexusService.EffectMissing(path))
                             await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
@@ -77,11 +87,24 @@ public partial class MainViewModel
                         continue;
                     }
                     if (!svc.UpdateInstalled(path, nrSource, srSource)) continue;
+                    nexusUpdated = true;
                     updated++;
                     await svc.EnsureEffectAsync(path).ConfigureAwait(false);
                     await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
                 }
-                finally { svc.SelectionLock.Release(); }
+                finally
+                {
+                    try
+                    {
+                        // Latest SR is independent even when a Nexus update is postponed or fails.
+                        if (!nexusUpdated && _settingsViewModel.AutoUpdateComponents &&
+                            srDll.Equals(NrNexusService.LatestSr, StringComparison.OrdinalIgnoreCase) &&
+                            NrNexusService.IsRhiInstalled(path))
+                            await svc.RefreshLatestSrAsync(path, _dlssStreamlineService).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) { _crashReporter.Log($"[{caller}] NR Nexus SR update for '{gameName}' postponed — {ex.Message}"); }
+                    finally { svc.SelectionLock.Release(); }
+                }
             }
             _crashReporter.Log($"[{caller}] NR Nexus v{svc.StagedVersion}: {games.Count} game(s), {updated} updated");
         }

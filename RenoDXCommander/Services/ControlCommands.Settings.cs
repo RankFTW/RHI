@@ -33,6 +33,24 @@ public static partial class ControlCommands
 
     // ── Settings files (component-config) ────────────────────────────────────
 
+    /// <summary>Accept the Nexus SR modes or an exact advertised/previously saved pin; never guess a version.</summary>
+    public static bool TryParseNrNexusSrSelection(string? value, IReadOnlyList<string> offered, string saved, out string selection)
+    {
+        selection = "";
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        if (value.Equals("Bundled", StringComparison.OrdinalIgnoreCase)) return true;
+        if (value.Equals(NrNexusService.LatestSr, StringComparison.OrdinalIgnoreCase))
+        {
+            selection = NrNexusService.LatestSr;
+            return true;
+        }
+        var match = offered.FirstOrDefault(v => v.Equals(value, StringComparison.OrdinalIgnoreCase));
+        if (match == null && saved.Equals(value, StringComparison.OrdinalIgnoreCase)) match = saved;
+        if (match == null) return false;
+        selection = match;
+        return true;
+    }
+
     /// <summary>One key=value line of a settings file.</summary>
     public record IniEntry(string Section, string Key, string Value);
 

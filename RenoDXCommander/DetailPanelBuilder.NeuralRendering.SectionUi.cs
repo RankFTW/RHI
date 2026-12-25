@@ -723,7 +723,7 @@ public partial class DetailPanelBuilder
             CornerRadius = new CornerRadius(6),
             MaxDropDownHeight = 300,
         };
-        ToolTipService.SetToolTip(srVersionCombo, L("Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL."));
+        ToolTipService.SetToolTip(srVersionCombo, L("Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL. Install NR Nexus with SR through RHI first if it was installed manually or has no managed SR DLL."));
         srVersionStack.Children.Add(srVersionCombo);
         Grid.SetColumn(srVersionStack, 3);
         row1.Children.Add(srVersionStack);
@@ -757,11 +757,7 @@ public partial class DetailPanelBuilder
             var selected = (srVersionCombo.SelectedItem as ComboBoxItem)?.Tag as string;
             if (selected == null) return;
             if (addonSwapInProgress || !installBtn.IsEnabled) { PopulateSrVersionCombo(); return; }
-            if (!_nrNexusPresent)
-            {
-                _window.ViewModel.SetNrNexusSrVersion(gameName, selected, store);
-                return;
-            }
+
             addonSwapInProgress = true;
             var oldStatus = installBtn.Content;
             installBtn.IsEnabled = false;
@@ -773,13 +769,7 @@ public partial class DetailPanelBuilder
             installBtn.Content = L("Swapping SR DLL...");
             try
             {
-                await nrNexusSvc.SelectionLock.WaitAsync();
-                try
-                {
-                    await nrNexusSvc.ReplaceSrDllAsync(installPath, selected, dlssSvc);
-                    _window.ViewModel.SetNrNexusSrVersion(gameName, selected, store);
-                }
-                finally { nrNexusSvc.SelectionLock.Release(); }
+                await _window.ViewModel.ApplyNrNexusSrSelectionAsync(card, selected);
             }
             catch (Exception ex)
             {
@@ -893,26 +883,32 @@ public partial class DetailPanelBuilder
                     installBtn.Content = L("Swapping NR DLL...");
                     try
                     {
-                        // "Latest" for RHI-managed Nexus means the DLL bundled with
-                        // its installed release, the same choice used by install/update.
-                        var installed = useLatest ? NrNexusService.ReadMarker(installPath).Installed : null;
-                        if (installed != null)
-                            await nrNexusSvc.ReplaceWithInstalledBundledNrDllAsync(installPath, installed).ConfigureAwait(false);
-                        else
+                        await nrNexusSvc.SelectionLock.WaitAsync().ConfigureAwait(false);
+                        try
                         {
-                            var src = useLatest
-                                ? await dlssSvc.EnsureNewestDlssnrCachedAsync().ConfigureAwait(false)
-                                : await GetSelectedNexusNrAsync(sel!, dlssSvc).ConfigureAwait(false);
-                            if (src == null) throw new FileNotFoundException("Selected NR Nexus DLL not available.");
-                            await Task.Run(() => NrNexusInstallTransaction.ReplaceFile(src,
-                                NrNexusService.NrDllPath(installPath), message => CrashReporter.Log(message))).ConfigureAwait(false);
+                            if (!NrNexusService.IsInstalledIn(installPath)) throw new IOException("NR Nexus is no longer installed.");
+                            // "Latest" for RHI-managed Nexus means the DLL bundled with
+                            // its installed release, the same choice used by install/update.
+                            var installed = useLatest ? NrNexusService.ReadMarker(installPath).Installed : null;
+                            if (installed != null)
+                                await nrNexusSvc.ReplaceWithInstalledBundledNrDllAsync(installPath, installed).ConfigureAwait(false);
+                            else
+                            {
+                                var src = useLatest
+                                    ? await dlssSvc.EnsureNewestDlssnrCachedAsync().ConfigureAwait(false)
+                                    : await GetSelectedNexusNrAsync(sel!, dlssSvc).ConfigureAwait(false);
+                                if (src == null) throw new FileNotFoundException("Selected NR Nexus DLL not available.");
+                                await Task.Run(() => NrNexusInstallTransaction.ReplaceFile(src,
+                                    NrNexusService.NrDllPath(installPath), message => CrashReporter.Log(message))).ConfigureAwait(false);
+                            }
+                            swapped = await DispatchAsync(_window.DispatcherQueue!, () =>
+                            {
+                                _window.ViewModel.SetNrDllVersion(gameName, useLatest ? null : sel, store);
+                                return true;
+                            }).ConfigureAwait(false);
+                            CrashReporter.Log($"[NeuralRendering.NrDllSwap] NR Nexus NR DLL → v{(useLatest ? "latest" : sel)} for '{gameName}'");
                         }
-                        swapped = await DispatchAsync(_window.DispatcherQueue!, () =>
-                        {
-                            _window.ViewModel.SetNrDllVersion(gameName, useLatest ? null : sel, store);
-                            return true;
-                        }).ConfigureAwait(false);
-                        CrashReporter.Log($"[NeuralRendering.NrDllSwap] NR Nexus NR DLL → v{(useLatest ? "latest" : sel)} for '{gameName}'");
+                        finally { nrNexusSvc.SelectionLock.Release(); }
                     }
                     catch (Exception ex)
                     {
@@ -1619,7 +1615,7 @@ public partial class DetailPanelBuilder
 
             try
             {
-                await Task.Run(() =>
+                await Task.Run(async () =>
                 {
                     bool anyInstalled = previousKey switch
                     {
@@ -1689,7 +1685,7 @@ public partial class DetailPanelBuilder
                             break;
 
                         case NrMethodNrNexus:
-                            nrNexusSvc.Uninstall(installPath);
+                            await nrNexusSvc.UninstallAsync(installPath).ConfigureAwait(false);
                             _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName)); // drops NR Nexus.fx
                             break;
                     }
@@ -1775,10 +1771,7 @@ public partial class DetailPanelBuilder
 
             try
             {
-                await Task.Run(() =>
-                {
-                    RemoveNrMethodCore(card, selKey);
-                });
+                await Task.Run(() => RemoveNrMethodCoreAsync(card, selKey));
             }
             catch (Exception ex)
             {
