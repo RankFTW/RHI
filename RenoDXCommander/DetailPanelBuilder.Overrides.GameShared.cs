@@ -143,7 +143,7 @@ public partial class DetailPanelBuilder
     {
         var vm = _window.ViewModel;
         var name = card.GameName;
-        var store = card.Source;
+        var store = card.Source ?? "";
         // Read now: a library refresh while this runs empties the list of detected names
         var detectedName = GetOriginalGameName(name);
 
@@ -231,7 +231,7 @@ public partial class DetailPanelBuilder
         }
 
         // NR Nexus private SR: reset the actual DLL to the bundled version before clearing the choice.
-        if (!string.IsNullOrEmpty(vm.GetNrNexusSrVersion(name, store ?? "")))
+        if (!string.IsNullOrEmpty(vm.GetNrNexusSrVersion(name, store)))
         {
             try { await vm.ApplyNrNexusSrSelectionAsync(card, ""); }
             catch (Exception ex)
@@ -243,8 +243,8 @@ public partial class DetailPanelBuilder
 
         // Bitness and Graphics API overrides (cleared above when they were set; this covers every stored form)
         bool hadApiOverride = vm.HasApiOverride(name, store);
-        if (bitnessError == null) vm.SetBitnessOverride(name, null, store ?? "");
-        vm.SetApiOverride(name, null, store ?? "");
+        if (bitnessError == null) vm.SetBitnessOverride(name, null, store);
+        vm.SetApiOverride(name, null, store);
 
         // Custom ReShade DLL selection (composite key + legacy fallback)
         _gameNameService.CustomReShadeSelection.Remove(GameKey.FromCard(name, store).ToKey());
