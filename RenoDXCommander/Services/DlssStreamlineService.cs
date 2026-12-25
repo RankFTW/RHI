@@ -733,7 +733,7 @@ public partial class DlssStreamlineService : IDlssStreamlineService
         var dlssnrPath = entry.DlssnrPath?.Replace('/', '\\');
         var streamlineFolder = entry.StreamlineFolder?.Replace('/', '\\');
 
-        // Cached before RHI skipped mod-owned folders (HSF_streamline): scan again
+        // Cached before RHI skipped these mod-owned folders: scan again
         if (DlssStreamlineService.IsInModOwnedFolder(dlssPath) || DlssStreamlineService.IsInModOwnedFolder(dlssdPath)
             || DlssStreamlineService.IsInModOwnedFolder(dlssgPath) || DlssStreamlineService.IsInModOwnedFolder(dlssnrPath)
             || DlssStreamlineService.IsInModOwnedFolder(streamlineFolder))
