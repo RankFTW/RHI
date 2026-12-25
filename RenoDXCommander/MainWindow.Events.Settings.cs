@@ -2174,6 +2174,7 @@ public sealed partial class MainWindow
 
             PeakNitsBox.Text = peakNits.ToString();
             ViewModel.Settings.PeakNits = peakNits;
+            ViewModel.Settings.PeakNitsAutoDetected = true;
             AuxInstallService.GlobalPeakNits = peakNits;
             ViewModel.SaveSettingsPublic();
         }
@@ -2187,7 +2188,7 @@ public sealed partial class MainWindow
     {
         if (e.Key == Windows.System.VirtualKey.Enter)
         {
-            if (sender is Microsoft.UI.Xaml.Controls.TextBox box && TrySavePeakNitsFromBox(box))
+            if (sender is Microsoft.UI.Xaml.Controls.TextBox box && TrySavePeakNitsFromBox(box, explicitValue: true))
             {
                 box.IsEnabled = false;
                 box.IsEnabled = true;

@@ -21,7 +21,8 @@ public partial class MainViewModel
         var mode = DisplayModesOn ? DisplayModeStore.ActiveModeId(modeKey) : null;
         var modeValue = mode == null ? null : DisplayModeStore.Effective(modeKey, mode, DisplayModeItemKeys.NexusPeakNits);
         if (preserveMode && modeValue != null) return false;
-        int nits = int.TryParse(modeValue, out var peak) ? peak : _settingsViewModel.PeakNitsEnabled ? _settingsViewModel.PeakNits : 0;
+        int nits = NrNexusService.ResolvePeakNits(_settingsViewModel.PeakNitsEnabled,
+            _settingsViewModel.PeakNitsAutoDetected, _settingsViewModel.PeakNits, modeValue);
         return NrNexusService.WriteRhiPeakNits(card.InstallPath, nits);
     }
 

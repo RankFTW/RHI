@@ -135,12 +135,15 @@ public sealed partial class MainWindow
     /// Saves the typed peak nits if it is a whole number above 0 (same rule as Enter).
     /// Returns true when the value is valid.
     /// </summary>
-    private bool TrySavePeakNitsFromBox(TextBox box)
+    private bool TrySavePeakNitsFromBox(TextBox box, bool explicitValue = false)
     {
         if (!int.TryParse(box.Text, out var val) || val <= 0) return false;
-        if (val == ViewModel.Settings.PeakNits && AuxInstallService.GlobalPeakNits == val) return true;
+        var settings = ViewModel.Settings;
+        if (val == settings.PeakNits && AuxInstallService.GlobalPeakNits == val
+            && !(explicitValue && settings.PeakNitsAutoDetected)) return true;
 
-        ViewModel.Settings.PeakNits = val;
+        settings.PeakNits = val;
+        if (explicitValue) settings.PeakNitsAutoDetected = false;
         AuxInstallService.GlobalPeakNits = val;
         ViewModel.SaveSettingsPublic();
         _crashReporter.Log($"[MainWindow.TrySavePeakNitsFromBox] Peak nits saved: {val}");

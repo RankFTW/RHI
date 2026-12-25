@@ -1726,7 +1726,7 @@
                                                     <TextBox x:Name="PeakNitsBox" x:FieldModifier="internal"
                                                              PlaceholderText="nits"
                                                              Style="{StaticResource SettingsTextBoxStyle}"
-                                                             ToolTipService.ToolTip="Your monitor's peak brightness in nits, written to RenoDX's reshade.ini presets, Luma's settings and NR Nexus. Press Enter to save."
+                                                             ToolTipService.ToolTip="Peak brightness in nits for RenoDX and Luma. NR Nexus follows the game display after Auto, or uses the value you enter. Press Enter to save."
                                                              KeyDown="PeakNitsBox_KeyDown"
                                                              LostFocus="PeakNitsBox_LostFocus"/>
                                                     <Button Grid.Column="1" x:Name="PeakNitsAutoBtn"

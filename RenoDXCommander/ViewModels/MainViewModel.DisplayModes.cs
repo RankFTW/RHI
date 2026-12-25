@@ -52,7 +52,7 @@ public partial class MainViewModel
         static string? NotEmpty(string? v) => string.IsNullOrWhiteSpace(v) ? null : v;
         return itemKey switch
         {
-            DisplayModeItemKeys.NexusPeakNits => NrNexusService.NormalizePeakNits(s.PeakNitsEnabled ? s.PeakNits : 0)
+            DisplayModeItemKeys.NexusPeakNits => NrNexusService.ResolvePeakNits(s.PeakNitsEnabled, s.PeakNitsAutoDetected, s.PeakNits)
                 .ToString(System.Globalization.CultureInfo.InvariantCulture),
             DisplayModeItemKeys.RdxPeakNits => s.PeakNitsEnabled && s.PeakNits > 0
                 ? s.PeakNits.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
