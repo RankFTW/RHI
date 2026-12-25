@@ -129,6 +129,7 @@ public partial class DlssPresetService
 
     public static readonly (string Name, uint Value)[] ShaderCacheSizeOptions =
     [
+        (N("Disabled"), 0x00000000),
         ("512MB", 0x00000200),
         ("1GB", 0x00000400),
         ("4GB", 0x00001000),
@@ -420,20 +421,23 @@ public partial class DlssPresetService
             var profile = FindProfile(gameName, installPath);
             if (profile == null) return 0x00000005;
 
-            // Try NvAPIWrapper first
-            var setting = profile.Settings.FirstOrDefault(s => s.SettingId == POWER_MANAGEMENT_MODE_ID);
-            if (setting?.CurrentValue is uint value)
-                return value;
-
-            // Try raw API (returns null if setting doesn't exist on profile)
+            // Try raw API first (avoids NvAPIWrapper crashing on profiles with BINARY settings)
             var sessionHandle = GetHandlePtr(_session.Handle);
             var profileHandle = GetHandlePtr(profile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
-                var rawValue = GetSettingRawNvApi(sessionHandle, profileHandle, POWER_MANAGEMENT_MODE_ID);
-                if (rawValue.HasValue)
-                    return rawValue.Value; // Setting exists — return actual value (including 0 = Adaptive)
+                EnsureNativeFunctions();
+                if (_nativeGetSettingPtr != null)
+                {
+                    var rawValue = GetSettingRawNvApi(sessionHandle, profileHandle, POWER_MANAGEMENT_MODE_ID);
+                    return rawValue ?? 0x00000005; // 0 = Adaptive, null = absent (Optimal Performance)
+                }
             }
+
+            // Fallback to NvAPIWrapper when raw API is unavailable
+            var setting = profile.Settings.FirstOrDefault(s => s.SettingId == POWER_MANAGEMENT_MODE_ID);
+            if (setting?.CurrentValue is uint value)
+                return value;
 
             // Setting truly doesn't exist — return NVIDIA default
             return 0x00000005; // Optimal Performance
@@ -538,12 +542,12 @@ public partial class DlssPresetService
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
                 var rawVal = GetSettingRawNvApi(sessionHandle, profileHandle, SHADER_CACHE_SIZE_ID);
-                if (rawVal.HasValue && rawVal.Value != 0) return rawVal.Value;
+                if (rawVal.HasValue) return rawVal.Value; // 0 = Disabled (explicitly set), null = not set
             }
 
             // Fallback to NvAPIWrapper
             var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == SHADER_CACHE_SIZE_ID);
-            if (setting?.CurrentValue is uint val && val != 0) return val;
+            if (setting?.CurrentValue is uint val) return val;
             return 0x00004000; // 16GB default
         }
         catch { return 0x00004000; }
@@ -631,16 +635,17 @@ public partial class DlssPresetService
         try
         {
             var baseProfile = _session.BaseProfile;
-            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == GSYNC_APP_MODE_ID);
-            if (setting?.CurrentValue is uint val) return val;
-
             var sessionHandle = GetHandlePtr(_session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
-                var rawVal = GetSettingRawNvApi(sessionHandle, profileHandle, GSYNC_APP_MODE_ID);
-                if (rawVal.HasValue) return rawVal.Value;
+                EnsureNativeFunctions();
+                if (_nativeGetSettingPtr != null)
+                    return GetSettingRawNvApi(sessionHandle, profileHandle, GSYNC_APP_MODE_ID) ?? 0x00000001;
             }
+
+            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == GSYNC_APP_MODE_ID);
+            if (setting?.CurrentValue is uint val) return val;
             return 0x00000001; // Default: Fullscreen only
         }
         catch { return 0x00000001; }
@@ -673,15 +678,16 @@ public partial class DlssPresetService
         try
         {
             var baseProfile = _session.BaseProfile;
-            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == GSYNC_GLOBAL_FEATURE_ID);
-            if (setting?.CurrentValue is uint val) return val;
             var sessionHandle = GetHandlePtr(_session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
-                var rawVal = GetSettingRawNvApi(sessionHandle, profileHandle, GSYNC_GLOBAL_FEATURE_ID);
-                if (rawVal.HasValue) return rawVal.Value;
+                EnsureNativeFunctions();
+                if (_nativeGetSettingPtr != null)
+                    return GetSettingRawNvApi(sessionHandle, profileHandle, GSYNC_GLOBAL_FEATURE_ID) ?? 0x00000001;
             }
+            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == GSYNC_GLOBAL_FEATURE_ID);
+            if (setting?.CurrentValue is uint val) return val;
         }
         catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.GetGlobalGSyncEnabled] Read failed, using default — {ex.Message}"); }
         return 0x00000001;
@@ -727,15 +733,16 @@ public partial class DlssPresetService
         try
         {
             var baseProfile = _session.BaseProfile;
-            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == FPS_LIMITER_V3_ID);
-            if (setting?.CurrentValue is uint val) return val;
             var sessionHandle = GetHandlePtr(_session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
-                var rawVal = GetSettingRawNvApi(sessionHandle, profileHandle, FPS_LIMITER_V3_ID);
-                if (rawVal.HasValue) return rawVal.Value;
+                EnsureNativeFunctions();
+                if (_nativeGetSettingPtr != null)
+                    return GetSettingRawNvApi(sessionHandle, profileHandle, FPS_LIMITER_V3_ID) ?? 0;
             }
+            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == FPS_LIMITER_V3_ID);
+            if (setting?.CurrentValue is uint val) return val;
         }
         catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.GetGlobalFpsLimit] Read failed, using default — {ex.Message}"); }
         return 0;
@@ -772,15 +779,16 @@ public partial class DlssPresetService
         try
         {
             var baseProfile = _session.BaseProfile;
-            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == BACKGROUND_FPS_LIMITER_ID);
-            if (setting?.CurrentValue is uint val) return val;
             var sessionHandle = GetHandlePtr(_session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
-                var rawVal = GetSettingRawNvApi(sessionHandle, profileHandle, BACKGROUND_FPS_LIMITER_ID);
-                if (rawVal.HasValue) return rawVal.Value;
+                EnsureNativeFunctions();
+                if (_nativeGetSettingPtr != null)
+                    return GetSettingRawNvApi(sessionHandle, profileHandle, BACKGROUND_FPS_LIMITER_ID) ?? 0;
             }
+            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == BACKGROUND_FPS_LIMITER_ID);
+            if (setting?.CurrentValue is uint val) return val;
         }
         catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.GetGlobalBackgroundFpsLimit] Read failed, using default — {ex.Message}"); }
         return 0;
@@ -818,15 +826,16 @@ public partial class DlssPresetService
         try
         {
             var baseProfile = _session.BaseProfile;
-            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == MFG_DYNAMIC_MAX_COUNT_ID);
-            if (setting?.CurrentValue is uint val) return val;
             var sH = GetHandlePtr(_session.Handle);
             var pH = GetHandlePtr(baseProfile.Handle);
             if (sH != IntPtr.Zero && pH != IntPtr.Zero)
             {
-                var rawVal = GetSettingRawNvApi(sH, pH, MFG_DYNAMIC_MAX_COUNT_ID);
-                if (rawVal.HasValue) return rawVal.Value;
+                EnsureNativeFunctions();
+                if (_nativeGetSettingPtr != null)
+                    return GetSettingRawNvApi(sH, pH, MFG_DYNAMIC_MAX_COUNT_ID) ?? 0;
             }
+            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == MFG_DYNAMIC_MAX_COUNT_ID);
+            if (setting?.CurrentValue is uint val) return val;
         }
         catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.GetGlobalDmfgFrameCount] Read failed, using default — {ex.Message}"); }
         return 0;
@@ -862,15 +871,16 @@ public partial class DlssPresetService
         try
         {
             var baseProfile = _session.BaseProfile;
-            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == MFG_DYNAMIC_TARGET_FPS_ID);
-            if (setting?.CurrentValue is uint val) return val;
             var sH = GetHandlePtr(_session.Handle);
             var pH = GetHandlePtr(baseProfile.Handle);
             if (sH != IntPtr.Zero && pH != IntPtr.Zero)
             {
-                var rawVal = GetSettingRawNvApi(sH, pH, MFG_DYNAMIC_TARGET_FPS_ID);
-                if (rawVal.HasValue) return rawVal.Value;
+                EnsureNativeFunctions();
+                if (_nativeGetSettingPtr != null)
+                    return GetSettingRawNvApi(sH, pH, MFG_DYNAMIC_TARGET_FPS_ID) ?? 0;
             }
+            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == MFG_DYNAMIC_TARGET_FPS_ID);
+            if (setting?.CurrentValue is uint val) return val;
         }
         catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.GetGlobalDmfgTargetFps] Read failed, using default — {ex.Message}"); }
         return 0;
@@ -958,16 +968,16 @@ public partial class DlssPresetService
         try
         {
             var baseProfile = _session.BaseProfile;
-            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == GSYNC_INDICATOR_ID);
-            if (setting?.CurrentValue is uint val) return val == 0x01;
-
             var sessionHandle = GetHandlePtr(_session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
-                var rawVal = GetSettingRawNvApi(sessionHandle, profileHandle, GSYNC_INDICATOR_ID);
-                if (rawVal.HasValue) return rawVal.Value == 0x01;
+                EnsureNativeFunctions();
+                if (_nativeGetSettingPtr != null)
+                    return (GetSettingRawNvApi(sessionHandle, profileHandle, GSYNC_INDICATOR_ID) ?? 0) == 0x01;
             }
+            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == GSYNC_INDICATOR_ID);
+            if (setting?.CurrentValue is uint val) return val == 0x01;
         }
         catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.GetGlobalGSyncIndicator] Read failed, using default — {ex.Message}"); }
         return false;
@@ -1007,16 +1017,16 @@ public partial class DlssPresetService
         try
         {
             var baseProfile = _session.BaseProfile;
-            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == PREFERRED_REFRESH_RATE_ID);
-            if (setting?.CurrentValue is uint val) return val;
-
             var sessionHandle = GetHandlePtr(_session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
-                var rawVal = GetSettingRawNvApi(sessionHandle, profileHandle, PREFERRED_REFRESH_RATE_ID);
-                if (rawVal.HasValue) return rawVal.Value;
+                EnsureNativeFunctions();
+                if (_nativeGetSettingPtr != null)
+                    return GetSettingRawNvApi(sessionHandle, profileHandle, PREFERRED_REFRESH_RATE_ID) ?? 0x00000000;
             }
+            var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == PREFERRED_REFRESH_RATE_ID);
+            if (setting?.CurrentValue is uint val) return val;
             // Not set — NVIDIA default is "App Setting" (0x00)
             return 0x00000000;
         }
@@ -1161,21 +1171,7 @@ $session.Save()
                         uint extraParam = 0;
                         int result = _nativeGetSettingPtr(sessionH, baseH, REBAR_SIZE_LIMIT_ID, ptr, ref extraParam);
                         if (result == 0)
-                        {
-                            var settingType = Marshal.ReadInt32(ptr, 4104);
-                            if (settingType == 4) // QWORD — value directly at 8220
-                                return (ulong)Marshal.ReadInt64(ptr, 8220);
-                            if (settingType == 1) // BINARY — length at 8216, data at 8220
-                            {
-                                var binLen = Marshal.ReadInt32(ptr, 8216);
-                                if (binLen >= 8) return (ulong)Marshal.ReadInt64(ptr, 8220);
-                            }
-                            if (settingType == 0) // DWORD
-                            {
-                                var dword = (uint)Marshal.ReadInt32(ptr, 8220);
-                                if (dword != 0) return dword;
-                            }
-                        }
+                            return ReadNumericSettingFromNvDrsBuffer(ptr);
                     }
                     finally { Marshal.FreeHGlobal(ptr); }
                 }

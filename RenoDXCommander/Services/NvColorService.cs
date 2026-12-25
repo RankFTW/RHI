@@ -9,6 +9,7 @@ namespace RenoDXCommander.Services;
 public static class NvColorService
 {
     // ── NVAPI function IDs ────────────────────────────────────────────────────
+    private const uint NVAPI_INITIALIZE_ID                  = 0x0150E828;
     private const uint NVAPI_DISP_COLOR_CONTROL_ID          = 0x92F9D80D;
     private const uint NVAPI_DISP_GET_DISPLAYID_BY_NAME_ID  = 0xAE457190;
     private const uint NVAPI_ENUM_DISPLAY_HANDLE_ID         = 0x9ABDD40D;
@@ -20,10 +21,10 @@ public static class NvColorService
 
     // ── NV_BPC enum values ────────────────────────────────────────────────────
     public const byte BPC_DEFAULT = 0;
-    public const byte BPC_6       = 4;
-    public const byte BPC_8       = 1;
-    public const byte BPC_10      = 2;
-    public const byte BPC_12      = 3;
+    public const byte BPC_6       = 1;
+    public const byte BPC_8       = 2;
+    public const byte BPC_10      = 3;
+    public const byte BPC_12      = 4;
     public const byte BPC_16      = 5;
 
     // ── NV_DYNAMIC_RANGE enum values ──────────────────────────────────────────
@@ -64,6 +65,7 @@ public static class NvColorService
 
     // ── Delegate types ────────────────────────────────────────────────────────
     private delegate int NvAPI_QueryInterface_t(uint id);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int NvAPI_Initialize_t();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -88,8 +90,9 @@ public static class NvColorService
     private static NvAPI_DISP_GetDisplayIdByDisplayName_t? _getDisplayIdByName;
     private static NvAPI_EnumNvidiaDisplayHandle_t?        _enumDisplayHandle;
     private static NvAPI_GetAssociatedNvidiaDisplayName_t? _getDisplayName;
-    private static bool _initialized;
-    private static bool _initFailed;
+    private static readonly object _initLock = new();
+    private static volatile bool _initialized;
+    private static volatile bool _initFailed;
 
     // ── Win32 for GDI display name enumeration ────────────────────────────────
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
@@ -131,31 +134,49 @@ public static class NvColorService
     {
         if (_initialized) return true;
         if (_initFailed)  return false;
-        try
+        lock (_initLock)
         {
-            var colorControlPtr = NvAPI_QueryInterface(NVAPI_DISP_COLOR_CONTROL_ID);
-            var getIdByNamePtr  = NvAPI_QueryInterface(NVAPI_DISP_GET_DISPLAYID_BY_NAME_ID);
-            var enumHandlePtr   = NvAPI_QueryInterface(NVAPI_ENUM_DISPLAY_HANDLE_ID);
-            var getNamePtr      = NvAPI_QueryInterface(NVAPI_GET_ASSOCIATED_DISPLAY_NAME_ID);
+            if (_initialized) return true;
+            if (_initFailed)  return false;
+            try
+            {
+                var initPtr = NvAPI_QueryInterface(NVAPI_INITIALIZE_ID);
+                if (initPtr != IntPtr.Zero)
+                {
+                    var initialize = Marshal.GetDelegateForFunctionPointer<NvAPI_Initialize_t>(initPtr);
+                    int initRet = initialize();
+                    if (initRet != 0)
+                    {
+                        CrashReporter.Log($"[NvColorService.EnsureInit] NvAPI_Initialize returned {initRet}");
+                        _initFailed = true;
+                        return false;
+                    }
+                }
 
-            if (colorControlPtr == IntPtr.Zero) { _initFailed = true; return false; }
+                var colorControlPtr = NvAPI_QueryInterface(NVAPI_DISP_COLOR_CONTROL_ID);
+                var getIdByNamePtr  = NvAPI_QueryInterface(NVAPI_DISP_GET_DISPLAYID_BY_NAME_ID);
+                var enumHandlePtr   = NvAPI_QueryInterface(NVAPI_ENUM_DISPLAY_HANDLE_ID);
+                var getNamePtr      = NvAPI_QueryInterface(NVAPI_GET_ASSOCIATED_DISPLAY_NAME_ID);
 
-            _colorControl    = Marshal.GetDelegateForFunctionPointer<NvAPI_Disp_ColorControl_t>(colorControlPtr);
-            if (getIdByNamePtr != IntPtr.Zero)
-                _getDisplayIdByName = Marshal.GetDelegateForFunctionPointer<NvAPI_DISP_GetDisplayIdByDisplayName_t>(getIdByNamePtr);
-            if (enumHandlePtr != IntPtr.Zero)
-                _enumDisplayHandle = Marshal.GetDelegateForFunctionPointer<NvAPI_EnumNvidiaDisplayHandle_t>(enumHandlePtr);
-            if (getNamePtr != IntPtr.Zero)
-                _getDisplayName = Marshal.GetDelegateForFunctionPointer<NvAPI_GetAssociatedNvidiaDisplayName_t>(getNamePtr);
+                if (colorControlPtr == IntPtr.Zero) { _initFailed = true; return false; }
 
-            _initialized = true;
-            return true;
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[NvColorService.EnsureInit] Failed — {ex.Message}");
-            _initFailed = true;
-            return false;
+                _colorControl = Marshal.GetDelegateForFunctionPointer<NvAPI_Disp_ColorControl_t>(colorControlPtr);
+                if (getIdByNamePtr != IntPtr.Zero)
+                    _getDisplayIdByName = Marshal.GetDelegateForFunctionPointer<NvAPI_DISP_GetDisplayIdByDisplayName_t>(getIdByNamePtr);
+                if (enumHandlePtr != IntPtr.Zero)
+                    _enumDisplayHandle = Marshal.GetDelegateForFunctionPointer<NvAPI_EnumNvidiaDisplayHandle_t>(enumHandlePtr);
+                if (getNamePtr != IntPtr.Zero)
+                    _getDisplayName = Marshal.GetDelegateForFunctionPointer<NvAPI_GetAssociatedNvidiaDisplayName_t>(getNamePtr);
+
+                _initialized = true;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[NvColorService.EnsureInit] Failed — {ex.Message}");
+                _initFailed = true;
+                return false;
+            }
         }
     }
 

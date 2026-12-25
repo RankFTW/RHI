@@ -49,6 +49,8 @@ public partial class DlssPresetService
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int NvAPI_DRS_DeleteProfileSetting_t(IntPtr hSession, IntPtr hProfile, uint settingId);
 
+    private static readonly object _nativeInitLock = new();
+    private static volatile bool _nativeInitAttempted;
     private static NvAPI_DRS_SetSettingPtr_t? _nativeSetSettingPtr;
     private static NvAPI_DRS_GetSettingPtr_t? _nativeGetSettingPtr;
     private static NvAPI_DRS_SaveSettings_t? _nativeSaveSettings;
@@ -56,22 +58,53 @@ public partial class DlssPresetService
 
     private static void EnsureNativeFunctions()
     {
-        if (_nativeSetSettingPtr != null) return;
-        var setPtr = NvAPI_QueryInterface(NVAPI_DRS_SET_SETTING_ID);
-        var getPtr = NvAPI_QueryInterface(NVAPI_DRS_GET_SETTING_ID);
-        var savePtr = NvAPI_QueryInterface(NVAPI_DRS_SAVE_SETTINGS_ID);
-        var deletePtr = NvAPI_QueryInterface(NVAPI_DRS_DELETE_PROFILE_SETTING_ID);
-        if (deletePtr == IntPtr.Zero)
-            deletePtr = NvAPI_QueryInterface(NVAPI_DRS_DELETE_PROFILE_SETTING_LEGACY_ID);
-        if (setPtr != IntPtr.Zero)
-            _nativeSetSettingPtr = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_SetSettingPtr_t>(setPtr);
-        if (getPtr != IntPtr.Zero)
-            _nativeGetSettingPtr = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_GetSettingPtr_t>(getPtr);
-        if (savePtr != IntPtr.Zero)
-            _nativeSaveSettings = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_SaveSettings_t>(savePtr);
-        if (deletePtr != IntPtr.Zero)
-            _nativeDeleteProfileSetting = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_DeleteProfileSetting_t>(deletePtr);
+        if (_nativeInitAttempted) return;
+        lock (_nativeInitLock)
+        {
+            if (_nativeInitAttempted) return;
+            var setPtr = NvAPI_QueryInterface(NVAPI_DRS_SET_SETTING_ID);
+            var getPtr = NvAPI_QueryInterface(NVAPI_DRS_GET_SETTING_ID);
+            var savePtr = NvAPI_QueryInterface(NVAPI_DRS_SAVE_SETTINGS_ID);
+            var deletePtr = NvAPI_QueryInterface(NVAPI_DRS_DELETE_PROFILE_SETTING_ID);
+            if (deletePtr == IntPtr.Zero)
+                deletePtr = NvAPI_QueryInterface(NVAPI_DRS_DELETE_PROFILE_SETTING_LEGACY_ID);
+            if (getPtr != IntPtr.Zero)
+                _nativeGetSettingPtr = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_GetSettingPtr_t>(getPtr);
+            if (savePtr != IntPtr.Zero)
+                _nativeSaveSettings = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_SaveSettings_t>(savePtr);
+            if (deletePtr != IntPtr.Zero)
+                _nativeDeleteProfileSetting = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_DeleteProfileSetting_t>(deletePtr);
+            if (setPtr != IntPtr.Zero)
+                _nativeSetSettingPtr = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_SetSettingPtr_t>(setPtr);
+            _nativeInitAttempted = true;
+        }
     }
+
+    /// <summary>
+    /// Reads a numeric value from a raw <c>NVDRS_SETTING_V1</c> buffer (12320 bytes).
+    /// <c>settingType</c> is at offset 4104; <c>currentValue</c> starts at offset 8220
+    /// (for BINARY, <c>valueLength</c> is at 8220 and <c>valueData</c> starts at 8224).
+    /// </summary>
+    internal static ulong ReadNumericSettingFromNvDrsBuffer(ReadOnlySpan<byte> buffer)
+    {
+        if (buffer.Length < 8228) return 0;
+        var settingType = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(buffer.Slice(4104, 4));
+        if (settingType == 4) // QWORD — 64-bit integer directly at 8220
+            return System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(buffer.Slice(8220, 8));
+        if (settingType == 1) // BINARY — DWORD valueLength at 8220, BYTE valueData[4096] at 8224
+        {
+            var binLen = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(buffer.Slice(8220, 4));
+            if (binLen >= 8 && buffer.Length >= 8232)
+                return System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(buffer.Slice(8224, 8));
+            return 0;
+        }
+        if (settingType == 0) // DWORD
+            return System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(buffer.Slice(8220, 4));
+        return 0;
+    }
+
+    private static unsafe ulong ReadNumericSettingFromNvDrsBuffer(IntPtr ptr, int size = 12320)
+        => ReadNumericSettingFromNvDrsBuffer(new ReadOnlySpan<byte>((void*)ptr, size));
 
     /// <summary>
     /// Sets a DWORD setting directly via raw NVAPI, bypassing NvAPIWrapper.
@@ -268,6 +301,10 @@ public partial class DlssPresetService
             if (result != 0)
                 return null;
 
+            // Ensure settingType (offset 4104) is DWORD (0) so BINARY/QWORD/STRING values aren't misread
+            if (Marshal.ReadInt32(ptr, 4104) != 0)
+                return null;
+
             // Read DWORD value from currentValue at offset 8220
             return (uint)Marshal.ReadInt32(ptr, 8220);
         }
@@ -304,6 +341,9 @@ public partial class DlssPresetService
 
             const int NVDRS_CURRENT_PROFILE_LOCATION = 0;
             if (Marshal.ReadInt32(ptr, 4108) != NVDRS_CURRENT_PROFILE_LOCATION)
+                return null;
+
+            if (Marshal.ReadInt32(ptr, 4104) != 0)
                 return null;
 
             return (uint)Marshal.ReadInt32(ptr, 8220);
