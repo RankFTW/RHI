@@ -271,6 +271,30 @@ public partial class DetailPanelBuilder
         SelectionChangedEventHandler? packVersionHandler = null;
         // Forward declarations — assigned later in the method before any swap handler can execute
         Button installBtn = null!;
+        var nexusProgressText = new TextBlock
+        {
+            FontSize = 11,
+            Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+            TextWrapping = TextWrapping.Wrap
+        };
+        var nexusProgressBar = new ProgressBar { Minimum = 0, Maximum = 100, IsIndeterminate = true };
+        var nexusProgressPanel = new StackPanel { Spacing = 4, Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
+        nexusProgressPanel.Children.Add(nexusProgressText);
+        nexusProgressPanel.Children.Add(nexusProgressBar);
+
+        IProgress<(string message, double percent)> BeginNexusProgress()
+        {
+            nexusProgressText.Text = L("Checking {0}...", "NR Nexus");
+            nexusProgressBar.IsIndeterminate = true;
+            nexusProgressBar.Value = 0;
+            nexusProgressPanel.Visibility = Visibility.Visible;
+            return new Progress<(string message, double percent)>(p =>
+            {
+                nexusProgressText.Text = p.message;
+                nexusProgressBar.IsIndeterminate = p.percent < 0;
+                if (p.percent >= 0) nexusProgressBar.Value = p.percent;
+            });
+        }
         Controls.WrapPanel statusPanel = null!;
         ToggleSwitch? neuralSlidersToggle = null;
         TextBlock? neuralSlidersStatus = null;
@@ -539,7 +563,7 @@ public partial class DetailPanelBuilder
                         var prevNx = installBtn.Content;
                         installBtn.IsEnabled = false;
                         installBtn.Content   = L("Swapping NR Nexus...");
-                        try { await SwapNrNexusVersionAsync(card, useLatest ? null : sel, nrNexusSvc).ConfigureAwait(false); }
+                        try { await SwapNrNexusVersionAsync(card, useLatest ? null : sel, nrNexusSvc, BeginNexusProgress()).ConfigureAwait(false); }
                         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
                         {
                             CrashReporter.Log($"[NeuralRendering.AddonSwap] NR Nexus swap failed — {ex.Message}");
@@ -554,7 +578,7 @@ public partial class DetailPanelBuilder
                         finally
                         {
                             addonSwapInProgress = false;
-                            _window.DispatcherQueue?.TryEnqueue(() => { installBtn.IsEnabled = true; installBtn.Content = prevNx; });
+                            _window.DispatcherQueue?.TryEnqueue(() => { nexusProgressPanel.Visibility = Visibility.Collapsed; installBtn.IsEnabled = true; installBtn.Content = prevNx; });
                             RefreshStatus();
                         }
                         return;
@@ -1629,7 +1653,8 @@ public partial class DetailPanelBuilder
 
             try
             {
-                await InstallNrMethodCoreAsync(card, selKey, installBtn, addonVersionCombo, nrVersionCombo, packVersionCombo);
+                await InstallNrMethodCoreAsync(card, selKey, installBtn, addonVersionCombo, nrVersionCombo, packVersionCombo,
+                    selKey == NrMethodNrNexus ? BeginNexusProgress() : null);
             }
             catch (Exception ex)
             {
@@ -1642,6 +1667,7 @@ public partial class DetailPanelBuilder
                 {
                     installBtn.IsEnabled = true;
                     removeBtn.IsEnabled  = true;
+                    nexusProgressPanel.Visibility = Visibility.Collapsed;
                     // Update cached install state so UpdateInstallBtnAppearance reads correct values
                     _nrNexusPresent = NrNexusService.IsInstalledIn(installPath);
                     _dlss5Installed = !_nrNexusPresent && rdx5Svc.IsInstalledIn(installPath);
@@ -1724,6 +1750,7 @@ public partial class DetailPanelBuilder
         btnRow.Children.Add(sfCogBtn);
         btnRow.Children.Add(removeBtn);
         nrBody.Children.Add(btnRow);
+        nrBody.Children.Add(nexusProgressPanel);
         _window.ViewModel.SetLastUiAction($"NeuralRenderingSectionWithData:BtnRow({card.GameName})");
 
         // ── DLSS 5 Neural Sliders toggle (every 64-bit NR method, after NR install) ──

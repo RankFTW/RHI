@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
@@ -102,12 +104,40 @@ internal sealed class NrNexusPackage(HttpClient http, string data, Action<string
         return Same(Convert.ToHexString(SHA256.HashData(s)), hash);
     }
 
-    private async Task Download(string url, string path, long? bytes, string? digest)
+    private async Task Download(string url, string path, long? bytes, string? digest, string name,
+        IProgress<(string message, double percent)>? progress)
     {
+        progress?.Report((L("Downloading {0}...", name), -1));
         using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
+        long? total = bytes is > 0 ? bytes : response.Content.Headers.ContentLength;
+        long received = 0;
+        var timer = Stopwatch.StartNew();
+        void Report()
+        {
+            if (progress == null) return;
+            progress.Report(total is > 0
+                ? (L("Downloading {0}... {1} KB / {2} KB", name, received / 1024, total.Value / 1024),
+                    Math.Clamp((double)received / total.Value * 100, 0, 100))
+                : (L("Downloading {0}... {1} KB", name, received / 1024), -1));
+            timer.Restart();
+        }
+
+        Report();
         await using (var output = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 128 * 1024, true))
-            await response.Content.CopyToAsync(output).ConfigureAwait(false);
+        await using (var input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+        {
+            var buffer = new byte[128 * 1024];
+            int read;
+            while ((read = await input.ReadAsync(buffer).ConfigureAwait(false)) > 0)
+            {
+                await output.WriteAsync(buffer.AsMemory(0, read)).ConfigureAwait(false);
+                received += read;
+                if (progress != null && timer.ElapsedMilliseconds >= 200) Report();
+            }
+        }
+        Report();
+        progress?.Report((L("Checking {0}...", name), -1));
         if ((bytes is >= 0 && new FileInfo(path).Length != bytes) ||
             (digest != null && !Matches(path, new FileInfo(path).Length, digest)))
             throw new InvalidDataException("Downloaded Nexus asset failed verification.");
@@ -154,9 +184,10 @@ internal sealed class NrNexusPackage(HttpClient http, string data, Action<string
         return false;
     }
 
-    private async Task<bool> Obtain(Row row, Source src, string scratch)
+    private async Task<bool> Obtain(Row row, Source src, string scratch, IProgress<(string message, double percent)>? progress)
     {
         string? file = null;
+        progress?.Report((L("Checking {0}...", Path.GetFileName(row.Path)), -1));
         if (row.Source == "intel" || row.Source == "dlss")
         {
             // These two locks point to individual upstream files; no need to fetch
@@ -165,7 +196,7 @@ internal sealed class NrNexusPackage(HttpClient http, string data, Action<string
             if (src.Variant is not { Length: 40 } || !src.Variant.All(Uri.IsHexDigit) ||
                 !Same(src.Url, $"https://raw.githubusercontent.com/{vendor}/{src.Variant}/")) return false;
             file = Path.Combine(scratch, "vendor-download");
-            await Download(src.Url + row.Entry, file, row.Bytes, row.Sha256).ConfigureAwait(false);
+            await Download(src.Url + row.Entry, file, row.Bytes, row.Sha256, Path.GetFileName(row.Path), progress).ConfigureAwait(false);
         }
         else if (dlss != null && row.Source == "dlssnr")
         {
@@ -213,7 +244,8 @@ internal sealed class NrNexusPackage(HttpClient http, string data, Action<string
             throw new InvalidDataException("Nexus ZIP missing add-on or Temporal.");
     }
 
-    internal async Task Stage(NrNexusService.Release r, string target)
+    internal async Task Stage(NrNexusService.Release r, string target,
+        IProgress<(string message, double percent)>? progress = null)
     {
         string work = Path.Combine(data, "nr-nexus-stage-" + Guid.NewGuid().ToString("N"));
         string output = Path.Combine(work, "payload"), archive = Path.Combine(work, "asset.zip");
@@ -229,11 +261,12 @@ internal sealed class NrNexusPackage(HttpClient http, string data, Action<string
                 try
                 {
                     var indexPath = Path.Combine(work, "index.json");
-                    await Download(r.ManifestAsset.Url, indexPath, r.ManifestAsset.Size, r.ManifestAsset.Sha256).ConfigureAwait(false);
+                    await Download(r.ManifestAsset.Url, indexPath, r.ManifestAsset.Size, r.ManifestAsset.Sha256, r.ManifestAsset.Name, progress).ConfigureAwait(false);
                     var parsed = JsonSerializer.Deserialize<Index>(await File.ReadAllTextAsync(indexPath).ConfigureAwait(false), Json)
                         ?? throw new InvalidDataException("Empty Nexus manifest.");
                     CheckIndex(parsed, r);
                     index = parsed;
+                    progress?.Report((L("Checking {0}...", "NR Nexus"), -1));
                     var missing = index.Files.Where(f => f.Source != null && !FindLocal(f, target)).ToArray();
                     // Neither the Maxine payload nor the private NGX DLL is supplied by
                     // RHI's Streamline bundle. Pick the full ZIP before downloading anything else.
@@ -242,10 +275,11 @@ internal sealed class NrNexusPackage(HttpClient http, string data, Action<string
                     {
                         bool ready = true;
                         foreach (var f in missing)
-                            if (!await Obtain(f, index.Sources[f.Source!], work).ConfigureAwait(false)) { ready = false; break; }
+                            if (!await Obtain(f, index.Sources[f.Source!], work, progress).ConfigureAwait(false)) { ready = false; break; }
                         if (ready)
                         {
-                            await Download(r.CoreAsset.Url, archive, index.Core.Bytes, index.Core.Sha256).ConfigureAwait(false);
+                            await Download(r.CoreAsset.Url, archive, index.Core.Bytes, index.Core.Sha256, r.CoreAsset.Name, progress).ConfigureAwait(false);
+                            progress?.Report((L("Extracting {0}...", r.CoreAsset.Name), -1));
                             Extract(archive, output, index, true);
                             usingCore = true;
                         }
@@ -260,9 +294,12 @@ internal sealed class NrNexusPackage(HttpClient http, string data, Action<string
             }
             if (!usingCore)
             {
-                await Download(r.ZipUrl!, archive, index?.Full.Bytes ?? r.FullAsset?.Size, index?.Full.Sha256 ?? r.FullAsset?.Sha256).ConfigureAwait(false);
+                var name = r.FullAsset?.Name ?? "NR Nexus";
+                await Download(r.ZipUrl!, archive, index?.Full.Bytes ?? r.FullAsset?.Size, index?.Full.Sha256 ?? r.FullAsset?.Sha256, name, progress).ConfigureAwait(false);
+                progress?.Report((L("Extracting {0}...", name), -1));
                 Extract(archive, output, index, false);
             }
+            progress?.Report((L("Checking {0}...", "NR Nexus"), -1));
             SaveReceipt(output, r.Version, index);
             File.WriteAllText(Path.Combine(output, "version.txt"), r.Version);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
