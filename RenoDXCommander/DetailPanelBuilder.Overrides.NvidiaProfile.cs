@@ -265,9 +265,17 @@ public partial class DetailPanelBuilder
                 onRenderScaleSelected: (pct) => { _ = Task.Run(() => presetService.SetSrRenderScale(capturedGameName, capturedInstallPath, pct)); PatchNvSummary(d => d with { SrRenderScale = pct }); },
                 originalVersion: card.DlssDetection?.OriginalDlssVersion,
                 driverOverrideActive: srDriverOverride,
-                onDriverOverrideToggled: presetService.IsSupported && hasDlss ? (enable) =>
+                onDriverOverrideToggled: presetService.IsSupported && hasDlss ? async (enable) =>
                 {
-                    _ = Task.Run(() => presetService.SetSrDriverOverride(capturedGameName, capturedInstallPath, enable)); } : null);
+                    bool ok = await Task.Run(() => presetService.SetSrDriverOverride(capturedGameName, capturedInstallPath, enable));
+                    if (ok)
+                    {
+                        var tc = FindCard(card, capturedName);
+                        if (tc != null) tc.CachedSrDriverOverride = enable;
+                        PatchNvSummary(d => d with { SrDriverOverride = enable });
+                    }
+                    return ok;
+                } : null);
             Grid.SetColumn(srCol, 0);
             dlssRowGrid.Children.Add(srCol);
             _window.ViewModel.SetLastUiAction($"BuildNvidiaProfileBody:SR done({capturedGameName})");            dlssRowGrid.Children.Add(MakeDlssDivider(1));
@@ -296,9 +304,17 @@ public partial class DetailPanelBuilder
                 onRenderScaleSelected: (pct) => { _ = Task.Run(() => presetService.SetRrRenderScale(capturedGameName, capturedInstallPath, pct)); PatchNvSummary(d => d with { RrRenderScale = pct }); },
                 originalVersion: card.DlssDetection?.OriginalDlssdVersion,
                 driverOverrideActive: rrDriverOverride,
-                onDriverOverrideToggled: presetService.IsSupported && hasDlssd ? (enable) =>
+                onDriverOverrideToggled: presetService.IsSupported && hasDlssd ? async (enable) =>
                 {
-                    _ = Task.Run(() => presetService.SetRrDriverOverride(capturedGameName, capturedInstallPath, enable)); } : null);
+                    bool ok = await Task.Run(() => presetService.SetRrDriverOverride(capturedGameName, capturedInstallPath, enable));
+                    if (ok)
+                    {
+                        var tc = FindCard(card, capturedName);
+                        if (tc != null) tc.CachedRrDriverOverride = enable;
+                        PatchNvSummary(d => d with { RrDriverOverride = enable });
+                    }
+                    return ok;
+                } : null);
             Grid.SetColumn(rrCol, 2);
             dlssRowGrid.Children.Add(rrCol);
             _window.ViewModel.SetLastUiAction($"BuildNvidiaProfileBody:RR done({capturedGameName})");            dlssRowGrid.Children.Add(MakeDlssDivider(3));
@@ -326,9 +342,17 @@ public partial class DetailPanelBuilder
                 (preset) => { _ = Task.Run(() => presetService.SetFgPreset(capturedGameName, capturedInstallPath, preset)); PatchNvSummary(d => d with { FgPreset = preset }); },
                 originalVersion: card.DlssDetection?.OriginalDlssgVersion,
                 driverOverrideActive: fgDriverOverride,
-                onDriverOverrideToggled: presetService.IsSupported && hasDlssg ? (enable) =>
+                onDriverOverrideToggled: presetService.IsSupported && hasDlssg ? async (enable) =>
                 {
-                    _ = Task.Run(() => presetService.SetFgDriverOverride(capturedGameName, capturedInstallPath, enable)); } : null);
+                    bool ok = await Task.Run(() => presetService.SetFgDriverOverride(capturedGameName, capturedInstallPath, enable));
+                    if (ok)
+                    {
+                        var tc = FindCard(card, capturedName);
+                        if (tc != null) tc.CachedFgDriverOverride = enable;
+                        PatchNvSummary(d => d with { FgDriverOverride = enable });
+                    }
+                    return ok;
+                } : null);
 
             // Add Multi Frame Generation button to FG column
             fgCol.Children.Add(new TextBlock { Text = " ", FontSize = 10, Margin = new Thickness(0, 2, 0, 0) });
@@ -494,7 +518,10 @@ public partial class DetailPanelBuilder
                 || (presetService.IsSupported && hasDlss  && (dlssData?.SrRenderScale ?? 0u) != 0)
                 || (presetService.IsSupported && hasDlssd && (dlssData?.RrRenderScale ?? 0u) != 0)
                 || (presetService.IsSupported && hasDlssg && (dlssData?.MfgMode ?? 0u) != 0)
-                || (presetService.IsSupported && (dlssData?.SrDriverOverride == true || dlssData?.RrDriverOverride == true || dlssData?.FgDriverOverride == true));
+                || (presetService.IsSupported && ((hasDlss && dlssData?.SrDriverOverride == true)
+                    || (hasDlssd && dlssData?.RrDriverOverride == true)
+                    || (hasDlssg && dlssData?.FgDriverOverride == true)
+                    || (FeatureFlags.DlssNr && card.HasDlssnr && dlssData?.NrDriverOverride == true)));
             bool restoreEnabled = card.HasAnyDlssBackup || hasNonDefaultPreset;
             var dlssRestoreBtn = new Button
             {
@@ -698,32 +725,62 @@ public partial class DetailPanelBuilder
 
         if (!await ConfirmVacAsync(targetCard, _window.Content?.XamlRoot)) return;
 
-        bool srOverride = pSvc.IsSupported && pSvc.IsSrDriverOverrideActive(targetCard.GameName, targetCard.InstallPath ?? "");
-        bool rrOverride = pSvc.IsSupported && pSvc.IsRrDriverOverrideActive(targetCard.GameName, targetCard.InstallPath ?? "");
-        bool fgOverride = pSvc.IsSupported && pSvc.IsFgDriverOverrideActive(targetCard.GameName, targetCard.InstallPath ?? "");
+        bool srOverride = pSvc.IsSupported && targetCard.HasDlss && pSvc.IsSrDriverOverrideActive(targetCard.GameName, targetCard.InstallPath ?? "");
+        bool rrOverride = pSvc.IsSupported && targetCard.HasDlssd && pSvc.IsRrDriverOverrideActive(targetCard.GameName, targetCard.InstallPath ?? "");
+        bool fgOverride = pSvc.IsSupported && targetCard.HasDlssg && pSvc.IsFgDriverOverrideActive(targetCard.GameName, targetCard.InstallPath ?? "");
+        bool srIsV1 = targetCard.DlssInstalledVersion?.StartsWith("1.") == true;
+        bool rrIsV1 = targetCard.DlssdInstalledVersion?.StartsWith("1.") == true;
+        bool slIsV1 = targetCard.StreamlineInstalledVersion?.StartsWith("1.") == true;
+        var quickApplyPath = targetCard.InstallPath ?? "";
 
-        if (pSvc.IsSupported && settings.DefaultSrDriverOverride && targetCard.HasDlss)
-            pSvc.SetSrDriverOverride(targetCard.GameName, targetCard.InstallPath ?? "", true);
-        if (pSvc.IsSupported && settings.DefaultRrDriverOverride && targetCard.HasDlssd)
-            pSvc.SetRrDriverOverride(targetCard.GameName, targetCard.InstallPath ?? "", true);
+        if (pSvc.IsSupported && settings.DefaultSrDriverOverride && targetCard.HasDlss && !srIsV1)
+        {
+            if (pSvc.SetSrDriverOverride(targetCard.GameName, quickApplyPath, true))
+                srOverride = targetCard.CachedSrDriverOverride = true;
+            else
+                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to enable SR driver override for '{targetCard.GameName}'");
+        }
+        if (pSvc.IsSupported && settings.DefaultRrDriverOverride && targetCard.HasDlssd && !rrIsV1)
+        {
+            if (pSvc.SetRrDriverOverride(targetCard.GameName, quickApplyPath, true))
+                rrOverride = targetCard.CachedRrDriverOverride = true;
+            else
+                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to enable RR driver override for '{targetCard.GameName}'");
+        }
         if (pSvc.IsSupported && settings.DefaultFgDriverOverride && targetCard.HasDlssg)
-            pSvc.SetFgDriverOverride(targetCard.GameName, targetCard.InstallPath ?? "", true);
+        {
+            if (pSvc.SetFgDriverOverride(targetCard.GameName, quickApplyPath, true))
+                fgOverride = targetCard.CachedFgDriverOverride = true;
+            else
+                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to enable FG driver override for '{targetCard.GameName}'");
+        }
 
-        if (pSvc.IsSupported && !settings.DefaultSrDriverOverride && srOverride && !string.IsNullOrEmpty(settings.DefaultDlssVersion))
-            pSvc.SetSrDriverOverride(targetCard.GameName, targetCard.InstallPath ?? "", false);
-        if (pSvc.IsSupported && !settings.DefaultRrDriverOverride && rrOverride && !string.IsNullOrEmpty(settings.DefaultDlssdVersion))
-            pSvc.SetRrDriverOverride(targetCard.GameName, targetCard.InstallPath ?? "", false);
-        if (pSvc.IsSupported && !settings.DefaultFgDriverOverride && fgOverride && !string.IsNullOrEmpty(settings.DefaultDlssgVersion))
-            pSvc.SetFgDriverOverride(targetCard.GameName, targetCard.InstallPath ?? "", false);
-
-        srOverride = pSvc.IsSupported && settings.DefaultSrDriverOverride;
-        rrOverride = pSvc.IsSupported && settings.DefaultRrDriverOverride;
-        fgOverride = pSvc.IsSupported && settings.DefaultFgDriverOverride;
+        if (pSvc.IsSupported && !settings.DefaultSrDriverOverride && srOverride && targetCard.HasDlss && !srIsV1 && !string.IsNullOrEmpty(settings.DefaultDlssVersion))
+        {
+            if (pSvc.SetSrDriverOverride(targetCard.GameName, quickApplyPath, false))
+                srOverride = targetCard.CachedSrDriverOverride = false;
+            else
+                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to disable SR driver override for '{targetCard.GameName}'");
+        }
+        if (pSvc.IsSupported && !settings.DefaultRrDriverOverride && rrOverride && targetCard.HasDlssd && !rrIsV1 && !string.IsNullOrEmpty(settings.DefaultDlssdVersion))
+        {
+            if (pSvc.SetRrDriverOverride(targetCard.GameName, quickApplyPath, false))
+                rrOverride = targetCard.CachedRrDriverOverride = false;
+            else
+                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to disable RR driver override for '{targetCard.GameName}'");
+        }
+        if (pSvc.IsSupported && !settings.DefaultFgDriverOverride && fgOverride && targetCard.HasDlssg && !string.IsNullOrEmpty(settings.DefaultDlssgVersion))
+        {
+            if (pSvc.SetFgDriverOverride(targetCard.GameName, quickApplyPath, false))
+                fgOverride = targetCard.CachedFgDriverOverride = false;
+            else
+                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to disable FG driver override for '{targetCard.GameName}'");
+        }
 
         try
         {
             if (!string.IsNullOrEmpty(settings.DefaultDlssVersion) && targetCard.HasDlss && targetCard.DlssDetection.DlssPath != null
-                && !(targetCard.DlssInstalledVersion?.StartsWith("1.") == true) && !srOverride)
+                && !srIsV1 && !srOverride)
             {
                 if (settings.DefaultDlssVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
                     await svc.SwapDlssCustomAsync(targetCard.DlssDetection.DlssPath);
@@ -731,7 +788,7 @@ public partial class DetailPanelBuilder
                     await svc.SwapDlssAsync(targetCard.DlssDetection.DlssPath, settings.DefaultDlssVersion);
             }
             if (!string.IsNullOrEmpty(settings.DefaultDlssdVersion) && targetCard.HasDlssd && targetCard.DlssDetection.DlssdPath != null
-                && !(targetCard.DlssdInstalledVersion?.StartsWith("1.") == true) && !rrOverride)
+                && !rrIsV1 && !rrOverride)
             {
                 if (settings.DefaultDlssdVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
                     await svc.SwapDlssCustomAsync(targetCard.DlssDetection.DlssdPath);
@@ -747,7 +804,7 @@ public partial class DetailPanelBuilder
                     await svc.SwapDlssgAsync(targetCard.DlssDetection.DlssgPath, settings.DefaultDlssgVersion);
             }
             if (!string.IsNullOrEmpty(settings.DefaultStreamlineVersion) && targetCard.HasStreamline && targetCard.DlssDetection.StreamlineFolder != null
-                && !(targetCard.StreamlineInstalledVersion?.StartsWith("1.") == true))
+                && !slIsV1)
             {
                 if (settings.DefaultStreamlineVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
                     await svc.SwapStreamlineCustomAsync(targetCard.DlssDetection.StreamlineFolder);
@@ -761,13 +818,12 @@ public partial class DetailPanelBuilder
             await ShowDlssSwapErrorAsync(ex.Message);
         }
 
-        var quickApplyInstallPath = targetCard.InstallPath ?? "";
-        if (settings.DefaultSrPreset != 0 && targetCard.HasDlss && !(targetCard.DlssInstalledVersion?.StartsWith("1.") == true))
-            pSvc.SetSrPreset(targetCard.GameName, quickApplyInstallPath, settings.DefaultSrPreset);
-        if (settings.DefaultRrPreset != 0 && targetCard.HasDlssd && !(targetCard.DlssdInstalledVersion?.StartsWith("1.") == true))
-            pSvc.SetRrPreset(targetCard.GameName, quickApplyInstallPath, settings.DefaultRrPreset);
-        if (settings.DefaultFgPreset != 0 && targetCard.HasDlssg)
-            pSvc.SetFgPreset(targetCard.GameName, quickApplyInstallPath, settings.DefaultFgPreset);
+        if (settings.DefaultSrPreset != 0 && targetCard.HasDlss && !srIsV1 && !pSvc.SetSrPreset(targetCard.GameName, quickApplyPath, settings.DefaultSrPreset))
+            CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set SR preset for '{targetCard.GameName}'");
+        if (settings.DefaultRrPreset != 0 && targetCard.HasDlssd && !rrIsV1 && !pSvc.SetRrPreset(targetCard.GameName, quickApplyPath, settings.DefaultRrPreset))
+            CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set RR preset for '{targetCard.GameName}'");
+        if (settings.DefaultFgPreset != 0 && targetCard.HasDlssg && !pSvc.SetFgPreset(targetCard.GameName, quickApplyPath, settings.DefaultFgPreset))
+            CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set FG preset for '{targetCard.GameName}'");
 
         if (FeatureFlags.DlssNr)
         {
@@ -783,14 +839,14 @@ public partial class DetailPanelBuilder
                     await ShowDlssSwapErrorAsync(ex.Message);
                 }
             }
-            if (settings.DefaultNrPreset != 0 && targetCard.HasDlssnr)
-                pSvc.SetNrPreset(targetCard.GameName, quickApplyInstallPath, settings.DefaultNrPreset);
+            if (settings.DefaultNrPreset != 0 && targetCard.HasDlssnr && !pSvc.SetNrPreset(targetCard.GameName, quickApplyPath, settings.DefaultNrPreset))
+                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set NR preset for '{targetCard.GameName}'");
         }
 
-        if (settings.DefaultSrRenderScale != 0 && targetCard.HasDlss && !(targetCard.DlssInstalledVersion?.StartsWith("1.") == true))
-            pSvc.SetSrRenderScale(targetCard.GameName, quickApplyInstallPath, settings.DefaultSrRenderScale);
-        if (settings.DefaultRrRenderScale != 0 && targetCard.HasDlssd && !(targetCard.DlssdInstalledVersion?.StartsWith("1.") == true))
-            pSvc.SetRrRenderScale(targetCard.GameName, quickApplyInstallPath, settings.DefaultRrRenderScale);
+        if (settings.DefaultSrRenderScale != 0 && targetCard.HasDlss && !srIsV1 && !pSvc.SetSrRenderScale(targetCard.GameName, quickApplyPath, settings.DefaultSrRenderScale))
+            CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set SR render scale for '{targetCard.GameName}'");
+        if (settings.DefaultRrRenderScale != 0 && targetCard.HasDlssd && !rrIsV1 && !pSvc.SetRrRenderScale(targetCard.GameName, quickApplyPath, settings.DefaultRrRenderScale))
+            CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set RR render scale for '{targetCard.GameName}'");
 
         targetCard.RefreshDlssVersions(svc);
         _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(targetCard));

@@ -20,7 +20,7 @@ public partial class DetailPanelBuilder
         Func<string, Task> onVersionSelected, Action<uint>? onPresetSelected,
         uint currentRenderScale = 0, Action<uint>? onRenderScaleSelected = null,
         string? originalVersion = null, bool driverOverrideActive = false,
-        Action<bool>? onDriverOverrideToggled = null)
+        Func<bool, Task<bool>>? onDriverOverrideToggled = null)
     {
         var col = new StackPanel { Spacing = 4, Opacity = isPresent ? 1.0 : 0.4 };
 
@@ -147,6 +147,7 @@ public partial class DetailPanelBuilder
         col.Children.Add(versionCombo);
 
         bool versionInit = true;
+        bool isDriverOverride = driverOverrideActive;
         int lastVersionIdx = selectedIndex;
         versionCombo.SelectionChanged += (s, ev) => UIFactory.Safe(async () => {
             if (versionInit) return;
@@ -154,37 +155,75 @@ public partial class DetailPanelBuilder
             if (idx < 0 || idx >= items.Count) return;
             var selected = items[idx];
             var previous = lastVersionIdx >= 0 && lastVersionIdx < items.Count ? items[lastVersionIdx] : null;
-            lastVersionIdx = idx;
+            var prevIdx = lastVersionIdx;
             if (string.IsNullOrEmpty(selected)) return;
 
             if (selected == "NVIDIA Override")
             {
-                // Enable driver DLL override — no DLL swap needed
-                onDriverOverrideToggled?.Invoke(true);
+                if (onDriverOverrideToggled == null) return;
+                versionCombo.IsEnabled = false;
+                try
+                {
+                    bool ok = await onDriverOverrideToggled(true);
+                    if (ok)
+                    {
+                        isDriverOverride = true;
+                        lastVersionIdx = idx;
+                    }
+                    else
+                    {
+                        versionInit = true;
+                        versionCombo.SelectedIndex = prevIdx;
+                        versionInit = false;
+                    }
+                }
+                finally
+                {
+                    versionCombo.IsEnabled = isPresent || (onDriverOverrideToggled != null);
+                }
                 return;
             }
 
-            // If we were on NVIDIA Override and switched away, disable it first
-            if (driverOverrideActive || previous == "NVIDIA Override")
-                onDriverOverrideToggled?.Invoke(false);
-
+            // If we were on NVIDIA Override and switched away, disable it first and wait for confirmation
+            bool disabledOverride = false;
             versionCombo.IsEnabled = false;
             try
             {
+                if ((isDriverOverride || previous == "NVIDIA Override") && onDriverOverrideToggled != null)
+                {
+                    bool offOk = await onDriverOverrideToggled(false);
+                    if (!offOk)
+                    {
+                        versionInit = true;
+                        versionCombo.SelectedIndex = prevIdx;
+                        versionInit = false;
+                        return;
+                    }
+                    isDriverOverride = false;
+                    disabledOverride = true;
+                }
+
                 // If it's the (Default) item, treat as "Default" (restore original)
                 if (selected.StartsWith("Default", StringComparison.OrdinalIgnoreCase))
                     await onVersionSelected("Default");
                 else
                     await onVersionSelected(selected);
+                lastVersionIdx = idx;
             }
             catch (DlssSwapException ex)
             {
                 CrashReporter.Log($"[DetailPanelBuilder.BuildDlssColumn] {label} swap to '{selected}' failed — {ex.Message}");
-                // Put the dropdown back to what is actually on disk
+                // Roll back the driver override if we turned it off before the failed DLL swap
+                if (disabledOverride && onDriverOverrideToggled != null)
+                {
+                    bool restored = await onDriverOverrideToggled(true);
+                    isDriverOverride = restored;
+                }
+                // Put the dropdown back to what is actually on disk / in the profile
                 if (previous != null)
                 {
                     versionInit = true;
-                    versionCombo.SelectedIndex = lastVersionIdx = items.IndexOf(previous);
+                    versionCombo.SelectedIndex = lastVersionIdx = prevIdx;
                     versionInit = false;
                 }
                 await ShowDlssSwapErrorAsync(ex.Message);
@@ -299,12 +338,15 @@ public partial class DetailPanelBuilder
                     };
                     ToolTipService.SetToolTip(inputBox,
                         L("Render scale as a percentage of output resolution (33 to 100). Enter to apply, Esc to cancel."));
+                    bool committed = false;
                     inputBox.KeyDown += (ks, ke) =>
                     {
                         if (ke.Key == Windows.System.VirtualKey.Enter)
                         {
                             ke.Handled = true;
-                            // Invalid = Off. Set before the box loses focus, so LostFocus applies the same value.
+                            if (committed) return;
+                            committed = true;
+                            // Invalid = Off.
                             applied = ParseCustomRenderScale(inputBox.Text) ?? 0;
                             // Defocus the TextBox by briefly disabling it — WinUI 3 has no
                             // direct "clear focus" API, and FocusManager.TryMoveFocus is
@@ -316,8 +358,9 @@ public partial class DetailPanelBuilder
                         else if (ke.Key == Windows.System.VirtualKey.Escape)
                         {
                             ke.Handled = true;
-                            // Cancel: put the last applied value back before the box loses focus,
-                            // or LostFocus would apply what was typed
+                            if (committed) return;
+                            committed = true;
+                            // Cancel: put the last applied value back before defocusing
                             inputBox.Text = applied == 0 ? "" : applied.ToString();
                             inputBox.IsEnabled = false;
                             inputBox.IsEnabled = true;
@@ -326,6 +369,8 @@ public partial class DetailPanelBuilder
                     };
                     inputBox.LostFocus += (ls, le) =>
                     {
+                        if (committed) return;
+                        committed = true;
                         applied = ParseCustomRenderScale(inputBox.Text) ?? applied; // invalid: keep the last one
                         onRenderScaleSelected(applied);
                     };
