@@ -1,7 +1,7 @@
 {
   "version": 1,
   "game_count": 56387,
-  "generated": "2026-12-25T12:32:06Z",
+  "generated": "2026-12-25T18:29:06Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -7986,10 +7986,10 @@
       "engine": "Ren'Py"
     },
     "Am I Nima": {
-      "steam_appid": 3224600,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\HO! Games\\Am I Nima",
-      "engine": "Unity"
+      "steam_appid": 3224600,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\HO! Games\\Am I Nima"
     },
     "Amairo Chocolate": {
       "steam_appid": 1238680
@@ -13426,10 +13426,10 @@
       "engine": "Katana Engine"
     },
     "Attack on Titan 2": {
-      "steam_appid": 601050,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\KoeiTecmo\\Attack on Titan2_AOT2\\System\\",
-      "engine": "Katana Engine"
+      "steam_appid": 601050,
+      "engine": "Katana Engine",
+      "config_path": "HKEY_CURRENT_USER\\Software\\KoeiTecmo\\Attack on Titan2_AOT2\\System\\"
     },
     "Attack on Titan 3": {
       "dx12": true,
@@ -20505,8 +20505,8 @@
       "engine": "Blade"
     },
     "Blade of Darkness (2021)": {
-      "steam_appid": 1710170,
       "dx11": true,
+      "steam_appid": 1710170,
       "config_path": "<Steam-folder>\\steamapps\\common\\Blade of Darkness\\Config, <Steam-folder>\\steamapps\\common\\Blade of Darkness\\classic\\Config"
     },
     "Blade&Sword": {
@@ -23026,11 +23026,11 @@
       "engine": "Unreal Engine 3"
     },
     "Borderlands: The Pre-Sequel": {
-      "steam_appid": 261640,
       "dx9": true,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Borderlands The Pre-Sequel\\WillowGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 261640,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Borderlands The Pre-Sequel\\WillowGame\\Config\\"
     },
     "Borderlight": {
       "steam_appid": 1042900
@@ -26841,11 +26841,11 @@
       "steam_appid": 1131770
     },
     "Call of Juarez": {
-      "steam_appid": 3020,
       "dx9": true,
       "dx10": true,
-      "config_path": "%USERPROFILE%\\Documents\\call of juarez\\out\\Settings\\, <path-to-game>\\out\\Settings\\",
-      "engine": "Chrome Engine"
+      "steam_appid": 3020,
+      "engine": "Chrome Engine",
+      "config_path": "%USERPROFILE%\\Documents\\call of juarez\\out\\Settings\\, <path-to-game>\\out\\Settings\\"
     },
     "Call of Juarez: Bound in Blood": {
       "steam_appid": 21980,
@@ -52404,8 +52404,8 @@
       "dx11": true
     },
     "Earth Defense Force 5": {
-      "steam_appid": 1007040,
       "dx11": true,
+      "steam_appid": 1007040,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\EDF5\\SAVE_DATA"
     },
     "Earth Defense Force 6": {
@@ -63983,8 +63983,8 @@
     },
     "Forgive Me Father 2": {
       "steam_appid": 2272250,
-      "config_path": "%LOCALAPPDATA%\\FMF2\\Saved\\Config\\WindowsNoEditor",
-      "engine": "Unreal Engine 5"
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\FMF2\\Saved\\Config\\WindowsNoEditor"
     },
     "Forgiveness": {
       "steam_appid": 971120,
@@ -86071,10 +86071,10 @@
       "steam_appid": 4377440
     },
     "It Takes Two": {
-      "steam_appid": 1426210,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\ItTakesTwo\\Saved\\Config\\WindowsNoEditor\\*.ini",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1426210,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\ItTakesTwo\\Saved\\Config\\WindowsNoEditor\\*.ini"
     },
     "It Will Find You": {
       "steam_appid": 1165590
@@ -132744,8 +132744,8 @@
     "Rayman Jungle Run": {
       "dx9": true,
       "dx11": true,
-      "config_path_xbox": "%LOCALAPPDATA%\\Packages\\UbisoftEntertainment.RaymanJungleRun_dbgk1hhpxymar",
-      "engine": "UbiArt Framework"
+      "engine": "UbiArt Framework",
+      "config_path_xbox": "%LOCALAPPDATA%\\Packages\\UbisoftEntertainment.RaymanJungleRun_dbgk1hhpxymar"
     },
     "Rayman Legends": {
       "steam_appid": 242550,
@@ -132754,10 +132754,10 @@
       "engine": "UbiArt Framework"
     },
     "Rayman Legends Retold": {
-      "steam_appid": 4084710,
       "dx12": true,
-      "config_path": "%APPDATA%\\Roaming\\RaymanLegendsRetold\\Persistent\\graphic settings.cfg",
-      "engine": "Snowdrop"
+      "steam_appid": 4084710,
+      "engine": "Snowdrop",
+      "config_path": "%APPDATA%\\Roaming\\RaymanLegendsRetold\\Persistent\\graphic settings.cfg"
     },
     "Rayman M": {
       "config_path": "%WINDIR%\\Ubisoft\\ubi.ini",
@@ -146841,10 +146841,10 @@
       "config_path": "<path-to-game>\\base\\players\\<user-id>\\config.cfg, <path-to-game>\\2015\\players\\<user-id>\\config.cfg, %APPDATA%\\dominatrix\\base\\config.cfg, %APPDATA%\\dominatrix\\2015\\config.cfg"
     },
     "SiN Episodes: Emergence": {
-      "steam_appid": 1300,
       "dx9": true,
-      "config_path": "<path-to-game>\\SE1\\cfg\\",
-      "engine": "Source"
+      "steam_appid": 1300,
+      "engine": "Source",
+      "config_path": "<path-to-game>\\SE1\\cfg\\"
     },
     "SiN Reloaded": {
       "dx11": true,
@@ -149877,11 +149877,11 @@
       "engine": "Asura"
     },
     "Sniper Elite 5": {
-      "steam_appid": 1029690,
       "dx12": true,
       "vulkan": true,
-      "config_path": "%LOCALAPPDATA%\\Sniper Elite 5\\",
-      "engine": "Asura"
+      "steam_appid": 1029690,
+      "engine": "Asura",
+      "config_path": "%LOCALAPPDATA%\\Sniper Elite 5\\"
     },
     "Sniper Elite III": {
       "steam_appid": 238090,
@@ -158891,10 +158891,10 @@
       "steam_appid": 4036540
     },
     "Succubus": {
-      "steam_appid": 985830,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Succubus\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 985830,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Succubus\\Saved\\Config\\WindowsNoEditor"
     },
     "Succubus Affection": {
       "steam_appid": 1328890,
@@ -159041,17 +159041,17 @@
       "steam_appid": 705300
     },
     "Suicide Guy": {
-      "steam_appid": 303610,
       "dx9": true,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Chubby Pixel\\Suicide Guy\\",
-      "engine": "Unity"
+      "steam_appid": 303610,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Chubby Pixel\\Suicide Guy\\"
     },
     "Suicide Guy: Sleepin' Deeply": {
-      "steam_appid": 860860,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Chubby Pixel\\Suicide Guy Sleepin' Deeply\\",
-      "engine": "Unity"
+      "steam_appid": 860860,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Chubby Pixel\\Suicide Guy Sleepin' Deeply\\"
     },
     "Suicide Guy: The Lost Dreams": {
       "steam_appid": 2423470,
@@ -168436,8 +168436,8 @@
       "steam_appid": 910530
     },
     "The Egyptian Prophecy: The Fate of Ramses": {
-      "steam_appid": 302160,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 302160
     },
     "The Eigengrau Menagerie": {
       "steam_appid": 375090
@@ -190762,8 +190762,8 @@
     },
     "Warhammer 40,000: Boltgun - Words of Vengeance": {
       "steam_appid": 3533730,
-      "config_path": "%LOCALAPPDATA%\\BoltgunWOV\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\BoltgunWOV\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Warhammer 40,000: Boltgun II": {
       "steam_appid": 3115160,
@@ -197355,8 +197355,8 @@
     },
     "Yourself!Fitness": {
       "dx9": true,
-      "config_path": "<path-to-game>\\gameData\\fitness.ini",
-      "engine": "RenderWare"
+      "engine": "RenderWare",
+      "config_path": "<path-to-game>\\gameData\\fitness.ini"
     },
     "Yousei": {
       "steam_appid": 771380,
