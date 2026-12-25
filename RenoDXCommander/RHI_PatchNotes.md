@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.4 Beta 1
+## v2.9.7.4 Beta 2
 
 ### New
 - **NR Nexus: choose the DLSS Super Resolution DLL.** The new **SR DLL Version** selector under Neural Rendering uses the DLL bundled with the selected Nexus release by default. Choose **Latest** to follow stable DLSS SR releases, or a specific version to pin it for the game. Changing the selection while installed swaps only the private SR DLL, without reinstalling Nexus or changing the game's own DLL. Also available in RHI.Cli and MCP (component-config nr-nexus).
