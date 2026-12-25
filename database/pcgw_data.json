@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56382,
-  "generated": "2026-12-25T00:42:34Z",
+  "game_count": 56383,
+  "generated": "2026-12-25T06:36:20Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -17188,10 +17188,10 @@
       "engine": "Frostbite 3"
     },
     "Battlefield 6": {
-      "steam_appid": 2807960,
       "dx12": true,
-      "config_path": "%USERPROFILE%\\Documents\\Battlefield 6\\settings\\",
-      "engine": "Frostbite"
+      "steam_appid": 2807960,
+      "engine": "Frostbite",
+      "config_path": "%USERPROFILE%\\Documents\\Battlefield 6\\settings\\"
     },
     "Battlefield Alliance": {
       "steam_appid": 681350
@@ -82185,8 +82185,8 @@
       "steam_appid": 661820
     },
     "I.G.I.-2: Covert Strike": {
-      "config_path": "<path-to-game>\\config.qvm",
-      "engine": "Terraform"
+      "engine": "Terraform",
+      "config_path": "<path-to-game>\\config.qvm"
     },
     "I.M. Meen": {},
     "IACTURA": {
@@ -85254,9 +85254,9 @@
       "engine": "Unreal Engine 4"
     },
     "Intrusion 2": {
-      "steam_appid": 214970,
       "dx9": true,
       "opengl": true,
+      "steam_appid": 214970,
       "engine": "Flash"
     },
     "Intrusion Protocol": {
@@ -89073,8 +89073,8 @@
       "engine": "Adventure Game Studio"
     },
     "Kathy Rain 2: Soothsayer": {
-      "steam_appid": 1466390,
       "dx11": true,
+      "steam_appid": 1466390,
       "engine": "Unity"
     },
     "Kathy Rain: Director's Cut": {
@@ -89623,6 +89623,7 @@
     "Kids of Hellas: Back to Olympus": {
       "steam_appid": 928670
     },
+    "Kidsongs: Musical Mystery": {},
     "Kidz": {
       "steam_appid": 861930
     },
@@ -114072,10 +114073,10 @@
       "engine": "Unreal Engine 5"
     },
     "Nightmare House 2": {
-      "steam_appid": 2954780,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Valve\\Source\\NH\\Settings",
-      "engine": "Source"
+      "steam_appid": 2954780,
+      "engine": "Source",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Valve\\Source\\NH\\Settings"
     },
     "Nightmare House: The Original Mod": {
       "steam_appid": 2954780,
@@ -128358,8 +128359,8 @@
       "steam_appid": 497490
     },
     "Project I.G.I.: I'm Going In": {
-      "config_path": "<path-to-game>\\pc\\config.qvm",
-      "engine": "Terraform"
+      "engine": "Terraform",
+      "config_path": "<path-to-game>\\pc\\config.qvm"
     },
     "Project IO": {
       "steam_appid": 1132630
@@ -179425,8 +179426,8 @@
     "Tony & Friends in Kellogg's Land": {},
     "Tony Hawk's American Wasteland": {
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Aspyr\\Tony Hawk's American Wasteland\\Settings",
-      "engine": "Neversoft Engine"
+      "engine": "Neversoft Engine",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Aspyr\\Tony Hawk's American Wasteland\\Settings"
     },
     "Tony Hawk's Pro Skater 1 + 2": {
       "steam_appid": 2395210,
@@ -185649,11 +185650,11 @@
       "engine": "Unreal Engine 2"
     },
     "Unreal Tournament 2004": {
-      "steam_appid": 13230,
       "dx9": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\System\\*.ini",
-      "engine": "Unreal Engine 2.5"
+      "steam_appid": 13230,
+      "engine": "Unreal Engine 2.5",
+      "config_path": "<path-to-game>\\System\\*.ini"
     },
     "Unreal Tournament 3": {
       "steam_appid": 13210,
