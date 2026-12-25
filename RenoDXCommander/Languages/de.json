@@ -6361,5 +6361,14 @@
   "Bundled": "Mitgeliefert",
   "Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL. Install NR Nexus with SR through RHI first if it was installed manually or has no managed SR DLL.": "Mitgeliefert verwendet die SR-DLL aus der gewählten NR Nexus-Version. Neueste folgt den stabilen SR-Versionen. Eine bestimmte Version bleibt fest eingestellt. Änderungen bei installierter Version tauschen nur die NR Nexus SR-DLL aus. Installiere NR Nexus mit SR zuerst über RHI, wenn es manuell installiert wurde oder keine verwaltete SR-DLL hat.",
   "SR DLL Version": "SR-DLL-Version",
-  "Swapping SR DLL...": "SR-DLL wird ausgetauscht..."
+  "Swapping SR DLL...": "SR-DLL wird ausgetauscht...",
+  "Background bleed keeps the top hero banner and softly extends the game's artwork behind the window. Fullscreen background replaces the entire window background with the game's artwork. Custom image uses a static image file of your choice.": "Hintergrund-Verlauf behält das obere Banner bei und erweitert das Spiel-Artwork sanft hinter dem Fenster. Vollbild-Hintergrund ersetzt den gesamten Fensterhintergrund durch das Spiel-Artwork. Eigenes Bild verwendet eine statische Bilddatei deiner Wahl.",
+  "Choose custom image...": "Eigenes Bild wählen...",
+  "Choose image...": "Bild wählen...",
+  "Choose Spotlight background image": "Spotlight-Hintergrundbild wählen",
+  "Custom image": "Eigenes Bild",
+  "None chosen": "Keines gewählt",
+  "Pick any JPG, PNG, WebP, or BMP image from your PC to use as Spotlight's background.": "Wähle ein beliebiges JPG-, PNG-, WebP- oder BMP-Bild von deinem PC als Spotlight-Hintergrund.",
+  "Hide hero banner art": "Banner-Artwork ausblenden",
+  "When using a custom background image, hide the game's banner artwork inside the top hero card (keeps the card outline).": "Blendet bei einem eigenen Hintergrundbild das Spiel-Banner innerhalb der oberen Karte aus (behält den Kartenrahmen bei)."
 }

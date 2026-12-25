@@ -6224,5 +6224,14 @@
   "Bundled": "Inkluża",
   "Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL. Install NR Nexus with SR through RHI first if it was installed manually or has no managed SR DLL.": "Inkluża tuża d-DLL SR mir-release magħżul ta' NR Nexus. L-aħħar isegwi r-releases stabbli ta' SR. Verżjoni speċifika tibqa' fissa. Jekk tibdel waqt li hu installat, tinbidel biss id-DLL SR ta' NR Nexus. Installa NR Nexus b'SR permezz ta' RHI l-ewwel jekk kien installat manwalment jew m'għandux DLL SR immaniġġjata.",
   "SR DLL Version": "Verżjoni tad-DLL SR",
-  "Swapping SR DLL...": "Qed tinbidel id-DLL SR..."
+  "Swapping SR DLL...": "Qed tinbidel id-DLL SR...",
+  "Background bleed keeps the top hero banner and softly extends the game's artwork behind the window. Fullscreen background replaces the entire window background with the game's artwork. Custom image uses a static image file of your choice.": "Background bleed iżomm il-banner ta' fuq u jestendi bil-mod l-artwork tal-logħba wara t-tieqa. Fullscreen background jissostitwixxi l-isfond kollu tat-tieqa bl-artwork tal-logħba. Immaġni personalizzata tuża fajl ta' immaġni statika tal-għażla tiegħek.",
+  "Choose custom image...": "Agħżel immaġni personalizzata...",
+  "Choose image...": "Agħżel immaġni...",
+  "Choose Spotlight background image": "Agħżel l-immaġni tal-isfond ta' Spotlight",
+  "Custom image": "Immaġni personalizzata",
+  "None chosen": "L-ebda waħda magħżula",
+  "Pick any JPG, PNG, WebP, or BMP image from your PC to use as Spotlight's background.": "Agħżel kwalunkwe immaġni JPG, PNG, WebP, jew BMP mill-PC tiegħek biex tintuża bħala l-isfond ta' Spotlight.",
+  "Hide hero banner art": "Aħbi l-artwork tal-banner",
+  "When using a custom background image, hide the game's banner artwork inside the top hero card (keeps the card outline).": "Meta tuża immaġni tal-isfond personalizzata, aħbi l-artwork tal-banner tal-logħba ġewwa l-karta ta' fuq (iżomm il-qafas tal-karta)."
 }

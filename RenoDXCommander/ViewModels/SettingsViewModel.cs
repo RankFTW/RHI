@@ -272,8 +272,12 @@ public partial class SettingsViewModel : ObservableObject
     public SectionScales SectionScales { get; private set; } = new();
     /// <summary>Spotlight: the search / filters / covers strip has no panel colour of its own (it shows the page colour).</summary>
     [ObservableProperty] private bool _spotlightShelfPlain;
-    /// <summary>Spotlight background mode: "Off", "Bleed" (hero banner + soft bleed behind page), or "Fullscreen" (unified full-window background).</summary>
+    /// <summary>Spotlight background mode: "Off", "Bleed", "Fullscreen", or "Custom" (static image file).</summary>
     [ObservableProperty] private string _spotlightBackdropMode = "Off";
+    /// <summary>Spotlight: file path of the custom background image when SpotlightBackdropMode is "Custom".</summary>
+    [ObservableProperty] private string _spotlightBackdropCustomPath = "";
+    /// <summary>Spotlight: hide the game's hero banner artwork when using a custom background image (keeps the hero card outline).</summary>
+    [ObservableProperty] private bool _spotlightBackdropCustomHideHero;
     /// <summary>Spotlight backdrop artwork opacity percentage (10-85, default 35).</summary>
     [ObservableProperty] private int _spotlightBackdropOpacity = 35;
     /// <summary>Spotlight card surface opacity percentage when a background mode is active (45-100, default 80).</summary>
@@ -690,8 +694,10 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("SpotlightPageAlign", out var spaVal)) SpotlightPageAlign = SpotlightListLayout.ParseAlign(spaVal);
         if (s.TryGetValue("SpotlightListColumns", out var slcVal) && int.TryParse(slcVal, out var slc)) SpotlightListColumns = Math.Clamp(slc, 1, SpotlightListLayout.MaxColumns);
         if (s.TryGetValue("SpotlightShelfPlain", out var sshpVal)) SpotlightShelfPlain = sshpVal == "true"; // default false (panel colour)
-        if (s.TryGetValue("SpotlightBackdropMode", out var sbmVal) && sbmVal is "Off" or "Bleed" or "Fullscreen") SpotlightBackdropMode = sbmVal;
+        if (s.TryGetValue("SpotlightBackdropMode", out var sbmVal) && sbmVal is "Off" or "Bleed" or "Fullscreen" or "Custom") SpotlightBackdropMode = sbmVal;
         else if (s.TryGetValue("SpotlightBackdropBleed", out var sbbVal) && sbbVal == "true") SpotlightBackdropMode = "Fullscreen";
+        if (s.TryGetValue("SpotlightBackdropCustomPath", out var sbcpVal)) SpotlightBackdropCustomPath = sbcpVal ?? "";
+        if (s.TryGetValue("SpotlightBackdropCustomHideHero", out var sbchVal)) SpotlightBackdropCustomHideHero = sbchVal == "true";
         if (s.TryGetValue("SpotlightBackdropOpacity", out var sboVal) && int.TryParse(sboVal, out var sbo)) SpotlightBackdropOpacity = Math.Clamp(sbo, 10, 85);
         if (s.TryGetValue("SpotlightCardOpacity", out var scoVal) && int.TryParse(scoVal, out var sco)) SpotlightCardOpacity = Math.Clamp(sco, 45, 100);
         if (s.TryGetValue("ExtrasCompact", out var excVal)) ExtrasCompact = excVal == "true"; // default false (detailed)
@@ -964,6 +970,8 @@ public partial class SettingsViewModel : ObservableObject
         s["SpotlightListColumns"] = SpotlightListColumns.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["SpotlightShelfPlain"] = SpotlightShelfPlain ? "true" : "false";
         s["SpotlightBackdropMode"] = SpotlightBackdropMode;
+        s["SpotlightBackdropCustomPath"] = SpotlightBackdropCustomPath ?? "";
+        s["SpotlightBackdropCustomHideHero"] = SpotlightBackdropCustomHideHero ? "true" : "false";
         s["SpotlightBackdropOpacity"] = SpotlightBackdropOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["SpotlightCardOpacity"] = SpotlightCardOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["ExtrasCompact"] = ExtrasCompact ? "true" : "false";

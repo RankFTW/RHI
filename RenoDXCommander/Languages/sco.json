@@ -6329,5 +6329,14 @@
   "Bundled": "Bundled",
   "Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL. Install NR Nexus with SR through RHI first if it was installed manually or has no managed SR DLL.": "Bundled uses the SR DLL frae the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changin while installed swaps only the NR Nexus SR DLL. Install NR Nexus wi' SR through RHI first if it wis installed manually or has nae managed SR DLL.",
   "SR DLL Version": "SR DLL Version",
-  "Swapping SR DLL...": "Swappin SR DLL..."
+  "Swapping SR DLL...": "Swappin SR DLL...",
+  "Background bleed keeps the top hero banner and softly extends the game's artwork behind the window. Fullscreen background replaces the entire window background with the game's artwork. Custom image uses a static image file of your choice.": "Background bleed keeps the tap hero banner an' softly extends the game's artwork ahint the windae. Fullscreen background replaces the haill windae background wi' the game's artwork. Custom image uses a static image file o' yer choice.",
+  "Choose custom image...": "Choose custom image...",
+  "Choose image...": "Choose image...",
+  "Choose Spotlight background image": "Choose Spotlight background image",
+  "Custom image": "Custom image",
+  "None chosen": "Nane chosen",
+  "Pick any JPG, PNG, WebP, or BMP image from your PC to use as Spotlight's background.": "Pick ony JPG, PNG, WebP, or BMP image fae yer PC tae use as Spotlight's background.",
+  "Hide hero banner art": "Hide hero banner art",
+  "When using a custom background image, hide the game's banner artwork inside the top hero card (keeps the card outline).": "When usin' a custom background image, hide the game's banner artwork inside the tap hero card (keeps the card outline)."
 }

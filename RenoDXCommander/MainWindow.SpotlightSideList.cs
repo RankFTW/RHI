@@ -342,7 +342,43 @@ public sealed partial class MainWindow
         AddBgOption(L("Off"), "Off");
         AddBgOption(L("Background bleed"), "Bleed");
         AddBgOption(L("Fullscreen background"), "Fullscreen");
+        var bgCustomMode = new ToggleMenuFlyoutItem
+        {
+            Text = L("Custom image"),
+            IsChecked = string.Equals(settings.SpotlightBackdropMode, "Custom", StringComparison.OrdinalIgnoreCase),
+        };
+        bgCustomMode.Click += (s, e) =>
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.Settings.SpotlightBackdropCustomPath)
+                || !File.Exists(ViewModel.Settings.SpotlightBackdropCustomPath))
+            {
+                _ = PickSpotlightCustomBackgroundAsync();
+                return;
+            }
+            ViewModel.Settings.SpotlightBackdropMode = "Custom";
+            ViewModel.SaveSettingsPublic();
+            ApplySpotlightBackdrop();
+        };
+        bgMenu.Items.Add(bgCustomMode);
         bgMenu.Items.Add(new MenuFlyoutSeparator());
+        var bgPickFile = new MenuFlyoutItem { Text = L("Choose custom image...") };
+        bgPickFile.Click += (s, e) => _ = PickSpotlightCustomBackgroundAsync();
+        bgMenu.Items.Add(bgPickFile);
+        if (string.Equals(settings.SpotlightBackdropMode, "Custom", StringComparison.OrdinalIgnoreCase))
+        {
+            var bgHideHero = new ToggleMenuFlyoutItem
+            {
+                Text = L("Hide hero banner art"),
+                IsChecked = settings.SpotlightBackdropCustomHideHero,
+            };
+            bgHideHero.Click += (s, e) =>
+            {
+                ViewModel.Settings.SpotlightBackdropCustomHideHero = bgHideHero.IsChecked;
+                ViewModel.SaveSettingsPublic();
+                ApplySpotlightBackdrop();
+            };
+            bgMenu.Items.Add(bgHideHero);
+        }
         var bgCustom = new MenuFlyoutItem { Text = L("Brightness & card opacity...") };
         bgCustom.Click += (s, e) => _ = ShowSpotlightBackdropDialogAsync();
         bgMenu.Items.Add(bgCustom);

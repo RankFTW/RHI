@@ -192,6 +192,9 @@ internal static class TabsTheme
     /// controller or the keyboard (a Border alone can't take focus). The card keeps its own look;
     /// it lights up on hover and while focused.
     /// </summary>
+    /// <summary>Alpha applied to wrapped tile backgrounds when Spotlight window background is active (1.0 = opaque).</summary>
+    internal static double TileBackdropAlpha { get; set; } = 1.0;
+
     internal static Button WrapTile(Border card, Action onClick)
     {
         card.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -214,7 +217,21 @@ internal static class TabsTheme
             SetResource(button.Resources, key, clear);
 
         bool hover = false, focused = false;
-        void Paint() => card.Background = B(hover || focused ? RowHover : Card);
+        void Paint()
+        {
+            var baseBrush = B(hover || focused ? RowHover : Card);
+            double alpha = TileBackdropAlpha;
+            if (alpha < 0.999)
+            {
+                double a = hover || focused ? Math.Min(1.0, alpha + 0.12) : alpha;
+                var c = baseBrush.Color;
+                card.Background = new SolidColorBrush(Windows.UI.Color.FromArgb((byte)Math.Clamp(Math.Round(a * 255.0), 0, 255), c.R, c.G, c.B));
+            }
+            else
+            {
+                card.Background = baseBrush;
+            }
+        }
         card.PointerEntered += (s, e) => { hover = true; Paint(); };
         card.PointerExited += (s, e) => { hover = false; Paint(); };
         button.GotFocus += (s, e) => { focused = button.FocusState == FocusState.Keyboard; Paint(); };

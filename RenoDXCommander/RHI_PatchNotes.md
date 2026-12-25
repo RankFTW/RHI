@@ -5,6 +5,11 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## v2.9.7.4 Beta 3
+
+### Changes
+- **Spotlight: custom background image from a file.** Open Spotlight's layout ⚙ → **Background** to pick **Custom image** (or **Choose custom image...**) and use any JPG, PNG, WebP, or BMP file from your PC as Spotlight's background, with an optional **Hide hero banner art** toggle alongside **Background bleed**, **Fullscreen background**, and the live **Artwork brightness** / **Card opacity** sliders.
+
 ## v2.9.7.4 Beta 2
 
 ### New
