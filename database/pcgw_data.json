@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56383,
-  "generated": "2026-12-25T06:36:20Z",
+  "game_count": 56387,
+  "generated": "2026-12-25T12:32:06Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -2867,6 +2867,10 @@
     },
     "A.I.M.: Artificial Intelligence Machine": {
       "config_path": "<path-to-game>\\data\\config\\"
+    },
+    "A.I.M.: War Protocol": {
+      "steam_appid": 1171340,
+      "engine": "Unreal Engine 5"
     },
     "A.L.A.N.": {
       "steam_appid": 754190
@@ -14500,8 +14504,8 @@
       "steam_appid": 328900
     },
     "B-17 Flying Fortress: The Mighty 8th Redux": {
-      "steam_appid": 2000800,
-      "dx11": true
+      "dx11": true,
+      "steam_appid": 2000800
     },
     "B-17 Gunner: Air War Over Germany": {},
     "B-Rabbit": {
@@ -24457,8 +24461,8 @@
     },
     "Broken Arrow": {
       "steam_appid": 1604270,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\SteelBalalaikaStudio\\BrokenArrow",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\SteelBalalaikaStudio\\BrokenArrow"
     },
     "Broken Blue": {
       "steam_appid": 559920
@@ -27552,8 +27556,8 @@
       "steam_appid": 1088770
     },
     "Car Park Capital": {
-      "steam_appid": 3031880,
       "opengl": true,
+      "steam_appid": 3031880,
       "config_path": "<path-to-game>\\settings.json"
     },
     "Car Parking Multiplayer 2": {
@@ -46623,6 +46627,7 @@
     "Disney's Animated Storybook: Hercules": {},
     "Disney's Animated Storybook: Pocahontas": {},
     "Disney's Animated Storybook: Toy Story": {},
+    "Disney's Arcade Frenzy": {},
     "Disney's Chicken Little": {
       "steam_appid": 339040,
       "config_path": "%APPDATA%\\Buena Vista Games\\Chicken Little"
@@ -49275,8 +49280,8 @@
     },
     "Drain Mansion": {
       "steam_appid": 1888070,
-      "config_path": "<path-to-game>\\DrainMansion_Data\\*.save, <path-to-game>\\DrainMansion_Data\\*.txt, %USERPROFILE%\\AppData\\LocalLow\\Kredyn\\DrainMansion\\DrainMansion_Data\\*.save, %USERPROFILE%\\AppData\\LocalLow\\Kredyn\\DrainMansion\\DrainMansion_Data\\*.txt",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\DrainMansion_Data\\*.save, <path-to-game>\\DrainMansion_Data\\*.txt, %USERPROFILE%\\AppData\\LocalLow\\Kredyn\\DrainMansion\\DrainMansion_Data\\*.save, %USERPROFILE%\\AppData\\LocalLow\\Kredyn\\DrainMansion\\DrainMansion_Data\\*.txt"
     },
     "DrainLive": {
       "steam_appid": 1092150
@@ -61381,8 +61386,8 @@
       "engine": "Unity"
     },
     "Final Fantasy IV (3D Remake)": {
-      "steam_appid": 312750,
       "opengl": true,
+      "steam_appid": 312750,
       "config_path": "%LOCALAPPDATA%\\FF4\\FF4.ini"
     },
     "Final Fantasy IV: The After Years": {
@@ -66237,8 +66242,8 @@
     },
     "Futanari di Funghi": {
       "steam_appid": 2496640,
-      "config_path": "<path-to-game>\\options.sav",
-      "engine": "GameMaker"
+      "engine": "GameMaker",
+      "config_path": "<path-to-game>\\options.sav"
     },
     "Futanari girlfriends ⚧👧🍆": {
       "steam_appid": 2579470
@@ -80238,8 +80243,8 @@
       "steam_appid": 1043510
     },
     "Hotel": {
-      "steam_appid": 288750,
       "dx9": true,
+      "steam_appid": 288750,
       "engine": "Ogre"
     },
     "Hotel 19-95": {
@@ -110710,8 +110715,8 @@
     },
     "N.I.C.E. 2": {
       "steam_appid": 853330,
-      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\SYNETIC\\HAND\\V2",
-      "engine": "3D Landscape Engine"
+      "engine": "3D Landscape Engine",
+      "config_path": "HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\SYNETIC\\HAND\\V2"
     },
     "N.O.M.A.D": {
       "steam_appid": 2213260
@@ -144569,11 +144574,11 @@
       "engine": "KiriKiri"
     },
     "Severed Steel": {
-      "steam_appid": 1227690,
       "dx11": true,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\ThankYouVeryCool\\Saved\\Config\\WindowsNoEditor\\*.ini, %LOCALAPPDATA%\\ThankYouVeryCool\\Saved\\SaveGames\\settings_rel.sav",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1227690,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\ThankYouVeryCool\\Saved\\Config\\WindowsNoEditor\\*.ini, %LOCALAPPDATA%\\ThankYouVeryCool\\Saved\\SaveGames\\settings_rel.sav"
     },
     "Sevgilim Olur Musun?": {
       "steam_appid": 713650
@@ -174757,6 +174762,7 @@
     "The Snowboard Game": {
       "steam_appid": 803830
     },
+    "The Snowman": {},
     "The Software Toolworks' Star Wars Chess": {},
     "The Sojourn": {
       "steam_appid": 794960,
@@ -177770,6 +177776,7 @@
     "Tigershark": {
       "steam_appid": 3254250
     },
+    "Tigger Activity Center": {},
     "Tigger's Honey Hunt": {},
     "Tiki Galore": {
       "steam_appid": 374680
@@ -184699,10 +184706,10 @@
       "engine": "Unreal Engine 4"
     },
     "Uncharted: Legacy of Thieves Collection": {
-      "steam_appid": 1659420,
       "dx12": true,
-      "config_path": "<path-to-game>\\Uncharted4_data\\screeninfo.cfg",
-      "engine": "Naughty Dog Game Engine"
+      "steam_appid": 1659420,
+      "engine": "Naughty Dog Game Engine",
+      "config_path": "<path-to-game>\\Uncharted4_data\\screeninfo.cfg"
     },
     "Unciv": {
       "engine": "LibGDX"
