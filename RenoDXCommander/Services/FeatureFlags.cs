@@ -70,6 +70,8 @@ public static class FeatureFlags
     public const string ExperimentalZeroHook = "zerohook";
     /// <summary>Top bar UPM (Ultra+ Manager) item (MainWindow.Upm.cs).</summary>
     public const string ExperimentalUpm = "upm";
+    /// <summary>Top bar Starlit Observatory item (MainWindow.StarlitObservatory.cs).</summary>
+    public const string ExperimentalStarlitObservatory = "starlit-observatory";
 
     /// <summary>
     /// An Experimental item the manifest took out ("experimentalHidden": ["urti"]): not offered for new installs, but

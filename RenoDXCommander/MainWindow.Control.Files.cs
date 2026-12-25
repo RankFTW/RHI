@@ -164,7 +164,7 @@ public sealed partial class MainWindow
         if (id == TuneExtraIds.HdrBridge) return HdrBridgeService.CfgPathOf(dir, ViewModel.GetHdrBridgeInstalledAs(card.GameName, card.Source ?? ""));
         if (id == TuneExtraIds.UnityBridge) return UnityBridgeService.IniPathOf(dir);
         if (id == TuneExtraIds.Dlssg2030) return Path.Combine(dir, Dlssg20_30Service.IniFileName);
-        if (id == TuneExtraIds.MfgUnlock) return Path.Combine(dir, MfgUnlockLatewarp.IniName);
+        if (id == TuneExtraIds.MfgUnlock) return MfgUnlockService.GetIniPath(dir, card.Is32Bit);
         if (id == ControlTargets.Reflex2WarpId) return Reflex2WarpService.IniPath(dir);
         return HsfService.IniPath(dir);
     }

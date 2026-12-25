@@ -114,8 +114,16 @@ public partial class DetailPanelBuilder
             case TuneExtraIds.UniversalMfg:
                 return Conflict(ExtraKind.UniversalMfg);
             case TuneExtraIds.MfgUnlock:
-                if (card.Is32Bit) return L("MFG Unlock works in 64-bit games only.");
+            {
+                if (card.Is32Bit)
+                {
+                    var mfgApis = new HashSet<GraphicsApiType>(card.DetectedApis ?? new HashSet<GraphicsApiType>()) { card.GraphicsApi };
+                    if (!mfgApis.Contains(GraphicsApiType.DirectX9) && !mfgApis.Contains(GraphicsApiType.DirectX11)
+                        && card.GraphicsApi != GraphicsApiType.Unknown)
+                        return L("32-bit MFG Unlock works in DirectX 9 and DirectX 11 games (with DXVK) only.");
+                }
                 return Conflict(ExtraKind.MfgUnlockAddon);
+            }
             case TuneExtraIds.Dlssg2030:
                 return Conflict(ExtraKind.Dlssg2030);
             case TuneExtraIds.BfiPresenter:
@@ -172,11 +180,7 @@ public partial class DetailPanelBuilder
                 return !string.IsNullOrEmpty(name) && App.Services.GetRequiredService<Rtx40MfgService>().IsInstalledIn(installPath, name);
             }
             case TuneExtraIds.MfgUnlock:
-            {
-                var deployDir = ModInstallService.GetAddonDeployPath(installPath);
-                return File.Exists(Path.Combine(deployDir, MfgAdaDeployFileName))
-                    || File.Exists(Path.Combine(installPath, MfgAdaDeployFileName));
-            }
+                return MfgUnlockService.IsAnyInstalledIn(installPath);
             case TuneExtraIds.Dlssg2030:
                 return App.Services.GetRequiredService<Dlssg20_30Service>().IsInstalledIn(installPath, vm.GetDlssg2030InstalledAs(gn, gs));
             case TuneExtraIds.BfiPresenter:
@@ -419,8 +423,7 @@ public partial class DetailPanelBuilder
                 return await InstallUmfgCoreAsync(card, hasHsf, name, null, xamlRoot);
             }
             case TuneExtraIds.MfgUnlock:
-                if (card.Is32Bit) return L("MFG Unlock works in 64-bit games only.");
-                return await InstallMfgAdaCoreAsync(card, null, "", xamlRoot);
+                return await InstallMfgAdaCoreAsync(card, null, "", xamlRoot, string.IsNullOrWhiteSpace(option) ? null : option);
             case TuneExtraIds.Dlssg2030:
             {
                 var svc = App.Services.GetRequiredService<Dlssg20_30Service>();

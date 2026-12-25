@@ -1179,7 +1179,10 @@ public partial class MainViewModel
                 var mfgAdaPath = !string.IsNullOrEmpty(installPathForMfg)
                     ? Path.Combine(ulDeployPathForCard ?? prefetch.AddonDeployPath(installPathForMfg), "renodx-mfgunlock.addon64")
                     : null;
-                bool mfgAdaInstalled = mfgAdaPath != null && prefetch.Exists(mfgAdaPath);
+                bool mfgAdaInstalled = (mfgAdaPath != null && prefetch.Exists(mfgAdaPath))
+                    || (!string.IsNullOrEmpty(installPathForMfg)
+                        && (File.Exists(Path.Combine(installPathForMfg, MfgUnlockService.StandaloneMarkerFile))
+                            || File.Exists(Path.Combine(installPathForMfg, MfgUnlockService.Helper32Folder, MfgUnlockService.Helper32MarkerName))));
 
                 var rtx40MfgDll = GetRtx40MfgInstalledAs(game.Name, game.Source ?? "");
                 bool rtx40MfgInstalled = !string.IsNullOrEmpty(rtx40MfgDll)

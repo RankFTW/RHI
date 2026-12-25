@@ -39,7 +39,7 @@ vngx_dlssnr.dll`) match by relative path. Treating every bare name as "any folde
 
 ### Mod-owned DLSS copies
 - **Per-file exclusion**: DLLs listed in `rtx-encore-runtimes\nvidia\rhi_installed.txt` in their own folder (RTX Encore's NVIDIA files for games without DLSS, `RtxEncoreNvidiaMarker`) with a matching size are never counted (`SearchDirectory`, `DetectFromExactPath`; `TryFastDetect` rescans if a cached path is one). They sit beside the exe, so a folder exclusion can't be used. RTX Encore pins them by hash: a swap or auto-update would break it.
-- `SearchDirectory` skips folders in `DlssStreamlineService.ModOwnedFolderNames` (`HSF_streamline`, `RTXMFG-Streamline`, `NR-Nexus`): HSF's bundled Streamline 2.14 / DLSS-G aren't the game's. Counting them showed DLSS-G for games without it and let swaps / auto-update replace HSF's files. `PathsAreWithin` rejects trusted-cache entries inside such a folder (forces a rescan). Add other mods' private DLSS folders to that list.
+- `SearchDirectory` skips folders in `DlssStreamlineService.ModOwnedFolderNames` (`HSF_streamline`, `RTXMFG-Streamline`, `NR-Nexus`, `MFGUnlock-Helper64`, `MFGUnlock-Streamline`): mod-owned Streamline / DLSS runtimes aren't the game's. Counting them showed DLSS-G for games without it and let swaps / auto-update replace mod files. `PathsAreWithin` rejects trusted-cache entries inside such a folder (forces a rescan). Add other mods' private DLSS folders to that list.
 
 ### Caching
 - **Scan skip cache** (`dlss_scan_cache_v2.json`): Games scanned 3× with no DLSS → auto-exempted. A detection bug that misses DLLs also skip-lists the game, and startup doesn't recheck it (only Refresh does): rename the file when fixing one, so users recover without a Refresh.

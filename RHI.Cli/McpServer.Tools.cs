@@ -100,6 +100,9 @@ public static partial class McpServer
             case "rhi_ultraplus_manager":
                 return Send("ultraplus-manager", InstallTimeout, action ?? "status", "force");
 
+            case "rhi_starlit_observatory":
+                return Send("starlit-observatory", InstallTimeout, action ?? "status", "force");
+
             default: return null;
         }
     }
@@ -176,6 +179,10 @@ public static partial class McpServer
         yield return Tool("rhi_ultraplus_manager", "Ultra+ Manager (the Ultra+ team's app for Ultra+ mods): status, open it, or download it and start its installer.", Schema(
             ("action", "string", "status (default), open or install", false),
             ("force", "boolean", "Confirm the install", false)));
+
+        yield return Tool("rhi_starlit_observatory", "Starlit Observatory (PC monitor for drive writes, per-app VRAM, drive health and desktop widget): status, download and open it, update it, or remove the copy RHI downloaded.", Schema(
+            ("action", "string", "status (default), open, update or remove", false),
+            ("force", "boolean", "Confirm opening it for the first time, or removing it", false)));
     }
 
     private static void AddSetProperties(JsonObject schema, string setHelp, string unsetHelp)

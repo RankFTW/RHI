@@ -35,11 +35,12 @@ public static class StagingCleanup
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { skipped++; /* locked: left in place */ }
         }
 
-        // Never purge %LocalAppData%\RHI\zerohook: the Auto-Run task (ZeroHook_AutoBlock) of the old ZeroHook.exe starts
-        // it straight from that path at every logon, so it must stay where it is. Excluded explicitly in case the list grows.
+        // Never purge %LocalAppData%\RHI\zerohook or starlit-observatory: user-downloaded standalone tools live there
+        // (ZeroHook's Auto-Run task or Starlit Observatory's tray/startup may point straight at them).
         var folders = new[] { "DLSS", "DLSS-D", "DLSS-G", "Streamline" }
             .Select(name => Path.Combine(rhiRoot, name))
-            .Where(f => !f.TrimEnd('\\').Equals(ZeroHookService.DefaultFolder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
+            .Where(f => !f.TrimEnd('\\').Equals(ZeroHookService.DefaultFolder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
+                     && !f.TrimEnd('\\').Equals(StarlitObservatoryService.DefaultFolder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
         foreach (var folder in folders)
         {
             if (!Directory.Exists(folder)) continue;
