@@ -310,33 +310,62 @@ public partial class DlssPresetService
         return SetPreset(gameName, installPath, VSYNC_TEAR_CONTROL_ID, value);
     }
 
+    // ── Session lock helper (non-reentrant, depth <= 1) ───────────────────────
+
+    private T WithSessionLock<T>(string caller, T fallback, Func<T> action)
+    {
+        if (!_isSupported || _session == null) return fallback;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.{caller}] Lock timeout — NVAPI may be hung.");
+            return fallback;
+        }
+        try
+        {
+            if (_session == null) return fallback;
+            return action();
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
+    }
+
     // ── Global VSync (base profile) ──────────────────────────────────────────
 
     /// <summary>Gets the global VSync mode from the base profile. Returns null if not explicitly set.</summary>
     public uint? GetGlobalVSyncMode()
+        => WithSessionLock<uint?>("GetGlobalVSyncMode", null, GetGlobalVSyncModeLocked);
+
+    private uint? GetGlobalVSyncModeLocked()
     {
-        if (!_isSupported || _session == null) return null;
+        var session = _session;
+        if (session == null) return null;
         try
         {
-            var baseProfile = _session.BaseProfile;
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var baseProfile = session.BaseProfile;
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
                 return GetSettingRawNvApi(sessionHandle, profileHandle, VSYNC_MODE_ID);
             return null;
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.GetGlobalVSyncMode] Error — {ex.Message}");
+            return null;
+        }
     }
 
     /// <summary>Sets the global VSync mode on the base profile.</summary>
-    public bool SetGlobalVSyncMode(uint value)
+    public bool SetGlobalVSyncMode(uint value) => WithSessionLock("SetGlobalVSyncMode", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(VSYNC_MODE_ID, value);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetGlobalVSyncMode] Set to 0x{value:X8}");
             return true;
         }
@@ -345,8 +374,8 @@ public partial class DlssPresetService
             // Try raw API fallback
             try
             {
-                var sessionHandle = GetHandlePtr(_session.Handle);
-                var profileHandle = GetHandlePtr(_session.BaseProfile.Handle);
+                var sessionHandle = GetHandlePtr(session.Handle);
+                var profileHandle = GetHandlePtr(session.BaseProfile.Handle);
                 if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
                 {
                     if (SetSettingRawNvApi(sessionHandle, profileHandle, VSYNC_MODE_ID, value))
@@ -357,35 +386,43 @@ public partial class DlssPresetService
             CrashReporter.Log($"[DlssPresetService.SetGlobalVSyncMode] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     // ── Power / CPU get/set ───────────────────────────────────────────────────
 
     /// <summary>Gets the global power management mode from the base profile. Returns null if not explicitly set (default = Optimal Performance 0x05).</summary>
     public uint? GetGlobalPowerMode()
+        => WithSessionLock<uint?>("GetGlobalPowerMode", null, GetGlobalPowerModeLocked);
+
+    private uint? GetGlobalPowerModeLocked()
     {
-        if (!_isSupported || _session == null) return null;
+        var session = _session;
+        if (session == null) return null;
         try
         {
-            var baseProfile = _session.BaseProfile;
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var baseProfile = session.BaseProfile;
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
                 return GetSettingRawNvApi(sessionHandle, profileHandle, POWER_MANAGEMENT_MODE_ID);
             return null;
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.GetGlobalPowerMode] Error — {ex.Message}");
+            return null;
+        }
     }
 
     /// <summary>Sets the global power management mode on the base profile.</summary>
-    public bool SetGlobalPowerMode(uint value)
+    public bool SetGlobalPowerMode(uint value) => WithSessionLock("SetGlobalPowerMode", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(POWER_MANAGEMENT_MODE_ID, value);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetGlobalPowerMode] Set to 0x{value:X8}");
             return true;
         }
@@ -393,8 +430,8 @@ public partial class DlssPresetService
         {
             try
             {
-                var sessionHandle = GetHandlePtr(_session.Handle);
-                var profileHandle = GetHandlePtr(_session.BaseProfile.Handle);
+                var sessionHandle = GetHandlePtr(session.Handle);
+                var profileHandle = GetHandlePtr(session.BaseProfile.Handle);
                 if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
                 {
                     if (SetSettingRawNvApi(sessionHandle, profileHandle, POWER_MANAGEMENT_MODE_ID, value))
@@ -405,44 +442,46 @@ public partial class DlssPresetService
             CrashReporter.Log($"[DlssPresetService.SetGlobalPowerMode] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     public uint GetPowerManagementMode(string gameName, string installPath)
     {
         // Power Management: 0 is a valid value ("Adaptive"), but when the setting
         // doesn't exist at all, the effective default is Optimal (0x05).
         // Use raw API to distinguish "setting absent" (null) from "explicitly 0".
-        if (!_isSupported || _session == null || _cachedProfiles == null)
-            return 0x00000005; // Default: Optimal
-
-        try
+        if (_cachedProfiles == null) return 0x00000005;
+        return WithSessionLock("GetPowerManagementMode", 0x00000005u, () =>
         {
-            var profile = FindProfile(gameName, installPath);
-            if (profile == null) return 0x00000005;
-
-            // Try NvAPIWrapper first
-            var setting = profile.Settings.FirstOrDefault(s => s.SettingId == POWER_MANAGEMENT_MODE_ID);
-            if (setting?.CurrentValue is uint value)
-                return value;
-
-            // Try raw API (returns null if setting doesn't exist on profile)
-            var sessionHandle = GetHandlePtr(_session.Handle);
-            var profileHandle = GetHandlePtr(profile.Handle);
-            if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
+            var session = _session!;
+            try
             {
-                var rawValue = GetSettingRawNvApi(sessionHandle, profileHandle, POWER_MANAGEMENT_MODE_ID);
-                if (rawValue.HasValue)
-                    return rawValue.Value; // Setting exists — return actual value (including 0 = Adaptive)
-            }
+                var profile = FindProfile(gameName, installPath);
+                if (profile == null) return 0x00000005u;
 
-            // Setting truly doesn't exist — return NVIDIA default
-            return 0x00000005; // Optimal Performance
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[DlssPresetService.GetPowerManagementMode] Error — {ex.Message}");
-            return 0x00000005;
-        }
+                // Try NvAPIWrapper first
+                var setting = profile.Settings.FirstOrDefault(s => s.SettingId == POWER_MANAGEMENT_MODE_ID);
+                if (setting?.CurrentValue is uint value)
+                    return value;
+
+                // Try raw API (returns null if setting doesn't exist on profile)
+                var sessionHandle = GetHandlePtr(session.Handle);
+                var profileHandle = GetHandlePtr(profile.Handle);
+                if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
+                {
+                    var rawValue = GetSettingRawNvApi(sessionHandle, profileHandle, POWER_MANAGEMENT_MODE_ID);
+                    if (rawValue.HasValue)
+                        return rawValue.Value; // Setting exists — return actual value (including 0 = Adaptive)
+                }
+
+                // Setting truly doesn't exist — return NVIDIA default
+                return 0x00000005u; // Optimal Performance
+            }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[DlssPresetService.GetPowerManagementMode] Error — {ex.Message}");
+                return 0x00000005u;
+            }
+        });
     }
 
     public bool SetPowerManagementMode(string gameName, string installPath, uint value)
@@ -528,12 +567,16 @@ public partial class DlssPresetService
 
     /// <summary>Gets the global shader cache size setting. Returns 0x00004000 (16GB) as default if not explicitly set.</summary>
     public uint GetShaderCacheSize()
+        => WithSessionLock("GetShaderCacheSize", 0x00004000u, GetShaderCacheSizeLocked);
+
+    private uint GetShaderCacheSizeLocked()
     {
-        if (!_isSupported || _session == null) return 0x00004000; // 16GB default
+        var session = _session;
+        if (session == null) return 0x00004000;
         try
         {
-            var baseProfile = _session.BaseProfile;
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var baseProfile = session.BaseProfile;
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
@@ -546,18 +589,22 @@ public partial class DlssPresetService
             if (setting?.CurrentValue is uint val && val != 0) return val;
             return 0x00004000; // 16GB default
         }
-        catch { return 0x00004000; }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.GetShaderCacheSize] Error — {ex.Message}");
+            return 0x00004000;
+        }
     }
 
     /// <summary>Sets the global shader cache size.</summary>
-    public bool SetShaderCacheSize(uint value)
+    public bool SetShaderCacheSize(uint value) => WithSessionLock("SetShaderCacheSize", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(SHADER_CACHE_SIZE_ID, value);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetShaderCacheSize] Set to 0x{value:X8}");
             return true;
         }
@@ -566,16 +613,20 @@ public partial class DlssPresetService
             CrashReporter.Log($"[DlssPresetService.SetShaderCacheSize] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     /// <summary>Gets the global shader pre-compile setting. Returns 0x00000001 (Low) as default if not explicitly set.</summary>
     public uint GetShaderPrecompile()
+        => WithSessionLock("GetShaderPrecompile", 0x00000001u, GetShaderPrecompileLocked);
+
+    private uint GetShaderPrecompileLocked()
     {
-        if (!_isSupported || _session == null) return 0x00000001; // Low default
+        var session = _session;
+        if (session == null) return 0x00000001;
         try
         {
-            var baseProfile = _session.BaseProfile;
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var baseProfile = session.BaseProfile;
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
@@ -588,27 +639,31 @@ public partial class DlssPresetService
             if (setting?.CurrentValue is uint val) return val;
             return 0x00000001; // Low default (when setting doesn't exist at all)
         }
-        catch { return 0x00000001; }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.GetShaderPrecompile] Error — {ex.Message}");
+            return 0x00000001;
+        }
     }
 
     /// <summary>Sets the global shader pre-compile setting.</summary>
-    public bool SetShaderPrecompile(uint value)
+    public bool SetShaderPrecompile(uint value) => WithSessionLock("SetShaderPrecompile", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             try
             {
                 baseProfile.SetSetting(SHADER_PRECOMPILE_ID, value);
-                _session.Save();
+                session.Save();
                 CrashReporter.Log($"[DlssPresetService.SetShaderPrecompile] Set to 0x{value:X8}");
                 return true;
             }
             catch
             {
                 // Fallback to raw API if NvAPIWrapper doesn't recognize the setting
-                var sH = GetHandlePtr(_session.Handle);
+                var sH = GetHandlePtr(session.Handle);
                 var pH = GetHandlePtr(baseProfile.Handle);
                 if (sH != IntPtr.Zero && pH != IntPtr.Zero && SetSettingRawNvApi(sH, pH, SHADER_PRECOMPILE_ID, value))
                     return true;
@@ -620,21 +675,25 @@ public partial class DlssPresetService
             CrashReporter.Log($"[DlssPresetService.SetShaderPrecompile] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     // ── G-Sync / Refresh Rate (global profile) get/set ────────────────────────
 
     /// <summary>Gets the G-Sync mode (reads App mode — both should be in sync).</summary>
     public uint GetGSyncMode()
+        => WithSessionLock("GetGSyncMode", 0x00000001u, GetGSyncModeLocked);
+
+    private uint GetGSyncModeLocked()
     {
-        if (!_isSupported || _session == null) return 0x00000001; // Default: Fullscreen only
+        var session = _session;
+        if (session == null) return 0x00000001;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == GSYNC_APP_MODE_ID);
             if (setting?.CurrentValue is uint val) return val;
 
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
@@ -643,19 +702,23 @@ public partial class DlssPresetService
             }
             return 0x00000001; // Default: Fullscreen only
         }
-        catch { return 0x00000001; }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.GetGSyncMode] Error — {ex.Message}");
+            return 0x00000001;
+        }
     }
 
     /// <summary>Sets both G-Sync App Mode and Global Mode together.</summary>
-    public bool SetGSyncMode(uint value)
+    public bool SetGSyncMode(uint value) => WithSessionLock("SetGSyncMode", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(GSYNC_APP_MODE_ID, value);
             baseProfile.SetSetting(GSYNC_GLOBAL_MODE_ID, value);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetGSyncMode] Set both App+Global to 0x{value:X8}");
             return true;
         }
@@ -664,18 +727,22 @@ public partial class DlssPresetService
             CrashReporter.Log($"[DlssPresetService.SetGSyncMode] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     /// <summary>Gets the global G-Sync Feature enable state. Returns 1 (On) by default.</summary>
     public uint GetGlobalGSyncEnabled()
+        => WithSessionLock("GetGlobalGSyncEnabled", 0x00000001u, GetGlobalGSyncEnabledLocked);
+
+    private uint GetGlobalGSyncEnabledLocked()
     {
-        if (!_isSupported || _session == null) return 0x00000001; // Default: On
+        var session = _session;
+        if (session == null) return 0x00000001;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == GSYNC_GLOBAL_FEATURE_ID);
             if (setting?.CurrentValue is uint val) return val;
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
@@ -688,12 +755,12 @@ public partial class DlssPresetService
     }
 
     /// <summary>Sets the global G-Sync Feature enable state on the base profile.</summary>
-    public bool SetGlobalGSyncEnabled(uint value)
+    public bool SetGlobalGSyncEnabled(uint value) => WithSessionLock("SetGlobalGSyncEnabled", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(GSYNC_GLOBAL_FEATURE_ID, value);
 
             // When disabling, also force off Requested State and State (same as per-game disable)
@@ -709,7 +776,7 @@ public partial class DlssPresetService
                 baseProfile.SetSetting(GSYNC_STATE_ID, 0x00000000);           // Allow
             }
 
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetGlobalGSyncEnabled] Set to 0x{value:X8}");
             return true;
         }
@@ -718,18 +785,22 @@ public partial class DlssPresetService
             CrashReporter.Log($"[DlssPresetService.SetGlobalGSyncEnabled] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     /// <summary>Gets the global FPS Limiter V3 value. Returns 0 (Off) by default.</summary>
     public uint GetGlobalFpsLimit()
+        => WithSessionLock("GetGlobalFpsLimit", 0u, GetGlobalFpsLimitLocked);
+
+    private uint GetGlobalFpsLimitLocked()
     {
-        if (!_isSupported || _session == null) return 0;
+        var session = _session;
+        if (session == null) return 0;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == FPS_LIMITER_V3_ID);
             if (setting?.CurrentValue is uint val) return val;
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
@@ -742,39 +813,43 @@ public partial class DlssPresetService
     }
 
     /// <summary>Sets the global FPS Limiter V3 value on the base profile. 0 = Off.</summary>
-    public bool SetGlobalFpsLimit(uint fps)
+    public bool SetGlobalFpsLimit(uint fps) => WithSessionLock("SetGlobalFpsLimit", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(FPS_LIMITER_V3_ID, fps);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetGlobalFpsLimit] Set to {fps}");
             return true;
         }
         catch (Exception ex)
         {
             // Try raw API fallback
-            var sH = GetHandlePtr(_session.Handle);
-            var pH = GetHandlePtr(_session.BaseProfile.Handle);
+            var sH = GetHandlePtr(session.Handle);
+            var pH = GetHandlePtr(session.BaseProfile.Handle);
             if (sH != IntPtr.Zero && pH != IntPtr.Zero && SetSettingRawNvApi(sH, pH, FPS_LIMITER_V3_ID, fps))
                 return true;
             CrashReporter.Log($"[DlssPresetService.SetGlobalFpsLimit] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     /// <summary>Gets the global Background Application Max Frame Rate (0x10835005). Returns 0 (Off) by default.</summary>
     public uint GetGlobalBackgroundFpsLimit()
+        => WithSessionLock("GetGlobalBackgroundFpsLimit", 0u, GetGlobalBackgroundFpsLimitLocked);
+
+    private uint GetGlobalBackgroundFpsLimitLocked()
     {
-        if (!_isSupported || _session == null) return 0;
+        var session = _session;
+        if (session == null) return 0;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == BACKGROUND_FPS_LIMITER_ID);
             if (setting?.CurrentValue is uint val) return val;
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
@@ -787,40 +862,44 @@ public partial class DlssPresetService
     }
 
     /// <summary>Sets the global Background Application Max Frame Rate (0x10835005) on the base profile. 0 = Off.</summary>
-    public bool SetGlobalBackgroundFpsLimit(uint fps)
+    public bool SetGlobalBackgroundFpsLimit(uint fps) => WithSessionLock("SetGlobalBackgroundFpsLimit", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(BACKGROUND_FPS_LIMITER_ID, fps);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetGlobalBackgroundFpsLimit] Set to {fps}");
             return true;
         }
         catch (Exception ex)
         {
-            var sH = GetHandlePtr(_session.Handle);
-            var pH = GetHandlePtr(_session.BaseProfile.Handle);
+            var sH = GetHandlePtr(session.Handle);
+            var pH = GetHandlePtr(session.BaseProfile.Handle);
             if (sH != IntPtr.Zero && pH != IntPtr.Zero && SetSettingRawNvApi(sH, pH, BACKGROUND_FPS_LIMITER_ID, fps))
                 return true;
             CrashReporter.Log($"[DlssPresetService.SetGlobalBackgroundFpsLimit] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     // ── Global DMFG Defaults (base profile) ───────────────────────────────────
 
     /// <summary>Gets the global DMFG Dynamic Max Frame Count. Returns 0 (Off) by default.</summary>
     public uint GetGlobalDmfgFrameCount()
+        => WithSessionLock("GetGlobalDmfgFrameCount", 0u, GetGlobalDmfgFrameCountLocked);
+
+    private uint GetGlobalDmfgFrameCountLocked()
     {
-        if (!_isSupported || _session == null) return 0;
+        var session = _session;
+        if (session == null) return 0;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == MFG_DYNAMIC_MAX_COUNT_ID);
             if (setting?.CurrentValue is uint val) return val;
-            var sH = GetHandlePtr(_session.Handle);
+            var sH = GetHandlePtr(session.Handle);
             var pH = GetHandlePtr(baseProfile.Handle);
             if (sH != IntPtr.Zero && pH != IntPtr.Zero)
             {
@@ -833,38 +912,42 @@ public partial class DlssPresetService
     }
 
     /// <summary>Sets the global DMFG Dynamic Max Frame Count on the base profile.</summary>
-    public bool SetGlobalDmfgFrameCount(uint value)
+    public bool SetGlobalDmfgFrameCount(uint value) => WithSessionLock("SetGlobalDmfgFrameCount", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(MFG_DYNAMIC_MAX_COUNT_ID, value);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetGlobalDmfgFrameCount] Set to 0x{value:X8}");
             return true;
         }
         catch (Exception ex)
         {
-            var sH = GetHandlePtr(_session.Handle);
-            var pH = GetHandlePtr(_session.BaseProfile.Handle);
+            var sH = GetHandlePtr(session.Handle);
+            var pH = GetHandlePtr(session.BaseProfile.Handle);
             if (sH != IntPtr.Zero && pH != IntPtr.Zero && SetSettingRawNvApi(sH, pH, MFG_DYNAMIC_MAX_COUNT_ID, value))
                 return true;
             CrashReporter.Log($"[DlssPresetService.SetGlobalDmfgFrameCount] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     /// <summary>Gets the global DMFG Dynamic Target FPS. Returns 0 (Off) by default.</summary>
     public uint GetGlobalDmfgTargetFps()
+        => WithSessionLock("GetGlobalDmfgTargetFps", 0u, GetGlobalDmfgTargetFpsLocked);
+
+    private uint GetGlobalDmfgTargetFpsLocked()
     {
-        if (!_isSupported || _session == null) return 0;
+        var session = _session;
+        if (session == null) return 0;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == MFG_DYNAMIC_TARGET_FPS_ID);
             if (setting?.CurrentValue is uint val) return val;
-            var sH = GetHandlePtr(_session.Handle);
+            var sH = GetHandlePtr(session.Handle);
             var pH = GetHandlePtr(baseProfile.Handle);
             if (sH != IntPtr.Zero && pH != IntPtr.Zero)
             {
@@ -877,27 +960,27 @@ public partial class DlssPresetService
     }
 
     /// <summary>Sets the global DMFG Dynamic Target FPS on the base profile. 0 = Off, 0x01000000 = Max Refresh Rate, or FPS value.</summary>
-    public bool SetGlobalDmfgTargetFps(uint value)
+    public bool SetGlobalDmfgTargetFps(uint value) => WithSessionLock("SetGlobalDmfgTargetFps", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(MFG_DYNAMIC_TARGET_FPS_ID, value);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetGlobalDmfgTargetFps] Set to 0x{value:X8}");
             return true;
         }
         catch (Exception ex)
         {
-            var sH = GetHandlePtr(_session.Handle);
-            var pH = GetHandlePtr(_session.BaseProfile.Handle);
+            var sH = GetHandlePtr(session.Handle);
+            var pH = GetHandlePtr(session.BaseProfile.Handle);
             if (sH != IntPtr.Zero && pH != IntPtr.Zero && SetSettingRawNvApi(sH, pH, MFG_DYNAMIC_TARGET_FPS_ID, value))
                 return true;
             CrashReporter.Log($"[DlssPresetService.SetGlobalDmfgTargetFps] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     /// <summary>
     /// Gets whether G-Sync is disabled for a specific game. Returns true if G-Sync is enabled, false if disabled:
@@ -953,15 +1036,19 @@ public partial class DlssPresetService
 
     /// <summary>Gets the global G-Sync indicator overlay state. Returns true if enabled.</summary>
     public bool GetGSyncIndicator()
+        => WithSessionLock("GetGSyncIndicator", false, GetGSyncIndicatorLocked);
+
+    private bool GetGSyncIndicatorLocked()
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session;
+        if (session == null) return false;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == GSYNC_INDICATOR_ID);
             if (setting?.CurrentValue is uint val) return val == 0x01;
 
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
@@ -974,22 +1061,22 @@ public partial class DlssPresetService
     }
 
     /// <summary>Sets the global G-Sync indicator overlay (On/Off). Global setting on base profile.</summary>
-    public bool SetGSyncIndicator(bool enabled)
+    public bool SetGSyncIndicator(bool enabled) => WithSessionLock("SetGSyncIndicator", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(GSYNC_INDICATOR_ID, enabled ? 1u : 0u);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetGSyncIndicator] Set to {(enabled ? "On" : "Off")}");
             return true;
         }
         catch (Exception ex)
         {
             // Try raw API fallback
-            var sessionH = GetHandlePtr(_session.Handle);
-            var baseH = GetHandlePtr(_session.BaseProfile.Handle);
+            var sessionH = GetHandlePtr(session.Handle);
+            var baseH = GetHandlePtr(session.BaseProfile.Handle);
             if (sessionH != IntPtr.Zero && baseH != IntPtr.Zero)
             {
                 if (SetSettingRawNvApi(sessionH, baseH, GSYNC_INDICATOR_ID, enabled ? 1u : 0u))
@@ -998,19 +1085,23 @@ public partial class DlssPresetService
             CrashReporter.Log($"[DlssPresetService.SetGSyncIndicator] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     /// <summary>Gets the preferred refresh rate setting.</summary>
     public uint GetPreferredRefreshRate()
+        => WithSessionLock("GetPreferredRefreshRate", 0x00000000u, GetPreferredRefreshRateLocked);
+
+    private uint GetPreferredRefreshRateLocked()
     {
-        if (!_isSupported || _session == null) return 0x00000000; // Default: App Setting
+        var session = _session;
+        if (session == null) return 0x00000000;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             var setting = baseProfile.Settings.FirstOrDefault(s => s.SettingId == PREFERRED_REFRESH_RATE_ID);
             if (setting?.CurrentValue is uint val) return val;
 
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
@@ -1020,18 +1111,22 @@ public partial class DlssPresetService
             // Not set — NVIDIA default is "App Setting" (0x00)
             return 0x00000000;
         }
-        catch { return 0x00000000; }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.GetPreferredRefreshRate] Error — {ex.Message}");
+            return 0x00000000;
+        }
     }
 
     /// <summary>Sets the preferred refresh rate.</summary>
-    public bool SetPreferredRefreshRate(uint value)
+    public bool SetPreferredRefreshRate(uint value) => WithSessionLock("SetPreferredRefreshRate", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
+            var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(PREFERRED_REFRESH_RATE_ID, value);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetPreferredRefreshRate] Set to 0x{value:X8}");
             return true;
         }
@@ -1040,7 +1135,7 @@ public partial class DlssPresetService
             CrashReporter.Log($"[DlssPresetService.SetPreferredRefreshRate] Error — {ex.Message}");
             return false;
         }
-    }
+    });
 
     // ── Global ReBAR ──────────────────────────────────────────────────────────
 
@@ -1117,13 +1212,8 @@ $baseProfile = $session.BaseProfile
 $session.Save()
 ", "DlssPresetService.SetGlobalReBarEnabled");
 
-            // Reload session
-            try
-            {
-                SwapSession(DriverSettingsSession.CreateAndLoad());
-                PopulateProfileCachesFromSession();
-            }
-            catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnabled] Driver session reload failed — {ex.Message}"); }
+            // Reload session under _sessionLock
+            ReloadSession();
 
             // After the reload, so an old session isn't saved over what the helper wrote
             if (saved && enabled && GetGlobalReBarSizeLimit() == 0)
@@ -1141,12 +1231,16 @@ $session.Save()
 
     /// <summary>Gets the global ReBAR size limit from the base profile. Returns 0 if not set.</summary>
     public ulong GetGlobalReBarSizeLimit()
+        => WithSessionLock("GetGlobalReBarSizeLimit", 0UL, GetGlobalReBarSizeLimitLocked);
+
+    private ulong GetGlobalReBarSizeLimitLocked()
     {
-        if (!_isSupported || _session == null) return 0;
+        var session = _session;
+        if (session == null) return 0;
         try
         {
-            var sessionH = GetHandlePtr(_session.Handle);
-            var baseH = GetHandlePtr(_session.BaseProfile.Handle);
+            var sessionH = GetHandlePtr(session.Handle);
+            var baseH = GetHandlePtr(session.BaseProfile.Handle);
             if (sessionH != IntPtr.Zero && baseH != IntPtr.Zero)
             {
                 EnsureNativeFunctions();
@@ -1182,16 +1276,23 @@ $session.Save()
             }
             return 0;
         }
-        catch { return 0; }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.GetGlobalReBarSizeLimit] Error — {ex.Message}");
+            return 0;
+        }
     }
 
     /// <summary>Sets the global ReBAR size limit on the base profile.</summary>
     public bool SetGlobalReBarSizeLimit(ulong sizeBytes)
-    {
-        if (!_isSupported || _session == null) return false;
+        => WithSessionLock("SetGlobalReBarSizeLimit", false, () => SetGlobalReBarSizeLimitLocked(sizeBytes));
 
-        var sessionH = GetHandlePtr(_session.Handle);
-        var baseH = GetHandlePtr(_session.BaseProfile.Handle);
+    private bool SetGlobalReBarSizeLimitLocked(ulong sizeBytes)
+    {
+        var session = _session;
+        if (session == null) return false;
+        var sessionH = GetHandlePtr(session.Handle);
+        var baseH = GetHandlePtr(session.BaseProfile.Handle);
         if (sessionH == IntPtr.Zero || baseH == IntPtr.Zero) return false;
 
         CrashReporter.Log($"[DlssPresetService.SetGlobalReBarSizeLimit] Writing 0x{sizeBytes:X16} via QWORD raw NVAPI");
@@ -1227,12 +1328,16 @@ $session.Save()
 
     /// <summary>Gets the global Vulkan/OpenGL present method from the base profile. Null = not explicitly set (Auto, 0x02).</summary>
     public uint? GetGlobalVulkanPresentMethod()
+        => WithSessionLock<uint?>("GetGlobalVulkanPresentMethod", null, GetGlobalVulkanPresentMethodLocked);
+
+    private uint? GetGlobalVulkanPresentMethodLocked()
     {
-        if (!_isSupported || _session == null) return null;
+        var session = _session;
+        if (session == null) return null;
         try
         {
-            var baseProfile = _session.BaseProfile;
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var baseProfile = session.BaseProfile;
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
                 return GetSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_METHOD_ID);
@@ -1247,13 +1352,13 @@ $session.Save()
     }
 
     /// <summary>Sets the global Vulkan/OpenGL present method on the base profile (0=Native, 1=DXGI Swapchain, 2=Auto deletes the override).</summary>
-    public bool SetGlobalVulkanPresentMethod(uint value)
+    public bool SetGlobalVulkanPresentMethod(uint value) => WithSessionLock("SetGlobalVulkanPresentMethod", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var baseProfile = session.BaseProfile;
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (value == 0x00000002)
             {
@@ -1267,7 +1372,7 @@ $session.Save()
                         return true;
                     }
                 }
-                try { baseProfile.DeleteSetting(VULKAN_PRESENT_METHOD_ID); _session.Save(); }
+                try { baseProfile.DeleteSetting(VULKAN_PRESENT_METHOD_ID); session.Save(); }
                 catch (Exception) { /* Already absent */ }
                 CrashReporter.Log("[DlssPresetService.SetGlobalVulkanPresentMethod] Deleted override (Auto)");
                 return true;
@@ -1279,7 +1384,7 @@ $session.Save()
                 return true;
             }
             baseProfile.SetSetting(VULKAN_PRESENT_METHOD_ID, value);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethod] Set to 0x{value:X8}");
             return true;
         }
@@ -1288,7 +1393,7 @@ $session.Save()
             CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethod] Failed — {ex.Message}");
             return false;
         }
-    }
+    });
 
     // ── Vulkan/OpenGL Present Method — Flags (companion setting) ─────────────
     // ID 0x20324987 — controls DXVK promotion and present behaviour flags
@@ -1302,12 +1407,16 @@ $session.Save()
 
     /// <summary>Gets the global Present Method (OpenGL/DX) DXVK flags from the base profile. Null = not set (Off, 0x00).</summary>
     public uint? GetGlobalVulkanPresentMethodFlags()
+        => WithSessionLock<uint?>("GetGlobalVulkanPresentMethodFlags", null, GetGlobalVulkanPresentMethodFlagsLocked);
+
+    private uint? GetGlobalVulkanPresentMethodFlagsLocked()
     {
-        if (!_isSupported || _session == null) return null;
+        var session = _session;
+        if (session == null) return null;
         try
         {
-            var baseProfile = _session.BaseProfile;
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var baseProfile = session.BaseProfile;
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
                 return GetSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_FLAGS_ID);
@@ -1322,13 +1431,13 @@ $session.Save()
     }
 
     /// <summary>Sets the global Present Method (OpenGL/DX) DXVK flags on the base profile (0=Off deletes the override, 0x000802A5=Standard, 0x00080004=Alternative).</summary>
-    public bool SetGlobalVulkanPresentMethodFlags(uint value)
+    public bool SetGlobalVulkanPresentMethodFlags(uint value) => WithSessionLock("SetGlobalVulkanPresentMethodFlags", false, () =>
     {
-        if (!_isSupported || _session == null) return false;
+        var session = _session!;
         try
         {
-            var baseProfile = _session.BaseProfile;
-            var sessionHandle = GetHandlePtr(_session.Handle);
+            var baseProfile = session.BaseProfile;
+            var sessionHandle = GetHandlePtr(session.Handle);
             var profileHandle = GetHandlePtr(baseProfile.Handle);
             if (value == 0)
             {
@@ -1342,7 +1451,7 @@ $session.Save()
                         return true;
                     }
                 }
-                try { baseProfile.DeleteSetting(VULKAN_PRESENT_FLAGS_ID); _session.Save(); }
+                try { baseProfile.DeleteSetting(VULKAN_PRESENT_FLAGS_ID); session.Save(); }
                 catch (Exception) { /* Already absent */ }
                 CrashReporter.Log("[DlssPresetService.SetGlobalVulkanPresentMethodFlags] Deleted override (Off)");
                 return true;
@@ -1354,7 +1463,7 @@ $session.Save()
                 return true;
             }
             baseProfile.SetSetting(VULKAN_PRESENT_FLAGS_ID, value);
-            _session.Save();
+            session.Save();
             CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethodFlags] Set to 0x{value:X8}");
             return true;
         }
@@ -1363,7 +1472,7 @@ $session.Save()
             CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethodFlags] Failed — {ex.Message}");
             return false;
         }
-    }
+    });
     private const uint RTX_HDR_DEBANDING_ID = 0x00432F84;        // No=0x06, Low=0x0A, High=0x02
 
     // ── RTX HDR get/set ───────────────────────────────────────────────────────
@@ -1461,22 +1570,22 @@ $session.Save()
 
                     var snapshot = new NvApiSettingsSnapshot
                     {
-                        ShaderCacheSize = GetShaderCacheSize(),
-                        ShaderPrecompile = GetShaderPrecompile(),
-                        GSyncMode = GetGSyncMode(),
-                        GSyncEnabled = GetGlobalGSyncEnabled(),
-                        GSyncIndicator = GetGSyncIndicator(),
-                        FpsLimit = GetGlobalFpsLimit(),
-                        BackgroundFpsLimit = GetGlobalBackgroundFpsLimit(),
-                        PreferredRefreshRate = GetPreferredRefreshRate(),
-                        DmfgFrameCount = GetGlobalDmfgFrameCount(),
-                        DmfgTargetFps = GetGlobalDmfgTargetFps(),
-                        ReBarEnableMode = GetGlobalReBarEnableMode(),
-                        ReBarSizeLimit = GetGlobalReBarSizeLimit(),
-                        VSyncMode = GetGlobalVSyncMode(),
-                        PowerMode = GetGlobalPowerMode(),
-                        VulkanPresentMethod = GetGlobalVulkanPresentMethod(),
-                        VulkanPresentMethodFlags = GetGlobalVulkanPresentMethodFlags()
+                        ShaderCacheSize = GetShaderCacheSizeLocked(),
+                        ShaderPrecompile = GetShaderPrecompileLocked(),
+                        GSyncMode = GetGSyncModeLocked(),
+                        GSyncEnabled = GetGlobalGSyncEnabledLocked(),
+                        GSyncIndicator = GetGSyncIndicatorLocked(),
+                        FpsLimit = GetGlobalFpsLimitLocked(),
+                        BackgroundFpsLimit = GetGlobalBackgroundFpsLimitLocked(),
+                        PreferredRefreshRate = GetPreferredRefreshRateLocked(),
+                        DmfgFrameCount = GetGlobalDmfgFrameCountLocked(),
+                        DmfgTargetFps = GetGlobalDmfgTargetFpsLocked(),
+                        ReBarEnableMode = GetGlobalReBarEnableModeLocked(),
+                        ReBarSizeLimit = GetGlobalReBarSizeLimitLocked(),
+                        VSyncMode = GetGlobalVSyncModeLocked(),
+                        PowerMode = GetGlobalPowerModeLocked(),
+                        VulkanPresentMethod = GetGlobalVulkanPresentMethodLocked(),
+                        VulkanPresentMethodFlags = GetGlobalVulkanPresentMethodFlagsLocked()
                     };
 
                     sw.Stop();

@@ -402,17 +402,41 @@ public partial class DlssPresetService
 
     public void ClearProfileNameCache()
     {
-        _persistentProfileNameCache = new Dictionary<string, string?>();
-        try { if (File.Exists(ProfileNameCachePath)) File.Delete(ProfileNameCachePath); } catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.ClearProfileNameCache] Failed to delete profile name cache — {ex.Message}"); }
-        CrashReporter.Log("[DlssPresetService.ClearProfileNameCache] Persistent profile name cache cleared");
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log("[DlssPresetService.ClearProfileNameCache] Lock timeout — skipping cache clear");
+            return;
+        }
+        try
+        {
+            _persistentProfileNameCache = new Dictionary<string, string?>();
+            try { if (File.Exists(ProfileNameCachePath)) File.Delete(ProfileNameCachePath); } catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.ClearProfileNameCache] Failed to delete profile name cache — {ex.Message}"); }
+            CrashReporter.Log("[DlssPresetService.ClearProfileNameCache] Persistent profile name cache cleared");
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
     }
 
     /// <summary>Full refresh of one game: its NVIDIA profile is looked up again.</summary>
     public void ForgetProfileName(string gameName)
     {
-        EnsurePersistentProfileCacheLoaded();
-        _profileLookupCache.Remove(gameName);
-        if (_persistentProfileNameCache!.Remove(gameName)) SavePersistentProfileCache();
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.ForgetProfileName] Lock timeout for '{gameName}'");
+            return;
+        }
+        try
+        {
+            EnsurePersistentProfileCacheLoaded();
+            _profileLookupCache.Remove(gameName);
+            if (_persistentProfileNameCache!.Remove(gameName)) SavePersistentProfileCache();
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
     }
 
     // ── Profile lookup ────────────────────────────────────────────────────────
@@ -847,6 +871,12 @@ public partial class DlssPresetService
     /// </summary>
     public void PrimeProfileCache(string gameName, string installPath, CancellationToken ct = default)
     {
+        if (!_isSupported || _session == null || _cachedProfiles == null) return;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.PrimeProfileCache] Lock timeout for '{gameName}'");
+            return;
+        }
         try
         {
             FindProfile(gameName, installPath, ct);
@@ -855,6 +885,10 @@ public partial class DlssPresetService
         {
             CrashReporter.Log($"[DlssPresetService.PrimeProfileCache] Cancelled for '{gameName}' — exe scan took too long, driver settings will show defaults");
         }
+        finally
+        {
+            _sessionLock.Release();
+        }
     }
 
     /// <summary>
@@ -862,8 +896,21 @@ public partial class DlssPresetService
     /// </summary>
     public bool EnsureProfileExists(string gameName, string installPath)
     {
-        if (FindProfile(gameName, installPath) != null) return false; // already exists
-        return CreateProfileForGame(gameName, installPath) != null;
+        if (!_isSupported || _session == null || _cachedProfiles == null) return false;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.EnsureProfileExists] Lock timeout for '{gameName}'");
+            return false;
+        }
+        try
+        {
+            if (FindProfile(gameName, installPath) != null) return false; // already exists
+            return CreateProfileForGame(gameName, installPath) != null;
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
     }
 
     /// <summary>
