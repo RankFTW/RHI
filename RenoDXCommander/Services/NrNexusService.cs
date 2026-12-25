@@ -632,6 +632,29 @@ public class NrNexusService
     // ── reshade.ini [RenoDX.DLSS5] pre-configuration ──────────────────────────
 
     public const string IniSection = "RenoDX.DLSS5";
+    // Nexus owns NRHdrPeakNits (0 = automatic, positive = the player's override).
+    // RHI writes only this separate hint, so changing displays never replaces a manual value.
+    public const string RhiPeakNitsKey = "NRHdrRhiPeakNits";
+
+    internal static int NormalizePeakNits(int nits) => nits <= 0 ? 0 : Math.Clamp(nits, 400, 4000);
+
+    internal static string? ReadRhiPeakNits(string installPath)
+    {
+        if (!IsInstalledIn(installPath) || !File.Exists(Path.Combine(installPath, "reshade.ini"))) return null;
+        var values = ReadIniSection(installPath);
+        return values.TryGetValue(RhiPeakNitsKey, out var text) && int.TryParse(text, out var nits)
+            ? NormalizePeakNits(nits).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+    }
+
+    internal static bool WriteRhiPeakNits(string installPath, int nits)
+    {
+        if (!IsInstalledIn(installPath)) return false;
+        var value = NormalizePeakNits(nits).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var current = ReadRhiPeakNits(installPath);
+        // Zero without an existing hint is already automatic; don't create an ini just for that.
+        if (current == value || (current == null && value == "0")) return true;
+        return WriteIniValues(installPath, new Dictionary<string, string?> { [RhiPeakNitsKey] = value });
+    }
 
     /// <summary>Reads key=value pairs from the <c>[RenoDX.DLSS5]</c> section of <c>reshade.ini</c>.</summary>
     public static Dictionary<string, string> ReadIniSection(string installPath)

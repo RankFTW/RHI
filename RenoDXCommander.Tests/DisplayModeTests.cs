@@ -228,6 +228,52 @@ public class DisplayModeTests : IDisposable
     }
 
     [Fact]
+    public void NexusPeak_SwitchesModeAndRestoresAutomaticWithoutChangingManualPeak()
+    {
+        WriteFiles(1000, 141);
+        File.AppendAllText(ReShadeIni, "[RenoDX.DLSS5]\nNRHdrPeakNits=1200\nNRHdrBackend=2\n");
+        var addonDir = NrNexusService.AddonDir(_dir);
+        Directory.CreateDirectory(Path.Combine(addonDir, "NR-Nexus"));
+        File.WriteAllText(Path.Combine(addonDir, NrNexusService.Addon64), "");
+        Assert.True(NrNexusService.WriteRhiPeakNits(_dir, 850));
+        var store = new DisplayModeStore();
+        var itemKey = DisplayModeItemKeys.NexusPeakNits;
+        store.SetModeDefault("tv", itemKey, "1500");
+        store.CreateCustom(Key);
+        store.SetInCustom(Key, itemKey, true);
+        store.SetCustomValue(Key, itemKey, "1100");
+        var global = "850";
+        var svc = new DisplayModeService(store) { GlobalValue = (_, k) => k == itemKey ? global : null };
+        Assert.Equal(1, svc.Switch(Ctx(), DisplayModeStore.CustomId).WrittenCount);
+        Assert.Equal("1100", NrNexusService.ReadRhiPeakNits(_dir));
+        var keep = svc.Keep(_dir, DisplayModeItemKeys.ReShadeIniItems);
+        Assert.NotNull(keep);
+        Assert.True(NrNexusService.WriteRhiPeakNits(_dir, 1900));
+        keep!();
+        Assert.Equal("1100", NrNexusService.ReadRhiPeakNits(_dir));
+        global = "0";
+        Assert.Equal(1, svc.TurnOff(Ctx()).WrittenCount);
+        Assert.Equal("0", NrNexusService.ReadRhiPeakNits(_dir));
+        var values = NrNexusService.ReadIniSection(_dir);
+        Assert.Equal("1200", values["NRHdrPeakNits"]);
+        Assert.Equal("2", values["NRHdrBackend"]);
+        Assert.Equal("1000", Peak());
+    }
+
+    [Fact]
+    public void NexusPeak_OnlyInstalledNexusGetsWrittenAndAutoDoesNotCreateIni()
+    {
+        Assert.False(NrNexusService.WriteRhiPeakNits(_dir, 1000));
+        Assert.False(File.Exists(ReShadeIni));
+        var addonDir = NrNexusService.AddonDir(_dir);
+        Directory.CreateDirectory(Path.Combine(addonDir, "NR-Nexus"));
+        File.WriteAllText(Path.Combine(addonDir, NrNexusService.Addon64), "");
+        Assert.True(NrNexusService.WriteRhiPeakNits(_dir, 0));
+        Assert.False(File.Exists(ReShadeIni));
+        Assert.True(NrNexusService.WriteRhiPeakNits(_dir, 10000));
+        Assert.Equal("4000", NrNexusService.ReadRhiPeakNits(_dir));
+    }
+    [Fact]
     public void Switch_InGameChange_GetsTheModesValueBack()
     {
         // Set in Settings: an in-game change isn't kept, the mode's value comes back

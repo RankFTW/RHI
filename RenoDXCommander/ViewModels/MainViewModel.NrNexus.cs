@@ -10,6 +10,21 @@ namespace RenoDXCommander.ViewModels;
 
 public partial class MainViewModel
 {
+    // Install and upgrade use the same brightness policy as the global Settings button.
+    // With an active mode, its explicit peak is used instead of the global value.
+    internal bool SyncNrNexusPeakNits(GameCardViewModel card, bool preserveMode = false)
+    {
+        if (card.IsHidden || card.IsRunning || string.IsNullOrEmpty(card.InstallPath)
+            || !GetKeepRsIniUpdated(card.GameName, card.Source ?? "")
+            || !NrNexusService.IsInstalledIn(card.InstallPath)) return false;
+        var modeKey = DisplayModeKey(card);
+        var mode = DisplayModesOn ? DisplayModeStore.ActiveModeId(modeKey) : null;
+        var modeValue = mode == null ? null : DisplayModeStore.Effective(modeKey, mode, DisplayModeItemKeys.NexusPeakNits);
+        if (preserveMode && modeValue != null) return false;
+        int nits = int.TryParse(modeValue, out var peak) ? peak : _settingsViewModel.PeakNitsEnabled ? _settingsViewModel.PeakNits : 0;
+        return NrNexusService.WriteRhiPeakNits(card.InstallPath, nits);
+    }
+
     private async Task RefreshNrNexusInstallsAsync(string caller)
     {
         try
@@ -17,7 +32,7 @@ public partial class MainViewModel
             var games = _allCards
                 .Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath) && NrNexusService.IsRhiInstalled(c.InstallPath!))
                 .DistinctBy(c => c.InstallPath!, StringComparer.OrdinalIgnoreCase)
-                .Select(c => (Path: c.InstallPath!, c.GameName, NrDll: GetNrDllVersion(c.GameName, c.Source ?? "")))
+                .Select(c => (Path: c.InstallPath!, c.GameName, NrDll: GetNrDllVersion(c.GameName, c.Source ?? ""), Card: c))
                 .ToList();
             if (games.Count == 0) return;
 
@@ -28,7 +43,7 @@ public partial class MainViewModel
                 games.Select(g => g.Path), _settingsViewModel.AutoUpdateComponents, progress).ConfigureAwait(false);
 
             int updated = 0;
-            foreach (var (path, gameName, nrDll) in games)
+            foreach (var (path, gameName, nrDll, card) in games)
             {
                 if (!updateReady || !svc.NeedsUpdate(path))
                 {
@@ -57,6 +72,7 @@ public partial class MainViewModel
                 activity.SetText(L("Installing NR Nexus..."));
                 if (!svc.UpdateInstalled(path, nrSource)) continue;
                 updated++;
+                SyncNrNexusPeakNits(card);
                 await svc.EnsureEffectAsync(path).ConfigureAwait(false);
                 await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
             }
