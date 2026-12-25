@@ -629,7 +629,7 @@ public class NrNexusService
             throw new IOException("Install NR Nexus through RHI before changing its private SR DLL version.");
         var srRel = Path.Combine(CompanionFolder, SrDllName);
         if (!RhiInstallManifest.GetComponentFiles(installPath, Component)
-            .Any(path => path.Replace('/', '\').Equals(srRel, StringComparison.OrdinalIgnoreCase)))
+            .Any(path => path.Replace('/', Path.DirectorySeparatorChar).Equals(srRel, StringComparison.OrdinalIgnoreCase)))
             throw new IOException("The installed NR Nexus release has no managed private SR DLL. Install a Nexus release with SR first.");
         if (string.IsNullOrEmpty(selection))
         {
