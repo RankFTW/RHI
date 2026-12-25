@@ -7,7 +7,32 @@ namespace RenoDXCommander.Services;
 
 public partial class DlssPresetService
 {
-    // ── Restore Profile Defaults ──────────────────────────────────────────────
+    /// <summary>
+    /// Global/base-profile settings removed by <see cref="ResetGlobalProfile"/>.
+    /// Excludes <c>SHADER_PRECOMPILE_ID</c>, which is explicitly reset to <c>0x01</c> (Low).
+    /// </summary>
+    internal static readonly uint[] GlobalResetSettingIds =
+    [
+        .. DlssOverrideSettingIds,      // global overrides from the NVIDIA App (incl. DMFG)
+        SHADER_CACHE_SIZE_ID,           // 0x00AC8497
+        GSYNC_APP_MODE_ID,              // 0x1194F158
+        GSYNC_GLOBAL_MODE_ID,           // 0x1094F1F7
+        GSYNC_GLOBAL_FEATURE_ID,        // 0x1094F157
+        GSYNC_REQUESTED_STATE_ID,       // 0x10A879AC
+        GSYNC_STATE_ID,                 // 0x10A879CF
+        GSYNC_INDICATOR_ID,             // 0x10029538
+        PREFERRED_REFRESH_RATE_ID,      // 0x0064B541
+        FPS_LIMITER_V3_ID,              // 0x10835002
+        BACKGROUND_FPS_LIMITER_ID,      // 0x10835005
+        VSYNC_MODE_ID,                  // 0x00A879CF
+        POWER_MANAGEMENT_MODE_ID,       // 0x1057EB71
+        REBAR_ENABLE_ID,                // 0x000BFA21
+        REBAR_FEATURE_ID,               // 0x000F00BA
+        REBAR_EXPR_MODES_ID,            // 0x00C09D09
+        REBAR_SIZE_LIMIT_ID,            // 0x000F00FF
+        VULKAN_PRESENT_METHOD_ID,       // 0x20D690F8
+        VULKAN_PRESENT_FLAGS_ID,        // 0x20324987
+    ];
 
     /// <summary>
     /// Restores a game's NVIDIA driver profile to factory defaults.
@@ -56,6 +81,7 @@ public partial class DlssPresetService
                     // If enumeration fails, delete all our managed setting IDs as a best effort
                     settingsToDelete.AddRange(ManagedSettingIds);
                     settingsToDelete.AddRange(DlssOverrideSettingIds);
+                    settingsToDelete.Add(REBAR_SIZE_LIMIT_ID);
                 }
 
                 int deleted = 0;
@@ -71,6 +97,10 @@ public partial class DlssPresetService
                     if (GetOwnSettingRawNvApi(sessionHandle, profileHandle, settingId) == null) continue;
                     if (DeleteSettingRawNvApi(sessionHandle, profileHandle, settingId, save: false)) deleted++;
                 }
+
+                // ReBAR Size Limit (0x000F00FF) is BINARY/QWORD, so don't gate it behind DWORD-only GetOwnSettingRawNvApi
+                if (DeleteSettingRawNvApi(sessionHandle, profileHandle, REBAR_SIZE_LIMIT_ID, save: false))
+                    deleted++;
 
                 _session.Save();
                 ReloadSession();
@@ -128,23 +158,8 @@ public partial class DlssPresetService
         {
             var baseProfile = _session.BaseProfile;
             // Delete all known managed global settings from the base profile
-            uint[] globalSettingIds =
-            [
-                .. DlssOverrideSettingIds, // global overrides from the NVIDIA App
-                // Global settings (Shader Cache, G-Sync, Refresh Rate, ReBAR)
-                SHADER_CACHE_SIZE_ID,           // 0x00AC8497
-                GSYNC_APP_MODE_ID,              // 0x1194F158
-                GSYNC_GLOBAL_MODE_ID,           // 0x1094F1F7
-                PREFERRED_REFRESH_RATE_ID,      // 0x0064B541
-                REBAR_ENABLE_ID,                // 0x000BFA21
-                REBAR_FEATURE_ID,               // 0x000F00BA
-                REBAR_EXPR_MODES_ID,            // 0x00C09D09
-                REBAR_SIZE_LIMIT_ID,            // 0x000F00FF
-                VULKAN_PRESENT_METHOD_ID,       // 0x20D690F8
-                VULKAN_PRESENT_FLAGS_ID,        // 0x20324987
-            ];
             int globalDeleted = 0;
-            foreach (var id in globalSettingIds)
+            foreach (var id in GlobalResetSettingIds)
             {
                 try { baseProfile.DeleteSetting(id); globalDeleted++; }
                 catch (Exception)
