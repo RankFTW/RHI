@@ -53,12 +53,13 @@ public sealed partial class MainWindow
     {
         if (_topBarGrid == null || _topBarBrand == null || _topBarRight == null || _checkedText == null
             || _topBarSubtitle == null || _topBarRhiText == null || _navMods == null || _navShaders == null
-            || _navZeroHook == null || _navUpm == null || _navMore == null) return;
+            || _navZeroHook == null || _navUpm == null || _navStarlitObservatory == null || _navMore == null) return;
         try
         {
             var wanted = new List<Button> { _navMods, _navShaders };
             if (ZeroHookNavWanted()) wanted.Add(_navZeroHook);
             if (UpmNavWanted()) wanted.Add(_navUpm);
+            if (StarlitObservatoryNavWanted()) wanted.Add(_navStarlitObservatory);
 
             double avail = _topBarGrid.ActualWidth;
             bool showChecked = true, fullBrand = true;
@@ -103,8 +104,11 @@ public sealed partial class MainWindow
             }
             if (!wanted.Contains(_navZeroHook)) SetVis(_navZeroHook, false);
             if (!wanted.Contains(_navUpm)) SetVis(_navUpm, false);
+            if (!wanted.Contains(_navStarlitObservatory)) SetVis(_navStarlitObservatory, false);
             if (_navToolsDivider != null)
-                SetVis(_navToolsDivider, _navZeroHook.Visibility == Visibility.Visible || _navUpm.Visibility == Visibility.Visible);
+                SetVis(_navToolsDivider, _navZeroHook.Visibility == Visibility.Visible
+                    || _navUpm.Visibility == Visibility.Visible
+                    || _navStarlitObservatory.Visibility == Visibility.Visible);
             SetVis(_navMore, _navOverflow.Count > 0);
         }
         catch (Exception ex)
@@ -167,6 +171,12 @@ public sealed partial class MainWindow
                     var u = new MenuFlyoutItem { Text = "Ultra+ Mod Manager" };
                     u.Click += (s, e) => _ = OpenUpmFromTopBarAsync(anchor);
                     menu.Items.Add(u);
+                }
+                else if (ReferenceEquals(item, _navStarlitObservatory))
+                {
+                    var st = new MenuFlyoutItem { Text = "Starlit Observatory" };
+                    st.Click += (s, e) => _ = OpenStarlitObservatoryFromTopBarAsync(anchor);
+                    menu.Items.Add(st);
                 }
             }
             if (menu.Items.Count == 0) return;

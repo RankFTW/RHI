@@ -1598,10 +1598,8 @@ public partial class MainViewModel
 
             // Set cached MFG state for Extras panel (avoid File.Exists on UI thread)
             {
-                var mfgAdaPath = !string.IsNullOrEmpty(installPath)
-                    ? Path.Combine(ModInstallService.GetAddonDeployPath(installPath), "renodx-mfgunlock.addon64")
-                    : null;
-                bool mfgAdaInstalled = mfgAdaPath != null && File.Exists(mfgAdaPath);
+                bool mfgAdaInstalled = !string.IsNullOrEmpty(installPath)
+                    && MfgUnlockService.IsAnyInstalledIn(installPath);
 
                 var rtx40MfgDll = GetRtx40MfgInstalledAs(game.Name, game.Source ?? "");
                 bool rtx40MfgInstalled = !string.IsNullOrEmpty(rtx40MfgDll)

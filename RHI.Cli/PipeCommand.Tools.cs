@@ -9,12 +9,12 @@ public partial record PipeCommand
 {
     private static readonly string[] ToolCommands =
     {
-        "tune", "untune", "display-layout", "monitor", "gyro4all", "app-update", "cache", "zerohook", "ultraplus-manager",
+        "tune", "untune", "display-layout", "monitor", "gyro4all", "app-update", "cache", "zerohook", "ultraplus-manager", "starlit-observatory",
     };
 
     /// <summary>Requests that can download, install or wait for Windows' permission prompt.</summary>
     private static bool IsLongToolRequest(string command) => command is
-        "gyro4all" or "shaders-remove" or "app-update" or "cache-clear" or "zerohook" or "ultraplus-manager"
+        "gyro4all" or "shaders-remove" or "app-update" or "cache-clear" or "zerohook" or "ultraplus-manager" or "starlit-observatory"
         or "display-mode-edit" or "display-mode-custom";
 
     /// <summary>The request for one of <see cref="ToolCommands"/>, or for display-mode's editing commands; null = wrong arguments.</summary>
@@ -95,6 +95,9 @@ public partial record PipeCommand
 
             case "ultraplus-manager":
                 return rest.Count <= 1 && IsOneOf(sub, "", "status", "open", "install") ? Make("ultraplus-manager", sub.Length == 0 ? "status" : sub) : null;
+
+            case "starlit-observatory":
+                return rest.Count <= 1 && IsOneOf(sub, "", "status", "open", "update", "remove") ? Make("starlit-observatory", sub.Length == 0 ? "status" : sub) : null;
 
             default: return null;
         }

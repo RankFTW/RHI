@@ -29,10 +29,15 @@ public partial class DetailPanelBuilder
         // Use cached state from card instead of File.Exists on UI thread
         bool isInstalled   = card.MfgAdaInstalled;
         var  blocker       = ExtraBlocker(card, ExtraKind.MfgUnlockAddon);
-        // Use AddonPackService.IsDownloaded instead of File.Exists
-        bool staged        = _window.ViewModel.AddonPackServiceInstance.IsDownloaded("MFG Ada Unlock");
+        var  mfgUnlockSvc  = App.Services.GetRequiredService<MfgUnlockService>();
+        var  detected      = isInstalled && !string.IsNullOrEmpty(installPath)
+            ? MfgUnlockService.DetectInstall(installPath)
+            : new MfgUnlockInstallInfo(MfgUnlockInstallKind.None, null, null);
 
-        var   addonVersion = AddonPackService.LoadAddonVersion("MFG Ada Unlock");
+        var   addonVersion = detected.Version
+            ?? (detected.Kind == MfgUnlockInstallKind.Standalone ? mfgUnlockSvc.StandaloneStagedVersion
+                : detected.Kind == MfgUnlockInstallKind.Helper32 ? mfgUnlockSvc.Helper32StagedVersion
+                : AddonPackService.LoadAddonVersion("MFG Ada Unlock"));
         string statusText  = isInstalled ? (string.IsNullOrEmpty(addonVersion) ? L("Installed") : $"v{addonVersion}") : L("Ready");
         string statusColor = isInstalled ? "#5ECB7D" : "#A0AABB";
 
@@ -52,11 +57,11 @@ public partial class DetailPanelBuilder
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        ToolTipService.SetToolTip(label, L("MFG Unlock — DLSS multi frame generation (3x to 6x) on RTX 40, DLSS frame generation on RTX 20 and 30 (experimental), Intel XeSS multi frame generation (XeMFG, 2x to 6x) on RTX 20 to 50, and NVIDIA's DLSS 5 neural rendering on the game's frames, as a ReShade add-on.") + "\n"
-            + L("DLSS 5: off by default; turn it on in the ⚙, which also installs NVIDIA's nvngx_dlssnr.dll beside the game's exe. Works in DirectX 12 and Vulkan games on RTX cards, best in games with DLSS Super Resolution or Ray Reconstruction.") + "\n"
+        ToolTipService.SetToolTip(label, L("MFG Unlock — DLSS multi frame generation (3x to 6x) on RTX 40, DLSS frame generation on RTX 20 and 30 (experimental), Intel XeSS multi frame generation (XeMFG, 2x to 6x) on RTX 20 to 50, and NVIDIA's DLSS 5 neural rendering.") + "\n"
+            + L("Install modes: installs as a ReShade add-on when ReShade is already in the game, or as a standalone DLL (no ReShade needed) when it isn't. For 32-bit DirectX 9/11 games, installs the 32-bit helper package (requires DXVK).") + "\n"
             + L("Methods: DLSS-G (NVIDIA's generator), XeMFG DLSS-G (Intel's model inside the game's DLSS frame generation) and XeMFG (Intel's model with its own presentation).") + "\n"
-            + L("Game") + ": " + L("Games with DLSS Frame Generation, or 64-bit DirectX 11, DirectX 12 and Vulkan games without DLSS (including 2D games) with Add frame generation turned on (experimental), where the mod adds DLSS/DLAA and frame generation itself. DLSS 5 works in any DirectX 12 or Vulkan game.") + "\n"
-            + L("API") + ": " + L("DirectX 11, DirectX 12 and Vulkan (DirectX 11 and Vulkan experimental; DLSS 5: DirectX 12 and Vulkan only). 64-bit games only. Needs ReShade with add-on support. Not for games with anti-cheat."));
+            + L("Game") + ": " + L("Games with DLSS Frame Generation, 64-bit DirectX 11/12 and Vulkan games without DLSS (Add frame generation, experimental), and 32-bit DirectX 9/11 games with DXVK (experimental). DLSS 5 works in 64-bit DirectX 12 and Vulkan games.") + "\n"
+            + L("API") + ": " + L("64-bit DirectX 11, DirectX 12 and Vulkan; 32-bit DirectX 9 and DirectX 11 (via DXVK). Not for games with anti-cheat."));
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -72,7 +77,13 @@ public partial class DetailPanelBuilder
         };
         if (isInstalled)
         {
-            ToolTipService.SetToolTip(statusBlock, L("Click to open GitHub releases"));
+            string modeNote = detected.Kind switch
+            {
+                MfgUnlockInstallKind.Standalone => L("Installed as standalone DLL ({0}, no ReShade)", detected.DeployedDllName ?? ""),
+                MfgUnlockInstallKind.Helper32   => L("Installed as 32-bit helper (requires DXVK)"),
+                _                               => L("Installed as ReShade add-on"),
+            };
+            ToolTipService.SetToolTip(statusBlock, modeNote + "\n" + L("Click to open GitHub releases"));
             statusBlock.PointerPressed += (s, e) =>
                 _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/mavismmg/MFGAdaUnlock-RenoDx/releases"));
             AttachLinkCursor(statusBlock);
@@ -101,20 +112,19 @@ public partial class DetailPanelBuilder
         row.Children.Add(infoBtn);
 
         // Col 3 — Install button
+        // 32-bit games: supported for DirectX 9 and DirectX 11 (via DXVK + mfgunlock-32bit.zip).
+        var rowApis = new HashSet<GraphicsApiType>(card.DetectedApis ?? new HashSet<GraphicsApiType>()) { card.GraphicsApi };
+        bool is32BitUnsupported = card.Is32Bit
+            && !rowApis.Contains(GraphicsApiType.DirectX9)
+            && !rowApis.Contains(GraphicsApiType.DirectX11)
+            && card.GraphicsApi != GraphicsApiType.Unknown;
+        string unsupported32BitText = L("32-bit MFG Unlock works in DirectX 9 and DirectX 11 games (with DXVK) only.");
         string btnLabel;
         bool btnEnabled = true;
-        // Only renodx-mfgunlock.addon64 is released: no 32-bit build
-        bool is32Bit = card.Is32Bit;
-        string Only64BitText = L("MFG Unlock works in 64-bit games only.");
-        if (is32Bit)
+        if (is32BitUnsupported)
         {
-            btnLabel   = L("64-bit games only");
+            btnLabel   = L("DX9 / DX11 only");
             btnEnabled = false;
-        }
-        else if (!staged)
-        {
-            btnLabel   = "⬇  " + L("Install") + " MFG Unlock";
-            btnEnabled = true; // will download on demand when clicked
         }
         else
         {
@@ -136,17 +146,16 @@ public partial class DetailPanelBuilder
             Opacity = btnEnabled ? 1.0 : 0.35,
         };
 
-        if (is32Bit)
+        if (is32BitUnsupported)
         {
-            ToolTipService.SetToolTip(installBtn, Only64BitText);
-            // Disabled buttons show no tooltip: put the reason on the label too
-            ToolTipService.SetToolTip(label, $"{ToolTipService.GetToolTip(label)}\n\n{Only64BitText}");
+            ToolTipService.SetToolTip(installBtn, unsupported32BitText);
+            ToolTipService.SetToolTip(label, $"{ToolTipService.GetToolTip(label)}\n\n{unsupported32BitText}");
         }
         else if (blocker is { } mfgBlocker)
             ApplyExtraBlock(installBtn, label, ExtraKind.MfgUnlockAddon, mfgBlocker);
 
         installBtn.Click += (s, e) => UIFactory.Safe(async () => {
-            if (string.IsNullOrEmpty(installPath) || card.Is32Bit) return;
+            if (string.IsNullOrEmpty(installPath) || is32BitUnsupported) return;
             await InstallMfgAdaCoreAsync(card, installBtn, btnLabel, installBtn.XamlRoot);
         });
         Grid.SetColumn(installBtn, 3);
@@ -154,7 +163,7 @@ public partial class DetailPanelBuilder
 
         // Col 4 — Cog
         var cogBtn = CogDialog.MakeCogButton(L("MFG Unlock settings"));
-        if (is32Bit)
+        if (is32BitUnsupported)
         {
             cogBtn.IsEnabled = false;
             cogBtn.Opacity   = 0.35;
@@ -208,15 +217,18 @@ public partial class DetailPanelBuilder
     private static string MfgAdaStagedPath => RhiPaths.Combine("addons", "MFG Ada Unlock.addon64");
 
     /// <summary>
-    /// The MFG Unlock install button's work (shared with Tune presets): anti-cheat confirm, on-demand download,
-    /// copy + track, XeSS files. <paramref name="installBtn"/> is the row's button (null from Tune). Card state is set
-    /// through the dispatcher, as the row always did. Returns null on success, "Cancelled", or an error.
+    /// The MFG Unlock install button's work (shared with Tune presets):
+    /// - 32-bit DX9/DX11 games: deploys mfgunlock-32bit.zip (vulkan-1.dll + MFGUnlock-Helper64\) without ReShade.
+    /// - 64-bit games: if ReShade is already installed (or requestedOption == "addon"), installs renodx-mfgunlock.addon64;
+    ///   otherwise installs mfgunlock-standalone.dll (no ReShade required!).
+    /// Never leaves both the ReShade add-on and standalone DLL installed at the same time.
     /// </summary>
-    private async Task<string?> InstallMfgAdaCoreAsync(GameCardViewModel card, Button? installBtn, string btnLabel, XamlRoot? xamlRoot)
+    private async Task<string?> InstallMfgAdaCoreAsync(GameCardViewModel card, Button? installBtn, string btnLabel, XamlRoot? xamlRoot, string? requestedOption = null)
     {
         const string DeployFileName = MfgAdaDeployFileName;
-        var stagedPath  = MfgAdaStagedPath;
-        var installPath = card.InstallPath ?? "";
+        var stagedPath   = MfgAdaStagedPath;
+        var installPath  = card.InstallPath ?? "";
+        var mfgUnlockSvc = App.Services.GetRequiredService<MfgUnlockService>();
         // Anti-cheat games: warn (Continue / Cancel), don't block
         if (!await ConfirmAntiCheatAsync(card, "MFG Unlock", AntiCheatNoticeKey.MfgUnlock, xamlRoot)) return TuneCancelled;
         if (installBtn != null)
@@ -226,38 +238,154 @@ public partial class DetailPanelBuilder
         }
         try
         {
-            // Auto-install ReShade (and RE Framework on RE Engine games) if missing
-            if (!await _window.ViewModel.EnsureReShadePrerequisiteAsync(card, m =>
-                { if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = m); }))
+            // ── 32-bit DX9/DX11 helper package (mfgunlock-32bit.zip + DXVK + Streamline + XeSS) ──
+            if (card.Is32Bit)
             {
-                if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => { installBtn.Content = btnLabel; installBtn.IsEnabled = true; });
-                return L("ReShade install failed or was cancelled.");
-            }
-            // Download on demand if not yet staged
-            if (!File.Exists(stagedPath))
-            {
-                var addonSvc = _window.ViewModel.AddonPackServiceInstance;
-                var entry = addonSvc.AvailablePacks.FirstOrDefault(p =>
-                    p.PackageName.Equals("MFG Ada Unlock", StringComparison.OrdinalIgnoreCase));
-                if (entry != null)
-                    await addonSvc.DownloadAddonAsync(entry).ConfigureAwait(false);
+                // Auto-install DXVK x32 if missing so 32-bit MFG Unlock is a true 1-click install
+                if (!card.IsDxvkInstalled && card.IsDxvkToggleVisible && card.IsDxvkToggleEnabled)
+                {
+                    if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Installing DXVK..."));
+                    var dxvkErr = await InstallDxvkForTuneAsync(card, "", xamlRoot);
+                    if (dxvkErr == TuneCancelled)
+                    {
+                        if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => { installBtn.Content = btnLabel; installBtn.IsEnabled = true; });
+                        return TuneCancelled;
+                    }
+                    if (dxvkErr != null)
+                        CrashReporter.Log($"[BuildMfgAdaUnlockRow] 32-bit DXVK auto-install note: {dxvkErr}");
+                }
+
+                if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Downloading..."));
+                if (!await mfgUnlockSvc.EnsureHelper32StagedAsync().ConfigureAwait(false))
+                {
+                    var err = mfgUnlockSvc.LastError ?? L("MFG Unlock 32-bit couldn't be downloaded. Try again.");
+                    if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => { installBtn.Content = btnLabel; installBtn.IsEnabled = true; });
+                    return err;
+                }
+                if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Installing..."));
+                if (!mfgUnlockSvc.InstallHelper32(installPath))
+                {
+                    if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => { installBtn.Content = btnLabel; installBtn.IsEnabled = true; });
+                    return L("MFG Unlock 32-bit couldn't be installed.");
+                }
+
+                // Deploy NVIDIA Streamline 2.14.16 + DLSS/DLSS-G into MFGUnlock-Helper64\MFGUnlock-Streamline\
+                var helperDir = Path.Combine(installPath, MfgUnlockService.Helper32Folder);
+                if (!MfgUnlockService.HasStreamlineRuntime(helperDir))
+                {
+                    if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Installing Streamline files..."));
+                    await MfgUnlockService.DeployStreamlineRuntimeAsync(helperDir, _dlssStreamlineService).ConfigureAwait(false);
+                }
+
+                // Deploy Intel XeSS files into MFGUnlock-Helper64\ for XeMFG
+                if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Installing XeSS files..."));
+                var mfgSvc32 = App.Services.GetRequiredService<Rtx40MfgService>();
+                await mfgSvc32.EnsureXessStagingAsync().ConfigureAwait(false);
+                mfgSvc32.DeployAdaXessFiles(helperDir);
+
+                _window.DispatcherQueue?.TryEnqueue(() =>
+                {
+                    card.SetMfgState(mfgAdaInstalled: true, mfgAdaRtx40Conflict: card.Rtx40MfgInstalled, rtx40MfgInstalled: card.Rtx40MfgInstalled);
+                    RequestExtrasRebuild(card);
+                });
+                return null;
             }
 
-            if (!File.Exists(stagedPath))
+            // ── 64-bit: choose ReShade add-on vs Standalone DLL ───────────────
+            var existing = MfgUnlockService.DetectInstall(installPath);
+            bool hasReShade = card.RsStatus is GameStatus.Installed or GameStatus.UpdateAvailable;
+            bool wantAddon;
+            string? explicitProxy = null;
+            if (string.Equals(requestedOption, "addon", StringComparison.OrdinalIgnoreCase))
+                wantAddon = true;
+            else if (string.Equals(requestedOption, "standalone", StringComparison.OrdinalIgnoreCase))
+                wantAddon = false;
+            else if (!string.IsNullOrEmpty(requestedOption)
+                     && MfgUnlockService.StandaloneProxyNames.Contains(requestedOption, StringComparer.OrdinalIgnoreCase))
             {
-                CrashReporter.Log("[BuildMfgAdaUnlockRow] Staged file still not found after download attempt");
-                if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Download failed"));
-                return L("MFG Unlock couldn't be downloaded. Try again.");
+                wantAddon = false;
+                explicitProxy = requestedOption;
+            }
+            else if (existing.Kind == MfgUnlockInstallKind.Standalone)
+                wantAddon = false; // preserve existing Standalone install on Reinstall
+            else if (existing.Kind == MfgUnlockInstallKind.Addon)
+                wantAddon = true;  // preserve existing Add-on install on Reinstall
+            else
+                wantAddon = hasReShade; // Auto: ReShade add-on if ReShade is already there, else Standalone (no ReShade!)
+
+            if (!wantAddon)
+            {
+                // Standalone DLL (no ReShade install!)
+                if (!await mfgUnlockSvc.EnsureStandaloneStagedAsync().ConfigureAwait(false))
+                {
+                    var err = mfgUnlockSvc.LastError ?? L("MFG Unlock couldn't be downloaded. Try again.");
+                    if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => { installBtn.Content = btnLabel; installBtn.IsEnabled = true; });
+                    return err;
+                }
+                // Upstream: never leave both renodx-mfgunlock.addon64 and mfgunlock-standalone.dll installed
+                RemoveMfgAdaAddonFiles(installPath);
+
+                bool isVulkan = card.GraphicsApi == GraphicsApiType.Vulkan
+                    && !(card.DetectedApis?.Contains(GraphicsApiType.DirectX12) == true)
+                    && !(card.DetectedApis?.Contains(GraphicsApiType.DirectX11) == true);
+                var rhiOwned = UltimateAsiLoaderService.FixedRhiDllOwners(card).Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                string proxyName = explicitProxy
+                    ?? (existing.Kind == MfgUnlockInstallKind.Standalone ? existing.DeployedDllName : null)
+                    ?? MfgUnlockService.PickBestStandaloneProxy(installPath, isVulkan, rhiOwned);
+
+                if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Installing..."));
+                if (!mfgUnlockSvc.InstallStandalone(installPath, proxyName))
+                {
+                    if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => { installBtn.Content = btnLabel; installBtn.IsEnabled = true; });
+                    return L("MFG Unlock standalone couldn't be installed.");
+                }
+            }
+            else
+            {
+                // ReShade add-on mode: ensure ReShade is present, remove any standalone copy
+                if (!await _window.ViewModel.EnsureReShadePrerequisiteAsync(card, m =>
+                    { if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = m); }))
+                {
+                    if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => { installBtn.Content = btnLabel; installBtn.IsEnabled = true; });
+                    return L("ReShade install failed or was cancelled.");
+                }
+                mfgUnlockSvc.UninstallStandalone(installPath);
+
+                // Download on demand if not yet staged
+                if (!File.Exists(stagedPath))
+                {
+                    var addonSvc = _window.ViewModel.AddonPackServiceInstance;
+                    var entry = addonSvc.AvailablePacks.FirstOrDefault(p =>
+                        p.PackageName.Equals("MFG Ada Unlock", StringComparison.OrdinalIgnoreCase));
+                    if (entry != null)
+                        await addonSvc.DownloadAddonAsync(entry).ConfigureAwait(false);
+                }
+
+                if (!File.Exists(stagedPath))
+                {
+                    CrashReporter.Log("[BuildMfgAdaUnlockRow] Staged file still not found after download attempt");
+                    if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => { installBtn.Content = btnLabel; installBtn.IsEnabled = true; });
+                    return L("MFG Unlock couldn't be downloaded. Try again.");
+                }
+
+                // Follow reshade.ini AddonPath; ReShade ignores addons in the game folder when it is set
+                var deployDir = ModInstallService.GetAddonDeployPath(installPath);
+                var dest = Path.Combine(deployDir, DeployFileName);
+                File.Copy(stagedPath, dest, overwrite: true);
+                // Track it so addon updates are copied here too
+                AddonPackService.TrackAddonDeployment(deployDir, DeployFileName);
+                RemoveMfgAdaRootCopy(installPath, deployDir);
+                CrashReporter.Log($"[BuildMfgAdaUnlockRow] Installed '{DeployFileName}' to '{deployDir}'");
             }
 
-            // Follow reshade.ini AddonPath; ReShade ignores addons in the game folder when it is set
-            var deployDir = ModInstallService.GetAddonDeployPath(installPath);
-            var dest = Path.Combine(deployDir, DeployFileName);
-            File.Copy(stagedPath, dest, overwrite: true);
-            // Track it so addon updates are copied here too
-            AddonPackService.TrackAddonDeployment(deployDir, DeployFileName);
-            RemoveMfgAdaRootCopy(installPath, deployDir);
-            CrashReporter.Log($"[BuildMfgAdaUnlockRow] Installed '{DeployFileName}' to '{deployDir}'");
+            // For games without native DLSS-G (or with AddFrameGeneration=1), deploy NVIDIA Streamline 2.14.16 + DLSS/DLSS-G
+            // into MFGUnlock-Streamline\ right now so Add frame generation works on first launch without an in-game download.
+            bool addFgAlreadyOn = Dlssg20_30Service.ReadIniValue(Path.Combine(installPath, MfgAdaIniName), "DLSSG", "AddFrameGeneration") == "1";
+            if ((!card.HasDlssg || addFgAlreadyOn) && !MfgUnlockService.HasStreamlineRuntime(installPath))
+            {
+                if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Installing Streamline files..."));
+                await MfgUnlockService.DeployStreamlineRuntimeAsync(installPath, _dlssStreamlineService).ConfigureAwait(false);
+            }
 
             // Intel's XeSS files for the mod's XeMFG modes, in the game's exe folder.
             // Not fatal: DLSS-G works without them.
@@ -282,22 +410,30 @@ public partial class DetailPanelBuilder
         }
     }
 
+    private static void RemoveMfgAdaAddonFiles(string installPath)
+    {
+        if (string.IsNullOrEmpty(installPath)) return;
+        var deployDir = ModInstallService.GetAddonDeployPath(installPath);
+        foreach (var dir in new[] { deployDir, installPath }.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var dest = Path.Combine(dir, MfgAdaDeployFileName);
+            if (File.Exists(dest)) File.Delete(dest);
+            AddonPackService.UntrackAddonDeployment(dir, MfgAdaDeployFileName);
+        }
+    }
+
     /// <summary>The MFG Unlock remove button's work (shared with Tune presets). Returns null, or the error.</summary>
     private string? UninstallMfgAdaCore(GameCardViewModel card)
     {
-        const string DeployFileName = MfgAdaDeployFileName;
         var installPath = card.InstallPath ?? "";
         try
         {
-            // Remove from the AddonPath folder and from the game folder (older installs went there)
-            var deployDir = ModInstallService.GetAddonDeployPath(installPath);
-            foreach (var dir in new[] { deployDir, installPath }.Distinct(StringComparer.OrdinalIgnoreCase))
-            {
-                var dest = Path.Combine(dir, DeployFileName);
-                if (File.Exists(dest)) File.Delete(dest);
-                AddonPackService.UntrackAddonDeployment(dir, DeployFileName);
-            }
-            CrashReporter.Log($"[BuildMfgAdaUnlockRow] Removed '{DeployFileName}' from '{deployDir}'");
+            RemoveMfgAdaAddonFiles(installPath);
+            var mfgUnlockSvc = App.Services.GetRequiredService<MfgUnlockService>();
+            mfgUnlockSvc.UninstallStandalone(installPath);
+            mfgUnlockSvc.UninstallHelper32(installPath);
+            MfgUnlockService.RemoveStreamlineRuntime(installPath);
+            CrashReporter.Log($"[BuildMfgAdaUnlockRow] Removed MFG Unlock from '{installPath}'");
 
             // RHI's copies of Intel's XeSS files (hashing runs off the UI thread)
             var mfgSvc = App.Services.GetRequiredService<Rtx40MfgService>();
@@ -417,26 +553,114 @@ public partial class DetailPanelBuilder
 
     private void BuildMfgAdaCogContent(CogDialog cog, GameCardViewModel card)
     {
-        var installPath = card.InstallPath ?? "";
-        var iniPath = string.IsNullOrEmpty(installPath) ? "" : Path.Combine(installPath, MfgAdaIniName);
+        var installPath  = card.InstallPath ?? "";
+        var mfgUnlockSvc = App.Services.GetRequiredService<MfgUnlockService>();
+        var detected     = !string.IsNullOrEmpty(installPath)
+            ? MfgUnlockService.DetectInstall(installPath)
+            : new MfgUnlockInstallInfo(MfgUnlockInstallKind.None, null, null);
+        var iniPath      = MfgUnlockService.GetIniPath(installPath, card.Is32Bit);
 
         cog.AddIntro(L("MFG Unlock unlocks DLSS multi frame generation (3x to 6x) on RTX 40 Series GPUs, " +
                      "brings DLSS frame generation (DLSS-G and XeMFG DLSS-G) to RTX 20 and 30 Series GPUs (experimental), " +
                      "runs Intel XeSS multi frame generation (XeMFG, 2x to 6x) on RTX 20 to RTX 50 Series GPUs, " +
-                     "and can run NVIDIA's DLSS 5 neural rendering on the game's frames (DLSS 5 below)."));
+                     "and can run NVIDIA's DLSS 5 neural rendering on the game's frames (64-bit DX12/Vulkan)."));
 
-        // Graphics API support (2.0.0: DirectX 12, plus experimental DirectX 11 and Vulkan).
-        // Dual-API games with DirectX 12 get no warning: the user can run the DX12 version.
+        // Graphics API & architecture notes
         var apis = new HashSet<GraphicsApiType>(card.DetectedApis ?? new HashSet<GraphicsApiType>()) { card.GraphicsApi };
-        if (apis.Contains(GraphicsApiType.DirectX12)) { }
+        if (card.Is32Bit)
+        {
+            if (!card.IsDxvkInstalled)
+                cog.AddWarning(L("32-bit MFG Unlock requires DXVK (x32) to be installed in this game first. Install DXVK in the Extras section, then click Run 32-bit helper setup below once to download NVIDIA's Streamline files."));
+            else
+                cog.AddNote(L("32-bit mode uses a 64-bit helper alongside DXVK (no ReShade needed). Open MFGUnlockHelper64.exe once via the button below to download NVIDIA's Streamline files, then press Ctrl+Home in game for the panel."));
+        }
+        else if (apis.Contains(GraphicsApiType.DirectX12)) { }
         else if (apis.Contains(GraphicsApiType.DirectX11))
             cog.AddNote(L("This is a DirectX 11 game. In MFG Unlock 2.0+, turn on Add frame generation below (experimental) to add DLSS/DLAA and frame generation. DLSS 5 is DirectX 12 and Vulkan only."));
         else if (apis.Contains(GraphicsApiType.Vulkan))
             cog.AddWarning(L("This is a Vulkan game. Vulkan support in MFG Unlock is experimental: works with the game's own DLSS, or in games without DLSS when Add frame generation is turned on. " +
-                           "Some Vulkan games also need a launch option before ReShade loads (for example +r_allowBlackListedLayers 1)."));
+                           "In Standalone mode on Vulkan, use winmm.dll or version.dll (not dxgi.dll or dinput8.dll)."));
         else if (apis.Overlaps(new[] { GraphicsApiType.DirectX8, GraphicsApiType.DirectX9, GraphicsApiType.DirectX10,
                                        GraphicsApiType.OpenGL }))
-            cog.AddWarning(L("This game uses {0}. MFG Unlock only works in 64-bit DirectX 11, DirectX 12 and Vulkan games, so it won't work here.", ApiDisplayName(card.GraphicsApi, apis)));
+            cog.AddWarning(L("This game uses {0}. 64-bit MFG Unlock works in DirectX 11, DirectX 12 and Vulkan games, so it won't work here.", ApiDisplayName(card.GraphicsApi, apis)));
+
+        // ── Install method (64-bit: ReShade add-on vs Standalone DLL; 32-bit: Helper setup) ──
+        if (!card.Is32Bit && !string.IsNullOrEmpty(installPath))
+        {
+            cog.AddSection(L("Install method"));
+            string currentModeDesc = detected.Kind switch
+            {
+                MfgUnlockInstallKind.Standalone => L("Currently installed as Standalone DLL ({0}) — no ReShade needed. Press Ctrl+Home in game for MFG Unlock's panel.", detected.DeployedDllName ?? ""),
+                MfgUnlockInstallKind.Addon      => L("Currently installed as ReShade add-on (renodx-mfgunlock.addon64)."),
+                _                               => card.RsStatus is GameStatus.Installed or GameStatus.UpdateAvailable
+                    ? L("ReShade is installed, so clicking Install will use the ReShade add-on. You can also install Standalone below if you don't want ReShade.")
+                    : L("ReShade isn't installed, so clicking Install will use Standalone DLL (no ReShade needed)."),
+            };
+            cog.AddNote(currentModeDesc);
+
+            if (detected.Kind == MfgUnlockInstallKind.Standalone && !string.IsNullOrEmpty(detected.DeployedDllName))
+            {
+                int curProxyIdx = Array.FindIndex(MfgUnlockService.StandaloneProxyNames,
+                    n => n.Equals(detected.DeployedDllName, StringComparison.OrdinalIgnoreCase));
+                if (curProxyIdx < 0) curProxyIdx = 0;
+                cog.AddCombo(L("Standalone DLL name"),
+                    L("Which proxy DLL name mfgunlock-standalone.dll is deployed as. On Vulkan games, use winmm.dll or version.dll."),
+                    MfgUnlockService.StandaloneProxyNames, curProxyIdx,
+                    i =>
+                    {
+                        var targetName = MfgUnlockService.StandaloneProxyNames[i];
+                        if (!mfgUnlockSvc.RenameStandaloneProxy(installPath, targetName))
+                        {
+                            cog.SetError(L("Couldn't rename the standalone DLL to {0}.", targetName));
+                            return false;
+                        }
+                        cog.SetSuccess(L("Renamed standalone DLL to {0}.", targetName));
+                        RequestExtrasRebuild(card);
+                        return true;
+                    });
+            }
+
+            var modeBtns = new List<Button>();
+            if (detected.Kind != MfgUnlockInstallKind.Standalone)
+            {
+                modeBtns.Add(cog.MakeButton(
+                    detected.Kind == MfgUnlockInstallKind.Addon ? L("Switch to Standalone (no ReShade)") : L("Install Standalone (no ReShade)"),
+                    CogButtonKind.Secondary,
+                    async () =>
+                    {
+                        var err = await InstallMfgAdaCoreAsync(card, null, "", _window.Content.XamlRoot, requestedOption: "standalone");
+                        if (err != null && err != TuneCancelled) cog.SetError(err);
+                        else if (err == null) cog.SetSuccess(L("Installed MFG Unlock Standalone (no ReShade)."));
+                    }));
+            }
+            if (detected.Kind != MfgUnlockInstallKind.Addon)
+            {
+                modeBtns.Add(cog.MakeButton(
+                    detected.Kind == MfgUnlockInstallKind.Standalone ? L("Switch to ReShade add-on") : L("Install ReShade add-on"),
+                    CogButtonKind.Secondary,
+                    async () =>
+                    {
+                        var err = await InstallMfgAdaCoreAsync(card, null, "", _window.Content.XamlRoot, requestedOption: "addon");
+                        if (err != null && err != TuneCancelled) cog.SetError(err);
+                        else if (err == null) cog.SetSuccess(L("Installed MFG Unlock as ReShade add-on."));
+                    }));
+            }
+            if (modeBtns.Count > 0) cog.AddButtons(modeBtns.ToArray());
+        }
+        else if (card.Is32Bit && !string.IsNullOrEmpty(installPath))
+        {
+            cog.AddSection(L("32-bit helper setup"));
+            bool helperPresent = detected.Kind == MfgUnlockInstallKind.Helper32;
+            var helperBtn = cog.MakeButton(L("Run 32-bit helper setup"), CogButtonKind.Secondary, () =>
+            {
+                var err = MfgUnlockService.LaunchHelper32Setup(installPath);
+                if (err != null) cog.SetError(err);
+                else cog.SetSuccess(L("Launched MFGUnlockHelper64.exe — follow its prompt to download NVIDIA Streamline files."));
+                return Task.CompletedTask;
+            });
+            helperBtn.IsEnabled = helperPresent;
+            cog.AddButtons(helperBtn);
+        }
 
         cog.AddSection(L("Frame generation"));
         Button? openIniBtn = null;
@@ -465,15 +689,32 @@ public partial class DetailPanelBuilder
         // (DLSS SR only, FSR 2+/XeSS, or no upscaler at all; DX11/DX12/Vulkan, plus 2D games).
         bool addFgOn = !string.IsNullOrEmpty(iniPath) && Dlssg20_30Service.ReadIniValue(iniPath, "DLSSG", "AddFrameGeneration") == "1";
         cog.AddCombo(L("Add frame generation"),
-            L("Adds frame generation (and DLSS or DLAA where supported) to 64-bit DirectX 11, DirectX 12 and Vulkan games without DLSS Frame Generation — including games with FSR 2+, XeSS, DLSS Super Resolution only, or no upscaler at all. " +
-            "For DLSS-G or XeMFG DLSS-G, open the mod's panel in game and click Install / update Streamline files (required again after updating to 2.0.0), then restart the game. XeMFG (CUDA) needs no Streamline files."),
+            L("Adds frame generation (and DLSS or DLAA where supported) to DirectX 11, DirectX 12 and Vulkan games without DLSS Frame Generation — including games with FSR 2+, XeSS, DLSS Super Resolution only, or no upscaler at all. " +
+            "RHI automatically deploys NVIDIA's Streamline and DLSS files into MFGUnlock-Streamline when you turn this on."),
             new[] { L("Off"), L("On (experimental)") }, addFgOn ? 1 : 0,
             i =>
             {
                 if (string.IsNullOrEmpty(iniPath)) return false;
+                Directory.CreateDirectory(Path.GetDirectoryName(iniPath)!);
                 Dlssg20_30Service.WriteIniValue(iniPath, "DLSSG", "AddFrameGeneration", i == 1 ? "1" : "0");
                 if (openIniBtn != null) openIniBtn.IsEnabled = true;
                 CrashReporter.Log($"[MfgAdaCog] '{card.GameName}': Add frame generation = {(i == 1 ? "On" : "Off")}");
+                if (i == 1)
+                {
+                    var slParent = card.Is32Bit ? Path.Combine(installPath, MfgUnlockService.Helper32Folder) : installPath;
+                    if (!MfgUnlockService.HasStreamlineRuntime(slParent))
+                    {
+                        cog.SetSuccess(L("Saved. Deploying NVIDIA Streamline & DLSS files into MFGUnlock-Streamline..."));
+                        _ = Task.Run(async () =>
+                        {
+                            bool ok = await MfgUnlockService.DeployStreamlineRuntimeAsync(slParent, _dlssStreamlineService).ConfigureAwait(false);
+                            _window.DispatcherQueue?.TryEnqueue(() => cog.SetSuccess(ok
+                                ? L("Saved and deployed NVIDIA Streamline & DLSS files. Restart the game if it's running.")
+                                : L("Saved. Couldn't deploy Streamline files automatically — use Install / update Streamline files in the mod's panel.")));
+                        });
+                        return true;
+                    }
+                }
                 cog.SetSuccess(L("Saved. Restart the game if it's running."));
                 return true;
             },
@@ -515,14 +756,35 @@ public partial class DetailPanelBuilder
         cog.AddNote(L("If XeMFG doesn't start, other copies of Intel's libxess_fg.dll or libxell.dll elsewhere in the game folder may be a " +
                     "different version: use Install / update files in the mod's panel."));
 
-        // [DLSS5] (1.12.0): NVIDIA's DLSS 5 neural rendering, plus the NR DLL it needs
-        AddMfgUnlockDlss5Section(cog, card, iniPath, apis);
+        // [SceneFeed] Jitter (2.1.1): sub-pixel jitter for DLSS/DLAA in 32-bit DXVK games (default on; off avoids UI shimmer)
+        if (card.Is32Bit)
+        {
+            bool jitterOff = !string.IsNullOrEmpty(iniPath) && Dlssg20_30Service.ReadIniValue(iniPath, "SceneFeed", "Jitter") == "0";
+            cog.AddCombo(L("Sub-pixel jitter (DLSS/DLAA)"),
+                L("Smooths edges with DLSS/DLAA in 32-bit games (on by default in 2.1.1). Turn off if text, icons, or thin UI lines shimmer."),
+                new[] { L("On (default)"), L("Off (less UI shimmer)") }, jitterOff ? 1 : 0,
+                i =>
+                {
+                    if (string.IsNullOrEmpty(iniPath)) return false;
+                    Directory.CreateDirectory(Path.GetDirectoryName(iniPath)!);
+                    Dlssg20_30Service.WriteIniValue(iniPath, "SceneFeed", "Jitter", i == 1 ? "0" : "1");
+                    if (openIniBtn != null) openIniBtn.IsEnabled = true;
+                    CrashReporter.Log($"[MfgAdaCog] '{card.GameName}': SceneFeed Jitter = {(i == 1 ? "0" : "1")}");
+                    cog.SetSuccess(L("Saved. Restart the game if it's running."));
+                    return true;
+                },
+                isEnabled: !string.IsNullOrEmpty(iniPath));
+        }
 
-        // [FrameWarp] (1.13.0): NVIDIA Reflex 2 Frame Warp, plus the Latewarp DLL it needs
-        AddMfgUnlockFrameWarpSection(cog, card);
+        // [DLSS5] (1.12.0): NVIDIA's DLSS 5 neural rendering, plus the NR DLL it needs (64-bit only)
+        if (!card.Is32Bit)
+        {
+            AddMfgUnlockDlss5Section(cog, card, iniPath, apis);
+            AddMfgUnlockFrameWarpSection(cog, card);
+        }
 
         cog.AddSection(L("Files"));
-        cog.AddNote(L("Other settings are in the mod's panel in the ReShade overlay."));
+        cog.AddNote(L("Other settings are in the mod's panel (press Ctrl+Home in game, or inside the ReShade overlay)."));
         openIniBtn = cog.MakeOpenFileButton(L("Open MFGAdaUnlock.ini"), string.IsNullOrEmpty(iniPath) ? null : iniPath);
         cog.AddButtons(
             openIniBtn,

@@ -1168,12 +1168,8 @@ public partial class MainViewModel
         });
     }
 
-    private static bool MfgAdaAddonPresent(string installPath)
-    {
-        const string addon = "renodx-mfgunlock.addon64";
-        return File.Exists(Path.Combine(ModInstallService.GetAddonDeployPath(installPath), addon))
-            || File.Exists(Path.Combine(installPath, addon));
-    }
+    private static bool MfgAdaAddonPresent(string installPath) =>
+        MfgUnlockService.IsAnyInstalledIn(installPath);
 
     private List<(string InstallPath, string InstalledAs)> GetRtx40MfgInstalls()
     {

@@ -262,6 +262,12 @@ public sealed partial class MainWindow
         TabsTheme.SetHandTip(upm, L("Open Ultra+ Manager, the Ultra+ team's mod manager. If it isn't installed, RHI downloads and installs it."));
         _navUpm = upm;
         nav.Children.Add(upm);
+        // Starlit Observatory: system-wide PC/drive/VRAM monitor (MainWindow.StarlitObservatory.cs); shown per Settings › Tools › Starlit Observatory
+        Button starlit = null!;
+        starlit = MakeNavItem("Starlit Observatory", null, e => _ = OpenStarlitObservatoryFromTopBarAsync(starlit));
+        TabsTheme.SetHandTip(starlit, L("Open Starlit Observatory by Kronir10, which shows drive writes (Write Trails), per-app VRAM, drive health, and a desktop widget."));
+        _navStarlitObservatory = starlit;
+        nav.Children.Add(starlit);
         // Shown when the window is too narrow for every item (MainWindow.TopBarFit.cs)
         Button more = null!;
         more = MakeNavItem(L("More"), TabsTheme.Icon("", 11), e => ShowNavOverflowMenu(more));

@@ -455,7 +455,9 @@ public partial class MainViewModel
                 await RefreshCrcgiInstallsAsync("MainViewModel.Periodic");
                 await RefreshFrameWarpInstallsAsync("MainViewModel.Periodic");
                 await RefreshReflex2WarpInstallsAsync("MainViewModel.Periodic");
+                await RefreshMfgUnlockInstallsAsync("MainViewModel.Periodic");
                 await UpdateZeroHookIfEnabledAsync("MainViewModel.Periodic");
+                await UpdateStarlitObservatoryAsync("MainViewModel.Periodic");
 
                 try
                 {
@@ -616,6 +618,44 @@ public partial class MainViewModel
         var zeroHook = App.Services.GetRequiredService<IZeroHookService>();
         if (await Task.Run(zeroHook.UpdatesItself)) return;
         await zeroHook.UpdateIfNewerAsync(caller);
+    }
+
+    private static Task UpdateStarlitObservatoryAsync(string caller) =>
+        App.Services.GetRequiredService<IStarlitObservatoryService>().UpdateIfNewerAsync(caller);
+
+    /// <summary>Updates Standalone and 32-bit MFG Unlock installs when a newer release is available.</summary>
+    private async Task RefreshMfgUnlockInstallsAsync(string caller)
+    {
+        try
+        {
+            var svc = App.Services.GetRequiredService<MfgUnlockService>();
+            var standaloneGames = new List<string>();
+            var helper32Games   = new List<string>();
+            foreach (var c in _allCards.ToList())
+            {
+                if (c.IsHidden || string.IsNullOrEmpty(c.InstallPath)) continue;
+                var info = MfgUnlockService.DetectInstall(c.InstallPath);
+                if (info.Kind == MfgUnlockInstallKind.Standalone) standaloneGames.Add(c.InstallPath);
+                else if (info.Kind == MfgUnlockInstallKind.Helper32) helper32Games.Add(c.InstallPath);
+            }
+            if (standaloneGames.Count == 0 && helper32Games.Count == 0) return;
+            await svc.CheckForUpdateAsync().ConfigureAwait(false);
+            if (!_settingsViewModel.AutoUpdateComponents) return;
+            if (standaloneGames.Count > 0 && await svc.EnsureStandaloneStagedAsync().ConfigureAwait(false))
+            {
+                int updated = standaloneGames.Count(p => svc.UpdateInstalled(p));
+                if (updated > 0) _crashReporter.Log($"[{caller}] Updated MFG Unlock Standalone in {updated} game(s) to v{svc.StandaloneStagedVersion}");
+            }
+            if (helper32Games.Count > 0 && await svc.EnsureHelper32StagedAsync().ConfigureAwait(false))
+            {
+                int updated = helper32Games.Count(p => svc.UpdateInstalled(p));
+                if (updated > 0) _crashReporter.Log($"[{caller}] Updated MFG Unlock 32-bit helper in {updated} game(s) to v{svc.Helper32StagedVersion}");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or TaskCanceledException)
+        {
+            _crashReporter.Log($"[{caller}] MFG Unlock refresh failed — {ex.Message}");
+        }
     }
 }
 
