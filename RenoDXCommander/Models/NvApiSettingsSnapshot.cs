@@ -39,10 +39,10 @@ public record NvApiSettingsSnapshot
     /// </summary>
     public static NvApiSettingsSnapshot Default => new()
     {
-        ShaderCacheSize = 0,
-        ShaderPrecompile = 0,
-        GSyncMode = 0x10244799, // Fullscreen only (default)
-        GSyncEnabled = 0,
+        ShaderCacheSize = 0x00004000, // 16GB default
+        ShaderPrecompile = 0x00000001, // Low default
+        GSyncMode = 0x00000001, // Fullscreen only (default)
+        GSyncEnabled = 0x00000001, // Enabled default
         GSyncIndicator = false,
         FpsLimit = 0,
         PreferredRefreshRate = 0,

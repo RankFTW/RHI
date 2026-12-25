@@ -121,15 +121,29 @@ public partial class DlssPresetService
         // Sync legacy REBAR_FEATURE_ID: On=1, Off=0, Auto=delete (let driver decide)
         try
         {
-            if (mode == 1) // Auto — remove legacy override entirely
+            if (mode is 0 or 1) // Auto or Off — delete each legacy override independently so one absent ID never skips the rest
             {
                 var profile = FindProfile(gameName, installPath);
-                if (profile != null) { try { profile.DeleteSetting(REBAR_FEATURE_ID); profile.DeleteSetting(REBAR_EXPR_MODES_ID); profile.DeleteSetting(REBAR_SIZE_LIMIT_ID); _session?.Save(); } catch (Exception) { /* DeleteSetting throws when the setting isn't in the profile; nothing to remove */ } }
-            }
-            else if (mode == 0) // Off — delete legacy settings and size limit (no Disabled entry)
-            {
-                var profile = FindProfile(gameName, installPath);
-                if (profile != null) { try { profile.DeleteSetting(REBAR_FEATURE_ID); profile.DeleteSetting(REBAR_EXPR_MODES_ID); profile.DeleteSetting(REBAR_SIZE_LIMIT_ID); _session?.Save(); } catch (Exception) { /* DeleteSetting throws when the setting isn't in the profile; nothing to remove */ } }
+                if (profile != null)
+                {
+                    var sH = _session != null ? GetHandlePtr(_session.Handle) : IntPtr.Zero;
+                    var pH = GetHandlePtr(profile.Handle);
+                    bool anyDeleted = false;
+                    foreach (var id in new[] { REBAR_FEATURE_ID, REBAR_EXPR_MODES_ID, REBAR_SIZE_LIMIT_ID })
+                    {
+                        try
+                        {
+                            profile.DeleteSetting(id);
+                            anyDeleted = true;
+                        }
+                        catch (Exception)
+                        {
+                            if (sH != IntPtr.Zero && pH != IntPtr.Zero && DeleteSettingRawNvApi(sH, pH, id, save: false))
+                                anyDeleted = true;
+                        }
+                    }
+                    if (anyDeleted) _session?.Save();
+                }
             }
             else // On
                 SetReBarEnabled(gameName, installPath, true, 2u);
@@ -244,29 +258,7 @@ $session.Save()
                         {
                             int result = _nativeGetSettingPtr(sessionH, profileH, REBAR_SIZE_LIMIT_ID, ptr, ref extraParam);
                             if (result == 0)
-                            {
-                                // Check setting type: offset 4104 (0=DWORD, 1=BINARY)
-                                var settingType = Marshal.ReadInt32(ptr, 4104);
-                                if (settingType == 1) // BINARY — length at 8216, data at 8220
-                                {
-                                    var binLen = Marshal.ReadInt32(ptr, 8216);
-                                    if (binLen >= 8)
-                                    {
-                                        var val = (ulong)Marshal.ReadInt64(ptr, 8220);
-                                        return val;
-                                    }
-                                }
-                                else if (settingType == 4) // QWORD — 64-bit integer directly at 8220
-                                {
-                                    var val = (ulong)Marshal.ReadInt64(ptr, 8220);
-                                    return val;
-                                }
-                                else // DWORD
-                                {
-                                    var dword = (uint)Marshal.ReadInt32(ptr, 8220);
-                                    if (dword != 0) return dword;
-                                }
-                            }
+                                return ReadNumericSettingFromNvDrsBuffer(ptr);
                             // result != 0 means setting not found on this profile
                         }
                     }
