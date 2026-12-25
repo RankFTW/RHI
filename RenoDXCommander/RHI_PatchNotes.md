@@ -17,6 +17,8 @@
 - **NR Nexus guide link updated.** The **NR Nexus guide →** link now opens the dedicated NR Nexus player wiki (guide, GPU/game compatibility tables, and troubleshooting) (thanks to williamstosh).
 
 ### Bug Fixes
+- **NR Nexus runtime files mistaken for the game's DLSS / Streamline.** RHI skips NR Nexus's companion folder during detection and rescans previously cached paths there, so game DLL updates do not replace Nexus's bundled runtimes (thanks to williamstosh).
+- **NR Nexus install progress.** New installs and version changes show download progress for the full or Core package, then the checking, extracting and installing stages. Automatic updates report their current download in the status bar, so a large download no longer looks stuck (thanks to williamstosh).
 - **⚙ buttons greyed out on games you add yourself.** After adding a game without DLSS by hand, the ⚙ buttons for ReShade, ReLimiter, and Display Commander couldn't be clicked until you restarted RHI. They now work right away.
 
 ## v2.9.7.3

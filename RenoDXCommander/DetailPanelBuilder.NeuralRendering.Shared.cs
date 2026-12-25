@@ -19,7 +19,8 @@ public partial class DetailPanelBuilder
     /// conflicting global add-ons dropped. <paramref name="statusBtn"/> shows progress text.
     /// </summary>
     internal async Task InstallNrMethodCoreAsync(GameCardViewModel card, string selKey, Button statusBtn,
-        ComboBox addonVersionCombo, ComboBox nrVersionCombo, ComboBox packVersionCombo)
+        ComboBox addonVersionCombo, ComboBox nrVersionCombo, ComboBox packVersionCombo,
+        IProgress<(string message, double percent)>? progress = null)
     {
         var installPath = card.InstallPath!;
         var gameName    = card.GameName;
@@ -91,7 +92,7 @@ public partial class DetailPanelBuilder
                 break;
 
             case NrMethodNrNexus:
-                await InstallNrNexusAsync(card, statusBtn, addonVersionCombo, nrVersionCombo, dlssSvc, nrNexusSvc);
+                await InstallNrNexusAsync(card, statusBtn, addonVersionCombo, nrVersionCombo, dlssSvc, nrNexusSvc, progress);
                 break;
         }
 

@@ -4,6 +4,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Services;
+using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -35,12 +36,14 @@ public partial class MainViewModel
             if (games.Count == 0) return;
 
             var svc = App.Services.GetRequiredService<NrNexusService>();
+            using var activity = BeginActivity(L("Checking {0}...", "NR Nexus"));
+            var progress = new Progress<(string message, double percent)>(p => activity.SetText(p.message));
             bool updateReady;
             await svc.SelectionLock.WaitAsync().ConfigureAwait(false);
             try
             {
                 updateReady = await svc.PrepareAutomaticUpdateAsync(
-                    games.Select(g => g.Path), _settingsViewModel.AutoUpdateComponents).ConfigureAwait(false);
+                    games.Select(g => g.Path), _settingsViewModel.AutoUpdateComponents, progress).ConfigureAwait(false);
             }
             finally { svc.SelectionLock.Release(); }
 
@@ -87,6 +90,7 @@ public partial class MainViewModel
                         _crashReporter.Log($"[{caller}] NR Nexus update for '{gameName}' postponed — {ex.Message}");
                         continue;
                     }
+                    activity.SetText(L("Installing NR Nexus..."));
                     if (!svc.UpdateInstalled(path, nrSource, srSource)) continue;
                     nexusUpdated = true;
                     updated++;
