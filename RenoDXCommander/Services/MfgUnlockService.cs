@@ -51,6 +51,8 @@ public class MfgUnlockService
     /// <summary>Preferred Streamline / DLSS versions validated by MFG Unlock 2.x (falls back to newest in manifest).</summary>
     private const string PreferredStreamlineVersion = "2.14.16.0";
     private const string PreferredDlssVersion       = "310.9.16";
+    /// <summary>SHA-256 of NVIDIA Streamline 2.14.16 SDK's nvngx_dlssg.dll (310.9.16); older cached copies are refreshed once.</summary>
+    private const string ExpectedDlssg310916Sha256  = "8d59d49b36410dd6b62fef2503a5871d347415bd85d943fa0848563a95dd50c7";
 
     /// <summary>Proxy DLL names recommended for Vulkan games (upstream 2.0.0 notes: not dxgi.dll or dinput8.dll).</summary>
     public static readonly string[] VulkanStandaloneProxyNames = { "winmm.dll", "version.dll" };
@@ -601,8 +603,14 @@ public class MfgUnlockService
         {
             var slDir = await dlssSvc.EnsureSpecificStreamlineCachedAsync(PreferredStreamlineVersion).ConfigureAwait(false)
                         ?? await dlssSvc.EnsureNewestStreamlineCachedAsync().ConfigureAwait(false);
-            var dlssgPath = await dlssSvc.EnsureSpecificDlssgCachedAsync(PreferredDlssVersion).ConfigureAwait(false)
-                            ?? await dlssSvc.EnsureNewestDlssgCachedAsync().ConfigureAwait(false);
+            var dlssgPath = await dlssSvc.EnsureSpecificDlssgCachedAsync(PreferredDlssVersion).ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(dlssgPath) && File.Exists(dlssgPath) && !VerifyFile(dlssgPath, -1, ExpectedDlssg310916Sha256))
+            {
+                CrashReporter.Log($"[MfgUnlockService.DeployStreamlineRuntimeAsync] Refreshing stale cached nvngx_dlssg.dll ({PreferredDlssVersion}) to match Streamline SDK hash");
+                DeleteQuietly(dlssgPath);
+                dlssgPath = await dlssSvc.EnsureSpecificDlssgCachedAsync(PreferredDlssVersion).ConfigureAwait(false);
+            }
+            dlssgPath ??= await dlssSvc.EnsureNewestDlssgCachedAsync().ConfigureAwait(false);
             var dlssPath = await dlssSvc.EnsureSpecificDlssCachedAsync(PreferredDlssVersion).ConfigureAwait(false)
                            ?? await dlssSvc.EnsureNewestDlssCachedAsync().ConfigureAwait(false);
 
