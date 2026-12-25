@@ -6220,5 +6220,9 @@
   "Installing Streamline files...": "Qed jinstalla l-fajls Streamline...",
   "Saved and deployed NVIDIA Streamline & DLSS files. Restart the game if it's running.": "Salvat u l-fajls Streamline & DLSS ta' NVIDIA ġew installati. Erġa' iftaħ il-logħba jekk qed taħdem.",
   "Saved. Couldn't deploy Streamline files automatically — use Install / update Streamline files in the mod's panel.": "Salvat. Ma setax jinstalla l-fajls Streamline awtomatikament — uża Install / update Streamline files fil-pannell tal-mod.",
-  "Saved. Deploying NVIDIA Streamline & DLSS files into MFGUnlock-Streamline...": "Salvat. Qed jinstalla l-fajls Streamline & DLSS ta' NVIDIA f'MFGUnlock-Streamline..."
+  "Saved. Deploying NVIDIA Streamline & DLSS files into MFGUnlock-Streamline...": "Salvat. Qed jinstalla l-fajls Streamline & DLSS ta' NVIDIA f'MFGUnlock-Streamline...",
+  "Bundled": "Inkluża",
+  "Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL. Install NR Nexus with SR through RHI first if it was installed manually or has no managed SR DLL.": "Inkluża tuża d-DLL SR mir-release magħżul ta' NR Nexus. L-aħħar isegwi r-releases stabbli ta' SR. Verżjoni speċifika tibqa' fissa. Jekk tibdel waqt li hu installat, tinbidel biss id-DLL SR ta' NR Nexus. Installa NR Nexus b'SR permezz ta' RHI l-ewwel jekk kien installat manwalment jew m'għandux DLL SR immaniġġjata.",
+  "SR DLL Version": "Verżjoni tad-DLL SR",
+  "Swapping SR DLL...": "Qed tinbidel id-DLL SR..."
 }

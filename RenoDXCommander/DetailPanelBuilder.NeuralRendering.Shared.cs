@@ -140,7 +140,7 @@ public partial class DetailPanelBuilder
     /// Removes a Neural Rendering method's files the way the section's Remove button does (Cost Scaler first, then the
     /// method, then the saved method and conflicting add-ons). Does file work: call it off the UI thread.
     /// </summary>
-    internal void RemoveNrMethodCore(GameCardViewModel card, string selKey)
+    internal async Task RemoveNrMethodCoreAsync(GameCardViewModel card, string selKey)
     {
         var installPath = card.InstallPath!;
         var gameName    = card.GameName;
@@ -222,7 +222,7 @@ public partial class DetailPanelBuilder
                 break;
 
             case NrMethodNrNexus:
-                nrNexusSvc.Uninstall(installPath);
+                await nrNexusSvc.UninstallAsync(installPath).ConfigureAwait(false);
                 _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName)); // drops NR Nexus.fx
                 break;
         }
@@ -365,7 +365,7 @@ public partial class DetailPanelBuilder
     /// <summary>Removes a method for Tune (the section's Remove), then re-reads the game's DLSS files.</summary>
     internal async Task RemoveNrForTuneAsync(GameCardViewModel card, string key)
     {
-        await Task.Run(() => RemoveNrMethodCore(card, key));
+        await Task.Run(() => RemoveNrMethodCoreAsync(card, key));
         await Task.Run(() => RefreshDlssDetection(card));
     }
 

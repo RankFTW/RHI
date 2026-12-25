@@ -174,6 +174,8 @@ public static class GameReportEncoder
             if (ov.TryGetValue("rhiOverlayOff", out var ovOff) && ovOff is true) ovLines.Add("RHI overlay: Off");
             if (ov["shaderMode"] is string sm && !string.IsNullOrEmpty(sm)) ovLines.Add($"Shader Mode: {sm}");
             if (ov["addonMode"] is string am && !string.IsNullOrEmpty(am)) ovLines.Add($"Addon Mode: {am}");
+            if (ov.TryGetValue("nrNexusSrVersion", out var srChoice) && srChoice is string choice)
+                ovLines.Add($"NR Nexus SR selection: {choice}");
             if (ov["launchExe"] is string le && !string.IsNullOrEmpty(le)) ovLines.Add($"Launch Exe: `{le}`");
 
             // Update exclusions
@@ -349,6 +351,16 @@ public static class GameReportEncoder
         if (card.IsLumaMode)
             components.Add(new() { ["name"] = "Luma", ["status"] = card.LumaStatusText, ["version"] = "", ["filename"] = "" });
 
+        if (!string.IsNullOrEmpty(card.InstallPath) && NrNexusService.IsInstalledIn(card.InstallPath))
+        {
+            var srPath = NrNexusService.SrDllPath(card.InstallPath);
+            var srVersion = File.Exists(srPath)
+                ? DlssStreamlineService.FormatVersion(App.Services.GetRequiredService<IDlssStreamlineService>().GetFileVersion(srPath))
+                : null;
+            components.Add(new() { ["name"] = "NR Nexus private SR", ["status"] = srVersion == null ? "Missing" : "Installed",
+                ["version"] = srVersion, ["filename"] = NrNexusService.CompanionFolder + "/" + NrNexusService.SrDllName });
+        }
+
         // DLSS / Streamline
         Dictionary<string, object?>? dlssInfo = null;
         if (card.HasAnyDlssStreamline)
@@ -400,6 +412,8 @@ public static class GameReportEncoder
             ["customScreenshotFolder"] = vm.GetScreenshotFolder(gameName, card.Source ?? "") != null,
             ["ulMajorChoice"] = vm.GetUlMajorChoice(gameName, card.Source ?? "") ?? "auto",
             ["encoreKeepGameIntel"] = vm.GetRtxEncoreKeepGameIntel(gameName, card.Source ?? ""),
+            ["nrNexusSrVersion"] = vm.GetNrNexusSrVersion(gameName, card.Source ?? "") is { Length: > 0 } selectedSr
+                ? selectedSr : NrNexusService.IsInstalledIn(card.InstallPath ?? "") ? "Bundled" : null,
             ["updateExcludedDC"] = vm.IsUpdateAllExcludedDc(gameName, card.Source ?? ""),
             ["updateExcludedOS"] = vm.IsUpdateAllExcludedOs(gameName, card.Source ?? ""),
             ["updateExcludedLuma"] = vm.IsUpdateAllExcludedLuma(gameName, card.Source ?? ""),

@@ -42,24 +42,34 @@ public partial class DetailPanelBuilder
             ? L("Installing NR Nexus...")
             : L("Downloading NR Nexus v{0}...", wanted));
 
-        var (sourceDir, pinned) = await nrNexusSvc.EnsureSourceAsync(wanted, progress).ConfigureAwait(false);
-        if (sourceDir == null)
-            throw new InvalidOperationException("NR Nexus couldn't be downloaded");
-
-        // Only override the bundled NR-Nexus\nvngx_dlssnr.dll when the user explicitly chose a specific version
-        var nrSel = await DispatchAsync<string?>(_window.DispatcherQueue!, () => nrVersionCombo.SelectedItem as string).ConfigureAwait(false);
-        string? nrSrc = null;
-        if (!string.IsNullOrEmpty(nrSel) && !nrSel.StartsWith("Latest", StringComparison.Ordinal))
+        await nrNexusSvc.SelectionLock.WaitAsync().ConfigureAwait(false);
+        string? pinned;
+        try
         {
-            progress.Report((L("Getting the NR DLL..."), -1));
-            _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Getting the NR DLL..."));
-            nrSrc = await GetSelectedNexusNrAsync(nrSel, dlssSvc).ConfigureAwait(false);
-        }
+            var source = await nrNexusSvc.EnsureSourceAsync(wanted, progress).ConfigureAwait(false);
+            var sourceDir = source.SourceDir;
+            pinned = source.Pinned;
+            if (sourceDir == null)
+                throw new InvalidOperationException("NR Nexus couldn't be downloaded");
 
-        _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Installing NR Nexus..."));
-        progress?.Report((L("Installing NR Nexus..."), -1));
-        await Task.Run(() => nrNexusSvc.Install(installPath, nrSrc, sourceDir, pinned)).ConfigureAwait(false);
-        _window.ViewModel.SetNrAddonVersion(gameName, pinned, store);
+            // Only override the bundled NR-Nexus\nvngx_dlssnr.dll when the user explicitly chose a specific version
+            var nrSel = await DispatchAsync<string?>(_window.DispatcherQueue!, () => nrVersionCombo.SelectedItem as string).ConfigureAwait(false);
+            string? nrSrc = null;
+            if (!string.IsNullOrEmpty(nrSel) && !nrSel.StartsWith("Latest", StringComparison.Ordinal))
+            {
+                progress.Report((L("Getting the NR DLL..."), -1));
+                _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Getting the NR DLL..."));
+                nrSrc = await GetSelectedNexusNrAsync(nrSel, dlssSvc).ConfigureAwait(false);
+            }
+
+            _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Installing NR Nexus..."));
+            progress.Report((L("Installing NR Nexus..."), -1));
+            var srSelection = _window.ViewModel.GetNrNexusSrVersion(gameName, store);
+            var srSrc = await NrNexusService.ResolveSrDllAsync(srSelection, dlssSvc).ConfigureAwait(false);
+            await Task.Run(() => nrNexusSvc.Install(installPath, nrSrc, sourceDir, pinned, srSrc)).ConfigureAwait(false);
+            _window.ViewModel.SetNrAddonVersion(gameName, pinned, store);
+        }
+        finally { nrNexusSvc.SelectionLock.Release(); }
         await nrNexusSvc.EnsureEffectAsync(installPath).ConfigureAwait(false);
         await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // NR Nexus.fx
         CrashReporter.Log($"[NeuralRendering.NrNexus] Installed {(pinned != null ? $"v{pinned} (pinned)" : "latest")} for '{gameName}'");
@@ -73,20 +83,31 @@ public partial class DetailPanelBuilder
         IProgress<(string message, double percent)>? progress = null)
     {
         var installPath = card.InstallPath!;
-        var savedNr = _window.ViewModel.GetNrDllVersion(card.GameName, card.Source ?? "");
-        var (sourceDir, pinned) = await nrNexusSvc.EnsureSourceAsync(wanted, progress).ConfigureAwait(false);
-        if (sourceDir == null)
-            throw new InvalidOperationException($"NR Nexus v{wanted ?? "latest"} not available");
-        // The release brings its own NR DLL: put the version picked in NR DLL Version back over it
-        string? nrSrc = null;
-        if (!string.IsNullOrEmpty(savedNr))
+        await nrNexusSvc.SelectionLock.WaitAsync().ConfigureAwait(false);
+        string? pinned;
+        try
         {
-            progress?.Report((L("Getting the NR DLL..."), -1));
-            nrSrc = await GetSelectedNexusNrAsync(savedNr, _dlssStreamlineService).ConfigureAwait(false);
+            if (!NrNexusService.IsInstalledIn(installPath)) throw new IOException("NR Nexus is no longer installed.");
+            var savedNr = _window.ViewModel.GetNrDllVersion(card.GameName, card.Source ?? "");
+            var source = await nrNexusSvc.EnsureSourceAsync(wanted, progress).ConfigureAwait(false);
+            var sourceDir = source.SourceDir;
+            pinned = source.Pinned;
+            if (sourceDir == null)
+                throw new InvalidOperationException($"NR Nexus v{wanted ?? "latest"} not available");
+            // The release brings its own NR DLL: put the version picked in NR DLL Version back over it
+            string? nrSrc = null;
+            if (!string.IsNullOrEmpty(savedNr))
+            {
+                progress?.Report((L("Getting the NR DLL..."), -1));
+                nrSrc = await GetSelectedNexusNrAsync(savedNr, _dlssStreamlineService).ConfigureAwait(false);
+            }
+            progress?.Report((L("Installing NR Nexus..."), -1));
+            var srSelection = _window.ViewModel.GetNrNexusSrVersion(card.GameName, card.Source ?? "");
+            var srSrc = await NrNexusService.ResolveSrDllAsync(srSelection, _dlssStreamlineService).ConfigureAwait(false);
+            await Task.Run(() => nrNexusSvc.Install(installPath, nrSrc, sourceDir, pinned, srSrc)).ConfigureAwait(false);
+            _window.ViewModel.SetNrAddonVersion(card.GameName, pinned, card.Source ?? "");
         }
-        progress?.Report((L("Installing NR Nexus..."), -1));
-        await Task.Run(() => nrNexusSvc.Install(installPath, nrSrc, sourceDir, pinned)).ConfigureAwait(false);
-        _window.ViewModel.SetNrAddonVersion(card.GameName, pinned, card.Source ?? "");
+        finally { nrNexusSvc.SelectionLock.Release(); }
         await nrNexusSvc.EnsureEffectAsync(installPath).ConfigureAwait(false);
         await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // NR Nexus.fx (1.8 and older have none)
         CrashReporter.Log($"[NeuralRendering.NrNexus] Swapped to {(pinned != null ? $"v{pinned} (pinned)" : "latest")} for '{card.GameName}'");

@@ -271,6 +271,7 @@ public partial class DetailPanelBuilder
         SelectionChangedEventHandler? packVersionHandler = null;
         // Forward declarations — assigned later in the method before any swap handler can execute
         Button installBtn = null!;
+        Button removeBtn = null!;
         var nexusProgressText = new TextBlock
         {
             FontSize = 11,
@@ -736,6 +737,85 @@ public partial class DetailPanelBuilder
         Grid.SetColumn(nrVersionStack, 3);
         row1.Children.Add(nrVersionStack);
 
+        // NR Nexus reuses the fourth slot rather than making the existing layout wider.
+        var srVersionStack = new StackPanel { Spacing = 2, Visibility = Visibility.Collapsed };
+        srVersionStack.Children.Add(new TextBlock { Text = L("SR DLL Version"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush) });
+        var srVersionCombo = new ComboBox
+        {
+            FontSize = 11,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            CornerRadius = new CornerRadius(6),
+            MaxDropDownHeight = 300,
+        };
+        ToolTipService.SetToolTip(srVersionCombo, L("Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL. Install NR Nexus with SR through RHI first if it was installed manually or has no managed SR DLL."));
+        srVersionStack.Children.Add(srVersionCombo);
+        Grid.SetColumn(srVersionStack, 3);
+        row1.Children.Add(srVersionStack);
+
+        bool srComboInit = true;
+        void PopulateSrVersionCombo()
+        {
+            srComboInit = true;
+            try
+            {
+                srVersionCombo.Items.Clear();
+                var saved = _window.ViewModel.GetNrNexusSrVersion(gameName, store);
+                void Add(string name, string value)
+                {
+                    var item = new ComboBoxItem { Content = name, Tag = value };
+                    srVersionCombo.Items.Add(item);
+                    if (saved.Equals(value, StringComparison.OrdinalIgnoreCase)) srVersionCombo.SelectedItem = item;
+                }
+                Add(L("Bundled"), "");
+                var latest = dlssSvc.LatestStableDlssVersion;
+                Add(latest == null ? L("Latest") : $"{L("Latest")} ({latest})", NrNexusService.LatestSr);
+                foreach (var version in dlssSvc.DlssVersions) Add(version, version);
+                if (srVersionCombo.SelectedItem == null) Add(saved, saved);
+            }
+            finally { srComboInit = false; }
+        }
+        PopulateSrVersionCombo();
+        srVersionCombo.SelectionChanged += async (_, _) =>
+        {
+            if (srComboInit || (methodCombo.SelectedItem as ComboBoxItem)?.Tag as string != NrMethodNrNexus) return;
+            var selected = (srVersionCombo.SelectedItem as ComboBoxItem)?.Tag as string;
+            if (selected == null) return;
+            if (addonSwapInProgress || !installBtn.IsEnabled) { PopulateSrVersionCombo(); return; }
+
+            addonSwapInProgress = true;
+            var oldStatus = installBtn.Content;
+            installBtn.IsEnabled = false;
+            srVersionCombo.IsEnabled = false;
+            nrVersionCombo.IsEnabled = false;
+            addonVersionCombo.IsEnabled = false;
+            methodCombo.IsEnabled = false;
+            removeBtn.IsEnabled = false;
+            installBtn.Content = L("Swapping SR DLL...");
+            try
+            {
+                await _window.ViewModel.ApplyNrNexusSrSelectionAsync(card, selected);
+            }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[NeuralRendering.NrNexusSrSwap] '{gameName}' — {ex.Message}");
+                installBtn.Content = L("Install failed");
+                oldStatus = installBtn.Content;
+            }
+            finally
+            {
+                PopulateSrVersionCombo();
+                addonSwapInProgress = false;
+                installBtn.IsEnabled = true;
+                srVersionCombo.IsEnabled = true;
+                nrVersionCombo.IsEnabled = true;
+                addonVersionCombo.IsEnabled = true;
+                methodCombo.IsEnabled = true;
+                removeBtn.IsEnabled = true;
+                installBtn.Content = oldStatus;
+                RefreshStatus();
+            }
+        };
+
         // Helper: populate nrVersionCombo — called at build time and whenever the manifest is available
         bool nrComboInit = true;
         void PopulateNrVersionCombo()
@@ -827,26 +907,32 @@ public partial class DetailPanelBuilder
                     installBtn.Content = L("Swapping NR DLL...");
                     try
                     {
-                        // "Latest" for RHI-managed Nexus means the DLL bundled with
-                        // its installed release, the same choice used by install/update.
-                        var installed = useLatest ? NrNexusService.ReadMarker(installPath).Installed : null;
-                        if (installed != null)
-                            await nrNexusSvc.ReplaceWithInstalledBundledNrDllAsync(installPath, installed).ConfigureAwait(false);
-                        else
+                        await nrNexusSvc.SelectionLock.WaitAsync().ConfigureAwait(false);
+                        try
                         {
-                            var src = useLatest
-                                ? await dlssSvc.EnsureNewestDlssnrCachedAsync().ConfigureAwait(false)
-                                : await GetSelectedNexusNrAsync(sel!, dlssSvc).ConfigureAwait(false);
-                            if (src == null) throw new FileNotFoundException("Selected NR Nexus DLL not available.");
-                            await Task.Run(() => NrNexusInstallTransaction.ReplaceFile(src,
-                                NrNexusService.NrDllPath(installPath), message => CrashReporter.Log(message))).ConfigureAwait(false);
+                            if (!NrNexusService.IsInstalledIn(installPath)) throw new IOException("NR Nexus is no longer installed.");
+                            // "Latest" for RHI-managed Nexus means the DLL bundled with
+                            // its installed release, the same choice used by install/update.
+                            var installed = useLatest ? NrNexusService.ReadMarker(installPath).Installed : null;
+                            if (installed != null)
+                                await nrNexusSvc.ReplaceWithInstalledBundledNrDllAsync(installPath, installed).ConfigureAwait(false);
+                            else
+                            {
+                                var src = useLatest
+                                    ? await dlssSvc.EnsureNewestDlssnrCachedAsync().ConfigureAwait(false)
+                                    : await GetSelectedNexusNrAsync(sel!, dlssSvc).ConfigureAwait(false);
+                                if (src == null) throw new FileNotFoundException("Selected NR Nexus DLL not available.");
+                                await Task.Run(() => NrNexusInstallTransaction.ReplaceFile(src,
+                                    NrNexusService.NrDllPath(installPath), message => CrashReporter.Log(message))).ConfigureAwait(false);
+                            }
+                            swapped = await DispatchAsync(_window.DispatcherQueue!, () =>
+                            {
+                                _window.ViewModel.SetNrDllVersion(gameName, useLatest ? null : sel, store);
+                                return true;
+                            }).ConfigureAwait(false);
+                            CrashReporter.Log($"[NeuralRendering.NrDllSwap] NR Nexus NR DLL → v{(useLatest ? "latest" : sel)} for '{gameName}'");
                         }
-                        swapped = await DispatchAsync(_window.DispatcherQueue!, () =>
-                        {
-                            _window.ViewModel.SetNrDllVersion(gameName, useLatest ? null : sel, store);
-                            return true;
-                        }).ConfigureAwait(false);
-                        CrashReporter.Log($"[NeuralRendering.NrDllSwap] NR Nexus NR DLL → v{(useLatest ? "latest" : sel)} for '{gameName}'");
+                        finally { nrNexusSvc.SelectionLock.Release(); }
                     }
                     catch (Exception ex)
                     {
@@ -985,8 +1071,8 @@ public partial class DetailPanelBuilder
                 bool upi = false, upHelper = false, upDll = false, upFx = false;
                 bool? upLaunchpad = null; // null = Launchpad switched off for this install
                 string? upDllV = null, upVer = null, upPin = null;
-                bool nxi = false, nxDll = false;
-                string? nxDllV = null, nxVer = null, nxPin = null;
+                bool nxi = false, nxDll = false, nxSr = false;
+                string? nxDllV = null, nxSrV = null, nxVer = null, nxPin = null;
                 bool nsInstalled = false;
                 bool scanSucceeded = false;
                 string d5Suffix = "";
@@ -1064,6 +1150,8 @@ public partial class DetailPanelBuilder
                 nxi    = NrNexusService.IsInstalledIn(installPath);
                 nxDll  = File.Exists(NrNexusService.NrDllPath(installPath));
                 nxDllV = nxDll ? DlssStreamlineService.FormatVersion(dlssSvc.GetFileVersion(NrNexusService.NrDllPath(installPath))) : null;
+                nxSr = File.Exists(NrNexusService.SrDllPath(installPath));
+                nxSrV = nxSr ? DlssStreamlineService.FormatVersion(dlssSvc.GetFileVersion(NrNexusService.SrDllPath(installPath))) : null;
                 (nxVer, nxPin) = nxi ? NrNexusService.ReadMarker(installPath) : (null, null);
                 nsInstalled = NeuralSlidersService.IsInstalled(installPath);
                 scanSucceeded = true;
@@ -1089,7 +1177,7 @@ public partial class DetailPanelBuilder
                         srOk, rrOk, fgOk, nrOk, srv, rrv, fgv, nrv2,
                         ualName, ualOk, feedFxPresent, lumeniteFxPresent, feederMv, isDx9Feeder, dgVoodooOk,
                         (upi, upHelper, upDll, upDllV, upFx, upVer, upPin != null, upLaunchpad),
-                        (nxi, nxDll, nxDllV, nxVer, nxPin != null), nsInstalled);
+                        (nxi, nxDll, nxDllV, nxVer, nxPin != null, nxSr, nxSrV), nsInstalled);
                 });
             });  // end Task.Run
         }  // end RefreshStatus
@@ -1105,7 +1193,7 @@ public partial class DetailPanelBuilder
             bool feedFxPresent, bool lumeniteFxPresent, int? feederMv,
             bool isDx9Feeder, bool dgVoodooOk,
             (bool Addon, bool Helper, bool Dll, string? DllVersion, bool Shaders, string? Version, bool Pinned, bool? Launchpad) uplift,
-            (bool Addon, bool Dll, string? DllVersion, string? Version, bool Pinned) nrNexus,
+            (bool Addon, bool Dll, string? DllVersion, string? Version, bool Pinned, bool Sr, string? SrVersion) nrNexus,
             bool nsInstalled)
         {
             statusPanel.Children.Clear();
@@ -1211,6 +1299,7 @@ public partial class DetailPanelBuilder
                         ? $"✓ NR Nexus{(nrNexus.Version != null ? $" v{nrNexus.Version}" : "")}{(nrNexus.Pinned ? " " + L("(pinned)") : "")}"
                         : "✗ NR Nexus", nrNexus.Addon);
                     Tag(nrNexus.Dll ? $"✓ NR DLL {nrNexus.DllVersion}" : "✗ NR DLL", nrNexus.Dll);
+                    Tag(nrNexus.Sr ? $"✓ SR DLL {nrNexus.SrVersion}" : "✗ SR DLL", nrNexus.Sr);
                     break;
                 default:
                     Tag(L("Not installed"), false);
@@ -1333,7 +1422,7 @@ public partial class DetailPanelBuilder
             BorderThickness = new Thickness(1),
         };
 
-        var removeBtn = new Button
+        removeBtn = new Button
         {
             Width = 36,
             Height = 34,
@@ -1445,6 +1534,11 @@ public partial class DetailPanelBuilder
             // Pack version column (Feeder/Bridge only)
             bool showPackVersion = selKey == NrMethodFeeder || selKey == NrMethodDlss5ToolBridge;
             packVersionStack.Visibility = showPackVersion ? Visibility.Visible : Visibility.Collapsed;
+            bool showSr = selKey == NrMethodNrNexus;
+            srVersionStack.Visibility = showSr ? Visibility.Visible : Visibility.Collapsed;
+            if (showSr && !addonSwapInProgress) PopulateSrVersionCombo();
+            Grid.SetColumn(addonVersionStack, showSr ? 1 : 2);
+            Grid.SetColumn(nrVersionStack, showSr ? 2 : 3);
             packVersionLabel.Text = selKey == NrMethodFeeder ? L("Feeder Version") : L("Bridge Version");
             if (showPackVersion)
             {
@@ -1545,7 +1639,7 @@ public partial class DetailPanelBuilder
 
             try
             {
-                await Task.Run(() =>
+                await Task.Run(async () =>
                 {
                     bool anyInstalled = previousKey switch
                     {
@@ -1615,7 +1709,7 @@ public partial class DetailPanelBuilder
                             break;
 
                         case NrMethodNrNexus:
-                            nrNexusSvc.Uninstall(installPath);
+                            await nrNexusSvc.UninstallAsync(installPath).ConfigureAwait(false);
                             _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName)); // drops NR Nexus.fx
                             break;
                     }
@@ -1647,6 +1741,7 @@ public partial class DetailPanelBuilder
         installBtn.Click += (s, ev) => UIFactory.Safe(async () => {
             installBtn.IsEnabled = false;
             removeBtn.IsEnabled  = false;
+            srVersionCombo.IsEnabled = false;
             installBtn.Content   = L("Installing...");
 
             var selKey = (methodCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? effectiveMethod;
@@ -1667,6 +1762,7 @@ public partial class DetailPanelBuilder
                 {
                     installBtn.IsEnabled = true;
                     removeBtn.IsEnabled  = true;
+                    srVersionCombo.IsEnabled = true;
                     nexusProgressPanel.Visibility = Visibility.Collapsed;
                     // Update cached install state so UpdateInstallBtnAppearance reads correct values
                     _nrNexusPresent = NrNexusService.IsInstalledIn(installPath);
@@ -1701,10 +1797,7 @@ public partial class DetailPanelBuilder
 
             try
             {
-                await Task.Run(() =>
-                {
-                    RemoveNrMethodCore(card, selKey);
-                });
+                await Task.Run(() => RemoveNrMethodCoreAsync(card, selKey));
             }
             catch (Exception ex)
             {

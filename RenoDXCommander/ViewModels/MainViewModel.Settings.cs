@@ -512,6 +512,21 @@ public partial class MainViewModel
         SaveNameMappings();
     }
 
+    /// <summary>NR Nexus private SR choice for this game: empty = bundled with Nexus.</summary>
+    public string GetNrNexusSrVersion(string gameName, string store = "")
+    {
+        var key = GameKey.From(gameName, store).ToKey();
+        return _gameNameService.NrNexusSrVersion.TryGetValue(key, out var version) ? version : "";
+    }
+
+    public void SetNrNexusSrVersion(string gameName, string? version, string store = "")
+    {
+        var key = GameKey.From(gameName, store).ToKey();
+        if (string.IsNullOrEmpty(version)) _gameNameService.NrNexusSrVersion.Remove(key);
+        else _gameNameService.NrNexusSrVersion[key] = version;
+        SaveNameMappings();
+    }
+
     /// <summary>Returns the persisted NR pack version (Feeder or Bridge) for a game. Empty string = use latest.</summary>
     public string GetNrPackVersion(string gameName, string store = "")
     {

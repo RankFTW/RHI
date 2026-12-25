@@ -69,6 +69,7 @@ public partial class DlssStreamlineService : IDlssStreamlineService
     private static readonly object _cacheSaveLock = new();
 
     public IReadOnlyList<string> DlssVersions => BuildVersionList(_manifest?.Dlss, _manifest?.DlssDev);
+    public string? LatestStableDlssVersion => _manifest?.Dlss?.FirstOrDefault() is { } stable ? FormatVersion(stable.Version) : null;
     public IReadOnlyList<string> DlssdVersions => BuildVersionList(_manifest?.Dlssd, _manifest?.DlssdDev);
     public IReadOnlyList<string> DlssgVersions => BuildVersionList(_manifest?.Dlssg, _manifest?.DlssgDev);
     public IReadOnlyList<string> DlssnrVersions => BuildVersionList(_manifest?.Dlssnr, _manifest?.DlssnrDev);

@@ -160,6 +160,9 @@ public interface IGameNameService
     /// <summary>Per-game NR DLL version override.</summary>
     Dictionary<string, string> NrDllVersion { get; }
 
+    /// <summary>NR Nexus private SR version: absent = bundled, Latest or a pinned version.</summary>
+    Dictionary<string, string> NrNexusSrVersion { get; }
+
     /// <summary>Per-game NR pack (Feeder/Bridge) version override. Key = "GameName|Store", Value = version tag. Absent = use latest.</summary>
     Dictionary<string, string> NrPackVersion { get; }
 

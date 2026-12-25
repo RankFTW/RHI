@@ -6357,5 +6357,9 @@
   "Installing Streamline files...": "Installiere Streamline-Dateien...",
   "Saved and deployed NVIDIA Streamline & DLSS files. Restart the game if it's running.": "Gespeichert und NVIDIA Streamline- & DLSS-Dateien installiert. Starte das Spiel neu, falls es läuft.",
   "Saved. Couldn't deploy Streamline files automatically — use Install / update Streamline files in the mod's panel.": "Gespeichert. Streamline-Dateien konnten nicht automatisch installiert werden — nutze „Install / update Streamline files“ im Menü der Mod.",
-  "Saved. Deploying NVIDIA Streamline & DLSS files into MFGUnlock-Streamline...": "Gespeichert. Installiere NVIDIA Streamline- & DLSS-Dateien in MFGUnlock-Streamline..."
+  "Saved. Deploying NVIDIA Streamline & DLSS files into MFGUnlock-Streamline...": "Gespeichert. Installiere NVIDIA Streamline- & DLSS-Dateien in MFGUnlock-Streamline...",
+  "Bundled": "Mitgeliefert",
+  "Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL. Install NR Nexus with SR through RHI first if it was installed manually or has no managed SR DLL.": "Mitgeliefert verwendet die SR-DLL aus der gewählten NR Nexus-Version. Neueste folgt den stabilen SR-Versionen. Eine bestimmte Version bleibt fest eingestellt. Änderungen bei installierter Version tauschen nur die NR Nexus SR-DLL aus. Installiere NR Nexus mit SR zuerst über RHI, wenn es manuell installiert wurde oder keine verwaltete SR-DLL hat.",
+  "SR DLL Version": "SR-DLL-Version",
+  "Swapping SR DLL...": "SR-DLL wird ausgetauscht..."
 }

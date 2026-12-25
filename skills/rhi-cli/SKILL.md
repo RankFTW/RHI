@@ -150,6 +150,7 @@ RHI.Cli reshade-write-all                    # write RHI's saved ReShade setting
 RHI.Cli optiscaler-settings "<game>" [--channel ...] [--release ...] [--dll-name ...] [--reinstall]
 RHI.Cli addons "<game>" [--mode global|select|global+select|off] [--select "A;B"]   # ReShade add-ons
 RHI.Cli component-config <component> "<game>" [--filter <text>] [--set Section.Key=Value]...
+RHI.Cli component-config nr-nexus "<game>" --sr-version Bundled|Latest|<version> # only Nexus private SR, separate from --set
 RHI.Cli app-update [check|install|stable]    # RHI itself; installing closes and reopens it
 RHI.Cli cache clear staging|nvidia-shaders   # RHI's downloads, or NVIDIA's shader caches
 RHI.Cli zerohook [status|open|update|remove]
@@ -242,7 +243,9 @@ add-ons). Several options in one command are all checked before any is applied.
   `RenoDX.DLSS5.NRDLSSMFGDynamic=1` is Dynamic with NVIDIA Streamline output, NR Nexus 2.0 and newer). `--filter` narrows the list, and for `optiscaler`
   adds each setting's options, default and help: look a setting up there before
   changing it. A name the file doesn't have is `needs_confirmation`, usually a
-  typo.
+  typo. For NR Nexus, the read also returns `srSelection`, `srInstalledVersion`, `srLatestStableVersion` and `srVersions`.
+  Use `--sr-version` (MCP `rhi_component_config` with `sr-version`) to choose Bundled, Latest or an exact version.
+  Only the private SR DLL of an RHI-managed Nexus is swapped; if not installed, the choice is saved for the next install.
 
 ### Tune, display modes and tools
 

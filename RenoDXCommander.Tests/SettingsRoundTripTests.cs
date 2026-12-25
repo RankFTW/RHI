@@ -75,6 +75,26 @@ public class SettingsRoundTripTests : IDisposable
     }
 
     [Fact]
+    public void NexusSrChoices_AreIndependentFromNrAndRestoreBundled()
+    {
+        var dll = NewDllOverrides();
+        var first = Load(dll);
+        first.NrNexusSrVersion["Game|Steam"] = "Latest";
+        first.NrNexusSrVersion["Game|Epic"] = "310.9.16";
+        first.NrDllVersion["Game|Steam"] = "310.8.0";
+        Save(first, dll);
+        var second = Load(dll);
+        Assert.Equal("Latest", second.NrNexusSrVersion["Game|Steam"]);
+        Assert.Equal("310.9.16", second.NrNexusSrVersion["Game|Epic"]);
+        Assert.Equal("310.8.0", second.NrDllVersion["Game|Steam"]);
+        second.NrNexusSrVersion.Clear();
+        Save(second, dll);
+        var third = Load(dll);
+        Assert.Empty(third.NrNexusSrVersion);
+        Assert.Equal("310.8.0", third.NrDllVersion["Game|Steam"]);
+    }
+
+    [Fact]
     public void ClearingTheLastEntry_IsSaved()
     {
         // A set that becomes empty must be written as empty, not skipped: otherwise the last

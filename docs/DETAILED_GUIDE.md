@@ -1046,7 +1046,9 @@ RHI keeps it updated, and removes it when you turn it off or remove the method.
 - **Uplift Version**, **NR Nexus Version**, **SF Version**, **DLSS5 Tool Version** and **Feeder Version** (as relevant): **Latest** (kept updated) or a pinned release.
 - **NR DLL Version**: Latest or a specific `nvngx_dlssnr.dll` build. The list has NVIDIA's original 310.9.16 and the modified "310.9.16 (20/30/40/50)" build, which is the default.
 
-Changing a version while installed swaps just that file.
+- **SR DLL Version** (NR Nexus only): **Bundled** (default) uses the private SR DLL from the chosen NR Nexus release; **Latest** follows the newest stable SR releases; pick a specific version to keep it pinned per game. Switching it while installed replaces only `NR-Nexus/nvngx_dlss.dll`. Switching back to **Bundled** restores the DLL from the currently installed NR Nexus release. The game's own DLSS is unchanged. For a manual installation or an older release without a managed SR DLL, install NR Nexus with SR through RHI first.
+
+Changing a DLL version while installed swaps just that file.
 
 ### Options
 
