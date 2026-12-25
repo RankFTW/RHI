@@ -49,9 +49,10 @@ public partial class MainViewModel
             {
                 await svc.SelectionLock.WaitAsync().ConfigureAwait(false);
                 bool nexusUpdated = false;
-                var srDll = GetNrNexusSrVersion(gameName, store);
+                string srDll = "";
                 try
                 {
+                    srDll = GetNrNexusSrVersion(gameName, store);
                     var nrDll = GetNrDllVersion(gameName, store);
                     if (!NrNexusService.IsRhiInstalled(path)) continue;
                     if (!updateReady || !svc.NeedsUpdate(path))
