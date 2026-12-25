@@ -10,8 +10,8 @@ public partial class DlssPresetService
 {
     // ── Profile Export/Import ──────────────────────────────────────────────────
 
-    /// <summary>All RHI-managed setting IDs for export/import.</summary>
-    private static readonly uint[] ManagedSettingIds =
+    /// <summary>All RHI-managed per-game setting IDs for export/import.</summary>
+    internal static readonly uint[] ManagedSettingIds =
     [
         VSYNC_MODE_ID, VSYNC_TEAR_CONTROL_ID,
         POWER_MANAGEMENT_MODE_ID, CPU_EXPR_MODES_ID,
@@ -21,19 +21,40 @@ public partial class DlssPresetService
         GSYNC_GLOBAL_FEATURE_ID, GSYNC_REQUESTED_STATE_ID, GSYNC_STATE_ID, GSYNC_APP_MODE_ID, GSYNC_GLOBAL_MODE_ID,
         NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION_ID, NGX_DLSS_RR_OVERRIDE_RENDER_PRESET_SELECTION_ID, NGX_DLSS_FG_OVERRIDE_RENDER_PRESET_SELECTION_ID, NGX_DLSS_NR_OVERRIDE_RENDER_PRESET_SELECTION_ID,
         DLSS_SR_PRESET_OVERRIDE_ID,
+        DLSS_SR_LATEST_DLL_ID, DLSS_RR_LATEST_DLL_ID, DLSS_FG_LATEST_DLL_ID, DLSS_NR_LATEST_DLL_ID,
+        DLSS_NR_STREAMLINE_OVERRIDE_ID, DLSS_STREAMLINE_OVERRIDE_ID,
         NGX_DLSS_SR_RENDER_SCALE_ID, NGX_DLSS_SR_RENDER_SCALE_CUSTOM_ID, NGX_DLSS_RR_RENDER_SCALE_ID, NGX_DLSS_RR_RENDER_SCALE_CUSTOM_ID,
         MFG_MODE_OVERRIDE_ID, MFG_GENERATION_FACTOR_ID, MFG_DYNAMIC_MAX_COUNT_ID, MFG_DYNAMIC_TARGET_FPS_ID,
+        FPS_LIMITER_V3_ID, BACKGROUND_FPS_LIMITER_ID,
         // RTX HDR settings — written via raw NVAPI, must also be read/restored via raw NVAPI
         RTX_HDR_ENABLE_ID,
         RTX_HDR_PEAK_BRIGHTNESS_ID, RTX_HDR_MIDDLE_GREY_ID,
         RTX_HDR_CONTRAST_ID, RTX_HDR_SATURATION_ID,
         RTX_HDR_DEBANDING_ID,
-        // Vulkan/OpenGL present method — per-game DXVK setting
-        VULKAN_PRESENT_METHOD_ID,
+        // Vulkan/OpenGL present method + DXVK flags — per-game DXVK settings
+        VULKAN_PRESENT_METHOD_ID, VULKAN_PRESENT_FLAGS_ID,
         // Texture filtering (LOD bias + its transparency supersampling, anisotropic filtering, quality)
         LOD_BIAS_DX_ID, TRANSPARENCY_SS_ID, LOD_BIAS_NEGATIVE_ID, LOD_BIAS_AUTO_ID,
         ANISO_MODE_ID, ANISO_LEVEL_ID, TEXTURE_QUALITY_ID, TRILINEAR_OPT_ID,
     ];
+
+    /// <summary>All RHI-managed global/base-profile DWORD setting IDs for export.</summary>
+    internal static readonly uint[] GlobalExportSettingIds =
+    [
+        SHADER_CACHE_SIZE_ID, SHADER_PRECOMPILE_ID,
+        GSYNC_APP_MODE_ID, GSYNC_GLOBAL_MODE_ID,
+        GSYNC_GLOBAL_FEATURE_ID, GSYNC_REQUESTED_STATE_ID, GSYNC_STATE_ID, GSYNC_INDICATOR_ID,
+        PREFERRED_REFRESH_RATE_ID,
+        FPS_LIMITER_V3_ID, BACKGROUND_FPS_LIMITER_ID,
+        MFG_DYNAMIC_MAX_COUNT_ID, MFG_DYNAMIC_TARGET_FPS_ID,
+        VSYNC_MODE_ID, POWER_MANAGEMENT_MODE_ID,
+        REBAR_ENABLE_ID, REBAR_FEATURE_ID, REBAR_EXPR_MODES_ID,
+        VULKAN_PRESENT_METHOD_ID, VULKAN_PRESENT_FLAGS_ID,
+    ];
+
+    internal static bool IsSpecialProfileExportKey(string key)
+        => string.Equals(key, "__global__", StringComparison.Ordinal)
+        || string.Equals(key, "__displayColor__", StringComparison.Ordinal);
 
     /// <summary>Exports all RHI-managed NVIDIA profile settings to a dictionary for serialization.</summary>
     public Dictionary<string, object> ExportProfiles(IEnumerable<(string GameName, string InstallPath)> games)
@@ -88,11 +109,12 @@ public partial class DlssPresetService
                             if (settings.ContainsKey($"0x{settingId:X8}")) continue;
                             try
                             {
-                                var rawVal = GetSettingRawNvApi(sessionHandle, profileHandle, settingId);
+                                // Only read values owned by this profile so base-profile globals aren't copied into every game
+                                var rawVal = GetOwnSettingRawNvApi(sessionHandle, profileHandle, settingId);
                                 if (rawVal.HasValue)
                                     settings[$"0x{settingId:X8}"] = rawVal.Value;
                             }
-                            catch { /* Skip unreadable settings */ }
+                            catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.ExportProfiles] Unreadable setting 0x{settingId:X8} on '{profile.Name}': {ex.Message}"); }
                         }
                     }
                 }
@@ -117,12 +139,11 @@ public partial class DlssPresetService
             var globalDword = new Dictionary<string, uint>();
 
             // Read global DWORD settings
-            uint[] globalSettingIds = { SHADER_CACHE_SIZE_ID, SHADER_PRECOMPILE_ID, GSYNC_APP_MODE_ID, GSYNC_GLOBAL_MODE_ID, PREFERRED_REFRESH_RATE_ID, REBAR_ENABLE_ID, REBAR_FEATURE_ID, REBAR_EXPR_MODES_ID };
             var baseProfile = _session.BaseProfile;
             var baseHandle = GetHandlePtr(baseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && baseHandle != IntPtr.Zero)
             {
-                foreach (var id in globalSettingIds)
+                foreach (var id in GlobalExportSettingIds)
                 {
                     try
                     {
@@ -130,7 +151,7 @@ public partial class DlssPresetService
                         if (rawVal.HasValue)
                             globalDword[$"0x{id:X8}"] = rawVal.Value;
                     }
-                    catch (Exception) { /* setting not present / unsupported on this driver; skip it */ }
+                    catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.ExportProfiles] Global setting 0x{id:X8} unreadable: {ex.Message}"); }
                 }
             }
 
@@ -195,18 +216,24 @@ public partial class DlssPresetService
             {
                 var profileName = kvp.Key;
                 if (kvp.Value is not System.Text.Json.JsonElement elem) continue;
+                var session = _session;
+                if (session == null) break;
 
-                // Handle global profile separately
-                if (profileName == "__global__")
+                // Handle non-profile metadata entries separately (display colour is restored after the loop)
+                if (IsSpecialProfileExportKey(profileName))
                 {
+                    if (profileName != "__global__")
+                        continue;
+
                     try
                     {
-                        var baseProfile = _session.BaseProfile;
-                        var sessionHandle = GetHandlePtr(_session.Handle);
+                        var baseProfile = session.BaseProfile;
+                        var sessionHandle = GetHandlePtr(session.Handle);
                         var baseHandle = GetHandlePtr(baseProfile.Handle);
-                        // ReBAR Feature/Mode require elevation — use PS helper for those
+                        // ReBAR Feature/Mode require elevation — apply after saving the rest of the base profile
                         bool hasReBarFeature = false;
                         uint rebarFeatureVal = 0;
+                        bool hasReBarMode = false;
                         uint rebarModeVal = 0;
 
                         if (elem.TryGetProperty("settings", out var globalSettingsElem) && globalSettingsElem.ValueKind == System.Text.Json.JsonValueKind.Object)
@@ -217,24 +244,45 @@ public partial class DlssPresetService
                                 {
                                     var value = prop.Value.GetUInt32();
                                     if (settingId == REBAR_FEATURE_ID) { hasReBarFeature = true; rebarFeatureVal = value; continue; }
-                                    if (settingId == REBAR_EXPR_MODES_ID) { rebarModeVal = value; continue; }
+                                    if (settingId == REBAR_EXPR_MODES_ID) { hasReBarMode = true; rebarModeVal = value; continue; }
                                     // Always use raw API for base profile — NvAPIWrapper's SetSetting silently fails for many settings
                                     bool written = false;
                                     if (sessionHandle != IntPtr.Zero && baseHandle != IntPtr.Zero)
-                                        written = SetSettingRawNvApi(sessionHandle, baseHandle, settingId, value);
+                                        written = SetSettingRawNvApi(sessionHandle, baseHandle, settingId, value, save: false);
                                     if (!written)
                                     {
-                                        try { baseProfile.SetSetting(settingId, value); } catch (Exception) { /* raw write already failed; setting unsupported on this driver, skip it */ }
+                                        try { baseProfile.SetSetting(settingId, value); }
+                                        catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.ImportProfiles] Global fallback write failed for 0x{settingId:X8}: {ex.Message}"); }
                                     }
                                 }
                             }
                         }
 
-                        // Write ReBAR Feature/Mode via PS helper (requires elevation)
+                        // Save before ReBAR helpers run, because elevated ReBAR paths reload _session and would drop unsaved writes
+                        session.Save();
+
+                        // Write ReBAR Feature/Mode via helper (may elevate and reload _session)
                         if (hasReBarFeature && rebarFeatureVal != 0)
+                        {
                             SetGlobalReBarEnabled(true);
+                            if (hasReBarMode && rebarModeVal != 0 && _session is { } reloadedSession)
+                            {
+                                var reloadedBase = reloadedSession.BaseProfile;
+                                var reloadedSessionHandle = GetHandlePtr(reloadedSession.Handle);
+                                var reloadedBaseHandle = GetHandlePtr(reloadedBase.Handle);
+                                bool modeWritten = reloadedSessionHandle != IntPtr.Zero && reloadedBaseHandle != IntPtr.Zero
+                                    && SetSettingRawNvApi(reloadedSessionHandle, reloadedBaseHandle, REBAR_EXPR_MODES_ID, rebarModeVal, save: true);
+                                if (!modeWritten)
+                                {
+                                    try { reloadedBase.SetSetting(REBAR_EXPR_MODES_ID, rebarModeVal); reloadedSession.Save(); }
+                                    catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.ImportProfiles] Global ReBAR mode 0x{rebarModeVal:X8} write failed (may require elevation): {ex.Message}"); }
+                                }
+                            }
+                        }
                         else if (hasReBarFeature)
+                        {
                             SetGlobalReBarEnabled(false);
+                        }
 
                         if (elem.TryGetProperty("rebarSizeLimit", out var rebarSizeElem))
                         {
@@ -243,7 +291,6 @@ public partial class DlssPresetService
                                 SetGlobalReBarSizeLimit(sizeVal);
                         }
 
-                        _session.Save();
                         importedCount++;
                         CrashReporter.Log("[DlssPresetService.ImportProfiles] Restored global profile settings");
                     }
@@ -259,7 +306,7 @@ public partial class DlssPresetService
                 if (profile == null)
                 {
                     // Create profile
-                    profile = DriverSettingsProfile.CreateProfile(_session, profileName, null);
+                    profile = DriverSettingsProfile.CreateProfile(session, profileName, null);
                     _cachedProfiles.TryAdd(profileName, profile);
                     CrashReporter.Log($"[DlssPresetService.ImportProfiles] Created profile '{profileName}'");
                 }
@@ -267,7 +314,16 @@ public partial class DlssPresetService
                 // Register applications
                 if (elem.TryGetProperty("applications", out var appsElem) && appsElem.ValueKind == System.Text.Json.JsonValueKind.Array)
                 {
-                    var existingApps = profile.Applications.Select(a => a.ApplicationName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    HashSet<string> existingApps;
+                    try
+                    {
+                        existingApps = profile.Applications.Select(a => a.ApplicationName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    }
+                    catch (Exception ex)
+                    {
+                        CrashReporter.Log($"[DlssPresetService.ImportProfiles] Failed to read existing apps on '{profileName}' — {ex.Message}");
+                        existingApps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    }
                     foreach (var appElem in appsElem.EnumerateArray())
                     {
                         var appName = appElem.GetString();
@@ -294,7 +350,7 @@ public partial class DlssPresetService
                         RTX_HDR_CONTRAST_ID, RTX_HDR_SATURATION_ID,
                         RTX_HDR_DEBANDING_ID,
                     };
-                    var sHImport = GetHandlePtr(_session.Handle);
+                    var sHImport = GetHandlePtr(session.Handle);
                     var pHImport = GetHandlePtr(profile.Handle);
 
                     foreach (var prop in settingsElem.EnumerateObject())
@@ -308,18 +364,19 @@ public partial class DlssPresetService
                                 {
                                     // Always use raw NVAPI — NvAPIWrapper silently ignores these newer IDs
                                     if (sHImport != IntPtr.Zero && pHImport != IntPtr.Zero)
-                                        SetSettingRawNvApi(sHImport, pHImport, settingId, value);
+                                        SetSettingRawNvApi(sHImport, pHImport, settingId, value, save: false);
                                 }
                                 else
                                 {
                                     profile.SetSetting(settingId, value);
                                 }
                             }
-                            catch
+                            catch (Exception ex)
                             {
+                                CrashReporter.Log($"[DlssPresetService.ImportProfiles] Managed write failed for 0x{settingId:X8} on '{profileName}', trying raw: {ex.Message}");
                                 // Fallback to raw API for settings NvAPIWrapper doesn't know
                                 if (sHImport != IntPtr.Zero && pHImport != IntPtr.Zero)
-                                    SetSettingRawNvApi(sHImport, pHImport, settingId, value);
+                                    SetSettingRawNvApi(sHImport, pHImport, settingId, value, save: false);
                             }
                         }
                     }
@@ -333,8 +390,8 @@ public partial class DlssPresetService
             }
         }
 
-        if (importedCount > 0)
-            _session.Save();
+        if (importedCount > 0 && _session is { } finalSession)
+            finalSession.Save();
 
         CrashReporter.Log($"[DlssPresetService.ImportProfiles] Imported {importedCount} profiles");
 
