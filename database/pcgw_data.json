@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56379,
-  "generated": "2026-12-24T18:29:40Z",
+  "game_count": 56382,
+  "generated": "2026-12-25T00:42:34Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -10421,10 +10421,10 @@
     "Ar'Kritz the Intruder": {},
     "Ar:piel": {},
     "Ara Fell": {
-      "steam_appid": 440540,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Stegosoft Games\\Ara Fell, %USERPROFILE%\\AppData\\LocalLow\\Stegosoft Games\\Ara Fell\\Custom Input Config.json",
-      "engine": "RPG Maker"
+      "steam_appid": 440540,
+      "engine": "RPG Maker",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Stegosoft Games\\Ara Fell, %USERPROFILE%\\AppData\\LocalLow\\Stegosoft Games\\Ara Fell\\Custom Input Config.json"
     },
     "Ara: History Untold": {
       "steam_appid": 2021880
@@ -14357,9 +14357,14 @@
       "steam_appid": 681610
     },
     "Azaran: Islands of the Jinn": {
-      "steam_appid": 2994220,
       "dx11": true,
       "opengl": true,
+      "steam_appid": 2994220,
+      "engine": "Unity"
+    },
+    "Azaran: The Demon Bottle": {
+      "dx11": true,
+      "steam_appid": 3895180,
       "engine": "Unity"
     },
     "Azkend 2: The World Beneath": {
@@ -20766,8 +20771,8 @@
       "steam_appid": 1089860
     },
     "BlazBlue Centralfiction": {
-      "steam_appid": 586140,
       "dx9": true,
+      "steam_appid": 586140,
       "config_path": "<path-to-game>\\"
     },
     "BlazBlue: Calamity Trigger": {
@@ -30884,8 +30889,8 @@
     },
     "Christmas Massacre": {
       "steam_appid": 1840490,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Puppet Combo\\Christmas Massacre, %USERPROFILE%\\AppData\\LocalLow\\Puppet Combo\\Christmas Massacre\\config.es3",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Puppet Combo\\Christmas Massacre, %USERPROFILE%\\AppData\\LocalLow\\Puppet Combo\\Christmas Massacre\\config.es3"
     },
     "Christmas Massacre VR": {
       "steam_appid": 574040,
@@ -31568,11 +31573,11 @@
       "engine": "Unity"
     },
     "Cities: Skylines II": {
-      "steam_appid": 949230,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Colossal Order\\Cities Skylines II",
+      "steam_appid": 949230,
+      "engine": "Unity",
       "config_path_xbox": "%USERPROFILE%\\AppData\\LocalLow\\Colossal Order\\Cities Skylines II",
-      "engine": "Unity"
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Colossal Order\\Cities Skylines II"
     },
     "CitiesCorp Concept - Build Everything on Your Own": {
       "steam_appid": 446010
@@ -36011,8 +36016,8 @@
       "engine": "3D Landscape Engine"
     },
     "Crash Time 5: Undercover": {
-      "config_path": "%PROGRAMDATA%\\Synetic\\CrashTime5",
-      "engine": "3D Landscape Engine"
+      "engine": "3D Landscape Engine",
+      "config_path": "%PROGRAMDATA%\\Synetic\\CrashTime5"
     },
     "Crash Time: Undercover": {
       "steam_appid": 1687700,
@@ -41785,10 +41790,10 @@
       "engine": "MT Framework"
     },
     "Dead Rising 2": {
-      "steam_appid": 45740,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Dead Rising 2\\rendersettings.ini",
-      "engine": "Forge"
+      "steam_appid": 45740,
+      "engine": "Forge",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Dead Rising 2\\rendersettings.ini"
     },
     "Dead Rising 2: Off the Record": {
       "steam_appid": 45770,
@@ -46606,6 +46611,7 @@
       "engine": "Unity"
     },
     "Disney's Active Play: A Bug's Life": {},
+    "Disney's Active Play: The Lion King II - Simba's Pride": {},
     "Disney's Activity Center: Aladdin": {},
     "Disney's Activity Center: The Lion King": {},
     "Disney's Activity Center: Toy Story": {},
@@ -70547,11 +70553,11 @@
       "engine": "Unity"
     },
     "Golf It!": {
-      "steam_appid": 571740,
       "dx11": true,
       "vulkan": true,
-      "config_path": "%LOCALAPPDATA%\\GolfIt\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 571740,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\GolfIt\\Saved\\Config\\WindowsNoEditor\\*.ini"
     },
     "Golf Masters": {
       "steam_appid": 374970,
@@ -83729,8 +83735,8 @@
       "engine": "Extreme Assault"
     },
     "Incursion Red River": {
-      "steam_appid": 2116120,
       "dx12": true,
+      "steam_appid": 2116120,
       "engine": "Unreal Engine 5"
     },
     "Incursion The Thing": {
@@ -85599,10 +85605,10 @@
       "engine": "Unity"
     },
     "Iron Nest: Heavy Turret Simulator": {
-      "steam_appid": 2950790,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Iron Nest\\Iron Nest: Heavy Turret Simulator",
-      "engine": "Unity"
+      "steam_appid": 2950790,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Iron Nest\\Iron Nest: Heavy Turret Simulator"
     },
     "Iron Rebellion": {
       "steam_appid": 1192900
@@ -98472,10 +98478,10 @@
       "steam_appid": 812770
     },
     "Lunar Eclipse": {
-      "steam_appid": 2953480,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\LunarEclipse\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2953480,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\LunarEclipse\\Saved\\Config\\Windows"
     },
     "Lunar Flight": {
       "steam_appid": 208600,
@@ -122742,10 +122748,10 @@
       "steam_appid": 426250
     },
     "Peripeteia": {
-      "steam_appid": 1437760,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Ninth Exodus\\Peripeteia, %USERPROFILE%\\AppData\\LocalLow\\Ninth Exodus\\Peripeteia\\UserSettings",
-      "engine": "Unity"
+      "steam_appid": 1437760,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\Ninth Exodus\\Peripeteia, %USERPROFILE%\\AppData\\LocalLow\\Ninth Exodus\\Peripeteia\\UserSettings"
     },
     "Perish": {
       "steam_appid": 1016360,
@@ -162019,8 +162025,8 @@
       "steam_appid": 503490
     },
     "Sword of Justice": {
-      "steam_appid": 2782500,
       "dx11": true,
+      "steam_appid": 2782500,
       "engine": "Unity"
     },
     "Sword of Moonlight: King’s Field Making Tool": {
@@ -169230,6 +169236,11 @@
       "steam_appid": 1620720,
       "dx11": true,
       "config_path": "HKEY_CURRENT_USER\\Software\\Mads & Friends\\The Forest Quartet",
+      "engine": "Unity"
+    },
+    "The Forest Watches": {
+      "dx12": true,
+      "steam_appid": 4180230,
       "engine": "Unity"
     },
     "The Forest of Doom": {
