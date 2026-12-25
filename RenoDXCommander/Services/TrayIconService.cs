@@ -70,7 +70,8 @@ public static class TrayIconService
     {
         var iconPath = Path.Combine(Path.GetDirectoryName(Environment.ProcessPath)!, "icon.ico");
         var hIcon = LoadImage(IntPtr.Zero, iconPath, IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE);
-        if (hIcon == IntPtr.Zero)
+        bool loadedFromFile = hIcon != IntPtr.Zero;
+        if (!loadedFromFile)
             hIcon = LoadIcon(IntPtr.Zero, new IntPtr(32512)); // IDI_APPLICATION fallback
 
         var nid = new NOTIFYICONDATA
@@ -84,97 +85,173 @@ public static class TrayIconService
             szTip = "RHI",
         };
         Shell_NotifyIcon(NIM_ADD, ref nid);
+        if (loadedFromFile)
+            DestroyIcon(hIcon); // Shell_NotifyIcon copies the icon
         _iconCreated = true;
     }
 
     private static void ShowContextMenu()
     {
+        var recent = _recentGames;
         var hMenu = CreatePopupMenu();
-        int id = 100;
-
-        if (_recentGames.Count > 0)
+        int cmd = 0;
+        try
         {
-            foreach (var game in _recentGames)
+            int id = 100;
+            if (recent.Count > 0)
             {
-                AppendMenu(hMenu, MF_STRING, (uint)id, game);
-                id++;
+                foreach (var game in recent)
+                {
+                    AppendMenu(hMenu, MF_STRING, (uint)id, game);
+                    id++;
+                }
+                AppendMenu(hMenu, MF_SEPARATOR, 0, null);
             }
-            AppendMenu(hMenu, MF_SEPARATOR, 0, null);
+
+            AppendMenu(hMenu, MF_STRING, 1, L("Open RHI"));
+            AppendMenu(hMenu, MF_STRING, 2, L("Exit"));
+
+            // Required for the menu to close when clicking away
+            SetForegroundWindow(_hwnd);
+
+            GetCursorPos(out var pt);
+            cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_NONOTIFY, pt.X, pt.Y, 0, _hwnd, IntPtr.Zero);
         }
-
-        AppendMenu(hMenu, MF_STRING, 1, L("Open RHI"));
-        AppendMenu(hMenu, MF_STRING, 2, L("Exit"));
-
-        // Required for the menu to close when clicking away
-        SetForegroundWindow(_hwnd);
-
-        GetCursorPos(out var pt);
-        var cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_NONOTIFY, pt.X, pt.Y, 0, _hwnd, IntPtr.Zero);
+        finally
+        {
+            // Destroy the menu before invoking callbacks (which dispatch off WndProc)
+            DestroyMenu(hMenu);
+        }
 
         if (cmd == 1) _onShowWindow?.Invoke();
         else if (cmd == 2) _onExit?.Invoke();
-        else if (cmd >= 100 && cmd < 100 + _recentGames.Count)
-            _onLaunchGame?.Invoke(_recentGames[cmd - 100]);
-
-        DestroyMenu(hMenu);
+        else if (cmd >= 100 && cmd < 100 + recent.Count)
+            _onLaunchGame?.Invoke(recent[cmd - 100]);
     }
 
     // ── Jump List (taskbar right-click) ─────────────────────────────────────────
 
     public static void UpdateJumpList(List<string> recentGames)
     {
-        try
+        var snapshot = recentGames.ToList();
+        var categoryTitle = L("Recent");
+        RunOnStaThread("TrayIconService.UpdateJumpList", () =>
         {
-            var cdl = (ICustomDestinationList)new CoClass_DestinationList();
-            cdl.SetAppID(AppId);
-
-            object removedItems;
-            cdl.BeginList(out uint maxSlots, out removedItems);
-
-            var col = (IObjectCollection)new CoClass_EnumerableObjectCollection();
-            var exePath = Environment.ProcessPath!;
-
-            foreach (var game in recentGames.Take((int)Math.Min(maxSlots, 5)))
+            ICustomDestinationList? cdl = null;
+            object? removedItems = null;
+            IObjectCollection? col = null;
+            try
             {
-                var link = (IShellLinkW)new CoClass_ShellLink();
-                link.SetPath(exePath);
-                link.SetArguments($"--launch \"{game}\"");
-                link.SetDescription(game);
+                cdl = (ICustomDestinationList)new CoClass_DestinationList();
+                cdl.SetAppID(AppId);
 
-                var store = (IPropertyStore)link;
-                var titleKey = new PROPERTYKEY { fmtid = new Guid("F29F85E0-4FF9-1068-AB91-08002B27B3D9"), pid = 2 };
-                var pv = new PROPVARIANT { vt = 31, pwszVal = Marshal.StringToCoTaskMemUni(game) };
-                store.SetValue(ref titleKey, ref pv);
-                store.Commit();
-                Marshal.FreeCoTaskMem(pv.pwszVal);
+                cdl.BeginList(out uint maxSlots, out removedItems);
 
-                col.AddObject(link);
+                col = (IObjectCollection)new CoClass_EnumerableObjectCollection();
+                var exePath = Environment.ProcessPath!;
+
+                foreach (var game in snapshot.Take((int)Math.Min(maxSlots, 5)))
+                {
+                    IShellLinkW? link = null;
+                    IPropertyStore? store = null;
+                    try
+                    {
+                        link = (IShellLinkW)new CoClass_ShellLink();
+                        link.SetPath(exePath);
+                        link.SetArguments($"--launch \"{game}\"");
+                        link.SetDescription(game);
+
+                        store = (IPropertyStore)link;
+                        var titleKey = new PROPERTYKEY { fmtid = new Guid("F29F85E0-4FF9-1068-AB91-08002B27B3D9"), pid = 2 };
+                        var pv = new PROPVARIANT { vt = 31, pwszVal = Marshal.StringToCoTaskMemUni(game) };
+                        try
+                        {
+                            store.SetValue(ref titleKey, ref pv);
+                            store.Commit();
+                        }
+                        finally
+                        {
+                            if (pv.pwszVal != IntPtr.Zero)
+                                Marshal.FreeCoTaskMem(pv.pwszVal);
+                        }
+
+                        col.AddObject(link);
+                    }
+                    finally
+                    {
+                        ReleaseCom(store);
+                        ReleaseCom(link);
+                    }
+                }
+
+                cdl.AppendCategory(categoryTitle, col);
+                cdl.CommitList();
+
+                CrashReporter.Log($"[TrayIconService.UpdateJumpList] Set {snapshot.Count} games via ICustomDestinationList");
             }
-
-            cdl.AppendCategory(L("Recent"), col);
-            cdl.CommitList();
-
-            CrashReporter.Log($"[TrayIconService.UpdateJumpList] Set {recentGames.Count} games via ICustomDestinationList");
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[TrayIconService.UpdateJumpList] Failed — {ex.GetType().Name}: {ex.Message}");
-        }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[TrayIconService.UpdateJumpList] Failed — {ex.GetType().Name}: {ex.Message}");
+            }
+            finally
+            {
+                ReleaseCom(col);
+                ReleaseCom(removedItems);
+                ReleaseCom(cdl);
+            }
+        });
     }
 
     public static void ClearJumpList()
     {
+        RunOnStaThread("TrayIconService.ClearJumpList", () =>
+        {
+            ICustomDestinationList? cdl = null;
+            try
+            {
+                cdl = (ICustomDestinationList)new CoClass_DestinationList();
+                cdl.SetAppID(AppId);
+                cdl.DeleteList(AppId);
+                CrashReporter.Log("[TrayIconService.ClearJumpList] Cleared via ICustomDestinationList.DeleteList");
+            }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[TrayIconService.ClearJumpList] Failed — {ex.GetType().Name}: {ex.Message}");
+            }
+            finally
+            {
+                ReleaseCom(cdl);
+            }
+        });
+    }
+
+    private static void RunOnStaThread(string caller, Action work)
+    {
         try
         {
-            var cdl = (ICustomDestinationList)new CoClass_DestinationList();
-            cdl.SetAppID(AppId);
-            cdl.DeleteList(AppId);
-            CrashReporter.Log("[TrayIconService.ClearJumpList] Cleared via ICustomDestinationList.DeleteList");
+            var thread = new Thread(() =>
+            {
+                try { work(); }
+                catch (Exception ex) { CrashReporter.Log($"[{caller}] STA worker failed — {ex.GetType().Name}: {ex.Message}"); }
+            })
+            {
+                IsBackground = true,
+                Name = caller,
+            };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
         }
         catch (Exception ex)
         {
-            CrashReporter.Log($"[TrayIconService.ClearJumpList] Failed — {ex.GetType().Name}: {ex.Message}");
+            CrashReporter.Log($"[{caller}] Could not start STA thread — {ex.GetType().Name}: {ex.Message}");
         }
+    }
+
+    private static void ReleaseCom(object? comObj)
+    {
+        if (comObj == null || !Marshal.IsComObject(comObj)) return;
+        try { Marshal.FinalReleaseComObject(comObj); }
+        catch (Exception ex) { CrashReporter.Log($"[TrayIconService.ReleaseCom] {ex.GetType().Name}: {ex.Message}"); }
     }
 
     // ── P/Invoke ────────────────────────────────────────────────────────────────
@@ -234,6 +311,9 @@ public static class TrayIconService
 
     [DllImport("user32.dll")]
     private static extern IntPtr LoadIcon(IntPtr hInstance, IntPtr lpIconName);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool DestroyIcon(IntPtr hIcon);
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern void SHAddToRecentDocs(uint uFlags, string pv);
