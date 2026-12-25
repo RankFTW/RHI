@@ -6258,5 +6258,9 @@
   "Spotlight window background": "Spotlight-Fensterhintergrund",
   "Background mode": "Hintergrundmodus",
   "Fullscreen background": "Vollbild-Hintergrund",
-  "Background bleed keeps the top hero banner and softly extends the artwork behind the window. Fullscreen background replaces the entire window background with one continuous image (preserving aspect ratio).": "Hintergrund-Überlauf behält das obere Hero-Banner und erweitert das Bild sanft hinter dem Fenster. Vollbild-Hintergrund ersetzt den gesamten Fensterhintergrund durch ein durchgehendes Bild (bei unverändertem Seitenverhältnis)."
+  "Background bleed keeps the top hero banner and softly extends the artwork behind the window. Fullscreen background replaces the entire window background with one continuous image (preserving aspect ratio).": "Hintergrund-Überlauf behält das obere Hero-Banner und erweitert das Bild sanft hinter dem Fenster. Vollbild-Hintergrund ersetzt den gesamten Fensterhintergrund durch ein durchgehendes Bild (bei unverändertem Seitenverhältnis).",
+  "Bundled": "Mitgeliefert",
+  "Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL.": "Mitgeliefert verwendet die SR-DLL aus der gewählten NR Nexus-Version. Neueste folgt den stabilen SR-Versionen. Eine bestimmte Version bleibt fest eingestellt. Änderungen bei installierter Version tauschen nur die NR Nexus SR-DLL aus.",
+  "SR DLL Version": "SR-DLL-Version",
+  "Swapping SR DLL...": "SR-DLL wird ausgetauscht..."
 }

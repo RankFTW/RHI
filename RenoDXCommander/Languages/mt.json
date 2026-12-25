@@ -6121,5 +6121,9 @@
   "Spotlight window background": "Sfond tat-tieqa ta' Spotlight",
   "Background mode": "Modalità tal-isfond",
   "Fullscreen background": "Sfond fullscreen",
-  "Background bleed keeps the top hero banner and softly extends the artwork behind the window. Fullscreen background replaces the entire window background with one continuous image (preserving aspect ratio).": "Sfond sħiħ tal-banner iżomm il-banner ta' fuq u jestendi l-istampa b'mod artab wara t-tieqa. Sfond fullscreen jissostitwixxi l-isfond kollu tat-tieqa b'stampa waħda kontinwa (mingħajr ma jgħawweġ il-proporzjon)."
+  "Background bleed keeps the top hero banner and softly extends the artwork behind the window. Fullscreen background replaces the entire window background with one continuous image (preserving aspect ratio).": "Sfond sħiħ tal-banner iżomm il-banner ta' fuq u jestendi l-istampa b'mod artab wara t-tieqa. Sfond fullscreen jissostitwixxi l-isfond kollu tat-tieqa b'stampa waħda kontinwa (mingħajr ma jgħawweġ il-proporzjon).",
+  "Bundled": "Inkluża",
+  "Bundled uses the SR DLL from the selected NR Nexus release. Latest follows stable SR releases. A specific version stays pinned. Changing while installed swaps only the NR Nexus SR DLL.": "Inkluża tuża d-DLL SR mir-release magħżul ta' NR Nexus. L-aħħar isegwi r-releases stabbli ta' SR. Verżjoni speċifika tibqa' fissa. Jekk tibdel waqt li hu installat, tinbidel biss id-DLL SR ta' NR Nexus.",
+  "SR DLL Version": "Verżjoni tad-DLL SR",
+  "Swapping SR DLL...": "Qed tinbidel id-DLL SR..."
 }

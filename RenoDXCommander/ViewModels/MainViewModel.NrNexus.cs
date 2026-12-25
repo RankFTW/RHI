@@ -16,45 +16,72 @@ public partial class MainViewModel
             var games = _allCards
                 .Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath) && NrNexusService.IsRhiInstalled(c.InstallPath!))
                 .DistinctBy(c => c.InstallPath!, StringComparer.OrdinalIgnoreCase)
-                .Select(c => (Path: c.InstallPath!, c.GameName, NrDll: GetNrDllVersion(c.GameName, c.Source ?? "")))
+                .Select(c => (Path: c.InstallPath!, c.GameName, Store: c.Source ?? ""))
                 .ToList();
             if (games.Count == 0) return;
 
             var svc = App.Services.GetRequiredService<NrNexusService>();
-            var updateReady = await svc.PrepareAutomaticUpdateAsync(
-                games.Select(g => g.Path), _settingsViewModel.AutoUpdateComponents).ConfigureAwait(false);
+            bool updateReady;
+            await svc.SelectionLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                updateReady = await svc.PrepareAutomaticUpdateAsync(
+                    games.Select(g => g.Path), _settingsViewModel.AutoUpdateComponents).ConfigureAwait(false);
+            }
+            finally { svc.SelectionLock.Release(); }
 
             int updated = 0;
-            foreach (var (path, gameName, nrDll) in games)
+            foreach (var (path, gameName, store) in games)
             {
-                if (!updateReady || !svc.NeedsUpdate(path))
+                await svc.SelectionLock.WaitAsync().ConfigureAwait(false);
+                try
                 {
-                    // Installed before RHI placed NR Nexus.fx
-                    if (await svc.EnsureEffectAsync(path).ConfigureAwait(false) || NrNexusService.EffectMissing(path))
-                        await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
-                    continue;
-                }
-                // The release brings its own NR DLL: keep the version the user picked for this game
-                string? nrSource = null;
-                if (!string.IsNullOrEmpty(nrDll))
-                {
-                    (bool postpone, nrSource) = await NrNexusService.ResolveNrDllForUpdateAsync(
-                        nrDll, _dlssStreamlineService, DetailPanelBuilder.ResolveCachedNrDllPath).ConfigureAwait(false);
-                    if (postpone)
+                    var nrDll = GetNrDllVersion(gameName, store);
+                    var srDll = GetNrNexusSrVersion(gameName, store);
+                    if (!NrNexusService.IsRhiInstalled(path)) continue;
+                    if (!updateReady || !svc.NeedsUpdate(path))
                     {
-                        _crashReporter.Log($"[{caller}] NR Nexus update for '{gameName}' put off: its NR DLL version '{nrDll}' couldn't be downloaded");
+                        // Latest SR follows the stable DLSS list even when the Nexus release is pinned.
+                        if (_settingsViewModel.AutoUpdateComponents && srDll.Equals(NrNexusService.LatestSr, StringComparison.OrdinalIgnoreCase))
+                        {
+                            try { await svc.RefreshLatestSrAsync(path, _dlssStreamlineService).ConfigureAwait(false); }
+                            catch (Exception ex) { _crashReporter.Log($"[{caller}] NR Nexus SR update for '{gameName}' postponed — {ex.Message}"); }
+                        }
+                        // Installed before RHI placed NR Nexus.fx
+                        if (await svc.EnsureEffectAsync(path).ConfigureAwait(false) || NrNexusService.EffectMissing(path))
+                            await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
                         continue;
                     }
-                    if (nrSource == null)
+                    // The release brings its own NR DLL: keep the version the user picked for this game
+                    string? nrSource = null;
+                    if (!string.IsNullOrEmpty(nrDll))
                     {
-                        _crashReporter.Log($"[{caller}] NR Nexus for '{gameName}': selected NR DLL '{nrDll}' no longer available; keeping installed version");
+                        (bool postpone, nrSource) = await NrNexusService.ResolveNrDllForUpdateAsync(
+                            nrDll, _dlssStreamlineService, DetailPanelBuilder.ResolveCachedNrDllPath).ConfigureAwait(false);
+                        if (postpone)
+                        {
+                            _crashReporter.Log($"[{caller}] NR Nexus update for '{gameName}' put off: its NR DLL version '{nrDll}' couldn't be downloaded");
+                            continue;
+                        }
+                        if (nrSource == null)
+                        {
+                            _crashReporter.Log($"[{caller}] NR Nexus for '{gameName}': selected NR DLL '{nrDll}' no longer available; keeping installed version");
+                            continue;
+                        }
+                    }
+                    string? srSource;
+                    try { srSource = await NrNexusService.ResolveSrDllAsync(srDll, _dlssStreamlineService).ConfigureAwait(false); }
+                    catch (Exception ex)
+                    {
+                        _crashReporter.Log($"[{caller}] NR Nexus update for '{gameName}' postponed — {ex.Message}");
                         continue;
                     }
+                    if (!svc.UpdateInstalled(path, nrSource, srSource)) continue;
+                    updated++;
+                    await svc.EnsureEffectAsync(path).ConfigureAwait(false);
+                    await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
                 }
-                if (!svc.UpdateInstalled(path, nrSource)) continue;
-                updated++;
-                await svc.EnsureEffectAsync(path).ConfigureAwait(false);
-                await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
+                finally { svc.SelectionLock.Release(); }
             }
             _crashReporter.Log($"[{caller}] NR Nexus v{svc.StagedVersion}: {games.Count} game(s), {updated} updated");
         }

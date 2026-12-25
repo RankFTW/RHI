@@ -19,6 +19,9 @@ public interface IDlssStreamlineService
     /// <summary>Available DLSS SR versions from the manifest (newest first).</summary>
     IReadOnlyList<string> DlssVersions { get; }
 
+    /// <summary>Newest stable DLSS SR version, independent of the developer-version list.</summary>
+    string? LatestStableDlssVersion { get; }
+
     /// <summary>Available DLSS RR versions from the manifest (newest first).</summary>
     IReadOnlyList<string> DlssdVersions { get; }
 

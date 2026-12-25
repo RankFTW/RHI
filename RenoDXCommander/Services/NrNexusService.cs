@@ -34,6 +34,8 @@ public class NrNexusService
     public const string CompanionFolder = "NR-Nexus";
     public const string CompanionDll    = "nexus-temporal.dll";
     public const string NrDllName       = "nvngx_dlssnr.dll";
+    public const string SrDllName       = "nvngx_dlss.dll";
+    public const string LatestSr        = "Latest";
     private const string MarkerName     = "rhi-nr-nexus.txt";
     public const string EffectName      = "NR Nexus.fx";
     private static readonly string EffectRel = Path.Combine("reshade-shaders", "Shaders", EffectName);
@@ -43,6 +45,9 @@ public class NrNexusService
     private readonly IGitHubReleaseClient _releaseClient;
     private readonly NrNexusPackage _package;
     private readonly SemaphoreSlim _stagingLock = new(1, 1);
+    // Serialize version selection and deployment: a background refresh must not overwrite
+    // a newer per-game choice made while a download was in progress.
+    internal SemaphoreSlim SelectionLock { get; } = new(1, 1);
 
     private static readonly string RhiDir = RhiPaths.DataDir;
     public static readonly string StagingDir = Path.Combine(RhiDir, "nr-nexus");
@@ -111,6 +116,9 @@ public class NrNexusService
 
     /// <summary>The NR DLL NR Nexus loads: inside <c>NR-Nexus\nvngx_dlssnr.dll</c>.</summary>
     public static string NrDllPath(string installPath) => Path.Combine(AddonDir(installPath), CompanionFolder, NrDllName);
+
+    /// <summary>The private SR runtime, not the game's own DLSS DLL.</summary>
+    public static string SrDllPath(string installPath) => Path.Combine(AddonDir(installPath), CompanionFolder, SrDllName);
 
     private static string MarkerPath(string installPath) => Path.Combine(AddonDir(installPath), CompanionFolder, MarkerName);
 
@@ -321,28 +329,38 @@ public class NrNexusService
         => Version.TryParse(version?.Split('-', '+')[0], out var v) && v >= new Version(1, 9);
 
     /// <summary>Restore the NR DLL bundled with an installed release, never another release or variant.</summary>
-    internal async Task ReplaceWithInstalledBundledNrDllAsync(string installPath, string installedVersion)
+    internal Task ReplaceWithInstalledBundledNrDllAsync(string installPath, string installedVersion)
+        => ReplaceWithInstalledBundledDllAsync(installPath, installedVersion, NrDllName);
+
+    private async Task ReplaceWithInstalledBundledDllAsync(string installPath, string installedVersion, string fileName)
     {
+        var destination = Path.Combine(AddonDir(installPath), CompanionFolder, fileName);
+        void ReplaceBundled(string source)
+        {
+            if (fileName == SrDllName && (!IsInstalledIn(installPath) ||
+                !string.Equals(ReadMarker(installPath).Installed, installedVersion, StringComparison.OrdinalIgnoreCase)))
+                throw new IOException("NR Nexus changed while its bundled SR DLL was being prepared.");
+            NrNexusInstallTransaction.ReplaceFile(Path.Combine(source, CompanionFolder, fileName),
+                destination, message => _crashReporter.Log(message));
+        }
         await _stagingLock.WaitAsync().ConfigureAwait(false);
         try
         {
             if (IsReady(StagingDir, installedVersion))
             {
-                NrNexusInstallTransaction.ReplaceFile(Path.Combine(StagingDir, CompanionFolder, NrDllName),
-                    NrDllPath(installPath), message => _crashReporter.Log(message));
+                ReplaceBundled(StagingDir);
                 return;
             }
         }
         finally { _stagingLock.Release(); }
 
         var (source, _) = await EnsureSourceAsync(installedVersion).ConfigureAwait(false);
-        if (source == null) throw new FileNotFoundException("Bundled NR DLL not available for the installed Nexus release.");
+        if (source == null) throw new FileNotFoundException("Bundled Nexus runtime not available for the installed release.");
         await _stagingLock.WaitAsync().ConfigureAwait(false);
         try
         {
             NrNexusPackage.ReadVerifiedReceipt(source, installedVersion);
-            NrNexusInstallTransaction.ReplaceFile(Path.Combine(source, CompanionFolder, NrDllName),
-                NrDllPath(installPath), message => _crashReporter.Log(message));
+            ReplaceBundled(source);
         }
         finally { _stagingLock.Release(); }
     }
@@ -407,19 +425,19 @@ public class NrNexusService
     /// <summary>
     /// Deploys <c>renodx-dlss5.addon64</c> and the entire <c>NR-Nexus\</c> runtime folder from
     /// <paramref name="sourceDir"/> into the game's ReShade addon directory, optionally overriding
-    /// <c>NR-Nexus\nvngx_dlssnr.dll</c> with <paramref name="nrDllSource"/>, and records every
-    /// placed file in <c>rhi_install.txt</c>.
+    /// <c>NR-Nexus\nvngx_dlssnr.dll</c> with <paramref name="nrDllSource"/> and the private
+    /// <c>nvngx_dlss.dll</c> with <paramref name="srDllSource"/>. Records every placed file in <c>rhi_install.txt</c>.
     /// </summary>
-    public void Install(string installPath, string? nrDllSource, string sourceDir, string? pinned)
+    public void Install(string installPath, string? nrDllSource, string sourceDir, string? pinned, string? srDllSource = null)
     {
         // The stage must not be replaced by a simultaneous background update
         // while a game transaction is copying its verified files.
         _stagingLock.Wait();
-        try { InstallVerified(installPath, nrDllSource, sourceDir, pinned); }
+        try { InstallVerified(installPath, nrDllSource, sourceDir, pinned, srDllSource); }
         finally { _stagingLock.Release(); }
     }
 
-    private void InstallVerified(string installPath, string? nrDllSource, string sourceDir, string? pinned)
+    private void InstallVerified(string installPath, string? nrDllSource, string sourceDir, string? pinned, string? srDllSource)
     {
         if (string.IsNullOrEmpty(installPath) || !Directory.Exists(installPath))
             throw new DirectoryNotFoundException($"Game folder not found: {installPath}");
@@ -450,6 +468,13 @@ public class NrNexusService
         // an installation failure, never a request to replace it with the bundled NR DLL.
         if (!string.IsNullOrEmpty(nrDllSource))
             files[Path.Combine(CompanionFolder, NrDllName)] = nrDllSource;
+        if (!string.IsNullOrEmpty(srDllSource))
+        {
+            var srRel = Path.Combine(CompanionFolder, SrDllName);
+            if (!files.ContainsKey(srRel))
+                throw new IOException("This NR Nexus release has no bundled SR runtime.");
+            files[srRel] = srDllSource;
+        }
         foreach (var src in files.Values)
             if (!File.Exists(src)) throw new FileNotFoundException("NR Nexus install payload missing.", src);
 
@@ -552,15 +577,16 @@ public class NrNexusService
 
     /// <summary>
     /// Updates an unpinned RHI-installed NR Nexus in place from <see cref="StagingDir"/>. <paramref name="nrDllSource"/>
-    /// is the NR DLL the user picked for the game; null = the one bundled in the release.
+    /// is the NR DLL the user picked for the game; <paramref name="srDllSource"/> is its SR override.
+    /// Null uses the runtime bundled in the release.
     /// </summary>
-    public bool UpdateInstalled(string installPath, string? nrDllSource = null)
+    public bool UpdateInstalled(string installPath, string? nrDllSource = null, string? srDllSource = null)
     {
         if (!NeedsUpdate(installPath)) return false;
 
         try
         {
-            Install(installPath, nrDllSource, StagingDir, pinned: null);
+            Install(installPath, nrDllSource, StagingDir, pinned: null, srDllSource: srDllSource);
             return true;
         }
         catch (Exception ex)
@@ -568,6 +594,55 @@ public class NrNexusService
             _crashReporter.Log($"[NrNexusService.UpdateInstalled] Failed for '{installPath}' — {ex.Message}");
             return false;
         }
+    }
+
+    /// <summary>Resolve the private SR selection. Null means bundled only; unavailable explicit choices fail.</summary>
+    internal static async Task<string?> ResolveSrDllAsync(string selection, IDlssStreamlineService dlssSvc)
+    {
+        if (string.IsNullOrEmpty(selection)) return null;
+        string? source;
+        if (selection.Equals(LatestSr, StringComparison.OrdinalIgnoreCase))
+            source = await dlssSvc.EnsureNewestDlssCachedAsync().ConfigureAwait(false);
+        else
+        {
+            // Reuse the exact version, including a removed manifest entry already in the SR cache.
+            var cache = RhiPaths.Combine("DLSS");
+            source = Directory.Exists(cache)
+                ? Directory.EnumerateDirectories(cache)
+                    .Where(d => DlssStreamlineService.FormatVersion(Path.GetFileName(d)).Equals(selection, StringComparison.OrdinalIgnoreCase))
+                    .Select(d => Path.Combine(d, SrDllName)).FirstOrDefault(File.Exists)
+                : null;
+            var advertised = dlssSvc.DlssVersions.FirstOrDefault(v => v.Equals(selection, StringComparison.OrdinalIgnoreCase));
+            if (source == null && advertised != null)
+                source = await dlssSvc.EnsureSpecificDlssCachedAsync(advertised).ConfigureAwait(false);
+        }
+        return source != null && File.Exists(source) ? source
+            : throw new FileNotFoundException($"Selected NR Nexus SR DLL not available: {selection}");
+    }
+
+    /// <summary>Change only the installed private SR DLL; restore Bundled from its own release.</summary>
+    internal async Task ReplaceSrDllAsync(string installPath, string selection, IDlssStreamlineService dlssSvc)
+    {
+        if (string.IsNullOrEmpty(selection))
+        {
+            var installed = ReadMarker(installPath).Installed
+                ?? throw new IOException("The installed NR Nexus release is unknown.");
+            await ReplaceWithInstalledBundledDllAsync(installPath, installed, SrDllName).ConfigureAwait(false);
+            return;
+        }
+        var source = await ResolveSrDllAsync(selection, dlssSvc).ConfigureAwait(false);
+        if (!IsInstalledIn(installPath)) throw new IOException("NR Nexus is no longer installed.");
+        NrNexusInstallTransaction.ReplaceFile(source!, SrDllPath(installPath), message => _crashReporter.Log(message));
+    }
+
+    /// <summary>Follow stable SR independently of the Nexus release pin, without touching other DLLs.</summary>
+    internal async Task RefreshLatestSrAsync(string installPath, IDlssStreamlineService dlssSvc)
+    {
+        var latest = dlssSvc.LatestStableDlssVersion;
+        if (string.IsNullOrEmpty(latest)) return;
+        var current = DlssStreamlineService.FormatVersion(dlssSvc.GetFileVersion(SrDllPath(installPath)));
+        if (!latest.Equals(current, StringComparison.OrdinalIgnoreCase))
+            await ReplaceSrDllAsync(installPath, LatestSr, dlssSvc).ConfigureAwait(false);
     }
 
     /// <summary>Removes all RHI-tracked NR Nexus files and cleans up empty <c>NR-Nexus\</c> folders.</summary>
