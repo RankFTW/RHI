@@ -431,7 +431,13 @@ public static class MfgDialog
             string capturedGame = gameName;
             string capturedPath = installPath;
             uint capturedValue = value;
-            _ = Task.Run(() => presetService.SetMfgDynamicTargetFps(capturedGame, capturedPath, capturedValue));
+            _ = Task.Run(() =>
+            {
+                if (capturedValue == TARGET_FPS_OFF)
+                    presetService.DeleteMfgDynamicTargetFps(capturedGame, capturedPath);
+                else
+                    presetService.SetMfgDynamicTargetFps(capturedGame, capturedPath, capturedValue);
+            });
         };
 
         // Custom FPS "Set" button handler
