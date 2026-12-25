@@ -135,7 +135,8 @@ public static class Program
                                                 Delete RHI's downloaded files or NVIDIA's shader caches
           zerohook [status|open|update|remove] [--force]
           ultraplus-manager [status|open|install] [--force]
-                                                The top bar's ZeroHook and Ultra+ Mod Manager
+          starlit-observatory [status|open|update|remove] [--force]
+                                                The top bar's ZeroHook, Ultra+ Mod Manager and Starlit Observatory
           mcp [--start]                         Run as a native stdio MCP server for AI clients
           skill [--install|--uninstall] [--dir <dir>]
                                                 Print or install/remove the agent skill

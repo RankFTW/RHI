@@ -394,6 +394,7 @@ public partial class SettingsHandler
         EnsureBackupCard();           // after the Game library card, in Tools & Maintenance
         EnsureDataLocationCard();     // after Backup and restore, in Tools & Maintenance
         EnsureZeroHookCard();         // after Backup and restore, in Tools & Maintenance
+        EnsureStarlitObservatoryCard(); // after ZeroHook, in Tools & Maintenance
         EnsureOsCustomBuildsCard();
         EnsureControllerSetting();
         EnsureLaunchSection();         // Launch & presets, after Displays (before the cards that go in it)

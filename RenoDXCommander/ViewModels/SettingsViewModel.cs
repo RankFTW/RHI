@@ -186,6 +186,10 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _showZeroHookInTopBar = true;
     /// <summary>The third-party notice shown the first time the top bar's ZeroHook is clicked has been accepted.</summary>
     [ObservableProperty] private bool _zeroHookNoticeSeen;
+    /// <summary>Settings › Tools › Starlit Observatory: the Starlit Observatory item in the top bar (default on).</summary>
+    [ObservableProperty] private bool _showStarlitObservatoryInTopBar = true;
+    /// <summary>The third-party notice shown the first time the top bar's Starlit Observatory is clicked has been accepted.</summary>
+    [ObservableProperty] private bool _starlitObservatoryNoticeSeen;
     [ObservableProperty] private bool _useSteamLibraryArt = true;   // Spotlight: the art set in the user's Steam library
     [ObservableProperty] private bool _autoSteamGridDbArt = true;   // Spotlight: SteamGridDB's top image when Steam has none (needs a key)
     /// <summary>Spotlight: show the selected Xbox game's achievements (opt-in, Settings › Achievements).</summary>
@@ -651,6 +655,8 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("SteamAchievements", out var saVal)) SteamAchievements = saVal == "true"; // default false (opt-in)
         if (s.TryGetValue("ShowZeroHookInTopBar", out var zhtVal)) ShowZeroHookInTopBar = zhtVal != "false"; // default true
         if (s.TryGetValue("ZeroHookNoticeSeen", out var zhnVal)) ZeroHookNoticeSeen = zhnVal == "true"; // default false
+        if (s.TryGetValue("ShowStarlitObservatoryInTopBar", out var sotVal)) ShowStarlitObservatoryInTopBar = sotVal != "false"; // default true
+        if (s.TryGetValue("StarlitObservatoryNoticeSeen", out var sonVal)) StarlitObservatoryNoticeSeen = sonVal == "true"; // default false
         if (s.TryGetValue("UseSteamLibraryArt", out var slaVal)) UseSteamLibraryArt = slaVal != "false"; // default true
         if (s.TryGetValue("AutoSteamGridDbArt", out var asgVal)) AutoSteamGridDbArt = asgVal != "false"; // default true
         if (s.TryGetValue("XboxAchievements", out var xaVal)) XboxAchievements = xaVal == "true"; // default false (opt-in)
@@ -927,6 +933,8 @@ public partial class SettingsViewModel : ObservableObject
         s["SteamAchievements"] = SteamAchievements ? "true" : "false";
         s["ShowZeroHookInTopBar"] = ShowZeroHookInTopBar ? "true" : "false";
         s["ZeroHookNoticeSeen"] = ZeroHookNoticeSeen ? "true" : "false";
+        s["ShowStarlitObservatoryInTopBar"] = ShowStarlitObservatoryInTopBar ? "true" : "false";
+        s["StarlitObservatoryNoticeSeen"] = StarlitObservatoryNoticeSeen ? "true" : "false";
         s["UseSteamLibraryArt"] = UseSteamLibraryArt ? "true" : "false";
         s["AutoSteamGridDbArt"] = AutoSteamGridDbArt ? "true" : "false";
         s["XboxAchievements"] = XboxAchievements ? "true" : "false";

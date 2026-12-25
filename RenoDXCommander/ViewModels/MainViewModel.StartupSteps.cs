@@ -345,7 +345,9 @@ public partial class MainViewModel
             RefreshCrcgiInstallsAsync(caller),
             RefreshFrameWarpInstallsAsync(caller),
             RefreshReflex2WarpInstallsAsync(caller),
-            UpdateZeroHookIfEnabledAsync(caller));
+            RefreshMfgUnlockInstallsAsync(caller),
+            UpdateZeroHookIfEnabledAsync(caller),
+            UpdateStarlitObservatoryAsync(caller));
 
         // Start periodic update check timer (fires every 4h while app is running)
         StartPeriodicUpdateCheckTimer();

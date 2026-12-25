@@ -56,6 +56,7 @@ public sealed partial class MainWindow
         "cache-clear" => RunCacheClearForControlAsync(request),
         "zerohook" => RunZeroHookForControlAsync(request),
         "ultraplus-manager" => RunUltraPlusManagerForControlAsync(request),
+        "starlit-observatory" => RunStarlitObservatoryForControlAsync(request),
         _ => Task.FromResult(ControlErrors.UnknownCommand(request.Command)),
     };
 

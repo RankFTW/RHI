@@ -50,7 +50,7 @@ public static partial class ControlCommands
         "list" or "status" or "launch" or "report" or "game-mods-back" or "dlss-status" or "dlss-versions" or "display-mode-list"
         or "game-hide" or "game-unhide" or "game-pin" or "game-unpin" or "game-launch-args" or "game-size" or "game-times"
         or "game-notes" or "game-info" or "custom-dll-list" or "tune-list" or "tune-options" or "monitors" or "display-mode-options"
-        or "zerohook" or "ultraplus-manager";
+        or "zerohook" or "ultraplus-manager" or "starlit-observatory";
 
     /// <summary>What a refusal depends on besides the card. Read before the request runs (the folder check off the UI thread).</summary>
     public record RefusalContext(bool TuneRunning, bool FolderFound, bool LumaWarningDismissed);
@@ -474,7 +474,7 @@ public static class ControlErrors
 
     public static ControlReply UnknownCommand(string command)
         => Fail(ControlErrorCodes.Usage, $"Unknown command '{command}'.",
-                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-mods-back, game-launch-args, game-remove, game-uninstall, game-set-folder, game-reset-folder, game-overrides, game-size, game-times, game-notes, game-info, refresh, custom-dll-list, custom-dll-install, custom-dll-uninstall, reshade-settings, reshade-write-all, optiscaler-settings, addons, component-config, tune-list, tune-options, tune-preset, tune, untune, display-mode-edit, display-mode-custom, display-mode-options, display-layout, monitors, gyro4all, shaders-remove, app-update, cache-clear, zerohook, ultraplus-manager.");
+                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-mods-back, game-launch-args, game-remove, game-uninstall, game-set-folder, game-reset-folder, game-overrides, game-size, game-times, game-notes, game-info, refresh, custom-dll-list, custom-dll-install, custom-dll-uninstall, reshade-settings, reshade-write-all, optiscaler-settings, addons, component-config, tune-list, tune-options, tune-preset, tune, untune, display-mode-edit, display-mode-custom, display-mode-options, display-layout, monitors, gyro4all, shaders-remove, app-update, cache-clear, zerohook, ultraplus-manager, starlit-observatory.");
 
     public static ControlReply Loading()
         => Fail(ControlErrorCodes.Loading, "RHI is still building its game list.", "Retry in a few seconds.");

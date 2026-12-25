@@ -158,6 +158,8 @@ public partial class App : Application
         services.AddSingleton<FrameWarpService>();
         services.AddSingleton<Reflex2WarpService>();
         services.AddSingleton<IZeroHookService>(sp => new ZeroHookService(sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<IGitHubReleaseClient>()));
+        services.AddSingleton<IStarlitObservatoryService>(sp => new StarlitObservatoryService(sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<IGitHubReleaseClient>()));
+        services.AddSingleton<MfgUnlockService>(sp => new MfgUnlockService(sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<IGitHubReleaseClient>()));
         // Lazy<IDlssStreamlineService> breaks the circular dependency between OptiScalerService ↔ DlssStreamlineService
         services.AddSingleton<Lazy<IDlssStreamlineService>>(sp => new Lazy<IDlssStreamlineService>(() => sp.GetRequiredService<IDlssStreamlineService>()));
 

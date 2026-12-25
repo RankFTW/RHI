@@ -367,4 +367,76 @@ public sealed partial class MainWindow
             finally { _upmBusy = false; }
         });
     }
+
+    // ── Starlit Observatory ───────────────────────────────────────────────────
+
+    private async Task<ControlReply> RunStarlitObservatoryForControlAsync(ControlRequest request)
+    {
+        var action = (request.Value ?? "status").Trim().ToLowerInvariant();
+        if (action is not ("status" or "open" or "update" or "remove"))
+            return ControlErrors.Usage($"Unknown Starlit Observatory action '{action}'.", "Use status, open, update or remove.");
+        var svc = App.Services.GetRequiredService<IStarlitObservatoryService>();
+        bool force = ControlCommands.OptFlag(request.Options, "force");
+
+        async Task<ControlReply> StateAsync(bool changed) => ControlReply.Success(await Task.Run(() => new JsonObject
+        {
+            ["changed"] = changed,
+            ["downloaded"] = svc.IsDownloaded,
+            ["version"] = svc.InstalledVersion,
+            ["latestVersion"] = svc.LatestVersion,
+            ["running"] = svc.IsRunning(),
+            ["page"] = StarlitObservatoryService.RepoUrl,
+        }));
+        if (action == "status") return await StateAsync(false);
+        if (action != "remove" && FeatureFlags.IsExperimentalHidden(FeatureFlags.ExperimentalStarlitObservatory))
+            return ControlErrors.Refused("Starlit Observatory is switched off in RHI for now.");
+        if (_starlitObservatoryBusy) return ControlErrors.Busy("Starlit Observatory");
+        if (action == "open" && !ViewModel.Settings.StarlitObservatoryNoticeSeen && !force)
+            return ControlErrors.NeedsConfirmation("starlit_intro",
+                "Starlit Observatory is a separate app by Kronir10 that shows what your PC is doing, which apps are writing to your drives (Write Trails), per-app VRAM usage, drive health, and an optional desktop widget (Stargazer).");
+        if (action == "remove" && !force)
+            return ControlErrors.NeedsConfirmation("starlit_remove",
+                "This deletes the Starlit Observatory files that RHI downloaded. If you turned on its background tracker, turn that off inside Starlit Observatory first.");
+
+        return await RunGatedControlChangeAsync($"starlit-observatory {action}", async () =>
+        {
+            _starlitObservatoryBusy = true;
+            try
+            {
+                switch (action)
+                {
+                    case "open":
+                    {
+                        if (!svc.IsDownloaded && !await Task.Run(() => svc.EnsureDownloadedAsync()))
+                            return ControlErrors.Failed(svc.LastError ?? "Couldn't download Starlit Observatory.", "Try again later.");
+                        var (launch, problem) = await Task.Run(svc.Launch);
+                        return launch == StarlitLaunchResult.Started
+                            ? await StateAsync(true)
+                            : ControlErrors.Failed(problem ?? "Starlit Observatory didn't open.", "RHI's log shows why.");
+                    }
+                    case "update":
+                    {
+                        if (!svc.IsDownloaded) return ControlErrors.Refused("Starlit Observatory isn't downloaded yet.", "Use open.");
+                        var before = svc.InstalledVersion;
+                        await Task.Run(() => svc.UpdateIfNewerAsync("MainWindow.Control.StarlitObservatory"));
+                        if (svc.LatestVersion == null) return ControlErrors.Failed("Couldn't check Starlit Observatory's latest release on GitHub.", "Try again later.");
+                        if (!string.Equals(svc.LatestVersion, svc.InstalledVersion, StringComparison.OrdinalIgnoreCase))
+                            return ControlErrors.Failed($"Couldn't update Starlit Observatory to v{svc.LatestVersion}.", "Try again later.");
+                        return await StateAsync(!string.Equals(before, svc.InstalledVersion, StringComparison.OrdinalIgnoreCase));
+                    }
+                    default:
+                    {
+                        if (!svc.IsDownloaded) return await StateAsync(false);
+                        return await Task.Run(svc.Remove) is { } refusal ? ControlErrors.Refused(refusal) : await StateAsync(true);
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException or TaskCanceledException)
+            {
+                CrashReporter.Log($"[MainWindow.Control.StarlitObservatory] {action} failed — {ex.Message}");
+                return ControlErrors.Failed($"Starlit Observatory {action} failed: {ex.Message}");
+            }
+            finally { _starlitObservatoryBusy = false; }
+        });
+    }
 }
