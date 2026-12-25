@@ -363,8 +363,9 @@ public partial class DlssStreamlineService
     /// HSF_streamline (HSF's Streamline 2.14 and DLSS-G). Counting them made a game without DLSS-G
     /// look like it had it, and DLSS swaps would then have replaced the files HSF was built against.
     /// RTXMFG-Streamline is Universal MFG Unlocker's sl.interposer.dll for games without DLSS.
+    /// NR-Nexus contains NR Nexus's own NR, SR and Streamline frame-generation runtimes.
     /// </summary>
-    internal static readonly string[] ModOwnedFolderNames = { HsfService.StreamlineFolder, Rtx40MfgService.StreamlineFolderName };
+    internal static readonly string[] ModOwnedFolderNames = { HsfService.StreamlineFolder, Rtx40MfgService.StreamlineFolderName, NrNexusService.CompanionFolder };
 
     internal static bool IsModOwnedFolder(string directory) =>
         ModOwnedFolderNames.Contains(Path.GetFileName(directory.TrimEnd('\\', '/')), StringComparer.OrdinalIgnoreCase);
