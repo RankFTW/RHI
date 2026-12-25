@@ -243,8 +243,8 @@ public partial class DetailPanelBuilder
 
         // Bitness and Graphics API overrides (cleared above when they were set; this covers every stored form)
         bool hadApiOverride = vm.HasApiOverride(name, store);
-        if (bitnessError == null) vm.SetBitnessOverride(name, null, store);
-        vm.SetApiOverride(name, null, store);
+        if (bitnessError == null) vm.SetBitnessOverride(name, null, store ?? "");
+        vm.SetApiOverride(name, null, store ?? "");
 
         // Custom ReShade DLL selection (composite key + legacy fallback)
         _gameNameService.CustomReShadeSelection.Remove(GameKey.FromCard(name, store).ToKey());
