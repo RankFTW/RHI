@@ -278,7 +278,8 @@ internal sealed partial class OverlayWindow : Window
         });
         _timer.Start();
         // Optional: freeze the game so it doesn't react to the controller (Settings › RHI overlay, off by default)
-        if (_settings().RhiOverlayPauseGame && card != null) GamePauser.Pause(game.ProcessId);
+        if (_settings().RhiOverlayPauseGame && card != null)
+            GamePauser.Pause(game.ProcessId, card.InstallPath, card.IsVacProtected, card.IsDxvkBlacklisted);
         // Closed while changing Ultra+ settings: come back to them for the same game
         if (_upReopenFor != null && card != null && _upReopenFor == card.GameName && DevUnlockService.IsExtraUnlocked)
             EnterUltraPlusSafeAsync().SafeFireAndForget("OverlayWindow.EnterUltraPlus");

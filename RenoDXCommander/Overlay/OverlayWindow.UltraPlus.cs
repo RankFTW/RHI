@@ -183,7 +183,8 @@ internal sealed partial class OverlayWindow
         if (closing) return;
         Content = _dashRoot;
         if (_monitorRect.Width > 0) AppWindow.MoveAndResize(_monitorRect);
-        if (_settings().RhiOverlayPauseGame && _game?.Card != null) GamePauser.Pause(_game.ProcessId);
+        if (_settings().RhiOverlayPauseGame && _game?.Card != null)
+            GamePauser.Pause(_game.ProcessId, _game.Card.InstallPath, _game.Card.IsVacProtected, _game.Card.IsDxvkBlacklisted);
         BuildDashboard(); // values shown on the dashboard may have changed
         _backButton.Focus(FocusState.Programmatic);
     }

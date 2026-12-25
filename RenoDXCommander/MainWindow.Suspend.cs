@@ -131,6 +131,19 @@ public sealed partial class MainWindow
             return new SuspendOpResult(false, limitMsg);
         }
 
+        string? detectedAntiCheat = card.IsVacProtected
+            ? "Valve Anti-Cheat (VAC)"
+            : card.IsDxvkBlacklisted
+                ? "anti-cheat list"
+                : await Task.Run(() => GameSuspendService.DetectAntiCheatForDirectory(card.InstallPath));
+        if (detectedAntiCheat != null)
+        {
+            var acMsg = $"Cannot suspend {card.GameName}: {detectedAntiCheat} detected. Suspending an anti-cheat game can trigger bans or disconnects.";
+            CrashReporter.Log($"[MainWindow.SuspendGameAsync] Refused '{card.GameName}' — {detectedAntiCheat}");
+            if (!skipPrompt) ShowStatusBarMessage(L("Couldn't suspend {0}: {1}", card.GameName, acMsg), TimeSpan.FromSeconds(10));
+            return new SuspendOpResult(false, acMsg);
+        }
+
         if (!skipPrompt && !ViewModel.Settings.SuspendWarningDismissed)
         {
             bool confirmed = await ShowSuspendNoticeAsync();
