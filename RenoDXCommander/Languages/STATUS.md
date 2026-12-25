@@ -7,7 +7,7 @@ English strings: 6029
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
 | de | Deutsch | 100% (6029 of 6029) | 0 | 227 |
-| fr | Français | 99% (5947 of 6029) | 82 | 28 |
+| fr | Français | 100% (6029 of 6029) | 0 | 0 |
 | mt | Malti | 100% (6029 of 6029) | 0 | 90 |
 | pt-BR | Português (Brasil) | 84% (5064 of 6029) | 965 | 168 |
 | ru | Русский | 99% (5947 of 6029) | 82 | 28 |
