@@ -88,24 +88,25 @@ public partial class DlssPresetService
     /// 0 = Off, 1 = Auto (driver default), 2 = On. Returns 1 (Auto) if not set in profile.
     /// </summary>
     public uint GetReBarEnableMode(string gameName, string installPath)
-    {
-        if (!_isSupported || _session == null) return 1;
-        try
+        => WithSessionLock("GetReBarEnableMode", 1u, () =>
         {
-            var profile = FindProfile(gameName, installPath);
-            if (profile == null) return 1;
-            var sessionHandle = GetHandlePtr(_session.Handle);
-            var profileHandle = GetHandlePtr(profile.Handle);
-            if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
+            var session = _session!;
+            try
             {
-                var raw = GetSettingRawNvApi(sessionHandle, profileHandle, REBAR_ENABLE_ID);
-                // null = not in profile = Auto; 0 = Off, 1 = Auto explicit, 2 = On
-                if (raw.HasValue) return raw.Value;
+                var profile = FindProfile(gameName, installPath);
+                if (profile == null) return 1u;
+                var sessionHandle = GetHandlePtr(session.Handle);
+                var profileHandle = GetHandlePtr(profile.Handle);
+                if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
+                {
+                    var raw = GetSettingRawNvApi(sessionHandle, profileHandle, REBAR_ENABLE_ID);
+                    // null = not in profile = Auto; 0 = Off, 1 = Auto explicit, 2 = On
+                    if (raw.HasValue) return raw.Value;
+                }
             }
-        }
-        catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.GetReBarEnableMode] Read failed for '{gameName}', using Auto — {ex.Message}"); }
-        return 1; // Not set = Auto
-    }
+            catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.GetReBarEnableMode] Read failed for '{gameName}', using Auto — {ex.Message}"); }
+            return 1u; // Not set = Auto
+        });
 
     /// <summary>
     /// Sets the ReBAR Enable mode for a game profile (0x000BFA21).
@@ -121,29 +122,34 @@ public partial class DlssPresetService
         // Sync legacy REBAR_FEATURE_ID: On=1, Off=0, Auto=delete (let driver decide)
         try
         {
-            if (mode is 0 or 1) // Auto or Off — delete each legacy override independently so one absent ID never skips the rest
+            if (mode is 0 or 1) // Auto or Off — delete each legacy override independently under _sessionLock so one absent ID never skips the rest
             {
-                var profile = FindProfile(gameName, installPath);
-                if (profile != null)
+                WithSessionLock("SetReBarEnableMode", false, () =>
                 {
-                    var sH = _session != null ? GetHandlePtr(_session.Handle) : IntPtr.Zero;
-                    var pH = GetHandlePtr(profile.Handle);
-                    bool anyDeleted = false;
-                    foreach (var id in new[] { REBAR_FEATURE_ID, REBAR_EXPR_MODES_ID, REBAR_SIZE_LIMIT_ID })
+                    var session = _session!;
+                    var profile = FindProfile(gameName, installPath);
+                    if (profile != null)
                     {
-                        try
+                        var sH = GetHandlePtr(session.Handle);
+                        var pH = GetHandlePtr(profile.Handle);
+                        bool anyDeleted = false;
+                        foreach (var id in new[] { REBAR_FEATURE_ID, REBAR_EXPR_MODES_ID, REBAR_SIZE_LIMIT_ID })
                         {
-                            profile.DeleteSetting(id);
-                            anyDeleted = true;
-                        }
-                        catch (Exception)
-                        {
-                            if (sH != IntPtr.Zero && pH != IntPtr.Zero && DeleteSettingRawNvApi(sH, pH, id, save: false))
+                            try
+                            {
+                                profile.DeleteSetting(id);
                                 anyDeleted = true;
+                            }
+                            catch (Exception)
+                            {
+                                if (sH != IntPtr.Zero && pH != IntPtr.Zero && DeleteSettingRawNvApi(sH, pH, id, save: false))
+                                    anyDeleted = true;
+                            }
                         }
+                        if (anyDeleted) session.Save();
                     }
-                    if (anyDeleted) _session?.Save();
-                }
+                    return true;
+                });
             }
             else // On
                 SetReBarEnabled(gameName, installPath, true, 2u);
@@ -157,12 +163,16 @@ public partial class DlssPresetService
     /// 0 = Off, 1 = Auto, 2 = On. Returns 1 if not set.
     /// </summary>
     public uint GetGlobalReBarEnableMode()
+        => WithSessionLock("GetGlobalReBarEnableMode", 1u, GetGlobalReBarEnableModeLocked);
+
+    private uint GetGlobalReBarEnableModeLocked()
     {
-        if (!_isSupported || _session == null) return 1;
+        var session = _session;
+        if (session == null) return 1;
         try
         {
-            var sessionHandle = GetHandlePtr(_session.Handle);
-            var profileHandle = GetHandlePtr(_session.BaseProfile.Handle);
+            var sessionHandle = GetHandlePtr(session.Handle);
+            var profileHandle = GetHandlePtr(session.BaseProfile.Handle);
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
             {
                 var raw = GetSettingRawNvApi(sessionHandle, profileHandle, REBAR_ENABLE_ID);
@@ -183,13 +193,16 @@ public partial class DlssPresetService
         if (!_isSupported || _session == null) return false;
         try
         {
-            // Write 0x000BFA21 directly via raw NVAPI on the base profile.
-            // This ID is non-deletable (returns -160) — always write explicit value.
+            // Write 0x000BFA21 directly via raw NVAPI under _sessionLock, then release before UAC helper.
             // Off=0, Auto=1 (driver default), On=2
-            var sessionHandle = GetHandlePtr(_session.Handle);
-            var baseHandle   = GetHandlePtr(_session.BaseProfile.Handle);
-            bool enableSaved = sessionHandle != IntPtr.Zero && baseHandle != IntPtr.Zero
-                && SetSettingRawNvApi(sessionHandle, baseHandle, REBAR_ENABLE_ID, mode);
+            bool enableSaved = WithSessionLock("SetGlobalReBarEnableMode", false, () =>
+            {
+                var session = _session!;
+                var sessionHandle = GetHandlePtr(session.Handle);
+                var baseHandle = GetHandlePtr(session.BaseProfile.Handle);
+                return sessionHandle != IntPtr.Zero && baseHandle != IntPtr.Zero
+                    && SetSettingRawNvApi(sessionHandle, baseHandle, REBAR_ENABLE_ID, mode);
+            });
 
             // Sync legacy REBAR_FEATURE_ID + REBAR_EXPR_MODES_ID + REBAR_SIZE_LIMIT_ID via PS helper
             // (base profile writes for these require elevation on most systems)
@@ -209,13 +222,8 @@ $base = $session.BaseProfile
 {exprBlock}
 $session.Save()
 ", "DlssPresetService.SetGlobalReBarEnableMode");
-            // Reload session
-            try
-            {
-                SwapSession(DriverSettingsSession.CreateAndLoad());
-                PopulateProfileCachesFromSession();
-            }
-            catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnableMode] Driver session reload failed — {ex.Message}"); }
+            // Reload session under _sessionLock
+            ReloadSession();
             CrashReporter.Log($"[DlssPresetService.SetGlobalReBarEnableMode] mode={mode}: enable {(enableSaved ? "saved" : "FAILED")}, legacy settings {(helperSaved ? "saved" : "FAILED")}");
             return enableSaved && helperSaved;
         }
@@ -229,7 +237,14 @@ $session.Save()
     /// <summary>Returns the ReBAR Size Limit in bytes (0 = not set / use driver default).</summary>
     public ulong GetReBarSizeLimit(string gameName, string installPath)
     {
-        if (!_isSupported || _session == null || _cachedProfiles == null)
+        if (_cachedProfiles == null) return 0;
+        return WithSessionLock("GetReBarSizeLimit", 0UL, () => GetReBarSizeLimitLocked(gameName, installPath));
+    }
+
+    private ulong GetReBarSizeLimitLocked(string gameName, string installPath)
+    {
+        var session = _session;
+        if (session == null || _cachedProfiles == null)
             return 0;
 
         try
@@ -241,7 +256,7 @@ $session.Save()
             try
             {
                 EnsureNativeFunctions();
-                if (_nativeGetSettingPtr != null && _session != null)
+                if (_nativeGetSettingPtr != null)
                 {
                     const int STRUCT_SIZE = 12320;
                     var ptr = Marshal.AllocHGlobal(STRUCT_SIZE);
@@ -251,7 +266,7 @@ $session.Save()
                         Marshal.WriteInt32(ptr, 0, STRUCT_SIZE | (1 << 16));
 
                         uint extraParam = 0;
-                        var sessionH = GetHandlePtr(_session.Handle);
+                        var sessionH = GetHandlePtr(session.Handle);
                         var profileH = GetHandlePtr(profile.Handle);
 
                         if (sessionH != IntPtr.Zero && profileH != IntPtr.Zero)
@@ -300,57 +315,70 @@ $session.Save()
         if (!_isSupported || _session == null || _cachedProfiles == null)
             return false;
 
-        try
+        bool needsElevation = false;
+        bool ok = WithSessionLock("SetReBarEnabled", false, () =>
         {
-            var profile = FindProfile(gameName, installPath);
-            if (profile == null)
+            var session = _session;
+            if (session == null || _cachedProfiles == null) return false;
+            try
             {
-                if (!AutoCreateProfiles) return false;
-                profile = CreateProfileForGame(gameName, installPath);
-                if (profile == null) return false;
-            }
-            else if (AutoCreateProfiles && !string.IsNullOrEmpty(installPath) && Directory.Exists(installPath))
-            {
-                EnsureExeRegistered(profile, gameName, installPath);
-            }
-
-            uint featureVal = enabled ? 1u : 0u;
-
-            // Set Feature flag, Expr Modes, and Size Limit (default 1GB)
-            profile.SetSetting(REBAR_FEATURE_ID, featureVal);
-            if (enabled)
-            {
-                profile.SetSetting(REBAR_EXPR_MODES_ID, mode);
-                // Also set Size Limit to 1GB default if not already set
-                var existingSize = GetReBarSizeLimit(gameName, installPath);
-                if (existingSize == 0)
+                var profile = FindProfile(gameName, installPath);
+                if (profile == null)
                 {
-                    var sH2 = GetHandlePtr(_session.Handle);
-                    var pH2 = GetHandlePtr(profile.Handle);
-                    if (sH2 != IntPtr.Zero && pH2 != IntPtr.Zero)
-                        SetQwordSettingRawNvApi(sH2, pH2, REBAR_SIZE_LIMIT_ID, 0x0000000040000000UL);
+                    if (!AutoCreateProfiles) return false;
+                    profile = CreateProfileForGame(gameName, installPath);
+                    if (profile == null) return false;
                 }
-            }
-            else
-            {
-                profile.SetSetting(REBAR_EXPR_MODES_ID, 0u);
-            }
-            _session.Save();
+                else if (AutoCreateProfiles && !string.IsNullOrEmpty(installPath) && Directory.Exists(installPath))
+                {
+                    EnsureExeRegistered(profile, gameName, installPath);
+                }
 
-            CrashReporter.Log($"[DlssPresetService.SetReBarEnabled] Set ReBAR Feature=0x{featureVal:X8}, Mode=0x{mode:X8} for '{gameName}'");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            if (ex.Message.Contains("INVALID_USER_PRIVILEGE"))
-            {
-                // Requires elevation — use helper process
-                CrashReporter.Log($"[DlssPresetService.SetReBarEnabled] Requires elevation, launching elevated helper...");
-                return SetReBarElevated(gameName, installPath, enabled, mode);
+                uint featureVal = enabled ? 1u : 0u;
+
+                // Set Feature flag, Expr Modes, and Size Limit (default 1GB)
+                profile.SetSetting(REBAR_FEATURE_ID, featureVal);
+                if (enabled)
+                {
+                    profile.SetSetting(REBAR_EXPR_MODES_ID, mode);
+                    // Also set Size Limit to 1GB default if not already set
+                    var existingSize = GetReBarSizeLimitLocked(gameName, installPath);
+                    if (existingSize == 0)
+                    {
+                        var sH2 = GetHandlePtr(session.Handle);
+                        var pH2 = GetHandlePtr(profile.Handle);
+                        if (sH2 != IntPtr.Zero && pH2 != IntPtr.Zero)
+                            SetQwordSettingRawNvApi(sH2, pH2, REBAR_SIZE_LIMIT_ID, 0x0000000040000000UL);
+                    }
+                }
+                else
+                {
+                    profile.SetSetting(REBAR_EXPR_MODES_ID, 0u);
+                }
+                session.Save();
+
+                CrashReporter.Log($"[DlssPresetService.SetReBarEnabled] Set ReBAR Feature=0x{featureVal:X8}, Mode=0x{mode:X8} for '{gameName}'");
+                return true;
             }
-            CrashReporter.Log($"[DlssPresetService.SetReBarEnabled] Error for '{gameName}' — {ex.Message}");
-            return false;
+            catch (Exception ex)
+            {
+                if (ex.Message.Contains("INVALID_USER_PRIVILEGE"))
+                {
+                    needsElevation = true;
+                    return false;
+                }
+                CrashReporter.Log($"[DlssPresetService.SetReBarEnabled] Error for '{gameName}' — {ex.Message}");
+                return false;
+            }
+        });
+
+        if (needsElevation)
+        {
+            // Requires elevation — run helper strictly outside _sessionLock
+            CrashReporter.Log($"[DlssPresetService.SetReBarEnabled] Requires elevation, launching elevated helper...");
+            return SetReBarElevated(gameName, installPath, enabled, mode);
         }
+        return ok;
     }
 
     /// <summary>Sets ReBAR via an elevated process that re-invokes NVAPI with admin rights.</summary>
@@ -358,9 +386,9 @@ $session.Save()
     {
         try
         {
-            // Resolve the actual NVIDIA profile name (may differ from RHI game name)
-            var matchedProfile = FindProfile(gameName, installPath);
-            var profileName = matchedProfile?.Name ?? gameName;
+            // Resolve the actual NVIDIA profile name under _sessionLock, then release before UAC helper
+            var profileName = WithSessionLock("SetReBarElevated.Lookup", gameName,
+                () => FindProfile(gameName, installPath)?.Name ?? gameName);
 
             // Build command: use PowerShell to load NVAPI and set the settings with admin
             var featureVal = enabled ? 1u : 0u;
@@ -369,26 +397,28 @@ $session.Save()
             bool saved = ElevatedScript.Run(BuildReBarScript(AppPaths.InExeDir("NvAPIWrapper.dll"), profileName, featureVal, modeVal),
                 "DlssPresetService.SetReBarElevated");
 
-            // Reload session to reflect changes made by the elevated process
-            SwapSession(DriverSettingsSession.CreateAndLoad());
-            PopulateProfileCachesFromSession();
-
-            // After session reload, set Size Limit to 1GB default via raw binary if enabling and not already set
-            if (saved && enabled)
+            // Reload session and set default Size Limit under _sessionLock
+            WithSessionLock("SetReBarElevated.Reload", false, () =>
             {
-                var existingSize = GetReBarSizeLimit(gameName, installPath);
-                if (existingSize == 0)
+                ReloadSessionLocked();
+                var session = _session;
+                if (saved && enabled && session != null)
                 {
-                    var freshProfile = FindProfile(gameName, installPath);
-                    if (freshProfile != null)
+                    var existingSize = GetReBarSizeLimitLocked(gameName, installPath);
+                    if (existingSize == 0)
                     {
-                        var sH3 = GetHandlePtr(_session.Handle);
-                        var pH3 = GetHandlePtr(freshProfile.Handle);
-                        if (sH3 != IntPtr.Zero && pH3 != IntPtr.Zero)
-                            SetQwordSettingRawNvApi(sH3, pH3, REBAR_SIZE_LIMIT_ID, 0x0000000040000000UL);
+                        var freshProfile = FindProfile(gameName, installPath);
+                        if (freshProfile != null)
+                        {
+                            var sH3 = GetHandlePtr(session.Handle);
+                            var pH3 = GetHandlePtr(freshProfile.Handle);
+                            if (sH3 != IntPtr.Zero && pH3 != IntPtr.Zero)
+                                SetQwordSettingRawNvApi(sH3, pH3, REBAR_SIZE_LIMIT_ID, 0x0000000040000000UL);
+                        }
                     }
                 }
-            }
+                return true;
+            });
 
             CrashReporter.Log($"[DlssPresetService.SetReBarElevated] '{gameName}' (profile '{profileName}'): {(saved ? "saved" : "FAILED")}");
             return saved;
@@ -430,28 +460,31 @@ $session.Save()
     /// <summary>Sets the ReBAR Size Limit. Pass 0 to clear (revert to driver default). Value is size in bytes.</summary>
     public bool SetReBarSizeLimit(string gameName, string installPath, ulong sizeBytes)
     {
-        if (!_isSupported || _session == null || _cachedProfiles == null)
-            return false;
-
-        var profile = FindProfile(gameName, installPath);
-        if (profile == null)
+        if (_cachedProfiles == null) return false;
+        return WithSessionLock("SetReBarSizeLimit", false, () =>
         {
-            if (!AutoCreateProfiles) return false;
-            profile = CreateProfileForGame(gameName, installPath);
-            if (profile == null) return false;
-        }
+            var session = _session;
+            if (session == null || _cachedProfiles == null) return false;
+            var profile = FindProfile(gameName, installPath);
+            if (profile == null)
+            {
+                if (!AutoCreateProfiles) return false;
+                profile = CreateProfileForGame(gameName, installPath);
+                if (profile == null) return false;
+            }
 
-        // ReBAR Size Limit is stored as QWORD (type 4 / DRS_DWORD64) by the driver.
-        // NvAPIWrapper encodes it as Binary (type 1) which writes garbage — use raw NVAPI QWORD write.
-        CrashReporter.Log($"[DlssPresetService.SetReBarSizeLimit] Writing 0x{sizeBytes:X16} for '{gameName}' via QWORD raw NVAPI");
-        var sessionH = GetHandlePtr(_session.Handle);
-        var profileH = GetHandlePtr(profile.Handle);
-        if (sessionH == IntPtr.Zero || profileH == IntPtr.Zero)
-        {
-            CrashReporter.Log($"[DlssPresetService.SetReBarSizeLimit] Failed to get handles for '{gameName}'");
-            return false;
-        }
-        return SetQwordSettingRawNvApi(sessionH, profileH, REBAR_SIZE_LIMIT_ID, sizeBytes);
+            // ReBAR Size Limit is stored as QWORD (type 4 / DRS_DWORD64) by the driver.
+            // NvAPIWrapper encodes it as Binary (type 1) which writes garbage — use raw NVAPI QWORD write.
+            CrashReporter.Log($"[DlssPresetService.SetReBarSizeLimit] Writing 0x{sizeBytes:X16} for '{gameName}' via QWORD raw NVAPI");
+            var sessionH = GetHandlePtr(session.Handle);
+            var profileH = GetHandlePtr(profile.Handle);
+            if (sessionH == IntPtr.Zero || profileH == IntPtr.Zero)
+            {
+                CrashReporter.Log($"[DlssPresetService.SetReBarSizeLimit] Failed to get handles for '{gameName}'");
+                return false;
+            }
+            return SetQwordSettingRawNvApi(sessionH, profileH, REBAR_SIZE_LIMIT_ID, sizeBytes);
+        });
     }
 
 }

@@ -43,9 +43,14 @@ public partial class DlssPresetService
     {
         if (!_isSupported || _session == null || _cachedProfiles == null)
             return false;
-
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.RestoreProfileDefaults] Lock timeout for '{gameName}' — NVAPI may be hung.");
+            return false;
+        }
         try
         {
+            if (_session == null || _cachedProfiles == null) return false;
             var profile = FindProfile(gameName, installPath);
             if (profile == null)
             {
@@ -103,7 +108,7 @@ public partial class DlssPresetService
                     deleted++;
 
                 _session.Save();
-                ReloadSession();
+                ReloadSessionLocked();
                 CrashReporter.Log($"[DlssPresetService.RestoreProfileDefaults] Deleted {deleted} settings for '{gameName}'");
                 return true;
             }
@@ -118,6 +123,10 @@ public partial class DlssPresetService
         {
             CrashReporter.Log($"[DlssPresetService.RestoreProfileDefaults] Error for '{gameName}' — {ex.Message}");
             return false;
+        }
+        finally
+        {
+            _sessionLock.Release();
         }
     }
 
@@ -154,8 +163,14 @@ public partial class DlssPresetService
     public void ResetGlobalProfile()
     {
         if (!_isSupported || _session == null) return;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log("[DlssPresetService.ResetGlobalProfile] Lock timeout — NVAPI may be hung.");
+            return;
+        }
         try
         {
+            if (_session == null) return;
             var baseProfile = _session.BaseProfile;
             // Delete all known managed global settings from the base profile
             int globalDeleted = 0;
@@ -179,12 +194,30 @@ public partial class DlssPresetService
             }
 
             _session.Save();
-            ReloadSession();
+            ReloadSessionLocked();
             CrashReporter.Log($"[DlssPresetService.ResetGlobalProfile] Cleared {globalDeleted} global base profile settings + reset Shader Pre-Compile");
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[DlssPresetService.ResetGlobalProfile] Global profile reset failed — {ex.Message}");
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
+    }
+
+    /// <summary>Reloads the DRS session and profile caches. Caller must already hold <c>_sessionLock</c>.</summary>
+    private void ReloadSessionLocked()
+    {
+        try
+        {
+            SwapSession(DriverSettingsSession.CreateAndLoad());
+            PopulateProfileCachesFromSession();
+        }
+        catch (Exception reloadEx)
+        {
+            CrashReporter.Log($"[DlssPresetService.ReloadSessionLocked] Session reload failed — {reloadEx.Message}");
         }
     }
 
@@ -197,12 +230,7 @@ public partial class DlssPresetService
         }
         try
         {
-            SwapSession(DriverSettingsSession.CreateAndLoad());
-            PopulateProfileCachesFromSession();
-        }
-        catch (Exception reloadEx)
-        {
-            CrashReporter.Log($"[DlssPresetService.ReloadSession] Session reload failed — {reloadEx.Message}");
+            ReloadSessionLocked();
         }
         finally
         {
