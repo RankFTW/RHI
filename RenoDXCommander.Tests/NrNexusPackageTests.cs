@@ -180,6 +180,44 @@ public sealed class NrNexusPackageTests : IDisposable
         CheckPayload(latest, update);
     }
 
+    private sealed class RecordingProgress : IProgress<(string message, double percent)>
+    {
+        public List<(string message, double percent)> Reports { get; } = new();
+        public void Report((string message, double percent) value) => Reports.Add(value);
+    }
+
+    [Fact]
+    public async Task ReportsFullAndCoreTransferProgress_ThenChecksAndExtracts()
+    {
+        var first = Make("2.0.0");
+        var next = Make("2.0.1");
+        var data = Path.Combine(_root, "data");
+        var target = Path.Combine(data, "nr-nexus");
+        var resolver = Resolver(data);
+        var progress = new RecordingProgress();
+
+        void CheckTransfer(GitHubAsset asset)
+        {
+            var reports = progress.Reports.Where(p => p.message.Contains(asset.Name, StringComparison.Ordinal)).ToArray();
+            Assert.Contains(reports, p => p.percent == 0);
+            Assert.Contains(reports, p => p.percent == 100);
+            Assert.Contains(reports, p => p.percent == -1 && p.message.Contains("Checking", StringComparison.Ordinal));
+            Assert.Contains(reports, p => p.percent == -1 && p.message.Contains("Extracting", StringComparison.Ordinal));
+        }
+
+        await resolver.Stage(first.Release, target, progress);
+        CheckTransfer(first.Release.FullAsset!);
+        CheckPayload(target, first);
+        Traffic(first.Release.ManifestAsset!, first.Release.FullAsset!);
+
+        progress.Reports.Clear();
+        await resolver.Stage(next.Release, target, progress);
+        CheckTransfer(next.Release.CoreAsset!);
+        Assert.DoesNotContain(progress.Reports, p => p.message.Contains(next.Release.FullAsset!.Name, StringComparison.Ordinal));
+        CheckPayload(target, next);
+        Traffic(next.Release.ManifestAsset!, next.Release.CoreAsset!);
+    }
+
     [Fact]
     public async Task ImportsOldStagingAndSharedComponentCachesBeforeReplacing()
     {

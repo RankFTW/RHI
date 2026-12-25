@@ -19,6 +19,8 @@ using System.Net.Http;
 using System.Text.Json;
 using RenoDXCommander.Models;
 
+using static RenoDXCommander.Services.Localization;
+
 namespace RenoDXCommander.Services;
 
 public class NrNexusService
@@ -226,23 +228,26 @@ public class NrNexusService
     }
 
     /// <summary>Stage only when the automatic update pass will actually deploy a release to a game.</summary>
-    internal async Task<bool> PrepareAutomaticUpdateAsync(IEnumerable<string> installPaths, bool enabled)
+    internal async Task<bool> PrepareAutomaticUpdateAsync(IEnumerable<string> installPaths, bool enabled,
+        IProgress<(string message, double percent)>? progress = null)
     {
         await CheckForUpdateAsync().ConfigureAwait(false);
         if (!enabled || !installPaths.Any(path => WantsVersion(path, LatestVersion))) return false;
-        return await EnsureStagingAsync().ConfigureAwait(false);
+        return await EnsureStagingAsync(progress).ConfigureAwait(false);
     }
 
     // ── Staging (on demand) ───────────────────────────────────────────────────
 
-    public async Task<(string? SourceDir, string? Pinned)> EnsureSourceAsync(string? wantedVersion)
+    public async Task<(string? SourceDir, string? Pinned)> EnsureSourceAsync(string? wantedVersion,
+        IProgress<(string message, double percent)>? progress = null)
     {
         if (string.IsNullOrEmpty(wantedVersion))
         {
-            return await EnsureStagingAsync().ConfigureAwait(false) ? (StagingDir, null) : (null, null);
+            return await EnsureStagingAsync(progress).ConfigureAwait(false) ? (StagingDir, null) : (null, null);
         }
 
         if (!IsVersionFolder(wantedVersion)) return (null, null);
+        progress?.Report((L("Checking {0}...", "NR Nexus"), -1));
         var vDir = VersionDir(wantedVersion);
         await _stagingLock.WaitAsync().ConfigureAwait(false);
         try
@@ -262,14 +267,15 @@ public class NrNexusService
                 _crashReporter.Log($"[NrNexusService.EnsureSourceAsync] Version '{wantedVersion}' not found in releases");
                 return (null, null);
             }
-            bool ok = await DownloadAndExtractAsync(rel, vDir).ConfigureAwait(false);
+            bool ok = await DownloadAndExtractAsync(rel, vDir, progress).ConfigureAwait(false);
             return ok ? (vDir, wantedVersion) : (null, null);
         }
         finally { _stagingLock.Release(); }
     }
 
-    public async Task<bool> EnsureStagingAsync()
+    public async Task<bool> EnsureStagingAsync(IProgress<(string message, double percent)>? progress = null)
     {
+        progress?.Report((L("Checking {0}...", "NR Nexus"), -1));
         await _stagingLock.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -293,18 +299,19 @@ public class NrNexusService
                 return true;
             }
 
-            if (!await DownloadAndExtractAsync(release, StagingDir).ConfigureAwait(false)) return false;
+            if (!await DownloadAndExtractAsync(release, StagingDir, progress).ConfigureAwait(false)) return false;
             HasUpdate = false;
             return true;
         }
         finally { _stagingLock.Release(); }
     }
 
-    private async Task<bool> DownloadAndExtractAsync(Release release, string targetDir)
+    private async Task<bool> DownloadAndExtractAsync(Release release, string targetDir,
+        IProgress<(string message, double percent)>? progress)
     {
         try
         {
-            await _package.Stage(release, targetDir).ConfigureAwait(false);
+            await _package.Stage(release, targetDir, progress).ConfigureAwait(false);
             return true;
         }
         catch (Exception ex)
