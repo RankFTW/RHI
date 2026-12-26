@@ -61,7 +61,8 @@ public class ManifestService : IManifestService
         {
             try
             {
-                json = await _http.GetStringAsync(RawFallbackUrl).ConfigureAwait(false);
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                json = await _http.GetStringAsync(RawFallbackUrl, cts.Token).ConfigureAwait(false);
                 CrashReporter.Log("[ManifestService.FetchAsync] Fetched via raw fallback URL");
             }
             catch (Exception ex)
@@ -80,11 +81,14 @@ public class ManifestService : IManifestService
             {
                 Normalize(manifest);
 
-                // Cache for offline use
+                // Cache for offline use (skip rewrite when identical)
                 try
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
-                    await File.WriteAllTextAsync(CachePath, json).ConfigureAwait(false);
+                    bool unchanged = File.Exists(CachePath)
+                        && string.Equals(await File.ReadAllTextAsync(CachePath).ConfigureAwait(false), json, StringComparison.Ordinal);
+                    if (!unchanged)
+                        await File.WriteAllTextAsync(CachePath, json).ConfigureAwait(false);
                 }
                 catch (Exception ex) { CrashReporter.Log($"[ManifestService.FetchAsync] Cache write failed for '{CachePath}' — {ex.Message}"); }
             }
@@ -160,33 +164,75 @@ public class ManifestService : IManifestService
         public static string NormalizeKey(string? key)
         {
             if (string.IsNullOrEmpty(key)) return string.Empty;
-            var sb = new System.Text.StringBuilder(key.Length);
+
+            // Zero-alloc fast path when already normalized.
+            bool needsTransform = false;
             bool prevSpace = false;
-            foreach (char ch in key)
+            for (int i = 0; i < key.Length; i++)
             {
-                if (ch is '™' or '®' or '©') continue;
-                char c = ch switch
+                char ch = key[i];
+                if (ch is '™' or '®' or '©' or '\u2018' or '\u2019' or '\u02BC' or '\u2013' or '\u2014'
+                    || char.IsUpper(ch))
                 {
-                    '\u2018' or '\u2019' or '\u02BC' => '\'',
-                    '\u2013' or '\u2014' => '-',
-                    _ => ch,
-                };
-                if (char.IsWhiteSpace(c))
+                    needsTransform = true;
+                    break;
+                }
+                if (char.IsWhiteSpace(ch))
                 {
-                    if (sb.Length > 0 && !prevSpace)
+                    if (ch != ' ' || i == 0 || i == key.Length - 1 || prevSpace)
                     {
-                        sb.Append(' ');
-                        prevSpace = true;
+                        needsTransform = true;
+                        break;
                     }
+                    prevSpace = true;
                 }
                 else
                 {
-                    sb.Append(char.ToLowerInvariant(c));
                     prevSpace = false;
                 }
             }
-            if (sb.Length > 0 && sb[^1] == ' ') sb.Length--;
-            return sb.ToString();
+            if (!needsTransform) return key;
+
+            char[]? rented = null;
+            Span<char> buffer = key.Length <= 256
+                ? stackalloc char[256]
+                : (rented = System.Buffers.ArrayPool<char>.Shared.Rent(key.Length));
+            try
+            {
+                int len = 0;
+                prevSpace = false;
+                for (int i = 0; i < key.Length; i++)
+                {
+                    char ch = key[i];
+                    if (ch is '™' or '®' or '©') continue;
+                    char c = ch switch
+                    {
+                        '\u2018' or '\u2019' or '\u02BC' => '\'',
+                        '\u2013' or '\u2014' => '-',
+                        _ => ch,
+                    };
+                    if (char.IsWhiteSpace(c))
+                    {
+                        if (len > 0 && !prevSpace)
+                        {
+                            buffer[len++] = ' ';
+                            prevSpace = true;
+                        }
+                    }
+                    else
+                    {
+                        buffer[len++] = char.ToLowerInvariant(c);
+                        prevSpace = false;
+                    }
+                }
+                if (len > 0 && buffer[len - 1] == ' ') len--;
+                return new string(buffer[..len]);
+            }
+            finally
+            {
+                if (rented != null)
+                    System.Buffers.ArrayPool<char>.Shared.Return(rented);
+            }
         }
 
         public bool Equals(string? x, string? y) =>

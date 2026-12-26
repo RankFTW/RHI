@@ -145,7 +145,8 @@ public static class OsPresetService
     {
         try
         {
-            var json = await http.GetStringAsync(ManifestUrl).ConfigureAwait(false);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var json = await http.GetStringAsync(ManifestUrl, cts.Token).ConfigureAwait(false);
             var presets = Parse(json);
             if (presets == null)
             {
@@ -156,7 +157,10 @@ public static class OsPresetService
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(ManifestCachePath)!);
-                await File.WriteAllTextAsync(ManifestCachePath, json).ConfigureAwait(false);
+                bool unchanged = File.Exists(ManifestCachePath)
+                    && string.Equals(await File.ReadAllTextAsync(ManifestCachePath).ConfigureAwait(false), json, StringComparison.Ordinal);
+                if (!unchanged)
+                    await File.WriteAllTextAsync(ManifestCachePath, json).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

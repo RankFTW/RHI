@@ -401,11 +401,7 @@ public partial class MainViewModel
                 return;
             }
 
-            // Ensure startup GitHub OAuth token validation has finished before firing full-scan GitHub fetches
-            await App.GitHubTokenReadyTask;
-
-            // Start Nexus Mods + PCGW + Ultrawide + Ultra+ initialization only in the full-scan branch
-            // (the cached branch starts them once inside RunBackgroundScanAndMergeAsync).
+            // Start non-api.github.com work and game detection immediately before waiting for GitHub token validation.
             var nexusInitTask = Task.Run(async () => {
                 try { await _nexusModsService.InitAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] NexusModsService init failed — {ex.Message}"); }
@@ -427,33 +423,19 @@ public partial class MainViewModel
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] UltraPlusService init failed — {ex.Message}"); }
             });
 
-            // 2. Launch all background tasks (identical for both paths)
             var wikiTask        = _wikiService.FetchAllAsync();
             var lumaTask        = _lumaService.FetchCompletedModsAsync();
-            var lumaRelTask     = _lumaService.FetchReleasesModsAsync();
             var lumaUeTask      = _lumaService.FetchGenericUeTableAsync();
-            var manifestTask    = _manifestService.FetchAsync();
-            // DB fetch — only when dev-unlocked and source is not WikiOnly.
-            // On Refresh (forceRescan=true) invalidate the ETag cache first so remote
-            // changes are picked up immediately, matching manifest/wiki behaviour.
-            if (forceRescan)
-                _renoDxDbService.InvalidateCache();
-            var dbTask = !string.Equals(_settingsViewModel.RenoDxDbSource, "WikiOnly", StringComparison.OrdinalIgnoreCase)
-                ? _renoDxDbService.FetchAllAsync()
-                : Task.FromResult(new DbFetchResult(new(), new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase)));
-            var detectTask   = DetectAllGamesDedupedAsync();
-            var osWikiTask   = Task.Run(async () => {
+            var detectTask      = DetectAllGamesDedupedAsync();
+            var osWikiTask      = Task.Run(async () => {
                 try { await _optiScalerWikiService.FetchAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] OptiScaler wiki fetch failed — {ex.Message}"); }
             });
-            var hdrDbTask    = Task.Run(async () => {
+            var hdrDbTask       = Task.Run(async () => {
                 try { await _hdrDatabaseService.FetchAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] HDR database fetch failed — {ex.Message}"); }
             });
-
-            await Task.Run(() => MigrateFeederShadersAsync("MainViewModel.InitializeAsync"));
-
-            rsTask           = Task.Run(async () => {
+            rsTask              = Task.Run(async () => {
                 try
                 {
                     // Always download both stable and nightly so per-game overrides work
@@ -463,17 +445,9 @@ public partial class MainViewModel
                 }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] ReShade update task failed — {ex.Message}"); }
             });
-            normalRsTask     = Task.Run(async () => {
+            normalRsTask        = Task.Run(async () => {
                 try { await _normalRsUpdateService.EnsureLatestAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] Normal ReShade update task failed — {ex.Message}"); }
-            });
-            osTask           = Task.Run(async () => {
-                try { await _optiScalerService.EnsureStagingAsync(); }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] OptiScaler staging task failed — {ex.Message}"); }
-            });
-            dlssTask         = Task.Run(async () => {
-                try { await _optiScalerService.EnsureDlssStagingAsync(); }
-                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] DLSS staging task failed — {ex.Message}"); }
             });
             var dlssManifestTask = Task.Run(async () => {
                 try { await _dlssStreamlineService.FetchManifestAsync(); }
@@ -485,6 +459,31 @@ public partial class MainViewModel
             _ = Task.Run(() => { try { _dlssPresetService.Initialize(); } catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] DLSS preset init failed — {ex.Message}"); } });
             // Restore saved Digital Vibrance levels on startup
             _ = Task.Run(() => { try { DigitalVibranceService.RestoreSavedLevels(Settings.DigitalVibranceSettings); } catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] DVC restore failed — {ex.Message}"); } });
+
+            // Ensure startup GitHub OAuth token validation has finished before firing api.github.com fetches
+            await App.GitHubTokenReadyTask;
+
+            var lumaRelTask     = _lumaService.FetchReleasesModsAsync();
+            var manifestTask    = _manifestService.FetchAsync();
+            // DB fetch — only when dev-unlocked and source is not WikiOnly.
+            // On Refresh (forceRescan=true) invalidate the ETag cache first so remote
+            // changes are picked up immediately, matching manifest/wiki behaviour.
+            if (forceRescan)
+                _renoDxDbService.InvalidateCache();
+            var dbTask = !string.Equals(_settingsViewModel.RenoDxDbSource, "WikiOnly", StringComparison.OrdinalIgnoreCase)
+                ? _renoDxDbService.FetchAllAsync()
+                : Task.FromResult(new DbFetchResult(new(), new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase)));
+
+            await Task.Run(() => MigrateFeederShadersAsync("MainViewModel.InitializeAsync"));
+
+            osTask           = Task.Run(async () => {
+                try { await _optiScalerService.EnsureStagingAsync(); }
+                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] OptiScaler staging task failed — {ex.Message}"); }
+            });
+            dlssTask         = Task.Run(async () => {
+                try { await _optiScalerService.EnsureDlssStagingAsync(); }
+                catch (Exception ex) { _crashReporter.Log($"[MainViewModel.InitializeAsync] DLSS staging task failed — {ex.Message}"); }
+            });
             var dxvkTask     = Task.Run(async () => {
                 try
                 {

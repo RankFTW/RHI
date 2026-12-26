@@ -11,13 +11,29 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public partial class UpdateService : IUpdateService
 {
+    private static readonly HttpClient s_noRedirectHttp = new(new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+    })
+    {
+        Timeout = TimeSpan.FromSeconds(15),
+    };
+
     private readonly HttpClient _http;
+    private readonly HttpClient _noRedirectHttp;
     private readonly GitHubETagCache _etagCache;
 
     public UpdateService(HttpClient http, GitHubETagCache etagCache)
+        : this(http, etagCache, s_noRedirectHttp)
+    {
+    }
+
+    internal UpdateService(HttpClient http, GitHubETagCache etagCache, HttpClient noRedirectHttp)
     {
         _http = http;
         _etagCache = etagCache;
+        _noRedirectHttp = noRedirectHttp;
     }
     // GitHub API endpoint for the latest release (new per-version tags like "RHI 1.6.7").
     // This is the primary check — uses /releases/latest to find the newest release.
@@ -56,36 +72,56 @@ public partial class UpdateService : IUpdateService
         CleanUpOldDownloads();
         try
         {
-            // Release: /releases/latest first, then the old tag-based endpoints
-            var stable = await FetchReleaseAsync(LatestReleaseApiUrl).ConfigureAwait(false);
-            if (stable == null)
+            async Task<(RdxcVersion version, string downloadUrl)?> CheckStableAsync()
             {
-                CrashReporter.Log("[UpdateService.CheckForUpdateAsync] /releases/latest returned nothing, trying RHI tag...");
-                stable = await FetchReleaseAsync(ReleaseApiUrl).ConfigureAwait(false);
+                // Release: /releases/latest first, then the old tag-based endpoints
+                var (rel, isFresh) = await FetchReleaseAsync(LatestReleaseApiUrl).ConfigureAwait(false);
+                if (rel == null)
+                {
+                    CrashReporter.Log("[UpdateService.CheckForUpdateAsync] /releases/latest returned nothing, trying RHI tag...");
+                    (rel, isFresh) = await FetchReleaseAsync(ReleaseApiUrl).ConfigureAwait(false);
+                }
+                if (rel == null)
+                {
+                    CrashReporter.Log("[UpdateService.CheckForUpdateAsync] RHI tag returned nothing, trying legacy RDXC...");
+                    (rel, isFresh) = await FetchReleaseAsync(LegacyReleaseApiUrl).ConfigureAwait(false);
+                }
+                // Only skip the website redirect fallback when the API returned a fresh 200/304 release.
+                if (isFresh && rel != null)
+                    return rel;
+                return Newer(rel, await FetchLatestViaWebAsync(LatestReleaseWebUrl).ConfigureAwait(false), "release");
             }
-            if (stable == null)
-            {
-                CrashReporter.Log("[UpdateService.CheckForUpdateAsync] RHI tag returned nothing, trying legacy RDXC...");
-                stable = await FetchReleaseAsync(LegacyReleaseApiUrl).ConfigureAwait(false);
-            }
-            // The API answer can be a stale cached copy (rate limited, expired token, GitHub error):
-            // GitHubETagCache returns its saved body then. The website's redirect isn't rate limited,
-            // so check it too and use whichever is newer.
-            stable = Newer(stable, await FetchLatestViaWebAsync(LatestReleaseWebUrl).ConfigureAwait(false), "release");
 
-            // Beta: only for users who turned on "Get beta updates"; failures fall back to releases only
-            (RdxcVersion version, string downloadUrl)? beta = null;
-            if (betaOptIn)
+            async Task<(RdxcVersion version, string downloadUrl)?> CheckBetaAsync()
             {
                 try
                 {
-                    beta = await FetchReleaseAsync(BetaReleaseApiUrl).ConfigureAwait(false);
-                    beta = Newer(beta, await FetchLatestViaWebAsync(LatestBetaWebUrl).ConfigureAwait(false), "beta");
+                    var (rel, isFresh) = await FetchReleaseAsync(BetaReleaseApiUrl).ConfigureAwait(false);
+                    if (isFresh && rel != null)
+                        return rel;
+                    return Newer(rel, await FetchLatestViaWebAsync(LatestBetaWebUrl).ConfigureAwait(false), "beta");
                 }
                 catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException)
                 {
                     CrashReporter.Log($"[UpdateService.CheckForUpdateAsync] Beta check failed — {ex.Message}");
+                    return null;
                 }
+            }
+
+            // Run stable and beta checks in parallel when beta opt-in is enabled.
+            (RdxcVersion version, string downloadUrl)? stable;
+            (RdxcVersion version, string downloadUrl)? beta = null;
+            if (betaOptIn)
+            {
+                var stableTask = CheckStableAsync();
+                var betaTask = CheckBetaAsync();
+                await Task.WhenAll(stableTask, betaTask).ConfigureAwait(false);
+                stable = await stableTask.ConfigureAwait(false);
+                beta = await betaTask.ConfigureAwait(false);
+            }
+            else
+            {
+                stable = await CheckStableAsync().ConfigureAwait(false);
             }
 
             var current = AppVersionInfo.Current;
@@ -136,9 +172,11 @@ public partial class UpdateService : IUpdateService
     {
         try
         {
-            var stable = await FetchReleaseAsync(LatestReleaseApiUrl).ConfigureAwait(false);
-            stable ??= await FetchReleaseAsync(ReleaseApiUrl).ConfigureAwait(false);
-            stable = Newer(stable, await FetchLatestViaWebAsync(LatestReleaseWebUrl).ConfigureAwait(false), "release");
+            var (stable, isFresh) = await FetchReleaseAsync(LatestReleaseApiUrl).ConfigureAwait(false);
+            if (stable == null)
+                (stable, isFresh) = await FetchReleaseAsync(ReleaseApiUrl).ConfigureAwait(false);
+            if (!(isFresh && stable != null))
+                stable = Newer(stable, await FetchLatestViaWebAsync(LatestReleaseWebUrl).ConfigureAwait(false), "release");
             if (stable == null)
             {
                 CrashReporter.Log("[UpdateService.FetchStableReleaseAsync] No stable release found");
@@ -178,13 +216,13 @@ public partial class UpdateService : IUpdateService
     /// Fetches a single GitHub release endpoint, parses the version with <see cref="RdxcVersion.TryParse"/>,
     /// and extracts the installer download URL. Returns null if the endpoint fails or the version cannot be parsed.
     /// </summary>
-    private async Task<(RdxcVersion version, string downloadUrl)?> FetchReleaseAsync(string apiUrl)
+    private async Task<((RdxcVersion version, string downloadUrl)? Release, bool IsFresh)> FetchReleaseAsync(string apiUrl)
     {
-        var json = await _etagCache.GetWithETagAsync(_http, apiUrl, $"RHI/{CurrentVersion}").ConfigureAwait(false);
+        var (json, isFresh) = await _etagCache.GetWithETagResultAsync(_http, apiUrl, $"RHI/{CurrentVersion}").ConfigureAwait(false);
         if (json == null)
         {
             CrashReporter.Log($"[UpdateService.FetchReleaseAsync] GitHub API returned error for {apiUrl}");
-            return null;
+            return (null, false);
         }
 
         using var doc = JsonDocument.Parse(json);
@@ -198,7 +236,7 @@ public partial class UpdateService : IUpdateService
             !RdxcVersion.TryParse(tagName, out version))
         {
             CrashReporter.Log($"[UpdateService.FetchReleaseAsync] Could not parse version from tag='{tagName}' name='{releaseName}'");
-            return null;
+            return (null, false);
         }
 
         // Find the installer asset download URL (check RHI-Setup.exe first, then legacy RDXC)
@@ -224,18 +262,60 @@ public partial class UpdateService : IUpdateService
         if (string.IsNullOrEmpty(downloadUrl))
         {
             CrashReporter.Log($"[UpdateService.FetchReleaseAsync] Version {version.ToDisplayString()} found but no installer asset (tried {string.Join(", ", InstallerFileNames)})");
-            return null;
+            return (null, false);
         }
 
+        return ((version, downloadUrl), isFresh);
+    }
+
+    internal static (RdxcVersion version, string downloadUrl)? ParseTagRedirectUrl(string latestWebUrl, string? redirectUrl)
+    {
+        if (string.IsNullOrEmpty(redirectUrl)) return null;
+        const string marker = "/releases/tag/";
+        var idx = redirectUrl.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+        if (idx < 0) return null;
+        var tag = Uri.UnescapeDataString(redirectUrl[(idx + marker.Length)..].TrimEnd('/'));
+        if (!RdxcVersion.TryParse(tag, out var version)) return null;
+        // .../<owner>/<repo>/releases/latest → .../<owner>/<repo>/releases/download/<tag>/RHI-Setup.exe
+        var repoBase = latestWebUrl[..latestWebUrl.LastIndexOf("/releases/", StringComparison.OrdinalIgnoreCase)];
+        var downloadUrl = $"{repoBase}/releases/download/{Uri.EscapeDataString(tag)}/{InstallerFileNames[0]}";
         return (version, downloadUrl);
     }
 
     /// <summary>
     /// Finds the latest release of a repo (RHI or rhi-beta) from the website's redirect (no API call)
-    /// and builds the installer URL from its tag. Returns null on failure or when the repo has no release.
+    /// and builds the installer URL from its tag. Tries a no-redirect HEAD first to avoid downloading
+    /// the release HTML page, falling back to GET on 405 or when no tag redirect is returned.
     /// </summary>
     private async Task<(RdxcVersion version, string downloadUrl)?> FetchLatestViaWebAsync(string latestWebUrl)
     {
+        try
+        {
+            using var headCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var headReq = new HttpRequestMessage(HttpMethod.Head, latestWebUrl);
+            headReq.Headers.TryAddWithoutValidation("User-Agent", $"RHI/{CurrentVersion}");
+            using var headResp = await _noRedirectHttp.SendAsync(headReq, HttpCompletionOption.ResponseHeadersRead, headCts.Token).ConfigureAwait(false);
+            if ((int)headResp.StatusCode is >= 300 and < 400 && headResp.Headers.Location != null)
+            {
+                var locationUri = headResp.Headers.Location.IsAbsoluteUri
+                    ? headResp.Headers.Location
+                    : new Uri(new Uri(latestWebUrl), headResp.Headers.Location);
+                if (ParseTagRedirectUrl(latestWebUrl, locationUri.AbsoluteUri) is { } parsedHead)
+                {
+                    CrashReporter.Log($"[UpdateService.FetchLatestViaWebAsync] Latest on the website (HEAD redirect): {parsedHead.version.ToDisplayString()}");
+                    return parsedHead;
+                }
+            }
+            if (headResp.StatusCode != System.Net.HttpStatusCode.MethodNotAllowed && headResp.StatusCode != System.Net.HttpStatusCode.NotImplemented)
+            {
+                CrashReporter.Log($"[UpdateService.FetchLatestViaWebAsync] HEAD returned HTTP {(int)headResp.StatusCode} without tag redirect — falling back to GET");
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            CrashReporter.Log($"[UpdateService.FetchLatestViaWebAsync] HEAD failed — {ex.Message}; falling back to GET");
+        }
+
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -243,20 +323,13 @@ public partial class UpdateService : IUpdateService
             req.Headers.TryAddWithoutValidation("User-Agent", $"RHI/{CurrentVersion}");
             using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
             var finalUrl = resp.RequestMessage?.RequestUri?.AbsoluteUri ?? "";
-            const string marker = "/releases/tag/";
-            var idx = finalUrl.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-            if (!resp.IsSuccessStatusCode || idx < 0)
+            if (!resp.IsSuccessStatusCode || ParseTagRedirectUrl(latestWebUrl, finalUrl) is not { } parsed)
             {
                 CrashReporter.Log($"[UpdateService.FetchLatestViaWebAsync] No release tag (HTTP {(int)resp.StatusCode}, url '{finalUrl}')");
                 return null;
             }
-            var tag = Uri.UnescapeDataString(finalUrl[(idx + marker.Length)..].TrimEnd('/'));
-            if (!RdxcVersion.TryParse(tag, out var version)) return null;
-            // .../<owner>/<repo>/releases/latest → .../<owner>/<repo>/releases/download/<tag>/RHI-Setup.exe
-            var repoBase = latestWebUrl[..latestWebUrl.LastIndexOf("/releases/", StringComparison.OrdinalIgnoreCase)];
-            var downloadUrl = $"{repoBase}/releases/download/{Uri.EscapeDataString(tag)}/{InstallerFileNames[0]}";
-            CrashReporter.Log($"[UpdateService.FetchLatestViaWebAsync] Latest on the website ({repoBase}): {tag}");
-            return (version, downloadUrl);
+            CrashReporter.Log($"[UpdateService.FetchLatestViaWebAsync] Latest on the website (GET): {parsed.version.ToDisplayString()}");
+            return parsed;
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {

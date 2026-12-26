@@ -5,7 +5,9 @@
 // downloaded file laid over the copy built into RHI.exe (a translator's drop-in file still wins over both).
 // The UI language is chosen at startup, so a download is used from the next start.
 
+using System.IO.Compression;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 
 namespace RenoDXCommander.Services;
@@ -13,9 +15,46 @@ namespace RenoDXCommander.Services;
 public static class LanguageUpdateService
 {
     private const string BaseUrl = "https://raw.githubusercontent.com/RankFTW/RHI/main/RenoDXCommander/Languages/";
+    private const string ResourcePrefix = "RHI.Languages.";
     private const int MaxLanguages = 40;
     private const int MaxFileBytes = 8 * 1024 * 1024;
+    private const int MaxConcurrency = 4;
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
     private static readonly SemaphoreSlim _gate = new(1, 1);
+
+    private static readonly Lazy<HashSet<string>> EmbeddedCodes = new(() =>
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var res in typeof(Localization).Assembly.GetManifestResourceNames())
+        {
+            if (!res.StartsWith(ResourcePrefix, StringComparison.OrdinalIgnoreCase)
+                || !res.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var code = res[ResourcePrefix.Length..^5];
+            if (!string.IsNullOrEmpty(code) && !code.Equals("template", StringComparison.OrdinalIgnoreCase))
+                set.Add(code);
+        }
+        return set;
+    });
+
+    /// <summary>
+    /// Selects which listed languages to download: always the active UI language (when non-English)
+    /// plus any manifest language not embedded in the executable (so new remote languages appear in Settings).
+    /// </summary>
+    internal static List<string> SelectCodesToSync(
+        IReadOnlyList<string> wanted,
+        string currentLanguage,
+        IReadOnlySet<string> embeddedCodes)
+    {
+        var selected = new List<string>(wanted.Count);
+        foreach (var code in wanted)
+        {
+            if (code.Equals(currentLanguage, StringComparison.OrdinalIgnoreCase)
+                || !embeddedCodes.Contains(code))
+                selected.Add(code);
+        }
+        return selected;
+    }
 
     /// <summary>Downloads the listed languages that changed and deletes downloaded ones no longer listed.
     /// Null list (field absent, older manifest) changes nothing.</summary>
@@ -31,13 +70,23 @@ public static class LanguageUpdateService
             var folder = Localization.DownloadedFolder;
             Directory.CreateDirectory(folder);
             RemoveUnlisted(folder, wanted);
+
+            var toSync = SelectCodesToSync(wanted, Localization.Current, EmbeddedCodes.Value);
             int updated = 0;
-            foreach (var code in wanted)
+            using var sem = new SemaphoreSlim(MaxConcurrency, MaxConcurrency);
+            var tasks = toSync.Select(async code =>
             {
-                ct.ThrowIfCancellationRequested();
-                if (await DownloadAsync(http, folder, code, ct).ConfigureAwait(false)) updated++;
-            }
-            CrashReporter.Log($"[LanguageUpdateService.SyncAsync] {wanted.Count} listed, {updated} updated");
+                await sem.WaitAsync(ct).ConfigureAwait(false);
+                try
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (await DownloadAsync(http, folder, code, ct).ConfigureAwait(false))
+                        Interlocked.Increment(ref updated);
+                }
+                finally { sem.Release(); }
+            });
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+            CrashReporter.Log($"[LanguageUpdateService.SyncAsync] {wanted.Count} listed, {toSync.Count} checked, {updated} updated");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -47,6 +96,22 @@ public static class LanguageUpdateService
         finally { _gate.Release(); }
     }
 
+    internal static async Task<byte[]?> ReadBoundedBytesAsync(Stream stream, int maxBytes, CancellationToken ct)
+    {
+        using var ms = new MemoryStream();
+        var buf = new byte[16 * 1024];
+        int total = 0;
+        while (true)
+        {
+            int read = await stream.ReadAsync(buf, ct).ConfigureAwait(false);
+            if (read == 0) break;
+            total += read;
+            if (total > maxBytes) return null;
+            ms.Write(buf, 0, read);
+        }
+        return ms.ToArray();
+    }
+
     /// <summary>True when a new copy was saved.</summary>
     private static async Task<bool> DownloadAsync(HttpClient http, string folder, string code, CancellationToken ct)
     {
@@ -54,24 +119,44 @@ public static class LanguageUpdateService
         var etagPath = path + ".etag";
         try
         {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(RequestTimeout);
             using var req = new HttpRequestMessage(HttpMethod.Get, BaseUrl + Uri.EscapeDataString(code) + ".json");
+            req.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("gzip"));
             if (File.Exists(path) && File.Exists(etagPath)
                 && EntityTagHeaderValueTryParse(File.ReadAllText(etagPath).Trim()) is { } etag)
                 req.Headers.IfNoneMatch.Add(etag);
-            using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token).ConfigureAwait(false);
             if (resp.StatusCode == HttpStatusCode.NotModified) return false;
             if (!resp.IsSuccessStatusCode)
             {
                 CrashReporter.Log($"[LanguageUpdateService.DownloadAsync] {code}.json: HTTP {(int)resp.StatusCode}");
                 return false;
             }
-            if (resp.Content.Headers.ContentLength is > MaxFileBytes)
+            bool isGzip = resp.Content.Headers.ContentEncoding.Contains("gzip", StringComparer.OrdinalIgnoreCase);
+            if (!isGzip && resp.Content.Headers.ContentLength is > MaxFileBytes)
             {
                 CrashReporter.Log($"[LanguageUpdateService.DownloadAsync] {code}.json is too large; skipped");
                 return false;
             }
-            var bytes = await resp.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
-            if (bytes.Length > MaxFileBytes) return false;
+            byte[]? bytes;
+            await using (var raw = await resp.Content.ReadAsStreamAsync(timeoutCts.Token).ConfigureAwait(false))
+            {
+                if (isGzip)
+                {
+                    await using var gz = new GZipStream(raw, CompressionMode.Decompress);
+                    bytes = await ReadBoundedBytesAsync(gz, MaxFileBytes, timeoutCts.Token).ConfigureAwait(false);
+                }
+                else
+                {
+                    bytes = await ReadBoundedBytesAsync(raw, MaxFileBytes, timeoutCts.Token).ConfigureAwait(false);
+                }
+            }
+            if (bytes == null)
+            {
+                CrashReporter.Log($"[LanguageUpdateService.DownloadAsync] {code}.json exceeds max size; skipped");
+                return false;
+            }
             // Only a usable language file replaces the saved copy
             var file = Localization.Parse(Encoding.UTF8.GetString(bytes), "downloaded " + code + ".json");
             if (file == null || file.Name == null)
@@ -79,15 +164,19 @@ public static class LanguageUpdateService
                 CrashReporter.Log($"[LanguageUpdateService.DownloadAsync] {code}.json isn't a usable language file; keeping the current copy");
                 return false;
             }
-            await FileHelper.WriteBytesAtomicAsync(path, bytes).ConfigureAwait(false);
+            bool unchanged = File.Exists(path)
+                && (await File.ReadAllBytesAsync(path, timeoutCts.Token).ConfigureAwait(false)).AsSpan().SequenceEqual(bytes);
+            if (!unchanged)
+                await FileHelper.WriteBytesAtomicAsync(path, bytes).ConfigureAwait(false);
             var newTag = resp.Headers.ETag?.ToString();
             if (newTag != null) File.WriteAllText(etagPath, newTag);
             else if (File.Exists(etagPath)) File.Delete(etagPath);
-            CrashReporter.Log($"[LanguageUpdateService.DownloadAsync] {code}.json updated ({file.Strings.Count} strings, {bytes.Length / 1024} KB)");
-            return true;
+            if (!unchanged)
+                CrashReporter.Log($"[LanguageUpdateService.DownloadAsync] {code}.json updated ({file.Strings.Count} strings, {bytes.Length / 1024} KB)");
+            return !unchanged;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidDataException or IOException or UnauthorizedAccessException)
         {
             CrashReporter.Log($"[LanguageUpdateService.DownloadAsync] {code}.json failed — {ex.Message}");
             return false;

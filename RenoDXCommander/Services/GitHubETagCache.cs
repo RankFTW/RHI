@@ -16,7 +16,7 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public class GitHubETagCache
 {
-    private readonly ConcurrentDictionary<string, (string etag, byte[] gzBody)> _cache = new();
+    private readonly ConcurrentDictionary<string, (string etag, string body)> _cache = new();
 
     private static string DefaultCachePath => RhiPaths.Combine("github_etag_cache.json.gz");
 
@@ -54,23 +54,6 @@ public class GitHubETagCache
 
     private bool IsGzipPath => _cachePath.EndsWith(".gz", StringComparison.OrdinalIgnoreCase);
 
-    private static byte[] CompressBody(string text)
-    {
-        using var ms = new MemoryStream();
-        using (var gz = new GZipStream(ms, CompressionLevel.Fastest, leaveOpen: true))
-        using (var sw = new StreamWriter(gz, Encoding.UTF8))
-            sw.Write(text);
-        return ms.ToArray();
-    }
-
-    private static string DecompressBody(byte[] gzBytes)
-    {
-        using var ms = new MemoryStream(gzBytes);
-        using var gz = new GZipStream(ms, CompressionMode.Decompress);
-        using var sr = new StreamReader(gz, Encoding.UTF8);
-        return sr.ReadToEnd();
-    }
-
     private void Load()
     {
         bool migratedLegacy = false;
@@ -106,7 +89,7 @@ public class GitHubETagCache
                 foreach (var (url, e) in saved)
                 {
                     if (e.SavedUtc < cutoff || string.IsNullOrEmpty(e.ETag) || e.Body == null) continue;
-                    _cache[url] = (e.ETag, CompressBody(e.Body));
+                    _cache[url] = (e.ETag, e.Body);
                     _savedUtc[url] = e.SavedUtc;
                 }
                 CrashReporter.Log($"[GitHubETagCache] Loaded {_cache.Count} saved ETag(s)");
@@ -134,7 +117,7 @@ public class GitHubETagCache
         unchecked
         {
             foreach (var kv in _cache)
-                sig += (long)HashCode.Combine(kv.Key, kv.Value.etag, kv.Value.gzBody?.Length ?? -1) * 1099511628211L + 1;
+                sig += (long)HashCode.Combine(kv.Key, kv.Value.etag, kv.Value.body?.Length ?? -1) * 1099511628211L + 1;
         }
         return sig;
     }
@@ -166,7 +149,7 @@ public class GitHubETagCache
             kv => new SavedEntry
             {
                 ETag = kv.Value.etag,
-                Body = DecompressBody(kv.Value.gzBody),
+                Body = kv.Value.body,
                 SavedUtc = _savedUtc.TryGetValue(kv.Key, out var t) ? t : DateTime.UtcNow,
             });
         bool wrote;
@@ -198,7 +181,7 @@ public class GitHubETagCache
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using (var fs = File.Create(tmp))
-            using (var gz = new GZipStream(fs, CompressionLevel.Optimal))
+            using (var gz = new GZipStream(fs, CompressionLevel.Fastest))
                 System.Text.Json.JsonSerializer.Serialize(gz, snapshot);
             File.Move(tmp, path, overwrite: true);
             return true;
@@ -263,7 +246,7 @@ public class GitHubETagCache
 
     // Several services read the same URL around the same time (e.g. the rhi-repo release list).
     // Calls that overlap share one request, and an answer is reused for FreshFor.
-    private readonly ConcurrentDictionary<string, Lazy<Task<string?>>> _inFlight = new();
+    private readonly ConcurrentDictionary<string, Lazy<Task<(string? Body, bool IsFresh)>>> _inFlight = new();
     private readonly ConcurrentDictionary<string, DateTime> _checkedUtc = new();
     private static readonly TimeSpan FreshFor = TimeSpan.FromSeconds(60);
 
@@ -275,26 +258,34 @@ public class GitHubETagCache
     /// returns the cached body without consuming a rate limit point.
     /// </summary>
     public async Task<string?> GetWithETagAsync(HttpClient http, string url, string? userAgent = null)
+        => (await GetWithETagResultAsync(http, url, userAgent).ConfigureAwait(false)).Body;
+
+    /// <summary>
+    /// Like <see cref="GetWithETagAsync"/>, but also indicates whether the returned body was
+    /// freshly verified with GitHub (HTTP 200, HTTP 304, or within the 60 s in-memory freshness window).
+    /// Returns <c>IsFresh = false</c> when returning a stale cached copy after rate-limit/timeout/error.
+    /// </summary>
+    public async Task<(string? Body, bool IsFresh)> GetWithETagResultAsync(HttpClient http, string url, string? userAgent = null)
     {
         if (!_loadTask.IsCompleted) await _loadTask.ConfigureAwait(false);
         if (_checkedUtc.TryGetValue(url, out var checkedAt) && DateTime.UtcNow - checkedAt < FreshFor
-            && _cache.TryGetValue(url, out var fresh) && fresh.gzBody != null)
-            return DecompressBody(fresh.gzBody);
+            && _cache.TryGetValue(url, out var fresh) && fresh.body != null)
+            return (fresh.body, true);
 
-        var lazy = _inFlight.GetOrAdd(url, u => new Lazy<Task<string?>>(() => FetchAsync(http, u, userAgent)));
+        var lazy = _inFlight.GetOrAdd(url, u => new Lazy<Task<(string? Body, bool IsFresh)>>(() => FetchAsync(http, u, userAgent)));
         try { return await lazy.Value.ConfigureAwait(false); }
-        finally { _inFlight.TryRemove(new KeyValuePair<string, Lazy<Task<string?>>>(url, lazy)); }
+        finally { _inFlight.TryRemove(new KeyValuePair<string, Lazy<Task<(string? Body, bool IsFresh)>>>(url, lazy)); }
     }
 
-    private async Task<string?> FetchAsync(HttpClient http, string url, string? userAgent)
+    private async Task<(string? Body, bool IsFresh)> FetchAsync(HttpClient http, string url, string? userAgent)
     {
         // ── Rate-limit guard (api.github.com only): return cached body or null ──
         if (IsApiUrl(url) && IsRateLimited)
         {
-            if (_cache.TryGetValue(url, out var stale) && stale.gzBody != null)
-                return DecompressBody(stale.gzBody);
+            if (_cache.TryGetValue(url, out var stale) && stale.body != null)
+                return (stale.body, false);
             CrashReporter.Log($"[GitHubETagCache] Rate limited — skipping {TruncateUrl(url)}");
-            return null;
+            return (null, false);
         }
 
         // Build request
@@ -328,15 +319,15 @@ public class GitHubETagCache
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
             CrashReporter.Log($"[GitHubETagCache] Timed out after {ApiTimeout.TotalSeconds:F0}s for {TruncateUrl(url)}");
-            return cached.gzBody != null ? DecompressBody(cached.gzBody) : null; // stale body if we have one, else null
+            return cached.body != null ? (cached.body, false) : (null, false); // stale body if we have one, else null
         }
         using var _ = response;
 
-        if (response.StatusCode == HttpStatusCode.NotModified && cached.gzBody != null)
+        if (response.StatusCode == HttpStatusCode.NotModified && cached.body != null)
         {
             CrashReporter.Log($"[GitHubETagCache] 304 Not Modified for {TruncateUrl(url)}");
             _checkedUtc[url] = DateTime.UtcNow;
-            return DecompressBody(cached.gzBody);
+            return (cached.body, true);
         }
 
         if (!response.IsSuccessStatusCode)
@@ -353,7 +344,7 @@ public class GitHubETagCache
                     Persist();
                     CrashReporter.Log($"[GitHubETagCache] {(int)response.StatusCode} for {TruncateUrl(url)} — removed its saved copy (no longer exists)");
                 }
-                return null;
+                return (null, false);
             }
 
             // Detect rate limiting: only set session-wide flag when GitHub explicitly reports
@@ -384,12 +375,12 @@ public class GitHubETagCache
             // server returned an error (403 rate-limited, 5xx, etc.), return the stale
             // cached body rather than null. This avoids unnecessary fallback requests and
             // keeps the app working with slightly stale data.
-            if (cached.gzBody != null)
+            if (cached.body != null)
             {
                 CrashReporter.Log($"[GitHubETagCache] {response.StatusCode} for {TruncateUrl(url)} — returning cached body");
-                return DecompressBody(cached.gzBody);
+                return (cached.body, false);
             }
-            return null; // Let caller handle the error
+            return (null, false); // Let caller handle the error
         }
 
         var body = await ReadBodyAsync(response, timeout.Token).ConfigureAwait(false);
@@ -399,13 +390,13 @@ public class GitHubETagCache
         var etag = response.Headers.ETag?.ToString();
         if (etag != null)
         {
-            _cache[url] = (etag, CompressBody(body));
+            _cache[url] = (etag, body);
             _savedUtc[url] = DateTime.UtcNow;
             _checkedUtc[url] = DateTime.UtcNow;
             Persist();
         }
 
-        return body;
+        return (body, true);
     }
 
     /// <summary>A saved ETag back into a header value: whole tags (<c>W/"…"</c> or <c>"…"</c>) as saved, older entries (bare quoted tag) as strong.</summary>

@@ -208,9 +208,10 @@ public class ReShadeNightlyService
     {
         try
         {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, 0);
-            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 CrashReporter.Log($"[ReShadeNightlyService.GetRemoteContentLengthAsync] Size check returned {response.StatusCode}");

@@ -33,6 +33,11 @@ public class AddonPackService : IAddonPackService
     private readonly HttpClient _http;
     private List<AddonEntry> _packs = new();
     private readonly SemaphoreSlim _downloadLock = new(1, 1);
+    private readonly object _ensureLock = new();
+    private Task? _ensureTask;
+    private DateTime _lastCheckedUtc;
+    private string? _addonsIniEtag;
+    private static readonly TimeSpan EnsureFreshFor = TimeSpan.FromSeconds(60);
 
     // RenoDX DevKit addon — injected alongside Addons.ini entries
     private static readonly AddonEntry RenoDxDevKitEntry = new(
@@ -211,7 +216,38 @@ public class AddonPackService : IAddonPackService
     // ── Core fetch / parse / cache ────────────────────────────────────────────────
 
     /// <inheritdoc />
-    public async Task EnsureLatestAsync()
+    public Task EnsureLatestAsync() => EnsureLatestAsync(forceRefresh: false);
+
+    /// <summary>
+    /// Coalesces concurrent fetches and skips redundant network requests within a 60 s freshness window
+    /// unless <paramref name="forceRefresh"/> is true or the disk cache is missing.
+    /// </summary>
+    public Task EnsureLatestAsync(bool forceRefresh)
+    {
+        lock (_ensureLock)
+        {
+            if (_ensureTask != null && !_ensureTask.IsCompleted)
+                return _ensureTask;
+            if (!forceRefresh && _packs.Count > 0 && DateTime.UtcNow - _lastCheckedUtc < EnsureFreshFor && File.Exists(CachePath))
+                return Task.CompletedTask;
+            _ensureTask = EnsureLatestCoreAsync();
+            return _ensureTask;
+        }
+    }
+
+    private async Task EnsureLatestCoreAsync()
+    {
+        try
+        {
+            await EnsureLatestCoreInnerAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_ensureLock) _ensureTask = null;
+        }
+    }
+
+    private async Task EnsureLatestCoreInnerAsync()
     {
         // One-time migration: remove stale "RenoDX DLSS5.addon64" and spurious "renodx-dlss5.addon64"
         // Guarded by a marker file so subsequent launches / refreshes skip parsing game_library.json & scanning folders.
@@ -311,21 +347,51 @@ public class AddonPackService : IAddonPackService
         try
         {
             CrashReporter.Log("[AddonPackService.EnsureLatestAsync] Fetching Addons.ini...");
-            var iniContent = await _http.GetStringAsync(AddonsIniUrl);
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            using var req = new HttpRequestMessage(HttpMethod.Get, AddonsIniUrl);
+            if (!string.IsNullOrEmpty(_addonsIniEtag) && File.Exists(CachePath)
+                && System.Net.Http.Headers.EntityTagHeaderValue.TryParse(_addonsIniEtag, out var parsedEtag))
+                req.Headers.IfNoneMatch.Add(parsedEtag);
 
-            parsed = AddonsIniParser.Parse(iniContent,
-                warning => CrashReporter.Log($"[AddonPackService] Parse warning: {warning}"));
-
-            // Cache the raw INI content for offline fallback
-            try
+            using var resp = await _http.SendAsync(req, timeoutCts.Token).ConfigureAwait(false);
+            if (resp.StatusCode == System.Net.HttpStatusCode.NotModified && File.Exists(CachePath))
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
-                await File.WriteAllTextAsync(CachePath, iniContent);
-                CrashReporter.Log("[AddonPackService.EnsureLatestAsync] Cached Addons.ini to disk.");
+                _lastCheckedUtc = DateTime.UtcNow;
+                if (_packs.Count > 0)
+                {
+                    CrashReporter.Log("[AddonPackService.EnsureLatestAsync] Addons.ini unchanged (304 Not Modified).");
+                    return;
+                }
+                var cachedIni = await File.ReadAllTextAsync(CachePath, timeoutCts.Token).ConfigureAwait(false);
+                parsed = AddonsIniParser.Parse(cachedIni,
+                    warning => CrashReporter.Log($"[AddonPackService] Cache parse warning: {warning}"));
             }
-            catch (Exception ex)
+            else
             {
-                CrashReporter.Log($"[AddonPackService.EnsureLatestAsync] Failed to write cache — {ex.Message}");
+                resp.EnsureSuccessStatusCode();
+                var iniContent = await resp.Content.ReadAsStringAsync(timeoutCts.Token).ConfigureAwait(false);
+                _addonsIniEtag = resp.Headers.ETag?.ToString();
+
+                parsed = AddonsIniParser.Parse(iniContent,
+                    warning => CrashReporter.Log($"[AddonPackService] Parse warning: {warning}"));
+
+                // Cache the raw INI content for offline fallback (skip rewrite when byte-identical)
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
+                    bool unchanged = File.Exists(CachePath)
+                        && string.Equals(await File.ReadAllTextAsync(CachePath).ConfigureAwait(false), iniContent, StringComparison.Ordinal);
+                    if (!unchanged)
+                    {
+                        FileHelper.WriteAllTextAtomic(CachePath, iniContent, "AddonPackService.EnsureLatestAsync");
+                        CrashReporter.Log("[AddonPackService.EnsureLatestAsync] Cached Addons.ini to disk.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[AddonPackService.EnsureLatestAsync] Failed to write cache — {ex.Message}");
+                }
+                _lastCheckedUtc = DateTime.UtcNow;
             }
         }
         catch (Exception ex)

@@ -26,7 +26,9 @@ internal static class ReShadeHomePage
     // No EnsureSuccessStatusCode: reshade.me returns HTTP 500 with a valid page.
     private static async Task<(string, int)> FetchAsync(HttpClient http, string url)
     {
-        using var response = await http.SendAsync(new HttpRequestMessage(HttpMethod.Get, url));
-        return (await response.Content.ReadAsStringAsync(), (int)response.StatusCode);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var response = await http.SendAsync(request, cts.Token).ConfigureAwait(false);
+        return (await response.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false), (int)response.StatusCode);
     }
 }
