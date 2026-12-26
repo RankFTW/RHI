@@ -400,12 +400,53 @@ public partial class MainViewModel
         // As before, they are skipped together with the OptiScaler checks (Update inclusion).
         async Task CheckGameFolderComponentsAsync()
         {
-            // Check DLSS Enabler update and auto-deploy if newer version available
+            var dlssEnablerService = App.Services.GetRequiredService<DlssEnablerService>();
+            var rtxEncoreSvc = App.Services.GetRequiredService<RtxEncoreService>();
+            var rdx5Service = App.Services.GetRequiredService<Renodx5AddonService>();
+
+            // Parallelize only the read-only remote version checks; staging and game-folder deploys stay serialized below.
+            var deCheckTask = Task.Run(async () =>
+            {
+                try { return await dlssEnablerService.CheckForUpdateAsync().ConfigureAwait(false); }
+                catch (Exception ex)
+                {
+                    _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] DLSS Enabler check failed — {ex.Message}");
+                    return false;
+                }
+            });
+            var rtxCheckTask = Task.Run(async () =>
+            {
+                try { await rtxEncoreSvc.CheckForUpdateAsync().ConfigureAwait(false); return true; }
+                catch (Exception ex)
+                {
+                    _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] RTX Encore check failed — {ex.Message}");
+                    return false;
+                }
+            });
+            var rdx5CheckTask = Task.Run(async () =>
+            {
+                try { return (Ok: true, HasUpdate: await rdx5Service.CheckForUpdateAsync().ConfigureAwait(false)); }
+                catch (Exception ex)
+                {
+                    _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] RenoDX DLSS5 addon check failed — {ex.Message}");
+                    return (Ok: false, HasUpdate: false);
+                }
+            });
+            var sfCheckTask = Task.Run(async () =>
+            {
+                try { return await rdx5Service.CheckForSfUpdateAsync().ConfigureAwait(false); }
+                catch (Exception ex)
+                {
+                    _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] DLSS Tool SF check failed — {ex.Message}");
+                    return false;
+                }
+            });
+            await Task.WhenAll(deCheckTask, rtxCheckTask, rdx5CheckTask, sfCheckTask).ConfigureAwait(false);
+
+            // DLSS Enabler staging + auto-deploy
             try
             {
-                var dlssEnablerService = App.Services.GetRequiredService<DlssEnablerService>();
-                bool deHasUpdate = await dlssEnablerService.CheckForUpdateAsync().ConfigureAwait(false);
-                if (deHasUpdate)
+                if (await deCheckTask.ConfigureAwait(false))
                 {
                     await dlssEnablerService.EnsureStagingAsync().ConfigureAwait(false);
                     if (_settingsViewModel.AutoUpdateComponents)
@@ -417,64 +458,65 @@ public partial class MainViewModel
                 _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] DLSS Enabler check failed — {ex.Message}");
             }
 
-            // Check RTX Encore update and auto-deploy to installed games
+            // RTX Encore staging + auto-deploy
             try
             {
-                var rtxEncoreSvc = App.Services.GetRequiredService<RtxEncoreService>();
                 var rtxOldVersion = rtxEncoreSvc.StagedVersion;
-                await rtxEncoreSvc.CheckForUpdateAsync().ConfigureAwait(false);
-                if (rtxEncoreSvc.HasUpdate)
+                if (await rtxCheckTask.ConfigureAwait(false))
                 {
-                    await rtxEncoreSvc.EnsureStagingAsync().ConfigureAwait(false);
-                    if (rtxEncoreSvc.IsStagingReady)
+                    if (rtxEncoreSvc.HasUpdate)
                     {
-                        App.Services.GetRequiredService<IUpdateLogService>().Record(new Models.UpdateLogEntry
+                        await rtxEncoreSvc.EnsureStagingAsync().ConfigureAwait(false);
+                        if (rtxEncoreSvc.IsStagingReady)
                         {
-                            Timestamp     = DateTime.UtcNow,
-                            Category      = "Component",
-                            ComponentName = "RTX Encore",
-                            OldVersion    = rtxOldVersion,
-                            NewVersion    = rtxEncoreSvc.StagedVersion ?? "",
-                        });
-                        if (_settingsViewModel.AutoUpdateComponents)
-                            foreach (var c in cards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath))) // hidden games are left alone
+                            App.Services.GetRequiredService<IUpdateLogService>().Record(new Models.UpdateLogEntry
                             {
-                                var installedAs = GetRtxEncoreInstalledAs(c.GameName, c.Source ?? "");
-                                if (!string.IsNullOrEmpty(installedAs) && rtxEncoreSvc.IsInstalledIn(c.InstallPath!, installedAs))
-                                    await rtxEncoreSvc.InstallAsync(c.InstallPath!, installedAs, installedAs).ConfigureAwait(false);
-                            }
+                                Timestamp     = DateTime.UtcNow,
+                                Category      = "Component",
+                                ComponentName = "RTX Encore",
+                                OldVersion    = rtxOldVersion,
+                                NewVersion    = rtxEncoreSvc.StagedVersion ?? "",
+                            });
+                            if (_settingsViewModel.AutoUpdateComponents)
+                                foreach (var c in cards.Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath))) // hidden games are left alone
+                                {
+                                    var installedAs = GetRtxEncoreInstalledAs(c.GameName, c.Source ?? "");
+                                    if (!string.IsNullOrEmpty(installedAs) && rtxEncoreSvc.IsInstalledIn(c.InstallPath!, installedAs))
+                                        await rtxEncoreSvc.InstallAsync(c.InstallPath!, installedAs, installedAs).ConfigureAwait(false);
+                                }
+                        }
                     }
+                    _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] RTX Encore: cached={rtxOldVersion}, remote={rtxEncoreSvc.LatestVersion}, hasUpdate={rtxEncoreSvc.HasUpdate}");
                 }
-                _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] RTX Encore: cached={rtxOldVersion}, remote={rtxEncoreSvc.LatestVersion}, hasUpdate={rtxEncoreSvc.HasUpdate}");
             }
             catch (Exception ex)
             {
                 _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] RTX Encore check failed — {ex.Message}");
             }
 
-            // Check RenoDX DLSS5 addon update and auto-deploy if newer version available
+            // RenoDX DLSS5 addon staging + version cache refresh + auto-deploy
             try
             {
-                var rdx5Service = App.Services.GetRequiredService<Renodx5AddonService>();
-                bool rdx5HasUpdate = await rdx5Service.CheckForUpdateAsync().ConfigureAwait(false);
-                if (rdx5HasUpdate)
-                    await rdx5Service.EnsureStagingAsync().ConfigureAwait(false);
-                // Also refresh the available versions cache (used by the NR section addon version picker)
-                await rdx5Service.FetchAndCacheAvailableVersionsAsync().ConfigureAwait(false);
-                if (_settingsViewModel.AutoUpdateComponents)
-                    await rdx5Service.UpdateFoveatedGamesAsync().ConfigureAwait(false);
+                var rdx5Res = await rdx5CheckTask.ConfigureAwait(false);
+                if (rdx5Res.Ok)
+                {
+                    if (rdx5Res.HasUpdate)
+                        await rdx5Service.EnsureStagingAsync().ConfigureAwait(false);
+                    // Also refresh the available versions cache (used by the NR section addon version picker)
+                    await rdx5Service.FetchAndCacheAvailableVersionsAsync().ConfigureAwait(false);
+                    if (_settingsViewModel.AutoUpdateComponents)
+                        await rdx5Service.UpdateFoveatedGamesAsync().ConfigureAwait(false);
+                }
             }
             catch (Exception ex)
             {
                 _crashReporter.Log($"[MainViewModel.CheckForUpdatesAsync] RenoDX DLSS5 addon check failed — {ex.Message}");
             }
 
-            // Check DLSS Tool (ShortFuse) SF variant update
+            // DLSS Tool (ShortFuse) SF variant staging
             try
             {
-                var rdx5Service = App.Services.GetRequiredService<Renodx5AddonService>();
-                bool sfHasUpdate = await rdx5Service.CheckForSfUpdateAsync().ConfigureAwait(false);
-                if (sfHasUpdate)
+                if (await sfCheckTask.ConfigureAwait(false))
                     await rdx5Service.EnsureSfStagingAsync().ConfigureAwait(false);
             }
             catch (Exception ex)

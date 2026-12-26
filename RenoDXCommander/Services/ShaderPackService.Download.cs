@@ -17,6 +17,112 @@ public partial class ShaderPackService
     private static SemaphoreSlim GetPackLock(string packId)
         => _packLocks.GetOrAdd(packId, _ => new SemaphoreSlim(1, 1));
 
+    // Bound parallel pack checks so startup doesn't flood GitHub / disk all at once.
+    private const int MaxConcurrentPackChecks = 6;
+    private static readonly TimeSpan PersistedPackCooldown = TimeSpan.FromHours(1);
+    private readonly object _cooldownLock = new();
+    private string? _cooldownLoadedPath;
+    private Dictionary<string, DateTime>? _persistedCheckedUtc;
+    private bool _persistedDirty;
+
+    private static string PackCooldownPath => Path.Combine(DownloadPaths.Shaders, "pack_check_timestamps.json");
+
+    private void EnsureCooldownLoadedLocked(string path)
+    {
+        if (_persistedCheckedUtc != null && string.Equals(_cooldownLoadedPath, path, StringComparison.OrdinalIgnoreCase))
+            return;
+        _cooldownLoadedPath = path;
+        _persistedDirty = false;
+        try
+        {
+            if (File.Exists(path))
+            {
+                var json = File.ReadAllText(path);
+                _persistedCheckedUtc = JsonSerializer.Deserialize<Dictionary<string, DateTime>>(json) is { } d
+                    ? new Dictionary<string, DateTime>(d, StringComparer.OrdinalIgnoreCase)
+                    : new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            CrashReporter.Log($"[ShaderPackService] Failed to read pack check timestamps — {ex.Message}");
+        }
+        _persistedCheckedUtc = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private DateTime? GetPersistedCheckedUtc(string packId)
+    {
+        lock (_cooldownLock)
+        {
+            EnsureCooldownLoadedLocked(PackCooldownPath);
+            return _persistedCheckedUtc!.TryGetValue(packId, out var dt) ? dt : null;
+        }
+    }
+
+    private void SetPersistedCheckedUtc(string packId, DateTime utcNow)
+    {
+        lock (_cooldownLock)
+        {
+            EnsureCooldownLoadedLocked(PackCooldownPath);
+            _persistedCheckedUtc![packId] = utcNow;
+            _persistedDirty = true;
+        }
+    }
+
+    private void RemovePersistedCheckedUtc(string packId)
+    {
+        lock (_cooldownLock)
+        {
+            EnsureCooldownLoadedLocked(PackCooldownPath);
+            if (_persistedCheckedUtc!.Remove(packId))
+                _persistedDirty = true;
+        }
+        FlushPersistedCheckedUtc();
+    }
+
+    private void FlushPersistedCheckedUtc()
+    {
+        string path;
+        string json;
+        lock (_cooldownLock)
+        {
+            if (!_persistedDirty || _persistedCheckedUtc == null) return;
+            path = PackCooldownPath;
+            json = JsonSerializer.Serialize(_persistedCheckedUtc);
+            _persistedDirty = false;
+        }
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            FileHelper.WriteAllTextAtomic(path, json, "ShaderPackService.FlushPersistedCheckedUtc");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[ShaderPackService] Failed to save pack check timestamps — {ex.Message}");
+        }
+    }
+
+    private async Task RunPackChecksAsync(
+        IReadOnlyList<ShaderPack> packs,
+        bool allowPersistedCooldown,
+        IProgress<string>? progress,
+        string caller)
+    {
+        if (packs.Count == 0) return;
+        using var sem = new SemaphoreSlim(MaxConcurrentPackChecks, MaxConcurrentPackChecks);
+        var tasks = packs.Select(async pack =>
+        {
+            await sem.WaitAsync().ConfigureAwait(false);
+            try { await EnsurePackAsync(pack, progress, allowPersistedCooldown).ConfigureAwait(false); }
+            catch (Exception ex)
+            { CrashReporter.Log($"[ShaderPackService.{caller}] Unexpected error for '{pack.Id}' — {ex.Message}"); }
+            finally { sem.Release(); }
+        });
+        await Task.WhenAll(tasks).ConfigureAwait(false);
+        FlushPersistedCheckedUtc();
+    }
+
     // ── Main entry point ──────────────────────────────────────────────────────────
 
     /// <summary>
@@ -26,18 +132,9 @@ public partial class ShaderPackService
     ///   • it has no extracted files in the staging Shaders/Textures tree.
     /// Failures in one pack are logged and skipped; others continue.
     /// </summary>
-    public async Task EnsureLatestAsync(
+    public Task EnsureLatestAsync(
         IProgress<string>? progress = null)
-    {
-        // Run all pack checks in parallel (each is an independent hash comparison or download)
-        var tasks = _packs.Select(pack => Task.Run(async () =>
-        {
-            try { await EnsurePackAsync(pack, progress); }
-            catch (Exception ex)
-            { CrashReporter.Log($"[ShaderPackService.EnsureLatestAsync] Unexpected error for '{pack.Id}' — {ex.Message}"); }
-        }));
-        await Task.WhenAll(tasks);
-    }
+        => RunPackChecksAsync(_packs, allowPersistedCooldown: true, progress, nameof(EnsureLatestAsync));
 
     /// <summary>
     /// Downloads and extracts only the specified packs and their transitive dependencies (on-demand).
@@ -58,13 +155,7 @@ public partial class ShaderPackService
         var needed = _packs.Where(p => expandedIds.Contains(p.Id)).ToList();
         if (needed.Count == 0) return;
 
-        var tasks = needed.Select(pack => Task.Run(async () =>
-        {
-            try { await EnsurePackAsync(pack, progress); }
-            catch (Exception ex)
-            { CrashReporter.Log($"[ShaderPackService.EnsurePacksAsync] Unexpected error for '{pack.Id}' — {ex.Message}"); }
-        }));
-        await Task.WhenAll(tasks);
+        await RunPackChecksAsync(needed, allowPersistedCooldown: false, progress, nameof(EnsurePacksAsync)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -72,17 +163,11 @@ public partial class ShaderPackService
     /// the user fetched once (but no installed game uses right now) still gets updates.
     /// Packs never downloaded stay on demand.
     /// </summary>
-    public async Task EnsureDownloadedPacksAsync(IProgress<string>? progress = null)
+    public Task EnsureDownloadedPacksAsync(IProgress<string>? progress = null)
     {
         var downloaded = _packs.Where(p => IsPackCached(p.Id)).ToList();
         CrashReporter.Log($"[ShaderPackService.EnsureDownloadedPacksAsync] Checking {downloaded.Count} downloaded pack(s) for updates");
-        var tasks = downloaded.Select(pack => Task.Run(async () =>
-        {
-            try { await EnsurePackAsync(pack, progress); }
-            catch (Exception ex)
-            { CrashReporter.Log($"[ShaderPackService.EnsureDownloadedPacksAsync] Unexpected error for '{pack.Id}' — {ex.Message}"); }
-        }));
-        await Task.WhenAll(tasks);
+        return RunPackChecksAsync(downloaded, allowPersistedCooldown: true, progress, nameof(EnsureDownloadedPacksAsync));
     }
 
     /// <summary>
@@ -91,18 +176,12 @@ public partial class ShaderPackService
     /// downloaded once never updates. With <paramref name="includeNotDownloaded"/> false
     /// ("Download all shaders" off), only packs already downloaded are checked.
     /// </summary>
-    public async Task EnsureManifestPacksAsync(bool includeNotDownloaded, IProgress<string>? progress = null)
+    public Task EnsureManifestPacksAsync(bool includeNotDownloaded, IProgress<string>? progress = null)
     {
         var ids = new HashSet<string>(_manifestPackIds, StringComparer.OrdinalIgnoreCase);
         var packs = _packs.Where(p => ids.Contains(p.Id) && (includeNotDownloaded || IsPackCached(p.Id))).ToList();
         CrashReporter.Log($"[ShaderPackService.EnsureManifestPacksAsync] Checking {packs.Count} manifest pack(s) for updates");
-        var tasks = packs.Select(pack => Task.Run(async () =>
-        {
-            try { await EnsurePackAsync(pack, progress); }
-            catch (Exception ex)
-            { CrashReporter.Log($"[ShaderPackService.EnsureManifestPacksAsync] Unexpected error for '{pack.Id}' — {ex.Message}"); }
-        }));
-        await Task.WhenAll(tasks);
+        return RunPackChecksAsync(packs, allowPersistedCooldown: false, progress, nameof(EnsureManifestPacksAsync));
     }
 
     /// <summary>
@@ -240,9 +319,20 @@ public partial class ShaderPackService
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> _lastVerifiedUtc =
         new(StringComparer.OrdinalIgnoreCase);
 
+    internal static bool ShouldSkipForPersistedCooldown(
+        DateTime? lastCheckedUtc,
+        DateTime nowUtc,
+        bool allowPersistedCooldown,
+        bool isPackCached)
+        => allowPersistedCooldown
+            && isPackCached
+            && lastCheckedUtc.HasValue
+            && nowUtc - lastCheckedUtc.Value < PersistedPackCooldown;
+
     private async Task EnsurePackAsync(
         ShaderPack pack,
-        IProgress<string>? progress)
+        IProgress<string>? progress,
+        bool allowPersistedCooldown = false)
     {
         var packLock = GetPackLock(pack.Id);
         if (!await packLock.WaitAsync(0))
@@ -256,6 +346,16 @@ public partial class ShaderPackService
         if (_lastVerifiedUtc.TryGetValue(pack.Id, out var verifiedAt)
             && DateTime.UtcNow - verifiedAt < PackRecheckCooldown
             && await IsPackCachedAsync(pack.Id).ConfigureAwait(false))
+        {
+            return;
+        }
+        // 1-hour persisted cooldown applies ONLY to background startup sweeps (never on-demand/manual EnsurePacksAsync)
+        // and ONLY when the pack archive + extracted files are verified present on disk.
+        if (allowPersistedCooldown
+            && GetPersistedCheckedUtc(pack.Id) is { } persistedAt
+            && DateTime.UtcNow - persistedAt < PersistedPackCooldown
+            && ShouldSkipForPersistedCooldown(persistedAt, DateTime.UtcNow, allowPersistedCooldown,
+                await IsPackCachedAsync(pack.Id).ConfigureAwait(false)))
         {
             return;
         }
@@ -292,7 +392,9 @@ public partial class ShaderPackService
 
         if (versionMatch && cacheExists && hasExtracted)
         {
-            _lastVerifiedUtc[pack.Id] = DateTime.UtcNow;
+            var now = DateTime.UtcNow;
+            _lastVerifiedUtc[pack.Id] = now;
+            SetPersistedCheckedUtc(pack.Id, now);
             CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Up to date ({versionToken})");
             return;
         }
@@ -466,7 +568,11 @@ public partial class ShaderPackService
 
         // Persist both extracted file list and version token in a single settings.json fsync
         await SaveExtractedFilesAndVersionAsync(pack.Id, extractedRelPaths, versionToken);
-        _lastVerifiedUtc[pack.Id] = DateTime.UtcNow;
+        {
+            var now = DateTime.UtcNow;
+            _lastVerifiedUtc[pack.Id] = now;
+            SetPersistedCheckedUtc(pack.Id, now);
+        }
         ClearIncludeCache();
         progress?.Report(L("{0} updated.", pack.DisplayName));
         CrashReporter.Log($"[ShaderPackService.EnsurePackAsync] [{pack.Id}] Done. Version = {versionToken}");
@@ -651,9 +757,10 @@ public partial class ShaderPackService
         {
             if (_directVersionMemo.TryGetValue(pack.Url, out var memo) && DateTime.UtcNow - memo.atUtc < TimeSpan.FromSeconds(60))
                 return memo.token;
-            var req = new HttpRequestMessage(HttpMethod.Head, pack.Url);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var req = new HttpRequestMessage(HttpMethod.Head, pack.Url);
             req.Headers.Add("User-Agent", "RHI");
-            using var resp = await _http.SendAsync(req);
+            using var resp = await _http.SendAsync(req, cts.Token).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode) return "unknown";
             var etag = resp.Headers.ETag?.Tag;
             var modified = resp.Content.Headers.LastModified?.ToString("O");
@@ -765,6 +872,8 @@ public partial class ShaderPackService
         }
         catch (Exception ex) { CrashReporter.Log($"[ShaderPackService.ClearPackRegistrationAsync] Failed for '{packId}' — {ex.Message}"); }
         finally { _settingsLock.Release(); }
+        _lastVerifiedUtc.TryRemove(packId, out _);
+        RemovePersistedCheckedUtc(packId);
     }
 
     public void SetExcludedFiles(string packId, IEnumerable<string> excluded)

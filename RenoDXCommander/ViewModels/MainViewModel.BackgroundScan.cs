@@ -30,17 +30,13 @@ public partial class MainViewModel
 
         try
         {
-            // Wait for startup GitHub OAuth token validation before firing GitHub requests
-            // (cached cards are already visible on screen at this point).
-            await App.GitHubTokenReadyTask;
-
             bool wikiFetchFailed = false;
             Task rsTask = Task.CompletedTask;
             Task normalRsTask = Task.CompletedTask;
             Task osTask = Task.CompletedTask;
             Task dlssTask = Task.CompletedTask;
 
-            // Start Nexus Mods + PCGW + Lyall initialization early (network I/O)
+            // Start non-api.github.com work immediately before waiting for GitHub token validation.
             var nexusInitTask = Task.Run(async () => {
                 try { await _nexusModsService.InitAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] NexusModsService init failed — {ex.Message}"); }
@@ -72,25 +68,19 @@ public partial class MainViewModel
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] UltraPlusService init failed — {ex.Message}"); }
             });
 
-            // Launch all background tasks (identical to InitializeAsync)
             var wikiTask        = _wikiService.FetchAllAsync();
             var lumaTask        = _lumaService.FetchCompletedModsAsync();
-            var lumaRelTask     = _lumaService.FetchReleasesModsAsync();
             var lumaUeTask      = _lumaService.FetchGenericUeTableAsync();
-            var manifestTask    = _manifestService.FetchAsync();
-            var dbTask = !string.Equals(_settingsViewModel.RenoDxDbSource, "WikiOnly", StringComparison.OrdinalIgnoreCase)
-                ? _renoDxDbService.FetchAllAsync()
-                : Task.FromResult(new DbFetchResult(new(), new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase)));
-            var detectTask   = DetectAllGamesDedupedAsync();
-            var osWikiTask   = Task.Run(async () => {
+            var detectTask      = DetectAllGamesDedupedAsync();
+            var osWikiTask      = Task.Run(async () => {
                 try { await _optiScalerWikiService.FetchAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] OptiScaler wiki fetch failed — {ex.Message}"); }
             });
-            var hdrDbTask    = Task.Run(async () => {
+            var hdrDbTask       = Task.Run(async () => {
                 try { await _hdrDatabaseService.FetchAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] HDR database fetch failed — {ex.Message}"); }
             });
-            rsTask           = Task.Run(async () => {
+            rsTask              = Task.Run(async () => {
                 try
                 {
                     // Always download both stable and nightly so per-game overrides work
@@ -100,7 +90,7 @@ public partial class MainViewModel
                 }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] ReShade update task failed — {ex.Message}"); }
             });
-            normalRsTask     = Task.Run(async () => {
+            normalRsTask        = Task.Run(async () => {
                 try { await _normalRsUpdateService.EnsureLatestAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Normal ReShade update task failed — {ex.Message}"); }
             });
@@ -109,7 +99,7 @@ public partial class MainViewModel
             // Do NOT start a second concurrent EnsureLatestAsync here — it races with the first,
             // causing packs to be skipped ("already being downloaded") and never extracted.
             // The deferred section below awaits _shaderPackReadyTask before SyncShaders.
-            var addonPackTask = Task.Run(async () => {
+            var addonPackTask   = Task.Run(async () => {
                 try {
                     await _addonPackService.EnsureLatestAsync();
                     // Note: CheckAndUpdateAllAsync is called after ApplyManifestOverrides below,
@@ -117,24 +107,34 @@ public partial class MainViewModel
                 }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] Addon pack task failed — {ex.Message}"); }
             });
-            osTask           = Task.Run(async () => {
-                try { await _optiScalerService.EnsureStagingAsync(); }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] OptiScaler staging task failed — {ex.Message}"); }
-            });
-            // Not awaited: a DLSS NR / F5 build is ~1 GB, and the game list shouldn't wait for it. An install or
-            // update that needs it meanwhile waits for this download (the staging lock in OptiScalerService).
-            _ = StageUsedOptiScalerVariantsAsync("RunBackgroundScanAndMergeAsync");
-            dlssTask         = Task.Run(async () => {
-                try { await _optiScalerService.EnsureDlssStagingAsync(); }
-                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] DLSS staging task failed — {ex.Message}"); }
-            });
             var dlssManifestTask2 = Task.Run(async () => {
                 try { await _dlssStreamlineService.FetchManifestAsync(); }
                 catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] DLSS manifest fetch failed — {ex.Message}"); }
                 await OsPresetService.FetchManifestAsync(_http);
                 await Services.UltraPlus.UltraPlusData.FetchAsync(_http); // unlock_extra.txt only
             });
-            var dxvkTask     = Task.Run(async () => {
+
+            // Wait for startup GitHub OAuth token validation before firing api.github.com requests
+            // (non-API tasks and game detection are already running in parallel above).
+            await App.GitHubTokenReadyTask;
+
+            var lumaRelTask     = _lumaService.FetchReleasesModsAsync();
+            var manifestTask    = _manifestService.FetchAsync();
+            var dbTask = !string.Equals(_settingsViewModel.RenoDxDbSource, "WikiOnly", StringComparison.OrdinalIgnoreCase)
+                ? _renoDxDbService.FetchAllAsync()
+                : Task.FromResult(new DbFetchResult(new(), new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase)));
+            osTask              = Task.Run(async () => {
+                try { await _optiScalerService.EnsureStagingAsync(); }
+                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] OptiScaler staging task failed — {ex.Message}"); }
+            });
+            // Not awaited: a DLSS NR / F5 build is ~1 GB, and the game list shouldn't wait for it. An install or
+            // update that needs it meanwhile waits for this download (the staging lock in OptiScalerService).
+            _ = StageUsedOptiScalerVariantsAsync("RunBackgroundScanAndMergeAsync");
+            dlssTask            = Task.Run(async () => {
+                try { await _optiScalerService.EnsureDlssStagingAsync(); }
+                catch (Exception ex) { _crashReporter.Log($"[RunBackgroundScanAndMergeAsync] DLSS staging task failed — {ex.Message}"); }
+            });
+            var dxvkTask        = Task.Run(async () => {
                 try
                 {
                     // Only download the globally selected variant, and only when a game uses DXVK.
@@ -387,10 +387,7 @@ public partial class MainViewModel
             GraphicsApiDetector.SaveCache();
             SaveGameApiCache();
 
-            // Apply card overrides and manifest card overrides
-            ApplyCardOverrides(freshCards);
-            ApplyManifestCardOverrides(_manifest, freshCards);
-
+            // BuildCards already runs ApplyCardOverrides + ApplyManifestCardOverrides on freshCards.
             // Merge fresh cards into displayed cards
             await MergeCardsAsync(freshCards, scanStart);
 
