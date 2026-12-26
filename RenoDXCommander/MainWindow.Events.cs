@@ -553,8 +553,9 @@ public sealed partial class MainWindow
                 var useUeExtended = card.UseUeExtended;
                 var status = card.Status;
 
-                await Task.Run(() =>
+                var conflict = await Task.Run(() =>
                 {
+                    if (AuxInstallService.HasBridgeReShade(installPath)) return AuxInstallService.BridgeReShadeMessage;
                     if (requiresVulkan)
                     {
                         AuxInstallService.MergeRsVulkanIni(installPath, gameName, screenshotPath, overlayHotkey, screenshotHotkey);
@@ -566,7 +567,14 @@ public sealed partial class MainWindow
                     // Apply [renodx] section if UE-Extended is installed
                     if (useUeExtended && status == GameStatus.Installed)
                         AuxInstallService.ApplyRenoDxNativeHdrSettings(installPath);
+                    return null;
                 });
+                if (conflict != null)
+                {
+                    card.RsActionMessage = conflict;
+                    ShowStatusBarMessage(conflict, TimeSpan.FromSeconds(10));
+                    return;
+                }
 
                 // Deploy shaders for Vulkan games (no DLL install, so shaders go with INI) — on UI thread
                 if (requiresVulkan)

@@ -130,8 +130,14 @@ RHI.Cli game remove "<game>" [--uninstall-components]      # take a game out of 
 RHI.Cli game uninstall "<game>" [--keep-folder] [--ask-in-steam] --force    # uninstall the game itself, often with no further question (only when the user asked for it)
 RHI.Cli game set-folder "<game>" "<path>" [--move-mods]    # change its install folder
 RHI.Cli game reset-folder "<game>" [--move-mods]           # back to the detected folder
-RHI.Cli game overrides "<game>" [--exe <path>|auto] [--api dx12|vulkan|auto] [--bitness 32|64|auto]
+RHI.Cli game overrides "<game>" [--exe <path>|auto] [--api ddraw|glide|dx8..dx12|vulkan|opengl|auto] [--bitness 32|64|auto]
 RHI.Cli game overrides "<game>" --exclude-updates dxvk,luma # Update All leaves these alone in this game; --include-updates undoes it
+RHI.Cli game graphics "<game>"                              # Inspect converter receipts, files, executables and NR Nexus Bridge
+RHI.Cli game graphics "<game>" --action preview --route dxvk --api dx8 --exe Game.exe --variant stable
+RHI.Cli game graphics "<game>" --action pipeline --route dxvk --api dx8 --exe Game.exe --pipeline reduce-stutter
+RHI.Cli game graphics "<game>" --action pipeline --route dxvk --api dx8 --exe Game.exe --pipeline auto
+RHI.Cli game graphics "<game>" --action preview --route dgvoodoo12 --api dx9 --exe Game.exe --borderless on
+RHI.Cli game graphics "<game>" --action uninstall --route d3d8to9
 RHI.Cli game size "<game>"    # size on disk of the whole game folder
 RHI.Cli game times "<game>"   # minutes to beat it (main / extras / complete, averages from IGDB) and minutes played
 RHI.Cli game activity "<game>" # when the user played it: per day, and the last sessions (UTC)
@@ -215,6 +221,52 @@ for single-player games only. With FrameWarp in the game it replies
 
 `re-framework` only goes into RE Engine games and `dof-fix` only into games it
 was made for; RHI refuses the rest.
+
+### Legacy graphics converters
+
+Start with `game graphics` or MCP `rhi_game_graphics`. The default status checks
+installation files. A verified receipt does not show which DLLs the running game
+loaded. A `component-record` refers to the regular DXVK component, outside the
+managed DX8 pair. Leave unowned or modified files in place.
+
+Install a compatible NR Nexus Bridge with `install neural-rendering "<game>" --method nr-nexus`.
+RHI automatically checks the game's original API, executable and architecture.
+Where supported, it reuses an exact official ReShade 6.9.1 full add-on proxy
+already in the game. It checks the local official cache before falling back to
+the package's host. No change to the shared ReShade channel is needed.
+
+In the `bridge` status object, `gameHost` and `carrierHost` report
+`existing-official`, `official` or `bundled`. RHI leaves `existing-official`
+in place on removal. `frontend`, `proxyLibrary` and `earlyLoad` identify
+the selected game files. Keep the game's relative `AddonPath` and existing
+add-on entries. A different proxy already in use needs review before installing.
+For `vulkanWsi: true`, launch the selected EXE directly through RHI without
+elevation. RHI adds the explicit WSI layer and implicit ReShade layer to that
+process only and checks both loaded paths. Store shortcuts do not inherit these
+settings. The status command verifies the deployment on disk.
+
+Use `--action preview` with the original API and an executable **filename** from
+that game's folder. Use `dgvoodoo11` or `dgvoodoo12` for supported `ddraw`,
+`glide`, `dx8` and `dx9` games. Only these routes take `--borderless on|off`.
+For DX8, `d3d8to9` requires x86 and `dxvk` installs a matching pair of D3D8 and
+D3D9 DLLs. DXVK takes an optional `--variant stable|development|liliumhdr`.
+Use the existing DXVK component for DX9 through DX11.
+
+For a verified DirectX 8 pair on DXVK Stable 3.2.1, check `dxvk.pipeline` in
+status. `auto` follows DXVK. On supported GPUs, `reduce-stutter` can reduce
+first-use stutter but may lower sustained frame rates. Close the game before
+changing this setting. The `pipeline` action edits only the game's managed
+`dxvk.conf` and takes effect on the next launch. It keeps the installed DXVK
+version and works with a matching NR Nexus Bridge. Return to `auto` before
+switching to an unsupported version. If the setting is unavailable, check
+`dxvk.pipelineError` and leave custom files in place.
+
+To apply the preview, repeat it with `--action install`. Present all warnings
+before using `--force` with the user's consent. To remove a converter use
+`--action uninstall --route <route>`. Only an interrupted transaction accepts
+`--action recover-uninstall`, which recovers and then removes the converter.
+Remove a dependent NR Nexus Bridge through `uninstall neural-rendering` before
+changing its converter. Refer incomplete layouts to RHI for repair.
 
 ### A game's settings
 

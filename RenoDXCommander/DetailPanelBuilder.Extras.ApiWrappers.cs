@@ -44,8 +44,11 @@ public partial class DetailPanelBuilder
             Opacity = isDisabled ? 0.35 : 1.0,
             Tag = card,
         };
-        ToolTipService.SetToolTip(label, card.DxvkToggleTooltip
-            ?? L("DXVK — translates DX8, DX9, DX10 and DX11 calls to Vulkan, enabling scRGB HDR with Lilium HDR shaders."));
+        var dxvkTip = card.DxvkToggleTooltip
+            ?? L("DXVK — translates DX8, DX9, DX10 and DX11 calls to Vulkan, enabling scRGB HDR with Lilium HDR shaders.");
+        if (card.GraphicsApi == GraphicsApiType.DirectX8 || card.DetectedApis.Contains(GraphicsApiType.DirectX8))
+            dxvkTip += "\n" + L("DirectX 8 uses d3d8.dll and d3d9.dll from the same DXVK build. ReShade uses the Vulkan layer.");
+        ToolTipService.SetToolTip(label, dxvkTip);
         Grid.SetColumn(label, 0);
         row.Children.Add(label);
 
@@ -272,12 +275,20 @@ public partial class DetailPanelBuilder
         row.Children.Add(installBtn);
 
         // Col 4 — Cog
-        var cogBtn = CogDialog.MakeCogButton(L("dgVoodoo2 Settings"));
+        var cogBtn = CogDialog.MakeCogButton(isInstalled ? L("dgVoodoo2 Settings")
+            : L("Choose DirectX 11 or 12 output, fullscreen mode or a dgVoodoo2 version."));
         cogBtn.Click += async (s, ev) =>
         {
             try
             {
                 var cog = new CogDialog("dgVoodoo2", _window.Content.XamlRoot);
+                if (!isInstalled)
+                {
+                    await AddLegacyGraphicsControlsAsync(cog, card);
+                    cog.AddSection(L("Standard DirectX 9 install"));
+                }
+                else
+                    cog.AddNote(L("Remove the standard installation before switching to a managed graphics converter."));
 
                 // Build version list from live GitHub releases (+ manifest fallback for older versions)
                 var versionMap = await dgSvc.ListAvailableVersionsAsync(manifest?.DgVoodooVersions);
@@ -304,6 +315,11 @@ public partial class DetailPanelBuilder
                     try
                     {
                         await Task.Run(() => dgSvc.EnsureStagedAsync(selectedVersion, versionUrl));
+                        if (await Task.Run(() => AuxInstallService.HasBridgeReShade(installPath)))
+                        {
+                            cog.SetError(BridgeConverterConflict());
+                            return;
+                        }
                         var redeployed = await Task.Run(() => dgSvc.DeployToGame(installPath, selectedVersion, is64Bit: !card.Is32Bit));
                         if (redeployed.Count > 0)
                         {
@@ -329,9 +345,14 @@ public partial class DetailPanelBuilder
                 }
 
                 versionCombo = cog.AddCombo(L("Version"),
-                    L("The dgVoodoo2 version used for this game. Older versions can work better with some games (e.g. 2.87.3 for Mass Effect)."),
+                    L("The dgVoodoo2 version used for this game."),
                     versions, currentIdx, i =>
                     {
+                        if (AuxInstallService.HasBridgeReShade(installPath))
+                        {
+                            cog.SetError(BridgeConverterConflict());
+                            return false;
+                        }
                         var selectedVersion = versions[i];
                         _window.ViewModel.SetDgVoodooVersion(gameName, selectedVersion, store);
 
@@ -340,6 +361,7 @@ public partial class DetailPanelBuilder
                             _ = RedeployAsync(selectedVersion, versionUrl);
                         else
                             cog.SetSuccess(L("Version set to {0}. It will be used when you install dgVoodoo2.", selectedVersion));
+                        return true;
                     });
                 versionCombo.MaxDropDownHeight = 300;
 
@@ -375,7 +397,8 @@ public partial class DetailPanelBuilder
         removeBtn.Click += (s, ev) =>
         {
             if (string.IsNullOrEmpty(installPath)) return;
-            UninstallDgVoodooCore(card);
+            if (UninstallDgVoodooCore(card) is { } why)
+                _window.ShowStatusBarMessage(why, TimeSpan.FromSeconds(10));
         };
         Grid.SetColumn(removeBtn, 5);
         row.Children.Add(removeBtn);
@@ -383,12 +406,17 @@ public partial class DetailPanelBuilder
         body.Children.Add(row);
     }
 
+    private static string BridgeConverterConflict() =>
+        L("Remove NR Nexus Bridge before changing the graphics converter.");
+
     /// <summary>The dgVoodoo2 remove button's work (shared with Tune presets).</summary>
-    private void UninstallDgVoodooCore(GameCardViewModel card)
+    private string? UninstallDgVoodooCore(GameCardViewModel card)
     {
         var gameName    = card.GameName;
         var store       = card.Source ?? "";
         var installPath = card.InstallPath ?? "";
+        if (AuxInstallService.HasBridgeReShade(installPath)) return BridgeConverterConflict();
+        if (DgVoodooService.HasLegacyInstall(installPath)) return LegacyPresetConflict();
         var dgSvc       = App.Services.GetRequiredService<DgVoodooService>();
         {
             // Coexistence guard: don't remove if Luma or Feeder also needs dgVoodoo2
@@ -400,21 +428,27 @@ public partial class DetailPanelBuilder
                 CrashReporter.Log($"[BuildDgVoodooRow] {(lumaNeeds ? "Luma" : "Feeder")} still installed — only clearing standalone flag for '{gameName}'");
                 _window.ViewModel.SetDgVoodooStandalone(gameName, false, store);
                 RequestExtrasRebuild(card);
-                return;
+                return null;
             }
+            // RemoveFromGame can return without removing anything (ownership, lock or I/O failure).
+            if (!dgSvc.IsDeployed(installPath)) return L("Couldn't verify the installed dgVoodoo2 files.");
             dgSvc.RemoveFromGame(installPath);
+            if (AuxInstallService.HasBridgeReShade(installPath)) return BridgeConverterConflict();
+            if (File.Exists(Path.Combine(installPath, DgVoodooService.D3D9Dll + ".original"))
+                || File.Exists(Path.Combine(installPath, DgVoodooService.ConfFile)))
+                return L("Couldn't remove dgVoodoo2. Close the game and check the installed files.");
             _window.ViewModel.SetDgVoodooStandalone(gameName, false, store);
             CrashReporter.Log($"[BuildDgVoodooRow] dgVoodoo2 removed for '{gameName}'");
 
             // ReShade ran as dxgi.dll beside dgVoodoo2: back to the game's own name and update the record, no reinstall.
             // It stays dxgi.dll when another file has that name (dgVoodoo2's backup was the game's own d3d9.dll).
             if (card.IsRsInstalled
-                && card.RsInstalledFile?.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase) == true)
+                && card.RsInstalledFile?.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase) == true
+                && _window.ViewModel.ResolveRsDllNameForAsiOff(card) is { } nativeName)
             {
                 try
                 {
-                    var newName = DgVoodooReShade.ReturnToNativeName(installPath,
-                        _window.ViewModel.ResolveRsDllNameForAsiOff(card), AuxInstallService.IsReShadeFileStrict);
+                    var newName = DgVoodooReShade.ReturnToNativeName(installPath, nativeName, AuxInstallService.IsReShadeFileStrict);
                     if (newName != null)
                     {
                         if (card.RsRecord != null)
@@ -433,6 +467,7 @@ public partial class DetailPanelBuilder
             }
 
             RequestExtrasRebuild(card);
+            return null;
         }
     }
 
@@ -450,6 +485,8 @@ public partial class DetailPanelBuilder
         var manifest    = _window.ViewModel.Manifest;
         if (string.IsNullOrEmpty(installPath))
             return L("No dgVoodoo2 versions are listed in the online data. Try Refresh later.");
+        if (await Task.Run(() => AuxInstallService.HasBridgeReShade(installPath))) return Refuse(BridgeConverterConflict());
+        if (DgVoodooService.HasLegacyInstall(installPath)) return Refuse(LegacyPresetConflict());
         // A custom DLL the user installed through RHI holds d3d9.dll: never overwrite it
         if (CustomDllService.OwnersInFolder(installPath).TryGetValue(DgVoodooService.D3D9Dll, out var customOwner))
         {
@@ -522,6 +559,7 @@ public partial class DetailPanelBuilder
                 if (dxgiOwner != null)
                     return Refuse(L("{0} is used by {1} in this game. Remove {1} first.", "dxgi.dll", dxgiOwner));
                 {
+                    if (await Task.Run(() => AuxInstallService.HasBridgeReShade(installPath))) return Refuse(BridgeConverterConflict());
                     switch (await Task.Run(() => AuxInstallService.BackupForeignDllChecked(dxgiPath)))
                     {
                         case AuxInstallService.ForeignBackupResult.Blocked:

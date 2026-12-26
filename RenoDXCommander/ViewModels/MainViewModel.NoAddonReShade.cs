@@ -7,6 +7,7 @@
 // Skipped and retried later: a running game. Not for Vulkan games (one shared ReShade layer).
 
 using RenoDXCommander.Models;
+using RenoDXCommander.Services;
 
 namespace RenoDXCommander.ViewModels;
 
@@ -33,6 +34,9 @@ public partial class MainViewModel
                 {
                     var key = GameKey.FromCard(card.GameName, card.Source ?? "").ToKey();
                     if (applied.Contains(key)) continue;
+                    // Retry the default after removal, without marking a private host as converted.
+                    if (AuxInstallService.HasBridgeReShade(card.InstallPath)
+                        || AuxInstallService.HasBridgeReShade(card.RsRecord?.InstallPath)) continue;
                     if (card.IsRunning)
                     {
                         _crashReporter.Log($"[{caller}] No Addons default for '{card.GameName}' waits: the game is running");

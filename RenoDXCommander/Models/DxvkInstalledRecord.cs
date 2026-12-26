@@ -17,6 +17,10 @@ public class DxvkInstalledRecord
     /// <summary>DXVK DLLs deployed to the Game_Directory root.</summary>
     public List<string> InstalledDlls { get; set; } = new();
 
+    /// <summary>Hashes of the DX8 pair and its managed files. Older, single-DLL records have none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? Dx8FileHashes { get; set; }
+
     /// <summary>
     /// DXVK DLLs deployed to OptiScaler's plugins folder (name clash with OptiScaler): OptiScaler\plugins on
     /// OptiScaler 10 builds, &lt;game&gt;\plugins on 0.9. Find them with <c>DxvkService.FindPluginCopy</c>.

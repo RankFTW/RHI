@@ -745,6 +745,7 @@ public class LumaService : ILumaService
             format = DetectZipFormat(archive, prefix: "");
             bool hasBundledDgVoodoo = archive.Entries.Any(e => e.Name.Equals("dgVoodoo.conf", StringComparison.OrdinalIgnoreCase));
             CrashReporter.Log($"[LumaService.Install] '{fileName}' is the {format} format{(hasBundledDgVoodoo ? " (bundled dgVoodoo2)" : "")}");
+            CheckBridgeHost(gameInstallPath, format, hasBundledDgVoodoo);
             if (beforeExtract != null && await beforeExtract(format) is { } refusal)
                 throw new LumaInstallRefusedException(refusal);
 
@@ -835,6 +836,7 @@ public class LumaService : ILumaService
         // Resolve addon deploy path so .addon files placed in a custom AddonPath
         // (e.g. .\ue4ss) are found and deleted during uninstall.
         var addonDeployPath = ModInstallService.GetAddonDeployPath(record.InstallPath);
+        bool bridgeHost = AuxInstallService.HasBridgeReShade(record.InstallPath);
 
         // Remove the RDXC-managed reshade-shaders folder via ShaderPackService
         // — but only when ReShade is NOT installed. If ReShade is present, the
@@ -842,7 +844,7 @@ public class LumaService : ILumaService
         // CleanEmptyDirs pass below will remove any empty Luma subdirectories.
         try
         {
-            bool reShadePresent = DllOverrideConstants.CommonDllNames
+            bool reShadePresent = bridgeHost || DllOverrideConstants.CommonDllNames
                 .Any(n => File.Exists(Path.Combine(record.InstallPath, n))
                        && AuxInstallService.IsReShadeFile(Path.Combine(record.InstallPath, n)));
             if (!reShadePresent)
@@ -869,6 +871,7 @@ public class LumaService : ILumaService
             // Exception: D3D9.dll / D3D8.dll deployed by dgVoodoo2 goes through the sentinel pattern
             // and must be processed (not skipped) — detect by presence of our sentinel file.
             var fileName = Path.GetFileName(relPath);
+            if (bridgeHost && (IsDgVoodooWrapperDll(fileName) || fileName.Equals("dgVoodoo.conf", StringComparison.OrdinalIgnoreCase))) continue;
             if (IsDgVoodooWrapperDll(fileName))
             {
                 // If RHI deployed this via dgVoodoo (sentinel exists), fall through to normal
@@ -930,6 +933,7 @@ public class LumaService : ILumaService
             {
                 if (File.Exists(fullPath))
                 {
+                    if (AddonPackService.IsBridgeAddon(record.InstallPath, fullPath)) continue;
                     // OptiScaler installed this file too: it still needs it, and its uninstall puts the game's own back
                     if (optiScalerFiles.Contains(NormRel(relPath)))
                     {
@@ -951,7 +955,8 @@ public class LumaService : ILumaService
                 {
                     // File not at game root — check addon deploy path
                     var addonPath = FileHelper.SafeCombine(addonDeployPath, relPath);
-                    if (addonPath != null && File.Exists(addonPath)) File.Delete(addonPath);
+                    if (addonPath != null && File.Exists(addonPath) && !AddonPackService.IsBridgeAddon(record.InstallPath, addonPath))
+                        File.Delete(addonPath);
                 }
             }
             catch (Exception ex)
@@ -960,11 +965,12 @@ public class LumaService : ILumaService
             }
         }
 
-        // Remove the Luma folder if it exists (entirely RHI-managed)
+        // A game-local AddonPath can put the Bridge frontend inside Luma's tree.
         var lumaDir = Path.Combine(record.InstallPath, "Luma");
         try
         {
-            if (Directory.Exists(lumaDir))
+            if (Directory.Exists(lumaDir) && AddonPackService.BridgeFrontendPath(record.InstallPath)
+                ?.StartsWith(Path.GetFullPath(lumaDir) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) != true)
             {
                 Directory.Delete(lumaDir, recursive: true);
                 CrashReporter.Log($"[LumaService.Uninstall] Removed Luma folder from '{record.InstallPath}'");
@@ -998,6 +1004,14 @@ public class LumaService : ILumaService
     private static bool IsDgVoodooWrapperDll(string fileName) =>
         fileName.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase)
         || fileName.Equals("d3d8.dll", StringComparison.OrdinalIgnoreCase);
+
+    // An add-on can share the host. A replacement dxgi.dll or a bundled wrapper
+    // would change the Bridge's load chain before the normal ReShade install runs.
+    private static void CheckBridgeHost(string folder, LumaFormat format, bool bundledWrapper)
+    {
+        if ((format == LumaFormat.Standalone || bundledWrapper) && AuxInstallService.HasBridgeReShade(folder))
+            throw new LumaInstallRefusedException(AuxInstallService.BridgeReShadeMessage);
+    }
 
     /// <summary>
     /// Files an install leaves out: reshade.ini (RHI deploys its own), ReShade DLLs (RHI installs its own ReShade)
@@ -1089,6 +1103,8 @@ public class LumaService : ILumaService
         bool hadOriginal = File.Exists(destPath + ".original");
         try
         {
+            if (AddonPackService.IsBridgeAddon(gameInstallPath, destPath))
+                throw new LumaInstallRefusedException(AuxInstallService.BridgeReShadeMessage);
             Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
             if (IsStandaloneDll(relativePath, format)) BackUpBeforeStandaloneDll(destPath, previous);
             else if (hasBundledDgVoodoo && IsDgVoodooWrapperDll(Path.GetFileName(relativePath))) AuxInstallService.SentinelBackup(destPath);
@@ -1275,6 +1291,7 @@ public class LumaService : ILumaService
             {
                 var path = FileHelper.SafeCombine(baseDir, rel);
                 if (path == null || !File.Exists(path)) continue;
+                if (AddonPackService.IsBridgeAddon(gameDir, path)) continue;
                 try
                 {
                     File.Delete(path);
@@ -1291,6 +1308,7 @@ public class LumaService : ILumaService
     /// <summary>Deletes standalone Luma's dxgi.dll (never a ReShade one) and puts its .original back.</summary>
     private static void RemoveStandaloneDll(string gameDir)
     {
+        if (AuxInstallService.HasBridgeReShade(gameDir)) return;
         var path = Path.Combine(gameDir, LumaPackage.StandaloneDll);
         try
         {
@@ -1775,6 +1793,7 @@ public class LumaService : ILumaService
                 && (string.IsNullOrEmpty(prefix) || e.FullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 && e.Name.Equals("dgVoodoo.conf", StringComparison.OrdinalIgnoreCase));
             CrashReporter.Log($"[LumaService.InstallFromArchive] '{Path.GetFileName(archivePath)}' is the {format} format{(hasBundledDgVoodoo ? " (bundled dgVoodoo2)" : "")}");
+            CheckBridgeHost(gameInstallPath, format, hasBundledDgVoodoo);
             if (beforeExtract != null && await beforeExtract(format) is { } refusal)
                 throw new LumaInstallRefusedException(refusal);
 
@@ -1901,6 +1920,7 @@ public class LumaService : ILumaService
                     File.Exists(rootDxgi) && AuxInstallService.IsReShadeFileStrict(rootDxgi));
                 bool hasBundledDgVoodoo = Directory.GetFiles(contentRoot, "dgVoodoo.conf", SearchOption.AllDirectories).Length > 0;
                 CrashReporter.Log($"[LumaService.InstallFromArchive] '{Path.GetFileName(archivePath)}' is the {format} format{(hasBundledDgVoodoo ? " (bundled dgVoodoo2)" : "")}");
+                CheckBridgeHost(gameInstallPath, format, hasBundledDgVoodoo);
                 if (beforeExtract != null && await beforeExtract(format) is { } refusal)
                     throw new LumaInstallRefusedException(refusal);
 

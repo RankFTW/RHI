@@ -191,14 +191,31 @@ internal sealed partial class DetailLayoutHost
             Width = boxWidth,
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(exeBox, L("Launch executable"));
-        void SaveExe()
+        int exeCheck = 0;
+        async Task<bool> SaveExeAsync(bool reset = false)
         {
-            if (exeBox.Text.Trim() == vm.GetLaunchExeOverride(name)) return;
-            vm.SetLaunchExeOverride(name, exeBox.Text);
-            Saved();
+            int check = ++exeCheck;
+            var typed = exeBox.Text.Trim();
+            var value = reset ? "" : typed;
+            var saved = vm.GetLaunchExeOverride(name);
+            var error = await vm.LaunchExeOverrideErrorAsync(card, value);
+            // Enter, focus loss and Browse can all arrive before a folder check completes.
+            if (check != exeCheck || typed != exeBox.Text.Trim() || saved != vm.GetLaunchExeOverride(name)) return false;
+            if (error != null)
+            {
+                exeBox.Text = saved;
+                _window.ShowStatusBarMessage(error, TimeSpan.FromSeconds(10));
+                return false;
+            }
+            if (!MainViewModel.SameLaunchExe(value, saved))
+            {
+                vm.SetLaunchExeOverride(name, value);
+                if (!reset) Saved();
+            }
+            return true;
         }
-        exeBox.LostFocus += (s, e) => SaveExe();
-        exeBox.KeyDown += (s, e) => { if (e.Key == Windows.System.VirtualKey.Enter) SaveExe(); };
+        exeBox.LostFocus += (s, e) => UIFactory.Safe(() => SaveExeAsync());
+        exeBox.KeyDown += (s, e) => { if (e.Key == Windows.System.VirtualKey.Enter) UIFactory.Safe(() => SaveExeAsync()); };
 
         var browseBtn = new Button { Content = L("Browse"), Padding = new Thickness(14, 0, 14, 0) };
         TabsTheme.Apply(browseBtn, TabsTheme.BlueButton, height: 32, fontSize: 12);
@@ -209,7 +226,7 @@ internal sealed partial class DetailLayoutHost
                 var path = await MainViewModel.BrowseForLaunchExeAsync(WinRT.Interop.WindowNative.GetWindowHandle(_window), card);
                 if (string.IsNullOrEmpty(path)) return;
                 exeBox.Text = path;
-                SaveExe();
+                await SaveExeAsync();
             }
             catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.GameSettings] Browse for launch exe failed — {ex.Message}"); }
         };
@@ -247,14 +264,14 @@ internal sealed partial class DetailLayoutHost
             argsDesc += " " + L("Setting arguments turns off Epic's own launch link; games with Epic's anti-cheat may not start with them.");
         AddGameSettingRow(rows, L("Launch arguments"), argsDesc, argsBox);
 
-        resetBtn.Click += (s, e) =>
+        resetBtn.Click += (s, e) => UIFactory.Safe(async () =>
         {
+            if (!await SaveExeAsync(reset: true)) return;
             exeBox.Text = "";
             argsBox.Text = "";
-            vm.SetLaunchExeOverride(name, "");
             vm.SetLaunchArgsOverride(name, "");
             Saved();
-        };
+        });
     }
 
     private void AddOverlayRow(StackPanel rows, GameCardViewModel card)

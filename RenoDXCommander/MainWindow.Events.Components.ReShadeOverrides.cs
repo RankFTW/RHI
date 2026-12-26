@@ -39,7 +39,8 @@ public sealed partial class MainWindow
             _ => false,
             async sel =>
             {
-                bool removed = await dp.ApplyApiOverrideAsync(card, gameName, sel, rebuildNow: false);
+                var (removed, error) = await dp.PickApiOverrideAsync(card, gameName, sel);
+                if (error != null) { cog.SetError(error); return false; }
                 cog.SetSuccess(removed
                     ? L("Graphics API set to {0}. ReShade was removed because the game moved between DirectX and Vulkan: install it again.", sel)
                     : L("Graphics API set to {0}.", sel));

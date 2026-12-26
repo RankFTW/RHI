@@ -9,7 +9,7 @@ namespace RenoDXCommander.Services;
 
 /// <summary>Reassembles the exact game payload of one NR Nexus release. Runtime objects
 /// are immutable by content, independent of the currently staged Nexus version.</summary>
-internal sealed class NrNexusPackage(HttpClient http, string data, Action<string> log,
+internal sealed partial class NrNexusPackage(HttpClient http, string data, Action<string> log,
     IDlssStreamlineService? dlss = null)
 {
     internal sealed record Asset(string Name, long Bytes, string Sha256);
@@ -20,7 +20,9 @@ internal sealed class NrNexusPackage(HttpClient http, string data, Action<string
     private const string Fx = "reshade-shaders/Shaders/NR Nexus.fx";
     private const string ReceiptName = "rhi-payload.json";
     internal sealed record PayloadFile(string Path, long Bytes, string Sha256);
-    internal sealed record PayloadReceipt(string Version, PayloadFile[] Files);
+    // Older receipts remain valid for native installs. A separate Bridge asset must
+    // additionally match the complete pair of archives in the dependency index.
+    internal sealed record PayloadReceipt(string Version, PayloadFile[] Files, Asset? Full = null, Asset? Core = null);
 
     // Older releases have no upstream dependency index. Record the exact extracted
     // payload once, from the verified full ZIP, so their later installs are checked too.
@@ -38,7 +40,8 @@ internal sealed class NrNexusPackage(HttpClient http, string data, Action<string
             ? index.Files.Select(f => new PayloadFile(f.Destination, f.Bytes, f.Sha256)).ToArray()
             : Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
                 .Select(path => Describe(dir, path)).ToArray();
-        File.WriteAllText(Path.Combine(dir, ReceiptName), JsonSerializer.Serialize(new PayloadReceipt(version, files), Json));
+        File.WriteAllText(Path.Combine(dir, ReceiptName),
+            JsonSerializer.Serialize(new PayloadReceipt(version, files, index?.Full, index?.Core), Json));
     }
 
     internal static PayloadReceipt ReadVerifiedReceipt(string dir, string? expectedVersion)

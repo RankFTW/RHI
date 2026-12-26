@@ -124,7 +124,7 @@ public class CustomReShadeHashService
                 layerDone = true;
                 if (!VulkanLayerService.CustomLayerDiffers(sourcePath)) continue; // no layer, or it has this build
                 bool isAdmin = VulkanLayerService.IsRunningAsAdmin();
-                bool gameRunning = allCards.Any(c => c.RequiresVulkanInstall && c.IsRunning);
+                bool gameRunning = allCards.Any(c => c.RequiresVulkanInstall && c.IsRunning && !AuxInstallService.HasBridgeReShade(c.InstallPath));
                 // Without admin rights each build is tried once per session: a declined prompt must not come back at every Refresh
                 if (MayReplaceLayer(isAdmin, userStarted, gameRunning)
                     && (isAdmin || _layerAttempts.TryAdd($"{selectedDll}|{currentHashes[selectedDll]}", true)))
@@ -235,7 +235,8 @@ public class CustomReShadeHashService
         if (card.RequiresVulkanInstall
             && !channelOverrides.TryGetValue(GameKey.FromCard(card.GameName, card.Source ?? "").ToKey(), out channel))
             channelOverrides.TryGetValue(card.GameName, out channel); // older settings
-        return string.Equals(channel, AuxInstallService.ChannelCustom, StringComparison.OrdinalIgnoreCase);
+        return string.Equals(channel, AuxInstallService.ChannelCustom, StringComparison.OrdinalIgnoreCase)
+            && !AuxInstallService.HasBridgeReShade(card.InstallPath);
     }
 
     private static Dictionary<string, string> LoadHashes()

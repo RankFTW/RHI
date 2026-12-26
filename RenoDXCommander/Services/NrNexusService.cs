@@ -1,6 +1,7 @@
 // NrNexusService.cs — NR Nexus (williamstosh/DLSS5-NR-Nexus): an all-in-one ReShade add-on
 // bringing DLSS 5 Neural Rendering (RTX 20–50), DLSS SR / Optical-flow DLAA, and Multi-Frame
 // Generation (NVIDIA VFG, XeSS-FG, DLSS-G, FSR FG) to 64-bit DX11/DX12/Vulkan games.
+// A separate Bridge kit supplies the x86/legacy front end and a private x64 Carrier.
 //
 // Release zip layout (NR-Nexus-vX.Y.Z-<hash>-windows-x64.zip):
 //   renodx-dlss5.addon64  → ReShade addon folder (ModInstallService.GetAddonDeployPath)
@@ -23,7 +24,7 @@ using static RenoDXCommander.Services.Localization;
 
 namespace RenoDXCommander.Services;
 
-public class NrNexusService
+public partial class NrNexusService
 {
     private const string LatestApiUrl   = "https://api.github.com/repos/williamstosh/DLSS5-NR-Nexus/releases/latest";
     private const string ReleasesApiUrl = "https://api.github.com/repos/williamstosh/DLSS5-NR-Nexus/releases?per_page=15";
@@ -57,7 +58,7 @@ public class NrNexusService
     private static readonly string ReleasesCacheFile = Path.Combine(RhiDir, "nr_nexus_releases.json");
 
     internal sealed record Release(string Version, string? ZipUrl, GitHubAsset? FullAsset = null,
-        GitHubAsset? CoreAsset = null, GitHubAsset? ManifestAsset = null);
+        GitHubAsset? CoreAsset = null, GitHubAsset? ManifestAsset = null, GitHubAsset? BridgeAsset = null);
     private List<Release> _releases = new();
 
     public NrNexusService(HttpClient http, ICrashReporter crashReporter, IGitHubReleaseClient releaseClient,
@@ -101,7 +102,9 @@ public class NrNexusService
 
     // ── Paths & detection ─────────────────────────────────────────────────────
 
-    public static string AddonDir(string installPath) => ModInstallService.GetAddonDeployPath(installPath);
+    public static string AddonDir(string installPath) => NrNexusBridgeInstall.IsPresent(installPath)
+        ? Path.Combine(NrNexusBridgeInstall.InstalledRoot(installPath), NrNexusBridgeInstall.Carrier)
+        : ModInstallService.GetAddonDeployPath(installPath);
 
     /// <summary>
     /// True when NR Nexus is installed in this game's addon folder (both <c>renodx-dlss5.addon64</c>
@@ -109,12 +112,14 @@ public class NrNexusService
     /// </summary>
     public static bool IsInstalledIn(string installPath) =>
         !string.IsNullOrEmpty(installPath)
-        && File.Exists(Path.Combine(AddonDir(installPath), Addon64))
-        && Directory.Exists(Path.Combine(AddonDir(installPath), CompanionFolder));
+        && (NrNexusBridgeInstall.IsPresent(installPath) ? NrNexusBridgeInstall.IsInstalled(installPath)
+            : File.Exists(Path.Combine(AddonDir(installPath), Addon64))
+              && Directory.Exists(Path.Combine(AddonDir(installPath), CompanionFolder)));
 
     /// <summary>True when RHI recorded an NR Nexus install in <c>rhi_install.txt</c>.</summary>
     public static bool IsRhiInstalled(string installPath) =>
-        !string.IsNullOrEmpty(installPath) && RhiInstallManifest.GetComponentFiles(installPath, Component).Count > 0;
+        !string.IsNullOrEmpty(installPath) &&
+        RhiInstallManifest.GetComponentFiles(NrNexusBridgeInstall.InstalledRoot(installPath), Component).Count > 0;
 
     /// <summary>The NR DLL NR Nexus loads: inside <c>NR-Nexus\nvngx_dlssnr.dll</c>.</summary>
     public static string NrDllPath(string installPath) => Path.Combine(AddonDir(installPath), CompanionFolder, NrDllName);
@@ -185,8 +190,12 @@ public class NrNexusService
             && a.Name.EndsWith("-windows-x64.zip", StringComparison.OrdinalIgnoreCase))
             ?? r.FindAsset(a => a.Name.StartsWith("NR-Nexus-", StringComparison.OrdinalIgnoreCase)
                 && a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+        var prefix = $"Bridge-Nexus-v{version}-";
+        var bridge = r.FindAsset(a => a.Name.StartsWith(prefix, StringComparison.Ordinal) &&
+            a.Name.EndsWith(".zip", StringComparison.Ordinal) && a.Name.Length == prefix.Length + 12 &&
+            a.Name[prefix.Length..^4].All(char.IsAsciiHexDigitLower));
         return full == null ? null : new(version, full.Url, full,
-            r.AssetNamed($"RHI-Nexus-v{version}-core.zip"), r.AssetNamed($"RHI-Nexus-v{version}-manifest.json"));
+            r.AssetNamed($"RHI-Nexus-v{version}-core.zip"), r.AssetNamed($"RHI-Nexus-v{version}-manifest.json"), bridge);
     }
 
     public async Task FetchAvailableVersionsAsync(bool forceRefresh = false)
@@ -347,8 +356,10 @@ public class NrNexusService
             if (fileName == SrDllName && (!IsInstalledIn(installPath) ||
                 !string.Equals(ReadMarker(installPath).Installed, installedVersion, StringComparison.OrdinalIgnoreCase)))
                 throw new IOException("NR Nexus changed while its bundled SR DLL was being prepared.");
-            NrNexusInstallTransaction.ReplaceFile(Path.Combine(source, CompanionFolder, fileName),
-                destination, message => _crashReporter.Log(message));
+            var dll = Path.Combine(source, CompanionFolder, fileName);
+            if (NrNexusBridgeInstall.HasLayout(installPath))
+                NrNexusBridgeInstall.ReplaceRuntime(installPath, dll, fileName, message => _crashReporter.Log(message));
+            else NrNexusInstallTransaction.ReplaceFile(dll, destination, message => _crashReporter.Log(message));
         }
         await _stagingLock.WaitAsync().ConfigureAwait(false);
         try
@@ -389,6 +400,7 @@ public class NrNexusService
     /// </summary>
     internal static IReadOnlyList<(string Rel, string Source)> ShaderFilesFor(string gameDir)
     {
+        if (NrNexusBridgeInstall.IsPresent(gameDir)) return [];
         if (!IsRhiInstalled(gameDir) || !HasEffect(ReadMarker(gameDir).Installed)) return Array.Empty<(string, string)>();
         var shaders = Path.Combine(gameDir, ShaderPackService.GameReShadeShaders);
         if (Directory.Exists(shaders) && !File.Exists(Path.Combine(shaders, ShaderPackService.ManagedMarkerFileName)))
@@ -407,6 +419,7 @@ public class NrNexusService
     /// </summary>
     public async Task<bool> EnsureEffectAsync(string installPath)
     {
+        if (NrNexusBridgeInstall.IsPresent(installPath)) return false;
         var version = ReadMarker(installPath).Installed;
         if (!HasEffect(version) || !IsVersionFolder(version!)) return false;
         var dir = SourceDirOf(installPath);
@@ -437,6 +450,8 @@ public class NrNexusService
     /// </summary>
     public void Install(string installPath, string? nrDllSource, string sourceDir, string? pinned, string? srDllSource = null)
     {
+        if (NrNexusBridgeInstall.HasLayout(installPath))
+            throw new IOException("Use the NR Nexus Bridge installer for this game.");
         // The stage must not be replaced by a simultaneous background update
         // while a game transaction is copying its verified files.
         _stagingLock.Wait();
@@ -630,11 +645,14 @@ public class NrNexusService
     /// <summary>Change only the installed private SR DLL; restore Bundled from its own release.</summary>
     internal async Task ReplaceSrDllAsync(string installPath, string selection, IDlssStreamlineService dlssSvc)
     {
+        installPath = NrNexusBridgeInstall.InstalledRoot(installPath);
         // A manually installed addon has no verified Nexus release marker to restore Bundled from.
         // Let the player manage it through RHI first instead of losing its original private DLL.
         if (!IsRhiInstalled(installPath) || string.IsNullOrEmpty(ReadMarker(installPath).Installed))
             throw new IOException("Install NR Nexus through RHI before changing its private SR DLL version.");
         var srRel = Path.Combine(CompanionFolder, SrDllName);
+        if (NrNexusBridgeInstall.IsPresent(installPath))
+            srRel = Path.Combine(NrNexusBridgeInstall.Carrier, srRel);
         if (!RhiInstallManifest.GetComponentFiles(installPath, Component)
             .Any(path => path.Replace('/', Path.DirectorySeparatorChar).Equals(srRel, StringComparison.OrdinalIgnoreCase)))
             throw new IOException("The installed NR Nexus release has no managed private SR DLL. Install a Nexus release with SR first.");
@@ -647,7 +665,9 @@ public class NrNexusService
         }
         var source = await ResolveSrDllAsync(selection, dlssSvc).ConfigureAwait(false);
         if (!IsInstalledIn(installPath)) throw new IOException("NR Nexus is no longer installed.");
-        NrNexusInstallTransaction.ReplaceFile(source!, SrDllPath(installPath), message => _crashReporter.Log(message));
+        if (NrNexusBridgeInstall.HasLayout(installPath))
+            NrNexusBridgeInstall.ReplaceRuntime(installPath, source!, SrDllName, message => _crashReporter.Log(message));
+        else NrNexusInstallTransaction.ReplaceFile(source!, SrDllPath(installPath), message => _crashReporter.Log(message));
     }
 
     /// <summary>Follow stable SR independently of the Nexus release pin, without touching other DLLs.</summary>
@@ -671,6 +691,11 @@ public class NrNexusService
     public void Uninstall(string installPath)
     {
         if (string.IsNullOrEmpty(installPath)) return;
+        if (NrNexusBridgeInstall.HasLayout(installPath))
+        {
+            NrNexusBridgeInstall.Uninstall(installPath, message => _crashReporter.Log(message));
+            return;
+        }
         var addonDir = AddonDir(installPath);
         var tracked = RhiInstallManifest.GetComponentFiles(installPath, Component);
 
@@ -733,32 +758,63 @@ public class NrNexusService
         => int.TryParse(modeValue, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var peak)
             ? NormalizePeakNits(peak) : enabled && !autoDetected ? NormalizePeakNits(globalNits) : 0;
 
-    internal static string? ReadRhiPeakNits(string installPath)
+    internal static bool HasPeakNitsConfig(string installPath)
     {
-        if (!IsInstalledIn(installPath) || !File.Exists(Path.Combine(installPath, "reshade.ini"))) return null;
-        var values = ReadIniSection(installPath);
-        // Match the value Nexus accepts; an out-of-range or malformed disk value
-        // is not a valid current peak and must not be saved as a clamped mode value.
-        return values.TryGetValue(RhiPeakNitsKey, out var text)
-            && int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var nits)
+        var root = NrNexusBridgeInstall.InstalledRoot(installPath);
+        return File.Exists(Path.Combine(root, "reshade.ini")) && (!NrNexusBridgeInstall.IsPresent(root)
+            || File.Exists(Path.Combine(root, NrNexusBridgeInstall.Carrier, "reshade.ini")));
+    }
+
+    // An out-of-range or malformed disk value must not be saved as a clamped mode value.
+    internal static string? ValidRhiPeakNits(string? text) =>
+        int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var nits)
             && NormalizePeakNits(nits) == nits
             ? nits.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
-    }
+
+    internal static string? ReadRhiPeakNits(string installPath) =>
+        IsInstalledIn(installPath) && HasPeakNitsConfig(installPath)
+            ? ValidRhiPeakNits(ReadIniSection(installPath).GetValueOrDefault(RhiPeakNitsKey)) : null;
 
     internal static bool WriteRhiPeakNits(string installPath, int nits)
     {
         if (!IsInstalledIn(installPath)) return false;
         var value = NormalizePeakNits(nits).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var hasCurrent = ReadIniSection(installPath).TryGetValue(RhiPeakNitsKey, out var current);
-        // Compare what is really on disk, not a clamped reading. Missing + zero
-        // is already automatic; a present invalid value must be repaired.
-        if (current == value || (!hasCurrent && value == "0")) return true;
-        return WriteIniValues(installPath, new Dictionary<string, string?> { [RhiPeakNitsKey] = value })
-            && ReadRhiPeakNits(installPath) == value;
+        var root = NrNexusBridgeInstall.InstalledRoot(installPath);
+        bool bridge = NrNexusBridgeInstall.IsPresent(root);
+        if (bridge && !HasPeakNitsConfig(root)) return false;
+        // The Carrier consumes this value. A matching Carrier alone does not mean
+        // that the copy in the game's INI was cleared when switching back to Auto.
+        bool Matches(string folder)
+        {
+            var current = ReadLocalSection(folder, throwOnError: true).GetValueOrDefault(RhiPeakNitsKey);
+            return current == value || (current == null && value == "0");
+        }
+        try
+        {
+            if (Matches(root) && (!bridge || Matches(Path.Combine(root, NrNexusBridgeInstall.Carrier)))) return true;
+            return WriteIniValues(root, new Dictionary<string, string?> { [RhiPeakNitsKey] = value })
+                && ReadRhiPeakNits(root) == value && (!bridge || Matches(root));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[NrNexusService.WriteRhiPeakNits] Could not verify peak brightness: {ex.Message}");
+            return false;
+        }
     }
 
     /// <summary>Reads key=value pairs from the <c>[RenoDX.DLSS5]</c> section of <c>reshade.ini</c>.</summary>
     public static Dictionary<string, string> ReadIniSection(string installPath)
+    {
+        if (!NrNexusBridgeInstall.IsPresent(installPath)) return ReadLocalSection(installPath);
+        try { return NrNexusBridgeInstall.ReadConfig(installPath); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            CrashReporter.Log($"[NrNexusService.ReadIniSection] Bridge config unavailable: {e.Message}");
+            return new(StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    internal static Dictionary<string, string> ReadLocalSection(string installPath, bool throwOnError = false)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var iniPath = Path.Combine(installPath, "reshade.ini");
@@ -780,7 +836,7 @@ public class NrNexusService
                     result[line[..eq].Trim()] = line[(eq + 1)..].Trim();
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (!throwOnError && (ex is IOException or UnauthorizedAccessException))
         {
             CrashReporter.Log($"[NrNexusService.ReadIniSection] Failed reading '{iniPath}' — {ex.Message}");
         }
@@ -796,12 +852,17 @@ public class NrNexusService
         var iniPath = Path.Combine(installPath, "reshade.ini");
         try
         {
+            if (NrNexusBridgeInstall.HasLayout(installPath))
+            {
+                NrNexusBridgeInstall.WriteConfig(installPath, values, message => CrashReporter.Log(message));
+                return true;
+            }
             var lines = File.Exists(iniPath) ? File.ReadAllLines(iniPath).ToList() : new List<string>();
             foreach (var (key, value) in values) EditSection(lines, key, value);
             FileHelper.WriteAllTextAtomic(iniPath, string.Join("\r\n", lines) + "\r\n", "NrNexusService.WriteIniValues");
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             CrashReporter.Log($"[NrNexusService.WriteIniValues] Failed writing {string.Join(", ", values.Keys)} to '{iniPath}' — {ex.Message}");
             return false;
@@ -809,7 +870,7 @@ public class NrNexusService
     }
 
     /// <summary>Sets one key of the <c>[RenoDX.DLSS5]</c> section in the file's lines, or removes it (null).</summary>
-    internal static void EditSection(List<string> lines, string key, string? value)
+    internal static void EditSection(List<string> lines, string key, string? value, string section = IniSection)
     {
         int secStart = -1, secEnd = lines.Count;
         for (int i = 0; i < lines.Count; i++)
@@ -817,14 +878,14 @@ public class NrNexusService
             var t = lines[i].Trim();
             if (!t.StartsWith('[') || !t.EndsWith(']')) continue;
             if (secStart >= 0) { secEnd = i; break; }
-            if (t[1..^1].Trim().Equals(IniSection, StringComparison.OrdinalIgnoreCase)) secStart = i;
+            if (t[1..^1].Trim().Equals(section, StringComparison.OrdinalIgnoreCase)) secStart = i;
         }
 
         if (secStart < 0)
         {
             if (value == null) return;
             if (lines.Count > 0 && !string.IsNullOrWhiteSpace(lines[^1])) lines.Add("");
-            lines.Add($"[{IniSection}]");
+            lines.Add($"[{section}]");
             lines.Add($"{key}={value}");
             return;
         }

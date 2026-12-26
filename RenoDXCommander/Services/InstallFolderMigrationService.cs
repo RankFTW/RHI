@@ -59,7 +59,22 @@ public partial class InstallFolderMigrationService : IInstallFolderMigrationServ
         }
 
         (FolderMovePlan plan, PlanContext ctx) built;
-        try { built = BuildPlanCore(request); }
+        try
+        {
+            // Safe Mode also uses BuildPlan. Only a real migration would separate these files from
+            // the executable and the receipt that own them, or overwrite a destination installation.
+            bool Managed(string path) => AuxInstallService.HasBridgeReShade(path)
+                || DgVoodooService.HasLegacyInstall(path);
+            if (Managed(oldDir) || Managed(newDir) || _dxvk.LoadAllRecords().Any(r =>
+                    (DxvkService.RecordOwnsD3d8(r) || r.Dx8FileHashes != null) && !string.IsNullOrEmpty(r.InstallPath)
+                    && (InstallFolderMover.SamePath(oldDir, r.InstallPath) || InstallFolderMover.SamePath(newDir, r.InstallPath))))
+            {
+                outcome.Reason = N("Remove NR Nexus Bridge, the managed graphics converter or the DirectX 8 DXVK pair before moving mods between these folders.");
+                CrashReporter.Log($"[InstallFolderMigrationService.Migrate] '{request.GameName}' skipped — managed graphics files");
+                return outcome;
+            }
+            built = BuildPlanCore(request);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             outcome.Reason = $"RHI couldn't read the old folder ({ex.Message}).";

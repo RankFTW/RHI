@@ -832,9 +832,7 @@ public partial class MainViewModel
                 dxvkByNamePath.TryGetValue((game.Name, installPath), out dxvkRec);
             if (dxvkRec != null)
             {
-                newCard.DxvkRecord = dxvkRec;
-                newCard.DxvkStatus = GameStatus.Installed;
-                newCard.DxvkInstalledVersion = dxvkRec.DxvkVersion;
+                bool dxvkComplete = RestoreDxvkCard(newCard, dxvkRec, prefetch.Exists);
 
                 // Backfill per-game variant override for existing installs that predate
                 // the auto-persist-on-install change. Same logic as BuildCards.
@@ -850,21 +848,14 @@ public partial class MainViewModel
                     || dxvkRec.InstalledDlls.Contains("d3d9.dll")
                     || newCard.VulkanRenderingPath == "Vulkan";
 
-                if (isDxvkVulkanCache)
+                if (dxvkComplete && isDxvkVulkanCache)
                 {
                     // Only flip GraphicsApi to Vulkan for DX9 direct mode.
                     // DX10/DX11+DXVK keeps GraphicsApi=DirectX11 so all guards work.
                     bool isDx9DxvkCache = dxvkRec.IsLiliumHdrMode || dxvkRec.InstalledDlls.Contains("d3d9.dll");
                     if (isDx9DxvkCache)
                     {
-                        var originalApi = newCard.GraphicsApi;
-                        if (originalApi is GraphicsApiType.DirectX8
-                                        or GraphicsApiType.DirectX9
-                                        or GraphicsApiType.DirectX10)
-                            newCard.DetectedApis.Add(originalApi);
-                        else if (newCard.DetectedApis.Count == 0 || !newCard.DetectedApis.Any(
-                            a => a is GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9 or GraphicsApiType.DirectX10))
-                            newCard.DetectedApis.Add(GraphicsApiType.DirectX9);
+                        RememberDxvkNativeApi(newCard, dxvkRec);
 
                         newCard.DetectedApis.Add(GraphicsApiType.Vulkan);
                         newCard.GraphicsApi = GraphicsApiType.Vulkan;

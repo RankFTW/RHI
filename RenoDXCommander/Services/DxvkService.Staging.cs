@@ -72,14 +72,19 @@ public partial class DxvkService
     // ── Staging and update ────────────────────────────────────────────────────
 
     /// <inheritdoc />
-    public async Task EnsureStagingAsync(DxvkVariant variant, IProgress<(string message, double percent)>? progress = null)
+    public Task EnsureStagingAsync(DxvkVariant variant, IProgress<(string message, double percent)>? progress = null)
+        => EnsureStagingCoreAsync(variant, progress, null);
+
+    private async Task EnsureStagingCoreAsync(DxvkVariant variant, IProgress<(string message, double percent)>? progress, bool? dx8Is32Bit)
     {
         await _stagingGate.WaitAsync().ConfigureAwait(false);
         try
         {
             // ── 1. Skip if staging is already valid and no update pending ─────
             // (checked after the wait: another game may have just downloaded it)
-            if (IsStagingReadyForVariant(variant) && !HasUpdate(variant))
+            // A staging directory from before DX8 receipts can still serve every other API.
+            var refreshPair = dx8Is32Bit.HasValue && !HasVerifiedDx8Staging(variant, dx8Is32Bit.Value);
+            if (!refreshPair && IsStagingReadyForVariant(variant) && !HasUpdate(variant))
             {
                 CrashReporter.Log($"[DxvkService.EnsureStagingAsync] {variant}: staging already valid — skipping download");
                 progress?.Report((L("DXVK staging ready"), 100));
@@ -96,15 +101,15 @@ public partial class DxvkService
             // ── 2. Route based on variant ────────────────────────────────────
             if (variant == DxvkVariant.LiliumHdr)
             {
-                await EnsureStagingLiliumAsync(progress).ConfigureAwait(false);
+                await EnsureStagingLiliumAsync(progress, refreshPair).ConfigureAwait(false);
             }
             else if (variant == DxvkVariant.Development)
             {
-                await EnsureStagingNightlyAsync(progress).ConfigureAwait(false);
+                await EnsureStagingNightlyAsync(progress, refreshPair).ConfigureAwait(false);
             }
             else
             {
-                await EnsureStagingGitHubAsync(progress).ConfigureAwait(false);
+                await EnsureStagingGitHubAsync(progress, refreshPair).ConfigureAwait(false);
             }
 
             if (File.Exists(versionFile) && File.GetLastWriteTimeUtc(versionFile) != versionBefore)
@@ -125,7 +130,7 @@ public partial class DxvkService
     /// Handles staging for the Development variant via nightly.link.
     /// Downloads the latest master build .zip artifact.
     /// </summary>
-    private async Task EnsureStagingNightlyAsync(IProgress<(string message, double percent)>? progress)
+    private async Task EnsureStagingNightlyAsync(IProgress<(string message, double percent)>? progress, bool refreshPair)
     {
         // ── Fetch nightly.link page to get download URL and commit hash ──
         var (downloadUrl, commitHash) = await FetchNightlyInfoAsync().ConfigureAwait(false);
@@ -141,7 +146,7 @@ public partial class DxvkService
         var cachedVersion = GetStagedVersionForVariant(DxvkVariant.Development);
         if (cachedVersion != null
             && string.Equals(cachedVersion, versionTag, StringComparison.Ordinal)
-            && IsStagingReadyForVariant(DxvkVariant.Development))
+            && !refreshPair && IsStagingReadyForVariant(DxvkVariant.Development))
         {
             CrashReporter.Log($"[DxvkService.EnsureStagingNightlyAsync] Already up to date ({versionTag})");
             _hasUpdate[DxvkVariant.Development] = false;
@@ -195,7 +200,7 @@ public partial class DxvkService
     /// Handles staging for the Stable variant via GitHub Releases API.
     /// Downloads the .tar.gz release asset.
     /// </summary>
-    private async Task EnsureStagingGitHubAsync(IProgress<(string message, double percent)>? progress)
+    private async Task EnsureStagingGitHubAsync(IProgress<(string message, double percent)>? progress, bool refreshPair)
     {
         var apiUrl = StandardGitHubApi;
 
@@ -228,7 +233,7 @@ public partial class DxvkService
         var cachedVersion = GetStagedVersionForVariant(DxvkVariant.Stable);
         if (cachedVersion != null
             && string.Equals(cachedVersion, tagName, StringComparison.Ordinal)
-            && IsStagingReadyForVariant(DxvkVariant.Stable))
+            && !refreshPair && IsStagingReadyForVariant(DxvkVariant.Stable))
         {
             CrashReporter.Log($"[DxvkService.EnsureStagingGitHubAsync] Already up to date ({tagName})");
             _hasUpdate[DxvkVariant.Stable] = false;
@@ -290,7 +295,7 @@ public partial class DxvkService
     /// Handles staging for the Lilium HDR variant via GitHub Releases API.
     /// Downloads the .7z release asset (non-gplasync).
     /// </summary>
-    private async Task EnsureStagingLiliumAsync(IProgress<(string message, double percent)>? progress)
+    private async Task EnsureStagingLiliumAsync(IProgress<(string message, double percent)>? progress, bool refreshPair)
     {
         var apiUrl = LiliumGitHubApi;
 
@@ -325,7 +330,7 @@ public partial class DxvkService
         var cachedVersion = GetStagedVersionForVariant(DxvkVariant.LiliumHdr);
         if (cachedVersion != null
             && string.Equals(cachedVersion, tagName, StringComparison.Ordinal)
-            && IsStagingReadyForVariant(DxvkVariant.LiliumHdr))
+            && !refreshPair && IsStagingReadyForVariant(DxvkVariant.LiliumHdr))
         {
             CrashReporter.Log($"[DxvkService.EnsureStagingLiliumAsync] Already up to date ({tagName})");
             _hasUpdate[DxvkVariant.LiliumHdr] = false;
@@ -658,6 +663,11 @@ public partial class DxvkService
         // The content root is the parent of x64/
         var contentRoot = Path.GetDirectoryName(x64Candidates[0])!;
 
+        // Never let a stale DLL left in staging stand in for one missing from this archive.
+        foreach (var arch in new[] { "x32", "x64" })
+            if (StagedDllNames.Any(name => !File.Exists(Path.Combine(contentRoot, arch, name))))
+                return false;
+
         // Clear existing staging contents before copying new files
         foreach (var existingFile in Directory.GetFiles(stagingDir))
         {
@@ -673,7 +683,8 @@ public partial class DxvkService
         foreach (var file in Directory.GetFiles(contentRoot, "*", SearchOption.AllDirectories))
         {
             var relativePath = Path.GetRelativePath(contentRoot, file);
-            var destPath = Path.Combine(stagingDir, relativePath);
+            var destPath = FileHelper.SafeCombine(stagingDir, relativePath)
+                ?? throw new InvalidDataException("Invalid DXVK archive path");
             Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
             File.Copy(file, destPath, overwrite: true);
         }
@@ -693,6 +704,7 @@ public partial class DxvkService
             Directory.CreateDirectory(Path.GetDirectoryName(vf)!);
             File.WriteAllText(vf, tag);
             CrashReporter.Log($"[DxvkService] Version tag written: {tag} (variant={variant})");
+            WriteDx8Receipt(GetStagingDirForVariant(variant), variant, tag);
         }
         catch (Exception ex)
         {

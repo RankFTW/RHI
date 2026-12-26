@@ -29,6 +29,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
         bool flagClear = false;
         var setValues = new List<string>(); // component-config takes several --set
         var extraOpts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        bool duplicateOption = false;
         var words = new List<string>();
 
         for (int i = 0; i < args.Length; i++)
@@ -64,10 +65,12 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     or "--default-sr-preset" or "--default-rr-preset" or "--default-fg-preset"
                     or "--default-sr-scale" or "--default-rr-scale" or "--global-bg-fps" or "--reshade-banner" or "--check-dxvk" or "--check-luma"
                     or "--as" or "--exe" or "--api" or "--bitness" or "--exclude-updates" or "--include-updates"
+                    or "--action" or "--route" or "--borderless" or "--variant" or "--pipeline"
                     or "--channel" or "--legacy-version" or "--custom-file" or "--dll-name" or "--shaders" or "--presets" or "--ini"
                     or "--release" or "--mode" or "--select" or "--filter"
                     or "--fg-count" or "--fg-max" or "--fg-target" or "--preset" or "--copy-from" or "--unset" or "--sr-version"
                     when i + 1 < args.Length:
+                    duplicateOption |= extraOpts.ContainsKey(args[i][2..]);
                     extraOpts[args[i][2..]] = args[++i];
                     break;
                 case "--force":
@@ -95,12 +98,19 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
         var rest = words.Skip(1).ToList();
         ControlRequest? request = ParseRequest(command, rest, store, flagAll, flagClear, setValues, extraOpts);
         if (request == null) return Invalid($"Wrong arguments for '{command}'. Quote a game name that has spaces.");
+        if (request.Command == "game-graphics")
+        {
+            if (duplicateOption) return Invalid("Specify each graphics option only once.");
+            if (GraphicsControlOptions.Parse(request, out _) is { } usage) return Invalid(usage);
+        }
+        else if (extraOpts.Keys.Any(k => k is "action" or "route" or "borderless" or "variant" or "pipeline"))
+            return Invalid("Graphics options require game graphics.");
 
         bool bulk = request.Command is "bulk-install" or "bulk-uninstall" or "dlss-batch-deploy" or "refresh" or "reshade-write-all" or "tune" or "untune";
         bool longRunning = request.Command is "install" or "uninstall" or "update" or "check-updates"
                            or "dlss-quick-apply" or "dlss-swap" or "shaders-deploy" or "driver-check"
                            or "custom-dll-install" or "custom-dll-uninstall" or "reshade-settings" or "optiscaler-settings" or "addons"
-                           or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size" or "game-info"
+                           or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-graphics" or "game-size" or "game-info"
                            || (request.Command == "component-config" && request.Options?.ContainsKey("sr-version") == true)
                            || IsLongToolRequest(request.Command);
         var timeout = TimeSpan.FromSeconds(seconds ?? (bulk ? 1800 : longRunning ? 600 : (autoStart ? 90 : 30)));
@@ -255,6 +265,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                     "uninstall" => new(v, "game-uninstall", rest[1], store, Options: options),
                     "reset-folder" => new(v, "game-reset-folder", rest[1], store, Options: options),
                     "overrides" => new(v, "game-overrides", rest[1], store, Options: options),
+                    "graphics" when !flagAll && !flagClear && setValues.Count == 0 => new(v, "game-graphics", rest[1], store, Options: options),
                     "size" => new(v, "game-size", rest[1], store),
                     "times" => new(v, "game-times", rest[1], store),
                     "notes" => new(v, "game-notes", rest[1], store, Value: setValues.LastOrDefault(),

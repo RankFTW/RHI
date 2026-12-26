@@ -13,6 +13,17 @@ public partial class DetailPanelBuilder
 {
     internal static readonly string[] BitnessItems = { N("Auto"), "32-bit", "64-bit" };
 
+    // Compare the saved choices, not a detected renderer (a converter may use another API).
+    // Do this before saving anything, including other options in the same control request.
+    internal static async Task<(string? Api, string? Bitness, bool Blocked)> CheckGraphicsOverridesAsync(
+        string? folder, string? api = null, string? savedApi = null, string? bitness = null, string? savedBitness = null)
+    {
+        if (api == savedApi) api = null;
+        if (bitness == savedBitness) bitness = null;
+        bool blocked = (api != null || bitness != null) && await Task.Run(() => AuxInstallService.HasBridgeReShade(folder));
+        return (api, bitness, blocked);
+    }
+
     // ── Bitness ─────────────────────────────────────────────────────────────────
 
     internal string GetBitnessDisplay(GameCardViewModel card) => _window.ViewModel.GetBitnessOverride(card.GameName, card.Source) switch
@@ -139,10 +150,14 @@ public partial class DetailPanelBuilder
     /// presets, display modes and the RHI overlay. The steps that change files run one after another: DXVK's uninstall
     /// puts ReShade back as a DirectX DLL, so it has to be done before ReShade is reinstalled.
     /// </summary>
-    internal async Task ResetGameSettingsAsync(GameCardViewModel card)
+    internal async Task<string?> ResetGameSettingsAsync(GameCardViewModel card)
     {
         var vm = _window.ViewModel;
         var name = card.GameName;
+        // Reset also removes converters and re-detects bitness when both selectors already say Auto.
+        var folder = card.InstallPath;
+        if (await Task.Run(() => AuxInstallService.HasBridgeReShade(folder))) return AuxInstallService.BridgeReShadeMessage;
+        if (await vm.LaunchExeOverrideErrorAsync(card, "") is { } error) return error;
         var store = card.Source ?? "";
         // Read now: a library refresh while this runs empties the list of detected names
         var detectedName = GetOriginalGameName(name);
@@ -303,5 +318,6 @@ public partial class DetailPanelBuilder
         // Name back to the detected one, last: a rename reloads the library, which must not happen in the middle of this
         if (!RenameGameTo(name, detectedName, store))
             QueueOverridesRebuild(name); // the sections and the override notes show the defaults again
+        return null;
     }
 }

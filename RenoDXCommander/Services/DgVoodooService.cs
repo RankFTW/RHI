@@ -1,32 +1,27 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
+﻿using System.Collections.Concurrent;
 using System.IO.Compression;
-using System.Linq;
-using System.Net.Http;
-using System.Threading.Tasks;
+using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace RenoDXCommander.Services;
 
 /// <summary>
-/// Manages dgVoodoo2 deployment for Luma games that require a DX9→DX11 translation layer.
-/// Downloads and caches the dgVoodoo2 zip, extracts only the needed files (MS/x86/D3D9.dll),
-/// and writes a pre-configured dgVoodoo.conf. Uses the sentinel pattern for clean uninstall.
+/// Shared package verification, legacy DX9/Luma compatibility and per-game graphics wrappers.
 /// </summary>
-public class DgVoodooService
+public partial class DgVoodooService
 {
     private const string D3D9Entry32 = "MS/x86/D3D9.dll";
     private const string D3D9Entry64 = "MS/x64/D3D9.dll";
-    internal const string D3D9Dll     = "d3d9.dll";
-    internal const string ConfFile    = "dgVoodoo.conf";
-
+    internal const string D3D9Dll = "d3d9.dll";
+    internal const string ConfFile = "dgVoodoo.conf";
     internal const string ReleasesApiUrl = "https://api.github.com/repos/dege-diosg/dgVoodoo2/releases?per_page=15";
 
-    private static readonly string CacheDir = RhiPaths.Combine("dgvoodoo");
-
+    private static string CacheDir => RhiPaths.Combine("dgvoodoo");
+    private static readonly ConcurrentDictionary<string, Package> Discovered = new();
+    private static readonly ConcurrentDictionary<string, bool> VerifiedD3D9 = new();
     private readonly HttpClient _http;
     private readonly IGitHubReleaseClient? _releases;
+    private readonly ConcurrentDictionary<string, Package> _packages = new(DgPackages.ToDictionary(p => p.Version));
 
     public DgVoodooService(HttpClient http, IGitHubReleaseClient? releases = null)
     {
@@ -34,308 +29,244 @@ public class DgVoodooService
         _releases = releases;
     }
 
-    /// <summary>
-    /// Resolves a dgVoodoo2 (version, zipUrl) pair:
-    /// 1. Manifest override for <paramref name="preferredVersion"/> if supplied.
-    /// 2. Live GitHub releases from <c>dege-diosg/dgVoodoo2</c> via <see cref="IGitHubReleaseClient"/>
-    ///    (matching <paramref name="preferredVersion"/> if specified, else the latest non-draft, non-prerelease).
-    /// 3. Fallback to the first entry in <paramref name="manifestFallback"/> if GitHub is unreachable.
-    /// </summary>
-    public async Task<(string Version, string Url)?> ResolveVersionAsync(
-        string? preferredVersion,
-        Dictionary<string, string>? manifestFallback = null)
+    // Keep discovery for newer upstream stable releases. A manifest can
+    // request a version, but cannot supply either the download URL or digest.
+    private async Task DiscoverPackagesAsync()
     {
-        if (!string.IsNullOrEmpty(preferredVersion)
-            && manifestFallback != null
-            && manifestFallback.TryGetValue(preferredVersion, out var manifestPreferredUrl)
-            && !string.IsNullOrWhiteSpace(manifestPreferredUrl))
+        if (_releases == null) return;
+        var releases = await _releases.GetReleasesAsync(ReleasesApiUrl).ConfigureAwait(false);
+        if (releases == null) return;
+        foreach (var release in releases)
         {
-            return (preferredVersion, manifestPreferredUrl);
+            string version = release.Tag.TrimStart('v');
+            if (release.Draft || release.Prerelease || !Version.TryParse(version, out var parsed)
+                || parsed.Major != 2 || parsed.ToString() != version
+                || (release.Tag != version && release.Tag != $"v{version}")) continue;
+            var asset = release.AssetNamed($"dgVoodoo{version.Replace('.', '_')}.zip");
+            if (asset?.Sha256 is not string sha) continue;
+            var package = DgPackage(release.Tag, sha);
+            if (asset.Url == package.Url && _packages.TryAdd(version, package))
+                Discovered.TryAdd(version, package);
         }
-
-        if (_releases != null)
-        {
-            var releases = await _releases.GetReleasesAsync(ReleasesApiUrl).ConfigureAwait(false);
-            if (releases != null && releases.Count > 0)
-            {
-                static string CleanTag(string tag) => tag.Trim().TrimStart('v', 'V');
-                static GitHubAsset? PickZip(GitHubRelease r) =>
-                    r.FindAsset(GitHubReleaseClient.StartsAndEndsWith("dgVoodoo2_", ".zip"))
-                    ?? r.FindAsset(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
-
-                if (!string.IsNullOrEmpty(preferredVersion))
-                {
-                    var wanted = CleanTag(preferredVersion);
-                    foreach (var r in releases)
-                    {
-                        if (r.Draft) continue;
-                        if (CleanTag(r.Tag).Equals(wanted, StringComparison.OrdinalIgnoreCase))
-                        {
-                            var zip = PickZip(r);
-                            if (zip != null) return (CleanTag(r.Tag), zip.Url);
-                        }
-                    }
-                }
-
-                foreach (var r in releases)
-                {
-                    if (r.Draft || r.Prerelease) continue;
-                    var zip = PickZip(r);
-                    if (zip != null && !string.IsNullOrWhiteSpace(r.Tag))
-                        return (CleanTag(r.Tag), zip.Url);
-                }
-            }
-        }
-
-        if (manifestFallback != null && manifestFallback.Count > 0)
-        {
-            var first = manifestFallback.First();
-            return (first.Key, first.Value);
-        }
-
-        return null;
     }
 
-    /// <summary>
-    /// Returns all available dgVoodoo2 versions (newest first) as <c>version → zipUrl</c>,
-    /// combining live GitHub releases from <c>dege-diosg/dgVoodoo2</c> with any older
-    /// <paramref name="manifestFallback"/> entries.
-    /// </summary>
+    public async Task<(string Version, string Url)?> ResolveVersionAsync(
+        string? preferredVersion, Dictionary<string, string>? manifestFallback = null)
+    {
+        var versions = await ListAvailableVersionsAsync(manifestFallback).ConfigureAwait(false);
+        string version = string.IsNullOrWhiteSpace(preferredVersion)
+            ? versions.Keys.First() : preferredVersion.Trim().TrimStart('v', 'V');
+        return versions.TryGetValue(version, out var url) ? (version, url) : null;
+    }
+
     public async Task<Dictionary<string, string>> ListAvailableVersionsAsync(
         Dictionary<string, string>? manifestFallback = null)
     {
-        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        if (_releases != null)
-        {
-            var releases = await _releases.GetReleasesAsync(ReleasesApiUrl).ConfigureAwait(false);
-            if (releases != null && releases.Count > 0)
-            {
-                static string CleanTag(string tag) => tag.Trim().TrimStart('v', 'V');
-                static GitHubAsset? PickZip(GitHubRelease r) =>
-                    r.FindAsset(GitHubReleaseClient.StartsAndEndsWith("dgVoodoo2_", ".zip"))
-                    ?? r.FindAsset(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
-
-                foreach (var r in releases)
-                {
-                    if (r.Draft || r.Prerelease || string.IsNullOrWhiteSpace(r.Tag)) continue;
-                    var zip = PickZip(r);
-                    if (zip == null) continue;
-                    var ver = CleanTag(r.Tag);
-                    if (!string.IsNullOrEmpty(ver) && !result.ContainsKey(ver))
-                        result[ver] = zip.Url;
-                }
-            }
-        }
-
-        if (manifestFallback != null)
-        {
-            foreach (var kv in manifestFallback)
-            {
-                if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value) && !result.ContainsKey(kv.Key))
-                    result[kv.Key] = kv.Value;
-            }
-        }
-
-        return result;
+        await DiscoverPackagesAsync().ConfigureAwait(false);
+        return _packages.Values.OrderByDescending(p => Version.Parse(p.Version))
+            .ToDictionary(p => p.Version, p => p.Url, StringComparer.OrdinalIgnoreCase);
     }
 
-    // ── Staging ───────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Ensures the dgVoodoo2 zip for the given version is cached locally.
-    /// No-op if already cached (HEAD Content-Length comparison).
-    /// </summary>
     public async Task EnsureStagedAsync(string version, string url)
     {
+        if (!_packages.ContainsKey(version)) await DiscoverPackagesAsync().ConfigureAwait(false);
+        if (!_packages.TryGetValue(version, out var package) || package.Url != url)
+            throw new InvalidOperationException("An official dgVoodoo2 release with SHA-256 is required.");
         Directory.CreateDirectory(CacheDir);
         var zipPath = GetCachedZipPath(version);
-
         if (File.Exists(zipPath))
         {
-            // Check if already cached via Content-Length comparison
-            try
-            {
-                using var req = new HttpRequestMessage(HttpMethod.Head, url);
-                using var resp = await _http.SendAsync(req).ConfigureAwait(false);
-                if (resp.IsSuccessStatusCode)
-                {
-                    var remoteSize = resp.Content.Headers.ContentLength;
-                    var localSize = new FileInfo(zipPath).Length;
-                    if (remoteSize.HasValue && remoteSize.Value == localSize)
-                    {
-                        CrashReporter.Log($"[DgVoodooService.EnsureStagedAsync] Cache hit for v{version} ({localSize} bytes)");
-                        return;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[DgVoodooService.EnsureStagedAsync] HEAD check failed — {ex.Message}, re-downloading");
-            }
+            RequireBytes(zipPath, package.Digest);
+            return;
         }
 
-        CrashReporter.Log($"[DgVoodooService.EnsureStagedAsync] Downloading dgVoodoo2 v{version} from {url}");
-        var tempPath = zipPath + ".tmp";
+        byte[] bytes = await PackageBytesAsync(package, null, CancellationToken.None).ConfigureAwait(false);
+        string tempPath = zipPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
-            var buf = new byte[1024 * 1024];
-            using (var net = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
-            using (var file = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None,
-                bufferSize: 1024 * 1024, useAsync: true))
-            {
-                int read;
-                while ((read = await net.ReadAsync(buf).ConfigureAwait(false)) > 0)
-                    await file.WriteAsync(buf.AsMemory(0, read)).ConfigureAwait(false);
-            }
-            if (File.Exists(zipPath)) File.Delete(zipPath);
+            WriteNew(tempPath, bytes);
             File.Move(tempPath, zipPath);
-            CrashReporter.Log($"[DgVoodooService.EnsureStagedAsync] Downloaded dgVoodoo2 v{version} ({new FileInfo(zipPath).Length} bytes)");
-            App.Services.GetRequiredService<IUpdateLogService>().Record(new Models.UpdateLogEntry
-            {
-                Timestamp     = DateTime.UtcNow,
-                Category      = "dgVoodoo2",
-                ComponentName = "dgVoodoo2",
-                NewVersion    = version,
-                SizeBytes     = new FileInfo(zipPath).Length,
-            });
         }
+        catch (IOException) when (Matches(zipPath, package.Digest))
+        {
+            // Another game finished staging this exact release first.
+            return;
+        }
+        finally { File.Delete(tempPath); }
+
+        CrashReporter.Log($"[DgVoodooService.EnsureStagedAsync] Verified dgVoodoo2 v{version} ({bytes.Length} bytes)");
+        App.Services.GetRequiredService<IUpdateLogService>().Record(new Models.UpdateLogEntry
+        {
+            Timestamp = DateTime.UtcNow,
+            Category = "dgVoodoo2",
+            ComponentName = "dgVoodoo2",
+            NewVersion = version,
+            SizeBytes = bytes.Length,
+        });
+    }
+
+    public bool IsCached(string version) =>
+        _packages.TryGetValue(version, out var package) && Matches(GetCachedZipPath(version), package.Digest);
+
+    private static byte[] CachedRuntime(Package package, bool x64)
+    {
+        using var source = File.OpenRead(GetCachedZipPath(package.Version));
+        if (source.Length > PackageLimit) throw new InvalidDataException("Invalid dgVoodoo2 package size.");
+        var bytes = new byte[checked((int)source.Length)];
+        source.ReadExactly(bytes);
+        Verify(bytes, package.Digest, package.Version);
+        using var zip = new ZipArchive(new MemoryStream(bytes, writable: false), ZipArchiveMode.Read);
+        var runtime = ExtractRuntime(zip, x64 ? D3D9Entry64 : D3D9Entry32, x64);
+        VerifiedD3D9.TryAdd(Digest(runtime), true);
+        return runtime;
+    }
+
+    private static bool KnownD3D9(string path)
+    {
+        if (!IsDgVoodooDll(path)) return false;
+        using var file = File.OpenRead(path);
+        bool x64 = Is64BitImage(file, dll: true);
+        file.Position = 0;
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(file));
+        if (hash == DgFiles[x64 ? D3D9Entry64 : D3D9Entry32] || VerifiedD3D9.ContainsKey(hash)) return true;
+        foreach (var package in DgPackages.Concat(Discovered.Values))
+        {
+            if (package.Version == CurrentDg || !Matches(GetCachedZipPath(package.Version), package.Digest)) continue;
+            if (hash == Digest(CachedRuntime(package, x64))) return true;
+        }
+        return false;
+    }
+
+    // Historical Luma, Feeder and standalone installs use precisely this
+    // config plus a d3d9.dll.original backup (or a zero-length sentinel).
+    private static bool LegacyD3D9Owned(string directory)
+    {
+        if (HasLegacyInstall(directory) || CustomDllService.IsCustomDllFile(directory, D3D9Dll)) return false;
+        if (!File.Exists(GameFile(directory, D3D9Dll + ".original"))) return false;
+        if (!Matches(GameFile(directory, ConfFile), Digest(Encoding.UTF8.GetBytes(BuildConf())))) return false;
+        string dll = GameFile(directory, D3D9Dll);
+        return !File.Exists(dll) || KnownD3D9(dll);
+    }
+
+    public bool IsDeployed(string installPath) => OwnsD3D9(installPath);
+
+    internal static bool OwnsD3D9(string installPath)
+    {
+        if (string.IsNullOrWhiteSpace(installPath) || !Directory.Exists(installPath)) return false;
+        try { return LegacyD3D9Owned(GameFolder(installPath)); }
         catch (Exception ex)
         {
-            if (File.Exists(tempPath)) try { File.Delete(tempPath); } catch (Exception) { /* best-effort temp cleanup; the download failure is logged and rethrown below */ }
-            CrashReporter.Log($"[DgVoodooService.EnsureStagedAsync] Download failed — {ex.Message}");
-            throw;
+            CrashReporter.Log($"[DgVoodooService.IsDeployed] Cannot establish ownership: {ex.Message}");
+            return false;
         }
     }
 
-    /// <summary>
-    /// Returns true if the dgVoodoo2 zip for the given version is cached.
-    /// </summary>
-    public bool IsCached(string version) => File.Exists(GetCachedZipPath(version));
-
-    // ── Deploy ────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Deploys D3D9.dll (from MS/x86/) and dgVoodoo.conf to the game folder.
-    /// Uses SentinelBackup on D3D9.dll so uninstall can restore any game-original.
-    /// dgVoodoo.conf is always written by RHI and tracked for deletion on uninstall.
-    /// Returns the list of relative paths deployed (for tracking in LumaInstalledRecord.InstalledFiles).
-    /// </summary>
+    // Existing callers own the ReShade tracking record. They first arrange a
+    // separate copy when the .original slot is occupied, then copy it to DXGI.
     public List<string> DeployToGame(string installPath, string version, bool is64Bit = false)
     {
-        var deployed = new List<string>();
-        var zipPath = GetCachedZipPath(version);
-        if (!File.Exists(zipPath))
-        {
-            CrashReporter.Log($"[DgVoodooService.DeployToGame] Zip not cached for v{version} — skipping deploy");
-            return deployed;
-        }
-
-        // ── Deploy D3D9.dll ──────────────────────────────────────────────────
-        var d3d9Entry = is64Bit ? D3D9Entry64 : D3D9Entry32;
-        var d3d9Dest = Path.Combine(installPath, D3D9Dll);
+        var gate = LegacyFolderLock(installPath);
+        if (!gate.Wait(0)) return [];
         try
         {
-            using var zip = ZipFile.OpenRead(zipPath);
-            var entry = zip.GetEntry(d3d9Entry)
-                ?? zip.Entries.FirstOrDefault(e =>
-                    e.FullName.Equals(d3d9Entry, StringComparison.OrdinalIgnoreCase));
-            if (entry == null)
+            string directory = GameFolder(installPath);
+            RequireNoBridge(directory);
+            if (!_packages.TryGetValue(version, out var package) || HasLegacyInstall(directory)
+                || DxvkService.HasInstallInFolder(directory) || CustomDllService.IsCustomDllFile(directory, D3D9Dll))
+                throw new InvalidOperationException("Unverified version or conflicting graphics wrapper.");
+            string dll = GameFile(directory, D3D9Dll);
+            string backup = GameFile(directory, D3D9Dll + ".original");
+            string conf = GameFile(directory, ConfFile);
+            bool installed = LegacyD3D9Owned(directory);
+            bool hasDll = File.Exists(dll);
+            if (!installed && (File.Exists(conf) || (hasDll && !AuxInstallService.IsReShadeFileStrict(dll))
+                || (!hasDll && File.Exists(backup))))
+                throw new InvalidOperationException("An unmanaged file already occupies the D3D9 slot.");
+
+            byte[] runtime = CachedRuntime(package, is64Bit);
+            string scratch = Directory.CreateDirectory(Scratch(directory)).FullName;
+            string staged = Path.Combine(scratch, D3D9Dll);
+            string previous = Path.Combine(scratch, D3D9Dll + ".old");
+            string config = Path.Combine(scratch, ConfFile);
+            bool moved = false, sentinel = false, published = false, committed = false;
+            try
             {
-                CrashReporter.Log($"[DgVoodooService.DeployToGame] {d3d9Entry} not found in zip");
-                return deployed;
+                WriteNew(staged, runtime);
+                if (!installed) WriteNew(config, Encoding.UTF8.GetBytes(BuildConf()));
+                if (hasDll)
+                {
+                    if (!installed && !File.Exists(backup)) previous = backup;
+                    File.Move(dll, previous);
+                    moved = true;
+                }
+                if (!installed && !File.Exists(backup))
+                {
+                    WriteNew(backup, []);
+                    sentinel = true;
+                }
+                File.Move(staged, dll);
+                published = true;
+                if (!installed) File.Move(config, conf);
+                committed = true;
             }
-
-            AuxInstallService.SentinelBackup(d3d9Dest);
-            using (var src = entry.Open())
-            using (var dst = new FileStream(d3d9Dest, FileMode.Create, FileAccess.Write, FileShare.None))
-                src.CopyTo(dst);
-
-            deployed.Add(D3D9Dll);
-            CrashReporter.Log($"[DgVoodooService.DeployToGame] Deployed {D3D9Dll} ({(is64Bit ? "x64" : "x86")}) to '{installPath}'");
+            catch
+            {
+                if (published)
+                {
+                    RequireBytes(dll, Digest(runtime));
+                    File.Move(dll, staged);
+                }
+                if (moved) File.Move(previous, dll);
+                if (sentinel && new FileInfo(backup).Length == 0) File.Delete(backup);
+                throw;
+            }
+            finally
+            {
+                // Never remove a backup retained by a failed rollback.
+                try
+                {
+                    File.Delete(staged);
+                    File.Delete(config);
+                    if (committed && previous != backup && File.Exists(previous) && File.Exists(dll)
+                        && Matches(dll, Digest(runtime))) File.Delete(previous);
+                    Directory.Delete(scratch);
+                }
+                catch (Exception ex) { CrashReporter.Log($"[DgVoodooService.DeployToGame] Retained '{scratch}': {ex.Message}"); }
+            }
+            return [D3D9Dll, ConfFile];
         }
         catch (Exception ex)
         {
-            CrashReporter.Log($"[DgVoodooService.DeployToGame] Failed to deploy {D3D9Dll} — {ex.Message}");
-            return deployed;
+            CrashReporter.Log($"[DgVoodooService.DeployToGame] Deployment refused: {ex.Message}");
+            return [];
         }
-
-        // ── Write dgVoodoo.conf ──────────────────────────────────────────────
-        var confDest = Path.Combine(installPath, ConfFile);
-        try
-        {
-            File.WriteAllText(confDest, BuildConf());
-            deployed.Add(ConfFile);
-            CrashReporter.Log($"[DgVoodooService.DeployToGame] Wrote {ConfFile} to '{installPath}'");
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[DgVoodooService.DeployToGame] Failed to write {ConfFile} — {ex.Message}");
-        }
-
-        return deployed;
+        finally { gate.Release(); }
     }
 
-    // ── Remove ────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Removes D3D9.dll (via SentinelRestore) and dgVoodoo.conf from the game folder.
-    /// Called when dgVoodoo2 files are NOT already tracked in LumaInstalledRecord.InstalledFiles
-    /// (e.g. for games installed before this feature was added).
-    /// </summary>
     public void RemoveFromGame(string installPath)
     {
-        var d3d9Path = Path.Combine(installPath, D3D9Dll);
-        bool confPresent = File.Exists(Path.Combine(installPath, ConfFile));
-        bool isDgVoodoo = IsDgVoodooDll(d3d9Path);
-        // Only dgVoodoo2's own D3D9.dll is removed (callers run this for any Feeder / Luma uninstall).
-        // With D3D9.dll gone and dgVoodoo.conf still there, its .original / sentinel is dgVoodoo2's to restore.
-        if (isDgVoodoo || (!File.Exists(d3d9Path) && confPresent && File.Exists(d3d9Path + ".original")))
+        if (string.IsNullOrWhiteSpace(installPath) || !Directory.Exists(installPath)) return;
+        var gate = LegacyFolderLock(installPath);
+        if (!gate.Wait(0)) return;
+        try
         {
-            try
-            {
-                if (File.Exists(d3d9Path)) File.Delete(d3d9Path);
-                AuxInstallService.SentinelRestore(d3d9Path);
-                CrashReporter.Log($"[DgVoodooService.RemoveFromGame] Removed/restored {D3D9Dll} in '{installPath}'");
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Still in place (game running): leave the backup so a later removal can restore it
-                CrashReporter.Log($"[DgVoodooService.RemoveFromGame] Failed to delete {D3D9Dll} — {ex.Message}; backup kept");
-            }
+            string directory = GameFolder(installPath);
+            if (!LegacyD3D9Owned(directory)) return;
+            RequireNoBridge(directory);
+            string dll = GameFile(directory, D3D9Dll);
+            string backup = GameFile(directory, D3D9Dll + ".original");
+            string conf = GameFile(directory, ConfFile);
+            if (File.Exists(dll)) File.Delete(dll);
+            if (new FileInfo(backup).Length == 0) File.Delete(backup);
+            else File.Move(backup, dll);
+            File.Delete(conf);
         }
-        else if (File.Exists(d3d9Path))
+        catch (Exception ex)
         {
-            CrashReporter.Log($"[DgVoodooService.RemoveFromGame] {D3D9Dll} in '{installPath}' isn't dgVoodoo2 — left alone");
+            CrashReporter.Log($"[DgVoodooService.RemoveFromGame] Removal stopped: {ex.Message}");
         }
-
-        var confPath = Path.Combine(installPath, ConfFile);
-        if (File.Exists(confPath))
-        {
-            try
-            {
-                File.Delete(confPath);
-                CrashReporter.Log($"[DgVoodooService.RemoveFromGame] Deleted {ConfFile} in '{installPath}'");
-            }
-            catch (Exception ex)
-            {
-                CrashReporter.Log($"[DgVoodooService.RemoveFromGame] Failed to delete {ConfFile} — {ex.Message}");
-            }
-        }
+        finally { gate.Release(); }
     }
-
-    /// <summary>
-    /// Returns true if RHI has deployed dgVoodoo2 to this game folder.
-    /// Checks for dgVoodoo.conf (always deployed by RHI alongside D3D9.dll)
-    /// as the primary indicator — more reliable than the sentinel which can be
-    /// removed by ReShade's foreign DLL restore step.
-    /// </summary>
-    public bool IsDeployed(string installPath)
-        => !string.IsNullOrEmpty(installPath)
-        && (File.Exists(Path.Combine(installPath, ConfFile))
-            || IsDgVoodooDll(Path.Combine(installPath, D3D9Dll)));
 
     /// <summary>
     /// True when <paramref name="path"/> is a dgVoodoo2 DLL (ProductName "dgVoodoo" in its version info).

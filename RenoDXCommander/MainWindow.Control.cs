@@ -106,7 +106,7 @@ public sealed partial class MainWindow
         bool installing = command == "install";
         var context = new ControlCommands.RefusalContext(_tuneBusyGames.Contains(MainViewModel.DisplayModeKey(card)), folderFound,
                                                          ViewModel.Settings.LumaRenodxCombinedWarningDismissed);
-        if (ControlCommands.Refusal(card, id, installing, context) is { } refusal)
+        if ((ControlCommands.Refusal(card, id, installing, context) ?? await CheckGraphicsComponentAsync(card, id)) is { } refusal)
             return refusal;
 
         bool force = request.Options?.TryGetValue("force", out var forceVal) == true
@@ -425,6 +425,10 @@ public sealed partial class MainWindow
         else
             return ControlErrors.NrBadMethod(methodOpt);
         if (!DetailPanelBuilder.TuneNrMethods.Contains(method)) method = before.Auto; // the section shows a retired one only for removal
+        if (method == DetailPanelBuilder.NrMethodNrNexus && await Task.Run(() => ViewModel.NexusCardError(card)) is { } conflict)
+            return ControlErrors.Refused(conflict);
+        if (method != DetailPanelBuilder.NrMethodNrNexus && await Task.Run(() => NrNexusBridgeInstall.HasLayout(card.InstallPath)))
+            return BridgeInUse();
 
         if (DetailPanelBuilder.NrMethodBlocked(card, method) is { } blocked)
             return ControlErrors.ExtraBlocked(nrId, $"{DetailPanelBuilder.NrMethodLabel(method)}: {blocked}");
@@ -465,6 +469,11 @@ public sealed partial class MainWindow
     private async Task<ControlReply> UninstallNrForControlAsync(GameCardViewModel card)
     {
         var before = await NrStateAsync(card);
+        bool bridge = await Task.Run(() => NrNexusBridgeInstall.HasLayout(card.InstallPath));
+        if (bridge && await Task.Run(() => ViewModel.NexusCardError(card)) is { } conflict)
+            return ControlErrors.Refused(conflict);
+        if (bridge && before.Installed != DetailPanelBuilder.NrMethodNrNexus)
+            return ControlErrors.Refused("Repair the incomplete NR Nexus Bridge in RHI before removing it.");
         if (before.Installed is not { } method)
             return ControlReply.Success(ControlCommands.NrResult(before, changed: false));
 
@@ -475,6 +484,8 @@ public sealed partial class MainWindow
         card = CurrentControlCard(card);
 
         var after = await NrStateAsync(card);
+        if (bridge && await Task.Run(() => NrNexusBridgeInstall.HasLayout(card.InstallPath)))
+            return ControlErrors.Failed("The NR Nexus Bridge layout is still present. Check the installation in RHI.");
         if (after.Installed != null)
             return ControlErrors.ExtraFailed(ControlTargets.NeuralRenderingId, $"{DetailPanelBuilder.NrMethodLabel(after.Installed)} is still installed.");
         return ControlReply.Success(ControlCommands.NrResult(after, changed: true));
@@ -594,7 +605,7 @@ public sealed partial class MainWindow
                     folderFound,
                     ViewModel.Settings.LumaRenodxCombinedWarningDismissed);
 
-                if (ControlCommands.Refusal(card, id, installing, context) is { } refusal)
+                if ((ControlCommands.Refusal(card, id, installing, context) ?? await CheckGraphicsComponentAsync(card, id)) is { } refusal)
                 {
                     skipped++;
                     results.Add(new JsonObject

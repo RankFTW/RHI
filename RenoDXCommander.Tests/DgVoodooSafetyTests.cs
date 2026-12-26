@@ -1,4 +1,4 @@
-using RenoDXCommander.Services;
+﻿using RenoDXCommander.Services;
 using Xunit;
 
 namespace RenoDXCommander.Tests;
@@ -42,15 +42,15 @@ public class DgVoodooSafetyTests : IDisposable
     }
 
     [Fact]
-    public void Remove_DllAlreadyGone_CleansItsSentinel()
+    public void Remove_EmptyConfigAndSentinelAreNotOwnership()
     {
         File.WriteAllText(Path.Combine(_dir, "dgVoodoo.conf"), "");
         File.WriteAllBytes(D3d9 + ".original", Array.Empty<byte>());
-        Assert.True(_svc.IsDeployed(_dir));
+        Assert.False(_svc.IsDeployed(_dir));
 
         _svc.RemoveFromGame(_dir);
 
-        Assert.False(File.Exists(D3d9 + ".original"));
-        Assert.False(File.Exists(Path.Combine(_dir, "dgVoodoo.conf")));
+        Assert.True(File.Exists(D3d9 + ".original"));
+        Assert.True(File.Exists(Path.Combine(_dir, "dgVoodoo.conf")));
     }
 }

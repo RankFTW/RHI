@@ -27,7 +27,7 @@ public partial class DetailPanelBuilder
     /// keeps the RTX 20–50 runtime bundled inside the NR Nexus archive.
     /// </summary>
     private async Task InstallNrNexusAsync(GameCardViewModel card, Button statusBtn, ComboBox addonVersionCombo,
-        ComboBox nrVersionCombo, IDlssStreamlineService dlssSvc, NrNexusService nrNexusSvc,
+        ComboBox nrVersionCombo, IDlssStreamlineService dlssSvc, NrNexusService nrNexusSvc, NexusTarget target,
         IProgress<(string message, double percent)>? progress = null)
     {
         var installPath = card.InstallPath!;
@@ -66,16 +66,16 @@ public partial class DetailPanelBuilder
             progress.Report((L("Installing NR Nexus..."), -1));
             var srSelection = _window.ViewModel.GetNrNexusSrVersion(gameName, store);
             var srSrc = await NrNexusService.ResolveSrDllAsync(srSelection, dlssSvc).ConfigureAwait(false);
-            await Task.Run(() =>
-            {
-                nrNexusSvc.Install(installPath, nrSrc, sourceDir, pinned, srSrc);
-                _window.ViewModel.SyncNrNexusPeakNits(card);
-            }).ConfigureAwait(false);
+            await DeployNexusAsync(nrNexusSvc, installPath, target, nrSrc, sourceDir, pinned, srSrc, progress).ConfigureAwait(false);
+            _window.ViewModel.SyncNrNexusPeakNits(card);
             _window.ViewModel.SetNrAddonVersion(gameName, pinned, store);
         }
         finally { nrNexusSvc.SelectionLock.Release(); }
-        await nrNexusSvc.EnsureEffectAsync(installPath).ConfigureAwait(false);
-        await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // NR Nexus.fx
+        if (!target.Bridge)
+        {
+            await nrNexusSvc.EnsureEffectAsync(installPath).ConfigureAwait(false);
+            await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // NR Nexus.fx
+        }
         CrashReporter.Log($"[NeuralRendering.NrNexus] Installed {(pinned != null ? $"v{pinned} (pinned)" : "latest")} for '{gameName}'");
     }
 
@@ -87,6 +87,7 @@ public partial class DetailPanelBuilder
         IProgress<(string message, double percent)>? progress = null)
     {
         var installPath = card.InstallPath!;
+        var target = await ResolveNexusTargetAsync(card).ConfigureAwait(false);
         await nrNexusSvc.SelectionLock.WaitAsync().ConfigureAwait(false);
         string? pinned;
         try
@@ -108,16 +109,16 @@ public partial class DetailPanelBuilder
             progress?.Report((L("Installing NR Nexus..."), -1));
             var srSelection = _window.ViewModel.GetNrNexusSrVersion(card.GameName, card.Source ?? "");
             var srSrc = await NrNexusService.ResolveSrDllAsync(srSelection, _dlssStreamlineService).ConfigureAwait(false);
-            await Task.Run(() =>
-            {
-                nrNexusSvc.Install(installPath, nrSrc, sourceDir, pinned, srSrc);
-                _window.ViewModel.SyncNrNexusPeakNits(card);
-            }).ConfigureAwait(false);
+            await DeployNexusAsync(nrNexusSvc, installPath, target, nrSrc, sourceDir, pinned, srSrc, progress).ConfigureAwait(false);
+            _window.ViewModel.SyncNrNexusPeakNits(card);
             _window.ViewModel.SetNrAddonVersion(card.GameName, pinned, card.Source ?? "");
         }
         finally { nrNexusSvc.SelectionLock.Release(); }
-        await nrNexusSvc.EnsureEffectAsync(installPath).ConfigureAwait(false);
-        await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // NR Nexus.fx (1.8 and older have none)
+        if (!target.Bridge)
+        {
+            await nrNexusSvc.EnsureEffectAsync(installPath).ConfigureAwait(false);
+            await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // NR Nexus.fx
+        }
         CrashReporter.Log($"[NeuralRendering.NrNexus] Swapped to {(pinned != null ? $"v{pinned} (pinned)" : "latest")} for '{card.GameName}'");
     }
 }

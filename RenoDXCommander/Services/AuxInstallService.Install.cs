@@ -9,6 +9,27 @@ public partial class AuxInstallService
 {
     // ── Install — ReShade ─────────────────────────────────────────────────────────
 
+    // Bridge owns both the game-facing host and its local ReShade configuration.
+    // An unreadable receipt may still have a tracked renderer in the game's bin.
+    internal static bool HasBridgeReShade(string? folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder)) return false;
+        if (NrNexusBridgeInstall.HasLayout(folder)) return true;
+        string path = Path.TrimEndingDirectorySeparator(folder);
+        var name = Path.GetFileName(path);
+        if (Path.GetDirectoryName(path) is not { Length: > 0 } parent) return false;
+        if (name.Equals(NrNexusBridgeInstall.Carrier, StringComparison.OrdinalIgnoreCase))
+            return NrNexusBridgeInstall.HasLayout(parent);
+        if (GraphicsApiDetector.SourceParent(path) is not { Length: > 0 } root || !NrNexusBridgeInstall.HasLayout(root)) return false;
+        var subfolder = Path.GetRelativePath(root, path);
+        return RhiInstallManifest.GetComponentFiles(root, NrNexusService.Component)
+            .Concat(NrNexusBridgeInstall.ManualSourceProxies(root)).Any(file =>
+                GraphicsApiDetector.SourceProxyPath(file)
+                && subfolder.Equals(Path.GetDirectoryName(file), StringComparison.OrdinalIgnoreCase));
+    }
+
+    internal static string BridgeReShadeMessage => L("Remove NR Nexus Bridge before changing ReShade for this game.");
+
     public async Task<AuxInstalledRecord> InstallReShadeAsync(
         string gameName,
         string installPath,
@@ -25,6 +46,7 @@ public partial class AuxInstallService
         string? store = null,
         bool mergeIni = true)
     {
+        if (HasBridgeReShade(installPath)) throw new ReShadeInstallRefusedException(BridgeReShadeMessage);
         Directory.CreateDirectory(DownloadPaths.Misc);
 
         var destName = ResolveReShadeDestName(gameName, installPath, filenameOverride, use32Bit, store, log: true);
@@ -93,6 +115,8 @@ public partial class AuxInstallService
 
         // ── Back up foreign DLL at destination ──────────────────────────────────
         // Never overwrite a file that isn't ReShade unless it's safely kept as .original.
+        if (HasBridgeReShade(installPath)) throw new ReShadeInstallRefusedException(BridgeReShadeMessage);
+        if (IsLegacyProxy(installPath, destName)) throw new ReShadeInstallRefusedException(L("Choose another DLL name for ReShade."));
         switch (BackupForeignDllChecked(destPath))
         {
             case ForeignBackupResult.Blocked:
@@ -166,6 +190,7 @@ public partial class AuxInstallService
     /// </summary>
     public static string? ReShadeTargetBlockedReason(string gameName, string installPath, string destName)
     {
+        if (HasBridgeReShade(installPath)) return BridgeReShadeMessage;
         if (ReservedDllNames.IsReserved(gameName, destName))
             return ReservedDllNames.Explain(gameName, destName) + " " + L("Choose another DLL name for ReShade.");
 
@@ -242,7 +267,7 @@ public partial class AuxInstallService
     /// </summary>
     public static bool CheckReShadeUpdateLocal(AuxInstalledRecord record)
     {
-        if (record.AddonType != TypeReShade && record.AddonType != TypeReShadeNormal)
+        if ((record.AddonType != TypeReShade && record.AddonType != TypeReShadeNormal) || HasBridgeReShade(record.InstallPath))
             return false;
 
         // Legacy versions are pinned — never show update available
@@ -474,6 +499,8 @@ public partial class AuxInstallService
 
     public void Uninstall(AuxInstalledRecord record)
     {
+        if ((record.AddonType is TypeReShade or TypeReShadeNormal) && HasBridgeReShade(record.InstallPath))
+            throw new ReShadeInstallRefusedException(BridgeReShadeMessage);
         // A stale record can point to a converter installed after ReShade.
         // Remove only the stale record and ReShade's own files/shaders, not the converter or its backup.
         if ((record.AddonType is TypeReShade or TypeReShadeNormal)

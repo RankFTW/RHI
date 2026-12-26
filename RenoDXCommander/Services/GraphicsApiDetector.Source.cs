@@ -16,6 +16,13 @@ public static partial class GraphicsApiDetector
 
     private static readonly string[] SourcePrefixes = ["", "bin/", "bin/win64/"];
 
+    internal static bool SourceProxyPath(string relative)
+    {
+        var path = relative.Replace('\\', '/').ToLowerInvariant();
+        return SourcePrefixes.Any(prefix => path.StartsWith(prefix, StringComparison.Ordinal)
+            && path[prefix.Length..] is "d3d9.dll" or "d3d11.dll" or "dxgi.dll");
+    }
+
     internal static string? SourceParent(string folder)
     {
         var path = Path.TrimEndingDirectorySeparator(folder);
@@ -66,11 +73,78 @@ public static partial class GraphicsApiDetector
         return candidates.Length == 1 ? candidates[0] : null;
     }
 
+    internal static bool LoadsSourceRenderer(string exe, string folder)
+    {
+        if (Path.GetDirectoryName(exe) is not { } root || File.GetAttributes(exe).HasFlag(FileAttributes.ReparsePoint))
+            return false;
+        foreach (var api in new[] { Api.DirectX11, Api.DirectX9, Api.Vulkan })
+        {
+            try
+            {
+                if (SourceRoute(exe, api) is { } route && RecordRename.SamePath(route.DirectoryIn(root), folder))
+                    return true;
+            }
+            catch (InvalidDataException) { } // An invalid optional renderer does not rule out the others.
+        }
+        return false;
+    }
+
+    // Identify the renderer independently of installed components. The caller
+    // needs that evidence even when it must restore a cached card to the EXE root.
+    internal static string? NativeSourceFolder(string root)
+    {
+        var bin = Path.Combine(root, "bin");
+        static bool HasDx11(string dir) => File.Exists(Path.Combine(dir, "shaderapidx11.dll"))
+            || File.Exists(Path.Combine(dir, "rendersystemdx11.dll"));
+        if (!Directory.Exists(bin) || !(HasDx11(bin) || HasDx11(Path.Combine(bin, "win64")))) return null;
+        try
+        {
+            if (UniqueSourceExecutable(root) is not { } exe || ReadImports(exe) is not { Bits: 64 } image
+                || image.Regular.Any(api => api != Api.DirectX11)
+                || SourceRoute(exe, Api.DirectX11) is not { } route) return null;
+            var folder = route.DirectoryIn(root);
+            if (InstallFolderMover.SamePath(folder, root) || UniqueSourceExecutable(root, folder) == null
+                || SourceRoute(exe, Api.DirectX9)?.MatchesFolder(root, folder) == false
+                || SourceRoute(exe, Api.Vulkan)?.MatchesFolder(root, folder) == false) return null;
+            return folder;
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            return null; // Ambiguous or unreadable renderer. Leave the detected folder alone.
+        }
+    }
+
     internal static SourceRenderer? SourceRoute(string exe, Api api)
     {
         if (api is not (Api.DirectX9 or Api.DirectX11 or Api.Vulkan)
             || Path.GetDirectoryName(exe) is not { Length: > 0 } root) return null;
         return FindSourceRenderer(root, api, 0, exe);
+    }
+
+    // A DX11 renderer can import only d3d11.dll. The API badge alone would
+    // incorrectly switch that proxy back to dxgi.dll on the next refresh.
+    internal static string? SourceDx11Host(string folder)
+    {
+        if (!File.Exists(Path.Combine(folder, "shaderapidx11.dll"))
+            && !File.Exists(Path.Combine(folder, "rendersystemdx11.dll"))) return null;
+        var root = SourceParent(folder) ?? folder;
+        var route = FindSourceRenderer(root, Api.DirectX11, 64, null);
+        return route?.Proxy != null && RecordRename.SamePath(route.DirectoryIn(root), folder)
+            ? Path.GetFileName(route.Proxy) : null;
+    }
+
+    // A manual installation has no RHI receipt identifying a particular EXE.
+    // Reuse the same module/import checks with the installed front end's bitness.
+    internal static IEnumerable<string> InstalledSourceProxies(string root, string folder, int bits)
+    {
+        foreach (var api in new[] { Api.DirectX9, Api.DirectX11 })
+        {
+            SourceRenderer? route;
+            try { route = FindSourceRenderer(root, api, bits, null); }
+            catch (InvalidDataException) { continue; } // Missing or mismatched optional renderer
+            if (route?.Proxy != null && RecordRename.SamePath(route.DirectoryIn(root), folder))
+                yield return route.Proxy;
+        }
     }
 
     private static SourceRenderer? FindSourceRenderer(string root, Api api, int bits, string? exe)

@@ -43,6 +43,8 @@ public partial class DetailPanelBuilder
         bool _feederPresent         = feederPresent;
         bool _upliftPresent         = upliftPresent;
         bool _nrNexusPresent        = nrNexusPresent;
+        bool? installedNexusBridge = null;
+        Action? refreshNexusDescription = null;
         bool _nrDllOwnedByRhi       = nrDllOwnedByRhi;
         bool _neuralSlidersPresent  = neuralSlidersPresent;
         var upliftSvc        = App.Services.GetRequiredService<UpliftService>();
@@ -88,7 +90,7 @@ public partial class DetailPanelBuilder
         var methodItems = new[]
         {
             new { Name = "GITC Uplift",                Key = NrMethodUplift,          Enabled = true },
-            new { Name = "NR Nexus",                   Key = NrMethodNrNexus,         Enabled = !is32Bit && card.GraphicsApi != GraphicsApiType.OpenGL },
+            new { Name = "NR Nexus",                   Key = NrMethodNrNexus,         Enabled = NrMethodBlocked(card, NrMethodNrNexus) == null },
             new { Name = "ShortFuse DLSS Tool",          Key = NrMethodShortFuse,       Enabled = !is32Bit && card.GraphicsApi != GraphicsApiType.OpenGL },
             new { Name = "DLSS5 Tool",                 Key = NrMethodDlss5Tool,       Enabled = hasDlss && !is32Bit },
             new { Name = "DLSS5 Tool + DX11 Bridge",   Key = NrMethodDlss5ToolBridge, Enabled = hasDlss && (isDx11 || isVulkan) && !is32Bit },
@@ -239,7 +241,7 @@ public partial class DetailPanelBuilder
         }
         var methodTip =
             L("GITC Uplift: Neural Rendering on any game, built for ease of use and performance (also great for virtual photography).") + "\n" +
-            L("NR Nexus: all-in-one DLSS 5 NR (RTX 20–50), DLSS SR / DLAA and Multi-FG (VFG, XeSS-FG, DLSS-G) for 64-bit DX11/DX12/Vulkan.") + "\n" +
+            L("NR Nexus combines DLSS NR, SR and frame generation. Older graphics APIs and 32-bit games need a compatible Bridge package.") + "\n" +
             L("ShortFuse DLSS Tool: alternative full-stack install for native-DLSS games.") + "\n" +
             L("DLSS5 Tool: for DX12 native-DLSS games.") + "\n" +
             (!showBridge ? ""
@@ -565,11 +567,12 @@ public partial class DetailPanelBuilder
                         installBtn.IsEnabled = false;
                         installBtn.Content   = L("Swapping NR Nexus...");
                         try { await SwapNrNexusVersionAsync(card, useLatest ? null : sel, nrNexusSvc, BeginNexusProgress()).ConfigureAwait(false); }
-                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+                        catch (Exception ex)
                         {
                             CrashReporter.Log($"[NeuralRendering.AddonSwap] NR Nexus swap failed — {ex.Message}");
                             _window.DispatcherQueue?.TryEnqueue(() =>
                             {
+                                _window.ShowStatusBarMessage(L("NR Nexus update failed: {0}", ex.Message), TimeSpan.FromSeconds(10));
                                 var previous = _window.ViewModel.GetNrAddonVersion(gameName, store);
                                 addonComboInit = true;
                                 try { addonVersionCombo.SelectedItem = previous ?? addonVersionCombo.Items[0]; }
@@ -798,6 +801,7 @@ public partial class DetailPanelBuilder
             catch (Exception ex)
             {
                 CrashReporter.Log($"[NeuralRendering.NrNexusSrSwap] '{gameName}' — {ex.Message}");
+                _window.ShowStatusBarMessage(L("NR Nexus update failed: {0}", ex.Message), TimeSpan.FromSeconds(10));
                 installBtn.Content = L("Install failed");
                 oldStatus = installBtn.Content;
             }
@@ -910,6 +914,7 @@ public partial class DetailPanelBuilder
                         await nrNexusSvc.SelectionLock.WaitAsync().ConfigureAwait(false);
                         try
                         {
+                            await Task.Run(() => _window.ViewModel.RequireNexusCard(card)).ConfigureAwait(false);
                             if (!NrNexusService.IsInstalledIn(installPath)) throw new IOException("NR Nexus is no longer installed.");
                             // "Latest" for RHI-managed Nexus means the DLL bundled with
                             // its installed release, the same choice used by install/update.
@@ -922,8 +927,13 @@ public partial class DetailPanelBuilder
                                     ? await dlssSvc.EnsureNewestDlssnrCachedAsync().ConfigureAwait(false)
                                     : await GetSelectedNexusNrAsync(sel!, dlssSvc).ConfigureAwait(false);
                                 if (src == null) throw new FileNotFoundException("Selected NR Nexus DLL not available.");
-                                await Task.Run(() => NrNexusInstallTransaction.ReplaceFile(src,
-                                    NrNexusService.NrDllPath(installPath), message => CrashReporter.Log(message))).ConfigureAwait(false);
+                                await Task.Run(() =>
+                                {
+                                    if (NrNexusBridgeInstall.IsPresent(installPath))
+                                        NrNexusBridgeInstall.ReplaceRuntime(installPath, src, NrNexusService.NrDllName, message => CrashReporter.Log(message));
+                                    else
+                                        NrNexusInstallTransaction.ReplaceFile(src, NrNexusService.NrDllPath(installPath), message => CrashReporter.Log(message));
+                                }).ConfigureAwait(false);
                             }
                             swapped = await DispatchAsync(_window.DispatcherQueue!, () =>
                             {
@@ -937,6 +947,8 @@ public partial class DetailPanelBuilder
                     catch (Exception ex)
                     {
                         CrashReporter.Log($"[NeuralRendering.NrDllSwap] NR Nexus swap failed — {ex.Message}");
+                        _window.DispatcherQueue?.TryEnqueue(() =>
+                            _window.ShowStatusBarMessage(L("NR Nexus update failed: {0}", ex.Message), TimeSpan.FromSeconds(10)));
                     }
                     finally
                     {
@@ -1072,6 +1084,9 @@ public partial class DetailPanelBuilder
                 bool? upLaunchpad = null; // null = Launchpad switched off for this install
                 string? upDllV = null, upVer = null, upPin = null;
                 bool nxi = false, nxDll = false, nxSr = false;
+                int nxBits = 0;
+                GraphicsApiType nxApi = GraphicsApiType.Unknown;
+                (string Game, string Carrier)? nxHosts = null;
                 string? nxDllV = null, nxSrV = null, nxVer = null, nxPin = null;
                 bool nsInstalled = false;
                 bool scanSucceeded = false;
@@ -1146,7 +1161,12 @@ public partial class DetailPanelBuilder
                 (upVer, upPin) = upi ? UpliftService.ReadMarker(installPath) : (null, null);
                 if (upi && UpliftService.LaunchpadOn(installPath))
                     upLaunchpad = File.Exists(Path.Combine(shadersDir, "iMMERSE", "MartysMods_LAUNCHPAD.fx"));
-                // NR Nexus: renodx-dlss5.addon64 + NR-Nexus\ companion folder
+                if (NrNexusBridgeInstall.IsPresent(installPath))
+                {
+                    nxBits = NrNexusBridgeInstall.ReadBits(installPath);
+                    nxApi = NrNexusBridgeInstall.ReadApi(installPath);
+                    if (nxBits != 0) nxHosts = NrNexusBridgeInstall.HostStatus(installPath);
+                }
                 nxi    = NrNexusService.IsInstalledIn(installPath);
                 nxDll  = File.Exists(NrNexusService.NrDllPath(installPath));
                 nxDllV = nxDll ? DlssStreamlineService.FormatVersion(dlssSvc.GetFileVersion(NrNexusService.NrDllPath(installPath))) : null;
@@ -1177,7 +1197,7 @@ public partial class DetailPanelBuilder
                         srOk, rrOk, fgOk, nrOk, srv, rrv, fgv, nrv2,
                         ualName, ualOk, feedFxPresent, lumeniteFxPresent, feederMv, isDx9Feeder, dgVoodooOk,
                         (upi, upHelper, upDll, upDllV, upFx, upVer, upPin != null, upLaunchpad),
-                        (nxi, nxDll, nxDllV, nxVer, nxPin != null, nxSr, nxSrV), nsInstalled);
+                        (nxi, nxDll, nxDllV, nxVer, nxPin != null, nxSr, nxSrV, nxBits, nxApi, nxHosts), nsInstalled);
                 });
             });  // end Task.Run
         }  // end RefreshStatus
@@ -1193,7 +1213,8 @@ public partial class DetailPanelBuilder
             bool feedFxPresent, bool lumeniteFxPresent, int? feederMv,
             bool isDx9Feeder, bool dgVoodooOk,
             (bool Addon, bool Helper, bool Dll, string? DllVersion, bool Shaders, string? Version, bool Pinned, bool? Launchpad) uplift,
-            (bool Addon, bool Dll, string? DllVersion, string? Version, bool Pinned, bool Sr, string? SrVersion) nrNexus,
+            (bool Addon, bool Dll, string? DllVersion, string? Version, bool Pinned, bool Sr, string? SrVersion, int Bits, GraphicsApiType Api,
+                (string Game, string Carrier)? Hosts) nrNexus,
             bool nsInstalled)
         {
             statusPanel.Children.Clear();
@@ -1228,7 +1249,8 @@ public partial class DetailPanelBuilder
                            ?? methodItems.ElementAtOrDefault(methodCombo.SelectedIndex)?.Key
                            ?? effectiveMethod;
 
-            Tag(rsi ? "✓ ReShade" : "✗ ReShade", rsi);
+            if (selectedKey != NrMethodNrNexus || nrNexus.Hosts == null)
+                Tag(rsi ? "✓ ReShade" : "✗ ReShade", rsi);
 
             switch (selectedKey)
             {
@@ -1298,6 +1320,22 @@ public partial class DetailPanelBuilder
                     Tag(nrNexus.Addon
                         ? $"✓ NR Nexus{(nrNexus.Version != null ? $" v{nrNexus.Version}" : "")}{(nrNexus.Pinned ? " " + L("(pinned)") : "")}"
                         : "✗ NR Nexus", nrNexus.Addon);
+                    installedNexusBridge = nrNexus.Addon ? nrNexus.Bits is 32 or 64 : null;
+                    refreshNexusDescription?.Invoke();
+                    if (nrNexus.Bits is 32 or 64)
+                        Tag($"Bridge · {(nrNexus.Bits == 32 ? "x86" : "x64")} · {nrNexus.Api} → x64", nrNexus.Addon);
+                    if (nrNexus.Hosts is { } hosts)
+                    {
+                        string Source(string host) => host switch
+                        {
+                            "existing-official" => L("Existing official"),
+                            "official" => L("Official"),
+                            "unavailable" => L("Unavailable"),
+                            _ => L("Bundled"),
+                        };
+                        Tag(L("ReShade · Game {0} · Carrier {1}", Source(hosts.Game), Source(hosts.Carrier)),
+                            nrNexus.Addon && hosts.Game != "unavailable" && hosts.Carrier != "unavailable");
+                    }
                     Tag(nrNexus.Dll ? $"✓ NR DLL {nrNexus.DllVersion}" : "✗ NR DLL", nrNexus.Dll);
                     Tag(nrNexus.Sr ? $"✓ SR DLL {nrNexus.SrVersion}" : "✗ SR DLL", nrNexus.Sr);
                     break;
@@ -1337,6 +1375,18 @@ public partial class DetailPanelBuilder
         descStack.Children.Add(descLink);
         descBorder.Child = descStack;
         nrBody.Children.Add(descBorder);
+
+        var nexusExe = new ComboBox
+        {
+            Header = L("Game executable"),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Visibility = Visibility.Collapsed,
+        };
+        nrBody.Children.Add(nexusExe);
+        LegacyTarget? PickedNexusExe() => (nexusExe.SelectedItem as ComboBoxItem)?.Tag as LegacyTarget;
+        bool NexusUsesBridge() => installedNexusBridge ?? NrNexusService.ShouldUseBridge(
+            NexusRenderer(card),
+            PickedNexusExe() is { } exe ? exe.Machine == MachineType.I386 : is32Bit);
         _window.ViewModel.SetLastUiAction($"NeuralRenderingSectionWithData:DescBorder({card.GameName})");
 
         void UpdateDescription(string methodKey)
@@ -1385,7 +1435,11 @@ public partial class DetailPanelBuilder
                     descLink.NavigateUri = new Uri(UpliftService.ReleasesPage);
                     break;
                 case NrMethodNrNexus:
-                    descText.Text = L("All-in-one ReShade add-on (by williamstosh) for 64-bit DX11, DX12 and Vulkan games — no native DLSS required. "
+                    descText.Text = NexusUsesBridge()
+                        ? L("NR Nexus Bridge runs processing in a separate 64-bit program. Choose the game executable, then install a package with the matching frontend. For older games, select a compatible converter in Extras first.")
+                            + (NexusRenderer(card) == GraphicsApiType.Vulkan
+                                ? " " + L("For Vulkan, set the launch executable and any required launch arguments in Game Settings.") : "")
+                        : L("All-in-one ReShade add-on (by williamstosh) for 64-bit DX11, DX12 and Vulkan games — no native DLSS required. "
                         + "Supports multi-pass DLSS 5 Neural Rendering (RTX 20–50), Foveated NR, DLSS SR / Optical-flow DLAA, and Multi-Frame Generation (NVIDIA VFG, XeSS-FG, DLSS-G, FSR FG). "
                         + "Deploys renodx-dlss5.addon64 and the NR-Nexus companion folder (~470 MB first download; includes the RTX 20–50 NR runtime). "
                         + "Open ReShade (Home) → Add-ons → NR Nexus; press F6 to toggle NR and F10 for the runtime monitor (F11 if you installed it before v2.0).");
@@ -1395,6 +1449,7 @@ public partial class DetailPanelBuilder
             }
         }
 
+        refreshNexusDescription = () => UpdateDescription(NrMethodNrNexus);
         UpdateDescription(effectiveMethod);
 
         // ── Row 2: Install / Remove buttons ──────────────────────────────────
@@ -1438,7 +1493,7 @@ public partial class DetailPanelBuilder
 
         // Cog button — opens method-specific settings (ShortFuse DLSS Tool or NR Nexus)
         var sfCogBtn = CogDialog.MakeCogButton(effectiveMethod == NrMethodNrNexus
-            ? L("NR Nexus Frame Generation settings")
+            ? L("NR Nexus display and frame generation settings")
             : L("ShortFuse DLSS Tool settings"));
         sfCogBtn.Height = 34; // matches the 34 px install and remove buttons in this row
         sfCogBtn.Visibility = (effectiveMethod == NrMethodShortFuse || effectiveMethod == NrMethodNrNexus)
@@ -1479,7 +1534,8 @@ public partial class DetailPanelBuilder
             }
             catch (Exception ex)
             {
-                CrashReporter.Log($"[DetailPanelBuilder.SfCog] Settings dialog failed — {ex.Message}");
+                CrashReporter.Log($"[DetailPanelBuilder.NrCog] Settings dialog failed — {ex.Message}");
+                _window.ShowStatusBarMessage(L("Couldn't open settings: {0}", ex.Message), TimeSpan.FromSeconds(10));
             }
         };
 
@@ -1582,8 +1638,9 @@ public partial class DetailPanelBuilder
             // Method cog — visible when ShortFuse or NR Nexus is selected
             sfCogBtn.Visibility = (selKey == NrMethodShortFuse || selKey == NrMethodNrNexus)
                 ? Visibility.Visible : Visibility.Collapsed;
-            ToolTipService.SetToolTip(sfCogBtn, selKey == NrMethodNrNexus
-                ? L("NR Nexus Frame Generation settings")
+            sfCogBtn.IsEnabled = selKey != NrMethodNrNexus || anyInstalled || !NexusUsesBridge();
+            ToolTipService.SetToolTip(sfCogBtn, !sfCogBtn.IsEnabled ? L("Install NR Nexus Bridge to configure it.")
+                : selKey == NrMethodNrNexus ? L("NR Nexus display and frame generation settings")
                 : L("ShortFuse DLSS Tool settings"));
 
             // DLSS 5 Neural Sliders toggle — enabled whenever an NR method is installed on a 64-bit game
@@ -1598,6 +1655,18 @@ public partial class DetailPanelBuilder
         }
 
         UpdateInstallBtnAppearance();
+        if (effectiveMethod == NrMethodNrNexus && !_nrNexusPresent)
+        {
+            nexusExe.SelectionChanged += (_, _) =>
+            {
+                if (!nexusExe.IsEnabled) return;
+                UpdateDescription(NrMethodNrNexus);
+                sfCogBtn.IsEnabled = !NexusUsesBridge();
+                ToolTipService.SetToolTip(sfCogBtn, sfCogBtn.IsEnabled ? L("NR Nexus display and frame generation settings")
+                    : L("Install NR Nexus Bridge to configure it."));
+            };
+            _ = FillNexusExecutablesAsync(card, nexusExe);
+        }
 
         // Tag each combo item with its key for easy lookup
         for (int i = 0; i < methodCombo.Items.Count; i++)
@@ -1653,6 +1722,11 @@ public partial class DetailPanelBuilder
                     };
 
                     if (!anyInstalled) return;
+                    if (previousKey == NrMethodNrNexus)
+                    {
+                        await RemoveNrMethodCoreAsync(card, previousKey).ConfigureAwait(false);
+                        return;
+                    }
 
                     // Uninstall Cost Scaler first (restores _real → nvngx_dlssnr.dll before NR cleanup)
                     var csSvcSwitch = App.Services.GetRequiredService<DlssNrCostScalerService>();
@@ -1708,10 +1782,6 @@ public partial class DetailPanelBuilder
                             _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName)); // drops its shaders
                             break;
 
-                        case NrMethodNrNexus:
-                            await nrNexusSvc.UninstallAsync(installPath).ConfigureAwait(false);
-                            _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName)); // drops NR Nexus.fx
-                            break;
                     }
                     CrashReporter.Log($"[NeuralRendering.MethodSwitch] Removed '{previousKey}', switching to '{selKey}' for '{gameName}'");
                 });
@@ -1719,6 +1789,12 @@ public partial class DetailPanelBuilder
             catch (Exception ex)
             {
                 CrashReporter.Log($"[NeuralRendering.MethodSwitch] Remove failed — {ex.Message}");
+                if (previousKey == NrMethodNrNexus || selKey == NrMethodNrNexus)
+                {
+                    _window.ShowStatusBarMessage(L("Couldn't remove {0}: {1}", NrMethodLabel(previousKey), ex.Message), TimeSpan.FromSeconds(10));
+                    if (_nrPanelCard == card) BuildOverridesPanel(card);
+                    return;
+                }
             }
 
             _window.ViewModel.SetNrMethodOverride(gameName, selKey, store);
@@ -1746,14 +1822,25 @@ public partial class DetailPanelBuilder
 
             var selKey = (methodCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? effectiveMethod;
 
+            bool installed = false;
+            if (selKey == NrMethodNrNexus)
+            {
+                methodCombo.IsEnabled = addonVersionCombo.IsEnabled = nrVersionCombo.IsEnabled = false;
+                nexusExe.IsEnabled = sfCogBtn.IsEnabled = false;
+            }
+
             try
             {
                 await InstallNrMethodCoreAsync(card, selKey, installBtn, addonVersionCombo, nrVersionCombo, packVersionCombo,
-                    selKey == NrMethodNrNexus ? BeginNexusProgress() : null);
+                    selKey == NrMethodNrNexus ? BeginNexusProgress() : null,
+                    PickedNexusExe()?.Exe);
+                installed = true;
             }
             catch (Exception ex)
             {
                 CrashReporter.Log($"[NeuralRendering.Install] Failed for '{gameName}' — {ex.Message}");
+                if (selKey == NrMethodNrNexus)
+                    _window.ShowStatusBarMessage(L("NR Nexus installation failed: {0}", ex.Message), TimeSpan.FromSeconds(10));
                 _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Install failed"));
             }
             finally
@@ -1764,6 +1851,8 @@ public partial class DetailPanelBuilder
                     removeBtn.IsEnabled  = true;
                     srVersionCombo.IsEnabled = true;
                     nexusProgressPanel.Visibility = Visibility.Collapsed;
+                    if (selKey == NrMethodNrNexus)
+                        methodCombo.IsEnabled = addonVersionCombo.IsEnabled = nexusExe.IsEnabled = true;
                     // Update cached install state so UpdateInstallBtnAppearance reads correct values
                     _nrNexusPresent = NrNexusService.IsInstalledIn(installPath);
                     _dlss5Installed = !_nrNexusPresent && rdx5Svc.IsInstalledIn(installPath);
@@ -1777,7 +1866,8 @@ public partial class DetailPanelBuilder
                     RefreshStatus();
                     // Persist NR DLL version selection
                     var nrSel = nrVersionCombo.SelectedItem as string;
-                    _window.ViewModel.SetNrDllVersion(gameName, (string.IsNullOrEmpty(nrSel) || nrSel.StartsWith("Latest")) ? null : nrSel, store);
+                    if (installed || selKey != NrMethodNrNexus)
+                        _window.ViewModel.SetNrDllVersion(gameName, (string.IsNullOrEmpty(nrSel) || nrSel.StartsWith("Latest")) ? null : nrSel, store);
                     // Rebuild the full overrides panel so shader mode combo + NR section both refresh
                     var targetCard = _window.ViewModel.AllCards.FirstOrDefault(c =>
                         c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase) &&
@@ -1802,6 +1892,8 @@ public partial class DetailPanelBuilder
             catch (Exception ex)
             {
                 CrashReporter.Log($"[NeuralRendering.Remove] Failed for '{gameName}' — {ex.Message}");
+                if (selKey == NrMethodNrNexus)
+                    _window.ShowStatusBarMessage(L("Couldn't remove NR Nexus: {0}", ex.Message), TimeSpan.FromSeconds(10));
             }
             finally
             {

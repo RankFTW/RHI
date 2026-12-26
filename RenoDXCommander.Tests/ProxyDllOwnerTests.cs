@@ -47,12 +47,73 @@ public class ProxyDllOwnerTests : IDisposable
     }
 
     [Fact]
-    public void DgVoodoo_OwnsD3d9_WhenConfPresent()
+    public void DgVoodoo_ConfAloneDoesNotClaimD3d9()
     {
         var card = new GameCardViewModel { GameName = "DX9 Game", InstallPath = _dir };
         Assert.Null(UltimateAsiLoaderService.FixedRhiDllOwner(card, "d3d9.dll"));
 
         File.WriteAllText(Path.Combine(_dir, "dgVoodoo.conf"), "");
-        Assert.Equal("dgVoodoo2", UltimateAsiLoaderService.FixedRhiDllOwner(card, "d3d9.dll"));
+        Assert.Null(UltimateAsiLoaderService.FixedRhiDllOwner(card, "d3d9.dll"));
+        File.WriteAllText(Path.Combine(_dir, "d3d9.dll"), "unrelated DLL");
+        Assert.Null(UltimateAsiLoaderService.FixedRhiDllOwner(card, "d3d9.dll"));
+    }
+
+    [Fact]
+    public void PendingLegacyInstallProtectsOnlyFilesThatExist()
+    {
+        var card = new GameCardViewModel { InstallPath = _dir };
+        Directory.CreateDirectory(Path.Combine(_dir, ".rhi-legacy-graphics.pending"));
+        File.WriteAllText(Path.Combine(_dir, "ddraw.dll"), "pending");
+        Assert.NotNull(UltimateAsiLoaderService.FixedRhiDllOwner(card, "DDraw.dll"));
+        Assert.Null(UltimateAsiLoaderService.FixedRhiDllOwner(card, "d3d9.dll"));
+        Assert.Null(UltimateAsiLoaderService.FixedRhiDllOwner(card, "dxgi.dll"));
+    }
+
+    [Fact]
+    public void DxvkClaimsBothDx8NamesAheadOfStaleReShadeButNotAnOptiScalerPlugin()
+    {
+        var card = new GameCardViewModel
+        {
+            InstallPath = _dir, RsInstalledFile = "d3d9.dll",
+            DxvkRecord = new DxvkInstalledRecord
+            {
+                InstallPath = _dir, InstalledDlls = ["d3d8.dll", "d3d9.dll"], PluginFolderDlls = ["dxgi.dll"]
+            }
+        };
+        Assert.Equal("DXVK", UltimateAsiLoaderService.FixedRhiDllOwner(card, "D3D8.dll"));
+        Assert.Equal("DXVK", UltimateAsiLoaderService.FixedRhiDllOwner(card, "d3d9.dll"));
+        Assert.Null(UltimateAsiLoaderService.FixedRhiDllOwner(card, "dxgi.dll"));
+        card.DxvkRecord.InstallPath = Path.Combine(_dir, "other");
+        Assert.Null(UltimateAsiLoaderService.FixedRhiDllOwner(card, "d3d8.dll"));
+    }
+
+    [Theory]
+    [InlineData("d3d9.dll")]
+    [InlineData("dxgi.dll")]
+    [InlineData("opengl32.dll")]
+    public void NexusClaimsOnlyRecordedLocalProxies(string name)
+    {
+        var card = new GameCardViewModel { InstallPath = _dir };
+        RhiInstallManifest.SetComponent(_dir, NrNexusService.Component, [name, "NR-Nexus/d3d11.dll", "../version.dll"]);
+        Assert.Null(UltimateAsiLoaderService.FixedRhiDllOwner(card, name));
+        File.WriteAllText(Path.Combine(_dir, name), "managed");
+        File.WriteAllText(Path.Combine(_dir, "d3d11.dll"), "different owner");
+        Assert.Equal("NR Nexus Bridge", UltimateAsiLoaderService.FixedRhiDllOwner(card, name));
+        Assert.Null(UltimateAsiLoaderService.FixedRhiDllOwner(card, "d3d11.dll"));
+        Assert.Null(UltimateAsiLoaderService.FixedRhiDllOwner(card, "version.dll"));
+    }
+
+    [Fact]
+    public void SourceUsesBinProxyWithoutHoldingTheRootName()
+    {
+        var card = new GameCardViewModel { InstallPath = _dir };
+        var bin = Directory.CreateDirectory(Path.Combine(_dir, "bin")).FullName;
+        RhiInstallManifest.SetComponent(_dir, NrNexusService.Component, ["bin/d3d9.dll"]);
+        File.WriteAllText(Path.Combine(bin, "d3d9.dll"), "managed");
+        File.WriteAllText(Path.Combine(_dir, "d3d9.dll"), "unrelated");
+        Assert.Equal("NR Nexus Bridge", UltimateAsiLoaderService.FixedRhiDllOwner(card, "bin/d3d9.dll"));
+        Assert.Null(UltimateAsiLoaderService.FixedRhiDllOwner(card, "d3d9.dll"));
+        card.InstallPath = bin;
+        Assert.Equal("NR Nexus Bridge", UltimateAsiLoaderService.FixedRhiDllOwner(card, "D3D9.dll"));
     }
 }

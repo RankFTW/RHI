@@ -12,7 +12,7 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public static partial class GraphicsApiDetector
 {
-    internal const int ScannerVersion = 4; // also invalidates the per-game cache
+    internal const int ScannerVersion = 5; // also invalidates the per-game cache
     private const int ImportReadSize = 65536;  // 64KB — large enough for import tables in big UE4/UE5 executables
 
     // ── API detection cache ───────────────────────────────────────────────────────
@@ -439,7 +439,7 @@ public static partial class GraphicsApiDetector
         try
         {
             if (File.Exists(path)) Add(path);
-            else if (Directory.Exists(path))
+            else if (Directory.Exists(path) && !PeHeaderService.IsNexusCarrierFolder(path))
             {
                 if (new PeHeaderService().FindGameExe(path) is { } exe && Add(exe) && !hints) return result;
                 foreach (var module in RendererModules(path)) Add(module);

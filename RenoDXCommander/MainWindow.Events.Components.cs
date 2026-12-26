@@ -227,8 +227,9 @@ public sealed partial class MainWindow
                 bool nativeHdr = card.UseUeExtended && card.Status == GameStatus.Installed;
 
                 // File work off the UI thread (peak nits may read the RenoDX addon to find its key spelling)
-                await Task.Run(() =>
+                var conflict = await Task.Run(() =>
                 {
+                    if (AuxInstallService.HasBridgeReShade(installPath)) return AuxInstallService.BridgeReShadeMessage;
                     if (vulkan)
                     {
                         AuxInstallService.MergeRsVulkanIni(installPath, gameName, screenshotPath, overlayHotkey, screenshotHotkey);
@@ -244,7 +245,9 @@ public sealed partial class MainWindow
                     if (AuxInstallService.GlobalManifest?.RenodxIniOverrides != null
                         && AuxInstallService.GlobalManifest.RenodxIniOverrides.TryGetValue(gameName, out var cogIniOvr))
                         AuxInstallService.ApplyRenodxIniOverrides(installPath, cogIniOvr, forceOverwrite: true);
+                    return null;
                 });
+                if (conflict != null) { cog.SetError(conflict); return; }
                 if (vulkan) ViewModel.DeployShadersForCard(gameName);
 
                 openIniBtn.IsEnabled = File.Exists(reshadeIniPath);

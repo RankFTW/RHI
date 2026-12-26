@@ -374,7 +374,8 @@ public class DllOverrideService : IDllOverrideService
         }
 
         if (!string.IsNullOrEmpty(card.InstallPath) && card.RsRecord != null
-            && string.Equals(card.RsRecord.InstalledAs, PlaceholderName, StringComparison.Ordinal))
+            && string.Equals(card.RsRecord.InstalledAs, PlaceholderName, StringComparison.Ordinal)
+            && !AuxInstallService.HasBridgeReShade(card.InstallPath))
         {
             var oldPath = Path.Combine(card.InstallPath, PlaceholderName);
             var target = AuxInstallService.RsNormalName;

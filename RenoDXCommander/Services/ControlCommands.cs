@@ -378,6 +378,7 @@ public static partial class ControlCommands
             ["targets"] = new JsonArray(targets.ToArray()),
             ["statusOnly"] = new JsonArray(ControlTargets.ReadOnlyComponents.Select(id => (JsonNode)ControlTargets.NameOf(id)).ToArray()),
             ["neuralRenderingMethods"] = new JsonArray(nrMethods.ToArray()),
+            ["gameGraphics"] = "game-graphics actions: status (default), preview, install, uninstall, recover-uninstall, pipeline. Routes: dgvoodoo11, dgvoodoo12, d3d8to9, dxvk (DX8 pair). Preview, install and pipeline require api and exe (filename only). Pipeline takes auto or reduce-stutter for DX8 on DXVK Stable 3.2.1.",
             ["neuralRenderingOptions"] = "install neural-rendering takes options method (default: the game's selected method), addon-version and nr-dll-version (default: latest)",
             ["matching"] = "case, spaces, dashes, underscores and slashes are ignored",
         };
@@ -474,7 +475,7 @@ public static class ControlErrors
 
     public static ControlReply UnknownCommand(string command)
         => Fail(ControlErrorCodes.Usage, $"Unknown command '{command}'.",
-                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-mods-back, game-launch-args, game-remove, game-uninstall, game-set-folder, game-reset-folder, game-overrides, game-size, game-times, game-notes, game-info, refresh, custom-dll-list, custom-dll-install, custom-dll-uninstall, reshade-settings, reshade-write-all, optiscaler-settings, addons, component-config, tune-list, tune-options, tune-preset, tune, untune, display-mode-edit, display-mode-custom, display-mode-options, display-layout, monitors, gyro4all, shaders-remove, app-update, cache-clear, zerohook, ultraplus-manager, starlit-observatory.");
+                "Commands: ping, describe, list, status, install, uninstall, launch, check-updates, update, dlss-status, dlss-quick-apply, dlss-restore, dlss-preset, shaders-list, shaders-deploy, display-mode-list, display-mode-set, report, driver-status, driver-check, game-hide, game-unhide, game-pin, game-unpin, game-mods-back, game-launch-args, game-remove, game-uninstall, game-set-folder, game-reset-folder, game-overrides, game-graphics, game-size, game-times, game-notes, game-info, refresh, custom-dll-list, custom-dll-install, custom-dll-uninstall, reshade-settings, reshade-write-all, optiscaler-settings, addons, component-config, tune-list, tune-options, tune-preset, tune, untune, display-mode-edit, display-mode-custom, display-mode-options, display-layout, monitors, gyro4all, shaders-remove, app-update, cache-clear, zerohook, ultraplus-manager, starlit-observatory.");
 
     public static ControlReply Loading()
         => Fail(ControlErrorCodes.Loading, "RHI is still building its game list.", "Retry in a few seconds.");

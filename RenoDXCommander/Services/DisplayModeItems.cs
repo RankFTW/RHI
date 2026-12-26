@@ -55,6 +55,7 @@ public sealed class DisplayModeContext
     public bool HasRenoDx { get; init; }
     public bool IsRtxHdrEnabled { get; init; }
     public DlssPresetService? Nvidia { get; init; }
+    internal Func<DisplayModeContext, bool>? OwnsNexusBridge { get; init; }
 
     public string ReShadeIni => Path.Combine(InstallPath, "reshade.ini");
 
@@ -169,6 +170,10 @@ public static class DisplayModeItems
     private static readonly string NoNvidia = N("Needs an NVIDIA GPU and driver");
 
     private static string? NeedReShade(DisplayModeContext c) => File.Exists(c.ReShadeIni) ? null : NoReShadeIni;
+    // Keep() can restore an item without calling Unavailable first. Resolve the
+    // owning card again on each write, including those from a stored mode.
+    private static bool NexusTargetMatches(DisplayModeContext c) =>
+        !NrNexusBridgeInstall.HasLayout(c.InstallPath) || c.OwnsNexusBridge?.Invoke(c) == true;
     private static string? NeedRenoDx(DisplayModeContext c) => !c.HasRenoDx ? NoRenoDx : NeedReShade(c);
     private static string? NeedReLimiter(DisplayModeContext c) => File.Exists(c.ReLimiterIni) ? null : NoReLimiter;
     private static string? NeedDc(DisplayModeContext c) => File.Exists(c.DcIni) ? null : NoDc;
@@ -184,9 +189,11 @@ public static class DisplayModeItems
             Key = DisplayModeItemKeys.NexusPeakNits, Label = N("Peak brightness (NR Nexus)"), Group = GroupHdr,
             Kind = DisplayModeValueKind.Number, Unit = "nits", Min = 400, Max = 4000, AllowZero = true,
             Help = N("NR Nexus HDR peak brightness. 0 uses the game's display; a manual peak set in NR Nexus takes precedence."),
-            Unavailable = c => NrNexusService.IsInstalledIn(c.InstallPath) ? NeedReShade(c) : N("NR Nexus isn't installed"),
-            Read = c => NrNexusService.ReadRhiPeakNits(c.InstallPath),
-            Write = (c, v) => int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var nits)
+            Unavailable = c => !NrNexusService.IsInstalledIn(c.InstallPath) ? N("NR Nexus isn't installed")
+                : !NexusTargetMatches(c) ? N("Check the installed NR Nexus Bridge files.")
+                : NrNexusService.HasPeakNitsConfig(c.InstallPath) ? null : NoReShadeIni,
+            Read = c => NexusTargetMatches(c) ? NrNexusService.ReadRhiPeakNits(c.InstallPath) : null,
+            Write = (c, v) => NexusTargetMatches(c) && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var nits)
                 && NrNexusService.WriteRhiPeakNits(c.InstallPath, nits) ? null : N("Couldn't write NR Nexus peak brightness"),
         },
         RdxNits(DisplayModeItemKeys.RdxGameNits, "toneMapGameNits", N("Game brightness (RenoDX)"),

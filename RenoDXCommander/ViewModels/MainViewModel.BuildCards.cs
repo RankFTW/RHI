@@ -13,6 +13,26 @@ namespace RenoDXCommander.ViewModels;
 
 public partial class MainViewModel
 {
+    internal static string SourceCardFolder(string root, string detected, IEnumerable<AuxInstalledRecord> aux,
+        IEnumerable<LumaInstalledRecord> luma, IEnumerable<string> otherInstallPaths)
+    {
+        bool inRoot = RecordRename.SamePath(root, detected);
+        if ((!inRoot && !RecordRename.SamePath(root, GraphicsApiDetector.SourceParent(detected)))
+            || GraphicsApiDetector.NativeSourceFolder(root) is not { } renderer
+            || (!inRoot && !RecordRename.SamePath(renderer, detected))) return detected;
+        // ReShade, Ultimate ASI Loader and the other auxiliary components all
+        // use the same Aux inventory. Keep their existing card and the EXE root.
+        bool InRoot(string path) => RecordRename.SamePath(root, path);
+        if (aux.Any(r => InRoot(r.InstallPath)) || luma.Any(r => InRoot(r.InstallPath))
+            || otherInstallPaths.Any(InRoot)) return root;
+        // Untracked local files prevent a new recommendation but cannot claim
+        // an existing installation in another folder.
+        foreach (var name in new[] { "ReShade.ini", "d3d11.dll", "dxgi.dll", "d3d9.dll", "opengl32.dll",
+            RhiInstallManifest.FileName, NrNexusService.Addon64 })
+            if (File.Exists(Path.Combine(root, name))) return detected;
+        return NrNexusBridgeInstall.HasLayout(root) ? detected : renderer;
+    }
+
     private List<GameCardViewModel> BuildCards(
         List<DetectedGame> detectedGames,
         List<InstalledModRecord> records,
@@ -69,9 +89,13 @@ public partial class MainViewModel
             detectedGames = expanded;
         }
 
-        // Load RE Framework install records for matching to cards
+        // Read the inventories once before resolving the game's installation folder.
         var refRecords = _refService.GetRecords();
         var gyroRecords = Gyro4AllSvc.GetRecords();
+        var lumaRecords = LumaService.GetAllRecords();
+        var dxvkRecords = _dxvkService.LoadAllRecords();
+        var otherInstallPaths = records.Select(r => r.InstallPath).Concat(dxvkRecords.Select(r => r.InstallPath))
+            .Concat(refRecords.Select(r => r.InstallPath)).Concat(gyroRecords.Select(r => r.InstallPath));
 
         // Thread-safe caches populated during parallel detection, saved to library afterwards.
         var newEngineTypeCache   = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -204,6 +228,19 @@ public partial class MainViewModel
                 if (_installPathMigrationGames.Contains(game.Name))
                     DlssStreamlineService.RegisterMovedInstallRoot(installPath, game.InstallPath);
             }
+            // Cache the actual component folder for the next startup. The original
+            // EXE root remains on DetectedGame and is used for direct launches.
+            else if (!game.IsManuallyAdded && !_folderOverrides.ContainsKey(game.Name)
+                && !_folderOverrides.ContainsKey(GameKey.FromCard(game.Name, game.Source).ToKey())
+                && !string.IsNullOrEmpty(installPath) && !string.IsNullOrEmpty(game.InstallPath)
+                && Directory.Exists(Path.Combine(game.InstallPath, "bin"))
+                && ((!HasApiOverride(game.Name, game.Source) && _manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true)
+                    || DetectGraphicsApi(installPath, engine, game.Name, game.Source) == GraphicsApiType.DirectX11)
+                && !ResolveIs32Bit(game.Name, MachineType.x64, game.Source ?? ""))
+            {
+                installPath = SourceCardFolder(game.InstallPath, installPath, auxRecords, lumaRecords, otherInstallPaths);
+                newResolvedPathCache[rootKey] = installPath;
+            }
 
             // Detect bitness: use cached value if available, otherwise run PE detection.
             // Cached 32-bit results are re-checked (cheap, few games): older versions could read
@@ -291,11 +328,6 @@ public partial class MainViewModel
 
         // Check Vulkan layer status once before the parallel loop (avoid registry reads per-card)
         var vulkanLayerInstalled = VulkanLayerService.IsLayerInstalled();
-
-        // Luma and DXVK install records, read once for the whole pass and only read inside the loop
-        // (GetRecordByPath / FindRecord re-read their file on every call).
-        var lumaRecords = LumaService.GetAllRecords();
-        var dxvkRecords = _dxvkService.LoadAllRecords();
 
         // Pre-index normalized generic notes and install records once for O(1) lookup inside Parallel.ForEach
         var normalizedGenericNotes = BuildNormalizedGenericNotes(genericNotes);
@@ -657,6 +689,8 @@ public partial class MainViewModel
             // Same Xbox/Microsoft Store path-change issue as RenoDX mod records above.
             if (rsRec != null
                 && !rsRec.InstallPath.Equals(installPath, StringComparison.OrdinalIgnoreCase)
+                && !AuxInstallService.HasBridgeReShade(installPath)
+                && !AuxInstallService.HasBridgeReShade(rsRec.InstallPath)
                 && !ShouldDeferPathReconciliation(game.Name, game.Source, rsRec.InstallPath))
             {
                 var oldRsPath = rsRec.InstallPath;
@@ -1193,7 +1227,7 @@ public partial class MainViewModel
                     try
                     {
                         var rsCoexistPath = Path.Combine(installPath, OptiScalerService.ReShadeCoexistName);
-                        if (File.Exists(rsCoexistPath))
+                        if (File.Exists(rsCoexistPath) && !AuxInstallService.HasBridgeReShade(installPath))
                         {
                             var resolvedName = _dllOverrideService.GetEffectiveRsName(game.Name);
                             var resolvedPath = Path.Combine(installPath, resolvedName);
@@ -1273,9 +1307,7 @@ public partial class MainViewModel
                 dxvkByNamePath.TryGetValue((game.Name, installPath), out var dxvkRec);
                 if (dxvkRec != null)
                 {
-                    newCard.DxvkRecord = dxvkRec;
-                    newCard.DxvkStatus = GameStatus.Installed;
-                    newCard.DxvkInstalledVersion = dxvkRec.DxvkVersion;
+                    bool dxvkComplete = RestoreDxvkCard(newCard, dxvkRec, File.Exists);
 
                     // Backfill per-game variant override for existing installs that predate
                     // the auto-persist-on-install change. IsLiliumHdrMode is the only variant
@@ -1285,11 +1317,7 @@ public partial class MainViewModel
                     if (existingOverride == null && dxvkRec.IsLiliumHdrMode)
                         foundLiliumHdr.Add((game.Name, game.Source ?? ""));
 
-                    // Direct DX9 mode (any variant): game runs Vulkan via DXVK.
-                    // Keep the original native API in DetectedApis so it still shows in
-                    // DX9 searches and the badge shows "DX9 / VLK" instead of just "VLK".
-                    // If no API was detected (e.g. manually-added game with no PE scan), seed
-                    // DX9 from the tracking record — d3d9.dll proves it's a DX9 game.
+                    // Direct DX8/DX9 mode: preserve the native API as well as Vulkan for search and badges.
                     // IsDualApiGame is forced false — DXVK controls Vulkan, the user didn't
                     // toggle it; we don't want the rendering-path toggle to appear.
                     //
@@ -1301,7 +1329,7 @@ public partial class MainViewModel
                         || dxvkRec.InstalledDlls.Contains("d3d9.dll")
                         || newCard.VulkanRenderingPath == "Vulkan";
 
-                    if (isDxvkVulkan)
+                    if (dxvkComplete && isDxvkVulkan)
                     {
                         // Only flip GraphicsApi to Vulkan for DX9 direct mode (d3d9.dll / Lilium HDR).
                         // DX10/DX11+DXVK is a translation layer — keep GraphicsApi=DirectX11 so
@@ -1309,14 +1337,7 @@ public partial class MainViewModel
                         bool isDx9Dxvk = dxvkRec.IsLiliumHdrMode || dxvkRec.InstalledDlls.Contains("d3d9.dll");
                         if (isDx9Dxvk)
                         {
-                            var originalApi = newCard.GraphicsApi;
-                            if (originalApi is GraphicsApiType.DirectX8
-                                            or GraphicsApiType.DirectX9
-                                            or GraphicsApiType.DirectX10)
-                                newCard.DetectedApis.Add(originalApi);
-                            else if (newCard.DetectedApis.Count == 0 || !newCard.DetectedApis.Any(
-                                a => a is GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9 or GraphicsApiType.DirectX10))
-                                newCard.DetectedApis.Add(GraphicsApiType.DirectX9);
+                            RememberDxvkNativeApi(newCard, dxvkRec);
 
                             newCard.DetectedApis.Add(GraphicsApiType.Vulkan);
                             newCard.GraphicsApi = GraphicsApiType.Vulkan;

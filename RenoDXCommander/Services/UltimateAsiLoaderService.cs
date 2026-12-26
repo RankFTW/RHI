@@ -20,6 +20,7 @@ public partial class UltimateAsiLoaderService
 {
     public const string AddonType       = "UltimateAsiLoader";
     public const string DefaultDllName  = "dinput8.dll";
+    private const string NexusBridgeOwner = "NR Nexus Bridge";
     public const string GitHubApiUrl    = "https://api.github.com/repos/ThirteenAG/Ultimate-ASI-Loader/releases/latest";
 
     // Asset filenames inside each zip
@@ -374,6 +375,9 @@ public partial class UltimateAsiLoaderService
     private void ReleaseNameHeldByOther(AuxInstalledRecord record, string dllPath, string owner, bool is32Bit)
     {
         _crashReporter.Log($"[UltimateAsiLoaderService.ReleaseNameHeldByOther] '{record.InstalledAs}' in '{record.InstallPath}' is {owner}'s file now — left alone");
+        // A manual Bridge identifies its host but has no RHI receipt for the
+        // player's surrounding files. Drop the stale record without moving those.
+        if (owner == NexusBridgeOwner && !NrNexusBridgeInstall.IsPresent(record.InstallPath)) return;
         var backup = dllPath + ".original";
         var staged = Path.Combine(is32Bit ? _stagingDir32 : _stagingDir64, DefaultDllName);
         if (!record.AdoptedFromMod && File.Exists(backup)
@@ -532,7 +536,7 @@ public partial class UltimateAsiLoaderService
     /// <summary>
     /// DLL names held by RHI components that track the name themselves and can't be chained as
     /// &lt;name&gt;Hooked.dll: ReShade, OptiScaler, Display Commander, RE Framework (dinput8.dll),
-    /// DXVK (its game-root DLLs), dgVoodoo2 (d3d9.dll, with dgVoodoo.conf beside it) and custom DLLs.
+    /// DXVK (its game-root DLLs), managed graphics wrappers, NR Nexus Bridge and custom DLLs.
     /// ASI Loader must never replace or chain these, and a component must not take one of them.
     /// </summary>
     public static Dictionary<string, string> FixedRhiDllOwners(GameCardViewModel card)
@@ -544,24 +548,85 @@ public partial class UltimateAsiLoaderService
         }
         // Standalone Luma is dxgi.dll itself (ahead of ReShade: a stale ReShade record may still name dxgi.dll)
         if (LumaService.HasStandaloneLuma(card.InstallPath)) Add(LumaPackage.StandaloneDll, "Luma");
+        var dir = card.InstallPath;
+        if (!string.IsNullOrWhiteSpace(dir))
+        {
+            // A game may have an older local ReShade entry after switching to a wrapper.
+            // Keep proxy ownership with the component that will update or restore the file.
+            foreach (var (name, owner) in CustomDllService.OwnersInFolder(dir)) Add(name, owner);
+            foreach (var proxy in NexusProxies(dir)) Add(proxy, NexusBridgeOwner);
+            if (DgVoodooService.HasLegacyInstall(dir))
+            {
+                try
+                {
+                    if (DgVoodooService.GetLegacyInstall(dir) is { } installed)
+                    {
+                        var owner = installed.Route == LegacyGraphicsRoute.D3D8To9 ? "d3d8to9" : "dgVoodoo2";
+                        foreach (var name in installed.Files)
+                            if (name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+                                && File.Exists(FileHelper.SafeCombine(dir, name))) Add(name, owner);
+                    }
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+                {
+                    // An interrupted or damaged receipt is not proof that a particular wrapper
+                    // is installed. Protect its actual proxy files until recovery.
+                    CrashReporter.Log($"[UltimateAsiLoaderService] Unresolved graphics wrapper in '{dir}': {ex.Message}");
+                    foreach (var name in new[] { "d3d8.dll", "d3d9.dll", "ddraw.dll", "d3dimm.dll", "glide.dll", "glide2x.dll", "glide3x.dll" })
+                        if (File.Exists(Path.Combine(dir, name))) Add(name, "dgVoodoo2 / d3d8to9");
+                }
+            }
+            else if (File.Exists(Path.Combine(dir, DgVoodooService.D3D9Dll)) && DgVoodooService.OwnsD3D9(dir))
+                Add(DgVoodooService.D3D9Dll, "dgVoodoo2");
+        }
+        if (card.DxvkRecord is { } dxvk &&
+            (string.IsNullOrEmpty(dxvk.InstallPath) || RecordRename.SamePath(dir, dxvk.InstallPath)))
+        {
+            foreach (var dll in dxvk.InstalledDlls)
+                if (DxvkService.StagedDllNames.Contains(dll, StringComparer.OrdinalIgnoreCase)) Add(dll, "DXVK");
+        }
         Add(card.RsRecord?.InstalledAs ?? card.RsInstalledFile, "ReShade");
         Add(card.OsInstalledFile, "OptiScaler");
         Add(card.DcInstalledFile, "Display Commander");
         if (card.RefRecord != null || card.IsRefInstalled) Add(REFrameworkService.DllFileName, "RE Framework");
         if (card.Gyro4AllRecord != null) Add(card.Gyro4AllRecord.DllName, Gyro4AllService.ComponentName);
-        if (card.DxvkRecord != null)
-            foreach (var dll in card.DxvkRecord.InstalledDlls) Add(dll, "DXVK");
-        if (!string.IsNullOrEmpty(card.InstallPath)
-            && File.Exists(Path.Combine(card.InstallPath, DgVoodooService.ConfFile)))
-            Add(DgVoodooService.D3D9Dll, "dgVoodoo2");
-        // Custom DLLs the user installed through RHI (rhi_install.txt "CustomDll:<source>")
-        foreach (var (name, owner) in CustomDllService.OwnersInFolder(card.InstallPath)) Add(name, owner);
         return owners;
+    }
+
+    private static IEnumerable<string> NexusProxies(string dir)
+    {
+        static IEnumerable<string> Files(string folder)
+        {
+            var manifest = RhiInstallManifest.Read(folder);
+            IEnumerable<string> tracked = manifest?.Components?.TryGetValue(NrNexusService.Component, out var component) == true
+                && component?.Files != null ? component.Files : [];
+            return tracked.Concat(NrNexusBridgeInstall.ManualSourceProxies(folder));
+        }
+
+        // Only reserve the host in its actual renderer folder, never a namesake
+        // in the Carrier's runtime or in a sibling renderer directory.
+        foreach (var entry in Files(dir))
+        {
+            var name = entry?.Replace('/', '\\');
+            if (name == null || !(GraphicsApiDetector.SourceProxyPath(name)
+                || name.Equals("opengl32.dll", StringComparison.OrdinalIgnoreCase))) continue;
+            if (File.Exists(FileHelper.SafeCombine(dir, name))) yield return name;
+        }
+        if (GraphicsApiDetector.SourceParent(dir) is not { Length: > 0 } parent) yield break;
+        var subfolder = Path.GetRelativePath(parent, Path.TrimEndingDirectorySeparator(dir));
+        foreach (var entry in Files(parent))
+        {
+            var name = entry?.Replace('/', '\\');
+            if (name != null && GraphicsApiDetector.SourceProxyPath(name)
+                && subfolder.Equals(Path.GetDirectoryName(name), StringComparison.OrdinalIgnoreCase)
+                && File.Exists(FileHelper.SafeCombine(parent, name)))
+                yield return Path.GetFileName(name);
+        }
     }
 
     /// <summary>The RHI component (see <see cref="FixedRhiDllOwners"/>) holding <paramref name="dllName"/>, or null.</summary>
     public static string? FixedRhiDllOwner(GameCardViewModel card, string dllName)
-        => FixedRhiDllOwners(card).TryGetValue(dllName, out var owner) ? owner : null;
+        => FixedRhiDllOwners(card).TryGetValue(dllName.Replace('/', '\\'), out var owner) ? owner : null;
 
     private async Task<(string? version, Dictionary<string, string>? assets, string? body)> FetchLatestReleaseInfoAsync()
     {

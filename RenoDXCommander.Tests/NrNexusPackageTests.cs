@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using Xunit;
 using Xunit.Abstractions;
@@ -706,6 +707,11 @@ public sealed class NrNexusPackageTests : IDisposable
         var service = new NrNexusService(client, new NullReporter(), null!);
         var fullGame = Directory.CreateDirectory(Path.Combine(_root, "full-game")).FullName;
         var coreGame = Directory.CreateDirectory(Path.Combine(_root, "core-game")).FullName;
+        string external = Path.Combine(fullGame, "player.ini");
+        string privateKeep = Path.Combine(Directory.CreateDirectory(Path.Combine(fullGame, "NR-Nexus")).FullName, "player.txt");
+        File.WriteAllText(external, "other component");
+        File.WriteAllText(privateKeep, "player data");
+        Assert.True(RhiInstallManifest.TrySetComponent(fullGame, "OtherComponent", ["player.ini"]));
 
         await resolver.Stage(fixture.Release, latest);
         CheckPayload(latest, fixture);
@@ -716,6 +722,8 @@ public sealed class NrNexusPackageTests : IDisposable
         await resolver.Stage(fixture.Release, latest);
         CheckPayload(latest, fixture);
         Traffic(manifest, core);
+        // Update the original Full installation from the reassembled Core stage as well as installing into an empty game.
+        service.Install(fullGame, null, latest, index.Version);
         service.Install(coreGame, null, latest, index.Version);
         var previousExtras = ShaderPackService.ExtraGameFiles;
         try
@@ -732,6 +740,17 @@ public sealed class NrNexusPackageTests : IDisposable
             Assert.Equal(Hash(Path.Combine(fullGame, row.Destination)), Hash(Path.Combine(coreGame, row.Destination)));
         }
         Assert.Equal(NrNexusService.ReadMarker(fullGame), NrNexusService.ReadMarker(coreGame));
-        _output.WriteLine($"Verified {index.Files.Length} real files, full={full.Size:N0}, core={core.Size:N0}, manifest={manifest.Size:N0} bytes.");
+        foreach (var game in new[] { fullGame, coreGame })
+        {
+            var owned = RhiInstallManifest.GetComponentFiles(game, NrNexusService.Component);
+            Assert.NotEmpty(owned);
+            service.Uninstall(game);
+            Assert.Empty(RhiInstallManifest.GetComponentFiles(game, NrNexusService.Component));
+            foreach (var file in owned) Assert.False(File.Exists(Path.Combine(game, file)));
+        }
+        Assert.Equal("other component", File.ReadAllText(external));
+        Assert.Equal("player data", File.ReadAllText(privateKeep));
+        Assert.Contains("player.ini", RhiInstallManifest.GetComponentFiles(fullGame, "OtherComponent"));
+        _output.WriteLine($"Verified {index.Files.Length} real files, full={full.Size:N0}, core={core.Size:N0}, manifest={manifest.Size:N0} bytes; Full to Core update and owned-file removal preserved external data.");
     }
 }

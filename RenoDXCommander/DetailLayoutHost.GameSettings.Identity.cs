@@ -69,12 +69,21 @@ internal sealed partial class DetailLayoutHost
             MinWidth = 140,
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(bitness, L("Bitness"));
-        bitness.SelectionChanged += (s, e) =>
+        bitness.SelectionChanged += async (s, e) =>
         {
             try
             {
                 if (bitness.SelectedIndex < 0 || DetailPanelBuilder.BitnessItems[bitness.SelectedIndex] is not { } sel
                     || sel == dp.GetBitnessDisplay(card)) return;
+                bitness.IsEnabled = false;
+                var change = await DetailPanelBuilder.CheckGraphicsOverridesAsync(card.InstallPath,
+                    bitness: sel, savedBitness: dp.GetBitnessDisplay(card));
+                if (change.Blocked)
+                {
+                    bitness.SelectedIndex = Array.IndexOf(DetailPanelBuilder.BitnessItems, dp.GetBitnessDisplay(card));
+                    Status(AuxInstallService.BridgeReShadeMessage);
+                    return;
+                }
                 bool removed = dp.ApplyBitnessOverride(card, name, sel, rebuildNow: false, out var error);
                 if (error != null)
                 {
@@ -87,6 +96,7 @@ internal sealed partial class DetailLayoutHost
                     : L("Bitness set to {0}.", L(sel)));
             }
             catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.GameSettings] Bitness for '{name}' — {ex.Message}"); }
+            finally { bitness.IsEnabled = true; }
         };
         AddGameSettingRow(rows, L("Bitness"),
             L("Auto uses the bitness RHI detected from the game's exe. Changing it when it changes the game's bitness uninstalls every component in this game."),
@@ -106,12 +116,20 @@ internal sealed partial class DetailLayoutHost
             {
                 if (api.SelectedIndex < 0 || DetailPanelBuilder.ApiItems[api.SelectedIndex] is not { } sel
                     || sel == dp.GetApiDisplay(card)) return;
-                bool removed = await dp.ApplyApiOverrideAsync(card, name, sel, rebuildNow: false);
+                api.IsEnabled = false;
+                var (removed, error) = await dp.PickApiOverrideAsync(card, name, sel);
+                if (error != null)
+                {
+                    api.SelectedIndex = Array.IndexOf(DetailPanelBuilder.ApiItems, dp.GetApiDisplay(card));
+                    Status(error);
+                    return;
+                }
                 Status(removed
                     ? L("Graphics API set to {0}. ReShade was removed because the game moved between DirectX and Vulkan: install it again.", L(sel))
                     : L("Graphics API set to {0}.", L(sel)));
             }
             catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.GameSettings] Graphics API for '{name}' — {ex.Message}"); }
+            finally { api.IsEnabled = true; }
         };
         AddGameSettingRow(rows, L("Graphics API"),
             L("The graphics API RHI treats this game as using. Auto uses the detected one. Switching between DirectX and Vulkan removes the ReShade install of the other kind."),
@@ -140,7 +158,13 @@ internal sealed partial class DetailLayoutHost
                 armed = false;
                 btn.IsEnabled = false;
                 btn.Content = L("Resetting...");
-                await dp.ResetGameSettingsAsync(card);
+                if (await dp.ResetGameSettingsAsync(card) is { } error)
+                {
+                    btn.Content = L("Reset");
+                    btn.IsEnabled = true;
+                    _window.ShowStatusBarMessage(error, TimeSpan.FromSeconds(10));
+                    return;
+                }
                 btn.Content = L("Reset done");
             }
             catch (Exception ex)

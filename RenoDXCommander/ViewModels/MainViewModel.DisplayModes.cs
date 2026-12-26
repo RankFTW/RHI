@@ -13,7 +13,10 @@ public partial class MainViewModel
 {
     private DisplayModeService? _displayModeService;
 
-    public DisplayModeService DisplayModeService => _displayModeService ??= new DisplayModeService(_gameNameService.DisplayModes);
+    public DisplayModeService DisplayModeService => _displayModeService ??= new DisplayModeService(_gameNameService.DisplayModes)
+    {
+        OwnsNexusBridge = OwnsNexusBridgeForMode,
+    };
     public DisplayModeStore DisplayModeStore => _gameNameService.DisplayModes;
 
     /// <summary>True when the mode switch is shown on game pages (Settings › Display).</summary>
@@ -68,12 +71,20 @@ public partial class MainViewModel
 
     public static string DisplayModeKey(GameCardViewModel card) => GameKey.FromCard(card.GameName, card.Source ?? "").ToKey();
 
+    private bool OwnsNexusBridgeForMode(DisplayModeContext ctx)
+    {
+        var card = _allCards.FirstOrDefault(c => DisplayModeKey(c).Equals(ctx.Key, StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrEmpty(c.InstallPath) && InstallFolderMover.SamePath(c.InstallPath, ctx.InstallPath));
+        return card != null && NexusCardError(card) == null;
+    }
+
     /// <summary>What the mode items need to know about the game (UI thread; plain values only).</summary>
     public DisplayModeContext BuildDisplayModeContext(GameCardViewModel card) => new()
     {
         GameName = card.GameName,
         Store = card.Source ?? "",
         InstallPath = card.InstallPath ?? "",
+        OwnsNexusBridge = OwnsNexusBridgeForMode,
         HasRenoDx = card.Status is GameStatus.Installed or GameStatus.UpdateAvailable || card.InstalledRecord != null,
         IsRtxHdrEnabled = card.IsRtxHdrEnabled,
         Nvidia = _dlssPresetService,

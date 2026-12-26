@@ -66,6 +66,7 @@ For whoever translates `RenoDXCommander/Languages/mt.json`. The general rules ar
 | display / screen | skrin |
 | refresh rate | refresh rate |
 | frame rate limit, FPS limit | limitu tal-FPS |
+| pipeline / first-use stutter | pipeline / stutter mal-ewwel użu (English terms kept) |
 | resolution / brightness / sharpness | riżoluzzjoni / luminożità / sharpness |
 | quality / performance | kwalità / prestazzjoni |
 | shortcut (file) / key, hotkey | shortcut / buttuna, hotkey |

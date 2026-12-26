@@ -70,6 +70,17 @@ public static partial class McpServer
             case "rhi_game_notes":
                 return Missing("game") is { } e5 ? (null, QuickTimeout, e5) : (Request("game-notes", Options("clear"), value: Text("text")), QuickTimeout, null);
 
+            case "rhi_game_graphics":
+            {
+                foreach (var (key, value) in args)
+                    if (key is not ("game" or "store" or "action" or "route" or "api" or "exe" or "borderless" or "variant" or "force" or "pipeline")
+                        || value is not JsonValue item || (key == "force" ? !item.TryGetValue<bool>(out _) : !item.TryGetValue<string>(out _))
+                        || string.IsNullOrWhiteSpace(Text(key)))
+                        return (null, QuickTimeout, $"Invalid graphics argument '{key}'.");
+                var request = Request("game-graphics", Options("action", "route", "api", "exe", "borderless", "variant", "force", "pipeline"));
+                if (GraphicsControlOptions.Parse(request, out _) is { } error) return (null, QuickTimeout, error);
+                return (request, InstallTimeout, null);
+            }
             case "rhi_game_overrides":
                 return Missing("game") is { } e1 ? (null, QuickTimeout, e1)
                     : (Request("game-overrides", Options("exe", "api", "bitness", "exclude-updates", "include-updates", "force")), QuickTimeout, null);
@@ -162,11 +173,22 @@ public static partial class McpServer
             ("store", "string", "Optional store", false),
             ("text", "string", "The new notes; they replace the old ones. Leave out to only read", false),
             ("clear", "boolean", "Remove the notes", false)));
+        yield return Tool("rhi_game_graphics", "Inspect graphics converters and the NR Nexus Bridge. Status reports gameHost, carrierHost, frontend, proxyLibrary, earlyLoad and vulkanWsi for a verified Bridge. Preview before installing. Recovery also removes the interrupted converter.", Schema(
+            ("game", "string", "Game name", true),
+            ("store", "string", "Optional store", false),
+            ("action", "string", "status (default), preview, install, uninstall, recover-uninstall or pipeline", false),
+            ("route", "string", "dgvoodoo11, dgvoodoo12, d3d8to9 or dxvk (DX8 pair). Required except for status and recovery", false),
+            ("api", "string", "Original ddraw, glide, dx8 or dx9 for preview and install. Pipeline requires dx8", false),
+            ("exe", "string", "Game .exe filename in its install folder, required for preview, install and pipeline", false),
+            ("borderless", "string", "dgVoodoo2 only: on or off", false),
+            ("variant", "string", "DXVK only: stable, development or liliumhdr", false),
+            ("pipeline", "string", "Pipeline action only. DX8 on DXVK Stable 3.2.1: auto (default) or reduce-stutter (may lower sustained FPS). Changes only the game's managed dxvk.conf", false),
+            ("force", "boolean", "Only after user confirmation of the reported risks", false)));
         yield return Tool("rhi_game_overrides", "Read or set a game's launch executable, graphics API and bitness overrides, and which components Update All leaves alone in it. Without any of them it only reads.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false),
             ("exe", "string", "Full path of the .exe to launch, or 'auto'", false),
-            ("api", "string", "'auto', 'dx8' to 'dx12', 'vulkan' or 'opengl'", false),
+            ("api", "string", "'auto', 'ddraw', 'glide', 'dx8' to 'dx12', 'vulkan' or 'opengl'", false),
             ("bitness", "string", "'32', '64' or 'auto'", false),
             ("exclude-updates", "string", "Comma-separated components Update All and automatic updates leave alone in this game: reshade, renodx, relimiter, display-commander, optiscaler, re-framework, dxvk, luma", false),
             ("include-updates", "string", "Comma-separated components to update again", false),

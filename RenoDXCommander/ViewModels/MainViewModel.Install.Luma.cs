@@ -32,7 +32,52 @@ public partial class MainViewModel
         return null; // fall through to default dxgi.dll
     }
 
-    private Task FlushUiQueueAsync()
+    private string? UserReShadeName(GameCardViewModel card) =>
+        card.DllOverrideEnabled ? GetDllOverride(card.GameName)?.ReShadeFileName : null;
+
+    private string? ManifestReShadeName(GameCardViewModel card) =>
+        _manifestDllOverrideOptOuts.Contains(card.GameName) ? null : GetManifestDllNames(card.GameName)?.ReShade;
+
+    // Resolve the output API, not the API imported by the original EXE. A null
+    // result means the existing installation cannot be changed safely.
+    internal static string? ReShadeHostName(GameCardViewModel card, string? user = null, string? manifest = null)
+    {
+        var folder = card.InstallPath;
+        var selected = !string.IsNullOrWhiteSpace(user) ? user
+            : !string.IsNullOrWhiteSpace(manifest) ? manifest : null;
+        try
+        {
+            if (!string.IsNullOrEmpty(folder))
+            {
+                if (DgVoodooService.VerifiedLegacy(folder) is { } legacy)
+                {
+                    var install = legacy.Install;
+                    if (install.Is64Bit == card.Is32Bit || (selected != null && install.Files.Contains(selected, StringComparer.OrdinalIgnoreCase)))
+                        return null;
+                    return selected ?? (install.Route == LegacyGraphicsRoute.D3D8To9 ? "d3d9.dll" : AuxInstallService.RsNormalName);
+                }
+                if (selected == null && !card.Is32Bit && card.DxvkRecord == null
+                    && card.GraphicsApi is GraphicsApiType.DirectX11 or GraphicsApiType.Unknown
+                    && card.DetectedApis.Contains(GraphicsApiType.DirectX11)
+                    && GraphicsApiDetector.SourceDx11Host(folder) is { } host) return host;
+            }
+            var name = selected ?? DefaultRsDllName(null, card.DetectedApis, card.Mod?.IsGenericSource == true,
+                !string.IsNullOrEmpty(folder) && (card.DetectedApis.Contains(GraphicsApiType.DirectX8)
+                    || card.DetectedApis.Contains(GraphicsApiType.DirectX9)) && File.Exists(Path.Combine(folder, "dgVoodoo.conf")));
+            // A missing receipt cannot turn a manually installed converter into
+            // a ReShade file. In particular, d3d8to9 has no dgVoodoo.conf.
+            if (!string.IsNullOrEmpty(folder) && name.Equals("d3d8.dll", StringComparison.OrdinalIgnoreCase)
+                && AuxInstallService.IsLegacyProxy(folder, name)) return null;
+            return name;
+        }
+        catch (Exception e) when (e is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[ReShadeHostName] {card.GameName}: {e.Message}");
+            return null;
+        }
+    }
+
+    internal Task FlushUiQueueAsync()
     {
         var dq = DispatcherQueue;
         if (dq == null) return Task.CompletedTask;
@@ -66,9 +111,19 @@ public partial class MainViewModel
         await InstallReShadeInternalAsync(card, null);
     }
 
+    // A stale ReShade record can refer to a previous folder. Check it only for
+    // operations that actually touch the record's files as well as the card's.
+    internal static bool RefuseBridgeReShadeChange(GameCardViewModel card, bool removeRecordFiles = false)
+    {
+        if (!AuxInstallService.HasBridgeReShade(card.InstallPath) &&
+            !(removeRecordFiles && AuxInstallService.HasBridgeReShade(card.RsRecord?.InstallPath))) return false;
+        card.RsActionMessage = AuxInstallService.BridgeReShadeMessage;
+        return true;
+    }
+
     internal async Task InstallReShadeInternalAsync(GameCardViewModel? card, string? forceFilename)
     {
-        if (card == null) return;
+        if (card == null || RefuseBridgeReShadeChange(card)) return;
 
         if (string.IsNullOrEmpty(card.InstallPath) || !Directory.Exists(card.InstallPath))
         {
@@ -110,29 +165,13 @@ public partial class MainViewModel
             return;
         }
 
-        var userRsOverride = card.DllOverrideEnabled
-            ? GetDllOverride(card.GameName)?.ReShadeFileName
-            : null;
-        if (string.IsNullOrWhiteSpace(userRsOverride)) userRsOverride = null;
-        var manifestRsOverride = !_manifestDllOverrideOptOuts.Contains(card.GameName)
-            && GetManifestDllNames(card.GameName)?.ReShade is { Length: > 0 } mRs
-            ? mRs
-            : null;
-        var rsFilenameOverride = forceFilename
-                ?? userRsOverride
-                ?? manifestRsOverride
-                ?? (card.Mod?.IsGenericSource == true
-                    ? SourceEngineSetup.ReShadeDll // Source mod: ReShade proxies DXVK's d3d9.dll
-                    : ResolveAutoReShadeFilename(card.DetectedApis));
-
-        // When dgVoodoo2 is present in the game folder (wrapping DX9/DX8 -> DX11), ReShade must hook
-        // dxgi.dll rather than competing with dgVoodoo2 for d3d9.dll / d3d8.dll.
-        if (forceFilename == null && !card.DllOverrideEnabled
-            && (string.Equals(rsFilenameOverride, "d3d9.dll", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(rsFilenameOverride, "d3d8.dll", StringComparison.OrdinalIgnoreCase))
-            && File.Exists(Path.Combine(card.InstallPath, "dgVoodoo.conf")))
+        var userRsOverride = UserReShadeName(card);
+        var manifestRsOverride = ManifestReShadeName(card);
+        var rsFilenameOverride = ReShadeHostName(card, forceFilename ?? userRsOverride, manifestRsOverride);
+        if (rsFilenameOverride == null)
         {
-            rsFilenameOverride = "dxgi.dll";
+            card.RsActionMessage = L("Choose another DLL name for ReShade.");
+            return;
         }
 
         // Check for a foreign DLL at the name ReShade will actually use (after the ASI mode and
@@ -198,8 +237,8 @@ public partial class MainViewModel
 
             var effectiveChannel = ReShadeInstallChannel(card) ?? "(Normal/NoAddons)";
             var filenameSource = forceFilename != null ? "Forced"
-                : userRsOverride != null ? "UserDllOverride"
-                : manifestRsOverride != null ? "ManifestDllOverride"
+                : !string.IsNullOrWhiteSpace(userRsOverride) ? "UserDllOverride"
+                : !string.IsNullOrWhiteSpace(manifestRsOverride) ? "ManifestDllOverride"
                 : "AutoDetect";
             _crashReporter.Log($"[InstallReShadeAsync] {card.GameName}: " +
                 $"channel={effectiveChannel}, useNormalReShade={card.UseNormalReShade}, " +
@@ -265,6 +304,7 @@ public partial class MainViewModel
     /// </summary>
     internal async Task InstallReShadeVulkanAsync(GameCardViewModel card)
     {
+        if (RefuseBridgeReShadeChange(card)) return;
         // ── Lightweight deploy path — layer already present, no admin needed ──
         if (IsVulkanLayerInstalledFunc())
         {
@@ -274,6 +314,7 @@ public partial class MainViewModel
             {
                 // The layer is shared: make sure it holds the chosen channel's build, not whatever was there before
                 bool layerCurrent = await SyncVulkanLayerAsync(card);
+                if (RefuseBridgeReShadeChange(card)) return;
                 if (!AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, card.InstallPath))
                     AuxInstallService.MergeRsVulkanIni(card.InstallPath, card.GameName, BuildScreenshotSavePath(card.GameName), _settingsViewModel.OverlayHotkey, _settingsViewModel.ScreenshotHotkey);
                 VulkanFootprintService.Create(card.InstallPath);
@@ -342,6 +383,7 @@ public partial class MainViewModel
             }
         }
 
+        if (RefuseBridgeReShadeChange(card)) return;
         card.RsIsInstalling  = true;
         card.RsActionMessage = L("Installing Vulkan ReShade layer...");
         try
@@ -350,6 +392,7 @@ public partial class MainViewModel
             await Task.Run(() => InstallLayerAction());
             // InstallLayer copies Stable; switch it to the chosen channel (Nightly / legacy)
             bool layerCurrent = await SyncVulkanLayerAsync(card);
+            if (RefuseBridgeReShadeChange(card)) return;
 
             // 4. Deploy reshade.vulkan.ini (as reshade.ini) to game directory
             if (!AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, card.InstallPath))
@@ -411,6 +454,7 @@ public partial class MainViewModel
     /// </summary>
     internal async Task InstallReShadeGacAsync(GameCardViewModel card, string gacDirectory)
     {
+        if (RefuseBridgeReShadeChange(card)) return;
         // 1. Check admin privileges (same pattern as Vulkan)
         if (!IsRunningAsAdminFunc())
         {
@@ -486,7 +530,7 @@ public partial class MainViewModel
     [RelayCommand]
     public void UninstallReShade(GameCardViewModel? card)
     {
-        if (card == null) return;
+        if (card == null || RefuseBridgeReShadeChange(card, removeRecordFiles: true)) return;
 
         // GAC symlink games may not have an RsRecord (the install skips creating one)
         var gacPath = GetGacSymlinkPath(card.GameName);
@@ -591,7 +635,7 @@ public partial class MainViewModel
     [RelayCommand]
     public async Task UninstallVulkanReShade(GameCardViewModel? card)
     {
-        if (card == null || string.IsNullOrEmpty(card.InstallPath)) return;
+        if (card == null || string.IsNullOrEmpty(card.InstallPath) || RefuseBridgeReShadeChange(card)) return;
 
         try
         {
@@ -971,6 +1015,11 @@ public partial class MainViewModel
     public void ToggleLumaMode(GameCardViewModel card)
     {
         if (card.LumaMod == null) return;
+        if (!card.IsLumaMode && card.RsRecord != null && RefuseBridgeReShadeChange(card, removeRecordFiles: true))
+        {
+            card.LumaActionMessage = AuxInstallService.BridgeReShadeMessage;
+            return;
+        }
 
         card.IsLumaMode = !card.IsLumaMode;
 
@@ -1017,7 +1066,7 @@ public partial class MainViewModel
                 {
                     // reshade-shaders and reshade.ini belong to ReShade while it's installed, and a
                     // reshade-shaders folder without an RHI marker is the user's: leave those alone.
-                    bool rsInstalled = card.RsRecord != null
+                    bool rsInstalled = card.RsRecord != null || AuxInstallService.HasBridgeReShade(card.InstallPath)
                         || _auxInstaller.FindRecord(card.GameName, card.InstallPath, AuxInstallService.TypeReShade) != null
                         || _auxInstaller.FindRecord(card.GameName, card.InstallPath, AuxInstallService.TypeReShadeNormal) != null;
                     var rsDir = Path.Combine(card.InstallPath, ShaderPackService.GameReShadeShaders);
@@ -1824,6 +1873,7 @@ public partial class MainViewModel
     /// </summary>
     public void SetUseNormalReShade(GameCardViewModel card, bool enable)
     {
+        if (RefuseBridgeReShadeChange(card, removeRecordFiles: true)) return;
         if (enable)
         {
             // ── Enable: flag for normal (non-addon) ReShade ───────────────────

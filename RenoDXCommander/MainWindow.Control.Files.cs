@@ -156,7 +156,8 @@ public sealed partial class MainWindow
     private string? ControlConfigPath(GameCardViewModel card, string id)
     {
         var dir = card.InstallPath!;
-        if (id == NrNexusTarget.AppId) return Path.Combine(dir, "reshade.ini");
+        if (id == NrNexusTarget.AppId) return NrNexusBridgeInstall.IsPresent(dir)
+            ? Path.Combine(NrNexusService.AddonDir(dir), "ReShade.ini") : Path.Combine(dir, "reshade.ini");
         if (id == BackupComponents.ReLimiter) return Path.Combine(ModInstallService.GetAddonDeployPath(dir), "relimiter.ini");
         if (id == BackupComponents.DisplayCommander) return Path.Combine(ModInstallService.GetAddonDeployPath(dir), "DisplayCommander.ini");
         if (id == BackupComponents.OptiScaler) return Path.Combine(dir, OptiScalerService.IniFileName);
@@ -178,6 +179,8 @@ public sealed partial class MainWindow
         var id = component.AppId;
         var (card, error) = await FindControlGameAsync(request);
         if (error != null) return error;
+        if (id == NrNexusTarget.AppId && await Task.Run(() => ViewModel.NexusCardError(card)) is { } conflict)
+            return ControlErrors.Refused(conflict);
         bool force = ControlCommands.OptFlag(request.Options, "force");
         var filter = ControlCommands.OptValue(request.Options, "filter");
 
@@ -253,7 +256,8 @@ public sealed partial class MainWindow
                 return ControlErrors.Refused($"{component.Name} has no settings file in {card.GameName} yet.", "Start the game once, or reinstall it.");
             // OptiScaler's settings include the ones its build knows but the file doesn't list yet
             var known = documented?.Select(s => new ControlCommands.IniEntry(s.Section, s.Key, s.Value)).ToList() ?? entries ?? new();
-            if (id == NrNexusTarget.AppId) known.AddRange(NrNexusFg.KnownKeys(NrNexusIsV2(card)).Where(k => known.All(e => !e.Key.Equals(k, StringComparison.OrdinalIgnoreCase)))
+            var nexusKeys = id == NrNexusTarget.AppId ? await Task.Run(() => NexusConfigKeys(card.InstallPath!)) : null;
+            if (nexusKeys != null) known.AddRange(nexusKeys.Where(k => known.All(e => !e.Key.Equals(k, StringComparison.OrdinalIgnoreCase)))
                 .Select(k => new ControlCommands.IniEntry(NrNexusService.IniSection, k, "")));
             var unknown = new List<string>();
             foreach (var w in wanted)
@@ -263,6 +267,11 @@ public sealed partial class MainWindow
                 // reshade.ini is ReShade's: only NR Nexus's own section is changed here
                 if (id == NrNexusTarget.AppId && !section.Equals(NrNexusService.IniSection, StringComparison.OrdinalIgnoreCase))
                     return ControlErrors.Usage($"'{w.Name}' isn't an NR Nexus setting.", $"Use {NrNexusService.IniSection}.<Name>, for example {NrNexusService.IniSection}.{NrNexusFg.Enabled}=1.");
+                if (nexusKeys != null && NexusDisplayKeys.Contains(key))
+                {
+                    if (!nexusKeys.Contains(key)) return ControlErrors.Refused($"The installed NR Nexus version or graphics API doesn't support {key}.");
+                    if (w.Value is not ("0" or "1")) return ControlErrors.Usage($"Use 0 or 1 for {key}.");
+                }
                 if (!isKnown) unknown.Add(w.Name);
                 values.Add((section, key, w.Value));
             }
@@ -287,7 +296,8 @@ public sealed partial class MainWindow
             }
             if (values.Count > 0)
             {
-                var writeError = await Task.Run(() => WriteControlConfig(card.InstallPath!, id, path!, values));
+                var writeError = await Task.Run(() => (id == NrNexusTarget.AppId ? ViewModel.NexusCardError(card) : null)
+                    ?? WriteControlConfig(card.InstallPath!, id, path!, values));
                 if (writeError != null) return ControlErrors.Failed($"The settings file couldn't be written: {writeError}");
                 if (id == BackupComponents.OptiScaler) KeepOptiScalerEdits(card, values);
                 if (id == TuneExtraIds.MfgUnlock && values.Any(v => v.Section.Equals(MfgUnlockLatewarp.IniSection, StringComparison.OrdinalIgnoreCase)
@@ -296,7 +306,8 @@ public sealed partial class MainWindow
                 _detailPanelBuilder.RequestExtrasRebuild(card);
             }
             path = ControlConfigPath(card, id);
-            (entries, documented, _) = await ReadControlConfigAsync(card, id, path);
+            (entries, documented, readError) = await ReadControlConfigAsync(card, id, path);
+            if (readError != null) return ControlErrors.Failed($"The settings could not be read back: {readError}");
             var result = ConfigResult(card, id, installed, path, true, entries, documented, filter, values);
             if (card.IsRunning && values.Count > 0) result["note"] = "The game is running: it may need a restart, and it may overwrite the file when it closes.";
             if (frameWarpNote != null) result["note"] = frameWarpNote;
@@ -344,9 +355,9 @@ public sealed partial class MainWindow
             try
             {
                 if (path == null || !File.Exists(path)) return (null, null, null);
-                var read = ControlCommands.ReadIni(File.ReadAllLines(path));
                 if (id == NrNexusTarget.AppId)
-                    read = read.Where(e => e.Section.Equals(NrNexusService.IniSection, StringComparison.OrdinalIgnoreCase)).ToList();
+                    return (ReadNexusEntries(dir), null, null);
+                var read = ControlCommands.ReadIni(File.ReadAllLines(path));
                 // hdrbridge.cfg has no sections: its lines are listed as "cfg.<Name>" so --set cfg.Enabled=0 works
                 if (id == TuneExtraIds.HdrBridge)
                     read = read.Select(e => e.Section.Length == 0 ? e with { Section = HdrBridgeCfgSection } : e).ToList();
@@ -365,7 +376,30 @@ public sealed partial class MainWindow
 
     private static string ConfigNameOf(string id) => id == NrNexusTarget.AppId ? NrNexusTarget.Name : ControlTargets.NameOf(id);
 
-    private static bool NrNexusIsV2(GameCardViewModel card) => NrNexusFg.IsV2(NrNexusService.ReadMarker(card.InstallPath!).Installed);
+    private static readonly HashSet<string> NexusDisplayKeys = new(StringComparer.OrdinalIgnoreCase)
+        { "NRFullscreenMode", "NRBridgeDpiAware", "NRBridgeUpgradeD3D9" };
+
+    internal static HashSet<string> NexusConfigKeys(string folder)
+    {
+        bool bridge = NrNexusBridgeInstall.IsInstalled(folder);
+        var keys = NrNexusFg.KnownKeys(bridge || NrNexusFg.IsV2(NrNexusService.ReadMarker(folder).Installed))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (NrNexusService.SupportsFullscreenMode(folder)) keys.Add("NRFullscreenMode");
+        if (bridge)
+        {
+            keys.Add("NRBridgeDpiAware");
+            if (NrNexusBridgeInstall.ReadApi(folder) == GraphicsApiType.DirectX9) keys.Add("NRBridgeUpgradeD3D9");
+        }
+        return keys;
+    }
+
+    internal static List<ControlCommands.IniEntry> ReadNexusEntries(string folder)
+    {
+        var keys = NexusConfigKeys(folder);
+        return NrNexusService.ReadIniSection(folder)
+            .Where(kv => !NexusDisplayKeys.Contains(kv.Key) || keys.Contains(kv.Key))
+            .Select(kv => new ControlCommands.IniEntry(NrNexusService.IniSection, kv.Key, kv.Value)).ToList();
+    }
 
     private static string? WriteControlConfig(string gameDir, string id, string path, List<(string Section, string Key, string Value)> values)
     {
@@ -375,7 +409,9 @@ public sealed partial class MainWindow
             // As the ⚙: with the keys that belong to the change
             var changes = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
             foreach (var (_, key, value) in values) changes[key] = value;
-            var all = NrNexusFg.Complete(NrNexusService.ReadIniSection(gameDir), changes, NrNexusFg.IsV2(NrNexusService.ReadMarker(gameDir).Installed));
+            var all = changes.Keys.All(NexusDisplayKeys.Contains) ? changes
+                : NrNexusFg.Complete(NrNexusService.ReadIniSection(gameDir), changes,
+                    NrNexusBridgeInstall.IsInstalled(gameDir) || NrNexusFg.IsV2(NrNexusService.ReadMarker(gameDir).Installed));
             return NrNexusService.WriteIniValues(gameDir, all) ? null : "reshade.ini is in use or read-only; close the game.";
         }
         try

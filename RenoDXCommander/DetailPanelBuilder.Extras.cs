@@ -81,7 +81,8 @@ public partial class DetailPanelBuilder
         bool encoreInstalled = installedExtras.Contains(ExtraKind.RtxEncore);
         bool unityBridgeInstalled = IsUnityBridgeInstalledCached(card);
         var dgSvc = App.Services.GetRequiredService<DgVoodooService>();
-        bool dgvInstalled = !string.IsNullOrEmpty(installPath) && dgSvc.IsDeployed(installPath);
+        bool legacyInstalled = !string.IsNullOrEmpty(installPath) && DgVoodooService.HasLegacyInstall(installPath);
+        bool dgvInstalled = !legacyInstalled && !string.IsNullOrEmpty(installPath) && dgSvc.IsDeployed(installPath);
         var exSummaryEntries = new List<(string, string?)>();
         // ASI Loader: the install record is what the row goes by; the saved name can be missing (loaders adopted by older versions)
         var ualAs = (string.IsNullOrEmpty(installPath) ? null
@@ -99,6 +100,7 @@ public partial class DetailPanelBuilder
         if (encoreInstalled)                                                               exSummaryEntries.Add(("RTX Encore", encoreSvc.StagedVersion ?? L("On")));
         if (!string.IsNullOrEmpty(vm.GetDeInstalledAs(gn, gs)))                            exSummaryEntries.Add(("DLSS Enabler", L("On")));
         if (card.IsDxvkInstalled)                                                           exSummaryEntries.Add(("DXVK", card.DxvkInstalledVersion ?? L("On")));
+        if (legacyInstalled) exSummaryEntries.Add((L("API conversion"), DgVoodooService.HasPendingLegacy(installPath) ? L("Interrupted") : L("Installed")));
         if (dgvInstalled)                                                                   exSummaryEntries.Add(("dgVoodoo2", vm.GetDgVoodooVersion(gn, gs) ?? _window.ViewModel.Manifest?.DgVoodooVersions?.Keys.FirstOrDefault()));
         if (vm.GetBfiPresenterInstalledAs(gn, gs) != null)                                  exSummaryEntries.Add(("BFI Presenter", L("On")));
         if (vm.GetHdrBridgeInstalledAs(gn, gs) != null)                                     exSummaryEntries.Add(("HDR Bridge", L("On")));
@@ -152,10 +154,13 @@ public partial class DetailPanelBuilder
         BeginExtraGroup(L("HDR on SDR Monitors"));
         AddExtraRow(card, ExtraIds.HdrBridge, true, vm.GetHdrBridgeInstalledAs(gn, gs) != null, BuildHdrBridgeRow);
 
-        // API upgrades: DXVK, and dgVoodoo2 for DX9 games (or where it's installed)
+        // Keep the managed wrapper accessible even after the detected API changes.
         BeginExtraGroup(L("API Upgrades"));
         AddExtraRow(card, ExtraIds.Dxvk, card.IsDxvkToggleVisible, card.IsDxvkInstalled, BuildDxvkRow);
-        AddExtraRow(card, ExtraIds.DgVoodoo, card.GraphicsApi == GraphicsApiType.DirectX9 || dgvInstalled, dgvInstalled, BuildDgVoodooRow);
+        AddExtraRow(card, ExtraIds.DgVoodoo, legacyInstalled || dgvInstalled || IsLegacyInput(card.GraphicsApi)
+            || card.DetectedApis.Any(IsLegacyInput), legacyInstalled || dgvInstalled,
+            legacyInstalled || (!dgvInstalled && card.GraphicsApi != GraphicsApiType.DirectX9)
+                ? BuildLegacyGraphicsRow : BuildDgVoodooRow);
 
         // Other: the user's own DLLs from Custom\DLLs\ (every game)
         BeginExtraGroup(L("Other"));

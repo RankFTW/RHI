@@ -222,6 +222,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
             .Where(c => c.RsStatus == GameStatus.Installed || c.RsStatus == GameStatus.UpdateAvailable)
             .Where(c => !c.RequiresVulkanInstall) // Vulkan games handled separately below
             .Where(c => !c.IsLumaMode) // Luma games use an older ReShade version — skip global updates
+            .Where(c => !AuxInstallService.HasBridgeReShade(c.InstallPath))
             .ToList();
 
         foreach (var card in targets)
@@ -229,16 +230,14 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
             var userRs = card.DllOverrideEnabled
                 ? dllOverrideService.GetDllOverride(card.GameName)?.ReShadeFileName
                 : null;
-            var rsOverride = !string.IsNullOrWhiteSpace(userRs)
-                ? userRs
-                : (!dllOverrideService.ManifestDllOverrideOptOuts.Contains(card.GameName)
-                    && manifestDllResolver?.Invoke(card.GameName)?.ReShade is { Length: > 0 } mRs
-                    ? mRs
-                    // DX9 32-bit games with dgVoodoo active must use dxgi.dll (dgVoodoo owns d3d9.dll)
-                    : (card.Is32Bit && card.DetectedApis.Contains(GraphicsApiType.DirectX9)
-                        && File.Exists(System.IO.Path.Combine(card.InstallPath, "dgVoodoo.conf")))
-                        ? "dxgi.dll"
-                        : MainViewModel.ResolveAutoReShadeFilename(card.DetectedApis));
+            var manifestRs = dllOverrideService.ManifestDllOverrideOptOuts.Contains(card.GameName)
+                ? null : manifestDllResolver?.Invoke(card.GameName)?.ReShade;
+            var rsOverride = MainViewModel.ReShadeHostName(card, userRs, manifestRs);
+            if (rsOverride == null)
+            {
+                dispatcherQueue?.TryEnqueue(() => card.RsActionMessage = L("Choose another DLL name for ReShade."));
+                continue;
+            }
             // Only the file name ReShade uses in this game matters: dxgi.dll can be standalone Luma or the
             // ASI Loader, with ReShade beside it as ReShade64.dll / ReShade32.dll / ReShade64.asi.
             var destName = _auxInstaller.ResolveReShadeDestName(card.GameName, card.InstallPath, rsOverride, card.Is32Bit, card.Source);
@@ -305,12 +304,13 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         }
 
         // ── Vulkan games (global layer DLL) ───────────────────────────────────
-        // Since all Vulkan games share the same global layer DLL, if ANY Vulkan game
-        // is excluded from ReShade updates, skip the layer update entirely.
+        // Only users of the shared Vulkan layer can opt it out of the update.
+        // Bridge's private layer must neither select nor veto the shared build.
         var allVulkanInstalled = UpdateAllEligible(allCards)
             .Where(c => c.RequiresVulkanInstall)
             .Where(c => c.RsStatus == GameStatus.Installed || c.RsStatus == GameStatus.UpdateAvailable)
             .Where(c => !c.IsLumaMode)
+            .Where(c => !AuxInstallService.HasBridgeReShade(c.InstallPath))
             .ToList();
 
         bool anyVulkanExcluded = allVulkanInstalled.Any(c => c.ExcludeFromUpdateAllReShade);
@@ -335,6 +335,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
             // Update each Vulkan game's reshade.ini and status
             foreach (var vCard in vulkanTargets)
             {
+                if (AuxInstallService.HasBridgeReShade(vCard.InstallPath)) continue;
                 vCard.RsIsInstalling = true;
                 vCard.RsActionMessage = L("Updating Vulkan ReShade...");
                 try

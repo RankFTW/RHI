@@ -41,6 +41,12 @@ internal sealed class NrNexusInstallTransaction(Action<string> log)
     public void Copy(string source, string destination)
         => Replace(destination, temporary => File.Copy(source, temporary));
 
+    internal void WriteText(string destination, string content)
+        => Replace(destination, temporary => File.WriteAllText(temporary, content, new UTF8Encoding(false)));
+
+    internal void WriteBytes(string destination, byte[] content)
+        => Replace(destination, temporary => File.WriteAllBytes(temporary, content));
+
     public void WriteMarker(string destination, string version, string? pinned)
         => Replace(destination, temporary => File.WriteAllLines(temporary,
             [$"version={version}", $"pinned={pinned}"], new UTF8Encoding(false)));

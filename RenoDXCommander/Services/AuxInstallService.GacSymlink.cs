@@ -23,6 +23,7 @@ public partial class AuxInstallService
         string? screenshotHotkey = null,
         bool mergeIni = true)
     {
+        if (HasBridgeReShade(gameInstallPath)) throw new ReShadeInstallRefusedException(BridgeReShadeMessage);
         if (!Directory.Exists(gacDirectory))
             throw new DirectoryNotFoundException($"GAC directory not found: {gacDirectory}");
 
@@ -98,6 +99,7 @@ public partial class AuxInstallService
         string gacDirectory,
         string dllFileName)
     {
+        if (HasBridgeReShade(gameInstallPath)) throw new ReShadeInstallRefusedException(BridgeReShadeMessage);
         // Remove symlinks from GAC directory
         var gacDllLink = Path.Combine(gacDirectory, dllFileName);
         var gacIniLink = Path.Combine(gacDirectory, "ReShade.ini");

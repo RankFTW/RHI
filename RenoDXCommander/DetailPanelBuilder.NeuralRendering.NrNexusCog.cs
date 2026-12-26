@@ -2,6 +2,7 @@
 // ([RenoDX.DLSS5]). What the keys mean and which belong together is in NrNexusFg.
 
 using Microsoft.UI.Xaml.Controls;
+using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using static RenoDXCommander.Services.Localization;
 using RenoDXCommander.ViewModels;
@@ -19,29 +20,71 @@ public partial class DetailPanelBuilder
         var installPath = card.InstallPath;
         if (string.IsNullOrEmpty(installPath)) return;
 
-        var (raw, v2) = await Task.Run(() => (NrNexusService.ReadIniSection(installPath), NrNexusFg.IsV2(NrNexusService.ReadMarker(installPath).Installed)));
+        var (raw, v2, fullscreen, bridge, sourceApi) = await Task.Run(() =>
+        {
+            _window.ViewModel.RequireNexusCard(card);
+            var bridgeInstalled = NrNexusBridgeInstall.IsInstalled(installPath);
+            if (!bridgeInstalled && NrNexusBridgeInstall.HasLayout(installPath))
+                throw new InvalidDataException(L("Check the installed NR Nexus Bridge files."));
+            return (NrNexusService.ReadIniSection(installPath),
+                bridgeInstalled || NrNexusFg.IsV2(NrNexusService.ReadMarker(installPath).Installed),
+                NrNexusService.SupportsFullscreenMode(installPath), bridgeInstalled,
+                bridgeInstalled ? NrNexusBridgeInstall.ReadApi(installPath) : GraphicsApiType.Unknown);
+        });
+        if (_window.IsShuttingDown || card != _nrPanelCard) return;
         // Shown as 2.0 will read it: 1.x's XeSS-FG with Streamline pacing is its Streamline output
         var vals = v2 ? NrNexusFg.Overlay(raw, NrNexusFg.LegacyUpgrade(raw)) : raw;
         int Read(string key, int min, int max, int fallback) => NrNexusFg.Number(vals, key, min, max, fallback);
 
         var cog = new CogDialog("NR Nexus", _window.Content.XamlRoot);
-        cog.AddNote(L("Set up NR Nexus frame generation here before you start the game, so you don't need a restart. Saved in reshade.ini ([RenoDX.DLSS5])."));
+        cog.AddNote(L("Settings apply to this game on its next launch."));
 
-        bool Save(string label, Dictionary<string, string?> changes)
+        bool Save(string label, Dictionary<string, string?> changes, bool frameGeneration = true)
         {
-            var all = NrNexusFg.Complete(raw, changes, v2);
+            var all = frameGeneration ? NrNexusFg.Complete(raw, changes, v2) : changes;
+            if (_window.ViewModel.NexusCardError(card) is { } error)
+            {
+                cog.SetError(error);
+                return false;
+            }
             if (!NrNexusService.WriteIniValues(installPath, all))
             {
-                cog.SetError(L("Couldn't write reshade.ini — close the game if it's running."));
+                cog.SetError(L("Couldn't save NR Nexus settings. Close the game if it's running."));
                 return false;
             }
             raw = NrNexusFg.Overlay(raw, all);
             vals = NrNexusFg.Overlay(vals, all);
             CrashReporter.Log($"[DetailPanelBuilder.NrNexusCog] {string.Join(", ", all.Select(c => $"{c.Key}={c.Value ?? "(removed)"}"))} for '{card.GameName}'");
-            cog.SetSuccess(L("Saved {0} to reshade.ini.", label));
+            cog.SetSuccess(L("Saved {0} for this game.", label));
             return true;
         }
         bool SaveKey(string label, string key, int value) => Save(label, new() { [key] = NrNexusFg.Text(value) });
+
+        bool SaveDisplay(string label, string key, int value) =>
+            Save(label, new() { [key] = NrNexusFg.Text(value) }, frameGeneration: false);
+
+        cog.AddSection(L("Display"));
+        cog.AddCombo(L("Fullscreen mode"),
+            L("Keep the game on its current display without exclusive mode. Resolution and refresh rate remain separate settings."),
+            new[] { L("Follow the game"), L("Force borderless fullscreen") },
+            fullscreen ? Read("NRFullscreenMode", 0, 1, 0) : 0,
+            i => fullscreen && SaveDisplay(L("Fullscreen mode"), "NRFullscreenMode", i), isEnabled: fullscreen);
+        if (!fullscreen)
+            cog.AddNote(L("Fullscreen mode requires NR Nexus 2.3.0-dev.1 or later."));
+
+        if (bridge)
+        {
+            cog.AddCombo(L("DPI awareness"),
+                L("Let this game handle display scaling when RHI launches its executable directly. Other games and Windows settings are unchanged."),
+                new[] { L("Follow the game"), L("Enable for this game") },
+                Read("NRBridgeDpiAware", 0, 1, 0),
+                i => SaveDisplay(L("DPI awareness"), "NRBridgeDpiAware", i));
+            if (sourceApi == GraphicsApiType.DirectX9)
+                cog.AddCombo(L("D3D9Ex acceleration"),
+                    L("Try D3D9Ex resource sharing. Turn this off if the game has rendering issues."),
+                    new[] { L("Off"), L("On") }, Read("NRBridgeUpgradeD3D9", 0, 1, 0),
+                    i => SaveDisplay(L("D3D9Ex acceleration"), "NRBridgeUpgradeD3D9", i));
+        }
 
         // ── Frame Generation ──────────────────────────────────────────────────
         cog.AddSection(L("Frame Generation"));

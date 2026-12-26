@@ -1447,11 +1447,12 @@ public partial class MainViewModel
         var rsRecord = card.RsRecord;
         bool reShadeIsAsi = rsRecord != null
             && rsRecord.InstalledAs.Equals(asiName, StringComparison.OrdinalIgnoreCase);
-        if (reShadeIsAsi && !GetRsAsiMode(gameName, store)) // "Load ReShade as ASI": the user's own choice, stays
+        if (reShadeIsAsi && !GetRsAsiMode(gameName, store) && !AuxInstallService.HasBridgeReShade(installPath)
+            && ResolveRsDllNameForAsiOff(card) is { } nativeName)
         {
             // ReShade64.dll beside OptiScaler or Display Commander, as an install would pick
             var defaultName = _auxInstaller.ResolveReShadeDestName(gameName, installPath,
-                ResolveRsDllNameForAsiOff(card), card.Is32Bit, store);
+                nativeName, card.Is32Bit, store);
             var asiPath     = System.IO.Path.Combine(installPath, asiName);
             var defaultPath = System.IO.Path.Combine(installPath, defaultName);
             try
@@ -1659,13 +1660,15 @@ public partial class MainViewModel
     /// Called when DLL override is toggled OFF — removes the custom-named DLL files from the game folder.
     /// </summary>
     public DllDisableResult DisableDllOverride(GameCardViewModel card)
-        => _dllOverrideService.DisableDllOverride(card, DefaultRsDllNameFor(card, resetting: true));
+        => DefaultRsDllNameFor(card, resetting: true) is { } name
+            ? _dllOverrideService.DisableDllOverride(card, name) : new(false, false);
 
     /// <summary>
     /// Puts an installed ReShade back under its default DLL name for this game. Returns why it couldn't, or null.
     /// </summary>
     public string? RevertReShadeName(GameCardViewModel card)
-        => _dllOverrideService.RevertReShadeName(card, DefaultRsDllNameFor(card, resetting: false));
+        => DefaultRsDllNameFor(card, resetting: false) is { } name
+            ? _dllOverrideService.RevertReShadeName(card, name) : L("Choose another DLL name for ReShade.");
 
     /// <summary>Returns the per-game shader mode override, or "Global" if no override set.</summary>
     public string GetPerGameShaderMode(string gameName, string store = "")

@@ -12,6 +12,34 @@ namespace RenoDXCommander.ViewModels;
 /// </summary>
 public partial class MainViewModel
 {
+    internal static bool RestoreDxvkCard(GameCardViewModel card, DxvkInstalledRecord record, Func<string, bool> exists)
+    {
+        card.DxvkRecord = record;
+        var repair = DxvkService.NeedsDx8Repair(card.InstallPath, record, exists)
+            || (!DxvkService.RecordOwnsD3d8(record) && DxvkService.RecordOwnsD3d9(record)
+                && DxvkService.InstallApi(card, record) == GraphicsApiType.DirectX8);
+        card.DxvkStatus = repair ? GameStatus.UpdateAvailable : GameStatus.Installed;
+        card.DxvkInstalledVersion = repair ? null : record.DxvkVersion;
+        if (repair)
+        {
+            card.GraphicsApi = GraphicsApiType.DirectX8;
+            card.DetectedApis.Add(GraphicsApiType.DirectX8);
+            card.VulkanRenderingPath = "DirectX";
+        }
+        return !repair;
+    }
+
+    internal static void RememberDxvkNativeApi(GameCardViewModel card, DxvkInstalledRecord record)
+    {
+        // A DX8 wrapper needs d3d9.dll too. It is not evidence of a DX9 game.
+        if (DxvkService.RecordOwnsD3d8(record))
+            card.DetectedApis.Add(GraphicsApiType.DirectX8);
+        else if (card.GraphicsApi is GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9 or GraphicsApiType.DirectX10)
+            card.DetectedApis.Add(card.GraphicsApi);
+        else if (!card.DetectedApis.Any(a => a is GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9 or GraphicsApiType.DirectX10))
+            card.DetectedApis.Add(GraphicsApiType.DirectX9);
+    }
+
     // ── DXVK Install ──────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -19,12 +47,20 @@ public partial class MainViewModel
     /// Shows a first-time warning dialog if not yet acknowledged this session.
     /// Sets <c>DxvkIsInstalling</c> during the operation to disable controls.
     /// </summary>
-    public async Task InstallDxvkAsync(GameCardViewModel card, Microsoft.UI.Xaml.XamlRoot? xamlRoot = null)
+    public Task InstallDxvkAsync(GameCardViewModel card, Microsoft.UI.Xaml.XamlRoot? xamlRoot = null)
+        => InstallDxvkCoreAsync(card, xamlRoot, null);
+
+    // The control pipe returns both warnings before the user confirms. Don't show a second modal
+    // or persist a requested variant before the paired installation actually succeeds.
+    internal Task InstallConfirmedDxvkAsync(GameCardViewModel card, DxvkVariant variant)
+        => InstallDxvkCoreAsync(card, null, variant);
+
+    private async Task InstallDxvkCoreAsync(GameCardViewModel card, Microsoft.UI.Xaml.XamlRoot? xamlRoot, DxvkVariant? confirmedVariant)
     {
         if (string.IsNullOrEmpty(card.InstallPath)) return;
 
         // Check for manifest-driven install warning
-        if (!await CheckInstallWarningAsync(card.GameName, "dxvk")) return;
+        if (confirmedVariant == null && !await CheckInstallWarningAsync(card.GameName, "dxvk")) return;
 
         // ── DXVK warning (shown unless user has opted out via checkbox) ─────────
         if (xamlRoot != null && !_settingsViewModel.DxvkWarningDismissed)
@@ -80,7 +116,7 @@ public partial class MainViewModel
         }
 
         // ── Install ──────────────────────────────────────────────────────
-        var resolvedVariant = ResolveDxvkVariant(card.GameName, card.Source ?? "");
+        var resolvedVariant = confirmedVariant ?? ResolveDxvkVariant(card.GameName, card.Source ?? "");
 
         card.DxvkIsInstalling = true;
         card.DxvkActionMessage = L("Installing DXVK...");
@@ -189,6 +225,7 @@ public partial class MainViewModel
         card.DxvkActionMessage = L("Removing DXVK...");
         try
         {
+            var wasDx8 = DxvkService.RecordOwnsD3d8(card.DxvkRecord ?? _dxvkService.FindRecord(card.GameName, card.InstallPath));
             var failed = await _dxvkService.UninstallAsync(card, ReShadeRestoreForDxvk(card));
             if (failed != null)
             {
@@ -207,8 +244,13 @@ public partial class MainViewModel
             if (!string.IsNullOrEmpty(card.InstallPath))
             {
                 card.DetectedApis = _DetectAllApisForCard(card.InstallPath, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
-                card.IsDualApiGame = GraphicsApiDetector.IsDualApi(card.DetectedApis);
                 var nativeApi = DetectGraphicsApi(card.InstallPath, EngineType.Unknown, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
+                if (wasDx8 && GetApiOverride(card.GameName, card.Source ?? "") is not { Count: > 0 })
+                {
+                    card.DetectedApis.Add(GraphicsApiType.DirectX8);
+                    nativeApi = GraphicsApiType.DirectX8;
+                }
+                card.IsDualApiGame = GraphicsApiDetector.IsDualApi(card.DetectedApis);
                 card.GraphicsApi = nativeApi;
                 var nativeSet = new System.Collections.Generic.HashSet<GraphicsApiType>(card.DetectedApis);
                 nativeSet.Remove(GraphicsApiType.Vulkan);
@@ -351,23 +393,7 @@ public partial class MainViewModel
                 return;
             }
 
-            // Re-resolve Graphics API from manifest/user overrides after uninstall.
-            // The DxvkService sets a hardcoded DX9 default for Lilium HDR uninstall,
-            // but the proper value may differ based on manifest overrides.
-            if (!string.IsNullOrEmpty(card.InstallPath))
-            {
-                card.DetectedApis = _DetectAllApisForCard(card.InstallPath, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
-                card.IsDualApiGame = GraphicsApiDetector.IsDualApi(card.DetectedApis);
-                card.GraphicsApi = DetectGraphicsApi(card.InstallPath, EngineType.Unknown, card.GameName, card.Source, card.DetectedGame?.SteamAppId);
-            }
-
-            // Deploy shaders after ReShade is restored as DX proxy.
-            // The DxvkService reinstalls ReShade but can't resolve shader packs,
-            // so we deploy them here where we have access to the shader resolver.
-            if (card.RsStatus == GameStatus.Installed && !string.IsNullOrEmpty(card.InstallPath))
-            {
-                DeployShadersForCard(card.GameName);
-            }
+            // UninstallDxvkAsync already restored the native API, updated its cache and deployed shaders.
         }
 
         SaveLibrary();
