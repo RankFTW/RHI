@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56390,
-  "generated": "2026-12-26T00:42:14Z",
+  "game_count": 56391,
+  "generated": "2026-12-26T06:35:04Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -9167,21 +9167,21 @@
       "engine": "GameMaker"
     },
     "Angry Video Game Nerd Adventures": {
-      "steam_appid": 237740,
       "dx9": true,
-      "config_path": "%APPDATA%\\MMFApplications\\avgn.ini",
-      "engine": "Multimedia Fusion"
+      "steam_appid": 237740,
+      "engine": "Multimedia Fusion",
+      "config_path": "%APPDATA%\\MMFApplications\\avgn.ini"
     },
     "Angry Video Game Nerd I & II Deluxe": {
       "steam_appid": 1162960,
       "engine": "Unity"
     },
     "Angry Video Game Nerd II: ASSimilation": {
-      "steam_appid": 409660,
       "dx9": true,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\ScrewAttackGames\\AVGN2\\",
-      "engine": "Unity"
+      "steam_appid": 409660,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\ScrewAttackGames\\AVGN2\\"
     },
     "Angry Zombies": {
       "steam_appid": 1183670
@@ -40968,10 +40968,10 @@
       "steam_appid": 572020
     },
     "Darwin's Paradox!": {
-      "steam_appid": 2989180,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\DarwinParadox\\Saved\\SaveGames\\MainGame\\Steam\\",
-      "engine": "Unreal Engine 5"
+      "steam_appid": 2989180,
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\DarwinParadox\\Saved\\SaveGames\\MainGame\\Steam\\DarwinsParadoxSettings.sav"
     },
     "Darwin's Test": {
       "steam_appid": 958960
@@ -54344,8 +54344,8 @@
     },
     "Empire Earth": {
       "steam_appid": 254760,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\SSSI\\Empire Earth, HKEY_CURRENT_USER\\SOFTWARE\\Mad Doc Software\\EE-AOC",
-      "engine": "Titan"
+      "engine": "Titan",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\SSSI\\Empire Earth, HKEY_CURRENT_USER\\SOFTWARE\\Mad Doc Software\\EE-AOC"
     },
     "Empire Earth II": {
       "steam_appid": 254780,
@@ -54353,10 +54353,10 @@
       "config_path": "%APPDATA%\\Sierra\\Empire Earth II\\"
     },
     "Empire Earth III": {
-      "steam_appid": 254800,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Empire Earth III\\profiles\\<user-id>\\profile.xml",
-      "engine": "Gamebryo"
+      "steam_appid": 254800,
+      "engine": "Gamebryo",
+      "config_path": "%USERPROFILE%\\Documents\\Empire Earth III\\profiles\\<user-id>\\profile.xml"
     },
     "Empire Live": {
       "steam_appid": 1153470
@@ -99503,10 +99503,10 @@
       "steam_appid": 871920
     },
     "Mad Riders": {
-      "steam_appid": 208860,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\madriders\\Out\\Settings\\",
-      "engine": "Chrome Engine"
+      "steam_appid": 208860,
+      "engine": "Chrome Engine",
+      "config_path": "%USERPROFILE%\\Documents\\madriders\\Out\\Settings\\"
     },
     "Mad Snowboarding": {
       "steam_appid": 399900
@@ -103014,10 +103014,10 @@
       "config_path": "<path-to-game>\\exe\\launcher_config.ini"
     },
     "Mega Man Legacy Collection": {
-      "steam_appid": 363440,
       "dx11": true,
-      "config_path": "%APPDATA%\\MegaMan\\",
-      "engine": "Eclipse Engine"
+      "steam_appid": 363440,
+      "engine": "Eclipse Engine",
+      "config_path": "%APPDATA%\\MegaMan\\"
     },
     "Mega Man Legacy Collection 2": {
       "steam_appid": 495050,
@@ -106843,6 +106843,11 @@
       "steam_appid": 929460
     },
     "Money Puzzle Exchanger": {},
+    "Money for Girls: Amortized": {
+      "steam_appid": 4833450,
+      "engine": "Ren'Py",
+      "config_path": "%APPDATA%\\RenPy\\MoneyForGirls-6667770143\\persistent, <path-to-game>\\game\\saves\\persistent"
+    },
     "Mongil: Star Dive": {},
     "Mongrel": {
       "steam_appid": 1078340
@@ -116634,8 +116639,8 @@
     },
     "Of the Devil": {
       "steam_appid": 2739630,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Nth Circle Studios\\of the Devil",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Nth Circle Studios\\of the Devil"
     },
     "Off Grid": {
       "steam_appid": 526720
@@ -120477,10 +120482,10 @@
     },
     "Pacific Gunner": {},
     "Pacific Liberation Force": {
-      "steam_appid": 313190,
       "dx9": true,
-      "config_path": "<path-to-game>",
-      "engine": "Engine Six"
+      "steam_appid": 313190,
+      "engine": "Engine Six",
+      "config_path": "<path-to-game>"
     },
     "Pacific Storm": {
       "steam_appid": 11250,
@@ -147392,7 +147397,7 @@
     },
     "Silver Palace": {
       "engine": "Unreal Engine 5",
-      "config_path": "%LOCALAPPDATA%\\SilverPalace\\Saved\\Config\\Windows\\Engine.ini"
+      "config_path": "<path-to-game>\\Silver Palace\\SilverPalace\\Saved\\Config\\WindowsClient"
     },
     "Silver Pines": {
       "steam_appid": 2333000,
@@ -179324,10 +179329,10 @@
       "config_path": "<path-to-game>\\"
     },
     "Tomb Raider: Underworld": {
-      "steam_appid": 8140,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Tomb Raider: Underworld",
-      "engine": "Crystal Engine"
+      "steam_appid": 8140,
+      "engine": "Crystal Engine",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Crystal Dynamics\\Tomb Raider: Underworld"
     },
     "Tomb Reader: TrapLand": {
       "steam_appid": 871670
