@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56387,
-  "generated": "2026-12-25T18:29:06Z",
+  "game_count": 56390,
+  "generated": "2026-12-26T00:42:14Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -1687,11 +1687,11 @@
       "engine": "Spark Casual Engine"
     },
     "9 Kings": {
-      "steam_appid": 2784470,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\SadSocket\\9Kings",
+      "steam_appid": 2784470,
+      "engine": "Unity",
       "config_path_xbox": "%LOCALAPPDATA%\\Packages\\HoodedHorse.9Kings_znaey1dw2bdpr\\Settings",
-      "engine": "Unity"
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\SadSocket\\9Kings"
     },
     "9 Monkeys of Shaolin": {
       "steam_appid": 739080,
@@ -14129,10 +14129,10 @@
       "engine": "Unity"
     },
     "Awaria": {
-      "steam_appid": 3274300,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\vanripper\\Awaria",
-      "engine": "Unity"
+      "steam_appid": 3274300,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\vanripper\\Awaria"
     },
     "Away": {
       "steam_appid": 757910,
@@ -17936,10 +17936,10 @@
       "steam_appid": 810060
     },
     "Beautiful Desolation": {
-      "steam_appid": 912570,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\THE BROTHERHOOD\\BEAUTIFUL DESOLATION\\config.cfg",
-      "engine": "Unity"
+      "steam_appid": 912570,
+      "engine": "Unity",
+      "config_path": "%LOCALAPPDATA%\\THE BROTHERHOOD\\BEAUTIFUL DESOLATION\\config.cfg"
     },
     "Beautiful Japanese Scenery - Animated Jigsaws": {
       "steam_appid": 514090
@@ -18730,8 +18730,8 @@
       "steam_appid": 947830
     },
     "Beyond All Reason": {
-      "config_path": "<path-to-game>\\data\\springsettings.cfg, <path-to-game>\\data\\config.json, <path-to-game>\\data\\uikeys.txt, <path-to-game>\\data\\bar_hotkeys_custom.lua, <path-to-game>\\data\\LuaUI\\Config\\",
-      "engine": "Recoil Engine"
+      "engine": "Recoil Engine",
+      "config_path": "<path-to-game>\\data\\springsettings.cfg, <path-to-game>\\data\\config.json, <path-to-game>\\data\\uikeys.txt, <path-to-game>\\data\\bar_hotkeys_custom.lua, <path-to-game>\\data\\LuaUI\\Config\\"
     },
     "Beyond Arm's Reach": {
       "steam_appid": 713360
@@ -18891,9 +18891,9 @@
       "steam_appid": 1020670
     },
     "Beyond These Stars": {
-      "steam_appid": 2295060,
       "dx11": true,
       "dx12": true,
+      "steam_appid": 2295060,
       "engine": "Unity"
     },
     "Beyond Zork": {
@@ -20035,8 +20035,8 @@
     },
     "Black Mirror": {
       "steam_appid": 581300,
-      "config_path": "HKEY_CURRENT_USER\\Software\\KING Art Games\\BlackMirror, %LOCALAPPDATA%\\bm\\bm-<user-id>.cfg",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\KING Art Games\\BlackMirror, %LOCALAPPDATA%\\bm\\bm-<user-id>.cfg"
     },
     "Black Mirror 2": {
       "steam_appid": 286460,
@@ -20327,10 +20327,10 @@
       "steam_appid": 787840
     },
     "Blacksmith Master": {
-      "steam_appid": 2292800,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Untitled Studio\\Blacksmith Master",
-      "engine": "Unity"
+      "steam_appid": 2292800,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Untitled Studio\\Blacksmith Master"
     },
     "Blacksmith Run": {
       "steam_appid": 1062670
@@ -20471,10 +20471,10 @@
       "engine": "Unity"
     },
     "Blade Runner: Enhanced Edition": {
-      "steam_appid": 1678420,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\Blade Runner EX\\kexengine.cfg",
-      "engine": "Kex Engine"
+      "steam_appid": 1678420,
+      "engine": "Kex Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\Blade Runner EX\\kexengine.cfg"
     },
     "Blade Strangers": {
       "steam_appid": 565170,
@@ -24040,8 +24040,8 @@
     },
     "Breed": {
       "dx9": true,
-      "config_path": "<path-to-game>\\Breed.Cfg, <path-to-game>\\Controllers.dat",
-      "engine": "Mercury Engine (Brat Designs engine)"
+      "engine": "Mercury Engine (Brat Designs engine)",
+      "config_path": "<path-to-game>\\Breed.Cfg, <path-to-game>\\Controllers.dat"
     },
     "Breeders of the Nephelym: Alpha": {
       "steam_appid": 1161770,
@@ -26701,10 +26701,10 @@
       "engine": "IW engine"
     },
     "Call of Duty: Black Ops": {
-      "steam_appid": 42700,
       "dx9": true,
-      "config_path": "<path-to-game>\\players\\",
-      "engine": "IW engine"
+      "steam_appid": 42700,
+      "engine": "IW engine",
+      "config_path": "<path-to-game>\\players\\"
     },
     "Call of Duty: Black Ops 6": {
       "steam_appid": 4384550,
@@ -33703,8 +33703,8 @@
     },
     "Comanche 4": {
       "steam_appid": 32750,
-      "config_path": "<path-to-game>\\c4.cfg",
-      "engine": "Black Hawk Engine"
+      "engine": "Black Hawk Engine",
+      "config_path": "<path-to-game>\\c4.cfg"
     },
     "Comanche Gold": {
       "engine": "Voxel Space 2"
@@ -40072,6 +40072,9 @@
       "dx11": true,
       "config_path": "<path-to-game>\\options.ini",
       "engine": "GameMaker"
+    },
+    "Dark Deity 3": {
+      "steam_appid": 4576910
     },
     "Dark Descent: The Blue Rose": {
       "steam_appid": 676800
@@ -64088,10 +64091,10 @@
       "engine": "Ren'Py"
     },
     "Forgotton Anne": {
-      "steam_appid": 542050,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\ThroughLine Games\\Forgotton Anne\\",
-      "engine": "Unity"
+      "steam_appid": 542050,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\ThroughLine Games\\Forgotton Anne\\"
     },
     "Fork Knights": {
       "steam_appid": 1097330
@@ -83200,6 +83203,9 @@
       "dx9": true,
       "engine": "Sol"
     },
+    "Imperium Romanum II": {
+      "steam_appid": 1387490
+    },
     "Imperiums: Greek Wars": {
       "steam_appid": 1183470,
       "config_path": "<path-to-game>\\Data\\Game\\user.config"
@@ -89210,8 +89216,8 @@
     },
     "Keep Talking and Nobody Explodes": {
       "steam_appid": 341800,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Steel Crate Games\\Keep Talking and Nobody Explodes",
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Steel Crate Games\\Keep Talking and Nobody Explodes"
     },
     "Keep Watching VR": {
       "steam_appid": 552630
@@ -91534,10 +91540,10 @@
       "engine": "X-tend"
     },
     "Kreed: Battle for Savitar": {
-      "steam_appid": 289710,
       "dx9": true,
-      "config_path": "<path-to-game>\\config.ini",
-      "engine": "X-tend"
+      "steam_appid": 289710,
+      "engine": "X-tend",
+      "config_path": "<path-to-game>\\config.ini"
     },
     "Kreedz Climbing": {
       "steam_appid": 626680,
@@ -102611,8 +102617,8 @@
       "steam_appid": 534960
     },
     "Meat Puppet": {
-      "steam_appid": 2218770,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 2218770
     },
     "MeatPossible: Chapter 1.5": {
       "steam_appid": 922810
@@ -103272,10 +103278,10 @@
       "steam_appid": 737710
     },
     "Melody's Escape": {
-      "steam_appid": 270210,
       "dx9": true,
-      "config_path": "%APPDATA%\\MelodyEscape\\settings.xml",
-      "engine": "XNA"
+      "steam_appid": 270210,
+      "engine": "XNA",
+      "config_path": "%APPDATA%\\MelodyEscape\\settings.xml"
     },
     "Melody's Escape 2": {
       "steam_appid": 1829470,
@@ -103554,10 +103560,10 @@
     },
     "Menace": {},
     "Menace (2026)": {
-      "steam_appid": 2432860,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Overhype Studios\\Menace\\settings.cfg",
-      "engine": "Unity"
+      "steam_appid": 2432860,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Overhype Studios\\Menace\\settings.cfg"
     },
     "Mendel": {
       "steam_appid": 899340
@@ -112310,10 +112316,10 @@
       "config_path": "<path-to-game>\\SaveData"
     },
     "Need for Speed: Hot Pursuit": {
-      "steam_appid": 47870,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Criterion Games\\Need for Speed(TM) Hot Pursuit\\config.NFS11Save, %USERPROFILE%\\Documents\\Criterion Games\\Need for Speed(TM) Hot Pursuit\\Save\\Default\\controls.NFS11Save",
-      "engine": "Chameleon"
+      "steam_appid": 47870,
+      "engine": "Chameleon",
+      "config_path": "%USERPROFILE%\\Documents\\Criterion Games\\Need for Speed(TM) Hot Pursuit\\config.NFS11Save, %USERPROFILE%\\Documents\\Criterion Games\\Need for Speed(TM) Hot Pursuit\\Save\\Default\\controls.NFS11Save"
     },
     "Need for Speed: Hot Pursuit 2": {
       "config_path": "%USERPROFILE%\\Documents\\EA Games\\Need For Speed Hot Pursuit 2\\"
@@ -121896,8 +121902,8 @@
       "steam_appid": 370390
     },
     "Pathfinder Adventures": {
-      "steam_appid": 480640,
       "dx9": true,
+      "steam_appid": 480640,
       "engine": "Unity"
     },
     "Pathfinder: Gallowspire Survivors": {
@@ -122235,12 +122241,12 @@
       "steam_appid": 1156360
     },
     "Peak": {
-      "steam_appid": 3527290,
       "dx11": true,
       "dx12": true,
       "vulkan": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\LandCrab\\PEAK\\",
-      "engine": "Unity"
+      "steam_appid": 3527290,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\LandCrab\\PEAK\\"
     },
     "Peak Angle: Drift Online": {
       "steam_appid": 547410
@@ -131140,17 +131146,17 @@
       "steam_appid": 392020
     },
     "RFactor": {
-      "steam_appid": 339790,
       "dx9": true,
-      "config_path": "<path-to-game>\\Config.ini",
-      "engine": "isiMotor2"
+      "steam_appid": 339790,
+      "engine": "isiMotor2",
+      "config_path": "<path-to-game>\\Config.ini"
     },
     "RFactor 2": {
-      "steam_appid": 365960,
       "dx9": true,
       "dx11": true,
-      "config_path": "<path-to-game>\\UserData\\Config.ini",
-      "engine": "isiMotor2.5"
+      "steam_appid": 365960,
+      "engine": "isiMotor2.5",
+      "config_path": "<path-to-game>\\UserData\\Config.ini"
     },
     "RGB RUN": {
       "steam_appid": 978340
@@ -136628,10 +136634,10 @@
       "engine": "M4"
     },
     "Ripout": {
-      "steam_appid": 1558830,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\SpaceMyths\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1558830,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\SpaceMyths\\Saved\\Config\\WindowsNoEditor\\"
     },
     "Ripped Pants at Work": {
       "steam_appid": 752550
@@ -139655,8 +139661,8 @@
       "steam_appid": 7210
     },
     "Runaway: A Twist of Fate": {
-      "steam_appid": 58560,
       "dx9": true,
+      "steam_appid": 58560,
       "config_path": "<path-to-game>\\ratof.config"
     },
     "Runbow": {
@@ -139898,8 +139904,8 @@
       "steam_appid": 2065610
     },
     "Rush for Berlin": {
-      "steam_appid": 40320,
       "dx9": true,
+      "steam_appid": 40320,
       "config_path": "<path-to-game>\\options.ini, <path-to-game>\\state.ini"
     },
     "Rush for Glory": {
@@ -142961,8 +142967,8 @@
     },
     "Scrapland Remastered": {
       "steam_appid": 897610,
-      "config_path": "%UserProfile%\\Documents\\MercurySteam\\Scrapland\\<user-id>",
-      "engine": "Mercury Engine"
+      "engine": "Mercury Engine",
+      "config_path": "%UserProfile%\\Documents\\MercurySteam\\Scrapland\\<user-id>"
     },
     "Scrapnaut": {
       "steam_appid": 1323900
@@ -148378,12 +148384,12 @@
       "engine": "Unity"
     },
     "Sky Force Reloaded": {
-      "steam_appid": 667600,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\Save",
-      "engine": "Unity"
+      "steam_appid": 667600,
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\Save"
     },
     "Sky Gamblers: Storm Raiders": {
       "steam_appid": 304910,
@@ -150640,8 +150646,8 @@
       "engine": "Unity"
     },
     "Soldat": {
-      "steam_appid": 638490,
       "opengl": true,
+      "steam_appid": 638490,
       "config_path": "<path-to-game>\\profiles"
     },
     "Soldier": {
@@ -155932,8 +155938,8 @@
       "dx9": true
     },
     "StarLancer": {
-      "config_path": "<path-to-game>\\starlancer.ini",
-      "engine": "SurRender 3D"
+      "engine": "SurRender 3D",
+      "config_path": "<path-to-game>\\starlancer.ini"
     },
     "StarLightRiders: HyperJump": {
       "steam_appid": 605980
@@ -158971,8 +158977,8 @@
       "steam_appid": 2808550
     },
     "Sudeki": {
-      "steam_appid": 233350,
       "dx9": true,
+      "steam_appid": 233350,
       "config_path": "%APPDATA%\\Sudeki\\PlayerOptions.xml"
     },
     "Sudoku": {
@@ -160946,8 +160952,8 @@
     },
     "Superfrog": {},
     "Superfrog HD": {
-      "steam_appid": 234000,
       "opengl": true,
+      "steam_appid": 234000,
       "config_path": "<path-to-game>\\Saves"
     },
     "Superfuse": {
@@ -161306,8 +161312,8 @@
     },
     "Survarium": {
       "steam_appid": 355840,
-      "config_path": "%LOCALAPPDATA%\\Survarium-Steam\\",
-      "engine": "Vostok Engine"
+      "engine": "Vostok Engine",
+      "config_path": "%LOCALAPPDATA%\\Survarium-Steam\\"
     },
     "SurviVR - Castle Defender": {
       "steam_appid": 1049380
@@ -169546,10 +169552,10 @@
       "engine": "Visceral Engine"
     },
     "The Godfather: The Game": {
-      "steam_appid": 24820,
       "dx9": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Electronic Arts\\The Godfather The Game\\VideoSettings\\, %USERPROFILE%\\Documents\\GF\\settings.ini",
-      "engine": "RenderWare"
+      "steam_appid": 24820,
+      "engine": "RenderWare",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Electronic Arts\\The Godfather The Game\\VideoSettings\\, %USERPROFILE%\\Documents\\GF\\settings.ini"
     },
     "The Golden Compass": {
       "steam_appid": 10440
@@ -172725,8 +172731,8 @@
       "engine": "Unity"
     },
     "The Next Big Thing": {
-      "steam_appid": 58570,
       "dx9": true,
+      "steam_appid": 58570,
       "config_path": "%PROGRAMDATA%\\Pendulo Studios\\HM2\\ps.config"
     },
     "The Next Day After Friday": {
@@ -175108,11 +175114,11 @@
       "engine": "Fledge"
     },
     "The Surge 2": {
-      "steam_appid": 644830,
       "vulkan": true,
-      "config_path": "%USERPROFILE%\\Documents\\The Surge 2\\settings.ini, %USERPROFILE%\\Documents\\The Surge 2\\userbindings.json",
+      "steam_appid": 644830,
+      "engine": "Fledge",
       "config_path_xbox": "%USERPROFILE%\\Documents\\The Surge 2\\settings.ini, %USERPROFILE%\\Documents\\The Surge 2\\userbindings.json",
-      "engine": "Fledge"
+      "config_path": "%USERPROFILE%\\Documents\\The Surge 2\\settings.ini, %USERPROFILE%\\Documents\\The Surge 2\\userbindings.json"
     },
     "The Surprising Adventures of Munchausen": {
       "steam_appid": 696710
@@ -176709,6 +176715,10 @@
     "Theory of Fear": {
       "steam_appid": 605180,
       "engine": "Ren'Py"
+    },
+    "Theos: Cities of Myth": {
+      "steam_appid": 3002130,
+      "engine": "Unity"
     },
     "There Are No Orcs": {
       "steam_appid": 3480990,
@@ -182268,10 +182278,10 @@
       "steam_appid": 689460
     },
     "Trinity Fusion": {
-      "steam_appid": 1911360,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Angry Mob Games\\Trinity Fusion\\",
-      "engine": "Unity"
+      "steam_appid": 1911360,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Angry Mob Games\\Trinity Fusion\\"
     },
     "Trinity Trigger": {
       "steam_appid": 2176930,
@@ -188167,8 +188177,8 @@
       "engine": "Unity"
     },
     "Vigilance": {
-      "config_path": "<path-to-game>\\saved\\settings.bin",
-      "engine": "AnyWorld"
+      "engine": "AnyWorld",
+      "config_path": "<path-to-game>\\saved\\settings.bin"
     },
     "Vigilantes": {
       "steam_appid": 545600
@@ -188269,8 +188279,8 @@
       "steam_appid": 825610
     },
     "Viking: Battle for Asgard": {
-      "steam_appid": 211160,
       "dx9": true,
+      "steam_appid": 211160,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Viking\\Config\\"
     },
     "Viking: Sigurd's Adventure": {
@@ -190902,10 +190912,10 @@
       "dx9": true
     },
     "Warhammer 40,000: Rogue Trader": {
-      "steam_appid": 2186680,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Owlcat Games\\Warhammer 40000 Rogue Trader, %USERPROFILE%\\AppData\\LocalLow\\Owlcat Games\\Warhammer 40000 Rogue Trader\\general_settings.json",
-      "engine": "Unity"
+      "steam_appid": 2186680,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Owlcat Games\\Warhammer 40000 Rogue Trader, %USERPROFILE%\\AppData\\LocalLow\\Owlcat Games\\Warhammer 40000 Rogue Trader\\general_settings.json"
     },
     "Warhammer 40,000: Sanctus Reach": {
       "steam_appid": 502370,
@@ -191510,10 +191520,10 @@
       "steam_appid": 1228410
     },
     "Watch Dogs": {
-      "steam_appid": 243470,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Watch_Dogs\\<user-id>\\GamerProfile.xml",
-      "engine": "Disrupt"
+      "steam_appid": 243470,
+      "engine": "Disrupt",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Watch_Dogs\\<user-id>\\GamerProfile.xml"
     },
     "Watch Dogs 2": {
       "dx11": true,
@@ -192967,8 +192977,8 @@
       "steam_appid": 890930
     },
     "Whiskerwood": {
-      "steam_appid": 2489330,
       "opengl": true,
+      "steam_appid": 2489330,
       "engine": "Unreal Engine 5"
     },
     "Whiskey & Zombies: The Great Southern Zombie Escape": {
