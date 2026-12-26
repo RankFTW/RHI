@@ -738,7 +738,7 @@ public partial class MainViewModel
     /// <summary>
     /// What the engine or the mod says about a scanned API. Not for games with a user or manifest API.
     /// </summary>
-    internal static void CorrectApisForEngine(GameCardViewModel card, EngineType engine)
+    internal static void CorrectApisForEngine(GameCardViewModel card, EngineType engine, HashSet<GraphicsApiType>? sourceApis = null)
     {
         // Strip DX11 from UE5+ games — they default to DX12; DX11 is a legacy import shim
         if (engine == EngineType.Unreal
@@ -758,10 +758,10 @@ public partial class MainViewModel
                 card.GraphicsApi = GraphicsApiType.DirectX9;
         }
 
-        CorrectSourceRenderer(card);
+        CorrectSourceRenderer(card, sourceApis);
     }
 
-    internal static void CorrectSourceRenderer(GameCardViewModel card)
+    internal static void CorrectSourceRenderer(GameCardViewModel card, HashSet<GraphicsApiType>? sourceApis = null)
     {
         // Only an installed Source mod owns the DirectX 9 path. A recommended
         // mod must not hide the game's own optional Vulkan renderer.
@@ -773,42 +773,44 @@ public partial class MainViewModel
             card.GraphicsApi = GraphicsApiType.DirectX9;
             card.IsDualApiGame = false;
         }
-        else if (card.DxvkRecord == null && card.InstalledRecord == null && card.InstallPath is { Length: > 0 })
+        else if (card.DxvkRecord == null && card.InstalledRecord == null && sourceApis is { Count: > 0 })
         {
-            try
+            card.DetectedApis = sourceApis;
+            card.GraphicsApi = sourceApis.Contains(GraphicsApiType.DirectX11) ? GraphicsApiType.DirectX11
+                : sourceApis.Contains(GraphicsApiType.DirectX9) ? GraphicsApiType.DirectX9 : GraphicsApiType.Vulkan;
+            card.IsDualApiGame = GraphicsApiDetector.IsDualApi(sourceApis);
+        }
+    }
+
+    // The cache-load path uses the saved result, so only fresh/background scans read PE files.
+    internal static HashSet<GraphicsApiType>? DetectSourceRenderers(string? installPath, string? detectedPath)
+    {
+        if (string.IsNullOrEmpty(installPath)) return null;
+        try
+        {
+            string root = installPath;
+            if (GraphicsApiDetector.SourceParent(root) is { } parent && !string.IsNullOrEmpty(detectedPath)
+                && InstallFolderMover.SamePath(parent, detectedPath) && GraphicsApiDetector.HasSourceModule(root))
+                root = detectedPath;
+            if (!GraphicsApiDetector.HasSourceRenderers(root)
+                || GraphicsApiDetector.UniqueSourceExecutable(root, installPath) is not { } exe) return null;
+            root = Path.GetDirectoryName(exe)!;
+            var apis = new HashSet<GraphicsApiType>();
+            foreach (var api in new[] { GraphicsApiType.DirectX9, GraphicsApiType.DirectX11, GraphicsApiType.Vulkan })
             {
-                string root = card.InstallPath;
-                // The detected game root and the renderer folder can differ.
-                // Follow only a verified renderer under the detected root.
-                if (GraphicsApiDetector.SourceParent(root) is { } parent
-                    && card.DetectedGame?.InstallPath is { Length: > 0 } detected
-                    && InstallFolderMover.SamePath(parent, detected)
-                    && GraphicsApiDetector.HasSourceModule(root))
-                    root = detected;
-                if (!GraphicsApiDetector.HasSourceRenderers(root)
-                    || GraphicsApiDetector.UniqueSourceExecutable(root, card.InstallPath) is not { } exe) return;
-                root = Path.GetDirectoryName(exe)!;
-                var apis = new HashSet<GraphicsApiType>();
-                foreach (var api in new[] { GraphicsApiType.DirectX9, GraphicsApiType.DirectX11, GraphicsApiType.Vulkan })
+                try
                 {
-                    try
-                    {
-                        if (GraphicsApiDetector.SourceRoute(exe, api) is { } route
-                            && route.MatchesFolder(root, card.InstallPath)) apis.Add(api);
-                    }
-                    catch (InvalidDataException) { } // A broken optional renderer does not invalidate the others.
+                    if (GraphicsApiDetector.SourceRoute(exe, api) is { } route && route.MatchesFolder(root, installPath))
+                        apis.Add(api);
                 }
-                if (apis.Count == 0) return;
-                card.DetectedApis = apis;
-                card.GraphicsApi = apis.Contains(GraphicsApiType.DirectX11) ? GraphicsApiType.DirectX11
-                    : apis.Contains(GraphicsApiType.DirectX9) ? GraphicsApiType.DirectX9 : GraphicsApiType.Vulkan;
-                card.IsDualApiGame = GraphicsApiDetector.IsDualApi(apis);
+                catch (InvalidDataException) { continue; } // A broken optional renderer does not invalidate the others.
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
-            {
-                // An incomplete or ambiguous module set cannot override the original scan.
-                CrashReporter.Log($"[GraphicsApiDetector] Source modules: {e.Message}");
-            }
+            return apis;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            CrashReporter.Log($"[GraphicsApiDetector] Source modules: {e.Message}");
+            return null;
         }
     }
 
@@ -891,11 +893,14 @@ public partial class MainViewModel
 
         // Reads the exes and may load the PCGamingWiki data (startup releases it when it's done): not on the UI thread.
         // Primary API first, as in BuildCards: for Unity games it caches the boot.config result the second call uses.
-        var (primary, all, pcgwInfo) = await Task.Run(() =>
+        var detectedPath = card.DetectedGame?.InstallPath;
+        bool scanSource = card.InstalledRecord == null && card.DxvkRecord == null;
+        var (primary, all, pcgwInfo, sourceApis) = await Task.Run(() =>
         {
             _pcgwService.IsInCentralData(name, appId);
             var api = DetectGraphicsApi(installPath, engine, name, store, appId);
-            return (api, _DetectAllApisForCard(installPath, name, store, appId), _pcgwService.GetCachedApiInfo(name, appId));
+            return (api, _DetectAllApisForCard(installPath, name, store, appId), _pcgwService.GetCachedApiInfo(name, appId),
+                scanSource ? DetectSourceRenderers(installPath, detectedPath) : null);
         });
         if (HasApiOverride(name, store)) return; // another API was picked meanwhile
 
@@ -903,7 +908,7 @@ public partial class MainViewModel
         card.GraphicsApi = primary;
         if (_manifest?.GraphicsApiOverrides?.ContainsKey(name) != true)
         {
-            CorrectApisForEngine(card, engine);
+            CorrectApisForEngine(card, engine, sourceApis);
             CorrectApisFromPcgw(card, engine, pcgwInfo);
         }
         card.IsDualApiGame = GraphicsApiDetector.IsDualApi(card.DetectedApis);

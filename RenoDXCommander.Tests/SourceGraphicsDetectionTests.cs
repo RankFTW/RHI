@@ -60,10 +60,13 @@ public sealed class SourceGraphicsDetectionTests : IDisposable
             GameName="Source fixture", InstallPath=bin, DetectedGame=new DetectedGame{InstallPath=root},
             Mod=new GameMod{IsGenericSource=true}, GraphicsApi=API.DirectX9, DetectedApis=[API.DirectX9], VulkanRenderingPath="Vulkan"
         };
-        MainViewModel.CorrectSourceRenderer(card);
+        MainViewModel.CorrectSourceRenderer(card, MainViewModel.DetectSourceRenderers(bin, root));
         Assert.True(card.IsDualApiGame);
         Assert.True(card.DetectedApis.SetEquals(new[] { API.DirectX9, API.Vulkan }));
         Assert.Equal(API.DirectX9,card.GraphicsApi);
+        var cachedApis = new HashSet<API>(card.DetectedApis);
+        MainViewModel.CorrectSourceRenderer(card);
+        Assert.True(card.DetectedApis.SetEquals(cachedApis));
         card.InstalledRecord=new InstalledModRecord();
         MainViewModel.CorrectSourceRenderer(card);
         Assert.False(card.IsDualApiGame);

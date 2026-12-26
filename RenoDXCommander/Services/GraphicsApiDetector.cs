@@ -12,7 +12,7 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public static partial class GraphicsApiDetector
 {
-    internal const int ScannerVersion = 3; // also invalidates the per-game cache
+    internal const int ScannerVersion = 4; // also invalidates the per-game cache
     private const int ImportReadSize = 65536;  // 64KB — large enough for import tables in big UE4/UE5 executables
 
     // ── API detection cache ───────────────────────────────────────────────────────
