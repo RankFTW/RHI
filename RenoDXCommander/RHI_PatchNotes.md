@@ -33,9 +33,10 @@
 ### Bug Fixes
 
 #### DLSS, Streamline & NVIDIA Driver Settings
-- **DLSS Quick Apply installed the wrong DLL for Ray Reconstruction.** Quick Apply (including Spotlight's Quick Apply button) copied the Super Resolution DLL over Ray Reconstruction (`nvngx_dlssd.dll`). It now installs the real Ray Reconstruction DLL.
+- **DLSS Quick Apply installed the wrong DLL for Ray Reconstruction and could freeze the window.** Quick Apply (including Spotlight's Quick Apply button) copied the Super Resolution DLL over Ray Reconstruction (`nvngx_dlssd.dll`), and ran its NVIDIA driver calls and file copies on the UI thread. It now installs the real Ray Reconstruction DLL and runs cleanly in the background.
 - **DLSS and Streamline showing the swapped version as "Default" on launch.** The first game opened at launch could show the swapped version as `Default (...)` until you switched games, and Streamline swaps backed up to AppData zips showed the swapped version as the original. Original versions now show accurately right away (thanks to GS).
 - **NVIDIA driver update banner missing on the first game at launch.** The **Download and install** driver update banner and collapsed header note now appear on the open game as soon as the background driver check finishes, without needing to switch games (thanks to GS).
+- **Custom DLSS render scale only worked once.** After entering a custom render scale, changing it again in the same box did nothing until you switched games. Every edit now applies immediately.
 - **NVIDIA profile backup, restore, and reset.** Importing a backup no longer creates a stray display-colour profile, exporting no longer copies global settings into every game profile and now includes all DLSS/Streamline overrides and FPS caps, and global restore/reset no longer drops settings after ReBAR reloads (thanks to GS).
 - **NVIDIA driver settings accuracy.** Fixed Resizable BAR size limits reading the wrong value, **Shader Cache: Disabled** reporting as 16 GB, shifted output colour-depth values, and occasional races when reading driver profiles (thanks to GS).
 - **DLSS Override toggle, MFG Target FPS, and profile matching.** Turning **NVIDIA Override** on/off now waits for the driver write and rolls back cleanly if a DLL swap fails, setting **MFG Dynamic Target FPS** to **Off** properly falls back to your global setting, and games with subfolder driver entries (such as Final Fantasy VII Rebirth) match cleanly without duplicate executables (thanks to GS).
@@ -49,14 +50,15 @@
 
 #### Stability, Spotlight & Quick Switch
 - **System tray, taskbar jump list, and freeze-logger crashes.** Fixed crashes when exiting RHI from the system tray icon, made taskbar Recent games jump list updates safer, and fixed crashes inside the diagnostic freeze logger (thanks to GS).
+- **False freeze and crash reports.** RHI no longer reports a freeze right after the PC wakes up or after a short stall, and no longer writes "operation has timed out" crash reports.
 - **Quick Switch safety and anti-cheat protection.** If suspending a game fails partway through, RHI now restores its VRAM instead of leaving it frozen, and Quick Switch / overlay pause now refuse to suspend games with Easy Anti-Cheat, BattlEye, VAC, or anti-cheat flags (thanks to GS).
 - **Spotlight Screenshots card not showing existing screenshots.** When a game's `ReShade.ini` pointed to an empty folder (such as the game folder), RHI now falls back to its per-game screenshot folder if screenshots exist there, and refreshes the card after component installs or updates.
 - **Stuck loading placeholders after restarting into Settings.** Restarting RHI straight into Settings (for example after changing languages) no longer leaves loading placeholders stuck over the Games list when you switch back (thanks to GS).
 - **⚙ buttons greyed out on manually added games.** Adding a game without DLSS by hand no longer leaves the ReShade, ReLimiter, and Display Commander ⚙ buttons disabled until you restart RHI.
-- **DLSS Quick Apply could freeze the window.** Its NVIDIA driver calls and file copies now run in the background.
-- **False freeze and crash reports.** RHI no longer reports a freeze right after the PC wakes up or after a short stall, and no longer writes "operation has timed out" crash reports.
-- **RHI.Cli and MCP: `game suspend` and `game resume` work.** RHI answered "Unknown command" to both.
-- **RHI.Cli and MCP: DLSS Quick Apply follows the button's rules.** It leaves DLSS 1.x alone, applies Custom DLLs, Streamline, Neural Rendering, and NVIDIA Override defaults, reports what failed, and asks for `--force` in games with VAC. `dlss batch-deploy` also leaves 1.x Ray Reconstruction and Streamline alone.
+
+#### RHI.Cli & MCP
+- **`game suspend` and `game resume` now work.** RHI previously returned "Unknown command" to both.
+- **DLSS Quick Apply follows the button's rules.** Leaves DLSS 1.x alone, applies Custom DLLs, Streamline, Neural Rendering, and NVIDIA Override defaults, reports what failed, and asks for `--force` in games with VAC. `dlss batch-deploy` also leaves 1.x Ray Reconstruction and Streamline alone.
 
 ## v2.9.7.3
 
