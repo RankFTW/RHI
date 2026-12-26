@@ -15,7 +15,7 @@ namespace RenoDXCommander;
 internal sealed partial class DetailLayoutHost
 {
     /// <summary>Every card there is, in the order they're shown.</summary>
-    internal static readonly string[] CardKeys = { TimeToBeatKey, ActivityKey, ScreenshotsKey, NewsKey, NotesKey, ChangesKey, AboutKey, AchievementsKey };
+    internal static readonly string[] CardKeys = { TimeToBeatKey, ActivityKey, ScreenshotsKey, NewsKey, NotesKey, ChangesKey, AboutKey, AchievementsKey, ConsoleKey };
 
     private readonly Dictionary<string, (Border Root, ScaleBox Box)> _spotCards = new(StringComparer.Ordinal);
     private bool _blocksHadGame;
@@ -25,7 +25,7 @@ internal sealed partial class DetailLayoutHost
     {
         for (DependencyObject? d = focused; d != null; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
             if (CardKeyOf(d) is { } key)
-                return (key == ScreenshotsKey ? _shotCardScroll : key == AchievementsKey ? _achCardScroll : _cardScrolls.GetValueOrDefault(key))
+                return (key == ScreenshotsKey ? _shotCardScroll : key == AchievementsKey ? _achCardScroll : key == ConsoleKey ? _consoleCardScroll : _cardScrolls.GetValueOrDefault(key))
                     is { ScrollableHeight: > 0 } own ? own : null;
         return null;
     }
@@ -88,6 +88,7 @@ internal sealed partial class DetailLayoutHost
         RefreshNotesCard();
         RefreshChangesCard();
         RefreshAboutCard();
+        RefreshConsoleCard();
     }
 
     private void ShowWantedCards()
@@ -133,6 +134,7 @@ internal sealed partial class DetailLayoutHost
         NotesKey => BuildNotesCard(),
         ChangesKey => BuildChangesCard(),
         AboutKey => BuildAboutCard(),
+        ConsoleKey => BuildConsoleCard(),
         _ => null,
     };
 
@@ -149,6 +151,7 @@ internal sealed partial class DetailLayoutHost
             case NotesKey: DropNotesCard(); break;
             case ChangesKey: DropChangesCard(); break;
             case AboutKey: DropAboutCard(); break;
+            case ConsoleKey: DropConsoleCard(); break;
         }
     }
 

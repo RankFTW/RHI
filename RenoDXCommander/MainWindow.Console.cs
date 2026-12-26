@@ -21,12 +21,12 @@ namespace RenoDXCommander;
 
 public sealed partial class MainWindow
 {
-    private const int ConsoleMaxLines = 500;
+    internal const int ConsoleMaxLines = 2000;
     private const double ConsoleCompactHeight = 260;
     private const double ConsoleExpandedHeight = 460;
 
-    private enum ConsoleEntryKind { Log, Warning, Error, Command, Output }
-    private readonly record struct ConsoleEntry(string Text, ConsoleEntryKind Kind);
+    internal enum ConsoleEntryKind { Log, Warning, Error, Command, Output }
+    internal readonly record struct ConsoleEntry(string Text, ConsoleEntryKind Kind);
 
     private Button? _statusBarConsoleBtn;
     private Border? _consoleDrawer;
@@ -41,14 +41,20 @@ public sealed partial class MainWindow
 
     private readonly List<ConsoleEntry> _consoleEntries = new();
     private readonly ConcurrentQueue<string> _consolePendingLogs = new();
-    private readonly List<string> _consoleHistory = new();
+    internal readonly List<string> _consoleHistory = new();
     private int _consoleHistoryIdx = -1;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _consoleFlushTimer;
     private bool _consoleOpen;
     private bool _consoleExpanded;
     private bool _consoleWarnOnly;
+    private bool _consoleSeeded;
     private bool _consoleSubscribed;
     private bool _consoleRunningCommand;
+    private int _consoleCardSubscribers;
+
+    internal event Action<IReadOnlyList<ConsoleEntry>, IReadOnlyList<ConsoleEntry>>? ConsoleEntriesAppended;
+    internal event Action? ConsoleEntriesCleared;
+    internal event Action<bool>? ConsoleCommandRunningChanged;
 
     private static readonly JsonSerializerOptions ConsoleJsonOpts = new() { WriteIndented = true };
 
@@ -117,16 +123,15 @@ public sealed partial class MainWindow
 
         if (_consoleOpen)
         {
-            if (_cbTarget?.Visibility == Visibility.Visible)
-                RefreshBuilderTargets(includeAllGames: _cbAction?.SelectedItem is "install" or "uninstall");
+            _drawerBuilderRefreshTargets?.Invoke();
             FlushPendingConsoleLogs();
-            _consoleFlushTimer?.Start();
-            ScrollConsoleToBottom();
+            UpdateConsoleFlushTimer();
+            ScrollConsoleToBottom(_consoleScroll);
             _consoleInputBox?.Focus(FocusState.Programmatic);
         }
         else
         {
-            _consoleFlushTimer?.Stop();
+            UpdateConsoleFlushTimer();
         }
     }
 
@@ -249,15 +254,7 @@ public sealed partial class MainWindow
             Clipboard.SetContent(dp);
         }));
 
-        actions.Children.Add(MakeHeaderBtn(L("Open log"), L("Open the full session log file"), (_, _) =>
-        {
-            var path = CrashReporter.CurrentSessionLogPath;
-            if (!string.IsNullOrEmpty(path) && File.Exists(path))
-            {
-                try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
-                catch (Exception ex) { CrashReporter.Log($"[Console.OpenLog] {ex.Message}"); }
-            }
-        }));
+        actions.Children.Add(MakeHeaderBtn(L("Open log"), L("Open the full session log file"), (_, _) => OpenCurrentSessionLog()));
 
         _consoleSizeBtn = MakeHeaderBtn(L("Expand"), L("Switch console height"), (_, _) =>
         {
@@ -398,10 +395,22 @@ public sealed partial class MainWindow
         Grid.SetRow(_consoleDrawer, 2);
         rootGrid.Children.Add(_consoleDrawer);
 
-        // Seed with existing session breadcrumbs
-        foreach (var line in CrashReporter.GetRecentLogs())
-            AddConsoleEntryInternal(line, ClassifyLogLine(line), appendToUi: false);
+        EnsureConsoleFeedStarted();
         RebuildConsoleLines();
+    }
+
+    internal void EnsureConsoleFeedStarted()
+    {
+        if (!_consoleSeeded)
+        {
+            _consoleSeeded = true;
+            foreach (var line in CrashReporter.GetRecentLogs())
+            {
+                _consoleEntries.Add(new ConsoleEntry(line, ClassifyLogLine(line)));
+                if (_consoleEntries.Count > ConsoleMaxLines)
+                    _consoleEntries.RemoveAt(0);
+            }
+        }
 
         if (!_consoleSubscribed)
         {
@@ -418,34 +427,117 @@ public sealed partial class MainWindow
             };
         }
 
-        _consoleFlushTimer = DispatcherQueue.CreateTimer();
-        _consoleFlushTimer.Interval = TimeSpan.FromMilliseconds(120);
-        _consoleFlushTimer.Tick += (_, _) => FlushPendingConsoleLogs();
+        if (_consoleFlushTimer == null)
+        {
+            _consoleFlushTimer = DispatcherQueue.CreateTimer();
+            _consoleFlushTimer.Interval = TimeSpan.FromMilliseconds(120);
+            _consoleFlushTimer.Tick += (_, _) => FlushPendingConsoleLogs();
+        }
+        UpdateConsoleFlushTimer();
+    }
+
+    internal void RegisterConsoleCardSubscriber(bool active)
+    {
+        _consoleCardSubscribers = Math.Max(0, _consoleCardSubscribers + (active ? 1 : -1));
+        if (active)
+        {
+            EnsureConsoleFeedStarted();
+            FlushPendingConsoleLogs();
+        }
+        else
+        {
+            UpdateConsoleFlushTimer();
+        }
+    }
+
+    private void UpdateConsoleFlushTimer()
+    {
+        if (_consoleFlushTimer == null) return;
+        if (_consoleOpen || _consoleCardSubscribers > 0) _consoleFlushTimer.Start();
+        else _consoleFlushTimer.Stop();
+    }
+
+    internal IReadOnlyList<ConsoleEntry> GetConsoleEntriesSnapshot()
+    {
+        EnsureConsoleFeedStarted();
+        FlushPendingConsoleLogs();
+        return _consoleEntries.ToList();
+    }
+
+    internal static void OpenCurrentSessionLog()
+    {
+        var path = CrashReporter.CurrentSessionLogPath;
+        if (!string.IsNullOrEmpty(path) && File.Exists(path))
+        {
+            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+            catch (Exception ex) { CrashReporter.Log($"[Console.OpenLog] {ex.Message}"); }
+        }
     }
 
     private void OnCrashReporterLogAdded(string entry)
     {
         if (IsShuttingDown) return;
         _consolePendingLogs.Enqueue(entry);
-        // Keep queue bounded while the drawer is closed
+        // Keep queue bounded while no console view is open
         while (_consolePendingLogs.Count > ConsoleMaxLines)
             _consolePendingLogs.TryDequeue(out _);
     }
 
     private void FlushPendingConsoleLogs()
     {
-        if (!_consoleOpen || _consoleLinesPanel == null) return;
-        bool added = false;
+        if (!_consoleOpen && _consoleCardSubscribers == 0) return;
+        List<ConsoleEntry>? batch = null;
         while (_consolePendingLogs.TryDequeue(out var line))
         {
-            AddConsoleEntryInternal(line, ClassifyLogLine(line), appendToUi: true);
-            added = true;
+            batch ??= new List<ConsoleEntry>();
+            batch.Add(new ConsoleEntry(line, ClassifyLogLine(line)));
         }
-        if (added)
+        if (batch != null && batch.Count > 0)
+            AppendConsoleEntriesBatch(batch, forceScroll: false);
+    }
+
+    private void AppendConsoleEntriesBatch(IReadOnlyList<ConsoleEntry> batch, bool forceScroll)
+    {
+        var evicted = new List<ConsoleEntry>();
+        foreach (var entry in batch)
         {
-            UpdateConsoleCount();
-            ScrollConsoleToBottom();
+            _consoleEntries.Add(entry);
+            while (_consoleEntries.Count > ConsoleMaxLines)
+            {
+                evicted.Add(_consoleEntries[0]);
+                _consoleEntries.RemoveAt(0);
+            }
         }
+
+        if (_consoleOpen && _consoleLinesPanel != null)
+        {
+            bool nearBottom = forceScroll || IsNearConsoleBottom(_consoleScroll);
+            ApplyConsoleDeltaToPanel(_consoleLinesPanel, batch, evicted, MatchesConsoleFilter);
+            UpdateConsoleCount();
+            if (nearBottom) ScrollConsoleToBottom(_consoleScroll);
+        }
+
+        ConsoleEntriesAppended?.Invoke(batch, evicted);
+    }
+
+    internal static void ApplyConsoleDeltaToPanel(
+        StackPanel panel,
+        IReadOnlyList<ConsoleEntry> added,
+        IReadOnlyList<ConsoleEntry> evicted,
+        Func<ConsoleEntry, bool> matchesFilter)
+    {
+        int removeCount = 0;
+        foreach (var old in evicted)
+            if (matchesFilter(old)) removeCount++;
+        while (removeCount > 0 && panel.Children.Count > 0)
+        {
+            panel.Children.RemoveAt(0);
+            removeCount--;
+        }
+        foreach (var entry in added)
+            if (matchesFilter(entry)) panel.Children.Add(MakeConsoleLineBlock(entry));
+        while (panel.Children.Count > ConsoleMaxLines)
+            panel.Children.RemoveAt(0);
     }
 
     private static ConsoleEntryKind ClassifyLogLine(string line)
@@ -464,26 +556,28 @@ public sealed partial class MainWindow
     private void AddConsoleEntryInternal(string text, ConsoleEntryKind kind, bool appendToUi)
     {
         var entry = new ConsoleEntry(text, kind);
+        if (appendToUi)
+        {
+            AppendConsoleEntriesBatch(new[] { entry }, forceScroll: true);
+            return;
+        }
         _consoleEntries.Add(entry);
         while (_consoleEntries.Count > ConsoleMaxLines)
-        {
             _consoleEntries.RemoveAt(0);
-            if (appendToUi && _consoleLinesPanel != null && _consoleLinesPanel.Children.Count >= ConsoleMaxLines)
-                _consoleLinesPanel.Children.RemoveAt(0);
-        }
-        if (appendToUi && _consoleLinesPanel != null && MatchesConsoleFilter(entry))
-            _consoleLinesPanel.Children.Add(MakeConsoleLineBlock(entry));
     }
 
-    private bool MatchesConsoleFilter(ConsoleEntry entry)
+    internal static bool MatchesConsoleFilterCore(ConsoleEntry entry, bool warnOnly, string? filterText)
     {
-        if (_consoleWarnOnly && entry.Kind == ConsoleEntryKind.Log)
+        if (warnOnly && entry.Kind == ConsoleEntryKind.Log)
             return false;
-        var q = _consoleFilterBox?.Text?.Trim();
+        var q = filterText?.Trim();
         if (!string.IsNullOrEmpty(q) && !entry.Text.Contains(q, StringComparison.OrdinalIgnoreCase))
             return false;
         return true;
     }
+
+    private bool MatchesConsoleFilter(ConsoleEntry entry)
+        => MatchesConsoleFilterCore(entry, _consoleWarnOnly, _consoleFilterBox?.Text);
 
     private IEnumerable<ConsoleEntry> GetVisibleConsoleEntries() => _consoleEntries.Where(MatchesConsoleFilter);
 
@@ -494,15 +588,16 @@ public sealed partial class MainWindow
         foreach (var entry in GetVisibleConsoleEntries())
             _consoleLinesPanel.Children.Add(MakeConsoleLineBlock(entry));
         UpdateConsoleCount();
-        ScrollConsoleToBottom();
+        ScrollConsoleToBottom(_consoleScroll);
     }
 
-    private void ClearConsoleEntries()
+    internal void ClearConsoleEntries()
     {
         _consoleEntries.Clear();
         while (_consolePendingLogs.TryDequeue(out _)) { }
         _consoleLinesPanel?.Children.Clear();
         UpdateConsoleCount();
+        ConsoleEntriesCleared?.Invoke();
     }
 
     private void UpdateConsoleCount()
@@ -511,16 +606,21 @@ public sealed partial class MainWindow
             _consoleCountText.Text = L("{0} lines", _consoleLinesPanel?.Children.Count ?? 0);
     }
 
-    private void ScrollConsoleToBottom()
+    internal static bool IsNearConsoleBottom(ScrollViewer? scroll)
+        => scroll == null || scroll.ScrollableHeight <= 1 || (scroll.ScrollableHeight - scroll.VerticalOffset) <= 48;
+
+    internal void ScrollConsoleToBottom(ScrollViewer? scroll = null)
     {
-        if (_consoleScroll == null) return;
+        var target = scroll ?? _consoleScroll;
+        if (target == null) return;
         DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
-            _consoleScroll?.ChangeView(null, _consoleScroll.ScrollableHeight, null, disableAnimation: true);
+            target.UpdateLayout();
+            target.ChangeView(null, target.ScrollableHeight, null, disableAnimation: true);
         });
     }
 
-    private static TextBlock MakeConsoleLineBlock(ConsoleEntry entry)
+    internal static TextBlock MakeConsoleLineBlock(ConsoleEntry entry)
     {
         Brush fg = entry.Kind switch
         {
@@ -546,15 +646,22 @@ public sealed partial class MainWindow
 
     private async Task ExecuteConsoleInputAsync()
     {
-        if (_consoleRunningCommand || _consoleInputBox == null) return;
+        if (_consoleInputBox == null) return;
         var raw = _consoleInputBox.Text.Trim();
         if (string.IsNullOrEmpty(raw)) return;
-
         _consoleInputBox.Text = "";
+        _consoleHistoryIdx = -1;
+        await ExecuteConsoleCommandAsync(raw);
+    }
+
+    internal async Task ExecuteConsoleCommandAsync(string raw)
+    {
+        if (_consoleRunningCommand || string.IsNullOrWhiteSpace(raw)) return;
+        raw = raw.Trim();
+
         if (_consoleHistory.Count == 0 || !_consoleHistory[^1].Equals(raw, StringComparison.Ordinal))
             _consoleHistory.Add(raw);
         if (_consoleHistory.Count > 50) _consoleHistory.RemoveAt(0);
-        _consoleHistoryIdx = -1;
 
         var parsed = ConsoleCommandParser.Parse(raw);
         if (parsed.BuiltIn == ConsoleBuiltIn.Clear)
@@ -567,41 +674,37 @@ public sealed partial class MainWindow
 
         if (parsed.BuiltIn == ConsoleBuiltIn.Help)
         {
-            foreach (var line in ConsoleCommandParser.HelpText.Split('\n'))
-                AddConsoleEntryInternal(line, ConsoleEntryKind.Output, appendToUi: true);
-            UpdateConsoleCount();
-            ScrollConsoleToBottom();
+            AppendConsoleEntriesBatch(
+                ConsoleCommandParser.HelpText.Split('\n').Select(line => new ConsoleEntry(line, ConsoleEntryKind.Output)).ToList(),
+                forceScroll: true);
             return;
         }
 
         if (parsed.Error != null)
         {
             AddConsoleEntryInternal(parsed.Error, ConsoleEntryKind.Error, appendToUi: true);
-            UpdateConsoleCount();
-            ScrollConsoleToBottom();
             return;
+        }
+
+        void SetRunning(bool running)
+        {
+            _consoleRunningCommand = running;
+            if (_consoleRunBtn != null) _consoleRunBtn.IsEnabled = !running;
+            ConsoleCommandRunningChanged?.Invoke(running);
         }
 
         if (parsed.BuiltIn == ConsoleBuiltIn.Replace && parsed.ReplaceFrom != null && parsed.ReplaceTo != null)
         {
-            _consoleRunningCommand = true;
-            if (_consoleRunBtn != null) _consoleRunBtn.IsEnabled = false;
+            SetRunning(true);
             try { await ExecuteConsoleReplaceAsync(parsed.ReplaceFrom, parsed.ReplaceTo); }
             catch (Exception ex) { AddConsoleEntryInternal($"Error: {ex.Message}", ConsoleEntryKind.Error, appendToUi: true); }
-            finally
-            {
-                _consoleRunningCommand = false;
-                if (_consoleRunBtn != null) _consoleRunBtn.IsEnabled = true;
-                UpdateConsoleCount();
-                ScrollConsoleToBottom();
-            }
+            finally { SetRunning(false); }
             return;
         }
 
         if (parsed.Request is not { } req) return;
 
-        _consoleRunningCommand = true;
-        if (_consoleRunBtn != null) _consoleRunBtn.IsEnabled = false;
+        SetRunning(true);
         try
         {
             var reply = await RunControlRequestAsync(req);
@@ -609,15 +712,17 @@ public sealed partial class MainWindow
             {
                 var err = reply.Error;
                 var errText = string.IsNullOrEmpty(err?.Message) ? "Command failed." : err.Message;
-                AddConsoleEntryInternal($"[{err?.Code ?? "error"}] {errText}", ConsoleEntryKind.Error, appendToUi: true);
+                var errLines = new List<ConsoleEntry> { new($"[{err?.Code ?? "error"}] {errText}", ConsoleEntryKind.Error) };
                 if (!string.IsNullOrEmpty(err?.Hint))
-                    AddConsoleEntryInternal($"  hint: {err.Hint}", ConsoleEntryKind.Warning, appendToUi: true);
+                    errLines.Add(new($"  hint: {err.Hint}", ConsoleEntryKind.Warning));
+                AppendConsoleEntriesBatch(errLines, forceScroll: true);
             }
             else if (reply.Result != null)
             {
                 var json = reply.Result.ToJsonString(ConsoleJsonOpts);
-                foreach (var line in json.Split('\n'))
-                    AddConsoleEntryInternal(line.TrimEnd('\r'), ConsoleEntryKind.Output, appendToUi: true);
+                AppendConsoleEntriesBatch(
+                    json.Split('\n').Select(line => new ConsoleEntry(line.TrimEnd('\r'), ConsoleEntryKind.Output)).ToList(),
+                    forceScroll: true);
             }
             else
             {
@@ -630,10 +735,7 @@ public sealed partial class MainWindow
         }
         finally
         {
-            _consoleRunningCommand = false;
-            if (_consoleRunBtn != null) _consoleRunBtn.IsEnabled = true;
-            UpdateConsoleCount();
-            ScrollConsoleToBottom();
+            SetRunning(false);
         }
     }
 }

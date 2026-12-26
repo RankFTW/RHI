@@ -714,7 +714,7 @@ internal sealed partial class DetailLayoutHost
     private static string PanelTitleFor(string key) =>
         key == TimeToBeatKey ? L("Time to beat") : key == ActivityKey ? L("Play activity") : key == NewsKey ? L("News")
         : key == NotesKey ? L("Notes") : key == ChangesKey ? L("Recent changes") : key == AboutKey ? L("About the game") : key == OverviewKey ? L("Components") : key == AchievementsKey ? L("Achievements")
-        : key == ScreenshotsKey ? L("Screenshots") : key == ArtworkPickerKey ? L("Artwork") : key == GameSettingsKey ? L("Game settings") : GetTitle(key);
+        : key == ScreenshotsKey ? L("Screenshots") : key == ConsoleKey ? L("Console") : key == ArtworkPickerKey ? L("Artwork") : key == GameSettingsKey ? L("Game settings") : GetTitle(key);
 
     /// <summary>
     /// Shows the previous / next arrows for sections in the step order (not for Achievements, Screenshots, Artwork or

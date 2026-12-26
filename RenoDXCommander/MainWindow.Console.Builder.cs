@@ -12,11 +12,7 @@ namespace RenoDXCommander;
 
 public sealed partial class MainWindow
 {
-    private ComboBox? _cbAction;
-    private ComboBox? _cbArg1;
-    private ComboBox? _cbArg2;
-    private ComboBox? _cbTarget;
-    private bool _cbUpdating;
+    private Action? _drawerBuilderRefreshTargets;
 
     private static readonly string[] BuilderActions =
     [
@@ -51,13 +47,14 @@ public sealed partial class MainWindow
 
     private FrameworkElement BuildConsoleCommandBuilderBar()
     {
-        var bar = new Border
-        {
-            Padding = new Thickness(12, 5, 12, 5),
-            Background = UIFactory.Brush(ResourceKeys.SurfaceHeaderBrush),
-            BorderBrush = UIFactory.Brush(ResourceKeys.BorderSubtleBrush),
-            BorderThickness = new Thickness(0, 1, 0, 0),
-        };
+        var (bar, refresh) = CreateConsoleCommandBuilderBar(() => _consoleInputBox, cardStyle: false);
+        _drawerBuilderRefreshTargets = refresh;
+        return bar;
+    }
+
+    internal (FrameworkElement Bar, Action RefreshTargets) CreateConsoleCommandBuilderBar(Func<TextBox?> getInputBox, bool cardStyle)
+    {
+        bool updating = false;
 
         var row = new StackPanel
         {
@@ -88,280 +85,307 @@ public sealed partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-        _cbAction = MakeCombo(L("Action..."), 125, 160);
-        _cbAction.ItemsSource = BuilderActions;
-        _cbAction.SelectionChanged += (_, _) => OnBuilderActionChanged();
-        row.Children.Add(_cbAction);
+        var cbAction = MakeCombo(L("Action..."), 125, 160);
+        cbAction.ItemsSource = BuilderActions;
+        row.Children.Add(cbAction);
 
-        _cbArg1 = MakeCombo(L("Component..."), 145, 200);
-        _cbArg1.Visibility = Visibility.Collapsed;
-        _cbArg1.SelectionChanged += (_, _) => OnBuilderArg1Changed();
-        row.Children.Add(_cbArg1);
+        var cbArg1 = MakeCombo(L("Component..."), 145, 200);
+        cbArg1.Visibility = Visibility.Collapsed;
+        row.Children.Add(cbArg1);
 
-        _cbArg2 = MakeCombo(L("Value..."), 145, 220);
-        _cbArg2.Visibility = Visibility.Collapsed;
-        _cbArg2.SelectionChanged += (_, _) => SyncBuilderToInput();
-        row.Children.Add(_cbArg2);
+        var cbArg2 = MakeCombo(L("Value..."), 145, 220);
+        cbArg2.Visibility = Visibility.Collapsed;
+        row.Children.Add(cbArg2);
 
-        _cbTarget = MakeCombo(L("Target..."), 160, 280);
-        _cbTarget.Visibility = Visibility.Collapsed;
-        _cbTarget.SelectionChanged += (_, _) => SyncBuilderToInput();
-        row.Children.Add(_cbTarget);
+        var cbTarget = MakeCombo(L("Target..."), 160, 280);
+        cbTarget.Visibility = Visibility.Collapsed;
+        row.Children.Add(cbTarget);
 
-        bar.Child = row;
-        return bar;
-    }
-
-    private void RefreshBuilderTargets(bool includeAllGames)
-    {
-        if (_cbTarget == null) return;
-        var prev = _cbTarget.SelectedItem as string;
-        var items = new List<string>();
-        var selectedName = ViewModel.SelectedGame?.GameName;
-        items.Add(!string.IsNullOrEmpty(selectedName)
-            ? $"Selected: {selectedName}"
-            : L("Selected game"));
-        if (includeAllGames)
-            items.Add("All games (--all)");
-        foreach (var name in ViewModel.AllCards.Select(c => c.GameName).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
-            items.Add(name);
-
-        _cbTarget.ItemsSource = items;
-        if (prev != null && items.Contains(prev))
-            _cbTarget.SelectedItem = prev;
-        else
-            _cbTarget.SelectedIndex = 0;
-    }
-
-    private void OnBuilderActionChanged()
-    {
-        if (_cbUpdating || _cbAction == null || _cbArg1 == null || _cbArg2 == null || _cbTarget == null) return;
-        _cbUpdating = true;
-        try
+        void RefreshTargets(bool includeAllGames)
         {
-            var action = _cbAction.SelectedItem as string;
-            _cbArg1.Visibility = Visibility.Collapsed;
-            _cbArg2.Visibility = Visibility.Collapsed;
-            _cbTarget.Visibility = Visibility.Collapsed;
-            _cbArg1.ItemsSource = null;
-            _cbArg2.ItemsSource = null;
+            var prev = cbTarget.SelectedItem as string;
+            var items = new List<string>();
+            var selectedName = ViewModel.SelectedGame?.GameName;
+            items.Add(!string.IsNullOrEmpty(selectedName)
+                ? $"Selected: {selectedName}"
+                : L("Selected game"));
+            if (includeAllGames)
+                items.Add("All games (--all)");
+            foreach (var name in ViewModel.AllCards.Select(c => c.GameName).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
+                items.Add(name);
 
-            switch (action)
-            {
-                case "install":
-                case "uninstall":
-                    _cbArg1.PlaceholderText = L("Component...");
-                    _cbArg1.ItemsSource = BuilderComponents;
-                    _cbArg1.SelectedIndex = 0;
-                    _cbArg1.Visibility = Visibility.Visible;
-                    RefreshBuilderTargets(includeAllGames: true);
-                    _cbTarget.Visibility = Visibility.Visible;
-                    break;
-
-                case "replace":
-                    _cbArg1.PlaceholderText = L("From...");
-                    _cbArg1.ItemsSource = BuilderComponents;
-                    _cbArg1.SelectedItem = "relimiter";
-                    _cbArg1.Visibility = Visibility.Visible;
-                    _cbArg2.PlaceholderText = L("To...");
-                    _cbArg2.ItemsSource = BuilderComponents;
-                    _cbArg2.SelectedItem = "display-commander";
-                    _cbArg2.Visibility = Visibility.Visible;
-                    break;
-
-                case "update":
-                    _cbArg1.PlaceholderText = L("Component...");
-                    _cbArg1.ItemsSource = BuilderComponents;
-                    _cbArg1.SelectedIndex = 0;
-                    _cbArg1.Visibility = Visibility.Visible;
-                    RefreshBuilderTargets(includeAllGames: false);
-                    _cbTarget.Visibility = Visibility.Visible;
-                    break;
-
-                case "status":
-                    RefreshBuilderTargets(includeAllGames: false);
-                    _cbTarget.Visibility = Visibility.Visible;
-                    break;
-
-                case "driver-settings":
-                    _cbArg1.PlaceholderText = L("Setting...");
-                    _cbArg1.ItemsSource = BuilderDriverSettings;
-                    _cbArg1.SelectedIndex = 0;
-                    _cbArg1.Visibility = Visibility.Visible;
-                    RefreshBuilderTargets(includeAllGames: false);
-                    _cbTarget.Visibility = Visibility.Visible;
-                    break;
-
-                case "dlss":
-                    _cbArg1.PlaceholderText = L("Sub-action...");
-                    _cbArg1.ItemsSource = new[] { "status", "quick-apply", "restore", "versions" };
-                    _cbArg1.SelectedIndex = 0;
-                    _cbArg1.Visibility = Visibility.Visible;
-                    RefreshBuilderTargets(includeAllGames: false);
-                    _cbTarget.Visibility = Visibility.Visible;
-                    break;
-
-                case "settings":
-                    _cbArg1.PlaceholderText = L("Sub-action...");
-                    _cbArg1.ItemsSource = new[] { "get", "set" };
-                    _cbArg1.SelectedIndex = 0;
-                    _cbArg1.Visibility = Visibility.Visible;
-                    break;
-
-                case "tune":
-                    _cbArg1.PlaceholderText = L("Sub-action...");
-                    _cbArg1.ItemsSource = new[] { "presets" };
-                    _cbArg1.SelectedIndex = 0;
-                    _cbArg1.Visibility = Visibility.Visible;
-                    break;
-
-                case "shaders":
-                    _cbArg1.PlaceholderText = L("Sub-action...");
-                    _cbArg1.ItemsSource = new[] { "list", "deploy" };
-                    _cbArg1.SelectedIndex = 0;
-                    _cbArg1.Visibility = Visibility.Visible;
-                    break;
-
-                case "display-mode":
-                    _cbArg1.PlaceholderText = L("Sub-action...");
-                    _cbArg1.ItemsSource = new[] { "list" };
-                    _cbArg1.SelectedIndex = 0;
-                    _cbArg1.Visibility = Visibility.Visible;
-                    break;
-            }
-        }
-        finally
-        {
-            _cbUpdating = false;
-        }
-        SyncBuilderToInput();
-    }
-
-    private void OnBuilderArg1Changed()
-    {
-        if (_cbUpdating || _cbAction == null || _cbArg1 == null || _cbArg2 == null || _cbTarget == null) return;
-        _cbUpdating = true;
-        try
-        {
-            var action = _cbAction.SelectedItem as string;
-            var arg1 = _cbArg1.SelectedItem as string;
-
-            if (action == "driver-settings")
-            {
-                string[]? vals = arg1 switch
-                {
-                    "--fps"            => ["off", "60", "90", "120", "144", "165", "240"],
-                    "--vsync"          => ["global", "App Controlled", "Force Off", "Force On", "Fast Sync"],
-                    "--low-latency"    => ["Off", "On", "Ultra"],
-                    "--power"          => ["Optimal Performance", "Adaptive", "Maximum Performance"],
-                    "--present-method" => ["global", "auto", "native", "dxgi"],
-                    "--bg-fps"         => ["global", "off", "20", "30", "60"],
-                    "--smooth-motion"  => ["Off", "On"],
-                    _                  => null,
-                };
-                if (vals != null)
-                {
-                    _cbArg2.PlaceholderText = L("Value...");
-                    _cbArg2.ItemsSource = vals;
-                    _cbArg2.SelectedIndex = 0;
-                    _cbArg2.Visibility = Visibility.Visible;
-                }
-                else
-                {
-                    _cbArg2.Visibility = Visibility.Collapsed;
-                    _cbArg2.ItemsSource = null;
-                }
-            }
-            else if (action == "dlss")
-            {
-                _cbTarget.Visibility = arg1 == "versions" ? Visibility.Collapsed : Visibility.Visible;
-            }
-            else if (action == "settings")
-            {
-                if (arg1 == "set")
-                {
-                    _cbArg2.PlaceholderText = L("Option...");
-                    _cbArg2.ItemsSource = BuilderGlobalSettings;
-                    _cbArg2.SelectedIndex = 0;
-                    _cbArg2.Visibility = Visibility.Visible;
-                }
-                else
-                {
-                    _cbArg2.Visibility = Visibility.Collapsed;
-                    _cbArg2.ItemsSource = null;
-                }
-            }
-            else if (action == "shaders")
-            {
-                if (arg1 == "deploy")
-                {
-                    RefreshBuilderTargets(includeAllGames: false);
-                    _cbTarget.Visibility = Visibility.Visible;
-                }
-                else
-                {
-                    _cbTarget.Visibility = Visibility.Collapsed;
-                }
-            }
-        }
-        finally
-        {
-            _cbUpdating = false;
-        }
-        SyncBuilderToInput();
-    }
-
-    private void SyncBuilderToInput()
-    {
-        if (_cbUpdating || _cbAction == null || _consoleInputBox == null) return;
-        var action = _cbAction.SelectedItem as string;
-        if (string.IsNullOrEmpty(action)) return;
-
-        var arg1 = _cbArg1?.Visibility == Visibility.Visible ? _cbArg1.SelectedItem as string : null;
-        var arg2 = _cbArg2?.Visibility == Visibility.Visible ? _cbArg2.SelectedItem as string : null;
-        var rawTarget = _cbTarget?.Visibility == Visibility.Visible ? _cbTarget.SelectedItem as string : null;
-
-        bool isAll = rawTarget == "All games (--all)";
-        string? game = null;
-        if (!isAll && !string.IsNullOrEmpty(rawTarget))
-        {
-            game = rawTarget.StartsWith("Selected: ", StringComparison.Ordinal)
-                ? rawTarget["Selected: ".Length..]
-                : rawTarget == L("Selected game")
-                    ? ViewModel.SelectedGame?.GameName
-                    : rawTarget;
+            cbTarget.ItemsSource = items;
+            if (prev != null && !prev.StartsWith("Selected: ", StringComparison.Ordinal) && items.Contains(prev))
+                cbTarget.SelectedItem = prev;
+            else
+                cbTarget.SelectedIndex = 0;
         }
 
-        string Quote(string s) => s.Contains(' ') ? $"\"{s}\"" : s;
-        string QuotedGame() => string.IsNullOrEmpty(game) ? "\"<game>\"" : $"\"{game}\"";
-
-        string cmd = action switch
+        void SyncToInput()
         {
-            "install" or "uninstall" when isAll && !string.IsNullOrEmpty(arg1)
-                => $"bulk-{action} {arg1} --all",
-            "install" or "uninstall" or "update" when !string.IsNullOrEmpty(arg1)
-                => $"{action} {arg1} {QuotedGame()}",
-            "replace" when !string.IsNullOrEmpty(arg1) && !string.IsNullOrEmpty(arg2)
-                => $"replace {arg1} {arg2}",
-            "status" => $"status {QuotedGame()}",
-            "driver-settings" when arg1 == "(read current)" || string.IsNullOrEmpty(arg1)
-                => $"driver-settings {QuotedGame()}",
-            "driver-settings" when arg1 == "--reset --force"
-                => $"driver-settings {QuotedGame()} --reset --force",
-            "driver-settings" when !string.IsNullOrEmpty(arg2)
-                => $"driver-settings {QuotedGame()} {arg1} {Quote(arg2)}",
-            "dlss" when arg1 == "versions" => "dlss versions",
-            "dlss" when !string.IsNullOrEmpty(arg1) => $"dlss {arg1} {QuotedGame()}",
-            "settings" when arg1 == "set" && !string.IsNullOrEmpty(arg2) => $"settings set {arg2}",
-            "settings" => "settings get",
-            "shaders" when arg1 == "deploy" => $"shaders deploy {QuotedGame()}",
-            "shaders" => "shaders list",
-            "tune" => "tune presets",
-            "display-mode" => "display-mode list",
-            _ => action,
+            var inputBox = getInputBox();
+            if (updating || inputBox == null) return;
+            var action = cbAction.SelectedItem as string;
+            if (string.IsNullOrEmpty(action)) return;
+
+            var arg1 = cbArg1.Visibility == Visibility.Visible ? cbArg1.SelectedItem as string : null;
+            var arg2 = cbArg2.Visibility == Visibility.Visible ? cbArg2.SelectedItem as string : null;
+            var rawTarget = cbTarget.Visibility == Visibility.Visible ? cbTarget.SelectedItem as string : null;
+
+            bool isAll = rawTarget == "All games (--all)";
+            string? game = null;
+            if (!isAll && !string.IsNullOrEmpty(rawTarget))
+            {
+                game = rawTarget.StartsWith("Selected: ", StringComparison.Ordinal)
+                    ? rawTarget["Selected: ".Length..]
+                    : rawTarget == L("Selected game")
+                        ? ViewModel.SelectedGame?.GameName
+                        : rawTarget;
+            }
+
+            string Quote(string s) => s.Contains(' ') ? $"\"{s}\"" : s;
+            string QuotedGame() => string.IsNullOrEmpty(game) ? "\"<game>\"" : $"\"{game}\"";
+
+            string cmd = action switch
+            {
+                "install" or "uninstall" when isAll && !string.IsNullOrEmpty(arg1)
+                    => $"bulk-{action} {arg1} --all",
+                "install" or "uninstall" or "update" when !string.IsNullOrEmpty(arg1)
+                    => $"{action} {arg1} {QuotedGame()}",
+                "replace" when !string.IsNullOrEmpty(arg1) && !string.IsNullOrEmpty(arg2)
+                    => $"replace {arg1} {arg2}",
+                "status" => $"status {QuotedGame()}",
+                "driver-settings" when arg1 == "(read current)" || string.IsNullOrEmpty(arg1)
+                    => $"driver-settings {QuotedGame()}",
+                "driver-settings" when arg1 == "--reset --force"
+                    => $"driver-settings {QuotedGame()} --reset --force",
+                "driver-settings" when !string.IsNullOrEmpty(arg2)
+                    => $"driver-settings {QuotedGame()} {arg1} {Quote(arg2)}",
+                "dlss" when arg1 == "versions" => "dlss versions",
+                "dlss" when !string.IsNullOrEmpty(arg1) => $"dlss {arg1} {QuotedGame()}",
+                "settings" when arg1 == "set" && !string.IsNullOrEmpty(arg2) => $"settings set {arg2}",
+                "settings" => "settings get",
+                "shaders" when arg1 == "deploy" => $"shaders deploy {QuotedGame()}",
+                "shaders" => "shaders list",
+                "tune" => "tune presets",
+                "display-mode" => "display-mode list",
+                _ => action,
+            };
+
+            inputBox.Text = cmd;
+        }
+
+        cbAction.SelectionChanged += (_, _) =>
+        {
+            if (updating) return;
+            updating = true;
+            try
+            {
+                var action = cbAction.SelectedItem as string;
+                cbArg1.Visibility = Visibility.Collapsed;
+                cbArg2.Visibility = Visibility.Collapsed;
+                cbTarget.Visibility = Visibility.Collapsed;
+                cbArg1.ItemsSource = null;
+                cbArg2.ItemsSource = null;
+
+                switch (action)
+                {
+                    case "install":
+                    case "uninstall":
+                        cbArg1.PlaceholderText = L("Component...");
+                        cbArg1.ItemsSource = BuilderComponents;
+                        cbArg1.SelectedIndex = 0;
+                        cbArg1.Visibility = Visibility.Visible;
+                        RefreshTargets(includeAllGames: true);
+                        cbTarget.Visibility = Visibility.Visible;
+                        break;
+
+                    case "replace":
+                        cbArg1.PlaceholderText = L("From...");
+                        cbArg1.ItemsSource = BuilderComponents;
+                        cbArg1.SelectedItem = "relimiter";
+                        cbArg1.Visibility = Visibility.Visible;
+                        cbArg2.PlaceholderText = L("To...");
+                        cbArg2.ItemsSource = BuilderComponents;
+                        cbArg2.SelectedItem = "display-commander";
+                        cbArg2.Visibility = Visibility.Visible;
+                        break;
+
+                    case "update":
+                        cbArg1.PlaceholderText = L("Component...");
+                        cbArg1.ItemsSource = BuilderComponents;
+                        cbArg1.SelectedIndex = 0;
+                        cbArg1.Visibility = Visibility.Visible;
+                        RefreshTargets(includeAllGames: false);
+                        cbTarget.Visibility = Visibility.Visible;
+                        break;
+
+                    case "status":
+                        RefreshTargets(includeAllGames: false);
+                        cbTarget.Visibility = Visibility.Visible;
+                        break;
+
+                    case "driver-settings":
+                        cbArg1.PlaceholderText = L("Setting...");
+                        cbArg1.ItemsSource = BuilderDriverSettings;
+                        cbArg1.SelectedIndex = 0;
+                        cbArg1.Visibility = Visibility.Visible;
+                        RefreshTargets(includeAllGames: false);
+                        cbTarget.Visibility = Visibility.Visible;
+                        break;
+
+                    case "dlss":
+                        cbArg1.PlaceholderText = L("Sub-action...");
+                        cbArg1.ItemsSource = new[] { "status", "quick-apply", "restore", "versions" };
+                        cbArg1.SelectedIndex = 0;
+                        cbArg1.Visibility = Visibility.Visible;
+                        RefreshTargets(includeAllGames: false);
+                        cbTarget.Visibility = Visibility.Visible;
+                        break;
+
+                    case "settings":
+                        cbArg1.PlaceholderText = L("Sub-action...");
+                        cbArg1.ItemsSource = new[] { "get", "set" };
+                        cbArg1.SelectedIndex = 0;
+                        cbArg1.Visibility = Visibility.Visible;
+                        break;
+
+                    case "tune":
+                        cbArg1.PlaceholderText = L("Sub-action...");
+                        cbArg1.ItemsSource = new[] { "presets" };
+                        cbArg1.SelectedIndex = 0;
+                        cbArg1.Visibility = Visibility.Visible;
+                        break;
+
+                    case "shaders":
+                        cbArg1.PlaceholderText = L("Sub-action...");
+                        cbArg1.ItemsSource = new[] { "list", "deploy" };
+                        cbArg1.SelectedIndex = 0;
+                        cbArg1.Visibility = Visibility.Visible;
+                        break;
+
+                    case "display-mode":
+                        cbArg1.PlaceholderText = L("Sub-action...");
+                        cbArg1.ItemsSource = new[] { "list" };
+                        cbArg1.SelectedIndex = 0;
+                        cbArg1.Visibility = Visibility.Visible;
+                        break;
+                }
+            }
+            finally
+            {
+                updating = false;
+            }
+            SyncToInput();
         };
 
-        _consoleInputBox.Text = cmd;
+        cbArg1.SelectionChanged += (_, _) =>
+        {
+            if (updating) return;
+            updating = true;
+            try
+            {
+                var action = cbAction.SelectedItem as string;
+                var arg1 = cbArg1.SelectedItem as string;
+
+                if (action == "driver-settings")
+                {
+                    string[]? vals = arg1 switch
+                    {
+                        "--fps"            => ["off", "60", "90", "120", "144", "165", "240"],
+                        "--vsync"          => ["global", "App Controlled", "Force Off", "Force On", "Fast Sync"],
+                        "--low-latency"    => ["Off", "On", "Ultra"],
+                        "--power"          => ["Optimal Performance", "Adaptive", "Maximum Performance"],
+                        "--present-method" => ["global", "auto", "native", "dxgi"],
+                        "--bg-fps"         => ["global", "off", "20", "30", "60"],
+                        "--smooth-motion"  => ["Off", "On"],
+                        _                  => null,
+                    };
+                    if (vals != null)
+                    {
+                        cbArg2.PlaceholderText = L("Value...");
+                        cbArg2.ItemsSource = vals;
+                        cbArg2.SelectedIndex = 0;
+                        cbArg2.Visibility = Visibility.Visible;
+                    }
+                    else
+                    {
+                        cbArg2.Visibility = Visibility.Collapsed;
+                        cbArg2.ItemsSource = null;
+                    }
+                }
+                else if (action == "dlss")
+                {
+                    cbTarget.Visibility = arg1 == "versions" ? Visibility.Collapsed : Visibility.Visible;
+                }
+                else if (action == "settings")
+                {
+                    if (arg1 == "set")
+                    {
+                        cbArg2.PlaceholderText = L("Option...");
+                        cbArg2.ItemsSource = BuilderGlobalSettings;
+                        cbArg2.SelectedIndex = 0;
+                        cbArg2.Visibility = Visibility.Visible;
+                    }
+                    else
+                    {
+                        cbArg2.Visibility = Visibility.Collapsed;
+                        cbArg2.ItemsSource = null;
+                    }
+                }
+                else if (action == "shaders")
+                {
+                    if (arg1 == "deploy")
+                    {
+                        RefreshTargets(includeAllGames: false);
+                        cbTarget.Visibility = Visibility.Visible;
+                    }
+                    else
+                    {
+                        cbTarget.Visibility = Visibility.Collapsed;
+                    }
+                }
+            }
+            finally
+            {
+                updating = false;
+            }
+            SyncToInput();
+        };
+
+        cbArg2.SelectionChanged += (_, _) => SyncToInput();
+        cbTarget.SelectionChanged += (_, _) => SyncToInput();
+
+        void RefreshIfVisible()
+        {
+            if (cbTarget.Visibility != Visibility.Visible) return;
+            updating = true;
+            try { RefreshTargets(includeAllGames: cbAction.SelectedItem is "install" or "uninstall"); }
+            finally { updating = false; }
+            SyncToInput();
+        }
+
+        if (cardStyle)
+        {
+            var scroller = new ScrollViewer
+            {
+                Content = row,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Margin = new Thickness(16, 0, 16, 8),
+            };
+            return (scroller, RefreshIfVisible);
+        }
+
+        var bar = new Border
+        {
+            Padding = new Thickness(12, 5, 12, 5),
+            Background = UIFactory.Brush(ResourceKeys.SurfaceHeaderBrush),
+            BorderBrush = UIFactory.Brush(ResourceKeys.BorderSubtleBrush),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Child = row,
+        };
+        return (bar, RefreshIfVisible);
     }
 
     /// <summary>

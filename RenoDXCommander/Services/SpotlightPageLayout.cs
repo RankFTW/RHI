@@ -27,14 +27,14 @@ public sealed class SpotlightPageLayout
 {
     public const string Hero = "Hero", Games = "Games", Installed = "Installed", Tune = "Tune";
     public const string TimeToBeat = "TimeToBeat", Screenshots = "Screenshots", Achievements = "Achievements";
-    public const string Activity = "PlayActivity", News = "GameNews", Notes = "GameNotes", Changes = "RecentChanges", About = "AboutGame";
+    public const string Activity = "PlayActivity", News = "GameNews", Notes = "GameNotes", Changes = "RecentChanges", About = "AboutGame", Console = "Console";
     /// <summary>Every section. A new one is added here, and gets a place by itself in saved layouts.</summary>
-    public static readonly string[] Keys = { Hero, Games, Installed, Tune, TimeToBeat, Activity, Screenshots, News, Notes, Changes, About, Achievements };
+    public static readonly string[] Keys = { Hero, Games, Installed, Tune, TimeToBeat, Activity, Screenshots, News, Notes, Changes, About, Achievements, Console };
     private static readonly string[] DefaultPage = { Hero, Games, Installed, Tune };
     /// <summary>The sections whose content scrolls, so they can have a height of their own.</summary>
-    public static readonly string[] Scrolling = { Games, Activity, Screenshots, News, Notes, Changes, About, Achievements };
+    public static readonly string[] Scrolling = { Games, Activity, Screenshots, News, Notes, Changes, About, Achievements, Console };
     /// <summary>Those that can be very long: without a height of their own they use the space that's left. The first ones come first.</summary>
-    public static readonly string[] Long = { Games, Achievements, News, Changes, Notes };
+    public static readonly string[] Long = { Games, Achievements, Console, News, Changes, Notes };
     public const double MinHeight = 140, MaxHeight = 1600;
     /// <summary>The page's own width when it's set by dragging (its padding included).</summary>
     public const double MinPageWidth = 700, MaxPageWidth = 5000;
