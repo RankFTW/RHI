@@ -138,7 +138,8 @@ public sealed partial class MainWindow
     private void EnsureConsoleDrawerBuilt()
     {
         if (_consoleDrawer != null) return;
-        if (Content is not Grid rootGrid) return;
+        // When Interface size != 100%, ApplyUiScale wraps the root Grid in a Canvas and stores it in _uiScaledRoot.
+        if ((_uiScaledRoot ?? Content) is not Grid rootGrid) return;
 
         // Insert a new Auto row right above the bottom Status Bar (row 2 -> row 3)
         if (rootGrid.RowDefinitions.Count == 3)
