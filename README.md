@@ -123,6 +123,7 @@ RHI can be shown in other languages, and **every translation comes from voluntee
 | Deutsch (German) | Complete, machine-translated: corrections from German speakers are very welcome |
 | Français (French) | Nearly complete, by Ilithy, who also translated the [Detailed Guide](docs/guide/fr.md) |
 | Malti (Maltese) | Complete, machine-translated: corrections from Maltese speakers are very welcome |
+| Polski (Polish) | Complete, by GS |
 | Português (Brasil) (Brazilian Portuguese) | Nearly complete, by Lagarto |
 | Русский (Russian) | Nearly complete, by evstouq |
 | Scots | Complete |

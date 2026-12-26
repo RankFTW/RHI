@@ -120,7 +120,7 @@ RHI finds your games on Steam, Epic, GOG, EA App, Ubisoft Connect, Xbox / Game P
 [*][b]Uninstall games from RHI[/b]: RHI takes its mods out and moves what's left of the game folder to the Recycle Bin
 [*][b]Update All[/b] (point at it to see what it will update), optional automatic updates, and [b]backup and restore[/b] that carries your whole setup to a new PC
 [*][b]Keep everything in one folder[/b]: store RHI's settings, logs and downloads in AppData or in a Data folder next to RHI.exe
-[*][b]Languages[/b]: English, German, French, Maltese, Brazilian Portuguese, Russian, Scots and Simplified Chinese, with more translated by the community
+[*][b]Languages[/b]: English, German, French, Maltese, Polish, Brazilian Portuguese, Russian, Scots and Simplified Chinese, with more translated by the community
 [/list]
 
 [line]
