@@ -10,9 +10,9 @@ namespace RenoDXCommander.Services;
 /// <summary>
 /// Detects the graphics API used by a game executable by reading its PE import table.
 /// </summary>
-public static class GraphicsApiDetector
+public static partial class GraphicsApiDetector
 {
-    internal const int ScannerVersion = 3; // also invalidates the per-game cache
+    internal const int ScannerVersion = 4; // also invalidates the per-game cache
     private const int ImportReadSize = 65536;  // 64KB — large enough for import tables in big UE4/UE5 executables
 
     // ── API detection cache ───────────────────────────────────────────────────────
@@ -165,7 +165,7 @@ public static class GraphicsApiDetector
         public readonly HashSet<GraphicsApiType> Regular = [];
         public readonly HashSet<GraphicsApiType> All = [];
         public readonly HashSet<string> LegacyDlls = new(StringComparer.OrdinalIgnoreCase);
-        public bool HasDxgi;
+        public bool HasDxgi, ImportsDxvkD3D9;
         public bool Engine, Core, IsDll;
         public int Bits;
         public GraphicsApiType? UnrealSelection;
@@ -287,6 +287,7 @@ public static class GraphicsApiDetector
             if (end <= 0) continue;
             var dll = Encoding.ASCII.GetString(name[..end]);
             if (!delay && dll.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)) imports.HasDxgi = true;
+            if (!delay && dll.Equals("dxvk_d3d9.dll", StringComparison.OrdinalIgnoreCase)) imports.ImportsDxvkD3D9 = true;
             if (!delay && dll.Equals("engine.dll", StringComparison.OrdinalIgnoreCase)) imports.Engine = true;
             if (!delay && dll.Equals("core.dll", StringComparison.OrdinalIgnoreCase)) imports.Core = true;
             if (!DllMap.TryGetValue(dll, out var api)) continue;

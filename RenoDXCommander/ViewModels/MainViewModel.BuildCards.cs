@@ -908,7 +908,9 @@ public partial class MainViewModel
             // Corrections to the scanned API; skipped when the user or the manifest set it
             bool hasUserApiOverride = HasApiOverride(game.Name, game.Source);
             bool apiIsDetected = !hasUserApiOverride && _manifest?.GraphicsApiOverrides?.ContainsKey(game.Name) != true;
-            if (apiIsDetected) CorrectApisForEngine(newCard, engine);
+            if (apiIsDetected)
+                CorrectApisForEngine(newCard, engine, record == null
+                    ? DetectSourceRenderers(newCard.InstallPath, game.InstallPath) : null);
 
             newCard.IsDualApiGame = GraphicsApiDetector.IsDualApi(newCard.DetectedApis);
 
