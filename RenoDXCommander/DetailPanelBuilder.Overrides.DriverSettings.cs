@@ -79,6 +79,9 @@ public partial class DetailPanelBuilder
         // ══════════════════════════════════════════════════════════════════════
 
         _window.NvidiaProfileDriverPanel.Children.Clear();
+        _driverSummaryData = null;
+        _driverUpdateSlot = null;
+        _lastDriverUpdateState = null;
 
         const string driverSectionKey = "NvidiaProfileDriver";
         bool driverCollapsed = Layout.IsCollapsed(driverSectionKey);
@@ -138,6 +141,8 @@ public partial class DetailPanelBuilder
         };
 
         _driverHeaderRow = driverHeaderRow;
+        _driverFallbackVer = driverVer;
+        _driverFallbackBody = driverBody;
 
         if (!_dlssPresetService.IsSupported)
         {
@@ -152,7 +157,7 @@ public partial class DetailPanelBuilder
             }
 
             bool elevated = VulkanLayerService.IsRunningAsAdmin();
-            if (MakeDriverUpdateRow() is { } updRow0) driverBody.Children.Add(updRow0);
+            driverBody.Children.Add(CreateDriverUpdateSlot());
             driverBody.Children.Add(MakeDriverFooterText(elevated, new Thickness(0, 4, 0, 0)));
             return;
         }
@@ -298,7 +303,31 @@ public partial class DetailPanelBuilder
     private void UpdateDriverSummary()
     {
         var data = _driverSummaryData;
-        if (_driverHeaderRow == null || data == null) return;
+        if (_driverHeaderRow == null) return;
+        if (data == null)
+        {
+            if (string.IsNullOrEmpty(_driverFallbackVer)) return;
+            try
+            {
+                for (int i = _driverHeaderRow.Children.Count - 1; i >= 3; i--)
+                    if (_driverHeaderRow.Children[i] is TextBlock { Tag: DriverSummaryTag })
+                        _driverHeaderRow.Children.RemoveAt(i);
+                if (DetailPanelBuilder.MakeSectionSummaryInlines(
+                        new[] { (L("Driver"), (string?)DriverSummaryVersion(_driverFallbackVer)) },
+                        L("NVIDIA driver version.")) is { } verTb)
+                {
+                    verTb.Tag = DriverSummaryTag;
+                    verTb.Visibility = _driverFallbackBody?.Visibility == Visibility.Collapsed ? Visibility.Visible : Visibility.Collapsed;
+                    _driverHeaderRow.Children.Add(verTb);
+                    Layout.SummaryChanged();
+                }
+            }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[DetailPanelBuilder.UpdateDriverSummary] {ex.Message}");
+            }
+            return;
+        }
         try
         {
             for (int i = _driverHeaderRow.Children.Count - 1; i >= 3; i--)
@@ -1201,8 +1230,6 @@ public partial class DetailPanelBuilder
             footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(colW) });
             Grid.SetColumn(restoreProfileBtn, 1);
             footerGrid.Children.Add(restoreProfileBtn);
-            var updateRow = MakeDriverUpdateRow();
-            if (updateRow != null) footerGrid.Children.Add(updateRow); // Tabs moves it above the footer, Classic shows it before the grid
             _window.ViewModel.SetLastUiAction($"BuildDriverProfileSectionWithData:AddToTree({capturedName})");
             var enqueued = _window.DispatcherQueue?.TryEnqueue(
                 Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
@@ -1211,16 +1238,18 @@ public partial class DetailPanelBuilder
                     // Guard: user navigated away between the outer callback and this deferred grid addition.
                     if (_window.ViewModel.SelectedGame != card) return;
                     _window.ViewModel.SetLastUiAction($"BuildDriverProfileSectionWithData:AddingGrid({capturedName})");
+                    var updateSlot = CreateDriverUpdateSlot();
                     // Footer (admin notice + Restore Defaults) goes after the grid so it stays at the bottom
                     footerGrid.Children.Add(MakeDriverFooterText(isElevatedCapture, new Thickness(0)));
                     if (Layout.IsTabs)
                     {
                         // Tabs (mockup A): the same controls as one card, arranged before it's shown
+                        footerGrid.Children.Add(updateSlot); // Tabs moves DriverUpdateRowTag between the columns and footer
                         targetPanel.Children.Add(Layout.ArrangeDriver(nvidiaGrid, footerGrid, _dlssPresetService.DriverVersionString));
                     }
                     else
                     {
-                        if (updateRow != null) { footerGrid.Children.Remove(updateRow); targetPanel.Children.Add(updateRow); }
+                        targetPanel.Children.Add(updateSlot);
                         targetPanel.Children.Add(nvidiaGrid);
                         _window.ViewModel.SetLastUiAction($"BuildDriverProfileSectionWithData:AddingNotice({capturedName})");
                         targetPanel.Children.Add(footerGrid);

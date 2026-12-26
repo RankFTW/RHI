@@ -25,7 +25,13 @@ public sealed partial class MainWindow
     {
         ViewModel.DriverUpdateChanged += () =>
         {
-            if (!_driverStartupDone || IsShuttingDown) return;
+            if (IsShuttingDown) return;
+            if (DispatcherQueue.HasThreadAccess)
+                _detailPanelBuilder?.RefreshDriverUpdateIfShown();
+            else
+                DispatcherQueue.TryEnqueue(() => { if (!IsShuttingDown) _detailPanelBuilder?.RefreshDriverUpdateIfShown(); });
+
+            if (!_driverStartupDone) return;
             _ = ShowDriverPopupIfNeededAsync(waitForDialogs: false);
         };
     }

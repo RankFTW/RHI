@@ -14,8 +14,75 @@ public partial class DetailPanelBuilder
     /// <summary>Tag of the row, so the Tabs arrangement can find it among the footer items.</summary>
     internal const string DriverUpdateRowTag = "DriverUpdateRow";
 
+    private StackPanel? _driverUpdateSlot;
+    private (bool Available, string? Version, string? DetailsUrl)? _lastDriverUpdateState;
+    private string? _driverFallbackVer;
+    private StackPanel? _driverFallbackBody;
+
     private static INvidiaDriverUpdateService? DriverUpdateService()
         => App.Services.GetService<INvidiaDriverUpdateService>();
+
+    /// <summary>Pure snapshot of driver update state for change detection and unit testing.</summary>
+    internal static (bool Available, string? Version, string? DetailsUrl) SnapshotDriverUpdateState(INvidiaDriverUpdateService? svc)
+        => svc is { UpdateAvailable: true, Latest: { } latest }
+            ? (true, latest.Version, latest.DetailsUrl)
+            : (false, null, null);
+
+    /// <summary>True when driver update state changed since the last render.</summary>
+    internal static bool ShouldRefreshDriverUpdate(
+        (bool Available, string? Version, string? DetailsUrl)? previous,
+        (bool Available, string? Version, string? DetailsUrl) current)
+        => !previous.HasValue || previous.Value != current;
+
+    /// <summary>Creates a fresh per-build slot for the driver update row (never reused across visual trees).</summary>
+    private StackPanel CreateDriverUpdateSlot()
+    {
+        var slot = new StackPanel { Tag = DriverUpdateRowTag };
+        var row = MakeDriverUpdateRow();
+        if (row != null)
+        {
+            if (Layout.IsTabs) TabsTheme.Restyle(row);
+            slot.Children.Add(row);
+            slot.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            slot.Visibility = Visibility.Collapsed;
+        }
+        _driverUpdateSlot = slot;
+        _lastDriverUpdateState = SnapshotDriverUpdateState(DriverUpdateService());
+        return slot;
+    }
+
+    /// <summary>
+    /// Updates the open game's driver update banner and collapsed summary in place when
+    /// <see cref="INvidiaDriverUpdateService"/> state changes — zero flicker, zero NVAPI calls,
+    /// and safe regardless of whether Settings or a dialog is open.
+    /// </summary>
+    public void RefreshDriverUpdateIfShown()
+    {
+        if (_driverUpdateSlot == null) return;
+
+        var current = SnapshotDriverUpdateState(DriverUpdateService());
+        if (!ShouldRefreshDriverUpdate(_lastDriverUpdateState, current)) return;
+        _lastDriverUpdateState = current;
+
+        _driverUpdateSlot.Children.Clear();
+        var row = MakeDriverUpdateRow();
+        if (row != null)
+        {
+            // Restyle before attaching so Tabs/Spotlight hover colours are present when button templates load.
+            if (Layout.IsTabs) TabsTheme.Restyle(row);
+            _driverUpdateSlot.Children.Add(row);
+            _driverUpdateSlot.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            _driverUpdateSlot.Visibility = Visibility.Collapsed;
+        }
+
+        UpdateDriverSummary();
+    }
 
     /// <summary>The summary's driver version, with "(update available)" when a newer driver is known.</summary>
     private static string? DriverSummaryVersion(string? version)
