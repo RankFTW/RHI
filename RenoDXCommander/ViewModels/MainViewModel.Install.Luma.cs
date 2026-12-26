@@ -714,11 +714,50 @@ public partial class MainViewModel
 
     // ── Luma Framework commands ───────────────────────────────────────────────────
 
+    private sealed class LumaMatchIndex
+    {
+        public required List<LumaMod> Source { get; init; }
+        public required int Count { get; init; }
+        public required Dictionary<string, List<LumaMod>> ByNorm { get; init; }
+        public required Dictionary<string, List<LumaMod>> ByLookup { get; init; }
+    }
+
+    private LumaMatchIndex? _lumaMatchIndex;
+
+    private LumaMatchIndex GetLumaMatchIndex()
+    {
+        var mods = _lumaMods;
+        int count = mods.Count;
+        var current = Volatile.Read(ref _lumaMatchIndex);
+        if (current != null && ReferenceEquals(current.Source, mods) && current.Count == count)
+            return current;
+
+        var byNorm = new Dictionary<string, List<LumaMod>>(count, StringComparer.Ordinal);
+        var byLookup = new Dictionary<string, List<LumaMod>>(count, StringComparer.Ordinal);
+        foreach (var lm in mods)
+        {
+            var n = _gameDetectionService.NormalizeName(lm.Name);
+            if (!byNorm.TryGetValue(n, out var nl)) byNorm[n] = nl = new List<LumaMod>(1);
+            nl.Add(lm);
+
+            var l = NormalizeForLookup(lm.Name);
+            if (!byLookup.TryGetValue(l, out var ll)) byLookup[l] = ll = new List<LumaMod>(1);
+            ll.Add(lm);
+        }
+
+        var fresh = new LumaMatchIndex { Source = mods, Count = count, ByNorm = byNorm, ByLookup = byLookup };
+        Volatile.Write(ref _lumaMatchIndex, fresh);
+        return fresh;
+    }
+
     /// <summary>Fuzzy-matches a game name against the Luma completed mods list.
     /// Also honours lumaNameOverrides (manifest) and _nameMappings (user) for Luma games.</summary>
     internal LumaMod? MatchLumaGame(string gameName, RemoteManifest? manifestOverride = null, bool? is32Bit = null)
     {
         var manifest = manifestOverride ?? _manifest;
+        var index = GetLumaMatchIndex();
+        var gameNorm = _gameDetectionService.NormalizeName(gameName);
+
         // 0. Manifest lumaNameOverrides take highest priority for Luma matching.
         // An explicit empty string ("") or "none" blocks Luma matching for that game.
         if (manifest?.LumaNameOverrides != null)
@@ -729,7 +768,6 @@ public partial class MainViewModel
             { hasOverride = true; lumaOverride = lo; }
             else
             {
-                var gameNorm = _gameDetectionService.NormalizeName(gameName);
                 foreach (var kv in manifest.LumaNameOverrides)
                 {
                     if (_gameDetectionService.NormalizeName(kv.Key) == gameNorm)
@@ -743,11 +781,14 @@ public partial class MainViewModel
                     return null;
 
                 var mappedNorm = _gameDetectionService.NormalizeName(lumaOverride);
-                foreach (var lm in _lumaMods)
-                    if (_gameDetectionService.NormalizeName(lm.Name) == mappedNorm && !IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
+                if (index.ByNorm.TryGetValue(mappedNorm, out var normHits))
+                    foreach (var lm in normHits)
+                        if (!IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
+
                 var mappedLookup = NormalizeForLookup(lumaOverride);
-                foreach (var lm in _lumaMods)
-                    if (NormalizeForLookup(lm.Name) == mappedLookup && !IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
+                if (index.ByLookup.TryGetValue(mappedLookup, out var lookupHits))
+                    foreach (var lm in lookupHits)
+                        if (!IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
             }
         }
 
@@ -759,7 +800,6 @@ public partial class MainViewModel
                 mapped = m;
             else
             {
-                var gameNorm = _gameDetectionService.NormalizeName(gameName);
                 foreach (var kv in _nameMappings)
                 {
                     if (_gameDetectionService.NormalizeName(kv.Key) == gameNorm && !string.IsNullOrEmpty(kv.Value))
@@ -769,28 +809,24 @@ public partial class MainViewModel
             if (!string.IsNullOrEmpty(mapped))
             {
                 var mappedNorm = _gameDetectionService.NormalizeName(mapped);
-                foreach (var lm in _lumaMods)
-                    if (_gameDetectionService.NormalizeName(lm.Name) == mappedNorm && !IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
+                if (index.ByNorm.TryGetValue(mappedNorm, out var normHits))
+                    foreach (var lm in normHits)
+                        if (!IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
+
                 var mappedLookup = NormalizeForLookup(mapped);
-                foreach (var lm in _lumaMods)
-                    if (NormalizeForLookup(lm.Name) == mappedLookup && !YearsConflict(mapped, lm.Name) && !IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
+                if (index.ByLookup.TryGetValue(mappedLookup, out var lookupHits))
+                    foreach (var lm in lookupHits)
+                        if (!YearsConflict(mapped, lm.Name) && !IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
             }
         }
 
         // 2. Direct normalized matching against detected game name.
-        var norm = _gameDetectionService.NormalizeName(gameName);
-        foreach (var lm in _lumaMods)
-        {
-            if (_gameDetectionService.NormalizeName(lm.Name) == norm && !IsIncompatibleLumaMatch(lm, is32Bit))
-                return lm;
-        }
+        if (index.ByNorm.TryGetValue(gameNorm, out var directNormHits))
+            foreach (var lm in directNormHits)
+                if (!IsIncompatibleLumaMatch(lm, is32Bit)) return lm;
+
         // Also try the tolerant NormalizeForLookup which strips edition suffixes,
-        // parenthetical text, etc. — but still requires a full match, not a
-        // substring check, to avoid false positives like "Nioh 3" matching "Nioh".
-        // Guard against year mismatches: if the Luma wiki entry specifies a release year
-        // (e.g. "Resident Evil 4 (2005)") and the game, its _nameMappings entry, or its manifest
-        // wikiNameOverrides entry specifies a different year (e.g. "Resident Evil 4 (2023)"),
-        // do not cross-match them.
+        // parenthetical text, etc. — preserving year-conflict and bitness guards.
         string? gameYear = ExtractParenYear(gameName) ?? ExtractParenYear(mapped);
         if (gameYear == null && manifest?.WikiNameOverrides != null
             && manifest.WikiNameOverrides.TryGetValue(gameName, out var wikiMapped))
@@ -800,15 +836,17 @@ public partial class MainViewModel
             gameYear = ExtractParenYear(osMapped);
 
         var normLookup = NormalizeForLookup(gameName);
-        foreach (var lm in _lumaMods)
+        if (index.ByLookup.TryGetValue(normLookup, out var directLookupHits))
         {
-            if (NormalizeForLookup(lm.Name) != normLookup) continue;
-            var modYear = ExtractParenYear(lm.Name);
-            if (modYear != null && gameYear != null && !string.Equals(modYear, gameYear, StringComparison.Ordinal))
-                continue;
-            if (IsIncompatibleLumaMatch(lm, is32Bit))
-                continue;
-            return lm;
+            foreach (var lm in directLookupHits)
+            {
+                var modYear = ExtractParenYear(lm.Name);
+                if (modYear != null && gameYear != null && !string.Equals(modYear, gameYear, StringComparison.Ordinal))
+                    continue;
+                if (IsIncompatibleLumaMatch(lm, is32Bit))
+                    continue;
+                return lm;
+            }
         }
         return null;
     }

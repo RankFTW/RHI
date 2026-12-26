@@ -16,6 +16,8 @@ public partial class MainViewModel
     /// <summary>UI callback: the Source install dialog (what gets set up, VAC / -insecure, HDR Full). False = cancelled.</summary>
     public Func<GameCardViewModel, Task<bool>>? ConfirmSourceEngineInstall { get; set; }
 
+    private (Dictionary<string, RenoDXDbSourceEntry> Source, int Count, Dictionary<string, RenoDXDbSourceEntry> Normalized)? _sourceEntryNormCache;
+
     /// <summary>
     /// The Source engine DB entry for a game, or null. Exact name first, then ignoring punctuation and
     /// spacing like wiki matching (the DB has "Half Life 2" / "Counter Strike: Source"; Steam has hyphens).
@@ -26,9 +28,24 @@ public partial class MainViewModel
         if (entries.TryGetValue(gameName, out var e)) return e;
         var norm = NormalizeForLookup(gameName);
         if (norm.Length == 0) return null;
-        foreach (var (name, entry) in entries)
-            if (NormalizeForLookup(name) == norm) return entry;
-        return null;
+
+        var cached = _sourceEntryNormCache;
+        Dictionary<string, RenoDXDbSourceEntry> normMap;
+        if (cached != null && ReferenceEquals(cached.Value.Source, entries) && cached.Value.Count == entries.Count)
+        {
+            normMap = cached.Value.Normalized;
+        }
+        else
+        {
+            normMap = new Dictionary<string, RenoDXDbSourceEntry>(entries.Count, StringComparer.Ordinal);
+            foreach (var (name, entry) in entries)
+            {
+                var k = NormalizeForLookup(name);
+                if (k.Length > 0) normMap.TryAdd(k, entry);
+            }
+            _sourceEntryNormCache = (entries, entries.Count, normMap);
+        }
+        return normMap.TryGetValue(norm, out var found) ? found : null;
     }
 
     /// <summary>The shared Source engine mod for a game in RenoDXdb-source.json, else null.</summary>

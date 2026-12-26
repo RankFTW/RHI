@@ -21,6 +21,7 @@ public partial class GameDetectionService : IGameDetectionService
     /// on subsequent refreshes. Thread-safe for parallel detection across platforms.
     /// </summary>
     private static readonly ConcurrentDictionary<string, (string installPath, EngineType engine)> _engineCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, string?> _ueVersionCache = new(StringComparer.OrdinalIgnoreCase);
 
     // ── Engine + path detection ───────────────────────────────────────────────────
 
@@ -28,11 +29,21 @@ public partial class GameDetectionService : IGameDetectionService
     /// Attempts to detect the Unreal Engine version from the game's install path.
     /// Checks CrashReportClient.exe and EpicWebHelper.exe in Engine\Binaries\Win64\.
     /// Returns a version string like "5.4" or "4.27" or null if not detectable.
+    /// Memoized per scan (cleared by <see cref="ClearEngineCache"/>).
     /// </summary>
     public static string? DetectUeVersion(string installPath)
     {
         if (string.IsNullOrEmpty(installPath)) return null;
+        if (_ueVersionCache.TryGetValue(installPath, out var cached))
+            return cached;
 
+        var version = DetectUeVersionCore(installPath);
+        _ueVersionCache.TryAdd(installPath, version);
+        return version;
+    }
+
+    private static string? DetectUeVersionCore(string installPath)
+    {
         try
         {
             // Navigate up from Binaries\Win64 to find the Engine folder
@@ -141,7 +152,7 @@ public partial class GameDetectionService : IGameDetectionService
         try
         {
             var json = File.ReadAllText(buildVersionPath);
-            var doc = System.Text.Json.JsonDocument.Parse(json);
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
             var root = doc.RootElement;
             if (root.TryGetProperty("MajorVersion", out var major) &&
                 root.TryGetProperty("MinorVersion", out var minor))
@@ -203,7 +214,11 @@ public partial class GameDetectionService : IGameDetectionService
     /// Called on full rescan so games that were scanned during a partial download
     /// get re-detected with the now-complete file structure.
     /// </summary>
-    public void ClearEngineCache() => _engineCache.Clear();
+    public void ClearEngineCache()
+    {
+        _engineCache.Clear();
+        _ueVersionCache.Clear();
+    }
 
     /// <inheritdoc />
     public string DetectExeFolder(string rootPath) => FindShallowExeFolder(rootPath) ?? rootPath;
@@ -807,13 +822,49 @@ public partial class GameDetectionService : IGameDetectionService
 
     // ── Helpers ───────────────────────────────────────────────────────────────────
 
-    private string? ExtractVdfValue(string content, string key) =>
-        Regex.Match(content, $@"""{Regex.Escape(key)}""\s+""([^""]+)""", RegexOptions.IgnoreCase)
-            is { Success: true } m ? m.Groups[1].Value : null;
+    private string? ExtractVdfValue(string content, string key)
+    {
+        var needle = "\"" + key + "\"";
+        int idx = 0;
+        while ((idx = content.IndexOf(needle, idx, StringComparison.OrdinalIgnoreCase)) >= 0)
+        {
+            int pos = idx + needle.Length;
+            if (pos >= content.Length || !char.IsWhiteSpace(content[pos])) { idx = pos; continue; }
+            while (pos < content.Length && char.IsWhiteSpace(content[pos])) pos++;
+            if (pos >= content.Length || content[pos] != '"') { idx = pos; continue; }
+            int end = content.IndexOf('"', pos + 1);
+            if (end < 0) return null;
+            return content.Substring(pos + 1, end - pos - 1);
+        }
+        return null;
+    }
 
-    private string? ExtractJsonString(string json, string key) =>
-        Regex.Match(json, $@"""{Regex.Escape(key)}""\s*:\s*""([^""\\]*(\\.[^""\\]*)*)""")
-            is { Success: true } m ? m.Groups[1].Value.Replace("\\\\", "\\").Replace("\\/", "/") : null;
+    private string? ExtractJsonString(string json, string key)
+    {
+        var needle = "\"" + key + "\"";
+        int idx = 0;
+        while ((idx = json.IndexOf(needle, idx, StringComparison.Ordinal)) >= 0)
+        {
+            int pos = idx + needle.Length;
+            while (pos < json.Length && char.IsWhiteSpace(json[pos])) pos++;
+            if (pos >= json.Length || json[pos] != ':') { idx = pos; continue; }
+            pos++;
+            while (pos < json.Length && char.IsWhiteSpace(json[pos])) pos++;
+            if (pos >= json.Length || json[pos] != '"') { idx = pos; continue; }
+            int start = pos + 1;
+            int end = start;
+            while (end < json.Length)
+            {
+                char ch = json[end];
+                if (ch == '\\' && end + 1 < json.Length) { end += 2; continue; }
+                if (ch == '"')
+                    return json.Substring(start, end - start).Replace("\\\\", "\\").Replace("\\/", "/");
+                end++;
+            }
+            return null;
+        }
+        return null;
+    }
 
     private string? ReadRegistry(string keyPath, string valueName)
     {
