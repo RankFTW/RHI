@@ -2157,6 +2157,10 @@ public sealed partial class MainWindow
     {
         try
         {
+            // Selecting Auto must clear the Nexus override even when Windows
+            // cannot return a monitor luminance snapshot for RenoDX and Luma.
+            ViewModel.Settings.SelectAutomaticPeakNits(0);
+            ViewModel.SaveSettingsPublic();
             var devices = await Windows.Devices.Enumeration.DeviceInformation.FindAllAsync(
                 Windows.Devices.Display.DisplayMonitor.GetDeviceSelector());
             if (devices.Count == 0) return;
@@ -2176,8 +2180,7 @@ public sealed partial class MainWindow
             if (peakNits <= 0) return;
 
             PeakNitsBox.Text = peakNits.ToString();
-            ViewModel.Settings.PeakNits = peakNits;
-            ViewModel.Settings.PeakNitsAutoDetected = true;
+            ViewModel.Settings.SelectAutomaticPeakNits(peakNits);
             AuxInstallService.GlobalPeakNits = peakNits;
             ViewModel.SaveSettingsPublic();
         }

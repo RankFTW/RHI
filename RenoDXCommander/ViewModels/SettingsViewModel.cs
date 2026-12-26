@@ -121,6 +121,14 @@ public partial class SettingsViewModel : ObservableObject
     // The global numeric snapshot still serves RenoDX and Luma. NR Nexus only
     // treats an explicitly entered number as a peak override.
     partial void OnPeakNitsChanged(int value) => PeakNitsAutoDetected = false;
+
+    internal void SelectAutomaticPeakNits(int detectedNits)
+    {
+        // A display may not report its luminance. Keep the existing RenoDX/Luma
+        // snapshot in that case, but still let Nexus follow the game's display.
+        if (detectedNits > 0) PeakNits = detectedNits;
+        PeakNitsAutoDetected = true;
+    }
     [ObservableProperty] private bool _peakNitsEnabled = true;
     [ObservableProperty] private HashSet<int> _peakNitsPresets = new() { 1, 2, 3 };
 

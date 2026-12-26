@@ -296,6 +296,19 @@ public class DisplayModeTests : IDisposable
         Assert.Equal(1000, NrNexusService.ResolvePeakNits(true, restored.PeakNitsAutoDetected, restored.PeakNits));
     }
 
+    [Fact]
+    public void NexusPeak_AutoWithoutLuminanceStillClearsTheNexusOverride()
+    {
+        var settings = new SettingsViewModel { PeakNits = 1000 };
+        settings.SelectAutomaticPeakNits(0);
+        Assert.Equal(1000, settings.PeakNits);
+        Assert.True(settings.PeakNitsAutoDetected);
+        Assert.Equal(0, NrNexusService.ResolvePeakNits(true, settings.PeakNitsAutoDetected, settings.PeakNits));
+        settings.SelectAutomaticPeakNits(850);
+        Assert.Equal(850, settings.PeakNits);
+        Assert.True(settings.PeakNitsAutoDetected);
+    }
+
     [Theory]
     [InlineData(true, true, 1500, null, 0)]
     [InlineData(true, false, 1200, null, 1200)]
