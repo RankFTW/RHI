@@ -149,6 +149,13 @@ public partial class MainViewModel
                 card.RsActionMessage = L("Skipped: {0} is used by {1}. Choose another DLL name for ReShade, or remove {1} first.", destName, otherOwner);
                 return;
             }
+            var blockedReason = AuxInstallService.ReShadeTargetBlockedReason(card.GameName, card.InstallPath, destName);
+            if (blockedReason != null)
+            {
+                _crashReporter.Log($"[InstallReShadeAsync] {card.GameName}: '{destName}' blocked — {blockedReason}");
+                card.RsActionMessage = L("Skipped: {0}", blockedReason);
+                return;
+            }
             if (AuxInstallService.IsForeignForReShade(destPath))
             {
                 if (AuxInstallService.HasRealBackup(destPath))

@@ -231,8 +231,9 @@ public static class GraphicsApiDetector
             };
             ReadDirectory(stream, headers, image.ImportTableDirectory, false, imports);
             ReadDirectory(stream, headers, image.DelayImportTableDirectory, true, imports);
-            // Only infer DX12 after both directories. DX10/10.1 games import DXGI too.
-            if (imports.HasDxgi && imports.All.All(api => api is GraphicsApiType.OpenGL or GraphicsApiType.Vulkan))
+            // Only infer DX12 after both directories. DX10/10.1/11/12 games import DXGI too,
+            // while DX12 games may also carry legacy imports (e.g. d3d9/ddraw in launchers or middleware).
+            if (imports.HasDxgi && !imports.All.Any(api => api is GraphicsApiType.DirectX10 or GraphicsApiType.DirectX11 or GraphicsApiType.DirectX12))
                 imports.All.Add(GraphicsApiType.DirectX12);
             if (imports is { Engine: true, Core: true, IsDll: false, Bits: > 0 } && imports.All.Count == 0
                 && path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
@@ -285,7 +286,7 @@ public static class GraphicsApiDetector
             int end = name[..count].IndexOf((byte)0);
             if (end <= 0) continue;
             var dll = Encoding.ASCII.GetString(name[..end]);
-            if (dll.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)) imports.HasDxgi = true;
+            if (!delay && dll.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)) imports.HasDxgi = true;
             if (!delay && dll.Equals("engine.dll", StringComparison.OrdinalIgnoreCase)) imports.Engine = true;
             if (!delay && dll.Equals("core.dll", StringComparison.OrdinalIgnoreCase)) imports.Core = true;
             if (!DllMap.TryGetValue(dll, out var api)) continue;

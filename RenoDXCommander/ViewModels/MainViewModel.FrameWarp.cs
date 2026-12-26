@@ -18,7 +18,7 @@ public partial class MainViewModel
         if (string.IsNullOrEmpty(card.InstallPath)) return (L("No install folder"), L("This game has no install folder."));
         if (card.Is32Bit) return (L("64-bit games only"), L("FrameWarp is a 64-bit add-on: it works in 64-bit games only."));
         bool vulkan = card.RequiresVulkanInstall || card.GraphicsApi == GraphicsApiType.Vulkan;
-        if (!vulkan && card.GraphicsApi is GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9 or GraphicsApiType.DirectX10 or GraphicsApiType.OpenGL)
+        if (!vulkan && card.GraphicsApi is GraphicsApiType.DirectDraw or GraphicsApiType.Glide or GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9 or GraphicsApiType.DirectX10 or GraphicsApiType.OpenGL)
             return (L("DX11 / DX12 / Vulkan only"), L("FrameWarp works in DirectX 12, DirectX 11 and Vulkan games (not DirectX 9, DirectX 10 or OpenGL)."));
         if (card.IsDxvkBlacklisted) return (L("Anti-cheat game"), L("This game is on RHI's anti-cheat list. FrameWarp hooks the game's rendering: never use it online."));
         if (!card.IsRsInstalled) return (L("Install ReShade first"), L("Install ReShade first: FrameWarp is a ReShade add-on."));

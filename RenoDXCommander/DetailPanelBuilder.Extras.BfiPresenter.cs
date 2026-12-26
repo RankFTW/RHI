@@ -32,6 +32,9 @@ public partial class DetailPanelBuilder
 
         switch (card.GraphicsApi)
         {
+            case GraphicsApiType.DirectDraw:
+            case GraphicsApiType.Glide:
+                return (null, L("BFI Presenter doesn't support DirectDraw or Glide directly. Wrap the game to DirectX 11/12 first (e.g. dgVoodoo2)."));
             case GraphicsApiType.DirectX8:
                 return (null, L("DirectX 8 games need crosire's d3d8to9 first (the game then runs as DirectX 9 with ReShade as d3d9.dll), or DXVK."));
             case GraphicsApiType.DirectX10:

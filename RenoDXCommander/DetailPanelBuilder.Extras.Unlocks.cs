@@ -542,11 +542,13 @@ public partial class DetailPanelBuilder
         var api = main != GraphicsApiType.Unknown ? main : apis.FirstOrDefault(a => a != GraphicsApiType.Unknown);
         return api switch
         {
-            GraphicsApiType.DirectX8  => "DirectX 8",
-            GraphicsApiType.DirectX9  => "DirectX 9",
-            GraphicsApiType.DirectX10 => "DirectX 10",
-            GraphicsApiType.DirectX11 => "DirectX 11",
-            GraphicsApiType.OpenGL    => "OpenGL",
+            GraphicsApiType.DirectDraw => "DirectDraw",
+            GraphicsApiType.Glide      => "Glide",
+            GraphicsApiType.DirectX8   => "DirectX 8",
+            GraphicsApiType.DirectX9   => "DirectX 9",
+            GraphicsApiType.DirectX10  => "DirectX 10",
+            GraphicsApiType.DirectX11  => "DirectX 11",
+            GraphicsApiType.OpenGL     => "OpenGL",
             _ => L("an older graphics API"),
         };
     }
@@ -580,8 +582,8 @@ public partial class DetailPanelBuilder
         else if (apis.Contains(GraphicsApiType.Vulkan))
             cog.AddWarning(L("This is a Vulkan game. Vulkan support in MFG Unlock is experimental: works with the game's own DLSS, or in games without DLSS when Add frame generation is turned on. " +
                            "In Standalone mode on Vulkan, use winmm.dll or version.dll (not dxgi.dll or dinput8.dll)."));
-        else if (apis.Overlaps(new[] { GraphicsApiType.DirectX8, GraphicsApiType.DirectX9, GraphicsApiType.DirectX10,
-                                       GraphicsApiType.OpenGL }))
+        else if (apis.Overlaps(new[] { GraphicsApiType.DirectDraw, GraphicsApiType.Glide, GraphicsApiType.DirectX8,
+                                       GraphicsApiType.DirectX9, GraphicsApiType.DirectX10, GraphicsApiType.OpenGL }))
             cog.AddWarning(L("This game uses {0}. 64-bit MFG Unlock works in DirectX 11, DirectX 12 and Vulkan games, so it won't work here.", ApiDisplayName(card.GraphicsApi, apis)));
 
         // ── Install method (64-bit: ReShade add-on vs Standalone DLL; 32-bit: Helper setup) ──

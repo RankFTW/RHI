@@ -565,17 +565,20 @@ public partial class DetailPanelBuilder
 
         var filtered = rawApis.Where(a => a switch
         {
-            GraphicsApiType.DirectX8  => !hasDx10Plus,
-            GraphicsApiType.DirectX9  => !hasDx10Plus,
-            GraphicsApiType.DirectX10 => !hasModern,
+            GraphicsApiType.DirectDraw => !hasDx10Plus,
+            GraphicsApiType.Glide      => !hasDx10Plus,
+            GraphicsApiType.DirectX8   => !hasDx10Plus,
+            GraphicsApiType.DirectX9   => !hasDx10Plus,
+            GraphicsApiType.DirectX10  => !hasModern,
             // OGL only shows alone — if any DX or Vulkan is present it's likely a launcher/helper exe
-            GraphicsApiType.OpenGL    => rawApis.Count == 1,
-            _                         => true,
+            GraphicsApiType.OpenGL     => rawApis.Count == 1,
+            _                          => true,
         });
 
-        // Display in consistent order: DX8→DX9→DX10→DX11→DX12→VLK→OGL
+        // Display in consistent order: DDRAW→GLIDE→DX8→DX9→DX10→DX11→DX12→VLK→OGL
         var displayOrder = new[]
         {
+            GraphicsApiType.DirectDraw, GraphicsApiType.Glide,
             GraphicsApiType.DirectX8, GraphicsApiType.DirectX9, GraphicsApiType.DirectX10,
             GraphicsApiType.DirectX11, GraphicsApiType.DirectX12,
             GraphicsApiType.Vulkan, GraphicsApiType.OpenGL,
@@ -605,14 +608,16 @@ public partial class DetailPanelBuilder
             };
             var apiName = api switch
             {
-                GraphicsApiType.DirectX8  => "DirectX 8",
-                GraphicsApiType.DirectX9  => "DirectX 9",
-                GraphicsApiType.DirectX10 => "DirectX 10",
-                GraphicsApiType.DirectX11 => "DirectX 11",
-                GraphicsApiType.DirectX12 => "DirectX 12",
-                GraphicsApiType.Vulkan    => "Vulkan",
-                GraphicsApiType.OpenGL    => "OpenGL",
-                _                         => label,
+                GraphicsApiType.DirectDraw => "DirectDraw",
+                GraphicsApiType.Glide      => "Glide",
+                GraphicsApiType.DirectX8   => "DirectX 8",
+                GraphicsApiType.DirectX9   => "DirectX 9",
+                GraphicsApiType.DirectX10  => "DirectX 10",
+                GraphicsApiType.DirectX11  => "DirectX 11",
+                GraphicsApiType.DirectX12  => "DirectX 12",
+                GraphicsApiType.Vulkan     => "Vulkan",
+                GraphicsApiType.OpenGL     => "OpenGL",
+                _                          => label,
             };
             ToolTipService.SetToolTip(badge, L("Detected graphics API: {0}", apiName));
             window.DetailGraphicsApiBadgePanel.Children.Add(badge);

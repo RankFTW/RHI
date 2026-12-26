@@ -531,6 +531,7 @@
   "BFI Presenter by artzox: black frame insertion for sharper motion on fixed-refresh displays (OLED and LCD; built on a 120 Hz OLED, higher refresh rates work too). Variable MPRT keeps full brightness. SDR and HDR. Flickers by design.": "BFI Presenter by artzox: black frame insertion for sharper motion on fixed-refresh displays (OLED and LCD; built on a 120 Hz OLED, higher refresh rates work too). Variable MPRT keeps full brightness. SDR and HDR. Flickers by design.",
   "BFI Presenter couldn't be downloaded. Check your connection and try again.": "BFI Presenter couldn't be downloaded. Check your connection and try again.",
   "BFI Presenter couldn't be removed. Close the game and try again.": "BFI Presenter couldn't be removed. Close the game and try again.",
+  "BFI Presenter doesn't support DirectDraw or Glide directly. Wrap the game to DirectX 11/12 first (e.g. dgVoodoo2).": "BFI Presenter doesn't support DirectDraw or Glide directly. Wrap the game to DirectX 11/12 first (e.g. dgVoodoo2).",
   "BFI Presenter goes next to ReShade as {0}. BFI starts when the game first resizes its window; if it doesn't, change resolution or display mode once.": "BFI Presenter goes next to ReShade as {0}. BFI starts when the game first resizes its window; if it doesn't, change resolution or display mode once.",
   "BFI Presenter is listed after ReShade now.": "BFI Presenter is listed after ReShade now.",
   "BFI Presenter isn't available in this game.": "BFI Presenter isn't available in this game.",

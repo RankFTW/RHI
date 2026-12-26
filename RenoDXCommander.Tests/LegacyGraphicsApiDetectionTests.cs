@@ -269,4 +269,22 @@ public sealed class LegacyGraphicsApiDetectionTests : IDisposable
         Assert.Equal(expected, GraphicsApiDetector.ParseApiString(token));
         Assert.Equal(expected, GraphicsApiDetector.ParseApiString(GraphicsApiDetector.GetLabel(expected)));
     }
+
+    [Theory]
+    [InlineData("d3d9.dll", GraphicsApiType.DirectX9)]
+    [InlineData("ddraw.dll", GraphicsApiType.DirectDraw)]
+    public void DxgiWithLegacyImportStillInfersDx12(string legacyDll, GraphicsApiType legacyApi)
+    {
+        var path = Image($"dx12-with-{legacyDll}.exe", ["dxgi.dll", legacyDll], x64: true);
+        Assert.Equal(GraphicsApiType.DirectX12, GraphicsApiDetector.Detect(path));
+        Assert.True(GraphicsApiDetector.DetectAllApis(path).SetEquals(new[] { GraphicsApiType.DirectX12, legacyApi }));
+    }
+
+    [Fact]
+    public void DelayLoadedDxgiAloneDoesNotInferDx12()
+    {
+        var path = Image("delay-dxgi.exe", ["kernel32.dll"], ["dxgi.dll"], x64: true);
+        Assert.Equal(GraphicsApiType.Unknown, GraphicsApiDetector.Detect(path));
+        Assert.Empty(GraphicsApiDetector.DetectAllApis(path));
+    }
 }

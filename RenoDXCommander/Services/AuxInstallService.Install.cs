@@ -93,7 +93,6 @@ public partial class AuxInstallService
 
         // ── Back up foreign DLL at destination ──────────────────────────────────
         // Never overwrite a file that isn't ReShade unless it's safely kept as .original.
-        if (IsLegacyProxy(installPath, destName)) throw new ReShadeInstallRefusedException(L("Choose another DLL name for ReShade."));
         switch (BackupForeignDllChecked(destPath))
         {
             case ForeignBackupResult.Blocked:
@@ -167,7 +166,6 @@ public partial class AuxInstallService
     /// </summary>
     public static string? ReShadeTargetBlockedReason(string gameName, string installPath, string destName)
     {
-        if (IsLegacyProxy(installPath, destName)) return L("Choose another DLL name for ReShade.");
         if (ReservedDllNames.IsReserved(gameName, destName))
             return ReservedDllNames.Explain(gameName, destName) + " " + L("Choose another DLL name for ReShade.");
 
@@ -178,6 +176,8 @@ public partial class AuxInstallService
         if (owner != null)
             return L("{0} is used by {1} in this game. RHI won't install ReShade over it. " +
                    "Choose another DLL name for ReShade, or remove {1} first.", destName, owner);
+
+        if (IsLegacyProxy(installPath, destName)) return L("Choose another DLL name for ReShade.");
 
         var destPath = Path.Combine(installPath, destName);
         if (IsForeignForReShade(destPath) && HasRealBackup(destPath))
@@ -475,11 +475,24 @@ public partial class AuxInstallService
     public void Uninstall(AuxInstalledRecord record)
     {
         // A stale record can point to a converter installed after ReShade.
-        // Remove only the stale record, not the converter or its backup.
+        // Remove only the stale record and ReShade's own files/shaders, not the converter or its backup.
         if ((record.AddonType is TypeReShade or TypeReShadeNormal)
             && IsLegacyProxy(record.InstallPath, record.InstalledAs))
         {
             RemoveRecord(record);
+            if (!string.IsNullOrEmpty(record.InstallPath))
+            {
+                _shaderPackService?.RestoreOriginalIfPresent(record.InstallPath);
+                bool iniLocked = RsIniLockedResolver?.Invoke(record.GameName, record.Store ?? "") == true;
+                foreach (var file in ReShadeUninstallCleanupFiles(iniLocked))
+                {
+                    var filePath = Path.Combine(record.InstallPath, file);
+                    if (!File.Exists(filePath)) continue;
+                    try { File.Delete(filePath); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    { CrashReporter.Log($"[AuxInstallService.Uninstall] Couldn't delete '{filePath}' — {ex.Message}"); }
+                }
+            }
             CrashReporter.Log($"[AuxInstallService.Uninstall] Preserved legacy converter '{record.InstalledAs}' in '{record.InstallPath}' and cleared stale ReShade record.");
             return;
         }

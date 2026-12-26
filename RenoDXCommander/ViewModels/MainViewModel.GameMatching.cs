@@ -491,7 +491,7 @@ public partial class MainViewModel
                 .Select(GraphicsApiDetector.Detect).ToHashSet();
             renderers.Add(bestDetected);
             bestDetected = GraphicsApiDetector.PreferredApi(renderers);
-            if (bestDetected is not (GraphicsApiType.Unknown or GraphicsApiType.OpenGL))
+            if (bestDetected is not (GraphicsApiType.Unknown or GraphicsApiType.OpenGL or GraphicsApiType.DirectDraw))
                 return bestDetected;
 
             foreach (var dllPath in dlls)

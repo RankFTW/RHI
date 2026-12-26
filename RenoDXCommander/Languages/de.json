@@ -6382,5 +6382,6 @@
   "{0} (Manifest)": "{0} (Manifest)",
   "Cannot suspend {0}: it's on RHI's anti-cheat list. Suspending an anti-cheat game can trigger bans or disconnects.": "{0} kann nicht angehalten werden: Das Spiel steht auf RHIs Anti-Cheat-Liste. Das Anhalten eines Anti-Cheat-Spiels kann zu Banns oder Verbindungsabbrüchen führen.",
   "Cannot suspend {0}: {1} detected. Suspending an anti-cheat game can trigger bans or disconnects.": "{0} kann nicht angehalten werden: {1} erkannt. Das Anhalten eines Anti-Cheat-Spiels kann zu Banns oder Verbindungsabbrüchen führen.",
-  "Custom ({0}%)": "Benutzerdefiniert ({0}%)"
+  "Custom ({0}%)": "Benutzerdefiniert ({0}%)",
+  "BFI Presenter doesn't support DirectDraw or Glide directly. Wrap the game to DirectX 11/12 first (e.g. dgVoodoo2).": "BFI Presenter unterstützt DirectDraw und Glide nicht direkt. Wandle das Spiel zuerst in DirectX 11/12 um (z. B. mit dgVoodoo2)."
 }

@@ -6245,5 +6245,6 @@
   "{0} (Manifest)": "{0} (Manifest)",
   "Cannot suspend {0}: it's on RHI's anti-cheat list. Suspending an anti-cheat game can trigger bans or disconnects.": "Ma tistax tissospendi {0}: il-logħba qiegħda fil-lista tal-anti-cheat ta' RHI. Is-sospensjoni ta' logħba b'anti-cheat tista' twassal għal ban jew tiskonnettjak.",
   "Cannot suspend {0}: {1} detected. Suspending an anti-cheat game can trigger bans or disconnects.": "Ma tistax tissospendi {0}: instab {1}. Is-sospensjoni ta' logħba b'anti-cheat tista' twassal għal ban jew tiskonnettjak.",
-  "Custom ({0}%)": "Personalizzat ({0}%)"
+  "Custom ({0}%)": "Personalizzat ({0}%)",
+  "BFI Presenter doesn't support DirectDraw or Glide directly. Wrap the game to DirectX 11/12 first (e.g. dgVoodoo2).": "BFI Presenter ma jappoġġjax DirectDraw jew Glide direttament. Dawwar il-logħba għal DirectX 11/12 l-ewwel (eż. b'dgVoodoo2)."
 }

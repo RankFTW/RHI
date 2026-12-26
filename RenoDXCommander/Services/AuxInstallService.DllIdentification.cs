@@ -158,10 +158,11 @@ public partial class AuxInstallService
     // than blocking every unknown DLL merely because of its filename.
     internal static bool IsLegacyProxy(string folder, string name)
     {
+        if (string.IsNullOrEmpty(folder) || string.IsNullOrEmpty(name)) return false;
         bool dx8 = name.Equals("d3d8.dll", StringComparison.OrdinalIgnoreCase);
         if (!dx8 && !name.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase)) return false;
         var path = Path.Combine(folder, name);
-        if (!File.Exists(path)) return false;
+        if (!File.Exists(path) || IsReShadeFileStrict(path)) return false;
         if (DgVoodooService.IsDgVoodooDll(path) || DxvkService.IsDxvkFileStatic(path)) return true;
         if (!dx8) return false;
         try
@@ -187,8 +188,6 @@ public partial class AuxInstallService
     {
         if (string.IsNullOrEmpty(current) || current.Equals(target, StringComparison.OrdinalIgnoreCase))
             return (false, null);
-        if (IsLegacyProxy(installPath, current) || IsLegacyProxy(installPath, target))
-            return (false, L("Choose another DLL name for ReShade."));
 
         // Another RHI component's proxy (ASI Loader, RE Framework, 20/30 FG, Universal MFG Unlocker,
         // RTX Encore, ...): moving it aside would break that component and delete its sentinel.
@@ -198,6 +197,9 @@ public partial class AuxInstallService
             CrashReporter.Log($"[AuxInstallService.RenameReShadeDll] '{target}' is used by {owner} in '{installPath}' — not renaming ReShade");
             return (false, L("{0} is used by {1} in this game. Choose another DLL name for ReShade, or remove {1} first.", target, owner));
         }
+
+        if (IsLegacyProxy(installPath, current) || IsLegacyProxy(installPath, target))
+            return (false, L("Choose another DLL name for ReShade."));
 
         var src  = Path.Combine(installPath, current);
         var dest = Path.Combine(installPath, target);

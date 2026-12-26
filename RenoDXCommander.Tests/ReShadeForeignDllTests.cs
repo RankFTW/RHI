@@ -212,6 +212,55 @@ public class ReShadeForeignDllTests : IDisposable
         Assert.False(File.Exists(p));
         Assert.True(File.Exists(p + ".original"));
     }
+
+    [Fact]
+    public void IsLegacyProxy_HandlesEmptyInputs()
+    {
+        Assert.False(AuxInstallService.IsLegacyProxy("", "d3d9.dll"));
+        Assert.False(AuxInstallService.IsLegacyProxy(_dir, ""));
+    }
+
+    [Fact]
+    public void ReShadeTargetBlockedReason_PrefersOtherDllOwnerOverLegacyProxy()
+    {
+        Write("d3d9.dll", "... DXVK_HUD ...");
+        var previous = AuxInstallService.OtherDllOwnerResolver;
+        try
+        {
+            AuxInstallService.OtherDllOwnerResolver = (_, _, name) =>
+                name.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase) ? "dgVoodoo2" : null;
+            var reason = AuxInstallService.ReShadeTargetBlockedReason("Game", _dir, "d3d9.dll");
+            Assert.NotNull(reason);
+            Assert.Contains("dgVoodoo2", reason, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            AuxInstallService.OtherDllOwnerResolver = previous;
+        }
+    }
+
+    [Fact]
+    public void StaleReShadeUninstall_WithLegacyProxy_PreservesConverterAndCleansReshadeIni()
+    {
+        var proxy = Write("d3d9.dll", "... DXVK_HUD ...");
+        Write("d3d9.dll.original", "game's own file");
+        var ini = Write("reshade.ini", "[GENERAL]");
+        using var http = new HttpClient();
+        var aux = new AuxInstallService(http, null!);
+        var stale = new RenoDXCommander.Models.AuxInstalledRecord
+        {
+            GameName = "Stale Ini Cleanup",
+            InstallPath = _dir,
+            InstalledAs = "d3d9.dll",
+            AddonType = AuxInstallService.TypeReShade,
+        };
+        aux.SaveAuxRecord(stale);
+        aux.Uninstall(stale);
+        Assert.Null(aux.FindRecord(stale.GameName, _dir, stale.AddonType));
+        Assert.Equal("... DXVK_HUD ...", File.ReadAllText(proxy));
+        Assert.Equal("game's own file", File.ReadAllText(proxy + ".original"));
+        Assert.False(File.Exists(ini));
+    }
 }
 
 public class ReShadeUninstallCleanupTests

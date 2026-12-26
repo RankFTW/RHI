@@ -6350,5 +6350,6 @@
   "{0} (Manifest)": "{0} (Manifest)",
   "Cannot suspend {0}: it's on RHI's anti-cheat list. Suspending an anti-cheat game can trigger bans or disconnects.": "Cannae suspend {0}: it's on RHI's anti-cheat list. Suspendin an anti-cheat game can trigger bans or disconnects.",
   "Cannot suspend {0}: {1} detected. Suspending an anti-cheat game can trigger bans or disconnects.": "Cannae suspend {0}: {1} detected. Suspendin an anti-cheat game can trigger bans or disconnects.",
-  "Custom ({0}%)": "Custom ({0}%)"
+  "Custom ({0}%)": "Custom ({0}%)",
+  "BFI Presenter doesn't support DirectDraw or Glide directly. Wrap the game to DirectX 11/12 first (e.g. dgVoodoo2).": "BFI Presenter disnae support DirectDraw or Glide directly. Wrap the game tae DirectX 11/12 first (e.g. dgVoodoo2)."
 }
