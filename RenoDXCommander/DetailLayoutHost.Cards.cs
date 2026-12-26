@@ -25,7 +25,7 @@ internal sealed partial class DetailLayoutHost
     {
         for (DependencyObject? d = focused; d != null; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
             if (CardKeyOf(d) is { } key)
-                return (key == ScreenshotsKey ? _shotCardScroll : key == AchievementsKey ? _achCardScroll : key == ConsoleKey ? _consoleCardScroll : _cardScrolls.GetValueOrDefault(key))
+                return (key == ScreenshotsKey ? _shotCardScroll : key == AchievementsKey ? _achCardScroll : key == ConsoleKey ? _consoleCardLines?.Scroll : _cardScrolls.GetValueOrDefault(key))
                     is { ScrollableHeight: > 0 } own ? own : null;
         return null;
     }

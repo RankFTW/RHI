@@ -85,7 +85,7 @@ public class GameSuspendServiceTests : IDisposable
 
         svc.SaveEntriesForTest(new[] { e1, e2 });
 
-        var res = svc.Suspend("Vahrin|Steam", "Vahrin", "Steam", new[] { 999999 });
+        var res = svc.Suspend("Vahrin|Steam", "Vahrin", "Steam", new[] { 999999 }, null);
         Assert.False(res.Success);
         Assert.Contains("Up to 2 games", res.Error ?? "");
     }

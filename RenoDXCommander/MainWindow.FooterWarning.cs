@@ -13,7 +13,7 @@ public sealed partial class MainWindow
     private void UpdateFooterWarning()
     {
         var card = ViewModel.CurrentPage == AppPage.GameView ? ViewModel.SelectedGame : null;
-        var found = AntiCheatDetector.Known(card?.InstallPath);
+        var found = card == null ? null : AntiCheatDetector.Known(card.InstallPath, ViewModel.StoreFolderOf(card));
         string? own = card switch
         {
             null => null,

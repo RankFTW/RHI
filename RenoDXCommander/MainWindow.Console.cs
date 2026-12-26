@@ -25,13 +25,9 @@ public sealed partial class MainWindow
     private const double ConsoleCompactHeight = 260;
     private const double ConsoleExpandedHeight = 460;
 
-    internal enum ConsoleEntryKind { Log, Warning, Error, Command, Output }
-    internal readonly record struct ConsoleEntry(string Text, ConsoleEntryKind Kind);
-
     private Button? _statusBarConsoleBtn;
     private Border? _consoleDrawer;
-    private ScrollViewer? _consoleScroll;
-    private StackPanel? _consoleLinesPanel;
+    private ConsoleLinesView? _consoleLines;
     private TextBlock? _consoleCountText;
     private TextBox? _consoleFilterBox;
     private Button? _consoleWarnOnlyBtn;
@@ -126,7 +122,7 @@ public sealed partial class MainWindow
             _drawerBuilderRefreshTargets?.Invoke();
             FlushPendingConsoleLogs();
             UpdateConsoleFlushTimer();
-            ScrollConsoleToBottom(_consoleScroll);
+            _consoleLines?.ScrollToEnd();
             _consoleInputBox?.Focus(FocusState.Programmatic);
         }
         else
@@ -205,7 +201,7 @@ public sealed partial class MainWindow
             HorizontalAlignment = HorizontalAlignment.Left,
             Padding = new Thickness(8, 3, 8, 3),
         };
-        _consoleFilterBox.TextChanged += (_, _) => RebuildConsoleLines();
+        _consoleFilterBox.TextChanged += (_, _) => _consoleLines?.FilterTyped();
         Grid.SetColumn(_consoleFilterBox, 2);
         headerGrid.Children.Add(_consoleFilterBox);
 
@@ -275,20 +271,9 @@ public sealed partial class MainWindow
         drawerGrid.Children.Add(headerGrid);
 
         // ── Log output area ───────────────────────────────────────────────────
-        _consoleLinesPanel = new StackPanel
-        {
-            Spacing = 1,
-            Padding = new Thickness(12, 6, 12, 6),
-        };
-        _consoleScroll = new ScrollViewer
-        {
-            Content = _consoleLinesPanel,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Background = UIFactory.ThemedBrush(Windows.UI.Color.FromArgb(0xFF, 0x0A, 0x0E, 0x15)),
-        };
-        Grid.SetRow(_consoleScroll, 1);
-        drawerGrid.Children.Add(_consoleScroll);
+        _consoleLines = new ConsoleLinesView(RebuildConsoleLines);
+        Grid.SetRow(_consoleLines.Scroll, 1);
+        drawerGrid.Children.Add(_consoleLines.Scroll);
 
         // ── Click-to-build command bar ────────────────────────────────────────
         var builderBar = BuildConsoleCommandBuilderBar();
@@ -510,35 +495,13 @@ public sealed partial class MainWindow
             }
         }
 
-        if (_consoleOpen && _consoleLinesPanel != null)
+        if (_consoleOpen && _consoleLines != null)
         {
-            bool nearBottom = forceScroll || IsNearConsoleBottom(_consoleScroll);
-            ApplyConsoleDeltaToPanel(_consoleLinesPanel, batch, evicted, MatchesConsoleFilter);
+            _consoleLines.Append(batch, evicted, MatchesConsoleFilter, forceScroll);
             UpdateConsoleCount();
-            if (nearBottom) ScrollConsoleToBottom(_consoleScroll);
         }
 
         ConsoleEntriesAppended?.Invoke(batch, evicted);
-    }
-
-    internal static void ApplyConsoleDeltaToPanel(
-        StackPanel panel,
-        IReadOnlyList<ConsoleEntry> added,
-        IReadOnlyList<ConsoleEntry> evicted,
-        Func<ConsoleEntry, bool> matchesFilter)
-    {
-        int removeCount = 0;
-        foreach (var old in evicted)
-            if (matchesFilter(old)) removeCount++;
-        while (removeCount > 0 && panel.Children.Count > 0)
-        {
-            panel.Children.RemoveAt(0);
-            removeCount--;
-        }
-        foreach (var entry in added)
-            if (matchesFilter(entry)) panel.Children.Add(MakeConsoleLineBlock(entry));
-        while (panel.Children.Count > ConsoleMaxLines)
-            panel.Children.RemoveAt(0);
     }
 
     private static ConsoleEntryKind ClassifyLogLine(string line)
@@ -584,19 +547,16 @@ public sealed partial class MainWindow
 
     private void RebuildConsoleLines()
     {
-        if (_consoleLinesPanel == null) return;
-        _consoleLinesPanel.Children.Clear();
-        foreach (var entry in GetVisibleConsoleEntries())
-            _consoleLinesPanel.Children.Add(MakeConsoleLineBlock(entry));
+        if (_consoleLines == null) return;
+        _consoleLines.Show(GetVisibleConsoleEntries());
         UpdateConsoleCount();
-        ScrollConsoleToBottom(_consoleScroll);
     }
 
     internal void ClearConsoleEntries()
     {
         _consoleEntries.Clear();
         while (_consolePendingLogs.TryDequeue(out _)) { }
-        _consoleLinesPanel?.Children.Clear();
+        _consoleLines?.Clear();
         UpdateConsoleCount();
         ConsoleEntriesCleared?.Invoke();
     }
@@ -604,45 +564,7 @@ public sealed partial class MainWindow
     private void UpdateConsoleCount()
     {
         if (_consoleCountText != null)
-            _consoleCountText.Text = L("{0} lines", _consoleLinesPanel?.Children.Count ?? 0);
-    }
-
-    internal static bool IsNearConsoleBottom(ScrollViewer? scroll)
-        => scroll == null || scroll.ScrollableHeight <= 1 || (scroll.ScrollableHeight - scroll.VerticalOffset) <= 48;
-
-    internal void ScrollConsoleToBottom(ScrollViewer? scroll = null)
-    {
-        var target = scroll ?? _consoleScroll;
-        if (target == null) return;
-        DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
-        {
-            target.UpdateLayout();
-            target.ChangeView(null, target.ScrollableHeight, null, disableAnimation: true);
-        });
-    }
-
-    internal static TextBlock MakeConsoleLineBlock(ConsoleEntry entry)
-    {
-        Brush fg = entry.Kind switch
-        {
-            ConsoleEntryKind.Error   => UIFactory.GetBrush("#F07878"),
-            ConsoleEntryKind.Warning => UIFactory.GetBrush("#E8B84A"),
-            ConsoleEntryKind.Command => UIFactory.GetBrush("#7AB8FF"),
-            ConsoleEntryKind.Output  => UIFactory.GetBrush("#D8E6F8"),
-            _                        => UIFactory.GetBrush("#B8C2D0"),
-        };
-        return new TextBlock
-        {
-            Text = entry.Text,
-            FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New"),
-            FontSize = 11.5,
-            Foreground = fg,
-            FontWeight = entry.Kind == ConsoleEntryKind.Command
-                ? Microsoft.UI.Text.FontWeights.SemiBold
-                : Microsoft.UI.Text.FontWeights.Normal,
-            IsTextSelectionEnabled = true,
-            TextWrapping = TextWrapping.NoWrap,
-        };
+            _consoleCountText.Text = L("{0} lines", _consoleLines?.Count ?? 0);
     }
 
     private async Task ExecuteConsoleInputAsync()

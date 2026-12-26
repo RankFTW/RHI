@@ -16,8 +16,7 @@ internal sealed partial class DetailLayoutHost
 {
     internal const string ConsoleKey = SpotlightPageLayout.Console;
 
-    private ScrollViewer? _consoleCardScroll;
-    private StackPanel? _consoleCardLinesPanel;
+    private ConsoleLinesView? _consoleCardLines;
     private TextBlock? _consoleCardCount;
     private TextBox? _consoleCardFilterBox;
     private Button? _consoleCardWarnOnlyBtn;
@@ -98,23 +97,13 @@ internal sealed partial class DetailLayoutHost
             Padding = new Thickness(8, 3, 8, 3),
             Margin = new Thickness(16, 0, 16, 8),
         };
-        _consoleCardFilterBox.TextChanged += (_, _) => RebuildConsoleCardLines();
+        _consoleCardFilterBox.TextChanged += (_, _) => _consoleCardLines?.FilterTyped();
 
         // Log output area
-        _consoleCardLinesPanel = new StackPanel
-        {
-            Spacing = 1,
-            Padding = new Thickness(12, 6, 12, 6),
-        };
-        _consoleCardScroll = new ScrollViewer
-        {
-            Content = _consoleCardLinesPanel,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Background = UIFactory.ThemedBrush(Windows.UI.Color.FromArgb(0xFF, 0x0A, 0x0E, 0x15)),
-            CornerRadius = new CornerRadius(8),
-            Margin = new Thickness(16, 0, 16, 8),
-        };
+        _consoleCardLines = new ConsoleLinesView(RebuildConsoleCardLines);
+        var consoleScroll = _consoleCardLines.Scroll;
+        consoleScroll.CornerRadius = new CornerRadius(8);
+        consoleScroll.Margin = new Thickness(16, 0, 16, 8);
 
         // CLI command input bar
         var inputGrid = new Grid
@@ -207,12 +196,12 @@ internal sealed partial class DetailLayoutHost
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Grid.SetRow(head, 0);
         Grid.SetRow(_consoleCardFilterBox, 1);
-        Grid.SetRow(_consoleCardScroll, 2);
+        Grid.SetRow(consoleScroll, 2);
         Grid.SetRow(builderBar, 3);
         Grid.SetRow(inputGrid, 4);
         root.Children.Add(head);
         root.Children.Add(_consoleCardFilterBox);
-        root.Children.Add(_consoleCardScroll);
+        root.Children.Add(consoleScroll);
         root.Children.Add(builderBar);
         root.Children.Add(inputGrid);
 
@@ -239,8 +228,7 @@ internal sealed partial class DetailLayoutHost
             _window.ConsoleCommandRunningChanged -= OnConsoleCardCommandRunningChanged;
             _window.RegisterConsoleCardSubscriber(false);
         }
-        _consoleCardScroll = null;
-        _consoleCardLinesPanel = null;
+        _consoleCardLines = null;
         _consoleCardCount = null;
         _consoleCardFilterBox = null;
         _consoleCardWarnOnlyBtn = null;
@@ -263,23 +251,18 @@ internal sealed partial class DetailLayoutHost
     }
 
     private void OnConsoleCardEntriesAppended(
-        IReadOnlyList<MainWindow.ConsoleEntry> added,
-        IReadOnlyList<MainWindow.ConsoleEntry> evicted)
+        IReadOnlyList<ConsoleEntry> added,
+        IReadOnlyList<ConsoleEntry> evicted)
     {
-        if (_consoleCardLinesPanel == null) return;
-        bool nearBottom = MainWindow.IsNearConsoleBottom(_consoleCardScroll);
-        MainWindow.ApplyConsoleDeltaToPanel(
-            _consoleCardLinesPanel,
-            added,
-            evicted,
-            e => MainWindow.MatchesConsoleFilterCore(e, _consoleCardWarnOnly, _consoleCardFilterBox?.Text));
+        if (_consoleCardLines == null) return;
+        _consoleCardLines.Append(added, evicted,
+            e => MainWindow.MatchesConsoleFilterCore(e, _consoleCardWarnOnly, _consoleCardFilterBox?.Text), forceScroll: false);
         UpdateConsoleCardCount();
-        if (nearBottom) _window.ScrollConsoleToBottom(_consoleCardScroll);
     }
 
     private void OnConsoleCardEntriesCleared()
     {
-        _consoleCardLinesPanel?.Children.Clear();
+        _consoleCardLines?.Clear();
         UpdateConsoleCardCount();
     }
 
@@ -290,19 +273,15 @@ internal sealed partial class DetailLayoutHost
 
     private void RebuildConsoleCardLines()
     {
-        if (_consoleCardLinesPanel == null) return;
-        _consoleCardLinesPanel.Children.Clear();
+        if (_consoleCardLines == null) return;
         var filter = _consoleCardFilterBox?.Text;
-        foreach (var entry in _window.GetConsoleEntriesSnapshot())
-            if (MainWindow.MatchesConsoleFilterCore(entry, _consoleCardWarnOnly, filter))
-                _consoleCardLinesPanel.Children.Add(MainWindow.MakeConsoleLineBlock(entry));
+        _consoleCardLines.Show(_window.GetConsoleEntriesSnapshot().Where(e => MainWindow.MatchesConsoleFilterCore(e, _consoleCardWarnOnly, filter)));
         UpdateConsoleCardCount();
-        _window.ScrollConsoleToBottom(_consoleCardScroll);
     }
 
     private void UpdateConsoleCardCount()
     {
         if (_consoleCardCount != null)
-            _consoleCardCount.Text = L("{0} lines", _consoleCardLinesPanel?.Children.Count ?? 0);
+            _consoleCardCount.Text = L("{0} lines", _consoleCardLines?.Count ?? 0);
     }
 }

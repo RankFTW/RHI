@@ -41,7 +41,7 @@ public static class Program
                                                 Swap individual DLSS and Streamline DLL versions in a game
           dlss batch-deploy (--all | --games "A;B") [--sr latest] [--rr ...] [--fg ...] [--nr ...] [--streamline latest] [--sr-preset K] [--defaults]
                                                 Batch deploy DLSS/Streamline DLLs and presets across multiple or all games
-          dlss quick-apply <game>               Apply RHI's default DLSS DLLs, presets, and render scales
+          dlss quick-apply <game> [--force]     Apply RHI's default DLSS DLLs, presets, and render scales (--force skips the VAC question)
           dlss restore <game>                   Restore backed-up DLSS DLLs and reset DLSS driver settings to global
           dlss preset <game> [--sr K] [--rr E] [--fg ...] [--nr ...] [--sr-scale 67] [--rr-scale 67]
                                                 Set per-game NVIDIA DLSS presets / render scales

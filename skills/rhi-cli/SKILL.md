@@ -95,7 +95,7 @@ RHI.Cli update --all                         # update all outdated components ac
 RHI.Cli dlss versions                        # list available DLSS/Streamline versions in manifest
 RHI.Cli dlss status "<game>"                 # detected DLSS DLLs and NVAPI presets
 RHI.Cli dlss swap "<game>" --sr latest       # swap individual DLSS DLLs (--sr/--rr/--fg/--nr)
-RHI.Cli dlss quick-apply "<game>"            # apply RHI's default DLSS DLLs, presets, and scales
+RHI.Cli dlss quick-apply "<game>" [--force]  # apply RHI's default DLSS / Streamline DLLs, NVIDIA Override, presets, and scales, by the button's rules (--force: past the VAC question, only with the user's OK)
 RHI.Cli dlss restore "<game>"                # restore backed-up DLSS DLLs; presets, scale, FG and driver overrides back to global
 RHI.Cli dlss preset "<game>" --sr K --rr E   # set NVAPI presets (--sr/--rr/--fg/--nr/--sr-scale/--rr-scale)
 RHI.Cli shaders list                         # list available ReShade shader packs

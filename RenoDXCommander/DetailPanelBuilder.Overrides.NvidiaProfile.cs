@@ -827,136 +827,15 @@ public partial class DetailPanelBuilder
     {
         if (targetCard.DlssDetection == null) return;
 
-        var settings = _window.ViewModel.Settings;
-        var svc = _dlssStreamlineService;
-        var pSvc = _dlssPresetService;
-
         if (!await ConfirmVacAsync(targetCard, _window.Content?.XamlRoot)) return;
 
-        bool srOverride = pSvc.IsSupported && targetCard.HasDlss && pSvc.IsSrDriverOverrideActive(targetCard.GameName, targetCard.InstallPath ?? "");
-        bool rrOverride = pSvc.IsSupported && targetCard.HasDlssd && pSvc.IsRrDriverOverrideActive(targetCard.GameName, targetCard.InstallPath ?? "");
-        bool fgOverride = pSvc.IsSupported && targetCard.HasDlssg && pSvc.IsFgDriverOverrideActive(targetCard.GameName, targetCard.InstallPath ?? "");
-        bool srIsV1 = targetCard.DlssInstalledVersion?.StartsWith("1.") == true;
-        bool rrIsV1 = targetCard.DlssdInstalledVersion?.StartsWith("1.") == true;
-        bool slIsV1 = targetCard.StreamlineInstalledVersion?.StartsWith("1.") == true;
-        var quickApplyPath = targetCard.InstallPath ?? "";
+        var result = await DlssQuickApply.RunAsync(targetCard, _window.ViewModel.Settings, _dlssStreamlineService, _dlssPresetService);
+        if (result.Errors.Count > 0) await ShowDlssSwapErrorAsync(string.Join("\n\n", result.Errors));
 
-        if (pSvc.IsSupported && settings.DefaultSrDriverOverride && targetCard.HasDlss && !srIsV1)
+        // Another game may be open by now
+        _window.DispatcherQueue?.TryEnqueue(() =>
         {
-            if (pSvc.SetSrDriverOverride(targetCard.GameName, quickApplyPath, true))
-                srOverride = targetCard.CachedSrDriverOverride = true;
-            else
-                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to enable SR driver override for '{targetCard.GameName}'");
-        }
-        if (pSvc.IsSupported && settings.DefaultRrDriverOverride && targetCard.HasDlssd && !rrIsV1)
-        {
-            if (pSvc.SetRrDriverOverride(targetCard.GameName, quickApplyPath, true))
-                rrOverride = targetCard.CachedRrDriverOverride = true;
-            else
-                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to enable RR driver override for '{targetCard.GameName}'");
-        }
-        if (pSvc.IsSupported && settings.DefaultFgDriverOverride && targetCard.HasDlssg)
-        {
-            if (pSvc.SetFgDriverOverride(targetCard.GameName, quickApplyPath, true))
-                fgOverride = targetCard.CachedFgDriverOverride = true;
-            else
-                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to enable FG driver override for '{targetCard.GameName}'");
-        }
-
-        if (pSvc.IsSupported && !settings.DefaultSrDriverOverride && srOverride && targetCard.HasDlss && !srIsV1 && !string.IsNullOrEmpty(settings.DefaultDlssVersion))
-        {
-            if (pSvc.SetSrDriverOverride(targetCard.GameName, quickApplyPath, false))
-                srOverride = targetCard.CachedSrDriverOverride = false;
-            else
-                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to disable SR driver override for '{targetCard.GameName}'");
-        }
-        if (pSvc.IsSupported && !settings.DefaultRrDriverOverride && rrOverride && targetCard.HasDlssd && !rrIsV1 && !string.IsNullOrEmpty(settings.DefaultDlssdVersion))
-        {
-            if (pSvc.SetRrDriverOverride(targetCard.GameName, quickApplyPath, false))
-                rrOverride = targetCard.CachedRrDriverOverride = false;
-            else
-                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to disable RR driver override for '{targetCard.GameName}'");
-        }
-        if (pSvc.IsSupported && !settings.DefaultFgDriverOverride && fgOverride && targetCard.HasDlssg && !string.IsNullOrEmpty(settings.DefaultDlssgVersion))
-        {
-            if (pSvc.SetFgDriverOverride(targetCard.GameName, quickApplyPath, false))
-                fgOverride = targetCard.CachedFgDriverOverride = false;
-            else
-                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to disable FG driver override for '{targetCard.GameName}'");
-        }
-
-        try
-        {
-            if (!string.IsNullOrEmpty(settings.DefaultDlssVersion) && targetCard.HasDlss && targetCard.DlssDetection.DlssPath != null
-                && !srIsV1 && !srOverride)
-            {
-                if (settings.DefaultDlssVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
-                    await svc.SwapDlssCustomAsync(targetCard.DlssDetection.DlssPath);
-                else
-                    await svc.SwapDlssAsync(targetCard.DlssDetection.DlssPath, settings.DefaultDlssVersion);
-            }
-            if (!string.IsNullOrEmpty(settings.DefaultDlssdVersion) && targetCard.HasDlssd && targetCard.DlssDetection.DlssdPath != null
-                && !rrIsV1 && !rrOverride)
-            {
-                if (settings.DefaultDlssdVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
-                    await svc.SwapDlssCustomAsync(targetCard.DlssDetection.DlssdPath);
-                else
-                    await svc.SwapDlssdAsync(targetCard.DlssDetection.DlssdPath, settings.DefaultDlssdVersion);
-            }
-            if (!string.IsNullOrEmpty(settings.DefaultDlssgVersion) && targetCard.HasDlssg && targetCard.DlssDetection.DlssgPath != null
-                && !fgOverride)
-            {
-                if (settings.DefaultDlssgVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
-                    await svc.SwapDlssCustomAsync(targetCard.DlssDetection.DlssgPath);
-                else
-                    await svc.SwapDlssgAsync(targetCard.DlssDetection.DlssgPath, settings.DefaultDlssgVersion);
-            }
-            if (!string.IsNullOrEmpty(settings.DefaultStreamlineVersion) && targetCard.HasStreamline && targetCard.DlssDetection.StreamlineFolder != null
-                && !slIsV1)
-            {
-                if (settings.DefaultStreamlineVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
-                    await svc.SwapStreamlineCustomAsync(targetCard.DlssDetection.StreamlineFolder);
-                else
-                    await svc.SwapStreamlineAsync(targetCard.DlssDetection.StreamlineFolder, settings.DefaultStreamlineVersion);
-            }
-        }
-        catch (DlssSwapException ex)
-        {
-            CrashReporter.Log($"[DetailPanelBuilder.QuickApply] DLL swap failed for '{targetCard.GameName}' — {ex.Message}");
-            await ShowDlssSwapErrorAsync(ex.Message);
-        }
-
-        if (settings.DefaultSrPreset != 0 && targetCard.HasDlss && !srIsV1 && !pSvc.SetSrPreset(targetCard.GameName, quickApplyPath, settings.DefaultSrPreset))
-            CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set SR preset for '{targetCard.GameName}'");
-        if (settings.DefaultRrPreset != 0 && targetCard.HasDlssd && !rrIsV1 && !pSvc.SetRrPreset(targetCard.GameName, quickApplyPath, settings.DefaultRrPreset))
-            CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set RR preset for '{targetCard.GameName}'");
-        if (settings.DefaultFgPreset != 0 && targetCard.HasDlssg && !pSvc.SetFgPreset(targetCard.GameName, quickApplyPath, settings.DefaultFgPreset))
-            CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set FG preset for '{targetCard.GameName}'");
-
-        if (FeatureFlags.DlssNr)
-        {
-            if (!string.IsNullOrEmpty(settings.DefaultDlssnrVersion) && targetCard.HasDlssnr && targetCard.DlssDetection?.DlssnrPath != null)
-            {
-                try
-                {
-                    await svc.SwapDlssnrAsync(targetCard.DlssDetection.DlssnrPath, settings.DefaultDlssnrVersion);
-                }
-                catch (DlssSwapException ex)
-                {
-                    CrashReporter.Log($"[DetailPanelBuilder.QuickApply] NR swap failed for '{targetCard.GameName}' — {ex.Message}");
-                    await ShowDlssSwapErrorAsync(ex.Message);
-                }
-            }
-            if (settings.DefaultNrPreset != 0 && targetCard.HasDlssnr && !pSvc.SetNrPreset(targetCard.GameName, quickApplyPath, settings.DefaultNrPreset))
-                CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set NR preset for '{targetCard.GameName}'");
-        }
-
-        if (settings.DefaultSrRenderScale != 0 && targetCard.HasDlss && !srIsV1 && !pSvc.SetSrRenderScale(targetCard.GameName, quickApplyPath, settings.DefaultSrRenderScale))
-            CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set SR render scale for '{targetCard.GameName}'");
-        if (settings.DefaultRrRenderScale != 0 && targetCard.HasDlssd && !rrIsV1 && !pSvc.SetRrRenderScale(targetCard.GameName, quickApplyPath, settings.DefaultRrRenderScale))
-            CrashReporter.Log($"[DetailPanelBuilder.QuickApply] Failed to set RR render scale for '{targetCard.GameName}'");
-
-        targetCard.RefreshDlssVersions(svc);
-        _window.DispatcherQueue?.TryEnqueue(() => BuildOverridesPanel(targetCard));
+            if (ReferenceEquals(_window.ViewModel.SelectedGame, targetCard)) BuildOverridesPanel(targetCard);
+        });
     }
 }

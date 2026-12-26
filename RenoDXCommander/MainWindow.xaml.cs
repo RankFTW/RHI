@@ -511,6 +511,12 @@ public sealed partial class MainWindow : Window
         _searchDebounceTimer?.Stop();
         StopStatusBarTimer();
         _crashReporter.Log("[Shutdown] Sequence started");
+        // A step that never returns would leave RHI running without a window. Longer than every step's own time limit together.
+        _ = Task.Delay(TimeSpan.FromSeconds(60)).ContinueWith(_ =>
+        {
+            try { CrashReporter.LogSync("[Shutdown] Still not closed after 60 s — ending the process"); }
+            finally { Environment.Exit(0); }
+        }, TaskScheduler.Default);
         RunShutdownStep("control pipe", ControlPipeServer.Stop);
         // Never auto-thaw all suspended games on RHI exit/restart (thawing multiple heavy DX12 games
         // simultaneously can lock up the GPU driver). suspended_games.json stays on disk so RHI

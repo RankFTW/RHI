@@ -156,7 +156,7 @@ public partial record PipeCommand(ControlRequest? Request, TimeSpan Timeout, str
                 {
                     ("versions", 1) => new(v, "dlss-versions"),
                     ("status", 2) => new(v, "dlss-status", rest[1], store),
-                    ("quick-apply", 2) => new(v, "dlss-quick-apply", rest[1], store),
+                    ("quick-apply", 2) => new(v, "dlss-quick-apply", rest[1], store, Options: extraOpts.Count > 0 ? extraOpts : null),
                     ("restore", 2) => new(v, "dlss-restore", rest[1], store),
                     ("preset", 2) when extraOpts.Count > 0 => new(v, "dlss-preset", rest[1], store, Options: extraOpts),
                     ("swap", 2) when extraOpts.Count > 0 => new(v, "dlss-swap", rest[1], store, Options: extraOpts),

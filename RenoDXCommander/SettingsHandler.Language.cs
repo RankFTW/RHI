@@ -4,6 +4,7 @@
 // (or the dev pseudo-language with unlock.txt). Picking a language saves it; it applies after a restart, offered
 // here with a "Restart now" button (MainWindow.RestartRhi reopens on Settings › General).
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -17,6 +18,7 @@ public partial class SettingsHandler
     private ComboBox? _languageCombo;
     private StackPanel? _languageRestartPanel;
     private bool _languageCardDone;
+    private Task _languageFetch = Task.CompletedTask; // newest text of the picked language
 
     private void EnsureLanguageCard()
     {
@@ -76,6 +78,7 @@ public partial class SettingsHandler
                     ViewModel.Settings.UiLanguage = code;
                     ViewModel.SaveSettingsPublic();
                     CrashReporter.Log($"[SettingsHandler.Language] Language set to '{code}' (restart to apply)");
+                    _languageFetch = LanguageUpdateService.FetchPickedAsync(App.Services.GetRequiredService<HttpClient>(), code, ViewModel.Manifest?.Languages);
                 }
                 if (_languageRestartPanel != null)
                     _languageRestartPanel.Visibility = code.Equals(Current, StringComparison.OrdinalIgnoreCase) ? Visibility.Collapsed : Visibility.Visible;
@@ -102,14 +105,17 @@ public partial class SettingsHandler
                 restart.Resources["ButtonForegroundPointerOver"] = blue;
                 restart.Resources["ButtonForegroundPressed"] = blue;
             }
-            restart.Click += (_, _) =>
+            restart.Click += async (_, _) =>
             {
                 try
                 {
+                    restart.IsEnabled = false;
+                    await Task.WhenAny(_languageFetch, Task.Delay(TimeSpan.FromSeconds(5)));
                     if (!_window.RestartRhi(openSettings: true))
                         _window.ShowStatusBarMessage(L("RHI couldn't restart by itself. Close and open it to use the new language."), TimeSpan.FromSeconds(10));
                 }
                 catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.Language.Restart] {ex.GetType().Name}: {ex.Message}"); }
+                finally { restart.IsEnabled = true; }
             };
             _languageRestartPanel.Children.Add(restart);
             body.Children.Add(_languageRestartPanel);

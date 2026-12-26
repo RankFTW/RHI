@@ -648,12 +648,12 @@ public partial class MainViewModel
             if (!_settingsViewModel.AutoUpdateComponents) return;
             if (standaloneGames.Count > 0 && await svc.EnsureStandaloneStagedAsync().ConfigureAwait(false))
             {
-                int updated = standaloneGames.Count(p => svc.UpdateInstalled(p));
+                int updated = MfgUnlockService.UpdateEach(standaloneGames, svc.UpdateInstalled);
                 if (updated > 0) _crashReporter.Log($"[{caller}] Updated MFG Unlock Standalone in {updated} game(s) to v{svc.StandaloneStagedVersion}");
             }
             if (helper32Games.Count > 0 && await svc.EnsureHelper32StagedAsync().ConfigureAwait(false))
             {
-                int updated = helper32Games.Count(p => svc.UpdateInstalled(p));
+                int updated = MfgUnlockService.UpdateEach(helper32Games, svc.UpdateInstalled);
                 if (updated > 0) _crashReporter.Log($"[{caller}] Updated MFG Unlock 32-bit helper in {updated} game(s) to v{svc.Helper32StagedVersion}");
             }
         }

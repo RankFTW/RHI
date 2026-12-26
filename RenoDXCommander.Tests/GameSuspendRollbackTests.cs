@@ -70,14 +70,14 @@ public class GameSuspendRollbackTests : IDisposable
         var cleanDir = Path.Combine(_root, "clean-game");
         Directory.CreateDirectory(cleanDir);
 
-        Assert.Equal(AntiCheatDetector.EasyAntiCheat, GameSuspendService.DetectAntiCheatForDirectory(eacDir));
-        Assert.Equal(AntiCheatDetector.BattlEye, GameSuspendService.DetectAntiCheatForDirectory(beDir));
-        Assert.Null(GameSuspendService.DetectAntiCheatForDirectory(cleanDir));
+        Assert.Equal(AntiCheatDetector.EasyAntiCheat, GameSuspendService.DetectAntiCheatForDirectory(eacDir, null));
+        Assert.Equal(AntiCheatDetector.BattlEye, GameSuspendService.DetectAntiCheatForDirectory(beDir, null));
+        Assert.Null(GameSuspendService.DetectAntiCheatForDirectory(cleanDir, null));
 
-        Assert.True(GamePauser.IsBlockedByAntiCheat(isVacProtected: true, isDxvkBlacklisted: false, cleanDir));
-        Assert.True(GamePauser.IsBlockedByAntiCheat(isVacProtected: false, isDxvkBlacklisted: true, cleanDir));
-        Assert.True(GamePauser.IsBlockedByAntiCheat(isVacProtected: false, isDxvkBlacklisted: false, eacDir));
-        Assert.True(GamePauser.IsBlockedByAntiCheat(isVacProtected: false, isDxvkBlacklisted: false, beDir));
-        Assert.False(GamePauser.IsBlockedByAntiCheat(isVacProtected: false, isDxvkBlacklisted: false, cleanDir));
+        Assert.True(GamePauser.IsBlockedByAntiCheat(isVacProtected: true, isDxvkBlacklisted: false, cleanDir, null));
+        Assert.True(GamePauser.IsBlockedByAntiCheat(isVacProtected: false, isDxvkBlacklisted: true, cleanDir, null));
+        Assert.True(GamePauser.IsBlockedByAntiCheat(isVacProtected: false, isDxvkBlacklisted: false, eacDir, null));
+        Assert.True(GamePauser.IsBlockedByAntiCheat(isVacProtected: false, isDxvkBlacklisted: false, beDir, null));
+        Assert.False(GamePauser.IsBlockedByAntiCheat(isVacProtected: false, isDxvkBlacklisted: false, cleanDir, null));
     }
 }

@@ -67,13 +67,21 @@ public sealed class GameSuspendService : IGameSuspendService
         }
     }
 
-    /// <summary>Returns a comma-separated anti-cheat label if detected in <paramref name="dir"/>, else null.</summary>
-    internal static string? DetectAntiCheatForDirectory(string? dir)
+    /// <summary>
+    /// The anti-cheats found for a game about to be frozen (comma-separated), else null. <paramref name="dir"/> = its exe
+    /// folder; <paramref name="storeFolder"/> = the whole game's folder, where the anti-cheat often is. Reads the disk.
+    /// </summary>
+    internal static string? DetectAntiCheatForDirectory(string? dir, string? storeFolder)
     {
         if (string.IsNullOrEmpty(dir)) return null;
-        var found = AntiCheatDetector.Find(dir, null);
+        var found = AntiCheatDetector.Find(dir, storeFolder, lookAgain: true);
         return found.Count > 0 ? string.Join(", ", found) : null;
     }
+
+    /// <summary>Why a game with anti-cheat isn't suspended. <paramref name="antiCheat"/> null = it's on RHI's anti-cheat list.</summary>
+    internal static string AntiCheatRefusal(string gameName, string? antiCheat) => antiCheat != null
+        ? L("Cannot suspend {0}: {1} detected. Suspending an anti-cheat game can trigger bans or disconnects.", gameName, antiCheat)
+        : L("Cannot suspend {0}: it's on RHI's anti-cheat list. Suspending an anti-cheat game can trigger bans or disconnects.", gameName);
 
     /// <summary>
     /// Sends Quick Switch RESUME to every PID for which eviction was attempted and that did not end up frozen.
@@ -286,7 +294,7 @@ public sealed class GameSuspendService : IGameSuspendService
     /// <summary>When true (default), suspending a game requires RHI.VramEvict.addon64 to be loaded and respond to EVICT.</summary>
     public bool RequireVramEvictAddon { get; set; } = true;
 
-    public SuspendOpResult Suspend(string gameKey, string gameName, string store, IReadOnlyList<int> pids)
+    public SuspendOpResult Suspend(string gameKey, string gameName, string store, IReadOnlyList<int> pids, string? storeFolder)
     {
         if (string.IsNullOrEmpty(gameKey))
             return new SuspendOpResult(false, "Missing game key.");
@@ -333,12 +341,11 @@ public sealed class GameSuspendService : IGameSuspendService
 
         foreach (var (pid, _, _) in targetProcs)
         {
-            var antiCheat = DetectAntiCheatForDirectory(TryGetProcessDirectory(pid));
+            var antiCheat = DetectAntiCheatForDirectory(TryGetProcessDirectory(pid), storeFolder);
             if (antiCheat != null)
             {
                 CrashReporter.Log($"[GameSuspendService.Suspend] Refused '{gameName}' (PID {pid}) — anti-cheat detected: {antiCheat}");
-                return new SuspendOpResult(false,
-                    $"Cannot suspend {gameName}: {antiCheat} detected. Suspending an anti-cheat game can trigger bans or disconnects.");
+                return new SuspendOpResult(false, AntiCheatRefusal(gameName, antiCheat));
             }
         }
 

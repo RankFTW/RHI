@@ -61,5 +61,5 @@ public class DlssOverrideAndMatchingTests : IDisposable
     [InlineData("101", null)]
     [InlineData("", null)]
     public void ParseCustomRenderScale_RemainsUnchanged(string? input, uint? expected)
-        => Assert.Equal(expected, DetailPanelBuilder.ParseCustomRenderScale(input));
+        => Assert.Equal(expected, RenderScaleInput.Parse(input));
 }

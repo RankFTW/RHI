@@ -290,5 +290,5 @@ public class BugHuntDlssNvidiaTests : IDisposable
     [InlineData(null, null)]
     [InlineData("abc", null)]
     public void ParseCustomRenderScale(string? text, uint? expected)
-        => Assert.Equal(expected, DetailPanelBuilder.ParseCustomRenderScale(text));
+        => Assert.Equal(expected, RenderScaleInput.Parse(text));
 }

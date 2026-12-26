@@ -12,11 +12,12 @@ namespace RenoDXCommander;
 
 public sealed partial class MainWindow
 {
-    private static bool IsExpandedGameCommand(string command) => command is
+    internal static bool IsExpandedGameCommand(string command) => command is
         "launch" or "check-updates" or "update" or
         "dlss-status" or "dlss-quick-apply" or "dlss-restore" or "dlss-preset" or "dlss-swap" or "dlss-batch-deploy" or
         "shaders-deploy" or "display-mode-set" or "report" or "driver-settings" or
-        "game-hide" or "game-unhide" or "game-pin" or "game-unpin" or "game-mods-back" or "game-launch-args" or "game-add";
+        "game-hide" or "game-unhide" or "game-pin" or "game-unpin" or "game-mods-back" or "game-suspend" or "game-resume" or
+        "game-launch-args" or "game-add";
 
     /// <summary>Commands that do not require the full game library to be loaded.</summary>
     private async Task<ControlReply> RunExpandedNoLoadControlRequestAsync(string command, ControlRequest request)
@@ -299,55 +300,25 @@ public sealed partial class MainWindow
         if (!folderFound) return ControlErrors.FolderMissing(card.GameName, card.InstallPath);
         if (card.IsRunning) return ControlReply.Fail(ControlErrorCodes.Refused, $"{card.GameName} is currently running.");
 
+        if (ControlGameBusy(card) is { } busy) return busy;
+        if (!ControlCommands.OptFlag(request.Options, "force") && NeedsVacConfirmation(card)) return VacConfirmation(card);
+
         if (!_controlGate.Wait(0)) return ControlErrors.Busy(_controlBusyWith);
         _controlBusyWith = $"dlss-quick-apply {card.GameName}";
         try
         {
-            var svc = App.Services.GetRequiredService<IDlssStreamlineService>();
-            var pSvc = _dlssPresetService;
-            var settings = ViewModel.Settings;
-            var installPath = card.InstallPath ?? "";
-            var applied = new JsonArray();
-
-            if (!string.IsNullOrEmpty(settings.DefaultDlssVersion) && card.HasDlss && card.DlssDetection?.DlssPath != null)
-            {
-                await svc.SwapDlssAsync(card.DlssDetection.DlssPath, settings.DefaultDlssVersion);
-                applied.Add($"dlss={settings.DefaultDlssVersion}");
-            }
-            if (!string.IsNullOrEmpty(settings.DefaultDlssdVersion) && card.HasDlssd && card.DlssDetection?.DlssdPath != null)
-            {
-                await svc.SwapDlssdAsync(card.DlssDetection.DlssdPath, settings.DefaultDlssdVersion);
-                applied.Add($"dlssd={settings.DefaultDlssdVersion}");
-            }
-            if (!string.IsNullOrEmpty(settings.DefaultDlssgVersion) && card.HasDlssg && card.DlssDetection?.DlssgPath != null)
-            {
-                await svc.SwapDlssgAsync(card.DlssDetection.DlssgPath, settings.DefaultDlssgVersion);
-                applied.Add($"dlssg={settings.DefaultDlssgVersion}");
-            }
-            if (pSvc.IsSupported)
-            {
-                await Task.Run(() =>
-                {
-                    if (settings.DefaultSrPreset != 0 && card.HasDlss && !(card.DlssInstalledVersion?.StartsWith("1.") == true))
-                    { pSvc.SetSrPreset(card.GameName, installPath, settings.DefaultSrPreset); applied.Add($"srPreset={settings.DefaultSrPreset}"); }
-                    if (settings.DefaultRrPreset != 0 && card.HasDlssd && !(card.DlssdInstalledVersion?.StartsWith("1.") == true))
-                    { pSvc.SetRrPreset(card.GameName, installPath, settings.DefaultRrPreset); applied.Add($"rrPreset={settings.DefaultRrPreset}"); }
-                    if (settings.DefaultFgPreset != 0 && card.HasDlssg)
-                    { pSvc.SetFgPreset(card.GameName, installPath, settings.DefaultFgPreset); applied.Add($"fgPreset={settings.DefaultFgPreset}"); }
-                    if (settings.DefaultSrRenderScale != 0 && card.HasDlss && !(card.DlssInstalledVersion?.StartsWith("1.") == true))
-                    { pSvc.SetSrRenderScale(card.GameName, installPath, settings.DefaultSrRenderScale); applied.Add($"srScale={settings.DefaultSrRenderScale}"); }
-                    if (settings.DefaultRrRenderScale != 0 && card.HasDlssd && !(card.DlssdInstalledVersion?.StartsWith("1.") == true))
-                    { pSvc.SetRrRenderScale(card.GameName, installPath, settings.DefaultRrRenderScale); applied.Add($"rrScale={settings.DefaultRrRenderScale}"); }
-                });
-            }
-
-            card.RefreshDlssVersions(svc);
+            // The same as the Quick Apply button
+            var result = await DlssQuickApply.RunAsync(card, ViewModel.Settings, App.Services.GetRequiredService<IDlssStreamlineService>(), _dlssPresetService);
             if (ReferenceEquals(ViewModel.SelectedGame, card)) BuildOverridesPanel(card);
-            return ControlReply.Success(new JsonObject { ["game"] = card.GameName, ["applied"] = applied });
-        }
-        catch (DlssSwapException ex)
-        {
-            return ControlReply.Fail(ControlErrorCodes.Failed, ex.Message);
+            if (result.Errors.Count > 0)
+                return ControlErrors.Failed(string.Join(" ", result.Errors),
+                    result.Applied.Count > 0 ? $"Applied before that or besides it: {string.Join(", ", result.Applied)}." : null);
+            return ControlReply.Success(new JsonObject
+            {
+                ["game"] = card.GameName,
+                ["applied"] = new JsonArray(result.Applied.Select(a => (JsonNode)a).ToArray()),
+                ["failed"] = new JsonArray(result.Failed.Select(f => (JsonNode)f).ToArray()),
+            });
         }
         finally { _controlBusyWith = null; _controlGate.Release(); }
     }
@@ -889,8 +860,8 @@ public sealed partial class MainWindow
                 string? restoreError = null;
                 try
                 {
-                    // DLSS SR (skip v1.x)
-                    if (srVer != null && det.DlssPath != null && !(card.DlssInstalledVersion?.StartsWith("1.") == true))
+                    // DLSS SR (skip v1.x: newer versions can't replace it)
+                    if (srVer != null && det.DlssPath != null && !DlssQuickApply.IsVersion1(card.DlssInstalledVersion))
                     {
                         if (srVer == "__restore__") { if (svc.HasBackup(det.DlssPath) && svc.Restore(det.DlssPath, card.InstallPath)) applied.Add("sr=restored"); }
                         else if (srVer == "__custom__") { await svc.SwapDlssCustomAsync(det.DlssPath); applied.Add("sr=custom"); }
@@ -901,8 +872,8 @@ public sealed partial class MainWindow
                             { await svc.SwapDlssAsync(det.DlssPath, srVer); applied.Add($"sr={srVer}"); }
                         }
                     }
-                    // DLSS RR
-                    if (rrVer != null && det.DlssdPath != null)
+                    // DLSS RR (skip v1.x)
+                    if (rrVer != null && det.DlssdPath != null && !DlssQuickApply.IsVersion1(card.DlssdInstalledVersion))
                     {
                         if (rrVer == "__restore__") { if (svc.HasBackup(det.DlssdPath) && svc.Restore(det.DlssdPath, card.InstallPath)) applied.Add("rr=restored"); }
                         else if (rrVer == "__custom__") { await svc.SwapDlssCustomAsync(det.DlssdPath); applied.Add("rr=custom"); }
@@ -936,8 +907,8 @@ public sealed partial class MainWindow
                             { await svc.SwapDlssnrAsync(det.DlssnrPath, nrVer); applied.Add($"nr={nrVer}"); }
                         }
                     }
-                    // Streamline
-                    if (slVer != null && !string.IsNullOrEmpty(det.StreamlineFolder))
+                    // Streamline (skip v1.x)
+                    if (slVer != null && !string.IsNullOrEmpty(det.StreamlineFolder) && !DlssQuickApply.IsVersion1(card.StreamlineInstalledVersion))
                     {
                         if (slVer == "__restore__")
                         {

@@ -207,7 +207,7 @@ public static partial class McpServer
                     : (null, shortT, "Missing required argument 'game'.");
             case "rhi_dlss_quick_apply":
                 return Str("game") is { Length: > 0 } g7
-                    ? (new(v, "dlss-quick-apply", g7, Str("store")), longT, null)
+                    ? (new(v, "dlss-quick-apply", g7, Str("store"), Options: Bool("force") ? new Dictionary<string, string> { ["force"] = "true" } : null), longT, null)
                     : (null, longT, "Missing required argument 'game'.");
             case "rhi_dlss_restore":
                 return Str("game") is { Length: > 0 } g8
@@ -375,9 +375,10 @@ public static partial class McpServer
         Tool("rhi_dlss_status", "Show detected DLSS/DLSS-D/DLSS-G/DLSS-NR DLL versions and NVAPI presets for a game.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false))),
-        Tool("rhi_dlss_quick_apply", "Apply RHI's configured default DLSS versions, presets, and render scales to a game.", Schema(
+        Tool("rhi_dlss_quick_apply", "Apply RHI's configured default DLSS / Streamline versions, NVIDIA Override, presets, and render scales to a game, by the same rules as the Quick Apply button (DLSS 1.x is left alone). Games with VAC answer 'needs_confirmation' unless force=true.", Schema(
             ("game", "string", "Game name", true),
-            ("store", "string", "Optional store", false))),
+            ("store", "string", "Optional store", false),
+            ("force", "boolean", "Skip the VAC confirmation (only with the user's OK)", false))),
         Tool("rhi_dlss_restore", "Restore backed-up DLSS DLLs and put the game's DLSS presets, render scale, frame generation and driver overrides back to global.", Schema(
             ("game", "string", "Game name", true),
             ("store", "string", "Optional store", false))),

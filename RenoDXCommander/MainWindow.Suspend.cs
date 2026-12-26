@@ -131,16 +131,16 @@ public sealed partial class MainWindow
             return new SuspendOpResult(false, limitMsg);
         }
 
+        // The whole game's folder, not just the exe's: anti-cheat is usually further up (<game>\EasyAntiCheat)
+        var storeFolder = ViewModel.StoreFolderOf(card);
         string? detectedAntiCheat = card.IsVacProtected
             ? "Valve Anti-Cheat (VAC)"
-            : card.IsDxvkBlacklisted
-                ? "anti-cheat list"
-                : await Task.Run(() => GameSuspendService.DetectAntiCheatForDirectory(card.InstallPath));
-        if (detectedAntiCheat != null)
+            : await Task.Run(() => GameSuspendService.DetectAntiCheatForDirectory(card.InstallPath, storeFolder));
+        if (detectedAntiCheat != null || card.IsDxvkBlacklisted)
         {
-            var acMsg = $"Cannot suspend {card.GameName}: {detectedAntiCheat} detected. Suspending an anti-cheat game can trigger bans or disconnects.";
-            CrashReporter.Log($"[MainWindow.SuspendGameAsync] Refused '{card.GameName}' — {detectedAntiCheat}");
-            if (!skipPrompt) ShowStatusBarMessage(L("Couldn't suspend {0}: {1}", card.GameName, acMsg), TimeSpan.FromSeconds(10));
+            var acMsg = GameSuspendService.AntiCheatRefusal(card.GameName, detectedAntiCheat);
+            CrashReporter.Log($"[MainWindow.SuspendGameAsync] Refused '{card.GameName}' — {detectedAntiCheat ?? "anti-cheat list"}");
+            if (!skipPrompt) ShowStatusBarMessage(acMsg, TimeSpan.FromSeconds(10));
             return new SuspendOpResult(false, acMsg);
         }
 
@@ -158,7 +158,7 @@ public sealed partial class MainWindow
             return new SuspendOpResult(false, msg);
         }
 
-        var result = await Task.Run(() => GameSuspend.Suspend(key, card.GameName, card.Source ?? "", pids));
+        var result = await Task.Run(() => GameSuspend.Suspend(key, card.GameName, card.Source ?? "", pids, storeFolder));
         if (result.Success)
         {
             card.IsSuspended = true;

@@ -537,6 +537,24 @@ public class MfgUnlockService
         CrashReporter.Log($"[MfgUnlockService.UninstallHelper32] Removed 32-bit helper from '{installPath}'");
     }
 
+    /// <summary>
+    /// <see cref="UpdateInstalled"/> for every folder; how many were updated. A game that can't be updated now (running, no
+    /// access) is logged and skipped, so it doesn't stop the others; the next update pass tries it again.
+    /// </summary>
+    internal static int UpdateEach(IEnumerable<string> installPaths, Func<string, bool> update)
+    {
+        int updated = 0;
+        foreach (var path in installPaths)
+        {
+            try { if (update(path)) updated++; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[MfgUnlockService.UpdateEach] '{path}' skipped — {ex.Message}");
+            }
+        }
+        return updated;
+    }
+
     /// <summary>Updates Standalone or Helper32 in place when a newer staged build is available. Returns true if updated.</summary>
     public bool UpdateInstalled(string installPath)
     {

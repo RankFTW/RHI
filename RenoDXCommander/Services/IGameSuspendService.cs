@@ -44,8 +44,9 @@ public interface IGameSuspendService
     /// Freezes the given process IDs (NtSuspendProcess), flushes their working set to the SSD pagefile
     /// (EmptyWorkingSet), and hides their visible top-level windows (ShowWindowAsync).
     /// At most 1 game may be suspended at a time (2 games total: 1 running, 1 suspended).
+    /// Refused when anti-cheat is found; <paramref name="storeFolder"/> is the whole game's folder, for that check.
     /// </summary>
-    SuspendOpResult Suspend(string gameKey, string gameName, string store, IReadOnlyList<int> pids);
+    SuspendOpResult Suspend(string gameKey, string gameName, string store, IReadOnlyList<int> pids, string? storeFolder);
 
     /// <summary>
     /// Resumes all frozen processes for <paramref name="gameKey"/>, restores their windows, and focuses the game.

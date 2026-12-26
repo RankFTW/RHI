@@ -45,13 +45,59 @@ public sealed class AntiCheatDetectorTests : IDisposable
     [Fact]
     public void Find_RemembersUntilForgotten()
     {
-        Assert.Null(AntiCheatDetector.Known(_root));
+        Assert.Null(AntiCheatDetector.Known(_root, _root));
         Assert.Empty(AntiCheatDetector.Find(_root, _root));
         Put("start_protected_game.exe");
         Assert.Empty(AntiCheatDetector.Find(_root, _root));
         AntiCheatDetector.Forget(_root);
         Assert.Single(AntiCheatDetector.Find(_root, _root));
         Assert.Empty(AntiCheatDetector.Find(Path.Combine(_root, "gone"), _root));
-        Assert.Null(AntiCheatDetector.Known(Path.Combine(_root, "gone")));
+        Assert.Null(AntiCheatDetector.Known(Path.Combine(_root, "gone"), _root));
+    }
+
+    [Fact]
+    public void Find_WithoutTheStoreFolder_DoesntAnswerForTheWholeGame()
+    {
+        // Not an Unreal layout, so the exe's folder alone can't show it
+        var exeFolder = Path.GetDirectoryName(Put(@"bin\x64\Game.exe"))!;
+        Put(@"EasyAntiCheat\EasyAntiCheat_EOS_Setup.exe");
+        Assert.Empty(AntiCheatDetector.Find(exeFolder, null));
+        Assert.Null(AntiCheatDetector.Known(exeFolder, _root));
+        Assert.Single(AntiCheatDetector.Find(exeFolder, _root));
+        Assert.Single(AntiCheatDetector.Known(exeFolder, _root)!);
+        AntiCheatDetector.Forget(exeFolder);
+        Assert.Null(AntiCheatDetector.Known(exeFolder, _root));
+        Assert.Null(AntiCheatDetector.Known(exeFolder, null));
+    }
+
+    [Fact]
+    public void Find_LooksAgainWhenAsked()
+    {
+        Assert.Empty(AntiCheatDetector.Find(_root, _root));
+        Put("start_protected_game.exe"); // a game update brought it
+        Assert.Single(AntiCheatDetector.Find(_root, _root, lookAgain: true));
+        Assert.Single(AntiCheatDetector.Known(_root, _root)!);
+    }
+
+    [Fact]
+    public void UnrealGame_FoundFromTheExesFolderAlone()
+    {
+        var exeFolder = Path.GetDirectoryName(Put(@"Proj\Binaries\Win64\Game.exe"))!;
+        Directory.CreateDirectory(Path.Combine(_root, "Engine"));
+        Put(@"EasyAntiCheat\EasyAntiCheat_EOS_Setup.exe");
+        Assert.Single(AntiCheatDetector.Scan(exeFolder, null));
+        Assert.Single(AntiCheatDetector.Scan(exeFolder, exeFolder)); // added by hand: no store folder but its own
+        Assert.True(RenoDXCommander.Overlay.GamePauser.IsBlockedByAntiCheat(false, false, exeFolder, null));
+    }
+
+    [Fact]
+    public void ExesFolderAlone_DoesntReachOtherGames()
+    {
+        // <library>\Game\Binaries\Win32 without Unreal's Engine folder above: the folder above Game is a library
+        var exeFolder = Path.GetDirectoryName(Put(@"Game\Binaries\Win32\Game.exe"))!;
+        Put(@"Other\start_protected_game.exe");
+        Assert.Empty(AntiCheatDetector.Scan(exeFolder, null));
+        Put(@"Game\BattlEye\BEService.exe");
+        Assert.Single(AntiCheatDetector.Scan(exeFolder, null));
     }
 }

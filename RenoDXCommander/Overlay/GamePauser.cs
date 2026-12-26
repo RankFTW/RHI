@@ -28,19 +28,27 @@ internal static class GamePauser
     private static int _pid;
     private static bool _hooked;
 
-    /// <summary>Returns true when anti-cheat signals forbid suspending or pausing the game.</summary>
-    internal static bool IsBlockedByAntiCheat(bool isVacProtected, bool isDxvkBlacklisted, string? installPath, string? storeFolder = null)
-        => isVacProtected || isDxvkBlacklisted || AntiCheatDetector.Find(installPath, storeFolder).Count > 0;
-
-    /// <summary>Freezes the process. False when it couldn't (already paused, anti-cheat detected, access denied, …).</summary>
-    internal static bool Pause(int pid, string? installPath = null, bool isVacProtected = false, bool isDxvkBlacklisted = false)
+    /// <summary>
+    /// True when anti-cheat forbids pausing the game: its flags, or files in the game's folders or the running process's own.
+    /// Reads the disk: not for the UI thread. Ask before every <see cref="Pause"/>.
+    /// </summary>
+    internal static bool IsBlockedByAntiCheat(bool isVacProtected, bool isDxvkBlacklisted, string? installPath, string? storeFolder, int pid = 0)
     {
-        if (IsBlockedByAntiCheat(isVacProtected, isDxvkBlacklisted, installPath)
-            || (installPath == null && GameSuspendService.DetectAntiCheatForDirectory(GameSuspendService.TryGetProcessDirectory(pid)) != null))
-        {
-            CrashReporter.Log($"[GamePauser.Pause] Refused to pause PID {pid} — anti-cheat detected");
+        if (isVacProtected || isDxvkBlacklisted) return true;
+        if (GameSuspendService.DetectAntiCheatForDirectory(installPath, storeFolder) != null) return true;
+        var procDir = GameSuspendService.TryGetProcessDirectory(pid);
+        if (string.IsNullOrEmpty(procDir)) return false;
+        // Skip duplicate uncached disk scan when the running exe lives in the same installPath we just checked.
+        if (!string.IsNullOrEmpty(installPath)
+            && procDir.Replace('/', '\\').TrimEnd('\\').Equals(installPath.Replace('/', '\\').TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
             return false;
-        }
+        return GameSuspendService.DetectAntiCheatForDirectory(procDir, storeFolder) != null;
+    }
+
+    /// <summary>Freezes the process. False when it couldn't (already paused, access denied, …). Doesn't check for anti-cheat
+    /// itself: only <c>OverlayWindow.PauseGameAsync</c> calls it, after <see cref="IsBlockedByAntiCheat"/>.</summary>
+    internal static bool Pause(int pid)
+    {
         lock (Gate)
         {
             if (_handle != IntPtr.Zero) return false;

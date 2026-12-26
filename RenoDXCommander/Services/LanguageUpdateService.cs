@@ -3,7 +3,9 @@
 // (RenoDXCommander/Languages/<code>.json, raw.githubusercontent.com: no API request). Each is saved in
 // %LocalAppData%\RHI\Languages\downloaded\ with its ETag, so an unchanged file costs a 304. Localization reads a
 // downloaded file laid over the copy built into RHI.exe (a translator's drop-in file still wins over both).
-// The UI language is chosen at startup, so a download is used from the next start.
+// The UI language is chosen at startup, so a download is used from the next start. Of the languages built into RHI.exe
+// only the one in use (or just picked in Settings) keeps a downloaded copy: one that's no longer updated would lie over
+// the newer text a later RHI brings.
 
 using System.IO.Compression;
 using System.Net;
@@ -21,6 +23,7 @@ public static class LanguageUpdateService
     private const int MaxConcurrency = 4;
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
     private static readonly SemaphoreSlim _gate = new(1, 1);
+    private static volatile string? _picked; // chosen in Settings, in use from the next start
 
     private static readonly Lazy<HashSet<string>> EmbeddedCodes = new(() =>
     {
@@ -56,7 +59,32 @@ public static class LanguageUpdateService
         return selected;
     }
 
-    /// <summary>Downloads the listed languages that changed and deletes downloaded ones no longer listed.
+    /// <summary>
+    /// The language just picked in Settings: gets its newest text before the restart that shows it. Does nothing for
+    /// English and languages that aren't downloaded. Never throws; without a connection the built-in text is used.
+    /// </summary>
+    public static async Task FetchPickedAsync(HttpClient http, string code, IReadOnlyList<string>? codes, CancellationToken ct = default)
+    {
+        _picked = code;
+        if (!Localization.IsLanguageCode(code) || codes?.Contains(code, StringComparer.OrdinalIgnoreCase) != true) return;
+        bool entered = false;
+        try
+        {
+            await _gate.WaitAsync(ct).ConfigureAwait(false);
+            entered = true;
+            var folder = Localization.DownloadedFolder;
+            Directory.CreateDirectory(folder);
+            await DownloadAsync(http, folder, code, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[LanguageUpdateService.FetchPickedAsync] {code}: {ex.Message}");
+        }
+        finally { if (entered) _gate.Release(); }
+    }
+
+    /// <summary>Downloads the listed languages that changed and deletes downloaded ones no longer listed or updated.
     /// Null list (field absent, older manifest) changes nothing.</summary>
     public static async Task SyncAsync(HttpClient http, IReadOnlyList<string>? codes, CancellationToken ct = default)
     {
@@ -69,9 +97,10 @@ public static class LanguageUpdateService
                 .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxLanguages).ToList();
             var folder = Localization.DownloadedFolder;
             Directory.CreateDirectory(folder);
-            RemoveUnlisted(folder, wanted);
-
             var toSync = SelectCodesToSync(wanted, Localization.Current, EmbeddedCodes.Value);
+            if (_picked is { } picked && !toSync.Contains(picked, StringComparer.OrdinalIgnoreCase)
+                && wanted.Contains(picked, StringComparer.OrdinalIgnoreCase)) toSync.Add(picked);
+            RemoveOthers(folder, toSync);
             int updated = 0;
             using var sem = new SemaphoreSlim(MaxConcurrency, MaxConcurrency);
             var tasks = toSync.Select(async code =>
@@ -186,21 +215,22 @@ public static class LanguageUpdateService
     private static System.Net.Http.Headers.EntityTagHeaderValue? EntityTagHeaderValueTryParse(string text) =>
         System.Net.Http.Headers.EntityTagHeaderValue.TryParse(text, out var v) ? v : null;
 
-    private static void RemoveUnlisted(string folder, IReadOnlyCollection<string> wanted)
+    /// <summary>Deletes the downloaded copies that aren't kept up to date.</summary>
+    internal static void RemoveOthers(string folder, IReadOnlyCollection<string> kept)
     {
         foreach (var f in Directory.EnumerateFiles(folder, "*.json"))
         {
             var code = Path.GetFileNameWithoutExtension(f);
-            if (wanted.Contains(code, StringComparer.OrdinalIgnoreCase)) continue;
+            if (kept.Contains(code, StringComparer.OrdinalIgnoreCase)) continue;
             try
             {
                 File.Delete(f);
                 if (File.Exists(f + ".etag")) File.Delete(f + ".etag");
-                CrashReporter.Log($"[LanguageUpdateService.RemoveUnlisted] Removed downloaded {code}.json (no longer in the manifest)");
+                CrashReporter.Log($"[LanguageUpdateService.RemoveOthers] Removed downloaded {code}.json (not in use, or no longer in the manifest)");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                CrashReporter.Log($"[LanguageUpdateService.RemoveUnlisted] Couldn't remove {code}.json — {ex.Message}");
+                CrashReporter.Log($"[LanguageUpdateService.RemoveOthers] Couldn't remove {code}.json — {ex.Message}");
             }
         }
     }

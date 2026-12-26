@@ -13,6 +13,14 @@ public partial class MainViewModel
     private string? _heartbeatLoggedAction;
     private long _heartbeatLoggedAtTicks;
     private int _hiddenTrayTickCount;
+    // Environment.TickCount64 when the running heartbeat check started, 0 when none runs: checks don't overlap, or one stall
+    // is counted and written to the log several times. One stuck for longer than HeartbeatStuckMs doesn't block the next.
+    private long _heartbeatBusySince;
+    private const long HeartbeatStuckMs = 30_000;
+    // The heartbeat's last tick. A long gap means the PC slept (or nothing ran at all): the checks rest for a while.
+    private long _heartbeatTickedAt;
+    private long _heartbeatRestUntil;
+    private const long HeartbeatGapMs = 10_000;
     // 1 while an auto-restart is pending, so later failing ticks don't schedule more restarts.
     private int _restartPending;
 
@@ -54,6 +62,23 @@ public partial class MainViewModel
             if (card.IsRunning != running) card.IsRunning = running;
         }
     }
+
+    /// <summary>True when <paramref name="probe"/> completes within 2 s.</summary>
+    internal static async Task<bool> AnsweredAsync(Task probe, TimeSpan? limit = null)
+    {
+        try
+        {
+            await probe.WaitAsync(limit ?? TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            return true;
+        }
+        catch (TimeoutException) { return false; }
+    }
+
+    /// <summary>
+    /// Whether the time since the last heartbeat tick shows the PC slept. The tick runs every second whatever the UI thread
+    /// does, so a gap says nothing about RHI's window. The first tick has no last one (0).
+    /// </summary>
+    internal static bool SleptBetweenTicks(long lastTick, long now) => lastTick != 0 && now - lastTick > HeartbeatGapMs;
 
     private static uint SystemMemoryLoad()
     {
@@ -108,9 +133,28 @@ public partial class MainViewModel
             // ── Main heartbeat — 1s tick (5s while hidden in tray), High-priority probe, 1s timeout ──
             _heartbeatTimer = new System.Threading.Timer(async _ =>
             {
+                long now = Environment.TickCount64, mine = 0;
                 try
                 {
                 if (_backgroundStopped) return;
+
+                // Before anything else: Windows' own resume message can come later than the first tick after sleep
+                if (SleptBetweenTicks(System.Threading.Interlocked.Exchange(ref _heartbeatTickedAt, now), now))
+                {
+                    System.Threading.Interlocked.Exchange(ref _heartbeatRestUntil, now + 30_000);
+                    _crashReporter.Log("[Heartbeat] No tick for over 10 s (the PC slept?) — freeze checks rest for 30 s");
+                }
+                if (now < System.Threading.Interlocked.Read(ref _heartbeatRestUntil))
+                {
+                    System.Threading.Interlocked.Exchange(ref _consecutiveProbeFailures, 0);
+                    System.Threading.Interlocked.Exchange(ref _freezeStackCaptured, 0);
+                    return;
+                }
+
+                long busySince = System.Threading.Interlocked.Read(ref _heartbeatBusySince);
+                if (busySince != 0 && now - busySince < HeartbeatStuckMs) return;
+                if (System.Threading.Interlocked.CompareExchange(ref _heartbeatBusySince, now, busySince) != busySince) return;
+                mine = now;
 
                 // Relax UI-thread probing while hidden in tray (1 probe every 5s instead of 1/s).
                 if (MainWindowHwnd != IntPtr.Zero && !IsWindowVisible(MainWindowHwnd))
@@ -141,15 +185,7 @@ public partial class MainViewModel
                 // ── High-priority probe with 1s timeout ──────────────────────────
                 var probe = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 if (DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High, () => probe.TrySetResult(true)) != true) return;
-                bool probeTimedOut;
-                try
-                {
-                    await probe.Task.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
-                    probeTimedOut = false;
-                }
-                catch (TimeoutException) { probeTimedOut = true; }
-
-                if (!probeTimedOut)
+                if (await AnsweredAsync(probe.Task, TimeSpan.FromSeconds(1)).ConfigureAwait(false))
                 {
                     // UI is responsive — reset counters
                     System.Threading.Interlocked.Exchange(ref _consecutiveProbeFailures, 0);
@@ -246,6 +282,24 @@ public partial class MainViewModel
                     }
                 }
                 catch (Exception ex) { pumpInfo = $"probe failed: {ex.Message}"; }
+
+                // ── The probe was answered meanwhile: slow, not frozen ────────────
+                // More than half of the freezes in users' logs (Dec 2026) were over by now: a short stall, or a thread
+                // that was idle again. The diagnostics below would only hold RHI up.
+                if (probe.Task.IsCompleted)
+                {
+                    System.Threading.Interlocked.Exchange(ref _consecutiveProbeFailures, 0);
+                    System.Threading.Interlocked.Exchange(ref _freezeStackCaptured, 0);
+                    _crashReporter.Log($"[Heartbeat] UI was slow to respond and has recovered — last action: {_lastUiAction} | UI thread CPU: {cpuInfo}");
+                    return;
+                }
+
+                // Re-check sleep/wake grace period in case a tick entered before sleep and finished waiting on wake.
+                if (Environment.TickCount64 < System.Threading.Interlocked.Read(ref _heartbeatRestUntil))
+                {
+                    System.Threading.Interlocked.Exchange(ref _consecutiveProbeFailures, 0);
+                    return;
+                }
 
                 // ── Write the frozen line synchronously ───────────────────────────
                 CrashReporter.LogSync($"[Heartbeat] *** UI FROZEN *** last action: {_lastUiAction} | UI thread CPU: {cpuInfo} | Pump: {pumpInfo}");
@@ -363,12 +417,8 @@ public partial class MainViewModel
                             bool qLow    = DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,    () => probeLow.TrySetResult(true))    == true;
                             CrashReporter.LogSync($"[Heartbeat.Probes] Enqueued: High={qHigh} Normal={qNormal} Low={qLow} — waiting 2s each in parallel...");
                             // Run all three in parallel
-                            bool rHigh = false, rNormal = false, rLow = false;
-                            var t1 = probeHigh.Task.WaitAsync(TimeSpan.FromSeconds(2)).ContinueWith(t => { if (!t.IsFaulted) rHigh = true; });
-                            var t2 = probeNormal.Task.WaitAsync(TimeSpan.FromSeconds(2)).ContinueWith(t => { if (!t.IsFaulted) rNormal = true; });
-                            var t3 = probeLow.Task.WaitAsync(TimeSpan.FromSeconds(2)).ContinueWith(t => { if (!t.IsFaulted) rLow = true; });
-                            await Task.WhenAll(t1, t2, t3).ConfigureAwait(false);
-                            CrashReporter.LogSync($"[Heartbeat.Probes] Completed: High={rHigh} Normal={rNormal} Low={rLow}");
+                            var answers = await Task.WhenAll(AnsweredAsync(probeHigh.Task), AnsweredAsync(probeNormal.Task), AnsweredAsync(probeLow.Task)).ConfigureAwait(false);
+                            CrashReporter.LogSync($"[Heartbeat.Probes] Completed: High={answers[0]} Normal={answers[1]} Low={answers[2]}");
                         }
                         catch (Exception ex) { CrashReporter.LogSync($"[Heartbeat.Probes] Failed: {ex.GetType().Name}: {ex.Message}"); }
                     });
@@ -464,11 +514,8 @@ public partial class MainViewModel
                         DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High,   () => h2.TrySetResult(true));
                         DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Normal, () => n2.TrySetResult(true));
                         DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,    () => l2.TrySetResult(true));
-                        bool hOk = false, nOk = false, lOk = false;
-                        var rt1 = h2.Task.WaitAsync(TimeSpan.FromSeconds(2)).ContinueWith(t => { if (!t.IsFaulted) hOk = true; });
-                        var rt2 = n2.Task.WaitAsync(TimeSpan.FromSeconds(2)).ContinueWith(t => { if (!t.IsFaulted) nOk = true; });
-                        var rt3 = l2.Task.WaitAsync(TimeSpan.FromSeconds(2)).ContinueWith(t => { if (!t.IsFaulted) lOk = true; });
-                        await Task.WhenAll(rt1, rt2, rt3).ConfigureAwait(false);
+                        var again = await Task.WhenAll(AnsweredAsync(h2.Task), AnsweredAsync(n2.Task), AnsweredAsync(l2.Task)).ConfigureAwait(false);
+                        bool hOk = again[0], nOk = again[1], lOk = again[2];
 
                         if (hOk || nOk || lOk)
                         {
@@ -541,6 +588,10 @@ public partial class MainViewModel
                 catch (Exception ex)
                 {
                     CrashReporter.Log($"[Heartbeat] Unhandled timer error — {ex.GetType().Name}: {ex.Message}");
+                }
+                finally
+                {
+                    if (mine != 0) System.Threading.Interlocked.CompareExchange(ref _heartbeatBusySince, 0, mine);
                 }
             }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         }

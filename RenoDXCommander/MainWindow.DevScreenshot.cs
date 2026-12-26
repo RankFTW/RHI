@@ -346,6 +346,14 @@ public sealed partial class MainWindow
                 ? $"[DevScreenshot] gamerefreshrun failed: {t.Exception?.GetBaseException().Message}"
                 : $"[DevScreenshot] gamerefreshrun: {t.Result.Problem ?? "ok"}; gone: {string.Join(", ", t.Result.Gone)}; found: {string.Join(", ", t.Result.Found)}"), TaskScheduler.Default);
         }
+        // console=<RHI.Cli command> (or console=1) opens the Console drawer and runs it; consolefilter=<text>
+        if (Opt("console") is { } consoleCommand)
+        {
+            if (!_consoleOpen) ToggleConsoleDrawer();
+            if (consoleCommand != "1") ExecuteConsoleCommandAsync(consoleCommand).SafeFireAndForget("DevScreenshot.Console");
+            if (Opt("consolefilter") is { } consoleFilter && _consoleFilterBox != null) _consoleFilterBox.Text = consoleFilter;
+            waitMs = Math.Max(waitMs, 2500);
+        }
         if (string.Equals(Opt("open"), "rsini", StringComparison.OrdinalIgnoreCase) && ViewModel.SelectedGame is { } iniCard)
         {
             _ = PickReShadeIniAsync(iniCard);

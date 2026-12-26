@@ -26,7 +26,7 @@
 - **Controller battery indicator in the RHI Overlay.** The overlay top bar now shows your connected gamepad's battery level and charging status beside the clock (exact percentage on PlayStation DualShock 4 / DualSense / DualSense Edge and supported wireless Xbox controllers), colour-coded when low.
 
 #### Interface, Performance & Translations
-- **Faster startup, instant game switching, and lower memory usage.** Clicking a game in the sidebar now opens it immediately instead of waiting on a debounce delay, per-game NVIDIA driver reads are batched into 2 calls instead of ~40, startup network and shader checks run faster with fewer redundant disk writes, and screenshot thumbnail memory is capped at 48 MB (thanks to GS).
+- **Instant game switching, less startup work, and lower memory usage.** Clicking a game in the sidebar now opens it immediately instead of waiting on a debounce delay, per-game NVIDIA driver reads are batched into 2 calls instead of ~40, startup makes fewer network requests, shader checks, and disk writes, and screenshot thumbnail memory is capped at 48 MB (thanks to GS).
 - **Manifest DLL overrides clearly labelled.** When RHI renames ReShade or Display Commander's DLL based on the community manifest, **(Manifest)** now appears beside the DLL name on the component card and in its ⚙ dropdown so you can tell it apart from manual overrides.
 - **Polish & Arabic translations added, French updated.** Added a full **Polski (Polish)** translation (thanks to GS), a partial **العربية (Arabic)** core UI translation (thanks to ds1s1s1), and updated the **Français (French)** translation, glossary, and translated Detailed Guide (thanks to Ilithy).
 
@@ -53,6 +53,10 @@
 - **Spotlight Screenshots card not showing existing screenshots.** When a game's `ReShade.ini` pointed to an empty folder (such as the game folder), RHI now falls back to its per-game screenshot folder if screenshots exist there, and refreshes the card after component installs or updates.
 - **Stuck loading placeholders after restarting into Settings.** Restarting RHI straight into Settings (for example after changing languages) no longer leaves loading placeholders stuck over the Games list when you switch back (thanks to GS).
 - **⚙ buttons greyed out on manually added games.** Adding a game without DLSS by hand no longer leaves the ReShade, ReLimiter, and Display Commander ⚙ buttons disabled until you restart RHI.
+- **DLSS Quick Apply could freeze the window.** Its NVIDIA driver calls and file copies now run in the background.
+- **False freeze and crash reports.** RHI no longer reports a freeze right after the PC wakes up or after a short stall, and no longer writes "operation has timed out" crash reports.
+- **RHI.Cli and MCP: `game suspend` and `game resume` work.** RHI answered "Unknown command" to both.
+- **RHI.Cli and MCP: DLSS Quick Apply follows the button's rules.** It leaves DLSS 1.x alone, applies Custom DLLs, Streamline, Neural Rendering, and NVIDIA Override defaults, reports what failed, and asks for `--force` in games with VAC. `dlss batch-deploy` also leaves 1.x Ray Reconstruction and Streamline alone.
 
 ## v2.9.7.3
 

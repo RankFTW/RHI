@@ -251,9 +251,10 @@ public partial class MainViewModel
         return null;
     }
 
-    private readonly object _saveLibraryLock = new();
-    private (GameLibraryService Service, SavedGameLibrary Snapshot)? _queuedSaveLibrary;
-    private Task _activeSaveLibraryTask = Task.CompletedTask;
+    private sealed record LibrarySave(GameLibraryService Service, SavedGameLibrary Snapshot);
+    private readonly NewestOnlyWriter<LibrarySave> _libraryWriter = new(
+        save => save.Service.SaveSnapshot(save.Snapshot),
+        ex => CrashReporter.Log($"[MainViewModel.SaveLibrary] Background save failed — {ex.Message}"));
     private Dictionary<string, string?>? _gameConfigRootsCache;
 
     public void SaveLibraryPublic() => SaveLibrary();
@@ -261,21 +262,8 @@ public partial class MainViewModel
     /// <summary>Waits for any queued asynchronous library save to finish (called on shutdown).</summary>
     public void FlushSaveLibrary()
     {
-        try
-        {
-            while (true)
-            {
-                Task active;
-                lock (_saveLibraryLock)
-                {
-                    active = _activeSaveLibraryTask;
-                    if (active.IsCompleted && _queuedSaveLibrary == null)
-                        return;
-                }
-                active.GetAwaiter().GetResult();
-            }
-        }
-        catch (Exception ex) { CrashReporter.Log($"[MainViewModel.FlushSaveLibrary] {ex.Message}"); }
+        if (!_libraryWriter.Flush(TimeSpan.FromSeconds(20)))
+            CrashReporter.Log("[MainViewModel.FlushSaveLibrary] The library is still being saved after 20 s — not waiting any longer");
     }
 
     /// <summary>
@@ -418,28 +406,7 @@ public partial class MainViewModel
             };
 
             // Coalesced single-writer loop: guarantees strict newest-wins ordering and reliable shutdown flush.
-            lock (_saveLibraryLock)
-            {
-                _queuedSaveLibrary = (gls, lib);
-                if (_activeSaveLibraryTask.IsCompleted)
-                {
-                    _activeSaveLibraryTask = Task.Run(() =>
-                    {
-                        while (true)
-                        {
-                            (GameLibraryService Service, SavedGameLibrary Snapshot) next;
-                            lock (_saveLibraryLock)
-                            {
-                                if (_queuedSaveLibrary == null) return;
-                                next = _queuedSaveLibrary.Value;
-                                _queuedSaveLibrary = null;
-                            }
-                            try { next.Service.SaveSnapshot(next.Snapshot); }
-                            catch (Exception ex) { CrashReporter.Log($"[MainViewModel.SaveLibrary] Background save failed — {ex.Message}"); }
-                        }
-                    });
-                }
-            }
+            _libraryWriter.Queue(new LibrarySave(gls, lib));
             return;
         }
 

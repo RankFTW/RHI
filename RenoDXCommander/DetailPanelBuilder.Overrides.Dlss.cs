@@ -309,7 +309,7 @@ public partial class DetailPanelBuilder
 
             // If Custom is selected, show the percentage in the item text
             if (rsIdx == rsItems.Count - 1 && currentRenderScale > 0)
-                rsItems[^1] = $"Custom ({currentRenderScale}%)";
+                rsItems[^1] = L("Custom ({0}%)", currentRenderScale);
 
             var rsCombo = new ComboBox
             {
@@ -335,7 +335,7 @@ public partial class DetailPanelBuilder
                     // Show a TextBox inline — replace the combo temporarily
                     var parent = rsCombo.Parent as StackPanel;
                     if (parent == null) return;
-                    uint applied = currentRenderScale; // the last scale applied: Esc goes back to it
+                    var input = new RenderScaleInput(currentRenderScale);
                     var comboIdx = parent.Children.IndexOf(rsCombo);
                     var inputBox = new TextBox
                     {
@@ -346,41 +346,32 @@ public partial class DetailPanelBuilder
                     };
                     ToolTipService.SetToolTip(inputBox,
                         L("Render scale as a percentage of output resolution (33 to 100). Enter to apply, Esc to cancel."));
-                    bool committed = false;
                     inputBox.KeyDown += (ks, ke) =>
                     {
                         if (ke.Key == Windows.System.VirtualKey.Enter)
                         {
                             ke.Handled = true;
-                            if (committed) return;
-                            committed = true;
-                            // Invalid = Off.
-                            applied = ParseCustomRenderScale(inputBox.Text) ?? 0;
+                            var scale = input.Enter(inputBox.Text); // before the box loses focus
                             // Defocus the TextBox by briefly disabling it — WinUI 3 has no
                             // direct "clear focus" API, and FocusManager.TryMoveFocus is
                             // unreliable in imperative panel contexts.
                             inputBox.IsEnabled = false;
                             inputBox.IsEnabled = true;
-                            onRenderScaleSelected(applied);
+                            onRenderScaleSelected(scale);
                         }
                         else if (ke.Key == Windows.System.VirtualKey.Escape)
                         {
                             ke.Handled = true;
-                            if (committed) return;
-                            committed = true;
                             // Cancel: put the last applied value back before defocusing
-                            inputBox.Text = applied == 0 ? "" : applied.ToString();
+                            inputBox.Text = input.Cancel();
                             inputBox.IsEnabled = false;
                             inputBox.IsEnabled = true;
-                            onRenderScaleSelected(applied);
+                            onRenderScaleSelected(input.Applied);
                         }
                     };
                     inputBox.LostFocus += (ls, le) =>
                     {
-                        if (committed) return;
-                        committed = true;
-                        applied = ParseCustomRenderScale(inputBox.Text) ?? applied; // invalid: keep the last one
-                        onRenderScaleSelected(applied);
+                        if (input.Leave(inputBox.Text) is { } scale) onRenderScaleSelected(scale);
                     };
                     parent.Children[comboIdx] = inputBox;
                     inputBox.Focus(FocusState.Programmatic);
@@ -396,10 +387,6 @@ public partial class DetailPanelBuilder
 
         return col;
     }
-
-    /// <summary>A typed custom render scale (33 to 100 percent), or null when it isn't one.</summary>
-    internal static uint? ParseCustomRenderScale(string? text) =>
-        uint.TryParse(text, out var val) && val is >= 33 and <= 100 ? val : null;
 
     private static Border MakeDlssDivider(int column)
     {

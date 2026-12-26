@@ -214,6 +214,7 @@ public partial class DlssPresetService : IDisposable
         {
             try
             {
+                ApplyCacheChanges();
                 var buf = _nvdrsSettingBuffer;
                 _nvdrsSettingBuffer = IntPtr.Zero;
                 if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf);
@@ -873,12 +874,7 @@ public partial class DlssPresetService : IDisposable
     public void ApplyManifestProfileConfig(RemoteManifest? manifest)
     {
         if (manifest == null) return;
-        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
-        {
-            CrashReporter.Log("[DlssPresetService.ApplyManifestProfileConfig] Lock timeout — skipping config update");
-            return;
-        }
-        try
+        ChangeProfileCaches(() =>
         {
             // On top of the built-in ones (CustomGameExeScorer.IsNeverGameExe)
             _manifestExcludedExeNames = new HashSet<string>(manifest.ProfileExeExclusions ?? [], StringComparer.OrdinalIgnoreCase);
@@ -889,11 +885,7 @@ public partial class DlssPresetService : IDisposable
 
             // Invalidate the lookup cache since overrides may now route games to different profiles
             InvalidateProfileLookupCache();
-        }
-        finally
-        {
-            _sessionLock.Release();
-        }
+        });
     }
 
     private static (string Name, uint Value)[] MergePresets(

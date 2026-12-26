@@ -190,7 +190,8 @@ public sealed partial class MainWindow
                 SwitchToSuspendedGameFromOverlay,
                 GetRecentlyPlayedGamesForOverlay,
                 LaunchRecentGameFromOverlay,
-                () => GamepadBatteryService.Read(_psPad));
+                () => GamepadBatteryService.Read(_psPad),
+                ViewModel.StoreFolderOf);
             _overlayWindow.Open(game);
         }
         catch (Exception ex)

@@ -156,6 +156,11 @@ vngx_dlssnr.dll` version, `NrMethodBlocked`
   time (found Nov 2026). Don't copy the hand-off pipe's WorldSid rule: this pipe
   installs DLLs.
 
+- **DLSS Quick Apply** has one implementation, `Services/DlssQuickApply.cs`, for the
+  buttons and `dlss-quick-apply` (Dec 2026: the control code had its own copy, which
+  overwrote DLSS 1.x and skipped Custom, Streamline and NVIDIA Override). A new
+  default goes there.
+
 ## Changing it
 
 - **Every new feature or setting gets CLI / MCP support in the same change**

@@ -46,6 +46,7 @@ internal sealed partial class OverlayWindow : Window
     private readonly DispatcherQueueTimer _timer;
     private ForegroundGame? _game;
     private DateTime? _gameStart;
+    private readonly Func<RenoDXCommander.ViewModels.GameCardViewModel, string>? _storeFolderOf;
     private int _openCount;     // bumped on every open: background reads drop results meant for an earlier one
     private int _batteryTick;
     private bool _batteryReading;
@@ -64,7 +65,8 @@ internal sealed partial class OverlayWindow : Window
         Action<RenoDXCommander.ViewModels.GameCardViewModel, int, string>? onSwitchToSuspendedGame = null,
         Func<RenoDXCommander.ViewModels.GameCardViewModel?, IReadOnlyList<RenoDXCommander.ViewModels.GameCardViewModel>>? getRecentGames = null,
         Action<RenoDXCommander.ViewModels.GameCardViewModel, int, RenoDXCommander.ViewModels.GameCardViewModel>? onLaunchRecentGame = null,
-        Func<GamepadBatteryInfo?>? getGamepadBattery = null)
+        Func<GamepadBatteryInfo?>? getGamepadBattery = null,
+        Func<RenoDXCommander.ViewModels.GameCardViewModel, string>? storeFolderOf = null)
     {
         _hotkeyText = hotkeyText;
         _manifest = manifest;
@@ -79,6 +81,7 @@ internal sealed partial class OverlayWindow : Window
         _getRecentGames = getRecentGames;
         _onLaunchRecentGame = onLaunchRecentGame;
         _getGamepadBattery = getGamepadBattery;
+        _storeFolderOf = storeFolderOf;
         Title = "RHI Overlay";
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
 
@@ -279,11 +282,31 @@ internal sealed partial class OverlayWindow : Window
         _timer.Start();
         // Optional: freeze the game so it doesn't react to the controller (Settings › RHI overlay, off by default)
         if (_settings().RhiOverlayPauseGame && card != null)
-            GamePauser.Pause(game.ProcessId, card.InstallPath, card.IsVacProtected, card.IsDxvkBlacklisted);
+            PauseGameAsync(game).SafeFireAndForget("OverlayWindow.PauseGame");
         // Closed while changing Ultra+ settings: come back to them for the same game
         if (_upReopenFor != null && card != null && _upReopenFor == card.GameName && DevUnlockService.IsExtraUnlocked)
             EnterUltraPlusSafeAsync().SafeFireAndForget("OverlayWindow.EnterUltraPlus");
         CrashReporter.Log($"[OverlayWindow.Open] Over '{_title.Text}' (PID {game.ProcessId}, known: {card != null}, notification state {OverlayNative.QueryNotificationState()})");
+    }
+
+    /// <summary>
+    /// Freezes the game while the overlay is open, unless it has anti-cheat (looked up off the UI thread). Nothing happens
+    /// when the overlay was closed, reopened or switched to Ultra+ settings meanwhile.
+    /// </summary>
+    private async Task PauseGameAsync(ForegroundGame game)
+    {
+        if (game.Card is not { } card) return;
+        int openSeq = _openCount;
+        var storeFolder = _storeFolderOf?.Invoke(card);
+        bool blocked = await Task.Run(() =>
+            GamePauser.IsBlockedByAntiCheat(card.IsVacProtected, card.IsDxvkBlacklisted, card.InstallPath, storeFolder, game.ProcessId));
+        if (blocked)
+        {
+            CrashReporter.Log($"[OverlayWindow.PauseGameAsync] '{card.GameName}' not paused — anti-cheat");
+            return;
+        }
+        if (openSeq != _openCount || !IsOpen || _upMode || _allowDestroy) return;
+        GamePauser.Pause(game.ProcessId);
     }
 
     /// <summary>Hides the overlay; <paramref name="returnToGame"/> puts the game back in front.</summary>
@@ -314,6 +337,8 @@ internal sealed partial class OverlayWindow : Window
     internal void Destroy()
     {
         _timer.Stop();
+        IsOpen = false;
+        _openCount++;
         _allowDestroy = true;
         GamePauser.Resume();
         SaveNotes(); // notes typed just before RHI exits (the caller saves the journal after this)

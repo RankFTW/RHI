@@ -418,8 +418,6 @@ public sealed partial class MainWindow
         }
 
         AddConsoleEntryInternal($"Found {installedGames.Count} game(s) with {fromTarget.Name}. Uninstalling {fromTarget.Name}...", ConsoleEntryKind.Output, appendToUi: true);
-        UpdateConsoleCount();
-        ScrollConsoleToBottom();
 
         var gamesArg = string.Join(";", installedGames);
         var unReq = new ControlRequest(ControlPipe.ProtocolVersion, "bulk-uninstall",
@@ -443,11 +441,12 @@ public sealed partial class MainWindow
             }
         }
         if (succeededNames.Count == 0)
-            succeededNames.AddRange(installedGames);
+        {
+            AddConsoleEntryInternal($"{fromTarget.Name} couldn't be uninstalled from any of them (running, or files in use?). {toTarget.Name} wasn't installed.", ConsoleEntryKind.Error, appendToUi: true);
+            return;
+        }
 
         AddConsoleEntryInternal($"Uninstalled {fromTarget.Name} from {succeededNames.Count} game(s). Installing {toTarget.Name}...", ConsoleEntryKind.Output, appendToUi: true);
-        UpdateConsoleCount();
-        ScrollConsoleToBottom();
 
         var inReq = new ControlRequest(ControlPipe.ProtocolVersion, "bulk-install",
             Component: toTarget.Name, Options: new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["games"] = string.Join(";", succeededNames) });
@@ -460,8 +459,9 @@ public sealed partial class MainWindow
         if (inReply.Result != null)
         {
             var json = inReply.Result.ToJsonString(ConsoleJsonOpts);
-            foreach (var line in json.Split('\n'))
-                AddConsoleEntryInternal(line.TrimEnd('\r'), ConsoleEntryKind.Output, appendToUi: true);
+            AppendConsoleEntriesBatch(
+                json.Split('\n').Select(line => new ConsoleEntry(line.TrimEnd('\r'), ConsoleEntryKind.Output)).ToList(),
+                forceScroll: true);
         }
     }
 }

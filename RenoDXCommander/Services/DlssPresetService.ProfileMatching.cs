@@ -389,43 +389,61 @@ public partial class DlssPresetService
         catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.SavePersistentProfileCache] Failed to write profile name cache — {ex.Message}"); }
     }
 
+    // Changes to the profile caches asked for from outside. They need _sessionLock, which a profile scan or a driver call can
+    // hold for seconds, and they come from the UI thread: they wait here, and the next lookup applies them before it reads
+    // the caches, so none is lost and nobody waits.
+    private readonly System.Collections.Concurrent.ConcurrentQueue<Action> _cacheChanges = new();
+
+    private void ChangeProfileCaches(Action change)
+    {
+        _cacheChanges.Enqueue(change);
+        if (!_sessionLock.Wait(0)) return;
+        try { ApplyCacheChanges(); }
+        finally { _sessionLock.Release(); }
+    }
+
+    internal int WaitingCacheChangesForTests => _cacheChanges.Count;
+
+    internal static async Task<IDisposable> HoldSessionLockForTestsAsync()
+    {
+        await _sessionLock.WaitAsync();
+        return new LockHolder();
+    }
+
+    private sealed class LockHolder : IDisposable
+    {
+        public void Dispose() => _sessionLock.Release();
+    }
+
+    /// <summary>Caller holds _sessionLock.</summary>
+    private void ApplyCacheChanges()
+    {
+        while (_cacheChanges.TryDequeue(out var change))
+        {
+            try { change(); }
+            catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.ApplyCacheChanges] {ex.GetType().Name}: {ex.Message}"); }
+        }
+    }
+
     public void ClearProfileNameCache()
     {
-        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
-        {
-            CrashReporter.Log("[DlssPresetService.ClearProfileNameCache] Lock timeout — skipping cache clear");
-            return;
-        }
-        try
+        ChangeProfileCaches(() =>
         {
             _persistentProfileNameCache = new Dictionary<string, string?>();
             try { if (File.Exists(ProfileNameCachePath)) File.Delete(ProfileNameCachePath); } catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.ClearProfileNameCache] Failed to delete profile name cache — {ex.Message}"); }
             CrashReporter.Log("[DlssPresetService.ClearProfileNameCache] Persistent profile name cache cleared");
-        }
-        finally
-        {
-            _sessionLock.Release();
-        }
+        });
     }
 
     /// <summary>Full refresh of one game: its NVIDIA profile is looked up again.</summary>
     public void ForgetProfileName(string gameName)
     {
-        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
-        {
-            CrashReporter.Log($"[DlssPresetService.ForgetProfileName] Lock timeout for '{gameName}'");
-            return;
-        }
-        try
+        ChangeProfileCaches(() =>
         {
             EnsurePersistentProfileCacheLoaded();
             _profileLookupCache.Remove(gameName);
             if (_persistentProfileNameCache!.Remove(gameName)) SavePersistentProfileCache();
-        }
-        finally
-        {
-            _sessionLock.Release();
-        }
+        });
     }
 
     // ── Profile lookup ────────────────────────────────────────────────────────
@@ -556,10 +574,12 @@ public partial class DlssPresetService
     /// <summary>
     /// Finds the NVIDIA driver profile for a game by matching title or exe names.
     /// Checks the persistent on-disk cache before doing the expensive exe scan.
+    /// <paramref name="exes"/> = the folder's exes when they were already listed (<see cref="ListExesIfNeeded"/>).
     /// </summary>
     private DriverSettingsProfile? FindProfile(string gameName, string installPath,
-        CancellationToken ct = default)
+        CancellationToken ct = default, IReadOnlyList<string>? exes = null)
     {
+        ApplyCacheChanges();
         if (_cachedProfiles == null) return null;
 
         // Check the in-memory per-session lookup cache first
@@ -595,7 +615,7 @@ public partial class DlssPresetService
         }
 
         // Cache miss — run the full matching logic
-        var result = FindProfileUncached(gameName, installPath, ct);
+        var result = FindProfileUncached(gameName, installPath, ct, exes);
         // Two profiles with the same name in different case: use the one the driver uses for the game's exe
         if (result != null && HasCaseTwin(result.Name) && _profileNameOverrides?.ContainsKey(gameName) != true)
             result = ResolveCaseTwin(result, gameName, installPath, ct);
@@ -615,7 +635,7 @@ public partial class DlssPresetService
     /// The actual profile matching logic — called once per game per install, result is cached.
     /// </summary>
     private DriverSettingsProfile? FindProfileUncached(string gameName, string installPath,
-        CancellationToken ct = default)
+        CancellationToken ct = default, IReadOnlyList<string>? exes = null)
     {
         if (_cachedProfiles == null) return null;
 
@@ -671,7 +691,7 @@ public partial class DlssPresetService
             {
                 var exeFiles = new List<(string FullPath, string FileName)>();
                 var seenExeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var file in EnumerateFilesSafe(installPath, "*.exe", ct))
+                foreach (var file in exes ?? EnumerateFilesSafe(installPath, "*.exe", ct))
                 {
                     ct.ThrowIfCancellationRequested();
                     var fn = Path.GetFileName(file);
@@ -832,6 +852,30 @@ public partial class DlssPresetService
     }
 
     /// <summary>
+    /// The exes in the game's folder and its sub-folders when the next lookup has to go through them, else null. Holds
+    /// _sessionLock only to find that out, not while it reads the disk: on a slow drive that takes seconds, and every other
+    /// driver read would give up waiting and show defaults.
+    /// </summary>
+    private List<string>? ListExesIfNeeded(string gameName, string installPath, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(installPath) || !_sessionLock.Wait(millisecondsTimeout: 5_000)) return null;
+        try
+        {
+            ApplyCacheChanges();
+            if (_profileLookupCache.ContainsKey(gameName)) return null;
+            EnsurePersistentProfileCacheLoaded();
+            if (_persistentProfileNameCache!.TryGetValue(gameName, out var known) && (known == null || !HasCaseTwin(known))) return null;
+            if (_profileNameOverrides?.TryGetValue(gameName, out var forced) == true && ProfileByName(forced) != null) return null;
+            if (ProfileByName(gameName) != null || _normalizedProfiles?.ContainsKey(NormalizeForMatch(gameName)) == true) return null;
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
+        return Directory.Exists(installPath) ? EnumerateFilesSafe(installPath, "*.exe", ct).ToList() : null;
+    }
+
+    /// <summary>
     /// Pre-warms the in-memory profile lookup cache for a game using a cancellable exe scan.
     /// Call this once before a batch of Get*/Set* calls on the same game so all subsequent
     /// calls hit the in-memory cache and never run the expensive recursive exe scan.
@@ -841,22 +885,20 @@ public partial class DlssPresetService
     public void PrimeProfileCache(string gameName, string installPath, CancellationToken ct = default)
     {
         if (!_isSupported || _session == null || _cachedProfiles == null) return;
-        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
-        {
-            CrashReporter.Log($"[DlssPresetService.PrimeProfileCache] Lock timeout for '{gameName}'");
-            return;
-        }
         try
         {
-            FindProfile(gameName, installPath, ct);
+            var exes = ListExesIfNeeded(gameName, installPath, ct);
+            if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+            {
+                CrashReporter.Log($"[DlssPresetService.PrimeProfileCache] Lock timeout for '{gameName}'");
+                return;
+            }
+            try { FindProfile(gameName, installPath, ct, exes); }
+            finally { _sessionLock.Release(); }
         }
         catch (OperationCanceledException)
         {
             CrashReporter.Log($"[DlssPresetService.PrimeProfileCache] Cancelled for '{gameName}' — exe scan took too long, driver settings will show defaults");
-        }
-        finally
-        {
-            _sessionLock.Release();
         }
     }
 
@@ -866,6 +908,7 @@ public partial class DlssPresetService
     public bool EnsureProfileExists(string gameName, string installPath)
     {
         if (!_isSupported || _session == null || _cachedProfiles == null) return false;
+        var exes = ListExesIfNeeded(gameName, installPath, CancellationToken.None);
         if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
         {
             CrashReporter.Log($"[DlssPresetService.EnsureProfileExists] Lock timeout for '{gameName}'");
@@ -873,7 +916,7 @@ public partial class DlssPresetService
         }
         try
         {
-            if (FindProfile(gameName, installPath) != null) return false; // already exists
+            if (FindProfile(gameName, installPath, exes: exes) != null) return false; // already exists
             return CreateProfileForGame(gameName, installPath) != null;
         }
         finally
