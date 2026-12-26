@@ -38,7 +38,7 @@ internal sealed partial class DetailLayoutHost
         _achCardScroll = new ScrollViewer
         {
             Content = new Border { Padding = new Thickness(20, 0, 20, 20), Child = _achList },
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = CardScrollBarVisibility,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
         _achCardBody = new Grid { Visibility = Visibility.Collapsed };

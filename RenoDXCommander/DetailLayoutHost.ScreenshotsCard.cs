@@ -47,7 +47,7 @@ internal sealed partial class DetailLayoutHost
         _shotCardScroll = new ScrollViewer
         {
             Content = _shotCardBody,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = CardScrollBarVisibility,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
         var root = new Grid();

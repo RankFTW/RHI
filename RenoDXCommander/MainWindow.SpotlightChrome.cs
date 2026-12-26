@@ -86,6 +86,17 @@ public sealed partial class MainWindow
         ToolTipService.SetToolTip(t.Root, tip);
     }
 
+    /// <summary>Updates the Spotlight cover shelf's scroll mode and scrollbar visibility (respects HideMainScrollbars).</summary>
+    internal void ApplyShelfScrollBarVisibility()
+    {
+        if (_shelf == null) return;
+        var vis = ViewModel.Settings.HideMainScrollbars ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
+        ScrollViewer.SetHorizontalScrollMode(_shelf, _shelfIsGrid ? ScrollMode.Disabled : ScrollMode.Enabled);
+        ScrollViewer.SetHorizontalScrollBarVisibility(_shelf, _shelfIsGrid ? ScrollBarVisibility.Disabled : vis);
+        ScrollViewer.SetVerticalScrollMode(_shelf, _shelfIsGrid ? ScrollMode.Enabled : ScrollMode.Disabled);
+        ScrollViewer.SetVerticalScrollBarVisibility(_shelf, _shelfIsGrid ? vis : ScrollBarVisibility.Disabled);
+    }
+
     private void WatchCard(ShelfTile t, GameCardViewModel? card)
     {
         if (t.Card != null && t.Watch != null) t.Card.PropertyChanged -= t.Watch;
@@ -330,10 +341,7 @@ public sealed partial class MainWindow
                 "<Setter Property='UseSystemFocusVisuals' Value='False'/>" +
                 "<Setter Property='VerticalContentAlignment' Value='Top'/></Style>"),
         };
-        ScrollViewer.SetHorizontalScrollMode(_shelf, _shelfIsGrid ? ScrollMode.Disabled : ScrollMode.Enabled);
-        ScrollViewer.SetHorizontalScrollBarVisibility(_shelf, _shelfIsGrid ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
-        ScrollViewer.SetVerticalScrollMode(_shelf, _shelfIsGrid ? ScrollMode.Enabled : ScrollMode.Disabled);
-        ScrollViewer.SetVerticalScrollBarVisibility(_shelf, _shelfIsGrid ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
+        ApplyShelfScrollBarVisibility();
         // The tile draws its own selection ring and hover
         var r = _shelf.Resources;
         var clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);

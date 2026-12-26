@@ -166,7 +166,7 @@ internal sealed partial class DetailLayoutHost
         _panelCogView = new ScrollViewer
         {
             Content = new Border { Padding = new Thickness(24, 4, 24, 32), Child = _panelCogContent },
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = CardScrollBarVisibility,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Visibility = Visibility.Collapsed,
         };

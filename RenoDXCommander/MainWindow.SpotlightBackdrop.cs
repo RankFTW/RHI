@@ -25,7 +25,7 @@ public sealed partial class MainWindow
     private void EnsureSpotlightBackdrop()
     {
         if (_spotlightBackdrop != null) return;
-        var gv = GameViewPanel;
+        var hostGrid = Content as Grid ?? GameViewPanel;
 
         _spotlightBackdropBrush = new ImageBrush
         {
@@ -65,9 +65,17 @@ public sealed partial class MainWindow
         _spotlightBackdrop.Children.Add(_spotlightBackdropImage);
         _spotlightBackdrop.Children.Add(_spotlightBackdropScrim);
 
-        if (gv.RowDefinitions.Count > 1) Grid.SetRowSpan(_spotlightBackdrop, gv.RowDefinitions.Count);
-        if (gv.ColumnDefinitions.Count > 1) Grid.SetColumnSpan(_spotlightBackdrop, gv.ColumnDefinitions.Count);
-        gv.Children.Insert(0, _spotlightBackdrop);
+        if (ReferenceEquals(hostGrid, Content))
+        {
+            Grid.SetRow(_spotlightBackdrop, 1);
+            Grid.SetRowSpan(_spotlightBackdrop, 1);
+        }
+        else if (hostGrid.RowDefinitions.Count > 1)
+        {
+            Grid.SetRowSpan(_spotlightBackdrop, hostGrid.RowDefinitions.Count);
+        }
+        if (hostGrid.ColumnDefinitions.Count > 1) Grid.SetColumnSpan(_spotlightBackdrop, hostGrid.ColumnDefinitions.Count);
+        hostGrid.Children.Insert(0, _spotlightBackdrop);
     }
 
     /// <summary>Updates the full-window backdrop image to match the currently displayed Spotlight hero banner.</summary>
@@ -157,10 +165,12 @@ public sealed partial class MainWindow
     internal void ApplySpotlightBackdrop()
     {
         var s = ViewModel.Settings;
-        var mode = _spotlightOn ? s.SpotlightBackdropMode : "Off";
+        bool onGameView = ViewModel.CurrentPage == AppPage.GameView && SettingsPanel.Visibility != Visibility.Visible;
+        var mode = (_spotlightOn && onGameView) ? s.SpotlightBackdropMode : "Off";
         bool active = mode is "Bleed" or "Fullscreen" or "Custom";
         bool fullscreen = mode == "Fullscreen";
         bool custom = mode == "Custom";
+        bool transparentBars = active && s.SpotlightTransparentBars;
         ImageSource? activeSource = custom
             ? ResolveCustomBackdropSource(s.SpotlightBackdropCustomPath)
             : _spotlightBackdropSource;
@@ -169,9 +179,20 @@ public sealed partial class MainWindow
             EnsureSpotlightBackdrop();
             if (_spotlightBackdrop != null)
             {
-                var gv = GameViewPanel;
-                if (gv.RowDefinitions.Count > 1) Grid.SetRowSpan(_spotlightBackdrop, gv.RowDefinitions.Count);
-                if (gv.ColumnDefinitions.Count > 1) Grid.SetColumnSpan(_spotlightBackdrop, gv.ColumnDefinitions.Count);
+                if (_spotlightBackdrop.Parent is Grid hostGrid)
+                {
+                    if (ReferenceEquals(hostGrid, Content))
+                    {
+                        Grid.SetRow(_spotlightBackdrop, transparentBars ? 0 : 1);
+                        Grid.SetRowSpan(_spotlightBackdrop, transparentBars ? Math.Max(1, hostGrid.RowDefinitions.Count) : 1);
+                    }
+                    else if (hostGrid.RowDefinitions.Count > 1)
+                    {
+                        Grid.SetRowSpan(_spotlightBackdrop, hostGrid.RowDefinitions.Count);
+                    }
+                    if (hostGrid.ColumnDefinitions.Count > 1)
+                        Grid.SetColumnSpan(_spotlightBackdrop, hostGrid.ColumnDefinitions.Count);
+                }
                 _spotlightBackdrop.Visibility = Visibility.Visible;
             }
             if (_spotlightBackdropBrush != null)
@@ -212,14 +233,33 @@ public sealed partial class MainWindow
             _spotlightBackdrop.Visibility = Visibility.Collapsed;
         }
 
-        // Let the backdrop show through behind the detail scroll area and games box
+        // Let the backdrop show through behind GameViewPanel, the detail scroll area, games box, and optional top/bottom bars
         var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        if (GameViewPanel != null)
+            GameViewPanel.Background = active ? transparent : UIFactory.Brush(ResourceKeys.SurfaceBaseBrush);
         if (DetailScrollViewer != null)
             DetailScrollViewer.Background = active ? transparent : null;
         if (_contentColumn != null)
             _contentColumn.Background = active ? transparent : (_tabsChromeOn ? TabsTheme.B(TabsTheme.Page) : null);
 
         double cardAlpha = Math.Clamp(s.SpotlightCardOpacity, 45, 100) / 100.0;
+        double barAlpha = Math.Clamp(cardAlpha, 0.50, 0.92);
+        if (_xamlTopBar != null)
+        {
+            if (transparentBars)
+                _xamlTopBar.Background = MakeTranslucentSurfaceBrush(0x0E, 0x13, 0x1D, barAlpha);
+            else if (_tabsChromeBuilt)
+                _xamlTopBar.Background = TabsTheme.B(TabsTheme.PanelBg);
+        }
+        if (_footer != null)
+        {
+            if (transparentBars)
+                _footer.Background = MakeTranslucentSurfaceBrush(0x0E, 0x13, 0x1D, barAlpha);
+            else if (_tabsChromeOn)
+                _footer.Background = TabsTheme.B(TabsTheme.PanelBg);
+            else if (_footerClassic is { } fc)
+                _footer.Background = fc.Bg;
+        }
         if (_pageGamesBox != null)
         {
             bool plain = _spotlightOn && s.SpotlightShelfPlain;
@@ -232,7 +272,7 @@ public sealed partial class MainWindow
         }
 
         bool hideHeroArt = fullscreen || (custom && s.SpotlightBackdropCustomHideHero);
-        _detailPanelBuilder?.Layout.ApplySpotlightCardTranslucency(active, hideHeroArt, cardAlpha);
+        _detailPanelBuilder?.Layout.ApplySpotlightCardTranslucency(active, hideHeroArt, cardAlpha, s.SpotlightTransparentSidePanels);
     }
 
     internal static SolidColorBrush MakeTranslucentSurfaceBrush(byte r, byte g, byte b, double alpha)
@@ -346,6 +386,30 @@ public sealed partial class MainWindow
                     ApplySpotlightBackdrop();
                 }),
                 L("Transparency of Spotlight cards and panels while background bleed is on. Lower values let more artwork show through."));
+
+            cog.AddCombo(
+                L("Transparent top & bottom bars"),
+                L("Extends the Spotlight background artwork behind the top toolbar and bottom status bar with a tinted semi-transparent surface."),
+                new List<string> { L("Off"), L("On") },
+                s.SpotlightTransparentBars ? 1 : 0,
+                idx =>
+                {
+                    s.SpotlightTransparentBars = idx == 1;
+                    ViewModel.SaveSettingsPublic();
+                    ApplySpotlightBackdrop();
+                });
+
+            cog.AddCombo(
+                L("Transparent side panels"),
+                L("Applies a translucent dark-glass surface to Spotlight slide-over panels (Neural Rendering, DLSS / Streamline, Driver Settings) so the page shows subtly underneath."),
+                new List<string> { L("Off"), L("On") },
+                s.SpotlightTransparentSidePanels ? 1 : 0,
+                idx =>
+                {
+                    s.SpotlightTransparentSidePanels = idx == 1;
+                    ViewModel.SaveSettingsPublic();
+                    ApplySpotlightBackdrop();
+                });
 
             await cog.ShowAsync();
         }

@@ -49,6 +49,7 @@ public partial class SettingsHandler
             _window.GameViewPanel.Visibility = Visibility.Collapsed;
             _window.SettingsPanel.Visibility = Visibility.Visible;
             _window.LoadingPanel.Visibility = Visibility.Collapsed;
+            _window.ApplySpotlightBackdrop();
             // Nav column / search / update countdown (one-time setup) + scroll to the last section
             OnSettingsPageOpened(settingsWasOpen);
             // Sync toggle state with ViewModel

@@ -299,6 +299,12 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private int _spotlightBackdropOpacity = 35;
     /// <summary>Spotlight card surface opacity percentage when a background mode is active (45-100, default 80).</summary>
     [ObservableProperty] private int _spotlightCardOpacity = 80;
+    /// <summary>Spotlight: extend background artwork behind the top bar and bottom status bar with translucent tint (issue #284).</summary>
+    [ObservableProperty] private bool _spotlightTransparentBars;
+    /// <summary>Spotlight: apply translucent dark-glass surface to slide-over side panels (issue #284).</summary>
+    [ObservableProperty] private bool _spotlightTransparentSidePanels;
+    /// <summary>Hide visible scrollbars in the main game view, cards and side panels while keeping scrolling active (issue #285).</summary>
+    [ObservableProperty] private bool _hideMainScrollbars;
     /// <summary>Extras (Tabs / Spotlight): names and buttons only, no descriptions or requirements.</summary>
     [ObservableProperty] private bool _extrasCompact;
     /// <summary>Extras components hidden from every game's list (ExtraIds). Where one is installed it still shows.</summary>
@@ -719,6 +725,9 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("SpotlightBackdropCustomHideHero", out var sbchVal)) SpotlightBackdropCustomHideHero = sbchVal == "true";
         if (s.TryGetValue("SpotlightBackdropOpacity", out var sboVal) && int.TryParse(sboVal, out var sbo)) SpotlightBackdropOpacity = Math.Clamp(sbo, 10, 85);
         if (s.TryGetValue("SpotlightCardOpacity", out var scoVal) && int.TryParse(scoVal, out var sco)) SpotlightCardOpacity = Math.Clamp(sco, 45, 100);
+        if (s.TryGetValue("SpotlightTransparentBars", out var stbVal)) SpotlightTransparentBars = stbVal == "true";
+        if (s.TryGetValue("SpotlightTransparentSidePanels", out var stspVal)) SpotlightTransparentSidePanels = stspVal == "true";
+        if (s.TryGetValue("HideMainScrollbars", out var hmsVal)) HideMainScrollbars = hmsVal == "true";
         if (s.TryGetValue("ExtrasCompact", out var excVal)) ExtrasCompact = excVal == "true"; // default false (detailed)
         HiddenExtras.Clear();
         if (s.TryGetValue("HiddenExtras", out var hexVal))
@@ -994,6 +1003,9 @@ public partial class SettingsViewModel : ObservableObject
         s["SpotlightBackdropCustomHideHero"] = SpotlightBackdropCustomHideHero ? "true" : "false";
         s["SpotlightBackdropOpacity"] = SpotlightBackdropOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture);
         s["SpotlightCardOpacity"] = SpotlightCardOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        s["SpotlightTransparentBars"] = SpotlightTransparentBars ? "true" : "false";
+        s["SpotlightTransparentSidePanels"] = SpotlightTransparentSidePanels ? "true" : "false";
+        s["HideMainScrollbars"] = HideMainScrollbars ? "true" : "false";
         s["ExtrasCompact"] = ExtrasCompact ? "true" : "false";
         s["HiddenExtras"] = string.Join(",", HiddenExtras.OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
         s["SpotlightHeroHeight"] = SpotlightHeroHeight.ToString("0", System.Globalization.CultureInfo.InvariantCulture);

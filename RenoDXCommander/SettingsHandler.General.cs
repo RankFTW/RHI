@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RenoDXCommander.Models;
@@ -158,6 +158,7 @@ public partial class SettingsHandler
         _window.SettingsPanel.Visibility = Visibility.Collapsed;
         // Always show GameViewPanel — skeleton loading handles the loading state visually
         _window.GameViewPanel.Visibility = Visibility.Visible;
+        _window.ApplySpotlightBackdrop();
     }
 
     // SkipUpdateToggle and VerboseLoggingToggle removed from UI — logic retained in ViewModel

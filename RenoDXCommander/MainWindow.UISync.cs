@@ -188,6 +188,7 @@ public sealed partial class MainWindow
         SettingsPanel.Visibility = ViewModel.CurrentPage == AppPage.Settings ? Visibility.Visible : Visibility.Collapsed;
         AboutPanel.Visibility    = ViewModel.CurrentPage == AppPage.About    ? Visibility.Visible : Visibility.Collapsed;
         FaqPanel.Visibility      = ViewModel.CurrentPage == AppPage.Faq      ? Visibility.Visible : Visibility.Collapsed;
+        ApplySpotlightBackdrop();
         if (!ViewModel.IsLoading && ViewModel.HasInitialized && ViewModel.CurrentPage == AppPage.GameView
             && (SkeletonDetailScrollViewer.Visibility == Visibility.Visible || SkeletonRowPanel.Visibility == Visibility.Visible))
         {
