@@ -21,6 +21,8 @@ public partial class MainViewModel
         private readonly ConcurrentDictionary<string, string?> _versions = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, string?> _nrVersions = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, string?> _backupVersions = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, bool> _backupIsSentinel = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, (string? Path, string? Version)> _streamlineBestDll = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, string?> _streamlineOriginalVersions = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, bool> _exists = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, string> _engineHints = new(StringComparer.OrdinalIgnoreCase);
@@ -63,7 +65,9 @@ public partial class MainViewModel
                 if (File.Exists(backup))
                 {
                     _exists[backup] = true;
-                    _backupVersions[backup] = new FileInfo(backup).Length > 0
+                    bool isSentinel = new FileInfo(backup).Length == 0;
+                    _backupIsSentinel[backup] = isSentinel;
+                    _backupVersions[backup] = !isSentinel
                         ? (_dlss.GetFileVersion(backup) is { } bv && DlssStreamlineService.IsUsableFileVersion(bv) ? bv : null)
                         : null;
                 }
@@ -87,7 +91,9 @@ public partial class MainViewModel
                 if (File.Exists(backup))
                 {
                     _exists[backup] = true;
-                    _backupVersions[backup] = new FileInfo(backup).Length > 0
+                    bool isSentinel = new FileInfo(backup).Length == 0;
+                    _backupIsSentinel[backup] = isSentinel;
+                    _backupVersions[backup] = !isSentinel
                         ? (_dlss.GetFileVersion(backup) is { } bv && DlssStreamlineService.IsUsableFileVersion(bv) ? bv : null)
                         : null;
                 }
@@ -108,6 +114,7 @@ public partial class MainViewModel
         public void ReadStreamline(string folder, string? installPath = null)
         {
             var (bestPath, bestVersion) = DlssStreamlineService.PickBestStreamlineDll(folder, _dlss.GetFileVersion);
+            _streamlineBestDll[folder] = (bestPath, bestVersion);
             var common     = Path.Combine(folder, "sl.common.dll");
             var interposer = Path.Combine(folder, "sl.interposer.dll");
             _exists[common] = File.Exists(common);
@@ -189,10 +196,21 @@ public partial class MainViewModel
             }
         }
 
+        public (string? Path, string? Version) PickBestStreamlineDll(string folder)
+        {
+            if (_streamlineBestDll.TryGetValue(folder, out var v)) return v;
+            Interlocked.Increment(ref _misses);
+            return DlssStreamlineService.PickBestStreamlineDll(folder, Version);
+        }
+
         public string? ResolveOriginalDllVersion(string dllPath, string? currentVersion)
         {
             var backup = dllPath + ".original";
             if (!Exists(backup)) return DlssStreamlineService.IsUsableFileVersion(currentVersion) ? currentVersion : null;
+            if (_backupIsSentinel.TryGetValue(backup, out var isSentinel))
+                return isSentinel
+                    ? (DlssStreamlineService.IsUsableFileVersion(currentVersion) ? currentVersion : null)
+                    : BackupVersion(backup);
             try
             {
                 if (new FileInfo(backup).Length == 0)

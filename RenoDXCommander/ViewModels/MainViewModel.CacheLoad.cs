@@ -914,7 +914,7 @@ public partial class MainViewModel
                 // Set the interposer path using the canonical Streamline DLL rule (matching Detect / TryFastDetect)
                 if (dlssCache.StreamlineFolder != null)
                 {
-                    var (bestSlPath, bestSlVer) = DlssStreamlineService.PickBestStreamlineDll(dlssCache.StreamlineFolder, prefetch.Version);
+                    var (bestSlPath, bestSlVer) = prefetch.PickBestStreamlineDll(dlssCache.StreamlineFolder);
                     detection.StreamlineInterposerPath = bestSlPath;
                     detection.StreamlineVersion = bestSlVer;
                     streamlineHasBackup = prefetch.StreamlineHasBackup(dlssCache.StreamlineFolder);
