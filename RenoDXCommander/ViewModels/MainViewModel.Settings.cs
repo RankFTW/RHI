@@ -1619,6 +1619,18 @@ public partial class MainViewModel
     public DllOverrideConfig? GetDllOverride(string gameName)
         => _dllOverrideService.GetDllOverride(gameName);
 
+    /// <summary>True when <paramref name="fileName"/> is this game's manifest-driven ReShade DLL override.</summary>
+    public bool IsManifestReShadeDll(string gameName, string? fileName)
+        => !string.IsNullOrEmpty(fileName)
+            && GetManifestDllNames(gameName)?.ReShade is { Length: > 0 } manifestRs
+            && manifestRs.Equals(fileName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True when <paramref name="fileName"/> is this game's manifest-driven Display Commander DLL override.</summary>
+    public bool IsManifestDcDll(string gameName, string? fileName)
+        => !string.IsNullOrEmpty(fileName)
+            && GetManifestDllNames(gameName)?.Dc is { Length: > 0 } manifestDc
+            && manifestDc.Equals(fileName, StringComparison.OrdinalIgnoreCase);
+
     public void SetDllOverride(string gameName, string reshadeFileName, string dcFileName)
         => _dllOverrideService.SetDllOverride(gameName, reshadeFileName, dcFileName);
 

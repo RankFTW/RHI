@@ -55,16 +55,7 @@ internal sealed partial class OverlayWindow
             List<FileInfo> shots = new();
             try
             {
-                folder = ScreenshotLibraryService.FindFolder(installPath, rhiFolder, custom);
-                if (folder != null)
-                {
-                    // Other tools don't name files after the exe: show everything in the folder the user chose
-                    bool isCustom = custom != null && SamePath(folder, custom);
-                    bool own = isCustom
-                               || (perGame && rhiFolder != null && SamePath(folder, rhiFolder))
-                               || SamePath(folder, installPath);
-                    shots = ScreenshotLibraryService.List(folder, isCustom ? null : exePath, own);
-                }
+                (folder, shots) = ScreenshotLibraryService.FindWithShots(installPath, rhiFolder, perGame, exePath, custom);
             }
             catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.BuildScreenshotsPanel] {ex.GetType().Name}: {ex.Message}"); }
             DispatcherQueue.TryEnqueue(() =>

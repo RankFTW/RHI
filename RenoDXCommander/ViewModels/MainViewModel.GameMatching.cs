@@ -83,6 +83,10 @@ public partial class MainViewModel
 
         foreach (var card in only ?? _allCards)
         {
+            // ClearManifestOverrides() removes manifest-injected entries from _dllOverrides
+            // without clearing card.DllOverrideEnabled on existing cards — re-sync first.
+            if (card.DllOverrideEnabled && !HasDllOverride(card.GameName))
+                card.DllOverrideEnabled = false;
             if (card.DllOverrideEnabled) continue;             // user override takes priority
             if (_manifestDllOverrideOptOuts.Contains(card.GameName)) continue; // user opted out
             if (string.IsNullOrEmpty(card.InstallPath)) continue;

@@ -145,7 +145,8 @@ public static class TrayIconService
                 cdl = (ICustomDestinationList)new CoClass_DestinationList();
                 cdl.SetAppID(AppId);
 
-                cdl.BeginList(out uint maxSlots, out removedItems);
+                var iidObjectArray = new Guid("92CA9DCD-5622-4bba-A805-5E9F541BD8C9");
+                cdl.BeginList(out uint maxSlots, ref iidObjectArray, out removedItems);
 
                 col = (IObjectCollection)new CoClass_EnumerableObjectCollection();
                 var exePath = Environment.ProcessPath!;
@@ -179,7 +180,7 @@ public static class TrayIconService
                     }
                     finally
                     {
-                        ReleaseCom(store);
+                        // store is a QI view of the same RCW as link — release once
                         ReleaseCom(link);
                     }
                 }
@@ -339,7 +340,7 @@ public static class TrayIconService
     private interface ICustomDestinationList
     {
         void SetAppID([MarshalAs(UnmanagedType.LPWStr)] string pszAppID);
-        void BeginList(out uint pcMinSlots, [MarshalAs(UnmanagedType.Interface)] out object ppv);
+        void BeginList(out uint pcMinSlots, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out object ppv);
         void AppendCategory([MarshalAs(UnmanagedType.LPWStr)] string pszCategory, [MarshalAs(UnmanagedType.Interface)] object poa);
         void AppendKnownCategory(int category);
         void AddUserTasks([MarshalAs(UnmanagedType.Interface)] object poa);
@@ -433,5 +434,6 @@ public static class TrayIconService
         public ushort wReserved2;
         public ushort wReserved3;
         public IntPtr pwszVal;
+        public IntPtr pReserved; // 24 bytes total on x64, matching Win32 PROPVARIANT
     }
 }

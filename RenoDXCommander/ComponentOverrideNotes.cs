@@ -37,7 +37,10 @@ internal static class ComponentOverrideNotes
                 }
                 // "Load ReShade as ASI" wins over the DLL name (not for Vulkan, where ReShade is a global layer)
                 if (!card.RequiresVulkanInstall && vm.GetRsAsiMode(name, store)) notes.Add(Services.AuxInstallService.RsAsiName(card.Is32Bit));
-                else if (Set(dll?.ReShadeFileName)) notes.Add(dll!.ReShadeFileName!);
+                else if (Set(dll?.ReShadeFileName))
+                    notes.Add(vm.IsManifestReShadeDll(name, dll!.ReShadeFileName)
+                        ? L("{0} (Manifest)", dll.ReShadeFileName!)
+                        : dll.ReShadeFileName!);
                 if (vm.IsUpdateAllExcludedReShade(name, store)) notes.Add(L("not in Update All"));
                 break;
             case "Rdx":
@@ -50,7 +53,10 @@ internal static class ComponentOverrideNotes
                 if (vm.IsUpdateAllExcludedUl(name, store)) notes.Add(L("not in Update All"));
                 break;
             case "Dc":
-                if (Set(dll?.DcFileName)) notes.Add(dll!.DcFileName!);
+                if (Set(dll?.DcFileName))
+                    notes.Add(vm.IsManifestDcDll(name, dll!.DcFileName)
+                        ? L("{0} (Manifest)", dll.DcFileName!)
+                        : dll.DcFileName!);
                 if (vm.IsUpdateAllExcludedDc(name, store)) notes.Add(L("not in Update All"));
                 break;
             case "Os":

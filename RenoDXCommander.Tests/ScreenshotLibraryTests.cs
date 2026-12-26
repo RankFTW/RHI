@@ -63,4 +63,22 @@ public class ScreenshotLibraryTests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    [Fact]
+    public void FindWithShotsFallsBackToRhiFolderWhenIniFolderIsEmpty()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "rhi-shots-" + Guid.NewGuid().ToString("N"));
+        var install = Directory.CreateDirectory(Path.Combine(root, "Game")).FullName;
+        var rhiFolder = Directory.CreateDirectory(Path.Combine(root, "Screenshots", "Game")).FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(install, "ReShade.ini"), "[SCREENSHOT]\r\nSavePath=.\r\n");
+            File.WriteAllBytes(Path.Combine(rhiFolder, "Game 2026-12-10 12-00-00.png"), new byte[] { 1 });
+
+            var (folder, shots) = ScreenshotLibraryService.FindWithShots(install, rhiFolder, perGame: true, Path.Combine(install, "Game.exe"));
+            Assert.Equal(rhiFolder, folder, ignoreCase: true);
+            Assert.Single(shots);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }

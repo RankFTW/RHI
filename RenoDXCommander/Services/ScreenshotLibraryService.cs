@@ -30,6 +30,62 @@ internal static class ScreenshotLibraryService
         return null;
     }
 
+    /// <summary>
+    /// Finds the game's screenshot folder and lists its pictures, newest first. When the user chose a
+    /// <paramref name="customFolder"/> that exists, it is used exclusively. Otherwise candidates are checked in
+    /// priority order (reshade.ini SavePath, RHI's configured folder, the game folder) and the first folder that
+    /// actually contains matching screenshots wins; if none do, the first existing folder is returned with an empty list.
+    /// </summary>
+    internal static (string? Folder, List<FileInfo> Shots) FindWithShots(
+        string? installPath, string? rhiFolder, bool perGame, string? exePath, string? customFolder = null)
+    {
+        if (FolderExists(customFolder))
+        {
+            var full = Path.GetFullPath(customFolder!);
+            return (full, List(full, null, folderIsGamesOwn: true));
+        }
+
+        var candidates = new List<string?>();
+        if (!string.IsNullOrEmpty(installPath))
+            candidates.Add(ReadIniSavePath(installPath));
+        candidates.Add(rhiFolder);
+        candidates.Add(installPath);
+
+        string? firstExisting = null;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(c)) continue;
+            string full;
+            try
+            {
+                if (!Directory.Exists(c)) continue;
+                full = Path.GetFullPath(c);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or System.Security.SecurityException)
+            {
+                continue;
+            }
+            var norm = full.TrimEnd('\\');
+            if (!seen.Add(norm)) continue;
+            firstExisting ??= full;
+
+            bool own = (perGame && SameFolder(full, rhiFolder)) || SameFolder(full, installPath);
+            var shots = List(full, exePath, own);
+            if (shots.Count > 0)
+                return (full, shots);
+        }
+
+        return (firstExisting, new List<FileInfo>());
+    }
+
+    private static bool SameFolder(string? a, string? b)
+    {
+        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return false;
+        try { return Path.GetFullPath(a).TrimEnd('\\').Equals(Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return false; }
+    }
+
     /// <summary>True when <paramref name="folder"/> is set and exists.</summary>
     internal static bool FolderExists(string? folder)
     {

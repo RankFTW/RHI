@@ -67,15 +67,11 @@ internal sealed partial class DetailLayoutHost
             {
                 // A chosen folder that's gone is reported, not silently swapped for ReShade's
                 customMissing = custom != null && !ScreenshotLibraryService.FolderExists(custom);
-                folder = customMissing ? null : ScreenshotLibraryService.FindFolder(installPath, rhiFolder, custom);
-                if (folder != null)
+                if (!customMissing)
                 {
-                    // Other tools don't name files after the exe: show everything in the chosen folder
-                    bool isCustom = custom != null && SameFolder(folder, custom);
-                    bool own = isCustom || (perGame && rhiFolder != null && SameFolder(folder, rhiFolder)) || SameFolder(folder, installPath);
-                    string? exe = isCustom || string.IsNullOrEmpty(installPath) ? null
+                    string? exe = custom != null || string.IsNullOrEmpty(installPath) ? null
                         : App.Services.GetRequiredService<IPeHeaderService>().FindGameExe(installPath);
-                    shots = ScreenshotLibraryService.List(folder, exe, own);
+                    (folder, shots) = ScreenshotLibraryService.FindWithShots(installPath, rhiFolder, perGame, exe, custom);
                 }
             }
             catch (Exception ex) { CrashReporter.Log($"[DetailLayoutHost.Screenshots] {name}: {ex.Message}"); }

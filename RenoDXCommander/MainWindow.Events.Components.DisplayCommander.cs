@@ -123,7 +123,8 @@ public sealed partial class MainWindow
                         return ok;
                     },
                     reopens: null,
-                    closeThenRun: action => { runAfterClose = action; cog.Hide(); });
+                    closeThenRun: action => { runAfterClose = action; cog.Hide(); },
+                    formatItem: v => ViewModel.IsManifestDcDll(capturedName, v) ? L("{0} (Manifest)", v) : L(v));
             }
 
             // ── Frame rate ─────────────────────────────────────────────────────────

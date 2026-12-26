@@ -226,9 +226,13 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
 
         foreach (var card in targets)
         {
-            var rsOverride = card.DllOverrideEnabled
+            var userRs = card.DllOverrideEnabled
                 ? dllOverrideService.GetDllOverride(card.GameName)?.ReShadeFileName
-                : (manifestDllResolver?.Invoke(card.GameName)?.ReShade is { Length: > 0 } mRs
+                : null;
+            var rsOverride = !string.IsNullOrWhiteSpace(userRs)
+                ? userRs
+                : (!dllOverrideService.ManifestDllOverrideOptOuts.Contains(card.GameName)
+                    && manifestDllResolver?.Invoke(card.GameName)?.ReShade is { Length: > 0 } mRs
                     ? mRs
                     // DX9 32-bit games with dgVoodoo active must use dxgi.dll (dgVoodoo owns d3d9.dll)
                     : (card.Is32Bit && card.DetectedApis.Contains(GraphicsApiType.DirectX9)

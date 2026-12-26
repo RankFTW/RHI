@@ -51,7 +51,10 @@ public sealed partial class MainWindow
             _gameBuilds = builds;
             if (changed.Count > 0 && !IsShuttingDown && ViewModel.SelectedGame is { } game
                 && changed.Contains(GameKey.FromCard(game.GameName, game.Source).ToKey(), StringComparer.OrdinalIgnoreCase))
+            {
                 _detailPanelBuilder.Layout.RefreshChangesCard(force: true);
+                _detailPanelBuilder.Layout.RefreshScreenshotsCard(force: true);
+            }
         }
         finally { _changeScanRunning = false; }
     }

@@ -94,7 +94,7 @@ internal sealed partial class DetailLayoutHost
     }
 
     /// <summary>Reads the selected game's folder. Between two games the card keeps the last one's pictures until the new ones are read.</summary>
-    private void RefreshScreenshotsCard(bool force = false)
+    internal void RefreshScreenshotsCard(bool force = false)
     {
         if (_shotCardBody == null || _window.ViewModel.SelectedGame is not { } card) return;
         var key = GameKey.FromCard(card.GameName, card.Source).ToKey();

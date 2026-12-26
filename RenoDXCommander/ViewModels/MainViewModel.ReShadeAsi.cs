@@ -56,9 +56,13 @@ public partial class MainViewModel
     /// </summary>
     internal string ResolveRsDllNameForAsiOff(GameCardViewModel card)
     {
-        var name = (card.DllOverrideEnabled
-                ? GetDllOverride(card.GameName)?.ReShadeFileName
-                : (GetManifestDllNames(card.GameName)?.ReShade is { Length: > 0 } mRs
+        var userRs = card.DllOverrideEnabled
+            ? GetDllOverride(card.GameName)?.ReShadeFileName
+            : null;
+        var name = (!string.IsNullOrWhiteSpace(userRs)
+                ? userRs
+                : (!_manifestDllOverrideOptOuts.Contains(card.GameName)
+                    && GetManifestDllNames(card.GameName)?.ReShade is { Length: > 0 } mRs
                     ? mRs
                     : ResolveAutoReShadeFilename(card.DetectedApis)))
             ?? AuxInstallService.RsNormalName;

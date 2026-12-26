@@ -110,14 +110,20 @@ public partial class MainViewModel
             return;
         }
 
+        var userRsOverride = card.DllOverrideEnabled
+            ? GetDllOverride(card.GameName)?.ReShadeFileName
+            : null;
+        if (string.IsNullOrWhiteSpace(userRsOverride)) userRsOverride = null;
+        var manifestRsOverride = !_manifestDllOverrideOptOuts.Contains(card.GameName)
+            && GetManifestDllNames(card.GameName)?.ReShade is { Length: > 0 } mRs
+            ? mRs
+            : null;
         var rsFilenameOverride = forceFilename
-                ?? (card.DllOverrideEnabled
-                    ? (GetDllOverride(card.GameName)?.ReShadeFileName)
-                    : (GetManifestDllNames(card.GameName)?.ReShade is { Length: > 0 } mRs
-                        ? mRs
-                        : card.Mod?.IsGenericSource == true
-                            ? SourceEngineSetup.ReShadeDll // Source mod: ReShade proxies DXVK's d3d9.dll
-                            : ResolveAutoReShadeFilename(card.DetectedApis)));
+                ?? userRsOverride
+                ?? manifestRsOverride
+                ?? (card.Mod?.IsGenericSource == true
+                    ? SourceEngineSetup.ReShadeDll // Source mod: ReShade proxies DXVK's d3d9.dll
+                    : ResolveAutoReShadeFilename(card.DetectedApis));
 
         // When dgVoodoo2 is present in the game folder (wrapping DX9/DX8 -> DX11), ReShade must hook
         // dxgi.dll rather than competing with dgVoodoo2 for d3d9.dll / d3d8.dll.
@@ -185,8 +191,9 @@ public partial class MainViewModel
 
             var effectiveChannel = ReShadeInstallChannel(card) ?? "(Normal/NoAddons)";
             var filenameSource = forceFilename != null ? "Forced"
-                : (card.DllOverrideEnabled ? "UserDllOverride"
-                : (GetManifestDllNames(card.GameName)?.ReShade is { Length: > 0 } ? "ManifestDllOverride" : "AutoDetect"));
+                : userRsOverride != null ? "UserDllOverride"
+                : manifestRsOverride != null ? "ManifestDllOverride"
+                : "AutoDetect";
             _crashReporter.Log($"[InstallReShadeAsync] {card.GameName}: " +
                 $"channel={effectiveChannel}, useNormalReShade={card.UseNormalReShade}, " +
                 $"DllOverrideEnabled={card.DllOverrideEnabled}, filenameSource={filenameSource}, " +

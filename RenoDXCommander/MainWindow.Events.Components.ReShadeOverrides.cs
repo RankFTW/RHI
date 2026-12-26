@@ -84,7 +84,8 @@ public sealed partial class MainWindow
                     return Task.FromResult(error == null);
                 },
                 reopens: null, closeThenRun: closeThenRun,
-                enabled: () => !ViewModel.GetRsAsiMode(gameName, card.Source ?? ""));
+                enabled: () => !ViewModel.GetRsAsiMode(gameName, card.Source ?? ""),
+                formatItem: v => ViewModel.IsManifestReShadeDll(gameName, v) ? L("{0} (Manifest)", v) : L(v));
         }
         addLoadingRows(dllCombo); // Load ReShade as ASI, right under the DLL name it replaces
 
@@ -189,9 +190,10 @@ public sealed partial class MainWindow
         Func<string, Task<bool>> apply,
         Func<string, bool>? reopens,
         Action<Func<Task>> closeThenRun,
-        Func<bool>? enabled = null)
+        Func<bool>? enabled = null,
+        Func<string, string>? formatItem = null)
     {
-        var combo = MakeSharedOverrideCombo(cog, label, read, needsDialog, apply, reopens, closeThenRun, enabled);
+        var combo = MakeSharedOverrideCombo(cog, label, read, needsDialog, apply, reopens, closeThenRun, enabled, formatItem);
         cog.AddRow(L(label), combo, L(help));
         return combo;
     }
@@ -203,11 +205,13 @@ public sealed partial class MainWindow
         Func<string, Task<bool>> apply,
         Func<string, bool>? reopens,
         Action<Func<Task>> closeThenRun,
-        Func<bool>? enabled = null)
+        Func<bool>? enabled = null,
+        Func<string, string>? formatItem = null)
     {
         // The items are values (saved / compared in English); the dropdown shows them translated and picks go by index
         var (items, selected) = read();
-        static List<string> Shown(IList<string> values) => values.Select(v => L(v)).ToList();
+        var fmt = formatItem ?? (v => L(v));
+        List<string> Shown(IList<string> values) => values.Select(fmt).ToList();
         var combo = CogDialog.MakeCombo(Shown(items), items.IndexOf(selected), enabled?.Invoke() ?? true);
         bool quiet = false, busy = false;
         string? PickedValue() => combo.SelectedIndex >= 0 && combo.SelectedIndex < items.Count ? items[combo.SelectedIndex] : null;
@@ -236,7 +240,7 @@ public sealed partial class MainWindow
             {
                 cog.ClearStatus();
                 if (await apply(picked))
-                    cog.SetSuccess(L("{0}: {1}.", L(label), L(read().Selected)));
+                    cog.SetSuccess(L("{0}: {1}.", L(label), fmt(read().Selected)));
             }
             catch (Exception ex)
             {
