@@ -1,7 +1,7 @@
 ---
 name: i18n-worker
 description: Localization batch work for RHI: wrap UI text in L()/N() per the Localization rules in AGENTS.md, or translate Languages/*.json strings. Edits only the files it is given; never builds or commits.
-model: sonnet
+model: inherit
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
