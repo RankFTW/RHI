@@ -35,8 +35,10 @@ public static class GpuInfoService
 {
     private static readonly SemaphoreSlim Lock = new(1, 1);
     private static readonly object AdapterLock = new();
+    private static readonly TimeSpan EmptyRetryInterval = TimeSpan.FromSeconds(60);
     private static IReadOnlyList<NvidiaGpu>? _cached;
     private static IReadOnlyList<NvidiaAdapterInfo>? _cachedAdapters;
+    private static long _emptyCachedAtTicks;
     private static volatile bool _queryFailed;
 
     /// <summary>
@@ -139,10 +141,9 @@ public static class GpuInfoService
 
     /// <summary>
     /// Cached raw WMI NVIDIA adapter details (Name, Family, PNPDeviceID, DriverVersion).
-    /// Queries Win32_VideoController at most once per process so GpuInfoService, NvidiaDriverUpdateService,
-    /// DldsrService, and GSyncMonitorService share a single WMI call. An empty result (WMI failed, or the card
-    /// had no driver yet) isn't kept, so the next caller asks Windows again: the G-SYNC / DLDSR GPU restarts and
-    /// the driver update check need the card's id, and used to run their own query each time.
+    /// Queries Win32_VideoController at most once per process when an NVIDIA adapter is found.
+    /// Empty results (AMD/Intel PCs or transient WMI/driver-load delays) are cached for 60 s so
+    /// callers don't hammer WMI repeatedly while still retrying later if a driver finishes loading.
     /// </summary>
     public static IReadOnlyList<NvidiaAdapterInfo> GetNvidiaAdapters()
     {
@@ -151,11 +152,26 @@ public static class GpuInfoService
         lock (AdapterLock)
         {
             if (_cachedAdapters != null) return _cachedAdapters;
+            var nowTicks = DateTime.UtcNow.Ticks;
+            var emptyAt = _emptyCachedAtTicks;
+            if (ShouldReuseEmptyAdapterCache(emptyAt, nowTicks))
+                return Array.Empty<NvidiaAdapterInfo>();
             var adapters = QueryAdapters();
-            if (adapters.Count > 0) _cachedAdapters = adapters;
+            if (adapters.Count > 0)
+            {
+                _cachedAdapters = adapters;
+                _emptyCachedAtTicks = 0;
+            }
+            else
+            {
+                _emptyCachedAtTicks = nowTicks;
+            }
             return adapters;
         }
     }
+
+    internal static bool ShouldReuseEmptyAdapterCache(long emptyCachedAtTicks, long nowUtcTicks)
+        => emptyCachedAtTicks > 0 && nowUtcTicks >= emptyCachedAtTicks && (nowUtcTicks - emptyCachedAtTicks) < EmptyRetryInterval.Ticks;
 
     private static IReadOnlyList<NvidiaGpu> Query()
     {

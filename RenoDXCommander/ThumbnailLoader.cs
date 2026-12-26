@@ -21,10 +21,12 @@ internal static class ThumbnailLoader
     // Thread-safe bounded LRU cache of decoded BGRA8 pixel bytes (NEVER cache SoftwareBitmapSource
     // directly: WinUI 3 DependencyObjects cannot be shared across Image controls / windows).
     private const int MaxCacheEntries = 64;
+    private const long MaxCacheBytes = 48L * 1024 * 1024;
     private sealed record CachedPixels(byte[] Bytes, int Width, int Height);
     private static readonly object CacheLock = new();
     private static readonly Dictionary<(string Path, long Ticks, int Width), CachedPixels> Cache = new();
     private static readonly LinkedList<(string Path, long Ticks, int Width)> CacheOrder = new();
+    private static long _cacheBytes;
 
     /// <summary>
     /// Shows <paramref name="path"/> in <paramref name="image"/>, decoded at most <paramref name="width"/>
@@ -34,8 +36,12 @@ internal static class ThumbnailLoader
     {
         if (ct.IsCancellationRequested) return false;
 
-        long ticks = 0;
-        try { ticks = File.GetLastWriteTimeUtc(path).Ticks; } catch (Exception) { /* best-effort cache key */ }
+        long ticks = await Task.Run(() =>
+        {
+            try { return File.GetLastWriteTimeUtc(path).Ticks; }
+            catch (Exception) { return 0L; }
+        }, ct).ConfigureAwait(true);
+        if (ct.IsCancellationRequested) return false;
         var cacheKey = (path.ToLowerInvariant(), ticks, width);
 
         CachedPixels? cached = null;
@@ -96,15 +102,17 @@ internal static class ThumbnailLoader
                     var entry = new CachedPixels(bytes, bitmap.PixelWidth, bitmap.PixelHeight);
                     lock (CacheLock)
                     {
-                        if (!Cache.ContainsKey(cacheKey))
+                        if (!Cache.ContainsKey(cacheKey) && bytes.Length <= MaxCacheBytes)
                         {
                             Cache[cacheKey] = entry;
                             CacheOrder.AddLast(cacheKey);
-                            while (CacheOrder.Count > MaxCacheEntries)
+                            _cacheBytes += bytes.Length;
+                            while (CacheOrder.Count > MaxCacheEntries || _cacheBytes > MaxCacheBytes)
                             {
                                 var oldest = CacheOrder.First!.Value;
                                 CacheOrder.RemoveFirst();
-                                Cache.Remove(oldest);
+                                if (Cache.Remove(oldest, out var evicted))
+                                    _cacheBytes -= evicted.Bytes.Length;
                             }
                         }
                     }

@@ -449,11 +449,13 @@ public partial class DlssPresetService
     private void PopulateProfileCachesFromSession()
     {
         if (_session == null) return;
-        var ci = new Dictionary<string, DriverSettingsProfile>(StringComparer.OrdinalIgnoreCase);
-        var exact = new Dictionary<string, DriverSettingsProfile>(StringComparer.Ordinal);
-        var normalized = new Dictionary<string, DriverSettingsProfile>(StringComparer.Ordinal);
+        var profiles = _session.Profiles as IReadOnlyCollection<DriverSettingsProfile> ?? _session.Profiles.ToList();
+        int capacity = profiles.Count;
+        var ci = new Dictionary<string, DriverSettingsProfile>(capacity, StringComparer.OrdinalIgnoreCase);
+        var exact = new Dictionary<string, DriverSettingsProfile>(capacity, StringComparer.Ordinal);
+        var normalized = new Dictionary<string, DriverSettingsProfile>(capacity, StringComparer.Ordinal);
         var twins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in _session.Profiles)
+        foreach (var p in profiles)
         {
             if (!ci.TryAdd(p.Name, p))
                 twins.Add(p.Name);
@@ -729,21 +731,14 @@ public partial class DlssPresetService
         return null;
     }
 
-    private static class HandleFieldCache<T> where T : struct
-    {
-        public static readonly System.Reflection.FieldInfo? Field = typeof(T).GetField("_MemoryAddress",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-    }
-
     /// <summary>
-    /// Extracts the raw IntPtr from an NvAPIWrapper handle struct using a cached FieldInfo per handle type.
+    /// Reads the raw IntPtr directly from NvAPIWrapper handle structs (no reflection, no boxing).
     /// </summary>
-    private static IntPtr GetHandlePtr<T>(T handle) where T : struct
-    {
-        var field = HandleFieldCache<T>.Field;
-        if (field == null) return IntPtr.Zero;
-        return (IntPtr)field.GetValue(handle)!;
-    }
+    private static IntPtr GetHandlePtr(NvAPIWrapper.Native.DRS.Structures.DRSSessionHandle handle)
+        => handle.MemoryAddress;
+
+    private static IntPtr GetHandlePtr(NvAPIWrapper.Native.DRS.Structures.DRSProfileHandle handle)
+        => handle.MemoryAddress;
 
     /// <summary>
     /// Normalizes a string for fuzzy matching by removing special characters and lowercasing.

@@ -102,6 +102,7 @@ public partial class MainViewModel
 
     internal void StopBackgroundWork()
     {
+        Microsoft.UI.Dispatching.DispatcherQueueTimer? freezeTimer;
         lock (_backgroundTimerLock)
         {
             _backgroundStopped = true;
@@ -111,7 +112,11 @@ public partial class MainViewModel
             _updateCheckTimer = null;
             _resourceLogTimer?.Dispose();
             _resourceLogTimer = null;
+            freezeTimer = _freezeDiagTimer;
+            _freezeDiagTimer = null;
         }
+        if (freezeTimer != null)
+            DispatcherQueue?.TryEnqueue(() => { try { freezeTimer.Stop(); } catch { } });
         _backgroundLifetime.Cancel();
         PeriodicAppUpdateCheck = null;
         _autoUpdateService.Stop();

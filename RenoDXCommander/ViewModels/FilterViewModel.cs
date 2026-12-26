@@ -841,13 +841,16 @@ public partial class FilterViewModel : ObservableObject
 
     public void UpdateCounts()
     {
-        InstalledCount  = _allCards.Count(c => c.RsStatus == GameStatus.Installed || c.RsStatus == GameStatus.UpdateAvailable);
-        HiddenCount     = _allCards.Count(c => c.IsHidden);
-        FavouriteCount  = _allCards.Count(c => c.IsFavourite);
-        TotalGames      = _displayedGames?.Count ?? 0;
-        OnPropertyChanged(nameof(InstalledCount));
-        OnPropertyChanged(nameof(TotalGames));
-        OnPropertyChanged(nameof(HiddenCount));
-        OnPropertyChanged(nameof(FavouriteCount));
+        int installed = 0, hidden = 0, favourite = 0;
+        foreach (var c in _allCards)
+        {
+            if (c.RsStatus == GameStatus.Installed || c.RsStatus == GameStatus.UpdateAvailable) installed++;
+            if (c.IsHidden) hidden++;
+            if (c.IsFavourite) favourite++;
+        }
+        InstalledCount = installed;
+        HiddenCount    = hidden;
+        FavouriteCount = favourite;
+        TotalGames     = _displayedGames?.Count ?? 0;
     }
 }

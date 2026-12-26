@@ -8,7 +8,7 @@ namespace RenoDXCommander.Services;
 /// Records component update events (downloads of new versions) and persists them to disk.
 /// Entries are capped at 200. Writes are debounced by 1 second.
 /// </summary>
-public class UpdateLogService : IUpdateLogService
+public class UpdateLogService : IUpdateLogService, IDisposable
 {
     private const int MaxEntries = 200;
 
@@ -23,6 +23,8 @@ public class UpdateLogService : IUpdateLogService
     private readonly List<UpdateLogEntry> _entries = new();
     private readonly object               _lock    = new();
     private System.Threading.Timer?       _debounce;
+    private bool                          _disposed;
+    internal int                          DebounceTimerCreateCountForTests { get; private set; }
 
     public UpdateLogService()
     {
@@ -94,9 +96,33 @@ public class UpdateLogService : IUpdateLogService
 
     private void ScheduleSave()
     {
-        // Debounce: restart the 1-second timer on every Record call
-        _debounce?.Change(Timeout.Infinite, Timeout.Infinite);
-        _debounce = new System.Threading.Timer(_ => Save(), null, 1000, Timeout.Infinite);
+        // Reuse a single debounce timer across Record calls instead of allocating one per call.
+        lock (_lock)
+        {
+            if (_disposed) return;
+            if (_debounce == null)
+            {
+                _debounce = new System.Threading.Timer(_ => Save(), null, 1000, Timeout.Infinite);
+                DebounceTimerCreateCountForTests++;
+            }
+            else
+            {
+                _debounce.Change(1000, Timeout.Infinite);
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        System.Threading.Timer? timer;
+        lock (_lock)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            timer = _debounce;
+            _debounce = null;
+        }
+        timer?.Dispose();
     }
 
     private void Save()

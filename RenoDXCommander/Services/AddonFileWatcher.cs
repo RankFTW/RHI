@@ -91,9 +91,17 @@ public sealed class AddonFileWatcher : IDisposable
     private void OnFileEvent(object sender, FileSystemEventArgs e) => ScheduleCheck(e.FullPath);
     private void OnFileRenamed(object sender, RenamedEventArgs e) => ScheduleCheck(e.FullPath);
 
+    internal static bool IsWatchedExtension(string ext)
+        => string.Equals(ext, ".addon64", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(ext, ".addon32", StringComparison.OrdinalIgnoreCase)
+        || ArchiveExtensions.Contains(ext);
+
     private void ScheduleCheck(string path)
     {
         var ext = Path.GetExtension(path);
+        // Fast-reject unrelated Downloads churn before locking or scanning _recentFiles.
+        if (!IsWatchedExtension(ext))
+            return;
 
         // Deduplicate: ignore if we've already seen this file recently.
         // Browser downloads trigger both Created and Renamed events.

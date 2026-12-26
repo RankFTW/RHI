@@ -373,16 +373,12 @@ internal sealed partial class DetailLayoutHost
         if (card == null) return;
 
         var source = _window.ArtSourceFor(card, DetailPanelBuilder.ResolveCommunityAppId(card, _window.ViewModel.Manifest));
-        if (SteamArtworkService.TryResolveNow(source, SteamArtworkService.Kind.Hero) is { } ready)
-        {
-            SetHero(ready);
-            return;
-        }
-        if (source.AppId == null && !source.AutoSteamGridDb) return;
         var token = _window.LifetimeToken;
         _ = Task.Run(async () =>
         {
-            var path = await SteamArtworkService.ResolveAsync(source, SteamArtworkService.Kind.Hero, token).ConfigureAwait(false);
+            var path = SteamArtworkService.TryResolveNow(source, SteamArtworkService.Kind.Hero);
+            if (path == null && (source.AppId != null || source.AutoSteamGridDb))
+                path = await SteamArtworkService.ResolveAsync(source, SteamArtworkService.Kind.Hero, token).ConfigureAwait(false);
             if (path == null || token.IsCancellationRequested) return;
             _window.DispatcherQueue.TryEnqueue(() =>
             {

@@ -173,7 +173,11 @@ internal sealed class SwitchTransitionWindow : Window
             {
                 try
                 {
-                    _heroImage.Source = new BitmapImage(new Uri(heroImagePath));
+                    _heroImage.Source = new BitmapImage
+                    {
+                        DecodePixelWidth = 1920,
+                        UriSource = new Uri(heroImagePath),
+                    };
                     _heroImage.Visibility = Visibility.Visible;
                 }
                 catch (Exception)

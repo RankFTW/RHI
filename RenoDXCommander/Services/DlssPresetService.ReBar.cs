@@ -200,8 +200,10 @@ public partial class DlssPresetService
                 var session = _session!;
                 var sessionHandle = GetHandlePtr(session.Handle);
                 var baseHandle = GetHandlePtr(session.BaseProfile.Handle);
-                return sessionHandle != IntPtr.Zero && baseHandle != IntPtr.Zero
+                bool ok = sessionHandle != IntPtr.Zero && baseHandle != IntPtr.Zero
                     && SetSettingRawNvApi(sessionHandle, baseHandle, REBAR_ENABLE_ID, mode);
+                if (ok) InvalidateGlobalSettingsCache();
+                return ok;
             });
 
             // Sync legacy REBAR_FEATURE_ID + REBAR_EXPR_MODES_ID + REBAR_SIZE_LIMIT_ID via PS helper
@@ -252,60 +254,52 @@ $session.Save()
             var profile = FindProfile(gameName, installPath);
             if (profile == null) { CrashReporter.Log($"[DlssPresetService.GetReBarSizeLimit] No profile for '{gameName}'"); return 0; }
 
-            // Try raw NVAPI first — handles BINARY type correctly on all drivers
-            try
-            {
-                EnsureNativeFunctions();
-                if (_nativeGetSettingPtr != null)
-                {
-                    const int STRUCT_SIZE = 12320;
-                    var ptr = Marshal.AllocHGlobal(STRUCT_SIZE);
-                    try
-                    {
-                        unsafe { new Span<byte>((void*)ptr, STRUCT_SIZE).Clear(); }
-                        Marshal.WriteInt32(ptr, 0, STRUCT_SIZE | (1 << 16));
-
-                        uint extraParam = 0;
-                        var sessionH = GetHandlePtr(session.Handle);
-                        var profileH = GetHandlePtr(profile.Handle);
-
-                        if (sessionH != IntPtr.Zero && profileH != IntPtr.Zero)
-                        {
-                            int result = _nativeGetSettingPtr(sessionH, profileH, REBAR_SIZE_LIMIT_ID, ptr, ref extraParam);
-                            if (result == 0)
-                                return ReadNumericSettingFromNvDrsBuffer(ptr);
-                            // result != 0 means setting not found on this profile
-                        }
-                    }
-                    finally { Marshal.FreeHGlobal(ptr); }
-                }
-            }
-            catch (Exception rawEx)
-            {
-                CrashReporter.Log($"[DlssPresetService.GetReBarSizeLimit] Raw read failed for '{gameName}' — {rawEx.Message}");
-            }
-
-            // Fallback: try NvAPIWrapper (works on older drivers)
-            try
-            {
-                var setting = profile.GetSetting(REBAR_SIZE_LIMIT_ID);
-                if (setting != null)
-                {
-                    if (setting.CurrentValue is byte[] bytes && bytes.Length >= 8)
-                        return BitConverter.ToUInt64(bytes, 0);
-                    if (setting.CurrentValue is uint dwordVal && dwordVal != 0)
-                        return dwordVal;
-                }
-            }
-            catch { /* NvAPIWrapper can't handle BINARY on newer drivers */ }
-
-            return 0;
+            var sessionH = GetHandlePtr(session.Handle);
+            var profileH = GetHandlePtr(profile.Handle);
+            return GetReBarSizeLimitFromHandleLocked(profile, sessionH, profileH);
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[DlssPresetService.GetReBarSizeLimit] Error for '{gameName}' — {ex.Message}");
             return 0;
         }
+    }
+
+    private ulong GetReBarSizeLimitFromHandleLocked(DriverSettingsProfile profile, IntPtr sessionH, IntPtr profileH)
+    {
+        // Try raw NVAPI first — handles BINARY type correctly on all drivers
+        try
+        {
+            EnsureNativeFunctions();
+            if (_nativeGetSettingPtr != null && sessionH != IntPtr.Zero && profileH != IntPtr.Zero)
+            {
+                var ptr = AcquireSettingBufferLocked();
+                uint extraParam = 0;
+                int result = _nativeGetSettingPtr(sessionH, profileH, REBAR_SIZE_LIMIT_ID, ptr, ref extraParam);
+                if (result == 0)
+                    return ReadNumericSettingFromNvDrsBuffer(ptr);
+            }
+        }
+        catch (Exception rawEx)
+        {
+            CrashReporter.Log($"[DlssPresetService.GetReBarSizeLimit] Raw read failed — {rawEx.Message}");
+        }
+
+        // Fallback: try NvAPIWrapper (works on older drivers)
+        try
+        {
+            var setting = profile.GetSetting(REBAR_SIZE_LIMIT_ID);
+            if (setting != null)
+            {
+                if (setting.CurrentValue is byte[] bytes && bytes.Length >= 8)
+                    return BitConverter.ToUInt64(bytes, 0);
+                if (setting.CurrentValue is uint dwordVal && dwordVal != 0)
+                    return dwordVal;
+            }
+        }
+        catch { /* NvAPIWrapper can't handle BINARY on newer drivers */ }
+
+        return 0;
     }
 
     /// <summary>Enables or disables ReBAR for a game. When enabling, also sets Mode to the specified value.</summary>

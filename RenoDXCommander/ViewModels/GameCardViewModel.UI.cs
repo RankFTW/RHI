@@ -191,6 +191,28 @@ public partial class GameCardViewModel
         _            => null
     };
 
+    // Shared UI-thread cache of the 8 store icons (decoded once at 32px instead of per row).
+    private static readonly Dictionary<string, Microsoft.UI.Xaml.Media.Imaging.BitmapImage> s_sourceIconBitmaps = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Shared cached BitmapImage for the game's store icon (null when no icon asset exists).</summary>
+    public Microsoft.UI.Xaml.Media.Imaging.BitmapImage? SourceIconBitmap
+    {
+        get
+        {
+            var path = SourceIconPath;
+            if (path == null) return null;
+            if (s_sourceIconBitmaps.TryGetValue(path, out var cached))
+                return cached;
+            var bmp = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage
+            {
+                DecodePixelWidth = 32,
+                UriSource = new Uri($"ms-appx:///{path}"),
+            };
+            s_sourceIconBitmaps[path] = bmp;
+            return bmp;
+        }
+    }
+
     /// <summary>
     /// Returns a pack URI for the source icon, or a dummy transparent URI when no icon exists.
     /// </summary>

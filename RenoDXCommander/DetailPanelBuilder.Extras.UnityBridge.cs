@@ -38,8 +38,7 @@ public partial class DetailPanelBuilder
     {
         var installPath  = card.InstallPath ?? "";
         var svc          = App.Services.GetRequiredService<UnityBridgeService>();
-        bool isInstalled = UnityBridgeService.IsInstalledIn(installPath);
-        bool hasUpdate   = isInstalled && svc.NeedsUpdate(installPath);
+        bool isInstalled = IsUnityBridgeInstalledCached(card);
         string? blocked  = isInstalled ? null : UnityBridgeBlocked(card);
         bool canInstall  = blocked == null;
         var version      = isInstalled ? UnityBridgeService.InstalledVersion(installPath) : svc.StagedVersion;
@@ -70,9 +69,9 @@ public partial class DetailPanelBuilder
 
         var statusBlock = new TextBlock
         {
-            Text = hasUpdate ? L("Update available") : version != null ? "v" + version : isInstalled ? L("Installed") : L("Ready"),
+            Text = version != null ? "v" + version : isInstalled ? L("Installed") : L("Ready"),
             FontSize = 12,
-            Foreground = UIFactory.GetBrush(hasUpdate ? "#E8B84A" : isInstalled ? "#5ECB7D" : "#A0AABB"),
+            Foreground = UIFactory.GetBrush(isInstalled ? "#5ECB7D" : "#A0AABB"),
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalTextAlignment = TextAlignment.Center,
             TextDecorations = Windows.UI.Text.TextDecorations.Underline,
@@ -99,7 +98,6 @@ public partial class DetailPanelBuilder
         var installBtn = new Button
         {
             Content = !canInstall ? "⚠  " + L("Not available here")
-                    : hasUpdate ? "⬇  " + L("Update") + " Unity Bridge"
                     : isInstalled ? "↺  " + L("Reinstall") + " Unity Bridge"
                     : "⬇  " + L("Install") + " Unity Bridge",
             FontSize = 12, Height = 32, HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = new CornerRadius(8),
@@ -110,6 +108,25 @@ public partial class DetailPanelBuilder
             IsEnabled = canInstall,
             Opacity = canInstall ? 1.0 : 0.35,
         };
+        if (isInstalled && canInstall)
+        {
+            var capturedGen = _extrasRebuildGen;
+            var capturedCard = card;
+            var capturedPath = installPath;
+            _ = Task.Run(() =>
+            {
+                bool hasUpdate = svc.NeedsUpdate(capturedPath);
+                if (!hasUpdate) return;
+                _window.DispatcherQueue?.TryEnqueue(() =>
+                {
+                    if (capturedGen != _extrasRebuildGen || !ReferenceEquals(_window.ViewModel.SelectedGame, capturedCard))
+                        return;
+                    statusBlock.Text = L("Update available");
+                    statusBlock.Foreground = UIFactory.GetBrush("#E8B84A");
+                    installBtn.Content = "⬇  " + L("Update") + " Unity Bridge";
+                });
+            });
+        }
         if (blocked != null)
         {
             ToolTipService.SetToolTip(installBtn, blocked);

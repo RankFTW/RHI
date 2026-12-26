@@ -213,6 +213,7 @@ public partial class DlssPresetService
         try
         {
             SwapSession(DriverSettingsSession.CreateAndLoad());
+            InvalidateGlobalSettingsCache();
             PopulateProfileCachesFromSession();
         }
         catch (Exception reloadEx)

@@ -59,17 +59,30 @@ public partial class DetailPanelBuilder
     // Per-build memoization so the 7 ExtraBlocker calls during BuildExtrasSection scan disk once instead of 7x
     private GameCardViewModel? _extrasConflictCacheCard;
     private HashSet<ExtraKind>? _extrasConflictCacheSet;
+    private bool? _extrasUnityBridgeInstalled;
 
     internal void BeginExtrasConflictBatch(GameCardViewModel card)
     {
         _extrasConflictCacheCard = card;
         _extrasConflictCacheSet = null;
+        _extrasUnityBridgeInstalled = null;
     }
 
     internal void EndExtrasConflictBatch()
     {
         _extrasConflictCacheCard = null;
         _extrasConflictCacheSet = null;
+        _extrasUnityBridgeInstalled = null;
+    }
+
+    private bool IsUnityBridgeInstalledCached(GameCardViewModel card)
+    {
+        if (ReferenceEquals(card, _extrasConflictCacheCard) && _extrasUnityBridgeInstalled.HasValue)
+            return _extrasUnityBridgeInstalled.Value;
+        bool installed = UnityBridgeService.IsInstalledIn(card.InstallPath ?? "");
+        if (ReferenceEquals(card, _extrasConflictCacheCard))
+            _extrasUnityBridgeInstalled = installed;
+        return installed;
     }
 
     /// <summary>The extras installed in this game, using the same checks as the rows.</summary>

@@ -193,11 +193,7 @@ public partial class DlssPresetService
         }
         try
         {
-            if (_session == null) return null;
-            var sessionHandle = GetHandlePtr(_session.Handle);
-            var profileHandle = GetHandlePtr(_session.BaseProfile.Handle);
-            if (sessionHandle == IntPtr.Zero || profileHandle == IntPtr.Zero) return null;
-            return GetSettingRawNvApi(sessionHandle, profileHandle, settingId);
+            return GetGlobalRawLocked(settingId);
         }
         catch (Exception ex)
         {
@@ -208,6 +204,15 @@ public partial class DlssPresetService
         {
             _sessionLock.Release();
         }
+    }
+
+    private uint? GetGlobalRawLocked(uint settingId)
+    {
+        if (_session == null) return null;
+        var sessionHandle = GetHandlePtr(_session.Handle);
+        var profileHandle = GetHandlePtr(_session.BaseProfile.Handle);
+        if (sessionHandle == IntPtr.Zero || profileHandle == IntPtr.Zero) return null;
+        return GetSettingRawNvApi(sessionHandle, profileHandle, settingId);
     }
 
     /// <summary>

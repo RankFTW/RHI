@@ -367,6 +367,7 @@ public partial class DlssPresetService
             var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(VSYNC_MODE_ID, value);
             session.Save();
+            InvalidateGlobalSettingsCache();
             CrashReporter.Log($"[DlssPresetService.SetGlobalVSyncMode] Set to 0x{value:X8}");
             return true;
         }
@@ -380,7 +381,10 @@ public partial class DlssPresetService
                 if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
                 {
                     if (SetSettingRawNvApi(sessionHandle, profileHandle, VSYNC_MODE_ID, value))
+                    {
+                        InvalidateGlobalSettingsCache();
                         return true;
+                    }
                 }
             }
             catch (Exception ex2) { CrashReporter.Log($"[DlssPresetService.SetGlobalVSyncMode] Raw NvAPI fallback failed — {ex2.Message}"); }
@@ -424,6 +428,7 @@ public partial class DlssPresetService
             var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(POWER_MANAGEMENT_MODE_ID, value);
             session.Save();
+            InvalidateGlobalSettingsCache();
             CrashReporter.Log($"[DlssPresetService.SetGlobalPowerMode] Set to 0x{value:X8}");
             return true;
         }
@@ -436,7 +441,10 @@ public partial class DlssPresetService
                 if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero)
                 {
                     if (SetSettingRawNvApi(sessionHandle, profileHandle, POWER_MANAGEMENT_MODE_ID, value))
+                    {
+                        InvalidateGlobalSettingsCache();
                         return true;
+                    }
                 }
             }
             catch (Exception ex2) { CrashReporter.Log($"[DlssPresetService.SetGlobalPowerMode] Raw NvAPI fallback failed — {ex2.Message}"); }
@@ -828,6 +836,7 @@ public partial class DlssPresetService
             var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(FPS_LIMITER_V3_ID, fps);
             session.Save();
+            InvalidateGlobalSettingsCache();
             CrashReporter.Log($"[DlssPresetService.SetGlobalFpsLimit] Set to {fps}");
             return true;
         }
@@ -837,7 +846,10 @@ public partial class DlssPresetService
             var sH = GetHandlePtr(session.Handle);
             var pH = GetHandlePtr(session.BaseProfile.Handle);
             if (sH != IntPtr.Zero && pH != IntPtr.Zero && SetSettingRawNvApi(sH, pH, FPS_LIMITER_V3_ID, fps))
+            {
+                InvalidateGlobalSettingsCache();
                 return true;
+            }
             CrashReporter.Log($"[DlssPresetService.SetGlobalFpsLimit] Error — {ex.Message}");
             return false;
         }
@@ -878,6 +890,7 @@ public partial class DlssPresetService
             var baseProfile = session.BaseProfile;
             baseProfile.SetSetting(BACKGROUND_FPS_LIMITER_ID, fps);
             session.Save();
+            InvalidateGlobalSettingsCache();
             CrashReporter.Log($"[DlssPresetService.SetGlobalBackgroundFpsLimit] Set to {fps}");
             return true;
         }
@@ -886,7 +899,10 @@ public partial class DlssPresetService
             var sH = GetHandlePtr(session.Handle);
             var pH = GetHandlePtr(session.BaseProfile.Handle);
             if (sH != IntPtr.Zero && pH != IntPtr.Zero && SetSettingRawNvApi(sH, pH, BACKGROUND_FPS_LIMITER_ID, fps))
+            {
+                InvalidateGlobalSettingsCache();
                 return true;
+            }
             CrashReporter.Log($"[DlssPresetService.SetGlobalBackgroundFpsLimit] Error — {ex.Message}");
             return false;
         }
@@ -1256,18 +1272,11 @@ $session.Save()
                 EnsureNativeFunctions();
                 if (_nativeGetSettingPtr != null)
                 {
-                    const int STRUCT_SIZE = 12320;
-                    var ptr = Marshal.AllocHGlobal(STRUCT_SIZE);
-                    try
-                    {
-                        unsafe { new Span<byte>((void*)ptr, STRUCT_SIZE).Clear(); }
-                        Marshal.WriteInt32(ptr, 0, STRUCT_SIZE | (1 << 16));
-                        uint extraParam = 0;
-                        int result = _nativeGetSettingPtr(sessionH, baseH, REBAR_SIZE_LIMIT_ID, ptr, ref extraParam);
-                        if (result == 0)
-                            return ReadNumericSettingFromNvDrsBuffer(ptr);
-                    }
-                    finally { Marshal.FreeHGlobal(ptr); }
+                    var ptr = AcquireSettingBufferLocked();
+                    uint extraParam = 0;
+                    int result = _nativeGetSettingPtr(sessionH, baseH, REBAR_SIZE_LIMIT_ID, ptr, ref extraParam);
+                    if (result == 0)
+                        return ReadNumericSettingFromNvDrsBuffer(ptr);
                 }
             }
             return 0;
@@ -1292,7 +1301,9 @@ $session.Save()
         if (sessionH == IntPtr.Zero || baseH == IntPtr.Zero) return false;
 
         CrashReporter.Log($"[DlssPresetService.SetGlobalReBarSizeLimit] Writing 0x{sizeBytes:X16} via QWORD raw NVAPI");
-        return SetQwordSettingRawNvApi(sessionH, baseH, REBAR_SIZE_LIMIT_ID, sizeBytes);
+        bool ok = SetQwordSettingRawNvApi(sessionH, baseH, REBAR_SIZE_LIMIT_ID, sizeBytes);
+        if (ok) InvalidateGlobalSettingsCache();
+        return ok;
     }
 
     // ── RTX HDR settings ──────────────────────────────────────────────────────
@@ -1364,11 +1375,12 @@ $session.Save()
                         return true;
                     if (DeleteSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_METHOD_ID))
                     {
+                        InvalidateGlobalSettingsCache();
                         CrashReporter.Log("[DlssPresetService.SetGlobalVulkanPresentMethod] Deleted override (Auto)");
                         return true;
                     }
                 }
-                try { baseProfile.DeleteSetting(VULKAN_PRESENT_METHOD_ID); session.Save(); }
+                try { baseProfile.DeleteSetting(VULKAN_PRESENT_METHOD_ID); session.Save(); InvalidateGlobalSettingsCache(); }
                 catch (Exception) { /* Already absent */ }
                 CrashReporter.Log("[DlssPresetService.SetGlobalVulkanPresentMethod] Deleted override (Auto)");
                 return true;
@@ -1376,11 +1388,13 @@ $session.Save()
             if (sessionHandle != IntPtr.Zero && profileHandle != IntPtr.Zero
                 && SetSettingRawNvApi(sessionHandle, profileHandle, VULKAN_PRESENT_METHOD_ID, value))
             {
+                InvalidateGlobalSettingsCache();
                 CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethod] Set to 0x{value:X8} (raw)");
                 return true;
             }
             baseProfile.SetSetting(VULKAN_PRESENT_METHOD_ID, value);
             session.Save();
+            InvalidateGlobalSettingsCache();
             CrashReporter.Log($"[DlssPresetService.SetGlobalVulkanPresentMethod] Set to 0x{value:X8}");
             return true;
         }
@@ -1585,6 +1599,17 @@ $session.Save()
                     };
 
                     sw.Stop();
+                    Volatile.Write(ref _globalSettingsCache, new GlobalSettingsCache(
+                        VSyncMode: snapshot.VSyncMode,
+                        PowerMode: snapshot.PowerMode,
+                        ReBarSizeLimit: snapshot.ReBarSizeLimit ?? 0,
+                        ReBarEnableMode: snapshot.ReBarEnableMode ?? 1u,
+                        FpsLimit: snapshot.FpsLimit ?? 0,
+                        BackgroundFpsLimit: snapshot.BackgroundFpsLimit ?? 0,
+                        VulkanPresentMethod: snapshot.VulkanPresentMethod,
+                        LodBias: GetGlobalRawLocked(LOD_BIAS_DX_ID) is uint lb ? unchecked((int)lb) : null,
+                        AnisoLevel: GetGlobalRawLocked(ANISO_MODE_ID) == 1 ? GetGlobalRawLocked(ANISO_LEVEL_ID) ?? 0 : 0,
+                        TextureQuality: GetGlobalRawLocked(TEXTURE_QUALITY_ID)));
                     CrashReporter.Log($"[DlssPresetService.FetchNvApiSettingsAsync] NVAPI reads completed in {sw.ElapsedMilliseconds}ms");
                     return snapshot;
                 }

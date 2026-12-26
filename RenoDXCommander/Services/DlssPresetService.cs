@@ -11,7 +11,7 @@ namespace RenoDXCommander.Services;
 /// Presets are per-game settings stored in the NVIDIA driver profile.
 /// Silently no-ops on AMD/Intel systems where NVAPI is unavailable.
 /// </summary>
-public partial class DlssPresetService
+public partial class DlssPresetService : IDisposable
 {
     // ── Session serialization lock ─────────────────────────────────────────────
     // All _session access (reads AND writes) must be serialized — NvAPIWrapper's
@@ -112,63 +112,318 @@ public partial class DlssPresetService
     /// Used for settings that NvAPIWrapper doesn't recognize (SETTING_NOT_FOUND).
     /// Uses unmanaged memory with the exact struct size (12320 bytes) matching the driver's expectation.
     /// </summary>
+    private const int NvDrsSettingStructSize = 12320;
+    private IntPtr _nvdrsSettingBuffer;
+    private GlobalSettingsCache? _globalSettingsCache;
+
+    internal sealed record GlobalSettingsCache(
+        uint? VSyncMode,
+        uint? PowerMode,
+        ulong ReBarSizeLimit,
+        uint ReBarEnableMode,
+        uint FpsLimit,
+        uint BackgroundFpsLimit,
+        uint? VulkanPresentMethod,
+        int? LodBias,
+        uint AnisoLevel,
+        uint? TextureQuality);
+
+    internal sealed record GameDlssProfileBatch(
+        bool SrDriverOverride,
+        bool RrDriverOverride,
+        bool FgDriverOverride,
+        bool NrDriverOverride,
+        uint SrPreset,
+        uint RrPreset,
+        uint FgPreset,
+        uint NrPreset,
+        uint SrRenderScale,
+        uint RrRenderScale,
+        uint MfgMode);
+
+    internal sealed record GameDriverProfileBatch(
+        uint VSyncMode,
+        uint? GlobalVSyncMode,
+        uint VSyncTearControl,
+        uint LowLatencyMode,
+        uint SmoothMotionEnable,
+        uint SmoothMotionApis,
+        uint SmoothMotionFlipPacingFs,
+        uint PowerManagementMode,
+        bool PerGameGSyncEnabled,
+        ulong ReBarSizeLimit,
+        uint ReBarEnableMode,
+        uint ReBarMode,
+        ulong GlobalReBarSizeLimit,
+        uint GlobalReBarEnableMode,
+        uint? PerGameFpsLimit,
+        uint GlobalFpsLimit,
+        int? LodBias,
+        uint AnisoLevel,
+        uint? TextureQuality,
+        int? GlobalLodBias,
+        uint GlobalAnisoLevel,
+        uint? GlobalTextureQuality,
+        uint? PerGameBackgroundFpsLimit,
+        uint GlobalBackgroundFpsLimit,
+        uint? PerGameVulkanPresentMethod,
+        uint GlobalVulkanPresentMethod);
+
+    /// <summary>
+    /// Reusable zeroed 12,320-byte scratch buffer for NVDRS_SETTING_V1 calls.
+    /// Caller MUST hold <c>_sessionLock</c>.
+    /// </summary>
+    private unsafe IntPtr AcquireSettingBufferLocked()
+    {
+        if (_nvdrsSettingBuffer == IntPtr.Zero)
+            _nvdrsSettingBuffer = Marshal.AllocHGlobal(NvDrsSettingStructSize);
+        new Span<byte>((void*)_nvdrsSettingBuffer, NvDrsSettingStructSize).Clear();
+        Marshal.WriteInt32(_nvdrsSettingBuffer, 0, NvDrsSettingStructSize | (1 << 16));
+        return _nvdrsSettingBuffer;
+    }
+
+    internal void InvalidateGlobalSettingsCache() => Volatile.Write(ref _globalSettingsCache, null);
+
+    internal bool HasCachedGlobalSettingsForTests => Volatile.Read(ref _globalSettingsCache) != null;
+
+    internal void SeedGlobalSettingsCacheForTests(GlobalSettingsCache cache) => Volatile.Write(ref _globalSettingsCache, cache);
+
+    private GlobalSettingsCache GetGlobalSettingsCacheLocked()
+    {
+        var cached = Volatile.Read(ref _globalSettingsCache);
+        if (cached != null) return cached;
+
+        var built = new GlobalSettingsCache(
+            VSyncMode: GetGlobalVSyncModeLocked(),
+            PowerMode: GetGlobalPowerModeLocked(),
+            ReBarSizeLimit: GetGlobalReBarSizeLimitLocked(),
+            ReBarEnableMode: GetGlobalReBarEnableModeLocked(),
+            FpsLimit: GetGlobalFpsLimitLocked(),
+            BackgroundFpsLimit: GetGlobalBackgroundFpsLimitLocked(),
+            VulkanPresentMethod: GetGlobalVulkanPresentMethodLocked(),
+            LodBias: GetGlobalRawLocked(LOD_BIAS_DX_ID) is uint lb ? unchecked((int)lb) : null,
+            AnisoLevel: GetGlobalRawLocked(ANISO_MODE_ID) == 1 ? GetGlobalRawLocked(ANISO_LEVEL_ID) ?? 0 : 0,
+            TextureQuality: GetGlobalRawLocked(TEXTURE_QUALITY_ID));
+        Volatile.Write(ref _globalSettingsCache, built);
+        return built;
+    }
+
+    public void Dispose()
+    {
+        if (_sessionLock.Wait(millisecondsTimeout: 1_000))
+        {
+            try
+            {
+                var buf = _nvdrsSettingBuffer;
+                _nvdrsSettingBuffer = IntPtr.Zero;
+                if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf);
+            }
+            finally { _sessionLock.Release(); }
+        }
+        else
+        {
+            var buf = Interlocked.Exchange(ref _nvdrsSettingBuffer, IntPtr.Zero);
+            if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf);
+        }
+    }
+
+    /// <summary>
+    /// Reads all per-game DLSS / Streamline / MFG settings under a single <c>_sessionLock</c>
+    /// and a single <c>FindProfile</c> lookup.
+    /// </summary>
+    internal GameDlssProfileBatch ReadGameDlssProfileBatch(
+        string gameName,
+        string installPath,
+        bool hasDlss,
+        bool hasDlssd,
+        bool hasDlssg,
+        bool hasDlssnr)
+    {
+        var empty = new GameDlssProfileBatch(false, false, false, false, 0, 0, 0, 0, 0, 0, 0);
+        if (!_isSupported || _session == null || _cachedProfiles == null) return empty;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.ReadGameDlssProfileBatch] Lock timeout for '{gameName}' — NVAPI may be hung.");
+            return empty;
+        }
+        try
+        {
+            if (_session == null) return empty;
+            var profile = FindProfile(gameName, installPath);
+            if (profile == null) return empty;
+
+            var sH = GetHandlePtr(_session.Handle);
+            var pH = GetHandlePtr(profile.Handle);
+            if (sH == IntPtr.Zero || pH == IntPtr.Zero) return empty;
+
+            uint Read(uint id) => GetSettingRawNvApi(sH, pH, id) ?? 0u;
+            uint srScale = 0;
+            if (hasDlss && Read(NGX_DLSS_SR_RENDER_SCALE_ID) == RENDER_SCALE_CUSTOM)
+                srScale = Read(NGX_DLSS_SR_RENDER_SCALE_CUSTOM_ID);
+            uint rrScale = 0;
+            if (hasDlssd && Read(NGX_DLSS_RR_RENDER_SCALE_ID) == RENDER_SCALE_CUSTOM)
+                rrScale = Read(NGX_DLSS_RR_RENDER_SCALE_CUSTOM_ID);
+
+            return new GameDlssProfileBatch(
+                SrDriverOverride: Read(DLSS_SR_LATEST_DLL_ID) == 1,
+                RrDriverOverride: Read(DLSS_RR_LATEST_DLL_ID) == 1,
+                FgDriverOverride: Read(DLSS_FG_LATEST_DLL_ID) == 1,
+                NrDriverOverride: FeatureFlags.DlssNr && Read(DLSS_NR_LATEST_DLL_ID) == 1,
+                SrPreset: hasDlss ? Read(NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION_ID) : 0u,
+                RrPreset: hasDlssd ? Read(NGX_DLSS_RR_OVERRIDE_RENDER_PRESET_SELECTION_ID) : 0u,
+                FgPreset: hasDlssg ? Read(NGX_DLSS_FG_OVERRIDE_RENDER_PRESET_SELECTION_ID) : 0u,
+                NrPreset: hasDlssnr && FeatureFlags.DlssNr ? Read(NGX_DLSS_NR_OVERRIDE_RENDER_PRESET_SELECTION_ID) : 0u,
+                SrRenderScale: srScale,
+                RrRenderScale: rrScale,
+                MfgMode: hasDlssg ? Read(MFG_MODE_OVERRIDE_ID) : 0u);
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.ReadGameDlssProfileBatch] Error for '{gameName}' — {ex.Message}");
+            return empty;
+        }
+        finally { _sessionLock.Release(); }
+    }
+
+    /// <summary>
+    /// Reads all per-game and cached global driver settings under a single <c>_sessionLock</c>
+    /// and a single <c>FindProfile</c> lookup.
+    /// </summary>
+    internal GameDriverProfileBatch ReadGameDriverProfileBatch(string gameName, string installPath)
+    {
+        var fallback = new GameDriverProfileBatch(
+            0, null, 0, 0, 0, 0, 0, 0x00000005u, true,
+            0, 1u, 0, 0, 1u, null, 0,
+            null, 0, null, null, 0, null,
+            null, 0, null, 0x00000002u);
+        if (!_isSupported || _session == null) return fallback;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.ReadGameDriverProfileBatch] Lock timeout for '{gameName}' — NVAPI may be hung.");
+            return fallback;
+        }
+        try
+        {
+            if (_session == null) return fallback;
+            var globals = GetGlobalSettingsCacheLocked();
+            var profile = _cachedProfiles != null ? FindProfile(gameName, installPath) : null;
+            if (profile == null)
+            {
+                return fallback with
+                {
+                    GlobalVSyncMode = globals.VSyncMode,
+                    GlobalReBarSizeLimit = globals.ReBarSizeLimit,
+                    GlobalReBarEnableMode = globals.ReBarEnableMode,
+                    GlobalFpsLimit = globals.FpsLimit,
+                    GlobalLodBias = globals.LodBias,
+                    GlobalAnisoLevel = globals.AnisoLevel,
+                    GlobalTextureQuality = globals.TextureQuality,
+                    GlobalBackgroundFpsLimit = globals.BackgroundFpsLimit,
+                    GlobalVulkanPresentMethod = globals.VulkanPresentMethod ?? 0x00000002u,
+                };
+            }
+
+            var sH = GetHandlePtr(_session.Handle);
+            var pH = GetHandlePtr(profile.Handle);
+            if (sH == IntPtr.Zero || pH == IntPtr.Zero)
+            {
+                return fallback with
+                {
+                    GlobalVSyncMode = globals.VSyncMode,
+                    GlobalReBarSizeLimit = globals.ReBarSizeLimit,
+                    GlobalReBarEnableMode = globals.ReBarEnableMode,
+                    GlobalFpsLimit = globals.FpsLimit,
+                    GlobalLodBias = globals.LodBias,
+                    GlobalAnisoLevel = globals.AnisoLevel,
+                    GlobalTextureQuality = globals.TextureQuality,
+                    GlobalBackgroundFpsLimit = globals.BackgroundFpsLimit,
+                    GlobalVulkanPresentMethod = globals.VulkanPresentMethod ?? 0x00000002u,
+                };
+            }
+
+            uint? Raw(uint id) => GetSettingRawNvApi(sH, pH, id);
+            uint? Own(uint id) => GetOwnSettingRawNvApi(sH, pH, id);
+
+            bool perGameGSyncEnabled = Raw(GSYNC_REQUESTED_STATE_ID) != 0x01 || Own(GSYNC_APP_MODE_ID) != 0x00;
+            uint anisoLevel = Own(ANISO_MODE_ID) == 1 ? Own(ANISO_LEVEL_ID) ?? 0 : 0;
+            int? lodBias = Own(LOD_BIAS_DX_ID) is uint lb ? unchecked((int)lb) : null;
+
+            return new GameDriverProfileBatch(
+                VSyncMode: Raw(VSYNC_MODE_ID) ?? 0u,
+                GlobalVSyncMode: globals.VSyncMode,
+                VSyncTearControl: Raw(VSYNC_TEAR_CONTROL_ID) ?? 0u,
+                LowLatencyMode: Raw(LATENCY_ULL_MODE_ID) ?? 0u,
+                SmoothMotionEnable: Raw(SMOOTH_MOTION_ENABLE_ID) ?? 0u,
+                SmoothMotionApis: Raw(SMOOTH_MOTION_APIS_ID) ?? 0u,
+                SmoothMotionFlipPacingFs: Raw(SMOOTH_MOTION_FLIP_PACING_FS_ID) ?? 0u,
+                PowerManagementMode: Raw(POWER_MANAGEMENT_MODE_ID) ?? 0x00000005u,
+                PerGameGSyncEnabled: perGameGSyncEnabled,
+                ReBarSizeLimit: GetReBarSizeLimitFromHandleLocked(profile, sH, pH),
+                ReBarEnableMode: Raw(REBAR_ENABLE_ID) ?? 1u,
+                ReBarMode: Raw(REBAR_EXPR_MODES_ID) ?? 0u,
+                GlobalReBarSizeLimit: globals.ReBarSizeLimit,
+                GlobalReBarEnableMode: globals.ReBarEnableMode,
+                PerGameFpsLimit: Own(FPS_LIMITER_V3_ID),
+                GlobalFpsLimit: globals.FpsLimit,
+                LodBias: lodBias,
+                AnisoLevel: anisoLevel,
+                TextureQuality: Own(TEXTURE_QUALITY_ID),
+                GlobalLodBias: globals.LodBias,
+                GlobalAnisoLevel: globals.AnisoLevel,
+                GlobalTextureQuality: globals.TextureQuality,
+                PerGameBackgroundFpsLimit: Own(BACKGROUND_FPS_LIMITER_ID),
+                GlobalBackgroundFpsLimit: globals.BackgroundFpsLimit,
+                PerGameVulkanPresentMethod: Own(VULKAN_PRESENT_METHOD_ID),
+                GlobalVulkanPresentMethod: globals.VulkanPresentMethod ?? 0x00000002u);
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[DlssPresetService.ReadGameDriverProfileBatch] Error for '{gameName}' — {ex.Message}");
+            return fallback;
+        }
+        finally { _sessionLock.Release(); }
+    }
+
     private bool SetSettingRawNvApi(IntPtr sessionHandle, IntPtr profileHandle, uint settingId, uint value, bool save = true)
     {
         EnsureNativeFunctions();
         if (_nativeSetSettingPtr == null || (save && _nativeSaveSettings == null)) return false;
 
-        // Allocate exactly 12320 bytes (the correct NVDRS_SETTING_V1 size as reported by NvAPIWrapper)
-        const int STRUCT_SIZE = 12320;
-        var ptr = Marshal.AllocHGlobal(STRUCT_SIZE);
-        try
+        var ptr = AcquireSettingBufferLocked();
+        // settingName at offset 4: leave zeroed (empty string)
+        // settingId at offset 4 + 4096 = 4100
+        Marshal.WriteInt32(ptr, 4100, (int)settingId);
+        // settingType at offset 4104: 0 = DWORD
+        Marshal.WriteInt32(ptr, 4104, 0);
+        // settingLocation at offset 4108: 0
+        Marshal.WriteInt32(ptr, 4108, 0);
+        // isCurrentPredefined at offset 4112: 0
+        Marshal.WriteInt32(ptr, 4112, 0);
+        // isPredefinedValid at offset 4116: 0
+        Marshal.WriteInt32(ptr, 4116, 0);
+        // predefinedValue union at offset 4120: leave zeroed (4100 bytes — NVDRS_BINARY_SETTING)
+        // currentValue union at offset 4120 + 4100 = 8220: write the DWORD value
+        Marshal.WriteInt32(ptr, 8220, (int)value);
+
+        int result = _nativeSetSettingPtr(sessionHandle, profileHandle, ptr, 0, 0);
+        if (result != 0)
         {
-            // Zero the entire struct
-            unsafe
-            {
-                new Span<byte>((void*)ptr, STRUCT_SIZE).Clear();
-            }
+            CrashReporter.Log($"[DlssPresetService.SetSettingRawNvApi] NvAPI_DRS_SetSetting returned {result} for 0x{settingId:X8}={value}");
+            return false;
+        }
 
-            // version at offset 0: size | (1 << 16)
-            Marshal.WriteInt32(ptr, 0, STRUCT_SIZE | (1 << 16));
-            // settingName at offset 4: leave zeroed (empty string)
-            // settingId at offset 4 + 4096 = 4100
-            Marshal.WriteInt32(ptr, 4100, (int)settingId);
-            // settingType at offset 4104: 0 = DWORD
-            Marshal.WriteInt32(ptr, 4104, 0);
-            // settingLocation at offset 4108: 0
-            Marshal.WriteInt32(ptr, 4108, 0);
-            // isCurrentPredefined at offset 4112: 0
-            Marshal.WriteInt32(ptr, 4112, 0);
-            // isPredefinedValid at offset 4116: 0
-            Marshal.WriteInt32(ptr, 4116, 0);
-            // predefinedValue union at offset 4120: leave zeroed (4100 bytes — NVDRS_BINARY_SETTING)
-            // currentValue union at offset 4120 + 4100 = 8220: write the DWORD value
-            Marshal.WriteInt32(ptr, 8220, (int)value);
-
-            int result = _nativeSetSettingPtr(sessionHandle, profileHandle, ptr, 0, 0);
-            if (result != 0)
+        if (save)
+        {
+            int saveResult = _nativeSaveSettings!(sessionHandle);
+            if (saveResult != 0)
             {
-                CrashReporter.Log($"[DlssPresetService.SetSettingRawNvApi] NvAPI_DRS_SetSetting returned {result} for 0x{settingId:X8}={value}");
+                CrashReporter.Log($"[DlssPresetService.SetSettingRawNvApi] NvAPI_DRS_SaveSettings returned {saveResult}");
                 return false;
             }
-
-            if (save)
-            {
-                int saveResult = _nativeSaveSettings!(sessionHandle);
-                if (saveResult != 0)
-                {
-                    CrashReporter.Log($"[DlssPresetService.SetSettingRawNvApi] NvAPI_DRS_SaveSettings returned {saveResult}");
-                    return false;
-                }
-            }
-
-            CrashReporter.Log($"[DlssPresetService.SetSettingRawNvApi] Set 0x{settingId:X8}={value} via raw NVAPI");
-            return true;
         }
-        finally
-        {
-            Marshal.FreeHGlobal(ptr);
-        }
+
+        CrashReporter.Log($"[DlssPresetService.SetSettingRawNvApi] Set 0x{settingId:X8}={value} via raw NVAPI");
+        return true;
     }
 
     /// <summary>
@@ -181,33 +436,26 @@ public partial class DlssPresetService
         EnsureNativeFunctions();
         if (_nativeSetSettingPtr == null || _nativeSaveSettings == null) return false;
 
-        const int STRUCT_SIZE = 12320;
-        var ptr = Marshal.AllocHGlobal(STRUCT_SIZE);
-        try
-        {
-            unsafe { new Span<byte>((void*)ptr, STRUCT_SIZE).Clear(); }
-            Marshal.WriteInt32(ptr, 0, STRUCT_SIZE | (1 << 16)); // version
-            Marshal.WriteInt32(ptr, 4100, (int)settingId);        // settingId
-            Marshal.WriteInt32(ptr, 4104, 4);                     // settingType = 4 (DRS_DWORD64)
-            Marshal.WriteInt32(ptr, 4108, 0);                     // settingLocation = CURRENT_PROFILE
-            Marshal.WriteInt64(ptr, 8220, (long)value);           // 64-bit value at same offset as DWORD
+        var ptr = AcquireSettingBufferLocked();
+        Marshal.WriteInt32(ptr, 4100, (int)settingId);        // settingId
+        Marshal.WriteInt32(ptr, 4104, 4);                     // settingType = 4 (DRS_DWORD64)
+        Marshal.WriteInt32(ptr, 4108, 0);                     // settingLocation = CURRENT_PROFILE
+        Marshal.WriteInt64(ptr, 8220, (long)value);           // 64-bit value at same offset as DWORD
 
-            int result = _nativeSetSettingPtr(sessionHandle, profileHandle, ptr, 0, 0);
-            if (result != 0)
-            {
-                CrashReporter.Log($"[DlssPresetService.SetQwordSettingRawNvApi] NvAPI_DRS_SetSetting returned {result} for 0x{settingId:X8}");
-                return false;
-            }
-            int saveResult = _nativeSaveSettings(sessionHandle);
-            if (saveResult != 0)
-            {
-                CrashReporter.Log($"[DlssPresetService.SetQwordSettingRawNvApi] NvAPI_DRS_SaveSettings returned {saveResult}");
-                return false;
-            }
-            CrashReporter.Log($"[DlssPresetService.SetQwordSettingRawNvApi] Set QWORD 0x{settingId:X8} = 0x{value:X16}");
-            return true;
+        int result = _nativeSetSettingPtr(sessionHandle, profileHandle, ptr, 0, 0);
+        if (result != 0)
+        {
+            CrashReporter.Log($"[DlssPresetService.SetQwordSettingRawNvApi] NvAPI_DRS_SetSetting returned {result} for 0x{settingId:X8}");
+            return false;
         }
-        finally { Marshal.FreeHGlobal(ptr); }
+        int saveResult = _nativeSaveSettings(sessionHandle);
+        if (saveResult != 0)
+        {
+            CrashReporter.Log($"[DlssPresetService.SetQwordSettingRawNvApi] NvAPI_DRS_SaveSettings returned {saveResult}");
+            return false;
+        }
+        CrashReporter.Log($"[DlssPresetService.SetQwordSettingRawNvApi] Set QWORD 0x{settingId:X8} = 0x{value:X16}");
+        return true;
     }
 
     /// <summary>
@@ -301,32 +549,18 @@ public partial class DlssPresetService
         EnsureNativeFunctions();
         if (_nativeGetSettingPtr == null) return null;
 
-        const int STRUCT_SIZE = 12320;
-        var ptr = Marshal.AllocHGlobal(STRUCT_SIZE);
-        try
-        {
-            unsafe
-            {
-                new Span<byte>((void*)ptr, STRUCT_SIZE).Clear();
-            }
-            Marshal.WriteInt32(ptr, 0, STRUCT_SIZE | (1 << 16));
+        var ptr = AcquireSettingBufferLocked();
+        uint extraParam = 0;
+        int result = _nativeGetSettingPtr(sessionHandle, profileHandle, settingId, ptr, ref extraParam);
+        if (result != 0)
+            return null;
 
-            uint extraParam = 0;
-            int result = _nativeGetSettingPtr(sessionHandle, profileHandle, settingId, ptr, ref extraParam);
-            if (result != 0)
-                return null;
+        // Ensure settingType (offset 4104) is DWORD (0) so BINARY/QWORD/STRING values aren't misread
+        if (Marshal.ReadInt32(ptr, 4104) != 0)
+            return null;
 
-            // Ensure settingType (offset 4104) is DWORD (0) so BINARY/QWORD/STRING values aren't misread
-            if (Marshal.ReadInt32(ptr, 4104) != 0)
-                return null;
-
-            // Read DWORD value from currentValue at offset 8220
-            return (uint)Marshal.ReadInt32(ptr, 8220);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(ptr);
-        }
+        // Read DWORD value from currentValue at offset 8220
+        return (uint)Marshal.ReadInt32(ptr, 8220);
     }
 
     /// <summary>
@@ -339,34 +573,20 @@ public partial class DlssPresetService
         EnsureNativeFunctions();
         if (_nativeGetSettingPtr == null) return null;
 
-        const int STRUCT_SIZE = 12320;
-        var ptr = Marshal.AllocHGlobal(STRUCT_SIZE);
-        try
-        {
-            unsafe
-            {
-                new Span<byte>((void*)ptr, STRUCT_SIZE).Clear();
-            }
-            Marshal.WriteInt32(ptr, 0, STRUCT_SIZE | (1 << 16));
+        var ptr = AcquireSettingBufferLocked();
+        uint extraParam = 0;
+        int result = _nativeGetSettingPtr(sessionHandle, profileHandle, settingId, ptr, ref extraParam);
+        if (result != 0)
+            return null;
 
-            uint extraParam = 0;
-            int result = _nativeGetSettingPtr(sessionHandle, profileHandle, settingId, ptr, ref extraParam);
-            if (result != 0)
-                return null;
+        const int NVDRS_CURRENT_PROFILE_LOCATION = 0;
+        if (Marshal.ReadInt32(ptr, 4108) != NVDRS_CURRENT_PROFILE_LOCATION)
+            return null;
 
-            const int NVDRS_CURRENT_PROFILE_LOCATION = 0;
-            if (Marshal.ReadInt32(ptr, 4108) != NVDRS_CURRENT_PROFILE_LOCATION)
-                return null;
+        if (Marshal.ReadInt32(ptr, 4104) != 0)
+            return null;
 
-            if (Marshal.ReadInt32(ptr, 4104) != 0)
-                return null;
-
-            return (uint)Marshal.ReadInt32(ptr, 8220);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(ptr);
-        }
+        return (uint)Marshal.ReadInt32(ptr, 8220);
     }
 
     // ── Setting IDs ───────────────────────────────────────────────────────────
@@ -589,6 +809,7 @@ public partial class DlssPresetService
                 }
 
                 SwapSession(DriverSettingsSession.CreateAndLoad());
+                InvalidateGlobalSettingsCache();
                 // Build all profile maps (case-insensitive, exact, case-twin set, normalized fuzzy index)
                 // in a single pass over _session.Profiles and assign atomically.
                 PopulateProfileCachesFromSession();
