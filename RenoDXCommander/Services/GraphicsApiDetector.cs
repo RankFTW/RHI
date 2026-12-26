@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Reflection.PortableExecutable;
 using System.Security;
 using System.Text;
 using System.Text.Json;
@@ -11,7 +12,7 @@ namespace RenoDXCommander.Services;
 /// </summary>
 public static class GraphicsApiDetector
 {
-    private const int HeaderBufferSize = 4096; // enough for DOS + PE + section headers
+    internal const int ScannerVersion = 3; // also invalidates the per-game cache
     private const int ImportReadSize = 65536;  // 64KB — large enough for import tables in big UE4/UE5 executables
 
     // ── API detection cache ───────────────────────────────────────────────────────
@@ -27,7 +28,7 @@ public static class GraphicsApiDetector
     /// are automatically invalidated when games update.
     /// </summary>
     private static string MakeCacheKey(string filePath, DateTime lastWriteUtc)
-        => $"{filePath}|{lastWriteUtc.Ticks}";
+        => $"{filePath}|{lastWriteUtc.Ticks}|v{ScannerVersion}";
 
     /// <summary>
     /// Loads the API detection cache from disk once if not already loaded (thread-safe).
@@ -68,6 +69,7 @@ public static class GraphicsApiDetector
 
             foreach (var (key, apiNames) in dict)
             {
+                if (!key.EndsWith($"|v{ScannerVersion}", StringComparison.Ordinal)) continue;
                 var apis = new HashSet<GraphicsApiType>();
                 foreach (var name in apiNames)
                 {
@@ -126,6 +128,13 @@ public static class GraphicsApiDetector
 
     private static readonly Dictionary<string, GraphicsApiType> DllMap = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["ddraw.dll"]     = GraphicsApiType.DirectDraw,
+        ["d3dim.dll"]     = GraphicsApiType.DirectDraw,
+        ["d3dimm.dll"]    = GraphicsApiType.DirectDraw,
+        ["d3dim700.dll"]  = GraphicsApiType.DirectDraw,
+        ["glide.dll"]     = GraphicsApiType.Glide,
+        ["glide2x.dll"]   = GraphicsApiType.Glide,
+        ["glide3x.dll"]   = GraphicsApiType.Glide,
         ["d3d8.dll"]      = GraphicsApiType.DirectX8,
         ["d3d9.dll"]      = GraphicsApiType.DirectX9,
         ["d3d10.dll"]     = GraphicsApiType.DirectX10,
@@ -136,396 +145,340 @@ public static class GraphicsApiDetector
         ["opengl32.dll"]  = GraphicsApiType.OpenGL,
     };
 
-    /// <summary>
-    /// Priority order: higher value = higher priority.
-    /// DX12 > Vulkan > DX11 > DX10 > OpenGL > DX9 > DX8.
-    /// </summary>
-    private static readonly Dictionary<GraphicsApiType, int> Priority = new()
+    private static bool IsLegacy(GraphicsApiType api) =>
+        api is GraphicsApiType.DirectDraw or GraphicsApiType.Glide or GraphicsApiType.DirectX8;
+
+    // The numeric enum values are persisted elsewhere, not a ranking. DirectDraw can be
+    // an auxiliary import for e.g. video playback in a D3D8 game.
+    private static readonly GraphicsApiType[] Priority =
+    [
+        GraphicsApiType.DirectX12, GraphicsApiType.Vulkan, GraphicsApiType.DirectX11,
+        GraphicsApiType.DirectX10, GraphicsApiType.OpenGL, GraphicsApiType.DirectX9,
+        GraphicsApiType.DirectX8, GraphicsApiType.Glide, GraphicsApiType.DirectDraw,
+    ];
+
+    internal static GraphicsApiType PreferredApi(IReadOnlySet<GraphicsApiType> apis) =>
+        Priority.FirstOrDefault(apis.Contains);
+
+    private sealed class Imports
     {
-        [GraphicsApiType.DirectX12] = 7,
-        [GraphicsApiType.Vulkan]    = 6,
-        [GraphicsApiType.DirectX11] = 5,
-        [GraphicsApiType.DirectX10] = 4,
-        [GraphicsApiType.OpenGL]    = 3,
-        [GraphicsApiType.DirectX9]  = 2,
-        [GraphicsApiType.DirectX8]  = 1,
-        [GraphicsApiType.Unknown]   = 0,
-    };
+        public readonly HashSet<GraphicsApiType> Regular = [];
+        public readonly HashSet<GraphicsApiType> All = [];
+        public readonly HashSet<string> LegacyDlls = new(StringComparer.OrdinalIgnoreCase);
+        public bool HasDxgi;
+        public bool Engine, Core, IsDll;
+        public int Bits;
+        public GraphicsApiType? UnrealSelection;
 
-    /// <summary>
-    /// Reads the PE import table of the given executable and returns the
-    /// highest-priority graphics API found.
-    /// Returns <see cref="GraphicsApiType.Unknown"/> on any error.
-    /// </summary>
-    public static GraphicsApiType Detect(string exePath)
-    {
-        if (string.IsNullOrEmpty(exePath))
-            return GraphicsApiType.Unknown;
-
-        try
+        public GraphicsApiType Primary
         {
-            using var stream = new FileStream(exePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-
-            // Phase 1: Read headers (DOS header, PE header, section table)
-            var header = new byte[HeaderBufferSize];
-            int headerRead = stream.Read(header, 0, header.Length);
-
-            if (headerRead < 0x40 || header[0] != (byte)'M' || header[1] != (byte)'Z')
+            get
             {
-                CrashReporter.Log($"[GraphicsApiDetector] Invalid MZ signature in '{exePath}'");
-                return GraphicsApiType.Unknown;
+                if (UnrealSelection.HasValue) return UnrealSelection.Value;
+                // DX10+ games can delay-load another renderer (e.g. DX11 with optional
+                // DX12). Older imports may just support a launcher or video playback.
+                var direct = PreferredApi(Regular);
+                return direct is GraphicsApiType.DirectX10 or GraphicsApiType.DirectX11 or GraphicsApiType.DirectX12 or GraphicsApiType.Vulkan
+                    ? direct : PreferredApi(All);
             }
-
-            int peOffset = BitConverter.ToInt32(header, 0x3C);
-            if (peOffset < 0 || peOffset + 24 > headerRead)
-            {
-                CrashReporter.Log($"[GraphicsApiDetector] PE offset out of range ({peOffset}) in '{exePath}'");
-                return GraphicsApiType.Unknown;
-            }
-
-            if (header[peOffset] != (byte)'P' || header[peOffset + 1] != (byte)'E' ||
-                header[peOffset + 2] != 0 || header[peOffset + 3] != 0)
-            {
-                CrashReporter.Log($"[GraphicsApiDetector] Invalid PE signature in '{exePath}'");
-                return GraphicsApiType.Unknown;
-            }
-
-            int coffOffset = peOffset + 4;
-            int numberOfSections = BitConverter.ToUInt16(header, coffOffset + 2);
-            int sizeOfOptionalHeader = BitConverter.ToUInt16(header, coffOffset + 16);
-            int optionalHeaderOffset = coffOffset + 20;
-
-            if (optionalHeaderOffset + sizeOfOptionalHeader > headerRead)
-                return GraphicsApiType.Unknown;
-
-            ushort magic = BitConverter.ToUInt16(header, optionalHeaderOffset);
-            int importDirOffset;
-            int delayImportDirOffset;
-            if (magic == 0x10B) // PE32
-            {
-                importDirOffset      = optionalHeaderOffset + 104;
-                delayImportDirOffset = optionalHeaderOffset + 200; // data dir index 13 * 8 + 96
-            }
-            else if (magic == 0x20B) // PE32+
-            {
-                importDirOffset      = optionalHeaderOffset + 120;
-                delayImportDirOffset = optionalHeaderOffset + 216; // data dir index 13 * 8 + 112
-            }
-            else
-                return GraphicsApiType.Unknown;
-
-            if (importDirOffset + 8 > headerRead)
-                return GraphicsApiType.Unknown;
-
-            uint importRva = BitConverter.ToUInt32(header, importDirOffset);
-            if (importRva == 0)
-                return GraphicsApiType.Unknown;
-
-            // Delay-load import directory (optional — may be zero if no delay imports)
-            uint delayImportRva = (delayImportDirOffset + 4 <= headerRead)
-                ? BitConverter.ToUInt32(header, delayImportDirOffset)
-                : 0;
-
-            // Parse section table to build RVA-to-file-offset mapping
-            int sectionTableOffset = optionalHeaderOffset + sizeOfOptionalHeader;
-            var sections = new List<(uint va, uint vsize, uint rawPtr)>();
-            for (int i = 0; i < numberOfSections; i++)
-            {
-                int secOff = sectionTableOffset + (i * 40);
-                if (secOff + 40 > headerRead) break;
-                uint va = BitConverter.ToUInt32(header, secOff + 12);
-                uint vs = BitConverter.ToUInt32(header, secOff + 8);
-                uint rp = BitConverter.ToUInt32(header, secOff + 20);
-                sections.Add((va, vs, rp));
-            }
-
-            // Phase 2: Seek to import table and read it
-            long importFileOffset = RvaToFileOffset(sections, importRva);
-            if (importFileOffset < 0)
-                return GraphicsApiType.Unknown;
-
-            stream.Seek(importFileOffset, SeekOrigin.Begin);
-            var importBuf = new byte[ImportReadSize];
-            int importRead = stream.Read(importBuf, 0, importBuf.Length);
-
-            // Walk Import Directory Table entries (each 20 bytes)
-            var bestApi = GraphicsApiType.Unknown;
-            int bestPriority = 0;
-            bool importsDxgi = false;
-
-            for (int i = 0; ; i++)
-            {
-                int entryOffset = i * 20;
-                if (entryOffset + 20 > importRead)
-                    break;
-
-                uint nameRva = BitConverter.ToUInt32(importBuf, entryOffset + 12);
-                if (nameRva == 0)
-                    break;
-
-                // The DLL name string might be in the same section or a different one.
-                // Calculate its file offset and read it.
-                string? dllName = ReadDllName(stream, sections, nameRva);
-                if (dllName == null)
-                    continue;
-
-                // Track dxgi.dll separately — it's the DXGI factory used by DX10/11/12.
-                // Many DX12 games import only dxgi.dll without d3d12.dll.
-                if (dllName.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase))
-                {
-                    importsDxgi = true;
-                    continue;
-                }
-
-                if (DllMap.TryGetValue(dllName, out var api))
-                {
-                    int p = Priority[api];
-                    if (p > bestPriority)
-                    {
-                        bestPriority = p;
-                        bestApi = api;
-                    }
-                }
-            }
-
-            // If dxgi.dll was imported but no explicit D3D DLL was found (or only
-            // a lower-priority API like OpenGL), infer DX12. Modern DX12 games
-            // often create devices through DXGI alone without importing d3d12.dll.
-            if (importsDxgi && bestPriority < Priority[GraphicsApiType.DirectX11])
-                return GraphicsApiType.DirectX12;
-
-            // Scan delay-load import table ONLY when no explicit DX11+ was found in regular imports.
-            // UE4 games that support DX12 optionally but default to DX11 explicitly import d3d11.dll —
-            // delay-load scanning would incorrectly promote them to DX12.
-            // Only apply if bestApi is Unknown or a legacy API (DX9/DX8/DX10/OpenGL).
-            if (delayImportRva != 0 && bestPriority < Priority[GraphicsApiType.DirectX11])
-            {
-                long delayFileOffset = RvaToFileOffset(sections, delayImportRva);
-                if (delayFileOffset >= 0)
-                {
-                    stream.Seek(delayFileOffset, SeekOrigin.Begin);
-                    var delayBuf = new byte[ImportReadSize];
-                    int delayRead = stream.Read(delayBuf, 0, delayBuf.Length);
-
-                    // Delay-load descriptor is 32 bytes; DLL name RVA is at offset 4
-                    for (int i = 0; ; i++)
-                    {
-                        int entryOff = i * 32;
-                        if (entryOff + 32 > delayRead) break;
-                        uint nameRva2 = BitConverter.ToUInt32(delayBuf, entryOff + 4);
-                        if (nameRva2 == 0) break;
-                        string? dllName2 = ReadDllName(stream, sections, nameRva2);
-                        if (dllName2 == null) continue;
-                        if (DllMap.TryGetValue(dllName2, out var delayApi))
-                        {
-                            int p = Priority[delayApi];
-                            if (p > bestPriority)
-                            {
-                                bestPriority = p;
-                                bestApi = delayApi;
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Re-check: if delay-load raised DX12, return it
-            if (bestApi != GraphicsApiType.Unknown)
-                return bestApi;
-
-            // Final dxgi-only inference
-            if (importsDxgi)
-                return GraphicsApiType.DirectX12;
-
-            return GraphicsApiType.Unknown;
-        }
-        catch (FileNotFoundException)
-        {
-            CrashReporter.Log($"[GraphicsApiDetector] File not found: '{exePath}'");
-            return GraphicsApiType.Unknown;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
-        {
-            CrashReporter.Log($"[GraphicsApiDetector] I/O error reading '{exePath}': {ex.Message}");
-            return GraphicsApiType.Unknown;
-        }
-        catch (Exception ex)
-        {
-            CrashReporter.Log($"[GraphicsApiDetector] Unexpected error reading '{exePath}': {ex.Message}");
-            return GraphicsApiType.Unknown;
         }
     }
 
-    /// <summary>
-    /// Reads the PE import table and returns ALL graphics APIs found,
-    /// not just the highest-priority one. Returns an empty set on error.
-    /// </summary>
+    /// <summary>Default API from the game's imports, distinct from optional renderers.</summary>
+    public static GraphicsApiType Detect(string exePath) => ReadImports(exePath)?.Primary ?? GraphicsApiType.Unknown;
+
+    /// <summary>All imported graphics APIs and verified renderer choices. A literal DLL name is insufficient.</summary>
     public static HashSet<GraphicsApiType> DetectAllApis(string exePath)
     {
-        var result = new HashSet<GraphicsApiType>();
-
-        if (string.IsNullOrEmpty(exePath))
-            return result;
-
+        if (string.IsNullOrEmpty(exePath)) return [];
         EnsureCacheLoaded();
-
-        // Check cache first (keyed by path + last write time)
         try
         {
-            var lastWrite = File.GetLastWriteTimeUtc(exePath);
-            var cacheKey = MakeCacheKey(exePath, lastWrite);
-            if (_apiCache.TryGetValue(cacheKey, out var cached))
-                return new HashSet<GraphicsApiType>(cached);
+            var key = MakeCacheKey(exePath, File.GetLastWriteTimeUtc(exePath));
+            if (_apiCache.TryGetValue(key, out var cached)) return new(cached);
+            var imports = ReadImports(exePath);
+            if (imports == null) return [];
+            // UE1/2 can switch drivers or change the INI without touching the executable.
+            if (imports.IsDll || !imports.Engine || !imports.Core) _apiCache[key] = imports.All;
+            return new(imports.All);
         }
-        catch { /* file may not exist yet — proceed with detection */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException or ArgumentException)
+        {
+            CrashReporter.Log($"[GraphicsApiDetector.DetectAllApis] '{exePath}': {ex.Message}");
+            return [];
+        }
+    }
 
+    private static Imports? ReadImports(string path)
+    {
+        if (string.IsNullOrEmpty(path) || PeHeaderService.IsRhiToolExe(path)) return null;
         try
         {
-            using var stream = new FileStream(exePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-
-            // Phase 1: Read headers (DOS header, PE header, section table)
-            var header = new byte[HeaderBufferSize];
-            int headerRead = stream.Read(header, 0, header.Length);
-
-            if (headerRead < 0x40 || header[0] != (byte)'M' || header[1] != (byte)'Z')
-                return result;
-
-            int peOffset = BitConverter.ToInt32(header, 0x3C);
-            if (peOffset < 0 || peOffset + 24 > headerRead)
-                return result;
-
-            if (header[peOffset] != (byte)'P' || header[peOffset + 1] != (byte)'E' ||
-                header[peOffset + 2] != 0 || header[peOffset + 3] != 0)
-                return result;
-
-            int coffOffset = peOffset + 4;
-            int numberOfSections = BitConverter.ToUInt16(header, coffOffset + 2);
-            int sizeOfOptionalHeader = BitConverter.ToUInt16(header, coffOffset + 16);
-            int optionalHeaderOffset = coffOffset + 20;
-
-            if (optionalHeaderOffset + sizeOfOptionalHeader > headerRead)
-                return result;
-
-            ushort magic = BitConverter.ToUInt16(header, optionalHeaderOffset);
-            int importDirOffset;
-            if (magic == 0x10B) // PE32
-                importDirOffset = optionalHeaderOffset + 104;
-            else if (magic == 0x20B) // PE32+
-                importDirOffset = optionalHeaderOffset + 120;
-            else
-                return result;
-
-            if (importDirOffset + 8 > headerRead)
-                return result;
-
-            uint importRva = BitConverter.ToUInt32(header, importDirOffset);
-            if (importRva == 0)
-                return result;
-
-            // Parse section table to build RVA-to-file-offset mapping
-            int sectionTableOffset = optionalHeaderOffset + sizeOfOptionalHeader;
-            var sections = new List<(uint va, uint vsize, uint rawPtr)>();
-            for (int i = 0; i < numberOfSections; i++)
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var pe = new PEReader(stream);
+            var headers = pe.PEHeaders;
+            var image = headers.PEHeader;
+            if (image == null) return null;
+            var imports = new Imports
             {
-                int secOff = sectionTableOffset + (i * 40);
-                if (secOff + 40 > headerRead) break;
-                uint va = BitConverter.ToUInt32(header, secOff + 12);
-                uint vs = BitConverter.ToUInt32(header, secOff + 8);
-                uint rp = BitConverter.ToUInt32(header, secOff + 20);
-                sections.Add((va, vs, rp));
-            }
-
-            // Phase 2: Seek to import table and read it
-            long importFileOffset = RvaToFileOffset(sections, importRva);
-            if (importFileOffset < 0)
-                return result;
-
-            stream.Seek(importFileOffset, SeekOrigin.Begin);
-            var importBuf = new byte[ImportReadSize];
-            int importRead = stream.Read(importBuf, 0, importBuf.Length);
-
-            // Walk Import Directory Table entries (each 20 bytes)
-            bool importsDxgi = false;
-            bool hasExplicitDx = false;
-
-            for (int i = 0; ; i++)
-            {
-                int entryOffset = i * 20;
-                if (entryOffset + 20 > importRead)
-                    break;
-
-                uint nameRva = BitConverter.ToUInt32(importBuf, entryOffset + 12);
-                if (nameRva == 0)
-                    break;
-
-                string? dllName = ReadDllName(stream, sections, nameRva);
-                if (dllName == null)
-                    continue;
-
-                if (dllName.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase))
+                IsDll = headers.IsDll,
+                Bits = (headers.CoffHeader.Machine, image.Magic) switch
                 {
-                    importsDxgi = true;
-                    continue;
-                }
-
-                if (DllMap.TryGetValue(dllName, out var api))
-                {
-                    result.Add(api);
-                    if (api is GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9 or
-                        GraphicsApiType.DirectX10 or GraphicsApiType.DirectX11 or GraphicsApiType.DirectX12)
-                    {
-                        hasExplicitDx = true;
-                    }
-                }
-            }
-
-            // If dxgi.dll was imported but no explicit DX DLL was found (or only
-            // lower-priority APIs), add DX12 — same inference as Detect().
-            if (importsDxgi && !hasExplicitDx)
-                result.Add(GraphicsApiType.DirectX12);
-
-            // Scan delay-load import table — UE4/UE5 DX12 games delay-load d3d12.dll
-            uint delayImportRvaAll = 0;
-            if (magic == 0x10B)
-                delayImportRvaAll = (optionalHeaderOffset + 200 + 4 <= headerRead) ? BitConverter.ToUInt32(header, optionalHeaderOffset + 200) : 0;
-            else if (magic == 0x20B)
-                delayImportRvaAll = (optionalHeaderOffset + 216 + 4 <= headerRead) ? BitConverter.ToUInt32(header, optionalHeaderOffset + 216) : 0;
-
-            if (delayImportRvaAll != 0)
-            {
-                long delayFileOffsetAll = RvaToFileOffset(sections, delayImportRvaAll);
-                if (delayFileOffsetAll >= 0)
-                {
-                    stream.Seek(delayFileOffsetAll, SeekOrigin.Begin);
-                    var delayBufAll = new byte[ImportReadSize];
-                    int delayReadAll = stream.Read(delayBufAll, 0, delayBufAll.Length);
-                    for (int i = 0; ; i++)
-                    {
-                        int entryOff = i * 32;
-                        if (entryOff + 32 > delayReadAll) break;
-                        uint nameRvaD = BitConverter.ToUInt32(delayBufAll, entryOff + 4);
-                        if (nameRvaD == 0) break;
-                        string? dllNameD = ReadDllName(stream, sections, nameRvaD);
-                        if (dllNameD != null && DllMap.TryGetValue(dllNameD, out var delayApiAll))
-                            result.Add(delayApiAll);
-                    }
-                }
-            }
-
-            // Store result in cache
-            try
-            {
-                var lwt = File.GetLastWriteTimeUtc(exePath);
-                _apiCache[MakeCacheKey(exePath, lwt)] = result;
-            }
-            catch { /* best-effort caching */ }
-
-            return result;
+                    (Machine.I386, PEMagic.PE32) => 32,
+                    (Machine.Amd64, PEMagic.PE32Plus) => 64,
+                    _ => 0,
+                },
+            };
+            ReadDirectory(stream, headers, image.ImportTableDirectory, false, imports);
+            ReadDirectory(stream, headers, image.DelayImportTableDirectory, true, imports);
+            // Only infer DX12 after both directories. DX10/10.1 games import DXGI too.
+            if (imports.HasDxgi && imports.All.All(api => api is GraphicsApiType.OpenGL or GraphicsApiType.Vulkan))
+                imports.All.Add(GraphicsApiType.DirectX12);
+            if (imports is { Engine: true, Core: true, IsDll: false, Bits: > 0 } && imports.All.Count == 0
+                && path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                ReadUnrealRenderers(path, imports);
+            return imports;
         }
-        catch (Exception ex)
+        catch (BadImageFormatException) { return null; } // not a Windows PE
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException or ArgumentException or OverflowException)
         {
-            CrashReporter.Log($"[GraphicsApiDetector] Error in DetectAllApis for '{exePath}': {ex.Message}");
-            return result;
+            CrashReporter.Log($"[GraphicsApiDetector.ReadImports] '{path}': {ex.Message}");
+            return null;
+        }
+    }
+
+    // Only read bytes backed by file data. A PE section's virtual tail may be zero-filled
+    // at load time and must not be read as the following section's descriptors or strings.
+    private static int Available(FileStream stream, PEHeaders headers, int rva)
+    {
+        int index = headers.GetContainingSectionIndex(rva);
+        if (index < 0) return 0;
+        var section = headers.SectionHeaders[index];
+        long offset = (long)rva - section.VirtualAddress;
+        long pos = section.PointerToRawData + offset;
+        if (offset < 0 || offset >= section.SizeOfRawData || pos < 0 || pos >= stream.Length) return 0;
+        stream.Position = pos;
+        return (int)Math.Min(section.SizeOfRawData - offset, stream.Length - pos);
+    }
+
+    private static void ReadDirectory(FileStream stream, PEHeaders headers, DirectoryEntry directory, bool delay, Imports imports)
+    {
+        if (directory.RelativeVirtualAddress <= 0) return;
+        int available = Available(stream, headers, directory.RelativeVirtualAddress);
+        if (directory.Size > 0) available = Math.Min(available, directory.Size);
+        int stride = delay ? 32 : 20;
+        if (available < stride) return;
+        var table = new byte[Math.Min(available, ImportReadSize)];
+        stream.ReadExactly(table);
+        Span<byte> name = stackalloc byte[256];
+        for (int i = 0; i + stride <= table.Length; i += stride)
+        {
+            uint addr = BitConverter.ToUInt32(table, i + (delay ? 4 : 12));
+            if (addr == 0) break;
+            // Old PE32 linkers wrote VAs, newer ones set dlattrRva and write RVAs.
+            if (delay && (table[i] & 1) == 0 && addr >= headers.PEHeader!.ImageBase)
+                addr -= (uint)headers.PEHeader!.ImageBase;
+            if (addr > int.MaxValue) continue;
+            int count = Math.Min(name.Length, Available(stream, headers, (int)addr));
+            if (count == 0) continue;
+            stream.ReadExactly(name[..count]);
+            int end = name[..count].IndexOf((byte)0);
+            if (end <= 0) continue;
+            var dll = Encoding.ASCII.GetString(name[..end]);
+            if (dll.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase)) imports.HasDxgi = true;
+            if (!delay && dll.Equals("engine.dll", StringComparison.OrdinalIgnoreCase)) imports.Engine = true;
+            if (!delay && dll.Equals("core.dll", StringComparison.OrdinalIgnoreCase)) imports.Core = true;
+            if (!DllMap.TryGetValue(dll, out var api)) continue;
+            if (!delay) imports.Regular.Add(api);
+            imports.All.Add(api);
+            if (IsLegacy(api)) imports.LegacyDlls.Add(dll.ToLowerInvariant());
+        }
+    }
+
+    // UE1/2 picks a device at startup, so ranking the APIs of every installed
+    // driver can select a renderer the game never uses (including in software mode).
+    private static readonly (string Class, string Module, GraphicsApiType Api)[] UnrealDrivers =
+    [
+        ("GlideDrv.GlideRenderDevice", "GlideDrv.dll", GraphicsApiType.Glide),
+        ("D3DDrv.D3DRenderDevice", "D3DDrv.dll", GraphicsApiType.DirectDraw),
+        ("D3D8Drv.D3D8RenderDevice", "D3D8Drv.dll", GraphicsApiType.DirectX8),
+        ("D3D9Drv.D3D9RenderDevice", "D3D9Drv.dll", GraphicsApiType.DirectX9),
+        ("OpenGLDrv.OpenGLRenderDevice", "OpenGLDrv.dll", GraphicsApiType.OpenGL),
+    ];
+
+    internal static (GraphicsApiType Primary, HashSet<GraphicsApiType> All)? UnrealGame(string folder)
+    {
+        if (string.IsNullOrEmpty(folder) || !File.Exists(Path.Combine(folder, "Engine.dll"))
+            || !File.Exists(Path.Combine(folder, "Core.dll"))) return null;
+        var exe = new PeHeaderService().FindGameExe(folder);
+        if (exe == null || ReadImports(exe) is not { UnrealSelection: not null } imports) return null;
+        return (imports.Primary, imports.All);
+    }
+
+    private static string? UnrealDevice(string ini)
+    {
+        if (!File.Exists(ini)) return null;
+        using var stream = new FileStream(ini, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        if (stream.Length > 512 * 1024) return null;
+        using var reader = new StreamReader(stream);
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        string section = "";
+        while (reader.ReadLine() is { } raw)
+        {
+            var line = raw.Trim();
+            if (line.StartsWith('[')) { section = line.ToLowerInvariant(); continue; }
+            int eq = line.IndexOf('=');
+            if (eq <= 0) continue;
+            var key = line[..eq].Trim().ToLowerInvariant();
+            if (!(section == "[engine.engine]" && key is "gamerenderdevice" or "windowedrenderdevice" or "renderdevice")
+                && !(section == "[windrv.windowsclient]" && key == "startupfullscreen")) continue;
+            var value = line[(eq + 1)..].Trim().Trim('"');
+            if (!values.TryAdd(key, value) && !values[key].Equals(value, StringComparison.OrdinalIgnoreCase)) return null;
+        }
+        // RenderDevice can be a stale default even if it names a real, installed driver.
+        var game = values.GetValueOrDefault("gamerenderdevice");
+        var window = values.GetValueOrDefault("windowedrenderdevice");
+        if (game == null && window == null) return values.GetValueOrDefault("renderdevice");
+        if (window == null || string.Equals(game, window, StringComparison.OrdinalIgnoreCase)) return game;
+        if (bool.TryParse(values.GetValueOrDefault("startupfullscreen"), out bool full)) return full ? game : window;
+        return null;
+    }
+
+    private static void ReadUnrealRenderers(string exe, Imports game)
+    {
+        string folder = Path.GetDirectoryName(exe) ?? "";
+        string? device = null;
+        try { device = UnrealDevice(Path.ChangeExtension(exe, ".ini")); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            // A temporarily locked INI must not let the generic DLL fallback pick a driver.
+            CrashReporter.Log($"[GraphicsApiDetector] Unreal renderer configuration unavailable: {ex.Message}");
+        }
+        if (device == null && !UnrealDrivers.Any(driver => File.Exists(Path.Combine(folder, driver.Module)))) return;
+        game.UnrealSelection = GraphicsApiType.Unknown;
+        foreach (var (driver, name, expected) in UnrealDrivers)
+        {
+            string path = Path.Combine(folder, name);
+            if (!File.Exists(path) || ReadImports(path) is not { IsDll: true, Engine: true, Core: true } module
+                || module.Bits != game.Bits) continue;
+            bool selected = driver.Equals(device, StringComparison.OrdinalIgnoreCase);
+            var api = module.Primary;
+            // UE2 uses the same D3DDrv class with D3D8 in some titles.
+            if (expected == GraphicsApiType.DirectDraw && api == GraphicsApiType.Unknown && selected && UsesDirectDraw7(path))
+            {
+                api = GraphicsApiType.DirectDraw;
+                module.LegacyDlls.Add("ddraw.dll");
+            }
+            if (api != expected && !(expected == GraphicsApiType.DirectDraw && api is GraphicsApiType.DirectX8 or GraphicsApiType.DirectX9))
+                continue;
+            game.All.Add(api);
+            if (!selected) continue;
+            game.UnrealSelection = api;
+            foreach (var dll in module.LegacyDlls)
+                if (DllMap[dll] == api) game.LegacyDlls.Add(dll);
+        }
+    }
+
+    // An early D3DDrv can resolve DirectDrawCreateEx dynamically. Require both
+    // binary COM interface IDs (Windows SDK ddraw.h/d3d.h) and the factory name in
+    // mapped PE data. A DLL string, diagnostic text or overlay alone cannot qualify.
+    private static bool UsesDirectDraw7(string module)
+    {
+        using var stream = File.OpenRead(module);
+        using var pe = new PEReader(stream);
+        var draw = new Guid("15e65ec0-3b9c-11d2-b92f-00609797ea5b").ToByteArray();
+        var d3d = new Guid("f5049e77-4861-11d2-a407-00a0c90629a8").ToByteArray();
+        bool hasDraw = false, hasD3D = false, factory = false;
+        int budget = 4 * 1024 * 1024;
+        foreach (var section in pe.PEHeaders.SectionHeaders)
+        {
+            if (section.Name is not (".data" or ".rdata") || section.SizeOfRawData <= 0) continue;
+            if (section.SizeOfRawData > budget) return false;
+            budget -= section.SizeOfRawData;
+            var bytes = pe.GetSectionData(section.VirtualAddress).GetContent().AsSpan();
+            hasDraw |= bytes.IndexOf(draw) >= 0;
+            hasD3D |= bytes.IndexOf(d3d) >= 0;
+            factory |= bytes.IndexOf("\0DirectDrawCreateEx\0"u8) >= 0;
+        }
+        return hasDraw && hasD3D && factory;
+    }
+
+    // Specific engine modules may be the game's only graphics entry point (GoldSrc's
+    // software renderer, Unreal drivers, Turok's Video_3DFx). Never scan the wrapper itself.
+    internal static bool IsRendererModule(string name) =>
+        name.ToLowerInvariant() is "sw.dll" or "hw.dll" or "glidedrv.dll" or "d3ddrv.dll" or "d3d8drv.dll" or "opengldrv.dll"
+            or "render.dll" or "renderer.dll" or "ref_gl.dll" or "ref_soft.dll"
+        || name.StartsWith("video_", StringComparison.OrdinalIgnoreCase);
+
+    internal static IEnumerable<string> RendererModules(string folder) =>
+        Directory.EnumerateFiles(folder, "*.dll", SearchOption.TopDirectoryOnly)
+            .Where(path => IsRendererModule(Path.GetFileName(path)));
+
+    /// <summary>
+    /// Exact legacy DLLs from imports or an independently verified selected UE renderer.
+    /// Directory fallback for other engines also includes their known renderer modules.
+    /// </summary>
+    internal static IReadOnlySet<string> DetectLegacyDlls(string path) => LegacyEvidence(path, hints: false);
+
+    /// <summary>Optional dynamic-loader clues only. Never use strings alone to select a wrapper.</summary>
+    internal static IReadOnlySet<string> DetectLegacyHints(string path) => LegacyEvidence(path, hints: true);
+
+    private static HashSet<string> LegacyEvidence(string path, bool hints)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool Add(string file)
+        {
+            var imports = ReadImports(file);
+            if (imports == null) return false;
+            if (!hints) result.UnionWith(imports.LegacyDlls);
+            else ReadLegacyHints(file, imports.LegacyDlls, result);
+            return imports.UnrealSelection.HasValue;
+        }
+        try
+        {
+            if (File.Exists(path)) Add(path);
+            else if (Directory.Exists(path))
+            {
+                if (new PeHeaderService().FindGameExe(path) is { } exe && Add(exe) && !hints) return result;
+                foreach (var module in RendererModules(path)) Add(module);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            CrashReporter.Log($"[GraphicsApiDetector.LegacyEvidence] '{path}': {ex.Message}");
+        }
+        return result;
+    }
+
+    // This bounded probe is opt-in, never part of a library scan. Look for whole
+    // NUL-terminated LoadLibrary arguments, including wide strings across chunk edges.
+    private static void ReadLegacyHints(string file, HashSet<string> imports, HashSet<string> result)
+    {
+        var names = DllMap.Where(pair => IsLegacy(pair.Value) && !imports.Contains(pair.Key)).Select(pair => pair.Key).ToArray();
+        if (names.Length == 0) return;
+        using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        const int overlap = 32;
+        var bytes = new byte[ImportReadSize + overlap];
+        int remaining = (int)Math.Min(stream.Length, 16 * 1024 * 1024);
+        int keep = 0;
+        while (remaining > 0)
+        {
+            int read = Math.Min(ImportReadSize, remaining);
+            stream.ReadExactly(bytes.AsSpan(keep, read));
+            int size = keep + read;
+            var ascii = Encoding.Latin1.GetString(bytes, 0, size);
+            var wide = Encoding.Unicode.GetString(bytes, 0, size & ~1);
+            foreach (var dll in names)
+            {
+                if (result.Contains(dll)) continue;
+                var pattern = "\0" + dll + "\0";
+                if (ascii.Contains(pattern, StringComparison.OrdinalIgnoreCase) ||
+                    wide.Contains(pattern, StringComparison.OrdinalIgnoreCase))
+                    result.Add(dll);
+            }
+            keep = Math.Min(size, overlap);
+            bytes.AsSpan(size - keep, keep).CopyTo(bytes);
+            remaining -= read;
         }
     }
 
@@ -550,6 +503,8 @@ public static class GraphicsApiDetector
     /// </summary>
     public static string GetLabel(GraphicsApiType api) => api switch
     {
+        GraphicsApiType.DirectDraw => "DirectDraw",
+        GraphicsApiType.Glide     => "Glide",
         GraphicsApiType.DirectX8  => "DX8",
         GraphicsApiType.DirectX9  => "DX9",
         GraphicsApiType.DirectX10 => "DX10",
@@ -660,7 +615,11 @@ public static class GraphicsApiDetector
 
         return value.Trim().ToUpperInvariant() switch
         {
-            "DX8"    => GraphicsApiType.DirectX8,
+            "DDRAW" or "DIRECTDRAW" or "D3DIM" or "D3DIMM" or "D3DIM700" => GraphicsApiType.DirectDraw,
+            "DX1" or "DX2" or "DX3" or "DX5" or "DX6" or "DX7" => GraphicsApiType.DirectDraw,
+            "D3D1" or "D3D2" or "D3D3" or "D3D5" or "D3D6" or "D3D7" => GraphicsApiType.DirectDraw,
+            "GLIDE" or "GLIDE2X" or "GLIDE3X" => GraphicsApiType.Glide,
+            "DX8" or "D3D8" => GraphicsApiType.DirectX8,
             "DX9"    => GraphicsApiType.DirectX9,
             "DX10"   => GraphicsApiType.DirectX10,
             "DX11"   => GraphicsApiType.DirectX11,
@@ -691,48 +650,5 @@ public static class GraphicsApiDetector
         }
 
         return result;
-    }
-
-    /// <summary>
-    /// Reads a null-terminated DLL name from the file at the given RVA.
-    /// </summary>
-    private static string? ReadDllName(FileStream stream, List<(uint va, uint vsize, uint rawPtr)> sections, uint nameRva)
-    {
-        long nameFileOffset = RvaToFileOffset(sections, nameRva);
-        if (nameFileOffset < 0)
-            return null;
-
-        long savedPos = stream.Position;
-        try
-        {
-            stream.Seek(nameFileOffset, SeekOrigin.Begin);
-            var nameBuf = new byte[256]; // DLL names are short
-            int nameRead = stream.Read(nameBuf, 0, nameBuf.Length);
-            if (nameRead == 0)
-                return null;
-
-            int end = 0;
-            while (end < nameRead && nameBuf[end] != 0)
-                end++;
-            return Encoding.ASCII.GetString(nameBuf, 0, end);
-        }
-        finally
-        {
-            stream.Seek(savedPos, SeekOrigin.Begin);
-        }
-    }
-
-    /// <summary>
-    /// Converts an RVA to a file offset using the section table.
-    /// Returns -1 if the RVA cannot be mapped.
-    /// </summary>
-    private static long RvaToFileOffset(List<(uint va, uint vsize, uint rawPtr)> sections, uint rva)
-    {
-        foreach (var (va, vsize, rawPtr) in sections)
-        {
-            if (rva >= va && rva < va + vsize)
-                return rawPtr + (rva - va);
-        }
-        return -1;
     }
 }
