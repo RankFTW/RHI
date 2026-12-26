@@ -793,7 +793,7 @@ public partial class DetailPanelBuilder
                 if (settings.DefaultDlssdVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
                     await svc.SwapDlssCustomAsync(targetCard.DlssDetection.DlssdPath);
                 else
-                    await svc.SwapDlssAsync(targetCard.DlssDetection.DlssdPath, settings.DefaultDlssdVersion);
+                    await svc.SwapDlssdAsync(targetCard.DlssDetection.DlssdPath, settings.DefaultDlssdVersion);
             }
             if (!string.IsNullOrEmpty(settings.DefaultDlssgVersion) && targetCard.HasDlssg && targetCard.DlssDetection.DlssgPath != null
                 && !fgOverride)
