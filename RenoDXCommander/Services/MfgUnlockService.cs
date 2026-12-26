@@ -396,58 +396,113 @@ public class MfgUnlockService
 
     // ── Install / rename / update / uninstall ─────────────────────────────────
 
-    public bool InstallStandalone(string installPath, string proxyDllName)
+    private bool CheckProxySlotAvailable(string installPath, string proxyDllName, bool isOwnSlot,
+        IReadOnlyDictionary<string, string>? rhiOwnedDlls)
     {
+        if (rhiOwnedDlls != null && rhiOwnedDlls.TryGetValue(proxyDllName, out var owner))
+        {
+            LastError = L("{0} is already used by {1} in this game. Choose another DLL name.", proxyDllName, owner);
+            CrashReporter.Log($"[MfgUnlockService] Refused '{proxyDllName}' in '{installPath}' — owned by {owner}");
+            return false;
+        }
+        if (AuxInstallService.IsLegacyProxy(installPath, proxyDllName))
+        {
+            LastError = L("{0} is already used by a legacy graphics wrapper in this game. Choose another DLL name.", proxyDllName);
+            CrashReporter.Log($"[MfgUnlockService] Refused '{proxyDllName}' in '{installPath}' — legacy proxy present");
+            return false;
+        }
+        var dest = FileHelper.SafeCombine(installPath, proxyDllName);
+        if (dest == null) return false;
+        if (!isOwnSlot && File.Exists(dest) && AuxInstallService.HasRealBackup(dest))
+        {
+            LastError = L("{0} and {0}.original already exist in the game folder. Choose another DLL name.", proxyDllName);
+            CrashReporter.Log($"[MfgUnlockService] Refused '{proxyDllName}' in '{installPath}' — foreign DLL + real .original backup exist");
+            return false;
+        }
+        return true;
+    }
+
+    public bool InstallStandalone(string installPath, string proxyDllName,
+        IReadOnlyDictionary<string, string>? rhiOwnedDlls = null)
+    {
+        LastError = null;
         if (string.IsNullOrEmpty(installPath) || !IsStandaloneStaged) return false;
         if (!StandaloneProxyNames.Contains(proxyDllName, StringComparer.OrdinalIgnoreCase)) return false;
 
-        // If previously installed under a different proxy DLL name, restore the old slot first
         var existing = DetectInstall(installPath);
-        if (existing.Kind == MfgUnlockInstallKind.Standalone
+        bool replacingOwn = existing.Kind == MfgUnlockInstallKind.Standalone
             && !string.IsNullOrEmpty(existing.DeployedDllName)
-            && !existing.DeployedDllName.Equals(proxyDllName, StringComparison.OrdinalIgnoreCase))
-        {
-            UninstallStandalone(installPath);
-        }
+            && existing.DeployedDllName.Equals(proxyDllName, StringComparison.OrdinalIgnoreCase);
+
+        if (!CheckProxySlotAvailable(installPath, proxyDllName, replacingOwn, rhiOwnedDlls))
+            return false;
 
         var dest = FileHelper.SafeCombine(installPath, proxyDllName);
         if (dest == null) return false;
 
-        // SentinelBackup is a no-op if the sentinel already exists (preserves original game DLL backup across reinstalls)
-        AuxInstallService.SentinelBackup(dest);
-        File.Copy(StandaloneStagedDll, dest, overwrite: true);
-        var ver = StandaloneStagedVersion ?? _latestVersion ?? "";
-        File.WriteAllLines(Path.Combine(installPath, StandaloneMarkerFile), new[]
+        // If previously installed under a different proxy DLL name, restore the old slot first
+        if (existing.Kind == MfgUnlockInstallKind.Standalone && !replacingOwn)
+            UninstallStandalone(installPath);
+
+        AuxInstallService.SentinelBackupReplacingOwn(dest, replacingOwn);
+        try
         {
-            $"dll={proxyDllName}",
-            $"version={ver}",
-        });
-        CrashReporter.Log($"[MfgUnlockService.InstallStandalone] Installed standalone v{ver} as '{proxyDllName}' in '{installPath}'");
-        return true;
+            File.Copy(StandaloneStagedDll, dest, overwrite: true);
+            var ver = StandaloneStagedVersion ?? _latestVersion ?? "";
+            File.WriteAllLines(Path.Combine(installPath, StandaloneMarkerFile), new[]
+            {
+                $"dll={proxyDllName}",
+                $"version={ver}",
+            });
+            CrashReporter.Log($"[MfgUnlockService.InstallStandalone] Installed standalone v{ver} as '{proxyDllName}' in '{installPath}'");
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (!replacingOwn) AuxInstallService.SentinelRestore(dest);
+            LastError = L("Couldn't copy MFG Unlock to {0}: {1}", proxyDllName, ex.Message);
+            CrashReporter.Log($"[MfgUnlockService.InstallStandalone] Copy failed for '{dest}' — {ex.Message}");
+            return false;
+        }
     }
 
-    public bool RenameStandaloneProxy(string installPath, string newProxyDllName)
+    public bool RenameStandaloneProxy(string installPath, string newProxyDllName,
+        IReadOnlyDictionary<string, string>? rhiOwnedDlls = null)
     {
+        LastError = null;
         if (string.IsNullOrEmpty(installPath)) return false;
         if (!StandaloneProxyNames.Contains(newProxyDllName, StringComparer.OrdinalIgnoreCase)) return false;
         var existing = DetectInstall(installPath);
         if (existing.Kind != MfgUnlockInstallKind.Standalone || string.IsNullOrEmpty(existing.DeployedDllName)) return false;
         if (existing.DeployedDllName.Equals(newProxyDllName, StringComparison.OrdinalIgnoreCase)) return true;
 
+        if (!CheckProxySlotAvailable(installPath, newProxyDllName, isOwnSlot: false, rhiOwnedDlls))
+            return false;
+
         var oldPath = FileHelper.SafeCombine(installPath, existing.DeployedDllName);
         var newPath = FileHelper.SafeCombine(installPath, newProxyDllName);
         if (oldPath == null || newPath == null || !File.Exists(oldPath)) return false;
 
         AuxInstallService.SentinelBackup(newPath);
-        File.Copy(oldPath, newPath, overwrite: true);
-        AuxInstallService.SentinelRestore(oldPath);
-        File.WriteAllLines(Path.Combine(installPath, StandaloneMarkerFile), new[]
+        try
         {
-            $"dll={newProxyDllName}",
-            $"version={existing.Version ?? StandaloneStagedVersion ?? ""}",
-        });
-        CrashReporter.Log($"[MfgUnlockService.RenameStandaloneProxy] Moved '{existing.DeployedDllName}' → '{newProxyDllName}' in '{installPath}'");
-        return true;
+            File.Copy(oldPath, newPath, overwrite: true);
+            AuxInstallService.SentinelRestore(oldPath);
+            File.WriteAllLines(Path.Combine(installPath, StandaloneMarkerFile), new[]
+            {
+                $"dll={newProxyDllName}",
+                $"version={existing.Version ?? StandaloneStagedVersion ?? ""}",
+            });
+            CrashReporter.Log($"[MfgUnlockService.RenameStandaloneProxy] Moved '{existing.DeployedDllName}' → '{newProxyDllName}' in '{installPath}'");
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AuxInstallService.SentinelRestore(newPath);
+            LastError = L("Couldn't rename the standalone DLL to {0}: {1}", newProxyDllName, ex.Message);
+            CrashReporter.Log($"[MfgUnlockService.RenameStandaloneProxy] Copy failed '{oldPath}' → '{newPath}' — {ex.Message}");
+            return false;
+        }
     }
 
     public void UninstallStandalone(string installPath)
@@ -466,12 +521,14 @@ public class MfgUnlockService
 
     public bool InstallHelper32(string installPath)
     {
+        LastError = null;
         if (string.IsNullOrEmpty(installPath) || !IsHelper32Staged) return false;
 
-        // Back up vulkan-1.dll if a game/mod already had one
+        // Back up vulkan-1.dll if a game/mod already had one (avoid overwriting backup with our own copy on reinstall)
         var destVulkan = FileHelper.SafeCombine(installPath, Helper32VulkanDll);
         if (destVulkan == null) return false;
-        AuxInstallService.SentinelBackup(destVulkan);
+        bool replacingOwn = DetectInstall(installPath).Kind == MfgUnlockInstallKind.Helper32;
+        AuxInstallService.SentinelBackupReplacingOwn(destVulkan, replacingOwn);
 
         var deployedRel = new List<string>();
         foreach (var srcFile in Directory.GetFiles(Helper32StagingDir, "*", SearchOption.AllDirectories))

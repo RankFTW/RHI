@@ -619,6 +619,8 @@ public class Dlssg20_30Service
             if (found >= 0) lines[found] = $"{key}={value}";
             else lines.Insert(lastKeyLine + 1, $"{key}={value}");
         }
+        var dir = Path.GetDirectoryName(iniPath);
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         File.WriteAllLines(iniPath, lines);
     }
 

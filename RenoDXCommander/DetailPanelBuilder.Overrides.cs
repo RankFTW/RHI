@@ -53,6 +53,11 @@ public partial class DetailPanelBuilder
         // Undo the 2.9.x bug that renamed a component's DLL to the "--------" placeholder
         if (_dllOverrideService.RepairPlaceholderNames(card)) card.NotifyAll();
 
+        if (!ReferenceEquals(_overrideSectionsCard, card))
+        {
+            _lastBuiltDlssSignature = null;
+            _lastBuiltNrPresence = null;
+        }
         _overrideSectionsCard = card;
         _builtOverrideSections.Clear();
         _lazyFillGen++;
@@ -233,11 +238,12 @@ public partial class DetailPanelBuilder
         if (!ReferenceEquals(_overrideSectionsCard, card)) return;
 
         var sig = ComputeDlssUiSignature(card);
-        if (string.Equals(sig, _lastBuiltDlssSignature, StringComparison.Ordinal))
+        bool sameBuiltCard = ReferenceEquals(_nvDlssPanelCard, card);
+        if (sameBuiltCard && string.Equals(sig, _lastBuiltDlssSignature, StringComparison.Ordinal))
             return;
 
         var nrPresence = (card.HasDlssnr, card.HasDlssUpscaler);
-        bool nrPresenceChanged = _lastBuiltNrPresence.HasValue && _lastBuiltNrPresence.Value != nrPresence;
+        bool nrPresenceChanged = sameBuiltCard && _lastBuiltNrPresence.HasValue && _lastBuiltNrPresence.Value != nrPresence;
 
         // Refresh unbuilt Tabs At-a-Glance / Spotlight Tune tile and Quick Apply chip immediately.
         Layout.SummaryChanged();

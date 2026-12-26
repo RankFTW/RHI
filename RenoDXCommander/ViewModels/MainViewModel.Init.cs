@@ -320,6 +320,10 @@ public partial class MainViewModel
         // Universal MFG Unlocker moves in and out of OptiScaler\plugins with OptiScaler 10 builds
         WireMfgPluginHooks();
 
+        // Wait for the background startup cache read before clearing or building cards so it can't
+        // race with forceRescan Clear() or overwrite freshly detected APIs with stale disk entries.
+        await App.GameApiCacheReadyTask.ConfigureAwait(false);
+
         // Clear API caches on full refresh so all detection runs fresh
         if (forceRescan)
         {

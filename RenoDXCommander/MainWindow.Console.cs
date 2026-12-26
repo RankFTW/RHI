@@ -121,6 +121,7 @@ public sealed partial class MainWindow
         {
             _drawerBuilderRefreshTargets?.Invoke();
             FlushPendingConsoleLogs();
+            RebuildConsoleLines();
             UpdateConsoleFlushTimer();
             _consoleLines?.ScrollToEnd();
             _consoleInputBox?.Focus(FocusState.Programmatic);

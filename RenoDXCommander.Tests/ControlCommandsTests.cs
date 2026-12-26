@@ -366,4 +366,12 @@ public class ControlCommandsTests
         Assert.False(ControlCommands.PingResult(false, 3, null).ContainsKey("busyWith"));
         Assert.Equal("install reshade Cloudpunk", (string?)ControlCommands.PingResult(false, 3, "install reshade Cloudpunk")["busyWith"]);
     }
+
+    [Fact]
+    public void SettingsGameCommand_IncludesStarlitObservatory()
+    {
+        Assert.True(MainWindow.IsSettingsGameCommand("starlit-observatory"));
+        Assert.True(MainWindow.IsSettingsGameCommand("zerohook"));
+        Assert.True(MainWindow.IsSettingsGameCommand("ultraplus-manager"));
+    }
 }

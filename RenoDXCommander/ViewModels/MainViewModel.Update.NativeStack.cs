@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 
@@ -16,14 +16,28 @@ public partial class MainViewModel
     /// <summary>Reads bytes from <paramref name="address"/> safely via <c>ReadProcessMemory</c> (no AV on unmapped pages).</summary>
     internal static unsafe bool TryReadSafeBytes(IntPtr hProcess, ulong address, byte[] buffer)
     {
+        return TryReadSafeBytesPartial(hProcess, address, buffer, out int read) && read == buffer.Length;
+    }
+
+    /// <summary>Reads up to <paramref name="buffer"/>.Length bytes safely via <c>ReadProcessMemory</c>, allowing partial reads at page boundaries.</summary>
+    internal static unsafe bool TryReadSafeBytesPartial(IntPtr hProcess, ulong address, byte[] buffer, out int bytesRead)
+    {
+        bytesRead = 0;
         if (hProcess == IntPtr.Zero || address == 0 || buffer.Length == 0)
             return false;
         fixed (byte* p = buffer)
         {
-            return NativeInterop.ReadProcessMemory(
+            if (!NativeInterop.ReadProcessMemory(
                 hProcess, (IntPtr)unchecked((long)address), (IntPtr)p,
-                (UIntPtr)buffer.Length, out UIntPtr bytesRead)
-                && (ulong)bytesRead == (ulong)buffer.Length;
+                (UIntPtr)buffer.Length, out UIntPtr read))
+            {
+                // ReadProcessMemory returns FALSE with ERROR_PARTIAL_COPY (299) when crossing into an unmapped page,
+                // while still filling bytesRead with the readable prefix before the page boundary.
+                bytesRead = (int)Math.Min((ulong)read, (ulong)buffer.Length);
+                return bytesRead > 0;
+            }
+            bytesRead = (int)Math.Min((ulong)read, (ulong)buffer.Length);
+            return bytesRead > 0;
         }
     }
 
@@ -125,9 +139,9 @@ public partial class MainViewModel
 
         uint nameRva = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(namesBuf.AsSpan((int)(bestIdx * 4), 4));
         var nameBuf = new byte[256];
-        if (!TryReadSafeBytes(hProcess, modBase + nameRva, nameBuf)) return false;
-        int nul = Array.IndexOf(nameBuf, (byte)0);
-        int len = nul >= 0 ? nul : nameBuf.Length;
+        if (!TryReadSafeBytesPartial(hProcess, modBase + nameRva, nameBuf, out int nameRead)) return false;
+        int nul = Array.IndexOf(nameBuf, (byte)0, 0, nameRead);
+        int len = nul >= 0 ? nul : nameRead;
         if (len == 0) return false;
 
         exportName = System.Text.Encoding.ASCII.GetString(nameBuf, 0, len);

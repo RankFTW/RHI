@@ -12,13 +12,13 @@ namespace RenoDXCommander;
 
 public sealed partial class MainWindow
 {
-    private static bool IsSettingsGameCommand(string command) => command is
+    internal static bool IsSettingsGameCommand(string command) => command is
         "refresh" or "game-remove" or "game-uninstall" or "game-set-folder" or "game-reset-folder" or "game-overrides" or "game-size" or "game-times" or "game-notes" or "game-info" or
         "custom-dll-list" or "custom-dll-install" or "custom-dll-uninstall" or "component-config" or
         "reshade-settings" or "reshade-write-all" or "optiscaler-settings" or "addons" or
         "tune-list" or "tune-options" or "tune-preset" or "tune" or "untune" or
         "display-mode-edit" or "display-mode-custom" or "display-mode-options" or "display-layout" or "monitors" or
-        "gyro4all" or "shaders-remove" or "app-update" or "cache-clear" or "zerohook" or "ultraplus-manager";
+        "gyro4all" or "shaders-remove" or "app-update" or "cache-clear" or "zerohook" or "ultraplus-manager" or "starlit-observatory";
 
     private Task<ControlReply> RunSettingsGameControlRequestAsync(string command, ControlRequest request) => command switch
     {

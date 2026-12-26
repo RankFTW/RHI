@@ -283,7 +283,11 @@ public partial class SettingsHandler
             // Flush latest settings, library, and window bounds before copying
             ViewModel.SaveSettingsPublic();
             ViewModel.FlushPendingSaves();
-            if (!ViewModel.IsLoading) ViewModel.SaveLibraryPublic();
+            if (!ViewModel.IsLoading)
+            {
+                ViewModel.SaveLibraryPublic();
+                await Task.Run(ViewModel.FlushSaveLibrary);
+            }
 
             if (shouldCopy)
             {

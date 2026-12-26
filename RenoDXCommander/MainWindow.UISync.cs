@@ -116,6 +116,8 @@ public sealed partial class MainWindow
                                         ViewModel.SelectedGame = refreshed;
                                         if (!ReferenceEquals(refreshed, _lastBuiltCard))
                                         {
+                                            _lastBuiltCard = refreshed;
+                                            _lastSelectionBuildTick = Environment.TickCount64;
                                             PopulateDetailPanel(refreshed);
                                             DetailPanel.Visibility = Visibility.Visible;
                                             BuildOverridesPanel(refreshed);

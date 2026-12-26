@@ -31,6 +31,7 @@ public class AddonPackService : IAddonPackService
         RhiPaths.Combine("Custom", "Addons");
 
     private readonly HttpClient _http;
+    private List<AddonEntry> _basePacks = new();
     private List<AddonEntry> _packs = new();
     private readonly SemaphoreSlim _downloadLock = new(1, 1);
     private readonly object _ensureLock = new();
@@ -438,7 +439,8 @@ public class AddonPackService : IAddonPackService
         if (!parsed.Any(e => e.PackageName.Equals(DlssFixEntry.PackageName, StringComparison.OrdinalIgnoreCase)))
             parsed.Add(DlssFixEntry);
 
-        _packs = parsed;
+        _basePacks = parsed;
+        _packs = new List<AddonEntry>(parsed);
         CrashReporter.Log($"[AddonPackService.EnsureLatestAsync] Loaded {_packs.Count} addon entries.");
         }
         finally { _downloadLock.Release(); }
@@ -453,10 +455,15 @@ public class AddonPackService : IAddonPackService
     /// </summary>
     public void ApplyManifestOverrides(RemoteManifest? manifest)
     {
+        var baseList = _basePacks.Count > 0 ? _basePacks : _packs;
         if (manifest?.AddonPacks == null || manifest.AddonPacks.Count == 0)
+        {
+            if (_basePacks.Count > 0)
+                _packs = new List<AddonEntry>(_basePacks);
             return;
+        }
 
-        var merged = new List<AddonEntry>(_packs);
+        var merged = new List<AddonEntry>(baseList);
 
         foreach (var (id, entry) in manifest.AddonPacks)
         {

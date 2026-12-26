@@ -51,11 +51,14 @@
 - **NR Nexus download and update progress.** Installs, version switches, and automatic updates now report clear download and install progress instead of looking stuck on large packages (thanks to williamstosh).
 
 #### Stability, Spotlight & Quick Switch
+- **RHI could hang while closing.** Rewrote library save queueing so the last save is never lost and RHI exits cleanly.
+- **Short freeze on Refresh.** Refreshing while RHI was reading an NVIDIA profile no longer stalls the UI or keeps outdated profile matches.
 - **System tray, taskbar jump list, and freeze-logger crashes.** Fixed crashes when exiting RHI from the system tray icon, made taskbar Recent games jump list updates safer, and fixed crashes inside the diagnostic freeze logger (thanks to GS).
 - **False freeze and crash reports.** RHI no longer reports a freeze right after the PC wakes up or after a short stall, and no longer writes "operation has timed out" crash reports.
 - **Quick Switch safety and anti-cheat protection.** If suspending a game fails partway through, RHI now restores its VRAM instead of leaving it frozen, and Quick Switch / overlay pause now refuse to suspend games with Easy Anti-Cheat, BattlEye, VAC, or anti-cheat flags (thanks to GS).
 - **Spotlight Screenshots card not showing existing screenshots.** When a game's `ReShade.ini` pointed to an empty folder (such as the game folder), RHI now falls back to its per-game screenshot folder if screenshots exist there, and refreshes the card after component installs or updates.
 - **Stuck loading placeholders after restarting into Settings.** Restarting RHI straight into Settings (for example after changing languages) no longer leaves loading placeholders stuck over the Games list when you switch back (thanks to GS).
+- **Old translations after switching language.** Picking a language in Settings now fetches its newest text before restarting.
 - **⚙ buttons greyed out on manually added games.** Adding a game without DLSS by hand no longer leaves the ReShade, ReLimiter, and Display Commander ⚙ buttons disabled until you restart RHI.
 
 #### RHI.Cli & MCP

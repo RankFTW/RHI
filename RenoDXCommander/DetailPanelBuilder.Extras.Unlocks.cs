@@ -173,9 +173,16 @@ public partial class DetailPanelBuilder
             try
             {
                 var cog = new CogDialog("MFG Unlock", _window.Content.XamlRoot);
-                BuildMfgAdaCogContent(cog, card);
+                Func<Task>? postCloseAction = null;
+                BuildMfgAdaCogContent(cog, card, action =>
+                {
+                    postCloseAction = action;
+                    cog.Dialog?.Hide();
+                });
                 AddHideExtraSection(cog, ExtraIds.MfgUnlock);
                 await cog.ShowAsync();
+                if (postCloseAction != null)
+                    await postCloseAction();
             }
             catch (Exception ex)
             {
@@ -328,16 +335,17 @@ public partial class DetailPanelBuilder
                 bool isVulkan = card.GraphicsApi == GraphicsApiType.Vulkan
                     && !(card.DetectedApis?.Contains(GraphicsApiType.DirectX12) == true)
                     && !(card.DetectedApis?.Contains(GraphicsApiType.DirectX11) == true);
-                var rhiOwned = UltimateAsiLoaderService.FixedRhiDllOwners(card).Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var rhiOwnedMap = UltimateAsiLoaderService.FixedRhiDllOwners(card);
+                var rhiOwned = rhiOwnedMap.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
                 string proxyName = explicitProxy
                     ?? (existing.Kind == MfgUnlockInstallKind.Standalone ? existing.DeployedDllName : null)
                     ?? MfgUnlockService.PickBestStandaloneProxy(installPath, isVulkan, rhiOwned);
 
                 if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => installBtn.Content = L("Installing..."));
-                if (!mfgUnlockSvc.InstallStandalone(installPath, proxyName))
+                if (!mfgUnlockSvc.InstallStandalone(installPath, proxyName, rhiOwnedMap))
                 {
                     if (installBtn != null) _window.DispatcherQueue?.TryEnqueue(() => { installBtn.Content = btnLabel; installBtn.IsEnabled = true; });
-                    return L("MFG Unlock standalone couldn't be installed.");
+                    return mfgUnlockSvc.LastError ?? L("MFG Unlock standalone couldn't be installed.");
                 }
             }
             else
@@ -553,7 +561,7 @@ public partial class DetailPanelBuilder
         };
     }
 
-    private void BuildMfgAdaCogContent(CogDialog cog, GameCardViewModel card)
+    private void BuildMfgAdaCogContent(CogDialog cog, GameCardViewModel card, Action<Func<Task>>? runAfterClose = null)
     {
         var installPath  = card.InstallPath ?? "";
         var mfgUnlockSvc = App.Services.GetRequiredService<MfgUnlockService>();
@@ -611,9 +619,10 @@ public partial class DetailPanelBuilder
                     i =>
                     {
                         var targetName = MfgUnlockService.StandaloneProxyNames[i];
-                        if (!mfgUnlockSvc.RenameStandaloneProxy(installPath, targetName))
+                        var rhiOwnedMap = UltimateAsiLoaderService.FixedRhiDllOwners(card);
+                        if (!mfgUnlockSvc.RenameStandaloneProxy(installPath, targetName, rhiOwnedMap))
                         {
-                            cog.SetError(L("Couldn't rename the standalone DLL to {0}.", targetName));
+                            cog.SetError(mfgUnlockSvc.LastError ?? L("Couldn't rename the standalone DLL to {0}.", targetName));
                             return false;
                         }
                         cog.SetSuccess(L("Renamed standalone DLL to {0}.", targetName));
@@ -628,11 +637,22 @@ public partial class DetailPanelBuilder
                 modeBtns.Add(cog.MakeButton(
                     detected.Kind == MfgUnlockInstallKind.Addon ? L("Switch to Standalone (no ReShade)") : L("Install Standalone (no ReShade)"),
                     CogButtonKind.Secondary,
-                    async () =>
+                    () =>
                     {
-                        var err = await InstallMfgAdaCoreAsync(card, null, "", _window.Content.XamlRoot, requestedOption: "standalone");
-                        if (err != null && err != TuneCancelled) cog.SetError(err);
-                        else if (err == null) cog.SetSuccess(L("Installed MFG Unlock Standalone (no ReShade)."));
+                        Func<Task> work = async () =>
+                        {
+                            var err = await InstallMfgAdaCoreAsync(card, null, "", _window.Content.XamlRoot, requestedOption: "standalone");
+                            if (err != null && err != TuneCancelled)
+                                await DialogService.ShowSafeAsync(new ContentDialog
+                                {
+                                    Title = L("MFG Unlock"),
+                                    Content = new TextBlock { Text = err, TextWrapping = TextWrapping.Wrap },
+                                    CloseButtonText = L("OK"),
+                                    XamlRoot = _window.Content.XamlRoot,
+                                });
+                        };
+                        if (runAfterClose != null) { runAfterClose(work); return Task.CompletedTask; }
+                        return work();
                     }));
             }
             if (detected.Kind != MfgUnlockInstallKind.Addon)
@@ -640,11 +660,22 @@ public partial class DetailPanelBuilder
                 modeBtns.Add(cog.MakeButton(
                     detected.Kind == MfgUnlockInstallKind.Standalone ? L("Switch to ReShade add-on") : L("Install ReShade add-on"),
                     CogButtonKind.Secondary,
-                    async () =>
+                    () =>
                     {
-                        var err = await InstallMfgAdaCoreAsync(card, null, "", _window.Content.XamlRoot, requestedOption: "addon");
-                        if (err != null && err != TuneCancelled) cog.SetError(err);
-                        else if (err == null) cog.SetSuccess(L("Installed MFG Unlock as ReShade add-on."));
+                        Func<Task> work = async () =>
+                        {
+                            var err = await InstallMfgAdaCoreAsync(card, null, "", _window.Content.XamlRoot, requestedOption: "addon");
+                            if (err != null && err != TuneCancelled)
+                                await DialogService.ShowSafeAsync(new ContentDialog
+                                {
+                                    Title = L("MFG Unlock"),
+                                    Content = new TextBlock { Text = err, TextWrapping = TextWrapping.Wrap },
+                                    CloseButtonText = L("OK"),
+                                    XamlRoot = _window.Content.XamlRoot,
+                                });
+                        };
+                        if (runAfterClose != null) { runAfterClose(work); return Task.CompletedTask; }
+                        return work();
                     }));
             }
             if (modeBtns.Count > 0) cog.AddButtons(modeBtns.ToArray());
@@ -740,8 +771,9 @@ public partial class DetailPanelBuilder
             },
             isEnabled: !string.IsNullOrEmpty(iniPath) && current == 1);
 
-        // Intel XeSS files used by both XeMFG methods
-        switch (Rtx40MfgService.GetAdaXessState(installPath, out var xessDetail))
+        // Intel XeSS files used by both XeMFG methods (32-bit helper deploys them inside MFGUnlock-Helper64\)
+        var xessCheckDir = card.Is32Bit ? Path.Combine(installPath, MfgUnlockService.Helper32Folder) : installPath;
+        switch (Rtx40MfgService.GetAdaXessState(xessCheckDir, out var xessDetail))
         {
             case Rtx40MfgService.AdaXessState.Ready:
                 cog.AddNote(L("Intel XeSS files (libxess_fg.dll and libxell.dll) are in the game folder, so XeMFG and XeMFG DLSS-G are ready."));

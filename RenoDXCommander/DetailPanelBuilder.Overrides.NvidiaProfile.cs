@@ -78,6 +78,8 @@ public partial class DetailPanelBuilder
         {
             _window.NvidiaProfileDlssPanel.Children.Clear();
             _nvDlssPanelCard = null;
+            _lastBuiltDlssSignature = null;
+            _lastBuiltNrPresence = null;
         }
 
         // ── Collapsible header ────────────────────────────────────────────────

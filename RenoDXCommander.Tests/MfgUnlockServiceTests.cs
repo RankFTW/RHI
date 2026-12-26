@@ -131,4 +131,71 @@ public class MfgUnlockServiceTests : IDisposable
         Assert.Equal("ORIGINAL-VULKAN", File.ReadAllText(origVulkan));
         Assert.False(File.Exists(Path.Combine(game, MfgUnlockService.Helper32Folder, MfgUnlockService.Helper32ExeName)));
     }
+
+    [Fact]
+    public void Standalone_RefusesToOverwriteRhiOwnedOrBackedUpForeignDll()
+    {
+        var staging = Path.Combine(_root, "staging-conflict");
+        var svc = new MfgUnlockService(null, null, staging);
+        Directory.CreateDirectory(svc.StandaloneStagingDir);
+        File.WriteAllText(svc.StandaloneStagedDll, "MFG-STANDALONE");
+
+        var game = MakeGameDir("g-conflict");
+        var dxgi = Path.Combine(game, "dxgi.dll");
+        File.WriteAllText(dxgi, "RESHADE-DLL");
+        File.WriteAllText(dxgi + ".original", "ORIGINAL-GAME-DXGI");
+
+        var owners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["dxgi.dll"] = "ReShade" };
+
+        // Refused when owned by another RHI component
+        Assert.False(svc.InstallStandalone(game, "dxgi.dll", owners));
+        Assert.NotNull(svc.LastError);
+        Assert.Contains("ReShade", svc.LastError);
+        Assert.Equal("RESHADE-DLL", File.ReadAllText(dxgi));
+
+        // Refused even without owners map when foreign DLL + real .original backup exist
+        Assert.False(svc.InstallStandalone(game, "dxgi.dll"));
+        Assert.Equal("RESHADE-DLL", File.ReadAllText(dxgi));
+
+        // Install into a free slot (winmm.dll), then refuse rename onto owned dxgi.dll
+        Assert.True(svc.InstallStandalone(game, "winmm.dll", owners));
+        Assert.False(svc.RenameStandaloneProxy(game, "dxgi.dll", owners));
+        Assert.Equal("RESHADE-DLL", File.ReadAllText(dxgi));
+        Assert.Equal("winmm.dll", MfgUnlockService.DetectInstall(game).DeployedDllName);
+    }
+
+    [Fact]
+    public void Standalone_ReinstallWithMissingSentinel_DoesNotBackUpOwnDllAsOriginal()
+    {
+        var staging = Path.Combine(_root, "staging-reinstall");
+        var svc = new MfgUnlockService(null, null, staging);
+        Directory.CreateDirectory(svc.StandaloneStagingDir);
+        File.WriteAllText(svc.StandaloneStagedDll, "MFG-V1");
+
+        var game = MakeGameDir("g-reinstall");
+        Assert.True(svc.InstallStandalone(game, "winmm.dll"));
+        // Simulate user or cleaner deleting the 0-byte sentinel while MFG Unlock is installed
+        var sentinel = Path.Combine(game, "winmm.dll.original");
+        if (File.Exists(sentinel)) File.Delete(sentinel);
+
+        File.WriteAllText(svc.StandaloneStagedDll, "MFG-V2");
+        Assert.True(svc.InstallStandalone(game, "winmm.dll"));
+        Assert.Equal("MFG-V2", File.ReadAllText(Path.Combine(game, "winmm.dll")));
+
+        // Uninstall must remove MFG Unlock rather than restoring MFG-V1
+        svc.UninstallStandalone(game);
+        Assert.False(File.Exists(Path.Combine(game, "winmm.dll")));
+    }
+
+    [Fact]
+    public void WriteIniValue_CreatesMissingParentDirectoryFor32BitHelper()
+    {
+        var game = MakeGameDir("g-32bit-ini");
+        var iniPath = MfgUnlockService.GetIniPath(game, is32Bit: true);
+        Assert.False(Directory.Exists(Path.GetDirectoryName(iniPath)));
+
+        Dlssg20_30Service.WriteIniValue(iniPath, "Backend", "Selected", "XeMFG");
+        Assert.True(File.Exists(iniPath));
+        Assert.Equal("XeMFG", Dlssg20_30Service.ReadIniValue(iniPath, "Backend", "Selected"));
+    }
 }

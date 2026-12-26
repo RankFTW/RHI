@@ -6383,5 +6383,11 @@
   "Cannot suspend {0}: it's on RHI's anti-cheat list. Suspending an anti-cheat game can trigger bans or disconnects.": "{0} kann nicht angehalten werden: Das Spiel steht auf RHIs Anti-Cheat-Liste. Das Anhalten eines Anti-Cheat-Spiels kann zu Banns oder Verbindungsabbrüchen führen.",
   "Cannot suspend {0}: {1} detected. Suspending an anti-cheat game can trigger bans or disconnects.": "{0} kann nicht angehalten werden: {1} erkannt. Das Anhalten eines Anti-Cheat-Spiels kann zu Banns oder Verbindungsabbrüchen führen.",
   "Custom ({0}%)": "Benutzerdefiniert ({0}%)",
-  "BFI Presenter doesn't support DirectDraw or Glide directly. Wrap the game to DirectX 11/12 first (e.g. dgVoodoo2).": "BFI Presenter unterstützt DirectDraw und Glide nicht direkt. Wandle das Spiel zuerst in DirectX 11/12 um (z. B. mit dgVoodoo2)."
+  "BFI Presenter doesn't support DirectDraw or Glide directly. Wrap the game to DirectX 11/12 first (e.g. dgVoodoo2).": "BFI Presenter unterstützt DirectDraw und Glide nicht direkt. Wandle das Spiel zuerst in DirectX 11/12 um (z. B. mit dgVoodoo2).",
+  "Couldn't copy MFG Unlock to {0}: {1}": "MFG Unlock konnte nicht nach {0} kopiert werden: {1}",
+  "Couldn't rename the standalone DLL to {0}: {1}": "Die Standalone-DLL konnte nicht in {0} umbenannt werden: {1}",
+  "MFG Unlock": "MFG Unlock",
+  "{0} and {0}.original already exist in the game folder. Choose another DLL name.": "{0} und {0}.original existieren bereits im Spielordner. Wähle einen anderen DLL-Namen.",
+  "{0} is already used by a legacy graphics wrapper in this game. Choose another DLL name.": "{0} wird in diesem Spiel bereits von einem Legacy-Grafik-Wrapper verwendet. Wähle einen anderen DLL-Namen.",
+  "{0} is already used by {1} in this game. Choose another DLL name.": "{0} wird in diesem Spiel bereits von {1} verwendet. Wähle einen anderen DLL-Namen."
 }
