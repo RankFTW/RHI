@@ -151,7 +151,12 @@ public partial class DetailPanelBuilder
             _window.DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
                 if (scanToken.IsCancellationRequested) return;
-                if (_window.SettingsPanel.Visibility == Microsoft.UI.Xaml.Visibility.Visible || DialogService.IsDialogOpen) return;
+                if (_window.SettingsPanel.Visibility == Microsoft.UI.Xaml.Visibility.Visible)
+                {
+                    _window.MarkLayoutRebuildPending();
+                    return;
+                }
+                if (DialogService.IsDialogOpen) return;
 
                 var current = _window.ViewModel.SelectedGame;
                 if (current == null || !current.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)

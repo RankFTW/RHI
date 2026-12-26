@@ -233,9 +233,15 @@ public partial class DetailPanelBuilder
             _window.DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
                 if (scanToken.IsCancellationRequested) return;
-                if (_window.SettingsPanel.Visibility == Microsoft.UI.Xaml.Visibility.Visible || DialogService.IsDialogOpen)
+                if (_window.SettingsPanel.Visibility == Microsoft.UI.Xaml.Visibility.Visible)
                 {
-                    CrashReporter.Log($"[BuildDriverProfileSectionWithData] Skipped AddToTree for '{gameName}' — Settings panel is open");
+                    _window.MarkLayoutRebuildPending();
+                    CrashReporter.Log($"[BuildDriverProfileSectionWithData] Skipped AddToTree for '{gameName}' — Settings panel is open (rebuild deferred)");
+                    return;
+                }
+                if (DialogService.IsDialogOpen)
+                {
+                    CrashReporter.Log($"[BuildDriverProfileSectionWithData] Skipped AddToTree for '{gameName}' — dialog is open");
                     return;
                 }
                 var currentCard = _window.ViewModel.SelectedGame;
