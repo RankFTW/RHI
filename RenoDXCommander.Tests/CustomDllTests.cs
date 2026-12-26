@@ -128,14 +128,22 @@ public class CustomDllTests : IDisposable
         Assert.False(File.Exists(dest + ".original"));
     }
 
-    [Fact]
-    public void Remove_LeavesHandReplacedFile()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Remove_LeavesHandReplacedFile(bool sameMetadata)
     {
         PutSource("SpecialK64.dll", FakeDll(100));
         Assert.Null(_svc.Install(Game(), "SpecialK64.dll", "dxgi.dll"));
         var dest = Path.Combine(_game, "dxgi.dll");
-        var userBytes = FakeDll(333, fill: 0x22);
+        var stamp = File.GetLastWriteTimeUtc(dest);
+        var userBytes = FakeDll(sameMetadata ? 100 : 333, fill: 0x22);
         File.WriteAllBytes(dest, userBytes);
+        if (sameMetadata)
+        {
+            File.SetLastWriteTimeUtc(dest, stamp);
+            Assert.Equal(stamp, File.GetLastWriteTimeUtc(dest));
+        }
 
         var msg = _svc.Remove(Game(), "SpecialK64.dll");
         Assert.NotNull(msg);
@@ -168,22 +176,35 @@ public class CustomDllTests : IDisposable
 
     // ── Updates ───────────────────────────────────────────────────────────────
 
-    [Fact]
-    public void Redeploy_ReplacesOnlyRhisCopy()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Redeploy_ReplacesOnlyRhisCopy(bool sameMetadata)
     {
         var game2Dir = Path.Combine(_root, "Game2");
         Directory.CreateDirectory(game2Dir);
-        PutSource("SpecialK64.dll", FakeDll(100));
+        var source = PutSource("SpecialK64.dll", FakeDll(100));
         Assert.Null(_svc.Install(Game(), "SpecialK64.dll", "dxgi.dll"));
         Assert.Null(_svc.Install(Game("Other", path: game2Dir), "SpecialK64.dll", "dxgi.dll"));
+        Assert.Equal(CustomDllState.UpToDate, Assert.Single(_svc.GetStates("Test Game", "Steam")).State);
+        var sourceStamp = File.GetLastWriteTimeUtc(source);
+        var handPath = Path.Combine(game2Dir, "dxgi.dll");
+        var handStamp = File.GetLastWriteTimeUtc(handPath);
 
         // The user replaced the second game's copy by hand
-        var handBytes = FakeDll(444, fill: 0x33);
-        File.WriteAllBytes(Path.Combine(game2Dir, "dxgi.dll"), handBytes);
+        var handBytes = FakeDll(sameMetadata ? 100 : 444, fill: 0x33);
+        File.WriteAllBytes(handPath, handBytes);
 
         // New version in the folder (same file name)
-        var v2 = FakeDll(555, fill: 0x44);
+        var v2 = FakeDll(sameMetadata ? 100 : 555, fill: 0x44);
         PutSource("SpecialK64.dll", v2);
+        if (sameMetadata)
+        {
+            File.SetLastWriteTimeUtc(handPath, handStamp);
+            File.SetLastWriteTimeUtc(source, sourceStamp);
+            Assert.Equal(handStamp, File.GetLastWriteTimeUtc(handPath));
+            Assert.Equal(sourceStamp, File.GetLastWriteTimeUtc(source));
+        }
 
         var result = _svc.CheckAndRedeploy(new[] { Game(), Game("Other", path: game2Dir) }, "test");
         Assert.Equal(1, result.Updated);

@@ -433,20 +433,13 @@ public partial class CustomDllService : ICustomDllService
         { CrashReporter.Log($"{tag} Couldn't delete '{path}' — {ex.Message}"); }
     }
 
-    private static readonly ConcurrentDictionary<string, (long Len, DateTime Stamp, string Hash)> _hashCache
-        = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>SHA-256 (hex) of a file, cached by size + write time. Throws IOException / UnauthorizedAccessException.</summary>
+    /// <summary>SHA-256 (hex) of the current file contents. Throws IOException / UnauthorizedAccessException.</summary>
     internal static string Sha256Of(string path)
     {
-        var fi = new FileInfo(path);
-        if (_hashCache.TryGetValue(path, out var hit) && hit.Len == fi.Length && hit.Stamp == fi.LastWriteTimeUtc)
-            return hit.Hash;
-        string hash;
-        using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-            hash = Convert.ToHexString(SHA256.HashData(fs));
-        _hashCache[path] = (fi.Length, fi.LastWriteTimeUtc, hash);
-        return hash;
+        // A game update or another mod can replace a file without changing its size or write time.
+        // Ownership checks decide whether that file may be deleted or replaced, so hash the bytes.
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        return Convert.ToHexString(SHA256.HashData(fs));
     }
 
     private static bool SameHash(string path, string expected)
