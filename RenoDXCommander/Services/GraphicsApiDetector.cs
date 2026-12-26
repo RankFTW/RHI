@@ -187,6 +187,11 @@ public static partial class GraphicsApiDetector
     /// <summary>Default API from the game's imports, distinct from optional renderers.</summary>
     public static GraphicsApiType Detect(string exePath) => ReadImports(exePath)?.Primary ?? GraphicsApiType.Unknown;
 
+    // A d3d8.dll proxy can be a D3D8-to-9 converter without version metadata.
+    // Match actual DLL imports, not arbitrary files with the same name.
+    internal static bool ImportsDx9AsDll(string path) =>
+        ReadImports(path) is { IsDll: true } imports && imports.Regular.Contains(GraphicsApiType.DirectX9);
+
     /// <summary>All imported graphics APIs and verified renderer choices. A literal DLL name is insufficient.</summary>
     public static HashSet<GraphicsApiType> DetectAllApis(string exePath)
     {

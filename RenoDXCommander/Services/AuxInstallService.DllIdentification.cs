@@ -165,6 +165,7 @@ public partial class AuxInstallService
         if (!File.Exists(path) || IsReShadeFileStrict(path)) return false;
         if (DgVoodooService.IsDgVoodooDll(path) || DxvkService.IsDxvkFileStatic(path)) return true;
         if (!dx8) return false;
+        if (GraphicsApiDetector.ImportsDx9AsDll(path)) return true;
         try
         {
             var version = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);

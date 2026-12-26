@@ -100,6 +100,9 @@ public sealed class ReShadeHostNameTests : IDisposable
         var root = Path.GetDirectoryName(_files.Image("client.exe", ["d3d8.dll"]))!;
         var card = Card(root, API.DirectX8, "d3d8.dll");
         Assert.Equal("d3d8.dll", MainViewModel.ReShadeHostName(card));
+        _files.Image("d3d8.dll", ["user32.dll"]);
+        Assert.False(AuxInstallService.IsLegacyProxy(root, "d3d8.dll"));
+        Assert.Equal("d3d8.dll", MainViewModel.ReShadeHostName(card));
         var proxy = _files.Image("d3d8.dll", ["d3d9.dll"]);
         var original = File.ReadAllBytes(proxy);
         Assert.Null(MainViewModel.ReShadeHostName(card));
