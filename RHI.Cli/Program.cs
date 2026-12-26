@@ -58,6 +58,7 @@ public static class Program
                                                 Create and edit Display Modes
           display-mode custom <game> [--set Name=Value]... [--unset "A;B"] [--delete [--force]]
                                                 Read, set or delete one game's Custom mode
+                                                NR Nexus peak: NexusPeakNits=0 (Auto) or 400-4000
           display-layout list                   Which displays are on while a game runs, and the saved layouts
           display-layout default <layout> | game <game> [<layout>|settings]
                                                 Set it for every game or one game: off, extend, duplicate,

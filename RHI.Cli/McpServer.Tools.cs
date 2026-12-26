@@ -137,7 +137,7 @@ public static partial class McpServer
             ("store", "string", "Optional store", false),
             ("delete", "boolean", "custom: delete the game's Custom mode", false),
             ("force", "boolean", "Confirm deleting", false));
-        AddSetProperties(mode, "Settings the mode changes, e.g. {\"Hdr\": \"On\", \"DriverFpsCap\": \"117\"}; names from action options", "Settings the mode should leave alone");
+        AddSetProperties(mode, "Settings the mode changes, e.g. {\"Hdr\": \"On\", \"DriverFpsCap\": \"117\"}; names from action options (NexusPeakNits: 0 for Auto, or 400-4000 nits)", "Settings the mode should leave alone");
         yield return Tool("rhi_display_mode_edit", "Create, edit, rename, move or delete Display Modes, turn the feature on or off, or edit one game's Custom mode. Switch games with rhi_display_mode_set.", mode);
 
         yield return Tool("rhi_display_layout", "Which displays are on while a game runs: list, set RHI's default, set it for one game, or save the current Windows layout under a name.", Schema(

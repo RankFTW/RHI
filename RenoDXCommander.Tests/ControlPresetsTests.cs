@@ -52,6 +52,37 @@ public class ControlPresetsTests
     public void TuneFpsValues_TakeVrrCapsAndCustomNumbers(string key, string raw, string? expected)
         => Assert.Equal(expected, ParseItemValue(TuneItems.Get(key)!, raw).Value);
 
+    [Theory]
+    [InlineData("0", "0")]
+    [InlineData("400", "400")]
+    [InlineData("850", "850")]
+    [InlineData("4000", "4000")]
+    [InlineData("399", null)]
+    [InlineData("4001", null)]
+    public void NexusPeak_UsesDisplayModeRange(string raw, string? expected)
+    {
+        var item = FindItem(DisplayModeItems.All, DisplayModeItemKeys.NexusPeakNits)!;
+        var parsed = ParseItemValue(item, raw);
+        Assert.Equal(expected, parsed.Value);
+        Assert.Equal(expected == null, parsed.Error != null);
+    }
+
+    [Fact]
+    public async Task NexusPeak_UsesExistingCliAndMcpModeCommands()
+    {
+        var cli = Cli("display-mode", "custom", "Control", "--set", "NexusPeakNits=0");
+        Assert.Equal("display-mode-custom", cli.Command);
+        Assert.Equal("NexusPeakNits=0", cli.Options!["set"]);
+        var mcp = await Mcp("rhi_display_mode_edit", new JsonObject
+        {
+            ["action"] = "custom", ["game"] = "Control",
+            ["set"] = new JsonObject { ["NexusPeakNits"] = "850" },
+        });
+        Assert.False(mcp.IsError);
+        Assert.Equal("display-mode-custom", mcp.Sent!.Command);
+        Assert.Equal("NexusPeakNits=850", mcp.Sent.Options!["set"]);
+    }
+
     [Fact]
     public void TuneFpsLists_MatchTheGamePage()
     {
