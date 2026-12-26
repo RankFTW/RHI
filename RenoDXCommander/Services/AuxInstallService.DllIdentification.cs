@@ -153,6 +153,30 @@ public partial class AuxInstallService
         }
     }
 
+    // A manually installed converter can own a legacy graphics proxy even
+    // when no RHI receipt exists. Match known converter identities rather
+    // than blocking every unknown DLL merely because of its filename.
+    internal static bool IsLegacyProxy(string folder, string name)
+    {
+        bool dx8 = name.Equals("d3d8.dll", StringComparison.OrdinalIgnoreCase);
+        if (!dx8 && !name.Equals("d3d9.dll", StringComparison.OrdinalIgnoreCase)) return false;
+        var path = Path.Combine(folder, name);
+        if (!File.Exists(path)) return false;
+        if (DgVoodooService.IsDgVoodooDll(path) || DxvkService.IsDxvkFileStatic(path)) return true;
+        if (!dx8) return false;
+        try
+        {
+            var version = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);
+            return string.Equals(version.FileDescription, "d3d8to9", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(version.OriginalFilename, "d3d8.dll", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            CrashReporter.Log($"[AuxInstallService.IsLegacyProxy] Couldn't identify '{path}': {ex.Message}");
+            return false;
+        }
+    }
+
     /// <summary>
     /// Renames the installed ReShade DLL from <paramref name="current"/> to <paramref name="target"/>. A game or
     /// mod file at the target is kept as .original, and a backup at the old name goes back. Refused, with nothing
@@ -163,6 +187,8 @@ public partial class AuxInstallService
     {
         if (string.IsNullOrEmpty(current) || current.Equals(target, StringComparison.OrdinalIgnoreCase))
             return (false, null);
+        if (IsLegacyProxy(installPath, current) || IsLegacyProxy(installPath, target))
+            return (false, L("Choose another DLL name for ReShade."));
 
         // Another RHI component's proxy (ASI Loader, RE Framework, 20/30 FG, Universal MFG Unlocker,
         // RTX Encore, ...): moving it aside would break that component and delete its sentinel.

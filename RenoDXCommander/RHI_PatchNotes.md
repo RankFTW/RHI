@@ -5,6 +5,11 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## Unreleased
+
+### Bug Fixes
+- **Keep existing legacy graphics converters.** ReShade install, update, rename and stale-record removal preserve an identified dgVoodoo2, DXVK or d3d8to9 proxy and its original backup. Unknown third-party DLLs retain the existing foreign-file backup behavior.
+
 ## v2.9.7.4 Beta 4
 
 ### Special Announcement: Starlit Observatory
