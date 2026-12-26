@@ -90,7 +90,7 @@ public sealed class LegacyGraphicsApiDetectionTests : IDisposable
     {
         var path = Image("dx10.exe", ["d3d9.dll", "dxgi.dll"], ["d3d10_1.dll"]);
         Assert.Equal(GraphicsApiType.DirectX10, GraphicsApiDetector.Detect(path));
-        Assert.True(GraphicsApiDetector.DetectAllApis(path).SetEquals([GraphicsApiType.DirectX9, GraphicsApiType.DirectX10]));
+        Assert.True(GraphicsApiDetector.DetectAllApis(path).SetEquals(new[] { GraphicsApiType.DirectX9, GraphicsApiType.DirectX10 }));
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class LegacyGraphicsApiDetectionTests : IDisposable
     {
         var path = Image("game.exe", ["dxgi.dll", "d3d11.dll"], ["d3d12.dll"], x64: true);
         Assert.Equal(GraphicsApiType.DirectX11, GraphicsApiDetector.Detect(path));
-        Assert.True(GraphicsApiDetector.DetectAllApis(path).SetEquals([GraphicsApiType.DirectX11, GraphicsApiType.DirectX12]));
+        Assert.True(GraphicsApiDetector.DetectAllApis(path).SetEquals(new[] { GraphicsApiType.DirectX11, GraphicsApiType.DirectX12 }));
         Assert.Equal(GraphicsApiType.DirectX12, GraphicsApiDetector.Detect(Image("dxgi-only.exe", ["dxgi.dll"])));
     }
 
@@ -137,8 +137,8 @@ public sealed class LegacyGraphicsApiDetectionTests : IDisposable
     {
         var path = Image("game.exe", ["DDraw.dll", "D3D8.dll"], literal: "GLIDE3x.DLL");
         Assert.Equal(GraphicsApiType.DirectX8, GraphicsApiDetector.Detect(path));
-        Assert.True(GraphicsApiDetector.DetectAllApis(path).SetEquals([GraphicsApiType.DirectX8, GraphicsApiType.DirectDraw]));
-        Assert.True(GraphicsApiDetector.DetectLegacyDlls(path).SetEquals(["d3d8.dll", "ddraw.dll"]));
+        Assert.True(GraphicsApiDetector.DetectAllApis(path).SetEquals(new[] { GraphicsApiType.DirectX8, GraphicsApiType.DirectDraw }));
+        Assert.True(GraphicsApiDetector.DetectLegacyDlls(path).SetEquals(new[] { "d3d8.dll", "ddraw.dll" }));
         Assert.Equal("glide3x.dll", Assert.Single(GraphicsApiDetector.DetectLegacyHints(path)));
     }
 
@@ -151,7 +151,7 @@ public sealed class LegacyGraphicsApiDetectionTests : IDisposable
         Image("glide2x.dll", ["d3d8.dll"]);
         Image("codec.dll", ["glide3x.dll"]);
         Assert.Equal(game, new PeHeaderService().FindGameExe(_dir));
-        Assert.True(GraphicsApiDetector.DetectLegacyDlls(_dir).SetEquals(["glide2x.dll", "ddraw.dll"]));
+        Assert.True(GraphicsApiDetector.DetectLegacyDlls(_dir).SetEquals(new[] { "glide2x.dll", "ddraw.dll" }));
     }
 
     private string UnrealExe(bool x64 = false)
@@ -214,7 +214,7 @@ public sealed class LegacyGraphicsApiDetectionTests : IDisposable
         Assert.Equal(GraphicsApiType.Glide, Assert.Single(GraphicsApiDetector.DetectAllApis(exe)));
         Configure(glide, d3d, "False");
         Assert.Equal(GraphicsApiType.DirectDraw, GraphicsApiDetector.Detect(exe));
-        Assert.True(GraphicsApiDetector.DetectAllApis(exe).SetEquals([GraphicsApiType.DirectDraw, GraphicsApiType.Glide]));
+        Assert.True(GraphicsApiDetector.DetectAllApis(exe).SetEquals(new[] { GraphicsApiType.DirectDraw, GraphicsApiType.Glide }));
         Assert.Equal("ddraw.dll", Assert.Single(GraphicsApiDetector.DetectLegacyDlls(exe)));
         Assert.Equal("ddraw.dll", Assert.Single(GraphicsApiDetector.DetectLegacyDlls(_dir)));
         Assert.Empty(GraphicsApiDetector.DetectLegacyDlls(module)); // no direct import in the DLL
