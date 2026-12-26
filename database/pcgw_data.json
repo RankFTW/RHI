@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56391,
-  "generated": "2026-12-26T06:35:04Z",
+  "game_count": 56393,
+  "generated": "2026-12-26T12:30:33Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -3776,11 +3776,11 @@
       "steam_appid": 661100
     },
     "Abriss": {
-      "steam_appid": 1671480,
       "dx11": true,
       "vulkan": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Randwerk\\ABRISS - build to destroy",
-      "engine": "Unity"
+      "steam_appid": 1671480,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Randwerk\\ABRISS - build to destroy"
     },
     "Abrix for Kids": {
       "steam_appid": 486880
@@ -9571,11 +9571,11 @@
       "engine": "RD3D"
     },
     "Anno 2070": {
-      "steam_appid": 48240,
       "dx9": true,
       "dx11": true,
-      "config_path": "%APPDATA%\\Ubisoft\\ANNO 2070\\Config\\",
-      "engine": "RD3D"
+      "steam_appid": 48240,
+      "engine": "RD3D",
+      "config_path": "%APPDATA%\\Ubisoft\\ANNO 2070\\Config\\"
     },
     "Anno 2205": {
       "steam_appid": 375910,
@@ -28380,6 +28380,9 @@
     "Castle Woodwarf 2": {
       "steam_appid": 1065580
     },
+    "Castle in The Clouds": {
+      "steam_appid": 1281160
+    },
     "Castle in the Darkness": {
       "steam_appid": 262960,
       "config_path": "<path-to-game>\\",
@@ -42227,6 +42230,9 @@
     },
     "Deadly Metal": {
       "steam_appid": 513540
+    },
+    "Deadly Night": {
+      "steam_appid": 2026880
     },
     "Deadly Path": {
       "steam_appid": 1064480
@@ -71209,8 +71215,8 @@
       "opengl": true
     },
     "Grand Ages: Rome": {
-      "steam_appid": 23450,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 23450
     },
     "Grand Battle": {
       "steam_appid": 1044920
@@ -102899,8 +102905,8 @@
       "steam_appid": 1207360
     },
     "Medieval II: Total War": {
-      "steam_appid": 4700,
       "dx9": true,
+      "steam_appid": 4700,
       "config_path": "<path-to-game>\\medieval2.preference.cfg"
     },
     "Medieval Kingdom Wars": {
@@ -151131,16 +151137,16 @@
     "Sonic Advance 2": {},
     "Sonic Advance Revamped": {},
     "Sonic Adventure 2": {
-      "steam_appid": 213610,
       "dx9": true,
+      "steam_appid": 213610,
       "config_path": "<path-to-game>\\Config\\Keyboard.cfg, <path-to-game>\\Config\\UserConfig.cfg"
     },
     "Sonic Adventure DX": {
       "config_path": "<path-to-game>\\sonicDX.ini"
     },
     "Sonic Adventure DX (2011)": {
-      "steam_appid": 71250,
       "dx9": true,
+      "steam_appid": 71250,
       "config_path": "%USERPROFILE%\\Documents\\SEGA\\Sonic Adventure DX\\config.ini, %USERPROFILE%\\Documents\\SEGA\\Dreamcast Collection\\Sonic Adventure DX\\config.ini"
     },
     "Sonic Battle Framework": {
@@ -174296,8 +174302,9 @@
       "config_path": "%USERPROFILE%\\Documents\\THE SETTLERS 7 - History Edition"
     },
     "The Settlers 7: Paths to a Kingdom": {
+      "dx9": true,
       "steam_appid": 48120,
-      "dx9": true
+      "config_path": "%USERPROFILE%\\Documents\\Settlers7\\"
     },
     "The Settlers II: 10th Anniversary": {
       "dx9": true,
@@ -174347,10 +174354,10 @@
       "config_path": "%USERPROFILE%\\Documents\\SAdK\\"
     },
     "The Settlers: Rise of an Empire": {
-      "steam_appid": 15330,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\THE SETTLERS - Rise of an Empire\\Config\\",
-      "engine": "RenderWare"
+      "steam_appid": 15330,
+      "engine": "RenderWare",
+      "config_path": "%USERPROFILE%\\Documents\\THE SETTLERS - Rise of an Empire\\Config\\"
     },
     "The Settlers: Rise of an Empire - History Edition": {
       "steam_appid": 965310,
@@ -174829,8 +174836,8 @@
     },
     "The Space Bar": {
       "steam_appid": 2253580,
-      "config_path": "<path-to-game>\\",
-      "engine": "BAGEL"
+      "engine": "BAGEL",
+      "config_path": "<path-to-game>\\"
     },
     "The Space Garden": {
       "steam_appid": 536320
@@ -180014,11 +180021,11 @@
       "config_path": "%LOCALAPPDATA%\\Feral Interactive\\Total War ROME REMASTERED"
     },
     "Total War: Shogun 2": {
-      "steam_appid": 34330,
       "dx9": true,
       "dx11": true,
-      "config_path": "%APPDATA%\\The Creative Assembly\\Shogun2\\scripts\\",
-      "engine": "Warscape"
+      "steam_appid": 34330,
+      "engine": "Warscape",
+      "config_path": "%APPDATA%\\The Creative Assembly\\Shogun2\\scripts\\"
     },
     "Total War: Shogun 2 - Complete Edition": {
       "steam_appid": 3846830
@@ -185416,10 +185423,10 @@
       "engine": "Unity"
     },
     "Universe Sandbox Legacy": {
-      "steam_appid": 72200,
       "dx9": true,
-      "config_path": "%LOCALAPPDATA%\\Universe Sandbox\\",
-      "engine": "Truevision3D"
+      "steam_appid": 72200,
+      "engine": "Truevision3D",
+      "config_path": "%LOCALAPPDATA%\\Universe Sandbox\\"
     },
     "Universe at War: Earth Assault": {
       "steam_appid": 10430,
@@ -185819,10 +185826,10 @@
       "steam_appid": 697020
     },
     "Until Then": {
-      "steam_appid": 1574820,
       "vulkan": true,
-      "config_path": "%APPDATA%\\Until Then\\settings.res",
-      "engine": "Godot"
+      "steam_appid": 1574820,
+      "engine": "Godot",
+      "config_path": "%APPDATA%\\Until Then\\settings.res"
     },
     "Until We Die": {
       "steam_appid": 1197570
