@@ -11,6 +11,10 @@ namespace RenoDXCommander.ViewModels;
 /// </summary>
 public partial class SettingsViewModel : ObservableObject
 {
+    // Cached DPAPI ciphertext for unchanged NexusApiKey so repeated saves remain byte-identical.
+    private string? _cachedNexusPlaintext;
+    private string? _cachedNexusCiphertext;
+
     [ObservableProperty] private bool _skipUpdateCheck;
     [ObservableProperty] private bool _betaOptIn;
     [ObservableProperty] private bool _verboseLogging;
@@ -1008,8 +1012,23 @@ public partial class SettingsViewModel : ObservableObject
         s["RecentGamesMenu"] = RecentGamesMenu ? "true" : "false";
         s["StartWithWindows"] = StartWithWindows ? "true" : "false";
         if (RecentLaunches.Count > 0) s["RecentLaunches"] = System.Text.Json.JsonSerializer.Serialize(RecentLaunches); else s.Remove("RecentLaunches");
-        // Nexus Mods — key encrypted at rest via Windows DPAPI (CurrentUser scope); removed on Disconnect
-        if (!string.IsNullOrEmpty(NexusApiKey))    s["NexusApiKey"]    = SecretProtector.Protect(NexusApiKey); else s.Remove("NexusApiKey");
+        // Nexus Mods — key encrypted at rest via Windows DPAPI (CurrentUser scope); removed on Disconnect.
+        // Cache the protected ciphertext for unchanged plaintext so SafeJsonFile can skip identical saves.
+        if (!string.IsNullOrEmpty(NexusApiKey))
+        {
+            if (!string.Equals(NexusApiKey, _cachedNexusPlaintext, StringComparison.Ordinal) || _cachedNexusCiphertext == null)
+            {
+                _cachedNexusPlaintext = NexusApiKey;
+                _cachedNexusCiphertext = SecretProtector.Protect(NexusApiKey);
+            }
+            s["NexusApiKey"] = _cachedNexusCiphertext;
+        }
+        else
+        {
+            _cachedNexusPlaintext = null;
+            _cachedNexusCiphertext = null;
+            s.Remove("NexusApiKey");
+        }
         if (NexusIsPremium)                        s["NexusIsPremium"] = "true";                                else s.Remove("NexusIsPremium");
         if (!string.IsNullOrEmpty(NexusUsername))  s["NexusUsername"]  = NexusUsername;                         else s.Remove("NexusUsername");
 

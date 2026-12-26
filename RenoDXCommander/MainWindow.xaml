@@ -326,11 +326,8 @@
                                                   ToolTipService.ToolTip="{x:Bind Source}">
                                                 <Image Width="14" Height="14"
                                                        Stretch="Uniform"
-                                                       Visibility="{x:Bind SourceIconImageVisibility}">
-                                                    <Image.Source>
-                                                        <BitmapImage UriSource="{x:Bind SourceIconUri}"/>
-                                                    </Image.Source>
-                                                </Image>
+                                                       Source="{x:Bind SourceIconBitmap}"
+                                                       Visibility="{x:Bind SourceIconImageVisibility}"/>
                                                 <TextBlock Text="{x:Bind SourceIcon}" FontSize="11"
                                                            Visibility="{x:Bind SourceIconTextVisibility}"/>
                                             </Grid>

@@ -153,6 +153,21 @@ public static class SafeJsonFile
                 return false;
             }
 
+            // Skip temp write + fsync + replace when the existing valid file is already byte-identical
+            // and a .bak copy already exists (otherwise let one write rotate a backup into place).
+            if (st.DiskValid && File.Exists(path) && File.Exists(path + ".bak"))
+            {
+                try
+                {
+                    if (string.Equals(File.ReadAllText(path), json, StringComparison.Ordinal))
+                        return true;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // Fall through to normal atomic write path.
+                }
+            }
+
             var tmp = path + ".tmp";
             for (int attempt = 0; ; attempt++)
             {

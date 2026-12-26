@@ -275,6 +275,7 @@ public partial class DlssPresetService
 
             if (globalImported)
             {
+                InvalidateGlobalSettingsCache();
                 // Run elevated/reloading ReBAR helpers strictly outside _sessionLock
                 if (hasReBarFeature && rebarFeatureVal != 0)
                 {

@@ -38,6 +38,7 @@ public partial class DetailPanelBuilder
     private StackPanel CreateDriverUpdateSlot()
     {
         var slot = new StackPanel { Tag = DriverUpdateRowTag };
+        _lastDriverUpdateState = SnapshotDriverUpdateState(DriverUpdateService());
         var row = MakeDriverUpdateRow();
         if (row != null)
         {
@@ -50,7 +51,7 @@ public partial class DetailPanelBuilder
             slot.Visibility = Visibility.Collapsed;
         }
         _driverUpdateSlot = slot;
-        _lastDriverUpdateState = SnapshotDriverUpdateState(DriverUpdateService());
+        UpdateDriverSummary();
         return slot;
     }
 

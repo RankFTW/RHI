@@ -6,9 +6,13 @@ namespace RenoDXCommander.ViewModels;
 
 public partial class MainViewModel
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
     // Heartbeat log throttle (only touched by the heartbeat timer callback).
     private string? _heartbeatLoggedAction;
     private long _heartbeatLoggedAtTicks;
+    private int _hiddenTrayTickCount;
     // 1 while an auto-restart is pending, so later failing ticks don't schedule more restarts.
     private int _restartPending;
 
@@ -80,23 +84,44 @@ public partial class MainViewModel
             _dispatcherTimerLastTickUtc = DateTime.UtcNow.Ticks;
             DispatcherQueue?.TryEnqueue(() =>
             {
-                _freezeDiagTimer = DispatcherQueue!.CreateTimer();
-                _freezeDiagTimer.Interval = TimeSpan.FromSeconds(1);
-                _freezeDiagTimer.IsRepeating = true;
-                _freezeDiagTimer.Tick += (_, _) =>
+                if (_backgroundStopped) return;
+                var timer = DispatcherQueue!.CreateTimer();
+                timer.Interval = TimeSpan.FromSeconds(1);
+                timer.IsRepeating = true;
+                timer.Tick += (_, _) =>
                 {
                     System.Threading.Interlocked.Exchange(ref _dispatcherTimerLastTickUtc, DateTime.UtcNow.Ticks);
                 };
-                _freezeDiagTimer.Start();
+                timer.Start();
+                lock (_backgroundTimerLock)
+                {
+                    if (_backgroundStopped)
+                    {
+                        timer.Stop();
+                        return;
+                    }
+                    _freezeDiagTimer = timer;
+                }
                 CrashReporter.Log("[Heartbeat] DispatcherQueueTimer started successfully");
             });
 
-            // ── Main heartbeat — 1s tick, High-priority probe, 1s timeout ────────
+            // ── Main heartbeat — 1s tick (5s while hidden in tray), High-priority probe, 1s timeout ──
             _heartbeatTimer = new System.Threading.Timer(async _ =>
             {
                 try
                 {
                 if (_backgroundStopped) return;
+
+                // Relax UI-thread probing while hidden in tray (1 probe every 5s instead of 1/s).
+                if (MainWindowHwnd != IntPtr.Zero && !IsWindowVisible(MainWindowHwnd))
+                {
+                    if (System.Threading.Interlocked.Increment(ref _hiddenTrayTickCount) % 5 != 0)
+                        return;
+                }
+                else
+                {
+                    System.Threading.Interlocked.Exchange(ref _hiddenTrayTickCount, 0);
+                }
 
                 // ── Sleep-resume grace: skip freeze detection for 30s after wake ──
                 long lastResumeTicks = WindowStateManagerRef != null

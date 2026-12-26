@@ -79,7 +79,7 @@ public partial class DetailPanelBuilder
         var installedExtras = GetInstalledExtras(card);
         bool hsfInstalled = installedExtras.Contains(ExtraKind.Hsf);
         bool encoreInstalled = installedExtras.Contains(ExtraKind.RtxEncore);
-        bool unityBridgeInstalled = UnityBridgeService.IsInstalledIn(installPath);
+        bool unityBridgeInstalled = IsUnityBridgeInstalledCached(card);
         var dgSvc = App.Services.GetRequiredService<DgVoodooService>();
         bool dgvInstalled = !string.IsNullOrEmpty(installPath) && dgSvc.IsDeployed(installPath);
         var exSummaryEntries = new List<(string, string?)>();

@@ -71,8 +71,29 @@ public partial class SettingsHandler
             // Initialize screenshot hotkey display
             _currentScreenshotHotkeyString = ViewModel.Settings.ScreenshotHotkey;
             _window.ScreenshotHotkeyBox.Text = HotkeyManager.FormatHotkeyDisplay(ViewModel.Settings.ScreenshotHotkey);
-            // ReLimiter boxes show the global relimiter.ini's values (copied into settings first)
-            SyncUlSettingsFromTemplate();
+            // Start non-NVAPI disk/registry/Win32 reads in parallel while UI setup continues.
+            var ulTemplateTask = Task.Run(ReadUlTemplate);
+            var dlssIndicatorTask = Task.Run(() =>
+            {
+                try
+                {
+                    using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\NVIDIA Corporation\Global\NGXCore");
+                    var val = key?.GetValue("ShowDlssIndicator");
+                    // 0x400 = enabled, 0 = disabled. Default to disabled if key doesn't exist.
+                    return val is int intVal && intVal != 0;
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[SettingsHandler.SettingsButton_Click] Failed to read DLSS indicator registry value — {ex.Message}");
+                    return false;
+                }
+            });
+            var resolutionsTask = FeatureFlags.ResolutionControl
+                ? Task.Run(ResolutionToggleService.GetSupportedResolutions)
+                : Task.FromResult(new List<ResolutionToggleService.DisplayResolution>());
+
+            // ReLimiter boxes show the global relimiter.ini's values (file read off-thread; settings mutated on UI thread)
+            ApplyUlTemplateOnUiThread(await ulTemplateTask);
             // Initialize ReLimiter OSD hotkey display
             _currentUlHotkeyString = ViewModel.Settings.UlOsdHotkey;
             _window.UlHotkeyBox.Text = ViewModel.Settings.UlOsdHotkey;
@@ -150,19 +171,8 @@ public partial class SettingsHandler
             else
                 rsChannelCombo.SelectedIndex = 0;
 
-            // Initialize DLSS Indicator combo from registry (read on background thread)
-            bool dlssIndicatorEnabled = false;
-            await Task.Run(() =>
-            {
-                try
-                {
-                    using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\NVIDIA Corporation\Global\NGXCore");
-                    var val = key?.GetValue("ShowDlssIndicator");
-                    // 0x400 = enabled, 0 = disabled. Default to disabled if key doesn't exist.
-                    dlssIndicatorEnabled = val is int intVal && intVal != 0;
-                }
-                catch (Exception ex) { CrashReporter.Log($"[SettingsHandler.SettingsButton_Click] Failed to read DLSS indicator registry value — {ex.Message}"); }
-            });
+            // Initialize DLSS Indicator combo from registry (already started in parallel above)
+            bool dlssIndicatorEnabled = await dlssIndicatorTask;
             _window.DlssIndicatorCombo.SelectedIndex = dlssIndicatorEnabled ? 1 : 0; // 0=Off, 1=On
             // Keep _dlssIndicatorInitializing = true until ALL NVAPI combos are populated below.
             // Setting it false here was too early — GSyncIndicator and other combos further down
@@ -192,9 +202,10 @@ public partial class SettingsHandler
                 _window.ResolutionControlCard.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
                 _window.ResAutoToggleCombo.SelectedIndex = ViewModel.Settings.ResolutionAutoToggle ? 1 : 0;
 
-                // Fetch display resolutions + NVIDIA display handles off the UI thread (Win32 EnumDisplaySettings + NVAPI)
-                var (resolutions, nvDisplays) = await Task.Run(() =>
-                    (ResolutionToggleService.GetSupportedResolutions(), NvColorService.GetDisplays()));
+                // Resolutions ran in parallel with non-NVAPI work above; run NvColorService.GetDisplays()
+                // strictly before DlssPresetService.FetchNvApiSettingsAsync() so NVAPI calls stay serialized.
+                var resolutions = await resolutionsTask;
+                var nvDisplays = await Task.Run(NvColorService.GetDisplays);
 
                 _window.ResolutionTargetCombo.ItemsSource = resolutions;
                 _window.ResolutionTargetCombo.DisplayMemberPath = "Label";
@@ -237,7 +248,7 @@ public partial class SettingsHandler
             _window.RefreshDlssDefaultsSummary();
 
             // Populate NVAPI-dependent combos (shader cache, G-Sync, FPS limit, ReBAR, VSync, Power)
-            // Fetch all NVAPI values on a background thread with timeout to prevent UI freeze after GPU sleep/wake
+            // Started only after NvColorService.GetDisplays() / InitDldsrControlAsync() finish so NVAPI never overlaps.
             _window._shaderCacheComboInit = true;
             var presetSvc = App.Services.GetRequiredService<DlssPresetService>();
             if (presetSvc.IsSupported)
@@ -425,6 +436,37 @@ public partial class SettingsHandler
 
         combo.SelectionChanged -= RenoDxDbSourceCombo_SelectionChanged;
         combo.SelectionChanged += RenoDxDbSourceCombo_SelectionChanged;
+    }
+
+    /// <summary>Applies a pre-read global relimiter.ini dictionary onto ViewModel.Settings on the UI thread.</summary>
+    private void ApplyUlTemplateOnUiThread(Dictionary<string, string> t)
+    {
+        if (t.Count == 0) return;
+        var s = ViewModel.Settings;
+        bool changed = false;
+        if (t.TryGetValue("osd_toggle_key", out var osd) && !string.IsNullOrWhiteSpace(osd)
+            && !string.Equals(s.UlOsdHotkey, osd.Trim(), StringComparison.Ordinal))
+        { s.UlOsdHotkey = osd.Trim(); changed = true; }
+        if (TryBool(t, "shared_presets", out bool shared) && s.UlSharedPresets != shared) { s.UlSharedPresets = shared; changed = true; }
+        if (TryBool(t, "dlss_info_hooks", out bool hooks) && s.UlDlssHooks != hooks) { s.UlDlssHooks = hooks; changed = true; }
+        if (t.TryGetValue("target_fps", out var fpsText) && int.TryParse(fpsText.Trim(), out int fps) && fps >= 0 && s.UlTargetFps != fps)
+        { s.UlTargetFps = fps; changed = true; }
+        if (t.TryGetValue(UlV4Rules.PacingKey, out var pacingText) && UlV4Rules.NormalizePacing(pacingText) is { } pacing
+            && !string.Equals(s.UlPacingPreference, pacing, StringComparison.Ordinal))
+        { s.UlPacingPreference = pacing; changed = true; }
+        if (!changed) return;
+        ViewModel.SaveSettingsPublic();
+        CrashReporter.Log($"[SettingsHandler.ApplyUlTemplateOnUiThread] From global relimiter.ini: osd={s.UlOsdHotkey}, shared={s.UlSharedPresets}, hooks={s.UlDlssHooks}, fps={s.UlTargetFps}, pacing={s.UlPacingPreference}");
+
+        static bool TryBool(Dictionary<string, string> d, string key, out bool value)
+        {
+            value = false;
+            if (!d.TryGetValue(key, out var v)) return false;
+            v = v.Trim();
+            if (v.Equals("true", StringComparison.OrdinalIgnoreCase) || v == "1") { value = true; return true; }
+            if (v.Equals("false", StringComparison.OrdinalIgnoreCase) || v == "0") return true;
+            return false;
+        }
     }
 
     private void RenoDxDbSourceCombo_SelectionChanged(object sender, Microsoft.UI.Xaml.Controls.SelectionChangedEventArgs e)
