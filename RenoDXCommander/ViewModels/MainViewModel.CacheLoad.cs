@@ -1049,6 +1049,7 @@ public partial class MainViewModel
             // The user's or the manifest's API wins over the guesses below. _manifest isn't loaded yet in this phase.
             bool clHasApiOverride = _apiOverrides.ContainsKey(clApiKey) || _apiOverrides.ContainsKey(game.Name)
                 || cachedManifest?.GraphicsApiOverrides?.ContainsKey(game.Name) == true;
+            if (!clHasApiOverride && newCard.DxvkRecord == null) CorrectSourceRenderer(newCard);
             if (engine == EngineType.Unreal
                 && newCard.EngineHint.Contains("Unreal Engine 5.", StringComparison.OrdinalIgnoreCase)
                 && !clHasApiOverride)

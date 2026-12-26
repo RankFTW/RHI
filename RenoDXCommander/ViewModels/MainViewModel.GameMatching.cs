@@ -758,15 +758,57 @@ public partial class MainViewModel
                 card.GraphicsApi = GraphicsApiType.DirectX9;
         }
 
-        // Source engine mod: the game runs its default DirectX 9 renderer (ReShade d3d9.dll loading DXVK).
-        // Valve's optional Vulkan renderer (bin\shaderapivk.dll, e.g. Portal 2) mustn't make RHI install
-        // the Vulkan ReShade layer instead.
-        if (card.Mod?.IsGenericSource == true
+        CorrectSourceRenderer(card);
+    }
+
+    internal static void CorrectSourceRenderer(GameCardViewModel card)
+    {
+        // Only an installed Source mod owns the DirectX 9 path. A recommended
+        // mod must not hide the game's own optional Vulkan renderer.
+        if (card.Mod?.IsGenericSource == true && card.InstalledRecord != null
             && (card.DetectedApis.Contains(GraphicsApiType.Vulkan) || card.GraphicsApi == GraphicsApiType.Vulkan))
         {
             card.DetectedApis = new HashSet<GraphicsApiType>(card.DetectedApis.Where(a => a != GraphicsApiType.Vulkan))
                 { GraphicsApiType.DirectX9 };
             card.GraphicsApi = GraphicsApiType.DirectX9;
+            card.IsDualApiGame = false;
+        }
+        else if (card.DxvkRecord == null && card.InstalledRecord == null && card.InstallPath is { Length: > 0 })
+        {
+            try
+            {
+                string root = card.InstallPath;
+                // The detected game root and the renderer folder can differ.
+                // Follow only a verified renderer under the detected root.
+                if (GraphicsApiDetector.SourceParent(root) is { } parent
+                    && card.DetectedGame?.InstallPath is { Length: > 0 } detected
+                    && InstallFolderMover.SamePath(parent, detected)
+                    && GraphicsApiDetector.HasSourceModule(root))
+                    root = detected;
+                if (!GraphicsApiDetector.HasSourceRenderers(root)
+                    || GraphicsApiDetector.UniqueSourceExecutable(root, card.InstallPath) is not { } exe) return;
+                root = Path.GetDirectoryName(exe)!;
+                var apis = new HashSet<GraphicsApiType>();
+                foreach (var api in new[] { GraphicsApiType.DirectX9, GraphicsApiType.DirectX11, GraphicsApiType.Vulkan })
+                {
+                    try
+                    {
+                        if (GraphicsApiDetector.SourceRoute(exe, api) is { } route
+                            && route.MatchesFolder(root, card.InstallPath)) apis.Add(api);
+                    }
+                    catch (InvalidDataException) { } // A broken optional renderer does not invalidate the others.
+                }
+                if (apis.Count == 0) return;
+                card.DetectedApis = apis;
+                card.GraphicsApi = apis.Contains(GraphicsApiType.DirectX11) ? GraphicsApiType.DirectX11
+                    : apis.Contains(GraphicsApiType.DirectX9) ? GraphicsApiType.DirectX9 : GraphicsApiType.Vulkan;
+                card.IsDualApiGame = GraphicsApiDetector.IsDualApi(apis);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                // An incomplete or ambiguous module set cannot override the original scan.
+                CrashReporter.Log($"[GraphicsApiDetector] Source modules: {e.Message}");
+            }
         }
     }
 

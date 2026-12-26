@@ -29,6 +29,7 @@
 - **Instant game switching, less startup work, and lower memory usage.** Clicking a game in the sidebar now opens it immediately instead of waiting on a debounce delay, per-game NVIDIA driver reads are batched into 2 calls instead of ~40, startup makes fewer network requests, shader checks, and disk writes, and screenshot thumbnail memory is capped at 48 MB (thanks to GS).
 - **Manifest DLL overrides clearly labelled.** When RHI renames ReShade or Display Commander's DLL based on the community manifest, **(Manifest)** now appears beside the DLL name on the component card and in its ⚙ dropdown so you can tell it apart from manual overrides.
 - **Improved legacy graphics API detection.** Recognises DirectDraw, Glide, DirectX 10 (without DXGI overriding it to DX12), and the configured Unreal Engine 1/2 renderer instead of guessing from optional installed drivers (thanks to williamstosh).
+- **Source engine renderer detection.** Games offering more than one renderer, such as Portal 2, now list the DirectX or Vulkan paths that match the game executable. A recommended but uninstalled Source mod no longer hides Vulkan.
 - **Polish & Arabic translations added, French updated.** Added a full **Polski (Polish)** translation (thanks to GS), a partial **العربية (Arabic)** core UI translation (thanks to ds1s1s1), and updated the **Français (French)** translation, glossary, and translated Detailed Guide (thanks to Ilithy).
 
 ### Bug Fixes
