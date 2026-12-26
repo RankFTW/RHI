@@ -54,8 +54,7 @@ public static class StaleRecords
     /// <summary>Cleans RenoDX (installed.json) and component (aux_installed.json) records. Startup, before they load.</summary>
     public static void CleanAll()
     {
-        ModInstallService.RemoveStaleDuplicateRecords();
-        ModInstallService.RemoveHelperRecords();
+        ModInstallService.CleanStaleAndHelperRecords();
         AuxInstallService.RemoveStaleDuplicateRecords();
     }
 }

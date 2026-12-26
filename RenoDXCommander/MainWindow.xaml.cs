@@ -170,8 +170,13 @@ public sealed partial class MainWindow : Window
         _windowStateManager = new WindowStateManager(this, hwnd, _dragDropHandler, _crashReporter);
         _windowStateManager.DevicesChanged = OnDevicesChanged;
         _windowStateManager.InstallWndProcSubclass();
-        _windowStateManager.EnableDragAccept(ViewModel.Settings.DropHelperEnabled);
-        _windowStateManager.LogWindowInventory("startup");
+        bool dropHelperEnabled = ViewModel.Settings.DropHelperEnabled;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (IsShuttingDown) return;
+            _windowStateManager.EnableDragAccept(dropHelperEnabled);
+            _windowStateManager.LogWindowInventory("startup");
+        });
 
         // Initialize system tray
         if (ViewModel.Settings.CloseToTray || ViewModel.Settings.RecentGamesMenu)
@@ -356,12 +361,16 @@ public sealed partial class MainWindow : Window
             DispatcherQueue?.TryEnqueue(() => HandleAddonFileAsync(path).SafeFireAndForget("MainWindow.HandleAddonFile"));
         _addonFileWatcher.ArchiveFileDetected += path =>
             DispatcherQueue?.TryEnqueue(() => HandleArchiveFileAsync(path).SafeFireAndForget("MainWindow.HandleArchiveFile"));
-        // Apply saved watch folder if configured
+        // Apply saved watch folder if configured (deferred past frame 1 so FileSystemWatcher init doesn't block Activate)
         var savedFolder = ViewModel.Settings.AddonWatchFolder;
-        if (!string.IsNullOrWhiteSpace(savedFolder))
-            _addonFileWatcher.SetWatchPath(savedFolder);
-        else
-            _addonFileWatcher.Start();
+        DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (IsShuttingDown) return;
+            if (!string.IsNullOrWhiteSpace(savedFolder))
+                _addonFileWatcher.SetWatchPath(savedFolder);
+            else
+                _addonFileWatcher.Start();
+        });
         this.Closed += MainWindow_Closed;
 
         // Handle pending launch from --launch argument
@@ -374,7 +383,10 @@ public sealed partial class MainWindow : Window
 
         // Installer shutdown signal & dev screenshot hook: FileSystemWatcher on RhiPaths.DataDir
         // (zero idle polling; reacts immediately instead of polling every 2 seconds on the UI thread).
-        StartDataDirSignalWatcher();
+        DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (!IsShuttingDown) StartDataDirSignalWatcher();
+        });
 
         // RHI overlay hotkey (works in the tray too)
         DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, InitRhiOverlay);
@@ -521,7 +533,9 @@ public sealed partial class MainWindow : Window
             RunShutdownStep("settings", () => { ViewModel.SaveSettingsPublic(); ViewModel.FlushPendingSaves(); });
             // During initialization the card list can be empty/partial. Preserve the last good library.
             if (!ViewModel.IsLoading)
-                RunShutdownStep("library", ViewModel.SaveLibraryPublic);
+                RunShutdownStep("library", () => { ViewModel.SaveLibraryPublic(); ViewModel.FlushSaveLibrary(); });
+            else
+                RunShutdownStep("library-flush", ViewModel.FlushSaveLibrary);
             RunShutdownStep("window bounds", _windowStateManager.SaveWindowBounds);
         }
         RunShutdownStep("single instance", SingleInstanceService.Stop);
@@ -804,6 +818,44 @@ public sealed partial class MainWindow : Window
     private DispatcherTimer? _selectionDebounceTimer;
     private GameCardViewModel? _pendingSelectionCard;
     private GameCardViewModel? _lastBuiltCard; // tracks which card the panel was last fully built for
+    private long _lastSelectionBuildTick;
+    private bool _selectionImmediateQueued;
+
+    /// <summary>True when the user has been idle long enough to rebuild on the next UI tick without debounce lag.</summary>
+    internal static bool ShouldRunImmediateSelection(long nowTick, long lastBuildTick, bool alreadyQueued, long idleThresholdMs = 180)
+        => !alreadyQueued && (lastBuildTick == 0 || nowTick - lastBuildTick >= idleThresholdMs);
+
+    private void ExecutePendingSelectionRebuild()
+    {
+        var target = _pendingSelectionCard;
+        if (target == null || target != ViewModel.SelectedGame) return;
+        // Skip full rebuild when the same card is selected again (e.g. background
+        // merge re-fires SelectionChanged for the already-selected game). This prevents
+        // duplicate TryEnqueue(Low) callbacks from accumulating and causing WinUI
+        // layout hangs in the NeuralRendering / DriverProfile sections.
+        if (target == _lastBuiltCard)
+        {
+            ApplyPendingNavPanel(target);
+            _crashReporter?.Log($"[SelectionDebounce] Skipping rebuild — same card already built: '{target.GameName}'");
+            return;
+        }
+        _lastSelectionBuildTick = Environment.TickCount64;
+        _lastBuiltCard = target;
+        CrashReporter.RecordEnqueueAction($"[{DateTime.Now:HH:mm:ss.fff}] [Callback:Start] N UI SelectionDebounce({target.GameName})");
+        _crashReporter?.Log($"[SelectionDebounce] PopulateDetailPanel start: '{target.GameName}'");
+        PopulateDetailPanel(target);
+        _crashReporter?.Log($"[SelectionDebounce] PopulateDetailPanel done, BuildOverridesPanel start: '{target.GameName}'");
+        DetailPanel.Visibility = Visibility.Visible;
+        BuildOverridesPanel(target);
+        _crashReporter?.Log($"[SelectionDebounce] BuildOverridesPanel done: '{target.GameName}'");
+        if (NeuralRenderingContainer.Visibility != Visibility.Visible)  NeuralRenderingContainer.Visibility = Visibility.Visible;
+        if (NvidiaProfileDlssContainer.Visibility != Visibility.Visible)   NvidiaProfileDlssContainer.Visibility = Visibility.Visible;
+        if (NvidiaProfileDriverContainer.Visibility != Visibility.Visible) NvidiaProfileDriverContainer.Visibility = Visibility.Visible;
+        if (ManagementContainer.Visibility != Visibility.Visible)       ManagementContainer.Visibility = Visibility.Visible;
+        _detailPanelBuilder.ApplySectionOrder();
+        ApplyPendingNavPanel(target);
+        _crashReporter?.Log($"[SelectionDebounce] ApplySectionOrder done: '{target.GameName}'");
+    }
 
     private void GameList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -811,48 +863,38 @@ public sealed partial class MainWindow : Window
         if (GameList.SelectedItem is GameCardViewModel card)
         {
             ViewModel.SelectedGame = card;
-
-            // Debounce panel rebuild
             _pendingSelectionCard = card;
+
             if (_selectionDebounceTimer == null)
             {
-                        _selectionDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-                        _selectionDebounceTimer.Tick += (s, ev) =>
-                        {
-                            _selectionDebounceTimer.Stop();
-                            var target = _pendingSelectionCard;
-                            if (target != null && target == ViewModel.SelectedGame)
-                            {
-                                // Skip full rebuild when the same card is selected again (e.g. background
-                                // merge re-fires SelectionChanged for the already-selected game). This prevents
-                                // duplicate TryEnqueue(Low) callbacks from accumulating and causing WinUI
-                                // layout hangs in the NeuralRendering / DriverProfile sections.
-                                if (target == _lastBuiltCard)
-                                {
-                                    ApplyPendingNavPanel(target);
-                                    _crashReporter?.Log($"[SelectionDebounce] Skipping rebuild — same card already built: '{target.GameName}'");
-                                    return;
-                                }
-                                _lastBuiltCard = target;
-                                CrashReporter.RecordEnqueueAction($"[{DateTime.Now:HH:mm:ss.fff}] [Callback:Start] N UI SelectionDebounce({target.GameName})");
-                                _crashReporter?.Log($"[SelectionDebounce] PopulateDetailPanel start: '{target.GameName}'");
-                                PopulateDetailPanel(target);
-                                _crashReporter?.Log($"[SelectionDebounce] PopulateDetailPanel done, BuildOverridesPanel start: '{target.GameName}'");
-                                DetailPanel.Visibility = Visibility.Visible;
-                                BuildOverridesPanel(target);
-                                _crashReporter?.Log($"[SelectionDebounce] BuildOverridesPanel done: '{target.GameName}'");
-                                if (NeuralRenderingContainer.Visibility != Visibility.Visible)  NeuralRenderingContainer.Visibility = Visibility.Visible;
-                                if (NvidiaProfileDlssContainer.Visibility != Visibility.Visible)   NvidiaProfileDlssContainer.Visibility = Visibility.Visible;
-                                if (NvidiaProfileDriverContainer.Visibility != Visibility.Visible) NvidiaProfileDriverContainer.Visibility = Visibility.Visible;
-                                if (ManagementContainer.Visibility != Visibility.Visible)       ManagementContainer.Visibility = Visibility.Visible;
-                                _detailPanelBuilder.ApplySectionOrder();
-                                ApplyPendingNavPanel(target);
-                                _crashReporter?.Log($"[SelectionDebounce] ApplySectionOrder done: '{target.GameName}'");
-                            }
-                        };
-                    }
+                _selectionDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+                _selectionDebounceTimer.Tick += (s, ev) =>
+                {
                     _selectionDebounceTimer.Stop();
-                    _selectionDebounceTimer.Start();
+                    ExecutePendingSelectionRebuild();
+                };
+            }
+
+            // Leading-edge + trailing debounce: single clicks after >= 180 ms idle dispatch on the next
+            // Normal UI tick (lets ListView highlight paint first with zero re-entrancy), while rapid
+            // arrow-key / wheel browsing falls back to the 150 ms trailing debounce.
+            if (ShouldRunImmediateSelection(Environment.TickCount64, _lastSelectionBuildTick, _selectionImmediateQueued)
+                && DispatcherQueue != null)
+            {
+                _selectionDebounceTimer.Stop();
+                _selectionImmediateQueued = true;
+                _lastSelectionBuildTick = Environment.TickCount64;
+                DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Normal, () =>
+                {
+                    _selectionImmediateQueued = false;
+                    ExecutePendingSelectionRebuild();
+                });
+            }
+            else
+            {
+                _selectionDebounceTimer.Stop();
+                _selectionDebounceTimer.Start();
+            }
         }
         else
         {
@@ -875,6 +917,7 @@ public sealed partial class MainWindow : Window
         // re-selecting the same game (a filter change clears and restores the selection) hit the
         // "same card already built" skip and left the page blank.
         _lastBuiltCard = null;
+        _selectionImmediateQueued = false;
         if (PageList)
         {
             // Keep DetailPanel visible because the movable Games list box lives inside it;

@@ -251,7 +251,18 @@ public partial class MainViewModel
         return null;
     }
 
+    private static readonly SemaphoreSlim s_saveLibraryGate = new(1, 1);
+    private Task _pendingSaveLibraryTask = Task.CompletedTask;
+    private Dictionary<string, string?>? _gameConfigRootsCache;
+
     public void SaveLibraryPublic() => SaveLibrary();
+
+    /// <summary>Waits for any queued asynchronous library save to finish (called on shutdown).</summary>
+    public void FlushSaveLibrary()
+    {
+        try { _pendingSaveLibraryTask.GetAwaiter().GetResult(); }
+        catch (Exception ex) { CrashReporter.Log($"[MainViewModel.FlushSaveLibrary] {ex.Message}"); }
+    }
 
     /// <summary>
     /// Saves the library on the UI thread after background updates. Queued behind the status changes the installs
@@ -264,51 +275,53 @@ public partial class MainViewModel
     });
     private void SaveLibrary()
     {
-        var detectedGames = _allCards
-            .Where(c => !c.IsManuallyAdded && c.DetectedGame != null)
-            .Select(c => c.DetectedGame!)
-            .ToList();
-
         // Build addon cache safely — multiple DLC cards can share the same install path,
         // so use a plain dict with [] assignment instead of ToDictionary (which throws on dupes).
         var addonCache = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-        foreach (var c in _allCards.Where(c => !string.IsNullOrEmpty(c.InstallPath)))
-            addonCache[c.InstallPath.ToLowerInvariant()] = !string.IsNullOrEmpty(c.InstalledAddonFileName);
-
-        // Keep _addonFileCache in sync with current card state so that installs and
-        // uninstalls performed since the last BuildCards are reflected on the next Refresh.
-        foreach (var c in _allCards.Where(c => !string.IsNullOrEmpty(c.InstallPath)))
+        var cardsSnapshot = _allCards;
+        foreach (var c in cardsSnapshot)
         {
+            if (string.IsNullOrEmpty(c.InstallPath)) continue;
             var key = c.InstallPath.ToLowerInvariant();
+            addonCache[key] = !string.IsNullOrEmpty(c.InstalledAddonFileName);
             if (!string.IsNullOrEmpty(c.InstalledAddonFileName))
                 _addonFileCache[key] = c.InstalledAddonFileName;
             else if (!_addonFileCache.ContainsKey(key))
                 _addonFileCache[key] = "";
         }
 
-        // Collect DXVK state from cards for persistence (using composite keys: "GameName|Store")
+        // Snapshot mutable collections on the calling thread before offloading serialization & disk write.
+        var detectedGames = cardsSnapshot
+            .Where(c => !c.IsManuallyAdded && c.DetectedGame != null)
+            .Select(c => c.DetectedGame!)
+            .ToList();
+        var manualGamesSnapshot = _manualGames.ToList();
+        var hiddenSnapshot = new HashSet<string>(_hiddenGames, StringComparer.OrdinalIgnoreCase);
+        var favouriteSnapshot = new HashSet<string>(_favouriteGames, StringComparer.OrdinalIgnoreCase);
+        var engineTypeSnapshot = new Dictionary<string, string>(_engineTypeCache, StringComparer.OrdinalIgnoreCase);
+        var resolvedPathSnapshot = new Dictionary<string, string>(_resolvedPathCache, StringComparer.OrdinalIgnoreCase);
+        var addonFileSnapshot = new Dictionary<string, string>(_addonFileCache, StringComparer.OrdinalIgnoreCase);
+        var bitnessSnapshot = new Dictionary<string, MachineType>(_bitnessCache, StringComparer.OrdinalIgnoreCase);
+        var engineStampsSnapshot = new Dictionary<string, string>(_engineFolderStamps, StringComparer.OrdinalIgnoreCase);
+        var lastSelectedSnapshot = LastSelectedGameName;
+
+        // Collect DXVK state, update snapshot, DLSS paths, and RS/RDX versions in a single pass.
         var dxvkEnabledGames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var dxvkInstalledVersions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var excludeFromUpdateAllDxvk = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var c in _allCards)
-        {
-            var compositeKey = GameKey.FromCard(c.GameName, c.Source).ToKey();
-            if (c.DxvkEnabled)
-                dxvkEnabledGames.Add(compositeKey);
-            if (!string.IsNullOrEmpty(c.DxvkInstalledVersion))
-                dxvkInstalledVersions[compositeKey] = c.DxvkInstalledVersion;
-            if (c.ExcludeFromUpdateAllDxvk)
-                excludeFromUpdateAllDxvk.Add(compositeKey);
-        }
-
-        // Collect update-available snapshot from cards for persistence across restarts (using composite keys)
         var updateSnapshot = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var c in _allCards)
+        var dlssPathsCache = new Dictionary<string, DlssPathCache>(StringComparer.OrdinalIgnoreCase);
+        var rsVersions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var rdxVersions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var c in cardsSnapshot)
         {
             var compositeKey = GameKey.FromCard(c.GameName, c.Source).ToKey();
+            if (c.DxvkEnabled) dxvkEnabledGames.Add(compositeKey);
+            if (!string.IsNullOrEmpty(c.DxvkInstalledVersion)) dxvkInstalledVersions[compositeKey] = c.DxvkInstalledVersion;
+            if (c.ExcludeFromUpdateAllDxvk) excludeFromUpdateAllDxvk.Add(compositeKey);
+
             var flags = new List<string>();
-            // Don't persist RDX UpdateAvailable for external-only games — those are
-            // handled by NexusUpdateService baselines and shouldn't trigger Update All
             if (c.Status == GameStatus.UpdateAvailable && !c.IsExternalOnly) flags.Add("RDX");
             if (c.RsStatus == GameStatus.UpdateAvailable) flags.Add("RS");
             if (c.UlStatus == GameStatus.UpdateAvailable) flags.Add("UL");
@@ -317,17 +330,10 @@ public partial class MainViewModel
             if (c.RefStatus == GameStatus.UpdateAvailable) flags.Add("REF");
             if (c.DxvkStatus == GameStatus.UpdateAvailable) flags.Add("DXVK");
             if (c.LumaStatus == GameStatus.UpdateAvailable) flags.Add("LUMA");
-            if (flags.Count > 0)
-                updateSnapshot[compositeKey] = string.Join(",", flags);
-        }
+            if (flags.Count > 0) updateSnapshot[compositeKey] = string.Join(",", flags);
 
-        // Collect DLSS/Streamline path cache from cards for fast restore on next launch (using composite keys)
-        var dlssPathsCache = new Dictionary<string, DlssPathCache>(StringComparer.OrdinalIgnoreCase);
-        foreach (var c in _allCards)
-        {
             if (c.DlssDetection != null && c.DlssDetection.HasAny)
             {
-                var compositeKey = GameKey.FromCard(c.GameName, c.Source).ToKey();
                 dlssPathsCache[compositeKey] = new DlssPathCache
                 {
                     DlssPath = c.DlssDetection.DlssPath,
@@ -335,7 +341,7 @@ public partial class MainViewModel
                     DlssgPath = c.DlssDetection.DlssgPath,
                     DlssnrPath = c.DlssDetection.DlssnrPath,
                     StreamlineFolder = c.DlssDetection.StreamlineFolder,
-                    StreamlineFiles = c.DlssDetection.StreamlineFiles.Count > 0 ? c.DlssDetection.StreamlineFiles : null,
+                    StreamlineFiles = c.DlssDetection.StreamlineFiles.Count > 0 ? c.DlssDetection.StreamlineFiles.ToList() : null,
                     OriginalDlssVersion = c.DlssHasBackup ? c.DlssDetection.OriginalDlssVersion : null,
                     OriginalDlssdVersion = c.DlssdHasBackup ? c.DlssDetection.OriginalDlssdVersion : null,
                     OriginalDlssgVersion = c.DlssgHasBackup ? c.DlssDetection.OriginalDlssgVersion : null,
@@ -343,24 +349,65 @@ public partial class MainViewModel
                     OriginalStreamlineVersion = c.StreamlineHasBackup ? c.DlssDetection.OriginalStreamlineVersion : null,
                 };
             }
+
+            if (!string.IsNullOrEmpty(c.RsInstalledVersion)) rsVersions[compositeKey] = c.RsInstalledVersion;
+            if (!string.IsNullOrEmpty(c.RdxInstalledVersion)) rdxVersions[compositeKey] = c.RdxInstalledVersion;
         }
 
-        // Collect RS/RDX installed versions from cards for instant display on next startup (using composite keys)
-        var rsVersions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var rdxVersions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var c in _allCards)
+        var fileVersionSnapshot = DlssStreamlineService.ExportFileVersionCache();
+        var configRootsSnapshot = _gameConfigRootsCache != null
+            ? new Dictionary<string, string?>(_gameConfigRootsCache, StringComparer.OrdinalIgnoreCase)
+            : null;
+
+        if (_gameLibraryService is GameLibraryService gls)
         {
-            var compositeKey = GameKey.FromCard(c.GameName, c.Source).ToKey();
-            if (!string.IsNullOrEmpty(c.RsInstalledVersion))
-                rsVersions[compositeKey] = c.RsInstalledVersion;
-            if (!string.IsNullOrEmpty(c.RdxInstalledVersion))
-                rdxVersions[compositeKey] = c.RdxInstalledVersion;
+            var lib = new SavedGameLibrary
+            {
+                AddonScanCache = addonCache,
+                HiddenGames = hiddenSnapshot,
+                FavouriteGames = favouriteSnapshot,
+                Games = detectedGames.Select(g => new SavedGame
+                {
+                    Name = g.Name, InstallPath = g.InstallPath, Source = g.Source,
+                    SteamAppId = g.SteamAppId, EpicCatalogNamespace = g.EpicCatalogNamespace,
+                    EpicCatalogItemId = g.EpicCatalogItemId,
+                    EpicAppName = g.EpicAppName, XboxAumid = g.XboxAumid,
+                }).ToList(),
+                ManualGames = manualGamesSnapshot.Select(g => new SavedGame
+                {
+                    Name = g.Name, InstallPath = g.InstallPath, Source = "Manual", IsManuallyAdded = true
+                }).ToList(),
+                EngineTypeCache = engineTypeSnapshot,
+                ResolvedPathCache = resolvedPathSnapshot,
+                AddonFileCache = addonFileSnapshot,
+                BitnessCache = bitnessSnapshot,
+                LastSelectedGame = lastSelectedSnapshot,
+                DxvkEnabledGames = dxvkEnabledGames,
+                DxvkInstalledVersions = dxvkInstalledVersions,
+                ExcludeFromUpdateAllDxvk = excludeFromUpdateAllDxvk,
+                UpdateAvailableSnapshot = updateSnapshot,
+                DlssPathsCache = dlssPathsCache,
+                RsInstalledVersions = rsVersions,
+                RdxInstalledVersions = rdxVersions,
+                EngineFolderStamps = engineStampsSnapshot,
+                FileVersionCache = fileVersionSnapshot,
+                GameConfigRoots = configRootsSnapshot,
+            };
+
+            _pendingSaveLibraryTask = Task.Run(async () =>
+            {
+                await s_saveLibraryGate.WaitAsync().ConfigureAwait(false);
+                try { gls.SaveSnapshot(lib); }
+                catch (Exception ex) { CrashReporter.Log($"[MainViewModel.SaveLibrary] Background save failed — {ex.Message}"); }
+                finally { s_saveLibraryGate.Release(); }
+            });
+            return;
         }
 
-        _gameLibraryService.Save(detectedGames, addonCache, _hiddenGames, _favouriteGames, _manualGames,
-            _engineTypeCache, _resolvedPathCache, _addonFileCache, _bitnessCache, LastSelectedGameName,
+        _gameLibraryService.Save(detectedGames, addonCache, hiddenSnapshot, favouriteSnapshot, manualGamesSnapshot,
+            engineTypeSnapshot, resolvedPathSnapshot, addonFileSnapshot, bitnessSnapshot, lastSelectedSnapshot,
             dxvkEnabledGames, dxvkInstalledVersions, excludeFromUpdateAllDxvk, updateSnapshot, dlssPathsCache,
-            rsVersions, rdxVersions, _engineFolderStamps);
+            rsVersions, rdxVersions, engineStampsSnapshot);
     }
 
     /// <summary>
@@ -550,7 +597,9 @@ public partial class MainViewModel
         // the loop needs on a background thread first so the UI-thread card loop does minimal/zero disk I/O.
         long prefetchStart = System.Diagnostics.Stopwatch.GetTimestamp();
         var prefetch = await PrefetchCacheFileInfoAsync(savedLib, allGames, cachedManifest, osInstallPaths);
+        await App.GameApiCacheReadyTask;
         var globalBackup = prefetch.GlobalBackup;
+        _gameConfigRootsCache = prefetch.ExportConfigRoots();
         long prefetchTicks = System.Diagnostics.Stopwatch.GetTimestamp() - prefetchStart;
 
         // Audit P9(a): where the card loop's time goes (measurement only; feeds the D5 decision)
@@ -567,26 +616,15 @@ public partial class MainViewModel
                 : game.InstallPath;
 
             // Apply per-game install path overrides (e.g. Cyberpunk 2077 → bin\x64)
-            // Supports pipe-separated paths (try each, use first that exists)
+            // Resolved off the UI thread by PrefetchCacheFileInfoAsync (fallback runs only on cache miss).
             if (_installPathOverrides.TryGetValue(game.Name, out var subPath))
             {
-                var candidates = subPath.Split('|');
-                string? resolvedOverride = null;
-                foreach (var candidate in candidates)
+                string? resolvedOverride;
+                if (!prefetch.TryGetResolvedOverride(game.InstallPath, game.Name, out resolvedOverride))
                 {
-                    var trimmed = candidate.Trim();
-                    var overridePath = Path.GetFullPath(Path.Combine(game.InstallPath, trimmed));
-                    if (trimmed.StartsWith("..") || Directory.Exists(overridePath))
-                    {
-                        resolvedOverride = overridePath;
-                        break;
-                    }
+                    prefetch.ReadOverrideResolution(game.InstallPath, game.Name, subPath);
+                    prefetch.TryGetResolvedOverride(game.InstallPath, game.Name, out resolvedOverride);
                 }
-                // None exists: trust the first candidate only while the game's root can't be read (drive not
-                // ready yet; Phase 2 verifies). With the root there, a missing subfolder means the root is wrong
-                // for this entry (e.g. a saved folder RHI used to store as the root): keep the cached folder.
-                if (resolvedOverride == null && !Directory.Exists(game.InstallPath))
-                    resolvedOverride = Path.Combine(game.InstallPath, candidates[0].Trim());
                 if (resolvedOverride != null)
                     installPath = resolvedOverride;
                 else
@@ -859,7 +897,9 @@ public partial class MainViewModel
                     newCard.RsStatus = GameStatus.Installed;
                     newCard.RsInstalledVersion = savedLib.RsInstalledVersions?.TryGetValue(savedLibKey, out var vulkanVer) == true
                         ? vulkanVer
-                        : AuxInstallService.ReadInstalledVersion(VulkanLayerService.LayerDirectory, VulkanLayerService.LayerDllName);
+                        : (!string.IsNullOrEmpty(globalBackup.VulkanLayerVersion)
+                            ? globalBackup.VulkanLayerVersion
+                            : AuxInstallService.ReadInstalledVersion(VulkanLayerService.LayerDirectory, VulkanLayerService.LayerDllName));
                 }
             }
 
@@ -979,17 +1019,22 @@ public partial class MainViewModel
             // DLSS / Streamline detection is NOT done via full recursive scan here (cache path)
             // because it's too slow for the UI thread. The background scan handles fresh detection.
 
-            // ReLimiter detection (prefetched off UI thread)
+            // ReLimiter detection (prefetched off UI thread — zero sync FileVersionInfo on UI thread)
             var ulDeployPathForCard = !string.IsNullOrEmpty(installPath) ? prefetch.AddonDeployPath(installPath) : null;
             if (!string.IsNullOrEmpty(installPath) && ulDeployPathForCard != null)
             {
                 var ulFileName = GetUlFileName(is32Bit);
-                if (prefetch.Exists(Path.Combine(ulDeployPathForCard, ulFileName))
-                    || prefetch.Exists(Path.Combine(installPath, ulFileName)))
+                var ulInAddon = Path.Combine(ulDeployPathForCard, ulFileName);
+                var ulDirect = Path.Combine(installPath, ulFileName);
+                string? ulFoundPath = prefetch.Exists(ulInAddon) ? ulInAddon
+                    : (prefetch.Exists(ulDirect) ? ulDirect : null);
+                if (ulFoundPath != null)
                 {
                     newCard.UlStatus = GameStatus.Installed;
                     newCard.UlInstalledFile = ulFileName;
-                    newCard.UlInstalledVersion = UlVersionForCard(newCard.GameName, newCard.Source, is32Bit, installPath);
+                    newCard.UlInstalledVersion = prefetch.UlAddonVersion(ulFoundPath)
+                        ?? GetUlPinnedVersion(newCard.GameName, newCard.Source ?? "")?.TrimStart('v', 'V')
+                        ?? prefetch.UlMetaVersion(is32Bit);
                 }
             }
 
@@ -1203,8 +1248,8 @@ public partial class MainViewModel
                     : null;
                 bool mfgAdaInstalled = (mfgAdaPath != null && prefetch.Exists(mfgAdaPath))
                     || (!string.IsNullOrEmpty(installPathForMfg)
-                        && (File.Exists(Path.Combine(installPathForMfg, MfgUnlockService.StandaloneMarkerFile))
-                            || File.Exists(Path.Combine(installPathForMfg, MfgUnlockService.Helper32Folder, MfgUnlockService.Helper32MarkerName))));
+                        && (prefetch.Exists(Path.Combine(installPathForMfg, MfgUnlockService.StandaloneMarkerFile))
+                            || prefetch.Exists(Path.Combine(installPathForMfg, MfgUnlockService.Helper32Folder, MfgUnlockService.Helper32MarkerName))));
 
                 var rtx40MfgDll = GetRtx40MfgInstalledAs(game.Name, game.Source ?? "");
                 bool rtx40MfgInstalled = !string.IsNullOrEmpty(rtx40MfgDll)

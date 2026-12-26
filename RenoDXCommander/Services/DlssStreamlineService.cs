@@ -67,6 +67,37 @@ public partial class DlssStreamlineService : IDlssStreamlineService
 
     private DlssManifestData? _manifest;
     private static readonly object _cacheSaveLock = new();
+    private static string? s_manifestETag;
+    private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTicksUtc, string? Version)> s_fileVersionCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    internal static void SeedFileVersionCache(Dictionary<string, CachedFileVersion>? cache)
+    {
+        if (cache == null || cache.Count == 0) return;
+        foreach (var (path, entry) in cache)
+        {
+            if (string.IsNullOrEmpty(path) || entry == null || entry.LastWriteTicksUtc == 0) continue;
+            s_fileVersionCache.TryAdd(path, (entry.Length, entry.LastWriteTicksUtc, entry.Version));
+        }
+    }
+
+    internal static Dictionary<string, CachedFileVersion> ExportFileVersionCache()
+    {
+        var export = new Dictionary<string, CachedFileVersion>(s_fileVersionCache.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var (path, entry) in s_fileVersionCache)
+        {
+            if (entry.LastWriteTicksUtc == 0) continue;
+            export[path] = new CachedFileVersion
+            {
+                Length = entry.Length,
+                LastWriteTicksUtc = entry.LastWriteTicksUtc,
+                Version = entry.Version,
+            };
+        }
+        return export;
+    }
+
+    internal static void ClearFileVersionCache() => s_fileVersionCache.Clear();
 
     public IReadOnlyList<string> DlssVersions => BuildVersionList(_manifest?.Dlss, _manifest?.DlssDev);
     public string? LatestStableDlssVersion => _manifest?.Dlss?.FirstOrDefault() is { } stable ? FormatVersion(stable.Version) : null;
@@ -160,7 +191,21 @@ public partial class DlssStreamlineService : IDlssStreamlineService
     {
         try
         {
-            var json = await _http.GetStringAsync(DlssManifestUrl).ConfigureAwait(false);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            using var req = new HttpRequestMessage(HttpMethod.Get, DlssManifestUrl);
+            if (!string.IsNullOrEmpty(s_manifestETag) && File.Exists(ManifestCachePath)
+                && System.Net.Http.Headers.EntityTagHeaderValue.TryParse(s_manifestETag, out var etag))
+                req.Headers.IfNoneMatch.Add(etag);
+
+            using var resp = await _http.SendAsync(req, cts.Token).ConfigureAwait(false);
+            if (resp.StatusCode == System.Net.HttpStatusCode.NotModified)
+            {
+                if (_manifest == null) LoadCachedManifest();
+                return;
+            }
+            resp.EnsureSuccessStatusCode();
+
+            var json = await resp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(json))
             {
                 var manifest = JsonSerializer.Deserialize<DlssManifestData>(json, s_caseInsensitiveJson);
@@ -168,12 +213,20 @@ public partial class DlssStreamlineService : IDlssStreamlineService
                 if (manifest != null)
                 {
                     _manifest = manifest;
+                    if (resp.Headers.ETag != null)
+                        s_manifestETag = resp.Headers.ETag.ToString();
 
-                    // Cache to disk
+                    // Cache to disk only when content actually changed
                     try
                     {
-                        Directory.CreateDirectory(Path.GetDirectoryName(ManifestCachePath)!);
-                        await File.WriteAllTextAsync(ManifestCachePath, json).ConfigureAwait(false);
+                        var existing = File.Exists(ManifestCachePath)
+                            ? await File.ReadAllTextAsync(ManifestCachePath, cts.Token).ConfigureAwait(false)
+                            : null;
+                        if (!string.Equals(existing, json, StringComparison.Ordinal))
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(ManifestCachePath)!);
+                            FileHelper.WriteAllTextAtomic(ManifestCachePath, json, "DlssStreamlineService.FetchManifestAsync");
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -249,9 +302,25 @@ public partial class DlssStreamlineService : IDlssStreamlineService
     {
         try
         {
-            if (!File.Exists(dllPath)) return null;
+            if (string.IsNullOrEmpty(dllPath)) return null;
+            var fi = new FileInfo(dllPath);
+            if (!fi.Exists)
+            {
+                s_fileVersionCache.TryRemove(dllPath, out _);
+                return null;
+            }
+
+            long len = fi.Length;
+            long ticks = fi.LastWriteTimeUtc.Ticks;
+            if (ticks != 0 && s_fileVersionCache.TryGetValue(dllPath, out var cached)
+                && cached.Length == len && cached.LastWriteTicksUtc == ticks)
+                return cached.Version;
+
             var info = FileVersionInfo.GetVersionInfo(dllPath);
-            return $"{info.FileMajorPart}.{info.FileMinorPart}.{info.FileBuildPart}.{info.FilePrivatePart}";
+            var version = $"{info.FileMajorPart}.{info.FileMinorPart}.{info.FileBuildPart}.{info.FilePrivatePart}";
+            if (ticks != 0)
+                s_fileVersionCache[dllPath] = (len, ticks, version);
+            return version;
         }
         catch (Exception ex)
         {

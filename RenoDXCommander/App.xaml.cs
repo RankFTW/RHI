@@ -522,7 +522,8 @@ public partial class App : Application
         CrashReporter.Log("[App.OnLaunched] Creating MainWindow");
         // api_cache.json is only needed by PE scanning in Phase 2 — load it off the UI thread
         _ = Task.Run(GraphicsApiDetector.EnsureCacheLoaded);
-        MainViewModel.LoadGameApiCache();
+        // game_api_cache.json is needed in Phase 1 before reading _gameApiCache (awaited in LoadCacheAndBuildCardsAsync)
+        GameApiCacheReadyTask = Task.Run(MainViewModel.LoadGameApiCache);
 
         // Validate and apply any stored GitHub OAuth token concurrently while MainWindow is created and shown.
         // Background startup GitHub fetches await GitHubTokenReadyTask so they still never race into a 401 storm,
@@ -832,6 +833,9 @@ public partial class App : Application
 
     /// <summary>Completes once startup GitHub OAuth token validation finishes (or immediately if none stored).</summary>
     internal static Task GitHubTokenReadyTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Completes once startup game_api_cache.json load finishes (awaited before Phase 1 reads _gameApiCache).</summary>
+    internal static Task GameApiCacheReadyTask { get; private set; } = Task.CompletedTask;
 
     internal static string GetWindowsBuildNumber()
     {

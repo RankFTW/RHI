@@ -32,18 +32,26 @@ public partial class MainViewModel
         private readonly ConcurrentDictionary<string, RhiInstallManifest?> _installManifests = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, bool> _dofInstalled = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, string?> _configRoots = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, string?> _resolvedOverrides = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, string?> _ulVersions = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<bool, string?> _ulMetaVersions = new();
+        private readonly Dictionary<string, string?>? _savedConfigRoots;
         private int _misses;
 
         public GameCardViewModel.GlobalBackupState GlobalBackup { get; set; }
 
-        public CacheFilePrefetch(IDlssStreamlineService dlss, IDofFixService dofFix)
+        public CacheFilePrefetch(IDlssStreamlineService dlss, IDofFixService dofFix, Dictionary<string, string?>? savedConfigRoots = null)
         {
             _dlss = dlss;
             _dofFix = dofFix;
+            _savedConfigRoots = savedConfigRoots;
         }
 
         private static string ConfigRootKey(string installPath, string? engineIniOverride, string gameName)
             => $"{installPath}\0{engineIniOverride ?? ""}\0{gameName}";
+
+        private static string OverrideKey(string rootPath, string gameName)
+            => $"{rootPath}\0{gameName}";
 
         // ── Filled on the background thread ──────────────────────────────────
         public void ReadGlobalBackup()
@@ -143,9 +151,38 @@ public partial class MainViewModel
 
         public string ReadAddonDeployPath(string installPath)
         {
-            var dp = ModInstallService.GetAddonDeployPath(installPath);
+            var (iniExists, resolved) = ModInstallService.ResolveAddonSearchPathReadOnly(installPath);
+            _exists[Path.Combine(installPath, "reshade.ini")] = iniExists;
+            var dp = !string.IsNullOrEmpty(resolved) ? resolved : installPath;
             _addonDeployPaths[installPath] = dp;
             return dp;
+        }
+
+        public void ReadOverrideResolution(string rootPath, string gameName, string subPath)
+        {
+            var candidates = subPath.Split('|');
+            string? resolvedOverride = null;
+            foreach (var candidate in candidates)
+            {
+                var trimmed = candidate.Trim();
+                var overridePath = Path.GetFullPath(Path.Combine(rootPath, trimmed));
+                if (trimmed.StartsWith("..") || Directory.Exists(overridePath))
+                {
+                    resolvedOverride = overridePath;
+                    break;
+                }
+            }
+            if (resolvedOverride == null && !Directory.Exists(rootPath))
+                resolvedOverride = Path.Combine(rootPath, candidates[0].Trim());
+            _resolvedOverrides[OverrideKey(rootPath, gameName)] = resolvedOverride;
+        }
+
+        public void ReadUlAddonVersion(string path, bool is32Bit)
+        {
+            var fileVer = MainViewModel.ReadUlAddonVersion(path);
+            _ulVersions[path] = fileVer != null ? UlV4Rules.DisplayVersion(fileVer) : null;
+            if (fileVer == null && !_ulMetaVersions.ContainsKey(is32Bit))
+                _ulMetaVersions[is32Bit] = ReadUlInstalledVersion(is32Bit);
         }
 
         public void ReadInstallManifest(string installPath) => _installManifests[installPath] = RhiInstallManifest.Read(installPath);
@@ -153,9 +190,19 @@ public partial class MainViewModel
         public void ReadDofInstalled(string installPath) =>
             _dofInstalled[installPath] = Directory.Exists(installPath) && _dofFix.IsInstalledIn(installPath);
 
-        public void ReadConfigRoot(string installPath, string? engineIniOverride, string gameName) =>
-            _configRoots[ConfigRootKey(installPath, engineIniOverride, gameName)] =
-                AuxInstallService.ResolveGameConfigRoot(installPath, engineIniOverride, gameName);
+        public void ReadConfigRoot(string installPath, string? engineIniOverride, string gameName, bool forceRefresh = false)
+        {
+            var key = ConfigRootKey(installPath, engineIniOverride, gameName);
+            if (!forceRefresh && _savedConfigRoots != null && _savedConfigRoots.TryGetValue(key, out var cachedRoot)
+                && (cachedRoot == null || Directory.Exists(cachedRoot)))
+            {
+                _configRoots[key] = cachedRoot;
+                return;
+            }
+            _configRoots[key] = AuxInstallService.ResolveGameConfigRoot(installPath, engineIniOverride, gameName);
+        }
+
+        public Dictionary<string, string?> ExportConfigRoots() => new(_configRoots, StringComparer.OrdinalIgnoreCase);
 
         // ── Looked up by the loop (UI thread) ────────────────────────────────
         /// <summary>File version, or null when the file is missing (same as File.Exists + GetFileVersion).</summary>
@@ -281,6 +328,24 @@ public partial class MainViewModel
             return AuxInstallService.ResolveGameConfigRoot(installPath, engineIniOverride, gameName);
         }
 
+        public bool TryGetResolvedOverride(string rootPath, string gameName, out string? resolvedOverride)
+            => _resolvedOverrides.TryGetValue(OverrideKey(rootPath, gameName), out resolvedOverride);
+
+        public string? UlAddonVersion(string path)
+        {
+            if (_ulVersions.TryGetValue(path, out var v)) return v;
+            Interlocked.Increment(ref _misses);
+            var fileVer = MainViewModel.ReadUlAddonVersion(path);
+            return fileVer != null ? UlV4Rules.DisplayVersion(fileVer) : null;
+        }
+
+        public string? UlMetaVersion(bool is32Bit)
+        {
+            if (_ulMetaVersions.TryGetValue(is32Bit, out var v)) return v;
+            Interlocked.Increment(ref _misses);
+            return ReadUlInstalledVersion(is32Bit);
+        }
+
         public string Summary =>
             $"{_versions.Count + _nrVersions.Count} DLL versions, {_engineHints.Count} Unreal versions, {_configRoots.Count} config roots, {Volatile.Read(ref _misses)} read in the loop";
 
@@ -289,7 +354,7 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// Reads, on a background thread (4 at a time), all disk data the cache-phase card loop needs
+    /// Reads, on a background thread, all disk data the cache-phase card loop needs
     /// (DLSS/Streamline versions & backup markers, Unreal versions, ReLimiter/MFG/DOF/reshade.ini presence,
     /// OptiScaler install manifests, AppData config roots, and global INI presence).
     /// A failure leaves the rest to the loop, which reads anything missing itself.
@@ -300,15 +365,16 @@ public partial class MainViewModel
         RemoteManifest? cachedManifest,
         HashSet<string> osInstallPaths)
     {
-        var prefetch = new CacheFilePrefetch(_dlssStreamlineService, _dofFixService);
+        DlssStreamlineService.SeedFileVersionCache(savedLib.FileVersionCache);
+        var prefetch = new CacheFilePrefetch(_dlssStreamlineService, _dofFixService, savedLib.GameConfigRoots);
 
         // Collected here (UI thread, in-memory only): the same keys and folders the loop uses
         var versionPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var nrPaths      = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var existsPaths  = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var slFolders    = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-        var unrealPaths  = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var gameProbes   = new List<(string InstallPath, string? OverrideSubPath, string RootPath, string GameName, bool Is32Bit, string? Rtx40MfgDll, string? EngineIniOverride, bool NeedManifest)>(allGames.Count);
+        var gameProbes   = new List<(string InstallPath, string? OverrideSubPath, string RootPath, string GameName, EngineType Engine, bool Is32Bit, string? Rtx40MfgDll, string? EngineIniOverride, bool NeedManifest, bool NeedDof, bool IsLastSelected)>(allGames.Count);
+        var lastSelKey   = !string.IsNullOrEmpty(savedLib.LastSelectedGame) ? GameKey.Parse(savedLib.LastSelectedGame) : default;
 
         foreach (var game in allGames)
         {
@@ -340,9 +406,6 @@ public partial class MainViewModel
             else if ((engine == EngineType.Unknown || engine == EngineType.UnrealLegacy) && KnownUnrealFromData(game.Name, cachedManifest))
                 engine = EngineType.Unreal;
 
-            if (engine == EngineType.Unreal && string.IsNullOrEmpty(subPath))
-                unrealPaths.Add(installPath);
-
             var resolvedKey = installPath.ToLowerInvariant();
             var machineType = _bitnessCache.TryGetValue(resolvedKey, out var cachedMachine) ? cachedMachine : MachineType.x64;
             bool is32Bit = ResolveIs32Bit(game.Name, machineType, game.Source ?? "");
@@ -350,6 +413,7 @@ public partial class MainViewModel
 
             // Pre-compute EngineIniProjectOverride (pure in-memory) so ResolveGameConfigRoot hits the cache
             string? engineIniOverride = null;
+            string? pcgwEngine = null;
             if (cachedManifest?.EngineIniPathOverrides != null
                 && cachedManifest.EngineIniPathOverrides.TryGetValue(game.Name, out var eiOverride)
                 && !string.IsNullOrEmpty(eiOverride))
@@ -359,6 +423,7 @@ public partial class MainViewModel
             else if (engine == EngineType.Unreal)
             {
                 var pcgwInfo = _pcgwService.GetCachedApiInfo(game.Name, game.SteamAppId);
+                pcgwEngine = pcgwInfo?.Engine;
                 if (pcgwInfo?.ConfigPath != null || pcgwInfo?.ConfigPathXbox != null)
                 {
                     bool isXbox = string.Equals(game.Source, "Xbox", StringComparison.OrdinalIgnoreCase)
@@ -368,10 +433,19 @@ public partial class MainViewModel
                 }
             }
 
-            gameProbes.Add((installPath, subPath, game.InstallPath, game.Name, is32Bit, rtx40MfgDll, engineIniOverride, osInstallPaths.Contains(installPath)));
+            string previewHint = cachedManifest?.EngineHintOverrides != null
+                && cachedManifest.EngineHintOverrides.TryGetValue(game.Name, out var mh)
+                ? mh
+                : (pcgwEngine ?? "");
+            bool needDof = engine == EngineType.Unreal
+                || _dofFixService.IsGameEligible(previewHint, is32Bit, game.Name);
+            bool isLastSelected = !string.IsNullOrEmpty(savedLib.LastSelectedGame)
+                && lastSelKey.MatchesName(game.Name);
+
+            gameProbes.Add((installPath, subPath, game.InstallPath, game.Name, engine, is32Bit, rtx40MfgDll, engineIniOverride, osInstallPaths.Contains(installPath), needDof, isLastSelected));
         }
 
-        var work = new List<Action>(versionPaths.Count + nrPaths.Count + existsPaths.Count + slFolders.Count + unrealPaths.Count + gameProbes.Count + 1);
+        var work = new List<Action>(versionPaths.Count + nrPaths.Count + existsPaths.Count + slFolders.Count + gameProbes.Count + 1);
         work.Add(prefetch.ReadGlobalBackup);
         foreach (var p in versionPaths) work.Add(() => prefetch.ReadVersion(p));
         foreach (var p in nrPaths)      work.Add(() => prefetch.ReadNrVersion(p));
@@ -382,7 +456,6 @@ public partial class MainViewModel
             var ip = sl.Value;
             work.Add(() => prefetch.ReadStreamline(folder, ip));
         }
-        foreach (var p in unrealPaths)  work.Add(() => prefetch.ReadEngineHint(p));
         foreach (var probe in gameProbes)
         {
             var gp = probe;
@@ -391,32 +464,42 @@ public partial class MainViewModel
                 var effectivePath = gp.InstallPath;
                 if (!string.IsNullOrEmpty(gp.OverrideSubPath))
                 {
-                    foreach (var candidate in gp.OverrideSubPath.Split('|'))
-                    {
-                        var trimmed = candidate.Trim();
-                        var overridePath = Path.GetFullPath(Path.Combine(gp.RootPath, trimmed));
-                        if (trimmed.StartsWith("..") || Directory.Exists(overridePath))
-                        {
-                            effectivePath = overridePath;
-                            break;
-                        }
-                    }
+                    prefetch.ReadOverrideResolution(gp.RootPath, gp.GameName, gp.OverrideSubPath);
+                    if (prefetch.TryGetResolvedOverride(gp.RootPath, gp.GameName, out var ro) && ro != null)
+                        effectivePath = ro;
                 }
                 if (string.IsNullOrEmpty(effectivePath)) return;
 
-                prefetch.ReadExists(Path.Combine(effectivePath, "reshade.ini"));
+                if (gp.Engine == EngineType.Unreal)
+                    prefetch.ReadEngineHint(effectivePath);
+
+                // Single read-only stat populates both addon deploy path and reshade.ini existence
                 var ulDeployPath = prefetch.ReadAddonDeployPath(effectivePath);
                 var ulFileName = GetUlFileName(gp.Is32Bit);
-                prefetch.ReadExists(Path.Combine(ulDeployPath, ulFileName));
-                if (!string.Equals(ulDeployPath, effectivePath, StringComparison.OrdinalIgnoreCase))
-                    prefetch.ReadExists(Path.Combine(effectivePath, ulFileName));
+                var ulInAddon = Path.Combine(ulDeployPath, ulFileName);
+                prefetch.ReadExists(ulInAddon);
+                if (prefetch.Exists(ulInAddon))
+                {
+                    prefetch.ReadUlAddonVersion(ulInAddon, gp.Is32Bit);
+                }
+                else if (!string.Equals(ulDeployPath, effectivePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    var ulDirect = Path.Combine(effectivePath, ulFileName);
+                    prefetch.ReadExists(ulDirect);
+                    if (prefetch.Exists(ulDirect))
+                        prefetch.ReadUlAddonVersion(ulDirect, gp.Is32Bit);
+                }
+
                 prefetch.ReadExists(Path.Combine(ulDeployPath, "renodx-mfgunlock.addon64"));
+                prefetch.ReadExists(Path.Combine(effectivePath, MfgUnlockService.StandaloneMarkerFile));
+                prefetch.ReadExists(Path.Combine(effectivePath, MfgUnlockService.Helper32Folder, MfgUnlockService.Helper32MarkerName));
                 if (!string.IsNullOrEmpty(gp.Rtx40MfgDll))
                     prefetch.ReadExists(Path.Combine(effectivePath, gp.Rtx40MfgDll));
                 if (gp.NeedManifest)
                     prefetch.ReadInstallManifest(effectivePath);
-                prefetch.ReadDofInstalled(effectivePath);
-                prefetch.ReadConfigRoot(effectivePath, gp.EngineIniOverride, gp.GameName);
+                if (gp.NeedDof)
+                    prefetch.ReadDofInstalled(effectivePath);
+                prefetch.ReadConfigRoot(effectivePath, gp.EngineIniOverride, gp.GameName, forceRefresh: gp.IsLastSelected);
             });
         }
 
@@ -425,8 +508,9 @@ public partial class MainViewModel
             // Its own thread, not a thread-pool job: at startup the pool is busy with other startup work, and a
             // queued Task.Run waited for it (896 ms on a first launch, longer than reading on the UI thread).
             // Parallel.ForEach runs on that thread at once; pool threads join as they free up.
+            int dop = Math.Clamp(Environment.ProcessorCount, 4, 8);
             await Task.Factory.StartNew(
-                () => Parallel.ForEach(work, new ParallelOptions { MaxDegreeOfParallelism = 4 }, a => a()),
+                () => Parallel.ForEach(work, new ParallelOptions { MaxDegreeOfParallelism = dop }, a => a()),
                 CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
         catch (AggregateException ex)

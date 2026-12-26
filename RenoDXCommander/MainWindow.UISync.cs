@@ -114,14 +114,17 @@ public sealed partial class MainWindow
                                         finally { _suppressShelfScrollIntoView = false; }
                                         if (preserveShelf) RestoreSpotlightShelfScroll();
                                         ViewModel.SelectedGame = refreshed;
-                                        PopulateDetailPanel(refreshed);
-                                        DetailPanel.Visibility = Visibility.Visible;
-                                        BuildOverridesPanel(refreshed);
-                                        if (NeuralRenderingContainer.Visibility != Visibility.Visible)     NeuralRenderingContainer.Visibility = Visibility.Visible;
-                                        if (NvidiaProfileDlssContainer.Visibility != Visibility.Visible)   NvidiaProfileDlssContainer.Visibility = Visibility.Visible;
-                                        if (NvidiaProfileDriverContainer.Visibility != Visibility.Visible) NvidiaProfileDriverContainer.Visibility = Visibility.Visible;
-                                        if (ManagementContainer.Visibility != Visibility.Visible)          ManagementContainer.Visibility = Visibility.Visible;
-                                        _detailPanelBuilder?.ApplySectionOrder();
+                                        if (!ReferenceEquals(refreshed, _lastBuiltCard))
+                                        {
+                                            PopulateDetailPanel(refreshed);
+                                            DetailPanel.Visibility = Visibility.Visible;
+                                            BuildOverridesPanel(refreshed);
+                                            if (NeuralRenderingContainer.Visibility != Visibility.Visible)     NeuralRenderingContainer.Visibility = Visibility.Visible;
+                                            if (NvidiaProfileDlssContainer.Visibility != Visibility.Visible)   NvidiaProfileDlssContainer.Visibility = Visibility.Visible;
+                                            if (NvidiaProfileDriverContainer.Visibility != Visibility.Visible) NvidiaProfileDriverContainer.Visibility = Visibility.Visible;
+                                            if (ManagementContainer.Visibility != Visibility.Visible)          ManagementContainer.Visibility = Visibility.Visible;
+                                            _detailPanelBuilder?.ApplySectionOrder();
+                                        }
                                     }
                                 });
                         }
