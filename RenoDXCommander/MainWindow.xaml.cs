@@ -292,6 +292,11 @@ public sealed partial class MainWindow : Window
         ViewModel.PropertyChanged += OnViewModelChanged;
         ViewModel.ManualGameAdded += OpenAddedGame;
         ViewModel.FolderMigrated += OnFolderMigrated;
+        ViewModel.CardsMerged += () =>
+        {
+            if (ViewModel.SelectedGame is { } shown && ReferenceEquals(_lastBuiltCard, shown))
+                _detailPanelBuilder.RefreshDlssSectionAfterMerge(shown);
+        };
         HookAntivirusNotice();
         HookCustomGamesNotice();
         StartStatusBarTimer();

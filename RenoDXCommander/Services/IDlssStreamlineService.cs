@@ -140,6 +140,18 @@ public interface IDlssStreamlineService
     bool HasBackup(string dllPath);
 
     /// <summary>
+    /// Resolves a DLL's original/default version: non-empty <c>.original</c> backup version when present
+    /// (null if unreadable), or <paramref name="currentVersion"/> when absent or a 0-byte component sentinel.
+    /// </summary>
+    string? ResolveOriginalDllVersion(string? dllPath, string? currentVersion);
+
+    /// <summary>
+    /// Resolves Streamline's original/default version following <c>RestoreStreamline</c> precedence:
+    /// non-empty non-ShortFuse in-game <c>.original</c> files first, then the AppData backup zip, else <paramref name="currentVersion"/>.
+    /// </summary>
+    string? ResolveOriginalStreamlineVersion(string? streamlineFolder, string? interposerPath, string? currentVersion, string? installPath = null);
+
+    /// <summary>
     /// Returns true if this game has been scanned 3+ times with no DLSS found.
     /// </summary>
     bool ShouldSkipScan(string gameName);

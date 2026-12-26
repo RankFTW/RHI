@@ -336,6 +336,11 @@ public partial class MainViewModel
                     DlssnrPath = c.DlssDetection.DlssnrPath,
                     StreamlineFolder = c.DlssDetection.StreamlineFolder,
                     StreamlineFiles = c.DlssDetection.StreamlineFiles.Count > 0 ? c.DlssDetection.StreamlineFiles : null,
+                    OriginalDlssVersion = c.DlssHasBackup ? c.DlssDetection.OriginalDlssVersion : null,
+                    OriginalDlssdVersion = c.DlssdHasBackup ? c.DlssDetection.OriginalDlssdVersion : null,
+                    OriginalDlssgVersion = c.DlssgHasBackup ? c.DlssDetection.OriginalDlssgVersion : null,
+                    OriginalDlssnrVersion = c.DlssnrHasBackup ? c.DlssDetection.OriginalDlssnrVersion : null,
+                    OriginalStreamlineVersion = c.StreamlineHasBackup ? c.DlssDetection.OriginalStreamlineVersion : null,
                 };
             }
         }
@@ -906,41 +911,58 @@ public partial class MainViewModel
                     StreamlineFolder = dlssCache.StreamlineFolder,
                     StreamlineFiles = dlssCache.StreamlineFiles ?? new(),
                 };
-                // Set the interposer path from the folder — fall back to sl.common.dll if interposer absent (EA builds)
+                // Set the interposer path using the canonical Streamline DLL rule (matching Detect / TryFastDetect)
                 if (dlssCache.StreamlineFolder != null)
                 {
-                    var commonPath     = Path.Combine(dlssCache.StreamlineFolder, "sl.common.dll");
-                    var interposerPath = Path.Combine(dlssCache.StreamlineFolder, "sl.interposer.dll");
-                    detection.StreamlineInterposerPath = prefetch.Exists(commonPath) ? commonPath
-                        : prefetch.Exists(interposerPath) ? interposerPath : null;
+                    var (bestSlPath, bestSlVer) = DlssStreamlineService.PickBestStreamlineDll(dlssCache.StreamlineFolder, prefetch.Version);
+                    detection.StreamlineInterposerPath = bestSlPath;
+                    detection.StreamlineVersion = bestSlVer;
                     streamlineHasBackup = prefetch.StreamlineHasBackup(dlssCache.StreamlineFolder);
                     streamlineIsCustom = prefetch.StreamlineIsCustom(dlssCache.StreamlineFolder);
                 }
 
-                // Read current versions and backup markers from prefetched data
+                // Read current versions, backup markers, and disk-verified original versions from prefetched data.
+                // Never reuse a stale cached Original*Version when no backup exists on disk.
                 if (detection.DlssPath != null)
                 {
                     detection.DlssVersion = prefetch.Version(detection.DlssPath);
                     dlssHasBackup = prefetch.Exists(detection.DlssPath + ".original");
+                    detection.OriginalDlssVersion = dlssHasBackup
+                        ? prefetch.ResolveOriginalDllVersion(detection.DlssPath, detection.DlssVersion)
+                        : (DlssStreamlineService.IsUsableFileVersion(detection.DlssVersion) ? detection.DlssVersion : null);
                 }
                 if (detection.DlssdPath != null)
                 {
                     detection.DlssdVersion = prefetch.Version(detection.DlssdPath);
                     dlssdHasBackup = prefetch.Exists(detection.DlssdPath + ".original");
+                    detection.OriginalDlssdVersion = dlssdHasBackup
+                        ? prefetch.ResolveOriginalDllVersion(detection.DlssdPath, detection.DlssdVersion)
+                        : (DlssStreamlineService.IsUsableFileVersion(detection.DlssdVersion) ? detection.DlssdVersion : null);
                 }
                 if (detection.DlssgPath != null)
                 {
                     detection.DlssgVersion = prefetch.Version(detection.DlssgPath);
                     dlssgHasBackup = prefetch.Exists(detection.DlssgPath + ".original");
+                    detection.OriginalDlssgVersion = dlssgHasBackup
+                        ? prefetch.ResolveOriginalDllVersion(detection.DlssgPath, detection.DlssgVersion)
+                        : (DlssStreamlineService.IsUsableFileVersion(detection.DlssgVersion) ? detection.DlssgVersion : null);
                 }
                 if (detection.DlssnrPath != null)
                 {
                     detection.DlssnrVersion = prefetch.NrVersion(detection.DlssnrPath); // real DLL behind an NR Cost Scaler proxy
                     dlssnrHasBackup = prefetch.Exists(detection.DlssnrPath + ".original");
                     dlssnrIsCustom = prefetch.Exists(detection.DlssnrPath + ".rhi_custom");
+                    detection.OriginalDlssnrVersion = dlssnrHasBackup
+                        ? prefetch.ResolveOriginalDllVersion(detection.DlssnrPath, detection.DlssnrVersion)
+                        : (DlssStreamlineService.IsUsableFileVersion(detection.DlssnrVersion) ? detection.DlssnrVersion : null);
                 }
-                if (detection.StreamlineInterposerPath != null)
-                    detection.StreamlineVersion = prefetch.Version(detection.StreamlineInterposerPath);
+                if (detection.StreamlineFolder != null && detection.StreamlineInterposerPath != null)
+                {
+                    detection.OriginalStreamlineVersion = streamlineHasBackup
+                        ? (prefetch.StreamlineOriginalVersion(detection.StreamlineFolder, detection.StreamlineInterposerPath, detection.StreamlineVersion, installPath)
+                            ?? (DlssStreamlineService.IsUsableFileVersion(dlssCache.OriginalStreamlineVersion) ? dlssCache.OriginalStreamlineVersion : null))
+                        : (DlssStreamlineService.IsUsableFileVersion(detection.StreamlineVersion) ? detection.StreamlineVersion : null);
+                }
 
                 if (detection.HasAny)
                     newCard.ApplyDlssDetection(detection, refreshBackupState: false, prefetchedStreamlineIsCustom: streamlineIsCustom);

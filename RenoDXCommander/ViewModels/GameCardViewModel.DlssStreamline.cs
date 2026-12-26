@@ -160,11 +160,10 @@ public partial class GameCardViewModel
         _dlssgHasBackup = DlssDetection?.DlssgPath != null && File.Exists(DlssDetection.DlssgPath + ".original");
         _dlssnrHasBackup = DlssDetection?.DlssnrPath != null && File.Exists(DlssDetection.DlssnrPath + ".original");
 
-        // Streamline backup check (a version swap's only backup is the AppData zip)
+        // Streamline backup check (a version swap's only backup is the AppData zip — never match unrelated *.original files)
         _streamlineHasBackup = DlssDetection?.StreamlineFolder != null
             && Directory.Exists(DlssDetection.StreamlineFolder)
-            && (Directory.EnumerateFiles(DlssDetection.StreamlineFolder, "*.original").Any()
-                || DlssStreamlineService.HasStreamlineAppDataBackup(DlssDetection.StreamlineFolder));
+            && DlssStreamlineService.HasStreamlineBackup(DlssDetection.StreamlineFolder);
 
         // Custom marker checks (used by BuildNvidiaProfileBody on UI thread — must be cached)
         _dlssnrIsCustom = DlssDetection?.DlssnrPath != null
@@ -197,71 +196,56 @@ public partial class GameCardViewModel
         if (DlssDetection == null) return;
 
         if (DlssDetection.DlssPath != null)
+        {
             DlssInstalledVersion = DlssStreamlineService.FormatVersion(service.GetFileVersion(DlssDetection.DlssPath));
+            _dlssHasBackup = File.Exists(DlssDetection.DlssPath + ".original");
+            DlssDetection.OriginalDlssVersion = service.ResolveOriginalDllVersion(DlssDetection.DlssPath, service.GetFileVersion(DlssDetection.DlssPath));
+        }
         if (DlssDetection.DlssdPath != null)
+        {
             DlssdInstalledVersion = DlssStreamlineService.FormatVersion(service.GetFileVersion(DlssDetection.DlssdPath));
+            _dlssdHasBackup = File.Exists(DlssDetection.DlssdPath + ".original");
+            DlssDetection.OriginalDlssdVersion = service.ResolveOriginalDllVersion(DlssDetection.DlssdPath, service.GetFileVersion(DlssDetection.DlssdPath));
+        }
         if (DlssDetection.DlssgPath != null)
+        {
             DlssgInstalledVersion = DlssStreamlineService.FormatVersion(service.GetFileVersion(DlssDetection.DlssgPath));
+            _dlssgHasBackup = File.Exists(DlssDetection.DlssgPath + ".original");
+            DlssDetection.OriginalDlssgVersion = service.ResolveOriginalDllVersion(DlssDetection.DlssgPath, service.GetFileVersion(DlssDetection.DlssgPath));
+        }
         if (DlssDetection.DlssnrPath != null)
-            DlssnrInstalledVersion = DlssStreamlineService.FormatVersion(service.GetFileVersion(DlssNrCostScalerService.ResolveRealNrDllPath(DlssDetection.DlssnrPath)));
+        {
+            var realNrVer = service.GetFileVersion(DlssNrCostScalerService.ResolveRealNrDllPath(DlssDetection.DlssnrPath));
+            DlssnrInstalledVersion = DlssStreamlineService.FormatVersion(realNrVer);
+            _dlssnrHasBackup = File.Exists(DlssDetection.DlssnrPath + ".original");
+            _dlssnrIsCustom = File.Exists(DlssDetection.DlssnrPath + ".rhi_custom");
+            DlssDetection.OriginalDlssnrVersion = service.ResolveOriginalDllVersion(DlssDetection.DlssnrPath, realNrVer);
+        }
         if (DlssDetection.StreamlineInterposerPath != null || DlssDetection.StreamlineFolder != null)
         {
             var folder = DlssDetection.StreamlineFolder
                 ?? System.IO.Path.GetDirectoryName(DlssDetection.StreamlineInterposerPath);
 
-            string? versionFromPath = null;
-
-            if (folder != null && DlssStreamlineService.IsCustomStreamlineActive(folder))
+            string? rawVersion = null;
+            if (folder != null)
             {
-                // Custom swap active — prefer sl.common.dll since it's most reliably updated
-                // (custom folder may not include sl.interposer.dll)
-                var commonPath = System.IO.Path.Combine(folder, "sl.common.dll");
-                if (System.IO.File.Exists(commonPath))
+                var (bestPath, bestVer) = DlssStreamlineService.PickBestStreamlineDll(folder, service.GetFileVersion);
+                if (bestPath != null)
                 {
-                    versionFromPath = DlssStreamlineService.FormatVersion(service.GetFileVersion(commonPath));
-                    DlssDetection.StreamlineInterposerPath = commonPath;
+                    DlssDetection.StreamlineInterposerPath = bestPath;
+                    rawVersion = bestVer;
                 }
+                _streamlineHasBackup = Directory.Exists(folder) && DlssStreamlineService.HasStreamlineBackup(folder);
+                _streamlineIsCustom = Directory.Exists(folder) && DlssStreamlineService.IsCustomStreamlineActive(folder);
             }
-
-            // Fallback: read from sl.common.dll path (normal versioned installs)
-            if (string.IsNullOrEmpty(versionFromPath) || versionFromPath == "Unknown")
+            else if (DlssDetection.StreamlineInterposerPath != null)
             {
-                if (DlssDetection.StreamlineInterposerPath != null)
-                    versionFromPath = DlssStreamlineService.FormatVersion(service.GetFileVersion(DlssDetection.StreamlineInterposerPath));
+                rawVersion = service.GetFileVersion(DlssDetection.StreamlineInterposerPath);
             }
 
-            // If sl.common.dll is older than another DLL in the same folder
-            // use the highest-versioned DLL.
-            if (!string.IsNullOrEmpty(versionFromPath) && versionFromPath != "Unknown" && folder != null)
-            {
-                foreach (var knownDll in DlssStreamlineService.KnownStreamlineDlls)
-                {
-                    if (string.Equals(knownDll, "sl.interposer.dll", StringComparison.OrdinalIgnoreCase)) continue;
-                    var candidatePath = System.IO.Path.Combine(folder, knownDll);
-                    if (!System.IO.File.Exists(candidatePath)) continue;
-                    var candidateVersion = DlssStreamlineService.FormatVersion(service.GetFileVersion(candidatePath));
-                    if (!string.IsNullOrEmpty(candidateVersion) && candidateVersion != "Unknown"
-                        && System.Version.TryParse(candidateVersion, out var cv)
-                        && System.Version.TryParse(versionFromPath, out var iv) && cv > iv)
-                    {
-                        versionFromPath = candidateVersion;
-                        DlssDetection.StreamlineInterposerPath = candidatePath;
-                    }
-                }
-            }
-
-            // Last resort: try sl.common.dll even without custom marker
-            if ((string.IsNullOrEmpty(versionFromPath) || versionFromPath == "Unknown") && folder != null)
-            {
-                var commonPath = System.IO.Path.Combine(folder, "sl.common.dll");
-                if (System.IO.File.Exists(commonPath))
-                {
-                    versionFromPath = DlssStreamlineService.FormatVersion(service.GetFileVersion(commonPath));
-                    DlssDetection.StreamlineInterposerPath = commonPath;
-                }
-            }
-
-            StreamlineInstalledVersion = versionFromPath;
+            StreamlineInstalledVersion = DlssStreamlineService.FormatVersion(rawVersion);
+            DlssDetection.OriginalStreamlineVersion = service.ResolveOriginalStreamlineVersion(
+                folder, DlssDetection.StreamlineInterposerPath, rawVersion, InstallPath);
         }
 
         NotifyDlssStreamlineDependents();
@@ -314,5 +298,8 @@ public partial class GameCardViewModel
         OnPropertyChanged(nameof(DlssnrHasBackup));
         OnPropertyChanged(nameof(StreamlineHasBackup));
         OnPropertyChanged(nameof(HasAnyDlssBackup));
+        OnPropertyChanged(nameof(DlssnrIsCustom));
+        OnPropertyChanged(nameof(StreamlineIsCustom));
+        OnPropertyChanged(nameof(HasDlssUpscaler));
     }
 }

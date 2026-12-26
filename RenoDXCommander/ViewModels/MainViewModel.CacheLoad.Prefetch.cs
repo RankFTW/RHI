@@ -20,6 +20,8 @@ public partial class MainViewModel
         private readonly IDofFixService _dofFix;
         private readonly ConcurrentDictionary<string, string?> _versions = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, string?> _nrVersions = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, string?> _backupVersions = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, string?> _streamlineOriginalVersions = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, bool> _exists = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, string> _engineHints = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, bool> _streamlineHasBackup = new(StringComparer.OrdinalIgnoreCase);
@@ -52,31 +54,82 @@ public partial class MainViewModel
                 VulkanLayerVersion: VulkanLayerService.InstalledLayerVersionCached());
         }
 
-        public void ReadVersion(string path) => _versions[path] = _dlss.GetFileVersion(path);
-        public void ReadNrVersion(string path) => _nrVersions[path] = ReadNr(path);
+        public void ReadVersion(string path)
+        {
+            _versions[path] = _dlss.GetFileVersion(path);
+            var backup = path + ".original";
+            try
+            {
+                if (File.Exists(backup))
+                {
+                    _exists[backup] = true;
+                    _backupVersions[backup] = new FileInfo(backup).Length > 0
+                        ? (_dlss.GetFileVersion(backup) is { } bv && DlssStreamlineService.IsUsableFileVersion(bv) ? bv : null)
+                        : null;
+                }
+                else
+                {
+                    _exists[backup] = false;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[CacheFilePrefetch.ReadVersion] Backup read failed for '{backup}' — {ex.Message}");
+            }
+        }
+
+        public void ReadNrVersion(string path)
+        {
+            _nrVersions[path] = ReadNr(path);
+            var backup = path + ".original";
+            try
+            {
+                if (File.Exists(backup))
+                {
+                    _exists[backup] = true;
+                    _backupVersions[backup] = new FileInfo(backup).Length > 0
+                        ? (_dlss.GetFileVersion(backup) is { } bv && DlssStreamlineService.IsUsableFileVersion(bv) ? bv : null)
+                        : null;
+                }
+                else
+                {
+                    _exists[backup] = false;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CrashReporter.Log($"[CacheFilePrefetch.ReadNrVersion] Backup read failed for '{backup}' — {ex.Message}");
+            }
+        }
+
         public void ReadExists(string path) => _exists[path] = File.Exists(path);
 
-        /// <summary>The loop's Streamline pick: sl.common.dll if present, else sl.interposer.dll; plus backup/custom markers.</summary>
-        public void ReadStreamline(string folder)
+        /// <summary>The loop's Streamline pick using the canonical DLL version rule, plus backup/original/custom markers.</summary>
+        public void ReadStreamline(string folder, string? installPath = null)
         {
+            var (bestPath, bestVersion) = DlssStreamlineService.PickBestStreamlineDll(folder, _dlss.GetFileVersion);
             var common     = Path.Combine(folder, "sl.common.dll");
             var interposer = Path.Combine(folder, "sl.interposer.dll");
-            bool hasCommon = File.Exists(common);
-            _exists[common] = hasCommon;
-            if (hasCommon)
-            {
-                ReadVersion(common);
-            }
-            else
-            {
-                bool hasInterposer = File.Exists(interposer);
-                _exists[interposer] = hasInterposer;
-                if (hasInterposer) ReadVersion(interposer);
-            }
+            _exists[common] = File.Exists(common);
+            if (!_exists[common]) _exists[interposer] = File.Exists(interposer);
+            if (bestPath != null) _versions[bestPath] = bestVersion;
+
             bool dirExists = Directory.Exists(folder);
-            _streamlineHasBackup[folder] = dirExists
-                && (Directory.EnumerateFiles(folder, "*.original").Any() || DlssStreamlineService.HasStreamlineAppDataBackup(folder));
+            bool hasBackup = dirExists && DlssStreamlineService.HasStreamlineBackup(folder);
+            _streamlineHasBackup[folder] = hasBackup;
             _streamlineIsCustom[folder] = dirExists && DlssStreamlineService.IsCustomStreamlineActive(folder);
+
+            if (hasBackup)
+            {
+                try
+                {
+                    _streamlineOriginalVersions[folder] = _dlss.ResolveOriginalStreamlineVersion(folder, bestPath, bestVersion, installPath);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+                {
+                    CrashReporter.Log($"[CacheFilePrefetch.ReadStreamline] Original version read failed for '{folder}' — {ex.Message}");
+                }
+            }
         }
 
         public void ReadEngineHint(string installPath) => _engineHints[installPath] = FormatEngineHint(EngineType.Unreal, installPath);
@@ -121,11 +174,50 @@ public partial class MainViewModel
             return File.Exists(path);
         }
 
+        public string? BackupVersion(string backupPath)
+        {
+            if (_backupVersions.TryGetValue(backupPath, out var v)) return v;
+            try
+            {
+                if (!File.Exists(backupPath) || new FileInfo(backupPath).Length <= 0) return null;
+                var bv = _dlss.GetFileVersion(backupPath);
+                return DlssStreamlineService.IsUsableFileVersion(bv) ? bv : null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        public string? ResolveOriginalDllVersion(string dllPath, string? currentVersion)
+        {
+            var backup = dllPath + ".original";
+            if (!Exists(backup)) return DlssStreamlineService.IsUsableFileVersion(currentVersion) ? currentVersion : null;
+            try
+            {
+                if (new FileInfo(backup).Length == 0)
+                    return DlssStreamlineService.IsUsableFileVersion(currentVersion) ? currentVersion : null;
+                return BackupVersion(backup);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        public string? StreamlineOriginalVersion(string folder, string? interposerPath, string? currentVersion, string? installPath = null)
+        {
+            if (_streamlineOriginalVersions.TryGetValue(folder, out var v)) return v;
+            if (!StreamlineHasBackup(folder))
+                return DlssStreamlineService.IsUsableFileVersion(currentVersion) ? currentVersion : null;
+            return _dlss.ResolveOriginalStreamlineVersion(folder, interposerPath, currentVersion, installPath);
+        }
+
         public bool StreamlineHasBackup(string folder)
         {
             if (_streamlineHasBackup.TryGetValue(folder, out var v)) return v;
             Interlocked.Increment(ref _misses);
-            return Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*.original").Any();
+            return Directory.Exists(folder) && DlssStreamlineService.HasStreamlineBackup(folder);
         }
 
         public bool StreamlineIsCustom(string folder)
@@ -196,7 +288,7 @@ public partial class MainViewModel
         var versionPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var nrPaths      = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var existsPaths  = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var slFolders    = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var slFolders    = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         var unrealPaths  = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var gameProbes   = new List<(string InstallPath, string? OverrideSubPath, string RootPath, string GameName, bool Is32Bit, string? Rtx40MfgDll, string? EngineIniOverride, bool NeedManifest)>(allGames.Count);
 
@@ -214,7 +306,7 @@ public partial class MainViewModel
                     existsPaths.Add(c.DlssnrPath + ".original");
                     existsPaths.Add(c.DlssnrPath + ".rhi_custom");
                 }
-                if (c.StreamlineFolder != null) slFolders.Add(c.StreamlineFolder);
+                if (c.StreamlineFolder != null) slFolders.TryAdd(c.StreamlineFolder, game.InstallPath);
             }
 
             if (string.IsNullOrEmpty(game.InstallPath)) continue;
@@ -266,7 +358,12 @@ public partial class MainViewModel
         foreach (var p in versionPaths) work.Add(() => prefetch.ReadVersion(p));
         foreach (var p in nrPaths)      work.Add(() => prefetch.ReadNrVersion(p));
         foreach (var p in existsPaths)  work.Add(() => prefetch.ReadExists(p));
-        foreach (var p in slFolders)    work.Add(() => prefetch.ReadStreamline(p));
+        foreach (var sl in slFolders)
+        {
+            var folder = sl.Key;
+            var ip = sl.Value;
+            work.Add(() => prefetch.ReadStreamline(folder, ip));
+        }
         foreach (var p in unrealPaths)  work.Add(() => prefetch.ReadEngineHint(p));
         foreach (var probe in gameProbes)
         {

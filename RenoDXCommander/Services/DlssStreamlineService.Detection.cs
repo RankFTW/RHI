@@ -33,16 +33,23 @@ public partial class DlssStreamlineService
         // Check Streamline — use dedicated path if provided, else check DLSS folder
         var slFolder = (!string.IsNullOrEmpty(streamlineFolderPath) && Directory.Exists(streamlineFolderPath))
             ? streamlineFolderPath : exactFolderPath;
-        var slInterposer = Path.Combine(slFolder, StreamlineIndicator);
-        if (File.Exists(slInterposer) && !RtxEncoreNvidiaMarker.IsOwnedFile(slInterposer, encoreMarkers))
+        var (bestSlPath, bestSlVer) = PickBestStreamlineDll(slFolder, GetFileVersion, encoreMarkers);
+        if (bestSlPath != null)
         {
             result.StreamlineFolder = slFolder;
-            result.StreamlineInterposerPath = slInterposer;
-            result.StreamlineVersion = GetFileVersion(slInterposer);
+            result.StreamlineInterposerPath = bestSlPath;
+            result.StreamlineVersion = bestSlVer;
+            PopulateStreamlineFiles(result);
         }
         // nvngx_dlssg.dll often lives alongside Streamline rather than DLSS — check Streamline folder too
         if (result.DlssgPath == null)
             TryDll(slFolder, DlssgDllName, (p, v) => { result.DlssgPath = p; result.DlssgVersion = v; });
+
+        result.OriginalDlssVersion = ResolveOriginalDllVersion(result.DlssPath, result.DlssVersion);
+        result.OriginalDlssdVersion = ResolveOriginalDllVersion(result.DlssdPath, result.DlssdVersion);
+        result.OriginalDlssgVersion = ResolveOriginalDllVersion(result.DlssgPath, result.DlssgVersion);
+        result.OriginalDlssnrVersion = ResolveOriginalDllVersion(result.DlssnrPath, result.DlssnrVersion);
+        result.OriginalStreamlineVersion = ResolveOriginalStreamlineVersion(result.StreamlineFolder, result.StreamlineInterposerPath, result.StreamlineVersion, exactFolderPath);
         return result;
     }
 
@@ -105,36 +112,20 @@ public partial class DlssStreamlineService
             result.DlssgVersion = GetFileVersion(result.DlssgPath);
         if (result.DlssnrPath != null) // the real DLL behind an NR Cost Scaler proxy
             result.DlssnrVersion = GetFileVersion(DlssNrCostScalerService.ResolveRealNrDllPath(result.DlssnrPath));
-        if (result.StreamlineInterposerPath != null)
+        if (result.StreamlineFolder != null)
         {
-            result.StreamlineVersion = GetFileVersion(result.StreamlineInterposerPath);
-
-            // If sl.common.dll is an older version than another DLL in the same folder,
-            // use the highest-versioned DLL as the display version instead.
-            if (result.StreamlineFolder != null)
-            {
-                var bestPath = GetHighestVersionedSlDll(result.StreamlineFolder);
-                if (bestPath != null)
-                {
-                    var bestVersion = GetFileVersion(bestPath);
-                    if (IsHigherVersion(bestVersion, result.StreamlineVersion))
-                    {
-                        result.StreamlineVersion = bestVersion;
-                        result.StreamlineInterposerPath = bestPath;
-                        CrashReporter.Log($"[DlssStreamlineService.Detect] sl.common.dll older than {Path.GetFileName(bestPath)} ({bestVersion}) — using higher version for display");
-                    }
-                }
-            }
-        }
-        else if (result.StreamlineFolder != null)
-        {
-            // No sl.common.dll — find the highest-versioned sl.*.dll as version source
-            var bestPath = GetHighestVersionedSlDll(result.StreamlineFolder);
+            var (bestPath, bestVersion) = PickBestStreamlineDll(result.StreamlineFolder, GetFileVersion);
             if (bestPath != null)
             {
-                result.StreamlineVersion = GetFileVersion(bestPath);
+                if (result.StreamlineInterposerPath != null && !string.Equals(bestPath, result.StreamlineInterposerPath, StringComparison.OrdinalIgnoreCase))
+                    CrashReporter.Log($"[DlssStreamlineService.Detect] sl.common.dll older than {Path.GetFileName(bestPath)} ({bestVersion}) — using higher version for display");
                 result.StreamlineInterposerPath = bestPath;
+                result.StreamlineVersion = bestVersion;
             }
+        }
+        else if (result.StreamlineInterposerPath != null)
+        {
+            result.StreamlineVersion = GetFileVersion(result.StreamlineInterposerPath);
         }
 
         // If we have a real version from the files (not null/unknown), the custom marker is stale —
@@ -157,42 +148,15 @@ public partial class DlssStreamlineService
                 RemoveCustomStreamlineMarker(result.StreamlineFolder);
         }
 
-        // Determine original/default versions (from .original backup if a swap was done, else current)
-        if (result.DlssPath != null)
-        {
-            var backup = result.DlssPath + ".original";
-            result.OriginalDlssVersion = File.Exists(backup) ? GetFileVersion(backup) : result.DlssVersion;
-        }
-        if (result.DlssdPath != null)
-        {
-            var backup = result.DlssdPath + ".original";
-            result.OriginalDlssdVersion = File.Exists(backup) ? GetFileVersion(backup) : result.DlssdVersion;
-        }
-        if (result.DlssgPath != null)
-        {
-            var backup = result.DlssgPath + ".original";
-            result.OriginalDlssgVersion = File.Exists(backup) ? GetFileVersion(backup) : result.DlssgVersion;
-        }
-        if (result.DlssnrPath != null)
-        {
-            var backup = result.DlssnrPath + ".original";
-            result.OriginalDlssnrVersion = File.Exists(backup) ? GetFileVersion(backup) : result.DlssnrVersion;
-        }
-        if (result.StreamlineInterposerPath != null)
-        {
-            var backup = result.StreamlineInterposerPath + ".original";
-            result.OriginalStreamlineVersion = File.Exists(backup) ? GetFileVersion(backup) : result.StreamlineVersion;
-        }
+        // Determine original/default versions from disk backups (non-empty .original first; AppData zip for Streamline)
+        result.OriginalDlssVersion = ResolveOriginalDllVersion(result.DlssPath, result.DlssVersion);
+        result.OriginalDlssdVersion = ResolveOriginalDllVersion(result.DlssdPath, result.DlssdVersion);
+        result.OriginalDlssgVersion = ResolveOriginalDllVersion(result.DlssgPath, result.DlssgVersion);
+        result.OriginalDlssnrVersion = ResolveOriginalDllVersion(result.DlssnrPath, result.DlssnrVersion);
+        result.OriginalStreamlineVersion = ResolveOriginalStreamlineVersion(result.StreamlineFolder, result.StreamlineInterposerPath, result.StreamlineVersion, installPath);
 
         // Enumerate which Streamline files are actually present
-        if (result.StreamlineFolder != null)
-        {
-            foreach (var slDll in KnownStreamlineDlls)
-            {
-                if (File.Exists(Path.Combine(result.StreamlineFolder, slDll)))
-                    result.StreamlineFiles.Add(slDll);
-            }
-        }
+        PopulateStreamlineFiles(result);
 
         return result;
     }
