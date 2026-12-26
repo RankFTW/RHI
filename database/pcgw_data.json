@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56393,
-  "generated": "2026-12-26T12:30:33Z",
+  "game_count": 56398,
+  "generated": "2026-12-26T18:27:55Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -11191,8 +11191,8 @@
       "steam_appid": 1180960
     },
     "Arktwend: The Forgotten Realm": {
-      "config_path": "<path-to-game>\\Morrowind.ini, HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Bethesda Softworks\\Morrowind",
-      "engine": "Gamebryo (TES Engine)"
+      "engine": "Gamebryo (TES Engine)",
+      "config_path": "<path-to-game>\\Morrowind.ini, HKEY_LOCAL_MACHINE\\SOFTWARE\\Wow6432Node\\Bethesda Softworks\\Morrowind"
     },
     "Arlo The Rabbit": {
       "steam_appid": 854450
@@ -12924,9 +12924,9 @@
     },
     "Atari 2600 Action Pack": {},
     "Atari 50: The Anniversary Celebration": {
-      "steam_appid": 1919470,
       "dx11": true,
       "opengl": true,
+      "steam_appid": 1919470,
       "config_path": "%APPDATA%\\Atari 50"
     },
     "Atari Anniversary Edition": {},
@@ -21584,11 +21584,11 @@
       "engine": "Kex Engine"
     },
     "Blood: Refreshed Supply": {
-      "steam_appid": 3884520,
       "dx11": true,
       "vulkan": true,
-      "config_path": "<path-to-game>\\blood.ini",
-      "engine": "Kex Engine"
+      "steam_appid": 3884520,
+      "engine": "Kex Engine",
+      "config_path": "<path-to-game>\\blood.ini"
     },
     "BloodGate": {
       "steam_appid": 464470
@@ -23859,10 +23859,10 @@
       "steam_appid": 988110
     },
     "Bread & Fred": {
-      "steam_appid": 1607680,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\SandCastles\\Bread_Fred\\",
-      "engine": "Unity"
+      "steam_appid": 1607680,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\SandCastles\\Bread_Fred\\"
     },
     "BreadHead Adventure": {
       "steam_appid": 1188070
@@ -24864,10 +24864,10 @@
       "config_path": "<path-to-game>\\game.cfg"
     },
     "Bubsy in: The Purrfect Collection": {
-      "steam_appid": 3039890,
       "opengl": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Atari\\Bubsy in The Purrfect Collection\\",
-      "engine": "Carbon Engine"
+      "steam_appid": 3039890,
+      "engine": "Carbon Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\Atari\\Bubsy in The Purrfect Collection\\"
     },
     "Bubsy: Paws on Fire!": {
       "steam_appid": 926180,
@@ -28956,6 +28956,8 @@
       "dx9": true,
       "config_path": "<path-to-game>/Catz.ini"
     },
+    "Catz 4": {},
+    "Catz 5": {},
     "Catz: Your Computer Petz": {},
     "Causa, Voices of the Dusk": {
       "steam_appid": 1034040,
@@ -44696,8 +44698,8 @@
       "engine": "Unity"
     },
     "Desperados: Wanted Dead or Alive": {
-      "steam_appid": 260730,
       "opengl": true,
+      "steam_appid": 260730,
       "config_path": "<path-to-game>\\Game\\Data\\Configuration\\"
     },
     "Desperate Game": {
@@ -47371,6 +47373,7 @@
       "dx9": true,
       "config_path": "<path-to-game>\\DATA\\Dogz.ini"
     },
+    "Dogz 5": {},
     "Dogz: Your Computer Pet": {},
     "Dohna Dohna: Let's Do Bad Things Together": {
       "config_path": "<path-to-game>\\SaveData\\"
@@ -48604,8 +48607,8 @@
     },
     "Dr. Robotnik's Mean Bean Machine": {
       "steam_appid": 34286,
-      "config_path": "%USERPROFILE%\\Documents\\SEGA Mega Drive Classics\\setup.dat, %USERPROFILE%\\Documents\\SEGA Genesis Classics\\setup.dat",
-      "engine": "Puyo Puyo"
+      "engine": "Puyo Puyo",
+      "config_path": "%USERPROFILE%\\Documents\\SEGA Mega Drive Classics\\setup.dat, %USERPROFILE%\\Documents\\SEGA Genesis Classics\\setup.dat"
     },
     "Dr. Robotnik's Ring Racers": {
       "opengl": true,
@@ -76133,8 +76136,8 @@
     },
     "Heavy Metal: F.A.K.K. 2": {
       "opengl": true,
-      "config_path": "<path-to-game>\\fakk\\",
-      "engine": "id Tech 3"
+      "engine": "id Tech 3",
+      "config_path": "<path-to-game>\\fakk\\"
     },
     "Heavy Rain": {
       "steam_appid": 960910,
@@ -80053,10 +80056,10 @@
       "steam_appid": 348290
     },
     "Hospital Tycoon": {
-      "steam_appid": 11590,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\HospitalTycoon\\",
-      "engine": "Gamebryo"
+      "steam_appid": 11590,
+      "engine": "Gamebryo",
+      "config_path": "%USERPROFILE%\\Documents\\HospitalTycoon\\"
     },
     "Hospitalize": {
       "steam_appid": 503370
@@ -81903,8 +81906,8 @@
     },
     "I Have No Mouth, and I Must Scream": {
       "steam_appid": 245390,
-      "config_path": "<path-to-game>\\SCREAM\\",
-      "engine": "SAGA"
+      "engine": "SAGA",
+      "config_path": "<path-to-game>\\SCREAM\\"
     },
     "I Know Everything": {
       "steam_appid": 1040310
@@ -86582,6 +86585,9 @@
     },
     "Jak II (OpenGOAL)": {
       "config_path": "%APPDATA%\\OpenGOAL\\jak2\\settings\\",
+      "engine": "OpenGOAL"
+    },
+    "Jak X: Combat Racing (OpenGOAL)": {
       "engine": "OpenGOAL"
     },
     "Jak and Daxter: The Precursor Legacy (OpenGOAL)": {
@@ -101886,28 +101892,28 @@
       "steam_appid": 396820
     },
     "Mass Effect": {
-      "steam_appid": 17460,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\Bioware\\Mass Effect\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 17460,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\Bioware\\Mass Effect\\Config\\"
     },
     "Mass Effect 2": {
-      "steam_appid": 2362420,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\BioWare\\Mass Effect 2\\BIOGame\\Config\\, %USERPROFILE%\\Documents\\BioWare\\Mass Effect 2\\Profile\\Player1.prf",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 2362420,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\BioWare\\Mass Effect 2\\BIOGame\\Config\\, %USERPROFILE%\\Documents\\BioWare\\Mass Effect 2\\Profile\\Player1.prf"
     },
     "Mass Effect 3": {
-      "steam_appid": 1238020,
       "dx9": true,
-      "config_path": "%USERPROFILE%\\Documents\\BioWare\\Mass Effect 3\\BIOGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 1238020,
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\BioWare\\Mass Effect 3\\BIOGame\\Config\\"
     },
     "Mass Effect Legendary Edition": {
-      "steam_appid": 1328670,
       "dx11": true,
-      "config_path": "<path-to-game>\\Game\\ME1\\BioGame\\Config\\, <path-to-game>\\Game\\ME2\\BioGame\\Config\\, <path-to-game>\\Game\\ME3\\BioGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "steam_appid": 1328670,
+      "engine": "Unreal Engine 3",
+      "config_path": "<path-to-game>\\Game\\ME1\\BioGame\\Config\\, <path-to-game>\\Game\\ME2\\BioGame\\Config\\, <path-to-game>\\Game\\ME3\\BioGame\\Config\\"
     },
     "Mass Effect: Andromeda": {
       "steam_appid": 1238000,
@@ -125218,10 +125224,10 @@
       "steam_appid": 855730
     },
     "Plants vs. Zombies": {
-      "steam_appid": 3590,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\PopCap\\PlantsVsZombies\\",
-      "engine": "PopCap Games Framework"
+      "steam_appid": 3590,
+      "engine": "PopCap Games Framework",
+      "config_path": "HKEY_CURRENT_USER\\Software\\PopCap\\PlantsVsZombies\\"
     },
     "Plants vs. Zombies: Battle for Neighborville": {
       "steam_appid": 1262240,
@@ -126464,21 +126470,21 @@
       "steam_appid": 356520
     },
     "Portal": {
-      "steam_appid": 400,
       "dx9": true,
       "vulkan": true,
       "opengl": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\Valve\\Source\\portal\\Settings",
-      "engine": "Source"
+      "steam_appid": 400,
+      "engine": "Source",
+      "config_path": "HKEY_CURRENT_USER\\Software\\Valve\\Source\\portal\\Settings"
     },
     "Portal (1986)": {},
     "Portal 2": {
-      "steam_appid": 620,
       "dx9": true,
       "vulkan": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\portal2\\cfg\\, <path-to-game>\\portal2_dlc2\\cfg\\, <path-to-game>\\update\\cfg\\",
-      "engine": "Source"
+      "steam_appid": 620,
+      "engine": "Source",
+      "config_path": "<path-to-game>\\portal2\\cfg\\, <path-to-game>\\portal2_dlc2\\cfg\\, <path-to-game>\\update\\cfg\\"
     },
     "Portal 2 Sixense Perceptual Pack": {
       "steam_appid": 247120,
@@ -130347,10 +130353,10 @@
       "engine": "Q-Zandronum"
     },
     "Quake Enhanced": {
-      "steam_appid": 2310,
       "vulkan": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\Quake\\kexengine.cfg",
-      "engine": "Kex Engine"
+      "steam_appid": 2310,
+      "engine": "Kex Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\Quake\\kexengine.cfg"
     },
     "Quake II": {
       "steam_appid": 2320,
@@ -138506,16 +138512,16 @@
       "engine": "Unity"
     },
     "RollerCoaster Tycoon Classic": {
-      "steam_appid": 683900,
       "opengl": true,
+      "steam_appid": 683900,
       "config_path": "%USERPROFILE%\\Documents\\Atari\\Rollercoaster Tycoon Classic\\"
     },
     "RollerCoaster Tycoon Wonderworks": {
       "steam_appid": 4734550
     },
     "RollerCoaster Tycoon World": {
-      "steam_appid": 282560,
       "dx11": true,
+      "steam_appid": 282560,
       "engine": "Unity"
     },
     "RollerForce": {
@@ -155422,8 +155428,8 @@
     },
     "Star Trek: Elite Force II": {
       "opengl": true,
-      "config_path": "<path-to-game>\\base\\<user-id>.cfg",
-      "engine": "id Tech 3"
+      "engine": "id Tech 3",
+      "config_path": "<path-to-game>\\base\\<user-id>.cfg"
     },
     "Star Trek: En Territoire Alien": {
       "steam_appid": 943630
@@ -158752,12 +158758,12 @@
       "steam_appid": 530820
     },
     "Sublevel Zero Redux": {
-      "steam_appid": 327880,
       "dx9": true,
       "dx11": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\PlayerData\\Settings, <path-to-game>\\PlayerData\\Control, HKEY_CURRENT_USER\\Software\\SIGTRAP Games\\Sublevel Zero",
-      "engine": "Unity"
+      "steam_appid": 327880,
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\PlayerData\\Settings, <path-to-game>\\PlayerData\\Control, HKEY_CURRENT_USER\\Software\\SIGTRAP Games\\Sublevel Zero"
     },
     "Subliminal Realms: The Masterpiece": {
       "steam_appid": 565100
@@ -162484,10 +162490,10 @@
       "steam_appid": 410700
     },
     "System Shock (2023)": {
-      "steam_appid": 482400,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\SystemShock\\Saved\\Config\\WindowsNoEditor\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 482400,
+      "engine": "Unreal Engine 4",
+      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\SystemShock\\Saved\\Config\\WindowsNoEditor\\"
     },
     "System Shock 2": {
       "steam_appid": 238210,
@@ -162496,11 +162502,11 @@
       "engine": "Dark Engine"
     },
     "System Shock 2: 25th Anniversary Remaster": {
-      "steam_appid": 866570,
       "dx11": true,
       "vulkan": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\System Shock 2 Remastered\\*.cfg, %USERPROFILE%\\Saved Games\\Nightdive Studios\\System Shock 2 Remastered\\user.bnd",
-      "engine": "Kex Engine"
+      "steam_appid": 866570,
+      "engine": "Kex Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\System Shock 2 Remastered\\*.cfg, %USERPROFILE%\\Saved Games\\Nightdive Studios\\System Shock 2 Remastered\\user.bnd"
     },
     "System Shock 3": {
       "engine": "Unity"
@@ -174781,6 +174787,7 @@
       "steam_appid": 803830
     },
     "The Snowman": {},
+    "The Snowman (2009)": {},
     "The Software Toolworks' Star Wars Chess": {},
     "The Sojourn": {
       "steam_appid": 794960,
@@ -180090,10 +180097,10 @@
       "steam_appid": 746500
     },
     "Totally Reliable Delivery Service": {
-      "steam_appid": 1011670,
       "dx11": true,
-      "config_path": "HKEY_CURRENT_USER\\Software\\We're Five Games\\Totally Reliable Delivery Service",
-      "engine": "Unity"
+      "steam_appid": 1011670,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\Software\\We're Five Games\\Totally Reliable Delivery Service"
     },
     "Totally Spies! Cyber Mission": {
       "steam_appid": 2793950
@@ -184629,10 +184636,10 @@
       "steam_appid": 693300
     },
     "Unbeatable": {
-      "steam_appid": 2240620,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\D-CELL GAMES\\UNBEATABLE\\SYSTEM\\",
-      "engine": "Unity"
+      "steam_appid": 2240620,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\D-CELL GAMES\\UNBEATABLE\\SYSTEM\\"
     },
     "Unbeatable (white label)": {
       "steam_appid": 1290490,
