@@ -337,6 +337,140 @@ public sealed class NrNexusPackageTests : IDisposable
         Assert.Equal(r.Version, NrNexusService.ReadMarker(game2).Installed);
     }
 
+    [Fact]
+    public async Task PrivateSrChoice_SwapUpgradeDowngradeAndRestore_LeavesSharedPayloadAndOtherGameUntouched()
+    {
+        var older = Make("93.1.1", isolation: "older-sr");
+        var newer = Make("93.1.2", isolation: "newer-sr");
+        var releases = new[] { newer, older }.Select(f => new GitHubRelease(
+            "v" + f.Release.Version, null, null, false, false, null, null,
+            [f.Release.CoreAsset!, f.Release.ManifestAsset!, f.Release.FullAsset!])).ToArray();
+        using var client = new HttpClient(_transport, disposeHandler: false);
+        var service = new NrNexusService(client, new NullReporter(), new Releases(releases));
+        var dlss = new DlssStreamlineService(client);
+        await service.FetchAvailableVersionsAsync(forceRefresh: true);
+        var first = await service.EnsureSourceAsync(older.Release.Version);
+        var second = await service.EnsureSourceAsync(newer.Release.Version);
+        Assert.NotNull(first.SourceDir);
+        Assert.NotNull(second.SourceDir);
+        var game = Directory.CreateDirectory(Path.Combine(_root, "game")).FullName;
+        var other = Directory.CreateDirectory(Path.Combine(_root, "other")).FullName;
+        var chosen = Path.Combine(TestEnvironment.DataDir, "DLSS", "93.7.10.0", NrNexusService.SrDllName);
+        Write(chosen, "selected SR");
+        var nr = Path.Combine(_root, "selected-nr.dll");
+        Write(nr, "selected NR");
+        Write(Path.Combine(game, NrNexusService.SrDllName), "native SR");
+        service.Install(game, nr, first.SourceDir!, first.Pinned);
+        service.Install(other, null, first.SourceDir!, first.Pinned);
+        var oldBundled = Hash(Path.Combine(first.SourceDir!, Sr));
+        var newBundled = Hash(Path.Combine(second.SourceDir!, Sr));
+        var before = NrNexusService.ReadMarker(game);
+        var addon = Hash(Path.Combine(game, NrNexusService.Addon64));
+        var streamline = Hash(Path.Combine(game, Sl));
+        var downloadsBefore = _transport.Downloads.Count;
+
+        Assert.Equal(chosen, await NrNexusService.ResolveSrDllAsync("93.7.10", dlss));
+        await service.ReplaceSrDllAsync(game, "93.7.10", dlss);
+        Assert.Equal(Hash(chosen), Hash(NrNexusService.SrDllPath(game)));
+        Assert.Equal(oldBundled, Hash(NrNexusService.SrDllPath(other)));
+        Assert.Equal(before, NrNexusService.ReadMarker(game));
+        Assert.Equal(addon, Hash(Path.Combine(game, NrNexusService.Addon64)));
+        Assert.Equal(streamline, Hash(Path.Combine(game, Sl)));
+        Assert.Equal("selected NR", File.ReadAllText(NrNexusService.NrDllPath(game)));
+        Assert.Equal("native SR", File.ReadAllText(Path.Combine(game, NrNexusService.SrDllName)));
+        Assert.Equal(downloadsBefore, _transport.Downloads.Count);
+
+        service.Install(game, nr, second.SourceDir!, second.Pinned, chosen);
+        Assert.Equal(Hash(chosen), Hash(NrNexusService.SrDllPath(game)));
+        await service.ReplaceSrDllAsync(game, "", dlss);
+        Assert.Equal(newBundled, Hash(NrNexusService.SrDllPath(game)));
+        service.Install(game, nr, second.SourceDir!, second.Pinned, chosen);
+        service.Install(game, nr, first.SourceDir!, first.Pinned, chosen);
+        Assert.Equal(Hash(chosen), Hash(NrNexusService.SrDllPath(game)));
+        await service.ReplaceSrDllAsync(game, "", dlss);
+        Assert.Equal(oldBundled, Hash(NrNexusService.SrDllPath(game)));
+        Assert.Equal(oldBundled, Hash(Path.Combine(first.SourceDir!, Sr)));
+        Assert.Equal(newBundled, Hash(Path.Combine(second.SourceDir!, Sr)));
+        Assert.Equal("selected NR", File.ReadAllText(NrNexusService.NrDllPath(game)));
+        Assert.Equal("native SR", File.ReadAllText(Path.Combine(game, NrNexusService.SrDllName)));
+
+        await Assert.ThrowsAsync<FileNotFoundException>(() => service.ReplaceSrDllAsync(game, "93.7.11", dlss));
+        Assert.Equal(oldBundled, Hash(NrNexusService.SrDllPath(game)));
+        using (File.Open(NrNexusService.SrDllPath(game), FileMode.Open, FileAccess.Read, FileShare.Read))
+            await Assert.ThrowsAnyAsync<IOException>(() => service.ReplaceSrDllAsync(game, "93.7.10", dlss));
+        Assert.Equal(oldBundled, Hash(NrNexusService.SrDllPath(game)));
+        Assert.Throws<FileNotFoundException>(() => service.Install(game, nr, second.SourceDir!, second.Pinned, Path.Combine(_root, "missing.dll")));
+        Assert.Equal(before, NrNexusService.ReadMarker(game));
+        Assert.Equal(oldBundled, Hash(NrNexusService.SrDllPath(game)));
+
+        // The independent SR override is also carried through the actual automatic package update.
+        service.Install(game, nr, first.SourceDir!, null, chosen);
+        Assert.True(await service.PrepareAutomaticUpdateAsync([game], enabled: true));
+        Assert.True(service.UpdateInstalled(game, nr, chosen));
+        Assert.Equal(newer.Release.Version, NrNexusService.ReadMarker(game).Installed);
+        Assert.Null(NrNexusService.ReadMarker(game).Pinned);
+        Assert.Equal(Hash(chosen), Hash(NrNexusService.SrDllPath(game)));
+        await service.ReplaceSrDllAsync(game, "", dlss);
+        Assert.Equal(newBundled, Hash(NrNexusService.SrDllPath(game)));
+    }
+
+    [Fact]
+    public async Task PrivateSrLatest_UsesStableManifestAndDownloadsOnlyTheNeededDll()
+    {
+        var release = Make("93.2.1", isolation: "latest-sr");
+        var r = release.Release;
+        var gh = new GitHubRelease("v" + r.Version, null, null, false, false, null, null,
+            [r.CoreAsset!, r.ManifestAsset!, r.FullAsset!]);
+        const string manifestUrl = "https://raw.githubusercontent.com/RankFTW/RHI/main/dlss_manifest.json";
+        const string stableUrl = "https://sr.invalid/stable.zip";
+        const string oldUrl = "https://sr.invalid/old.zip";
+        var manifest = Path.Combine(_root, "dlss_manifest.json");
+        var stable = Path.Combine(_root, "stable.zip");
+        var old = Path.Combine(_root, "old.zip");
+        Zip(stable, [(NrNexusService.SrDllName, Encoding.UTF8.GetBytes("stable SR"))]);
+        Zip(old, [(NrNexusService.SrDllName, Encoding.UTF8.GetBytes("old SR"))]);
+        _transport.Paths.Add(stableUrl, stable);
+        _transport.Paths.Add(oldUrl, old);
+        _transport.Paths.Add(manifestUrl, manifest);
+        Write(manifest, JsonSerializer.Serialize(new DlssManifestData
+        {
+            Dlss = [new() { Version = "93.8.2", Url = stableUrl }, new() { Version = "93.8.1", Url = oldUrl }],
+            DlssDev = [new() { Version = "93.8.3", Url = "https://sr.invalid/dev.zip" }]
+        }));
+        using var client = new HttpClient(_transport, disposeHandler: false);
+        var dlss = new DlssStreamlineService(client);
+        var svc = new NrNexusService(client, new NullReporter(), new Releases(gh));
+        await dlss.FetchManifestAsync();
+        Assert.Equal("93.8.2", dlss.LatestStableDlssVersion);
+        var source = await svc.EnsureSourceAsync(r.Version);
+        Assert.NotNull(source.SourceDir);
+        var game = Directory.CreateDirectory(Path.Combine(_root, "game")).FullName;
+        svc.Install(game, null, source.SourceDir!, source.Pinned);
+        var baseline = NrNexusService.ReadMarker(game);
+        var mark = _transport.Downloads.Count;
+        await svc.ReplaceSrDllAsync(game, "93.8.1", dlss);
+        Assert.Equal("old SR", File.ReadAllText(NrNexusService.SrDllPath(game)));
+        Assert.Equal(new[] { oldUrl }, _transport.Downloads.Skip(mark).Select(d => d.Url));
+        mark = _transport.Downloads.Count;
+        await svc.RefreshLatestSrAsync(game, dlss);
+        Assert.Equal("stable SR", File.ReadAllText(NrNexusService.SrDllPath(game)));
+        Assert.Equal(new[] { stableUrl }, _transport.Downloads.Skip(mark).Select(d => d.Url));
+        mark = _transport.Downloads.Count;
+        await svc.RefreshLatestSrAsync(game, dlss);
+        Assert.Equal(mark, _transport.Downloads.Count);
+        Assert.Equal(baseline, NrNexusService.ReadMarker(game)); // pinned Nexus did not update
+
+        // A newer stable DLL becomes available, but downloading it fails. Keep the working SR.
+        Write(manifest, JsonSerializer.Serialize(new DlssManifestData
+        {
+            Dlss = [new() { Version = "93.8.4", Url = "https://sr.invalid/unavailable.zip" }]
+        }));
+        await dlss.FetchManifestAsync();
+        await Assert.ThrowsAsync<FileNotFoundException>(() => svc.RefreshLatestSrAsync(game, dlss));
+        Assert.Equal("stable SR", File.ReadAllText(NrNexusService.SrDllPath(game)));
+        Assert.Equal(baseline, NrNexusService.ReadMarker(game));
+    }
+
     [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]

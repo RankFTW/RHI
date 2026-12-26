@@ -186,8 +186,14 @@ public partial class DlssPresetService
     private uint? GetGlobalRaw(uint settingId)
     {
         if (!_isSupported || _session == null) return null;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.GetGlobalRaw] Lock timeout for 0x{settingId:X8}");
+            return null;
+        }
         try
         {
+            if (_session == null) return null;
             var sessionHandle = GetHandlePtr(_session.Handle);
             var profileHandle = GetHandlePtr(_session.BaseProfile.Handle);
             if (sessionHandle == IntPtr.Zero || profileHandle == IntPtr.Zero) return null;
@@ -197,6 +203,10 @@ public partial class DlssPresetService
         {
             CrashReporter.Log($"[DlssPresetService.GetGlobalRaw] 0x{settingId:X8}: {ex.Message}");
             return null;
+        }
+        finally
+        {
+            _sessionLock.Release();
         }
     }
 

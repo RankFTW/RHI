@@ -2,6 +2,7 @@
 // settings file in a game (component-config).
 
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
 using RenoDXCommander.ViewModels;
@@ -185,6 +186,33 @@ public sealed partial class MainWindow
             && !ControlCommands.TryParseAssignments(set, out wanted, out var parseError))
             return ControlErrors.Usage(parseError!, "For example: --set FrameLimiter.target_fps=117");
 
+        if (request.Options?.ContainsKey("sr-version") == true)
+        {
+            if (id != NrNexusTarget.AppId || wanted != null || request.Options.ContainsKey("dll-name"))
+                return ControlErrors.Usage("sr-version is a standalone NR Nexus choice; use it without set or dll-name.");
+            var dlss = App.Services.GetRequiredService<IDlssStreamlineService>();
+            var previous = ViewModel.GetNrNexusSrVersion(card.GameName, card.Source ?? "");
+            if (!ControlCommands.TryParseNrNexusSrSelection(ControlCommands.OptValue(request.Options, "sr-version"),
+                    dlss.DlssVersions, previous, out var srSelection))
+                return ControlErrors.Usage("Unknown NR Nexus SR version.", "Use Bundled, Latest or an offered exact SR version.");
+            if (ControlGameBusy(card) is { } srBusy) return srBusy;
+            if (card.IsRunning) return ControlErrors.GameRunning(card.GameName);
+            return await RunGatedControlChangeAsync($"component-config NR Nexus SR {card.GameName}", async () =>
+            {
+                try { await ViewModel.ApplyNrNexusSrSelectionAsync(card, srSelection); }
+                catch (Exception ex) { return ControlErrors.Failed($"NR Nexus SR selection not changed: {ex.Message}"); }
+                RefreshAfterTune(card);
+                var result = new JsonObject
+                {
+                    ["game"] = card.GameName, ["store"] = card.Source, ["component"] = ConfigNameOf(id),
+                    ["installed"] = await Task.Run(() => NrNexusService.IsInstalledIn(card.InstallPath!)),
+                    ["changed"] = true,
+                };
+                await AddNrNexusSrConfigAsync(result, card);
+                return ControlReply.Success(result);
+            });
+        }
+
         string? dcName = null;
         if (ControlCommands.OptValue(request.Options, "dll-name") is { } dllOpt)
         {
@@ -211,7 +239,11 @@ public sealed partial class MainWindow
         var (entries, documented, readError) = await ReadControlConfigAsync(card, id, path);
         if (readError != null) return ControlErrors.Failed($"The settings file couldn't be read: {readError}");
         if (wanted == null && dcName == null)
-            return ControlReply.Success(ConfigResult(card, id, installed, path, false, entries, documented, filter));
+        {
+            var readResult = ConfigResult(card, id, installed, path, false, entries, documented, filter);
+            if (id == NrNexusTarget.AppId) await AddNrNexusSrConfigAsync(readResult, card);
+            return ControlReply.Success(readResult);
+        }
 
         var values = new List<(string Section, string Key, string Value)>();
         if (wanted != null)
@@ -268,8 +300,24 @@ public sealed partial class MainWindow
             var result = ConfigResult(card, id, installed, path, true, entries, documented, filter, values);
             if (card.IsRunning && values.Count > 0) result["note"] = "The game is running: it may need a restart, and it may overwrite the file when it closes.";
             if (frameWarpNote != null) result["note"] = frameWarpNote;
+            if (id == NrNexusTarget.AppId) await AddNrNexusSrConfigAsync(result, card);
             return ControlReply.Success(result);
         });
+    }
+
+    private async Task AddNrNexusSrConfigAsync(JsonObject result, GameCardViewModel card)
+    {
+        var dlss = App.Services.GetRequiredService<IDlssStreamlineService>();
+        var selected = ViewModel.GetNrNexusSrVersion(card.GameName, card.Source ?? "");
+        var actual = await Task.Run(() =>
+        {
+            var path = NrNexusService.SrDllPath(card.InstallPath!);
+            return File.Exists(path) ? DlssStreamlineService.FormatVersion(dlss.GetFileVersion(path)) : null;
+        });
+        result["srSelection"] = string.IsNullOrEmpty(selected) ? "Bundled" : selected;
+        result["srInstalledVersion"] = actual;
+        result["srLatestStableVersion"] = dlss.LatestStableDlssVersion;
+        result["srVersions"] = JsonNames(dlss.DlssVersions.Prepend("Latest").Prepend("Bundled"));
     }
 
     /// <summary>After FrameWarp.Enabled was written: nvngx_latewarp.dll comes or goes with it, as in the ⚙. Returns a note, or null.</summary>

@@ -332,7 +332,7 @@ internal sealed partial class DetailLayoutHost
             _inlineComponentsHost.Visibility = Visibility.Collapsed;
             _statusGrid.Visibility = Visibility.Visible;
         }
-        if (_window.ViewModel.Settings.SpotlightBackdropMode is "Bleed" or "Fullscreen")
+        if (_window.ViewModel.Settings.SpotlightBackdropMode is "Bleed" or "Fullscreen" or "Custom")
             _window.ApplySpotlightBackdrop();
     }
 
@@ -353,7 +353,7 @@ internal sealed partial class DetailLayoutHost
             // a tap opens the panel (SelectTab); Spotlight DLSS tile also offers a Quick Apply chip button
             (n++ < TuneFirstRow ? _tuneGrid : _tuneGrid2).Children.Add(MakeGlanceTile(key, allowQuickActions: true));
         }
-        if (_window.ViewModel.Settings.SpotlightBackdropMode is "Bleed" or "Fullscreen")
+        if (_window.ViewModel.Settings.SpotlightBackdropMode is "Bleed" or "Fullscreen" or "Custom")
             _window.ApplySpotlightBackdrop();
     }
 
@@ -433,6 +433,7 @@ internal sealed partial class DetailLayoutHost
     /// <summary>Updates Spotlight hero and card surfaces when Background bleed or Fullscreen background mode is active.</summary>
     internal void ApplySpotlightCardTranslucency(bool bleedActive, bool fullscreenReplace, double cardAlpha)
     {
+        TabsTheme.TileBackdropAlpha = (IsSpotlight && bleedActive) ? cardAlpha : 1.0;
         if (!IsSpotlight) return;
 
         // In Fullscreen background mode, hide the duplicate framed hero artwork so one continuous image fills the window

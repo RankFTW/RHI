@@ -124,10 +124,11 @@ public static class Program
           addons <game> [--mode global|select|global+select|off] [--select "A;B"] [--force]
                                                 Read or set which ReShade add-ons a game gets
                                                 (global+select = the global ones plus the selected ones)
-          component-config <component> <game> [--filter <text>] [--set Section.Key=Value]... [--dll-name <dll>] [--force]
+          component-config <component> <game> [--filter <text>] [--set Section.Key=Value]... [--dll-name <dll>] [--sr-version <Bundled|Latest|version>] [--force]
                                                 Read or change the settings file of relimiter, display-commander, optiscaler,
                                                 bfi-presenter, hdr-bridge, unity-upscaler-bridge, 20-30-fg-unlock,
                                                 mfg-unlock, hsf, reflex2warp or nr-nexus
+                                                --sr-version for nr-nexus only; use separately from --set
                                                 (--dll-name: display-commander only)
           app-update [check|install|stable] [--force]
                                                 Update RHI itself, or go from a beta back to the stable version
@@ -433,7 +434,7 @@ public static class Program
             "refresh [<game>] [--full]",
             "custom-dll list [<game>]", "custom-dll install|uninstall <dll> <game>",
             "reshade-settings <game>", "reshade-write-all", "optiscaler-settings <game>", "addons <game>",
-            "component-config <component> <game> [--set Section.Key=Value]",
+            "component-config <component> <game> [--set Section.Key=Value] [--sr-version Bundled|Latest|version]",
             "mcp [--start]",
             "skill [--install|--uninstall] [--dir <skills dir>]", "describe", "--version"),
         ["options"] = new JsonArray("--store <store>", "--timeout <seconds>", "--start"),

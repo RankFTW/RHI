@@ -143,7 +143,7 @@ public partial class DetailPanelBuilder
     {
         var vm = _window.ViewModel;
         var name = card.GameName;
-        var store = card.Source;
+        var store = card.Source ?? "";
         // Read now: a library refresh while this runs empties the list of detected names
         var detectedName = GetOriginalGameName(name);
 
@@ -228,6 +228,14 @@ public partial class DetailPanelBuilder
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or TaskCanceledException)
                 { CrashReporter.Log($"[DetailPanelBuilder.ResetGameSettings] '{name}': RTX Encore Intel files not changed — {ex.Message}"); }
             }
+        }
+
+        // NR Nexus private SR: reset the actual DLL to the bundled version before clearing the choice.
+        if (!string.IsNullOrEmpty(vm.GetNrNexusSrVersion(name, store)))
+        {
+            try { await vm.ApplyNrNexusSrSelectionAsync(card, ""); }
+            catch (Exception ex)
+            { CrashReporter.Log($"[DetailPanelBuilder.ResetGameSettings] '{name}': NR Nexus SR reset failed — {ex.Message}"); }
         }
 
         // ReShade without add-ons → with add-ons

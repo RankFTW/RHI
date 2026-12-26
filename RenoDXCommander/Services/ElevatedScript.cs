@@ -33,7 +33,15 @@ internal static class ElevatedScript
 
     /// <summary>True when the script ran to its end without an error. Blocking: run off the UI thread.</summary>
     public static bool Run(string body, string caller, int timeoutMs = 20_000)
+        => Run(body, caller, out _, timeoutMs);
+
+    /// <summary>
+    /// True when the script ran to its end without an error. Sets <paramref name="cancelled"/> when the user
+    /// declined the UAC prompt (Win32 error 1223). Blocking: run off the UI thread.
+    /// </summary>
+    public static bool Run(string body, string caller, out bool cancelled, int timeoutMs = 20_000)
     {
+        cancelled = false;
         try
         {
             using var script = Write(body);
@@ -66,10 +74,16 @@ internal static class ElevatedScript
             CrashReporter.Log($"[{caller}] Elevated helper ended with {process.ExitCode} ({reason})");
             return process.ExitCode == Ok;
         }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            cancelled = true;
+            CrashReporter.Log($"[{caller}] Elevated helper cancelled by user — {ex.Message}");
+            return false;
+        }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException
                                        or UnauthorizedAccessException or InvalidOperationException)
         {
-            CrashReporter.Log($"[{caller}] Elevated helper not run — {ex.Message}"); // Win32Exception: UAC prompt declined
+            CrashReporter.Log($"[{caller}] Elevated helper not run — {ex.Message}");
             return false;
         }
     }

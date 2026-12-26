@@ -63,8 +63,15 @@ public partial class DlssPresetService
 
         bool succeeded = ElevatedScript.Run(BuildDwordScript(profileName, settings), $"DlssPresetService.{caller}");
 
-        SwapSession(DriverSettingsSession.CreateAndLoad());
-        PopulateProfileCachesFromSession();
+        if (_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            try { ReloadSessionLocked(); }
+            finally { _sessionLock.Release(); }
+        }
+        else
+        {
+            CrashReporter.Log($"[DlssPresetService.{caller}] Lock timeout reloading session after elevated write");
+        }
         CrashReporter.Log($"[DlssPresetService.{caller}] Elevated write {(succeeded ? "saved" : "FAILED")} for '{gameName}' (profile '{profileName}')");
         return succeeded;
     }

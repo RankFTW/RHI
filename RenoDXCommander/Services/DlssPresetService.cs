@@ -24,6 +24,7 @@ public partial class DlssPresetService
     // Safe to use blocking Wait() because every caller is already on a Task.Run
     // background thread — the UI thread never acquires this lock directly.
     private static readonly SemaphoreSlim _sessionLock = new SemaphoreSlim(1, 1);
+    internal static int SessionLockCurrentCount => _sessionLock.CurrentCount;
 
     // ── Raw NVAPI P/Invoke for settings that NvAPIWrapper doesn't recognize ───
     [DllImport("nvapi64.dll", EntryPoint = "nvapi_QueryInterface", CallingConvention = CallingConvention.Cdecl)]
@@ -49,6 +50,8 @@ public partial class DlssPresetService
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int NvAPI_DRS_DeleteProfileSetting_t(IntPtr hSession, IntPtr hProfile, uint settingId);
 
+    private static readonly object _nativeInitLock = new();
+    private static volatile bool _nativeInitAttempted;
     private static NvAPI_DRS_SetSettingPtr_t? _nativeSetSettingPtr;
     private static NvAPI_DRS_GetSettingPtr_t? _nativeGetSettingPtr;
     private static NvAPI_DRS_SaveSettings_t? _nativeSaveSettings;
@@ -56,22 +59,53 @@ public partial class DlssPresetService
 
     private static void EnsureNativeFunctions()
     {
-        if (_nativeSetSettingPtr != null) return;
-        var setPtr = NvAPI_QueryInterface(NVAPI_DRS_SET_SETTING_ID);
-        var getPtr = NvAPI_QueryInterface(NVAPI_DRS_GET_SETTING_ID);
-        var savePtr = NvAPI_QueryInterface(NVAPI_DRS_SAVE_SETTINGS_ID);
-        var deletePtr = NvAPI_QueryInterface(NVAPI_DRS_DELETE_PROFILE_SETTING_ID);
-        if (deletePtr == IntPtr.Zero)
-            deletePtr = NvAPI_QueryInterface(NVAPI_DRS_DELETE_PROFILE_SETTING_LEGACY_ID);
-        if (setPtr != IntPtr.Zero)
-            _nativeSetSettingPtr = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_SetSettingPtr_t>(setPtr);
-        if (getPtr != IntPtr.Zero)
-            _nativeGetSettingPtr = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_GetSettingPtr_t>(getPtr);
-        if (savePtr != IntPtr.Zero)
-            _nativeSaveSettings = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_SaveSettings_t>(savePtr);
-        if (deletePtr != IntPtr.Zero)
-            _nativeDeleteProfileSetting = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_DeleteProfileSetting_t>(deletePtr);
+        if (_nativeInitAttempted) return;
+        lock (_nativeInitLock)
+        {
+            if (_nativeInitAttempted) return;
+            var setPtr = NvAPI_QueryInterface(NVAPI_DRS_SET_SETTING_ID);
+            var getPtr = NvAPI_QueryInterface(NVAPI_DRS_GET_SETTING_ID);
+            var savePtr = NvAPI_QueryInterface(NVAPI_DRS_SAVE_SETTINGS_ID);
+            var deletePtr = NvAPI_QueryInterface(NVAPI_DRS_DELETE_PROFILE_SETTING_ID);
+            if (deletePtr == IntPtr.Zero)
+                deletePtr = NvAPI_QueryInterface(NVAPI_DRS_DELETE_PROFILE_SETTING_LEGACY_ID);
+            if (getPtr != IntPtr.Zero)
+                _nativeGetSettingPtr = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_GetSettingPtr_t>(getPtr);
+            if (savePtr != IntPtr.Zero)
+                _nativeSaveSettings = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_SaveSettings_t>(savePtr);
+            if (deletePtr != IntPtr.Zero)
+                _nativeDeleteProfileSetting = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_DeleteProfileSetting_t>(deletePtr);
+            if (setPtr != IntPtr.Zero)
+                _nativeSetSettingPtr = Marshal.GetDelegateForFunctionPointer<NvAPI_DRS_SetSettingPtr_t>(setPtr);
+            _nativeInitAttempted = true;
+        }
     }
+
+    /// <summary>
+    /// Reads a numeric value from a raw <c>NVDRS_SETTING_V1</c> buffer (12320 bytes).
+    /// <c>settingType</c> is at offset 4104; <c>currentValue</c> starts at offset 8220
+    /// (for BINARY, <c>valueLength</c> is at 8220 and <c>valueData</c> starts at 8224).
+    /// </summary>
+    internal static ulong ReadNumericSettingFromNvDrsBuffer(ReadOnlySpan<byte> buffer)
+    {
+        if (buffer.Length < 8228) return 0;
+        var settingType = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(buffer.Slice(4104, 4));
+        if (settingType == 4) // QWORD — 64-bit integer directly at 8220
+            return System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(buffer.Slice(8220, 8));
+        if (settingType == 1) // BINARY — DWORD valueLength at 8220, BYTE valueData[4096] at 8224
+        {
+            var binLen = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(buffer.Slice(8220, 4));
+            if (binLen >= 8 && buffer.Length >= 8232)
+                return System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(buffer.Slice(8224, 8));
+            return 0;
+        }
+        if (settingType == 0) // DWORD
+            return System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(buffer.Slice(8220, 4));
+        return 0;
+    }
+
+    private static unsafe ulong ReadNumericSettingFromNvDrsBuffer(IntPtr ptr, int size = 12320)
+        => ReadNumericSettingFromNvDrsBuffer(new ReadOnlySpan<byte>((void*)ptr, size));
 
     /// <summary>
     /// Sets a DWORD setting directly via raw NVAPI, bypassing NvAPIWrapper.
@@ -221,8 +255,14 @@ public partial class DlssPresetService
     public bool DeleteSettingRaw(string gameName, string installPath, uint settingId)
     {
         if (!_isSupported || _session == null) return false;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.DeleteSettingRaw] Lock timeout for '{gameName}' — NVAPI may be hung.");
+            return false;
+        }
         try
         {
+            if (_session == null) return false;
             var profile = FindProfile(gameName, installPath);
             if (profile == null) return false;
 
@@ -235,12 +275,20 @@ public partial class DlssPresetService
 
             // Fallback
             try { profile.DeleteSetting(settingId); _session.Save(); return true; }
-            catch { return false; }
+            catch (Exception ex)
+            {
+                CrashReporter.Log($"[DlssPresetService.DeleteSettingRaw] Fallback failed for '{gameName}' 0x{settingId:X8} — {ex.Message}");
+                return false;
+            }
         }
         catch (Exception ex)
         {
             CrashReporter.Log($"[DlssPresetService.DeleteSettingRaw] Error for '{gameName}' — {ex.Message}");
             return false;
+        }
+        finally
+        {
+            _sessionLock.Release();
         }
     }
 
@@ -266,6 +314,10 @@ public partial class DlssPresetService
             uint extraParam = 0;
             int result = _nativeGetSettingPtr(sessionHandle, profileHandle, settingId, ptr, ref extraParam);
             if (result != 0)
+                return null;
+
+            // Ensure settingType (offset 4104) is DWORD (0) so BINARY/QWORD/STRING values aren't misread
+            if (Marshal.ReadInt32(ptr, 4104) != 0)
                 return null;
 
             // Read DWORD value from currentValue at offset 8220
@@ -304,6 +356,9 @@ public partial class DlssPresetService
 
             const int NVDRS_CURRENT_PROFILE_LOCATION = 0;
             if (Marshal.ReadInt32(ptr, 4108) != NVDRS_CURRENT_PROFILE_LOCATION)
+                return null;
+
+            if (Marshal.ReadInt32(ptr, 4104) != 0)
                 return null;
 
             return (uint)Marshal.ReadInt32(ptr, 8220);
@@ -418,7 +473,7 @@ public partial class DlssPresetService
     ];
 
     // ── State ─────────────────────────────────────────────────────────────────
-    private DriverSettingsSession? _session;
+    private volatile DriverSettingsSession? _session;
     private Dictionary<string, DriverSettingsProfile>? _cachedProfiles;
     private bool _isSupported;
 
@@ -501,6 +556,7 @@ public partial class DlssPresetService
     /// </summary>
     public void Initialize()
     {
+        bool initialized = false;
         try
         {
             var handle = LoadLibrary("nvapi64.dll");
@@ -511,24 +567,44 @@ public partial class DlssPresetService
             }
             FreeLibrary(handle);
 
-            NVIDIA.Initialize();
-
-            // Capture driver version
+            if (!_sessionLock.Wait(millisecondsTimeout: 10_000))
+            {
+                CrashReporter.Log("[DlssPresetService.Initialize] Lock timeout while initializing NVAPI");
+                return;
+            }
             try
             {
-                var driverVer = NVIDIA.DriverVersion;
-                DriverVersionString = $"{driverVer / 100}.{driverVer % 100:D2}";
+                NVIDIA.Initialize();
+
+                // Capture driver version
+                try
+                {
+                    var driverVer = NVIDIA.DriverVersion;
+                    DriverVersionString = $"{driverVer / 100}.{driverVer % 100:D2}";
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[DlssPresetService.Initialize] DriverVersion read failed — {ex.Message}");
+                    DriverVersionString = "";
+                }
+
+                SwapSession(DriverSettingsSession.CreateAndLoad());
+                // Build all profile maps (case-insensitive, exact, case-twin set, normalized fuzzy index)
+                // in a single pass over _session.Profiles and assign atomically.
+                PopulateProfileCachesFromSession();
+                _isSupported = true;
+                initialized = true;
+
+                CrashReporter.Log($"[DlssPresetService.Initialize] NVAPI initialized, {_cachedProfiles?.Count ?? 0} profiles cached");
             }
-            catch { DriverVersionString = ""; }
+            finally
+            {
+                _sessionLock.Release();
+            }
 
-            SwapSession(DriverSettingsSession.CreateAndLoad());
-            // Build all profile maps (case-insensitive, exact, case-twin set, normalized fuzzy index)
-            // in a single pass over _session.Profiles and assign atomically.
-            PopulateProfileCachesFromSession();
-            _isSupported = true;
-
-            CrashReporter.Log($"[DlssPresetService.Initialize] NVAPI initialized, {_cachedProfiles?.Count ?? 0} profiles cached");
-            Initialized?.Invoke();
+            // Always invoke subscribers outside _sessionLock so handlers can call back freely
+            if (initialized)
+                Initialized?.Invoke();
         }
         catch (Exception ex)
         {
@@ -579,16 +655,27 @@ public partial class DlssPresetService
     public void ApplyManifestProfileConfig(RemoteManifest? manifest)
     {
         if (manifest == null) return;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log("[DlssPresetService.ApplyManifestProfileConfig] Lock timeout — skipping config update");
+            return;
+        }
+        try
+        {
+            // On top of the built-in ones (CustomGameExeScorer.IsNeverGameExe)
+            _manifestExcludedExeNames = new HashSet<string>(manifest.ProfileExeExclusions ?? [], StringComparer.OrdinalIgnoreCase);
 
-        // On top of the built-in ones (CustomGameExeScorer.IsNeverGameExe)
-        _manifestExcludedExeNames = new HashSet<string>(manifest.ProfileExeExclusions ?? [], StringComparer.OrdinalIgnoreCase);
+            // Store launch exe overrides for direct profile matching
+            _launchExeOverrides = manifest.LaunchExeOverrides;
+            _profileNameOverrides = manifest.ProfileNameOverrides;
 
-        // Store launch exe overrides for direct profile matching
-        _launchExeOverrides = manifest.LaunchExeOverrides;
-        _profileNameOverrides = manifest.ProfileNameOverrides;
-
-        // Invalidate the lookup cache since overrides may now route games to different profiles
-        InvalidateProfileLookupCache();
+            // Invalidate the lookup cache since overrides may now route games to different profiles
+            InvalidateProfileLookupCache();
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
     }
 
     private static (string Name, uint Value)[] MergePresets(

@@ -219,6 +219,36 @@ public class NrNexusFgTests : IDisposable
         Assert.Equal("2.0.0", NrNexusService.ReadMarker(game).Installed);
     }
 
+    [Fact]
+    public async Task PrivateSrSwap_RejectsUntrackedAndManualInstalls_AndUninstallUsesSelectionLock()
+    {
+        var svc = new NrNexusService(new HttpClient(), new NullReporter(), null!);
+        var dlss = new DlssStreamlineService(new HttpClient());
+        var manual = Directory.CreateDirectory(Path.Combine(_dir, "manual")).FullName;
+        Directory.CreateDirectory(Path.Combine(manual, NrNexusService.CompanionFolder));
+        File.WriteAllText(Path.Combine(manual, NrNexusService.Addon64), "manual addon");
+        File.WriteAllText(NrNexusService.SrDllPath(manual), "original private SR");
+        await Assert.ThrowsAsync<IOException>(() => svc.ReplaceSrDllAsync(manual, "Latest", dlss));
+        Assert.Equal("original private SR", File.ReadAllText(NrNexusService.SrDllPath(manual)));
+
+        var old = Directory.CreateDirectory(Path.Combine(_dir, "old")).FullName;
+        svc.Install(old, null, Source("2.0.0", NrNexusService.NrDllName), "2.0.0");
+        await Assert.ThrowsAsync<IOException>(() => svc.ReplaceSrDllAsync(old, "Latest", dlss));
+        Assert.False(File.Exists(NrNexusService.SrDllPath(old)));
+
+        await svc.SelectionLock.WaitAsync();
+        Task removal;
+        try
+        {
+            removal = svc.UninstallAsync(old);
+            Assert.False(removal.IsCompleted);
+            Assert.True(NrNexusService.IsInstalledIn(old));
+        }
+        finally { svc.SelectionLock.Release(); }
+        await removal;
+        Assert.False(NrNexusService.IsInstalledIn(old));
+    }
+
     private sealed class NullReporter : ICrashReporter
     {
         public void Log(string message) { }

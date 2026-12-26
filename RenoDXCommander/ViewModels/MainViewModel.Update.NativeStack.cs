@@ -6,8 +6,134 @@ namespace RenoDXCommander.ViewModels;
 
 public partial class MainViewModel
 {
-    // DbgHelp is single-threaded — serialize SymFromAddr calls.
+    // DbgHelp is single-threaded — serialize SymInitialize / SymFromAddr calls.
     private static readonly object _nativeStackLock = new();
+    private static bool _symInitialized;
+
+    /// <summary>Fixed Win32 header size of <c>SYMBOL_INFO</c> before the inline <c>Name</c> buffer.</summary>
+    internal const uint SymbolInfoHeaderSize = 88;
+
+    /// <summary>Reads bytes from <paramref name="address"/> safely via <c>ReadProcessMemory</c> (no AV on unmapped pages).</summary>
+    internal static unsafe bool TryReadSafeBytes(IntPtr hProcess, ulong address, byte[] buffer)
+    {
+        if (hProcess == IntPtr.Zero || address == 0 || buffer.Length == 0)
+            return false;
+        fixed (byte* p = buffer)
+        {
+            return NativeInterop.ReadProcessMemory(
+                hProcess, (IntPtr)unchecked((long)address), (IntPtr)p,
+                (UIntPtr)buffer.Length, out UIntPtr bytesRead)
+                && (ulong)bytesRead == (ulong)buffer.Length;
+        }
+    }
+
+    /// <summary>Validates DOS MZ + PE signature and extracts header metadata from a complete header slice.</summary>
+    internal static bool TryParsePeHeaders(ReadOnlySpan<byte> headerBytes, out uint timeDateStamp, out uint sizeOfImage, out uint exportDirRva, out uint exportDirSize)
+    {
+        timeDateStamp = 0;
+        sizeOfImage = 0;
+        exportDirRva = 0;
+        exportDirSize = 0;
+        if (headerBytes.Length < 0x40) return false;
+        ushort mz = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(headerBytes.Slice(0, 2));
+        if (mz != 0x5A4D) return false; // "MZ"
+        int lfanew = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(headerBytes.Slice(0x3C, 4));
+        if (lfanew < 0x40 || lfanew > 0x10000) return false;
+        if ((long)lfanew + 0x90 > headerBytes.Length) return false;
+        return TryParseNtHeaders(headerBytes.Slice(lfanew, 0x90), out timeDateStamp, out sizeOfImage, out exportDirRva, out exportDirSize);
+    }
+
+    private static bool TryParseNtHeaders(ReadOnlySpan<byte> ntBytes, out uint timeDateStamp, out uint sizeOfImage, out uint exportDirRva, out uint exportDirSize)
+    {
+        timeDateStamp = 0;
+        sizeOfImage = 0;
+        exportDirRva = 0;
+        exportDirSize = 0;
+        if (ntBytes.Length < 0x90) return false;
+        uint peSig = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(ntBytes.Slice(0, 4));
+        if (peSig != 0x00004550u) return false; // "PE\0\0"
+        ushort optMagic = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(ntBytes.Slice(0x18, 2));
+        int expOffset = optMagic switch
+        {
+            0x020B => 0x88, // PE32+
+            0x010B => 0x78, // PE32
+            _ => -1,
+        };
+        if (expOffset < 0) return false;
+        timeDateStamp = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(ntBytes.Slice(0x08, 4));
+        sizeOfImage = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(ntBytes.Slice(0x50, 4));
+        exportDirRva = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(ntBytes.Slice(expOffset, 4));
+        exportDirSize = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(ntBytes.Slice(expOffset + 4, 4));
+        return true;
+    }
+
+    private static bool TryReadPeHeadersSafe(IntPtr hProcess, ulong modBase, out uint timeDateStamp, out uint sizeOfImage, out uint exportDirRva, out uint exportDirSize)
+    {
+        timeDateStamp = 0;
+        sizeOfImage = 0;
+        exportDirRva = 0;
+        exportDirSize = 0;
+        var dosBuf = new byte[0x40];
+        if (!TryReadSafeBytes(hProcess, modBase, dosBuf)) return false;
+        if (System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(dosBuf.AsSpan(0, 2)) != 0x5A4D) return false;
+        int lfanew = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(dosBuf.AsSpan(0x3C, 4));
+        if (lfanew < 0x40 || lfanew > 0x10000) return false;
+        var ntBuf = new byte[0x90];
+        if (!TryReadSafeBytes(hProcess, modBase + (ulong)lfanew, ntBuf)) return false;
+        return TryParseNtHeaders(ntBuf, out timeDateStamp, out sizeOfImage, out exportDirRva, out exportDirSize);
+    }
+
+    private static bool TryResolvePeExportSafe(IntPtr hProcess, ulong modBase, uint rva, uint maxOffset, out string? exportName, out uint exportDisp)
+    {
+        exportName = null;
+        exportDisp = 0;
+        if (!TryReadPeHeadersSafe(hProcess, modBase, out _, out uint sizeOfImage, out uint expDirRva, out uint expDirSize))
+            return false;
+        if (expDirRva == 0 || expDirSize < 40) return false;
+        if (sizeOfImage != 0 && (ulong)expDirRva + 40 > sizeOfImage) return false;
+
+        var expBuf = new byte[40];
+        if (!TryReadSafeBytes(hProcess, modBase + expDirRva, expBuf)) return false;
+        uint numFuncs = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(expBuf.AsSpan(20, 4));
+        uint numNames = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(expBuf.AsSpan(24, 4));
+        uint funcsRva = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(expBuf.AsSpan(28, 4));
+        uint namesRva = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(expBuf.AsSpan(32, 4));
+        uint ordsRva  = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(expBuf.AsSpan(36, 4));
+        if (numFuncs == 0 || numNames == 0 || numFuncs > 65536 || numNames > 65536) return false;
+
+        var funcsBuf = new byte[numFuncs * 4];
+        var namesBuf = new byte[numNames * 4];
+        var ordsBuf  = new byte[numNames * 2];
+        if (!TryReadSafeBytes(hProcess, modBase + funcsRva, funcsBuf)
+            || !TryReadSafeBytes(hProcess, modBase + namesRva, namesBuf)
+            || !TryReadSafeBytes(hProcess, modBase + ordsRva, ordsBuf))
+            return false;
+
+        uint bestRva = 0;
+        uint bestIdx = uint.MaxValue;
+        for (uint n = 0; n < numNames; n++)
+        {
+            ushort ord = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(ordsBuf.AsSpan((int)(n * 2), 2));
+            if (ord >= numFuncs) continue;
+            uint funcRva = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(funcsBuf.AsSpan(ord * 4, 4));
+            if (funcRva >= expDirRva && funcRva < expDirRva + expDirSize) continue;
+            if (funcRva <= rva && funcRva > bestRva) { bestRva = funcRva; bestIdx = n; }
+        }
+        if (bestIdx == uint.MaxValue) return false;
+        uint disp = rva - bestRva;
+        if (maxOffset != uint.MaxValue && disp > maxOffset) return false;
+
+        uint nameRva = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(namesBuf.AsSpan((int)(bestIdx * 4), 4));
+        var nameBuf = new byte[256];
+        if (!TryReadSafeBytes(hProcess, modBase + nameRva, nameBuf)) return false;
+        int nul = Array.IndexOf(nameBuf, (byte)0);
+        int len = nul >= 0 ? nul : nameBuf.Length;
+        if (len == 0) return false;
+
+        exportName = System.Text.Encoding.ASCII.GetString(nameBuf, 0, len);
+        exportDisp = disp;
+        return true;
+    }
 
     /// <summary>
     /// Captures a native call stack of the UI thread using StackWalk64.
@@ -44,8 +170,8 @@ public partial class MainViewModel
             var alignedAddr = (rawAddr + 15UL) & ~15UL;
             byte* ctxBuf = (byte*)alignedAddr;
             System.Runtime.CompilerServices.Unsafe.InitBlock(ctxBuf, 0, (uint)NativeInterop.CONTEXT_X64_SIZE);
-            // ContextFlags at byte offset 48 in x64 CONTEXT — CONTEXT_FULL = 0x10007
-            *(uint*)(ctxBuf + 48) = 0x00010007u;
+            // ContextFlags at byte offset 48 in x64 CONTEXT — must include CONTEXT_AMD64 (0x00100000)
+            *(uint*)(ctxBuf + 48) = NativeInterop.CONTEXT_ALL_FLAGS;
             var ctxPtr = (IntPtr)ctxBuf;
 
             // ── SUSPEND WINDOW: zero managed allocations ────────────────────────
@@ -111,9 +237,9 @@ public partial class MainViewModel
             var sb = new System.Text.StringBuilder();
             sb.AppendLine($"[Heartbeat.Native] Native stack ({frameCount} frames):");
 
-            // Pre-allocate SYMBOL_INFO on the stack
-            NativeInterop.SYMBOL_INFO symInfo;
-            symInfo.SizeOfStruct = (uint)sizeof(NativeInterop.SYMBOL_INFO);
+            // Pre-allocate SYMBOL_INFO on the stack — SizeOfStruct must be the fixed 88-byte header size
+            NativeInterop.SYMBOL_INFO symInfo = default;
+            symInfo.SizeOfStruct = SymbolInfoHeaderSize;
             symInfo.MaxNameLen   = NativeInterop.MAX_SYM_NAME;
 
             // Track which modules we've already logged version info for
@@ -155,18 +281,8 @@ public partial class MainViewModel
                         catch (Exception ex) { fileVer = $"?({ex.GetType().Name})"; } // shown in the frame line
 
                         uint ts = 0, soi = 0;
-                        try
-                        {
-                            var basePtr = (byte*)modBase;
-                            int lfanew  = *(int*)(basePtr + 0x3C);
-                            ts  = *(uint*)(basePtr + lfanew + 0x08);
-                            soi = *(uint*)(basePtr + lfanew + 0x50);
-                        }
-                        catch (Exception ex)
-                        {
-                            // Unreadable PE header: ts/soi stay 0 in the frame line.
-                            System.Diagnostics.Debug.WriteLine($"[NativeStack] PE header of {modName} — {ex.Message}");
-                        }
+                        if (modBase != 0 && !TryReadPeHeadersSafe(hProcess2, modBase, out ts, out soi, out _, out _))
+                            System.Diagnostics.Debug.WriteLine($"[NativeStack] PE header of {modName} unreadable");
 
                         sb.AppendLine($"       [{modName}  ver={fileVer}  ts=0x{ts:X8}  soi=0x{soi:X}]");
                     }
@@ -180,58 +296,22 @@ public partial class MainViewModel
                 bool symOk;
                 lock (_nativeStackLock)
                 {
-                    symOk = NativeInterop.SymFromAddr(hProcess2, addr, out displacement, &symInfo);
+                    if (!_symInitialized)
+                        _symInitialized = NativeInterop.SymInitialize(hProcess2, IntPtr.Zero, true);
+                    symOk = _symInitialized && NativeInterop.SymFromAddr(hProcess2, addr, out displacement, &symInfo);
                 }
 
                 if (symOk && symInfo.NameLen > 0)
                 {
-                    var name = new string(symInfo.Name, 0, (int)symInfo.NameLen);
+                    var nameLen = Math.Min((int)symInfo.NameLen, NativeInterop.MAX_SYM_NAME);
+                    var name = new string(symInfo.Name, 0, nameLen);
                     frameName = $"{name}+0x{displacement:X}";
                 }
                 else if (modBase != 0)
                 {
-                    // PE export table fallback: find nearest exported name at or below addr.
-                    string? exportName = null;
-                    uint    exportDisp = 0;
-                    try
-                    {
-                        var basePtr = (byte*)modBase;
-                        var rva     = (uint)(addr - modBase);
-                        int lfanew  = *(int*)(basePtr + 0x3C);
-                        uint expDirRva  = *(uint*)(basePtr + lfanew + 0x88);
-                        uint expDirSize = *(uint*)(basePtr + lfanew + 0x8C);
-                        if (expDirRva != 0 && expDirSize != 0)
-                        {
-                            var expDir  = (uint*)(basePtr + expDirRva);
-                            uint numFuncs = expDir[5];
-                            uint numNames = expDir[6];
-                            uint* funcs   = (uint*)(basePtr + expDir[7]);
-                            uint* names   = (uint*)(basePtr + expDir[8]);
-                            ushort* ords  = (ushort*)(basePtr + expDir[9]);
-                            uint bestRva = 0;
-                            uint bestIdx = uint.MaxValue;
-                            for (uint n = 0; n < numNames; n++)
-                            {
-                                ushort ord  = ords[n];
-                                if (ord >= numFuncs) continue;
-                                uint funcRva = funcs[ord];
-                                if (funcRva >= expDirRva && funcRva < expDirRva + expDirSize) continue;
-                                if (funcRva <= rva && funcRva > bestRva) { bestRva = funcRva; bestIdx = n; }
-                            }
-                            if (bestIdx != uint.MaxValue)
-                            {
-                                exportName = new string((sbyte*)(basePtr + names[bestIdx]));
-                                exportDisp = rva - bestRva;
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        // Unreadable export table: the frame falls back to module+offset below.
-                        System.Diagnostics.Debug.WriteLine($"[NativeStack] Export lookup — {ex.Message}");
-                    }
-
-                    frameName = exportName != null
+                    // PE export table fallback using ReadProcessMemory (safe against unmapped/invalid headers)
+                    var rva = (uint)(addr - modBase);
+                    frameName = TryResolvePeExportSafe(hProcess2, modBase, rva, uint.MaxValue, out var exportName, out var exportDisp) && exportName != null
                         ? $"{exportName}+0x{exportDisp:X}"
                         : (modName != "?" ? $"{modName}+0x{addr - modBase:X}" : $"0x{addr:X16}");
                 }
@@ -340,45 +420,11 @@ public partial class MainViewModel
                                     NativeInterop.RtlLookupFunctionEntry(candidate, out ulong scanImgBase, IntPtr.Zero);
                                     if (scanImgBase != 0) scanModBase = scanImgBase;
 
-                                    // Export name lookup with offset threshold
-                                    string scanFrame;
-                                    try
-                                    {
-                                        uint scanRva = (uint)(candidate - scanModBase);
-                                        byte* scanBase = (byte*)scanModBase;
-                                        int scanLfanew = *(int*)(scanBase + 0x3C);
-                                        uint expRva  = *(uint*)(scanBase + scanLfanew + 0x88);
-                                        uint expSize = *(uint*)(scanBase + scanLfanew + 0x8C);
-                                        string? expName = null;
-                                        uint   expDisp  = 0;
-                                        if (expRva != 0 && expSize != 0)
-                                        {
-                                            var expDir   = (uint*)(scanBase + expRva);
-                                            uint nFuncs  = expDir[5], nNames = expDir[6];
-                                            uint* funcs  = (uint*)(scanBase + expDir[7]);
-                                            uint* names  = (uint*)(scanBase + expDir[8]);
-                                            ushort* ords = (ushort*)(scanBase + expDir[9]);
-                                            uint bestRva2 = 0; uint bestIdx2 = uint.MaxValue;
-                                            for (uint n = 0; n < nNames; n++)
-                                            {
-                                                ushort ord = ords[n];
-                                                if (ord >= nFuncs) continue;
-                                                uint fr = funcs[ord];
-                                                if (fr >= expRva && fr < expRva + expSize) continue;
-                                                if (fr <= scanRva && fr > bestRva2) { bestRva2 = fr; bestIdx2 = n; }
-                                            }
-                                            if (bestIdx2 != uint.MaxValue && (scanRva - bestRva2) <= ExportOffsetThreshold)
-                                            {
-                                                expName = new string((sbyte*)(scanBase + names[bestIdx2]));
-                                                expDisp = scanRva - bestRva2;
-                                            }
-                                        }
-                                        // Apply threshold: large offsets get RVA only (not a misleading name)
-                                        scanFrame = expName != null
-                                            ? $"{expName}+0x{expDisp:X}"
-                                            : $"{scanModName}+0x{scanRva:X} (no nearby export)";
-                                    }
-                                    catch { scanFrame = $"{scanModName}+0x{candidate - scanModBase:X}"; }
+                                    // Export name lookup with offset threshold via ReadProcessMemory (no raw pointer derefs)
+                                    uint scanRva = (uint)(candidate - scanModBase);
+                                    string scanFrame = TryResolvePeExportSafe(hProc, scanModBase, scanRva, ExportOffsetThreshold, out var expName, out var expDisp) && expName != null
+                                        ? $"{expName}+0x{expDisp:X}"
+                                        : $"{scanModName}+0x{scanRva:X} (no nearby export)";
 
                                     scanSb.AppendLine($"  {hits,2}: {scanFrame}  (rsp+0x{off:X})");
                                     hits++;

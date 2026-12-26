@@ -147,6 +147,28 @@ public class ControlSettingsTests
         Assert.Equal("-x", Cli("game", "launch-args", "Control", "--set", "-x").Value); // --set still works there
     }
 
+    [Theory]
+    [InlineData("Bundled", "")]
+    [InlineData("Latest", "Latest")]
+    [InlineData("310.9.16", "310.9.16")]
+    [InlineData("310.8.0", "310.8.0")]
+    public async Task NexusSrChoice_ParsesExactAndRoutesCliAndMcp(string input, string expected)
+    {
+        Assert.True(ControlCommands.TryParseNrNexusSrSelection(input, ["310.9.16"], "310.8.0", out var choice));
+        Assert.Equal(expected, choice);
+        Assert.False(ControlCommands.TryParseNrNexusSrSelection("310.9", ["310.9.16"], "", out _));
+        Assert.False(ControlCommands.TryParseNrNexusSrSelection("", ["310.9.16"], "", out _));
+        var cli = Cli("component-config", "nr-nexus", "Control", "--sr-version", input);
+        Assert.Equal(("component-config", "nr-nexus", "Control", input),
+            (cli.Command, cli.Component, cli.Game, cli.Options!["sr-version"]));
+        var (mcp, failed) = await Mcp("rhi_component_config", new JsonObject
+        {
+            ["component"] = "nr-nexus", ["game"] = "Control", ["sr-version"] = input
+        });
+        Assert.False(failed);
+        Assert.Equal(cli.Options!["sr-version"], mcp!.Options!["sr-version"]);
+    }
+
     [Fact]
     public void Cli_GameAndRefreshCommands()
     {

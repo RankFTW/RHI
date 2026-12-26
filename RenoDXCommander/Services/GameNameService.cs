@@ -104,6 +104,8 @@ public partial class GameNameService : IGameNameService
 
     /// <summary>Per-game NR DLL version override. Key = "GameName|Store", Value = version string e.g. "310.8.0". Absent = use latest.</summary>
     private Dictionary<string, string> _nrDllVersion = new(StringComparer.OrdinalIgnoreCase);
+    // NR Nexus private SR: absent = bundled, "Latest" = follow stable SR, otherwise pinned.
+    private Dictionary<string, string> _nrNexusSrVersion = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Per-game NR pack version override (Feeder or Bridge). Key = "GameName|Store", Value = version tag e.g. "v1.16.0-beta.4". Absent = use latest.</summary>
     private Dictionary<string, string> _nrPackVersion = new(StringComparer.OrdinalIgnoreCase);
@@ -281,6 +283,7 @@ public partial class GameNameService : IGameNameService
     public Dictionary<string, string> NrAddonVersion => _nrAddonVersion;
     /// <summary>Per-game NR DLL version override.</summary>
     public Dictionary<string, string> NrDllVersion => _nrDllVersion;
+    public Dictionary<string, string> NrNexusSrVersion => _nrNexusSrVersion;
     /// <summary>Per-game NR pack (Feeder/Bridge) version override. Key = "GameName|Store", Value = version tag. Absent = use latest.</summary>
     public Dictionary<string, string> NrPackVersion => _nrPackVersion;
     /// <summary>Per-game HDR auto-toggle overrides. "On" or "Off". Absent = use global.</summary>
@@ -711,6 +714,11 @@ public partial class GameNameService : IGameNameService
         _nrDllVersion = new(StringComparer.OrdinalIgnoreCase);
         foreach (var kv in nrDllVersionDict) _nrDllVersion[kv.Key] = kv.Value;
 
+        var nrNexusSrVersionDict = Load<Dictionary<string, string>>("NrNexusSrVersion",
+            new(StringComparer.OrdinalIgnoreCase));
+        _nrNexusSrVersion = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var kv in nrNexusSrVersionDict) _nrNexusSrVersion[kv.Key] = kv.Value;
+
         var nrPackVersionDict = Load<Dictionary<string, string>>("NrPackVersion",
             new(StringComparer.OrdinalIgnoreCase));
         _nrPackVersion = new(StringComparer.OrdinalIgnoreCase);
@@ -1044,6 +1052,8 @@ public partial class GameNameService : IGameNameService
                 else s.Remove("NrAddonVersion");
                 if (_nrDllVersion.Count > 0) s["NrDllVersion"] = JsonSerializer.Serialize(_nrDllVersion);
                 else s.Remove("NrDllVersion");
+                if (_nrNexusSrVersion.Count > 0) s["NrNexusSrVersion"] = JsonSerializer.Serialize(_nrNexusSrVersion);
+                else s.Remove("NrNexusSrVersion");
                 if (_nrPackVersion.Count > 0) s["NrPackVersion"] = JsonSerializer.Serialize(_nrPackVersion);
                 else s.Remove("NrPackVersion");
                 s["HdrToggleOverrides"] = JsonSerializer.Serialize(_hdrToggleOverrides);
@@ -1312,6 +1322,7 @@ public partial class GameNameService : IGameNameService
         rename.MoveKeys(_vramEvictAddonOverrides);
         rename.MoveKeys(_nrAddonVersion);
         rename.MoveKeys(_nrDllVersion);
+        rename.MoveKeys(_nrNexusSrVersion);
         rename.MoveKeys(_nrPackVersion);
         // These four are name-only (not per-store) — use name-only migration
         rename.MoveName(_hdrToggleOverrides);

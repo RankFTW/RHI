@@ -6,6 +6,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using RenoDXCommander.Services;
 using static RenoDXCommander.Services.Localization;
 
@@ -18,6 +19,8 @@ public sealed partial class MainWindow
     private ImageBrush? _spotlightBackdropBrush;
     private Border? _spotlightBackdropScrim;
     private ImageSource? _spotlightBackdropSource;
+    private ImageSource? _spotlightCustomBackdropSource;
+    private string? _spotlightCustomBackdropLoadedPath;
 
     private void EnsureSpotlightBackdrop()
     {
@@ -71,6 +74,8 @@ public sealed partial class MainWindow
     internal void SetSpotlightBackdropArt(ImageSource? source)
     {
         _spotlightBackdropSource = source;
+        if (string.Equals(ViewModel.Settings.SpotlightBackdropMode, "Custom", StringComparison.OrdinalIgnoreCase))
+            return;
         if (_spotlightBackdropBrush != null)
             _spotlightBackdropBrush.ImageSource = source;
         if (_spotlightBackdropImage != null)
@@ -80,13 +85,85 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Shows or hides the Spotlight background (Off / Bleed / Fullscreen) and updates card translucency.</summary>
+    private ImageSource? ResolveCustomBackdropSource(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            _spotlightCustomBackdropSource = null;
+            _spotlightCustomBackdropLoadedPath = null;
+            return null;
+        }
+        if (_spotlightCustomBackdropSource != null
+            && string.Equals(_spotlightCustomBackdropLoadedPath, path, StringComparison.OrdinalIgnoreCase))
+            return _spotlightCustomBackdropSource;
+        try
+        {
+            var bmp = new BitmapImage(new Uri(path))
+            {
+                DecodePixelWidth = 1920,
+                CreateOptions = BitmapCreateOptions.IgnoreImageCache,
+            };
+            _spotlightCustomBackdropSource = bmp;
+            _spotlightCustomBackdropLoadedPath = path;
+            return bmp;
+        }
+        catch (Exception ex) when (ex is UriFormatException or IOException or UnauthorizedAccessException)
+        {
+            CrashReporter.Log($"[MainWindow.ResolveCustomBackdropSource] '{path}': {ex.Message}");
+            _spotlightCustomBackdropSource = null;
+            _spotlightCustomBackdropLoadedPath = null;
+            return null;
+        }
+    }
+
+    /// <summary>Opens a Win32 file picker to choose a custom Spotlight background image.</summary>
+    internal async Task<bool> PickSpotlightCustomBackgroundAsync()
+    {
+        try
+        {
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            var title = L("Choose Spotlight background image");
+            var file = await Task.Run(() =>
+            {
+                var ofn = new NativeInterop.OpenFileName();
+                ofn.structSize = System.Runtime.InteropServices.Marshal.SizeOf(ofn);
+                ofn.hwndOwner = hwnd;
+                ofn.filter = "Images (*.jpg;*.jpeg;*.png;*.webp;*.bmp)\0*.jpg;*.jpeg;*.png;*.webp;*.bmp\0All Files (*.*)\0*.*\0";
+                ofn.file = new string(new char[260]);
+                ofn.maxFile = ofn.file.Length;
+                ofn.title = title;
+                ofn.flags = 0x00080000 | 0x00001000; // OFN_EXPLORER | OFN_FILEMUSTEXIST
+                return NativeInterop.GetOpenFileName(ref ofn) ? ofn.file.TrimEnd('\0') : null;
+            });
+            if (string.IsNullOrEmpty(file)) return false;
+
+            _spotlightCustomBackdropSource = null;
+            _spotlightCustomBackdropLoadedPath = null;
+            ViewModel.Settings.SpotlightBackdropCustomPath = file;
+            ViewModel.Settings.SpotlightBackdropMode = "Custom";
+            ViewModel.SaveSettingsPublic();
+            ApplySpotlightBackdrop();
+            CrashReporter.Log($"[MainWindow.PickSpotlightCustomBackgroundAsync] Set custom background '{file}'");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[MainWindow.PickSpotlightCustomBackgroundAsync] Failed — {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>Shows or hides the Spotlight background (Off / Bleed / Fullscreen / Custom) and updates card translucency.</summary>
     internal void ApplySpotlightBackdrop()
     {
         var s = ViewModel.Settings;
         var mode = _spotlightOn ? s.SpotlightBackdropMode : "Off";
-        bool active = mode is "Bleed" or "Fullscreen";
+        bool active = mode is "Bleed" or "Fullscreen" or "Custom";
         bool fullscreen = mode == "Fullscreen";
+        bool custom = mode == "Custom";
+        ImageSource? activeSource = custom
+            ? ResolveCustomBackdropSource(s.SpotlightBackdropCustomPath)
+            : _spotlightBackdropSource;
         if (active)
         {
             EnsureSpotlightBackdrop();
@@ -99,9 +176,9 @@ public sealed partial class MainWindow
             }
             if (_spotlightBackdropBrush != null)
             {
-                _spotlightBackdropBrush.AlignmentY = fullscreen ? AlignmentY.Center : AlignmentY.Top;
-                if (_spotlightBackdropBrush.ImageSource != _spotlightBackdropSource)
-                    _spotlightBackdropBrush.ImageSource = _spotlightBackdropSource;
+                _spotlightBackdropBrush.AlignmentY = (fullscreen || custom) ? AlignmentY.Center : AlignmentY.Top;
+                if (_spotlightBackdropBrush.ImageSource != activeSource)
+                    _spotlightBackdropBrush.ImageSource = activeSource;
             }
             if (_spotlightBackdropScrim != null)
             {
@@ -111,7 +188,7 @@ public sealed partial class MainWindow
                     StartPoint = new Windows.Foundation.Point(0, 0),
                     EndPoint = new Windows.Foundation.Point(0, 1),
                 };
-                if (fullscreen)
+                if (fullscreen || custom)
                 {
                     scrimBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0x28, baseColor.R, baseColor.G, baseColor.B), Offset = 0.0 });
                     scrimBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0x55, baseColor.R, baseColor.G, baseColor.B), Offset = 0.5 });
@@ -126,7 +203,7 @@ public sealed partial class MainWindow
                 _spotlightBackdropScrim.Background = scrimBrush;
             }
             if (_spotlightBackdropImage != null)
-                _spotlightBackdropImage.Opacity = _spotlightBackdropSource != null
+                _spotlightBackdropImage.Opacity = activeSource != null
                     ? Math.Clamp(s.SpotlightBackdropOpacity, 10, 85) / 100.0
                     : 0;
         }
@@ -154,7 +231,8 @@ public sealed partial class MainWindow
                 _pageGamesBox.Background = TabsTheme.B(TabsTheme.PanelBg);
         }
 
-        _detailPanelBuilder?.Layout.ApplySpotlightCardTranslucency(active, fullscreen, cardAlpha);
+        bool hideHeroArt = fullscreen || (custom && s.SpotlightBackdropCustomHideHero);
+        _detailPanelBuilder?.Layout.ApplySpotlightCardTranslucency(active, hideHeroArt, cardAlpha);
     }
 
     internal static SolidColorBrush MakeTranslucentSurfaceBrush(byte r, byte g, byte b, double alpha)
@@ -175,15 +253,47 @@ public sealed partial class MainWindow
             var cog = new CogDialog(L("Background"), xr);
             cog.AddSection(L("Spotlight window background"));
 
-            int modeIdx = s.SpotlightBackdropMode switch { "Bleed" => 1, "Fullscreen" => 2, _ => 0 };
+            int modeIdx = s.SpotlightBackdropMode switch { "Bleed" => 1, "Fullscreen" => 2, "Custom" => 3, _ => 0 };
             cog.AddCombo(
                 L("Background mode"),
-                L("Background bleed keeps the top hero banner and softly extends the artwork behind the window. Fullscreen background replaces the entire window background with one continuous image (preserving aspect ratio)."),
-                new List<string> { L("Off"), L("Background bleed"), L("Fullscreen background") },
+                L("Background bleed keeps the top hero banner and softly extends the game's artwork behind the window. Fullscreen background replaces the entire window background with the game's artwork. Custom image uses a static image file of your choice."),
+                new List<string> { L("Off"), L("Background bleed"), L("Fullscreen background"), L("Custom image") },
                 modeIdx,
                 idx =>
                 {
-                    s.SpotlightBackdropMode = idx switch { 1 => "Bleed", 2 => "Fullscreen", _ => "Off" };
+                    s.SpotlightBackdropMode = idx switch { 1 => "Bleed", 2 => "Fullscreen", 3 => "Custom", _ => "Off" };
+                    ViewModel.SaveSettingsPublic();
+                    ApplySpotlightBackdrop();
+                });
+
+            var customPathLabel = new TextBlock
+            {
+                Text = !string.IsNullOrWhiteSpace(s.SpotlightBackdropCustomPath) && File.Exists(s.SpotlightBackdropCustomPath)
+                    ? Path.GetFileName(s.SpotlightBackdropCustomPath)
+                    : L("None chosen"),
+                FontSize = 12,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
+            };
+            var chooseBtn = cog.MakeButton(L("Choose image..."), CogButtonKind.Secondary, async () =>
+            {
+                if (await PickSpotlightCustomBackgroundAsync())
+                    customPathLabel.Text = Path.GetFileName(s.SpotlightBackdropCustomPath);
+            });
+            cog.AddRow(
+                L("Custom image"),
+                CogDialog.Inline(customPathLabel, chooseBtn),
+                L("Pick any JPG, PNG, WebP, or BMP image from your PC to use as Spotlight's background."));
+
+            cog.AddCombo(
+                L("Hide hero banner art"),
+                L("When using a custom background image, hide the game's banner artwork inside the top hero card (keeps the card outline)."),
+                new List<string> { L("Off"), L("On") },
+                s.SpotlightBackdropCustomHideHero ? 1 : 0,
+                idx =>
+                {
+                    s.SpotlightBackdropCustomHideHero = idx == 1;
                     ViewModel.SaveSettingsPublic();
                     ApplySpotlightBackdrop();
                 });

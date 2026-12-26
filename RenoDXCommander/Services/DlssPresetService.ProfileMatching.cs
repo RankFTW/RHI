@@ -138,25 +138,29 @@ public partial class DlssPresetService
             var profile = FindProfile(gameName, installPath);
             if (profile == null) return false;
 
-            try { profile.DeleteSetting(settingId); }
+            bool deleted = true;
+            bool needSave = false;
+            try { profile.DeleteSetting(settingId); needSave = true; }
             catch (Exception) when (IsNotSetOnProfile(profile, settingId))
             {
-                // Nothing to delete: the game already follows the global profile. Writing the default would block it.
+                // Nothing to delete: the game already follows the global profile. Never write 0 (blocks inheritance).
             }
             catch (Exception) when (DeleteHiddenSetting(profile, settingId))
             {
                 // NvAPIWrapper can't delete settings the driver hides; the raw call did
+                needSave = true;
             }
             catch (Exception delEx)
             {
-                CrashReporter.Log($"[DlssPresetService.DeletePreset] DeleteSetting 0x{settingId:X8} failed for '{gameName}' — {delEx.Message}");
-                var defaultValue = GetSettingDefaultValue(settingId);
-                if (defaultValue.HasValue)
-                    SetPresetCore(profile, settingId, defaultValue.Value, gameName, save: false);
+                CrashReporter.Log($"[DlssPresetService.DeletePreset] DeleteSetting 0x{settingId:X8} failed for '{gameName}' — {delEx.Message} (not writing 0 fallback)");
+                deleted = false;
             }
-            _session.Save();
-            CrashReporter.Log($"[DlssPresetService.DeletePreset] Deleted 0x{settingId:X8} for '{gameName}'");
-            return true;
+            if (needSave)
+            {
+                _session.Save();
+                CrashReporter.Log($"[DlssPresetService.DeletePreset] Deleted 0x{settingId:X8} for '{gameName}'");
+            }
+            return deleted;
         }
         catch (Exception ex)
         {
@@ -271,10 +275,12 @@ public partial class DlssPresetService
             var profile = FindProfile(gameName, installPath);
             if (profile == null) return false;
 
+            bool allOk = true;
+            bool needSave = false;
             for (int i = 0; i < settingIds.Length; i++)
             {
                 var settingId = settingIds[i];
-                try { profile.DeleteSetting(settingId); }
+                try { profile.DeleteSetting(settingId); needSave = true; }
                 catch (Exception) when (IsNotSetOnProfile(profile, settingId))
                 {
                     // Nothing to delete (see DeletePreset)
@@ -282,17 +288,17 @@ public partial class DlssPresetService
                 catch (Exception) when (DeleteHiddenSetting(profile, settingId))
                 {
                     // See DeletePreset
+                    needSave = true;
                 }
                 catch (Exception delEx)
                 {
-                    CrashReporter.Log($"[DlssPresetService.DeletePresetsBatch] DeleteSetting 0x{settingId:X8} failed for '{gameName}' — {delEx.Message}");
-                    var defaultValue = GetSettingDefaultValue(settingId);
-                    if (defaultValue.HasValue)
-                        SetPresetCore(profile, settingId, defaultValue.Value, gameName, save: false);
+                    CrashReporter.Log($"[DlssPresetService.DeletePresetsBatch] DeleteSetting 0x{settingId:X8} failed for '{gameName}' — {delEx.Message} (not writing 0 fallback)");
+                    allOk = false;
                 }
             }
-            _session.Save();
-            return true;
+            if (needSave)
+                _session.Save();
+            return allOk;
         }
         catch (Exception ex)
         {
@@ -345,23 +351,6 @@ public partial class DlssPresetService
         }
     }
 
-    /// <summary>
-    /// Returns the correct "cleared/default/no-override" value for a given setting ID.
-    /// Returns null for settings where writing ANY value would block global inheritance
-    /// (i.e. the only correct "clear" is a true delete).
-    /// </summary>
-    private static uint? GetSettingDefaultValue(uint settingId)
-    {
-        return settingId switch
-        {
-            NGX_DLSS_SR_RENDER_SCALE_ID => 0x03,      // App Controlled (Default) — NOT 0x00 which is Performance
-            NGX_DLSS_RR_RENDER_SCALE_ID => 0x03,      // App Controlled (Default) — NOT 0x00 which is Performance
-            MFG_DYNAMIC_MAX_COUNT_ID => null,          // Must be truly deleted — writing 0 = "Off" which blocks global
-            MFG_DYNAMIC_TARGET_FPS_ID => null,         // Must be truly deleted — writing 0 = "Off" which blocks global
-            _ => 0x00,                                  // Most settings: 0 = Default/Off/No Override
-        };
-    }
-
     // ── Persistent profile name cache ────────────────────────────────────────
     // Stores gameName → NVIDIA profile name across sessions so the expensive
     // recursive exe scan only runs once per game (cleared on Full Refresh).
@@ -402,17 +391,41 @@ public partial class DlssPresetService
 
     public void ClearProfileNameCache()
     {
-        _persistentProfileNameCache = new Dictionary<string, string?>();
-        try { if (File.Exists(ProfileNameCachePath)) File.Delete(ProfileNameCachePath); } catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.ClearProfileNameCache] Failed to delete profile name cache — {ex.Message}"); }
-        CrashReporter.Log("[DlssPresetService.ClearProfileNameCache] Persistent profile name cache cleared");
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log("[DlssPresetService.ClearProfileNameCache] Lock timeout — skipping cache clear");
+            return;
+        }
+        try
+        {
+            _persistentProfileNameCache = new Dictionary<string, string?>();
+            try { if (File.Exists(ProfileNameCachePath)) File.Delete(ProfileNameCachePath); } catch (Exception ex) { CrashReporter.Log($"[DlssPresetService.ClearProfileNameCache] Failed to delete profile name cache — {ex.Message}"); }
+            CrashReporter.Log("[DlssPresetService.ClearProfileNameCache] Persistent profile name cache cleared");
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
     }
 
     /// <summary>Full refresh of one game: its NVIDIA profile is looked up again.</summary>
     public void ForgetProfileName(string gameName)
     {
-        EnsurePersistentProfileCacheLoaded();
-        _profileLookupCache.Remove(gameName);
-        if (_persistentProfileNameCache!.Remove(gameName)) SavePersistentProfileCache();
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.ForgetProfileName] Lock timeout for '{gameName}'");
+            return;
+        }
+        try
+        {
+            EnsurePersistentProfileCacheLoaded();
+            _profileLookupCache.Remove(gameName);
+            if (_persistentProfileNameCache!.Remove(gameName)) SavePersistentProfileCache();
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
     }
 
     // ── Profile lookup ────────────────────────────────────────────────────────
@@ -656,28 +669,13 @@ public partial class DlssPresetService
             {
                 var exeFiles = new List<(string FullPath, string FileName)>();
                 var seenExeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                try
+                foreach (var file in EnumerateFilesSafe(installPath, "*.exe", ct))
                 {
-                    foreach (var file in Directory.EnumerateFiles(installPath, "*.exe", SearchOption.AllDirectories))
-                    {
-                        ct.ThrowIfCancellationRequested();
-                        var fn = Path.GetFileName(file);
-                        if (IsExcludedFromProfileMatch(fn)) continue;
-                        exeFiles.Add((file, fn));
-                        seenExeNames.Add(fn);
-                    }
-                }
-                catch (OperationCanceledException) { throw; } // let it propagate up
-                catch (UnauthorizedAccessException)
-                {
-                    // Fallback to top-level only if recursive fails (WindowsApps etc.)
-                    foreach (var file in Directory.GetFiles(installPath, "*.exe", SearchOption.TopDirectoryOnly))
-                    {
-                        var fn = Path.GetFileName(file)!;
-                        if (IsExcludedFromProfileMatch(fn)) continue;
-                        exeFiles.Add((file, fn));
-                        seenExeNames.Add(fn);
-                    }
+                    ct.ThrowIfCancellationRequested();
+                    var fn = Path.GetFileName(file);
+                    if (IsExcludedFromProfileMatch(fn)) continue;
+                    exeFiles.Add((file, fn));
+                    seenExeNames.Add(fn);
                 }
 
                 // O(E) driver hash lookups via NvAPI_DRS_FindApplicationByName instead of O(4,000+ profiles × apps)
@@ -847,6 +845,12 @@ public partial class DlssPresetService
     /// </summary>
     public void PrimeProfileCache(string gameName, string installPath, CancellationToken ct = default)
     {
+        if (!_isSupported || _session == null || _cachedProfiles == null) return;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.PrimeProfileCache] Lock timeout for '{gameName}'");
+            return;
+        }
         try
         {
             FindProfile(gameName, installPath, ct);
@@ -855,6 +859,10 @@ public partial class DlssPresetService
         {
             CrashReporter.Log($"[DlssPresetService.PrimeProfileCache] Cancelled for '{gameName}' — exe scan took too long, driver settings will show defaults");
         }
+        finally
+        {
+            _sessionLock.Release();
+        }
     }
 
     /// <summary>
@@ -862,8 +870,21 @@ public partial class DlssPresetService
     /// </summary>
     public bool EnsureProfileExists(string gameName, string installPath)
     {
-        if (FindProfile(gameName, installPath) != null) return false; // already exists
-        return CreateProfileForGame(gameName, installPath) != null;
+        if (!_isSupported || _session == null || _cachedProfiles == null) return false;
+        if (!_sessionLock.Wait(millisecondsTimeout: 5_000))
+        {
+            CrashReporter.Log($"[DlssPresetService.EnsureProfileExists] Lock timeout for '{gameName}'");
+            return false;
+        }
+        try
+        {
+            if (FindProfile(gameName, installPath) != null) return false; // already exists
+            return CreateProfileForGame(gameName, installPath) != null;
+        }
+        finally
+        {
+            _sessionLock.Release();
+        }
     }
 
     /// <summary>
@@ -890,11 +911,11 @@ public partial class DlssPresetService
 
             if (exeFiles.Count == 0) return;
 
-            // Check if any exe is already registered
-            var registeredApps = profile.Applications.Select(a => a.ApplicationName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // Check if any exe is already registered (normalizing path-qualified entries like end/binaries/win64/game.exe)
+            var registeredApps = profile.Applications.Select(a => a.ApplicationName).ToList();
             foreach (var exe in exeFiles)
             {
-                if (registeredApps.Contains(Path.GetFileName(exe)))
+                if (ProfileContainsExe(registeredApps, Path.GetFileName(exe)))
                     return; // Already registered
             }
 
@@ -909,6 +930,78 @@ public partial class DlssPresetService
         catch (Exception ex)
         {
             CrashReporter.Log($"[DlssPresetService.EnsureExeRegistered] Failed for '{gameName}' — {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Checks whether a DRS profile's registered application entries already match <paramref name="exeName"/>,
+    /// normalizing both forward-slash and backslash path-qualified entries to their filename.
+    /// </summary>
+    internal static bool ProfileContainsExe(IEnumerable<string> registeredApps, string exeName)
+    {
+        var target = Path.GetFileName(exeName.Replace('/', '\\'));
+        if (string.IsNullOrEmpty(target)) return false;
+        foreach (var app in registeredApps)
+        {
+            if (string.IsNullOrEmpty(app)) continue;
+            var normalized = Path.GetFileName(app.Replace('/', '\\'));
+            if (string.Equals(normalized, target, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Per-directory BFS file walk that skips reparse points and logs inaccessible subfolders
+    /// instead of aborting the entire scan.
+    /// </summary>
+    internal static IEnumerable<string> EnumerateFilesSafe(string rootDir, string searchPattern, CancellationToken ct)
+    {
+        var queue = new Queue<string>();
+        queue.Enqueue(rootDir);
+        while (queue.Count > 0)
+        {
+            ct.ThrowIfCancellationRequested();
+            var dir = queue.Dequeue();
+            string[] files;
+            try
+            {
+                files = Directory.GetFiles(dir, searchPattern);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            {
+                CrashReporter.Log($"[DlssPresetService.EnumerateFilesSafe] Skipping files in '{dir}' — {ex.Message}");
+                files = Array.Empty<string>();
+            }
+            foreach (var file in files)
+            {
+                ct.ThrowIfCancellationRequested();
+                yield return file;
+            }
+
+            string[] subDirs;
+            try
+            {
+                subDirs = Directory.GetDirectories(dir);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            {
+                CrashReporter.Log($"[DlssPresetService.EnumerateFilesSafe] Skipping subdirectories in '{dir}' — {ex.Message}");
+                continue;
+            }
+            foreach (var sub in subDirs)
+            {
+                try
+                {
+                    if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0)
+                        continue;
+                    queue.Enqueue(sub);
+                }
+                catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+                {
+                    CrashReporter.Log($"[DlssPresetService.EnumerateFilesSafe] Skipping '{sub}' — {ex.Message}");
+                }
+            }
         }
     }
 }

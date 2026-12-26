@@ -113,7 +113,7 @@ public static partial class McpServer
             case "rhi_component_config":
             {
                 if (Missing("component", "game") is { } error) return (null, QuickTimeout, error);
-                var options = Options("filter", "dll-name", "force");
+                var options = Options("filter", "dll-name", "force", "sr-version");
                 var set = args["set"] switch
                 {
                     JsonObject values => string.Join("\n", values.Select(p => $"{p.Key}={Scalar(p.Value)}")),
@@ -121,7 +121,7 @@ public static partial class McpServer
                     _ => Text("set"),
                 };
                 if (!string.IsNullOrEmpty(set)) (options ??= new(StringComparer.OrdinalIgnoreCase))["set"] = set;
-                return (Request("component-config", options, Text("component")), QuickTimeout, null);
+                return (Request("component-config", options, Text("component")), Text("sr-version") == null ? QuickTimeout : InstallTimeout, null);
             }
 
             default: return null;
@@ -213,6 +213,7 @@ public static partial class McpServer
             ("store", "string", "Optional store", false),
             ("filter", "string", "Only settings whose Section.Key contains this; for optiscaler also shows options, default and help", false),
             ("dll-name", "string", "display-commander only: its file name in the game folder, or 'default'", false),
+            ("sr-version", "string", "nr-nexus only: Bundled, Latest or exact SR DLL version. Use by itself; swaps the private SR DLL when installed.", false),
             ("force", "boolean", "Add settings the file doesn't have yet", false));
         ((JsonObject)config["properties"]!)["set"] = new JsonObject
         {
@@ -220,7 +221,7 @@ public static partial class McpServer
             ["additionalProperties"] = new JsonObject { ["type"] = "string" },
             ["description"] = "Settings to change, e.g. {\"FrameLimiter.target_fps\": \"117\"}",
         };
-        yield return Tool("rhi_component_config", "Read or change an installed component's settings file in a game (relimiter.ini, DisplayCommander.ini, OptiScaler.ini, BFIPresenter.ini, hdrbridge.cfg, dlssg_sm86.ini, HSF.ini, Reflex2Warp.ini, NR Nexus's section of reshade.ini). Without 'set' it only reads it.", config);
+        yield return Tool("rhi_component_config", "Read or change an installed component's settings file in a game (relimiter.ini, DisplayCommander.ini, OptiScaler.ini, BFIPresenter.ini, hdrbridge.cfg, dlssg_sm86.ini, HSF.ini, Reflex2Warp.ini, NR Nexus's section of reshade.ini). Without 'set' or 'sr-version' it only reads it.", config);
     }
 
     private static void AddListProperty(JsonObject schema, string name, string description)

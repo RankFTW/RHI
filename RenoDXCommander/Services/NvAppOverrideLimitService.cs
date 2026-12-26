@@ -4,7 +4,6 @@
 // ApplicationStorage.json and every fingerprint.db, lock fingerprint.db read-only, then restart the
 // two NVIDIA container services so they reload the files.
 
-using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using static RenoDXCommander.Services.Localization;
@@ -14,6 +13,8 @@ namespace RenoDXCommander.Services;
 public static class NvAppOverrideLimitService
 {
     public sealed record Result(bool Success, string Message);
+
+    private const string OriginalBackupFolderName = "original";
 
     private static readonly string NvBackendDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -27,42 +28,54 @@ public static class NvAppOverrideLimitService
     private static readonly Regex JsonFlag = new(
         @"(""Disable_(?:FG|RR|SR|RR_Model|SR_Model)_Override""\s*:\s*)true\b", RegexOptions.Compiled);
 
+    private static readonly Regex JsonAnyFlag = new(
+        @"""Disable_(?:FG|RR|SR|RR_Model|SR_Model)_Override""\s*:\s*(?:true|false)\b", RegexOptions.Compiled);
+
     // <Disable_SR_Override>1</Disable_SR_Override>  →  0
     private static readonly Regex XmlFlag = new(
         @"(<Disable_(FG|RR|SR|RR_Model|SR_Model)_Override>)\s*1\s*(</Disable_\2_Override>)", RegexOptions.Compiled);
+
+    private static readonly Regex XmlAnyFlag = new(
+        @"<Disable_(FG|RR|SR|RR_Model|SR_Model)_Override>\s*[01]\s*</Disable_\1_Override>", RegexOptions.Compiled);
 
     public static bool IsNvidiaAppInstalled => Directory.Exists(NvBackendDir);
 
     /// <summary>Patches the files and restarts the services. Runs file work only; call off the UI thread.</summary>
     public static Result RemoveLimits()
+        => RemoveLimitsCore(NvBackendDir, BackupRoot, RestartServices);
+
+    internal static Result RemoveLimitsCore(string nvBackendDir, string backupRoot, Func<string?> restartServices)
     {
         try
         {
-            if (!Directory.Exists(NvBackendDir))
+            if (!Directory.Exists(nvBackendDir))
                 return new Result(false, L("The NVIDIA App isn't installed for this Windows user, so there's nothing to change."));
 
             var files = new List<(string Path, bool IsJson)>();
-            var json = Path.Combine(NvBackendDir, "ApplicationStorage.json");
+            var json = Path.Combine(nvBackendDir, "ApplicationStorage.json");
             if (File.Exists(json)) files.Add((json, true));
-            foreach (var db in Directory.EnumerateFiles(NvBackendDir, "fingerprint.db", SearchOption.AllDirectories))
+            foreach (var db in EnumerateFingerprintDbs(nvBackendDir))
                 files.Add((db, false));
             if (files.Count == 0)
                 return new Result(false, L("Couldn't find the NVIDIA App's settings files. Open the NVIDIA App once, then try again."));
 
             string? backupDir = null;
-            int changedFlags = 0, changedFiles = 0, skipped = 0;
+            var originalDir = Path.Combine(backupRoot, OriginalBackupFolderName);
+            bool saveOriginal = !Directory.Exists(originalDir);
+            int totalFlagsFound = 0, changedFlags = 0, changedFiles = 0, skipped = 0;
             foreach (var (path, isJson) in files)
             {
                 var bytes = File.ReadAllBytes(path);
-                if (Array.IndexOf(bytes, (byte)0) >= 0)
+                if (!TryDecodeTextFile(bytes, out var text, out var encoding))
                 {
-                    // Not a text file (format changed): leave it alone rather than risk corrupting it
+                    // Not a supported text file (format changed): leave it alone rather than risk corrupting it
                     CrashReporter.Log($"[NvAppOverrideLimitService.RemoveLimits] Skipped non-text file {path}");
                     skipped++;
                     continue;
                 }
-                bool bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-                var text = Encoding.UTF8.GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
+
+                int flagsFoundInFile = (isJson ? JsonAnyFlag : XmlAnyFlag).Matches(text).Count;
+                totalFlagsFound += flagsFoundInFile;
 
                 int count = 0;
                 var updated = isJson
@@ -71,29 +84,29 @@ public static class NvAppOverrideLimitService
 
                 if (count > 0)
                 {
-                    backupDir ??= CreateBackupDir();
-                    BackupFile(path, backupDir);
-                    SetReadOnly(path, false);
-                    var outBytes = Encoding.UTF8.GetBytes(updated);
-                    if (bom) outBytes = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(outBytes).ToArray();
-                    File.WriteAllBytes(path, outBytes);
+                    backupDir ??= CreateBackupDir(backupRoot);
+                    BackupFile(nvBackendDir, path, backupDir);
+                    if (saveOriginal)
+                        BackupFile(nvBackendDir, path, originalDir);
+                    var outBytes = EncodeTextFile(updated, encoding);
+                    WriteFileAtomic(path, outBytes);
                     changedFlags += count;
                     changedFiles++;
                     CrashReporter.Log($"[NvAppOverrideLimitService.RemoveLimits] {path}: {count} flag(s) cleared");
                 }
-                // Lock fingerprint.db so the NVIDIA App can't put the flags back
-                if (!isJson) SetReadOnly(path, true);
+                // Only lock fingerprint.db when the file actually contains the expected override flags
+                if (!isJson && flagsFoundInFile > 0) SetReadOnly(path, true);
             }
 
             if (changedFlags == 0)
             {
-                return skipped > 0
+                return totalFlagsFound == 0 || skipped > 0
                     ? new Result(false, L("The NVIDIA App's files are in a format RHI doesn't recognise, so nothing was changed. A newer NVIDIA App may have changed how it stores these settings."))
                     : new Result(true, L("The limits are already removed. Nothing needed changing."));
             }
 
-            PruneBackups(5);
-            var restart = RestartServices();
+            PruneBackups(backupRoot, 5);
+            var restart = restartServices();
             CrashReporter.Log($"[NvAppOverrideLimitService.RemoveLimits] {changedFlags} flag(s) cleared in {changedFiles} file(s), backup in {backupDir}");
             var msg = L("The NVIDIA App will no longer reset DLSS overrides on games it doesn't support. " +
                       "A backup of its original files is in {0}.", backupDir);
@@ -113,59 +126,168 @@ public static class NvAppOverrideLimitService
         }
     }
 
-    /// <summary>Restarts the NVIDIA container services. Returns null on success, else a user-facing message.</summary>
+    internal static string BuildRestartServicesScript()
+    {
+        var names = string.Join("','", ServiceNames);
+        return "$ok = $true; foreach ($n in @('" + names + "')) { " +
+               "$s = Get-Service -Name $n -ErrorAction SilentlyContinue; " +
+               "if ($s -and $s.Status -eq 'Running') { " +
+               "try { Restart-Service -Force -Name $n -ErrorAction Stop } catch { $ok = $false } } }; " +
+               "if (-not $ok) { exit 1 }";
+    }
+
+    /// <summary>Restarts running NVIDIA container services via ElevatedScript. Returns null on success, else a user-facing message.</summary>
     private static string? RestartServices()
     {
-        var script = "$ok = $true; foreach ($n in @('" + string.Join("','", ServiceNames) + "')) { " +
-                     "if (Get-Service -Name $n -ErrorAction SilentlyContinue) { " +
-                     "try { Restart-Service -Force -Name $n -ErrorAction Stop } catch { $ok = $false } } }; " +
-                     "if (-not $ok) { exit 1 }";
-        var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
-        // Always "runas": no prompt when RHI is already elevated, one UAC prompt otherwise
-        var psi = new ProcessStartInfo
+        bool ok = ElevatedScript.Run(BuildRestartServicesScript(), "NvAppOverrideLimitService.RestartServices", out bool cancelled, timeoutMs: 60_000);
+        if (ok)
         {
-            FileName = "powershell.exe",
-            Arguments = $"-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand {encoded}",
-            UseShellExecute = true,
-            Verb = "runas",
-            WindowStyle = ProcessWindowStyle.Hidden,
-        };
-        try
-        {
-            using var p = Process.Start(psi);
-            if (p == null) return L("The NVIDIA services couldn't be restarted. Restart your PC for the change to take effect.");
-            if (!p.WaitForExit(60_000))
-                return L("Restarting the NVIDIA services took too long. Restart your PC for the change to take effect.");
-            if (p.ExitCode != 0)
-            {
-                CrashReporter.Log($"[NvAppOverrideLimitService.RestartServices] Exit code {p.ExitCode}");
-                return L("The NVIDIA services couldn't be restarted. Restart your PC for the change to take effect.");
-            }
             CrashReporter.Log("[NvAppOverrideLimitService.RestartServices] Services restarted");
             return null;
         }
-        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        {
-            CrashReporter.Log("[NvAppOverrideLimitService.RestartServices] UAC prompt cancelled");
+        if (cancelled)
             return L("The NVIDIA services weren't restarted because the Windows admin prompt was cancelled. Restart your PC for the change to take effect.");
-        }
-        catch (System.ComponentModel.Win32Exception ex)
+        return L("The NVIDIA services couldn't be restarted. Restart your PC for the change to take effect.");
+    }
+
+    private static IEnumerable<string> EnumerateFingerprintDbs(string rootDir)
+    {
+        var queue = new Queue<string>();
+        queue.Enqueue(rootDir);
+        while (queue.Count > 0)
         {
-            CrashReporter.Log($"[NvAppOverrideLimitService.RestartServices] {ex.Message}");
-            return L("The NVIDIA services couldn't be restarted. Restart your PC for the change to take effect.");
+            var dir = queue.Dequeue();
+            string[] files;
+            try
+            {
+                files = Directory.GetFiles(dir, "fingerprint.db");
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            {
+                CrashReporter.Log($"[NvAppOverrideLimitService.EnumerateFingerprintDbs] Skipping files in '{dir}': {ex.Message}");
+                files = Array.Empty<string>();
+            }
+            foreach (var f in files)
+                yield return f;
+
+            string[] subDirs;
+            try
+            {
+                subDirs = Directory.GetDirectories(dir);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            {
+                CrashReporter.Log($"[NvAppOverrideLimitService.EnumerateFingerprintDbs] Skipping subdirectories in '{dir}': {ex.Message}");
+                continue;
+            }
+            foreach (var sub in subDirs)
+            {
+                try
+                {
+                    if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0)
+                    {
+                        CrashReporter.Log($"[NvAppOverrideLimitService.EnumerateFingerprintDbs] Skipping reparse point '{sub}'");
+                        continue;
+                    }
+                    queue.Enqueue(sub);
+                }
+                catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+                {
+                    CrashReporter.Log($"[NvAppOverrideLimitService.EnumerateFingerprintDbs] Could not inspect '{sub}': {ex.Message}");
+                }
+            }
         }
     }
 
-    private static string CreateBackupDir()
+    private static bool TryDecodeTextFile(byte[] bytes, out string text, out Encoding encoding)
     {
-        var dir = Path.Combine(BackupRoot, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss"));
+        text = "";
+        encoding = new UTF8Encoding(false, throwOnInvalidBytes: true);
+        if (bytes.Length >= 4 && ((bytes[0] == 0xFF && bytes[1] == 0xFE && bytes[2] == 0x00 && bytes[3] == 0x00)
+                               || (bytes[0] == 0x00 && bytes[1] == 0x00 && bytes[2] == 0xFE && bytes[3] == 0xFF)))
+            return false; // UTF-32 unsupported
+
+        int offset = 0;
+        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+        {
+            encoding = new UTF8Encoding(true, throwOnInvalidBytes: true);
+            offset = 3;
+        }
+        else if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
+        {
+            encoding = new UnicodeEncoding(false, true, throwOnInvalidBytes: true);
+            offset = 2;
+        }
+        else if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
+        {
+            encoding = new UnicodeEncoding(true, true, throwOnInvalidBytes: true);
+            offset = 2;
+        }
+        else if (Array.IndexOf(bytes, (byte)0) >= 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            text = encoding.GetString(bytes, offset, bytes.Length - offset);
+            return true;
+        }
+        catch (DecoderFallbackException)
+        {
+            return false;
+        }
+    }
+
+    private static byte[] EncodeTextFile(string text, Encoding encoding)
+    {
+        var preamble = encoding.GetPreamble();
+        var body = encoding.GetBytes(text);
+        if (preamble.Length == 0) return body;
+        var result = new byte[preamble.Length + body.Length];
+        Buffer.BlockCopy(preamble, 0, result, 0, preamble.Length);
+        Buffer.BlockCopy(body, 0, result, preamble.Length, body.Length);
+        return result;
+    }
+
+    private static void WriteFileAtomic(string path, byte[] outBytes)
+    {
+        var tmpPath = path + ".rhi.tmp";
+        try
+        {
+            using (var fs = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                fs.Write(outBytes, 0, outBytes.Length);
+                fs.Flush(flushToDisk: true);
+            }
+            SetReadOnly(path, false);
+            File.Move(tmpPath, path, overwrite: true);
+        }
+        catch
+        {
+            try { if (File.Exists(tmpPath)) File.Delete(tmpPath); }
+            catch (Exception cleanupEx) { CrashReporter.Log($"[NvAppOverrideLimitService.WriteFileAtomic] Cleanup failed for '{tmpPath}': {cleanupEx.Message}"); }
+            throw;
+        }
+    }
+
+    private static string CreateBackupDir(string backupRoot)
+    {
+        var stamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+        var dir = Path.Combine(backupRoot, stamp);
+        int suffix = 1;
+        while (Directory.Exists(dir))
+        {
+            dir = Path.Combine(backupRoot, $"{stamp}_{suffix}");
+            suffix++;
+        }
         Directory.CreateDirectory(dir);
         return dir;
     }
 
-    private static void BackupFile(string path, string backupDir)
+    private static void BackupFile(string nvBackendDir, string path, string backupDir)
     {
-        var rel = Path.GetRelativePath(NvBackendDir, path);
+        var rel = Path.GetRelativePath(nvBackendDir, path);
         var dest = FileHelper.SafeCombine(backupDir, rel) ?? Path.Combine(backupDir, Path.GetFileName(path));
         Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
         File.Copy(path, dest, overwrite: true);
@@ -180,11 +302,12 @@ public static class NvAppOverrideLimitService
         if (updated != attr) File.SetAttributes(path, updated);
     }
 
-    private static void PruneBackups(int keep)
+    private static void PruneBackups(string backupRoot, int keep)
     {
         try
         {
-            var old = new DirectoryInfo(BackupRoot).GetDirectories()
+            var old = new DirectoryInfo(backupRoot).GetDirectories()
+                .Where(d => !string.Equals(d.Name, OriginalBackupFolderName, StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(d => d.Name, StringComparer.Ordinal).Skip(keep);
             foreach (var d in old) d.Delete(recursive: true);
         }
