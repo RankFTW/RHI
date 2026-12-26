@@ -158,7 +158,11 @@ public partial class DetailPanelBuilder
                 // Guard: stale scan (game navigated away while scan was in flight)
                 if (scanToken.IsCancellationRequested) return;
                 // Guard: Settings panel open or dialog showing — don't touch the live tree while it's hidden
-                if (_window.SettingsPanel.Visibility == Microsoft.UI.Xaml.Visibility.Visible) return;
+                if (_window.SettingsPanel.Visibility == Microsoft.UI.Xaml.Visibility.Visible)
+                {
+                    _window.MarkLayoutRebuildPending();
+                    return;
+                }
                 if (DialogService.IsDialogOpen)
                 {
                     RebuildNeuralRenderingAfterDialog(card, scanToken);

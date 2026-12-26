@@ -17,6 +17,23 @@ public sealed partial class MainWindow
 {
     // ── ViewModel → UI sync ───────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Decides what initial-load completion (!loading &amp;&amp; !hasInitialized) must do to the game view:
+    /// skeletons are always removed even when startup jumped straight to Settings (e.g. after a language
+    /// restart); GameViewPanel is only shown when GameView is active, and a layout rebuild is deferred
+    /// when another page is active so async DLSS / Driver Settings / Neural Rendering panels skipped by
+    /// the Settings freeze guard rebuild on return.
+    /// </summary>
+    internal static (bool RemoveSkeletons, bool ShowGameView, bool DeferLayoutRebuild)
+        ComputeInitialLoadUiTransition(bool loading, bool hasInitialized, AppPage currentPage)
+    {
+        if (loading || hasInitialized)
+            return (false, false, false);
+
+        bool onGameView = currentPage == AppPage.GameView;
+        return (RemoveSkeletons: true, ShowGameView: onGameView, DeferLayoutRebuild: !onGameView);
+    }
+
     private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         DispatcherQueue.TryEnqueue(() =>
@@ -31,11 +48,13 @@ public sealed partial class MainWindow
                     // post-refresh debounce always triggers a fresh panel build regardless
                     // of which game was selected before the refresh started.
                     if (loading) _lastBuiltCard = null;
-                    if (!loading && !silent && ViewModel.CurrentPage == AppPage.GameView)
-                    {
+                    var initTransition = ComputeInitialLoadUiTransition(loading, silent, ViewModel.CurrentPage);
+                    if (initTransition.RemoveSkeletons)
                         RemoveSkeletons();
+                    if (initTransition.ShowGameView)
                         GameViewPanel.Visibility = Visibility.Visible; // already visible, but ensure
-                    }
+                    if (initTransition.DeferLayoutRebuild)
+                        _layoutRebuildPending = true;
                     // LoadingPanel stays Collapsed always — skeleton replaces it
                     RefreshBtn.IsEnabled = !loading;
                     // Lock Settings button during initial load so users can't navigate away
@@ -164,6 +183,11 @@ public sealed partial class MainWindow
         SettingsPanel.Visibility = ViewModel.CurrentPage == AppPage.Settings ? Visibility.Visible : Visibility.Collapsed;
         AboutPanel.Visibility    = ViewModel.CurrentPage == AppPage.About    ? Visibility.Visible : Visibility.Collapsed;
         FaqPanel.Visibility      = ViewModel.CurrentPage == AppPage.Faq      ? Visibility.Visible : Visibility.Collapsed;
+        if (!ViewModel.IsLoading && ViewModel.HasInitialized && ViewModel.CurrentPage == AppPage.GameView
+            && (SkeletonDetailScrollViewer.Visibility == Visibility.Visible || SkeletonRowPanel.Visibility == Visibility.Visible))
+        {
+            RemoveSkeletons();
+        }
         UpdateFooterWarning();
 
         // Defer translator credits card until the About page is actually opened (avoids startup language-file reads)
@@ -305,6 +329,8 @@ public sealed partial class MainWindow
     }
 
     private bool _layoutRebuildPending;
+
+    internal void MarkLayoutRebuildPending() => _layoutRebuildPending = true;
 
     private void RebuildForLayout()
     {
