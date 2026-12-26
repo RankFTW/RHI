@@ -10,6 +10,22 @@ namespace RenoDXCommander.ViewModels;
 
 public partial class MainViewModel
 {
+    // Install and upgrade use the same brightness policy as the global Settings button.
+    // With an active mode, its explicit peak is used instead of the global value.
+    internal bool SyncNrNexusPeakNits(GameCardViewModel card, bool preserveMode = false)
+    {
+        if (card.IsHidden || card.IsRunning || string.IsNullOrEmpty(card.InstallPath)
+            || !GetKeepRsIniUpdated(card.GameName, card.Source ?? "")
+            || !NrNexusService.IsInstalledIn(card.InstallPath)) return false;
+        var modeKey = DisplayModeKey(card);
+        var mode = DisplayModesOn ? DisplayModeStore.ActiveModeId(modeKey) : null;
+        var modeValue = mode == null ? null : DisplayModeStore.Effective(modeKey, mode, DisplayModeItemKeys.NexusPeakNits);
+        if (preserveMode && modeValue != null) return false;
+        int nits = NrNexusService.ResolvePeakNits(_settingsViewModel.PeakNitsEnabled,
+            _settingsViewModel.PeakNitsAutoDetected, _settingsViewModel.PeakNits, modeValue);
+        return NrNexusService.WriteRhiPeakNits(card.InstallPath, nits);
+    }
+
     /// <summary>Shared SR selection transaction for the UI, control pipe and reset.</summary>
     internal async Task ApplyNrNexusSrSelectionAsync(GameCardViewModel card, string selection)
     {
@@ -31,7 +47,7 @@ public partial class MainViewModel
             var games = _allCards
                 .Where(c => !c.IsHidden && !string.IsNullOrEmpty(c.InstallPath) && NrNexusService.IsRhiInstalled(c.InstallPath!))
                 .DistinctBy(c => c.InstallPath!, StringComparer.OrdinalIgnoreCase)
-                .Select(c => (Path: c.InstallPath!, c.GameName, Store: c.Source ?? ""))
+                .Select(c => (Path: c.InstallPath!, c.GameName, Store: c.Source ?? "", Card: c))
                 .ToList();
             if (games.Count == 0) return;
 
@@ -48,7 +64,7 @@ public partial class MainViewModel
             finally { svc.SelectionLock.Release(); }
 
             int updated = 0;
-            foreach (var (path, gameName, store) in games)
+            foreach (var (path, gameName, store, card) in games)
             {
                 await svc.SelectionLock.WaitAsync().ConfigureAwait(false);
                 bool nexusUpdated = false;
@@ -94,6 +110,7 @@ public partial class MainViewModel
                     if (!svc.UpdateInstalled(path, nrSource, srSource)) continue;
                     nexusUpdated = true;
                     updated++;
+                    SyncNrNexusPeakNits(card);
                     await svc.EnsureEffectAsync(path).ConfigureAwait(false);
                     await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
                 }

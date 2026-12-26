@@ -635,7 +635,7 @@ In **Settings → ReShade, RenoDX & Luma → Keys, screenshots and brightness**:
 - **ReShade menu position**: **Left** or **Right** docks ReShade's menu on that side of the screen in every game; **ReShade default** leaves each game's layout alone. A game where you undocked the menu or arranged it another way keeps your layout.
 - **Startup banner**: **Hidden** removes the text ReShade shows at the top of the screen when a game starts. Needs ReShade 6.9 or newer; a small spinner can still appear while effects load.
 - **Write these to all games** applies the above everywhere now.
-- **Peak brightness**: your display's peak in nits (type it or click **Auto**). RHI writes it to RenoDX's presets on install, update and ini deploy, and to Luma when it installs Luma. The ⚙ chooses whether that happens automatically and which presets (1, 2, 3) get it. **Write peak brightness to all games** writes it everywhere now, including every game where RHI installed Luma (running games are skipped).
+- **Peak brightness**: your display's peak in nits (type it or click **Auto**). RHI writes it to RenoDX's presets on install, update and ini deploy, and to Luma when it installs Luma. The ⚙ chooses whether that happens automatically and which presets (1, 2, 3) get it. **Write peak brightness to all games** writes it everywhere now, including every game where RHI installed Luma (running games are skipped). With NR Nexus 2.2.0+, choose **Auto** and apply to follow the display the game actually uses, or enter a numeric override. An explicit Display Mode takes priority over the global value; **Custom** peak set within NR Nexus always takes priority. Running Nexus games are skipped.
 
 The "write to all games" buttons skip hidden games and games with **Keep ReShade.ini updated** set to No. The `reshade.ini` template lives in `%LOCALAPPDATA%\RHI\inis\`; you can edit it and RHI won't overwrite your changes.
 
@@ -1550,7 +1550,7 @@ A display mode is a saved set of the settings RHI applies to a game. Switch betw
 
 ### What a mode can change
 
-- RenoDX peak, game and UI brightness, and RTX HDR peak brightness.
+- RenoDX peak, game and UI brightness, RTX HDR peak brightness, and NR Nexus peak brightness (0 for Auto, or 400–4000 nits).
 - ReLimiter, Display Commander and NVIDIA driver frame rate caps.
 - DLSS frame generation (off, 2x to 6x or dynamic), and DLSS Super Resolution and Ray Reconstruction presets and render scales.
 - The ReShade preset, the ReShade overlay and screenshot keys, and the ReLimiter OSD key.

@@ -6370,5 +6370,13 @@
   "None chosen": "Keines gewählt",
   "Pick any JPG, PNG, WebP, or BMP image from your PC to use as Spotlight's background.": "Wähle ein beliebiges JPG-, PNG-, WebP- oder BMP-Bild von deinem PC als Spotlight-Hintergrund.",
   "Hide hero banner art": "Banner-Artwork ausblenden",
-  "When using a custom background image, hide the game's banner artwork inside the top hero card (keeps the card outline).": "Blendet bei einem eigenen Hintergrundbild das Spiel-Banner innerhalb der oberen Karte aus (behält den Kartenrahmen bei)."
+  "When using a custom background image, hide the game's banner artwork inside the top hero card (keeps the card outline).": "Blendet bei einem eigenen Hintergrundbild das Spiel-Banner innerhalb der oberen Karte aus (behält den Kartenrahmen bei).",
+  "Couldn't write NR Nexus peak brightness": "NR Nexus Spitzenhelligkeit konnte nicht geschrieben werden",
+  "NR Nexus HDR peak brightness. 0 uses the game's display; a manual peak set in NR Nexus takes precedence.": "HDR-Spitzenhelligkeit von NR Nexus. 0 verwendet den Bildschirm des Spiels; eine in NR Nexus manuell gewählte Spitzenhelligkeit hat Vorrang.",
+  "NR Nexus isn't installed": "NR Nexus ist nicht installiert",
+  "Peak brightness (NR Nexus)": "Spitzenhelligkeit (NR Nexus)",
+  "Restored automatic NR Nexus peak brightness for {0} games.": "Automatische NR Nexus Spitzenhelligkeit für {0} Spiele wiederhergestellt.",
+  "Synchronized NR Nexus peak brightness for {0} games.": "NR Nexus Spitzenhelligkeit für {0} Spiele synchronisiert.",
+  "Writes the peak nits value for RenoDX, Luma and NR Nexus. NR Nexus keeps its manual peak and display-mode overrides; applying with global peak disabled restores automatic peak for other NR Nexus games. Skips hidden games, games set to keep their own reshade.ini, and running Luma or NR Nexus games.": "Schreibt die Spitzenhelligkeit in Nits für RenoDX, Luma und NR Nexus. NR Nexus behält den manuellen Spitzenwert und die Anzeigemodus-Überschreibungen bei; beim Anwenden mit deaktiviertem globalem Spitzenwert wird die Automatik für andere NR Nexus Spiele wiederhergestellt. Überspringt ausgeblendete Spiele, Spiele mit eigener reshade.ini und laufende Luma- oder NR Nexus Spiele.",
+  "Peak brightness in nits for RenoDX and Luma. NR Nexus follows the game display after Auto, or uses the value you enter. Press Enter to save.": "Spitzenhelligkeit in Nits für RenoDX und Luma. NR Nexus folgt nach Auto dem Bildschirm des Spiels oder verwendet deinen eingegebenen Wert. Drücke Enter zum Speichern."
 }

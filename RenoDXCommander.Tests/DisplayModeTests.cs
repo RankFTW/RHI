@@ -1,6 +1,7 @@
 using System.Text.Json;
 using RenoDXCommander.Models;
 using RenoDXCommander.Services;
+using RenoDXCommander.ViewModels;
 using Xunit;
 
 namespace RenoDXCommander.Tests;
@@ -225,6 +226,131 @@ public class DisplayModeTests : IDisposable
         svc.Switch(Ctx(), "tv");
         Assert.Equal("700", Peak()); // the mode's value again: in-game changes aren't kept
         Assert.Equal("117", Fps());
+    }
+
+    [Fact]
+    public void NexusPeak_SwitchesModeAndRestoresAutomaticWithoutChangingManualPeak()
+    {
+        WriteFiles(1000, 141);
+        File.AppendAllText(ReShadeIni, "[RenoDX.DLSS5]\nNRHdrPeakNits=1200\nNRHdrBackend=2\n");
+        var addonDir = NrNexusService.AddonDir(_dir);
+        Directory.CreateDirectory(Path.Combine(addonDir, "NR-Nexus"));
+        File.WriteAllText(Path.Combine(addonDir, NrNexusService.Addon64), "");
+        Assert.True(NrNexusService.WriteRhiPeakNits(_dir, 850));
+        var store = new DisplayModeStore();
+        var itemKey = DisplayModeItemKeys.NexusPeakNits;
+        store.SetModeDefault("tv", itemKey, "1500");
+        store.CreateCustom(Key);
+        store.SetInCustom(Key, itemKey, true);
+        store.SetCustomValue(Key, itemKey, "1100");
+        var global = "850";
+        var svc = new DisplayModeService(store) { GlobalValue = (_, k) => k == itemKey ? global : null };
+        Assert.Equal(1, svc.Switch(Ctx(), DisplayModeStore.CustomId).WrittenCount);
+        Assert.Equal("1100", NrNexusService.ReadRhiPeakNits(_dir));
+        var keep = svc.Keep(_dir, DisplayModeItemKeys.ReShadeIniItems);
+        Assert.NotNull(keep);
+        Assert.True(NrNexusService.WriteRhiPeakNits(_dir, 1900));
+        keep!();
+        Assert.Equal("1100", NrNexusService.ReadRhiPeakNits(_dir));
+        global = "0";
+        Assert.Equal(1, svc.TurnOff(Ctx()).WrittenCount);
+        Assert.Equal("0", NrNexusService.ReadRhiPeakNits(_dir));
+        var values = NrNexusService.ReadIniSection(_dir);
+        Assert.Equal("1200", values["NRHdrPeakNits"]);
+        Assert.Equal("2", values["NRHdrBackend"]);
+        Assert.Equal("1000", Peak());
+    }
+
+    [Fact]
+    public void NexusPeak_OnlyInstalledNexusGetsWrittenAndAutoDoesNotCreateIni()
+    {
+        Assert.False(NrNexusService.WriteRhiPeakNits(_dir, 1000));
+        Assert.False(File.Exists(ReShadeIni));
+        var addonDir = NrNexusService.AddonDir(_dir);
+        Directory.CreateDirectory(Path.Combine(addonDir, "NR-Nexus"));
+        File.WriteAllText(Path.Combine(addonDir, NrNexusService.Addon64), "");
+        Assert.True(NrNexusService.WriteRhiPeakNits(_dir, 0));
+        Assert.False(File.Exists(ReShadeIni));
+        Assert.True(NrNexusService.WriteRhiPeakNits(_dir, 10000));
+        Assert.Equal("4000", NrNexusService.ReadRhiPeakNits(_dir));
+    }
+    [Fact]
+    public void NexusPeak_AutoDetectionIsNotAnOverrideAndPersistsAcrossRestart()
+    {
+        var settings = new SettingsViewModel { PeakNits = 1500, PeakNitsAutoDetected = true };
+        var saved = new Dictionary<string, string>();
+        settings.SaveSettingsToDict(saved);
+        var restored = new SettingsViewModel();
+        restored.LoadSettingsFromDict(saved);
+        Assert.Equal(1500, restored.PeakNits); // RenoDX and Luma still get the snapshot.
+        Assert.True(restored.PeakNitsAutoDetected);
+        Assert.Equal(0, NrNexusService.ResolvePeakNits(true, restored.PeakNitsAutoDetected, restored.PeakNits));
+
+        restored.PeakNits = 900;
+        Assert.False(restored.PeakNitsAutoDetected);
+        Assert.Equal(900, NrNexusService.ResolvePeakNits(true, restored.PeakNitsAutoDetected, restored.PeakNits));
+
+        // Old settings had no origin marker. Preserve the existing number.
+        restored.LoadSettingsFromDict(new Dictionary<string, string> { ["PeakNits"] = "1000" });
+        Assert.False(restored.PeakNitsAutoDetected);
+        Assert.Equal(1000, NrNexusService.ResolvePeakNits(true, restored.PeakNitsAutoDetected, restored.PeakNits));
+    }
+
+    [Fact]
+    public void NexusPeak_AutoWithoutLuminanceStillClearsTheNexusOverride()
+    {
+        var settings = new SettingsViewModel { PeakNits = 1000 };
+        settings.SelectAutomaticPeakNits(0);
+        Assert.Equal(1000, settings.PeakNits);
+        Assert.True(settings.PeakNitsAutoDetected);
+        Assert.Equal(0, NrNexusService.ResolvePeakNits(true, settings.PeakNitsAutoDetected, settings.PeakNits));
+        settings.SelectAutomaticPeakNits(850);
+        Assert.Equal(850, settings.PeakNits);
+        Assert.True(settings.PeakNitsAutoDetected);
+    }
+
+    [Theory]
+    [InlineData(true, true, 1500, null, 0)]
+    [InlineData(true, false, 1200, null, 1200)]
+    [InlineData(false, false, 1200, null, 0)]
+    [InlineData(true, true, 1500, "950", 950)]
+    [InlineData(false, true, 1500, "1100", 1100)]
+    [InlineData(true, false, 1200, "0", 0)]
+    public void NexusPeak_ExplicitModeWinsOverGlobalAndAuto(bool enabled, bool autoDetected, int global, string? mode, int expected)
+        => Assert.Equal(expected, NrNexusService.ResolvePeakNits(enabled, autoDetected, global, mode));
+
+    [Theory]
+    [InlineData("5000", 4000)]
+    [InlineData("300", 400)]
+    [InlineData("+850", 850)]
+    [InlineData("junk", 0)]
+    [InlineData("-3", 0)]
+    [InlineData("5000", 0)]
+    public void NexusPeak_InvalidDiskValueIsRepairedNotClampedIntoAnApparentMatch(string invalid, int target)
+    {
+        var addonDir = NrNexusService.AddonDir(_dir);
+        Directory.CreateDirectory(Path.Combine(addonDir, "NR-Nexus"));
+        File.WriteAllText(Path.Combine(addonDir, NrNexusService.Addon64), "");
+        File.WriteAllText(ReShadeIni, $"[RenoDX.DLSS5]\nNRHdrPeakNits=1200\nNRHdrRhiPeakNits={invalid}\nNRHdrBackend=2\n");
+        Assert.Null(NrNexusService.ReadRhiPeakNits(_dir));
+        Assert.True(NrNexusService.WriteRhiPeakNits(_dir, target));
+        var values = NrNexusService.ReadIniSection(_dir);
+        Assert.Equal(target.ToString(), values[NrNexusService.RhiPeakNitsKey]);
+        Assert.Equal(target.ToString(), NrNexusService.ReadRhiPeakNits(_dir));
+        Assert.Equal("1200", values["NRHdrPeakNits"]);
+        Assert.Equal("2", values["NRHdrBackend"]);
+    }
+
+    [Fact]
+    public void NexusPeak_ReportsFailedAtomicWrite()
+    {
+        var addonDir = NrNexusService.AddonDir(_dir);
+        Directory.CreateDirectory(Path.Combine(addonDir, "NR-Nexus"));
+        File.WriteAllText(Path.Combine(addonDir, NrNexusService.Addon64), "");
+        Assert.True(NrNexusService.WriteRhiPeakNits(_dir, 850));
+        using var shared = File.Open(ReShadeIni, FileMode.Open, FileAccess.Read, FileShare.Read);
+        Assert.False(NrNexusService.WriteRhiPeakNits(_dir, 1200));
+        Assert.Equal("850", NrNexusService.ReadRhiPeakNits(_dir));
     }
 
     [Fact]

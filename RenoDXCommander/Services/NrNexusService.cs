@@ -722,6 +722,40 @@ public class NrNexusService
     // ── reshade.ini [RenoDX.DLSS5] pre-configuration ──────────────────────────
 
     public const string IniSection = "RenoDX.DLSS5";
+    // Nexus owns NRHdrPeakNits (0 = automatic, positive = the player's override).
+    // RHI supplies only an explicit global or display-mode peak. Its Auto snapshot
+    // is not an override: zero lets Nexus resolve the display actually used by the game.
+    public const string RhiPeakNitsKey = "NRHdrRhiPeakNits";
+
+    internal static int NormalizePeakNits(int nits) => nits <= 0 ? 0 : Math.Clamp(nits, 400, 4000);
+
+    internal static int ResolvePeakNits(bool enabled, bool autoDetected, int globalNits, string? modeValue = null)
+        => int.TryParse(modeValue, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var peak)
+            ? NormalizePeakNits(peak) : enabled && !autoDetected ? NormalizePeakNits(globalNits) : 0;
+
+    internal static string? ReadRhiPeakNits(string installPath)
+    {
+        if (!IsInstalledIn(installPath) || !File.Exists(Path.Combine(installPath, "reshade.ini"))) return null;
+        var values = ReadIniSection(installPath);
+        // Match the value Nexus accepts; an out-of-range or malformed disk value
+        // is not a valid current peak and must not be saved as a clamped mode value.
+        return values.TryGetValue(RhiPeakNitsKey, out var text)
+            && int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var nits)
+            && NormalizePeakNits(nits) == nits
+            ? nits.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+    }
+
+    internal static bool WriteRhiPeakNits(string installPath, int nits)
+    {
+        if (!IsInstalledIn(installPath)) return false;
+        var value = NormalizePeakNits(nits).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var hasCurrent = ReadIniSection(installPath).TryGetValue(RhiPeakNitsKey, out var current);
+        // Compare what is really on disk, not a clamped reading. Missing + zero
+        // is already automatic; a present invalid value must be repaired.
+        if (current == value || (!hasCurrent && value == "0")) return true;
+        return WriteIniValues(installPath, new Dictionary<string, string?> { [RhiPeakNitsKey] = value })
+            && ReadRhiPeakNits(installPath) == value;
+    }
 
     /// <summary>Reads key=value pairs from the <c>[RenoDX.DLSS5]</c> section of <c>reshade.ini</c>.</summary>
     public static Dictionary<string, string> ReadIniSection(string installPath)

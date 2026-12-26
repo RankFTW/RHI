@@ -116,6 +116,19 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _dxvkVariant = "LiliumHdr";
     [ObservableProperty] private string _reShadeChannel = "Stable";
     [ObservableProperty] private int _peakNits;
+    [ObservableProperty] private bool _peakNitsAutoDetected;
+
+    // The global numeric snapshot still serves RenoDX and Luma. NR Nexus only
+    // treats an explicitly entered number as a peak override.
+    partial void OnPeakNitsChanged(int value) => PeakNitsAutoDetected = false;
+
+    internal void SelectAutomaticPeakNits(int detectedNits)
+    {
+        // A display may not report its luminance. Keep the existing RenoDX/Luma
+        // snapshot in that case, but still let Nexus follow the game's display.
+        if (detectedNits > 0) PeakNits = detectedNits;
+        PeakNitsAutoDetected = true;
+    }
     [ObservableProperty] private bool _peakNitsEnabled = true;
     [ObservableProperty] private HashSet<int> _peakNitsPresets = new() { 1, 2, 3 };
 
@@ -599,6 +612,8 @@ public partial class SettingsViewModel : ObservableObject
         if (s.TryGetValue("DxvkVariant", out var dvVal)) DxvkVariant = dvVal ?? "LiliumHdr";
         if (s.TryGetValue("ReShadeChannel", out var rscVal)) ReShadeChannel = rscVal ?? "Stable";
         if (s.TryGetValue("PeakNits", out var pnVal) && int.TryParse(pnVal, out var pnInt)) PeakNits = pnInt;
+        // Older settings did not record the origin; preserve their chosen value.
+        PeakNitsAutoDetected = s.TryGetValue("PeakNitsAutoDetected", out var pnaVal) && pnaVal == "true";
         if (s.TryGetValue("PeakNitsEnabled", out var pneVal)) PeakNitsEnabled = pneVal != "false"; // default true
         if (s.TryGetValue("PeakNitsPresets", out var pnpVal))
         {
@@ -897,6 +912,7 @@ public partial class SettingsViewModel : ObservableObject
         s["ReShadeChannel"] = ReShadeChannel;
         if (PeakNits > 0) s["PeakNits"] = PeakNits.ToString();
         s["PeakNitsEnabled"] = PeakNitsEnabled ? "true" : "false";
+        s["PeakNitsAutoDetected"] = PeakNitsAutoDetected ? "true" : "false";
         if (PeakNitsPresets.Count < 3)
             s["PeakNitsPresets"] = System.Text.Json.JsonSerializer.Serialize(PeakNitsPresets);
         else

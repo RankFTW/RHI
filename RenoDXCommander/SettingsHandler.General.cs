@@ -363,12 +363,23 @@ public partial class SettingsHandler
             ViewModel.SaveSettingsPublic();
 
             var peakNits = ViewModel.Settings.PeakNits;
-            if (peakNits <= 0 || !ViewModel.Settings.PeakNitsEnabled)
+            bool peakEnabled = peakNits > 0 && ViewModel.Settings.PeakNitsEnabled;
+            int nexusCount = 0;
+            var allCards = ViewModel.AllCards.ToList();
+            await Task.Run(() =>
+            {
+                foreach (var card in allCards)
+                {
+                    if (ViewModel.SyncNrNexusPeakNits(card, preserveMode: true)) nexusCount++;
+                }
+            });
+            if (!peakEnabled)
             {
                 var emptyDialog = new ContentDialog
                 {
                     Title = L("Peak Nits"),
-                    Content = L("Peak nits is not configured or is disabled."),
+                    Content = L("Peak nits is not configured or is disabled.")
+                        + (nexusCount > 0 ? "\n" + L("Restored automatic NR Nexus peak brightness for {0} games.", nexusCount) : ""),
                     CloseButtonText = L("OK"),
                     XamlRoot = _window.Content.XamlRoot,
                     RequestedTheme = ElementTheme.Dark,
@@ -378,7 +389,6 @@ public partial class SettingsHandler
             }
 
             int updatedCount = 0, modeCount = 0, lumaCount = 0, lumaSkipped = 0;
-            var allCards = ViewModel.AllCards.ToList(); // Snapshot the list for background processing
 
             await Task.Run(() =>
             {
@@ -436,6 +446,7 @@ public partial class SettingsHandler
                 Title = L("Peak Nits"),
                 Content = (updatedCount == 1 ? L("Applied peak nits ({0}) to {1} reshade.ini file", peakNits, updatedCount) : L("Applied peak nits ({0}) to {1} reshade.ini files", peakNits, updatedCount))
                     + (lumaCount > 0 ? " " + Plural(lumaCount, "and {0} Luma game.", "and {0} Luma games.") : ".")
+                    + (nexusCount > 0 ? "\n" + L("Synchronized NR Nexus peak brightness for {0} games.", nexusCount) : "")
                     + (lumaSkipped > 0 ? "\n\n" + Plural(lumaSkipped, "{0} Luma game was skipped (running, or set to keep its own reshade.ini).", "{0} Luma games were skipped (running, or set to keep their own reshade.ini).") : "")
                     + (modeCount > 0 ? "\n\n" + Plural(modeCount, "{0} game kept the peak brightness of its display mode.", "{0} games kept the peak brightness of their display mode.") : ""),
                 CloseButtonText = L("OK"),

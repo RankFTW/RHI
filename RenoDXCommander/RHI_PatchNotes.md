@@ -8,6 +8,7 @@
 ## v2.9.7.4 Beta 3
 
 ### Changes
+- **NR Nexus peak brightness.** Auto lets NR Nexus follow the display used by the game, while the detected numeric value still serves RenoDX and Luma. Enter a global value or choose a per-game Display mode to override the detected display peak; a manual peak set in NR Nexus itself stays first. Also available through Display Modes in RHI.Cli and MCP (thanks to williamstosh).
 - **Spotlight: custom background image from a file.** Open Spotlight's layout ⚙ → **Background** to pick **Custom image** (or **Choose custom image...**) and use any JPG, PNG, WebP, or BMP file from your PC as Spotlight's background, with an optional **Hide hero banner art** toggle alongside **Background bleed**, **Fullscreen background**, and the live **Artwork brightness** / **Card opacity** sliders.
 
 ### Bug Fixes

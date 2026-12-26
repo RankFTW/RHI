@@ -66,7 +66,11 @@ public partial class DetailPanelBuilder
             progress.Report((L("Installing NR Nexus..."), -1));
             var srSelection = _window.ViewModel.GetNrNexusSrVersion(gameName, store);
             var srSrc = await NrNexusService.ResolveSrDllAsync(srSelection, dlssSvc).ConfigureAwait(false);
-            await Task.Run(() => nrNexusSvc.Install(installPath, nrSrc, sourceDir, pinned, srSrc)).ConfigureAwait(false);
+            await Task.Run(() =>
+            {
+                nrNexusSvc.Install(installPath, nrSrc, sourceDir, pinned, srSrc);
+                _window.ViewModel.SyncNrNexusPeakNits(card);
+            }).ConfigureAwait(false);
             _window.ViewModel.SetNrAddonVersion(gameName, pinned, store);
         }
         finally { nrNexusSvc.SelectionLock.Release(); }
@@ -104,7 +108,11 @@ public partial class DetailPanelBuilder
             progress?.Report((L("Installing NR Nexus..."), -1));
             var srSelection = _window.ViewModel.GetNrNexusSrVersion(card.GameName, card.Source ?? "");
             var srSrc = await NrNexusService.ResolveSrDllAsync(srSelection, _dlssStreamlineService).ConfigureAwait(false);
-            await Task.Run(() => nrNexusSvc.Install(installPath, nrSrc, sourceDir, pinned, srSrc)).ConfigureAwait(false);
+            await Task.Run(() =>
+            {
+                nrNexusSvc.Install(installPath, nrSrc, sourceDir, pinned, srSrc);
+                _window.ViewModel.SyncNrNexusPeakNits(card);
+            }).ConfigureAwait(false);
             _window.ViewModel.SetNrAddonVersion(card.GameName, pinned, card.Source ?? "");
         }
         finally { nrNexusSvc.SelectionLock.Release(); }

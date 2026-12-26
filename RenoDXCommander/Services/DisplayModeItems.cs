@@ -14,6 +14,7 @@ namespace RenoDXCommander.Services;
 public static class DisplayModeItemKeys
 {
     public const string RdxPeakNits = "RdxPeakNits";
+    public const string NexusPeakNits = "NexusPeakNits";
     public const string RdxGameNits = "RdxGameNits";
     public const string RdxUiNits = "RdxUiNits";
     public const string RtxHdrPeak = "RtxHdrPeak";
@@ -37,7 +38,7 @@ public static class DisplayModeItemKeys
     public const string DisplayLayout = "DisplayLayout";
 
     /// <summary>Items kept in reshade.ini (protected from ReShade installs / updates and the Settings "write to all" buttons).</summary>
-    public static readonly IReadOnlyList<string> ReShadeIniItems = new[] { RdxPeakNits, RdxGameNits, RdxUiNits, RsPreset, RsOverlayKey, RsScreenshotKey, RsGamepadNav };
+    public static readonly IReadOnlyList<string> ReShadeIniItems = new[] { RdxPeakNits, NexusPeakNits, RdxGameNits, RdxUiNits, RsPreset, RsOverlayKey, RsScreenshotKey, RsGamepadNav };
     /// <summary>Items kept in relimiter.ini.</summary>
     public static readonly IReadOnlyList<string> ReLimiterItems = new[] { UlTargetFps, UlOsdKey };
 }
@@ -112,6 +113,7 @@ public sealed class DisplayModeItem
             case DisplayModeValueKind.Decimal:
                 if (Key is DisplayModeItemKeys.UlTargetFps && IsZero(value)) return L("Auto VRR"); // ReLimiter 4.0.4+: no Off
                 if (Key is DisplayModeItemKeys.DcFpsLimit && IsZero(value)) return L("Off");
+                if (Key is DisplayModeItemKeys.NexusPeakNits && IsZero(value)) return L("Auto");
                 return Unit == null ? value : $"{value} {L(Unit)}";
             default:
                 return value;
@@ -177,6 +179,16 @@ public static class DisplayModeItems
         // ── HDR and brightness ────────────────────────────────────────────────
         RdxNits(DisplayModeItemKeys.RdxPeakNits, "toneMapPeakNits", N("Peak brightness (RenoDX)"),
             N("RenoDX's peak brightness. Set it to your display's peak: TVs and monitors are often very different. Saved as toneMapPeakNits in every [renodx-preset] section of reshade.ini.")),
+        new()
+        {
+            Key = DisplayModeItemKeys.NexusPeakNits, Label = N("Peak brightness (NR Nexus)"), Group = GroupHdr,
+            Kind = DisplayModeValueKind.Number, Unit = "nits", Min = 400, Max = 4000, AllowZero = true,
+            Help = N("NR Nexus HDR peak brightness. 0 uses the game's display; a manual peak set in NR Nexus takes precedence."),
+            Unavailable = c => NrNexusService.IsInstalledIn(c.InstallPath) ? NeedReShade(c) : N("NR Nexus isn't installed"),
+            Read = c => NrNexusService.ReadRhiPeakNits(c.InstallPath),
+            Write = (c, v) => int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var nits)
+                && NrNexusService.WriteRhiPeakNits(c.InstallPath, nits) ? null : N("Couldn't write NR Nexus peak brightness"),
+        },
         RdxNits(DisplayModeItemKeys.RdxGameNits, "toneMapGameNits", N("Game brightness (RenoDX)"),
             N("RenoDX's game (paper white) brightness. A darker room usually wants a lower value. Saved as toneMapGameNits in every [renodx-preset] section of reshade.ini.")),
         RdxNits(DisplayModeItemKeys.RdxUiNits, "toneMapUINits", N("UI brightness (RenoDX)"),

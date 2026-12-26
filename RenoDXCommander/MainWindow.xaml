@@ -1726,7 +1726,7 @@
                                                     <TextBox x:Name="PeakNitsBox" x:FieldModifier="internal"
                                                              PlaceholderText="nits"
                                                              Style="{StaticResource SettingsTextBoxStyle}"
-                                                             ToolTipService.ToolTip="Your monitor's peak brightness in nits, written to RenoDX's reshade.ini presets and Luma's settings. Press Enter to save."
+                                                             ToolTipService.ToolTip="Peak brightness in nits for RenoDX and Luma. NR Nexus follows the game display after Auto, or uses the value you enter. Press Enter to save."
                                                              KeyDown="PeakNitsBox_KeyDown"
                                                              LostFocus="PeakNitsBox_LostFocus"/>
                                                     <Button Grid.Column="1" x:Name="PeakNitsAutoBtn"
@@ -1742,7 +1742,7 @@
                                                     Content="Write peak brightness to all games"
                                                     Click="ApplyPeakNitsToAll_Click"
                                                     Style="{StaticResource SettingsPrimaryButtonStyle}" Foreground="{StaticResource SettingsButtonBlueBrush}"
-                                                    ToolTipService.ToolTip="Writes the peak nits value into every game's reshade.ini for RenoDX, and into Luma's settings (ScenePeakWhite) in every game where RHI installed Luma. Skips hidden games, games set to keep their own reshade.ini, and Luma games that are running.">
+                                                    ToolTipService.ToolTip="Writes the peak nits value for RenoDX, Luma and NR Nexus. NR Nexus keeps its manual peak and display-mode overrides; applying with global peak disabled restores automatic peak for other NR Nexus games. Skips hidden games, games set to keep their own reshade.ini, and running Luma or NR Nexus games.">
                                                 <Button.Resources>
                                                     <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="SettingsButtonBlueBrush"/>
                                                     <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="SettingsButtonBlueBrush"/>
