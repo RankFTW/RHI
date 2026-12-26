@@ -214,12 +214,18 @@ public sealed class BugHuntOptiScalerTests : IDisposable
         using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
         using (var writer = new StreamWriter(zip.CreateEntry("Luma-Game/libxess.dll").Open()))
             writer.Write("luma's xess");
+        var dll = At("libxess.dll");
         Put("libxess.dll", "luma's xess");
-        Assert.True(LumaService.ArchiveHasCopyOf(zipPath, At("libxess.dll")));
+        var originalStamp = File.GetLastWriteTimeUtc(dll);
+        var originalSize = new FileInfo(dll).Length;
+        Assert.True(LumaService.ArchiveHasCopyOf(zipPath, dll));
         Put("libxess.dll", "games's xess"); // the game's own (another size), then same size but other content
-        Assert.False(LumaService.ArchiveHasCopyOf(zipPath, At("libxess.dll")));
+        Assert.False(LumaService.ArchiveHasCopyOf(zipPath, dll));
         Put("libxess.dll", "game's xess");
-        Assert.False(LumaService.ArchiveHasCopyOf(zipPath, At("libxess.dll")));
+        File.SetLastWriteTimeUtc(dll, originalStamp);
+        Assert.Equal(originalStamp, File.GetLastWriteTimeUtc(dll));
+        Assert.Equal(originalSize, new FileInfo(dll).Length);
+        Assert.False(LumaService.ArchiveHasCopyOf(zipPath, dll));
         Put("notazip.zip", "x");
         Assert.False(LumaService.ArchiveHasCopyOf(At("notazip.zip"), At("libxess.dll")));
     }

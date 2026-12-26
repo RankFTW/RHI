@@ -293,6 +293,26 @@ public sealed class BugHuntModsTests : IDisposable
     }
 
     [Fact]
+    public async Task LumaUninstall_KeepsReplacementWithSameSizeAndWriteTime()
+    {
+        var luma = NewLuma();
+        var record = await luma.InstallFromArchiveAsync(Zip(("libxess.dll", "luma")), _game,
+            is32Bit: false, gameName: "Game");
+        var dll = Path.Combine(_game, "libxess.dll");
+        var stamp = File.GetLastWriteTimeUtc(dll);
+        Assert.True(LumaService.IsLumaCopy(_game, "libxess.dll"));
+        File.WriteAllText(dll, "game");
+        File.SetLastWriteTimeUtc(dll, stamp);
+        Assert.Equal(stamp, File.GetLastWriteTimeUtc(dll));
+        Assert.Equal(4L, new FileInfo(dll).Length);
+        Assert.False(LumaService.IsLumaCopy(_game, "libxess.dll"));
+
+        luma.Uninstall(record);
+        Assert.Equal("game", File.ReadAllText(dll));
+        Assert.False(File.Exists(dll + ".original"));
+    }
+
+    [Fact]
     public void LumaSettingsWereReset_NotWhenTheUserClearedTheKeys()
     {
         Assert.True(AuxInstallService.LumaSettingsWereReset(_game));
