@@ -6357,5 +6357,12 @@
   "MFG Unlock": "MFG Unlock",
   "{0} and {0}.original already exist in the game folder. Choose another DLL name.": "{0} an {0}.original already exist in the game folder. Choose anither DLL name.",
   "{0} is already used by a legacy graphics wrapper in this game. Choose another DLL name.": "{0} is already uised by a legacy graphics wrapper in this game. Choose anither DLL name.",
-  "{0} is already used by {1} in this game. Choose another DLL name.": "{0} is already uised by {1} in this game. Choose anither DLL name."
+  "{0} is already used by {1} in this game. Choose another DLL name.": "{0} is already uised by {1} in this game. Choose anither DLL name.",
+  "Applies a translucent dark-glass surface to Spotlight slide-over panels (Neural Rendering, DLSS / Streamline, Driver Settings) so the page shows subtly underneath.": "Applies a translucent dark-glass surface tae Spotlight slide-ower panels (Neural Rendering, DLSS / Streamline, Driver Settings) sae the page shows subtly unnerneath.",
+  "Extends the Spotlight background artwork behind the top toolbar and bottom status bar with a tinted semi-transparent surface.": "Extends the Spotlight background artwork ahint the tap toolbar an bottom status bar wi' a tinted semi-transparent surface.",
+  "Hide scrollbars": "Hide scrollbars",
+  "Hides visible scrollbars in the main game view, cards and slide-over panels while keeping mouse-wheel and touch scrolling active. Settings keeps its scrollbar visible.": "Hides visible scrollbars in the main game view, cards an slide-ower panels while keepin moose-wheel an touch scrollin active. Settings keeps its scrollbar visible.",
+  "Hides visible scrollbars in the main view, cards and side panels while keeping mouse-wheel and touch scrolling active.": "Hides visible scrollbars in the main view, cards an side panels while keepin moose-wheel an touch scrollin active.",
+  "Transparent side panels": "Transparent side panels",
+  "Transparent top & bottom bars": "Transparent tap & bottom bars"
 }

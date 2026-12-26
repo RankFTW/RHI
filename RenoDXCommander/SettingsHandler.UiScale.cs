@@ -13,6 +13,7 @@ public partial class SettingsHandler
     private ComboBox? _uiScaleCombo;
     private ComboBox? _topBarScaleCombo;
     private ComboBox? _gameListScaleCombo;
+    private ComboBox? _hideScrollbarsCombo;
     private bool _uiScaleSelecting;
 
     /// <summary>Adds the size rows to the Appearance card (once) and selects the saved values.</summary>
@@ -77,9 +78,11 @@ public partial class SettingsHandler
                     "You can also drag the list's right edge. Double-click the edge to reset it."),
                     pct => { ViewModel.Settings.GameListScale = pct; _window.ApplyGameListScale(); });
                 AddSectionSizesHelp(list, list.Children.IndexOf(row) + 4);
+                AddHideScrollbarsRow(list, list.Children.IndexOf(row) + 5);
             }
             SelectUiScale();
             SelectChromeSizes();
+            SelectHideScrollbars();
         }
         catch (Exception ex)
         {
@@ -227,5 +230,48 @@ public partial class SettingsHandler
         if (combo == null) return;
         var opts = MainWindow.UiScaleOptions;
         combo.SelectedIndex = Array.IndexOf(opts, opts.OrderBy(p => Math.Abs(p - percent)).First());
+    }
+
+    /// <summary>"Hide scrollbars": Off / On (issue #285). Hides scrollbars in the main view, cards and side panels while keeping Settings scrollbars visible.</summary>
+    private void AddHideScrollbarsRow(Panel list, int index)
+    {
+        var row = new Grid { ColumnSpacing = 10 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 210 });
+        var label = new TextBlock { Text = L("Hide scrollbars") };
+        if (Application.Current.Resources.TryGetValue("SettingsLabelStyle", out var ls) && ls is Style labelStyle)
+            label.Style = labelStyle;
+        row.Children.Add(label);
+
+        var combo = new ComboBox();
+        if (Application.Current.Resources.TryGetValue("SettingsComboStyle", out var cs) && cs is Style comboStyle)
+            combo.Style = comboStyle;
+        combo.Items.Add(L("Off"));
+        combo.Items.Add(L("On"));
+        ToolTipService.SetToolTip(combo,
+            L("Hides visible scrollbars in the main game view, cards and slide-over panels while keeping mouse-wheel and touch scrolling active. Settings keeps its scrollbar visible."));
+        Grid.SetColumn(combo, 1);
+        row.Children.Add(combo);
+        list.Children.Insert(Math.Min(index, list.Children.Count), row);
+        _hideScrollbarsCombo = combo;
+
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (_uiScaleSelecting) return;
+            bool hide = combo.SelectedIndex == 1;
+            if (hide == ViewModel.Settings.HideMainScrollbars) return;
+            ViewModel.Settings.HideMainScrollbars = hide;
+            ViewModel.SaveSettingsPublic();
+            _window.ApplyHideScrollbars();
+            CrashReporter.Log($"[SettingsHandler.HideScrollbars] {(hide ? "On" : "Off")}");
+        };
+    }
+
+    internal void SelectHideScrollbars()
+    {
+        if (_hideScrollbarsCombo == null) return;
+        _uiScaleSelecting = true;
+        try { _hideScrollbarsCombo.SelectedIndex = ViewModel.Settings.HideMainScrollbars ? 1 : 0; }
+        finally { _uiScaleSelecting = false; }
     }
 }

@@ -6252,5 +6252,12 @@
   "MFG Unlock": "MFG Unlock",
   "{0} and {0}.original already exist in the game folder. Choose another DLL name.": "{0} u {0}.original diġà jeżistu fil-folder tal-logħba. Agħżel isem ieħor ta' DLL.",
   "{0} is already used by a legacy graphics wrapper in this game. Choose another DLL name.": "{0} diġà qed tintuża minn legacy graphics wrapper f'din il-logħba. Agħżel isem ieħor ta' DLL.",
-  "{0} is already used by {1} in this game. Choose another DLL name.": "{0} diġà qed tintuża minn {1} f'din il-logħba. Agħżel isem ieħor ta' DLL."
+  "{0} is already used by {1} in this game. Choose another DLL name.": "{0} diġà qed tintuża minn {1} f'din il-logħba. Agħżel isem ieħor ta' DLL.",
+  "Applies a translucent dark-glass surface to Spotlight slide-over panels (Neural Rendering, DLSS / Streamline, Driver Settings) so the page shows subtly underneath.": "Japplika wiċċ semi-trasparenti skur fuq il-pannelli laterali ta' Spotlight (Neural Rendering, DLSS / Streamline, Driver Settings) sabiex il-paġna tidher ftit minn taħt.",
+  "Extends the Spotlight background artwork behind the top toolbar and bottom status bar with a tinted semi-transparent surface.": "Jestendi l-istampa tal-isfond ta' Spotlight wara l-bar ta' fuq u l-bar tal-istatus ta' isfel b'wiċċ semi-trasparenti skur.",
+  "Hide scrollbars": "Aħbi l-iscrollbars",
+  "Hides visible scrollbars in the main game view, cards and slide-over panels while keeping mouse-wheel and touch scrolling active. Settings keeps its scrollbar visible.": "Jaħbi l-iscrollbars viżibbli fil-veduta prinċipali tal-logħob, fil-kards u fil-pannelli laterali filwaqt li jżomm l-iscroll bir-rota tal-maws u bit-touch attiv. Settings iżomm l-iscrollbar tiegħu viżibbli.",
+  "Hides visible scrollbars in the main view, cards and side panels while keeping mouse-wheel and touch scrolling active.": "Jaħbi l-iscrollbars viżibbli fil-veduta prinċipali, fil-kards u fil-pannelli laterali filwaqt li jżomm l-iscroll bir-rota tal-maws u bit-touch attiv.",
+  "Transparent side panels": "Pannelli laterali trasparenti",
+  "Transparent top & bottom bars": "Bars ta' fuq u ta' isfel trasparenti"
 }

@@ -25,7 +25,7 @@ internal sealed partial class DetailLayoutHost
     private Grid MakeScrollCard(string key, out StackPanel body, FrameworkElement? action = null)
     {
         body = new StackPanel { Spacing = 14, Margin = new Thickness(20, 0, 20, 18) };
-        var scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, IsTabStop = false };
+        var scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = CardScrollBarVisibility, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, IsTabStop = false };
         _cardScrolls[key] = scroll;
         return MakeCardRoot(MakeCardHead(key, action: action), scroll);
     }
@@ -61,7 +61,7 @@ internal sealed partial class DetailLayoutHost
         TabsTheme.StyleInput(_notesBox);
         _notesBox.MinHeight = 110;
         _notesBox.VerticalContentAlignment = VerticalAlignment.Top;
-        ScrollViewer.SetVerticalScrollBarVisibility(_notesBox, ScrollBarVisibility.Auto);
+        ScrollViewer.SetVerticalScrollBarVisibility(_notesBox, CardScrollBarVisibility);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_notesBox, CardTitle(NotesKey));
         _notesTimer = _window.DispatcherQueue.CreateTimer();
         _notesTimer.Interval = TimeSpan.FromMilliseconds(800);

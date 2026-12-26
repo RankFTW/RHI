@@ -379,10 +379,50 @@ public sealed partial class MainWindow
             };
             bgMenu.Items.Add(bgHideHero);
         }
+        var bgTransparentBars = new ToggleMenuFlyoutItem
+        {
+            Text = L("Transparent top & bottom bars"),
+            IsChecked = settings.SpotlightTransparentBars,
+        };
+        bgTransparentBars.Click += (s, e) =>
+        {
+            ViewModel.Settings.SpotlightTransparentBars = bgTransparentBars.IsChecked;
+            ViewModel.SaveSettingsPublic();
+            ApplySpotlightBackdrop();
+        };
+        bgMenu.Items.Add(bgTransparentBars);
+
+        var bgTransparentPanels = new ToggleMenuFlyoutItem
+        {
+            Text = L("Transparent side panels"),
+            IsChecked = settings.SpotlightTransparentSidePanels,
+        };
+        bgTransparentPanels.Click += (s, e) =>
+        {
+            ViewModel.Settings.SpotlightTransparentSidePanels = bgTransparentPanels.IsChecked;
+            ViewModel.SaveSettingsPublic();
+            ApplySpotlightBackdrop();
+        };
+        bgMenu.Items.Add(bgTransparentPanels);
+
         var bgCustom = new MenuFlyoutItem { Text = L("Brightness & card opacity...") };
         bgCustom.Click += (s, e) => _ = ShowSpotlightBackdropDialogAsync();
         bgMenu.Items.Add(bgCustom);
         items.Add(bgMenu);
+
+        var hideScrollItem = new ToggleMenuFlyoutItem
+        {
+            Text = L("Hide scrollbars"),
+            IsChecked = settings.HideMainScrollbars,
+        };
+        ToolTipService.SetToolTip(hideScrollItem, L("Hides visible scrollbars in the main view, cards and side panels while keeping mouse-wheel and touch scrolling active."));
+        hideScrollItem.Click += (s, e) =>
+        {
+            ViewModel.Settings.HideMainScrollbars = hideScrollItem.IsChecked;
+            ViewModel.SaveSettingsPublic();
+            ApplyHideScrollbars();
+        };
+        items.Add(hideScrollItem);
 
         if (ViewModel.SelectedGame != null)
         {

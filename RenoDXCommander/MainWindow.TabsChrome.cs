@@ -59,7 +59,21 @@ public sealed partial class MainWindow
         ApplyTabsChromeCore();
         ApplySpotlightChrome();
         ApplySectionScales(); // each part's own size
+        ApplyHideScrollbars();
         UpdateControllerTimer(); // controller support is Spotlight only
+    }
+
+    /// <summary>Applies the "Hide scrollbars" preference (issue #285) to the main game view, shelf, cards, and side panels (keeps Settings scrollbars visible).</summary>
+    internal void ApplyHideScrollbars()
+    {
+        bool hide = ViewModel.Settings.HideMainScrollbars;
+        var vis = hide ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
+        if (DetailScrollViewer != null)
+            DetailScrollViewer.VerticalScrollBarVisibility = vis;
+        if (GameList != null)
+            ScrollViewer.SetVerticalScrollBarVisibility(GameList, vis);
+        ApplyShelfScrollBarVisibility();
+        _detailPanelBuilder?.Layout.ApplyHideScrollbars(hide);
     }
 
     private void ApplyTabsChromeCore()

@@ -22,7 +22,8 @@
 - **NR Nexus guide link updated.** **NR Nexus guide →** now opens the dedicated NR Nexus player wiki with setup guides, GPU/game compatibility tables, and troubleshooting (thanks to williamstosh).
 
 #### Spotlight & Overlay
-- **Spotlight custom backgrounds, bleed, and fullscreen artwork.** In Spotlight's layout ⚙ → **Background**, choose **Background bleed** (softly extends the game's art behind the window), **Fullscreen background** (one continuous background image), or **Custom image** (pick any JPG, PNG, WebP, or BMP from your PC, with an option to hide the hero banner art), plus live **Artwork brightness** and **Card opacity** sliders (off by default, thanks to Ilithy).
+- **Spotlight custom backgrounds, bleed, and fullscreen artwork.** In Spotlight's layout ⚙ → **Background**, choose **Background bleed** (softly extends the game's art behind the window), **Fullscreen background** (one continuous background image), or **Custom image** (pick any JPG, PNG, WebP, or BMP from your PC, with an option to hide the hero banner art), plus live **Artwork brightness** and **Card opacity** sliders and optional **Transparent top & bottom bars** and **Transparent side panels** (off by default, thanks to Ilithy).
+- **Option to hide scrollbars in the main view, cards, and side panels.** Turn on **Hide scrollbars** under **Settings → General → Appearance** or in Spotlight's layout ⚙ to hide visible scrollbar tracks while keeping mouse-wheel and touch scrolling active (Settings keeps its scrollbar visible, off by default, thanks to Ilithy).
 - **Controller battery indicator in the RHI Overlay.** The overlay top bar now shows your connected gamepad's battery level and charging status beside the clock (exact percentage on PlayStation DualShock 4 / DualSense / DualSense Edge and supported wireless Xbox controllers), colour-coded when low.
 
 #### Interface, Performance & Translations

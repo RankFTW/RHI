@@ -427,7 +427,7 @@ internal sealed partial class DetailLayoutHost
     }
 
     /// <summary>Updates Spotlight hero and card surfaces when Background bleed or Fullscreen background mode is active.</summary>
-    internal void ApplySpotlightCardTranslucency(bool bleedActive, bool fullscreenReplace, double cardAlpha)
+    internal void ApplySpotlightCardTranslucency(bool bleedActive, bool fullscreenReplace, double cardAlpha, bool transparentSidePanels = false)
     {
         TabsTheme.TileBackdropAlpha = (IsSpotlight && bleedActive) ? cardAlpha : 1.0;
         if (!IsSpotlight) return;
@@ -480,6 +480,51 @@ internal sealed partial class DetailLayoutHost
         Brush overviewCardBrush = inlineCardsOnPage ? cardBrush : TabsTheme.B(TabsTheme.Card);
         foreach (var card in _cards)
             card.Root.Background = overviewCardBrush;
+
+        _spotlightSidePanelTranslucent = bleedActive && transparentSidePanels;
+        _spotlightSidePanelAlpha = cardAlpha;
+        ApplySidePanelTranslucency();
+    }
+
+    private Border? _panelScrim;
+    private bool _spotlightSidePanelTranslucent;
+    private double _spotlightSidePanelAlpha = 0.80;
+    private bool _hideScrollbars;
+
+    internal ScrollBarVisibility CardScrollBarVisibility =>
+        _hideScrollbars ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
+
+    /// <summary>Applies the "Hide scrollbars" setting (issue #285) to every card and slide-over panel ScrollViewer.</summary>
+    internal void ApplyHideScrollbars(bool hide)
+    {
+        _hideScrollbars = hide;
+        var vis = CardScrollBarVisibility;
+        foreach (var sv in _cardScrolls.Values)
+            sv.VerticalScrollBarVisibility = vis;
+        if (_notesBox != null)
+            ScrollViewer.SetVerticalScrollBarVisibility(_notesBox, vis);
+        if (_achCardScroll != null)
+            _achCardScroll.VerticalScrollBarVisibility = vis;
+        if (_shotCardScroll != null)
+            _shotCardScroll.VerticalScrollBarVisibility = vis;
+        if (_panelScroll != null)
+            _panelScroll.VerticalScrollBarVisibility = vis;
+        if (_panelCogView != null)
+            _panelCogView.VerticalScrollBarVisibility = vis;
+    }
+
+    private void ApplySidePanelTranslucency()
+    {
+        if (_panelSheet != null)
+        {
+            _panelSheet.Background = _spotlightSidePanelTranslucent
+                ? MainWindow.MakeTranslucentSurfaceBrush(0x0E, 0x13, 0x1D, _spotlightSidePanelAlpha)
+                : TabsTheme.B(TabsTheme.PanelBg);
+        }
+        if (_panelScrim != null)
+        {
+            _panelScrim.Background = TabsTheme.B(_spotlightSidePanelTranslucent ? "#77050810" : "#99050810");
+        }
     }
 
     // ── Slide-in panel ────────────────────────────────────────────────────────
@@ -490,6 +535,7 @@ internal sealed partial class DetailLayoutHost
 
         var scrim = new Border { Background = TabsTheme.B("#99050810") };
         scrim.Tapped += (s, e) => ClosePanel();
+        _panelScrim = scrim;
 
         _panelTitle = new TextBlock
         {
@@ -538,7 +584,7 @@ internal sealed partial class DetailLayoutHost
         _panelScroll = new ScrollViewer
         {
             Content = new Border { Padding = new Thickness(24, 4, 24, 32), Child = _panelHost },
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = CardScrollBarVisibility,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
 
@@ -554,6 +600,7 @@ internal sealed partial class DetailLayoutHost
             Background = TabsTheme.B(TabsTheme.PanelBg),
             BorderBrush = TabsTheme.B(TabsTheme.CardBorder),
         };
+        ApplySidePanelTranslucency();
         _panelScaleBox = new ScaleBox { Factor = PanelScale, Child = sheetGrid };
         var sheetLayers = new Grid();
         sheetLayers.Children.Add(_panelScaleBox);
