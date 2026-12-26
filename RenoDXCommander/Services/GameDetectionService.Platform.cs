@@ -19,15 +19,19 @@ public partial class GameDetectionService
 
     private const long MaxEaScanFileBytes = 2 * 1024 * 1024;
 
-    private static string? TryReadEaTextFile(string file)
+    private static string? TryReadEaTextFile(string file, bool allowBinary = false)
     {
         var fi = new FileInfo(file);
         if (!fi.Exists || fi.Length == 0 || fi.Length > MaxEaScanFileBytes) return null;
         using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        Span<byte> probe = stackalloc byte[512];
-        int read = fs.Read(probe);
-        if (probe[..read].IndexOf((byte)0) >= 0) return null;
-        fs.Position = 0;
+        if (!allowBinary)
+        {
+            Span<byte> probe = stackalloc byte[512];
+            int read = fs.Read(probe);
+            bool isUtf16Bom = read >= 2 && ((probe[0] == 0xFF && probe[1] == 0xFE) || (probe[0] == 0xFE && probe[1] == 0xFF));
+            if (!isUtf16Bom && probe[..read].IndexOf((byte)0) >= 0) return null;
+            fs.Position = 0;
+        }
         using var sr = new StreamReader(fs, detectEncodingFromByteOrderMarks: true);
         return sr.ReadToEnd();
     }
@@ -253,8 +257,8 @@ public partial class GameDetectionService
                     {
                         try
                         {
-                            // Skip large or binary files — only scan plain text files with paths
-                            var content = TryReadEaTextFile(file);
+                            // Skip large files; allow semi-binary ProgramData files that embed ASCII install paths
+                            var content = TryReadEaTextFile(file, allowBinary: true);
                             if (content == null) continue;
                             foreach (Match m in EaProgramDataPathRegex().Matches(content))
                             {

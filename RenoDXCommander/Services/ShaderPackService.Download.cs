@@ -111,14 +111,14 @@ public partial class ShaderPackService
     {
         if (packs.Count == 0) return;
         using var sem = new SemaphoreSlim(MaxConcurrentPackChecks, MaxConcurrentPackChecks);
-        var tasks = packs.Select(async pack =>
+        var tasks = packs.Select(pack => Task.Run(async () =>
         {
             await sem.WaitAsync().ConfigureAwait(false);
             try { await EnsurePackAsync(pack, progress, allowPersistedCooldown).ConfigureAwait(false); }
             catch (Exception ex)
             { CrashReporter.Log($"[ShaderPackService.{caller}] Unexpected error for '{pack.Id}' — {ex.Message}"); }
             finally { sem.Release(); }
-        });
+        }));
         await Task.WhenAll(tasks).ConfigureAwait(false);
         FlushPersistedCheckedUtc();
     }

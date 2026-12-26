@@ -1191,6 +1191,7 @@ public partial class DlssPresetService
                         try { baseProfile.DeleteSetting(REBAR_SIZE_LIMIT_ID); } catch (Exception) { /* not set */ }
                     }
                     _session.Save();
+                    InvalidateGlobalSettingsCache();
                     directOk = true;
                 }
                 catch (Exception ex) when (ex.Message.Contains("INVALID_USER_PRIVILEGE"))

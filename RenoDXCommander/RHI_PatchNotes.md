@@ -25,9 +25,10 @@
 - **Spotlight custom backgrounds, bleed, and fullscreen artwork.** In Spotlight's layout ⚙ → **Background**, choose **Background bleed** (softly extends the game's art behind the window), **Fullscreen background** (one continuous background image), or **Custom image** (pick any JPG, PNG, WebP, or BMP from your PC, with an option to hide the hero banner art), plus live **Artwork brightness** and **Card opacity** sliders (off by default, thanks to Ilithy).
 - **Controller battery indicator in the RHI Overlay.** The overlay top bar now shows your connected gamepad's battery level and charging status beside the clock (exact percentage on PlayStation DualShock 4 / DualSense / DualSense Edge and supported wireless Xbox controllers), colour-coded when low.
 
-#### Interface & Translations
+#### Interface, Performance & Translations
+- **Faster startup, instant game switching, and lower memory usage.** Clicking a game in the sidebar now opens it immediately instead of waiting on a debounce delay, per-game NVIDIA driver reads are batched into 2 calls instead of ~40, startup network and shader checks run faster with fewer redundant disk writes, and screenshot thumbnail memory is capped at 48 MB (thanks to GS).
 - **Manifest DLL overrides clearly labelled.** When RHI renames ReShade or Display Commander's DLL based on the community manifest, **(Manifest)** now appears beside the DLL name on the component card and in its ⚙ dropdown so you can tell it apart from manual overrides.
-- **Polish translation added & French translation/guide updated.** Added a full **Polski (Polish)** translation (thanks to GS) and updated the **Français (French)** translation, glossary, and translated Detailed Guide (thanks to Ilithy).
+- **Polish & Arabic translations added, French updated.** Added a full **Polski (Polish)** translation (thanks to GS), a partial **العربية (Arabic)** core UI translation (thanks to ds1s1s1), and updated the **Français (French)** translation, glossary, and translated Detailed Guide (thanks to Ilithy).
 
 ### Bug Fixes
 

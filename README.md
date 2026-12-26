@@ -121,6 +121,7 @@ RHI can be shown in other languages, and **every translation comes from voluntee
 |---|---|
 | English | Built in |
 | Deutsch (German) | Complete, machine-translated: corrections from German speakers are very welcome |
+| العربية (Arabic) | Partial (~38%, core UI), by ds1s1s1 |
 | Français (French) | Nearly complete, by Ilithy, who also translated the [Detailed Guide](docs/guide/fr.md) |
 | Malti (Maltese) | Complete, machine-translated: corrections from Maltese speakers are very welcome |
 | Polski (Polish) | Complete, by GS |

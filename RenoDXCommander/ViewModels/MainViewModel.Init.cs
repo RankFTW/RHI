@@ -757,6 +757,7 @@ public partial class MainViewModel
             _crashReporter.Log($"[MainViewModel.InitializeAsync] BuildCards complete: {_allCards.Count} cards");
             PublishFolderMigrationNotices();
             GraphicsApiDetector.SaveCache();
+            await App.GameApiCacheReadyTask;
             SaveGameApiCache();
 
             // Auto-reinstall ReShade for WindowsApps games whose path changed during this build

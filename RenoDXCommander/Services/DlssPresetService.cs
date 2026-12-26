@@ -220,11 +220,8 @@ public partial class DlssPresetService : IDisposable
             }
             finally { _sessionLock.Release(); }
         }
-        else
-        {
-            var buf = Interlocked.Exchange(ref _nvdrsSettingBuffer, IntPtr.Zero);
-            if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf);
-        }
+        // If _sessionLock timed out (e.g. hung native NVAPI call at shutdown), do NOT free
+        // _nvdrsSettingBuffer while another thread may still be using it — OS reclaims on exit.
     }
 
     /// <summary>

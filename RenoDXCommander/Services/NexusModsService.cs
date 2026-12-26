@@ -129,6 +129,8 @@ public class NexusModsService : INexusModsService
     /// <summary>Streams a games.json UTF-8 buffer directly into the normalized lookup dictionary.</summary>
     internal Dictionary<string, string> BuildDictionaryFromUtf8(ReadOnlySpan<byte> utf8Json)
     {
+        if (utf8Json.Length >= 3 && utf8Json[0] == 0xEF && utf8Json[1] == 0xBB && utf8Json[2] == 0xBF)
+            utf8Json = utf8Json[3..];
         var reader = new Utf8JsonReader(utf8Json);
         if (!reader.Read() || reader.TokenType != JsonTokenType.StartArray)
             throw new JsonException("Expected JSON array for Nexus games catalogue.");

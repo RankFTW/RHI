@@ -251,8 +251,9 @@ public partial class MainViewModel
         return null;
     }
 
-    private static readonly SemaphoreSlim s_saveLibraryGate = new(1, 1);
-    private Task _pendingSaveLibraryTask = Task.CompletedTask;
+    private readonly object _saveLibraryLock = new();
+    private (GameLibraryService Service, SavedGameLibrary Snapshot)? _queuedSaveLibrary;
+    private Task _activeSaveLibraryTask = Task.CompletedTask;
     private Dictionary<string, string?>? _gameConfigRootsCache;
 
     public void SaveLibraryPublic() => SaveLibrary();
@@ -260,7 +261,20 @@ public partial class MainViewModel
     /// <summary>Waits for any queued asynchronous library save to finish (called on shutdown).</summary>
     public void FlushSaveLibrary()
     {
-        try { _pendingSaveLibraryTask.GetAwaiter().GetResult(); }
+        try
+        {
+            while (true)
+            {
+                Task active;
+                lock (_saveLibraryLock)
+                {
+                    active = _activeSaveLibraryTask;
+                    if (active.IsCompleted && _queuedSaveLibrary == null)
+                        return;
+                }
+                active.GetAwaiter().GetResult();
+            }
+        }
         catch (Exception ex) { CrashReporter.Log($"[MainViewModel.FlushSaveLibrary] {ex.Message}"); }
     }
 
@@ -357,7 +371,16 @@ public partial class MainViewModel
         var fileVersionSnapshot = DlssStreamlineService.ExportFileVersionCache();
         var configRootsSnapshot = _gameConfigRootsCache != null
             ? new Dictionary<string, string?>(_gameConfigRootsCache, StringComparer.OrdinalIgnoreCase)
-            : null;
+            : new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        // Keep Phase 2 resolved GameConfigRootPath values in sync so newly created config folders aren't stuck at cached null
+        foreach (var c in cardsSnapshot)
+        {
+            if (string.IsNullOrEmpty(c.InstallPath)) continue;
+            var rootKey = $"{c.InstallPath}\0{c.EngineIniProjectOverride ?? ""}\0{c.GameName}";
+            if (!string.IsNullOrEmpty(c.GameConfigRootPath))
+                configRootsSnapshot[rootKey] = c.GameConfigRootPath;
+        }
+        if (configRootsSnapshot.Count == 0) configRootsSnapshot = null;
 
         if (_gameLibraryService is GameLibraryService gls)
         {
@@ -394,13 +417,29 @@ public partial class MainViewModel
                 GameConfigRoots = configRootsSnapshot,
             };
 
-            _pendingSaveLibraryTask = Task.Run(async () =>
+            // Coalesced single-writer loop: guarantees strict newest-wins ordering and reliable shutdown flush.
+            lock (_saveLibraryLock)
             {
-                await s_saveLibraryGate.WaitAsync().ConfigureAwait(false);
-                try { gls.SaveSnapshot(lib); }
-                catch (Exception ex) { CrashReporter.Log($"[MainViewModel.SaveLibrary] Background save failed — {ex.Message}"); }
-                finally { s_saveLibraryGate.Release(); }
-            });
+                _queuedSaveLibrary = (gls, lib);
+                if (_activeSaveLibraryTask.IsCompleted)
+                {
+                    _activeSaveLibraryTask = Task.Run(() =>
+                    {
+                        while (true)
+                        {
+                            (GameLibraryService Service, SavedGameLibrary Snapshot) next;
+                            lock (_saveLibraryLock)
+                            {
+                                if (_queuedSaveLibrary == null) return;
+                                next = _queuedSaveLibrary.Value;
+                                _queuedSaveLibrary = null;
+                            }
+                            try { next.Service.SaveSnapshot(next.Snapshot); }
+                            catch (Exception ex) { CrashReporter.Log($"[MainViewModel.SaveLibrary] Background save failed — {ex.Message}"); }
+                        }
+                    });
+                }
+            }
             return;
         }
 

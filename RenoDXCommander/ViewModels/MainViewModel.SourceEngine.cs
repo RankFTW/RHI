@@ -16,7 +16,12 @@ public partial class MainViewModel
     /// <summary>UI callback: the Source install dialog (what gets set up, VAC / -insecure, HDR Full). False = cancelled.</summary>
     public Func<GameCardViewModel, Task<bool>>? ConfirmSourceEngineInstall { get; set; }
 
-    private (Dictionary<string, RenoDXDbSourceEntry> Source, int Count, Dictionary<string, RenoDXDbSourceEntry> Normalized)? _sourceEntryNormCache;
+    private sealed record SourceEntryNormCache(
+        Dictionary<string, RenoDXDbSourceEntry> Source,
+        int Count,
+        Dictionary<string, RenoDXDbSourceEntry> Normalized);
+
+    private SourceEntryNormCache? _sourceEntryNormCache;
 
     /// <summary>
     /// The Source engine DB entry for a game, or null. Exact name first, then ignoring punctuation and
@@ -29,11 +34,11 @@ public partial class MainViewModel
         var norm = NormalizeForLookup(gameName);
         if (norm.Length == 0) return null;
 
-        var cached = _sourceEntryNormCache;
+        var cached = Volatile.Read(ref _sourceEntryNormCache);
         Dictionary<string, RenoDXDbSourceEntry> normMap;
-        if (cached != null && ReferenceEquals(cached.Value.Source, entries) && cached.Value.Count == entries.Count)
+        if (cached != null && ReferenceEquals(cached.Source, entries) && cached.Count == entries.Count)
         {
-            normMap = cached.Value.Normalized;
+            normMap = cached.Normalized;
         }
         else
         {
@@ -43,7 +48,7 @@ public partial class MainViewModel
                 var k = NormalizeForLookup(name);
                 if (k.Length > 0) normMap.TryAdd(k, entry);
             }
-            _sourceEntryNormCache = (entries, entries.Count, normMap);
+            Volatile.Write(ref _sourceEntryNormCache, new SourceEntryNormCache(entries, entries.Count, normMap));
         }
         return normMap.TryGetValue(norm, out var found) ? found : null;
     }

@@ -827,6 +827,7 @@ public sealed partial class MainWindow : Window
 
     private void ExecutePendingSelectionRebuild()
     {
+        if (IsShuttingDown) return;
         var target = _pendingSelectionCard;
         if (target == null || target != ViewModel.SelectedGame) return;
         // Skip full rebuild when the same card is selected again (e.g. background

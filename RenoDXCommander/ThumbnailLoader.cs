@@ -36,11 +36,19 @@ internal static class ThumbnailLoader
     {
         if (ct.IsCancellationRequested) return false;
 
-        long ticks = await Task.Run(() =>
+        long ticks;
+        try
         {
-            try { return File.GetLastWriteTimeUtc(path).Ticks; }
-            catch (Exception) { return 0L; }
-        }, ct).ConfigureAwait(true);
+            ticks = await Task.Run(() =>
+            {
+                try { return File.GetLastWriteTimeUtc(path).Ticks; }
+                catch (Exception) { return 0L; }
+            }, ct).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
         if (ct.IsCancellationRequested) return false;
         var cacheKey = (path.ToLowerInvariant(), ticks, width);
 

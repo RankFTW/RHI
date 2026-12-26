@@ -834,6 +834,7 @@ public partial class GameDetectionService : IGameDetectionService
             if (pos >= content.Length || content[pos] != '"') { idx = pos; continue; }
             int end = content.IndexOf('"', pos + 1);
             if (end < 0) return null;
+            if (end <= pos + 1) { idx = end + 1; continue; }
             return content.Substring(pos + 1, end - pos - 1);
         }
         return null;
