@@ -1022,9 +1022,10 @@ Dans les jeux sans DLSS, Uplift obtient ses vecteurs de mouvement depuis iMMERSE
 
 ### Utiliser NR Nexus
 
-NR Nexus se télécharge à la demande (~445 Mo) la première fois que vous l’installez, suit tous les fichiers d’accompagnement pour une suppression propre, prend en charge l’épinglage de version et se met à jour tout seul lorsqu’il est réglé sur **Dernière**.
+NR Nexus se télécharge à la demande (~470 Mo) la première fois que vous l’installez, suit tous les fichiers d’accompagnement pour une suppression propre, prend en charge l’épinglage de version et se met à jour tout seul lorsqu’il est réglé sur **Dernière**.
 
-- Cliquez sur le bouton **⚙** à côté de **Installer** pour préconfigurer les paramètres de Génération d’images de NR Nexus dans `reshade.ini` avant le lancement (pratique, car changer de mode de gén. d’images nécessite un redémarrage du jeu).
+- Cliquez sur le bouton **⚙** à côté de **Installer** pour préconfigurer les paramètres de Génération d’images de NR Nexus dans `reshade.ini` avant le lancement (pratique, car changer de mode de gén. d’images nécessite un redémarrage du jeu) : l’algorithme, la sortie et le multiplicateur, y compris **Dynamique** avec la sortie NVIDIA Streamline dans NR Nexus 2.0 et ultérieur.
+- Pour choisir à quel endroit le NR s’exécute parmi vos effets ReShade, faites glisser **NR Nexus (Drag to Set NR Position)** à cet endroit dans la liste de ReShade et cochez-le. RHI l’ajoute aux shaders du jeu avec NR Nexus 1.9 et ultérieur, sauf si le jeu possède son propre dossier `reshade-shaders`.
 - Également disponible dans les préréglages Optimiser, `RHI.Cli` et MCP sous le nom `nr-nexus`.
 
 ### Utiliser DLSS5 Feeder
@@ -1045,7 +1046,9 @@ RHI le maintient à jour, et le retire lorsque vous le désactivez ou retirez la
 - **Version Uplift**, **Version NR Nexus**, **Version SF**, **Version DLSS5 Tool** et **Version Feeder** (selon le cas) : **Dernière** (maintenue à jour) ou une version épinglée.
 - **Version DLL NR** : Dernière ou une compilation spécifique de `nvngx_dlssnr.dll`. La liste contient la 310.9.16 d’origine de NVIDIA et la compilation modifiée « 310.9.16 (20/30/40/50) », qui est celle par défaut.
 
-Changer une version alors qu’elle est installée ne remplace que ce fichier.
+- **Version DLL SR** (NR Nexus uniquement) : **Intégrée** (par défaut) utilise la DLL SR privée de la version de NR Nexus choisie ; **Dernière** suit les versions stables de SR les plus récentes ; choisissez une version précise pour l’épingler jeu par jeu. La changer alors qu’elle est installée remplace uniquement `NR-Nexus/nvngx_dlss.dll`. Revenir à **Intégrée** restaure la DLL de la version de NR Nexus actuellement installée. Le DLSS propre au jeu reste inchangé. Pour une installation manuelle ou une version plus ancienne sans DLL SR gérée, installez d’abord NR Nexus avec SR via RHI.
+
+Changer une version de DLL alors qu’elle est installée ne remplace que ce fichier.
 
 ### Options
 
@@ -1418,6 +1421,7 @@ La section **Expérimental** regroupe des fonctionnalités récentes qui ne sont
 
 - **Nécessite** : un jeu DirectX 12 en 64 bits et ReShade 6.8 ou ultérieur avec support des extensions. La version pour les autres jeux nécessite aussi une carte ray tracing (NVIDIA RTX 20 ou plus récente, AMD RX 6000 ou plus récente).
 - **C’est un travail en cours** : dans les autres jeux, il peut ne fonctionner qu’en partie ou ne rien afficher. Il ne s’affiche pas tant que HSF est présent dans le même jeu ; RHI vous avertit.
+
 1. Ouvrez **Expérimental → Ray Tracing** et cliquez sur **Installer** sur URTI. RHI l’installe et l’active.
 2. Lancez le jeu. **Ctrl+F7** (Unreal Engine) ou **F7** (autres jeux) l’active et le désactive.
 3. Dans les jeux Unreal Engine, les paramètres d’URTI se trouvent dans sa propre fenêtre, dans le menu de ReShade. Dans les autres jeux, ils sont dans le **⚙**, avec **Utiliser le profil de RHI** pour revenir aux valeurs recommandées.
@@ -1455,6 +1459,7 @@ Sur les cartes NVIDIA, son ⚙ peut aussi ajouter **NVIDIA Latewarp** (Reflex 2 
 [CRCGI](https://github.com/FlibbertigibbetLollygagger/CRCGI-Compensated-Radiance-Cascade-SSGI) par FlibbertigibbetLollygagger ajoute de la lumière indirecte et des ombres de contact douces : la lumière des surfaces éclairées se reflète sur tout ce qui les entoure. C’est un effet ReShade disponible en deux versions : **compute** (plus rapide) et **pixel shader** (fonctionne partout). RHI en choisit une par jeu ; vous pouvez la changer dans le **⚙**.
 
 - **Nécessite** : ReShade 6.9 ou ultérieur, et un jeu DirectX 10, 11 ou 12, Vulkan ou OpenGL, en 32 ou 64 bits. Les jeux DirectX 9 nécessitent d’abord l’installation de DXVK.
+
 1. Ouvrez **Expérimental → Illumination globale** et cliquez sur **Installer** sur CRCGI. RHI le configure et l’active.
 2. Son **⚙** contient les paramètres principaux : **Lumière** (intensité, occlusion, rebond, lumière du ciel) et **Qualité et vitesse**. **Réinitialiser aux valeurs par défaut de CRCGI** annule vos modifications.
 3. Tout le reste se trouve dans la superposition de ReShade, sous **CRCGI**. Avec le support des extensions, son extension se trouve sous **Extensions**, où vous pouvez aussi empêcher l’effet de toucher à l’interface du jeu.
@@ -1861,7 +1866,7 @@ Vous reformatez ou passez à un nouveau PC ? RHI peut tout emmener avec lui.
 
 1. Ouvrez Paramètres → Outils & Maintenance → **Sauvegarde et restauration**.
 2. Cliquez sur **Choisir un dossier...** et choisissez un dossier qui survit à un reformatage : un autre lecteur, OneDrive ou une clé USB.
-3. Réglez **Sauvegardes automatiques** sur **Activé**. RHI sauvegarde alors au plus une fois par jour, uniquement lorsque quelque chose a changé, et conserve les 5 plus récentes. **Sauvegarder maintenant** en crée une immédiatement.
+3. Réglez **Sauvegardes automatiques** sur **Activé**. RHI sauvegarde alors au plus une fois par jour, uniquement lorsque quelque chose a changé, et conserve les 5 plus récentes. **Sauvegarder maintenant** en crée une immédiatement ; RHI ne supprime jamais les sauvegardes que vous créez vous-même.
 
 ### Restaurer
 
