@@ -5,11 +5,6 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## Unreleased
-
-### Changes
-- **Legacy graphics API detection.** Distinguish DirectDraw and Glide from modern DirectX by checking PE imports and delay imports; recognise the selected Unreal legacy renderer rather than inferring it from an optional driver. Converter installation support is unchanged.
-
 ## v2.9.7.4 Beta 4
 
 ### Special Announcement: Starlit Observatory
@@ -33,6 +28,7 @@
 #### Interface, Performance & Translations
 - **Instant game switching, less startup work, and lower memory usage.** Clicking a game in the sidebar now opens it immediately instead of waiting on a debounce delay, per-game NVIDIA driver reads are batched into 2 calls instead of ~40, startup makes fewer network requests, shader checks, and disk writes, and screenshot thumbnail memory is capped at 48 MB (thanks to GS).
 - **Manifest DLL overrides clearly labelled.** When RHI renames ReShade or Display Commander's DLL based on the community manifest, **(Manifest)** now appears beside the DLL name on the component card and in its ⚙ dropdown so you can tell it apart from manual overrides.
+- **Improved legacy graphics API detection.** Recognises DirectDraw, Glide, DirectX 10 (without DXGI overriding it to DX12), and the configured Unreal Engine 1/2 renderer instead of guessing from optional installed drivers (thanks to williamstosh).
 - **Polish & Arabic translations added, French updated.** Added a full **Polski (Polish)** translation (thanks to GS), a partial **العربية (Arabic)** core UI translation (thanks to ds1s1s1), and updated the **Français (French)** translation, glossary, and translated Detailed Guide (thanks to Ilithy).
 
 ### Bug Fixes
@@ -50,6 +46,7 @@
 #### Mods, Files & Overrides
 - **Manifest ReShade DLL overrides ignored after a background refresh.** After a background manifest refresh, games with a manifest-required DLL name (such as `dinput8.dll` in 007 First Light) could fall back to `dxgi.dll` on install or update. They now keep the manifest's DLL name.
 - **Luma and custom DLL ownership checks.** RHI now checks actual file contents before deciding it owns a DLL, so files replaced by a game update or another mod (even with the same size and timestamp) aren't overwritten or removed by mistake (thanks to williamstosh).
+- **Existing legacy graphics converters preserved during ReShade changes.** ReShade install, update, rename, and stale-record cleanup now preserve manually installed dgVoodoo2, DXVK, and d3d8to9 proxies and their `.original` backups (thanks to williamstosh).
 - **NR Nexus runtime files mistaken for the game's own DLSS / Streamline.** RHI now skips NR Nexus's companion folder when scanning for game DLLs, so updating a game's DLSS won't touch Nexus's bundled runtimes (thanks to williamstosh).
 - **NR Nexus download and update progress.** Installs, version switches, and automatic updates now report clear download and install progress instead of looking stuck on large packages (thanks to williamstosh).
 

@@ -198,7 +198,8 @@ public partial class MainViewModel
                 var rsOldPath = Path.Combine(card.InstallPath, card.RsRecord.InstalledAs);
                 var rsDefaultPath = Path.Combine(card.InstallPath, rsDefaultName);
 
-                if (File.Exists(rsOldPath))
+                if (File.Exists(rsOldPath) && !AuxInstallService.IsLegacyProxy(card.InstallPath, card.RsRecord.InstalledAs)
+                    && !AuxInstallService.IsLegacyProxy(card.InstallPath, rsDefaultName))
                 {
                     if (File.Exists(rsDefaultPath))
                     {

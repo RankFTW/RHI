@@ -118,6 +118,92 @@ public class ReShadeForeignDllTests : IDisposable
     }
 
     [Fact]
+    public void UnknownLegacyProxyIsNotBlockedJustBecauseOfItsName()
+    {
+        Write("d3d8.dll", "unknown third-party DLL");
+        Assert.Null(AuxInstallService.ReShadeTargetBlockedReason("G", _dir, "d3d8.dll"));
+    }
+
+    [Fact]
+    public void KnownDxvkProxyAndBackupSurviveReShadeRenameAndStaleUninstall()
+    {
+        // DXVK identity marker, as in the existing install-record regression fixtures.
+        var proxy = Write("d3d9.dll", "... DXVK_HUD ...");
+        Write("d3d9.dll.original", "game's own file");
+        Assert.NotNull(AuxInstallService.ReShadeTargetBlockedReason("G", _dir, "d3d9.dll"));
+        Assert.False(AuxInstallService.RenameReShadeDll("G", _dir, "d3d9.dll", "dxgi.dll").Renamed);
+        using var http = new HttpClient();
+        var aux = new AuxInstallService(http, null!);
+        var stale = new RenoDXCommander.Models.AuxInstalledRecord { GameName = "Marker fixture", InstallPath = _dir, InstalledAs = "d3d9.dll", AddonType = AuxInstallService.TypeReShade };
+        aux.SaveAuxRecord(stale);
+        Assert.NotNull(aux.FindRecord(stale.GameName, _dir, stale.AddonType));
+        aux.Uninstall(stale);
+        Assert.Null(aux.FindRecord(stale.GameName, _dir, stale.AddonType));
+        Assert.Equal("... DXVK_HUD ...", File.ReadAllText(proxy));
+        Assert.Equal("game's own file", File.ReadAllText(proxy + ".original"));
+    }
+
+    public sealed class ActualLegacyConverterFactAttribute : FactAttribute
+    {
+        public ActualLegacyConverterFactAttribute()
+        {
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("RHI_LEGACY_CONVERTER_TEST_ASSETS")))
+                Skip = "Set RHI_LEGACY_CONVERTER_TEST_ASSETS to original dgVoodoo2 2.87.8, d3d8to9 1.17.0 and DXVK 3.2.1 assets.";
+        }
+    }
+
+    [ActualLegacyConverterFact]
+    public async Task RecognisedConvertersArePreservedDuringReShadeInstallRenameAndStaleUninstall()
+    {
+        string assets = Environment.GetEnvironmentVariable("RHI_LEGACY_CONVERTER_TEST_ASSETS")!;
+        string dg = Path.Combine(assets, "dg/dgVoodoo2_87_8.zip");
+        string d8 = Path.Combine(assets, "89/d3d8.dll");
+        string vk = Path.Combine(assets, "vk/dxvk-3.2.1.tar.gz");
+        static string Hash(string p) { using var stream=File.OpenRead(p); return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)); }
+        var before = new[]{dg,d8,vk}.ToDictionary(p=>p,Hash);
+        using var http = new HttpClient();
+        var aux = new AuxInstallService(http,null!);
+        foreach (var (kind,name) in new[]{("dg","d3d9.dll"),("d8","d3d8.dll"),("vk","d3d9.dll")})
+        {
+            string dir = Directory.CreateDirectory(Path.Combine(_dir,kind)).FullName;
+            string proxy = Path.Combine(dir,name);
+            if(kind=="dg")
+            {
+                using var archive=System.IO.Compression.ZipFile.OpenRead(dg);
+                using var entry=archive.GetEntry("MS/x86/D3D9.dll")!.Open();
+                using var output=File.Create(proxy);entry.CopyTo(output);
+            }
+            else if(kind=="d8")File.Copy(d8,proxy);
+            else
+            {
+                using var original=File.OpenRead(vk);
+                using var gzip=new System.IO.Compression.GZipStream(original,System.IO.Compression.CompressionMode.Decompress);
+                using var reader=new System.Formats.Tar.TarReader(gzip);
+                while(reader.GetNextEntry() is {} entry)
+                    if(entry.Name=="dxvk-3.2.1/x32/d3d9.dll"){using var output=File.Create(proxy);entry.DataStream!.CopyTo(output);break;}
+            }
+            string hash=Hash(proxy);
+            Assert.NotNull(AuxInstallService.ReShadeTargetBlockedReason("G",dir,name));
+            await Assert.ThrowsAsync<ReShadeInstallRefusedException>(()=>aux.InstallReShadeAsync("G",dir,use32Bit:true,filenameOverride:name,mergeIni:false));
+            Assert.False(File.Exists(proxy+".original"));
+            Assert.False(AuxInstallService.RenameReShadeDll("G",dir,name,"dxgi.dll").Renamed);
+            File.WriteAllText(Path.Combine(dir,"dxgi.dll"),"existing ReShade proxy fixture");
+            Assert.False(AuxInstallService.RenameReShadeDll("G",dir,"dxgi.dll",name).Renamed);
+            File.WriteAllText(proxy+".original","previous real backup");
+            var stale=new RenoDXCommander.Models.AuxInstalledRecord{
+                GameName="Stale "+kind,InstallPath=dir,InstalledAs=name,AddonType=AuxInstallService.TypeReShade};
+            aux.SaveAuxRecord(stale);
+            Assert.NotNull(aux.FindRecord(stale.GameName,dir,stale.AddonType));
+            aux.Uninstall(stale);
+            Assert.Null(aux.FindRecord(stale.GameName,dir,stale.AddonType));
+            Assert.Equal(hash,Hash(proxy));
+            Assert.Equal("previous real backup",File.ReadAllText(proxy+".original"));
+            Assert.True(File.Exists(Path.Combine(dir,"dxgi.dll")));
+        }
+        Assert.All(before,p=>Assert.Equal(p.Value,Hash(p.Key)));
+    }
+
+    [Fact]
     public void Restore_LeavesEmptySentinelAlone()
     {
         var p = Path.Combine(_dir, "dxgi.dll");

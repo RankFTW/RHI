@@ -93,6 +93,7 @@ public partial class AuxInstallService
 
         // ── Back up foreign DLL at destination ──────────────────────────────────
         // Never overwrite a file that isn't ReShade unless it's safely kept as .original.
+        if (IsLegacyProxy(installPath, destName)) throw new ReShadeInstallRefusedException(L("Choose another DLL name for ReShade."));
         switch (BackupForeignDllChecked(destPath))
         {
             case ForeignBackupResult.Blocked:
@@ -113,7 +114,7 @@ public partial class AuxInstallService
         {
             var oldPath = Path.Combine(installPath, existingRecord.InstalledAs);
             // Only ReShade is deleted: another mod can hold the old name by now (standalone Luma's dxgi.dll)
-            if (File.Exists(oldPath) && !IsReShadeFileStrict(oldPath))
+            if (File.Exists(oldPath) && (IsLegacyProxy(installPath, existingRecord.InstalledAs) || !IsReShadeFileStrict(oldPath)))
                 CrashReporter.Log($"[AuxInstallService.InstallReShadeAsync] Old RS name '{existingRecord.InstalledAs}' now holds another file — left alone");
             else
             {
@@ -166,6 +167,7 @@ public partial class AuxInstallService
     /// </summary>
     public static string? ReShadeTargetBlockedReason(string gameName, string installPath, string destName)
     {
+        if (IsLegacyProxy(installPath, destName)) return L("Choose another DLL name for ReShade.");
         if (ReservedDllNames.IsReserved(gameName, destName))
             return ReservedDllNames.Explain(gameName, destName) + " " + L("Choose another DLL name for ReShade.");
 
@@ -472,6 +474,15 @@ public partial class AuxInstallService
 
     public void Uninstall(AuxInstalledRecord record)
     {
+        // A stale record can point to a converter installed after ReShade.
+        // Remove only the stale record, not the converter or its backup.
+        if ((record.AddonType is TypeReShade or TypeReShadeNormal)
+            && IsLegacyProxy(record.InstallPath, record.InstalledAs))
+        {
+            RemoveRecord(record);
+            CrashReporter.Log($"[AuxInstallService.Uninstall] Preserved legacy converter '{record.InstalledAs}' in '{record.InstallPath}' and cleared stale ReShade record.");
+            return;
+        }
         // Resolve addon search path for .addon64/.addon32 files
         var ext = Path.GetExtension(record.InstalledAs);
         var isAddon = ext.Equals(".addon64", StringComparison.OrdinalIgnoreCase)
