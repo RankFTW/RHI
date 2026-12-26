@@ -1070,35 +1070,78 @@ public partial class MainViewModel
         return null;
     }
 
+    private sealed class GameSetSnapshot
+    {
+        public readonly HashSet<string> Exact;
+        public readonly HashSet<string> Normalized;
+
+        private GameSetSnapshot(HashSet<string> exact, HashSet<string> normalized)
+        {
+            Exact = exact;
+            Normalized = normalized;
+        }
+
+        public static GameSetSnapshot Build(IEnumerable<string> items)
+        {
+            var exact = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var normalized = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in items)
+            {
+                exact.Add(entry);
+                var n = NormalizeForLookup(entry);
+                if (n.Length > 0) normalized.Add(n);
+            }
+            return new GameSetSnapshot(exact, normalized);
+        }
+
+        public bool Matches(string gameName)
+        {
+            if (Exact.Count == 0) return false;
+            if (Exact.Contains(gameName)) return true;
+            var stripped = gameName.Replace("™", "").Replace("®", "").Replace("©", "").Trim();
+            if (stripped != gameName && Exact.Contains(stripped)) return true;
+            var norm = NormalizeForLookup(gameName);
+            return norm.Length > 0 && Normalized.Contains(norm);
+        }
+    }
+
+    private static readonly Lazy<GameSetSnapshot> s_nativeHdrSnapshot = new(() => GameSetSnapshot.Build(NativeHdrGames));
+    private Dictionary<object, GameSetSnapshot>? _gameSetBatch;
+
+    private void BeginGameSetBatch()
+    {
+        var batch = new Dictionary<object, GameSetSnapshot>(4)
+        {
+            [_manifestNativeHdrGames] = GameSetSnapshot.Build(_manifestNativeHdrGames),
+            [_ueExtendedGames] = GameSetSnapshot.Build(_ueExtendedGames),
+            [_manifest32BitGames] = GameSetSnapshot.Build(_manifest32BitGames),
+            [_manifest64BitGames] = GameSetSnapshot.Build(_manifest64BitGames),
+        };
+        Volatile.Write(ref _gameSetBatch, batch);
+    }
+
+    private void EndGameSetBatch() => Volatile.Write(ref _gameSetBatch, null);
+
     /// <summary>
     /// Checks if <paramref name="gameName"/> matches any entry in <paramref name="gameSet"/>.
-    /// Tries exact match first, then stripped (™®© removed), then fully normalised.
+    /// Uses immutable (Exact, Normalized) snapshots during parallel BuildCards scans.
     /// </summary>
-    private static bool MatchesGameSet(string gameName, IEnumerable<string> gameSet)
+    private bool MatchesGameSet(string gameName, IEnumerable<string> gameSet)
     {
-        // Snapshot mutable collections to avoid "Collection was modified" during parallel enumeration
-        IEnumerable<string> safeSet = gameSet is HashSet<string> hs ? hs.ToArray() : gameSet;
+        if (ReferenceEquals(gameSet, NativeHdrGames))
+            return s_nativeHdrSnapshot.Value.Matches(gameName);
 
-        // Fast path: exact match (works for HashSet and static lists)
-        if (gameSet is ICollection<string> col && col.Contains(gameName)) return true;
-        if (gameSet is not ICollection<string> && safeSet.Contains(gameName)) return true;
+        var batch = Volatile.Read(ref _gameSetBatch);
+        if (batch != null && batch.TryGetValue(gameSet, out var snap))
+            return snap.Matches(gameName);
 
-        // Strip trademark symbols and retry
-        var stripped = gameName.Replace("™", "").Replace("®", "").Replace("©", "").Trim();
-        if (stripped != gameName)
-        {
-            if (gameSet is ICollection<string> col2 && col2.Contains(stripped)) return true;
-            if (gameSet is not ICollection<string> && safeSet.Contains(stripped)) return true;
-        }
-
-        // Normalised comparison as last resort
-        var norm = NormalizeForLookup(gameName);
-        foreach (var entry in safeSet)
-        {
-            if (NormalizeForLookup(entry) == norm) return true;
-        }
-        return false;
+        // Fallback outside BuildCards batch: snapshot once (never touch unsnapshotted HashSet on Contains).
+        var arr = gameSet is HashSet<string> hs ? hs.ToArray() : gameSet.ToArray();
+        return GameSetSnapshot.Build(arr).Matches(gameName);
     }
+
+    internal static bool MatchesGameSetSnapshotForTests(string gameName, IEnumerable<string> gameSet)
+        => GameSetSnapshot.Build(gameSet).Matches(gameName);
 
     /// <summary>
     /// Applies hardcoded per-game card overrides after BuildCards completes.

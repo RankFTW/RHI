@@ -44,7 +44,6 @@ internal sealed class PcgwCentralData
         Games = new Dictionary<string, PcgwCentralEntry>(gamesCapacity, StringComparer.OrdinalIgnoreCase);
         NameOverrides = new Dictionary<string, string>(overridesCapacity, StringComparer.OrdinalIgnoreCase);
         AppIdIndex = new Dictionary<int, string>(gamesCapacity);
-        _looseTitles = new Lazy<Dictionary<string, string?>>(BuildLooseTitles, LazyThreadSafetyMode.ExecutionAndPublication);
         _yearTitles = new Lazy<Dictionary<string, List<string>>>(BuildYearTitles, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
@@ -137,10 +136,23 @@ internal sealed class PcgwCentralData
             return (yearTitles[0], yearEntry);
 
         // 9. Punctuation the store dropped or changed ("Assassin's Creed Black Flag Resynced" from Ubisoft
-        // vs "Assassin's Creed: Black Flag Resynced"): letters and digits only, used only when one title has that key
-        if (LooseTitles.TryGetValue(LooseKey(stripped), out var looseTitle) && looseTitle != null
-            && Games.TryGetValue(looseTitle, out var looseEntry))
-            return (looseTitle, looseEntry);
+        // vs "Assassin's Creed: Black Flag Resynced"): letters and digits only, used only when one title has that key.
+        // Scanned on demand instead of allocating & retaining a 56k-entry dictionary for a handful of cache misses.
+        var targetLoose = LooseKey(stripped);
+        if (targetLoose.Length > 0)
+        {
+            string? matchTitle = null;
+            PcgwCentralEntry? matchEntry = null;
+            foreach (var kv in Games)
+            {
+                if (LooseKey(kv.Key) != targetLoose) continue;
+                if (matchTitle != null) return (null, null); // ambiguous: two titles share this key
+                matchTitle = kv.Key;
+                matchEntry = kv.Value;
+            }
+            if (matchTitle != null && matchEntry != null)
+                return (matchTitle, matchEntry);
+        }
 
         return (null, null);
     }
@@ -160,24 +172,6 @@ internal sealed class PcgwCentralData
         foreach (var c in name)
             if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
         return sb.ToString();
-    }
-
-    private readonly Lazy<Dictionary<string, string?>> _looseTitles;
-
-    /// <summary>Loose key → PCGamingWiki title; null when two titles share the key (too ambiguous to use).</summary>
-    private Dictionary<string, string?> LooseTitles => _looseTitles.Value;
-
-    private Dictionary<string, string?> BuildLooseTitles()
-    {
-        var map = new Dictionary<string, string?>(Games.Count, StringComparer.Ordinal);
-        foreach (var title in Games.Keys)
-        {
-            // LooseKey drops non-letter/digit chars (including ™, ®, ©) directly without string.Replace allocations
-            var key = LooseKey(title);
-            if (key.Length == 0) continue;
-            map[key] = map.ContainsKey(key) ? null : title;
-        }
-        return map;
     }
 
     private readonly Lazy<Dictionary<string, List<string>>> _yearTitles;
@@ -252,8 +246,6 @@ public class PcgwService : IPcgwService
         "https://raw.githubusercontent.com/RankFTW/RHI/main/database/pcgw_data.json";
 
     private static readonly JsonSerializerOptions s_writeOptions = new() { WriteIndented = true };
-    // All JSON keys on PcgwCentralFile / PcgwCentralEntry have explicit exact-case [JsonPropertyName] attributes
-    private static readonly JsonSerializerOptions s_readOptions  = new();
 
     /// <summary>Normalized game name → Steam AppID.</summary>
     private Dictionary<string, int> _appIdCache = new(StringComparer.Ordinal);
@@ -438,7 +430,7 @@ public class PcgwService : IPcgwService
 
     private void LoadFromJson(string json)
     {
-        var parsed = BuildCentralData(JsonSerializer.Deserialize<PcgwCentralFile>(json, s_readOptions));
+        var parsed = ParseCentralDataUtf8(System.Text.Encoding.UTF8.GetBytes(json));
         if (parsed != null) Volatile.Write(ref _centralData, parsed);
     }
 
@@ -451,31 +443,94 @@ public class PcgwService : IPcgwService
 
     private static async Task<PcgwCentralData?> ParseFromFileAsync(string path)
     {
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
-        return BuildCentralData(await JsonSerializer.DeserializeAsync<PcgwCentralFile>(stream, s_readOptions).ConfigureAwait(false));
+        var bytes = await File.ReadAllBytesAsync(path).ConfigureAwait(false);
+        return ParseCentralDataUtf8(bytes);
     }
 
-    private static PcgwCentralData? BuildCentralData(PcgwCentralFile? file)
+    /// <summary>
+    /// Single-pass UTF-8 JSON parser into <see cref="PcgwCentralData"/> — avoids allocating a second
+    /// 56,000+ entry wrapper dictionary before building <c>Games</c> and <c>AppIdIndex</c>.
+    /// </summary>
+    internal static PcgwCentralData? ParseCentralDataUtf8(ReadOnlySpan<byte> utf8Json)
     {
-        if (file == null) return null;
+        if (utf8Json.Length >= 3 && utf8Json[0] == 0xEF && utf8Json[1] == 0xBB && utf8Json[2] == 0xBF)
+            utf8Json = utf8Json[3..];
+        var reader = new Utf8JsonReader(utf8Json);
+        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return null;
 
-        var data = new PcgwCentralData(
-            gamesCapacity: file.Games?.Count ?? 0,
-            overridesCapacity: file.NameOverrides?.Count ?? 0);
+        var data = new PcgwCentralData(gamesCapacity: 0, overridesCapacity: 0);
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            if (reader.TokenType != JsonTokenType.PropertyName) continue;
+            bool isOverrides = reader.ValueTextEquals("name_overrides"u8);
+            bool isGames = !isOverrides && reader.ValueTextEquals("games"u8);
+            if (!reader.Read()) break;
 
-        if (file.NameOverrides != null)
-            foreach (var kv in file.NameOverrides)
-                data.NameOverrides[kv.Key] = kv.Value;
-
-        if (file.Games != null)
-            foreach (var kv in file.Games)
+            if (isOverrides && reader.TokenType == JsonTokenType.StartObject)
             {
-                data.Games[kv.Key] = kv.Value;
-                if (kv.Value.SteamAppId > 0)
-                    data.AppIdIndex[kv.Value.SteamAppId] = kv.Key;
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+                {
+                    if (reader.TokenType != JsonTokenType.PropertyName) continue;
+                    var k = reader.GetString();
+                    if (!reader.Read()) break;
+                    var v = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                    if (k != null && v != null) data.NameOverrides[k] = v;
+                }
             }
-
+            else if (isGames && reader.TokenType == JsonTokenType.StartObject)
+            {
+                data.Games.EnsureCapacity(60000);
+                data.AppIdIndex.EnsureCapacity(60000);
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+                {
+                    if (reader.TokenType != JsonTokenType.PropertyName) continue;
+                    var title = reader.GetString();
+                    if (!reader.Read()) break;
+                    if (reader.TokenType == JsonTokenType.StartObject && title != null)
+                    {
+                        var entry = ReadCentralEntry(ref reader);
+                        data.Games[title] = entry;
+                        if (entry.SteamAppId > 0)
+                            data.AppIdIndex[entry.SteamAppId] = title;
+                    }
+                    else
+                    {
+                        reader.Skip();
+                    }
+                }
+            }
+            else
+            {
+                reader.Skip();
+            }
+        }
         return data;
+    }
+
+    private static PcgwCentralEntry ReadCentralEntry(ref Utf8JsonReader reader)
+    {
+        var entry = new PcgwCentralEntry();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            if (reader.TokenType != JsonTokenType.PropertyName) continue;
+            if (reader.ValueTextEquals("steam_appid"u8))
+            {
+                if (!reader.Read()) break;
+                if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var id)) entry.SteamAppId = id;
+                else if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
+            }
+            else if (reader.ValueTextEquals("dx9"u8)) { if (reader.Read()) entry.Dx9 = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("dx10"u8)) { if (reader.Read()) entry.Dx10 = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("dx11"u8)) { if (reader.Read()) entry.Dx11 = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("dx12"u8)) { if (reader.Read()) entry.Dx12 = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("vulkan"u8)) { if (reader.Read()) entry.Vulkan = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("opengl"u8)) { if (reader.Read()) entry.OpenGL = reader.TokenType == JsonTokenType.True; }
+            else if (reader.ValueTextEquals("config_path"u8)) { if (reader.Read()) entry.ConfigPath = reader.TokenType == JsonTokenType.String ? reader.GetString() : null; }
+            else if (reader.ValueTextEquals("config_path_xbox"u8)) { if (reader.Read()) entry.ConfigPathXbox = reader.TokenType == JsonTokenType.String ? reader.GetString() : null; }
+            else if (reader.ValueTextEquals("engine"u8)) { if (reader.Read()) entry.Engine = reader.TokenType == JsonTokenType.String ? reader.GetString() : null; }
+            else { if (reader.Read()) reader.Skip(); }
+        }
+        return entry;
     }
 
     /// <inheritdoc />
@@ -497,8 +552,8 @@ public class PcgwService : IPcgwService
         if (!File.Exists(CentralCachePath)) return null;
         try
         {
-            using var stream = new FileStream(CentralCachePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920);
-            var parsed = BuildCentralData(JsonSerializer.Deserialize<PcgwCentralFile>(stream, s_readOptions));
+            var bytes = File.ReadAllBytes(CentralCachePath);
+            var parsed = ParseCentralDataUtf8(bytes);
             if (parsed != null)
             {
                 Interlocked.CompareExchange(ref _centralData, parsed, null);

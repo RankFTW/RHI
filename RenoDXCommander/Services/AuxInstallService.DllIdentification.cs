@@ -218,16 +218,11 @@ public partial class AuxInstallService
         // in config comments but are not actually ReShade.
         if (fileSize > 15 * 1024 * 1024) return false;
 
-        // Exact size match against staged ReShade64.dll
-        if (File.Exists(RsStagedPath64) && fileSize == new FileInfo(RsStagedPath64).Length)
-            return true;
-        // Exact size match against staged ReShade32.dll
-        if (File.Exists(RsStagedPath32) && fileSize == new FileInfo(RsStagedPath32).Length)
-            return true;
-        // Exact size match against nightly staged DLLs
-        if (File.Exists(RsNightlyStagedPath64) && fileSize == new FileInfo(RsNightlyStagedPath64).Length)
-            return true;
-        if (File.Exists(RsNightlyStagedPath32) && fileSize == new FileInfo(RsNightlyStagedPath32).Length)
+        // Exact size match against the 4 staged ReShade DLLs (cached briefly so scanning 50+ games
+        // doesn't re-stat all 4 staged files on every proxy DLL candidate).
+        var stagedSizes = GetStagedReShadeSizes();
+        if (stagedSizes.S64 == fileSize || stagedSizes.S32 == fileSize
+            || stagedSizes.N64 == fileSize || stagedSizes.N32 == fileSize)
             return true;
 
         // Binary string scan for ReShade markers (streamed in 64 KB pooled chunks — zero LOH allocation).
@@ -243,6 +238,32 @@ public partial class AuxInstallService
         catch (Exception ex) { CrashReporter.Log($"[AuxInstallService.IsReShadeFileStrict] Binary scan failed for '{filePath}' — {ex.Message}"); }
 
         return false;
+    }
+
+    private sealed record StagedReShadeSizes(long Tick, long S64, long S32, long N64, long N32);
+    private static StagedReShadeSizes? s_stagedSizesCache;
+
+    private static StagedReShadeSizes GetStagedReShadeSizes()
+    {
+        long now = Environment.TickCount64;
+        var cached = Volatile.Read(ref s_stagedSizesCache);
+        if (cached != null && now - cached.Tick < 5000)
+            return cached;
+
+        static long LenOrNeg(string p)
+        {
+            var fi = new FileInfo(p);
+            return fi.Exists ? fi.Length : -1;
+        }
+
+        var fresh = new StagedReShadeSizes(
+            now,
+            LenOrNeg(RsStagedPath64),
+            LenOrNeg(RsStagedPath32),
+            LenOrNeg(RsNightlyStagedPath64),
+            LenOrNeg(RsNightlyStagedPath32));
+        Volatile.Write(ref s_stagedSizesCache, fresh);
+        return fresh;
     }
 
     private static readonly byte[] s_reshadeMarker = System.Text.Encoding.ASCII.GetBytes("ReShade");

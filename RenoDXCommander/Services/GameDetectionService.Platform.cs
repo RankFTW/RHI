@@ -8,6 +8,30 @@ namespace RenoDXCommander.Services;
 
 public partial class GameDetectionService
 {
+    [GeneratedRegex(@"[A-Z]:\\[^""'\r\n,}{]+")]
+    private static partial Regex EaLocalPathRegex();
+
+    [GeneratedRegex(@"[A-Z]:\\[^\x00-\x1F""']+?\\")]
+    private static partial Regex EaProgramDataPathRegex();
+
+    [GeneratedRegex(@"<gameName>([^<]+)</gameName>")]
+    private static partial Regex EaGameNameXmlRegex();
+
+    private const long MaxEaScanFileBytes = 2 * 1024 * 1024;
+
+    private static string? TryReadEaTextFile(string file)
+    {
+        var fi = new FileInfo(file);
+        if (!fi.Exists || fi.Length == 0 || fi.Length > MaxEaScanFileBytes) return null;
+        using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        Span<byte> probe = stackalloc byte[512];
+        int read = fs.Read(probe);
+        if (probe[..read].IndexOf((byte)0) >= 0) return null;
+        fs.Position = 0;
+        using var sr = new StreamReader(fs, detectEncodingFromByteOrderMarks: true);
+        return sr.ReadToEnd();
+    }
+
     // ── GOG ───────────────────────────────────────────────────────────────────────
 
     public List<DetectedGame> FindGogGames()
@@ -173,18 +197,20 @@ public partial class GameDetectionService
                 "Electronic Arts", "EA Desktop");
             if (Directory.Exists(eaDesktopLocal))
             {
+                var checkedCandidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 // EA Desktop stores download paths in various ini/json config files
                 foreach (var file in Directory.GetFiles(eaDesktopLocal, "*.ini", SearchOption.AllDirectories)
                     .Concat(Directory.GetFiles(eaDesktopLocal, "*.json", SearchOption.AllDirectories)))
                 {
                     try
                     {
-                        var content = File.ReadAllText(file);
+                        var content = TryReadEaTextFile(file);
+                        if (content == null) continue;
                         // Look for paths like E:\Games or D:\EA Games
-                        var pathMatches = Regex.Matches(content, @"[A-Z]:\\[^""'\r\n,}{]+");
-                        foreach (Match m in pathMatches)
+                        foreach (Match m in EaLocalPathRegex().Matches(content))
                         {
                             var candidate = m.Value.TrimEnd('\\', '/');
+                            if (!checkedCandidates.Add(candidate)) continue;
                             if (!Directory.Exists(candidate)) continue;
                             // Scan subdirectories for __Installer\installerdata.xml
                             foreach (var subDir in Directory.GetDirectories(candidate))
@@ -195,7 +221,7 @@ public partial class GameDetectionService
                                 try
                                 {
                                     var xml = File.ReadAllText(manifest);
-                                    var gameName = Regex.Match(xml, @"<gameName>([^<]+)</gameName>").Groups[1].Value;
+                                    var gameName = EaGameNameXmlRegex().Match(xml).Groups[1].Value;
                                     if (string.IsNullOrEmpty(gameName))
                                         gameName = Path.GetFileName(subDir);
                                     games.Add(new DetectedGame { Name = gameName, InstallPath = subDir, Source = "EA App" });
@@ -218,6 +244,7 @@ public partial class GameDetectionService
                 "EA Desktop");
             if (Directory.Exists(eaProgramData))
             {
+                var checkedCandidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 // Look for install paths in any decryptable/readable files
                 foreach (var subDir in Directory.GetDirectories(eaProgramData))
                 {
@@ -226,12 +253,13 @@ public partial class GameDetectionService
                     {
                         try
                         {
-                            // Try reading as text — some files are plain text with paths
-                            var content = File.ReadAllText(file);
-                            var pathMatches = Regex.Matches(content, @"[A-Z]:\\[^\x00-\x1F""']+?\\");
-                            foreach (Match m in pathMatches)
+                            // Skip large or binary files — only scan plain text files with paths
+                            var content = TryReadEaTextFile(file);
+                            if (content == null) continue;
+                            foreach (Match m in EaProgramDataPathRegex().Matches(content))
                             {
                                 var candidate = m.Value.TrimEnd('\\');
+                                if (!checkedCandidates.Add(candidate)) continue;
                                 if (!Directory.Exists(candidate)) continue;
                                 if (!seen.Add(candidate)) continue;
                                 var manifest = Path.Combine(candidate, "__Installer", "installerdata.xml");
@@ -240,7 +268,7 @@ public partial class GameDetectionService
                                     try
                                     {
                                         var xml = File.ReadAllText(manifest);
-                                        var gameName = Regex.Match(xml, @"<gameName>([^<]+)</gameName>").Groups[1].Value;
+                                        var gameName = EaGameNameXmlRegex().Match(xml).Groups[1].Value;
                                         if (string.IsNullOrEmpty(gameName))
                                             gameName = Path.GetFileName(candidate);
                                         games.Add(new DetectedGame { Name = gameName, InstallPath = candidate, Source = "EA App" });

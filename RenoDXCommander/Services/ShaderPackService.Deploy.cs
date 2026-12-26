@@ -383,12 +383,26 @@ public partial class ShaderPackService
         {
             var srcInfo  = new FileInfo(srcPath);
             var destInfo = new FileInfo(destPath);
+            return IsFileStaleWithMetadata(srcPath, srcInfo.Length, srcInfo.LastWriteTimeUtc,
+                destPath, destInfo.Length, destInfo.LastWriteTimeUtc);
+        }
+        catch
+        {
+            return false; // On error, don't overwrite
+        }
+    }
 
+    private static bool IsFileStaleWithMetadata(
+        string srcPath, long srcLength, DateTime srcWriteUtc,
+        string destPath, long destLength, DateTime destWriteUtc)
+    {
+        try
+        {
             // Different size → definitely stale
-            if (srcInfo.Length != destInfo.Length) return true;
+            if (srcLength != destLength) return true;
 
             // Same size but source is newer → compare bytes
-            if (srcInfo.LastWriteTimeUtc > destInfo.LastWriteTimeUtc)
+            if (srcWriteUtc > destWriteUtc)
             {
                 // Quick byte comparison (read in 8 KB chunks)
                 using var fs1 = File.OpenRead(srcPath);

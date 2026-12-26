@@ -30,9 +30,6 @@ public class NexusModsService : INexusModsService
     /// <inheritdoc />
     public async Task InitAsync()
     {
-        string? json = null;
-
-        // Skip fetch if the cache file is fresh (< 24 hours old).
         bool cacheFresh = false;
         try
         {
@@ -47,80 +44,47 @@ public class NexusModsService : INexusModsService
             CrashReporter.Log($"[NexusModsService.InitAsync] Cache freshness check failed — {ex.Message}");
         }
 
-        if (cacheFresh)
+        if (cacheFresh && TryLoadDictionaryFromDisk())
         {
-            json = LoadCacheFromDisk();
-            if (json != null)
-            {
-                CrashReporter.Log("[NexusModsService.InitAsync] Cache is fresh, skipping fetch");
-            }
+            CrashReporter.Log("[NexusModsService.InitAsync] Cache is fresh, skipping fetch");
+            CrashReporter.Log($"[NexusModsService.InitAsync] Built dictionary with {_lookup.Count} entries");
+            return;
         }
 
-        // Fetch from network if cache was not fresh or unreadable.
-        if (json == null)
+        // Fetch from network as raw UTF-8 bytes (no 3.8 MB UTF-16 string or 6,211 NexusModsGame objects).
+        byte[]? bytes = null;
+        try
         {
+            bytes = await _http.GetByteArrayAsync(GamesJsonUrl).ConfigureAwait(false);
+            CrashReporter.Log("[NexusModsService.InitAsync] Fetched games.json from Nexus Mods");
+
+            var dict = BuildDictionaryFromUtf8(bytes);
+            _lookup = dict;
+            CrashReporter.Log($"[NexusModsService.InitAsync] Built dictionary with {_lookup.Count} entries");
+
             try
             {
-                json = await _http.GetStringAsync(GamesJsonUrl).ConfigureAwait(false);
-                CrashReporter.Log("[NexusModsService.InitAsync] Fetched games.json from Nexus Mods");
-
-                // Persist to disk cache.
-                try
-                {
-                    Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
-                    await File.WriteAllTextAsync(CachePath, json).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    CrashReporter.Log($"[NexusModsService.InitAsync] Cache write failed — {ex.Message}");
-                }
+                Directory.CreateDirectory(Path.GetDirectoryName(CachePath)!);
+                await File.WriteAllBytesAsync(CachePath, bytes).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                CrashReporter.Log($"[NexusModsService.InitAsync] Fetch failed — {ex.Message}");
-
-                // Fallback to disk cache.
-                json = LoadCacheFromDisk();
-                if (json == null)
-                {
-                    CrashReporter.Log("[NexusModsService.InitAsync] No cache available — Nexus link resolution disabled");
-                    return;
-                }
+                CrashReporter.Log($"[NexusModsService.InitAsync] Cache write failed — {ex.Message}");
             }
-        }
-
-        // Parse and build the lookup dictionary.
-        try
-        {
-            var entries = JsonSerializer.Deserialize<List<NexusModsGame>>(json);
-            if (entries != null)
-                BuildDictionary(entries);
-
-            CrashReporter.Log($"[NexusModsService.InitAsync] Built dictionary with {_lookup.Count} entries");
+            return;
         }
         catch (Exception ex)
         {
-            CrashReporter.Log($"[NexusModsService.InitAsync] JSON parse failed — {ex.Message}");
-
-            // Malformed JSON is treated as a fetch failure — try cache if we haven't already.
-            if (!cacheFresh)
-            {
-                var fallback = LoadCacheFromDisk();
-                if (fallback != null)
-                {
-                    try
-                    {
-                        var entries = JsonSerializer.Deserialize<List<NexusModsGame>>(fallback);
-                        if (entries != null)
-                            BuildDictionary(entries);
-                    }
-                    catch (Exception innerEx)
-                    {
-                        CrashReporter.Log($"[NexusModsService.InitAsync] Cache JSON also invalid — {innerEx.Message}");
-                    }
-                }
-            }
+            CrashReporter.Log(bytes == null
+                ? $"[NexusModsService.InitAsync] Fetch failed — {ex.Message}"
+                : $"[NexusModsService.InitAsync] JSON parse failed — {ex.Message}");
         }
+
+        // Fallback to disk cache if fetch or parse failed.
+        if (!TryLoadDictionaryFromDisk())
+            CrashReporter.Log("[NexusModsService.InitAsync] No cache available — Nexus link resolution disabled");
+        else
+            CrashReporter.Log($"[NexusModsService.InitAsync] Built dictionary with {_lookup.Count} entries");
     }
 
     /// <inheritdoc />
@@ -162,20 +126,58 @@ public class NexusModsService : INexusModsService
         _lookup = dict;
     }
 
-    /// <summary>
-    /// Reads the cache file from disk. Returns null if the file doesn't exist or is unreadable.
-    /// </summary>
-    private static string? LoadCacheFromDisk()
+    /// <summary>Streams a games.json UTF-8 buffer directly into the normalized lookup dictionary.</summary>
+    internal Dictionary<string, string> BuildDictionaryFromUtf8(ReadOnlySpan<byte> utf8Json)
+    {
+        var reader = new Utf8JsonReader(utf8Json);
+        if (!reader.Read() || reader.TokenType != JsonTokenType.StartArray)
+            throw new JsonException("Expected JSON array for Nexus games catalogue.");
+
+        var dict = new Dictionary<string, string>(6500, StringComparer.Ordinal);
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject) { reader.Skip(); continue; }
+            string? name = null;
+            string? url = null;
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+            {
+                if (reader.TokenType != JsonTokenType.PropertyName) continue;
+                if (reader.ValueTextEquals("name"u8))
+                {
+                    if (reader.Read()) name = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                }
+                else if (reader.ValueTextEquals("nexusmods_url"u8))
+                {
+                    if (reader.Read()) url = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                }
+                else
+                {
+                    if (reader.Read()) reader.Skip();
+                }
+            }
+            if (!string.IsNullOrEmpty(name) && url != null)
+            {
+                var key = _gameDetection.NormalizeName(name);
+                if (!string.IsNullOrEmpty(key))
+                    dict.TryAdd(key, url);
+            }
+        }
+        return dict;
+    }
+
+    private bool TryLoadDictionaryFromDisk()
     {
         try
         {
-            if (File.Exists(CachePath))
-                return File.ReadAllText(CachePath);
+            if (!File.Exists(CachePath)) return false;
+            var bytes = File.ReadAllBytes(CachePath);
+            _lookup = BuildDictionaryFromUtf8(bytes);
+            return true;
         }
         catch (Exception ex)
         {
-            CrashReporter.Log($"[NexusModsService.LoadCacheFromDisk] Read failed — {ex.Message}");
+            CrashReporter.Log($"[NexusModsService.TryLoadDictionaryFromDisk] Read failed — {ex.Message}");
+            return false;
         }
-        return null;
     }
 }

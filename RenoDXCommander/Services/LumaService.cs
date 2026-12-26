@@ -34,10 +34,12 @@ public class LumaService : ILumaService
     // ── Wiki fetch & parse ────────────────────────────────────────────────────────
 
     private readonly object _wikiLock = new();
+    private readonly object _wikiDocReadLock = new();
     private Task<string>? _wikiHtmlTask;
+    private Task<HtmlDocument>? _wikiDocTask;
     private DateTime _wikiHtmlAtUtc;
 
-    // Both wiki readers start together: share one download. Reused for 10 s only, so Refresh and the hourly check fetch fresh.
+    // Both wiki readers start together: share one download AND one HtmlDocument parse (10 s TTL).
     private Task<string> GetWikiHtmlAsync()
     {
         lock (_wikiLock)
@@ -46,8 +48,36 @@ public class LumaService : ILumaService
                 && (!_wikiHtmlTask.IsCompleted || DateTime.UtcNow - _wikiHtmlAtUtc < TimeSpan.FromSeconds(10)))
                 return _wikiHtmlTask;
             _wikiHtmlAtUtc = DateTime.UtcNow;
+            _wikiDocTask = null;
             return _wikiHtmlTask = PageFetch.GetStringAsync(_http, WikiUrl);
         }
+    }
+
+    private async Task<HtmlDocument> GetWikiDocAsync()
+    {
+        Task<HtmlDocument> task;
+        lock (_wikiLock)
+        {
+            if (_wikiDocTask != null && !_wikiDocTask.IsFaulted && !_wikiDocTask.IsCanceled
+                && (!_wikiDocTask.IsCompleted || DateTime.UtcNow - _wikiHtmlAtUtc < TimeSpan.FromSeconds(10)))
+            {
+                task = _wikiDocTask;
+            }
+            else
+            {
+                var htmlTask = GetWikiHtmlAsync();
+                task = _wikiDocTask = ParseWikiDocAsync(htmlTask);
+            }
+        }
+        return await task.ConfigureAwait(false);
+    }
+
+    private static async Task<HtmlDocument> ParseWikiDocAsync(Task<string> htmlTask)
+    {
+        var html = await htmlTask.ConfigureAwait(false);
+        var doc = new HtmlDocument();
+        doc.LoadHtml(html);
+        return doc;
     }
 
     /// <summary>
@@ -56,9 +86,7 @@ public class LumaService : ILumaService
     public async Task<List<LumaMod>> FetchCompletedModsAsync(IProgress<string>? progress = null)
     {
         progress?.Report(L("Fetching Luma wiki..."));
-        var html = await GetWikiHtmlAsync();
-        var doc = new HtmlDocument();
-        doc.LoadHtml(html);
+        var doc = await GetWikiDocAsync().ConfigureAwait(false);
 
         var mods = new List<LumaMod>();
         var allAnchors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -66,132 +94,136 @@ public class LumaService : ILumaService
 
         // Find the "Completed Mods" table — it's the first table with 6 columns
         // (Name | Author | Download Link | Status | Special Notes | Features)
-        var tables = doc.DocumentNode.SelectNodes("//table");
-        if (tables == null) return mods;
-
-        HtmlNode? completedTable = null;
-        foreach (var table in tables)
+        // Serialize DOM traversal across concurrent readers sharing the cached HtmlDocument.
+        lock (_wikiDocReadLock)
         {
-            var headerRow = table.SelectSingleNode(".//tr");
-            var headerCells = headerRow?.SelectNodes("th|td");
-            int colCount = headerCells?.Count ?? 0;
-            if (colCount >= 6)
+            var tables = doc.DocumentNode.SelectNodes("//table");
+            if (tables == null) return mods;
+
+            HtmlNode? completedTable = null;
+            foreach (var table in tables)
             {
-                // Check if first header says "Name"
-                var firstHeader = Clean(headerCells![0].InnerText);
-                if (firstHeader.Equals("Name", StringComparison.OrdinalIgnoreCase))
+                var headerRow = table.SelectSingleNode(".//tr");
+                var headerCells = headerRow?.SelectNodes("th|td");
+                int colCount = headerCells?.Count ?? 0;
+                if (colCount >= 6)
                 {
-                    completedTable = table;
-                    break;
-                }
-            }
-        }
-
-        if (completedTable == null) return mods;
-
-        var rows = completedTable.SelectNodes(".//tr")?.Skip(1);
-        if (rows == null) return mods;
-
-        foreach (var row in rows)
-        {
-            var cells = row.SelectNodes("td");
-            if (cells == null || cells.Count < 4) continue;
-
-            var name = Clean(cells[0].InnerText);
-            if (string.IsNullOrWhiteSpace(name)) continue;
-
-            var author = cells.Count > 1 ? Clean(cells[1].InnerText) : "";
-
-            // Download Link cell — extract GitHub URL, Nexus URL, and/or Discord URL
-            // Patterns: GitHub only, GitHub + Nexus, Nexus only, Discord only
-            string? downloadUrl = null;
-            string? nexusUrl = null;
-            string? discordUrl = null;
-            if (cells.Count > 2)
-            {
-                foreach (var a in cells[2].SelectNodes(".//a") ?? Enumerable.Empty<HtmlNode>())
-                {
-                    var href = a.GetAttributeValue("href", "").Trim();
-                    if (string.IsNullOrEmpty(href) || !href.StartsWith("http")) continue;
-                    if (href.Contains("nexusmods.com", StringComparison.OrdinalIgnoreCase))
-                        nexusUrl = href;
-                    else if (href.Contains("discord.com", StringComparison.OrdinalIgnoreCase)
-                          || href.Contains("discord.gg", StringComparison.OrdinalIgnoreCase))
-                        discordUrl = href;
-                    else if (downloadUrl == null)
-                        downloadUrl = href;
-                }
-            }
-
-            // Status
-            var statusText = cells.Count > 3 ? cells[3].InnerText : "";
-            var status = statusText.Contains("🚧") ? "🚧" : "✅";
-
-            // Special Notes — preserve structure
-            string specialNotes = "";
-            if (cells.Count > 4)
-            {
-                var noteCell = cells[4];
-                var noteHtml = noteCell.InnerHtml;
-                noteHtml = System.Text.RegularExpressions.Regex.Replace(noteHtml, "<br\\s*/?>", "\n", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                noteHtml = System.Text.RegularExpressions.Regex.Replace(noteHtml, "<li[^>]*>", "\n• ", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                var tempDoc = new HtmlDocument();
-                tempDoc.LoadHtml(noteHtml);
-                var raw = HtmlEntity.DeEntitize(tempDoc.DocumentNode.InnerText ?? "").Trim();
-                // Insert newlines before section headers like [General], [DirectX]
-                raw = System.Text.RegularExpressions.Regex.Replace(raw, @"(\S)\[", "$1\n[");
-                // Insert newlines before bullet chars
-                raw = raw.Replace("•", "\n•");
-                // Collapse multiple newlines and trim
-                raw = System.Text.RegularExpressions.Regex.Replace(raw, @"\n{2,}", "\n\n");
-                specialNotes = System.Text.RegularExpressions.Regex.Replace(raw, @"[ \t]+", " ").Trim();
-            }
-
-            // Features — look for 📌 link pointing to an anchor
-            string? featuresAnchor = null;
-            if (cells.Count > 5)
-            {
-                foreach (var a in cells[5].SelectNodes(".//a") ?? Enumerable.Empty<HtmlNode>())
-                {
-                    var href = a.GetAttributeValue("href", "").Trim();
-                    if (href.Contains("#"))
+                    // Check if first header says "Name"
+                    var firstHeader = Clean(headerCells![0].InnerText);
+                    if (firstHeader.Equals("Name", StringComparison.OrdinalIgnoreCase))
                     {
-                        // Extract anchor fragment
-                        var hashIdx = href.LastIndexOf('#');
-                        featuresAnchor = href[(hashIdx + 1)..];
+                        completedTable = table;
                         break;
                     }
                 }
             }
-            if (!string.IsNullOrEmpty(featuresAnchor))
-                allAnchors.Add(featuresAnchor);
 
-            // Fetch feature notes from the same page if there's an anchor
-            // (deferred — will be filled in after all anchors are collected)
-            modAnchors.Add(featuresAnchor);
+            if (completedTable == null) return mods;
 
-            mods.Add(new LumaMod
+            var rows = completedTable.SelectNodes(".//tr")?.Skip(1);
+            if (rows == null) return mods;
+
+            foreach (var row in rows)
             {
-                Name = name,
-                Author = author,
-                DownloadUrl = downloadUrl,
-                NexusUrl = nexusUrl,
-                DiscordUrl = discordUrl,
-                Status = status,
-                SpecialNotes = specialNotes,
-                FeatureNotes = null, // filled in below
-                RequiresDgVoodoo = specialNotes.Contains("dgVoodoo", StringComparison.OrdinalIgnoreCase),
-                DgVoodooVersion  = ExtractDgVoodooVersion(specialNotes),
-            });
-        }
+                var cells = row.SelectNodes("td");
+                if (cells == null || cells.Count < 4) continue;
 
-        // Second pass: extract feature notes now that we know ALL anchor IDs.
-        // This lets us stop extraction at the boundary of the next game's section.
-        for (int i = 0; i < mods.Count; i++)
-        {
-            var anchor = modAnchors[i];
-            if (!string.IsNullOrEmpty(anchor))
-                mods[i].FeatureNotes = ExtractAnchorSection(doc, anchor, allAnchors);
+                var name = Clean(cells[0].InnerText);
+                if (string.IsNullOrWhiteSpace(name)) continue;
+
+                var author = cells.Count > 1 ? Clean(cells[1].InnerText) : "";
+
+                // Download Link cell — extract GitHub URL, Nexus URL, and/or Discord URL
+                // Patterns: GitHub only, GitHub + Nexus, Nexus only, Discord only
+                string? downloadUrl = null;
+                string? nexusUrl = null;
+                string? discordUrl = null;
+                if (cells.Count > 2)
+                {
+                    foreach (var a in cells[2].SelectNodes(".//a") ?? Enumerable.Empty<HtmlNode>())
+                    {
+                        var href = a.GetAttributeValue("href", "").Trim();
+                        if (string.IsNullOrEmpty(href) || !href.StartsWith("http")) continue;
+                        if (href.Contains("nexusmods.com", StringComparison.OrdinalIgnoreCase))
+                            nexusUrl = href;
+                        else if (href.Contains("discord.com", StringComparison.OrdinalIgnoreCase)
+                              || href.Contains("discord.gg", StringComparison.OrdinalIgnoreCase))
+                            discordUrl = href;
+                        else if (downloadUrl == null)
+                            downloadUrl = href;
+                    }
+                }
+
+                // Status
+                var statusText = cells.Count > 3 ? cells[3].InnerText : "";
+                var status = statusText.Contains("🚧") ? "🚧" : "✅";
+
+                // Special Notes — preserve structure
+                string specialNotes = "";
+                if (cells.Count > 4)
+                {
+                    var noteCell = cells[4];
+                    var noteHtml = noteCell.InnerHtml;
+                    noteHtml = System.Text.RegularExpressions.Regex.Replace(noteHtml, "<br\\s*/?>", "\n", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    noteHtml = System.Text.RegularExpressions.Regex.Replace(noteHtml, "<li[^>]*>", "\n• ", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    var tempDoc = new HtmlDocument();
+                    tempDoc.LoadHtml(noteHtml);
+                    var raw = HtmlEntity.DeEntitize(tempDoc.DocumentNode.InnerText ?? "").Trim();
+                    // Insert newlines before section headers like [General], [DirectX]
+                    raw = System.Text.RegularExpressions.Regex.Replace(raw, @"(\S)\[", "$1\n[");
+                    // Insert newlines before bullet chars
+                    raw = raw.Replace("•", "\n•");
+                    // Collapse multiple newlines and trim
+                    raw = System.Text.RegularExpressions.Regex.Replace(raw, @"\n{2,}", "\n\n");
+                    specialNotes = System.Text.RegularExpressions.Regex.Replace(raw, @"[ \t]+", " ").Trim();
+                }
+
+                // Features — look for 📌 link pointing to an anchor
+                string? featuresAnchor = null;
+                if (cells.Count > 5)
+                {
+                    foreach (var a in cells[5].SelectNodes(".//a") ?? Enumerable.Empty<HtmlNode>())
+                    {
+                        var href = a.GetAttributeValue("href", "").Trim();
+                        if (href.Contains("#"))
+                        {
+                            // Extract anchor fragment
+                            var hashIdx = href.LastIndexOf('#');
+                            featuresAnchor = href[(hashIdx + 1)..];
+                            break;
+                        }
+                    }
+                }
+                if (!string.IsNullOrEmpty(featuresAnchor))
+                    allAnchors.Add(featuresAnchor);
+
+                // Fetch feature notes from the same page if there's an anchor
+                // (deferred — will be filled in after all anchors are collected)
+                modAnchors.Add(featuresAnchor);
+
+                mods.Add(new LumaMod
+                {
+                    Name = name,
+                    Author = author,
+                    DownloadUrl = downloadUrl,
+                    NexusUrl = nexusUrl,
+                    DiscordUrl = discordUrl,
+                    Status = status,
+                    SpecialNotes = specialNotes,
+                    FeatureNotes = null, // filled in below
+                    RequiresDgVoodoo = specialNotes.Contains("dgVoodoo", StringComparison.OrdinalIgnoreCase),
+                    DgVoodooVersion  = ExtractDgVoodooVersion(specialNotes),
+                });
+            }
+
+            // Second pass: extract feature notes now that we know ALL anchor IDs.
+            // This lets us stop extraction at the boundary of the next game's section.
+            for (int i = 0; i < mods.Count; i++)
+            {
+                var anchor = modAnchors[i];
+                if (!string.IsNullOrEmpty(anchor))
+                    mods[i].FeatureNotes = ExtractAnchorSection(doc, anchor, allAnchors);
+            }
         }
 
         progress?.Report(L("Found {0} Luma mods", mods.Count));
@@ -210,151 +242,153 @@ public class LumaService : ILumaService
 
         try
         {
-            // The UE table is on the main Luma wiki page (same page as completed mods)
-            var html = await GetWikiHtmlAsync();
-            var doc = new HtmlDocument();
-            doc.LoadHtml(html);
+            // The UE table is on the main Luma wiki page (same page and shared parse as completed mods)
+            var doc = await GetWikiDocAsync().ConfigureAwait(false);
 
-            var tables = doc.DocumentNode.SelectNodes("//table");
-            if (tables == null) return result;
-
-            // Find the UE game table — specifically the one with DLSS/FSR and HDR columns
-            HtmlNode? gameTable = null;
-            foreach (var table in tables)
+            // Serialize DOM traversal across concurrent readers sharing the cached HtmlDocument.
+            lock (_wikiDocReadLock)
             {
-                var headerRow = table.SelectSingleNode(".//tr");
-                var headerCells = headerRow?.SelectNodes("th|td");
-                if (headerCells == null || headerCells.Count < 4) continue;
-                var headers = headerCells.Select(h => Clean(h.InnerText).ToLowerInvariant()).ToList();
-                bool hasName = headers.Any(h => h.Contains("name"));
-                bool hasDlss = headers.Any(h => h.Contains("dlss") || h.Contains("fsr"));
-                bool hasHdr  = headers.Any(h => h.Contains("hdr"));
-                bool hasUeVer = headers.Any(h => h.Contains("ue") || h.Contains("version"));
-                if (hasName && hasDlss && hasHdr && hasUeVer)
+                var tables = doc.DocumentNode.SelectNodes("//table");
+                if (tables == null) return result;
+
+                // Find the UE game table — specifically the one with DLSS/FSR and HDR columns
+                HtmlNode? gameTable = null;
+                foreach (var table in tables)
                 {
-                    gameTable = table;
-                    break;
-                }
-            }
-
-            if (gameTable == null)
-            {
-                CrashReporter.Log("[LumaService.FetchGenericUeTableAsync] No suitable table found on UE wiki page");
-                return result;
-            }
-
-            var headerRowMain = gameTable.SelectSingleNode(".//tr");
-            var headerCellsMain = headerRowMain?.SelectNodes("th|td");
-            if (headerCellsMain == null) return result;
-
-            var headerTexts = headerCellsMain.Select(h => Clean(h.InnerText).ToLowerInvariant()).ToList();
-            int nameCol    = headerTexts.FindIndex(h => h.Contains("name"));
-            int hdrCol     = headerTexts.FindIndex(h => h.Contains("hdr"));
-            int dlssCol    = headerTexts.FindIndex(h => h.Contains("dlss") || h.Contains("fsr") || h.Contains("upscal"));
-            int notesCol   = headerTexts.FindIndex(h => h.Contains("notes") || h.Contains("note"));
-            int ueVerCol   = headerTexts.FindIndex(h => (h.Contains("ue") && h.Contains("version")) || h == "ue version");
-            // Fallback: last column is usually UE version
-            if (ueVerCol < 0) ueVerCol = headerTexts.Count - 1;
-            if (nameCol < 0) nameCol = 0;
-
-            CrashReporter.Log($"[LumaService.FetchGenericUeTableAsync] Table cols: name={nameCol} hdr={hdrCol} dlss={dlssCol} notes={notesCol} ueVer={ueVerCol} headers=[{string.Join("|", headerTexts)}]");
-
-            var rows = gameTable.SelectNodes(".//tr")?.Skip(1);
-            if (rows == null) return result;
-
-            foreach (var row in rows)
-            {
-                var cells = row.SelectNodes("td");
-                if (cells == null || cells.Count < 2) continue;
-
-                var name = Clean(cells[nameCol].InnerText);
-                if (string.IsNullOrWhiteSpace(name)) continue;
-
-                // HDR: check for green checkbox emoji or ✅
-                bool hdrSupported = false;
-                if (hdrCol >= 0 && hdrCol < cells.Count)
-                {
-                    var hdrText = cells[hdrCol].InnerText;
-                    hdrSupported = hdrText.Contains("✅") || hdrText.Contains("☑")
-                        || hdrText.Contains("✓") || hdrText.Contains("🟢");
-                }
-
-                // DLSS/FSR support
-                bool dlssFsrSupported = false;
-                bool dlssFsrBlocked = false;
-                if (dlssCol >= 0 && dlssCol < cells.Count)
-                {
-                    var dlssText = cells[dlssCol].InnerText;
-                    dlssFsrSupported = dlssText.Contains("✅") || dlssText.Contains("☑")
-                        || dlssText.Contains("✓") || dlssText.Contains("🟢");
-                    dlssFsrBlocked = dlssText.Contains("⛔") || dlssText.Contains("🚫");
-                }
-
-                // Notes: parse text + detect Engine.ini block
-                string? notesText = null;
-                var iniKeys = new List<(string Section, string Key, string Value)>();
-                if (notesCol >= 0 && notesCol < cells.Count)
-                {
-                    var notesCell = cells[notesCol];
-                    notesText = ParseNotesCell(notesCell, out iniKeys);
-                }
-
-                // UE version
-                string? ueVersion = null;
-                if (ueVerCol >= 0 && ueVerCol < cells.Count)
-                {
-                    ueVersion = Clean(cells[ueVerCol].InnerText);
-                    if (string.IsNullOrWhiteSpace(ueVersion)) ueVersion = null;
-                }
-
-                // Extract launch args from code elements in the notes cell
-                // e.g. <code>-dx11</code>, <code>-nod3d9ex</code>, <code>-oss=Steam -dx11</code>
-                // Only extract args that appear alongside "launch" or "argument" keywords
-                string? launchArgs = null;
-                if (notesCol >= 0 && notesCol < cells.Count && notesText != null)
-                {
-                    var notesLower = notesText.ToLowerInvariant();
-                    bool hasLaunchKeyword = notesLower.Contains("launch") || notesLower.Contains("argument");
-                    if (hasLaunchKeyword)
+                    var headerRow = table.SelectSingleNode(".//tr");
+                    var headerCells = headerRow?.SelectNodes("th|td");
+                    if (headerCells == null || headerCells.Count < 4) continue;
+                    var headers = headerCells.Select(h => Clean(h.InnerText).ToLowerInvariant()).ToList();
+                    bool hasName = headers.Any(h => h.Contains("name"));
+                    bool hasDlss = headers.Any(h => h.Contains("dlss") || h.Contains("fsr"));
+                    bool hasHdr  = headers.Any(h => h.Contains("hdr"));
+                    bool hasUeVer = headers.Any(h => h.Contains("ue") || h.Contains("version"));
+                    if (hasName && hasDlss && hasHdr && hasUeVer)
                     {
-                        // Collect all <code> elements that look like launch args (start with -)
-                        var codeNodes = cells[notesCol].SelectNodes(".//code");
-                        if (codeNodes != null)
-                        {
-                            var argParts = new List<string>();
-                            foreach (var codeNode in codeNodes)
-                            {
-                                var codeText = HtmlEntity.DeEntitize(codeNode.InnerText).Trim();
-                                // Skip if it looks like an Engine.ini key (contains = and no spaces before =)
-                                if (codeText.StartsWith('-') || (codeText.Contains(' ') && codeText.TrimStart().StartsWith('-')))
-                                    argParts.Add(codeText);
-                            }
-                            if (argParts.Count > 0)
-                                launchArgs = string.Join(" ", argParts);
-                        }
-                        // Fallback: regex match -word patterns in the notes text
-                        if (launchArgs == null)
-                        {
-                            var argMatch = System.Text.RegularExpressions.Regex.Match(notesText,
-                                @"(?:launch(?:ing)?\s+using|use|argument)[^\-]*(-[\w=\s-]+?)(?:\.|,|\s+In-game|\s+Recommended|$)",
-                                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                            if (argMatch.Success)
-                                launchArgs = argMatch.Groups[1].Value.Trim();
-                        }
+                        gameTable = table;
+                        break;
                     }
                 }
 
-                result[name] = new LumaGenericGameEntry
+                if (gameTable == null)
                 {
-                    Name = name,
-                    Notes = notesText,
-                    EngineIniKeys = iniKeys,
-                    LaunchArgs = launchArgs,
-                    HdrSupported = hdrSupported,
-                    DlssFsrSupported = dlssFsrSupported,
-                    DlssFsrBlocked = dlssFsrBlocked,
-                    UeVersion = ueVersion,
-                };
+                    CrashReporter.Log("[LumaService.FetchGenericUeTableAsync] No suitable table found on UE wiki page");
+                    return result;
+                }
+
+                var headerRowMain = gameTable.SelectSingleNode(".//tr");
+                var headerCellsMain = headerRowMain?.SelectNodes("th|td");
+                if (headerCellsMain == null) return result;
+
+                var headerTexts = headerCellsMain.Select(h => Clean(h.InnerText).ToLowerInvariant()).ToList();
+                int nameCol    = headerTexts.FindIndex(h => h.Contains("name"));
+                int hdrCol     = headerTexts.FindIndex(h => h.Contains("hdr"));
+                int dlssCol    = headerTexts.FindIndex(h => h.Contains("dlss") || h.Contains("fsr") || h.Contains("upscal"));
+                int notesCol   = headerTexts.FindIndex(h => h.Contains("notes") || h.Contains("note"));
+                int ueVerCol   = headerTexts.FindIndex(h => (h.Contains("ue") && h.Contains("version")) || h == "ue version");
+                // Fallback: last column is usually UE version
+                if (ueVerCol < 0) ueVerCol = headerTexts.Count - 1;
+                if (nameCol < 0) nameCol = 0;
+
+                CrashReporter.Log($"[LumaService.FetchGenericUeTableAsync] Table cols: name={nameCol} hdr={hdrCol} dlss={dlssCol} notes={notesCol} ueVer={ueVerCol} headers=[{string.Join("|", headerTexts)}]");
+
+                var rows = gameTable.SelectNodes(".//tr")?.Skip(1);
+                if (rows == null) return result;
+
+                foreach (var row in rows)
+                {
+                    var cells = row.SelectNodes("td");
+                    if (cells == null || cells.Count < 2) continue;
+
+                    var name = Clean(cells[nameCol].InnerText);
+                    if (string.IsNullOrWhiteSpace(name)) continue;
+
+                    // HDR: check for green checkbox emoji or ✅
+                    bool hdrSupported = false;
+                    if (hdrCol >= 0 && hdrCol < cells.Count)
+                    {
+                        var hdrText = cells[hdrCol].InnerText;
+                        hdrSupported = hdrText.Contains("✅") || hdrText.Contains("☑")
+                            || hdrText.Contains("✓") || hdrText.Contains("🟢");
+                    }
+
+                    // DLSS/FSR support
+                    bool dlssFsrSupported = false;
+                    bool dlssFsrBlocked = false;
+                    if (dlssCol >= 0 && dlssCol < cells.Count)
+                    {
+                        var dlssText = cells[dlssCol].InnerText;
+                        dlssFsrSupported = dlssText.Contains("✅") || dlssText.Contains("☑")
+                            || dlssText.Contains("✓") || dlssText.Contains("🟢");
+                        dlssFsrBlocked = dlssText.Contains("⛔") || dlssText.Contains("🚫");
+                    }
+
+                    // Notes: parse text + detect Engine.ini block
+                    string? notesText = null;
+                    var iniKeys = new List<(string Section, string Key, string Value)>();
+                    if (notesCol >= 0 && notesCol < cells.Count)
+                    {
+                        var notesCell = cells[notesCol];
+                        notesText = ParseNotesCell(notesCell, out iniKeys);
+                    }
+
+                    // UE version
+                    string? ueVersion = null;
+                    if (ueVerCol >= 0 && ueVerCol < cells.Count)
+                    {
+                        ueVersion = Clean(cells[ueVerCol].InnerText);
+                        if (string.IsNullOrWhiteSpace(ueVersion)) ueVersion = null;
+                    }
+
+                    // Extract launch args from code elements in the notes cell
+                    // e.g. <code>-dx11</code>, <code>-nod3d9ex</code>, <code>-oss=Steam -dx11</code>
+                    // Only extract args that appear alongside "launch" or "argument" keywords
+                    string? launchArgs = null;
+                    if (notesCol >= 0 && notesCol < cells.Count && notesText != null)
+                    {
+                        var notesLower = notesText.ToLowerInvariant();
+                        bool hasLaunchKeyword = notesLower.Contains("launch") || notesLower.Contains("argument");
+                        if (hasLaunchKeyword)
+                        {
+                            // Collect all <code> elements that look like launch args (start with -)
+                            var codeNodes = cells[notesCol].SelectNodes(".//code");
+                            if (codeNodes != null)
+                            {
+                                var argParts = new List<string>();
+                                foreach (var codeNode in codeNodes)
+                                {
+                                    var codeText = HtmlEntity.DeEntitize(codeNode.InnerText).Trim();
+                                    // Skip if it looks like an Engine.ini key (contains = and no spaces before =)
+                                    if (codeText.StartsWith('-') || (codeText.Contains(' ') && codeText.TrimStart().StartsWith('-')))
+                                        argParts.Add(codeText);
+                                }
+                                if (argParts.Count > 0)
+                                    launchArgs = string.Join(" ", argParts);
+                            }
+                            // Fallback: regex match -word patterns in the notes text
+                            if (launchArgs == null)
+                            {
+                                var argMatch = System.Text.RegularExpressions.Regex.Match(notesText,
+                                    @"(?:launch(?:ing)?\s+using|use|argument)[^\-]*(-[\w=\s-]+?)(?:\.|,|\s+In-game|\s+Recommended|$)",
+                                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                                if (argMatch.Success)
+                                    launchArgs = argMatch.Groups[1].Value.Trim();
+                            }
+                        }
+                    }
+
+                    result[name] = new LumaGenericGameEntry
+                    {
+                        Name = name,
+                        Notes = notesText,
+                        EngineIniKeys = iniKeys,
+                        LaunchArgs = launchArgs,
+                        HdrSupported = hdrSupported,
+                        DlssFsrSupported = dlssFsrSupported,
+                        DlssFsrBlocked = dlssFsrBlocked,
+                        UeVersion = ueVersion,
+                    };
+                }
             }
 
             CrashReporter.Log($"[LumaService.FetchGenericUeTableAsync] Parsed {result.Count} UE game entries");
