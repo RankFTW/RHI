@@ -37,6 +37,7 @@ public partial class MainViewModel
             if (entries == null) return;
             foreach (var (key, entry) in entries)
             {
+                if (entry.ScannerVersion != GraphicsApiDetector.ScannerVersion) continue;
                 if (!Enum.TryParse<GraphicsApiType>(entry.Primary, out var primary)) continue;
                 var all = new HashSet<GraphicsApiType>();
                 foreach (var name in entry.All)
@@ -57,7 +58,12 @@ public partial class MainViewModel
             Directory.CreateDirectory(dir);
             var dict = new Dictionary<string, GameApiCacheEntry>(_gameApiCache.Count, StringComparer.OrdinalIgnoreCase);
             foreach (var (key, val) in _gameApiCache)
-                dict[key] = new GameApiCacheEntry { Primary = val.Primary.ToString(), All = val.All.Select(a => a.ToString()).ToList() };
+                dict[key] = new GameApiCacheEntry
+                {
+                    ScannerVersion = GraphicsApiDetector.ScannerVersion,
+                    Primary = val.Primary.ToString(),
+                    All = val.All.Select(a => a.ToString()).ToList()
+                };
             File.WriteAllText(GameApiCachePath, JsonSerializer.Serialize(dict, s_compactJson));
         }
         catch (Exception ex) { CrashReporter.Log($"[MainViewModel.SaveGameApiCache] Failed — {ex.Message}"); }
@@ -65,6 +71,7 @@ public partial class MainViewModel
 
     private record GameApiCacheEntry
     {
+        public int ScannerVersion { get; init; }
         public string Primary { get; init; } = "";
         public List<string> All { get; init; } = new();
     }
@@ -370,9 +377,9 @@ public partial class MainViewModel
             if (overrideSet.Count == 1)
                 return overrideSet.First();
             // Prefer highest DX version when both DX and Vulkan are present
-            var dxApis = overrideSet.Where(a => a != GraphicsApiType.Vulkan && a != GraphicsApiType.OpenGL && a != GraphicsApiType.Unknown);
-            if (dxApis.Any())
-                return dxApis.OrderByDescending(a => a).First();
+            var dxApis = overrideSet.Where(a => a is not (GraphicsApiType.Vulkan or GraphicsApiType.OpenGL or GraphicsApiType.Unknown)).ToHashSet();
+            if (dxApis.Count > 0)
+                return GraphicsApiDetector.PreferredApi(dxApis);
             return overrideSet.First();
         }
 
@@ -432,6 +439,10 @@ public partial class MainViewModel
             return unityEarlyResult;
         }
 
+        // UE1/2 can change renderers without touching the executable. Even Unknown
+        // is deliberate here: a software device does not select an installed Glide driver.
+        if (GraphicsApiDetector.UnrealGame(installPath) is { } unreal) return unreal.Primary;
+
         // PCGW lists exactly one API: trust it over the exe scan (before the cache, so an old scan result
         // is replaced). The scan can pick up a helper exe or DLL (Enshrouded scanned as DX12, runs Vulkan).
         var pcgwOnly = TryGetSinglePcgwApi(gameName, steamAppId);
@@ -460,7 +471,7 @@ public partial class MainViewModel
         if (exePath != null)
         {
             var result = GraphicsApiDetector.Detect(exePath);
-            if (result != GraphicsApiType.Unknown && result != GraphicsApiType.OpenGL)
+            if (result is not (GraphicsApiType.Unknown or GraphicsApiType.OpenGL or GraphicsApiType.DirectDraw))
                 return result;
             if (result != GraphicsApiType.Unknown)
                 bestDetected = result;
@@ -472,16 +483,29 @@ public partial class MainViewModel
         // system/runtime library.
         try
         {
-            foreach (var dllPath in Directory.GetFiles(installPath, "*.dll"))
+            var dlls = Directory.GetFiles(installPath, "*.dll");
+            // Prefer an explicit renderer over support DLLs. e.g. a game's menu
+            // can import DirectDraw while Video_3DFx.dll draws the 3D scene.
+            var renderers = dlls.Where(p => GraphicsApiDetector.IsRendererModule(Path.GetFileName(p)))
+                .Select(GraphicsApiDetector.Detect).ToHashSet();
+            renderers.Add(bestDetected);
+            bestDetected = GraphicsApiDetector.PreferredApi(renderers);
+            if (bestDetected is not (GraphicsApiType.Unknown or GraphicsApiType.OpenGL))
+                return bestDetected;
+
+            foreach (var dllPath in dlls)
             {
                 var dllName = Path.GetFileName(dllPath);
-                if (IsSystemOrRuntimeDll(dllName))
+                if (IsSystemOrRuntimeDll(dllName) || GraphicsApiDetector.IsRendererModule(dllName))
                     continue;
                 // Skip dxgi.dll — games may bundle their own DXGI wrapper (e.g. BLACKTAIL)
                 // which imports d3d11.dll internally but doesn't indicate the game's API.
                 if (dllName.Equals("dxgi.dll", StringComparison.OrdinalIgnoreCase))
                     continue;
                 var result = GraphicsApiDetector.Detect(dllPath);
+                // Incidental imports from unrelated DLLs (codecs, launchers, etc.)
+                // are not enough to identify a legacy game or select its wrapper.
+                if (result is GraphicsApiType.DirectDraw or GraphicsApiType.Glide) continue;
                 if (result != GraphicsApiType.Unknown && result != GraphicsApiType.OpenGL)
                     return result;
                 if (result != GraphicsApiType.Unknown && bestDetected == GraphicsApiType.Unknown)
@@ -627,6 +651,9 @@ public partial class MainViewModel
                 return manifestApis;
         }
 
+        if (!XboxPaths.IsWindowsApps(installPath) && GraphicsApiDetector.UnrealGame(installPath) is { } unreal)
+            return unreal.All;
+
         // PCGW lists exactly one API: same as DetectGraphicsApi (Unity's boot.config still wins there)
         var pcgwOnlyApi = TryGetSinglePcgwApi(gameName, steamAppId);
         if (pcgwOnlyApi != GraphicsApiType.Unknown
@@ -750,6 +777,9 @@ public partial class MainViewModel
     internal static bool CorrectApisFromPcgw(GameCardViewModel card, EngineType engine, PcgwApiInfo? pcgwInfo)
     {
         if (pcgwInfo == null) return false;
+        if (card.GraphicsApi is GraphicsApiType.Unknown or GraphicsApiType.DirectX9 &&
+            !string.IsNullOrEmpty(card.InstallPath) && !XboxPaths.IsWindowsApps(card.InstallPath)
+            && GraphicsApiDetector.UnrealGame(card.InstallPath) != null) return false;
         if (pcgwInfo.HasDirectX12 && card.GraphicsApi is GraphicsApiType.DirectX11 or GraphicsApiType.Unknown)
         {
             card.GraphicsApi = GraphicsApiType.DirectX12;
@@ -853,7 +883,7 @@ public partial class MainViewModel
     internal static void ForgetGameApi(string installPath) => _gameApiCache.TryRemove(installPath, out _);
 
     /// <summary>
-    /// Scans all .exe files in a directory and adds their detected APIs to the result set.
+    /// Scans game executables and known renderer modules, including optional renderers.
     /// </summary>
     private static void ScanAllExesInDir(string dirPath, HashSet<GraphicsApiType> result)
     {
@@ -865,10 +895,12 @@ public partial class MainViewModel
 
             foreach (var exeFile in Directory.GetFiles(dirPath, "*.exe"))
             {
-                if (PeHeaderService.IsRhiToolExe(exeFile)) continue; // RHI's own helpers (Uplift's is DX12)
+                if (CustomGameExeScorer.IsNeverGameExe(Path.GetFileName(exeFile))) continue;
                 var apis = GraphicsApiDetector.DetectAllApis(exeFile);
                 result.UnionWith(apis);
             }
+            foreach (var module in GraphicsApiDetector.RendererModules(dirPath))
+                result.UnionWith(GraphicsApiDetector.DetectAllApis(module));
         }
         catch (Exception ex) { CrashReporter.Log($"[MainViewModel.ScanAllExesInDir] Exe scan failed for '{dirPath}' — {ex.Message}"); }
     }
@@ -885,6 +917,8 @@ public partial class MainViewModel
         // (they're handled by the DllMap inside Detect), but they won't contain
         // *other* graphics imports so scanning them is pointless.
         if (name is "d3d8.dll" or "d3d9.dll" or "d3d10.dll" or "d3d10_1.dll"
+            or "ddraw.dll" or "d3dim.dll" or "d3dimm.dll" or "d3dim700.dll"
+            or "glide.dll" or "glide2x.dll" or "glide3x.dll"
             or "d3d11.dll" or "d3d12.dll" or "dxgi.dll" or "vulkan-1.dll" or "opengl32.dll")
             return true;
 

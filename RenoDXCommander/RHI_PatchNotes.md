@@ -5,6 +5,11 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
+## Unreleased
+
+### Changes
+- **Legacy graphics API detection.** Distinguish DirectDraw and Glide from modern DirectX by checking PE imports and delay imports; recognise the selected Unreal legacy renderer rather than inferring it from an optional driver. Converter installation support is unchanged.
+
 ## v2.9.7.4 Beta 4
 
 ### Special Announcement: Starlit Observatory

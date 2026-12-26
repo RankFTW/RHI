@@ -9,5 +9,7 @@ public enum GraphicsApiType
     DirectX11,
     DirectX12,
     Vulkan,
-    OpenGL
+    OpenGL,
+    DirectDraw,
+    Glide
 }
