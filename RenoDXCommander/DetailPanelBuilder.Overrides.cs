@@ -222,4 +222,44 @@ public partial class DetailPanelBuilder
         if (!Layout.IsTabs || _builtOverrideSections.Contains("NvidiaProfileDriver"))
             BuildDriverProfileSection(card, gameName);
     }
+
+    /// <summary>
+    /// Refreshes the open game's DLSS / Streamline section (and Neural Rendering if NR/upscaler presence changed)
+    /// after the background scan merges fresh detection data, skipping all work when nothing rendered changed.
+    /// </summary>
+    public void RefreshDlssSectionAfterMerge(GameCardViewModel card)
+    {
+        if (_window.IsShuttingDown) return;
+        if (!ReferenceEquals(_overrideSectionsCard, card)) return;
+
+        var sig = ComputeDlssUiSignature(card);
+        if (string.Equals(sig, _lastBuiltDlssSignature, StringComparison.Ordinal))
+            return;
+
+        var nrPresence = (card.HasDlssnr, card.HasDlssUpscaler);
+        bool nrPresenceChanged = _lastBuiltNrPresence.HasValue && _lastBuiltNrPresence.Value != nrPresence;
+
+        // Refresh unbuilt Tabs At-a-Glance / Spotlight Tune tile and Quick Apply chip immediately.
+        Layout.SummaryChanged();
+
+        bool dlssBuilt = !Layout.IsTabs || _builtOverrideSections.Contains("NvidiaProfileDlss");
+        bool nrBuilt = !Layout.IsTabs || _builtOverrideSections.Contains("NeuralRendering");
+        if (!dlssBuilt && !(nrBuilt && nrPresenceChanged)) return;
+
+        if (_window.ViewModel.CurrentPage != AppPage.GameView || _window.SettingsPanel.Visibility == Visibility.Visible)
+        {
+            _window.MarkLayoutRebuildPending();
+            return;
+        }
+        if (DialogService.IsDialogOpen)
+        {
+            RebuildNvidiaDlssAfterDialog(card, _panelScanCts.Token);
+            return;
+        }
+
+        if (dlssBuilt)
+            BuildNvidiaProfileSection(card, card.GameName);
+        if (nrBuilt && nrPresenceChanged)
+            BuildNeuralRenderingSection(card);
+    }
 }

@@ -11,16 +11,74 @@ namespace RenoDXCommander;
 
 public partial class DetailPanelBuilder
 {
+    private int _nvDlssBuildGen;
+    private GameCardViewModel? _nvDlssPanelCard;
+    private string? _lastBuiltDlssSignature;
+    private (bool HasNr, bool HasUpscaler)? _lastBuiltNrPresence;
+    private volatile bool _nvDlssRebuildPending;
+
+    /// <summary>
+    /// Fingerprint of every card-side DLSS / Streamline field rendered in the DLSS / Streamline section.
+    /// Used after background merge to skip rebuilding when nothing changed.
+    /// </summary>
+    internal static string ComputeDlssUiSignature(GameCardViewModel card)
+    {
+        var d = card.DlssDetection;
+        return string.Join("\x1F",
+            card.HasAnyDlssStreamline ? "1" : "0",
+            card.HasDlssUpscaler ? "1" : "0",
+            card.HasDlss ? "1" : "0",
+            card.HasDlssd ? "1" : "0",
+            card.HasDlssg ? "1" : "0",
+            card.HasDlssnr ? "1" : "0",
+            card.HasStreamline ? "1" : "0",
+            card.DlssInstalledVersion ?? "",
+            card.DlssdInstalledVersion ?? "",
+            card.DlssgInstalledVersion ?? "",
+            card.DlssnrInstalledVersion ?? "",
+            card.StreamlineInstalledVersion ?? "",
+            d?.OriginalDlssVersion ?? "",
+            d?.OriginalDlssdVersion ?? "",
+            d?.OriginalDlssgVersion ?? "",
+            d?.OriginalDlssnrVersion ?? "",
+            d?.OriginalStreamlineVersion ?? "",
+            card.DlssHasBackup ? "1" : "0",
+            card.DlssdHasBackup ? "1" : "0",
+            card.DlssgHasBackup ? "1" : "0",
+            card.DlssnrHasBackup ? "1" : "0",
+            card.StreamlineHasBackup ? "1" : "0",
+            card.DlssnrIsCustom ? "1" : "0",
+            card.StreamlineIsCustom ? "1" : "0");
+    }
+
     internal void BuildNvidiaProfileSection(GameCardViewModel card, string capturedName)
     {
         // A swap that finishes after another game was selected must not clear that game's section
         if (!IsSelectedGame(card)) return;
 
+        // Defer cleanly before clearing anything if Settings or a dialog is open.
+        if (_window.SettingsPanel.Visibility == Visibility.Visible)
+        {
+            _window.MarkLayoutRebuildPending();
+            return;
+        }
+        if (DialogService.IsDialogOpen)
+        {
+            RebuildNvidiaDlssAfterDialog(card, _panelScanCts.Token);
+            return;
+        }
+
         // ══════════════════════════════════════════════════════════════════════
         // DLSS / Streamline — independent collapsible section
         // ══════════════════════════════════════════════════════════════════════
 
-        _window.NvidiaProfileDlssPanel.Children.Clear();
+        var buildGen = ++_nvDlssBuildGen;
+        bool keepExisting = ReferenceEquals(_nvDlssPanelCard, card) && _window.NvidiaProfileDlssPanel.Children.Count > 0;
+        if (!keepExisting)
+        {
+            _window.NvidiaProfileDlssPanel.Children.Clear();
+            _nvDlssPanelCard = null;
+        }
 
         // ── Collapsible header ────────────────────────────────────────────────
         const string nvSectionKey = "NvidiaProfileDlss";
@@ -51,11 +109,15 @@ public partial class DetailPanelBuilder
         nvHeaderRow.Children.Add(MakeDragHandle(_window.NvidiaProfileDlssContainer));
         nvHeaderRow.Children.Add(nvArrow);
         nvHeaderRow.Children.Add(nvTitle);
-        _window.NvidiaProfileDlssPanel.Children.Add(nvHeaderRow);
-        Layout.RegisterHeader(nvSectionKey, nvHeaderRow);
 
         var nvBody = new StackPanel { Spacing = 6, Visibility = nvCollapsed ? Visibility.Collapsed : Visibility.Visible };
-        _window.NvidiaProfileDlssPanel.Children.Add(nvBody);
+        if (!keepExisting)
+        {
+            _window.NvidiaProfileDlssPanel.Children.Add(nvHeaderRow);
+            Layout.RegisterHeader(nvSectionKey, nvHeaderRow);
+            _window.NvidiaProfileDlssPanel.Children.Add(nvBody);
+            _nvHeaderRow = nvHeaderRow;
+        }
 
         nvHeaderRow.PointerEntered += (s, e) => nvTitle.Foreground = UIFactory.Brush(ResourceKeys.AccentTealBrush);
         nvHeaderRow.PointerExited  += (s, e) => nvTitle.Foreground = UIFactory.Brush(ResourceKeys.TextPrimaryBrush);
@@ -71,14 +133,11 @@ public partial class DetailPanelBuilder
             nvBody.Visibility = nowCollapsed ? Visibility.Collapsed : Visibility.Visible;
             nvArrow.Text = nowCollapsed ? "▶" : "▼";
             // Show/hide summary TextBlock at index 3 (appended by BuildNvidiaProfileBody)
-            if (_nvHeaderRow != null && _nvHeaderRow.Children.Count > 3
-                && _nvHeaderRow.Children[3] is TextBlock nvSummaryTb)
+            if (nvHeaderRow.Children.Count > 3
+                && nvHeaderRow.Children[3] is TextBlock nvSummaryTb)
                 nvSummaryTb.Visibility = nowCollapsed ? Visibility.Visible : Visibility.Collapsed;
             Layout.SetCollapsed(nvSectionKey, nowCollapsed);
         };
-
-        // Store header row so BuildNvidiaProfileBody can append/update the summary
-        _nvHeaderRow = nvHeaderRow;
 
         // Capture card state before the background scan
         var gameName    = card.GameName;
@@ -150,13 +209,17 @@ public partial class DetailPanelBuilder
 
             _window.DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
-                if (scanToken.IsCancellationRequested) return;
+                if (scanToken.IsCancellationRequested || buildGen != _nvDlssBuildGen) return;
                 if (_window.SettingsPanel.Visibility == Microsoft.UI.Xaml.Visibility.Visible)
                 {
                     _window.MarkLayoutRebuildPending();
                     return;
                 }
-                if (DialogService.IsDialogOpen) return;
+                if (DialogService.IsDialogOpen)
+                {
+                    RebuildNvidiaDlssAfterDialog(capturedCard, scanToken);
+                    return;
+                }
 
                 var current = _window.ViewModel.SelectedGame;
                 if (current == null || !current.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase)
@@ -178,14 +241,51 @@ public partial class DetailPanelBuilder
                 var tempBody = new StackPanel { Spacing = dlssContainer.Spacing };
                 var dlssAvailW = dlssContainer.ActualWidth > 0 ? dlssContainer.ActualWidth : _window.NvidiaProfileDlssPanel.ActualWidth;
                 BuildNvidiaProfileBody(capturedCard, capturedName, tempBody, dlssData,
-                    hasDlss, hasDlssd, hasDlssg, hasStreamline, hasDlssnr, dlssAvailW);
+                    hasDlss, hasDlssd, hasDlssg, hasStreamline, hasDlssnr, dlssAvailW, nvHeaderRow);
                 // Tabs (mockup A): the same controls as one card, arranged before it's shown
                 if (Layout.IsTabs) Layout.ArrangeDlss(tempBody);
+                if (keepExisting)
+                {
+                    _window.NvidiaProfileDlssPanel.Children.Clear();
+                    _window.NvidiaProfileDlssPanel.Children.Add(nvHeaderRow);
+                    Layout.RegisterHeader(nvSectionKey, nvHeaderRow);
+                    _window.NvidiaProfileDlssPanel.Children.Add(nvBody);
+                    _nvHeaderRow = nvHeaderRow;
+                }
                 dlssContainer.Children.Clear();
                 dlssContainer.Children.Add(tempBody);
+                _nvDlssPanelCard = capturedCard;
+                _lastBuiltDlssSignature = ComputeDlssUiSignature(capturedCard);
+                _lastBuiltNrPresence = (capturedCard.HasDlssnr, capturedCard.HasDlssUpscaler);
                 sw.Stop();
                 if (sw.ElapsedMilliseconds > 50)
                     CrashReporter.Log($"[BuildNvidiaProfileBody] SLOW: '{gameName}' took {sw.ElapsedMilliseconds}ms on UI thread");
+            });
+        });
+    }
+
+    private void RebuildNvidiaDlssAfterDialog(GameCardViewModel card, CancellationToken scanToken)
+    {
+        if (_nvDlssRebuildPending) return;
+        _nvDlssRebuildPending = true;
+        var lifetime = _window.LifetimeToken;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (DialogService.IsDialogOpen && !lifetime.IsCancellationRequested)
+                    await Task.Delay(300, scanToken).ConfigureAwait(false);
+                await Task.Delay(150, scanToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { _nvDlssRebuildPending = false; return; }
+            if (lifetime.IsCancellationRequested || scanToken.IsCancellationRequested) { _nvDlssRebuildPending = false; return; }
+            _window.DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                _nvDlssRebuildPending = false;
+                if (scanToken.IsCancellationRequested || DialogService.IsDialogOpen) return;
+                if (!ReferenceEquals(_window.ViewModel.SelectedGame, card)) return;
+                CrashReporter.Log($"[DetailPanelBuilder.RebuildNvidiaDlssAfterDialog] Rebuilding for '{card.GameName}'");
+                BuildNvidiaProfileSection(card, card.GameName);
             });
         });
     }
@@ -199,8 +299,9 @@ public partial class DetailPanelBuilder
     private void BuildNvidiaProfileBody(GameCardViewModel card, string capturedName,
         StackPanel nvBody, DlssProfileData? dlssData,
         bool hasDlss, bool hasDlssd, bool hasDlssg, bool hasStreamline, bool hasDlssnr,
-        double containerWidth = 0)
+        double containerWidth = 0, StackPanel? headerRow = null)
     {
+        var targetHeaderRow = headerRow ?? _nvHeaderRow;
         // Clear the loading indicator (or any stale content from a previous build pass)
         nvBody.Children.Clear();
         CrashReporter.Log($"[BuildNvidiaProfileBody] Body cleared, HasAnyDlssStreamline={card.HasAnyDlssStreamline} for '{card.GameName}'");
@@ -217,7 +318,7 @@ public partial class DetailPanelBuilder
             void PatchNvSummary(Func<DlssProfileData, DlssProfileData> change)
             {
                 nvSummaryData = change(nvSummaryData);
-                UpdateNvSummary(card, nvSummaryData);
+                UpdateNvSummary(card, nvSummaryData, targetHeaderRow);
             }
             // hasDlss/hasDlssd/hasDlssg/hasStreamline/hasDlssnr passed as method params
 
@@ -620,19 +721,20 @@ public partial class DetailPanelBuilder
 
         CrashReporter.Log($"[BuildNvidiaProfileBody] DLSS grid built for '{card.GameName}'");
 
-        UpdateNvSummary(card, dlssData);
+        UpdateNvSummary(card, dlssData, targetHeaderRow);
     }
 
     /// <summary>
     /// (Re)builds the DLSS / Streamline header summary (Classic's collapsed header, Tabs' At a glance
     /// and Spotlight's Tune tile). Called after the section builds and when a preset or render scale changes.
     /// </summary>
-    private void UpdateNvSummary(GameCardViewModel card, DlssProfileData? dlssData)
+    private void UpdateNvSummary(GameCardViewModel card, DlssProfileData? dlssData, StackPanel? headerRow = null)
     {
-        if (_nvHeaderRow != null)
+        var targetHeader = headerRow ?? _nvHeaderRow;
+        if (targetHeader != null)
         {
-            while (_nvHeaderRow.Children.Count > 3)
-                _nvHeaderRow.Children.RemoveAt(3);
+            while (targetHeader.Children.Count > 3)
+                targetHeader.Children.RemoveAt(3);
 
             var nvSummaryEntries = new List<(string, string?)>();
 
@@ -692,7 +794,7 @@ public partial class DetailPanelBuilder
             {
                 var nvCollapsed = Layout.IsCollapsed("NvidiaProfileDlss");
                 nvSummaryTb.Visibility = nvCollapsed ? Visibility.Visible : Visibility.Collapsed;
-                _nvHeaderRow.Children.Add(nvSummaryTb);
+                targetHeader.Children.Add(nvSummaryTb);
             }
             Layout.SummaryChanged(); // Tabs / Spotlight: refresh the tile
         }

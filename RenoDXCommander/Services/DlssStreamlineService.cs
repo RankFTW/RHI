@@ -588,84 +588,46 @@ public partial class DlssStreamlineService : IDlssStreamlineService
         }
         if (entry.StreamlineFolder != null)
         {
-            var commonPath = Path.Combine(entry.StreamlineFolder, StreamlineIndicator);
-            var versionSourcePath = File.Exists(commonPath) ? commonPath
-                : GetHighestVersionedSlDll(entry.StreamlineFolder);
+            var (versionSourcePath, slVersion) = PickBestStreamlineDll(entry.StreamlineFolder, GetFileVersion);
 
             if (versionSourcePath != null)
             {
                 result.StreamlineInterposerPath = versionSourcePath;
                 result.StreamlineFolder = entry.StreamlineFolder;
-                result.StreamlineVersion = GetFileVersion(versionSourcePath);
-                foreach (var slDll in KnownStreamlineDlls)
-                    if (File.Exists(Path.Combine(entry.StreamlineFolder, slDll)))
-                        result.StreamlineFiles.Add(slDll);
+                result.StreamlineVersion = slVersion;
+                PopulateStreamlineFiles(result);
                 anyValid = true;
             }
             else { InvalidateTrustedPath(gameName); return null; }
         }
 
-        // Populate original versions from cache
-        result.OriginalDlssVersion = entry.OriginalDlssVersion;
-        result.OriginalDlssdVersion = entry.OriginalDlssdVersion;
-        result.OriginalDlssgVersion = entry.OriginalDlssgVersion;
-        result.OriginalDlssnrVersion = entry.OriginalDlssnrVersion;
-        result.OriginalStreamlineVersion = entry.OriginalStreamlineVersion;
+        // Always compute original versions from disk backups (in-game .original first; AppData zip for Streamline)
+        // so stale/poisoned dlss_trusted_paths.json entries self-heal immediately.
+        result.OriginalDlssVersion = ResolveOriginalDllVersion(result.DlssPath, result.DlssVersion);
+        result.OriginalDlssdVersion = ResolveOriginalDllVersion(result.DlssdPath, result.DlssdVersion);
+        result.OriginalDlssgVersion = ResolveOriginalDllVersion(result.DlssgPath, result.DlssgVersion);
+        result.OriginalDlssnrVersion = ResolveOriginalDllVersion(result.DlssnrPath, result.DlssnrVersion);
+        result.OriginalStreamlineVersion = ResolveOriginalStreamlineVersion(result.StreamlineFolder, result.StreamlineInterposerPath, result.StreamlineVersion, installPath);
 
-        // One-time backfill: if original versions aren't cached yet, read them now
         bool needsSave = false;
-        if (result.DlssPath != null && entry.OriginalDlssVersion == null)
+        lock (_trustedLock)
         {
-            var backup = result.DlssPath + ".original";
-            result.OriginalDlssVersion = File.Exists(backup) ? GetFileVersion(backup) : result.DlssVersion;
-            entry.OriginalDlssVersion = result.OriginalDlssVersion;
-            needsSave = true;
-        }
-        if (result.DlssdPath != null && entry.OriginalDlssdVersion == null)
-        {
-            var backup = result.DlssdPath + ".original";
-            result.OriginalDlssdVersion = File.Exists(backup) ? GetFileVersion(backup) : result.DlssdVersion;
-            entry.OriginalDlssdVersion = result.OriginalDlssdVersion;
-            needsSave = true;
-        }
-        if (result.DlssgPath != null && entry.OriginalDlssgVersion == null)
-        {
-            var backup = result.DlssgPath + ".original";
-            result.OriginalDlssgVersion = File.Exists(backup) ? GetFileVersion(backup) : result.DlssgVersion;
-            entry.OriginalDlssgVersion = result.OriginalDlssgVersion;
-            needsSave = true;
-        }
-        if (result.DlssnrPath != null && entry.OriginalDlssnrVersion == null)
-        {
-            var backup = result.DlssnrPath + ".original";
-            result.OriginalDlssnrVersion = File.Exists(backup) ? GetFileVersion(backup) : result.DlssnrVersion;
-            entry.OriginalDlssnrVersion = result.OriginalDlssnrVersion;
-            needsSave = true;
-        }
-        if (result.StreamlineInterposerPath != null && entry.OriginalStreamlineVersion == null)
-        {
-            var inGameBackup = result.StreamlineInterposerPath + ".original";
-            result.OriginalStreamlineVersion = File.Exists(inGameBackup)
-                ? GetFileVersion(inGameBackup)
-                : result.StreamlineVersion;
-            entry.OriginalStreamlineVersion = result.OriginalStreamlineVersion;
-            needsSave = true;
+            if (_trustedPathCache!.TryGetValue(gameName, out var live))
+            {
+                if (!string.Equals(live.OriginalDlssVersion, result.OriginalDlssVersion, StringComparison.Ordinal))
+                { live.OriginalDlssVersion = result.OriginalDlssVersion; needsSave = true; }
+                if (!string.Equals(live.OriginalDlssdVersion, result.OriginalDlssdVersion, StringComparison.Ordinal))
+                { live.OriginalDlssdVersion = result.OriginalDlssdVersion; needsSave = true; }
+                if (!string.Equals(live.OriginalDlssgVersion, result.OriginalDlssgVersion, StringComparison.Ordinal))
+                { live.OriginalDlssgVersion = result.OriginalDlssgVersion; needsSave = true; }
+                if (!string.Equals(live.OriginalDlssnrVersion, result.OriginalDlssnrVersion, StringComparison.Ordinal))
+                { live.OriginalDlssnrVersion = result.OriginalDlssnrVersion; needsSave = true; }
+                if (!string.Equals(live.OriginalStreamlineVersion, result.OriginalStreamlineVersion, StringComparison.Ordinal))
+                { live.OriginalStreamlineVersion = result.OriginalStreamlineVersion; needsSave = true; }
+            }
         }
         if (needsSave)
-        {
-            lock (_trustedLock)
-            {
-                if (_trustedPathCache!.TryGetValue(gameName, out var live))
-                {
-                    live.OriginalDlssVersion ??= entry.OriginalDlssVersion;
-                    live.OriginalDlssdVersion ??= entry.OriginalDlssdVersion;
-                    live.OriginalDlssgVersion ??= entry.OriginalDlssgVersion;
-                    live.OriginalDlssnrVersion ??= entry.OriginalDlssnrVersion;
-                    live.OriginalStreamlineVersion ??= entry.OriginalStreamlineVersion;
-                }
-            }
             SaveTrustedCache();
-        }
 
         return anyValid ? result : null;
     }
@@ -680,11 +642,13 @@ public partial class DlssStreamlineService : IDlssStreamlineService
         {
             if (_trustedPathCache!.TryGetValue(gameName, out var existing))
             {
-                if (string.Equals(existing.DlssPath, detection.DlssPath, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(existing.DlssdPath, detection.DlssdPath, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(existing.DlssgPath, detection.DlssgPath, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(existing.DlssnrPath, detection.DlssnrPath, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(existing.StreamlineFolder, detection.StreamlineFolder, StringComparison.OrdinalIgnoreCase))
+                bool dlssChanged = !string.Equals(existing.DlssPath, detection.DlssPath, StringComparison.OrdinalIgnoreCase);
+                bool dlssdChanged = !string.Equals(existing.DlssdPath, detection.DlssdPath, StringComparison.OrdinalIgnoreCase);
+                bool dlssgChanged = !string.Equals(existing.DlssgPath, detection.DlssgPath, StringComparison.OrdinalIgnoreCase);
+                bool dlssnrChanged = !string.Equals(existing.DlssnrPath, detection.DlssnrPath, StringComparison.OrdinalIgnoreCase);
+                bool slChanged = !string.Equals(existing.StreamlineFolder, detection.StreamlineFolder, StringComparison.OrdinalIgnoreCase);
+
+                if (!dlssChanged && !dlssdChanged && !dlssgChanged && !dlssnrChanged && !slChanged)
                     existing.ConfirmCount++;
                 else
                 {
@@ -695,12 +659,17 @@ public partial class DlssStreamlineService : IDlssStreamlineService
                 }
                 // Always keep CacheVersion current so future version bumps don't force unnecessary rescans
                 existing.CacheVersion = CurrentTrustedCacheVersion;
-                // Update original versions (keep existing if already set, overwrite if detection has them)
-                existing.OriginalDlssVersion ??= detection.OriginalDlssVersion;
-                existing.OriginalDlssdVersion ??= detection.OriginalDlssdVersion;
-                existing.OriginalDlssgVersion ??= detection.OriginalDlssgVersion;
-                existing.OriginalDlssnrVersion ??= detection.OriginalDlssnrVersion;
-                existing.OriginalStreamlineVersion ??= detection.OriginalStreamlineVersion;
+                // Update original versions per component: overwrite on path change, or when detection resolved a non-null version
+                if (dlssChanged || detection.OriginalDlssVersion != null)
+                    existing.OriginalDlssVersion = detection.OriginalDlssVersion;
+                if (dlssdChanged || detection.OriginalDlssdVersion != null)
+                    existing.OriginalDlssdVersion = detection.OriginalDlssdVersion;
+                if (dlssgChanged || detection.OriginalDlssgVersion != null)
+                    existing.OriginalDlssgVersion = detection.OriginalDlssgVersion;
+                if (dlssnrChanged || detection.OriginalDlssnrVersion != null)
+                    existing.OriginalDlssnrVersion = detection.OriginalDlssnrVersion;
+                if (slChanged || detection.OriginalStreamlineVersion != null)
+                    existing.OriginalStreamlineVersion = detection.OriginalStreamlineVersion;
             }
             else
             {

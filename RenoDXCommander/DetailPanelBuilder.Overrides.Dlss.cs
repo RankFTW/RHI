@@ -12,6 +12,86 @@ namespace RenoDXCommander;
 public partial class DetailPanelBuilder
 {
     /// <summary>
+    /// Builds the ordered ComboBox values and selected index for a DLSS / Streamline version picker.
+    /// Pure helper for unit testing without WinUI.
+    /// </summary>
+    internal static (List<string> Items, int SelectedIndex) BuildDlssComboModel(
+        bool isPresent,
+        IReadOnlyList<string> availableVersions,
+        string? installedVersion,
+        string? originalVersion,
+        bool driverOverrideActive,
+        bool supportsDriverOverride)
+    {
+        var items = new List<string>();
+
+        if (!isPresent && installedVersion == null && !supportsDriverOverride)
+        {
+            // Game truly doesn't have this component — show "None"
+            items.Add("None");
+            return (items, 0);
+        }
+
+        string? formattedOriginal = DlssStreamlineService.IsUsableFileVersion(originalVersion)
+            ? DlssStreamlineService.FormatVersion(originalVersion)
+            : null;
+
+        foreach (var ver in availableVersions)
+            items.Add(ver);
+        items.Add("Custom");
+
+        // Add a "Default (x.x.x)" entry at the top so the user can restore the original.
+        // When originalVersion is null/unknown (e.g. unreadable backup), show plain "Default"
+        // instead of masquerading the active swapped DLL as original.
+        if (formattedOriginal != null)
+            items.Insert(0, $"Default ({formattedOriginal})");
+        else
+            items.Insert(0, "Default");
+
+        if (supportsDriverOverride)
+            items.Add("NVIDIA Override");
+
+        int selectedIndex = 0;
+        if (driverOverrideActive && supportsDriverOverride)
+        {
+            selectedIndex = items.Count - 1;
+        }
+        else if (installedVersion != null && (isPresent || supportsDriverOverride))
+        {
+            if (installedVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
+            {
+                selectedIndex = supportsDriverOverride ? items.Count - 2 : items.Count - 1;
+            }
+            else
+            {
+                bool matched = false;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var itemBase = items[i];
+                    if (itemBase.StartsWith("Default (", StringComparison.OrdinalIgnoreCase))
+                        itemBase = itemBase.Substring("Default (".Length).TrimEnd(')');
+
+                    if (installedVersion.Equals(itemBase, StringComparison.OrdinalIgnoreCase))
+                    {
+                        selectedIndex = i;
+                        matched = true;
+                        break;
+                    }
+                }
+
+                if (!matched)
+                {
+                    var insertIdx = supportsDriverOverride ? items.Count - 2 : items.Count - 1;
+                    items.Insert(insertIdx, installedVersion);
+                    selectedIndex = insertIdx;
+                }
+            }
+        }
+
+        return (items, selectedIndex);
+    }
+
+    /// <summary>
     /// Builds a single DLSS/Streamline column with label, version ComboBox, optional preset ComboBox, and optional render scale ComboBox.
     /// </summary>
     private StackPanel BuildDlssColumn(string label, bool isPresent,
@@ -44,82 +124,10 @@ public partial class DetailPanelBuilder
         var versionLabel = new TextBlock { Text = L("Version"), FontSize = 10, Foreground = UIFactory.Brush(ResourceKeys.TextTertiaryBrush), Margin = new Thickness(0, 2, 0, 0) };
         col.Children.Add(versionLabel);
 
-        // Build items list with (Default) marker on the game's original/default version
-        var items = new List<string>();
-
-        if (!isPresent && installedVersion == null && onDriverOverrideToggled == null)
-        {
-            // Game truly doesn't have this component — show "None"
-            items.Add("None");
-        }
-        else
-        {
-            string? formattedOriginal = originalVersion != null
-                ? DlssStreamlineService.FormatVersion(originalVersion)
-                : (installedVersion != null ? installedVersion : null);
-
-            foreach (var ver in availableVersions)
-                items.Add(ver);
-            items.Add("Custom");
-
-            // Add a "Default (x.x.x)" entry at the top so the user can restore the original
-            if (formattedOriginal != null)
-            {
-                var defaultLabel = $"Default ({formattedOriginal})";
-                items.Insert(0, defaultLabel);
-            }
-            else
-            {
-                items.Insert(0, "Default");
-            }
-
-            // "NVIDIA Override" as a selectable option when the caller supports it
-            if (onDriverOverrideToggled != null)
-                items.Add("NVIDIA Override");
-        }
-
-        // Find selected index based on installed version (or NVIDIA Override if active)
-        int selectedIndex = 0;
-        if (driverOverrideActive && onDriverOverrideToggled != null)
-        {
-            // Select the "NVIDIA Override" entry at the end of the list
-            selectedIndex = items.Count - 1;
-        }
-        else if (installedVersion != null && (isPresent || onDriverOverrideToggled != null))
-        {
-            if (installedVersion.Equals("Custom", StringComparison.OrdinalIgnoreCase))
-            {
-                // "Custom" is second-to-last (before "NVIDIA Override" if present)
-                selectedIndex = onDriverOverrideToggled != null ? items.Count - 2 : items.Count - 1;
-            }
-            else
-            {
-                bool matched = false;
-                for (int i = 0; i < items.Count; i++)
-                {
-                    // Strip the "(Default)" suffix if present for comparison
-                    var itemBase = items[i];
-                    if (itemBase.StartsWith("Default (", StringComparison.OrdinalIgnoreCase))
-                        itemBase = itemBase.Substring("Default (".Length).TrimEnd(')');
-
-                    if (installedVersion.Equals(itemBase, StringComparison.OrdinalIgnoreCase))
-                    {
-                        selectedIndex = i;
-                        matched = true;
-                        break;
-                    }
-                }
-
-                // Installed version not in manifest list (e.g. early access / custom build)
-                // Insert it before "Custom" so it shows correctly rather than falling back to (Default)
-                if (!matched)
-                {
-                    var insertIdx = onDriverOverrideToggled != null ? items.Count - 2 : items.Count - 1; // before Custom / NVIDIA Override
-                    items.Insert(insertIdx, installedVersion);
-                    selectedIndex = insertIdx;
-                }
-            }
-        }
+        // Build items list and selected index with (Default) marker on the game's original/default version
+        var (items, selectedIndex) = BuildDlssComboModel(
+            isPresent, availableVersions, installedVersion, originalVersion,
+            driverOverrideActive, supportsDriverOverride: onDriverOverrideToggled != null);
 
         // items are values ("Default", "Custom", "NVIDIA Override", versions): shown translated, picked by index
         static string Shown(string v) =>
