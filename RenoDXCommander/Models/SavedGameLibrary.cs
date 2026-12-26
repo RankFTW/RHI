@@ -61,6 +61,26 @@ public class SavedGameLibrary
     /// While the fingerprint matches, the Unknown result is reused instead of re-scanning the folder.
     /// </summary>
     public Dictionary<string, string> EngineFolderStamps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Stat-validated PE file version cache (path → length, mtime UTC ticks, version string).
+    /// Avoids cold FileVersionInfo mappings on launch when DLLs haven't changed on disk.
+    /// </summary>
+    public Dictionary<string, CachedFileVersion>? FileVersionCache { get; set; }
+
+    /// <summary>
+    /// Maps game config lookup key → resolved AppData/Documents config root path (or null when absent).
+    /// Reused during Phase 1 startup for non-selected games; Phase 2 refreshes any changed folders.
+    /// </summary>
+    public Dictionary<string, string?>? GameConfigRoots { get; set; }
+}
+
+/// <summary>Stat-validated cached PE file version entry.</summary>
+public class CachedFileVersion
+{
+    public long Length { get; set; }
+    public long LastWriteTicksUtc { get; set; }
+    public string? Version { get; set; }
 }
 
 /// <summary>

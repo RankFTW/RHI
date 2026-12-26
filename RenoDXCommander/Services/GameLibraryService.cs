@@ -6,7 +6,7 @@ namespace RenoDXCommander.Services;
 public class GameLibraryService : IGameLibraryService
 {
     private static readonly string LibraryPath = RhiPaths.Combine("game_library.json");
-    private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = false };
 
     public SavedGameLibrary? Load()
     {
@@ -115,6 +115,16 @@ public class GameLibraryService : IGameLibraryService
         Directory.CreateDirectory(Path.GetDirectoryName(LibraryPath)!);
         var json = JsonSerializer.Serialize(lib, JsonOpts);
 
+        FileHelper.WriteAllTextAtomic(LibraryPath, json, "GameLibraryService.Save");
+    }
+
+    /// <summary>Serializes and atomically writes an already-captured <see cref="SavedGameLibrary"/> snapshot.</summary>
+    public void SaveSnapshot(SavedGameLibrary lib)
+    {
+        lib.LastScanned = DateTime.UtcNow;
+        lib.ResolvedPathCacheVersion = SavedGameLibrary.CurrentResolvedPathCacheVersion;
+        Directory.CreateDirectory(Path.GetDirectoryName(LibraryPath)!);
+        var json = JsonSerializer.Serialize(lib, JsonOpts);
         FileHelper.WriteAllTextAtomic(LibraryPath, json, "GameLibraryService.Save");
     }
 

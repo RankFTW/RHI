@@ -879,6 +879,32 @@ public class ModInstallService : IModInstallService
         }
     }
 
+    /// <summary>
+    /// Drops stale duplicate records AND helper add-on records from installed.json in a single locked read/parse pass.
+    /// </summary>
+    public static void CleanStaleAndHelperRecords()
+    {
+        lock (SafeJsonFile.LockFor(DbPath))
+        {
+            if (!File.Exists(DbPath)) return;
+            var db = SafeJsonFile.ReadList<InstalledModRecord>(DbPath);
+            var afterStale = StaleRecords.WithoutStaleDuplicates(db, r => $"{r.GameName}|{r.Store}", r => r.InstallPath,
+                Directory.Exists, out var removedStale);
+            foreach (var r in removedStale)
+                CrashReporter.Log($"[ModInstallService.RemoveStaleDuplicateRecords] '{r.GameName}': dropped old record for '{r.InstallPath}' (folder gone; current folder has one)");
+
+            var kept = afterStale.Where(r => !AddonFileNames.IsHelper(r.AddonFileName ?? "")).ToList();
+            if (kept.Count != afterStale.Count)
+            {
+                foreach (var r in afterStale.Except(kept))
+                    CrashReporter.Log($"[ModInstallService.RemoveHelperRecords] '{r.GameName}': '{r.AddonFileName}' isn't an HDR mod, dropped its record");
+            }
+
+            if (removedStale.Count == 0 && kept.Count == db.Count) return;
+            SafeJsonFile.Write(DbPath, kept, "ModInstallService.CleanStaleAndHelperRecords", SafeJsonFile.Indented);
+        }
+    }
+
     /// <summary>Drops records left in an old folder of a game that has a record in its current one (see StaleRecords).</summary>
     public static void RemoveStaleDuplicateRecords()
     {
@@ -958,6 +984,63 @@ public class ModInstallService : IModInstallService
     /// </remarks>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime IniWriteUtc, long IniLength, string? ResolvedPath)>
         s_addonSearchPathCache = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Read-only variant of <see cref="ResolveAddonSearchPath"/> for background prefetch and scanning:
+    /// reads <c>reshade.ini</c> <c>[ADDON] AddonPath</c> without calling <c>Directory.CreateDirectory</c>
+    /// and without populating <c>s_addonSearchPathCache</c> (so write callers still create missing directories).
+    /// Also reports whether <c>reshade.ini</c> existed to avoid a redundant stat.
+    /// </summary>
+    public static (bool IniExists, string? ResolvedPath) ResolveAddonSearchPathReadOnly(string gameInstallPath)
+    {
+        if (string.IsNullOrEmpty(gameInstallPath)) return (false, null);
+        try
+        {
+            var iniPath = Path.Combine(gameInstallPath, "reshade.ini");
+            var fi = new FileInfo(iniPath);
+            if (!fi.Exists)
+            {
+                s_addonSearchPathCache.TryRemove(gameInstallPath, out _);
+                return (false, null);
+            }
+
+            if (s_addonSearchPathCache.TryGetValue(gameInstallPath, out var cached)
+                && cached.IniWriteUtc == fi.LastWriteTimeUtc && cached.IniLength == fi.Length)
+                return (true, cached.ResolvedPath);
+
+            string? resolved = null;
+            bool inAddon = false;
+            foreach (var rawLine in File.ReadLines(iniPath))
+            {
+                var line = rawLine.Trim();
+                if (line.StartsWith('['))
+                {
+                    inAddon = line.Equals("[ADDON]", StringComparison.OrdinalIgnoreCase);
+                    continue;
+                }
+                if (!inAddon) continue;
+
+                if (line.StartsWith("AddonPath", StringComparison.OrdinalIgnoreCase)
+                    && line.Contains('='))
+                {
+                    var value = line[(line.IndexOf('=') + 1)..].Trim();
+                    if (string.IsNullOrEmpty(value)) break;
+
+                    resolved = Path.IsPathRooted(value)
+                        ? value
+                        : Path.GetFullPath(Path.Combine(gameInstallPath, value));
+                    break;
+                }
+            }
+
+            return (true, resolved);
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Log($"[ModInstallService.ResolveAddonSearchPathReadOnly] Failed to read reshade.ini in '{gameInstallPath}' — {ex.Message}");
+            return (false, null);
+        }
+    }
 
     public static string? ResolveAddonSearchPath(string gameInstallPath)
     {
