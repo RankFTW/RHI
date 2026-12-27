@@ -379,10 +379,13 @@ public partial class GameNameService : IGameNameService
 
     // Set when settings.json existed but couldn't be read at startup; blocks saves for the session.
     private volatile bool _settingsLoadFailed;
-    private IDllOverrideService? _pendingDllOverride;
-    private SettingsViewModel? _pendingSettings;
-    private string _pendingFilterMode = "";
-    private List<CustomFilter> _pendingCustomFilters = new();
+    private readonly object _saveWriterLock = new();
+    private sealed record PendingSave(IDllOverrideService Dll, SettingsViewModel Settings,
+        string FilterMode, List<CustomFilter> Filters);
+    private PendingSave? _pendingSave;
+    private volatile bool _hasSettingsSaveError;
+    public bool HasSettingsSaveError => _hasSettingsSaveError;
+    public event Action? SettingsSaveErrorChanged;
 
     public GameNameService(
         IGameDetectionService gameDetectionService,
@@ -912,63 +915,73 @@ public partial class GameNameService : IGameNameService
         // Capture latest parameters for the debounced save
         lock (_saveLock)
         {
-            _pendingDllOverride = dllOverrideService;
-            _pendingSettings = settingsViewModel;
-            _pendingFilterMode = filterMode;
-            _pendingCustomFilters = customFilters.ToList();
-
-            // Reset or start the debounce timer (250ms delay)
-            if (_saveDebounceTimer != null)
-            {
-                _saveDebounceTimer.Change(250, Timeout.Infinite);
-            }
-            else
-            {
-                _saveDebounceTimer = new Timer(_ => DoSaveNameMappings(), null, 250, Timeout.Infinite);
-            }
+            _pendingSave = new(dllOverrideService, settingsViewModel, filterMode, customFilters.ToList());
+            _failedSaves = 0;
+            _saveDebounceTimer ??= new Timer(_ => WritePendingSave(flush: false));
+            _saveDebounceTimer.Change(250, Timeout.Infinite);
         }
     }
 
-    /// <summary>
-    /// Flushes any pending debounced save immediately. Call on app shutdown.
-    /// </summary>
     public void FlushPendingSave()
     {
-        Timer? timer;
         lock (_saveLock)
         {
-            timer = _saveDebounceTimer;
+            _saveDebounceTimer?.Dispose();
             _saveDebounceTimer = null;
         }
-
-        if (timer != null)
-        {
-            timer.Dispose();
-            DoSaveNameMappings();
-        }
+        WritePendingSave(flush: true);
     }
 
-    private void DoSaveNameMappings()
+    // Serialize the snapshot AND write so an already queued timer cannot finish after
+    // shutdown with stale parameters. UI edits can still queue while disk I/O runs.
+    private void WritePendingSave(bool flush)
     {
-        IDllOverrideService? dllOverride;
-        SettingsViewModel? settings;
-        string filterMode;
-        List<CustomFilter> customFilters;
-
-        lock (_saveLock)
+        lock (_saveWriterLock)
         {
-            dllOverride = _pendingDllOverride;
-            settings = _pendingSettings;
-            filterMode = _pendingFilterMode;
-            customFilters = _pendingCustomFilters;
+            PendingSave? save;
+            lock (_saveLock)
+            {
+                if (!flush && _saveDebounceTimer == null) return;
+                save = _pendingSave;
+            }
+            if (save == null) return;
+
+            bool saved = TrySaveNameMappings(save.Dll, save.Settings, save.FilterMode, save.Filters);
+            // A flush also runs before a data folder move. Give transient errors one
+            // more bounded attempt here, without leaving a retry timer behind.
+            if (flush && !saved && !_settingsLoadFailed)
+                saved = TrySaveNameMappings(save.Dll, save.Settings, save.FilterMode, save.Filters);
+
+            lock (_saveLock)
+            {
+                if (!ReferenceEquals(save, _pendingSave)) return; // newer edit has its own debounce
+                if (saved)
+                {
+                    _pendingSave = null;
+                    _failedSaves = 0;
+                    if (!_hasSettingsSaveError) return;
+                    _hasSettingsSaveError = false;
+                }
+                else
+                {
+                    if (!flush && _saveDebounceTimer == null) return; // flush waiting for us
+                    if (!flush && !_settingsLoadFailed && ++_failedSaves <= 5)
+                    {
+                        _saveDebounceTimer?.Change(1000, Timeout.Infinite);
+                        return;
+                    }
+                    CrashReporter.Log("[GameNameService.SaveNameMappings] Settings remain unsaved. Retaining changes for the next save or flush.");
+                    if (_hasSettingsSaveError) return;
+                    _hasSettingsSaveError = true;
+                }
+            }
         }
 
-        if (dllOverride == null || settings == null) return;
-
-        DoSaveNameMappingsInternal(dllOverride, settings, filterMode, customFilters);
+        // Listeners read the current state so a queued notification cannot revive a resolved error.
+        SettingsSaveErrorChanged?.Invoke();
     }
 
-    private void DoSaveNameMappingsInternal(
+    private bool TrySaveNameMappings(
         IDllOverrideService dllOverrideService,
         SettingsViewModel settingsViewModel,
         string filterMode,
@@ -977,7 +990,7 @@ public partial class GameNameService : IGameNameService
         if (_settingsLoadFailed)
         {
             CrashReporter.Log("[GameNameService.SaveNameMappings] Skipped — settings couldn't be read at startup, saving would overwrite them");
-            return;
+            return false;
         }
 
         // The timer runs on a pool thread while the UI may still be changing these collections,
@@ -988,7 +1001,7 @@ public partial class GameNameService : IGameNameService
         {
             try
             {
-                SettingsViewModel.UpdateSettingsFile(s => {
+                return SettingsViewModel.UpdateSettingsFile(s => {
                 s["NameMappings"]    = JsonSerializer.Serialize(
                     _nameMappings
                         .Where(kv => !_manifestNameMappingKeys.Contains(kv.Key))
@@ -1131,28 +1144,19 @@ public partial class GameNameService : IGameNameService
                 s["FilterMode"]          = filterMode;
                 s["CustomFilters"]       = JsonSerializer.Serialize(customFilters);
                 }, "GameNameService.SaveNameMappings");
-                _failedSaves = 0;
-                return;
             }
             catch (InvalidOperationException ex) when (attempt < attempts - 1)
             {
                 CrashReporter.Log($"[GameNameService.SaveNameMappings] Retry {attempt + 1} — {ex.Message}");
                 Thread.Sleep(20 * (attempt + 1)); // let the change that got in the way finish
             }
-            catch (InvalidOperationException ex)
-            {
-                // Still changing: try again shortly instead of losing the change (a few times at most)
-                CrashReporter.Log($"[GameNameService.SaveNameMappings] Not saved yet — {ex.Message}");
-                if (++_failedSaves <= 5)
-                    lock (_saveLock) _saveDebounceTimer?.Change(1000, Timeout.Infinite);
-                return;
-            }
             catch (Exception ex)
             {
                 CrashReporter.Log($"[GameNameService.SaveNameMappings] Failed to save settings — {ex.Message}");
-                return;
+                return false;
             }
         }
+        return false;
     }
 
     // ── Name mapping CRUD ─────────────────────────────────────────────────────

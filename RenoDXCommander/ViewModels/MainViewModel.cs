@@ -245,6 +245,8 @@ public partial class MainViewModel : ObservableObject
             StatusText = L("{0} games detected · {1} ReShade installs", _allCards.Count, InstalledCount);
     }
 
+    public bool HasSettingsSaveError => _gameNameService.HasSettingsSaveError;
+
     private string? _offlineStatusText;
 
     /// <summary>True while the status line is the scan's "offline mode" line (any language; clears itself when the text changes).</summary>
@@ -884,6 +886,8 @@ public partial class MainViewModel : ObservableObject
         _updateOrchestrationService = updateOrchestrationService;
         _dllOverrideService = dllOverrideService;
         _gameNameService = gameNameService;
+        _gameNameService.SettingsSaveErrorChanged += () => DispatcherQueue?.TryEnqueue(() =>
+            OnPropertyChanged(nameof(HasSettingsSaveError)));
         _gameInitializationService = gameInitializationService;
         _addonPackService = addonPackService;
         _nexusModsService = nexusModsService;

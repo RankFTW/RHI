@@ -134,6 +134,8 @@ public partial class SettingsHandler
                     var (deleted, turnedOff) = await vm.DeleteDisplayModeAsync(id);
                     if (deleted)
                         SetDmStatus(turnedOff > 0 ? L("Deleted {0}. {1}", name, Plural(turnedOff, "1 game turned off.", "{0} games turned off.")) : L("Deleted {0}.", name), false);
+                    else
+                        SetDmStatus(L("Couldn't delete the mode. Close any running games and retry after restoring their settings."), true);
                 }, Danger: true));
             buttons.Children.Add(MakeRowMenuButton(name, actions, RunDmActionAsync));
             Grid.SetColumn(buttons, 1);
@@ -300,7 +302,7 @@ public partial class SettingsHandler
             XamlRoot = _window.Content.XamlRoot,
             RequestedTheme = ElementTheme.Dark,
         };
-        (int Switched, int Running) result;
+        (int Switched, int Running, int Failed) result;
         await using (var session = await DialogService.ShowProgressAsync(dialog))
         {
             var progress = new Progress<(string msg, double pct)>(p => { text.Text = p.msg; bar.Value = p.pct; });
@@ -310,7 +312,8 @@ public partial class SettingsHandler
             ? Plural(result.Switched, "Turned off 1 game.", "Turned off {0} games.")
             : L("Switched {0} to {1}.", Plural(result.Switched, "1 game", "{0} games"), modeName);
         if (result.Running > 0) msg += " " + Plural(result.Running, "1 running game was skipped.", "{0} running games were skipped.");
-        SetDmStatus(msg, false);
+        if (result.Failed > 0) msg += " " + L("Failed: {0} game(s)", result.Failed);
+        SetDmStatus(msg, result.Failed > 0);
         _window.ShowStatusBarMessage(msg, TimeSpan.FromSeconds(8));
     }
 

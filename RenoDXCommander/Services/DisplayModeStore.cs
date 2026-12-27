@@ -164,7 +164,8 @@ public sealed class DisplayModeStore
         {
             if (_modes.Count <= 1) return false;
             var m = Find(id);
-            if (m == null) return false;
+            if (m == null || _games.Values.Any(st => st.PendingRestore is { Count: > 0 }
+                && string.Equals(st.Mode, id, StringComparison.OrdinalIgnoreCase))) return false;
             _modes.Remove(m);
             foreach (var st in _games.Values)
             {
@@ -240,7 +241,12 @@ public sealed class DisplayModeStore
         }
     }
 
-    public bool Swaps(string gameKey, string item) => ItemsFor(gameKey).Contains(item, StringComparer.OrdinalIgnoreCase);
+    public bool Swaps(string gameKey, string item)
+    {
+        lock (_lock)
+            return _games.TryGetValue(gameKey, out var st) && st.PendingRestore is { Count: > 0 } pending
+                ? pending.ContainsKey(item) : ItemsFor(gameKey).Contains(item, StringComparer.OrdinalIgnoreCase);
+    }
 
     // ── A game's Custom mode ──────────────────────────────────────────────────
 
@@ -256,16 +262,18 @@ public sealed class DisplayModeStore
     }
 
     /// <summary>Removes the game's Custom mode. If the game was in it, it's set to Off (write its normal values first).</summary>
-    public void DeleteCustom(string gameKey)
+    public bool DeleteCustom(string gameKey)
     {
         lock (_lock)
         {
-            if (!_games.TryGetValue(gameKey, out var st)) return;
+            if (!_games.TryGetValue(gameKey, out var st)) return true;
+            if (IsCustom(st.Mode) && st.PendingRestore is { Count: > 0 }) return false;
             st.Custom = false;
             st.Items = null;
             st.Values.Remove(CustomId);
             if (IsCustom(st.Mode)) ClearActive(st);
             Prune(gameKey);
+            return true;
         }
     }
 
@@ -323,9 +331,16 @@ public sealed class DisplayModeStore
     /// global mode that mode's value. Null = none (the game's normal value).
     /// </summary>
     public string? Effective(string gameKey, string modeId, string item)
-        => IsCustom(modeId)
-            ? (InCustom(gameKey, item) ? CustomValue(gameKey, item) : null)
-            : ModeDefault(modeId, item);
+    {
+        lock (_lock)
+        {
+            if (_games.TryGetValue(gameKey, out var st) && st.PendingRestore is { Count: > 0 } pending
+                && !pending.ContainsKey(item)) return null;
+            return IsCustom(modeId)
+                ? (InCustom(gameKey, item) ? CustomValue(gameKey, item) : null)
+                : ModeDefault(modeId, item);
+        }
+    }
 
     /// <summary>Effective value for the game's active mode, or null when it's Off / doesn't swap this item.</summary>
     public string? ActiveValue(string gameKey, string item)
@@ -402,6 +417,26 @@ public sealed class DisplayModeStore
         }
     }
 
+    internal Dictionary<string, string>? PendingRestore(string gameKey)
+    {
+        lock (_lock)
+            return _games.TryGetValue(gameKey, out var st) && st.PendingRestore is { Count: > 0 }
+                ? CopyValues(st.PendingRestore) : null;
+    }
+
+    internal void RetainFailedRestores(string gameKey, Dictionary<string, string> failed)
+    {
+        lock (_lock)
+        {
+            if (!_games.TryGetValue(gameKey, out var st)) return;
+            st.PendingRestore = CopyValues(failed);
+            if (st.Original != null)
+                foreach (var key in st.Original.Keys.Where(k => !failed.ContainsKey(k)).ToList()) st.Original.Remove(key);
+            if (st.Entry != null)
+                foreach (var key in st.Entry.Keys.Where(k => !failed.ContainsKey(k)).ToList()) st.Entry.Remove(key);
+        }
+    }
+
     /// <summary>Turns the game's mode off: no active mode, and the entry / before-modes records are dropped.</summary>
     public void SetOff(string gameKey)
     {
@@ -465,6 +500,7 @@ public sealed class DisplayModeStore
         st.Mode = null;
         st.Entry = null;
         st.Original = null;
+        st.PendingRestore = null;
     }
 
     private void Prune(string key)
@@ -488,6 +524,7 @@ public sealed class DisplayModeStore
             Items = st.Items?.ToList(),
             Folders = st.Folders?.ToList(),
             Entry = st.Entry == null ? null : new Dictionary<string, string?>(st.Entry, StringComparer.OrdinalIgnoreCase),
+            PendingRestore = st.PendingRestore == null ? null : CopyValues(st.PendingRestore),
             Original = st.Original == null ? null : CopyValues(st.Original),
         };
         if (st.Values != null)

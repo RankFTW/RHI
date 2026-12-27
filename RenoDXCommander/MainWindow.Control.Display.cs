@@ -158,7 +158,7 @@ public sealed partial class MainWindow
                     var (deleted, turnedOff) = await ViewModel.DeleteDisplayModeAsync(mode.Id);
                     return deleted
                         ? ControlReply.Success(new JsonObject { ["changed"] = true, ["deleted"] = mode.Name, ["gamesTurnedOff"] = turnedOff })
-                        : ControlErrors.Failed("The display mode wasn't deleted.");
+                        : ControlErrors.Failed($"The display mode was kept. {turnedOff} game(s) turned off. Retry after restoring the remaining games.");
                 }
             }
         });
@@ -199,7 +199,8 @@ public sealed partial class MainWindow
                 if (card.IsRunning && DisplayModeStore.IsCustom(store.ActiveModeId(key))) return ControlErrors.GameRunning(card.GameName);
                 if (!ControlCommands.OptFlag(request.Options, "force"))
                     return ControlErrors.NeedsConfirmation("mode_delete", $"Deleting {card.GameName}'s Custom mode can't be undone.");
-                await ViewModel.DeleteCustomDisplayModeAsync(card);
+                if (!await ViewModel.DeleteCustomDisplayModeAsync(card))
+                    return ControlErrors.Failed("The Custom mode was kept. Retry after restoring the game's settings.");
                 return ControlReply.Success(State(true));
             }
             if (!store.HasCustom(key)) ViewModel.CreateCustomDisplayMode(card);

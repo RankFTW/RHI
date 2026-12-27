@@ -56,6 +56,117 @@ public class SettingsRoundTripTests : IDisposable
         JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(SettingsPath))!;
 
     [Fact]
+    public async Task LockedWrite_RetriesNewestChangeWithoutAnotherSaveRequest()
+    {
+        var dll = NewDllOverrides();
+        var service = Load(dll);
+        Save(service, dll);
+        using var firstWrite = new ManualResetEventSlim();
+        using var retry = new ManualResetEventSlim();
+        int attempts = 0;
+        var store = (InstallFolderMigrationTests.FakeStore)dll;
+        store.Handlers[nameof(IDllOverrideService.GetUserOverridesForSave)] = _ =>
+        {
+            if (Interlocked.Increment(ref attempts) == 1) firstWrite.Set();
+            else retry.Set();
+            return new Dictionary<string, DllOverrideConfig>();
+        };
+
+        try
+        {
+            using (File.Open(SettingsPath + ".tmp", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+            {
+                service.SaveNameMappings(dll, new SettingsViewModel(), false, "First", new());
+                Assert.True(firstWrite.Wait(TimeSpan.FromSeconds(5)));
+                service.SaveNameMappings(dll, new SettingsViewModel(), false, "Latest", new());
+                Assert.True(retry.Wait(TimeSpan.FromSeconds(5)));
+                // This synchronous read takes the settings lock after the second write has failed.
+                Assert.Equal("All", SettingsFile.Load()["FilterMode"]);
+            }
+            for (int i = 0; i < 100 && SettingsFile.Load()["FilterMode"] != "Latest"; i++)
+                await Task.Delay(50);
+            Assert.Equal("Latest", RawSettings()["FilterMode"]);
+            Assert.True(attempts >= 3);
+        }
+        finally { service.FlushPendingSave(); }
+    }
+
+    [Fact]
+    public void ShutdownFlush_RetriesTransientWriteFailureBeforeReturning()
+    {
+        var dll = NewDllOverrides();
+        var service = Load(dll);
+        Save(service, dll);
+        using var blocker = File.Open(SettingsPath + ".tmp", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        int attempts = 0;
+        ((InstallFolderMigrationTests.FakeStore)dll).Handlers[nameof(IDllOverrideService.GetUserOverridesForSave)] = _ =>
+        {
+            if (++attempts == 2) blocker.Dispose();
+            return new Dictionary<string, DllOverrideConfig>();
+        };
+        service.SaveNameMappings(dll, new SettingsViewModel(), false, "Final", new());
+        service.FlushPendingSave();
+        Assert.Equal(2, attempts);
+        Assert.Equal("Final", RawSettings()["FilterMode"]);
+        service.FlushPendingSave();
+        Assert.Equal(2, attempts);
+    }
+
+    [Fact]
+    public async Task ExhaustedSaveRetries_OverrideIdleCountdownUntilNextSuccessfulSave()
+    {
+        var dll = NewDllOverrides();
+        var service = Load(dll);
+        Save(service, dll);
+        var failed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var recovered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.SettingsSaveErrorChanged += () =>
+            (service.HasSettingsSaveError ? failed : recovered).TrySetResult();
+        string? Notice(string? activity = null) =>
+            MainWindow.StatusBarNotice(service.HasSettingsSaveError, activity, false, "116 games detected", "");
+
+        try
+        {
+            Assert.Null(Notice());
+            using (File.Open(SettingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                service.SaveNameMappings(dll, new SettingsViewModel(), false, "First", new());
+                await failed.Task.WaitAsync(TimeSpan.FromSeconds(20));
+                Assert.Equal("Couldn't save settings. Check that settings.json is readable and writable.", Notice());
+                Assert.Equal(Notice(), Notice("Checking for updates"));
+            }
+            Assert.NotNull(Notice()); // releasing the file alone did not save the edit
+            service.SaveNameMappings(dll, new SettingsViewModel(), false, "Latest", new());
+            await recovered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal("Latest", RawSettings()["FilterMode"]);
+            Assert.Null(Notice());
+            Assert.Equal("Checking for updates", Notice("Checking for updates"));
+        }
+        finally { service.FlushPendingSave(); }
+    }
+
+    [Fact]
+    public void FailedShutdownFlush_ReportsFailureAndRetainsPendingEditForExplicitRetry()
+    {
+        var dll = NewDllOverrides();
+        var service = Load(dll);
+        Save(service, dll);
+        var before = File.ReadAllBytes(SettingsPath);
+        int failures = 0;
+        service.SettingsSaveErrorChanged += () => { if (service.HasSettingsSaveError) failures++; };
+        using (File.Open(SettingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            service.SaveNameMappings(dll, new SettingsViewModel(), false, "Latest", new());
+            service.FlushPendingSave();
+        }
+        Assert.Equal(1, failures);
+        Assert.Equal(before, File.ReadAllBytes(SettingsPath));
+        service.FlushPendingSave();
+        Assert.Equal("Latest", RawSettings()["FilterMode"]);
+        Assert.Equal(1, failures);
+    }
+
+    [Fact]
     public void PerGameSettings_SurviveSaveAndLoad()
     {
         var dll = NewDllOverrides();

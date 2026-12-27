@@ -41,6 +41,10 @@ public sealed class GameDisplayModeState
     /// </summary>
     public Dictionary<string, string>? Original { get; set; }
 
+    /// <summary>Only failed Off writes and their targets. A retry must leave already restored items alone.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? PendingRestore { get; set; }
+
     /// <summary>Install folder and addon folder at the last switch, so global writers can find the game by folder.</summary>
     public List<string>? Folders { get; set; }
 }

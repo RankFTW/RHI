@@ -409,9 +409,11 @@ public sealed partial class MainWindow
             {
                 string? refusal = null;
                 var result = await vm.SwitchDisplayModeAsync(card, id, r => refusal = r);
+                RefreshModeCombo();
                 if (refusal != null) { cog.SetError(refusal); return; }
                 if (result == null) return;
-                cog.SetSuccess(result.Summary);
+                if (result.Completed) cog.SetSuccess(result.Summary);
+                else cog.SetError(result.Summary);
                 RefreshDisplayModeUi(card);
                 inGame = await Task.Run(() => vm.DisplayModeService.ReadCurrent(ctx, items));
                 BuildCustom();
@@ -458,12 +460,14 @@ public sealed partial class MainWindow
 
                 var delete = cog.MakeButton(L("Delete custom mode"), CogButtonKind.Danger, async () =>
                 {
-                    await vm.DeleteCustomDisplayModeAsync(card);
+                    bool deleted = await vm.DeleteCustomDisplayModeAsync(card);
                     RefreshModeCombo();
                     inGame = await Task.Run(() => vm.DisplayModeService.ReadCurrent(ctx, items));
                     BuildCustom();
                     RefreshDisplayModeUi(card);
-                    cog.SetSuccess(inCustom ? L("Custom mode deleted. The game's mode is off: it's back on your global settings.") : L("Custom mode deleted."));
+                    if (!deleted)
+                        cog.SetError(L("Couldn't delete the mode. Close any running games and retry after restoring their settings."));
+                    else cog.SetSuccess(inCustom ? L("Custom mode deleted. The game's mode is off: it's back on your global settings.") : L("Custom mode deleted."));
                 }, L("Removes this game's Custom mode. If the game is in it, its mode is turned off first."));
                 delete.Margin = new Thickness(0, 8, 0, 0);
                 customPanel.Children.Add(delete);

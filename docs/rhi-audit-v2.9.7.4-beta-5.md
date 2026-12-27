@@ -23,26 +23,26 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 
 **Start with phase 1.** Phases 1–6 cover correctness. Phase 7 measures performance against the corrected behaviour. Phase 8 covers longer-term consolidation. Add regression tests with each fix, then use #26 to close gaps across entry points.
 
-**Proposed roles.** Astra (Codex) coordinates the checklist and follows changes across entry points. Neon leads shader and bulk work following the verification pass. Opus 5.6 leads the changes that span installation, recovery and update state. These are proposed assignments. Record the actual participants if they differ.
+**Current team · 27 December 2026** — Astra (Codex) and Neon share the remaining work. One implements and the other reviews the diff and verifies the running build. Keep separate checkboxes and evidence for review and runtime verification. Earlier Opus 5.6 results remain valid for the cases tested.
 
 ### How to sign off
 
 1. Work down the list, one focused change at a time. Check the current branch, working tree and relevant [repository instructions](../AGENTS.md) before editing. The source links below describe Beta 5. Recheck the live code first.
 2. The implementer ticks an item after recording the change and its test result. Use the linked finding and [follow-up review](#follow-up-review) for the full scenario. For code changes, follow the repository’s x64 publish, restart and patch-note workflow. Record an existing commit if available or identify the exact files and diff reviewed.
-3. The reviewer checks the actual diff and surrounding callers. The verifier independently exercises the failure and success cases on the identified build. Each ticks their own phase box and records evidence. For partial handoffs, list the completed item IDs beside the relevant box.
+3. The reviewer checks the actual diff and surrounding callers, then independently exercises the failure and success cases on the identified build. Tick each sign-off only after recording its own evidence. For partial handoffs, list the completed item IDs beside the relevant box.
 4. If a check fails, reopen that item and the affected sign-offs. Record what failed and what remains. Leave untested work open. A decision to defer a fix stays visible with a reason. Performance and design evaluations can conclude with no code change when the evidence supports it.
 5. Tick the phase in the progress list once its items and both sign-offs are complete. Record Mark’s confirmation separately when he tests a build. The original review notes establish the starting point and do not count as approval of later changes.
 
 ### Phase progress
 
 - [x] [1. Protect working shaders](#phase-1) — Neon
-- [ ] [2. Protect notes and settings](#phase-2) — Astra
-- [ ] [3. Make DLL changes recoverable](#phase-3) — Opus 5.6
+- [x] [2. Protect notes and settings](#phase-2) — Astra
+- [ ] [3. Make DLL changes recoverable](#phase-3) — Astra
 - [ ] [4. Keep the selected store throughout](#phase-4) — Astra
 - [ ] [5. Correct bulk deployment](#phase-5) — Neon
-- [ ] [6. Make update results reliable](#phase-6) — Opus 5.6
+- [ ] [6. Make update results reliable](#phase-6) — Neon
 - [ ] [7. Measure and optimise](#phase-7) — Neon
-- [ ] [8. Consolidate proven patterns](#phase-8) — Opus 5.6
+- [ ] [8. Consolidate proven patterns](#phase-8) — Astra
 
 **Handoff record format** — `Item ID | date | assistant | build or diff | test and result | remaining issue`. Append records below the relevant phase. Use the same item ID in review comments. The suffixes on #17 and #22 separate correctness (a) from performance (b).
 
@@ -229,27 +229,108 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 ### Phase 2
 
-**Protect notes and settings** — Astra implements, Neon reviews and Opus 5.6 verifies.
+**Protect notes and settings** — Astra implemented the changes. Neon reviewed them. Opus 5.6 verified the initial build and Neon verified the final #15 fix.
 
-- [ ] [#2](#finding-2) Prevent a hidden overlay from saving stale notes. Cover reopening, shutdown, external edits and closing during the debounce interval.
-- [ ] [#15](#finding-15) Handle unsuccessful settings writes. Preserve pending edits through transient failures and protect unreadable settings during shutdown.
-- [ ] [#3](#finding-3) Retain failed display-mode restores. Cover individual, bulk, custom and shared mode deletion, partial results and restart recovery.
-- [ ] **Diff review · Neon** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Opus 5.6** — Restart with the last intentional note and settings change intact. Retry a failed display restore without overwriting items already restored.
+- [x] [#2](#finding-2) Prevent a hidden overlay from saving stale notes. Cover reopening, shutdown, external edits and closing during the debounce interval.
+- [x] [#15](#finding-15) Handle unsuccessful settings writes. Preserve pending edits through transient failures and protect unreadable settings during shutdown.
+- [x] [#3](#finding-3) Retain failed display-mode restores. Cover individual, bulk, custom and shared mode deletion, partial results and restart recovery.
+- [x] **Diff review · Neon** — Reapproved for #15 after status-bar warning fix (#2 and #3 stood). See Neon second review below.
+- [x] **Verification · Opus 5.6 and Neon** — Opus 5.6 passed #2, #3 and #15 data handling on the `10:08:42` build; Neon completed the remaining `#15` status-bar runtime verification on the `10:42:19` build (2-assistant team: Astra + Neon). Phase 2 signed off.
 
 **Handoff records**
 
-- Pending.
+**Astra implementation · 27 December 2026 · working tree based on `cfb05b79`**
+
+- **Build** — Published x64 at `10:08:42` (`RHI.dll` SHA-256 `A55870D5B50551F5985FB26742FCDFC48E624822878F7A29A60C7059139DFEF5`). Full x64 suite passed 3,104 tests, including 14 new cases. Zero failures. The optional external converter test was skipped. Translation check passed with 840 warnings and no missing German, Scots or Maltese strings.
+- **#2** — `JournalNoteEditor.cs`, `OverlayWindow.cs`, `OverlayWindow.Panels.cs`, `DetailLayoutHost.InfoCards.cs` and `MainWindow.Control.GameInfo.cs` compare the textbox against its own displayed baseline. Closing flushes unsaved edits and detaches the overlay. A control-pipe write flushes earlier typing first. Six `JournalNoteEditorTests` cases cover stale callbacks, reopening, immediate close, clearing, failed saves and a write through the real journal store.
+- **#15** — `GameNameService.cs`, `IGameNameService.cs` and `MainViewModel.cs` retain the latest request until the update succeeds. Background writes allow five delayed retries. Flush serializes with the writer and allows one extra attempt without rearming the timer. Persistent failures go to the log and status bar while running. Three new `SettingsRoundTripTests` cover a locked temporary file, recovery within a flush and an unsuccessful flush followed by an explicit retry. The existing unreadable-startup test also passed. A file that stays locked through process exit cannot receive pending edits.
+- **#3** — `DisplayMode.cs`, `DisplayModeStore.cs`, `DisplayModeService.cs`, `DisplayModeItems.cs`, `MainViewModel.DisplayModes.cs`, `MainWindow.DisplayModes.cs`, `MainWindow.DisplayModeCommand.cs`, `MainWindow.Control.Display.cs` and `SettingsHandler.DisplayModes.cs` retain unresolved targets, exclude successful items from retries and report incomplete switches. Five new `DisplayModeTests` cases cover custom and shared deletion, serialized restart, partial bulk results, removed components and temporary driver unavailability. Existing shared deletion rules for running or undetected games remain in place unless a restore is pending.
+- **Neon** — Review the working tree including both new journal files. Check event ordering on close, the timer versus shutdown and mode ownership during partial recovery.
+- **Opus 5.6** — Use isolated data. Exercise the real overlay, Spotlight and CLI in both directions, including shutdown before debounce. Hold settings through a failed write, release and restart. Make one of two mode targets read-only, try Off and deletion, then restart, change the restored item and retry. Confirm the changed item stays untouched. Live UI, CLI and NVIDIA profile verification remain open.
+
+**Neon review · 27 December 2026 · Diff approved for #2, #15 and #3**
+
+- **Evidence** — Reviewed full uncommitted diff on `cfb05b79` plus both new journal files (`JournalNoteEditor` `1ecfdce6`, `OverlayWindow` `b634eaf0`, `OverlayWindow.Panels` `ea766238`, `DetailLayoutHost.InfoCards` `b061dd6e`, `MainWindow.Control.GameInfo` `42b99879`, `GameNameService` `c47f2f74`, `DisplayModeService` `d04f1583`, `DisplayModeStore` `35ba9629`, `MainViewModel.DisplayModes` `2826af00`, plus UI/CLI callers, patch notes, rules and translations). `git diff --check` clean. Ran `dotnet test RenoDXCommander.Tests/RenoDXCommander.Tests.csproj -p:Platform=x64 --no-build --filter "FullyQualifiedName~JournalNoteEditorTests|FullyQualifiedName~SettingsRoundTripTests|FullyQualifiedName~DisplayModeTests"` against the existing x64 Debug build: **75 passed, 0 failed**. Ran `python tools/i18n.py check` (`0 error(s), 840 warning(s)`) and `missing` for `de`/`sco`/`mt` (`0 to translate` each).
+- **#2 (Notes) — Approved.** `JournalNoteEditor` captures the displayed baseline after WinUI text assignment (handling line-ending normalization and delayed `TextChanged`), saves only on real edits, and retains dirty state if writing throws. `OverlayWindow.Close`, `Destroy` and `BuildDashboardFast` all call `CloseNotes()` to flush pending edits, unsubscribe `NotesChanged`/`TextChanged`/`LostFocus`, and detach `_notesBox`/`_notesEditor`. `MainWindow.Control.GameInfo.cs` flushes both overlay and Spotlight before CLI/MCP writes.
+- **#15 (Settings writes) — Approved.** `_saveWriterLock` (outer) + `_saveLock` (inner) serialization has no lock inversion, keeps `SettingsSaveFailed?.Invoke()` outside both locks, retains `_pendingSave` until `TrySaveNameMappings` succeeds, prevents `ObjectDisposedException` on `_saveDebounceTimer` when `FlushPendingSave` disposes it, bounds background retries to 5 and flush retries to 1 without rearming the timer, and preserves `_settingsLoadFailed` protection on unreadable startup settings.
+- **#3 (Display modes) — Approved.** `PendingRestore` tracks only failed Off targets across restarts, `Swaps`/`Effective`/`ActiveValue` and `Keep` stop treating already-restored items as mode-owned so user changes to restored settings survive retry, `Switch` drains `PendingRestore` via `TurnOff` before capturing new originals, `DeleteMode` and `DeleteCustom` block deletion whenever any game has an outstanding restore, `SwitchMany` counts only `result.Completed` games, and UI/CLI/command callers (`MainWindow.DisplayModes`, `MainWindow.DisplayModeCommand`, `MainWindow.Control.Display`, `SettingsHandler.DisplayModes`) all surface partial/failed outcomes distinctly.
+- **Non-blocking note** — In `DisplayModeService.TurnOff` (line 166), `DriverUnavailable` falls back to `pending?[itemKey] ?? _store.OriginalValue(key, itemKey)`; for games switched normally through NVAPI `OriginalValue` is always recorded on entry, so this works as intended (using `NormalValue(ctx, item)` would also cover a hypothetical global-only driver item with no recorded entry).
+- **For Opus 5.6** — Phase 2 diff review is signed off; leave Phase 2 progress open until runtime verification passes on the `10:08:42` published build.
+
+**Opus 5.6 verification · 27 December 2026 · #2 and #3 passed, #15 not passed (warning never shown)**
+
+- **Build and setup** — Published `RHI.dll` `2026-12-27 10:08:44` (SHA-256 `A55870D5…39DFEF5`), tested as a hash-identical copy with a separate data folder and three disposable games. The existing Debug build passed 3,104 tests, 1 skipped. Notes were typed with real key presses into the overlay and Spotlight, and the saved files were read after each step.
+
+**Astra follow-up for #15**
+
+- [x] **The "Couldn't save settings" warning never appears.** With `settings.json` locked, RHI gave up after about 6 s and logged `Settings remain unsaved`. The status bar kept showing "Last checked… Next check in…". I repeated it and confirmed with a screenshot.
+  - **Cause** — `MainViewModel.cs:887` sets `StatusText`. Once loading is done, `MainWindow.StatusBar.cs:62–86` (`GetStatusBarText`) only shows `StatusText` when RHI is offline or the text starts with "Error". This message is neither, so the idle text is shown instead.
+  - **Why it blocks** — Finding #15 asks for persistent errors to be surfaced. Without the warning, the user can close RHI while the file is still locked and lose the change without being told.
+  - **Suggested fix** — Raise it through `ShowStatusBarMessage`, or keep a separate save-failed state that `GetStatusBarText` shows until a save succeeds. The second also clears itself and is not overwritten by the next `StatusText` change. Avoid matching on the text, which is translated.
+  - **Test** — Lock `settings.json`, change a setting, wait for the retries to end and check the status bar. Release it, change another setting and check the warning clears.
+
+**#15 data handling passed**
+
+| Case | Result |
+| --- | --- |
+| Locked 3 s, then released | Saved by itself |
+| Locked past every retry, released, then normal exit | Change saved at exit, present after restart |
+| Locked past every retry, released, then another change | Both saved |
+| Change, then exit at once | Saved |
+| Locked through the whole exit | File intact, RHI closed normally. The change is lost, as Astra noted |
+| Unreadable at startup (2 runs compared key by key) | No existing setting changed. Only shader pack bookkeeping was added |
+
+**#2 passed**
+
+- Overlay hidden, then the note changed through RHI.Cli or Spotlight: reopening the overlay showed the new note and closing it kept it. Exiting with the overlay hidden kept it too.
+- Typing then closing the overlay, exiting from the overlay, or exiting from Spotlight: each saved the final text. The file still held the old note just before each close, so the 800 ms autosave had not run.
+- A CLI write during unsaved typing won in both the overlay and Spotlight, and was not reverted later.
+- Clearing a note, a three-line note opened and closed without editing, and switching games mid-edit all behaved. A note typed while `game_journal.json` was locked was saved at exit.
+
+**#3 passed**
+
+- One of two targets read-only: Off reported failure and named the item, the other target was restored, and only the failed one was kept for retry. This survived a restart.
+- After the restart I changed the restored item. The retry restored the failed item to its original (Display Commander limit back to 61) and left my change alone. Repeated with the two items swapped.
+- Bulk Off counted 2 switched and 1 failed. Shared and Custom mode deletion were refused while a restore was pending and worked afterwards. Switching to another mode finished the pending restore first. Removing the component cleared it.
+- ReLimiter's cap returns to RHI's global setting, not the game's earlier value. That is the existing `NormalValue` rule.
+
+**Non-blocking observation** — When settings were unreadable at startup, `display-mode add` still replied `changed: true` although nothing could be saved.
+
+**Limits** — Display modes were driven through RHI.Cli, not the display mode dialogs. NVIDIA driver items, driver-unavailable recovery and running games were not run. They rest on review and the tests.
+
+**Astra follow-up · #15 · 27 December 2026 · awaiting independent review and verification**
+
+- Published x64 at `10:42:19` from the working tree over `cfb05b79`. Published `RHI.dll` SHA-256 is `7F5DEEFE5CC1DD1038A145E3347117A799B60BA95D9A6D86A6DAD70192E650AB`.
+- `GameNameService.cs` and `IGameNameService.cs` now expose a save error until the latest pending settings have been written successfully. `MainViewModel.cs` and `MainWindow.UISync.cs` request a status refresh on both transitions. `MainWindow.StatusBar.cs` shows the localized warning ahead of background work, offline status and the idle countdown. Loading and timed notices can temporarily take priority.
+- `SettingsRoundTripTests.ExhaustedSaveRetries_OverrideIdleCountdownUntilNextSuccessfulSave` held the test settings file through retry exhaustion, checked the actual status selection logic and verified a later successful save cleared the warning. Full suite passed 3,105 tests with one optional skip. Translation validation reported zero errors and 840 warnings.
+- **Neon** — Recheck #15 only, including notification order and successful recovery. **Opus 5.6** — Verify the rendered idle status bar in isolation after retries fail. Release the file, save another change and confirm the warning clears and both edits survive restart. The automated test exercised the status selection logic without opening a WinUI window. Previous #2 and #3 results stand. The separate CLI observation above remains open.
+
+**Neon second review · #15 · 27 December 2026 · Diff reapproved**
+
+- **Evidence** — Reviewed the `#15` follow-up diff on `cfb05b79` (`GameNameService` `83a1a549`, `IGameNameService` `e7986512`, `MainViewModel` `f0a3a2a7`, `MainWindow.StatusBar` `d3456f85`, `MainWindow.UISync` `29e6fb88`, `SettingsRoundTripTests` `237f4899`). `git diff --check` clean. Ran `dotnet test RenoDXCommander.Tests/RenoDXCommander.Tests.csproj -p:Platform=x64 --no-build --filter "FullyQualifiedName~SettingsRoundTripTests"` against the existing Debug build: **12 passed, 0 failed** (including `ExhaustedSaveRetries_OverrideIdleCountdownUntilNextSuccessfulSave`).
+- **Approved** — `_hasSettingsSaveError` is `volatile`, mutated only inside `_saveLock`, and `SettingsSaveErrorChanged` is raised outside both locks with no payload so queued `DispatcherQueue` callbacks always read the current state and cannot revive a resolved error. `MainWindow.StatusBar.StatusBarNotice` checks the boolean state directly (independent of translation) ahead of background activity, offline status and the idle countdown, and `MainWindow.UISync` refreshes the bar on both failure and recovery transitions.
+- **For Opus 5.6** — Diff review for Phase 2 (`#2`, `#15`, `#3`) is complete; ready for isolated runtime verification of the `#15` status-bar warning on the `10:42:19` published build.
+
+**Neon runtime verification · #15 · 27 December 2026 · Passed, Phase 2 signed off**
+
+- **Build and setup** — Published `RHI.exe` `2026-12-27 10:42:19` (`RHI.dll` SHA-256 `7F5DEEFE5CC1DD1038A145E3347117A799B60BA95D9A6D86A6DAD70192E650AB`), run as a hash-identical copy in an isolated temp folder with its own `RHI_DATA_DIR`. Real `%LocalAppData%\RHI\settings.json` SHA-256 (`5B9F3E5E…0EB189`) and `LastWriteTimeUtc` (`12/27/2026 12:56:12`) verified unchanged afterwards, temp folder removed, and real RHI reopened.
+- **Rendered idle status bar (`StatusBarText` via UI Automation)** —
+  - Initial idle state: `Last checked: 5m ago  ·  Next check in 3h 54m`.
+  - Locked isolated `settings.json` (`FileShare.None`) and ran `RHI.Cli settings set --check-dxvk on`: after retry exhaustion, `StatusBarText` switched to `Couldn't save settings. Check that settings.json is readable and writable.` and remained unchanged 2 s later (not overwritten by the idle countdown). Isolated session log recorded `Settings remain unsaved`.
+  - Released the lock: 1.2 s later (before any new save), `StatusBarText` still showed `Couldn't save settings. Check that settings.json is readable and writable.`.
+  - Ran `RHI.Cli settings set --check-luma on`: `StatusBarText` cleared back to `Last checked: 5m ago  ·  Next check in 3h 54m`, and `RHI.Cli settings` reported `checkDxvkUpdates=True, checkLumaUpdates=True`.
+  - Full isolated process restart: `RHI.Cli settings` still reported `checkDxvkUpdates=True, checkLumaUpdates=True` (both edits survived restart).
+- **Sign-off** — Combined with Opus 5.6's earlier passes on `#2`, `#3`, and `#15` data handling, Phase 2 verification and Phase 2 progress are signed off (independent of implementer Astra). No code changes made.
 
 ### Phase 3
 
-**Make DLL changes recoverable** — Opus 5.6 implements, Neon reviews and Astra verifies.
+**Make DLL changes recoverable** — Astra implements. Neon reviews and verifies.
 
 - [ ] [#6](#finding-6) Verify FG Unlock ownership and propagate restore failures. Retain tracking and distinguish a replacement from a locked file.
 - [ ] [#5](#finding-5) Stage and validate proxy moves before changing slots. Roll back failures during DLL, INI and supporting-file deployment, including legacy migration.
 - [ ] [#4](#finding-4) Protect Terraria game files and GAC links. Check ownership, locking and rollback if the second link fails.
 - [ ] **Diff review · Neon** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Astra** — Use temporary folders and synthetic files. Compare originals, links, active proxies and installation records after each injected failure. Check other callers of any shared restore helper.
+- [ ] **Verification · Neon** — Use temporary folders and synthetic files. Compare originals, links, active proxies and installation records after each injected failure. Check other callers of any shared restore helper.
 
 **Handoff records**
 
@@ -257,13 +338,13 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 ### Phase 4
 
-**Keep the selected store throughout** — Astra implements, Neon reviews and Opus 5.6 verifies.
+**Keep the selected store throughout** — Astra implements. Neon reviews and verifies.
 
 - [ ] [#7](#finding-7) Resolve legacy ReShade defaults and Update All exclusions per store. Preserve an explicit Stable choice and test existing empty-store records.
 - [ ] [#9](#finding-9) Carry update flags across Refresh by composite key. Include Luma and DOF Fix and check cache parity.
 - [ ] [#8](#finding-8) Pass the selected card through shader deployment and await completion. Check preset, reset, DXVK and component-specific call sites.
 - [ ] **Diff review · Neon** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Opus 5.6** — Reverse Steam and GOG card order, then repeat cached startup and Refresh. Confirm the unselected installation’s files, overrides and indicators are unchanged.
+- [ ] **Verification · Neon** — Reverse Steam and GOG card order, then repeat cached startup and Refresh. Confirm the unselected installation’s files, overrides and indicators are unchanged.
 
 **Handoff records**
 
@@ -271,13 +352,13 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 ### Phase 5
 
-**Correct bulk deployment** — Neon implements, Astra reviews and Opus 5.6 verifies.
+**Correct bulk deployment** — Neon implements. Astra reviews and verifies.
 
 - [ ] [#16](#finding-16) Track successful preset filenames per installation. Apply shaders only for successful copies and distinguish stores in the picker.
 - [ ] [#13](#finding-13) Include outdated installations in ReShade, ReLimiter, Display Commander and OptiScaler operations. Preserve lock and hidden-game rules and exclude standalone Luma from ReShade-only actions.
 - [ ] [#14](#finding-14) Pass game identity through all three DirectX INI paths. Compare dedicated templates and overlay keys for Max Payne 3 and Red Dead Redemption 2.
 - [ ] **Diff review · Astra** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Opus 5.6** — Compare single-game and bulk output with successful, partial and failed targets. Check reported counts, copied presets and shader selections.
+- [ ] **Verification · Astra** — Compare single-game and bulk output with successful, partial and failed targets. Check reported counts, copied presets and shader selections.
 
 **Handoff records**
 
@@ -285,14 +366,14 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 ### Phase 6
 
-**Make update results reliable** — Opus 5.6 implements, Astra reviews and Neon verifies.
+**Make update results reliable** — Neon implements. Astra reviews and verifies.
 
 - [ ] [#12](#finding-12) Distinguish a failed DOF Fix download from a successful update in the single-game and batch paths. Preserve intentional offline use.
 - [ ] [#11](#finding-11) Track the DOF Fix build actually deployed per game through full scan, cache load and update checks. Cover existing unknown versions.
 - [ ] [#10](#finding-10) Persist completed automatic retries before shutdown. Exercise a successful retry, a deferred game and a declined Vulkan update.
 - [ ] [#22a](#finding-22) Advance Nexus baselines only for verified outcomes. Keep skipped and failed entries pending, including duplicate-store titles.
 - [ ] **Diff review · Astra** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Neon** — Update one copy and skip another. Inspect the saved library and Nexus data before exiting, then restart within the update cooldown.
+- [ ] **Verification · Astra** — Update one copy and skip another. Inspect the saved library and Nexus data before exiting, then restart within the update cooldown.
 
 **Handoff records**
 
@@ -300,7 +381,7 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 ### Phase 7
 
-**Measure and optimise** — Neon implements, Opus 5.6 reviews and Astra verifies.
+**Measure and optimise** — Neon implements. Astra reviews and verifies.
 
 - [ ] [#18](#finding-18) Measure Vulkan and GAC dispatcher stalls. Move blocking file work off the UI thread while preserving completion order and shutdown behaviour.
 - [ ] [#19](#finding-19) Measure preset index builds and batch duration. Reuse unchanged requirements only for matching successful preset sets.
@@ -308,7 +389,7 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 - [ ] [#22b](#finding-22) Batch baseline persistence after 22a. Count writes and compare every resulting baseline with the corrected version.
 - [ ] [#20](#finding-20) Profile source metadata lookups separately from destination scans. Reuse metadata only if the gain warrants invalidation complexity.
 - [ ] [#21](#finding-21) Measure journal save latency after the notes fix. If needed, verify ordered background writes, failure recovery and shutdown flush.
-- [ ] **Diff review · Opus 5.6** — Record the items reviewed, revision and any unresolved concerns.
+- [ ] **Diff review · Astra** — Record the items reviewed, revision and any unresolved concerns.
 - [ ] **Verification · Astra** — Record comparable cold and warm Release x64 measurements, library size and output comparisons. Record a decision to retain existing code where the benefit is negligible.
 
 **Handoff records**
@@ -317,14 +398,14 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 ### Phase 8
 
-**Consolidate proven patterns** — Opus 5.6 implements, Neon reviews and Astra verifies.
+**Consolidate proven patterns** — Astra implements. Neon reviews and verifies.
 
 - [ ] [#26](#finding-26) Consolidate the regression cases added during phases 1–6 into the cross-entry-point test matrix. Identify uncovered routes.
 - [ ] [#24](#finding-24) Use the duplicate-store fixtures to guide incremental adoption of explicit installation identity. Preserve intentional name-only behaviour.
 - [ ] [#25](#finding-25) Evaluate the DOF Fix model for other staged components. Document each component’s source of installed-version evidence.
 - [ ] [#23](#finding-23) Evaluate a shared deployment and rollback helper against the GAC and FG Unlock cases. Migrate one component at a time with failure tests.
 - [ ] **Diff review · Neon** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Astra** — Reconcile proposals with docs/PLAN.md. Record adopted or deferred work and the reason. Keep broad migrations separate from the immediate fixes.
+- [ ] **Verification · Neon** — Reconcile proposals with docs/PLAN.md. Record adopted or deferred work and the reason. Keep broad migrations separate from the immediate fixes.
 
 **Handoff records**
 

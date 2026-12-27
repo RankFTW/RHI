@@ -79,7 +79,7 @@ internal sealed partial class OverlayWindow
     /// <summary>Phase 1 (synchronous, before Activate): lightweight Home / Quick switch / Recently played only.</summary>
     private void BuildDashboardFast()
     {
-        SaveNotes();
+        CloseNotes();
         CancelShotThumbLoads();
         _viewerIndex = -1;
         _shotsChanged = false;
@@ -88,7 +88,6 @@ internal sealed partial class OverlayWindow
         _dash.Visibility = Visibility.Visible;
         _ovAchListSeq++; // stop any achievement rows still being added
         _sessionText = null;
-        _notesBox = null;
         foreach (var col in _cols) col.Children.Clear(); // boxes leave their columns before being refilled
         foreach (var box in new[] { _homeBox, _gameBox, _infoBox, _shotBox, _achBox }) box.Children.Clear();
 
@@ -437,10 +436,10 @@ internal sealed partial class OverlayWindow
     private void BuildInfoPanel(GameCardViewModel card)
     {
         // Your own notes: saved as you type (and when the page or overlay closes)
-        _notesKey = GameKey.FromCard(card.GameName, card.Source).ToKey();
+        var notesKey = GameKey.FromCard(card.GameName, card.Source).ToKey();
         _notesBox = new TextBox
         {
-            Text = GameJournalStore.GetNotes(_notesKey),
+            Text = GameJournalStore.GetNotes(notesKey),
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             MaxHeight = 140,
@@ -452,8 +451,10 @@ internal sealed partial class OverlayWindow
         _notesBox.FontSize = 15;
         ScrollViewer.SetVerticalScrollBarVisibility(_notesBox, ScrollBarVisibility.Auto);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_notesBox, L("Your notes for this game"));
-        _notesBox.TextChanged += (_, _) => QueueNotesSave();
-        _notesBox.LostFocus += (_, _) => SaveNotes();
+        _notesEditor = new JournalNoteEditor(notesKey, _notesBox.Text);
+        GameJournalStore.NotesChanged += OnJournalNotesChanged;
+        _notesBox.TextChanged += NotesTextChanged;
+        _notesBox.LostFocus += NotesLostFocus;
         _infoBox.Children.Add(MakeCard(L("Your notes"), _notesBox, stretch: true));
 
         // RenoDX / Luma notes
@@ -512,11 +513,27 @@ internal sealed partial class OverlayWindow
     }
 
     private TextBox? _notesBox;
-    private string? _notesKey;
+    private JournalNoteEditor? _notesEditor;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _notesTimer;
 
-    private void QueueNotesSave()
+    private void OnJournalNotesChanged(string key) => DispatcherQueue.TryEnqueue(() =>
     {
+        if (_notesBox == null || _notesEditor == null || _notesEditor.HasEdits(_notesBox.Text)
+            || !string.Equals(key, _notesEditor.Key, StringComparison.OrdinalIgnoreCase)) return;
+        var text = GameJournalStore.GetNotes(key);
+        if (_notesBox.Text.TrimEnd() == text) return;
+        _notesBox.Text = text;
+        _notesEditor = new JournalNoteEditor(key, _notesBox.Text);
+    });
+
+    private void NotesLostFocus(object sender, RoutedEventArgs args)
+    {
+        if (ReferenceEquals(sender, _notesBox)) SaveNotes();
+    }
+
+    private void NotesTextChanged(object sender, TextChangedEventArgs args)
+    {
+        if (_notesBox == null || !ReferenceEquals(sender, _notesBox) || _notesEditor?.HasEdits(_notesBox.Text) != true) return;
         if (_notesTimer == null)
         {
             _notesTimer = DispatcherQueue.CreateTimer();
@@ -528,11 +545,22 @@ internal sealed partial class OverlayWindow
         _notesTimer.Start();
     }
 
-    private void SaveNotes()
+    private void CloseNotes()
+    {
+        SaveNotes();
+        if (_notesBox == null) return;
+        GameJournalStore.NotesChanged -= OnJournalNotesChanged;
+        _notesBox.TextChanged -= NotesTextChanged;
+        _notesBox.LostFocus -= NotesLostFocus;
+        _notesBox = null;
+        _notesEditor = null;
+    }
+
+    internal void SaveNotes()
     {
         _notesTimer?.Stop();
-        if (_notesBox == null || _notesKey == null) return;
-        try { GameJournalStore.SetNotes(_notesKey, _notesBox.Text ?? ""); }
+        if (_notesBox == null) return;
+        try { _notesEditor?.Save(_notesBox.Text, GameJournalStore.SetNotes); }
         catch (Exception ex) { CrashReporter.Log($"[OverlayWindow.SaveNotes] {ex.Message}"); }
     }
 

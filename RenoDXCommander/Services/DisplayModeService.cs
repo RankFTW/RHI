@@ -30,8 +30,10 @@ public sealed class DisplayModeService
     public sealed record ItemResult(DisplayModeItem Item, bool Written, string? Value, string? Problem);
 
     /// <summary>Result of one switch.</summary>
-    public sealed record SwitchResult(string GameName, string ModeName, IReadOnlyList<ItemResult> Items, bool TurnedOff = false)
+    public sealed record SwitchResult(string GameName, string ModeName, IReadOnlyList<ItemResult> Items, bool TurnedOff = false, bool RestoreFailed = false)
     {
+        public IEnumerable<ItemResult> Failures => Items.Where(i => i.Problem != null && !i.Written && i.Value != null);
+        public bool Completed => !Failures.Any();
         public int WrittenCount => Items.Count(i => i.Written);
         public IEnumerable<ItemResult> Problems => Items.Where(i => i.Problem != null);
 
@@ -40,6 +42,9 @@ public sealed class DisplayModeService
         {
             get
             {
+                if (RestoreFailed)
+                    return L("{0}: couldn't restore {1}. Try turning the mode off again.", GameName,
+                        string.Join(", ", Failures.Select(i => i.Item.Label)));
                 var written = Items.Where(i => i.Written && !i.Item.AtLaunch).ToList();
                 var launch = Items.Where(i => i.Item.AtLaunch && i.Value != null).ToList();
                 var parts = new List<string>();
@@ -50,7 +55,7 @@ public sealed class DisplayModeService
                 var text = TurnedOff ? L("{0}: display mode off, using global settings", GameName) : L("{0}: {1} mode", GameName, ModeName);
                 if (parts.Count > 0) text += ". " + string.Join("; ", parts);
                 else text += ". " + (TurnedOff ? L("Nothing to change.") : L("Nothing to change (no values set for this mode yet)."));
-                var failed = Items.Where(i => i.Problem != null && i.Written == false && i.Value != null).ToList();
+                var failed = Failures.ToList();
                 if (failed.Count > 0) text += ". " + L("Couldn't set: {0}", string.Join(", ", failed.Select(i => i.Item.Label)));
                 return text;
             }
@@ -66,6 +71,12 @@ public sealed class DisplayModeService
         lock (_gate)
         {
             var key = ctx.Key;
+            // Finish any interrupted restoration before capturing values for a new mode.
+            if (_store.PendingRestore(key) != null)
+            {
+                var restore = TurnOff(ctx);
+                if (!restore.TurnedOff) return restore;
+            }
             var from = _store.ActiveModeId(key); // null = Off
             bool leaving = from == null || !from.Equals(targetModeId, StringComparison.OrdinalIgnoreCase);
             var results = new List<ItemResult>();
@@ -131,34 +142,84 @@ public sealed class DisplayModeService
             var results = new List<ItemResult>();
             if (from == null) return new SwitchResult(ctx.GameName, "Off", results, TurnedOff: true);
 
-            foreach (var itemKey in _store.ItemsFor(key))
+            var pending = _store.PendingRestore(key);
+            var failed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            IEnumerable<string> targets = pending != null ? pending.Keys : _store.ItemsFor(key);
+            foreach (var itemKey in targets)
             {
                 var item = DisplayModeItems.Get(itemKey);
                 if (item == null || item.AtLaunch) continue;
-                string? reason = Try(() => item.Unavailable(ctx), item, "check");
+                bool checkFailed = false;
+                string? reason;
+                try { reason = item.Unavailable(ctx); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+                    or ArgumentException or NotSupportedException or System.Runtime.InteropServices.COMException)
+                {
+                    reason = ex.Message;
+                    checkFailed = true;
+                }
                 if (reason != null)
                 {
-                    results.Add(new ItemResult(item, false, null, reason));
+                    // An uninstalled component needs no restore. Preserve a known original on a transient failure.
+                    string? retry = null;
+                    if (checkFailed || DisplayModeItems.DriverUnavailable(ctx, item.Key))
+                    {
+                        retry = pending?[itemKey] ?? _store.OriginalValue(key, itemKey);
+                        if (retry != null) failed[itemKey] = retry;
+                    }
+                    results.Add(new ItemResult(item, false, retry, reason));
                     continue;
                 }
                 var current = Try(() => item.Read(ctx), item, "read");
-                if (current != null) RememberLeaving(key, from, item, current);
+                if (pending == null && current != null) RememberLeaving(key, from, item, current);
 
-                var value = NormalValue(ctx, item);
-                if (value == null || value.Equals(current, StringComparison.Ordinal))
+                // A write may span multiple files. Even if the first now matches, a retry must finish the others.
+                var value = NormalValue(ctx, item) ?? pending?[itemKey];
+                if (value == null || (pending == null && value.Equals(current, StringComparison.Ordinal)))
                 {
                     results.Add(new ItemResult(item, false, null, null)); // no normal value, or it already has it
                     continue;
                 }
                 var error = WriteItem(ctx, item, value);
+                if (error != null) failed[itemKey] = value;
                 results.Add(new ItemResult(item, error == null, value, error));
             }
 
-            _store.SetOff(key);
-            CrashReporter.Log($"[DisplayModeService.TurnOff] '{key}' {_store.NameOf(from)} → Off: "
+            if (failed.Count == 0) _store.SetOff(key);
+            else _store.RetainFailedRestores(key, failed);
+            CrashReporter.Log($"[DisplayModeService.TurnOff] '{key}' {_store.NameOf(from)} → Off, {failed.Count} pending: "
                 + string.Join(", ", results.Select(r => $"{r.Item.Key}={(r.Written ? r.Value : r.Problem ?? "-")}")));
-            return new SwitchResult(ctx.GameName, "Off", results, TurnedOff: true);
+            return new SwitchResult(ctx.GameName, "Off", results, TurnedOff: failed.Count == 0, RestoreFailed: failed.Count != 0);
         }
+    }
+
+    /// <summary>Shared by Switch all and mode deletion. Count only fully applied games.</summary>
+    internal (int Switched, int Failed) SwitchMany(IReadOnlyList<DisplayModeContext> targets, string? modeId,
+        IProgress<(string msg, double pct)>? progress = null, CancellationToken ct = default)
+    {
+        string modeName = _store.NameOf(modeId) ?? modeId ?? "Off";
+        int done = 0, failed = 0;
+        for (int i = 0; i < targets.Count; i++)
+        {
+            if (ct.IsCancellationRequested) break;
+            var ctx = targets[i];
+            if (modeId != null && _store.ItemsFor(ctx.Key).Count == 0 && _store.PendingRestore(ctx.Key) == null) continue;
+            progress?.Report((modeId == null ? L("Turning off: {0}", ctx.GameName) : L("{0} mode: {1}", modeName, ctx.GameName),
+                (double)i / targets.Count * 100));
+            try
+            {
+                if (!Directory.Exists(ctx.InstallPath)) { failed++; continue; }
+                var result = modeId == null ? TurnOff(ctx) : Switch(ctx, modeId);
+                if (result.Completed) done++;
+                else failed++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                failed++;
+                CrashReporter.Log($"[DisplayModeService.SwitchMany] '{ctx.GameName}' — {ex.Message}");
+            }
+        }
+        return (done, failed);
     }
 
     /// <summary>

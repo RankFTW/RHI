@@ -67,6 +67,8 @@ public sealed class DisplayModeContext
 
     public string Key => GameKey.From(GameName, Store).ToKey();
     public bool NvidiaReady => Nvidia?.IsSupported == true;
+    // An uninitialised driver does not prove a previously used profile has gone away.
+    internal bool NvidiaAbsent { get; init; } = GpuInfoService.Cached is { Count: 0 } && !GpuInfoService.QueryFailed;
 }
 
 /// <summary>One swappable thing.</summary>
@@ -178,6 +180,15 @@ public static class DisplayModeItems
     private static string? NeedReLimiter(DisplayModeContext c) => File.Exists(c.ReLimiterIni) ? null : NoReLimiter;
     private static string? NeedDc(DisplayModeContext c) => File.Exists(c.DcIni) ? null : NoDc;
     private static string? NeedNvidia(DisplayModeContext c) => c.NvidiaReady ? null : NoNvidia;
+
+    internal static bool DriverUnavailable(DisplayModeContext ctx, string key) =>
+        !ctx.NvidiaReady && !ctx.NvidiaAbsent && key switch
+        {
+            DisplayModeItemKeys.DriverFpsCap or DisplayModeItemKeys.MfgMode or DisplayModeItemKeys.DlssSrPreset
+                or DisplayModeItemKeys.DlssSrScale or DisplayModeItemKeys.DlssRrPreset or DisplayModeItemKeys.DlssRrScale => true,
+            DisplayModeItemKeys.RtxHdrPeak => ctx.IsRtxHdrEnabled,
+            _ => false,
+        };
 
     private static IReadOnlyList<DisplayModeItem> Build() => new List<DisplayModeItem>
     {
