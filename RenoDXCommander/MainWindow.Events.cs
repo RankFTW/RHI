@@ -555,13 +555,9 @@ public sealed partial class MainWindow
 
                 await Task.Run(() =>
                 {
-                    if (requiresVulkan)
-                    {
-                        AuxInstallService.MergeRsVulkanIni(installPath, gameName, screenshotPath, overlayHotkey, screenshotHotkey);
-                        VulkanFootprintService.Create(installPath);
-                    }
-                    else
-                        AuxInstallService.MergeRsIni(installPath, screenshotPath, overlayHotkey, screenshotHotkey);
+                    AuxInstallService.RedeployReShadeIni(installPath, gameName, requiresVulkan,
+                        screenshotPath, overlayHotkey, screenshotHotkey);
+                    if (requiresVulkan) VulkanFootprintService.Create(installPath);
 
                     // Apply [renodx] section if UE-Extended is installed
                     if (useUeExtended && status == GameStatus.Installed)

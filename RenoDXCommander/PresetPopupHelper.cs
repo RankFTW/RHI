@@ -192,17 +192,21 @@ public static class PresetPopupHelper
     /// Copies the selected preset .ini files to the game's install folder.
     /// </summary>
     public static int DeployPresets(List<string> selectedFiles, string installPath)
+        => CopyPresets(selectedFiles, installPath).Count;
+
+    internal static List<string> CopyPresets(IEnumerable<string> selectedFiles, string installPath)
     {
-        int deployed = 0;
+        var deployed = new List<string>();
         foreach (var fileName in selectedFiles)
         {
-            var src = Path.Combine(PresetsDir, fileName);
-            if (!File.Exists(src)) continue;
-            var dest = Path.Combine(installPath, fileName);
             try
             {
+                var src = FileHelper.SafeCombine(PresetsDir, fileName);
+                var dest = FileHelper.SafeCombine(installPath, fileName);
+                if (src == null || dest == null || Path.GetFileName(fileName) != fileName)
+                    throw new IOException("Invalid preset filename.");
                 File.Copy(src, dest, overwrite: true);
-                deployed++;
+                deployed.Add(dest);
                 CrashReporter.Log($"[PresetPopupHelper.DeployPresets] Copied '{fileName}' to '{installPath}'");
             }
             catch (Exception ex)

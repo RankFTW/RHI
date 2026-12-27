@@ -229,13 +229,9 @@ public sealed partial class MainWindow
                 // File work off the UI thread (peak nits may read the RenoDX addon to find its key spelling)
                 await Task.Run(() =>
                 {
-                    if (vulkan)
-                    {
-                        AuxInstallService.MergeRsVulkanIni(installPath, gameName, screenshotPath, overlayHotkey, screenshotHotkey);
-                        VulkanFootprintService.Create(installPath);
-                    }
-                    else
-                        AuxInstallService.MergeRsIni(installPath, screenshotPath, overlayHotkey, screenshotHotkey);
+                    AuxInstallService.RedeployReShadeIni(installPath, gameName, vulkan,
+                        screenshotPath, overlayHotkey, screenshotHotkey);
+                    if (vulkan) VulkanFootprintService.Create(installPath);
 
                     if (nativeHdr)
                         AuxInstallService.ApplyRenoDxNativeHdrSettings(installPath);

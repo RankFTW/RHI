@@ -31,6 +31,9 @@ public partial class AuxInstallService
             ? RsRdr2IniPath
             : RsIniPath;
 
+        // The dedicated template reserves End for the overlay even with a global custom key.
+        if (templatePath == RsRdr2IniPath) overlayHotkey = null;
+
         if (!File.Exists(templatePath))
             throw new FileNotFoundException("reshade.ini not found in inis folder.", templatePath);
 
@@ -135,6 +138,9 @@ public partial class AuxInstallService
             templatePath = RsRdr2IniPath;
         else
             templatePath = File.Exists(RsVulkanIniPath) ? RsVulkanIniPath : RsIniPath;
+
+        // The dedicated template reserves End for the overlay even with a global custom key.
+        if (templatePath == RsRdr2IniPath) overlayHotkey = null;
 
         if (!File.Exists(templatePath))
             throw new FileNotFoundException("Neither reshade.vulkan.ini nor reshade.ini found in inis folder.", templatePath);
@@ -263,6 +269,15 @@ public partial class AuxInstallService
         {
             CrashReporter.Log($"[AuxInstallService.MergeRsVulkanIni] Numbered ini sync failed — {ex.Message}");
         }
+    }
+
+    internal static void RedeployReShadeIni(string gameDir, string gameName, bool vulkan,
+        string? screenshotPath, string? overlayHotkey, string? screenshotHotkey)
+    {
+        if (vulkan)
+            MergeRsVulkanIni(gameDir, gameName, screenshotPath, overlayHotkey, screenshotHotkey);
+        else
+            MergeRsIni(gameDir, screenshotPath, overlayHotkey, screenshotHotkey, gameName);
     }
 
     internal static bool IsRdr2(string gameName) =>

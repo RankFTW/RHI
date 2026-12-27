@@ -23,14 +23,51 @@ public class MassDeployHandler
         _optiScalerService = App.Services.GetRequiredService<IOptiScalerService>();
     }
 
+    internal static bool Eligible(GameCardViewModel card, GameStatus status, bool preset = false) =>
+        status is GameStatus.Installed or GameStatus.UpdateAvailable
+        && !string.IsNullOrWhiteSpace(card.InstallPath) && (preset || !card.IsHidden);
+
+    internal static bool EligibleForRsIni(GameCardViewModel card, Func<string, string, bool> keepUpdated) =>
+        Eligible(card, card.RsStatus) && keepUpdated(card.GameName, card.Source ?? "");
+
+    internal sealed record PresetBatch(List<(GameCardViewModel Card, List<string> Paths)> Copied, int Full, int Failed)
+    {
+        internal int Partial => Copied.Count - Full;
+
+        internal async Task ApplyShadersAsync(Func<GameCardViewModel, IEnumerable<string>, Task> apply)
+        {
+            foreach (var (card, paths) in Copied)
+            {
+                try { await apply(card, paths); }
+                catch (Exception ex)
+                {
+                    CrashReporter.Log($"[MassPresetInstall] Shader install failed for '{card.GameName}' — {ex.Message}");
+                }
+            }
+        }
+    }
+
+    internal static PresetBatch CopyBatch(IEnumerable<GameCardViewModel> cards, IReadOnlyList<string> presets)
+    {
+        var copied = new List<(GameCardViewModel, List<string>)>();
+        int full = 0, failed = 0;
+        foreach (var card in cards)
+        {
+            var paths = PresetPopupHelper.CopyPresets(presets, card.InstallPath);
+            if (paths.Count == 0) { failed++; continue; }
+            if (paths.Count == presets.Count) full++;
+            copied.Add((card, paths));
+        }
+        return new(copied, full, failed);
+    }
+
     public async void MassDeployRsIni_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             // Hidden games are left alone; games whose reshade.ini is locked (Keep reshade.ini updated off) are skipped
             var vm = _window.ViewModel;
-            var eligible = vm.AllCards.Where(c => c.RsStatus == GameStatus.Installed && !string.IsNullOrEmpty(c.InstallPath)
-                                                  && !c.IsHidden && vm.GetKeepRsIniUpdated(c.GameName, c.Source ?? "")).ToList();
+            var eligible = vm.AllCards.Where(c => EligibleForRsIni(c, vm.GetKeepRsIniUpdated)).ToList();
             var confirmDialog = new ContentDialog
             {
                 Title = L("Confirm Mass Deployment"),
@@ -43,7 +80,6 @@ public class MassDeployHandler
             if (await DialogService.ShowSafeAsync(confirmDialog) != ContentDialogResult.Primary) return;
 
             int count = 0;
-            var screenshotPath = _window.BuildScreenshotSavePath(null); // base path
             var overlayHotkey = _window.ViewModel.Settings.OverlayHotkey;
             var screenshotHotkey = _window.ViewModel.Settings.ScreenshotHotkey;
         
@@ -56,10 +92,8 @@ public class MassDeployHandler
                         var gameName = card.GameName;
                         var installPath = card.InstallPath;
                         var actualScreenshotPath = _window.BuildScreenshotSavePath(gameName);
-                        if (card.RequiresVulkanInstall)
-                            AuxInstallService.MergeRsVulkanIni(installPath, gameName, actualScreenshotPath, overlayHotkey, screenshotHotkey);
-                        else
-                            AuxInstallService.MergeRsIni(installPath, actualScreenshotPath, overlayHotkey, screenshotHotkey);
+                        AuxInstallService.RedeployReShadeIni(installPath, gameName, card.RequiresVulkanInstall,
+                            actualScreenshotPath, overlayHotkey, screenshotHotkey);
                         count++;
                     }
                     catch (Exception ex)
@@ -81,7 +115,7 @@ public class MassDeployHandler
     {
         try
         {
-            var eligible = _window.ViewModel.AllCards.Where(c => c.UlStatus == GameStatus.Installed && !string.IsNullOrEmpty(c.InstallPath) && !c.IsHidden).ToList();
+            var eligible = _window.ViewModel.AllCards.Where(c => Eligible(c, c.UlStatus)).ToList();
             var confirmDialog = new ContentDialog
             {
                 Title = L("Confirm Mass Deployment"),
@@ -122,7 +156,7 @@ public class MassDeployHandler
     {
         try
         {
-            var eligible = _window.ViewModel.AllCards.Where(c => c.DcStatus == GameStatus.Installed && !string.IsNullOrEmpty(c.InstallPath) && !c.IsHidden).ToList();
+            var eligible = _window.ViewModel.AllCards.Where(c => Eligible(c, c.DcStatus)).ToList();
             var confirmDialog = new ContentDialog
             {
                 Title = L("Confirm Mass Deployment"),
@@ -172,7 +206,7 @@ public class MassDeployHandler
                 return;
             }
 
-            var eligible = _window.ViewModel.AllCards.Where(c => c.OsStatus == GameStatus.Installed && !string.IsNullOrEmpty(c.InstallPath) && !c.IsHidden).ToList();
+            var eligible = _window.ViewModel.AllCards.Where(c => Eligible(c, c.OsStatus)).ToList();
             var confirmDialog = new ContentDialog
             {
                 Title = L("Confirm Mass Deployment"),
@@ -235,7 +269,7 @@ public class MassDeployHandler
 
         // ── 2. Show game picker — list all games with ReShade installed ──────
         var rsGames = _window.ViewModel.AllCards
-            .Where(c => c.RsStatus == GameStatus.Installed && !string.IsNullOrEmpty(c.InstallPath))
+            .Where(c => Eligible(c, c.RsStatus, preset: true))
             .OrderBy(c => c.GameName, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -276,11 +310,15 @@ public class MassDeployHandler
         btnRow.Children.Add(deselectAllBtn);
         gamePanel.Children.Add(btnRow);
 
+        var duplicates = rsGames.GroupBy(c => c.GameName, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var card in rsGames)
         {
             var cb = new CheckBox
             {
-                Content = card.GameName,
+                Content = duplicates.Contains(card.GameName)
+                    ? $"{card.GameName} ({(string.IsNullOrWhiteSpace(card.Source) ? card.InstallPath : card.Source)})"
+                    : card.GameName,
                 IsChecked = false,
                 FontSize = 12,
                 Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
@@ -328,33 +366,18 @@ public class MassDeployHandler
             .Select(cb => cb.Card)
             .ToList();
 
-        int totalDeployed = 0;
-        await Task.Run(() =>
-        {
-            foreach (var card in selectedGames)
-            {
-                try
-                {
-                    int count = PresetPopupHelper.DeployPresets(selectedPresets, card.InstallPath);
-                    totalDeployed += count;
-                }
-                catch (Exception ex)
-                {
-                    CrashReporter.Log($"[MassPresetInstall] Failed for '{card.GameName}' — {ex.Message}");
-                }
-            }
-        });
-        CrashReporter.Log($"[MassPresetInstall] Deployed {selectedPresets.Count} preset(s) to {selectedGames.Count} game(s) ({totalDeployed} total copies)");
-
-        if (totalDeployed == 0) return;
-
-        // ── 4. Offer shader installation ─────────────────────────────────────
+        if (selectedGames.Count == 0) return;
+        var batch = await Task.Run(() => CopyBatch(selectedGames, selectedPresets));
+        CrashReporter.Log($"[MassPresetInstall] Full={batch.Full}, partial={batch.Partial}, failed={batch.Failed}");
+        var summary = L("Games with all presets copied: {0}\nGames with some presets copied: {1}\nGames with no presets copied: {2}",
+            batch.Full, batch.Partial, batch.Failed);
+        bool offerShaders = batch.Copied.Count > 0;
         var shaderDialog = new ContentDialog
         {
-            Title = "🔧 " + L("Install Shaders?"),
-            Content = L("Presets deployed to {0} game(s).\n\nAlso install the required shader packs for these games?", selectedGames.Count),
-            PrimaryButtonText = L("Yes"),
-            CloseButtonText = L("No"),
+            Title = offerShaders ? L("Install Shaders?") : L("Preset deployment failed"),
+            Content = offerShaders ? summary + "\n\n" + L("Install shaders for the presets that were copied?") : summary,
+            PrimaryButtonText = offerShaders ? L("Yes") : "",
+            CloseButtonText = offerShaders ? L("No") : L("OK"),
             XamlRoot = xamlRoot,
             RequestedTheme = ElementTheme.Dark,
         };
@@ -362,23 +385,11 @@ public class MassDeployHandler
         var shaderResult = await DialogService.ShowSafeAsync(shaderDialog);
         if (shaderResult == ContentDialogResult.Primary)
         {
-            var presetPaths = selectedPresets.Select(f => Path.Combine(PresetPopupHelper.PresetsDir, f)).ToList();
-            foreach (var card in selectedGames)
-            {
-                try
-                {
-                    await _window.ViewModel.ApplyPresetShadersAsync(card, presetPaths);
-                }
-                catch (Exception ex)
-                {
-                    CrashReporter.Log($"[MassPresetInstall] Shader install failed for '{card.GameName}' — {ex.Message}");
-                }
-            }
-            CrashReporter.Log($"[MassPresetInstall] Applied preset shaders to {selectedGames.Count} game(s)");
+            await batch.ApplyShadersAsync(_window.ViewModel.ApplyPresetShadersAsync);
 
             // Rebuild overrides panel if the currently selected game was one of the targets
             if (_window.ViewModel.SelectedGame is { } selectedCard
-                && selectedGames.Contains(selectedCard))
+                && batch.Copied.Any(result => result.Card == selectedCard))
             {
                 _window.BuildOverridesPanel(selectedCard);
             }

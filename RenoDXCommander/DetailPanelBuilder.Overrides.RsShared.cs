@@ -616,7 +616,8 @@ public partial class DetailPanelBuilder
         var targetCard = FindCard(card, capturedName);
         if (targetCard == null || string.IsNullOrEmpty(targetCard.InstallPath)) return false;
 
-        int count = PresetPopupHelper.DeployPresets(selected, targetCard.InstallPath);
+        var presetPaths = await Task.Run(() => PresetPopupHelper.CopyPresets(selected, targetCard.InstallPath));
+        int count = presetPaths.Count;
         CrashReporter.Log($"[DetailPanelBuilder] Deployed {count} preset(s) to '{capturedName}'");
         if (count == 0) return false;
 
@@ -631,7 +632,6 @@ public partial class DetailPanelBuilder
         });
         if (shaderResult != ContentDialogResult.Primary) return false;
 
-        var presetPaths = selected.Select(f => Path.Combine(PresetPopupHelper.PresetsDir, f)).ToList();
         await _window.ViewModel.ApplyPresetShadersAsync(targetCard, presetPaths);
         QueueOverridesRebuild(capturedName); // notes show the new "Select" mode
         return true;
