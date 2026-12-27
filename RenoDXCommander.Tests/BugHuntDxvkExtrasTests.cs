@@ -260,6 +260,9 @@ public class BugHuntDxvkExtrasTests : IDisposable
         var svc = new Dlssg20_30Service(new HttpClient(), new NullReporter(), TestEnvironment.NewReleaseClient());
         Put("version.dll", Foreign);
         Put("version.dll.original", Array.Empty<byte>());
+        Directory.CreateDirectory(G(Dlssg20_30Service.ModFolderName));
+        File.WriteAllText(Path.Combine(G(Dlssg20_30Service.ModFolderName), "rhi_proxy.sha256"),
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Foreign)));
         Put(Dlssg20_30Service.IniFileName, Foreign);
         using (new FileStream(G("version.dll"), FileMode.Open, FileAccess.Read, FileShare.Read))
             Assert.False(svc.Uninstall(_game, "version.dll"));
@@ -275,7 +278,7 @@ public class BugHuntDxvkExtrasTests : IDisposable
         var staged = Path.Combine(_root, "staged.dll");
         File.WriteAllBytes(staged, new byte[] { 2 });
         Put("version.dll", new byte[] { 1 });
-        Assert.True(Dlssg20_30Service.IsOwnProxy(_game, G("version.dll"), staged)); // installed before RHI kept a hash
+        Assert.False(Dlssg20_30Service.IsOwnProxy(_game, G("version.dll"), staged)); // no hash and different bytes
 
         var modDir = G(Dlssg20_30Service.ModFolderName);
         Directory.CreateDirectory(modDir);

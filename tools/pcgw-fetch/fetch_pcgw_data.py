@@ -346,25 +346,34 @@ def load_existing(path):
     if path.exists():
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-            games = data.get("games", data) if isinstance(data, dict) and "games" in data else data
-            generated = data.get("generated") if isinstance(data, dict) else None
-            return games, generated
+            if isinstance(data, dict) and "games" in data:
+                games = data["games"]
+                generated = data.get("generated")
+                extra = {k: v for k, v in data.items() if k not in ("games", "game_count", "generated")}
+                return games, generated, extra
+            return data, None, {}
         except Exception:
             pass
-    return {}, None
+    return {}, None, {}
 
 
-def save_output(data, path):
+def save_output(data, path, extra=None):
     path.parent.mkdir(parents=True, exist_ok=True)
+    extra = dict(extra) if extra else {}
     output = {
-        "version":    1,
+        "version":    extra.pop("version", 1),
         "game_count": len(data),
         "generated":  time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "games":      data,
     }
+    if "name_overrides" in extra:
+        output["name_overrides"] = extra.pop("name_overrides")
+    for k, v in extra.items():
+        output[k] = v
+    output["games"] = data
     path.write_text(json.dumps(output, indent=2, ensure_ascii=False), encoding="utf-8")
     size_kb = path.stat().st_size // 1024
-    print(f"Written: {path}  ({len(data):,} games, {size_kb:,} KB)")
+    overrides = len(output.get("name_overrides", {}))
+    print(f"Written: {path}  ({len(data):,} games, {overrides:,} name_overrides, {size_kb:,} KB)")
 
 
 def show_diff(new_data, existing_games):
@@ -399,7 +408,7 @@ def main():
                         help="Fetch first 500 games only (for testing)")
     args = parser.parse_args()
 
-    existing_games, last_generated = load_existing(OUTPUT_FILE)
+    existing_games, last_generated, existing_extra = load_existing(OUTPUT_FILE)
 
     username, password = load_credentials()
     session = make_session()
@@ -436,7 +445,7 @@ def main():
             elif added == 0 and updated == 0:
                 print("No field changes in changed pages — skipping write.")
             else:
-                save_output(merged, OUTPUT_FILE)
+                save_output(merged, OUTPUT_FILE, existing_extra)
                 print("Done. Commit database/pcgw_data.json to publish.")
             return
 
@@ -455,7 +464,7 @@ def main():
     if args.diff:
         show_diff(merged, existing_games)
     else:
-        save_output(merged, OUTPUT_FILE)
+        save_output(merged, OUTPUT_FILE, existing_extra)
         print("Done. Commit database/pcgw_data.json to publish.")
 
 

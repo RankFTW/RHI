@@ -91,6 +91,37 @@ public partial class AuxInstallService
                 $"Please restart RHI to download ReShade from reshade.me.");
         }
 
+        var record = new AuxInstalledRecord
+        {
+            GameName       = gameName,
+            InstallPath    = installPath,
+            Store          = store ?? "",
+            AddonType      = addonType,
+            InstalledAs    = destName,
+            SourceUrl      = null,       // bundled — no remote URL
+            RemoteFileSize = null,       // no remote size to track
+            InstalledAt    = DateTime.UtcNow,
+            Channel        = useNormalReShade && !legacyNoAddon ? null : effectiveChannel, // a legacy channel = pinned, never "update available"
+        };
+
+        // Update All reaches this route for XNA games. Existing matching links can be
+        // reused without writing to the GAC or requiring admin. Never rename or take
+        // over an unrelated game DLL through the normal DirectX upgrade path.
+        if (GlobalManifest?.GacSymlinkGames?.TryGetValue(gameName, out var gac) == true)
+        {
+            await InstallGacSymlinkAsync(gameName, installPath, gac, destName, rsStagedPath,
+                async () =>
+                {
+                    var sync = await _shaderPackService.SyncGameFolderAndAwaitAsync(
+                        installPath, selectedPackIds, ensurePacks: false).ConfigureAwait(false);
+                    if (!sync.Completed) throw new IOException(sync.FormatIncompleteReason());
+                    SaveRecord(record);
+                }, screenshotSavePath, overlayHotkey, screenshotHotkey,
+                mergeIni && !IsRsIniMergeLocked(gameName, store, installPath), updateOnly: true).ConfigureAwait(false);
+            progress?.Report((L("ReShade installed!"), 100));
+            return record;
+        }
+
         // ── Back up foreign DLL at destination ──────────────────────────────────
         // Never overwrite a file that isn't ReShade unless it's safely kept as .original.
         switch (BackupForeignDllChecked(destPath))
@@ -142,18 +173,6 @@ public partial class AuxInstallService
 
         progress?.Report((L("ReShade installed!"), 100));
 
-        var record = new AuxInstalledRecord
-        {
-            GameName       = gameName,
-            InstallPath    = installPath,
-            Store          = store ?? "",
-            AddonType      = addonType,
-            InstalledAs    = destName,
-            SourceUrl      = null,       // bundled — no remote URL
-            RemoteFileSize = null,       // no remote size to track
-            InstalledAt    = DateTime.UtcNow,
-            Channel        = useNormalReShade && !legacyNoAddon ? null : effectiveChannel, // a legacy channel = pinned, never "update available"
-        };
         SaveRecord(record);
         return record;
     }
