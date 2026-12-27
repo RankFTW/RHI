@@ -66,15 +66,16 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
     /// <summary>Set by MainViewModel: re-applies the Source engine mod's DXVK proxy setup after its addon updates.</summary>
     public static Func<GameCardViewModel, Task>? AfterSourceAddonUpdate { get; set; }
 
-    public async Task UpdateAllRenoDxAsync(
+    public async Task<IReadOnlyList<GameCardViewModel>> UpdateAllRenoDxAsync(
         IReadOnlyList<GameCardViewModel> allCards,
         IDllOverrideService dllOverrideService,
         Microsoft.UI.Dispatching.DispatcherQueue? dispatcherQueue,
-        Action saveLibrary,
+        Action? saveLibrary,
         Action notifyUpdateState)
     {
+        var completed = new List<GameCardViewModel>();
         var targets = UpdateAllEligible(allCards)
-            .Where(c => !c.ExcludeFromUpdateAllRenoDx)
+            .Where(c => !c.IsExternalOnly && !c.ExcludeFromUpdateAllRenoDx)
             .Where(c => c.Status == GameStatus.UpdateAvailable)
             .Where(c => c.Mod?.SnapshotUrl != null)
             .Where(c => !c.IsEmulator) // Emulator cards handled separately below
@@ -165,6 +166,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                     && string.IsNullOrEmpty(engineIniFilenameUpdate))
                     AuxInstallService.ApplyEngineIniLutSetting(card.InstallPath, card.EngineIniProjectOverride, card.GameName, card.Source);
 
+                completed.Add(card);
                 dispatcherQueue?.TryEnqueue(() =>
                 {
                     card.InstalledRecord        = record;
@@ -193,8 +195,9 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
             }
         }
 
-        saveLibrary();
+        if (completed.Count > 0 && saveLibrary != null) dispatcherQueue?.TryEnqueue(() => saveLibrary());
         dispatcherQueue?.TryEnqueue(() => notifyUpdateState());
+        return completed;
     }
 
     /// <summary>
@@ -449,12 +452,13 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         dispatcherQueue?.TryEnqueue(() => notifyUpdateState());
     }
 
-    public async Task UpdateAllDofFixAsync(
+    public async Task<bool> UpdateAllDofFixAsync(
         IReadOnlyList<GameCardViewModel> allCards,
         DofFixService dofFixService,
         Microsoft.UI.Dispatching.DispatcherQueue? dispatcherQueue,
         Action notifyUpdateState)
     {
+        bool updated = false;
         var targets = UpdateAllEligible(allCards)
             .Where(c => !c.ExcludeFromUpdateAllDofFix)
             .Where(c => c.IsDofFixEligible && c.DofFixStatus == GameStatus.UpdateAvailable)
@@ -472,12 +476,13 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
                         card.DofFixActionMessage = p.msg;
                         card.DofFixProgress = p.pct;
                     }));
-                var success = await dofFixService.InstallAsync(card.InstallPath, progress).ConfigureAwait(false);
+                var deployed = await dofFixService.InstallAsync(card.InstallPath, progress, update: true).ConfigureAwait(false);
+                updated |= deployed.Success;
                 dispatcherQueue?.TryEnqueue(() =>
                 {
-                    if (success)
+                    if (deployed.Success)
                     {
-                        card.DofFixInstalledVersion = dofFixService.StagedVersion;
+                        card.DofFixInstalledVersion = deployed.Version;
                         card.DofFixStatus = GameStatus.Installed;
                         card.DofFixActionMessage = L("✅ Updated!");
                         card.NotifyAll();
@@ -498,6 +503,7 @@ public class UpdateOrchestrationService : IUpdateOrchestrationService
         }
 
         dispatcherQueue?.TryEnqueue(() => notifyUpdateState());
+        return updated;
     }
 
     public async Task CheckForUpdatesAsync(

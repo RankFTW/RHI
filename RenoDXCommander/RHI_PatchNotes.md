@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.4 Beta 6
+## v2.9.7.4 Beta 7
 
 ### New
 - **Play older games with NR Nexus Bridge.** Install NR Nexus from Neural Rendering as usual. RHI picks the matching Bridge for 32-bit games and older renderers, and offers to install the required graphics converter for DirectDraw, early Direct3D, DirectX 8 or Glide games in the same operation. It reuses compatible existing converters and keeps the 64-bit Carrier separate. In **Display → Fullscreen mode**, choose **Follow the game** or **Force borderless fullscreen**.
@@ -18,7 +18,7 @@
 - **NR Nexus descriptions updated.** The Neural Rendering method card, tooltip and setup description now explain the current feature set (DLSS SR/DLAA/RTX VSR, Auto HDR, multi-algorithm frame generation and Reflex), 32/64-bit game support, and the first full download versus incremental updates.
 - **Source engine renderer detection.** Games offering more than one renderer, such as Portal 2, now list the DirectX or Vulkan paths that match the game executable. A recommended but uninstalled Source mod no longer hides Vulkan.
 
-## v2.9.7.4 Beta 5
+## v2.9.7.4 Beta 6
 
 ### Special Announcement: Starlit Observatory
 - **Starlit Observatory in the top bar.** Added [Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory) (by Kronir10 — monitors drive writes with Write Trails, per-app VRAM usage, SSD/drive health, and an optional Stargazer desktop widget) to the top bar beside ZeroHook and Ultra+ Mod Manager. RHI downloads, verifies, launches, and keeps it up to date automatically (reopening it cleanly if it's running in the tray), with management options under **Settings → Tools & Maintenance** and in `RHI.Cli` / MCP.
@@ -58,6 +58,9 @@
 - **Safer "Remove NVIDIA App override limits".** Unrecognized NVIDIA App databases are no longer locked read-only or misreported as already patched, writes are safer, your original backup is kept permanently, and stopped NVIDIA services are no longer started by mistake (thanks to GS).
 
 #### Mods, Files & Overrides
+- **DOF Fix updates.** RHI checks the build installed in each game. Updating one copy leaves other copies marked for update. A failed download keeps the pending update and the existing game file intact. A fresh install can still use a cached build offline.
+- **Automatic update retries.** When a game closes and its update succeeds, RHI now saves the result so restarting during the update cooldown won’t bring back the old update indicator.
+- **Nexus update indicators.** Update All clears the indicator only for installations that finished successfully. Skipped or failed games keep their updates, including other store copies of the same title.
 - **Preset deployment across games.** The picker shows the store for duplicate titles. RHI reports how many games received all, some or none of the presets and offers shaders only for files copied to each installation.
 - **Bulk deployment with updates pending.** Installed games stay eligible for preset and INI deployment when an update is available for ReShade, ReLimiter, Display Commander or OptiScaler.
 - **ReShade.ini for Red Dead Redemption 2 and Max Payne 3.** Redeploying settings now uses the same dedicated template as installation and keeps its End overlay key even when a different global shortcut is set.

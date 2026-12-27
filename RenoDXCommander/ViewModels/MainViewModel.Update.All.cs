@@ -15,17 +15,11 @@ public partial class MainViewModel
     public Task UpdateAllRenoDxAsync() => UpdateAllRenoDxAsync(_allCards);
 
     /// <summary>Updates only the given cards (the silent auto-updater passes the outdated, non-running ones).</summary>
-    public async Task UpdateAllRenoDxAsync(IReadOnlyList<GameCardViewModel> cards)
+    public async Task UpdateAllRenoDxAsync(IReadOnlyList<GameCardViewModel> cards, bool saveAfter = true)
     {
-        // Capture games with Nexus update flags BEFORE running updates
-        var nexusFlaggedGames = cards
-            .Where(c => c.Status == GameStatus.UpdateAvailable && !c.IsExternalOnly)
-            .Select(c => c.GameName)
-            .ToList();
-
-        await _updateOrchestrationService.UpdateAllRenoDxAsync(
+        var completed = await _updateOrchestrationService.UpdateAllRenoDxAsync(
             cards, _dllOverrideService, DispatcherQueue,
-            () => SaveLibrary(),
+            saveAfter ? SaveLibrary : null,
             () =>
             {
                 _filterViewModel.UpdateCounts();
@@ -36,9 +30,8 @@ public partial class MainViewModel
                 OnPropertyChanged(nameof(UpdateAllBtnBorder));
             });
 
-        // Reset Nexus baselines for games that had update flags (clears false positives from Nexus page edits)
-        foreach (var gameName in nexusFlaggedGames)
-            _nexusUpdateService.ResetBaseline(gameName);
+        // A successful reinstall also acknowledges Nexus page edits with no file version change.
+        _nexusUpdateService.ResetBaselines(completed.Select(NexusUpdateService.Key));
 
         NotifyUpdateButtonChanged();
 
@@ -318,9 +311,9 @@ public partial class MainViewModel
     public Task UpdateAllDofFixAsync() => UpdateAllDofFixAsync(_allCards);
 
     /// <summary>Updates only the given cards (the silent auto-updater passes the outdated, non-running ones).</summary>
-    public async Task UpdateAllDofFixAsync(IReadOnlyList<GameCardViewModel> cards)
+    public async Task UpdateAllDofFixAsync(IReadOnlyList<GameCardViewModel> cards, bool saveAfter = true)
     {
-        await _updateOrchestrationService.UpdateAllDofFixAsync(
+        var updated = await _updateOrchestrationService.UpdateAllDofFixAsync(
             cards, _dofFixService, DispatcherQueue,
             () =>
             {
@@ -330,6 +323,7 @@ public partial class MainViewModel
                 OnPropertyChanged(nameof(UpdateAllBtnForeground));
                 OnPropertyChanged(nameof(UpdateAllBtnBorder));
             });
+        if (saveAfter && updated) SaveLibraryAfterUpdates();
     }
 }
 

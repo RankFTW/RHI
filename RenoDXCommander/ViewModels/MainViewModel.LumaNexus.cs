@@ -8,8 +8,8 @@ namespace RenoDXCommander.ViewModels;
 
 public partial class MainViewModel
 {
-    /// <summary>Baseline key for Luma mods checked by Nexus date, kept apart from RenoDX Nexus baselines (keyed by game name).</summary>
-    internal static string LumaNexusKey(string gameName) => "Luma|" + gameName;
+    private static string LumaNexusKey(GameCardViewModel card) =>
+        (card.LumaRecord?.NexusFileId != null ? "PremiumLuma|" : "Luma|") + NexusUpdateService.Key(card);
 
     /// <summary>
     /// Nexus update check for Luma mods.
@@ -73,7 +73,7 @@ public partial class MainViewModel
                 }
 
                 foreach (var card in upToDate)
-                    _nexusUpdateService.ClearUpdate(card.LumaRecord!.NexusFileId != null ? card.GameName : LumaNexusKey(card.GameName));
+                    _nexusUpdateService.ClearUpdate(LumaNexusKey(card));
             }
             else
             {
@@ -85,15 +85,15 @@ public partial class MainViewModel
                 // Premium installs whose purple badge is already set aren't re-checked by date (the flag would only come back).
                 var premium = dateCheck.Where(c => c.LumaRecord!.NexusFileId != null && c.LumaStatus == GameStatus.Installed).ToList();
                 var nexusOnly = dateCheck.Where(c => c.LumaRecord!.NexusFileId == null).ToList();
-                var toCheck = premium.Select(c => (c.GameName, c.LumaNexusUrl!, (string?)c.LumaRecord!.NexusFileId!.Value.ToString()))
-                    .Concat(nexusOnly.Select(c => (LumaNexusKey(c.GameName), c.LumaNexusUrl!, (string?)c.LumaRecord!.InstalledAt.ToString("o"))))
+                var toCheck = premium.Select(c => (LumaNexusKey(c), c.LumaNexusUrl!, (string?)c.LumaRecord!.NexusFileId!.Value.ToString()))
+                    .Concat(nexusOnly.Select(c => (LumaNexusKey(c), c.LumaNexusUrl!, (string?)c.LumaRecord!.InstalledAt.ToString("o"))))
                     .ToList();
                 if (toCheck.Count > 0)
                 {
                     var updated = await _nexusUpdateService.CheckForUpdatesAsync(toCheck).ConfigureAwait(false);
                     foreach (var card in premium.Concat(nexusOnly))
                     {
-                        if (updated.Contains(card.GameName) || updated.Contains(LumaNexusKey(card.GameName))) found.Add(card);
+                        if (updated.Contains(LumaNexusKey(card))) found.Add(card);
                         else upToDate.Add(card);
                     }
                 }
@@ -148,6 +148,6 @@ public partial class MainViewModel
     }
 
     /// <summary>Clears the Nexus update flag of a Luma mod checked by page date (install, or the Update button opened Nexus).</summary>
-    internal void ResetLumaNexusBaseline(string gameName) =>
-        _nexusUpdateService.ResetBaseline(LumaNexusKey(gameName));
+    internal void ResetLumaNexusBaseline(GameCardViewModel card) =>
+        _nexusUpdateService.ResetBaseline(LumaNexusKey(card));
 }

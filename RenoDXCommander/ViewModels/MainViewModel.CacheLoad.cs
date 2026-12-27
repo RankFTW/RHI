@@ -270,9 +270,9 @@ public partial class MainViewModel
     /// Saves the library on the UI thread after background updates. Queued behind the status changes the installs
     /// queued there (card.XxxStatus = Installed), so the saved snapshot no longer says "update available".
     /// </summary>
-    public void SaveLibraryAfterUpdates() => DispatcherQueue?.TryEnqueue(() =>
+    public void SaveLibraryAfterUpdates(Func<bool>? completed = null) => DispatcherQueue?.TryEnqueue(() =>
     {
-        try { SaveLibrary(); }
+        try { if (completed == null || completed()) SaveLibrary(); }
         catch (Exception ex) { CrashReporter.Log($"[MainViewModel.SaveLibraryAfterUpdates] {ex.Message}"); }
     });
     private void SaveLibrary()
@@ -463,6 +463,8 @@ public partial class MainViewModel
         //    don't appear during the cache phase.
         var cachedManifest = _manifestService.LoadCached();
         LoadReShadeDefaults(cachedManifest);
+        _dofFixService.SetSkipGames(cachedManifest?.DofFixSkipGames);
+        _dofFixService.SetForceGames(cachedManifest?.DofFixForceGames);
         if (cachedManifest?.Blacklist != null)
         {
             var blacklist = new HashSet<string>(cachedManifest.Blacklist, StringComparer.OrdinalIgnoreCase);
@@ -919,11 +921,8 @@ public partial class MainViewModel
 
             // DOF Fix detection (prefetched off UI thread)
             newCard.IsDofFixEligible = _dofFixService.IsGameEligible(newCard.EngineHint, newCard.Is32Bit, game.Name);
-            if (newCard.IsDofFixEligible && !string.IsNullOrEmpty(installPath) && prefetch.DofInstalled(installPath))
-            {
-                newCard.DofFixStatus = GameStatus.Installed;
-                newCard.DofFixInstalledVersion = _dofFixService.StagedVersion;
-            }
+            if (newCard.IsDofFixEligible && !string.IsNullOrEmpty(installPath))
+                ApplyDofInstallation(newCard, prefetch.DofInstallationFor(installPath));
 
             // DLSS / Streamline: restore from cached paths (versions & backup markers prefetched off UI thread)
             long dlssStart = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -1259,17 +1258,8 @@ public partial class MainViewModel
         _filterViewModel.ApplyFilter();
 
         // Refresh the Update All button state from cached update statuses
-        // Restore Nexus update indicators from persisted baselines
-        var cachedNexusUpdates = _nexusUpdateService.GetCachedUpdates();
-        if (cachedNexusUpdates.Count > 0)
-        {
-            foreach (var card in _allCards.Where(c => cachedNexusUpdates.Contains(c.GameName)
-                && c.IsExternalOnly && c.Status == GameStatus.Installed && !c.ExcludeFromUpdateAllRenoDx))
-            {
-                card.Status = GameStatus.UpdateAvailable;
-            }
-            _crashReporter.Log($"[MainViewModel] Restored {cachedNexusUpdates.Count} Nexus update indicator(s) from cache");
-        }
+        // Cached cards do not have wiki URLs yet. The persisted install and store key identify the copy.
+        RestoreNexusUpdates(_allCards, _nexusUpdateService);
         NotifyUpdateButtonChanged();
 
         // 12. Cards are ready — suppress skeleton and show game list simultaneously.

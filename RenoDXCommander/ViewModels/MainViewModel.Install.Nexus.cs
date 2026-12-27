@@ -416,7 +416,7 @@ public partial class MainViewModel
                     AuxInstallService.ApplyEngineIniLutSetting(card.InstallPath, card.EngineIniProjectOverride, card.GameName, card.Source);
 
                 // Update Nexus baseline so update indicator clears
-                _nexusUpdateService.ResetBaseline(card.GameName);
+                _nexusUpdateService.ResetBaseline(NexusUpdateService.Key(card));
 
                 // Update baseline FileId so future update checks can compare file_id
                 // (ResetBaseline only clears hasUpdate — we also need to store the new fileId)

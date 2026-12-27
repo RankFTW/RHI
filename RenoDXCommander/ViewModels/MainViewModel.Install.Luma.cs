@@ -1231,7 +1231,7 @@ public partial class MainViewModel
                     // Nexus mods. With an API key the next check flags it again until the new file is installed.
                     if (card.LumaStatus == GameStatus.UpdateAvailable && card.LumaRecord?.NexusFileId == null)
                     {
-                        ResetLumaNexusBaseline(card.GameName);
+                        ResetLumaNexusBaseline(card);
                         card.LumaStatus = GameStatus.Installed;
                         NotifyUpdateButtonChanged();
                     }
@@ -1314,7 +1314,7 @@ public partial class MainViewModel
                         mergeIni: GetKeepRsIniUpdated(card.GameName, card.Source ?? "")).ConfigureAwait(false);
                     record.NexusFileId = latestFile.FileId;
                     _lumaService.SaveLumaRecord(record);
-                    _nexusUpdateService.ResetBaseline(card.GameName);
+                    _nexusUpdateService.ResetBaseline("PremiumLuma|" + NexusUpdateService.Key(card));
                 }
                 finally
                 {
@@ -1400,7 +1400,7 @@ public partial class MainViewModel
     public async Task ApplyLumaPostInstallAsync(GameCardViewModel card, LumaInstalledRecord record, bool freshSettings)
     {
         // A fresh install answers any Nexus update the page-date check had flagged
-        ResetLumaNexusBaseline(card.GameName);
+        ResetLumaNexusBaseline(card);
 
         // Deploy RHI's newest DLSS version (Luma bundles its own — RHI manages it instead)
         try

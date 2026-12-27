@@ -954,7 +954,7 @@ public sealed partial class MainWindow
                 DispatcherQueue?.TryEnqueue(() =>
                 {
                     var nexusService = App.Services.GetRequiredService<INexusUpdateService>();
-                    nexusService.ResetBaseline(card.GameName);
+                    nexusService.ResetBaseline(NexusUpdateService.Key(card));
                     card.Status = GameStatus.Installed;
                     card.NotifyAll();
                     ViewModel.NotifyUpdateButtonChanged();
