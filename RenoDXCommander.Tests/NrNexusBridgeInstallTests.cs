@@ -235,7 +235,18 @@ public sealed partial class NrNexusBridgePackageTests
         bound = true;
         keep();
         Assert.Equal("1100", Nexus.ReadRhiPeakNits(bin));
+        var frontBeforeRestore = File.ReadAllText(front);
+        using (File.Open(back, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var blocked = modes.TurnOff(ctx);
+            Assert.True(blocked.RestoreFailed);
+            Assert.False(blocked.TurnedOff);
+            Assert.Equal("0", store.PendingRestore(ctx.Key)![key]);
+            Assert.Equal("1100", Nexus.ReadRhiPeakNits(bin));
+            Assert.Equal(frontBeforeRestore, File.ReadAllText(front));
+        }
         Assert.Equal(1, modes.TurnOff(ctx).WrittenCount);
+        Assert.Null(store.PendingRestore(ctx.Key));
         Assert.Equal("0", Nexus.ReadRhiPeakNits(GameRoot));
         Assert.Equal("0", Nexus.ReadLocalSection(GameRoot)[Nexus.RhiPeakNitsKey]);
         Assert.Equal("1350", Nexus.ReadIniSection(bin)["NRHdrPeakNits"]);
