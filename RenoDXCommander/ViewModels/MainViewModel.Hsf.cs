@@ -141,7 +141,7 @@ public partial class MainViewModel
                 return null;
             });
             if (error != null) return error;
-            await DeployShadersForCardAsync(card.GameName);
+            await DeployShadersForCardAsync(card);
             _crashReporter.Log($"[MainViewModel.InstallHsf] HSF {svc.StagedVersion} installed for '{card.GameName}' (LaunchPad {(launchpadOn ? "on" : "off")}, route {route})");
             return null;
         }
@@ -189,7 +189,7 @@ public partial class MainViewModel
                 }
                 await PlaceHsfLatewarpAsync(card).ConfigureAwait(false);
             });
-            await DeployShadersForCardAsync(card.GameName);
+            await DeployShadersForCardAsync(card);
             _crashReporter.Log($"[MainViewModel.InstallHsfBeta] '{label}' installed for '{card.GameName}' (engine {HsfService.ReadFgEngine(installPath)})");
             return null;
         }
@@ -276,7 +276,7 @@ public partial class MainViewModel
             SetRtx40MfgInstalledAs(card.GameName, null, store);
             card.SetMfgState(mfgAdaInstalled: card.MfgAdaInstalled, mfgAdaRtx40Conflict: false, rtx40MfgInstalled: false);
         }
-        await DeployShadersForCardAsync(card.GameName);
+        await DeployShadersForCardAsync(card);
         return null;
     }
 
@@ -296,7 +296,7 @@ public partial class MainViewModel
                 await _shaderPackService.EnsurePacksAsync(new[] { UpliftService.LaunchpadPackId }).ConfigureAwait(false);
             return svc.SetLaunchpad(installPath, on);
         });
-        if (ok) await DeployShadersForCardAsync(card.GameName);
+        if (ok) await DeployShadersForCardAsync(card);
         return ok;
     }
 
@@ -342,7 +342,7 @@ public partial class MainViewModel
                 await PlaceHsfLatewarpAsync(c).ConfigureAwait(false);
                 if (!changed) continue;
                 updated++;
-                await DeployShadersForCardAsync(c.GameName).ConfigureAwait(false); // a new HSF.fx
+                await DeployShadersForCardAsync(c).ConfigureAwait(false); // a new HSF.fx
             }
             _crashReporter.Log($"[{caller}] HSF {svc.StagedVersion}: {cards.Count} game(s), {updated} updated");
         }

@@ -367,7 +367,7 @@ public class MassDeployHandler
             {
                 try
                 {
-                    await _window.ViewModel.ApplyPresetShadersAsync(card.GameName, presetPaths, card.Source ?? "");
+                    await _window.ViewModel.ApplyPresetShadersAsync(card, presetPaths);
                 }
                 catch (Exception ex)
                 {
@@ -378,7 +378,7 @@ public class MassDeployHandler
 
             // Rebuild overrides panel if the currently selected game was one of the targets
             if (_window.ViewModel.SelectedGame is { } selectedCard
-                && selectedGames.Any(c => c.GameName.Equals(selectedCard.GameName, StringComparison.OrdinalIgnoreCase)))
+                && selectedGames.Contains(selectedCard))
             {
                 _window.BuildOverridesPanel(selectedCard);
             }

@@ -845,7 +845,7 @@ public partial class MainViewModel
                                          ? null
                                          : effectiveMod?.DiscordUrl,
                 NameUrl                = effectiveMod?.NameUrl,
-                ExcludeFromUpdateAllReShade = _gameNameService.UpdateAllExcludedReShade.Contains(gameKey),
+                ExcludeFromUpdateAllReShade = IsUpdateAllExcludedReShade(game.Name, game.Source ?? ""),
                 ExcludeFromUpdateAllRenoDx  = _gameNameService.UpdateAllExcludedRenoDx.Contains(gameKey),
                 ExcludeFromUpdateAllUl      = _gameNameService.UpdateAllExcludedUl.Contains(gameKey),
                 ExcludeFromUpdateAllDc      = _gameNameService.UpdateAllExcludedDc.Contains(gameKey),

@@ -274,7 +274,7 @@ public partial class DetailPanelBuilder
         return null;
     }
 
-    private void RemoveFeederShaders(string installPath, string gameName, string store, GameCardViewModel card)
+    private async Task RemoveFeederShadersAsync(string installPath, string gameName, string store, GameCardViewModel card)
     {
         try
         {
@@ -299,29 +299,26 @@ public partial class DetailPanelBuilder
             try { if (File.Exists(Path.Combine(shadersDir, "lumenite_Kernel.fx"))) File.Delete(Path.Combine(shadersDir, "lumenite_Kernel.fx")); } catch (Exception ex) { CrashReporter.Log($"[DetailPanelBuilder.RemoveFeederShaders] Failed to delete lumenite_Kernel.fx — {ex.Message}"); }
             try { if (Directory.Exists(Path.Combine(shadersDir, "include")))      Directory.Delete(Path.Combine(shadersDir, "include"),       true); } catch (Exception ex) { CrashReporter.Log($"[DetailPanelBuilder.RemoveFeederShaders] Failed to delete include folder — {ex.Message}"); }
 
-            // Update persisted shader selection — remove our packs, keep others
-            var current = _gameNameService.PerGameShaderSelection.TryGetValue(gameKey, out var sel)
-                ? sel.ToList() : new List<string>();
-            var remaining = current
-                .Where(p => !p.Equals("DLSS5Feeder", StringComparison.OrdinalIgnoreCase)
-                         && !p.Equals("LumeniteFX",  StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            if (remaining.Count > 0)
-                _gameNameService.PerGameShaderSelection[gameKey] = remaining;
-            else
+            await DispatchAsync(_window.DispatcherQueue, () =>
             {
-                _gameNameService.PerGameShaderSelection.Remove(gameKey);
-                _window.DispatcherQueue?.TryEnqueue(() =>
+                // Update persisted shader selection — remove our packs, keep others
+                var current = _gameNameService.PerGameShaderSelection.TryGetValue(gameKey, out var sel)
+                    ? sel.ToList() : new List<string>();
+                var remaining = current
+                    .Where(p => !p.Equals("DLSS5Feeder", StringComparison.OrdinalIgnoreCase)
+                             && !p.Equals("LumeniteFX",  StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                if (remaining.Count > 0)
+                    _gameNameService.PerGameShaderSelection[gameKey] = remaining;
+                else
                 {
+                    _gameNameService.PerGameShaderSelection.Remove(gameKey);
                     _window.ViewModel.SetPerGameShaderMode(gameName, "Global", store);
                     card.ShaderModeOverride = null;
-                });
-            }
-            _window.DispatcherQueue?.TryEnqueue(() =>
-            {
+                }
                 _window.ViewModel.SaveSettingsPublic();
-                _window.ViewModel.DeployShadersForCard(gameName);
-            });
+                return _window.ViewModel.DeployShadersForCardAsync(card);
+            }).Unwrap().ConfigureAwait(false);
         }
         catch (Exception ex) { CrashReporter.Log($"[NeuralRendering.RemoveFeederShaders] Failed for '{gameName}' — {ex.Message}"); }
     }

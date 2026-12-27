@@ -237,7 +237,7 @@ public partial class MainViewModel
             foreach (var card in _allCards)
             {
                 var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
-                if (!_reShadeChannelOverrides.ContainsKey(key))
+                if (GetReShadeChannelOverride(card.GameName, card.Source ?? "") == null)
                 {
                     _reShadeChannelOverrides[key] = "Nightly";
                     migrated++;

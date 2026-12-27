@@ -359,21 +359,6 @@ public partial class MainViewModel : ObservableObject
         });
     }
 
-    /// <summary>
-    /// Deploys shaders for a single game card (by name).
-    /// Called when saving a per-game shader mode override so changes take effect immediately.
-    /// </summary>
-    public void DeployShadersForCard(string gameName) => _ = DeployShadersForCardAsync(gameName);
-
-    /// <summary>Same as <see cref="DeployShadersForCard"/>, but awaitable so callers can refresh
-    /// their status once the files are in place.</summary>
-    public Task DeployShadersForCardAsync(string gameName)
-    {
-        var card = _allCards.FirstOrDefault(c =>
-            c.GameName.Equals(gameName, StringComparison.OrdinalIgnoreCase));
-        return card == null ? Task.CompletedTask : DeployShadersForCardAsync(card);
-    }
-
     /// <summary>Deploys shaders for this copy of the game (a name alone can match another store's copy).</summary>
     public Task DeployShadersForCardAsync(GameCardViewModel card)
     {

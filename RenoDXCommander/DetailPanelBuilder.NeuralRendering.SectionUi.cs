@@ -1688,7 +1688,7 @@ public partial class DetailPanelBuilder
                             rdx5Svc.Uninstall(installPath);
                             ReleaseFeederDlssDll(installPath);
                             rdx5Svc.RemoveNrDll(installPath, "Feeder");
-                            RemoveFeederShaders(installPath, gameName, store, card);
+                            await RemoveFeederShadersAsync(installPath, gameName, store, card).ConfigureAwait(false);
                             // Remove host64\ and dgVoodoo2 on method switch too
                             var h64 = Path.Combine(installPath, "host64");
                             if (Directory.Exists(h64)) try { Directory.Delete(h64, recursive: true); } catch (Exception ex) { CrashReporter.Log($"[DetailPanelBuilder.BuildNeuralRenderingSectionWithData] Failed to delete '{h64}' — {ex.Message}"); }
@@ -1705,12 +1705,12 @@ public partial class DetailPanelBuilder
 
                         case NrMethodUplift:
                             upliftSvc.Uninstall(installPath);
-                            _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName)); // drops its shaders
+                            await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // drops its shaders
                             break;
 
                         case NrMethodNrNexus:
                             await nrNexusSvc.UninstallAsync(installPath).ConfigureAwait(false);
-                            _window.DispatcherQueue?.TryEnqueue(() => _window.ViewModel.DeployShadersForCard(gameName)); // drops NR Nexus.fx
+                            await _window.ViewModel.DeployShadersForCardAsync(card).ConfigureAwait(false); // drops NR Nexus.fx
                             break;
                     }
                     CrashReporter.Log($"[NeuralRendering.MethodSwitch] Removed '{previousKey}', switching to '{selKey}' for '{gameName}'");
@@ -2137,7 +2137,7 @@ public partial class DetailPanelBuilder
                         await _shaderPackService.EnsurePacksAsync(new[] { UpliftService.LaunchpadPackId });
                     bool ok = (!on || UpliftService.LaunchpadStaged)
                               && await Task.Run(() => upliftSvc.SetLaunchpad(installPath, on));
-                    if (ok) await _window.ViewModel.DeployShadersForCardAsync(gameName);
+                    if (ok) await _window.ViewModel.DeployShadersForCardAsync(card);
                     else CrashReporter.Log($"[NeuralRendering.LaunchpadToggle] Launchpad {(on ? "on" : "off")} failed for '{gameName}'");
                     launchpadStatus.Text = ok ? "" : L("Failed");
                     RefreshStatus();

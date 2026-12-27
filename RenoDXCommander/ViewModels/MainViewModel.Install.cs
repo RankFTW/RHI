@@ -744,7 +744,7 @@ public partial class MainViewModel
             IsNativeHdrGame        = isNativeHdr,
             IsManifestUeExtended   = useUeExt && !isNativeHdr,
             EngineIniProjectOverride = _manifest?.EngineIniPathOverrides?.TryGetValue(game.Name, out var eiOverride2) == true ? eiOverride2 : null,
-            ExcludeFromUpdateAllReShade = _gameNameService.UpdateAllExcludedReShade.Contains(GameKey.FromCard(game.Name, "Manual").ToKey()),
+            ExcludeFromUpdateAllReShade = IsUpdateAllExcludedReShade(game.Name, "Manual"),
             ExcludeFromUpdateAllRenoDx  = _gameNameService.UpdateAllExcludedRenoDx.Contains(GameKey.FromCard(game.Name, "Manual").ToKey()),
             ExcludeFromUpdateAllUl      = _gameNameService.UpdateAllExcludedUl.Contains(GameKey.FromCard(game.Name, "Manual").ToKey()),
             ExcludeFromUpdateAllRef     = _gameNameService.UpdateAllExcludedRef.Contains(GameKey.FromCard(game.Name, "Manual").ToKey()),

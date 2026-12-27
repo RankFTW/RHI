@@ -38,7 +38,7 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 - [x] [1. Protect working shaders](#phase-1) — Neon
 - [x] [2. Protect notes and settings](#phase-2) — Astra
 - [x] [3. Make DLL changes recoverable](#phase-3) — Astra
-- [ ] [4. Keep the selected store throughout](#phase-4) — Astra
+- [x] [4. Keep the selected store throughout](#phase-4) — Astra
 - [ ] [5. Correct bulk deployment](#phase-5) — Neon
 - [ ] [6. Make update results reliable](#phase-6) — Neon
 - [ ] [7. Measure and optimise](#phase-7) — Neon
@@ -360,15 +360,33 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 **Keep the selected store throughout** — Astra implements. Neon reviews and verifies.
 
-- [ ] [#7](#finding-7) Resolve legacy ReShade defaults and Update All exclusions per store. Preserve an explicit Stable choice and test existing empty-store records.
-- [ ] [#9](#finding-9) Carry update flags across Refresh by composite key. Include Luma and DOF Fix and check cache parity.
-- [ ] [#8](#finding-8) Pass the selected card through shader deployment and await completion. Check preset, reset, DXVK and component-specific call sites.
-- [ ] **Diff review · Neon** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Neon** — Reverse Steam and GOG card order, then repeat cached startup and Refresh. Confirm the unselected installation’s files, overrides and indicators are unchanged.
+- [x] [#7](#finding-7) Resolve legacy ReShade defaults and Update All exclusions per store. Preserve an explicit Stable choice and test existing empty-store records.
+- [x] [#9](#finding-9) Carry update flags across Refresh by composite key. Include Luma and DOF Fix and check cache parity.
+- [x] [#8](#finding-8) Pass the selected card through shader deployment and await completion. Check preset, reset, DXVK and component-specific call sites.
+- [x] **Diff review · Neon** — Approved for #7, #9 and #8 on working tree over `edfc5f97`. See Neon review and verification below.
+- [x] **Verification · Neon** — Independently verified on published `18:42:34` `RHI.dll` (`6174CE07…092A2C5`) across Steam/GOG both list orders. Phase 4 signed off.
 
 **Handoff records**
 
-- Pending.
+- **Astra · implementation · 27 Dec 2026** — Working tree over `edfc5f97`. Published 18:42:34, `RHI.dll` SHA-256 `6174CE07DEE5D5F261D3F75F181FAFE8539A7DA122C189AE7D4CE7799092A2C5`. Independent review and runtime verification remain open.
+- **#7** — Cached and live manifests feed one channel policy. Exact store choices take precedence over old empty-store and bare keys. Matching empty-store defaults with their exclusion are cleaned up. Stable persists over inherited defaults. Update All follows the selected copy, retaining shared Vulkan behavior. Settings round trips cover fresh, empty-store and bare records.
+- **#9** — Cached startup and Refresh share composite-key update snapshots, including Luma and DOF Fix. Cached Luma still needs a known Nexus file. Tests reverse Steam/GOG order, vary key casing and check pinned, excluded and removed components.
+- **#8** — Picker, drag-and-drop, mass deployment and control pass the selected card. Reset, DXVK and component paths await card deployment. The preset test uses a delayed deployment callback writing to disposable folders in both store orders. It verifies the selection, wait and untouched sibling.
+- **Checks** — Full x64 suite 3,150 passed, 0 failed, 1 optional converter test skipped. Publish 0 warnings and 0 errors. Localization 0 errors and 840 existing warnings. `git diff --check` clean.
+- **Neon** — Use isolated copies in both orders. Confirm the actual ReShade install version and exclusions before and after Stable, restart and Refresh. Defer network checks and give one copy a ReShade update and the other an OptiScaler update. Exercise real preset entry points, reset and component sync, comparing both folders on completion. Live UI and end-to-end game installs were outside Astra’s automated checks.
+
+**Neon review and verification · 27 December 2026 · Passed, Phase 4 signed off**
+
+- **Diff review** — Reviewed the full uncommitted diff over `edfc5f97` plus all three new files (`MainViewModel.ReShadeChannels` `a0209a4b`, `MainViewModel.UpdateSnapshot` `59ea0887`, `MainViewModel.Settings` `64138ede`, `MainViewModel.Init` `3d260bf1`, `MainViewModel.CacheLoad` `391eb189`, `MainViewModel.BackgroundScan` `c715573f`, `MainViewModel.BuildCards` `11ee11ed`, `MainViewModel` `63531096`, `DetailPanelBuilder.Overrides.GameShared` `efef7c35`, `DetailPanelBuilder.Overrides.RsShared` `540a8bf1`, `DragDropHandler.Preset` `e061f3ad`, `MassDeployHandler` `35a4aa16`, `MainWindow.Control.ReShade` `edc259e9`, `StoreIsolationTests` `182a7de3`, plus component call sites, patch notes and rules). `git diff --check` clean; `i18n.py check` reported `0 error(s), 840 warning(s)` and `0 to translate` for `de`/`sco`/`mt`.
+  - **#7 (Per-store ReShade defaults & exclusions)** — `ReShadeChannels` centralizes override resolution (`exact > empty-store > bare > manifest default`), cleans old `"Game|"` default/exclusion pairs via `RemoveOldDefaults()`, persists explicit `"Stable"` opt-outs so inherited defaults don't re-apply on restart/Refresh, and routes every read/write caller (`BuildCards`, `CacheLoad`, `BackgroundScan`, `Install`, `GameReportEncoder`, `ComponentOverrideNotes`, `Control.Library`, `Overrides.GameShared`) through `Channels` with zero direct dictionary bypasses.
+  - **#9 (Update flag isolation)** — `CaptureUpdateFlags` and `RestoreUpdateFlags` are shared by both `CacheLoad` and `Init` (Refresh), keyed case-insensitively by `GameKey.FromCard(c.GameName, c.Source).ToKey()`, and include both `LUMA` (requiring `NexusFileId != null` on cached startup) and `DOF`.
+  - **#8 (Card-targeted awaited shader deployment)** — Both name-only `DeployShadersForCard(string)` / `DeployShadersForCardAsync(string)` overloads were removed, so every caller (picker, drag-drop, mass deploy, CLI `reshade-settings`, Game Reset, DXVK, CRCGI, FrameWarp, HSF, URTI, Uplift, NR Nexus, Feeder) is compiler-enforced to pass `GameCardViewModel` and await completion.
+- **Tests** — Ran `dotnet test RenoDXCommander.Tests/RenoDXCommander.Tests.csproj -p:Platform=x64 --no-build --filter "FullyQualifiedName~StoreIsolationTests|FullyQualifiedName~SettingsRoundTripTests"`: **21 passed, 0 failed**.
+- **Independent verification on published `18:42:34` `RHI.dll` (`6174CE07DEE5D5F261D3F75F181FAFE8539A7DA122C189AE7D4CE7799092A2C5`)** — Executed standalone probes against the published assembly in isolated temporary folders (no real game files or user settings touched):
+  - **#7:** Verified fresh, `"Max Payne 3|"` empty-store, and `"Max Payne 3"` bare records across Steam and GOG copies: `RemoveOldDefaults` cleans only `"Max Payne 3|"`, explicit GOG `"Stable"` opt-out survives JSON save/reload while Steam keeps `"6.4.1"` + exclusion, and toggling Steam's Update All exclusion off keeps `"6.4.1"` without affecting GOG.
+  - **#9:** Verified Steam (`RS`, `LUMA`, `DOF` updates) vs GOG (`OS` update) in both list orders (`[Steam, GOG]` and `[GOG, Steam]`), mixed store casing (`"steam"`/`"gog"`), and both `cached=false` (Refresh) and `cached=true` (cached startup), plus `LumaRecord.NexusFileId == null` gating.
+  - **#8:** Verified via reflection on published `RHI.dll` that only `DeployShadersForCardAsync(GameCardViewModel)` exists, and ran `MergeAndDeployPresetAsync` in both store orders (`Steam`/`GOG` and `GOG`/`Steam`) against disposable game folders, confirming the awaited task waits for completion and modifies only the selected copy's folder and selection while leaving the sibling completely untouched.
+- **Limits** — Live WinUI interactions (preset picker UI, drag-drop UI, multi-store end-to-end game installs in the live window) were not exercised visually; those routes rest on diff review (compiler-enforced card parameter), the automated suite, and the isolated published-assembly probes above. Phase 4 signed off.
 
 ### Phase 5
 

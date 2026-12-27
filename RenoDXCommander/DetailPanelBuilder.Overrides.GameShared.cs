@@ -183,7 +183,7 @@ public partial class DetailPanelBuilder
             card.ShaderModeOverride = null; // update card in-memory so DeployShadersForCard uses global
             _gameNameService.PerGameShaderSelection.Remove(GameKey.FromCard(name, store).ToKey());
             _gameNameService.PerGameShaderSelection.Remove(name); // legacy fallback
-            vm.DeployShadersForCard(name);
+            await vm.DeployShadersForCardAsync(card);
         }
 
         // VRAM Evict add-on override → Global

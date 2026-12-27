@@ -245,7 +245,7 @@ public sealed partial class MainWindow
                         && AuxInstallService.GlobalManifest.RenodxIniOverrides.TryGetValue(gameName, out var cogIniOvr))
                         AuxInstallService.ApplyRenodxIniOverrides(installPath, cogIniOvr, forceOverwrite: true);
                 });
-                if (vulkan) ViewModel.DeployShadersForCard(gameName);
+                if (vulkan) await ViewModel.DeployShadersForCardAsync(card);
 
                 openIniBtn.IsEnabled = File.Exists(reshadeIniPath);
                 cog.SetSuccess(L("ReShade.ini deployed."));

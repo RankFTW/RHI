@@ -307,7 +307,7 @@ public static class GameReportEncoder
         // Corrected (user override) values — use composite key for per-store overrides
         var bitnessOv = gns.BitnessOverrides.TryGetValue(storeKey, out var bv) ? bv : "Auto";
         var apiOv = gns.ApiOverrides.TryGetValue(storeKey, out var av) ? string.Join(", ", av) : "Auto";
-        var channelOv = gns.ReShadeChannelOverrides.TryGetValue(storeKey, out var chv) ? chv : "Global";
+        var channelOv = vm.GetReShadeChannelOverride(gameName, card.Source ?? "") ?? "Global";
         var dxvkVariantOv = gns.DxvkVariantOverrides.TryGetValue(storeKey, out var dvv) ? dvv : "Global";
         var folderOv = gns.FolderOverrides.TryGetValue(storeKey, out var fv) ? fv : "";
         var wikiOv = vm.GetNameMapping(gameName);

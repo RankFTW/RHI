@@ -212,7 +212,7 @@ public sealed partial class MainWindow
                 if (copied < presets.Count)
                     return ControlErrors.Failed($"{presets.Count - copied} of {presets.Count} presets couldn't be copied to '{path}'.", "RHI's log shows why.");
                 if (presetShaders)
-                    await ViewModel.ApplyPresetShadersAsync(card.GameName, presets.Select(f => Path.Combine(PresetPopupHelper.PresetsDir, f)).ToList(), card.Source ?? "");
+                    await ViewModel.ApplyPresetShadersAsync(card, presets.Select(f => Path.Combine(PresetPopupHelper.PresetsDir, f)).ToList());
                 changed = true;
             }
             if (ini != null) // last: a channel or DLL name change merges RHI's template into it

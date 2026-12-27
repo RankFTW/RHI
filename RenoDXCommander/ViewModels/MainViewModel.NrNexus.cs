@@ -79,7 +79,7 @@ public partial class MainViewModel
 
                         // Installed before RHI placed NR Nexus.fx
                         if (await svc.EnsureEffectAsync(path).ConfigureAwait(false) || NrNexusService.EffectMissing(path))
-                            await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
+                            await DeployShadersForCardAsync(card).ConfigureAwait(false);
                         continue;
                     }
                     // The release brings its own NR DLL: keep the version the user picked for this game
@@ -112,7 +112,7 @@ public partial class MainViewModel
                     updated++;
                     SyncNrNexusPeakNits(card);
                     await svc.EnsureEffectAsync(path).ConfigureAwait(false);
-                    await DeployShadersForCardAsync(gameName).ConfigureAwait(false);
+                    await DeployShadersForCardAsync(card).ConfigureAwait(false);
                 }
                 finally
                 {

@@ -118,7 +118,7 @@ public partial class MainViewModel
                 card.NotifyAll();
                 // Putting ReShade back after a failure leaves its shaders out: same as after an uninstall
                 if (card.RsStatus == GameStatus.Installed && !string.IsNullOrEmpty(card.InstallPath))
-                    DeployShadersForCard(card.GameName);
+                    await DeployShadersForCardAsync(card);
                 // A standard-mode install may have switched ReShade before it failed; the panel is imperative
                 RequestDetailPanelRebuild?.Invoke(card);
                 return;
@@ -145,7 +145,7 @@ public partial class MainViewModel
             // Deploy shaders — DXVK sets up a Vulkan ReShade environment so the
             // reshade-shaders folder is needed even when ReShade wasn't installed before.
             if (!string.IsNullOrEmpty(card.InstallPath))
-                DeployShadersForCard(card.GameName);
+                await DeployShadersForCardAsync(card);
 
             // Rebuild the detail panel — DXVK install changes GraphicsApi, RsStatus, and badge.
             // DetailPanelBuilder is imperative so NotifyAll alone won't update it.
@@ -224,7 +224,7 @@ public partial class MainViewModel
 
             // Deploy shaders now that ReShade is back as DX proxy
             if (deployShaders && card.RsStatus == GameStatus.Installed && !string.IsNullOrEmpty(card.InstallPath))
-                DeployShadersForCard(card.GameName);
+                await DeployShadersForCardAsync(card);
 
             // Rebuild the detail panel — uninstall reverts GraphicsApi and RS state.
             RequestDetailPanelRebuild?.Invoke(card);
@@ -366,7 +366,7 @@ public partial class MainViewModel
             // so we deploy them here where we have access to the shader resolver.
             if (card.RsStatus == GameStatus.Installed && !string.IsNullOrEmpty(card.InstallPath))
             {
-                DeployShadersForCard(card.GameName);
+                await DeployShadersForCardAsync(card);
             }
         }
 

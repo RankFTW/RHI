@@ -323,16 +323,7 @@ public partial class MainViewModel
             if (!string.IsNullOrEmpty(c.DxvkInstalledVersion)) dxvkInstalledVersions[compositeKey] = c.DxvkInstalledVersion;
             if (c.ExcludeFromUpdateAllDxvk) excludeFromUpdateAllDxvk.Add(compositeKey);
 
-            var flags = new List<string>();
-            if (c.Status == GameStatus.UpdateAvailable && !c.IsExternalOnly) flags.Add("RDX");
-            if (c.RsStatus == GameStatus.UpdateAvailable) flags.Add("RS");
-            if (c.UlStatus == GameStatus.UpdateAvailable) flags.Add("UL");
-            if (c.DcStatus == GameStatus.UpdateAvailable) flags.Add("DC");
-            if (c.OsStatus == GameStatus.UpdateAvailable) flags.Add("OS");
-            if (c.RefStatus == GameStatus.UpdateAvailable) flags.Add("REF");
-            if (c.DxvkStatus == GameStatus.UpdateAvailable) flags.Add("DXVK");
-            if (c.LumaStatus == GameStatus.UpdateAvailable) flags.Add("LUMA");
-            if (flags.Count > 0) updateSnapshot[compositeKey] = string.Join(",", flags);
+            CaptureUpdateFlags(c, updateSnapshot);
 
             if (c.DlssDetection != null && c.DlssDetection.HasAny)
             {
@@ -471,6 +462,7 @@ public partial class MainViewModel
         // 7. Load cached manifest and apply blacklist so DLC/non-game entries
         //    don't appear during the cache phase.
         var cachedManifest = _manifestService.LoadCached();
+        LoadReShadeDefaults(cachedManifest);
         if (cachedManifest?.Blacklist != null)
         {
             var blacklist = new HashSet<string>(cachedManifest.Blacklist, StringComparer.OrdinalIgnoreCase);
@@ -735,7 +727,7 @@ public partial class MainViewModel
                 RsInstalledVersion     = savedLib.RsInstalledVersions?.TryGetValue(savedLibKey, out var rsVer) == true ? rsVer : null, // Cached from last session; Phase 2 updates if file changed
 
                 // Per-game settings from GameNameService
-                ExcludeFromUpdateAllReShade = _gameNameService.UpdateAllExcludedReShade.Contains(savedLibKey),
+                ExcludeFromUpdateAllReShade = IsUpdateAllExcludedReShade(game.Name, game.Source ?? ""),
                 ExcludeFromUpdateAllRenoDx  = _gameNameService.UpdateAllExcludedRenoDx.Contains(savedLibKey),
                 ExcludeFromUpdateAllUl      = _gameNameService.UpdateAllExcludedUl.Contains(savedLibKey),
                 ExcludeFromUpdateAllDc      = _gameNameService.UpdateAllExcludedDc.Contains(savedLibKey),
@@ -1217,31 +1209,7 @@ public partial class MainViewModel
             }
 
             // Restore update-available statuses from the saved snapshot
-            if (savedLib.UpdateAvailableSnapshot != null
-                && savedLib.UpdateAvailableSnapshot.TryGetValue(savedLibKey, out var updateFlags))
-            {
-                var flags = updateFlags.Split(',');
-                foreach (var flag in flags)
-                {
-                    switch (flag.Trim())
-                    {
-                        case "RDX":  if (newCard.Status != GameStatus.NotInstalled && !newCard.ExcludeFromUpdateAllRenoDx) newCard.Status = GameStatus.UpdateAvailable; break;
-                        case "RS":   if (newCard.RsStatus != GameStatus.NotInstalled && !newCard.ExcludeFromUpdateAllReShade) newCard.RsStatus = GameStatus.UpdateAvailable; break;
-                        case "UL":   if (newCard.UlStatus != GameStatus.NotInstalled && !newCard.ExcludeFromUpdateAllUl && !IsUlPinned(newCard)) newCard.UlStatus = GameStatus.UpdateAvailable; break;
-                        case "DC":   if (newCard.DcStatus != GameStatus.NotInstalled && !newCard.ExcludeFromUpdateAllDc) newCard.DcStatus = GameStatus.UpdateAvailable; break;
-                        case "OS":   if (newCard.OsStatus != GameStatus.NotInstalled && !newCard.ExcludeFromUpdateAllOs) newCard.OsStatus = GameStatus.UpdateAvailable; break;
-                        case "REF":  if (!newCard.ExcludeFromUpdateAllRef) newCard.RefStatus = GameStatus.UpdateAvailable; break;
-                        case "DXVK": if (newCard.DxvkStatus != GameStatus.NotInstalled && !newCard.ExcludeFromUpdateAllDxvk) newCard.DxvkStatus = GameStatus.UpdateAvailable; break;
-                        case "LUMA":
-                            // Only restore Luma update indicator when NexusFileId is set (known Nexus file).
-                            // Otherwise the background Nexus check decides again. (This used to reset the
-                            // baseline keyed by the game's name, which is the RenoDX one, not Luma's.)
-                            if (newCard.LumaRecord?.NexusFileId != null && !newCard.ExcludeFromUpdateAllLuma)
-                                newCard.LumaStatus = GameStatus.UpdateAvailable;
-                            break;
-                    }
-                }
-            }
+            RestoreUpdateFlags(newCard, savedLib.UpdateAvailableSnapshot, IsUlPinned, cached: true);
 
             // Set cached Vulkan layer state (checked once before the loop)
             newCard.SetVulkanLayerInstalled(vulkanLayerInstalled);

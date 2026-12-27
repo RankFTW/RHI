@@ -78,7 +78,7 @@ public partial class MainViewModel
                 return null;
             });
             if (error != null) return error;
-            await DeployShadersForCardAsync(card.GameName);
+            await DeployShadersForCardAsync(card);
             _crashReporter.Log($"[MainViewModel.InstallUrti] URTI {variant.Id} {UrtiService.StagedVersion(variant)} installed for '{card.GameName}'");
             return null;
         }
@@ -123,7 +123,7 @@ public partial class MainViewModel
             AuxInstallService.RestoreGenericDepthDefault(installPath); // RHI's default (off) again
             App.Services.GetRequiredService<UpliftService>().DisableTechnique(installPath, UrtiService.TechniqueToken);
         });
-        await DeployShadersForCardAsync(card.GameName);
+        await DeployShadersForCardAsync(card);
     }
 
     /// <summary>
@@ -175,7 +175,7 @@ public partial class MainViewModel
                     _crashReporter.Log($"[{caller}] URTI not updated in '{path}' (game running?) — {ex.Message}");
                     continue;
                 }
-                await DeployShadersForCardAsync(c.GameName).ConfigureAwait(false); // new effects (a no-op when current)
+                await DeployShadersForCardAsync(c).ConfigureAwait(false); // new effects (a no-op when current)
             }
             _crashReporter.Log($"[{caller}] URTI: {cards.Count} game(s), {updated} updated");
         }

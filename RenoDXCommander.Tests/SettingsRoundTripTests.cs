@@ -55,6 +55,40 @@ public class SettingsRoundTripTests : IDisposable
     private static Dictionary<string, string> RawSettings() =>
         JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(SettingsPath))!;
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Max Payne 3|")]
+    [InlineData("Max Payne 3")]
+    public void ReShade_StableOptOutSurvivesRestartWithoutChangingOtherStore(string? oldKey)
+    {
+        var dll = NewDllOverrides();
+        var service = Load(dll);
+        var defaults = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Max Payne 3"] = "6.4.1" };
+        var steam = GameKey.From("Max Payne 3", "Steam");
+        var gog = GameKey.From("Max Payne 3", "GOG");
+        MainViewModel.ReShadeChannels Policy() => new(service.ReShadeChannelOverrides, service.UpdateAllExcludedReShade, defaults);
+        if (oldKey != null)
+        {
+            service.ReShadeChannelOverrides[oldKey] = "6.4.1";
+            service.UpdateAllExcludedReShade.Add(oldKey);
+        }
+        Assert.Equal(oldKey == "Max Payne 3|", Policy().RemoveOldDefaults());
+        Assert.True(Policy().Excluded(steam));
+        Assert.Equal("6.4.1", Policy().Get(steam));
+        Policy().Set(gog, null);
+        Save(service, dll);
+        service = Load(dll);
+        Assert.Equal("Stable", Policy().Get(GameKey.From("max payne 3", "gog")));
+        Assert.False(Policy().Excluded(gog));
+        Assert.True(Policy().Excluded(steam));
+        Assert.Equal("6.4.1", Policy().Get(steam));
+        Policy().SetExcluded(steam, false);
+        Assert.False(Policy().Excluded(steam));
+        Policy().Set(gog, "Nightly");
+        Assert.Equal("6.4.1", Policy().Get(steam));
+        Assert.Equal("Nightly", Policy().Get(gog));
+    }
+
     [Fact]
     public async Task LockedWrite_RetriesNewestChangeWithoutAnotherSaveRequest()
     {
