@@ -28,6 +28,17 @@ public class GraphicsDependencyLinksTests : IDisposable
     }
 
     [Fact]
+    public void OnlyActualConverterFileOwnershipPreventsRemoval()
+    {
+        var link = Edge("NrNexus", true) with { Files = new() { ["DDraw.dll"] = new string('a', 64) } };
+        GraphicsDependencyLinks.Put(folder, link);
+        RenoDXCommander.Models.RhiInstallManifest.SetComponent(folder, "Unrelated", new[]{"unrelated.dll"});
+        Assert.True(GraphicsDependencyLinks.MayRemove(folder, link));
+        RenoDXCommander.Models.RhiInstallManifest.SetComponent(folder, "OtherWrapper", new[]{"ddraw.dll"});
+        Assert.False(GraphicsDependencyLinks.MayRemove(folder, link));
+    }
+
+    [Fact]
     public void BorrowedOrChangedConverterIsNotOwned()
     {
         string path = Path.Combine(folder, "DDraw.dll");

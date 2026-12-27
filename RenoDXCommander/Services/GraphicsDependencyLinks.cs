@@ -71,9 +71,24 @@ internal static class GraphicsDependencyLinks
         if (!link.Created || Read(folder).Any(other => other.Plugin != link.Plugin && other.Route == link.Route)) return false;
         var manifest = RhiInstallManifest.Read(folder, out var status);
         if (status is not (RhiInstallManifest.ReadStatus.Ok or RhiInstallManifest.ReadStatus.Missing)) return false;
-        var knownOtherOwners = manifest?.Components.Keys.Where(key =>
-            !key.Equals(link.Plugin, StringComparison.OrdinalIgnoreCase)).Any() == true;
-        return !knownOtherOwners && manifest?.Files.Count is not > 0;
+        if (manifest == null) return true;
+        // Only another owner of the converter's actual files makes this a shared dependency.
+        // During rollback the pending edge may not yet contain final hashes.
+        IEnumerable<string> files = link.Files?.Keys.AsEnumerable() ?? (link.Route == "dxvk-dx8"
+            ? new[] { "d3d8.dll", "d3d9.dll", "dxvk.conf" }
+            : link.Route == "d3d8to9" ? new[] { "d3d8.dll" } : link.Original switch
+            {
+                API.DirectDraw => new[] { "DDraw.dll", "D3DImm.dll", "dgVoodoo.conf" },
+                API.DirectX8 => new[] { "D3D8.dll", "dgVoodoo.conf" },
+                API.DirectX9 => new[] { "D3D9.dll", "dgVoodoo.conf" },
+                API.Glide => new[] { "Glide.dll", "Glide2x.dll", "Glide3x.dll", "dgVoodoo.conf" },
+                _ => Array.Empty<string>()
+            });
+        var owned = files.Select(p => p.Replace('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool Contains(string path) => owned.Contains(path.Replace('\\', '/'));
+        bool Other(string plugin) => !plugin.Equals(link.Plugin, StringComparison.OrdinalIgnoreCase);
+        return !manifest.Files.Any(Contains) && !manifest.Components.Any(pair => Other(pair.Key) && pair.Value.Files.Any(Contains))
+            && !manifest.SharedFiles.Any(pair => Contains(pair.Key) && pair.Value.Any(Other));
     }
 
     private static void Save(string folder, GraphicsDependencyLink[] links)
