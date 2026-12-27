@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "game_count": 56398,
-  "generated": "2026-12-26T18:27:55Z",
+  "game_count": 56400,
+  "generated": "2026-12-27T00:44:24Z",
   "games": {
     "! That Bastard Is Trying To Steal Our Gold !": {
       "steam_appid": 449940,
@@ -3134,11 +3134,11 @@
       "engine": "Unity"
     },
     "AI War: Fleet Command": {
-      "steam_appid": 40400,
       "dx9": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\RuntimeData\\Save\\",
-      "engine": "Unity"
+      "steam_appid": 40400,
+      "engine": "Unity",
+      "config_path": "<path-to-game>\\RuntimeData\\Save\\"
     },
     "AI: Art Imposter": {
       "steam_appid": 2154230
@@ -3538,8 +3538,8 @@
       "steam_appid": 718410
     },
     "AX:EL - Air XenoDawn": {
-      "steam_appid": 319830,
-      "dx9": true
+      "dx9": true,
+      "steam_appid": 319830
     },
     "AXE:SURVIVAL": {
       "steam_appid": 958230
@@ -10639,8 +10639,8 @@
       "steam_appid": 580950
     },
     "Arcane PreRaise": {
-      "steam_appid": 603780,
       "dx9": true,
+      "steam_appid": 603780,
       "engine": "RPG Maker"
     },
     "Arcane Raise": {
@@ -20401,11 +20401,11 @@
       "engine": "Unity"
     },
     "Blackwood": {
-      "steam_appid": 3639070,
       "dx11": true,
       "dx12": true,
-      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\AttritoM7 Productions\\Blackwood\\",
-      "engine": "Unity"
+      "steam_appid": 3639070,
+      "engine": "Unity",
+      "config_path": "HKEY_CURRENT_USER\\SOFTWARE\\AttritoM7 Productions\\Blackwood\\"
     },
     "Blackwood Crossing": {
       "steam_appid": 453310,
@@ -28482,10 +28482,10 @@
       "engine": "m2engage"
     },
     "Castlevania Anniversary Collection": {
-      "steam_appid": 1018010,
       "dx9": true,
-      "config_path": "%APPDATA%\\Castlevania Anniversary Collection\\savedata\\savecfg.txt",
-      "engine": "m2engage"
+      "steam_appid": 1018010,
+      "engine": "m2engage",
+      "config_path": "%APPDATA%\\Castlevania Anniversary Collection\\savedata\\savecfg.txt"
     },
     "Castlevania Dominus Collection": {
       "steam_appid": 2369900,
@@ -28839,10 +28839,10 @@
       "steam_appid": 1091590
     },
     "Catherine Classic": {
-      "steam_appid": 893180,
       "dx9": true,
-      "config_path": "%APPDATA%\\TheEccentricApe\\Catherine\\AppSettings.ini",
-      "engine": "Gamebryo"
+      "steam_appid": 893180,
+      "engine": "Gamebryo",
+      "config_path": "%APPDATA%\\TheEccentricApe\\Catherine\\AppSettings.ini"
     },
     "Catie in MeowmeowLand": {
       "steam_appid": 1417890,
@@ -35603,12 +35603,12 @@
       "engine": "Source"
     },
     "Counter-Strike: Source": {
-      "steam_appid": 240,
       "dx9": true,
       "vulkan": true,
       "opengl": true,
-      "config_path": "<path-to-game>\\cstrike\\cfg\\, HKEY_CURRENT_USER\\SOFTWARE\\Valve\\Source\\cstrike",
-      "engine": "Source"
+      "steam_appid": 240,
+      "engine": "Source",
+      "config_path": "<path-to-game>\\cstrike\\cfg\\, HKEY_CURRENT_USER\\SOFTWARE\\Valve\\Source\\cstrike"
     },
     "CounterAttack": {
       "steam_appid": 451600,
@@ -43756,10 +43756,10 @@
       "engine": "Unreal Engine 4"
     },
     "Deliver at All Costs": {
-      "steam_appid": 1880610,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Far Out Games\\Deliver At All Costs\\Profiles\\<user-id>\\settings.json",
-      "engine": "Unity"
+      "steam_appid": 1880610,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Far Out Games\\Deliver At All Costs\\Profiles\\<user-id>\\settings.json"
     },
     "Deliverace": {
       "steam_appid": 587540
@@ -45184,8 +45184,8 @@
       "engine": "RE Engine"
     },
     "Devil May Cry HD Collection": {
-      "steam_appid": 631510,
       "dx11": true,
+      "steam_appid": 631510,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\Devil May Cry HD Collection\\options.sav"
     },
     "Devil Road Run!": {
@@ -45345,11 +45345,11 @@
       "steam_appid": 799310
     },
     "DiRT 3": {
-      "steam_appid": 44320,
       "dx9": true,
       "dx11": true,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\DiRT3\\hardwaresettings\\",
-      "engine": "EGO"
+      "steam_appid": 44320,
+      "engine": "EGO",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\DiRT3\\hardwaresettings\\"
     },
     "DiRT 4": {
       "steam_appid": 421020,
@@ -61553,8 +61553,8 @@
       "engine": "Unity"
     },
     "Final Fantasy XVI": {
-      "steam_appid": 2515020,
       "dx12": true,
+      "steam_appid": 2515020,
       "config_path": "%USERPROFILE%\\Documents\\My Games\\FINAL FANTASY XVI\\"
     },
     "Final Fleet": {
@@ -65558,8 +65558,8 @@
     },
     "Frontlines: Fuel of War": {
       "steam_appid": 9460,
-      "config_path": "%USERPROFILE%\\Documents\\My Games\\Frontlines - Fuel of War\\GCGame\\Config\\",
-      "engine": "Unreal Engine 3"
+      "engine": "Unreal Engine 3",
+      "config_path": "%USERPROFILE%\\Documents\\My Games\\Frontlines - Fuel of War\\GCGame\\Config\\"
     },
     "Frost": {
       "steam_appid": 490950
@@ -69888,9 +69888,10 @@
       "steam_appid": 713570
     },
     "Go Mecha Ball": {
-      "steam_appid": 2008510,
       "dx11": true,
-      "engine": "Unity"
+      "steam_appid": 2008510,
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\WhalePeakGames\\GoMechaBall\\GMBSaveData"
     },
     "Go Mission: Space Travel": {
       "steam_appid": 487270
@@ -71288,8 +71289,8 @@
     },
     "Grand Theft Auto III": {
       "steam_appid": 12100,
-      "config_path": "%USERPROFILE%\\Documents\\GTA3 User Files\\gta3.set",
-      "engine": "RenderWare"
+      "engine": "RenderWare",
+      "config_path": "%USERPROFILE%\\Documents\\GTA3 User Files\\gta3.set"
     },
     "Grand Theft Auto III – The Definitive Edition": {
       "dx11": true,
@@ -74412,10 +74413,10 @@
       "engine": "Phoenix (Ensemble Studios)"
     },
     "Halo Wars: Definitive Edition": {
-      "steam_appid": 459220,
       "dx11": true,
-      "config_path": "%LOCALAPPDATA%\\Halo Wars\\GameConfig.dat",
-      "engine": "Phoenix (Ensemble Studios)"
+      "steam_appid": 459220,
+      "engine": "Phoenix (Ensemble Studios)",
+      "config_path": "%LOCALAPPDATA%\\Halo Wars\\GameConfig.dat"
     },
     "Halo: Campaign Evolved": {
       "steam_appid": 2806050,
@@ -80328,8 +80329,8 @@
       "steam_appid": 818990
     },
     "Hotel Transylvania 3: Monsters Overboard": {
-      "steam_appid": 757600,
       "dx11": true,
+      "steam_appid": 757600,
       "engine": "Unity"
     },
     "Hotel Transylvania Popstic": {
@@ -83862,10 +83863,10 @@
       "engine": "Unreal Engine 5"
     },
     "Indika": {
-      "steam_appid": 1373960,
       "dx12": true,
-      "config_path": "%LOCALAPPDATA%\\Indika\\Saved\\SaveGames\\",
-      "engine": "Unreal Engine 4"
+      "steam_appid": 1373960,
+      "engine": "Unreal Engine 4",
+      "config_path": "%LOCALAPPDATA%\\Indika\\Saved\\SaveGames"
     },
     "Individual Investor Tycoon": {
       "steam_appid": 796460
@@ -95493,10 +95494,10 @@
       "engine": "Dragon Engine"
     },
     "Like a Dragon: Infinite Wealth": {
-      "steam_appid": 2072450,
       "dx12": true,
-      "config_path": "%APPDATA%\\Sega\\LikeADragon8\\Steam\\",
-      "engine": "Dragon Engine"
+      "steam_appid": 2072450,
+      "engine": "Dragon Engine",
+      "config_path": "%APPDATA%\\Sega\\LikeADragon8\\Steam\\"
     },
     "Like a Dragon: Ishin!": {
       "dx12": true,
@@ -103146,10 +103147,10 @@
       "dx9": true
     },
     "Megabonk": {
-      "steam_appid": 3405340,
       "dx11": true,
       "dx12": true,
       "opengl": true,
+      "steam_appid": 3405340,
       "engine": "Unity"
     },
     "Megabyte Punch": {
@@ -103904,8 +103905,8 @@
     },
     "Metal Garden": {
       "steam_appid": 3539440,
-      "config_path": "%LOCALAPPDATA%\\MetalGarden\\Saved\\Config\\Windows\\",
-      "engine": "Unreal Engine 5"
+      "engine": "Unreal Engine 5",
+      "config_path": "%LOCALAPPDATA%\\MetalGarden\\Saved\\Config\\Windows\\GameUserSettings.ini"
     },
     "Metal Gear": {},
     "Metal Gear & Metal Gear 2: Solid Snake - Master Collection Version": {
@@ -104983,6 +104984,9 @@
     "Might and Magic: Darkside of Xeen": {
       "engine": "Xeen"
     },
+    "Might and Magic: The Card Game": {
+      "steam_appid": 3918850
+    },
     "Might and Magic: World of Xeen": {
       "engine": "Xeen"
     },
@@ -105426,6 +105430,10 @@
     "Mindnight": {
       "steam_appid": 667870,
       "config_path": "HKEY_CURRENT_USER\\Software\\Nomoon\\Mindnight",
+      "engine": "Unity"
+    },
+    "Minds Beneath Us": {
+      "steam_appid": 1610440,
       "engine": "Unity"
     },
     "Minds Eyes": {
@@ -114046,8 +114054,8 @@
       "engine": "Godot"
     },
     "Nightingale": {
-      "steam_appid": 1928980,
       "dx12": true,
+      "steam_appid": 1928980,
       "engine": "Unreal Engine 5"
     },
     "Nightingale Downs": {
@@ -122251,8 +122259,8 @@
     },
     "Peace, Death!": {
       "steam_appid": 588690,
-      "config_path": "%LOCALAPPDATA%\\PeaceDeath\\*.ini",
-      "engine": "GameMaker"
+      "engine": "GameMaker",
+      "config_path": "%LOCALAPPDATA%\\PeaceDeath\\*.ini"
     },
     "Peaceful Days": {
       "steam_appid": 1156360
@@ -130365,11 +130373,11 @@
       "engine": "id Tech 2"
     },
     "Quake II Enhanced": {
-      "steam_appid": 2320,
       "dx11": true,
       "vulkan": true,
-      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\Quake II\\*.cfg, %USERPROFILE%\\Saved Games\\Nightdive Studios\\Quake II\\baseq2\\*.cfg",
-      "engine": "Kex Engine"
+      "steam_appid": 2320,
+      "engine": "Kex Engine",
+      "config_path": "%USERPROFILE%\\Saved Games\\Nightdive Studios\\Quake II\\*.cfg, %USERPROFILE%\\Saved Games\\Nightdive Studios\\Quake II\\baseq2\\*.cfg"
     },
     "Quake II RTX": {
       "steam_appid": 1089130,
@@ -139247,7 +139255,8 @@
     "Rubik's Games": {},
     "Rubinite": {
       "steam_appid": 1845250,
-      "engine": "Unity"
+      "engine": "Unity",
+      "config_path": "%USERPROFILE%\\AppData\\LocalLow\\Cup Dog Games\\Rubinite\\Release\\"
     },
     "Ruby & Majesty: Treasure Team": {
       "steam_appid": 879520
@@ -145323,10 +145332,10 @@
       "engine": "WF Engine"
     },
     "Shantae: Risky's Revenge - Director's Cut": {
-      "steam_appid": 277890,
       "dx9": true,
-      "config_path": "%APPDATA%\\Wayforward\\riskysrevenge\\wfEngine.ini",
-      "engine": "WF Engine"
+      "steam_appid": 277890,
+      "engine": "WF Engine",
+      "config_path": "%APPDATA%\\Wayforward\\riskysrevenge\\wfEngine.ini"
     },
     "ShantyTown": {
       "steam_appid": 2434600
@@ -176996,9 +177005,9 @@
       "steam_appid": 1040370
     },
     "Thimbleweed Park": {
-      "steam_appid": 569860,
       "dx11": true,
       "opengl": true,
+      "steam_appid": 569860,
       "config_path": "%APPDATA%\\Terrible Toybox\\Thimbleweed Park\\Prefs.json"
     },
     "Thimbleweed Park 2": {
@@ -187011,11 +187020,11 @@
       "steam_appid": 720040
     },
     "Valkyria Chronicles": {
-      "steam_appid": 294860,
       "dx9": true,
-      "config_path": "<path-to-game>\\*.xml, <path-to-game>\\savedata\\<user-id>\\sysdata.dat",
+      "steam_appid": 294860,
+      "engine": "CANVAS",
       "config_path_xbox": "%LOCALAPPDATA%\\SEGA\\Valkyria Chronicles\\",
-      "engine": "CANVAS"
+      "config_path": "<path-to-game>\\*.xml, <path-to-game>\\savedata\\<user-id>\\sysdata.dat"
     },
     "Valkyria Chronicles 4": {
       "steam_appid": 790820,
