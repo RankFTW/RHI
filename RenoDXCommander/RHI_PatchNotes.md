@@ -58,6 +58,9 @@
 - **Safer "Remove NVIDIA App override limits".** Unrecognized NVIDIA App databases are no longer locked read-only or misreported as already patched, writes are safer, your original backup is kept permanently, and stopped NVIDIA services are no longer started by mistake (thanks to GS).
 
 #### Mods, Files & Overrides
+- **Preset deployment across games.** The picker shows the store for duplicate titles. RHI reports how many games received all, some or none of the presets and offers shaders only for files copied to each installation.
+- **Bulk deployment with updates pending.** Installed games stay eligible for preset and INI deployment when an update is available for ReShade, ReLimiter, Display Commander or OptiScaler.
+- **ReShade.ini for Red Dead Redemption 2 and Max Payne 3.** Redeploying settings now uses the same dedicated template as installation and keeps its End overlay key even when a different global shortcut is set.
 - **Games installed from more than one store.** Presets and shader changes now finish syncing to the selected copy. Refresh keeps update indicators with the correct installation, including Luma and DOF Fix.
 - **ReShade versions for older games.** Each store copy now gets the recommended version and Update All exclusion independently. Choosing Stable for one copy sticks across restarts and Refresh.
 - **20/30 FG Unlock could stop working after a failed DLL change.** RHI now keeps the previous installation if a download fails and rolls back failed file changes. If the DLL has been replaced or a file is in use, RHI keeps the installation record so you can resolve the problem and retry removal.

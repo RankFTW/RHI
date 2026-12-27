@@ -230,13 +230,9 @@ public sealed partial class MainWindow
                 var conflict = await Task.Run(() =>
                 {
                     if (AuxInstallService.HasBridgeReShade(installPath)) return AuxInstallService.BridgeReShadeMessage;
-                    if (vulkan)
-                    {
-                        AuxInstallService.MergeRsVulkanIni(installPath, gameName, screenshotPath, overlayHotkey, screenshotHotkey);
-                        VulkanFootprintService.Create(installPath);
-                    }
-                    else
-                        AuxInstallService.MergeRsIni(installPath, screenshotPath, overlayHotkey, screenshotHotkey);
+                    AuxInstallService.RedeployReShadeIni(installPath, gameName, vulkan,
+                        screenshotPath, overlayHotkey, screenshotHotkey);
+                    if (vulkan) VulkanFootprintService.Create(installPath);
 
                     if (nativeHdr)
                         AuxInstallService.ApplyRenoDxNativeHdrSettings(installPath);

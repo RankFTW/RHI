@@ -51,7 +51,8 @@ paths:
 
 ## INI Template Selection
 - `IsRdr2(gameName)` selects template (includes RDR2 AND Max Payne 3)
-- RDR2 template: special depth buffer settings, END key for overlay
+- RDR2 template: special depth buffer settings, END key for overlay. Both INI merge paths suppress the global overlay key when this template is selected. Bulk, cog and card redeploy use `RedeployReShadeIni` with the game name.
+- Bulk presets use `PresetPopupHelper.CopyPresets` destination paths per card. Only successful copies feed shader selection. Check `RsStatus` for Installed or UpdateAvailable directly because `IsRsInstalled` also covers standalone Luma.
 - DX games with RDR2 template: `StripPreprocessorDefinitions` removes Vulkan-only line
 - Hotkey deployment skips these games when hotkey is default (Home)
 

@@ -21,9 +21,9 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 
 ## Shared implementation checklist
 
-**Next up is [Phase 5](#phase-5).** Phases 1–6 cover correctness. Phase 7 measures performance against the corrected behaviour. Phase 8 covers longer-term consolidation. Add regression tests with each fix, then use #26 to close gaps across entry points.
+**Next up is [Phase 6](#phase-6).** Phases 1–6 cover correctness. Phase 7 measures performance against the corrected behaviour. Phase 8 covers longer-term consolidation. Add regression tests with each fix, then use #26 to close gaps across entry points.
 
-**Current team · 27 December 2026** — Astra (Codex) and Neon share the remaining work. One implements and the other reviews the diff and verifies the running build. Keep separate checkboxes and evidence for review and runtime verification. Earlier Opus 5.6 results remain valid for the cases tested.
+**Current team · 27 December 2026** — Mark requested solo delivery for Phase 5 while Neon usage is low. Astra handled implementation, self-review and published-build verification. This is a solo sign-off. The earlier independent reviews remain unchanged. Later assignments are provisional.
 
 ### How to sign off
 
@@ -39,7 +39,7 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 - [x] [2. Protect notes and settings](#phase-2) — Astra
 - [x] [3. Make DLL changes recoverable](#phase-3) — Astra
 - [x] [4. Keep the selected store throughout](#phase-4) — Astra
-- [ ] [5. Correct bulk deployment](#phase-5) — Neon
+- [x] [5. Correct bulk deployment](#phase-5) — Astra (solo)
 - [ ] [6. Make update results reliable](#phase-6) — Neon
 - [ ] [7. Measure and optimise](#phase-7) — Neon
 - [ ] [8. Consolidate proven patterns](#phase-8) — Astra
@@ -390,17 +390,21 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 ### Phase 5
 
-**Correct bulk deployment** — Neon implements. Astra reviews and verifies.
+**Correct bulk deployment** — Astra implements, self-reviews and verifies under the solo arrangement.
 
-- [ ] [#16](#finding-16) Track successful preset filenames per installation. Apply shaders only for successful copies and distinguish stores in the picker.
-- [ ] [#13](#finding-13) Include outdated installations in ReShade, ReLimiter, Display Commander and OptiScaler operations. Preserve lock and hidden-game rules and exclude standalone Luma from ReShade-only actions.
-- [ ] [#14](#finding-14) Pass game identity through all three DirectX INI paths. Compare dedicated templates and overlay keys for Max Payne 3 and Red Dead Redemption 2.
-- [ ] **Diff review · Astra** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Astra** — Compare single-game and bulk output with successful, partial and failed targets. Check reported counts, copied presets and shader selections.
+- [x] [#16](#finding-16) Track successful preset filenames per installation. Apply shaders only for successful copies and distinguish stores in the picker.
+- [x] [#13](#finding-13) Include outdated installations in ReShade, ReLimiter, Display Commander and OptiScaler operations. Preserve lock and hidden-game rules and exclude standalone Luma from ReShade-only actions.
+- [x] [#14](#finding-14) Pass game identity through all three DirectX INI paths. Compare dedicated templates and overlay keys for Max Payne 3 and Red Dead Redemption 2.
+- [x] **Self-review · Astra** — Reviewed #16, #13 and #14 on the working tree over `47524431`.
+- [x] **Verification · Astra** — Automated checks and isolated published-build probes passed. See scope below.
 
 **Handoff records**
 
-- Pending.
+- **Astra · 27 December 2026** — Published at 20:14:34, `RHI.dll` SHA-256 `9AFCF028A7BD4A288139C902EC9AF4D5F0D3EE4AD5311C52DC535A7926F11854`. Release x64 publish had 0 warnings and 0 errors. RHI reopened.
+- **#16** — Reviewed `PresetPopupHelper.CopyPresets`, `MassDeployHandler.CopyBatch`, the single-game picker and the control path. Only successful destination paths reach the shader callback. The control command already stops on partial failure. Duplicate titles show the store. Two presets across three disposable folders in both orders produced one full, one partial and one failed result. The failed card kept its original selection in the callback test. All-failed batches had no shader targets.
+- **#13** — Checked all four INI filters and the preset picker. Real ReShade.ini writes reached current and outdated folders only. Hidden, locked and standalone Luma folders stayed untouched. The preset picker retains its existing visibility and INI-lock rules. The other INI actions share the status and visibility check.
+- **#14** — Bulk, cog and card redeployment pass the game name to a shared helper. Compared new and existing INIs with regular installation merges. Six additional published-DLL probes with shipped templates verified End for Max Payne 3 and Red Dead Redemption 2 and the custom overlay key for Control on DirectX and Vulkan. Custom screenshot key and path survived in every case.
+- **Evidence and limits** — Full x64 suite 3,159 passed, 0 failed, 1 optional converter test skipped. With the published DLL in a disposable test directory, `MassDeployTests` and `StoreIsolationTests` passed 15/15. Localization 0 errors, 838 warnings, de/sco/mt complete. No independent reviewer. Live WinUI picker clicks and real shader downloads were not exercised. Shader tests checked file contents and callback inputs. ReLimiter, Display Commander and OptiScaler eligibility was reviewed at the call sites without deploying to real games.
 
 ### Phase 6
 
