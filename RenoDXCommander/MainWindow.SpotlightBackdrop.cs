@@ -78,6 +78,37 @@ public sealed partial class MainWindow
         hostGrid.Children.Insert(0, _spotlightBackdrop);
     }
 
+    /// <summary>Creates a normalized RelativeTransform for an ImageBrush from pan/zoom values, or null when default.</summary>
+    internal static Transform? CreateImageBrushTransform(double panX, double panY, double zoom)
+    {
+        zoom = Math.Clamp(zoom, 1.0, 3.0);
+        double maxPan = 0.5 * zoom;
+        panX = Math.Clamp(panX, -maxPan, maxPan);
+        panY = Math.Clamp(panY, -maxPan, maxPan);
+        if (Math.Abs(panX) < 0.0005 && Math.Abs(panY) < 0.0005 && Math.Abs(zoom - 1.0) < 0.0005)
+            return null;
+        return new CompositeTransform
+        {
+            CenterX = 0.5,
+            CenterY = 0.5,
+            ScaleX = zoom,
+            ScaleY = zoom,
+            TranslateX = panX,
+            TranslateY = panY,
+        };
+    }
+
+    /// <summary>Applies the saved pan/zoom transform to the full-window Spotlight backdrop brush.</summary>
+    internal void ApplySpotlightBackdropTransform()
+    {
+        if (_spotlightBackdropBrush == null) return;
+        var s = ViewModel.Settings;
+        bool isCustom = string.Equals(s.SpotlightBackdropMode, "Custom", StringComparison.OrdinalIgnoreCase);
+        var artKey = ViewModel.SelectedGame is { } card ? ArtKey(card) : null;
+        var (panX, panY, zoom) = s.GetSpotlightArtTransform(artKey, isCustom);
+        _spotlightBackdropBrush.RelativeTransform = CreateImageBrushTransform(panX, panY, zoom);
+    }
+
     /// <summary>Updates the full-window backdrop image to match the currently displayed Spotlight hero banner.</summary>
     internal void SetSpotlightBackdropArt(ImageSource? source)
     {
@@ -86,6 +117,7 @@ public sealed partial class MainWindow
             return;
         if (_spotlightBackdropBrush != null)
             _spotlightBackdropBrush.ImageSource = source;
+        ApplySpotlightBackdropTransform();
         if (_spotlightBackdropImage != null)
         {
             bool hasArt = source != null;
@@ -201,6 +233,7 @@ public sealed partial class MainWindow
                 if (_spotlightBackdropBrush.ImageSource != activeSource)
                     _spotlightBackdropBrush.ImageSource = activeSource;
             }
+            ApplySpotlightBackdropTransform();
             if (_spotlightBackdropScrim != null)
             {
                 var baseColor = UIFactory.ThemedBrush(Windows.UI.Color.FromArgb(0xFF, 0x0B, 0x0F, 0x17)).Color;

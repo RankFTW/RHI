@@ -6386,5 +6386,11 @@
   "GAC ReShade is busy. Try again when the current operation finishes.": "GAC ReShade is busy. Try again when the current operation finishes.",
   "RHI couldn't verify the 20/30 FG Unlock DLL or its backup. Check for a replacement DLL.": "RHI couldnae verify the 20/30 FG Unlock DLL or its backup. Check if the DLL wis replaced.",
   "RHI couldn't verify the GAC ReShade file or link at {0}. Check the file before retrying.": "RHI couldnae verify the GAC ReShade file or link at {0}. Check the file afore tryin again.",
-  "The 20/30 FG Unlock DLL has been replaced. RHI left the replacement and backup untouched.": "The 20/30 FG Unlock DLL has been replaced. RHI left the replacement and backup alane."
+  "The 20/30 FG Unlock DLL has been replaced. RHI left the replacement and backup untouched.": "The 20/30 FG Unlock DLL has been replaced. RHI left the replacement and backup alane.",
+  "Drag to move background · Scroll to zoom ({0}%) · Double-click to reset": "Drag tae move background · Scroll tae zoom ({0}%) · Double-click tae reset",
+  "Edit sections": "Edit sections",
+  "Move background": "Move background",
+  "Reset background": "Reset background",
+  "Zoom in background": "Zoom in background",
+  "Zoom out background": "Zoom out background"
 }
