@@ -2,16 +2,16 @@
 
 Written by `python tools/i18n.py extract` (CI runs it on every push to main). See [docs/translating.md](../../docs/translating.md) to help.
 
-English strings: 6246
+English strings: 6247
 
 | File | Language | Translated | To do | No longer used |
 |---|---|---|---|---|
-| ar | العربية | 37% (2322 of 6246) | 3924 | 6 |
-| de | Deutsch | 100% (6246 of 6246) | 0 | 264 |
-| fr | Français | 98% (6109 of 6246) | 137 | 20 |
-| mt | Malti | 100% (6246 of 6246) | 0 | 127 |
-| pl | Polski | 98% (6109 of 6246) | 137 | 19 |
-| pt-BR | Português (Brasil) | 81% (5054 of 6246) | 1192 | 180 |
-| ru | Русский | 95% (5932 of 6246) | 314 | 45 |
-| sco | Scots | 100% (6246 of 6246) | 0 | 232 |
-| zh-CN | 简体中文 | 95% (5964 of 6246) | 282 | 25 |
+| ar | العربية | 37% (2322 of 6247) | 3925 | 6 |
+| de | Deutsch | 100% (6247 of 6247) | 0 | 264 |
+| fr | Français | 98% (6109 of 6247) | 138 | 20 |
+| mt | Malti | 100% (6247 of 6247) | 0 | 127 |
+| pl | Polski | 98% (6109 of 6247) | 138 | 19 |
+| pt-BR | Português (Brasil) | 81% (5054 of 6247) | 1193 | 180 |
+| ru | Русский | 95% (5932 of 6247) | 315 | 45 |
+| sco | Scots | 100% (6247 of 6247) | 0 | 232 |
+| zh-CN | 简体中文 | 95% (5964 of 6247) | 283 | 25 |

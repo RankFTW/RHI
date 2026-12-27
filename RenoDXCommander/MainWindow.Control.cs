@@ -484,7 +484,7 @@ public sealed partial class MainWindow
             try
             {
                 var confirmation = await _detailPanelBuilder.NexusControlConfirmationAsync(card,
-                    string.IsNullOrEmpty(converter) ? null : converter);
+                    string.IsNullOrEmpty(converter) ? null : converter, string.IsNullOrEmpty(addonVersion) ? null : addonVersion);
                 if (!force && confirmation != null)
                     return ControlErrors.NeedsConfirmation("graphics_dependency", confirmation);
             }

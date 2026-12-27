@@ -13,30 +13,32 @@ public partial class DetailPanelBuilder
     private static string DependencyLabel(GraphicsConverterCapability route) =>
         route.LegacyRoute is { } legacy ? LegacyRouteLabel(legacy) : "DXVK → Vulkan";
 
-    private static string DependencySummary(GraphicsDependencyPlan plan) =>
+    private static string DependencySummary(GraphicsDependencyPlan plan, string? requestedVersion = null) =>
         L("Install {0} for {1} ({2}-bit). The game will use {3}.", DependencyLabel(plan.Converter!),
             GraphicsApiDetector.GetLabel(plan.Original), plan.Bits, GraphicsApiDetector.GetLabel(plan.Effective))
         + Environment.NewLine + (plan.Effective == GraphicsApiType.Vulkan
             ? L("Launch this game through RHI to use the local Vulkan layers.")
             : L("Launch the game normally after installing."))
         + Environment.NewLine + L("NR Nexus and the matching Bridge will be installed together. Matching cached files are reused.")
-        + Environment.NewLine + L("Download size will be determined from the required assets and cache.");
+        + Environment.NewLine + (App.Services.GetRequiredService<NrNexusService>().KnownBridgePackageBytes(requestedVersion) is { } bytes
+            ? L("Base and Bridge packages: up to {0} MB before cache reuse (converter separate).", (bytes + 999999) / 1000000)
+            : L("Download size will be determined from the required assets and cache."));
 
-    internal async Task<string?> NexusControlConfirmationAsync(GameCardViewModel card, string? converter)
+    internal async Task<string?> NexusControlConfirmationAsync(GameCardViewModel card, string? converter, string? requestedVersion = null)
     {
         string folder = MainViewModel.NexusFolder(card);
         if (NrNexusBridgeRecovery.HasPending(folder) || GraphicsDependencyLinks.Read(folder).Any(link => link.Pending))
             return L("Recover the interrupted graphics installation and retry NR Nexus.");
         var target = await ResolveNexusTargetAsync(card, converterChoice: converter);
-        return target.Dependencies is { Action: GraphicsDependencyAction.Install } plan ? DependencySummary(plan) : null;
+        return target.Dependencies is { Action: GraphicsDependencyAction.Install } plan ? DependencySummary(plan, requestedVersion) : null;
     }
 
-    private async Task<NexusTarget?> ConfirmNexusTargetAsync(GameCardViewModel card, NexusTarget target)
+    private async Task<NexusTarget?> ConfirmNexusTargetAsync(GameCardViewModel card, NexusTarget target, string? requestedVersion)
     {
         if (target.Dependencies is not { Action: GraphicsDependencyAction.Install } plan) return target;
         var choices = plan.Alternatives;
         var body = new StackPanel { Spacing = 8 };
-        var note = new TextBlock { Text = DependencySummary(plan), TextWrapping = TextWrapping.Wrap };
+        var note = new TextBlock { Text = DependencySummary(plan, requestedVersion), TextWrapping = TextWrapping.Wrap };
         body.Children.Add(note);
         var picker = new ComboBox { ItemsSource = choices.Select(DependencyLabel).ToArray(), SelectedIndex = choices.ToList().IndexOf(plan.Converter!), IsEnabled = choices.Count > 1 };
         body.Children.Add(picker);
@@ -51,7 +53,7 @@ public partial class DetailPanelBuilder
             if (picker.SelectedIndex < 0) return;
             choice = choices[picker.SelectedIndex].Id;
             note.Text = DependencySummary(GraphicsDependencyPlanner.Plan(GraphicsDependencyPlanner.Nexus,
-                plan.Exe, plan.Original, plan.Bits, choice: choice));
+                plan.Exe, plan.Original, plan.Bits, choice: choice), requestedVersion);
         };
         if (await DialogService.ShowSafeAsync(dialog) != ContentDialogResult.Primary) return null;
         return await ResolveNexusTargetAsync(card, target.Exe, choice);

@@ -99,6 +99,13 @@ public partial class NrNexusService
 
     /// <summary>Released versions, newest first (for the version picker).</summary>
     public IReadOnlyList<string> AvailableVersions => _releases.Select(r => r.Version).ToList();
+    internal long? KnownBridgePackageBytes(string? requested)
+    {
+        string? version = requested ?? LatestVersion;
+        var release = _releases.FirstOrDefault(r => r.Version.Equals(version, StringComparison.OrdinalIgnoreCase));
+        if (release?.FullAsset is not { Size: > 0 } full || release.BridgeAsset is not { Size: > 0 } bridge) return null;
+        return full.Size + bridge.Size;
+    }
 
     // ── Paths & detection ─────────────────────────────────────────────────────
 

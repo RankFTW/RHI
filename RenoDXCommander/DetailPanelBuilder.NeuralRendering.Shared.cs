@@ -40,7 +40,7 @@ public partial class DetailPanelBuilder
         var nexus = selKey == NrMethodNrNexus ? await ResolveNexusTargetAsync(card, nexusExe, nexusConverter) : null;
         if (nexus != null && !nexusConfirmed)
         {
-            nexus = await ConfirmNexusTargetAsync(card, nexus);
+            nexus = await ConfirmNexusTargetAsync(card, nexus, PinnedFromCombo(addonVersionCombo.SelectedItem as string));
             if (nexus == null) throw new OperationCanceledException();
         }
         if (selKey != NrMethodNrNexus && !card.IsRsInstalled)
