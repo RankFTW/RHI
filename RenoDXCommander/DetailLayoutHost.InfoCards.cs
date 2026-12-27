@@ -44,7 +44,7 @@ internal sealed partial class DetailLayoutHost
     // ── Notes ─────────────────────────────────────────────────────────────────
 
     private TextBox? _notesBox;
-    private string? _notesGame;        // whose notes are in the box
+    private JournalNoteEditor? _notesEditor;
     private bool _notesSetting;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _notesTimer;
 
@@ -79,32 +79,31 @@ internal sealed partial class DetailLayoutHost
         GameJournalStore.NotesChanged -= OnNotesChanged;
         _notesTimer = null;
         _notesBox = null;
-        _notesGame = null;
+        _notesEditor = null;
     }
 
     /// <summary>Saves what's been typed (a moment after the last key, on leaving the box, another game, or closing RHI).</summary>
     internal void SaveNotesCard()
     {
         _notesTimer?.Stop();
-        if (_notesBox == null || _notesGame is not { } game || _notesBox.Text == GameJournalStore.GetNotes(game)) return;
-        GameJournalStore.SetNotes(game, _notesBox.Text);
+        if (_notesBox != null) _notesEditor?.Save(_notesBox.Text, GameJournalStore.SetNotes);
     }
 
     private void RefreshNotesCard()
     {
         if (_notesBox == null || _window.ViewModel.SelectedGame is not { } card) return;
         var key = GameKey.FromCard(card.GameName, card.Source).ToKey();
-        if (key == _notesGame) return;
+        if (key == _notesEditor?.Key) return;
         SaveNotesCard();
-        _notesGame = key;
-        ShowNotes();
+        ShowNotes(key);
     }
 
-    private void ShowNotes()
+    private void ShowNotes(string key)
     {
-        if (_notesBox == null || _notesGame == null) return;
+        if (_notesBox == null) return;
         _notesSetting = true;
-        _notesBox.Text = GameJournalStore.GetNotes(_notesGame);
+        _notesBox.Text = GameJournalStore.GetNotes(key);
+        _notesEditor = new JournalNoteEditor(key, _notesBox.Text);
         _notesSetting = false;
         // TextChanged comes later for a text set in code: what it starts finds nothing to save
     }
@@ -112,8 +111,9 @@ internal sealed partial class DetailLayoutHost
     /// <summary>The notes were changed somewhere else (overlay, game menu, RHI.Cli). Not while typing here.</summary>
     private void OnNotesChanged(string key) => _window.DispatcherQueue.TryEnqueue(() =>
     {
-        if (_notesBox == null || _notesBox.FocusState != FocusState.Unfocused || !string.Equals(key, _notesGame, StringComparison.OrdinalIgnoreCase)) return;
-        if (_notesBox.Text.TrimEnd() != GameJournalStore.GetNotes(key)) ShowNotes();
+        if (_notesBox == null || _notesEditor == null || _notesEditor.HasEdits(_notesBox.Text)
+            || !string.Equals(key, _notesEditor.Key, StringComparison.OrdinalIgnoreCase)) return;
+        if (_notesBox.Text.TrimEnd() != GameJournalStore.GetNotes(key)) ShowNotes(key);
     });
 
     // ── Recent changes ────────────────────────────────────────────────────────

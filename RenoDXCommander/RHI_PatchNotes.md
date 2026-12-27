@@ -53,6 +53,9 @@
 - **NR Nexus download and update progress.** Installs, version switches, and automatic updates now report clear download and install progress instead of looking stuck on large packages (thanks to williamstosh).
 
 #### Stability, Spotlight & Quick Switch
+- **Game notes could revert when reopening the overlay or closing RHI.** The overlay and Spotlight now save only edits you made there. Closing the overlay immediately after typing also keeps your last edit.
+- **Settings changes could be lost when another program locked the settings file.** RHI retries the latest changes and makes a final attempt when closing. If retries fail, the status bar warns you until the next successful save.
+- **Display modes could forget the original settings after a failed restore.** RHI now keeps failed changes for another attempt, including after a restart. Turn the mode off again to retry just those settings. Switching all games reports failures separately, and a failed restore keeps the mode available for recovery.
 - **RHI could hang while closing.** Rewrote library save queueing so the last save is never lost and RHI exits cleanly.
 - **Short freeze on Refresh.** Refreshing while RHI was reading an NVIDIA profile no longer stalls the UI or keeps outdated profile matches.
 - **System tray, taskbar jump list, and freeze-logger crashes.** Fixed crashes when exiting RHI from the system tray icon, made taskbar Recent games jump list updates safer, and fixed crashes inside the diagnostic freeze logger (thanks to GS).

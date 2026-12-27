@@ -291,6 +291,10 @@ public interface IGameNameService
     /// </summary>
     void FlushPendingSave();
 
+    /// <summary>True after a failed flush or exhausted retries, until the latest settings save succeeds.</summary>
+    bool HasSettingsSaveError { get; }
+    event Action? SettingsSaveErrorChanged;
+
     // ── Name mapping CRUD ─────────────────────────────────────────────────────
 
     /// <summary>Adds or updates a name mapping from detected name to wiki key.</summary>

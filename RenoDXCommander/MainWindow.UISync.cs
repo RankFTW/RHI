@@ -138,6 +138,7 @@ public sealed partial class MainWindow
                     LoadingSubtitle.Text = ViewModel.SubStatusText;
                     RefreshStatusBar();
                     break;
+                case nameof(ViewModel.HasSettingsSaveError):
                 case nameof(ViewModel.CurrentActivityText):
                     RefreshStatusBar();
                     break;
