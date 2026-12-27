@@ -1169,6 +1169,15 @@ internal sealed partial class DetailLayoutHost
                     card.BorderBrush = TabsTheme.B(TabsTheme.Accent);
                     card.BorderThickness = new Thickness(1.5);
                 }
+                method.SelectionChanged += (_, _) =>
+                {
+                    bool active = method.SelectedIndex == idx;
+                    pick.Content = active ? L("Selected") : L("Select");
+                    TabsTheme.Apply(pick, active ? TabsTheme.GreenButton : TabsTheme.BlueButton, height: 34);
+                    pick.IsEnabled = opt.IsEnabled && !active;
+                    card.BorderBrush = TabsTheme.B(active ? TabsTheme.Accent : TabsTheme.CardBorder);
+                    card.BorderThickness = new Thickness(active ? 1.5 : 1);
+                };
                 if (!opt.IsEnabled)
                 {
                     card.Opacity = 0.5;

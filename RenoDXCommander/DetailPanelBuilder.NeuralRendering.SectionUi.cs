@@ -1440,7 +1440,7 @@ public partial class DetailPanelBuilder
                         + "Some features also work on AMD and Intel GPUs. The first full download is around 500 MB or more, with incremental updates. "
                         + "Open ReShade (Home) → Add-ons → NR Nexus; press F6 to toggle NR and F10 to open the monitor.")
                         + (NexusUsesBridge()
-                            ? "\n" + L("NR Nexus Bridge runs processing in a separate 64-bit program. Choose the game executable, then install a package with the matching frontend. For older games, select a compatible converter in Extras first.")
+                            ? "\n" + L("NR Nexus Bridge runs processing in a separate 64-bit program. Install NR Nexus normally; RHI selects the matching frontend and offers any required graphics converter in the same operation.")
                                 + (NexusRenderer(card) == GraphicsApiType.Vulkan
                                     ? " " + L("For Vulkan, set the launch executable and any required launch arguments in Game Settings.") : "")
                             : "");

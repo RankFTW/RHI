@@ -24,6 +24,9 @@ public partial class DetailPanelBuilder
 
     internal async Task<string?> NexusControlConfirmationAsync(GameCardViewModel card, string? converter)
     {
+        string folder = MainViewModel.NexusFolder(card);
+        if (NrNexusBridgeRecovery.HasPending(folder) || GraphicsDependencyLinks.Read(folder).Any(link => link.Pending))
+            return L("Recover the interrupted graphics installation and retry NR Nexus.");
         var target = await ResolveNexusTargetAsync(card, converterChoice: converter);
         return target.Dependencies is { Action: GraphicsDependencyAction.Install } plan ? DependencySummary(plan) : null;
     }
@@ -169,7 +172,7 @@ public partial class DetailPanelBuilder
         string folder = target.Bridge ? Path.GetDirectoryName(target.Exe!)! : installPath;
         var plan = target.Dependencies;
         if (target.Bridge)
-            await service.PrepareBridgeAsync(source, pin, progress).ConfigureAwait(false);
+            await service.PrepareInstallBridgeAsync(source, pin, progress).ConfigureAwait(false);
         string? archive = await PrepareNexusConverterAsync(target, progress).ConfigureAwait(false);
         // Acquiring all packages can fail without losing the old NR installation.
         string? previous = await Task.Run(() => DetectInstalledNrMethod(installPath, card.Is32Bit)).ConfigureAwait(false);

@@ -6373,5 +6373,7 @@
   "Launch the game normally after installing.": "Ibda l-logħba normalment wara l-installazzjoni.",
   "Launch this game through RHI to use the local Vulkan layers.": "Ibda din il-logħba permezz ta’ RHI biex tuża s-saffi lokali ta’ Vulkan.",
   "NR Nexus and the matching Bridge will be installed together. Matching cached files are reused.": "NR Nexus u l-Bridge korrispondenti se jiġu installati flimkien. Il-fajls korrispondenti fil-cache jerġgħu jintużaw.",
-  "Download size will be determined from the required assets and cache.": "Id-daqs tat-tniżżil jiġi stabbilit skont il-fajls meħtieġa u l-cache."
+  "Download size will be determined from the required assets and cache.": "Id-daqs tat-tniżżil jiġi stabbilit skont il-fajls meħtieġa u l-cache.",
+  "NR Nexus Bridge runs processing in a separate 64-bit program. Install NR Nexus normally; RHI selects the matching frontend and offers any required graphics converter in the same operation.": "NR Nexus Bridge jipproċessa d-data fi programm separat ta’ 64-bit. Installa NR Nexus normalment; RHI jagħżel il-frontend korrispondenti u joffri kwalunkwe konvertitur tal-grafika meħtieġ fl-istess operazzjoni.",
+  "Recover the interrupted graphics installation and retry NR Nexus.": "Irkupra l-installazzjoni tal-grafika li ġiet interrotta u erġa’ pprova NR Nexus."
 }

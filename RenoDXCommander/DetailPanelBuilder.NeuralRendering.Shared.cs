@@ -167,7 +167,13 @@ public partial class DetailPanelBuilder
         var upliftSvc   = App.Services.GetRequiredService<UpliftService>();
         var nrNexusSvc  = App.Services.GetRequiredService<NrNexusService>();
 
-        if (selKey == NrMethodNrNexus) _window.ViewModel.RequireNexusCard(card);
+        if (selKey == NrMethodNrNexus)
+        {
+            string folder = MainViewModel.NexusFolder(card);
+            await RecoverNexusDependenciesAsync(card, folder).ConfigureAwait(false);
+            if (!NrNexusService.IsInstalledIn(installPath) && !NrNexusBridgeInstall.HasLayout(folder)) return;
+            _window.ViewModel.RequireNexusCard(card);
+        }
         bool nexusBridge = selKey == NrMethodNrNexus && NrNexusBridgeInstall.HasLayout(installPath);
         if (!nexusBridge)
         {

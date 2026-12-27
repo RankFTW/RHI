@@ -76,7 +76,7 @@ internal static partial class NrNexusBridgeInstall
     // Also recognise incomplete records. Never let an old manual-install fallback
     // remove the entire directory after the manifest or receipt went missing.
     internal static bool HasLayout(string root) =>
-        IsPresent(root) || File.Exists(Path.Combine(root, Frontend(32))) || File.Exists(Path.Combine(root, Frontend(64)))
+        NrNexusBridgeRecovery.HasPending(root) || IsPresent(root) || File.Exists(Path.Combine(root, Frontend(32))) || File.Exists(Path.Combine(root, Frontend(64)))
         || RhiInstallManifest.GetComponentFiles(root, Component).Any(f => Names.Equals(f.Replace('\\', '/'), Receipt));
 
     internal static bool IsInstalled(string root)
