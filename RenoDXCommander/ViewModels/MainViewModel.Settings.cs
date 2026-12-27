@@ -1256,7 +1256,7 @@ public partial class MainViewModel
             if (string.IsNullOrEmpty(c.InstallPath)) continue;
             if (c.IsHidden) continue; // hidden games are left alone
             var installedAs = GetDlssg2030InstalledAs(c.GameName, c.Source ?? "");
-            if (string.IsNullOrEmpty(installedAs) || !File.Exists(Path.Combine(c.InstallPath, installedAs))) continue;
+            if (string.IsNullOrEmpty(installedAs) || !_dlssg2030Service.IsInstalledIn(c.InstallPath, installedAs)) continue;
             if (!_dlssg2030Service.NeedsUpdate(c.InstallPath, installedAs)) continue;
 
             var nowAs = _dlssg2030Service.Update(c.InstallPath, installedAs, c.GameName);

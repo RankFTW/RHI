@@ -477,28 +477,25 @@ public partial class MainViewModel
         card.RsActionMessage = L("Installing ReShade (GAC symlink)...");
         try
         {
-            AuxInstallService.EnsureReShadeStaging();
-
-            await Task.Run(() =>
+            var game = card.GameName;
+            var folder = card.InstallPath;
+            var source = card.Is32Bit ? AuxInstallService.RsStagedPath32 : AuxInstallService.RsStagedPath64;
+            var screenshotPath = BuildScreenshotSavePath(game);
+            var overlayHotkey = _settingsViewModel.OverlayHotkey;
+            var selGac = ResolveShaderSelection(game, card.ShaderModeOverride, card.Source ?? "");
+            var version = await Task.Run(async () =>
             {
-                AuxInstallService.InstallGacSymlink(
-                    card.InstallPath,
-                    gacDirectory,
-                    dllFileName,
-                    use32Bit: card.Is32Bit,
-                    screenshotSavePath: BuildScreenshotSavePath(card.GameName),
-                    overlayHotkey: _settingsViewModel.OverlayHotkey,
-                    mergeIni: !AuxInstallService.IsRsIniMergeLocked(card.GameName, card.Source, card.InstallPath));
+                AuxInstallService.EnsureReShadeStaging();
+                await AuxInstallService.InstallGacSymlinkAsync(game, folder, gacDirectory, dllFileName, source,
+                    async () =>
+                    {
+                        var result = await _shaderPackService.SyncGameFolderAndAwaitAsync(folder, selGac);
+                        if (!result.Completed) throw new IOException(result.FormatIncompleteReason());
+                    },
+                    screenshotSavePath: screenshotPath, overlayHotkey: overlayHotkey,
+                    mergeIni: !AuxInstallService.IsRsIniMergeLocked(game, card.Source, folder));
+                return AuxInstallService.ReadInstalledVersion(folder, dllFileName);
             });
-
-            // Deploy shaders to the game folder
-            var selGac = ResolveShaderSelection(card.GameName, card.ShaderModeOverride, card.Source ?? "");
-            var syncGac = await _shaderPackService.SyncGameFolderAndAwaitAsync(card.InstallPath, selGac);
-            if (!syncGac.Completed)
-                throw new IOException(syncGac.FormatIncompleteReason());
-
-            // Read version from the staged DLL in the game folder
-            var version = AuxInstallService.ReadInstalledVersion(card.InstallPath, dllFileName);
 
             Action updateCard = () =>
             {
@@ -514,6 +511,11 @@ public partial class MainViewModel
             };
             if (DispatchUiAction != null) DispatchUiAction(updateCard);
             else DispatcherQueue?.TryEnqueue(() => updateCard());
+        }
+        catch (ReShadeInstallRefusedException ex)
+        {
+            card.RsActionMessage = L("Skipped: {0}", ex.Message);
+            _crashReporter.Log($"[InstallReShadeGacAsync] '{card.GameName}' skipped — {ex.Message}");
         }
         catch (Exception ex)
         {
@@ -568,6 +570,17 @@ public partial class MainViewModel
 
         try
         {
+            // Verify both links and check exclusive access before touching shaders, add-ons or records.
+            // A stale card is never authority to remove a different DLL from the game folder.
+            if (isGacGame)
+            {
+                var name = card.RsInstalledFile ?? card.RsRecord?.InstalledAs;
+                if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(card.InstallPath))
+                    throw new IOException(L("RHI couldn't verify the GAC ReShade file or link at {0}. Check the file before retrying.", gacPath!));
+                AuxInstallService.UninstallGacSymlink(card.InstallPath, gacPath!, name,
+                    removeIni: GetKeepRsIniUpdated(card.GameName, card.Source ?? ""));
+            }
+
             // Remove the RDXC-managed reshade-shaders folder BEFORE calling Uninstall.
             if (!string.IsNullOrEmpty(card.InstallPath))
                 _shaderPackService.RemoveFromGameFolder(card.InstallPath);
@@ -577,42 +590,13 @@ public partial class MainViewModel
                 _addonPackService.DeployAddonsForGame(card.GameName, card.InstallPath, card.Is32Bit,
                     useGlobalSet: true, perGameSelection: new List<string>());
 
-            // Clean up GAC symlinks if this was a GAC symlink install (e.g. Terraria)
-            if (isGacGame && !string.IsNullOrEmpty(card.RsInstalledFile))
+            if (isGacGame)
             {
-                AuxInstallService.UninstallGacSymlink(card.InstallPath, gacPath!, card.RsInstalledFile);
-
-                // An old ReShade dxgi.dll beside it would be found as "installed" at the next scan
-                var oldDxgi = Path.Combine(card.InstallPath, AuxInstallService.RsNormalName);
-                if (AuxInstallService.IsReShadeFileStrict(oldDxgi)
-                    && !CustomDllService.IsCustomDllFile(card.InstallPath, AuxInstallService.RsNormalName))
-                {
-                    try
-                    {
-                        File.Delete(oldDxgi);
-                        _crashReporter.Log($"[UninstallReShade] '{card.GameName}': removed old ReShade '{AuxInstallService.RsNormalName}'");
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    { _crashReporter.Log($"[UninstallReShade] '{card.GameName}': couldn't remove old ReShade '{AuxInstallService.RsNormalName}' — {ex.Message}"); }
-                }
+                // The generic uninstall would delete the staged path a second time, including a restored INI.
+                _shaderPackService.RestoreOriginalIfPresent(card.InstallPath);
+                if (card.RsRecord != null) _auxInstaller.RemoveRecord(card.RsRecord);
             }
-
-            // Remove reshade.ini from the game folder (GAC games stage it there), unless the user locked it
-            if (isGacGame && !string.IsNullOrEmpty(card.InstallPath)
-                && GetKeepRsIniUpdated(card.GameName, card.Source ?? ""))
-            {
-                var iniPath = Path.Combine(card.InstallPath, "reshade.ini");
-                try
-                {
-                    if (File.Exists(iniPath)) File.Delete(iniPath);
-                }
-                catch (Exception ex)
-                {
-                    _crashReporter.Log($"[UninstallGacReShade] Failed to delete reshade.ini — {ex.Message}");
-                }
-            }
-
-            if (card.RsRecord != null)
+            else if (card.RsRecord != null)
                 _auxInstaller.Uninstall(card.RsRecord);
 
             card.RsRecord           = null;

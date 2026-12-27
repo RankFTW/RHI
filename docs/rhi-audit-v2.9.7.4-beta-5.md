@@ -37,7 +37,7 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 
 - [x] [1. Protect working shaders](#phase-1) — Neon
 - [x] [2. Protect notes and settings](#phase-2) — Astra
-- [ ] [3. Make DLL changes recoverable](#phase-3) — Astra
+- [x] [3. Make DLL changes recoverable](#phase-3) — Astra
 - [ ] [4. Keep the selected store throughout](#phase-4) — Astra
 - [ ] [5. Correct bulk deployment](#phase-5) — Neon
 - [ ] [6. Make update results reliable](#phase-6) — Neon
@@ -326,15 +326,35 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 **Make DLL changes recoverable** — Astra implements. Neon reviews and verifies.
 
-- [ ] [#6](#finding-6) Verify FG Unlock ownership and propagate restore failures. Retain tracking and distinguish a replacement from a locked file.
-- [ ] [#5](#finding-5) Stage and validate proxy moves before changing slots. Roll back failures during DLL, INI and supporting-file deployment, including legacy migration.
-- [ ] [#4](#finding-4) Protect Terraria game files and GAC links. Check ownership, locking and rollback if the second link fails.
-- [ ] **Diff review · Neon** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Neon** — Use temporary folders and synthetic files. Compare originals, links, active proxies and installation records after each injected failure. Check other callers of any shared restore helper.
+- [x] [#6](#finding-6) Verify FG Unlock ownership and propagate restore failures. Retain tracking and distinguish a replacement from a locked file.
+- [x] [#5](#finding-5) Stage and validate proxy moves before changing slots. Roll back failures during DLL, INI and supporting-file deployment, including legacy migration.
+- [x] [#4](#finding-4) Protect Terraria game files and GAC links. Check ownership, locking and rollback if the second link fails.
+- [x] **Diff review · Neon** — Approved for #6, #5, #4 and shared `InstallFileTransaction` on working tree over `47460852`. See Neon review and verification below.
+- [x] **Verification · Neon** — Independently verified on published `14:06:15` `RHI.dll` (`46E4E4F8…89FFA6C`) using temporary folders and synthetic files. Phase 3 signed off.
 
 **Handoff records**
 
-- Pending.
+**Astra implementation · 27 December 2026 · working tree over `47460852`**
+
+- **Build** — Published x64 at `14:06:15`. Published `RHI.dll` SHA-256 is `46E4E4F884ED730ED691C9014EB42AB2D5D6650085AA695841C5FD1FB89FFA6C`. Full suite passed 3,141 tests, zero failures, one optional converter test skipped. Translation validation reported zero errors, 840 warnings and no outstanding German, Scots or Maltese strings.
+- **#6** — `Dlssg20_30Service.Deployment.cs` checks the recorded hash or matching staged bytes before changing a tracked file. A missing original marker blocks removal or a move. Unverifiable older copies, confirmed replacements, locked files and other failures have distinct results. `DetailPanelBuilder.Extras.FrameGen.cs` and `.Tune.cs` keep the saved name on failure. The general `SentinelRestore` helper is unchanged.
+- **#5** — Manual changes, Tune and automatic legacy migration use one reversible deployment. `Dlssg20_30Service.cs` validates the staged files and serializes package swaps with game changes. The new proxy is prepared and verified before retiring the old one. `InstallFileTransaction.cs` extracts the existing NR Nexus file operations, also exercised by the NR Nexus suite. `DlssgRecoveryTests.cs` and `BugHuntDxvkExtrasTests.cs` cover missing staging, original bytes, zero-byte markers, occupied slots, failed downloads, locked package files, legacy moves, rollback before commit and successful retries.
+- **#4** — `AuxInstallService.GacSymlink.cs`, `AuxInstallService.Install.cs` and `MainViewModel.Install.Luma.cs` check both XNA links, the staged game DLL and INI before changes. The game's `.rhi-gac.json` records ownership and original INI bytes. `GacSymlinkRecoveryTests.cs` uses real links in disposable directories and covers foreign, relative, dangling and missing links, locked files, changed INIs, second-link failure, shader failure, updates and removal.
+- **Limits** — No live Terraria, system GAC, GPU or FG Unlock game was used. Rollback covers the managed DLL, INI, ownership files and links. It does not undo successful shader file copies made by the separate shader service or guarantee recovery from a power loss. Unverifiable legacy proxies need manual review.
+- **Neon** — Review the new files as well as the tracked diff. Independently test failed proxy moves and removal with a real backup and a zero-byte marker. Compare the saved per-store name, hashes and original bytes before failure and after retry. Verify both link targets and the game INI across GAC refusal, second-link failure and retry using temporary folders. Check NR Nexus rollback and note any untested UI routes before signing off.
+
+**Neon review and verification · 27 December 2026 · Passed, Phase 3 signed off**
+
+- **Diff review** — Reviewed the full uncommitted diff over `47460852` plus all four new files (`InstallFileTransaction` `3ca919c6`, `NrNexusInstallTransaction` `58891765`, `Dlssg20_30Service` `fbe3a1c7`, `Dlssg20_30Service.Deployment` `0b9f7b71`, `AuxInstallService.GacSymlink` `1836af54`, `AuxInstallService.Install` `7e93523a`, `DetailPanelBuilder.Extras.FrameGen` `f1d6c5b7`, `DetailPanelBuilder.Extras.Tune` `8e2b07af`, `MainViewModel.Install.Luma` `b262fee1`, `MainViewModel.Settings` `49560873`, plus tests, patch notes, rules and translations). `git diff --check` clean; `i18n.py check` reported `0 error(s), 840 warning(s)` and `0 to translate` for `de`/`sco`/`mt`.
+  - **Shared transaction (`InstallFileTransaction` / `NrNexusInstallTransaction`)** — Clean same-volume `.new`/`.old` staging and reverse-order rollback retaining backups on restore failure; `NrNexusInstallTransaction` delegates directly to `InstallFileTransaction` without altering semantics.
+  - **#6 & #5 (20/30 FG Unlock)** — `Dlssg20_30Service.Deployment` verifies ownership via recorded SHA-256 or staged bytes (plus legacy loose `version.dll`), blocks removal/move without a `.original` sentinel, distinguishes `Replaced`/`Unverified`/`Occupied`/`Busy`/`DownloadFailed`/`Failed`, prepares and hash-verifies the new proxy before retiring the old slot inside a single transaction, and leaves `SentinelRestore` unchanged for other callers. `DetailPanelBuilder.Extras.FrameGen.cs` and `.Tune.cs` only mutate `SetDlssg2030InstalledAs(gameName, ..., store)` on `ChangeResult.Done`, preserving the saved per-store name on failure.
+  - **#4 (Terraria GAC)** — `AuxInstallService.GacSymlink` serializes mutations via `GacGate`, checks both XNA link targets (including relative/dangling/foreign links), exclusive file locks, `.rhi-gac.json` receipt + SHA-256 ownership, and rolls back DLL/INI/links/receipt on second-link or shader-sync failure. `AuxInstallService.Install.cs` routes Update All for GAC games through `InstallGacSymlinkAsync(..., updateOnly: true)`, and `MainViewModel.Install.Luma.cs` runs `UninstallGacSymlink` before removing shaders/add-ons/records.
+- **Tests** — Ran `dotnet test RenoDXCommander.Tests/RenoDXCommander.Tests.csproj -p:Platform=x64 --no-build --filter "FullyQualifiedName~DlssgRecoveryTests|FullyQualifiedName~GacSymlinkRecoveryTests|FullyQualifiedName~BugHuntDxvkExtrasTests|FullyQualifiedName~NrNexus"`: **108 passed, 0 failed**.
+- **Independent verification on published `14:06:15` `RHI.dll` (`46E4E4F884ED730ED691C9014EB42AB2D5D6650085AA695841C5FD1FB89FFA6C`)** — Executed standalone probes against the published assembly in isolated temporary folders (no real game files or Windows GAC touched):
+  - **NR Nexus rollback:** Verified `Copy` + `WriteMarker` + `Rollback` restored pre-existing files byte-for-byte, deleted newly created files and empty subdirectories, and left zero `.rhi-nexus-*` scratch files.
+  - **FG Unlock (#5 & #6):** Verified fresh install over a real game `version.dll` (real `.original` backup + matching `rhi_proxy.sha256`), failed move (`version.dll` → `winmm.dll`) with locked `sm86_backend.dll` returning `Busy` with full byte-for-byte rollback and zero `.rhi-fg-*` scratch files, retry move restoring the real `version.dll` and deploying `winmm.dll` with a 0-byte `winmm.dll.original` and updated hash, foreign replacement returning `Replaced` with replacement and 0-byte marker intact, locked 0-byte marker returning `Busy`, and retry removal cleaning up completely.
+  - **Terraria GAC (#4):** Verified foreign `ReShade.ini` link refusal (`ReShadeInstallRefusedException`, zero mutations, original user INI intact), injected second-link `IOException` rolling back the first link, staged game DLL and original user INI byte-for-byte with zero `.rhi-gac-*` scratch files, clean retry install verifying both link targets and `[INSTALL] BasePath`, and uninstall removing both links/DLL/receipt while restoring the original user INI byte-for-byte.
+- **Limits** — Live WinUI button clicks (`DetailPanelBuilder.Extras.FrameGen.cs` / Tune dialog), live Terraria and the system Windows XNA GAC directory were not exercised; those routes rest on diff review, the automated suite, and the isolated published-assembly probes above. Phase 3 signed off.
 
 ### Phase 4
 

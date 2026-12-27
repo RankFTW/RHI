@@ -124,6 +124,7 @@ paths:
 - Hidden for Vulkan games (global layer). Separate from the ShortFuse auto-config, which renames to `Reshade64.asi` on its own.
 
 ## GAC Symlink Games (XNA Framework)
+- **Terraria recovery** (27 Dec 2026). Verify both GAC targets before changing either, including dangling and relative links. `.rhi-gac.json` in the game folder records the installed DLL and INI hashes and any pre-merge INI bytes. Preserve edited or locked INIs. Legacy DLLs require a matching link and ReShade markers. Update All requires both links and reuses them. Keep the file transaction open through shader sync and avoid a second generic uninstall.
 - Games load DLLs from GAC (`C:\Windows\Microsoft.NET\assembly\GAC_32\...`)
 - Manifest field `gacSymlinkGames`: game name → GAC directory path
 - Install creates symlinks from GAC to staged files. Both install AND uninstall require admin.

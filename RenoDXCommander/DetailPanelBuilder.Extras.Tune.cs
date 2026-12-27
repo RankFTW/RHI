@@ -533,7 +533,7 @@ public partial class DetailPanelBuilder
                     result = UninstallMfgAdaCore(card);
                     break;
                 case TuneExtraIds.Dlssg2030:
-                    result = UninstallDlssg2030Core(card, vm.GetDlssg2030InstalledAs(gn, gs));
+                    result = await UninstallDlssg2030CoreAsync(card, vm.GetDlssg2030InstalledAs(gn, gs));
                     break;
                 case TuneExtraIds.BfiPresenter:
                 {
