@@ -68,6 +68,19 @@ public partial class DetailPanelBuilder
             progress.Report((L("Installing NR Nexus..."), -1));
             var srSelection = _window.ViewModel.GetNrNexusSrVersion(gameName, store);
             var srSrc = await NrNexusService.ResolveSrDllAsync(srSelection, dlssSvc).ConfigureAwait(false);
+            // Complete package verification and resolve chosen runtimes before the first game-folder write.
+            if (!target.Bridge && !card.IsRsInstalled)
+            {
+                await Task.Run(() => NrNexusPackage.ReadVerifiedReceipt(sourceDir, pinned)).ConfigureAwait(false);
+                _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Installing ReShade..."));
+                if (target.NativeHost is { } host)
+                    await _window.ViewModel.InstallReShadeInternalAsync(card, host).ConfigureAwait(false);
+                else
+                    await _window.ViewModel.InstallReShadeCommand.ExecuteAsync(card).ConfigureAwait(false);
+                await _window.ViewModel.FlushUiQueueAsync().ConfigureAwait(false);
+                if (!card.IsRsInstalled)
+                    throw new InvalidOperationException(card.RsActionMessage ?? L("Install ReShade first"));
+            }
             await ExecuteNexusInstallAsync(card, nrNexusSvc, target, nrSrc, sourceDir, pinned, srSrc, progress).ConfigureAwait(false);
             _window.ViewModel.SyncNrNexusPeakNits(card);
             _window.ViewModel.SetNrAddonVersion(gameName, pinned, store);

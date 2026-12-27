@@ -43,7 +43,7 @@ public partial class DetailPanelBuilder
             nexus = await ConfirmNexusTargetAsync(card, nexus);
             if (nexus == null) throw new OperationCanceledException();
         }
-        if (nexus?.Bridge != true && !card.IsRsInstalled)
+        if (selKey != NrMethodNrNexus && !card.IsRsInstalled)
         {
             _window.DispatcherQueue?.TryEnqueue(() => statusBtn.Content = L("Installing ReShade..."));
 
@@ -51,22 +51,12 @@ public partial class DetailPanelBuilder
             // Call InstallReShadeInternalAsync directly with the forced filename instead of
             // going through InstallReShadeCommand which uses auto-detection (returns d3d9.dll for DX9).
             bool feederDx9 = selKey == NrMethodFeeder && IsDx9FeederGame(card);
-            if (nexus?.NativeHost is { } host)
-                await _window.ViewModel.InstallReShadeInternalAsync(card, host).ConfigureAwait(false);
-            else if (feederDx9)
+            if (feederDx9)
                 await _window.ViewModel.InstallReShadeInternalAsync(card, "dxgi.dll").ConfigureAwait(false);
             else
                 await _window.ViewModel.InstallReShadeCommand.ExecuteAsync(card).ConfigureAwait(false);
 
-            // Wait for card to reflect installed state
-            if (nexus?.NativeHost != null)
-            {
-                await _window.ViewModel.FlushUiQueueAsync().ConfigureAwait(false);
-                if (!card.IsRsInstalled)
-                    throw new InvalidOperationException(card.RsActionMessage ?? L("Install ReShade first"));
-            }
-            else
-                await Task.Delay(500).ConfigureAwait(false);
+            await Task.Delay(500).ConfigureAwait(false);
         }
         else if (selKey == NrMethodFeeder
             && IsDx9FeederGame(card)
