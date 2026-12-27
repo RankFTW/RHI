@@ -5,7 +5,7 @@
 
 **A note on supported mods:** From v2.9.6.5, RHI focuses on mods that are actively developed or finished. Mods that are no longer supported by their authors may be retired from RHI over time, so RHI can keep up with the ones that are. (And, as always, the developer reserves the right to be a little fickle.)
 
-## v2.9.7.4 Beta 5
+## v2.9.7.4 Beta 6
 
 ### Special Announcement: Starlit Observatory
 - **Starlit Observatory in the top bar.** Added [Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory) (by Kronir10 — monitors drive writes with Write Trails, per-app VRAM usage, SSD/drive health, and an optional Stargazer desktop widget) to the top bar beside ZeroHook and Ultra+ Mod Manager. RHI downloads, verifies, launches, and keeps it up to date automatically (reopening it cleanly if it's running in the tray), with management options under **Settings → Tools & Maintenance** and in `RHI.Cli` / MCP.
