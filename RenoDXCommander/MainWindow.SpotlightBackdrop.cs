@@ -281,7 +281,7 @@ public sealed partial class MainWindow
         return UIFactory.ThemedBrush(Windows.UI.Color.FromArgb(a, r, g, b));
     }
 
-    /// <summary>Opens the Background Bleed customisation dialog from Spotlight's layout cog.</summary>
+    /// <summary>Opens the consolidated Spotlight Settings dialog (Layout &amp; display + Background &amp; transparency).</summary>
     private async Task ShowSpotlightBackdropDialogAsync()
     {
         try
@@ -290,8 +290,95 @@ public sealed partial class MainWindow
             if (xr == null) return;
             var s = ViewModel.Settings;
 
-            var cog = new CogDialog(L("Background"), xr);
-            cog.AddSection(L("Spotlight window background"));
+            var cog = new CogDialog(L("Spotlight"), xr);
+
+            // ── Section 1: Layout & display ──────────────────────────────────
+            cog.AddSection(L("Layout & display"));
+
+            var listPosValues = new[]
+            {
+                SpotlightListPosition.Top,
+                SpotlightListPosition.Bottom,
+                SpotlightListPosition.Left,
+                SpotlightListPosition.Right,
+                SpotlightListPosition.Page,
+            };
+            int listPosIdx = Array.IndexOf(listPosValues, s.SpotlightListPosition);
+            if (listPosIdx < 0) listPosIdx = 0;
+            cog.AddCombo(
+                L("Games list"),
+                L("Where the games cover strip sits relative to the game page."),
+                new List<string>
+                {
+                    L("Above the game page"),
+                    L("Below the game page"),
+                    L("Left of the game page"),
+                    L("Right of the game page"),
+                    L("On the page (movable)"),
+                },
+                listPosIdx,
+                idx => SetListPosition(listPosValues[idx]));
+
+            var pageAlignValues = new[] { SpotlightPageAlign.Center, SpotlightPageAlign.Left, SpotlightPageAlign.Right };
+            int alignIdx = Array.IndexOf(pageAlignValues, s.SpotlightPageAlign);
+            if (alignIdx < 0) alignIdx = 0;
+            cog.AddCombo(
+                L("Game page alignment"),
+                L("Horizontal alignment of the game page when the games list is on the left or right."),
+                new List<string> { L("Centred"), L("On the left"), L("On the right") },
+                alignIdx,
+                idx => SetPageAlign(pageAlignValues[idx]));
+
+            var coverScales = new[] { CoverScaleSmall, 1.0, CoverScaleLarge };
+            int coverIdx = Math.Abs(CoverScale - CoverScaleSmall) < 0.05 ? 0
+                         : Math.Abs(CoverScale - CoverScaleLarge) < 0.05 ? 2 : 1;
+            cog.AddCombo(
+                L("Cover size"),
+                L("Size of game cover tiles in the Spotlight strip or list."),
+                new List<string> { L("Small"), L("Medium (default)"), L("Large") },
+                coverIdx,
+                idx => SetCoverScale(coverScales[idx]));
+
+            cog.AddCombo(
+                L("Slide-out panel"),
+                L("Which side of the window Spotlight's slide-over panels open from."),
+                new List<string> { L("From the left"), L("From the right") },
+                s.SpotlightPanelLeft ? 0 : 1,
+                idx =>
+                {
+                    s.SpotlightPanelLeft = idx == 0;
+                    ViewModel.SaveSettingsPublic();
+                    CrashReporter.Log($"[MainWindow.PanelSide] Slide-out panel: {(s.SpotlightPanelLeft ? "left" : "right")}");
+                    _detailPanelBuilder.Layout.ApplyPanelSide();
+                });
+
+            cog.AddCombo(
+                L("Transparent games list"),
+                L("The games list blends into the page background instead of drawing its own panel box."),
+                new List<string> { L("Off"), L("On") },
+                s.SpotlightShelfPlain ? 1 : 0,
+                idx =>
+                {
+                    s.SpotlightShelfPlain = idx == 1;
+                    ViewModel.SaveSettingsPublic();
+                    ApplySidebarColours();
+                    ApplySpotlightBackdrop();
+                });
+
+            cog.AddCombo(
+                L("Hide scrollbars"),
+                L("Hides visible scrollbars in the main game view, cards and slide-over panels while keeping mouse-wheel and touch scrolling active. Settings keeps its scrollbar visible."),
+                new List<string> { L("Off"), L("On") },
+                s.HideMainScrollbars ? 1 : 0,
+                idx =>
+                {
+                    s.HideMainScrollbars = idx == 1;
+                    ViewModel.SaveSettingsPublic();
+                    ApplyHideScrollbars();
+                });
+
+            // ── Section 2: Background & transparency ─────────────────────────
+            cog.AddSection(L("Background & transparency"));
 
             int modeIdx = s.SpotlightBackdropMode switch { "Bleed" => 1, "Fullscreen" => 2, "Custom" => 3, _ => 0 };
             cog.AddCombo(

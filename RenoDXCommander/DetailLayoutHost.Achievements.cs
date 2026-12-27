@@ -621,7 +621,9 @@ internal sealed partial class DetailLayoutHost
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = TabsTheme.B(TabsTheme.TextMuted),
             });
-        return TabsTheme.MakeCard(body, 16);
+        var summaryCard = TabsTheme.MakeCard(body, 16);
+        summaryCard.Background = TabsTheme.BackdropCardBrush();
+        return summaryCard;
     }
 
     private static TextBlock ListHeading(string text) => new()
@@ -706,11 +708,12 @@ internal sealed partial class DetailLayoutHost
 
         return new Border
         {
-            Background = TabsTheme.B(a.Unlocked ? TabsTheme.Card : "#0F141E"),
+            Background = TabsTheme.BackdropCardBrush(a.Unlocked ? TabsTheme.Card : "#0F141E"),
             BorderBrush = TabsTheme.B(TabsTheme.CardBorder),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(12, 10, 16, 10),
+            Tag = a.Unlocked,
             Child = grid,
         };
     }

@@ -222,7 +222,7 @@ internal sealed partial class DetailLayoutHost
         _inlineComponentsHost = new Border { Visibility = Visibility.Collapsed };
         _inlineCompactBtn = new Button
         {
-            Content = L("Compact view"),
+            Content = L("Show buttons"),
             FontSize = 11,
             Padding = new Thickness(8, 3, 8, 3),
             MinHeight = 0,
@@ -232,10 +232,10 @@ internal sealed partial class DetailLayoutHost
             BorderBrush = TabsTheme.B(TabsTheme.CardBorder),
             BorderThickness = new Thickness(1),
             Foreground = UIFactory.Brush(ResourceKeys.TextSecondaryBrush),
-            Visibility = Visibility.Collapsed,
+            Visibility = Visibility.Visible,
         };
-        ToolTipService.SetToolTip(_inlineCompactBtn, L("Switch back to compact summary tiles and use the slide-out panel for component buttons."));
-        _inlineCompactBtn.Click += (_, _) => SetInlineComponents(false);
+        ToolTipService.SetToolTip(_inlineCompactBtn, L("Show the full component cards with Install, Info and Settings buttons directly on the page instead of the slide-out panel."));
+        _inlineCompactBtn.Click += (_, _) => SetInlineComponents(!_window.ViewModel.Settings.SpotlightInlineComponents);
 
         var installedHead = new Grid();
         installedHead.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -301,7 +301,13 @@ internal sealed partial class DetailLayoutHost
         if (_statusGrid == null || _inlineComponentsHost == null) return;
         bool inline = IsSpotlight && _window.ViewModel.Settings.SpotlightInlineComponents && !IsInPanel(OverviewKey);
         if (_inlineCompactBtn != null)
-            _inlineCompactBtn.Visibility = inline ? Visibility.Visible : Visibility.Collapsed;
+        {
+            _inlineCompactBtn.Visibility = IsSpotlight && !IsInPanel(OverviewKey) ? Visibility.Visible : Visibility.Collapsed;
+            _inlineCompactBtn.Content = inline ? L("Compact view") : L("Show buttons");
+            ToolTipService.SetToolTip(_inlineCompactBtn, inline
+                ? L("Switch back to compact summary tiles and use the slide-out panel for component buttons.")
+                : L("Show the full component cards with Install, Info and Settings buttons directly on the page instead of the slide-out panel."));
+        }
 
         if (inline)
         {
@@ -473,6 +479,20 @@ internal sealed partial class DetailLayoutHost
             if (tile is Border tb) tb.Background = cardBrush;
             else if (tile is Button btn && btn.Content is Border btb) btb.Background = cardBrush;
             else if (tile is Grid g && g.Children.FirstOrDefault() is Button gbtn && gbtn.Content is Border gtb) gtb.Background = cardBrush;
+        }
+        if (_newsBody != null)
+        {
+            foreach (var child in _newsBody.Children)
+                if (child is Button nb && nb.Content is Border ncard)
+                    ncard.Background = cardBrush;
+        }
+        if (_achSummary?.Child is Border achSumCard)
+            achSumCard.Background = TabsTheme.BackdropCardBrush();
+        if (_achList != null)
+        {
+            foreach (var child in _achList.Children)
+                if (child is Border achRow)
+                    achRow.Background = TabsTheme.BackdropCardBrush(achRow.Tag is bool unlocked && !unlocked ? "#0F141E" : TabsTheme.Card);
         }
         if (_inlineComponentsHost != null)
             _inlineComponentsHost.Background = null;
