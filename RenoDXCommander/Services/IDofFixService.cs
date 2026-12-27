@@ -31,7 +31,7 @@ public interface IDofFixService
     /// <summary>
     /// Ensures the addon is staged (downloaded). Downloads if not present or if an update is available.
     /// </summary>
-    Task EnsureStagingAsync(IProgress<(string message, double percent)>? progress = null);
+    Task<DofDeployment> EnsureStagingAsync(IProgress<(string message, double percent)>? progress = null);
 
     /// <summary>
     /// Checks GitHub for a newer version than what's currently staged.
@@ -41,7 +41,8 @@ public interface IDofFixService
     /// <summary>
     /// Installs the DOF Fix addon to a game folder.
     /// </summary>
-    Task<bool> InstallAsync(string installPath, IProgress<(string message, double percent)>? progress = null);
+    Task<DofDeployment> InstallAsync(string installPath, IProgress<(string message, double percent)>? progress = null, bool update = false);
+    DofInstallation Inspect(string installPath);
 
     /// <summary>
     /// Uninstalls the DOF Fix addon from a game folder.

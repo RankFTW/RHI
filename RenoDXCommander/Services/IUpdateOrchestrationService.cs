@@ -19,11 +19,11 @@ public interface IUpdateOrchestrationService
     /// <summary>
     /// Batch-updates all eligible RenoDX mods.
     /// </summary>
-    Task UpdateAllRenoDxAsync(
+    Task<IReadOnlyList<GameCardViewModel>> UpdateAllRenoDxAsync(
         IReadOnlyList<GameCardViewModel> allCards,
         IDllOverrideService dllOverrideService,
         Microsoft.UI.Dispatching.DispatcherQueue? dispatcherQueue,
-        Action saveLibrary,
+        Action? saveLibrary,
         Action notifyUpdateState);
 
     /// <summary>
@@ -56,7 +56,7 @@ public interface IUpdateOrchestrationService
     /// <summary>
     /// Batch-updates all eligible DOF Fix installations.
     /// </summary>
-    Task UpdateAllDofFixAsync(
+    Task<bool> UpdateAllDofFixAsync(
         IReadOnlyList<GameCardViewModel> allCards,
         DofFixService dofFixService,
         Microsoft.UI.Dispatching.DispatcherQueue? dispatcherQueue,

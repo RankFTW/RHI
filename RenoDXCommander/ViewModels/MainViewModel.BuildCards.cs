@@ -1400,14 +1400,8 @@ public partial class MainViewModel
             // ── DOF Fix detection ────────────────────────────────────────────────
             LogPhase("DXVK");
             newCard.IsDofFixEligible = _dofFixService.IsGameEligible(newCard.EngineHint, newCard.Is32Bit, game.Name);
-            if (newCard.IsDofFixEligible && !string.IsNullOrEmpty(installPath) && Directory.Exists(installPath))
-            {
-                if (_dofFixService.IsInstalledIn(installPath))
-                {
-                    newCard.DofFixStatus = GameStatus.Installed;
-                    newCard.DofFixInstalledVersion = _dofFixService.StagedVersion;
-                }
-            }
+            if (newCard.IsDofFixEligible && !string.IsNullOrEmpty(installPath))
+                ApplyDofInstallation(newCard, _dofFixService.Inspect(installPath));
 
             // ── DLSS / Streamline detection ──────────────────────────────────────
             LogPhase("DofFix+CardInit");
@@ -1749,6 +1743,7 @@ public partial class MainViewModel
 
         ApplyCardOverrides(cards);
         ApplyManifestCardOverrides(_manifest, cards);
+        RestoreNexusUpdates(cards, _nexusUpdateService);
 
         // Persist the addon file cache for next launch.
         _addonFileCache = NextCache(_addonFileCache, newAddonFileCache);

@@ -1177,7 +1177,7 @@ public partial class MainViewModel
                     : L("✅ Installed! Press Home in-game to open ReShade."));
                 _crashReporter.Log($"[MainViewModel.InstallModAsync] Install complete: {card.GameName} — {record.AddonFileName}");
                 // Reset Nexus baseline so update indicator clears after install
-                _nexusUpdateService.ResetBaseline(card.GameName);
+                _nexusUpdateService.ResetBaseline(NexusUpdateService.Key(card));
                 // Update the addon file cache so the next Refresh finds the installed file
                 // instead of using the stale "no addon" entry from before the install.
                 if (!string.IsNullOrEmpty(card.InstallPath))

@@ -372,11 +372,12 @@ public sealed partial class MainWindow
                     card.DofFixActionMessage = p.msg;
                     card.DofFixProgress = p.pct;
                 });
-                var success = await _dofFixService.InstallAsync(card.InstallPath, progress);
-                if (success)
+                var deployed = await _dofFixService.InstallAsync(card.InstallPath, progress, update: card.DofFixStatus == Models.GameStatus.UpdateAvailable);
+                if (deployed.Success)
                 {
-                    card.DofFixInstalledVersion = _dofFixService.StagedVersion;
+                    card.DofFixInstalledVersion = deployed.Version;
                     card.DofFixStatus = Models.GameStatus.Installed;
+                    ViewModel.SaveLibraryPublic();
                     card.DofFixActionMessage = L("✅ DOF Fix installed!");
                     card.NotifyAll();
                     card.FadeMessage(m => card.DofFixActionMessage = m, card.DofFixActionMessage);

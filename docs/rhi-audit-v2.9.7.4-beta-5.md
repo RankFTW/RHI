@@ -21,9 +21,9 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 
 ## Shared implementation checklist
 
-**Next up is [Phase 6](#phase-6).** Phases 1–6 cover correctness. Phase 7 measures performance against the corrected behaviour. Phase 8 covers longer-term consolidation. Add regression tests with each fix, then use #26 to close gaps across entry points.
+**Next up is [Phase 7](#phase-7).** Phases 1–6 cover correctness. Phase 7 measures performance against the corrected behaviour. Phase 8 covers longer-term consolidation. Add regression tests with each fix, then use #26 to close gaps across entry points.
 
-**Current team · 27 December 2026** — Mark requested solo delivery for Phase 5 while Neon usage is low. Astra handled implementation, self-review and published-build verification. This is a solo sign-off. The earlier independent reviews remain unchanged. Later assignments are provisional.
+**Current team · 27 December 2026** — Mark requested solo delivery for Phases 5 and 6 while Neon usage is low. Astra handled implementation, self-review and published-build verification. This is a solo sign-off. The earlier independent reviews remain unchanged. Later assignments are provisional.
 
 ### How to sign off
 
@@ -40,7 +40,7 @@ The review found a recurring pattern. RHI has safeguards for many operations, bu
 - [x] [3. Make DLL changes recoverable](#phase-3) — Astra
 - [x] [4. Keep the selected store throughout](#phase-4) — Astra
 - [x] [5. Correct bulk deployment](#phase-5) — Astra (solo)
-- [ ] [6. Make update results reliable](#phase-6) — Neon
+- [x] [6. Make update results reliable](#phase-6) — Astra (solo)
 - [ ] [7. Measure and optimise](#phase-7) — Neon
 - [ ] [8. Consolidate proven patterns](#phase-8) — Astra
 
@@ -408,18 +408,23 @@ DirectX saves its record immediately after the void sync in `AuxInstallService.I
 
 ### Phase 6
 
-**Make update results reliable** — Neon implements. Astra reviews and verifies.
+**Make update results reliable** — Astra implements, self-reviews and verifies under the solo arrangement.
 
-- [ ] [#12](#finding-12) Distinguish a failed DOF Fix download from a successful update in the single-game and batch paths. Preserve intentional offline use.
-- [ ] [#11](#finding-11) Track the DOF Fix build actually deployed per game through full scan, cache load and update checks. Cover existing unknown versions.
-- [ ] [#10](#finding-10) Persist completed automatic retries before shutdown. Exercise a successful retry, a deferred game and a declined Vulkan update.
-- [ ] [#22a](#finding-22) Advance Nexus baselines only for verified outcomes. Keep skipped and failed entries pending, including duplicate-store titles.
-- [ ] **Diff review · Astra** — Record the items reviewed, revision and any unresolved concerns.
-- [ ] **Verification · Astra** — Update one copy and skip another. Inspect the saved library and Nexus data before exiting, then restart within the update cooldown.
+- [x] [#12](#finding-12) Distinguish a failed DOF Fix download from a successful update in the single-game and batch paths. Preserve intentional offline use.
+- [x] [#11](#finding-11) Track the DOF Fix build actually deployed per game through full scan, cache load and update checks. Cover existing unknown versions.
+- [x] [#10](#finding-10) Persist completed automatic retries before shutdown. Exercise a successful retry, a deferred game and a declined Vulkan update.
+- [x] [#22a](#finding-22) Advance Nexus baselines only for verified outcomes. Keep skipped and failed entries pending, including duplicate-store titles.
+- [x] **Self-review · Astra** — Reviewed #12, #11, #10 and #22a over `7d3cce80`.
+- [x] **Verification · Astra** — Isolated service tests and a second-process reload with no network update check. See evidence and limits below.
 
 **Handoff records**
 
-- Pending.
+- **Astra · 27 December 2026** — Release x64 published at 20:43:26. `RHI.dll` SHA-256 `08EC140F18D71BB8D72A8D5586DB1BAB307D66E6F8A496AE4620BD93BD179129`. Build 0 warnings and 0 errors. RHI reopened.
+- **#12 and #11** — Single-game and batch installs consume the deployment result. A pending update requires a resolved target. Fresh offline installs can reuse intact staging. Staging records build identities by content hash outside the game folder. Unknown installed bytes keep an unknown version. Tested failed release lookup and download with and without cached data, truncated download, damaged cache, successful update of one copy and a skipped sibling.
+- **#10** — The retry pass requests a single save behind queued status changes. A running Vulkan group defers, a declined timer update dispatches no work and a failed component retaining UpdateAvailable cannot trigger a save by itself. Tested the retry decision and save callback with a controlled queue, a real library write and a reload before shutdown.
+- **#22a** — Update All returns successful RenoDX cards. Nexus acknowledges only those installations, with separate Luma keys. Legacy records are copied per store with the original optional file ID. Tested hidden, excluded, missing-folder, emulator, missing-URL, failed and successful targets together. The service writes the changed baselines together. Measuring and comparing writes remains open in #22b.
+- **Published build** — 34 focused tests passed against the published DLL. With isolated data, inspected the persisted library and Nexus records before exit, then loaded them in a separate process in reverse store order. Cache prefetch and direct inspection agreed. GOG remained on 1.0 with pending DOF Fix, ReShade and Nexus updates. Steam showed 2.0 with no pending indicators. The probe used seeded files, receipts and library flags. The regression tests exercised the actual deployment and retry save logic separately.
+- **Limits** — Solo review. Synthetic release and Nexus responses, no live game installs, timed background wait, UAC dialog or live WinUI button clicks. Full x64 suite 3,168 passed, 0 failed, 1 optional converter test skipped. Localization 0 errors and 838 warnings. `git diff --check` clean.
 
 ### Phase 7
 

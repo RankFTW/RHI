@@ -117,7 +117,7 @@ public class AutoUpdateService
 
         // ── RenoDX ──────────────────────────────────────────────────────────────
         await UpdateComponentAsync("RenoDX", cards.Where(c => IsWantedNow(c, "RenoDX")),
-            batch => vm.UpdateAllRenoDxAsync(batch)).ConfigureAwait(false);
+            batch => vm.UpdateAllRenoDxAsync(batch, saveAfter: false)).ConfigureAwait(false);
 
         // ── ReShade (per-game DLL) ──────────────────────────────────────────────
         // Only outdated games: the manual Update All reinstalls into every ReShade game.
@@ -169,7 +169,7 @@ public class AutoUpdateService
 
         // ── DOF Fix ──────────────────────────────────────────────────────────────
         await UpdateComponentAsync("DofFix", cards.Where(c => IsWantedNow(c, "DofFix")),
-            batch => vm.UpdateAllDofFixAsync(batch)).ConfigureAwait(false);
+            batch => vm.UpdateAllDofFixAsync(batch, saveAfter: false)).ConfigureAwait(false);
 
         // ── Nexus Mods (dev-unlocked, premium only) ──────────────────────────
         // Per-card by nature (UpdateNexusModAsync takes one card).
@@ -328,13 +328,44 @@ public class AutoUpdateService
     private async Task RetryPassAsync()
     {
         if (_stopped || Interlocked.CompareExchange(ref _running, 1, 0) != 0) return;
-        _updatedAny = false;
-        try { await RetryPassCoreAsync().ConfigureAwait(false); SaveLibraryIfUpdated(); }
+        var attempted = new List<(GameCardViewModel Card, string Component)>();
+        try { await RetryPassCoreAsync(attempted).ConfigureAwait(false); }
         catch (Exception ex) { _crashReporter.Log($"[AutoUpdateService] Retry pass failed — {ex.Message}"); }
-        finally { Interlocked.Exchange(ref _running, 0); }
+        finally
+        {
+            // Component methods queue status changes and may catch failures internally. Check after those
+            // callbacks run, including when a later retry is deferred or the pass ends early.
+            try
+            {
+                if (!_stopped && _viewModel != null)
+                    FinishRetries(attempted, _viewModel.SaveLibraryAfterUpdates);
+            }
+            finally { Interlocked.Exchange(ref _running, 0); }
+        }
     }
 
-    private async Task RetryPassCoreAsync()
+    internal static void FinishRetries(IReadOnlyList<(GameCardViewModel Card, string Component)> attempts,
+        Action<Func<bool>> requestSave)
+    {
+        if (attempts.Count > 0) requestSave(() => RetryCompleted(attempts));
+    }
+
+    internal static bool RetryCompleted(IEnumerable<(GameCardViewModel Card, string Component)> attempts) =>
+        attempts.Any(a => (a.Component switch
+        {
+            "RenoDX" or "Nexus" => a.Card.Status,
+            "ReShade" => a.Card.RsStatus,
+            "ReLimiter" => a.Card.UlStatus,
+            "DC" => a.Card.DcStatus,
+            "OptiScaler" => a.Card.OsStatus,
+            "REFramework" => a.Card.RefStatus,
+            "DXVK" => a.Card.DxvkStatus,
+            "Luma" => a.Card.LumaStatus,
+            "DofFix" => a.Card.DofFixStatus,
+            _ => Models.GameStatus.NotInstalled
+        }) == Models.GameStatus.Installed);
+
+    private async Task RetryPassCoreAsync(List<(GameCardViewModel Card, string Component)> attempted)
     {
         if (_stopped || _viewModel == null) return;
         if (DropQueueWhenTurnedOff()) return;
@@ -374,7 +405,12 @@ public class AutoUpdateService
                 _crashReporter.Log($"[AutoUpdateService] Retry: {entry.Component} for '{entry.Game.Name}'");
                 // Run on background thread — UpdateAll* methods internally dispatch
                 // property changes to the UI thread via DispatcherQueue.TryEnqueue().
-                await RunRetryUpdateAsync(entry.Component, card).ConfigureAwait(false);
+                var update = RunRetryUpdateAsync(entry.Component, card);
+                if (update != null)
+                {
+                    await update.ConfigureAwait(false);
+                    attempted.Add((card, entry.Component));
+                }
             }
             catch (IOException ioEx)
             {
@@ -418,13 +454,13 @@ public class AutoUpdateService
         cards.FirstOrDefault(c => entry.Game.Matches(c.GameName, c.Source ?? "")) is { } card && IsWanted(card, entry.Component) ? card : null;
 
     // Retries update just the one game — except Vulkan ReShade, which is a shared layer.
-    private Task RunRetryUpdateAsync(string component, GameCardViewModel card)
+    private Task? RunRetryUpdateAsync(string component, GameCardViewModel card)
     {
         var vm = _viewModel!;
         var one = new[] { card };
         return component switch
         {
-            "RenoDX"      => vm.UpdateAllRenoDxAsync(one),
+            "RenoDX"      => vm.UpdateAllRenoDxAsync(one, saveAfter: false),
             "ReShade"     => card.RequiresVulkanInstall
                                 ? RetryVulkanAsync(vm)
                                 : vm.UpdateAllReShadeAsync(one),
@@ -434,20 +470,26 @@ public class AutoUpdateService
             "REFramework" => vm.UpdateAllRefAsync(one),
             "DXVK"        => vm.UpdateAllDxvkAsync(one),
             "Luma"        => vm.UpdateAllLumaAsync(one),
-            "DofFix"      => vm.UpdateAllDofFixAsync(one),
+            "DofFix"      => vm.UpdateAllDofFixAsync(one, saveAfter: false),
             "Nexus"       => vm.UpdateNexusModAsync(card),
-            _             => Task.CompletedTask,
+            _             => null,
         };
     }
 
-    private Task RetryVulkanAsync(MainViewModel vm)
+    private Task? RetryVulkanAsync(MainViewModel vm)
     {
         var group = VulkanGroup(vm.AllCards.ToList());
+        return RetryVulkanGroup(group, () => MayUpdateVulkanLayer(vm, group, fromTimer: true),
+            () => vm.UpdateAllReShadeAsync(group));
+    }
+
+    internal static Task? RetryVulkanGroup(IReadOnlyList<GameCardViewModel> group, Func<bool> mayUpdate, Func<Task> update)
+    {
         // A Vulkan game is still running or in safe mode: throw IOException so the retry loop re-queues it.
         if (group.Any(MustWait))
             throw new IOException("A Vulkan game is still running or in safe mode");
         // Dropped from the queue without administrator rights: the games keep their update mark
-        return MayUpdateVulkanLayer(vm, group, fromTimer: true) ? vm.UpdateAllReShadeAsync(group) : Task.CompletedTask;
+        return mayUpdate() ? update() : null;
     }
 
     /// <summary>

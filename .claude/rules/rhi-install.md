@@ -19,7 +19,9 @@ paths:
 - Background scan merge must preserve `UpdateAvailable` (fresh cards always have `Status = Installed`)
 - Foreign DLLs are skipped, checked at the name ReShade really uses in that game (`ResolveReShadeDestName` + `UpdateOrchestrationService.HasUnknownFileAt`), never at a fixed `dxgi.dll`: that can be standalone Luma or the ASI Loader with ReShade beside it. (Up to 2.9.6.10 Beta 6 it was fixed, so those games were skipped on every run and the count never cleared.) DLL override games ARE eligible (resolve via `dllOverrideService`).
 - **One list of what Update All covers**: `Services/UpdateAllList.cs` via `MainViewModel.UpdateAllItems()` feeds the button's colour, count and tooltip, the "Some updates weren't installed" list after a run, and `notUpdated` in RHI.Cli's `update`. A component left out in Settings (`GlobalSkip*Updates`) doesn't count. Add a new component there.
-- **After batch completion**: must call `NotifyUpdateButtonChanged()` + reset Nexus baselines by name
+- **After batch completion** call `NotifyUpdateButtonChanged()`. Reset Nexus baselines only for the completed cards returned by `UpdateAllRenoDxAsync`. Use `NexusUpdateService.Key(card)` for each store and separate Luma keys. Legacy name-only records are fallback data for other copies.
+- **Automatic retries** use `FinishRetries` to check installed status after queued card changes, since component methods can catch their own failures. An automatic batch saves once at the end.
+- **DOF Fix** uses content hashes under `ue-dof-fix/builds` to recognise installed versions. Both scan paths use `Inspect`, with cached reads in `CacheFilePrefetch`. Pass `update: true` for a pending update and take the deployed version from the result. A fresh offline installation may reuse staging.
 
 ### Update Status Persistence
 - REF/Luma: restore guard `if (status != NotInstalled)` fails during cache phase (detection only on background scan). Fix: remove guard, set unconditionally from snapshot.

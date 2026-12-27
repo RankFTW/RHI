@@ -30,7 +30,7 @@ public partial class MainViewModel
         private readonly ConcurrentDictionary<string, bool> _streamlineIsCustom = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, string> _addonDeployPaths = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, RhiInstallManifest?> _installManifests = new(StringComparer.OrdinalIgnoreCase);
-        private readonly ConcurrentDictionary<string, bool> _dofInstalled = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, DofInstallation> _dofInstalled = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, string?> _configRoots = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, string?> _resolvedOverrides = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, string?> _ulVersions = new(StringComparer.OrdinalIgnoreCase);
@@ -188,7 +188,7 @@ public partial class MainViewModel
         public void ReadInstallManifest(string installPath) => _installManifests[installPath] = RhiInstallManifest.Read(installPath);
 
         public void ReadDofInstalled(string installPath) =>
-            _dofInstalled[installPath] = Directory.Exists(installPath) && _dofFix.IsInstalledIn(installPath);
+            _dofInstalled[installPath] = _dofFix.Inspect(installPath);
 
         public void ReadConfigRoot(string installPath, string? engineIniOverride, string gameName, bool forceRefresh = false)
         {
@@ -313,12 +313,7 @@ public partial class MainViewModel
             return RhiInstallManifest.Read(installPath);
         }
 
-        public bool DofInstalled(string installPath)
-        {
-            if (_dofInstalled.TryGetValue(installPath, out var v)) return v;
-            Interlocked.Increment(ref _misses);
-            return Directory.Exists(installPath) && _dofFix.IsInstalledIn(installPath);
-        }
+        public DofInstallation DofInstallationFor(string installPath) => _dofInstalled.GetValueOrDefault(installPath);
 
         public string? ConfigRoot(string installPath, string? engineIniOverride, string gameName)
         {

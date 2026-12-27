@@ -45,6 +45,9 @@
 - **Safer "Remove NVIDIA App override limits".** Unrecognized NVIDIA App databases are no longer locked read-only or misreported as already patched, writes are safer, your original backup is kept permanently, and stopped NVIDIA services are no longer started by mistake (thanks to GS).
 
 #### Mods, Files & Overrides
+- **DOF Fix updates.** RHI checks the build installed in each game. Updating one copy leaves other copies marked for update. A failed download keeps the pending update and the existing game file intact. A fresh install can still use a cached build offline.
+- **Automatic update retries.** When a game closes and its update succeeds, RHI now saves the result so restarting during the update cooldown won’t bring back the old update indicator.
+- **Nexus update indicators.** Update All clears the indicator only for installations that finished successfully. Skipped or failed games keep their updates, including other store copies of the same title.
 - **Preset deployment across games.** The picker shows the store for duplicate titles. RHI reports how many games received all, some or none of the presets and offers shaders only for files copied to each installation.
 - **Bulk deployment with updates pending.** Installed games stay eligible for preset and INI deployment when an update is available for ReShade, ReLimiter, Display Commander or OptiScaler.
 - **ReShade.ini for Red Dead Redemption 2 and Max Payne 3.** Redeploying settings now uses the same dedicated template as installation and keeps its End overlay key even when a different global shortcut is set.

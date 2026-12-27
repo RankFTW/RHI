@@ -7,6 +7,24 @@ namespace RenoDXCommander.ViewModels;
 
 public partial class MainViewModel
 {
+    internal static void RestoreNexusUpdates(IEnumerable<GameCardViewModel> cards, INexusUpdateService nexus)
+    {
+        foreach (var card in cards)
+        {
+            if (card.Status == GameStatus.Installed && !card.ExcludeFromUpdateAllRenoDx
+                && nexus.HasCachedUpdate(NexusUpdateService.Key(card)))
+                card.Status = GameStatus.UpdateAvailable;
+        }
+    }
+
+    internal static void ApplyDofInstallation(GameCardViewModel card, DofInstallation state)
+    {
+        if (!state.Installed) return;
+        card.DofFixInstalledVersion = state.Version;
+        card.DofFixStatus = state.Pending && !card.ExcludeFromUpdateAllDofFix
+            ? GameStatus.UpdateAvailable : GameStatus.Installed;
+    }
+
     // ── Update checking ───────────────────────────────────────────────────────────
 
     // One update check at a time: the hourly check, Refresh and Check for updates used to run side by side,
@@ -170,7 +188,7 @@ public partial class MainViewModel
                             nexusUrl = c.ExternalUrl;
                         else if (!string.IsNullOrEmpty(c.NexusUrl))
                             nexusUrl = c.NexusUrl;
-                        return (c.GameName, NexusUrl: nexusUrl, c.RdxInstalledVersion);
+                        return (GameName: NexusUpdateService.Key(c), NexusUrl: nexusUrl, c.RdxInstalledVersion);
                     })
                     .Where(x => !string.IsNullOrEmpty(x.NexusUrl))
                     .Select(x => (x.GameName, x.NexusUrl!, x.RdxInstalledVersion))
@@ -183,7 +201,7 @@ public partial class MainViewModel
                     {
                         DispatcherQueue?.TryEnqueue(() =>
                         {
-                            foreach (var card in cards.Where(c => nexusUpdated.Contains(c.GameName)))
+                            foreach (var card in cards.Where(c => nexusUpdated.Contains(NexusUpdateService.Key(c))))
                             {
                                 if (card.Status == GameStatus.Installed)
                                     card.Status = GameStatus.UpdateAvailable;
@@ -597,7 +615,7 @@ public partial class MainViewModel
                             nexusUrl = c.ExternalUrl;
                         else if (!string.IsNullOrEmpty(c.NexusUrl))
                             nexusUrl = c.NexusUrl;
-                        return (c.GameName, NexusUrl: nexusUrl, c.RdxInstalledVersion);
+                        return (GameName: NexusUpdateService.Key(c), NexusUrl: nexusUrl, c.RdxInstalledVersion);
                     })
                     .Where(x => !string.IsNullOrEmpty(x.NexusUrl))
                     .Select(x => (x.GameName, x.NexusUrl!, x.RdxInstalledVersion))
@@ -610,7 +628,7 @@ public partial class MainViewModel
                     {
                         DispatcherQueue?.TryEnqueue(() =>
                         {
-                            foreach (var card in cards.Where(c => nexusUpdated.Contains(c.GameName)))
+                            foreach (var card in cards.Where(c => nexusUpdated.Contains(NexusUpdateService.Key(c))))
                             {
                                 if (card.Status == GameStatus.Installed)
                                     card.Status = GameStatus.UpdateAvailable;
@@ -707,12 +725,19 @@ public partial class MainViewModel
             try
             {
                 await _dofFixService.CheckForUpdateAsync().ConfigureAwait(false);
-                if (_dofFixService.HasUpdate)
+                if (_dofFixService.LatestVersion != null)
                 {
+                    var inspected = await Task.Run(() => cards
+                        .Where(c => c.IsDofFixEligible && !c.DofFixIsInstalling && !string.IsNullOrEmpty(c.InstallPath)
+                            && c.DofFixStatus is GameStatus.Installed or GameStatus.UpdateAvailable)
+                        .Select(c => (Card: c, Previous: c.DofFixInstalledVersion, State: _dofFixService.Inspect(c.InstallPath)))
+                        .ToList()).ConfigureAwait(false);
                     DispatcherQueue?.TryEnqueue(() =>
                     {
-                        foreach (var card in cards.Where(c => c.IsDofFixEligible && c.DofFixStatus == GameStatus.Installed))
-                            card.DofFixStatus = GameStatus.UpdateAvailable;
+                        foreach (var (card, previous, state) in inspected)
+                            if (!card.DofFixIsInstalling && card.DofFixInstalledVersion == previous
+                                && card.DofFixStatus != GameStatus.NotInstalled && (state.Version != null || state.Pending))
+                                ApplyDofInstallation(card, state);
 
                         HasUpdatesAvailable = AnyUpdateAvailable;
                         OnPropertyChanged(nameof(AnyUpdateAvailable));
