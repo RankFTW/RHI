@@ -131,16 +131,16 @@ public partial class AuxInstallService
         if (mergeIni && File.Exists(RsIniPath))
             MergeRsIni(installPath, screenshotSavePath, overlayHotkey, screenshotHotkey, gameName);
 
-        progress?.Report((L("ReShade installed!"), 100));
-
         // ── Shader deployment ─────────────────────────────────────────────────────
-        // Build exclusions off the calling thread to avoid blocking the UI thread
-        // on _settingsLock if a background shader pack check holds it concurrently.
-        var exclAux = selectedPackIds == null ? null
-            : await Task.Run(() => selectedPackIds
-                .ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
-                    StringComparer.OrdinalIgnoreCase)).ConfigureAwait(false);
-        _shaderPackService.SyncGameFolder(installPath, selectedPackIds, exclAux);
+        // Awaited sync retries if a concurrent pack or header-supplier lock is acquired between
+        // EnsurePacksAsync and SyncGameFolder. Never save the install record if shader sync
+        // could not complete.
+        var syncResult = await _shaderPackService.SyncGameFolderAndAwaitAsync(
+            installPath, selectedPackIds, ensurePacks: false).ConfigureAwait(false);
+        if (!syncResult.Completed)
+            throw new IOException(syncResult.FormatIncompleteReason());
+
+        progress?.Report((L("ReShade installed!"), 100));
 
         var record = new AuxInstalledRecord
         {

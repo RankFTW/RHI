@@ -389,16 +389,17 @@ public partial class MainViewModel : ObservableObject
                 var effectiveSelection = ResolveShaderSelection(gameName, card.ShaderModeOverride, card.Source ?? "");
                 _crashReporter.Log($"[DeployShadersForCard] '{gameName}' Source='{card.Source}' ShaderMode='{card.ShaderModeOverride}' sel={(effectiveSelection == null ? "null" : string.Join(",", effectiveSelection))}");
 
-                // Ensure needed packs are downloaded before deploying
-                if (effectiveSelection != null)
-                    await _shaderPackService.EnsurePacksAsync(effectiveSelection);
-
+                // Ensure needed packs are staged and sync with retry on concurrent pack/header locks
                 if (rsInstalled)
                 {
-                    var exclusions = effectiveSelection?
-                        .ToDictionary(id => id, id => _shaderPackService.GetExcludedFiles(id),
-                            StringComparer.OrdinalIgnoreCase);
-                    _shaderPackService.SyncGameFolder(card.InstallPath, effectiveSelection, exclusions);
+                    var syncResult = await _shaderPackService.SyncGameFolderAndAwaitAsync(
+                        card.InstallPath, effectiveSelection, ensurePacks: true);
+                    if (!syncResult.Completed)
+                        _crashReporter.Log($"[MainViewModel.DeployShadersForCard] Incomplete for '{gameName}' — {syncResult.FormatIncompleteReason()}");
+                }
+                else if (effectiveSelection != null)
+                {
+                    await _shaderPackService.EnsurePacksAsync(effectiveSelection);
                 }
             }
             catch (Exception ex)

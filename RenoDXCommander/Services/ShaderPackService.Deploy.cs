@@ -282,6 +282,8 @@ public partial class ShaderPackService
     /// </summary>
     public static Func<string, IReadOnlyList<(string Rel, string Source)>>? ExtraGameFiles { get; set; }
 
+    internal const int DefaultMaxBusySyncAttempts = 12;
+
     /// <summary>
     /// Synchronises the game-local reshade-shaders folder to match the current selection.
     /// Null/empty selection → remove managed shaders and restore originals.
@@ -290,8 +292,100 @@ public partial class ShaderPackService
     /// </summary>
     public void SyncGameFolder(string gameDir, IEnumerable<string>? selectedPackIds = null,
         Dictionary<string, HashSet<string>>? fileExclusions = null)
+        => _ = SyncGameFolderWithResult(gameDir, selectedPackIds, fileExclusions);
+
+    /// <inheritdoc/>
+    public Task<ShaderSyncResult> SyncGameFolderAndAwaitAsync(
+        string gameDir,
+        IEnumerable<string>? selectedPackIds = null,
+        Dictionary<string, HashSet<string>>? fileExclusions = null,
+        bool ensurePacks = true,
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
+        => SyncGameFolderAndAwaitCoreAsync(
+            gameDir, selectedPackIds, fileExclusions, ensurePacks, progress,
+            maxAttempts: DefaultMaxBusySyncAttempts,
+            afterEnsureBeforeSync: null,
+            cancellationToken: cancellationToken);
+
+    internal async Task<ShaderSyncResult> SyncGameFolderAndAwaitCoreAsync(
+        string gameDir,
+        IEnumerable<string>? selectedPackIds,
+        Dictionary<string, HashSet<string>>? fileExclusions,
+        bool ensurePacks,
+        IProgress<string>? progress,
+        int maxAttempts,
+        Func<Task>? afterEnsureBeforeSync,
+        CancellationToken cancellationToken)
     {
-        if (!GameFolderExists(gameDir, "SyncGameFolder") || SafeModeService.ShouldSkip(gameDir, "Shader sync")) return;
+        cancellationToken.ThrowIfCancellationRequested();
+        var packList = selectedPackIds?.ToList();
+
+        if (ensurePacks && packList is { Count: > 0 })
+            await EnsurePacksAsync(packList, progress, cancellationToken).ConfigureAwait(false);
+
+        if (afterEnsureBeforeSync != null)
+            await afterEnsureBeforeSync().ConfigureAwait(false);
+
+        var effectiveExclusions = fileExclusions;
+        if (effectiveExclusions == null && packList is { Count: > 0 })
+        {
+            effectiveExclusions = await Task.Run(() => packList
+                .ToDictionary(id => id, id => GetExcludedFiles(id), StringComparer.OrdinalIgnoreCase),
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        maxAttempts = Math.Max(1, maxAttempts);
+        ShaderSyncResult lastResult = new() { Attempts = 0 };
+
+        for (int attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var result = await Task.Run(
+                () => SyncGameFolderWithResult(gameDir, packList, effectiveExclusions),
+                cancellationToken).ConfigureAwait(false);
+
+            lastResult = new ShaderSyncResult
+            {
+                SkippedBusyPacks = result.SkippedBusyPacks,
+                SkippedBusyHeaderSuppliers = result.SkippedBusyHeaderSuppliers,
+                FailedCopies = result.FailedCopies,
+                Attempts = attempt,
+            };
+
+            if (lastResult.Completed)
+                return lastResult;
+
+            // Only retry when specific pack/header locks were skipped. Pure I/O copy failures
+            // have no pack lock to wait on and must surface distinctly without spinning retries.
+            if (!lastResult.HasBusySkips || attempt >= maxAttempts)
+                break;
+
+            var waitIds = new HashSet<string>(lastResult.SkippedBusyPacks, StringComparer.OrdinalIgnoreCase);
+            foreach (var supplierId in lastResult.SkippedBusyHeaderSuppliers)
+                waitIds.Add(supplierId);
+
+            CrashReporter.Log(
+                $"[ShaderPackService.SyncGameFolderAndAwaitAsync] Attempt {attempt}/{maxAttempts} for '{gameDir}' skipped busy pack(s): " +
+                $"[{string.Join(", ", waitIds)}] — waiting for lock release before retry");
+
+            await WaitForPackLocksAsync(waitIds, cancellationToken).ConfigureAwait(false);
+
+            if (lastResult.SkippedBusyHeaderSuppliers.Count > 0)
+                EnsureRootFrameworkHeadersFromStaging();
+        }
+
+        CrashReporter.Log(
+            $"[ShaderPackService.SyncGameFolderAndAwaitAsync] Exhausted {maxAttempts} attempt(s) for '{gameDir}' — {lastResult.FormatIncompleteReason()}");
+        return lastResult;
+    }
+
+    internal ShaderSyncResult SyncGameFolderWithResult(string gameDir, IEnumerable<string>? selectedPackIds = null,
+        Dictionary<string, HashSet<string>>? fileExclusions = null)
+    {
+        if (!GameFolderExists(gameDir, "SyncGameFolder") || SafeModeService.ShouldSkip(gameDir, "Shader sync"))
+            return new ShaderSyncResult();
         // Shaders a component needs in this game whatever the shader selection (GITC Uplift)
         IReadOnlyList<(string Rel, string Source)> extras = Array.Empty<(string, string)>();
         try { extras = ExtraGameFiles?.Invoke(gameDir) ?? extras; }
@@ -305,7 +399,7 @@ public partial class ShaderPackService
             if (IsManagedByRdxc(gameDir))
                 RemoveFromGameFolder(gameDir);
             RestoreOriginalIfPresent(gameDir);
-            return;
+            return new ShaderSyncResult();
         }
 
         var rsDir = Path.Combine(gameDir, GameReShadeShaders);
@@ -314,13 +408,16 @@ public partial class ShaderPackService
         // reshade-shaders-original (checked BEFORE the marker is written — WriteMarker creates
         // the directory, which would otherwise make a clean install look like a user folder).
         // If it can't be moved aside, stop: the mirror deletes every file not in its plan.
-        if (!PreserveUnmanagedFolder(gameDir, "SyncGameFolder")) return;
+        if (!PreserveUnmanagedFolder(gameDir, "SyncGameFolder")) return new ShaderSyncResult();
 
         // Work out exactly which files the folder should hold, then mirror it (copy missing or
         // changed files, delete the rest). Same result as the old wipe-and-redeploy, but no
         // writes when nothing changed.
         selectedPackIds ??= Array.Empty<string>();
         var plan = new ShaderFolderPlan();
+        bool deferPruning = false;
+        var skippedBusyPacks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var skippedBusyHeaderSuppliers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (selectedPackIds.Any())
         {
             bool IsCustomFilePack(string id) => id.Equals(CustomFilePackId, StringComparison.OrdinalIgnoreCase)
@@ -328,7 +425,7 @@ public partial class ShaderPackService
             bool allCustom = selectedPackIds.Contains(CustomShaderSentinel);
             var normalPacks = selectedPackIds.Where(id => id != CustomShaderSentinel && !IsCustomFilePack(id)).ToList();
             if (normalPacks.Count > 0)
-                AddPackFiles(plan, normalPacks, fileExclusions);
+                AddPackFiles(plan, normalPacks, fileExclusions, gameDir, out deferPruning, skippedBusyPacks, skippedBusyHeaderSuppliers);
             if (allCustom)
             {
                 // Custom shader source: the user's Custom\Shaders and Custom\Textures folders, whole. Packs can be in the
@@ -358,16 +455,23 @@ public partial class ShaderPackService
         }
 
         // A component's effect includes ReShade.fxh (FrameWarp's XPAR.addonfx, HSF.fx): with no pack selected the game
-        // would have none, so the staged framework headers come along (a pack's or the component's own copy wins)
+        // would have none, so the staged framework headers come along (a pack's or the component's own copy wins;
+        // if staged header is missing or any pack is mid-extraction, preserve an existing copy already in the game folder).
         if (extras.Count > 0)
-            foreach (var header in ReShadeHeaders)
-                if (!plan.ContainsKey(Path.Combine("Shaders", header)))
-                    plan.Add("Shaders", header, Path.Combine(ShadersDir, header));
+            AddFrameworkHeadersSafe(plan, rsDir, skippedBusyHeaderSuppliers);
 
         if (CrashReporter.VerboseLogging)
-            CrashReporter.Log($"[ShaderPackService.SyncGameFolder] gameDir={gameDir}, {plan.Count} files planned");
+            CrashReporter.Log($"[ShaderPackService.SyncGameFolder] gameDir={gameDir}, {plan.Count} files planned, deferPruning={deferPruning}, skippedBusy=[{string.Join(",", skippedBusyPacks)}], skippedHeaderSuppliers=[{string.Join(",", skippedBusyHeaderSuppliers)}]");
 
-        MirrorManagedFolder(gameDir, plan);
+        var failedCopies = MirrorManagedFolder(gameDir, plan, deferPruning);
+
+        return new ShaderSyncResult
+        {
+            SkippedBusyPacks = skippedBusyPacks.ToList(),
+            SkippedBusyHeaderSuppliers = skippedBusyHeaderSuppliers.ToList(),
+            FailedCopies = failedCopies,
+            Attempts = 1,
+        };
     }
 
     // ── Private copy helpers ──────────────────────────────────────────────────────
@@ -394,7 +498,8 @@ public partial class ShaderPackService
 
     private static bool IsFileStaleWithMetadata(
         string srcPath, long srcLength, DateTime srcWriteUtc,
-        string destPath, long destLength, DateTime destWriteUtc)
+        string destPath, long destLength, DateTime destWriteUtc,
+        bool throwOnIoError = false)
     {
         try
         {
@@ -420,6 +525,10 @@ public partial class ShaderPackService
             }
 
             return false; // Same size and destination is same age or newer
+        }
+        catch (Exception ex) when (throwOnIoError && (ex is IOException or UnauthorizedAccessException))
+        {
+            throw;
         }
         catch
         {
